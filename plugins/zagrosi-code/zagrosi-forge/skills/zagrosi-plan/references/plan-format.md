@@ -1,34 +1,62 @@
-# Implementation Plan Format
+# Canonical Plan
 
-`codex-plan.md` should be readable by a fresh implementer.
+All depths support compact artifacts. Preserve the source spec; never use the
+plan/index/section itself as its source.
 
-In `standard` mode it should normally be at least 2,500 words. In `deep` mode
-it should normally be at least 5,000 words. This matches the level of detail
-expected from strong Deep Trilogy-style artifacts: enough architecture,
-contracts, rationale, and test detail that implementation can proceed without
-the original conversation.
+## One section
 
-Recommended sections:
+Put this metadata in `sections/index.md`, beside its config/manifest blocks:
 
-1. Reader note: this plan is self-contained and line-level code is left to
-   implementation sections.
-2. Context in one page: current system, problem, verified facts, constraints.
-3. Goal and non-goals.
-4. Architecture at a glance: diagram or layered explanation.
-5. Rationale and tradeoffs: why this design, rejected alternatives.
-6. Data model and contracts: schemas, payloads, permissions, config, CLI/API.
-7. File tree and file-by-file implementation outline.
-8. Phase plan: batches, dependencies, parallelization, hard gates.
-9. Error handling, concurrency, idempotency, retries, and edge cases.
-10. Security, privacy, secrets, data retention, and permissions.
-11. Migration, rollout, rollback, and observability.
-12. Test strategy: unit/integration/e2e, fixtures, mocks, expected failures.
-13. Risks, open questions, and stop-the-line decisions.
+```markdown
+<!-- FORGE_META
+{"artifact_type":"compact_plan","depth_mode":"lean","source":"spec.md"}
+END_FORGE_META -->
+```
 
-Write concrete paths, command names, interfaces, and data shapes. Avoid
-large production-code blocks unless a stub or signature removes ambiguity.
+Use actual depth and planning-directory-relative source. The single manifest
+section is the canonical plan, with the compact contract from
+[section format](section-format.md). Evidence, decisions, risks, test mapping,
+and review live there once; no duplicate `codex-plan.md` or review file.
 
-The plan should explain why the approach fits the existing codebase. Include
-enough source evidence that a reviewer can see what was verified, for example
-file paths, function names, route names, schemas, current behavior, and test
-commands.
+Setup creates an unfinished example boundary, not an inferred decomposition.
+Rename/split sections when the inspected task warrants it. For multiple sections,
+move the shared contract and metadata to `codex-plan.md`, remove index metadata,
+and keep local deltas in sections before admission. Never overwrite an admitted tree.
+
+## Multiple sections
+
+Use `codex-plan.md` with the same explicit `compact_plan` metadata for shared
+contracts and embedded review/evidence. Sections own local deltas and link exact
+IDs/anchors. Sequence shared-file changes.
+
+Legacy physical artifacts remain supported. Detached frozen mode requires the
+established physical `codex-plan.md`/`claude-plan.md` and separate review artifacts;
+it rejects `compact_plan` metadata and embedded-review shortcuts.
+Choose the [detached authoring route](detached-plan-format.md) before writing or freezing.
+
+Preserve explicit source `REQ-*` IDs. When the source has none, define IDs in the
+canonical `## Contract`, linking each to the unchanged brief's lines. Links use
+paths relative to the planning directory and must cover visible source content;
+comments and fenced example IDs do not declare requirements. Each mapping holds
+behavior, inputs/outputs/errors, expected acceptance and verification together.
+Keep ownership and rollback explicit. Prefer existing code/native facilities;
+omit repeated background, production implementations, and placeholders.
+
+### Share a Markdown contract across plans
+
+Use ordinary relative Markdown links and anchors in the plan or section.
+For each linked document outside the planning directory, list its exact
+repository-relative path in the compact plan's existing `FORGE_META` object:
+
+```json
+{"artifact_type":"compact_plan","depth_mode":"lean","source":"spec.md","shared_documents":["docs/decisions/import-rules.md"]}
+```
+
+For example, a section at `plans/import/sections/section-01-import.md` can
+link to `../../../docs/decisions/import-rules.md#validation`. Declare any
+other external Markdown file reached by following its links. Linked
+headings and their contents enter the normal context and verification
+snapshot. Shared paths must refer to regular files in the same Git checkout.
+Team preparation captures committed document bytes alongside the plan and
+rejects edited sources or prepared copies. Detached physical plans keep
+their existing self-contained frozen inputs.

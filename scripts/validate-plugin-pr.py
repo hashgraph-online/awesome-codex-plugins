@@ -1,11 +1,19 @@
 #!/usr/bin/env python3
 """Validate plugin submissions in PRs.
 
-Checks that new or modified plugin bundles conform to the contribution spec:
-- plugin.json exists and contains required fields
-- composerIcon points to an existing file
-- README entry exists for the plugin
-- Plugin bundle files are present under plugins/<owner>/<repo>/
+Two validation paths:
+
+1. Bundle diff path (plugins/** changed):
+   Validates committed plugin bundles against the contribution spec:
+   - plugin.json exists and contains required fields
+   - composerIcon points to an existing file
+   - README entry exists for the plugin
+
+2. README-entry path (README.md changed, no bundle):
+   For new README entries that don't have a matching local bundle yet,
+   fetches the source repo archive and validates plugin.json and icon
+   presence there. This is the normal contributor flow: they add a
+   README line, the generator mirrors the bundle later.
 
 Usage:
     python3 scripts/validate-plugin-pr.py [--base-ref <ref>]
@@ -15,12 +23,20 @@ If --base-ref is not provided, defaults to origin/main.
 
 from __future__ import annotations
 
+import html
+import io
 import json
 import os
 import re
 import subprocess
 import sys
-from pathlib import Path
+import zipfile
+from pathlib import Path, PurePosixPath
+from urllib.parse import quote, unquote, urlsplit, urlunsplit
+from urllib.request import Request, urlopen
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from plugin_package import archive_package_manifest, load_package_manifest, package_roots
 
 REPO_ROOT = Path(__file__).parent.parent
 PLUGINS_DIR = REPO_ROOT / "plugins"
@@ -30,6 +46,56 @@ REQUIRED_MANIFEST_FIELDS = ["name", "version", "description", "repository", "lic
 REQUIRED_INTERFACE_FIELDS = ["displayName", "shortDescription", "composerIcon"]
 ICON_EXTENSIONS = {".svg", ".png", ".jpg", ".jpeg", ".webp", ".ico"}
 MAX_ICON_SIZE_BYTES = 50 * 1024  # 50KB
+MAX_MCP_CONFIG_SIZE_BYTES = 1024 * 1024
+REQUEST_TIMEOUT_SECONDS = 60
+USER_AGENT = "awesome-codex-plugins-validator"
+
+# Regex for README plugin entries
+README_ENTRY_RE = re.compile(
+    r"^- \[([^\]]+)\]\((https://github\.com/"
+    r"([^/]+)/([^/?#)]+)(?:/tree/([^?#)]+?))?/?(?:[?#][^)]*)?)\)\s*[-\u2013]\s*(.+)",
+    re.MULTILINE,
+)
+
+
+def normalize_github_repo_url(url: str) -> str:
+    """Normalize GitHub URLs so trailing-slash edits are not new listings."""
+
+    parsed = urlsplit(url)
+    path_parts = parsed.path.rstrip("/").split("/")
+    if len(path_parts) >= 3 and path_parts[0] == "":
+        path_parts[1] = path_parts[1].lower()
+        repo = path_parts[2]
+        if repo.lower().endswith(".git"):
+            repo = repo[:-4]
+        path_parts[2] = repo.lower()
+    path = "/".join(path_parts)
+    return urlunsplit(
+        (parsed.scheme.lower(), parsed.netloc.lower(), path, parsed.query, parsed.fragment)
+    )
+
+
+def community_plugin_urls(readme: str) -> set[str]:
+    """Return repository URLs listed in the Community Plugins section."""
+    urls: set[str] = set()
+    in_community_plugins = False
+
+    for line in readme.splitlines():
+        heading = re.match(r"^(#{1,6})\s+(.+?)\s*#*\s*$", line)
+        if heading:
+            heading_level = len(heading.group(1))
+            if heading_level <= 2:
+                in_community_plugins = (
+                    heading_level == 2
+                    and heading.group(2).strip().casefold() == "community plugins"
+                )
+            continue
+        if in_community_plugins:
+            match = README_ENTRY_RE.match(line.strip())
+            if match:
+                urls.add(normalize_github_repo_url(match.group(2)))
+
+    return urls
 
 
 def git(*args: str) -> str:
@@ -41,48 +107,57 @@ def git(*args: str) -> str:
     return result.stdout.strip()
 
 
-def get_changed_plugin_dirs(base_ref: str) -> list[Path]:
-    """Find plugin directories that were added or modified in this branch."""
-    output = git("diff", "--name-only", "--diff-filter=ACMR", base_ref, "--", "plugins/")
-    if not output:
-        return []
-
-    changed_dirs: set[Path] = set()
-    for line in output.splitlines():
-        file_path = REPO_ROOT / line
-        # Walk up to find the plugins/<owner>/<repo> root
-        parts = file_path.relative_to(REPO_ROOT).parts
-        if len(parts) >= 3 and parts[0] == "plugins":
-            changed_dirs.add(REPO_ROOT / "plugins" / parts[1] / parts[2])
-
-    return sorted(changed_dirs)
+# ---------------------------------------------------------------------------
+# Helpers for fetching source repo archives
+# ---------------------------------------------------------------------------
 
 
-def validate_manifest(plugin_dir: Path) -> list[str]:
-    """Validate the plugin.json manifest."""
-    errors: list[str] = []
-    manifest_path = plugin_dir / ".codex-plugin" / "plugin.json"
+def fetch_repo_archive(owner: str, repo: str, source_ref: str | None = None) -> zipfile.ZipFile:
+    """Download the default-branch or explicitly linked branch archive."""
+    archive_ref = f"refs/heads/{quote(source_ref, safe='/')}" if source_ref else "HEAD"
+    url = f"https://github.com/{owner}/{repo}/archive/{archive_ref}.zip"
+    request = Request(url, headers={"User-Agent": USER_AGENT})
+    with urlopen(request, timeout=REQUEST_TIMEOUT_SECONDS) as response:
+        return zipfile.ZipFile(io.BytesIO(response.read()))
 
-    if not manifest_path.exists():
-        errors.append(f"Missing .codex-plugin/plugin.json")
-        return errors
 
+def find_plugin_root(archive: zipfile.ZipFile) -> PurePosixPath | None:
+    """Find the directory containing .codex-plugin/plugin.json in the archive."""
+    roots = package_roots(archive)
+    return roots[0] if roots else None
+
+
+_UNREADABLE_MANIFEST = object()
+
+
+def load_manifest_from_archive(
+    archive: zipfile.ZipFile, plugin_root: PurePosixPath
+) -> object:
+    """Return decoded JSON, or a distinct sentinel for missing/invalid JSON."""
     try:
-        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    except json.JSONDecodeError as e:
-        errors.append(f"plugin.json is not valid JSON: {e}")
-        return errors
+        return archive_package_manifest(archive, plugin_root)[0]
+    except (KeyError, UnicodeDecodeError, ValueError, RecursionError, zipfile.BadZipFile, EOFError):
+        return _UNREADABLE_MANIFEST
 
+
+# ---------------------------------------------------------------------------
+# Validation logic (shared between local and remote)
+# ---------------------------------------------------------------------------
+
+
+def validate_manifest_fields(manifest: object) -> list[str]:
+    """Validate manifest fields, including an invalid JSON root shape."""
+    errors: list[str] = []
     if not isinstance(manifest, dict):
-        errors.append("plugin.json root must be a JSON object")
-        return errors
+        return ["plugin.json must contain a JSON object"]
 
     for field in REQUIRED_MANIFEST_FIELDS:
         val = manifest.get(field)
         if val is None or (isinstance(val, str) and not val.strip()):
             errors.append(f"Missing or empty required field: {field}")
+        elif not isinstance(val, str):
+            errors.append(f"Required field '{field}' must be a string")
 
-    # Validate interface block
     interface = manifest.get("interface")
     if not isinstance(interface, dict):
         errors.append("Missing or invalid 'interface' object in plugin.json")
@@ -92,13 +167,13 @@ def validate_manifest(plugin_dir: Path) -> list[str]:
         val = interface.get(field)
         if val is None or (isinstance(val, str) and not val.strip()):
             errors.append(f"Missing or empty interface.{field}")
+        elif not isinstance(val, str):
+            errors.append(f"interface.{field} must be a string")
 
-    # Validate version is semver-ish
     version = manifest.get("version", "")
     if version and not re.match(r"^\d+\.\d+\.\d+", str(version)):
         errors.append(f"Version '{version}' does not follow semver (expected MAJOR.MINOR.PATCH)")
 
-    # Validate name is lowercase/slug-safe
     name = manifest.get("name", "")
     if name and re.search(r"[A-Z\s]", str(name)):
         errors.append(f"Plugin name '{name}' should be lowercase and slug-safe (no spaces or uppercase)")
@@ -106,126 +181,327 @@ def validate_manifest(plugin_dir: Path) -> list[str]:
     return errors
 
 
-def validate_icon(plugin_dir: Path) -> list[str]:
-    """Validate that the icon referenced in plugin.json exists and meets requirements."""
-    errors: list[str] = []
-    manifest_path = plugin_dir / ".codex-plugin" / "plugin.json"
 
-    if not manifest_path.exists():
-        return [".codex-plugin/plugin.json does not exist, cannot validate icon"]
 
+def normalize_icon_relative_path(raw_icon: str) -> str | None:
+    """Keep declared icon paths inside their own plugin, on all platforms."""
+    icon_rel = raw_icon[2:] if raw_icon.startswith("./") else raw_icon
+    if icon_rel.startswith("/"):
+        icon_rel = icon_rel[1:]  # Existing root-relative manifest convention.
+    if not icon_rel or "\\" in icon_rel or ":" in icon_rel:
+        return None
+    relative = PurePosixPath(icon_rel)
+    if relative.is_absolute() or ".." in relative.parts or not relative.parts:
+        return None
+    return relative.as_posix()
+
+
+class McpConfigSizeError(ValueError):
+    """A declared MCP config exceeds the bounded validation budget."""
+
+
+def validate_mcp_reference(manifest: dict, read_config) -> list[str]:
+    """Check file-based MCP wiring without changing inline server declarations."""
+    reference = manifest.get("mcpServers")
+    if not isinstance(reference, str) or "://" in reference:
+        return []
+    relative = normalize_icon_relative_path(reference)
+    if relative is None:
+        return ["mcpServers must reference a safe plugin-relative config file"]
     try:
-        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    except json.JSONDecodeError:
-        return ["Cannot validate icon: plugin.json is not valid JSON"]
+        contents = read_config(relative)
+    except McpConfigSizeError:
+        return [f"mcpServers config exceeds size limit ({MAX_MCP_CONFIG_SIZE_BYTES} bytes): {relative}"]
+    except (OSError, KeyError, ValueError, RuntimeError, zipfile.BadZipFile, EOFError):
+        return [f"mcpServers config file not found or not a regular file: {relative}"]
+    if len(contents) > MAX_MCP_CONFIG_SIZE_BYTES:
+        return [f"mcpServers config exceeds size limit ({MAX_MCP_CONFIG_SIZE_BYTES} bytes): {relative}"]
+    try:
+        config = json.loads(contents)
+    except (UnicodeDecodeError, ValueError, RecursionError):
+        return [f"mcpServers config must be valid JSON: {relative}"]
+    if not isinstance(config, dict):
+        return [f"mcpServers config must contain a JSON object: {relative}"]
+    return []
 
-    interface = manifest.get("interface", {})
-    composer_icon = interface.get("composerIcon", "")
 
-    if not composer_icon or not str(composer_icon).strip():
-        return ["Missing 'composerIcon' in plugin.json interface section"]
-
-    # Resolve the icon path relative to plugin root
-    icon_rel = str(composer_icon).strip()
-    if icon_rel.startswith("./"):
-        icon_rel = icon_rel[2:]
-    elif icon_rel.startswith("/"):
-        icon_rel = icon_rel[1:]
-
-    icon_path = plugin_dir / icon_rel
-
-    if not icon_path.exists():
-        errors.append(f"Icon file not found: {icon_rel} (resolved to {icon_path})")
-        errors.append(f"  Expected at: {icon_path.relative_to(REPO_ROOT)}")
-        return errors
-
-    # Check extension
-    suffix = icon_path.suffix.lower()
+def validate_icon_bytes(icon_rel: str, icon_data: bytes) -> list[str]:
+    """Apply the same icon checks to local files and remote source archives."""
+    errors: list[str] = []
+    suffix = PurePosixPath(icon_rel).suffix.lower()
     if suffix not in ICON_EXTENSIONS:
         errors.append(f"Icon has unsupported format '{suffix}'. Use SVG (preferred) or PNG.")
-
-    # Check file size
-    size = icon_path.stat().st_size
-    if size > MAX_ICON_SIZE_BYTES:
-        errors.append(f"Icon is {size / 1024:.1f}KB, exceeds 50KB limit. Optimize your SVG or use a smaller image.")
-
+    if len(icon_data) > MAX_ICON_SIZE_BYTES:
+        errors.append(f"Icon is {len(icon_data) / 1024:.1f}KB, exceeds 50KB limit.")
     if suffix == ".svg":
-        content = icon_path.read_text(encoding="utf-8", errors="replace")
-        # Check for embedded raster images (common anti-pattern)
-        if "data:image/" in content or "base64" in content:
-            errors.append("SVG icon contains embedded base64 raster data. Use vector paths instead.")
-        # Check for placeholder text
+        content = icon_data.decode("utf-8", errors="replace")
+        # SVG/XML character references can conceal embedded image data URIs.
+        content = html.unescape(content)
+        # Only flag image data URIs used as resources, not harmless prose.
+        resource_uri = re.search(
+            r"(?:\b(?:xlink:)?href|\bsrc)\s*=\s*['\"]\s*data:image/"
+            r"|url\(\s*['\"]?\s*data:image/",
+            content,
+            re.IGNORECASE,
+        )
+        if resource_uri:
+            errors.append("SVG icon contains embedded base64 raster data.")
         if "TODO" in content or "PLACEHOLDER" in content:
-            errors.append("SVG icon contains TODO/PLACEHOLDER text. Replace with actual icon design.")
-
+            errors.append("SVG icon contains TODO/PLACEHOLDER text.")
     return errors
 
-
-def validate_readme_entry(plugin_dir: Path) -> list[str]:
-    """Validate that a README.md entry exists for this plugin."""
-    errors: list[str] = []
-
-    if not README_PATH.exists():
-        return ["README.md not found"]
-
-    manifest_path = plugin_dir / ".codex-plugin" / "plugin.json"
-    if not manifest_path.exists():
-        return []
-
-    try:
-        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    except (json.JSONDecodeError, OSError):
-        return []
-
-    # Extract owner/repo from path
-    parts = plugin_dir.relative_to(REPO_ROOT).parts
-    if len(parts) < 3:
-        return []
-    owner, repo = parts[1], parts[2]
-
-    readme_content = README_PATH.read_text(encoding="utf-8")
-
-    # Check for a link to the repo
-    repo_pattern = rf"\[([^\]]+)\]\(https://github\.com/{re.escape(owner)}/{re.escape(repo)}\)"
-    if not re.search(repo_pattern, readme_content):
-        errors.append(f"No README.md entry found linking to https://github.com/{owner}/{repo}")
-
-    return errors
-
-
-def validate_plugin_dir(plugin_dir: Path) -> tuple[list[str], list[str]]:
-    """Validate a single plugin directory. Returns (errors, warnings)."""
+def validate_local_bundle(plugin_dir: Path) -> tuple[list[str], list[str]]:
+    """Validate a committed plugin directory. Returns (errors, warnings)."""
     errors: list[str] = []
     warnings: list[str] = []
 
     rel_path = plugin_dir.relative_to(REPO_ROOT)
 
-    # Check that the directory actually exists
     if not plugin_dir.is_dir():
         errors.append(f"Plugin directory does not exist: {rel_path}")
         return errors, warnings
 
-    # Check for bare minimum structure
-    codex_plugin_dir = plugin_dir / ".codex-plugin"
-    if not codex_plugin_dir.exists():
-        errors.append(f"Missing .codex-plugin/ directory in {rel_path}")
+    manifest_path = plugin_dir / ".codex-plugin" / "plugin.json"
+    if not manifest_path.exists() and not (plugin_dir / "plugin.json").exists():
+        errors.append(f"Missing .codex-plugin/plugin.json in {rel_path}")
+        return errors, warnings
+    # Treat directory-shaped and escaping symlink manifests as contributor
+    # errors instead of reading outside the bundle or raising a traceback.
+    def read_manifest(relative):
+        path = plugin_dir / relative
+        if not path.is_file() or not path.resolve().is_relative_to(plugin_dir.resolve()):
+            raise ValueError(f"plugin.json must be a regular file within {rel_path}")
+        return path.read_bytes()
+    try:
+        manifest, _ = load_package_manifest(read_manifest, lambda relative: (plugin_dir / relative).exists())
+    except (UnicodeDecodeError, json.JSONDecodeError, RecursionError) as e:
+        errors.append(f"plugin.json is not valid JSON: {e}")
+        return errors, warnings
+    except (OSError, ValueError) as e:
+        errors.append(str(e))
+        return errors, warnings
 
-    # Validate manifest
-    errors.extend(validate_manifest(plugin_dir))
+    errors.extend(validate_manifest_fields(manifest))
+    # The manifest-field validator has already recorded these errors. Do not
+    # attempt interface/icon lookup on malformed JSON object shapes.
+    if not isinstance(manifest, dict) or not isinstance(manifest.get("interface"), dict):
+        return errors, warnings
 
-    # Validate icon
-    errors.extend(validate_icon(plugin_dir))
+    def read_mcp_config(relative):
+        path = plugin_dir / relative
+        if not path.resolve().is_relative_to(plugin_dir.resolve()) or not path.is_file():
+            raise ValueError("MCP config must stay within the plugin bundle")
+        if path.stat().st_size > MAX_MCP_CONFIG_SIZE_BYTES:
+            raise McpConfigSizeError()
+        with path.open("rb") as stream:
+            return stream.read(MAX_MCP_CONFIG_SIZE_BYTES + 1)
 
-    # Validate README entry
-    readme_errors = validate_readme_entry(plugin_dir)
-    for err in readme_errors:
-        warnings.append(err)  # README entry missing is a warning, not a hard block
+    errors.extend(validate_mcp_reference(manifest, read_mcp_config))
 
-    # Check for .codexignore (recommended but optional)
+    # Validate icon locally
+    interface = manifest.get("interface", {})
+    composer_icon = str(interface.get("composerIcon", "")).strip()
+    if composer_icon:
+        icon_rel = normalize_icon_relative_path(composer_icon)
+        if icon_rel is None:
+            errors.append("composerIcon must be a safe plugin-relative path")
+        else:
+            icon_path = plugin_dir / icon_rel
+            if not icon_path.resolve().is_relative_to(plugin_dir.resolve()):
+                errors.append("composerIcon must stay within its plugin bundle")
+            elif not icon_path.is_file():
+                # Directory-shaped icon paths must report a contributor error,
+                # not crash the validation job with IsADirectoryError.
+                errors.append(f"Icon file not found or not a regular file: {icon_rel} (resolved to {icon_path.relative_to(REPO_ROOT)})")
+            else:
+                errors.extend(validate_icon_bytes(icon_rel, icon_path.read_bytes()))
+
+    # README entry check (warning only)
+    parts = plugin_dir.relative_to(REPO_ROOT).parts
+    if len(parts) >= 3:
+        owner, repo_dir = parts[1], parts[2]
+        readme_content = README_PATH.read_text(encoding="utf-8") if README_PATH.exists() else ""
+        repo_pattern = rf"\[([^\]]+)\]\(https://github\.com/{re.escape(owner)}/{re.escape(repo_dir)}\)"
+        if not re.search(repo_pattern, readme_content):
+            warnings.append(f"No README.md entry found linking to https://github.com/{owner}/{repo_dir}")
+
     if not (plugin_dir / ".codexignore").exists():
         warnings.append("No .codexignore file found (recommended)")
 
     return errors, warnings
+
+
+def validate_remote_repo(
+    owner: str, repo: str, source_ref: str | None = None
+) -> tuple[list[str], list[str]]:
+    """Fetch and validate a plugin from its source GitHub repo.
+
+    Returns (errors, warnings).
+    """
+    errors: list[str] = []
+    warnings: list[str] = []
+
+    try:
+        archive = fetch_repo_archive(owner, repo, source_ref)
+    except Exception as e:
+        return ([f"Failed to fetch source repo https://github.com/{owner}/{repo}: {e}"], [])
+
+    plugin_root = find_plugin_root(archive)
+    if plugin_root is None:
+        errors.append(
+            f"Source repo https://github.com/{owner}/{repo} does not contain "
+            f"a supported portable plugin.json or .codex-plugin/plugin.json"
+        )
+        return errors, warnings
+
+    manifest = load_manifest_from_archive(archive, plugin_root)
+    if manifest is _UNREADABLE_MANIFEST:
+        errors.append("Could not read valid plugin.json from source repo")
+        return errors, warnings
+
+    errors.extend(validate_manifest_fields(manifest))
+    if not isinstance(manifest, dict) or not isinstance(manifest.get("interface"), dict):
+        return errors, warnings
+
+    def read_mcp_config(relative):
+        path = plugin_root.joinpath(PurePosixPath(relative)).as_posix()
+        info = archive.getinfo(path)
+        if info.is_dir() or ((info.external_attr >> 16) & 0o170000) == 0o120000:
+            raise ValueError("MCP config must be a regular archive member")
+        if info.file_size > MAX_MCP_CONFIG_SIZE_BYTES:
+            raise McpConfigSizeError()
+        with archive.open(info) as stream:
+            return stream.read(MAX_MCP_CONFIG_SIZE_BYTES + 1)
+
+    errors.extend(validate_mcp_reference(manifest, read_mcp_config))
+
+    # Check icon exists in the archive
+    interface = manifest.get("interface", {})
+    composer_icon = str(interface.get("composerIcon", "")).strip()
+    if composer_icon:
+        icon_rel = normalize_icon_relative_path(composer_icon)
+        if icon_rel is None:
+            errors.append("composerIcon must be a safe plugin-relative path")
+        else:
+            icon_archive_path = plugin_root.joinpath(PurePosixPath(icon_rel)).as_posix()
+            try:
+                # A source archive can compress an oversized image to very few
+                # bytes. Reject it by ZIP metadata before expanding the member.
+                icon_info = archive.getinfo(icon_archive_path)
+                if icon_info.file_size > MAX_ICON_SIZE_BYTES:
+                    errors.append(
+                        f"Icon is {icon_info.file_size / 1024:.1f}KB, exceeds 50KB limit."
+                    )
+                else:
+                    errors.extend(validate_icon_bytes(icon_rel, archive.read(icon_archive_path)))
+            except KeyError:
+                errors.append(
+                    f"Icon file not found in source repo at: {icon_rel} "
+                    f"(referenced by composerIcon in plugin.json)"
+                )
+            except (zipfile.BadZipFile, EOFError) as exc:
+                # A broken ZIP member should yield an actionable contributor
+                # diagnostic instead of aborting validation with a traceback.
+                errors.append(f"Could not read source icon {icon_rel}: corrupt archive member ({type(exc).__name__})")
+
+    return errors, warnings
+
+
+# ---------------------------------------------------------------------------
+# Changed file detection
+# ---------------------------------------------------------------------------
+
+
+def get_changed_plugin_dirs(base_ref: str) -> list[Path]:
+    """Find plugin directories that were added or modified in this branch."""
+    output = git("diff", "--merge-base", "--no-renames", "--name-only", "--diff-filter=ACMRD", base_ref, "HEAD", "--", "plugins/")
+    if not output:
+        return []
+
+    changed_dirs: set[Path] = set()
+    for line in output.splitlines():
+        file_path = REPO_ROOT / line
+        try:
+            relative = file_path.relative_to(REPO_ROOT)
+        except ValueError:
+            continue
+
+        if len(relative.parts) < 3 or relative.parts[0] != "plugins":
+            continue
+
+        # A removed manifest must still reach local validation, even when
+        # the entire bundle has disappeared from the contributor branch.
+        # --no-renames keeps a moved manifest visible as a deletion too.
+        if relative.parts[-2:] == (".codex-plugin", "plugin.json") and not file_path.is_file():
+            changed_dirs.add(file_path.parent.parent)
+            continue
+
+        current = file_path if file_path.is_dir() else file_path.parent
+        while current != PLUGINS_DIR and PLUGINS_DIR in current.parents:
+            if (current / ".codex-plugin" / "plugin.json").exists():
+                changed_dirs.add(current)
+                break
+            current = current.parent
+
+    return sorted(changed_dirs)
+
+
+def get_new_readme_entries(base_ref: str) -> list[dict[str, str]]:
+    """Find new Community Plugins entries added to README.md in this PR.
+
+    Returns list of dicts with keys: display_name, url, owner, repo, description.
+    """
+    # Get the diff of README.md
+    diff = git("diff", "--merge-base", base_ref, "HEAD", "--", "README.md")
+    if not diff:
+        return []
+
+    # Only the Community Plugins section contains Codex plugin listings.
+    # Other sections such as Related Projects can link to non-plugin projects.
+    # Diff and duplicate detection must compare against the SAME common ancestor.
+    # Reading the moving base-branch tip can hide a listing added on both branches.
+    merge_base = git("merge-base", base_ref, "HEAD")
+    if not merge_base:
+        raise RuntimeError(f"Cannot find merge base for README validation: {base_ref}")
+    base_readme = git("show", f"{merge_base}:README.md")
+    if not base_readme:
+        raise RuntimeError(f"Cannot read README at merge base {merge_base}")
+    current_readme = README_PATH.read_text(encoding="utf-8") if README_PATH.exists() else ""
+    base_urls = community_plugin_urls(base_readme)
+    current_urls = community_plugin_urls(current_readme)
+
+    # Extract added lines matching the plugin entry pattern
+    new_entries: list[dict[str, str]] = []
+    seen_urls: set[str] = set()
+
+    for line in diff.splitlines():
+        if not line.startswith("+") or line.startswith("+++"):
+            continue
+        content = line[1:]  # strip the leading +
+        match = README_ENTRY_RE.match(content.strip())
+        if not match:
+            continue
+        display_name, url, owner, repo = match.group(1), match.group(2), match.group(3), match.group(4)
+        source_ref = unquote(match.group(5)) if match.group(5) else None
+        normalized_url = normalize_github_repo_url(url)
+        if normalized_url not in current_urls or normalized_url in seen_urls or normalized_url in base_urls:
+            continue
+        seen_urls.add(normalized_url)
+        new_entries.append({
+            "display_name": display_name,
+            "url": url,
+            "owner": owner,
+            "repo": repo,
+            "description": match.group(6),
+            "source_ref": source_ref,
+        })
+
+    return new_entries
+
+
+# ---------------------------------------------------------------------------
+# Main
+# ---------------------------------------------------------------------------
 
 
 def main() -> None:
@@ -236,61 +512,103 @@ def main() -> None:
             base_arg = sys.argv[i + 1]
 
     if not base_arg:
-        # Try to detect base ref from CI or git
         if os.environ.get("GITHUB_BASE_REF"):
             base_arg = f"origin/{os.environ['GITHUB_BASE_REF']}"
         else:
             base_arg = "origin/main"
 
-    # Verify base ref exists
     rev_parse = git("rev-parse", "--verify", base_arg)
     if not rev_parse:
-        print(f"WARNING: Base ref '{base_arg}' not found, skipping validation")
-        print("  (This is normal for the first commit on a new branch without CI)")
-        sys.exit(0)
+        print(f"ERROR: Base ref '{base_arg}' not found; validation cannot run")
+        sys.exit(1)
 
-    changed_dirs = get_changed_plugin_dirs(base_arg)
+    # A PR may be behind main. Comparing both tips mislabels newer base
+    # changes as changes from the PR; compare only its own branch commits.
+    if not git("merge-base", base_arg, "HEAD"):
+        print(f"ERROR: No merge base between '{base_arg}' and HEAD")
+        sys.exit(1)
 
-    if not changed_dirs:
-        print("No plugin directories changed. Nothing to validate.")
-        sys.exit(0)
-
-    print(f"Validating {len(changed_dirs)} changed plugin directory(ies)...\n")
-
+    has_failures = False
     total_errors = 0
     total_warnings = 0
-    has_failures = False
 
-    for plugin_dir in changed_dirs:
-        rel = plugin_dir.relative_to(REPO_ROOT)
-        errors, warnings = validate_plugin_dir(plugin_dir)
+    # --- Path 1: Validate committed bundles ---
+    changed_dirs = get_changed_plugin_dirs(base_arg)
 
-        if not errors and not warnings:
-            print(f"  PASS: {rel}")
-            continue
+    if changed_dirs:
+        print(f"Validating {len(changed_dirs)} changed plugin bundle(s)...\n")
+        for plugin_dir in changed_dirs:
+            rel = plugin_dir.relative_to(REPO_ROOT)
+            errors, warnings = validate_local_bundle(plugin_dir)
 
-        if errors:
-            has_failures = True
-            total_errors += len(errors)
-            print(f"  FAIL: {rel} ({len(errors)} error(s), {len(warnings)} warning(s))")
-            for err in errors:
-                print(f"    x {err}")
+            if not errors and not warnings:
+                print(f"  PASS: {rel}")
+                continue
 
-        if warnings:
-            total_warnings += len(warnings)
-            for warn in warnings:
-                print(f"    ! {warn}")
+            if errors:
+                has_failures = True
+                total_errors += len(errors)
+                print(f"  FAIL: {rel} ({len(errors)} error(s), {len(warnings)} warning(s))")
+                for err in errors:
+                    print(f"    x {err}")
 
-        print()
+            if warnings:
+                total_warnings += len(warnings)
+                for warn in warnings:
+                    print(f"    ! {warn}")
+            print()
+    else:
+        print("No plugin bundle directories changed.")
+
+    # --- Path 2: Validate new README entries against source repos ---
+    new_entries = get_new_readme_entries(base_arg)
+
+    if new_entries:
+        print(f"\nValidating {len(new_entries)} new README entry(ies) against source repos...\n")
+        for entry in new_entries:
+            owner, repo = entry["owner"], entry["repo"]
+            label = f"{entry['display_name']} ({owner}/{repo})"
+
+            # Check if a local bundle already exists (generator may have run)
+            local_dir = PLUGINS_DIR / owner / repo
+            if (
+                not entry.get("source_ref")
+                and local_dir.exists()
+                and (local_dir / ".codex-plugin" / "plugin.json").exists()
+            ):
+                print(f"  SKIP: {label} (local bundle exists, validated above)")
+                continue
+
+            print(f"  Fetching {owner}/{repo}...")
+            errors, warnings = validate_remote_repo(owner, repo, entry.get("source_ref"))
+
+            if not errors:
+                print(f"  PASS: {label}")
+            else:
+                has_failures = True
+                total_errors += len(errors)
+                print(f"  FAIL: {label} ({len(errors)} error(s))")
+                for err in errors:
+                    print(f"    x {err}")
+
+            if warnings:
+                total_warnings += len(warnings)
+                for warn in warnings:
+                    print(f"    ! {warn}")
+            print()
+
+    if not changed_dirs and not new_entries:
+        print("No plugin directories or README entries changed. Nothing to validate.")
+        sys.exit(0)
 
     if has_failures:
-        print(f"Validation failed: {total_errors} error(s), {total_warnings} warning(s)")
+        print(f"\nValidation failed: {total_errors} error(s), {total_warnings} warning(s)")
         sys.exit(1)
     elif total_warnings:
-        print(f"Validation passed with warnings: {total_warnings} warning(s)")
+        print(f"\nValidation passed with warnings: {total_warnings} warning(s)")
         sys.exit(0)
     else:
-        print(f"All {len(changed_dirs)} plugin(s) passed validation.")
+        print(f"\nAll checks passed.")
         sys.exit(0)
 
 

@@ -1,224 +1,225 @@
-# Sealos Skills
+# sealos-skills
 
-Deploy projects to [Sealos Cloud](https://sealos.io) from your AI agent.
+Agent plugin for deploying and operating apps on [Sealos Cloud](https://sealos.io),
+packaged in the [Agent Plugins](https://agent-plugins.org/) format and as a
+[DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) profile bundle.
+The same `use-sealos` skill is also installable through Codex, Claude Code,
+Cursor, Qoder, `skills.sh`, OpenClaw / ClawHub, CodeBuddy, Gemini CLI, Qwen
+Code, and generic repo importers.
 
-Sealos Skills is a plugin-first skill pack centered on Sealos Cloud development and deployment. It helps an AI agent inspect a project, prepare missing deployment artifacts, connect Sealos Cloud databases and object storage for development, build or reuse a container image, ship the app to Sealos Cloud, and view deployed resources in a local read-only canvas.
+Say "deploy X to Sealos" (or "帮我把 X 部署到 Sealos") in a compatible agent
+and the `use-sealos` skill handles the rest: sign-in, picking the fastest
+deploy path, databases, storage, public HTTPS, and post-deploy verification.
 
-The recommended way to use it is as an agent plugin installed with [`npx plugins`](https://www.npmjs.com/package/plugins). The same root `skills/` directory also remains compatible with `skills.sh` and context-only extension hosts such as Gemini CLI and Qwen Code.
+## What's inside
 
-## Quick Start
-
-### Recommended: install as a plugin
-
-Install the Sealos plugin into Codex:
-
-```bash
-npx plugins add https://github.com/labring/sealos-skills --target codex
+```
+package.json                        # DeepSeek Harness bundle manifest (`dsh.bundle`)
+cordis.patch.yml                    # inserts the skill provider into a dsh profile
+index.js                            # registers `use-sealos` on `ctx.skills`
+CLAUDE.md                           # context-only hosts (Gemini, Qwen, Amp / Kimi)
+gemini-extension.json               # Gemini CLI extension
+qwen-extension.json                 # Qwen Code extension
+openclaw.plugin.json                # unused on OpenClaw's native package.json path; install plugins/sealos instead
+.codex-plugin/plugin.json           # root Codex import manifest
+.agents/plugins/marketplace.json    # Codex marketplace entry
+.codebuddy-plugin/marketplace.json  # CodeBuddy marketplace
+skills/                             # skills.sh entries (symlinks → plugins/sealos/skills/*)
+plugins/sealos/
+├── .codex-plugin/plugin.json       # Codex marketplace plugin manifest
+├── .claude-plugin/plugin.json      # Claude Code manifest
+├── .cursor-plugin/plugin.json      # Cursor manifest
+├── .qoder-plugin/plugin.json       # Qoder manifest
+├── commands/sealos.md              # /sealos for compatible plugin hosts
+└── skills/
+    ├── use-sealos/
+    │   ├── SKILL.md                # intent router + execution rules
+    │   ├── references/             # loaded on demand
+    │   │   ├── deploy.md           # three deploy paths (store / image / source)
+    │   │   ├── build.md            # Dockerfile, linux/amd64 build, registry push
+    │   │   ├── databases.md        # KubeBlocks clusters + credentials
+    │   │   ├── platform.md         # manifest contract (labels, Ingress, storage, quota)
+    │   │   ├── operate.md          # status, logs, debugging, deletion
+    │   │   └── recipes.md          # per-app recipes for popular self-hosted software
+    │   └── scripts/
+    │       ├── sealos-api.py       # auth (OAuth2 device flow) + Template API, stdlib only
+    │       └── wait-app.sh         # post-deploy readiness + URL verification
+    ├── sealos-deploy/SKILL.md      # Brain managed-mode entry (MCP-gated pipeline)
+    └── k8s-kaniko-job/             # sandbox build executor (Kaniko Job → GHCR)
+        ├── SKILL.md
+        └── scripts/kaniko-build.py
 ```
 
-Install the Sealos plugin into Claude Code:
+## Installation
+
+### Cursor
+
+From a published GitHub repo: **Settings → Plugins**, paste the repository
+URL in **Search or Paste Link**, open the Sealos plugin, click **Add to
+Cursor**.
+
+For local development, symlink the skill into your personal skills folder:
 
 ```bash
-npx plugins add https://github.com/labring/sealos-skills --target claude-code
+ln -sfn "$(pwd)/plugins/sealos/skills/use-sealos" ~/.cursor/skills/use-sealos
 ```
 
-If you only use one detected agent tool on the machine, you can let `plugins` choose the target:
-
-```bash
-npx plugins add https://github.com/labring/sealos-skills
-```
-
-After installation, use the plugin from your agent:
-
-- **Codex CLI:** type `$sealos`
-- **Codex App:** click the **+** button in the lower-left corner of the chat input, choose **Plugins**, then choose **Sealos**
-- **Claude Code:** type `/sealos`
-
-![Select the Sealos plugin in Codex App](./assets/codex-sealos.png)
-
-Plugin examples:
+### Claude Code
 
 ```text
-$sealos deploy this repo to Sealos Cloud
-$sealos deploy /path/to/project
-$sealos deploy https://github.com/labring-sigs/kite
-$sealos create a cloud Postgres database for this repo and wire DATABASE_URL
-$sealos create private S3 object storage for uploads and wire env vars
+claude plugin marketplace add labring/sealos-skills
+claude plugin install sealos@sealos-skills
+/reload-plugins
 ```
 
-For Claude Code, use the same requests with `/sealos`:
+Use `/sealos` for interactive work. The marketplace also accepts a local
+checkout path.
+
+### Codex
+
+```sh
+codex plugin marketplace add labring/sealos-skills
+codex plugin add sealos@sealos
+```
+
+In Codex CLI, invoke `$sealos`; in Codex App, select Sealos under Plugins.
+The marketplace source is `.agents/plugins/marketplace.json`; the plugin
+manifest is `plugins/sealos/.codex-plugin/plugin.json`. A repository-root
+Codex manifest is also included for direct importers.
+
+### Qoder
+
+In Qoder, open the plugin **Marketplace** (Settings → Plugins → Marketplace),
+click **+ Create Plugin**, choose **import from a local folder**, and select
+`plugins/sealos` from a clone of this repository.
+
+To distribute, zip the contents of `plugins/sealos` (the zip root must
+contain `.qoder-plugin/plugin.json`) as `sealos-2.0.0.zip` and share or
+publish it through the Qoder marketplace.
+
+Use `/sealos` in Qoder after installation.
+
+### DeepSeek Harness
+
+This repository is a dsh profile bundle. After `npx @deepseek-ai/dsh web` works, install the plugin into the same `web` profile (`pnpm` must be on `PATH`):
+
+```sh
+npx @deepseek-ai/dsh plugin --profile web add github:labring/sealos-skills
+npx @deepseek-ai/dsh web
+```
+
+A local checkout:
+
+```sh
+npx @deepseek-ai/dsh plugin --profile web add /path/to/sealos-skills
+```
+
+`use-sealos` appears in the session skill catalog. Say "deploy X to Sealos"; the model loads the skill via the `skill` tool, then runs `scripts/sealos-api.py` / `kubectl` through bash.
+
+Login writes `~/.sealos/kubeconfig`; grant the host's required filesystem
+access when prompted.
+
+Add the GitHub topic `dsh-plugin` on the public repo so it shows up in the harness plugin index.
+
+### OpenClaw
+
+Install the plugin directory, not the repository root:
+
+```sh
+openclaw plugins install /path/to/sealos-skills/plugins/sealos
+```
+
+OpenClaw loads it as a Cursor bundle and exposes `use-sealos`. Slash-command
+exposure is not claimed. Say "deploy X to Sealos".
+
+Do not install the repo root. OpenClaw sees root `package.json` first, treats
+the checkout as a native plugin, and fails because that package has no
+`openclaw.extensions`. Root `openclaw.plugin.json` is not used on that path.
+
+### CodeBuddy
 
 ```text
-/sealos deploy this repo to Sealos Cloud
-/sealos deploy /path/to/project
-/sealos deploy https://github.com/labring-sigs/kite
-/sealos create a cloud Postgres database for this repo and wire DATABASE_URL
-/sealos create private S3 object storage for uploads and wire env vars
+/plugin marketplace add labring/sealos-skills
 ```
 
-In Codex App, select **Sealos** from **Plugins**, then describe what you want to deploy.
+Command exposure depends on the CodeBuddy runtime.
 
-### Other supported AI tools
+### Gemini CLI
 
-| Tool | Install | Usage |
-| --- | --- | --- |
-| Codex CLI / Codex App | `npx plugins add https://github.com/labring/sealos-skills --target codex` | `$sealos` in Codex CLI, or **+** → **Plugins** → **Sealos** in Codex App |
-| Claude Code | `npx plugins add https://github.com/labring/sealos-skills --target claude-code` | `/sealos` |
-| Claude Code marketplace flow | `/plugin marketplace add labring/sealos-skills` | `/sealos` |
-| OpenClaw / ClawHub | `clawhub install labring/sealos-skills` | Host command exposure depends on the ClawHub runtime |
-| CodeBuddy | `/plugin marketplace add labring/sealos-skills` | Host command exposure depends on the CodeBuddy runtime |
-| Gemini CLI | `gemini extensions install https://github.com/labring/sealos-skills` | Context-only extension; ask Gemini to use Sealos Skills |
-| Qwen Code | `qwen extensions install https://github.com/labring/sealos-skills` | Context-only extension; ask Qwen to use Sealos Skills |
-| Amp / Kimi / generic repo importers | Import `https://github.com/labring/sealos-skills.git` | Host-dependent |
+Context-only extension. Slash commands are not claimed.
 
-Gemini CLI and Qwen Code manifests provide repository context through `CLAUDE.md`; they do not claim slash-command support.
+```sh
+gemini extensions install https://github.com/labring/sealos-skills
+```
 
-### Alternative: install as a `skills.sh` skill pack
+Ask Gemini to deploy to Sealos Cloud. It loads `CLAUDE.md`, which points at
+`use-sealos`.
 
-If your agent uses `skills.sh` directly, install the same skills pack with:
+### Qwen Code
 
-```bash
+Context-only extension. Slash commands are not claimed.
+
+```sh
+qwen extensions install https://github.com/labring/sealos-skills
+```
+
+### skills.sh
+
+```sh
 npx skills add labring/sealos-skills
 ```
 
-Then run the deploy skill directly:
+The pack installs three skills: `use-sealos` (the interactive entry — say
+"deploy X to Sealos"), plus `sealos-deploy` and `k8s-kaniko-job`, which are
+inert outside a managed sandbox (see below).
 
-```text
-/sealos-deploy
-/sealos-deploy /path/to/project
-/sealos-deploy https://github.com/labring-sigs/kite
-/sealos-database create a cloud Postgres database for this repo and wire DATABASE_URL
-/sealos-s3 create private object storage for uploads and wire env vars
-```
+### Brain (managed sandbox)
 
-After a project has been deployed, run a local Sealos resource canvas UI:
+Brain's GitHub-deploy pipeline installs this pack into a Devbox with
+`npx skills add <repo> -y` and drives the `sealos-deploy` skill in managed
+mode (`SEALAI_DEPLOY_MODE=managed`, MCP handshake via `template_ready` /
+`deployment_completed`, source builds via a `k8s-kaniko-job` Kaniko Job).
+Point Brain's `DEPLOY_SKILL_SOURCE` env at this repository. The design and
+the full control-plane contract live in `BRAIN-ADAPTATION.md`.
 
-```text
-/sealos-canvas
-```
+### Amp / Kimi / generic repo importers
 
-`/sealos-deploy`, `/sealos-database`, and `/sealos-s3` are direct `skills.sh` skill entries. Plugin usage should go through `$sealos` in Codex or `/sealos` in Claude Code.
+Import `https://github.com/labring/sealos-skills.git`. Behavior is
+host-dependent. Context is `CLAUDE.md`; the skill lives at `skills/use-sealos`
+and `plugins/sealos/skills/use-sealos`.
 
-## Why Use the Plugin
+### First run
 
-Prefer the plugin install for Codex and Claude Code because it:
+Say "deploy X to Sealos". The skill checks credentials
+(`sealos-api.py status`) and, if needed, signs you in via OAuth2 device flow —
+or paste a kubeconfig from the Sealos web console into `~/.sealos/kubeconfig`.
 
-- installs all Sealos skills as one managed package
-- exposes the same skills across supported agent tools
-- keeps the plugin metadata, logo, prompts, commands, and capabilities together
-- avoids maintaining a separate packaged copy of the skills
+## Deploy strategy
 
-## Plugin Distribution
+1. **Template store** — 200+ one-click templates, deployed via the Template
+   API (~3 min).
+2. **Official Docker image** — a generated template (workloads + KubeBlocks
+   databases + Ingress) for self-hosted apps not in the store (~5-10 min).
+3. **Source build** — Dockerfile → `docker buildx --platform linux/amd64` →
+   registry push → image deploy (for the user's own projects).
 
-The Codex integration follows [OpenAI's Codex plugin build guide](https://developers.openai.com/codex/plugins/build):
+All three paths go through the Sealos Template API, so every deployment is
+tracked as an instance: visible in the Sealos UI and removable as a unit.
 
-- `.codex-plugin/plugin.json` contains plugin identity, discovery metadata, interface copy, default prompts, brand metadata, and asset paths relative to the repository root.
-- `.agents/plugins/marketplace.json` registers this repo-local plugin for local Codex marketplace testing.
-- `distribution/platforms.json` records platform support claims and evidence.
-- `marketplaces/README.md` owns marketplace rules and prevents command-support overclaims.
-- `scripts/validate-codex-plugin.py` validates the Codex manifest, repo marketplace, platform registry, and asset paths.
-- `skills/**/SKILL.md` remains the only skill source; do not add a second packaged copy of the skills.
+## Requirements
 
-Validate plugin metadata before publishing or pushing manifest changes:
+- `kubectl`, `python3` (stdlib only); `docker` + `gh` only for the source path
+- A Sealos account — the skill signs in via OAuth2 device flow, or paste a
+  kubeconfig from the Sealos web console into `~/.sealos/kubeconfig`
 
-```bash
-python3 scripts/validate-codex-plugin.py
-python3 -m json.tool .codex-plugin/plugin.json >/dev/null
-python3 -m json.tool .agents/plugins/marketplace.json >/dev/null
-python3 -m json.tool distribution/platforms.json >/dev/null
-```
+## Development
 
-## How Setup Works
+Scratch clones, test dumps, and other local-only artifacts go in
+`validation-assets/` (gitignored).
 
-You only need a plugin-compatible or `skills.sh` compatible AI agent and a project to deploy.
-
-During the deploy, database, and object-storage flows, Sealos Skills will:
-
-- check whether tools such as Docker and `kubectl` are available
-- guide the user through Sealos login when needed
-- use `sealos-cli` for Sealos Cloud database creation, connection details, and database operations
-- use `sealos-cli s3` for Sealos object storage buckets, credentials, quota checks, object operations, and presigned URLs
-- use or help prepare a container registry path such as Docker Hub or GHCR
-
-For an actual deployment, you will still need a Sealos Cloud account and access to a container registry, but these do not need to be fully set up before the skill starts. For database and object-storage work, you need a Sealos Cloud account and a workspace that can create the requested resources.
-
-## What Sealos Deploy Handles
-
-On a typical deploy, the agent will:
-
-- assess the project structure and runtime needs
-- reuse an existing image or build one when needed
-- generate a Sealos template
-- deploy and verify rollout
-
-Later runs can switch to an in-place update flow when an existing deployment is detected.
-
-## What Sealos Database Handles
-
-For a local project or Devbox that needs a cloud database, the agent will:
-
-- detect database signals such as `DATABASE_URL`, Prisma, Drizzle, MongoDB, MySQL, or Redis
-- use `sealos-cli database` to list, create, inspect, and connect Sealos Cloud databases
-- write only the required local env key without exposing secrets in chat
-- verify the app's real database path through migrations, introspection, or startup checks
-- manage public access only after confirmation
-
-## What Sealos S3 Handles
-
-For a local project or Devbox that needs S3-compatible object storage, the agent will:
-
-- detect object-storage signals such as S3 env keys, AWS SDK usage, MinIO, upload paths, or presigned URL code
-- use `sealos-cli s3` from `zjy365/sealos-cli#28` to list, create, inspect, and update object storage buckets
-- initialize S3 credentials only when needed and keep access keys out of chat
-- wire the smallest required local env keys for bucket, endpoint, access key, secret key, region, and path-style settings
-- verify upload, list, download, delete, or presigned URL behavior with the project's real storage path
-- make buckets public or rotate credentials only after confirmation
-
-## What Sealos Canvas Handles
-
-For a repository already deployed by `/sealos-deploy`, the agent will:
-
-1. Read `.sealos/state.json` to locate the deployed app.
-2. Query the Sealos namespace with read-only `kubectl get` commands.
-3. Start a temporary `127.0.0.1` canvas UI.
-4. Output and open the local UI address for inspection.
-
-If the project has not been deployed yet, `/sealos-canvas` stops and tells the user to run `/sealos-deploy` first.
-
-## Included Skills
-
-The plugin and `skills.sh` pack expose the same skill source:
-
-- `sealos-deploy` — deploy a local or GitHub project to Sealos Cloud
-- `sealos-database` — create, connect, and operate Sealos Cloud databases for development
-- `sealos-s3` — create buckets, connect credentials, check quota, and operate Sealos S3-compatible object storage
-- `sealos-canvas` — view deployed Sealos resources in a local read-only canvas UI
-- `sealos-app-builder` — build Sealos Desktop apps with SDK integration
-- `cloud-native-readiness` — assess deployment readiness
-- `dockerfile-skill` — generate production-ready Dockerfiles
-- `docker-to-sealos` — convert Docker Compose services into Sealos templates
-
-## Repository
-
-[`skills/`](./skills) is the single source of truth for Sealos deploy, Sealos canvas, and the supporting skills used during the deploy flow. The same root-level skills directory serves `skills.sh` installs and every plugin or extension manifest in this repository.
-
-Important distribution files:
-
-- [`.codex-plugin/plugin.json`](./.codex-plugin/plugin.json) — Codex plugin manifest
-- [`.agents/plugins/marketplace.json`](./.agents/plugins/marketplace.json) — local Codex marketplace entry
-- [`.claude-plugin/plugin.json`](./.claude-plugin/plugin.json) — Claude Code-compatible plugin manifest
-- [`marketplace.json`](./marketplace.json) and [`.claude-plugin/marketplace.json`](./.claude-plugin/marketplace.json) — Claude-compatible marketplace entries
-- [`.codebuddy-plugin/marketplace.json`](./.codebuddy-plugin/marketplace.json) — CodeBuddy marketplace entry
-- [`gemini-extension.json`](./gemini-extension.json) — Gemini CLI context extension
-- [`qwen-extension.json`](./qwen-extension.json) — Qwen Code context extension
-- [`openclaw.plugin.json`](./openclaw.plugin.json) — OpenClaw / ClawHub bundle pointer
-- [`commands/sealos.md`](./commands/sealos.md) — `/sealos` plugin command entry for compatible hosts
-- [`distribution/platforms.json`](./distribution/platforms.json) — platform support registry
-- [`marketplaces/README.md`](./marketplaces/README.md) — marketplace rules and support-claim ownership
-- [`scripts/validate-codex-plugin.py`](./scripts/validate-codex-plugin.py) — Codex plugin validation
-
-Do not add a second packaged copy of the skills. Root `skills/**` is the only skill source for all installation paths.
-
-## License
-
-MIT
+This 2.0 release replaces the previous eight-skill implementation. The
+standalone Canvas, Sealos Desktop app builder, cloud-native readiness,
+Dockerfile, and Compose-conversion skills are archived on the
+`codex/backup-before-next-20260928` branch. Deployment, database, object
+storage, and operations now route through `use-sealos`; Brain's managed
+deployment has its own `sealos-deploy` and `k8s-kaniko-job` skills.

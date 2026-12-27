@@ -1,0 +1,55 @@
+{
+  "name": "pro-motion",
+  "version": "1.2.0",
+  "description": "Five creative workflows for motion graphics, interactive websites, generative art, AI film storyboards and Blender renders. Shared reference analysis, continuity, audio and delivery checks.",
+  "author": {
+    "name": "jack-reson8",
+    "url": "https://github.com/jack-reson8"
+  },
+  "homepage": "https://github.com/jack-reson8/pro-motion",
+  "repository": "https://github.com/jack-reson8/pro-motion",
+  "license": "MIT",
+  "keywords": [
+    "3d",
+    "ai-video",
+    "animation",
+    "blender",
+    "brand-film",
+    "canvas",
+    "ffmpeg",
+    "generative-art",
+    "landing-page",
+    "launch-video",
+    "motion-graphics",
+    "music",
+    "p5js",
+    "seedance",
+    "sonic-logo",
+    "suno",
+    "video",
+    "website"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Pro Motion",
+    "shortDescription": "Motion graphics, WebGL, p5 art, AI films and Blender",
+    "longDescription": "Five creative workflows for motion graphics, interactive websites, generative art, AI film storyboards and Blender renders. Shared reference analysis, continuity, audio and delivery checks.",
+    "developerName": "jack-reson8",
+    "category": "Creativity",
+    "capabilities": [
+      "Interactive",
+      "Read",
+      "Write"
+    ],
+    "websiteURL": "https://github.com/jack-reson8/pro-motion",
+    "defaultPrompt": [
+      "Design an original scroll story for my product, with a mobile fallback",
+      "Turn this track into a launch film with a shot map",
+      "Storyboard a character film and check the joins before generation"
+    ],
+    "brandColor": "#E8452C",
+    "screenshots": [],
+    "privacyPolicyURL": "https://github.com/jack-reson8/pro-motion/blob/main/PRIVACY.md",
+    "termsOfServiceURL": "https://github.com/jack-reson8/pro-motion/blob/main/LICENSE"
+  }
+}

@@ -66,7 +66,7 @@ bkt admin logging <command> [flags]
 Display the current logging configuration of a Bitbucket Data Center
 instance, including the active log level and whether asynchronous logging
 is enabled. Output defaults to human-readable text but supports JSON via
-the --output flag. Requires a Data Center context.
+the --json flag. Requires a Data Center context.
 
 ### Usage
 
@@ -80,7 +80,7 @@ bkt admin logging get [flags]
 |---|---|---|
 | `--context` | `-c` | Active Bitbucket context name |
 | `--format` |  | Output format: json or yaml (alias for --json/--yaml) |
-| `--jq` |  | Apply a jq expression to JSON output (requires --json or --format json) |
+| `--jq` |  | Apply a jq expression (implies JSON when no output format flag is set) |
 | `--json` |  | Output in JSON format when supported |
 | `--template` |  | Render output using Go templates |
 | `--yaml` |  | Output in YAML format when supported |
@@ -92,7 +92,7 @@ bkt admin logging get [flags]
   bkt admin logging get
 
   # Show logging config as JSON
-  bkt admin logging get --output json
+  bkt admin logging get --json
 
   # Query a specific DC context
   bkt admin logging get --context prod-dc
@@ -125,7 +125,7 @@ bkt admin logging set [flags]
 |---|---|---|
 | `--context` | `-c` | Active Bitbucket context name |
 | `--format` |  | Output format: json or yaml (alias for --json/--yaml) |
-| `--jq` |  | Apply a jq expression to JSON output (requires --json or --format json) |
+| `--jq` |  | Apply a jq expression (implies JSON when no output format flag is set) |
 | `--json` |  | Output in JSON format when supported |
 | `--template` |  | Render output using Go templates |
 | `--yaml` |  | Output in YAML format when supported |
@@ -186,7 +186,7 @@ bkt admin secrets rotate [flags]
 |---|---|---|
 | `--context` | `-c` | Active Bitbucket context name |
 | `--format` |  | Output format: json or yaml (alias for --json/--yaml) |
-| `--jq` |  | Apply a jq expression to JSON output (requires --json or --format json) |
+| `--jq` |  | Apply a jq expression (implies JSON when no output format flag is set) |
 | `--json` |  | Output in JSON format when supported |
 | `--template` |  | Render output using Go templates |
 | `--yaml` |  | Output in YAML format when supported |
@@ -200,4 +200,3 @@ bkt admin secrets rotate [flags]
   # Rotate keys on a named DC context
   bkt admin secrets rotate --context prod-dc
 ```
-

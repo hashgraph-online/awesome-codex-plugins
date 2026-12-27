@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "yaptake": {
+      "type": "stdio",
+      "command": "vaporcut",
+      "args": [
+        "mcp"
+      ]
+    }
+  }
+}

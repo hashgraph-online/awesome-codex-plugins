@@ -1,0 +1,45 @@
+{
+  "name": "pronounce",
+  "version": "2.54.0",
+  "description": "Pronounce developer jargon out loud — 2013+ confidence-tagged entries (Neon, Carbon, Hydrogen, Argon, GIF, JSON, JWT, …). Ships the pronounce-word skill and the pronounce MCP server.",
+  "author": {
+    "name": "anzy-renlab-ai",
+    "url": "https://github.com/anzy-renlab-ai"
+  },
+  "homepage": "https://pronounce.renlab.ai",
+  "repository": "https://github.com/anzy-renlab-ai/pronounce",
+  "license": "MIT",
+  "keywords": [
+    "pronunciation",
+    "developer-jargon",
+    "text-to-speech",
+    "tts",
+    "ipa",
+    "dictionary",
+    "mcp",
+    "accessibility"
+  ],
+  "interface": {
+    "displayName": "Pronounce",
+    "shortDescription": "Hear how developer jargon is actually pronounced",
+    "longDescription": "A confidence-tagged pronunciation dictionary for developer jargon — Neon, Carbon, Hydrogen, Argon, nginx, GIF, JSON, Pydantic — with an MP3 you can hear and a source link where one exists, plus a CLI, skill and MCP server so your AI answers with audio instead of a phonetic guess.",
+    "developerName": "anzy-renlab-ai",
+    "category": "developer-tools",
+    "capabilities": [
+      "pronunciation-lookup",
+      "text-to-speech",
+      "developer-dictionary",
+      "mcp-server"
+    ],
+    "websiteURL": "https://pronounce.renlab.ai",
+    "privacyPolicyURL": "https://github.com/anzy-renlab-ai/pronounce/blob/main/PRIVACY.md",
+    "termsOfServiceURL": "https://github.com/anzy-renlab-ai/pronounce/blob/main/LICENSE",
+    "composerIcon": "./assets/icon.svg",
+    "logo": "./assets/icon.svg",
+    "screenshots": [
+      "./pitch/say-it-cli-screenshot.png",
+      "./integrations/vscode/media/screenshot-kubectl.png"
+    ]
+  },
+  "mcpServers": "./.mcp.json"
+}

@@ -1,7 +1,7 @@
 {
   "name": "x-developer",
-  "version": "2.4.16",
-  "description": "X (Twitter) data platform skill for AI coding agents. 100+ REST API endpoints, 2 MCP tools, 23 extraction types, HMAC webhooks.",
+  "version": "2.8.1",
+  "description": "Twitter scraper Skills & Twitter MCP server setup for Claude Code, Codex & Cursor. Search tweets, export followers & monitor accounts with Xquik. Not affiliated with X Corp.",
   "author": {
     "name": "Xquik",
     "url": "https://docs.xquik.com"
@@ -15,12 +15,46 @@
   "bugs": {
     "url": "https://github.com/Xquik-dev/x-twitter-scraper/issues"
   },
+  "packageManager": "bun@1.4.3",
+  "scripts": {
+    "check": "tsc --noEmit && type-coverage -p tsconfig.json --strict --at-least 100 && eslint --config eslint.config.mts --flag unstable_native_nodejs_ts_config --max-warnings 0 . && bun test"
+  },
+  "engines": {
+    "bun": ">=1.4.0"
+  },
   "keywords": [
+    "twitter-scraper",
+    "claude-code-twitter",
+    "twitter-mcp-server",
+    "x-mcp-server",
     "twitter",
     "x-api",
     "twitter-api",
+    "twitter-api-alternative",
+    "x-api-alternative",
+    "twitter-scraper-api",
+    "twitter-search",
+    "advanced-twitter-search",
+    "twitter-data-api",
+    "x-data-api",
+    "tweet-search-api",
+    "tweet-analytics",
+    "twitter-analytics",
+    "twitter-api-pricing",
+    "twitter-api-key",
+    "twitter-followers",
+    "twitter-trends",
+    "tweet-archive",
+    "twitter-monitoring",
+    "twitter-follower-export",
+    "x-twitter-scraper",
+    "x-scraper-api",
+    "social-listening",
+    "sentiment-analysis",
+    "competitor-monitoring",
     "mcp",
     "mcp-server",
+    "x-mcp",
     "agent-skill",
     "skills",
     "ai-agent",
@@ -31,27 +65,48 @@
     "gemini-cli",
     "windsurf",
     "data-extraction",
-    "twitter-scraper",
     "social-media",
     "webhooks",
     "monitoring",
     "giveaway",
     "usage-estimates",
     "rest-api",
-    "scraper"
+    "scraper",
+    "xquik"
   ],
   "files": [
     ".codex-plugin",
+    ".claude-plugin",
+    ".mcp.json",
     "assets",
-    "skills",
-    "!skills/_artifacts",
-    "openclaw.plugin.json"
+    "commands",
+    "context7.json",
+    "docker-mcp-registry/xquik",
+    "glama.json",
+    "logo.png",
+    "mcp.json",
+    "openclaw.plugin.json",
+    "plugin.json",
+    "registry.json",
+    "server.json",
+    "skills/*/LICENSE",
+    "skills/*/SKILL.md",
+    "skills/*/metadata.json",
+    "skills/*/references/*.md",
+    "skills.sh.json",
+    "start.sh",
+    "stub-server.ts",
+    "task-guides",
+    "x-twitter-scraper.json"
   ],
-  "scripts": {
-    "check-versions": "node scripts/check-versions.mjs",
-    "prepublishOnly": "node scripts/check-versions.mjs"
-  },
   "devDependencies": {
-    "@tanstack/intent": "0.0.40"
+    "@types/bun": "1.4.5",
+    "@types/node": "26.6.5",
+    "@typescript/native": "npm:typescript@7.0.2",
+    "eslint": "10.13.0",
+    "fast-check": "4.10.2",
+    "type-coverage": "2.30.4",
+    "typescript": "npm:@typescript/typescript6@6.0.2",
+    "typescript-eslint": "8.72.0"
   }
 }

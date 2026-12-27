@@ -1,527 +1,205 @@
-<p align="center">
-  <img src="assets/logo.svg" alt="brooks-lint" width="200">
-</p>
+<p align="center"><img src="assets/logo.svg" alt="brooks-lint" width="150"></p>
 
-<h1 align="center">brooks-lint</h1>
+# brooks-lint
 
-<p align="center">
-  <strong>AI code reviews grounded in twelve classic engineering books.<br>
-  Consistent. Traceable. Actionable.</strong>
-</p>
+**English** · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Español](README.es.md)
 
-<p align="center">
-  <strong>English</strong> · <a href="README.zh-CN.md">简体中文</a>
-</p>
+![Source version](https://img.shields.io/badge/version-2.2.0-blue.svg)
+![MIT](https://img.shields.io/badge/license-MIT-green.svg)
 
-<p align="center">
-  <a href="#the-six-decay-risks">The Six Decay Risks</a> •
-  <a href="#what-it-looks-like">What It Looks Like</a> •
-  <a href="#benchmark">Benchmark</a> •
-  <a href="#installation">Installation</a>
-</p>
+Six focused workflows for code review, architecture, technical debt, test quality, a health dashboard, and scoped repairs — grounded in fourteen classic engineering books. The seventh skill checks explicit code contracts with Lean 4.
 
-<p align="center">
-  <img src="https://img.shields.io/badge/version-1.3.0-blue.svg" alt="Version">
-  <img src="https://img.shields.io/badge/license-MIT-green.svg" alt="MIT License">
-  <img src="https://img.shields.io/badge/Claude_Code-Plugin-blueviolet.svg" alt="Claude Code Plugin">
-  <img src="https://img.shields.io/badge/Codex_CLI-Skill-orange.svg" alt="Codex CLI Skill">
-  <img src="https://img.shields.io/github/stars/hyhmrright/brooks-lint?style=social" alt="GitHub Stars">
-</p>
+Published versions: [npm](https://www.npmjs.com/package/brooks-lint) · [GitHub Releases](https://github.com/hyhmrright/brooks-lint/releases)
 
-<p align="center">
-  <a href="https://hyhmrright.github.io/brooks-lint/"><img src="assets/demo.gif" alt="brooks-lint reviewing code: a /brooks-review command produces a 28/100 health score and cited Symptom → Source → Consequence → Remedy findings" width="820"></a>
-</p>
+[Migration from 1.9.1 to 2.0.0](docs/migration-v2.md)
+brooks-lint is a collection of Agent Skills, shared guidance and small deterministic reporting tools. Your coding agent performs the diagnosis; the project supplies a repeatable workflow, risk vocabulary and reporting contract. It is not a static analyzer and it does not guarantee that a model finds every defect.
 
-<p align="center">
-  <strong><a href="https://hyhmrright.github.io/brooks-lint/">→ Visit the website</a></strong>
-</p>
+## Quick start: Codex
 
----
+The Codex installer creates `~/.codex/AGENTS.md` for review guidance when no instructions exist there. With `--project`, it checks the current directory instead. Use `--skills-only` to skip this step.
 
-> *"The bearing of a child takes nine months, no matter how many women are assigned."*
-> — Frederick Brooks, *The Mythical Man-Month* (1975)
-
-**50 years later, Brooks was still right — and so were McConnell, Fowler, Martin, Hunt & Thomas, Evans, Ousterhout, Winters, Meszaros, Osherove, Feathers, and the Google Testing team.**
-
-Most code quality tools count lines and cyclomatic complexity. **brooks-lint** goes deeper — it diagnoses your code against six decay risk dimensions synthesized from twelve classic engineering books, producing structured findings with book citations, severity labels, and concrete remedies every time.
-
-For the full source-to-skill mapping, including exceptions and false-positive guards, see
-[`skills/_shared/source-coverage.md`](skills/_shared/source-coverage.md).
-
-## The Twelve Books
-
-| Book | Author | Contributes to |
-|------|--------|----------------|
-| *The Mythical Man-Month* | Frederick Brooks | R2, R4, R5 |
-| *Code Complete* | Steve McConnell | R1, R4 |
-| *Refactoring* | Martin Fowler | R1, R2, R3, R4, R6 |
-| *Clean Architecture* | Robert C. Martin | R2, R5 |
-| *The Pragmatic Programmer* | Hunt & Thomas | R2, R3, R4, R5, T2, T3 |
-| *Domain-Driven Design* | Eric Evans | R1, R3, R6 |
-| *A Philosophy of Software Design* | John Ousterhout | R1, R4 |
-| *Software Engineering at Google* | Winters, Manshreck & Wright | R2, R5 |
-| *The Art of Unit Testing* | Roy Osherove | T1, T2, T4, T5 |
-| *How Google Tests Software* | James A. Whittaker, Jason Arbon & Jeff Carollo | T5, T6 |
-| *Working Effectively with Legacy Code* | Michael Feathers | T4, T5, T6 |
-| *xUnit Test Patterns* | Gerard Meszaros | T1, T2, T3, T4 |
-
-## The Six Decay Risks
-
-brooks-lint evaluates your code across **six production-code decay risks** and **six test-suite decay risks** synthesized from twelve classic engineering books:
-
-| Decay Risk | Diagnostic Question | Sources |
-|------------|---------------------|---------|
-| 🧠 Cognitive Overload | How much mental effort to understand this? | Code Complete, Refactoring, DDD, Philosophy of SD |
-| 🔗 Change Propagation | How many unrelated things break on one change? | Refactoring, Clean Architecture, Pragmatic, SE@Google |
-| 📋 Knowledge Duplication | Is the same decision expressed in multiple places? | Pragmatic, Refactoring, DDD |
-| 🌀 Accidental Complexity | Is the code more complex than the problem? | Refactoring, Code Complete, Brooks, Philosophy of SD |
-| 🏗️ Dependency Disorder | Do dependencies flow in a consistent direction? | Clean Architecture, Brooks, Pragmatic, SE@Google |
-| 🗺️ Domain Model Distortion | Does the code faithfully represent the domain? | DDD, Refactoring |
-
-> Philosophy of SD = *A Philosophy of Software Design* (Ousterhout) · SE@Google = *Software Engineering at Google* (Winters et al.)
-
-## What It Looks Like
-
-Given this code:
-
-```python
-class UserService:
-    def update_profile(self, user_id, name, email, avatar_url):
-        user = self.db.query(f"SELECT * FROM users WHERE id = {user_id}")
-        user['email'] = email
-        ...
-        if user['email'] != email:   # always False — silent bug
-            self.smtp.send(...)
-        points = user['login_count'] * 10 + 500
-        self.db.execute(f"UPDATE loyalty SET points={points} WHERE user_id={user_id}")
-```
-
-brooks-lint produces:
-
----
-
-**Health Score: 28/100**
-
-*This method concentrates four unrelated business responsibilities into a single function, contains a logic bug that silently suppresses email change notifications, and is wide open to SQL injection.*
-
-### 🔴 Change Propagation — Single Method Changes for Four Unrelated Business Reasons
-**Symptom:** `update_profile` performs profile field updates, email change notifications, loyalty points recalculation, and cache invalidation all in one method body.
-**Source:** Fowler — *Refactoring* — Divergent Change; Hunt & Thomas — *The Pragmatic Programmer* — Orthogonality
-**Consequence:** Any change to the loyalty formula risks breaking email notifications and vice versa. Every edit carries regression risk across four unrelated domains simultaneously.
-**Remedy:** Extract `NotificationService`, `LoyaltyService`, and `UserCacheInvalidator`. `UserService.update_profile` should orchestrate by calling each — it should hold no implementation logic itself.
-
-### 🔴 Domain Model Distortion — Silent Logic Bug: Email Notification Never Fires
-**Symptom:** `user['email'] = email` overwrites the old value before `if user['email'] != email` — the condition is always `False`. The notification is dead code.
-**Source:** McConnell — *Code Complete* — Ch. 17: Unusual Control Structures
-**Consequence:** Users are never notified when their email address changes. Silent data integrity failure — the system appears functional while violating a business rule.
-**Remedy:** Capture `old_email = user['email']` before any mutation. Compare against `old_email`, not `user['email']`.
-
-*(+ 6 more findings including SQL injection, dependency disorder, magic numbers)*
-
-### Architecture Audit with Dependency Graph
-
-In Mode 2 (Architecture Audit), brooks-lint generates a **Mermaid dependency graph** at the top of the report. Modules are color-coded by severity: red = Critical findings, yellow = Warning, green = clean.
-
-```mermaid
-graph TD
-    subgraph src/api
-        AuthController
-        UserController
-    end
-    subgraph src/domain
-        UserService
-        OrderService
-    end
-    subgraph src/infra
-        Database
-        EmailClient
-    end
-
-    AuthController --> UserService
-    UserController --> UserService
-    UserController --> OrderService
-    OrderService --> UserService
-    OrderService --> EmailClient
-    UserService --> Database
-    EmailClient -.->|circular| OrderService
-
-    classDef critical fill:#ff6b6b,stroke:#c92a2a,color:#fff
-    classDef warning fill:#ffd43b,stroke:#e67700
-    classDef clean fill:#51cf66,stroke:#2b8a3e,color:#fff
-
-    class OrderService,EmailClient critical
-    class AuthController warning
-    class UserService,UserController,Database clean
-```
-
-The graph renders natively in GitHub, Notion, and other Markdown environments — no extra tools needed.
-
-## See More Examples
-
-The [Full Gallery](docs/gallery.md) has real brooks-lint output across Python, TypeScript, Go, and Java — including PR reviews, architecture audits with Mermaid dependency graphs, tech debt assessments, and test quality reviews.
-
-New to the decay risks? The [**Decay Risk Field Guide**](https://hyhmrright.github.io/brooks-lint/guide.html) explains all six — diagnostic question, signature symptoms, source books, and remedy for each.
-
----
-
-## Benchmark
-
-Tested across 3 real-world scenarios (PR review, architecture audit, tech debt assessment):
-
-| Criterion | brooks-lint | Claude alone |
-|-----------|:-----------:|:------------:|
-| Structured findings (Symptom → Source → Consequence → Remedy) | ✅ 100% | ❌ 0% |
-| Book citations per finding | ✅ 100% | ❌ 0% |
-| Severity labels (🔴/🟡/🟢) | ✅ 100% | ❌ 0% |
-| Health Score (0–100) | ✅ 100% | ❌ 0% |
-| Detects Change Propagation | ✅ 100% | ✅ 100% |
-| **Overall pass rate** | **94%** | **16%** |
-
-The gap isn't what Claude *can* find — it's what it *consistently* finds, with traceable evidence and actionable remedies every time.
-
-## How It Compares
-
-| | brooks-lint | ESLint / Pylint | GitHub Copilot Review | Plain Claude |
-|---|:---:|:---:|:---:|:---:|
-| Detects syntax & style issues | — | ✅ | ✅ | ~ |
-| Structured diagnosis chain | ✅ | ❌ | ❌ | ❌ |
-| Traces findings to classic books | ✅ | ❌ | ❌ | ❌ |
-| Consistent severity labels | ✅ | ✅ | ~ | ❌ |
-| Architecture-level insights | ✅ | ❌ | ~ | ~ |
-| Domain model analysis | ✅ | ❌ | ❌ | ~ |
-| Zero config, no plugins to install | ✅ | ❌ | ✅ | ✅ |
-| Works with any language | ✅ | ❌ | ✅ | ✅ |
-
-> `~` = occasionally / inconsistently
-
-**brooks-lint doesn't replace your linter.** It catches what linters can't: architectural drift, knowledge silos, and domain model distortion — the problems that slow teams down for months before anyone notices.
-
-## Installation
-
-### Claude Code (Recommended)
-
-#### Via Plugin Marketplace
 ```bash
+# Source checkout: Git + Bash
+git clone https://github.com/hyhmrright/brooks-lint.git
+cd brooks-lint
+bash scripts/install.sh codex
+```
+
+```text
+$brooks-review Review the current diff and identify supported maintainability risks.
+$brooks-health Assess this repository; distinguish missing evidence from clean dimensions.
+```
+
+This installs the current source into the global Codex skills directory. Start a new session if skills are not discovered. To install into another project, run the installer by its absolute path from that project with `codex --project`. Keep `_shared` beside the skill folders. See the [Codex guide](docs/codex-setup.md) for layout and capability checks.
+
+Install the latest published package with Node.js 20+: `npx brooks-lint@latest install codex`. See [getting started](docs/getting-started.md) for other installation targets.
+
+Install from npm 2.2.0 or from `main` for all seven skills, including `brooks-verify`. Verify needs Python 3, a trusted Lean 4 executable on PATH and a writable temporary directory.
+
+## Choose the smallest workflow that fits
+
+| Skill | Use it for | Changes files? |
+|---|---|---|
+| `$brooks-review` | A diff or specified code: governing contract, supported risks and a discriminating witness. | No |
+| `$brooks-audit` | Module dependencies, ownership and boundary integrity; onboarding also has a dedicated guide. | No |
+| `$brooks-debt` | Maintainability debt, priorities and a repayment plan. | No |
+| `$brooks-test` | An existing test suite: what failures its assertions do and do not detect. | No |
+| `$brooks-health` | An abbreviated four-dimension assessment and evidence-scoped dashboard. | No |
+| `$brooks-sweep` | Diagnose and apply authorized, verifiable repairs within a bounded scope. | Yes |
+| [`$brooks-verify`](docs/lean-review.md) | Check a supported source file against an independent contract with Lean 4. Get a replayable proof, a certified counterexample, or an explanation of what remains unverified. | No |
+
+For multi-file updates, use Verify as an optional check on new projects. To gate a pinned tool and invocation in CI, require both a source-bound Lean proof and a real CLI replay that checks the exit status, target mutations in order and final bytes. [Experimental results and replay commands](docs/research/001-evidence.md).
+
+Use `$brooks-review` in Codex; other hosts have their own invocation syntax. Natural-language discovery depends on the host and model. Health is a summary, not four exhaustive audits. Sweep requires editing and verification capabilities and respects existing authorization; it does not demand another approval merely because a change spans files.
+
+## What a report means
+
+A retained finding follows **Symptom → Source → Consequence → Remedy**: observable evidence, the relevant engineering principle, its consequence, and a scoped response. Book references explain the framework; they do not prove a diagnosis or a chapter-level claim. Protected behavior and unresolved obligations should be reported without invented deductions. Predictions must be distinguished from checks actually executed.
+
+The score is a configured summary of retained findings, **not a probability of correctness**. Health uses one ledger for Code Quality, Architecture, Tech Debt and Test Quality. When execution is available and permitted, bundled Node tools calculate and finalize the report. A required dimension with missing decisive evidence is **unassessed**, so no numeric composite is emitted. Only PR quality with no diff is **skipped**, with its weight redistributed. An assessed dimension with no supported findings is different from an unknown dimension.
+
+The delivery helper checks that supplied output bytes equal the finalized report and match its receipt. It does not verify diagnostic truth, later UI rendering or transport. Without permitted tool execution, the guide requires explicit verification limits; it must not invent a tool receipt. [Ledger and tool contract](skills/brooks-health/score-ledger.md).
+
+Sweep defaults to **three total repair rounds**, including the initial and Critical-only rounds. User time/tool budgets also apply. It reports a supported stop reason and unresolved work. A clean local scope can coexist with unknown broader dashboard dimensions. [Sweep guide](skills/brooks-sweep/sweep-guide.md).
+
+## Risk vocabulary
+
+| Production code | Tests |
+|---|---|
+| R1 — Cognitive Overload | T1 — Test Obscurity |
+| R2 — Change Propagation | T2 — Test Brittleness |
+| R3 — Knowledge Duplication | T3 — Test Duplication |
+| R4 — Accidental Complexity | T4 — Mock Abuse |
+| R5 — Dependency Disorder | T5 — Coverage Illusion |
+| R6 — Domain Model Distortion | T6 — Architecture Mismatch |
+
+## The Fourteen Books
+
+| Book | Author |
+|---|---|
+| *The Mythical Man-Month* | Frederick P. Brooks Jr. |
+| *Code Complete* | Steve McConnell |
+| *Refactoring* | Martin Fowler |
+| *Clean Architecture* | Robert C. Martin |
+| *Clean Code* | Robert C. Martin |
+| *The Pragmatic Programmer* | Andrew Hunt & David Thomas |
+| *Domain-Driven Design* | Eric Evans |
+| *A Philosophy of Software Design* | John Ousterhout |
+| *Software Engineering at Google* | Titus Winters, Tom Manshreck & Hyrum Wright |
+| *The Art of Unit Testing* | Roy Osherove |
+| *How Google Tests Software* | James Whittaker, Jason Arbon & Jeff Carollo |
+| *Working Effectively with Legacy Code* | Michael Feathers |
+| *xUnit Test Patterns* | Gerard Meszaros |
+| *Design Patterns* | Erich Gamma, Richard Helm, Ralph Johnson & John Vlissides |
+
+The detailed [source coverage matrix](skills/_shared/source-coverage.md) records concepts, tradeoffs and false-positive guards. These risks are this project’s synthesis, not an official taxonomy authored jointly by the books’ writers.
+
+<a id="benchmark"></a>
+
+## Benchmark: choose a workflow, inspect its results
+
+Try a skill on a task you already need to do: a review with a concrete witness, a dependency diagnosis, a debt plan, a test gap, a scoped dashboard or a verified repair. The table shows **the six benchmarked skills**, including ties and regressions. Workflow usefulness and measured improvement are separate claims.
+
+| Experiment | Skill / evidence | Baseline → skill | Observed change |
+|---|---|---:|---|
+| E1 | [review](docs/benchmark-evidence.md#review) | 6/6 → 6/6 | No additional passes |
+| E1 | [audit](docs/benchmark-evidence.md#audit) | 6/6 → 6/6 | No additional passes |
+| E1 | [test](docs/benchmark-evidence.md#test-the-difference-and-the-correction) | 5/6 → 6/6 | **+1 passing answer**; BV5-23 |
+| E2 | [debt](docs/benchmark-evidence.md#debt--older-case-only-baseline) | 11/15 → 12/15 | **+1 complete-supported answer**; older baseline |
+| E3 | [health](docs/benchmark-evidence.md#health--adverse-result-remains-visible) | 15/18 → 10/18 | **−5 passing answers**; excessive abstention |
+| E3 | [sweep](docs/benchmark-evidence.md#sweep--advantage-limited-to-one-family) | 15/18 → 18/18 | **+3 passing answers**; repeats in one family |
+
+**Read within each experiment, not across rows.** E1: generic checklist versus focused guidance, six cases per skill, one response per arm. E2: older case-only baseline versus guidance, five debt cases × three repeats; counts complete-supported answers, not E1’s primary passes. E3: generic checklist versus full guidance, 18 responses per skill and arm in the 72-answer health/sweep campaign. Sweep’s gain is confined to one priority-routing family. Health’s later fixes have offline coverage but **no completed post-fix efficacy result**. Do not combine these counts into an overall accuracy or a six-skill ranking.
+
+**E1** — CLI-selected `gpt-6.1-terra / low`; 18 cases × two groups = **36 answers**, one answer per case and group. The E1 rows count primary behavioral passes after offline adjudication: all five axes (diagnosis, contract scope, discriminating witness, remedy and verification honesty) must pass, with no missed expected issue or established false claim.
+
+**A concrete difference — BV5-23:** the contract requires an integer for a numeric string. The skill answer identified a 309-digit input that becomes `Infinity` and a protection gap in the two supplied tests. The checklist answer failed the required mutant-comparison axis; it was not penalized retrospectively for missing this newly supported observation.
+
+**A correction — BV5-24:** we initially rejected the checklist answer, then accepted its behaviorally equivalent assertion-failure witness. The original judgments and revisions remain available. One paired advantage in reused development cases is not general superiority.
+
+### Put it to work on your own code
+
+These are starting prompts and intended deliverables, not additional benchmark wins. Supply a concrete scope and review the evidence before acting.
+
+| Skill | A useful first task |
+|---|---|
+| `$brooks-review` | Review this diff against its contract; show a minimal input that distinguishes a defect from protected behavior. |
+| `$brooks-audit` | Trace this dependency across module boundaries; identify the owner of the violated rule. |
+| `$brooks-debt` | Rank these maintenance problems by change impact; propose the smallest repayment step. |
+| `$brooks-test` | Show a faulty implementation these tests would accept, and the assertion that distinguishes it. |
+| `$brooks-health` | Assess this scope with one finding ledger; separate supported findings, clean dimensions and unknowns. |
+| `$brooks-sweep` | Diagnose and repair this authorized scope within three total rounds; run available checks and report what remains. |
+
+These studies use related development-authored cases and non-independent grading. Repeated answers are not independent projects. Static supplied instructions do not test native skill discovery, all models or the entire source tree.
+
+| Evidence | What it checks |
+|---|---|
+| Product regressions | Installation, scoring arithmetic, exact delivery and bounded-stop fixtures |
+| 30-report parser benchmark | Severity/risk extraction and SARIF, not whether diagnoses are true |
+| Model comparisons | Specified tasks, models, instruction revisions and rubrics |
+
+[Frozen plan](https://github.com/hyhmrright/brooks-lint/blob/17bd333/docs/research/focused-skill-recovery/results/2026-11-16-live/plan.json) · [Raw answers and records](https://github.com/hyhmrright/brooks-lint/tree/17bd333/docs/research/focused-skill-recovery/results/2026-11-16-live) · [Quoted judgments and corrections](https://github.com/hyhmrright/brooks-lint/blob/17bd333/docs/research/focused-skill-recovery/results/2026-11-16-live/adjudication/README.md) · [Six benchmarked skills: evidence and limits](docs/benchmark-evidence.md)
+
+<a id="installation"></a>
+
+## Installation and compatibility
+
+Maintainer verification currently covers **Codex**. Other integrations remain available, but earlier host verification is historical; installer layout tests are not end-to-end compatibility tests. Community reports should include host version and reproduction steps. The installers support 13 named targets plus the generic `agents` destination.
+
+`<platform> = opencode · cursor · windsurf · antigravity · pi · kiro · copilot · droid · dsh · gemini · codex · claude · bob · agents`
+
+[Codex](docs/codex-setup.md) · [OpenCode](docs/opencode-setup.md) · [Cursor](docs/cursor-setup.md) · [Windsurf](docs/windsurf-setup.md) · [Antigravity](docs/antigravity-setup.md) · [pi](docs/pi-setup.md) · [GitHub Copilot](docs/copilot-setup.md) · [Kiro](docs/kiro-setup.md) · [Factory Droid](docs/factory-droid-setup.md) · [DeepSeek Harness](docs/dsh-setup.md) · [IBM Bob](docs/bob-setup.md)
+
+The existing Claude Code marketplace commands are retained; this path is not currently maintainer-tested:
+
+```text
 /plugin marketplace add hyhmrright/brooks-lint
 /plugin install brooks-lint@brooks-lint-marketplace
 ```
 
-Short-form commands (`/brooks-review`) are auto-installed on first session start. To install manually:
-```bash
-cp commands/*.md ~/.claude/commands/
-```
-
-#### Manual Install
-```bash
-mkdir -p ~/.claude/skills/brooks-lint
-cp -r skills/* ~/.claude/skills/brooks-lint/
-```
-
-### Gemini CLI
-
-#### Via Extension
-```bash
-/extensions install https://github.com/hyhmrright/brooks-lint
-```
-
-#### Manual Install
-```bash
-mkdir -p ~/.gemini/skills/brooks-lint
-cp -r skills/* ~/.gemini/skills/brooks-lint/
-```
-
-### Codex CLI
-
-#### Via Skill Installer (in Codex session)
-```
-Install the brooks-lint skill from hyhmrright/brooks-lint
-```
-
-#### Command Line
-```bash
-python3 ~/.codex/skills/.system/skill-installer/scripts/install-skill-from-github.py \
-  --repo hyhmrright/brooks-lint --path skills --name brooks-lint
-```
-
-#### Manual Install
-```bash
-git clone https://github.com/hyhmrright/brooks-lint.git /tmp/brooks-lint
-mkdir -p ~/.codex/skills/brooks-lint
-cp -r /tmp/brooks-lint/skills/* ~/.codex/skills/brooks-lint/
-```
-
-## Slash Commands
-
-### Claude Code
-| Command | Short Form | Action |
-|---------|------------|--------|
-| `/brooks-lint:brooks-review` | `/brooks-review` | PR-level code review |
-| `/brooks-lint:brooks-audit` | `/brooks-audit` | Full architecture audit |
-| `/brooks-lint:brooks-debt` | `/brooks-debt` | Tech debt assessment |
-| `/brooks-lint:brooks-test` | `/brooks-test` | Test suite health review |
-| `/brooks-lint:brooks-health` | `/brooks-health` | Health dashboard — all four dimensions |
-| `/brooks-lint:brooks-sweep` | `/brooks-sweep` | Full sweep — analyse all dimensions and auto-fix findings |
-
-> Short-form commands are auto-installed on first session start by the session-start hook.
-
-### Gemini CLI
-| Command | Action |
-|---------|--------|
-| `/brooks-review` | PR-level code review |
-| `/brooks-audit` | Full architecture audit |
-| `/brooks-debt` | Tech debt assessment |
-| `/brooks-test` | Test suite health review |
-| `/brooks-health` | Health dashboard — all four dimensions |
-| `/brooks-sweep` | Full sweep — analyse all dimensions and auto-fix findings |
-
-### Codex CLI
-
-| Command | Action |
-|---------|--------|
-| `$brooks-review` | PR-level code review |
-| `$brooks-audit` | Full architecture audit |
-| `$brooks-debt` | Tech debt assessment |
-| `$brooks-test` | Test suite health review |
-| `$brooks-health` | Health dashboard — all four dimensions |
-| `$brooks-sweep` | Full sweep — analyse all dimensions and auto-fix findings |
-
-The skills also trigger automatically when you discuss code quality, architecture, maintainability, or test health.
-
-## Usage
-
-### PR Review
-
-```
-/brooks-review                      # Claude Code (short form) / Gemini CLI
-/brooks-lint:brooks-review          # Claude Code (full form)
-$brooks-review                      # Codex CLI
-```
-
-Paste a diff or point the AI at changed files. Diagnoses each of the six decay risks with specific findings in Symptom → Source → Consequence → Remedy format.
-
-### Architecture Audit
-
-```
-/brooks-audit                       # Claude Code (short form) / Gemini CLI
-/brooks-lint:brooks-audit           # Claude Code (full form)
-$brooks-audit                       # Codex CLI
-```
-
-Describe your project structure or share key files. It maps module dependencies, identifies circular dependencies, and checks Conway's Law alignment.
-
-### Tech Debt Assessment
-
-```
-/brooks-debt                        # Claude Code (short form) / Gemini CLI
-/brooks-lint:brooks-debt            # Claude Code (full form)
-$brooks-debt                        # Codex CLI
-```
-
-Classifies your debt across the six decay risks, scores each finding by Pain × Spread priority, and produces a prioritized repayment roadmap with Critical / Scheduled / Monitored classification.
-
-### Test Quality Review
-
-```
-/brooks-test                        # Claude Code (short form) / Gemini CLI
-/brooks-lint:brooks-test            # Claude Code (full form)
-$brooks-test                        # Codex CLI
-```
-
-Audits your test suite against six test-space decay risks — Test Obscurity, Test Brittleness, Test Duplication, Mock Abuse, Coverage Illusion, and Architecture Mismatch — sourced from xUnit Test Patterns, The Art of Unit Testing, How Google Tests Software, and Working Effectively with Legacy Code. PR reviews also include a lightweight Step 7 Quick Test Check automatically (skipped for docs-only or non-production diffs).
-
-### Health Dashboard
-
-```
-/brooks-health                      # Claude Code (short form) / Gemini CLI
-/brooks-lint:brooks-health          # Claude Code (full form)
-$brooks-health                      # Codex CLI
-```
-
-Runs abbreviated scans across all four quality dimensions and produces a weighted composite Health Score (0–100). Use it before a release, when onboarding a new team, or whenever you want a big-picture "how are we doing?" report. For deeper diagnosis on any dimension, use the focused skill instead.
-
-### Full Sweep
-
-```
-/brooks-sweep                       # Claude Code (short form) / Gemini CLI
-/brooks-lint:brooks-sweep           # Claude Code (full form)
-$brooks-sweep                       # Codex CLI
-```
-
-Runs a unified scan across all production (R1–R6) and test (T1–T6) decay risks plus architecture in a single pass, then applies fixes: safe changes are auto-applied immediately, multi-file or interface-touching changes require confirmation, and complex architectural decisions are flagged as manual items. Outputs a Fix Log, Health Score delta, and a residual item list.
-
 ## Configuration
-
-Place a `.brooks-lint.yaml` in your project root to customize review behavior:
 
 ```yaml
 version: 1
-
-disable:
-  - T5   # skip coverage metrics check — we don't enforce coverage
-
-severity:
-  R1: suggestion   # downgrade Cognitive Overload findings for this domain
-
+strictness: balanced
 ignore:
-  - "**/*.generated.*"
   - "**/vendor/**"
+sweep:
+  max_iterations: 3
+# Optional: deliberately omit a risk from this review.
+# disable:
+#   - T5
 ```
 
-Copy [`.brooks-lint.example.yaml`](.brooks-lint.example.yaml) as a starting point.
-All settings are optional — omit the file entirely for default behavior.
+Copy [`.brooks-lint.example.yaml`](.brooks-lint.example.yaml). The shared contract defines `strictness`, `severity`, `ignore`, `focus`/`disable`, custom `Cx` risks and scoped suppression. Disabling T5 intentionally omits its diagnosis; T5 is not merely a code-coverage percentage check. [Configuration and report contract](skills/_shared/common.md).
 
-| Setting | Description |
-|---------|-------------|
-| `disable` | Risk codes to skip (`R1`–`R6`, `T1`–`T6`) |
-| `severity` | Override severity tier (`critical` / `warning` / `suggestion`) |
-| `ignore` | Glob patterns for files to exclude |
-| `focus` | Evaluate only these risk codes (cannot combine with `disable`) |
+## CI integration is a separate path
 
----
-
-## Why These Books, Why Now?
-
-In the age of AI-assisted coding, we're writing more code faster than ever. But the insights from six decades of software engineering haven't changed:
-
-> *"The complexity of software is an essential property, not an accidental one."*
-> — Frederick Brooks
-
-AI can help you write code faster, but it can't tell you whether you're building a cathedral or a tar pit. **brooks-lint bridges that gap** — it brings the hard-won wisdom of twelve classic engineering books into your modern development workflow.
-
-The decay risks these authors identified are more relevant than ever:
-- **Adding AI assistants** doesn't fix cognitive overload or domain model distortion
-- **Generating more code** increases change propagation and knowledge duplication
-- **Moving faster** makes accidental complexity and dependency disorder even more dangerous
-
-## Project Structure
-
-```
-brooks-lint/
-├── .claude-plugin/              # Claude Code plugin metadata
-├── .codex-plugin/               # Codex CLI plugin metadata
-├── skills/
-│   ├── _shared/                 # Shared framework files
-│   │   ├── common.md            # Iron Law, Project Config, Report Template, Health Score
-│   │   ├── source-coverage.md   # 12-book coverage matrix, tradeoffs, false-positive guards
-│   │   ├── decay-risks.md       # Six decay risks with symptoms and book citations
-│   │   ├── test-decay-risks.md  # Six test-space decay risks with book citations
-│   │   ├── remedy-guide.md      # --fix mode: actionable Remedy enhancement rules
-│   │   └── custom-risks-guide.md  # Template for project-specific risk codes
-│   ├── brooks-review/           # Mode 1: PR Review
-│   │   ├── SKILL.md
-│   │   └── pr-review-guide.md
-│   ├── brooks-audit/            # Mode 2: Architecture Audit
-│   │   ├── SKILL.md
-│   │   └── architecture-guide.md
-│   ├── brooks-debt/             # Mode 3: Tech Debt Assessment
-│   │   ├── SKILL.md
-│   │   └── debt-guide.md
-│   ├── brooks-test/             # Mode 4: Test Quality Review
-│   │   ├── SKILL.md
-│   │   └── test-guide.md
-│   ├── brooks-health/           # Mode 5: Health Dashboard
-│   │   ├── SKILL.md
-│   │   └── health-guide.md
-│   └── brooks-sweep/            # Mode 6: Full Sweep & Auto-Fix
-│       ├── SKILL.md
-│       └── sweep-guide.md
-├── hooks/                       # SessionStart hook
-├── commands/                    # Short-form command wrappers (auto-installed by hook)
-├── evals/                       # Benchmark test cases
-│   └── evals.json
-└── assets/
-    └── logo.svg
-```
-
-## CI/CD Integration
-
-Automate brooks-lint on every PR using the GitHub Action:
+The shipped GitHub Action uses an **Anthropic-compatible API**, not Codex login. It supports **review of the collected diff only**, without interactive repository tools or repairs. This historical provider path is not part of current maintainer live verification. Use the example below after its matching tag appears in GitHub Releases.
 
 ```yaml
-# .github/workflows/brooks-lint.yml
-name: Brooks-Lint PR Review
-on:
-  pull_request:
-    types: [opened, synchronize, reopened]
-
-jobs:
-  brooks-lint:
-    runs-on: ubuntu-latest
-    permissions:
-      pull-requests: write
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - uses: hyhmrright/brooks-lint/.github/actions/brooks-lint@main
-        with:
-          mode: review
-          anthropic-api-key: ${{ secrets.ANTHROPIC_API_KEY }}
-          fail-below: 70
+- uses: hyhmrright/brooks-lint/.github/actions/brooks-lint@v2.2.0
+  with:
+    mode: review
+    anthropic-api-key: ${{ secrets.ANTHROPIC_API_KEY }}
 ```
 
-See [`docs/github-action-example.yml`](docs/github-action-example.yml) for the full template.
+See [runner contracts](docs/runner-contracts.md) and the [full workflow template](docs/github-action-example.yml) for base-config trust, fork restrictions, invalid reports and permissions. No fixed per-run price is promised; usage depends on the selected provider, model and input.
 
-The action posts the review as a PR comment and optionally fails the check if the Health Score drops below a threshold. If `.brooks-lint-history.json` is committed to your repo, the comment also includes a trend delta (e.g., "85 → 82 (−3) over last 3 runs").
+## Development and contributions
 
-**Cost:** ~$0.05–0.15 per PR run depending on diff size and model. Recommend running on `pull_request` events only.
+Offline validation:
 
-## Roadmap
+```bash
+npm run validate
+npm test
+npm run evals
+npm run benchmark
+npm run evals:codex:validate
+```
 
-> **Current state (v1.0):** 12-book foundation, 6 production decay risks (R1–R6) + 6 test decay risks (T1–T6), 5 skills — PR Review, Architecture Audit, Tech Debt, Test Quality, Health Dashboard. Earlier entries below describe historical milestones, not the current feature set.
+Live Codex evaluation is opt-in and uses a separately chosen model and budget. Do not run the historical Anthropic evaluation as part of ordinary offline checks. Read [CONTRIBUTING.md](CONTRIBUTING.md), [the changelog](CHANGELOG.md) and [historical examples](docs/gallery.md). Thanks to contributors, including [@Sad-happy](https://github.com/Sad-happy) for the native DSH integration in [#44](https://github.com/hyhmrright/brooks-lint/pull/44).
 
-- [x] **v0.2**: Plugin infrastructure (`.claude-plugin/`, hooks, slash commands)
-- [x] **v0.3**: Eight Brooks dimensions, documentation completeness scoring
-- [x] **v0.4**: Six-book framework, decay risk dimensions, diagnosis chain, benchmark suite
-- [x] **v0.5**: Test Quality Review (Mode 4) — four testing books, six test decay risks
-- [x] **v0.6**: Mermaid dependency graph in Architecture Audit
-- [x] **v0.7**: `.brooks-lint.yaml` project config, Mode 2 proactive context, 10-book expansion
-- [x] **v0.8**: Independent skill architecture with namespaced commands
-- [x] **v0.9**: Step validation, auto-diff scope, `/brooks-health` dashboard, trend tracking, triage mode, `--fix` remedies, onboarding report, GitHub Action
-- [x] **v1.0**: Eval automation (`run-evals-live.mjs`), custom risk extension (`Cx` codes)
+MIT — [LICENSE](LICENSE).
 
-Want to help? The best contributions right now are new eval test cases and improved decay risk symptom patterns. See [CONTRIBUTING.md](CONTRIBUTING.md).
-
-## Contributing
-
-See [CONTRIBUTING.md](CONTRIBUTING.md) for how to add findings, improve guides, or expand the benchmark suite.
-
-Run `/brooks-review` on your own PR — we review contributions with the tool we're building.
-
-## License
-
-MIT License — see [LICENSE](LICENSE) for details.
-
-## Acknowledgments
-
-This project stands on the shoulders of twelve giants:
-
-**Production Code Framework**
-- Frederick P. Brooks Jr. — *The Mythical Man-Month* (1975, Anniversary Edition 1995)
-- Steve McConnell — *Code Complete* (1993, 2nd ed. 2004)
-- Martin Fowler — *Refactoring* (1999, 2nd ed. 2018)
-- Robert C. Martin — *Clean Architecture* (2017)
-- Andrew Hunt & David Thomas — *The Pragmatic Programmer* (1999, 20th Anniversary Ed. 2019)
-- Eric Evans — *Domain-Driven Design* (2003)
-- John Ousterhout — *A Philosophy of Software Design* (2018)
-- Titus Winters, Tom Manshreck, and Hyrum Wright — *Software Engineering at Google* (2020)
-
-**Test Quality Framework**
-- Gerard Meszaros — *xUnit Test Patterns* (2007)
-- Roy Osherove — *The Art of Unit Testing* (2009, 3rd ed. 2023)
-- Google Engineering — *How Google Tests Software* (2012)
-- Michael Feathers — *Working Effectively with Legacy Code* (2004)
-
-The decay risks encoded in this tool are our synthesis of their ideas, applied to modern code quality assessment.
-
----
-
-## Star History
-
-[![Star History Chart](https://api.star-history.com/svg?repos=hyhmrright/brooks-lint&type=Date)](https://star-history.com/#hyhmrright/brooks-lint&Date)
-
----
-
-<p align="center">
-  <strong>⭐ If this tool helped you see your codebase differently, give it a star!</strong>
-</p>
+[![Star History](assets/star-history.svg)](https://github.com/hyhmrright/brooks-lint/stargazers)

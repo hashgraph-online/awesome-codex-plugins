@@ -62,7 +62,7 @@ bkt context create <name> [flags]
 |---|---|---|
 | `--context` | `-c` | Active Bitbucket context name |
 | `--format` |  | Output format: json or yaml (alias for --json/--yaml) |
-| `--jq` |  | Apply a jq expression to JSON output (requires --json or --format json) |
+| `--jq` |  | Apply a jq expression (implies JSON when no output format flag is set) |
 | `--json` |  | Output in JSON format when supported |
 | `--template` |  | Render output using Go templates |
 | `--yaml` |  | Output in YAML format when supported |
@@ -74,7 +74,7 @@ bkt context create <name> [flags]
   bkt context create work --host bitbucket.mycompany.com --project TEAM
 
   # Create a Cloud context with a default repository
-  bkt context create oss --host bitbucket.org --workspace my-team --repo api-service
+  bkt context create oss --host api.bitbucket.org --workspace my-team --repo api-service
 
   # Create a context and immediately make it active
   bkt context create staging --host staging.bb.internal --project OPS --set-active
@@ -100,7 +100,7 @@ bkt context delete <name> [flags]
 |---|---|---|
 | `--context` | `-c` | Active Bitbucket context name |
 | `--format` |  | Output format: json or yaml (alias for --json/--yaml) |
-| `--jq` |  | Apply a jq expression to JSON output (requires --json or --format json) |
+| `--jq` |  | Apply a jq expression (implies JSON when no output format flag is set) |
 | `--json` |  | Output in JSON format when supported |
 | `--template` |  | Render output using Go templates |
 | `--yaml` |  | Output in YAML format when supported |
@@ -135,7 +135,7 @@ bkt context list [flags]
 |---|---|---|
 | `--context` | `-c` | Active Bitbucket context name |
 | `--format` |  | Output format: json or yaml (alias for --json/--yaml) |
-| `--jq` |  | Apply a jq expression to JSON output (requires --json or --format json) |
+| `--jq` |  | Apply a jq expression (implies JSON when no output format flag is set) |
 | `--json` |  | Output in JSON format when supported |
 | `--template` |  | Render output using Go templates |
 | `--yaml` |  | Output in YAML format when supported |
@@ -150,7 +150,7 @@ bkt context list [flags]
   bkt context ls
 
   # List contexts as JSON
-  bkt context list --output json
+  bkt context list --json
 ```
 
 ## bkt context use
@@ -171,7 +171,7 @@ bkt context use <name> [flags]
 |---|---|---|
 | `--context` | `-c` | Active Bitbucket context name |
 | `--format` |  | Output format: json or yaml (alias for --json/--yaml) |
-| `--jq` |  | Apply a jq expression to JSON output (requires --json or --format json) |
+| `--jq` |  | Apply a jq expression (implies JSON when no output format flag is set) |
 | `--json` |  | Output in JSON format when supported |
 | `--template` |  | Render output using Go templates |
 | `--yaml` |  | Output in YAML format when supported |
@@ -185,4 +185,3 @@ bkt context use <name> [flags]
   # Switch to a personal Cloud context
   bkt context use personal
 ```
-

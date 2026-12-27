@@ -1,6 +1,6 @@
 ---
 name: rescue
-description: 'Delegate a substantial diagnosis, implementation, or follow-up task to Claude Code through the tracked-job runtime. Args: --background, --wait, --resume, --resume-last, --fresh, --write, --model <model>, --effort <low|medium|high|xhigh|max>, --prompt-file <path>, [task text]. Defaults to opus + xhigh effort. Use when Claude should investigate or change things, not when the user only wants review findings.'
+description: 'Delegate a substantial diagnosis, implementation, or follow-up task to Claude Code through the tracked-job runtime. Args: --background, --wait, --resume, --resume-last, --fresh, --write, --model <model>, --effort <low|medium|high|xhigh|max>, --prompt-file <path>, [task text]. Defaults to CC_PLUGIN_CODEX_DEFAULT_MODEL (otherwise opus) and CC_PLUGIN_CODEX_DEFAULT_EFFORT (otherwise no forced effort). Use when Claude should investigate or change things, not when the user only wants review findings.'
 ---
 
 # Claude Code Rescue
@@ -24,6 +24,13 @@ Raw slash-command arguments:
 
 Supported arguments: `--background`, `--wait`, `--resume`, `--resume-last`, `--fresh`, `--write`, `--model <model>`, `--effort <low|medium|high|xhigh|max>`, `--prompt-file <path>`, plus free-text task text
 
+Companion defaults: model=CC_PLUGIN_CODEX_DEFAULT_MODEL (otherwise opus), and effort=CC_PLUGIN_CODEX_DEFAULT_EFFORT (otherwise omitted). The companion forwards `--effort` only when the user passes it or that variable is set, so `fable`, `opus`, `sonnet`, and `haiku` each keep Claude Code's own effort default when neither is set. Claude Code owns which effort levels each model supports.
+
+When the user omits `--model`, omit it from the companion command so the configured default can apply.
+When the user omits `--effort`, omit it from the companion command so `CC_PLUGIN_CODEX_DEFAULT_EFFORT` can apply. Do not invent an effort when that variable is unset.
+
+Forward `--model` unchanged to the companion. The companion trims surrounding whitespace, canonicalizes the friendly aliases `fable`, `opus`, `sonnet`, and `haiku` to lowercase, then forwards every other `--model` value unchanged to Claude Code. Claude Code owns alias resolution and supported effort levels; `/model` is the authoritative picker for the current account and provider.
+
 Main-thread routing rules:
 - If the user explicitly invoked `$cc:rescue` or `Claude Code Rescue`, do not keep the work in the main Codex thread. Delegate it.
 - If the user did not supply a task, ask what Claude Code should investigate or fix.
@@ -40,6 +47,7 @@ Main-thread routing rules:
 - This size-and-scope heuristic belongs to the main Codex thread. The child subagent does not get to override it.
 - If `--resume` or `--resume-last` is present without `--wait`, and the new instruction is substantial, open-ended, or likely to take more than a quick follow-up, the main thread should usually prefer background execution for the subagent. Keep that as a parent-side choice only. Do not inject `--background` into the child request or the companion command.
 - Default to `--write` unless the user explicitly wants read-only behavior or only review, diagnosis, or research without edits.
+- Rescue, including `--write`, passes `--setting-sources user` only when `.claude/**`, `.mcp.json`, `CLAUDE.md`, `CLAUDE.local.md`, or `AGENTS.md` at any depth differs from the merge-base with the default branch, or the checkout shares no history with that branch. Names match case-insensitively, a `.claude` path counts even when it is the whole entry, an untracked `.claude/` directory entry counts, a tracked in-repo symlink target counts when the symlink path is project config, and a checkout with no commits yet is compared to the empty tree. The companion then prints one line. Relay that note to the user unchanged. Claude Code older than 2.1.281 is refused in that case, and the changed settings are not loaded.
 - If `--resume` or `--resume-last` is present, continue the latest tracked Claude Code task. If `--fresh` is present, start a new task.
 - If none of `--resume`, `--resume-last`, or `--fresh` is present, first run:
   `node "<plugin-root>/scripts/claude-companion.mjs" task-resume-candidate --json`
@@ -56,16 +64,13 @@ Main-thread routing rules:
 - If a legacy request still includes `--notify-parent-on-complete`, treat it as a compatibility alias. Background built-in rescue now attempts parent wake-up by default.
 
 Subagent launch:
-- By default, use Codex's `spawn_agent` tool with `agent_type: "default"`.
+- By default, use Codex's `spawn_agent` tool. Omit `agent_type`; an omitted `agent_type` already selects the built-in default agent, and Codex only advertises that parameter when custom agents are configured.
 - Never satisfy background rescue by launching `claude-companion.mjs task` itself as a detached shell process. Do not use `&`, `nohup`, detached `spawn`, or any equivalent direct background process launch from the parent.
 - If a legacy request still includes `--builtin-agent`, treat it as a compatibility alias for the default built-in path. It should not change behavior.
 - Prefer `fork_context: false` for the built-in rescue child. The parent should pass a self-contained forwarding message instead of replaying the full parent thread by default.
 - Only consider `fork_context: true` as a last resort for a short follow-up where essential context truly cannot be summarized. Avoid it for large or long-lived threads because it can exhaust the child context window.
-- The built-in rescue path must set `model: "gpt-5.4-mini"` and `reasoning_effort: "medium"` on `spawn_agent` so the transient forwarding child stays cheap and predictable.
-- Before spawning the built-in child, emit one short commentary update that records the attempted subagent model selection. Default text should clearly say the parent is starting the built-in rescue child with `gpt-5.4-mini` at `medium` effort.
-- Prefer `gpt-5.4-mini` for that built-in child, but if `spawn_agent` rejects that model with an explicit model-availability error such as `Unknown model`, `model unavailable`, or equivalent "not in list / unavailable" wording, retry once with `model: "gpt-5.4"` and the same `reasoning_effort: "medium"`.
-- If that fallback happens, emit one short commentary update that clearly says `gpt-5.4-mini` was unavailable and the parent is retrying with `gpt-5.4`.
-- Do not use that fallback for arbitrary failures. If the error is not clearly a model-unavailable problem, surface it instead of silently retrying with `gpt-5.4`.
+- The built-in rescue path must omit `model` on `spawn_agent` so the child inherits the parent model, and must set `reasoning_effort: "medium"` so the transient forwarding child stays cheap and predictable. Never pin a specific Codex model name here; the available catalog is owned by the host CLI and changes between releases.
+- Before spawning the built-in child, emit one short commentary update that clearly says the parent is starting the built-in rescue child on the inherited model at `medium` effort.
 - Remove `--background` and `--wait` before spawning the subagent. Those flags control only whether the main thread waits on the subagent.
 - Pass only the routing and task arguments that actually belong to `claude-companion.mjs task`.
 - If the free-text task begins with `/`, preserve it verbatim in the spawned subagent request. Do not strip the slash or rewrite it into a local Codex command.
@@ -74,6 +79,7 @@ Subagent launch:
 - If that helper returns a non-empty `ownerSessionId`, include `--owner-session-id <owner-session-id>` in the companion command so tracked Claude Code jobs stay attached to the user-facing parent session for `$cc:status` / `$cc:result`.
 - If it returns an empty `ownerSessionId`, omit `--owner-session-id` entirely. Never leave an empty routing placeholder such as `--owner-session-id  --job-id`.
 - If that helper returns a non-empty `jobId`, pass it into the companion command as an internal `--job-id <reserved-job-id>` routing flag.
+- Whenever forwarding that reserved `--job-id`, also pass `--cwd <workspace-root>` using `workspaceRoot` from the same helper response. Reserved job ids are workspace-scoped.
 - Add an internal companion routing flag that reflects whether the user will see this result in the current turn:
   - Foreground rescue must add `--view-state on-success`
   - Background rescue must add `--view-state defer`
@@ -120,10 +126,11 @@ Subagent launch:
 - The built-in rescue path must use a compact strict forwarding message. It must:
   - identify the child as a transient forwarding worker for Claude Code rescue
   - include exactly one shell command to run
-  - run that command as one blocking foreground shell-tool call, not as a background terminal/session
-  - do not request a shell session id, poll a shell session later, or return before the companion command exits
-  - if the available shell tool is `exec_command`, call it once in non-interactive mode and wait for command exit in that same call
-  - for foreground rescue only, tell the child to return that command's stdout text exactly, with no preamble, summary, code fence, trimming, normalization, or punctuation changes
+  - run that command in the foreground, not as a background terminal/session
+  - do not start a second command or a detached process, and do not return before the companion command exits
+  - if the available shell tool is `exec_command`, call it in non-interactive mode with the longest `yield_time_ms` it allows; if it returns a session id before the command exits, keep waiting on that same session with `write_stdin` and empty `chars` until it exits
+  - when using `exec_command`, pass `sandbox_permissions: "require_escalated"` and the justification `Allow the Claude Code companion to contact the Claude API for this requested task.` on that one call; do not first try the companion command in the default network-disabled sandbox
+  - for foreground rescue only, tell the child to return that command's stdout text exactly, with no preamble, summary, code fence, trimming, normalization, or punctuation changes; when the output arrives across several waits, join it in order and drop the shell tool's own chunk headers such as `Chunk ID`, `Wall time`, and `Output:`
   - tell the child to ignore stderr progress chatter such as `[cc] ...` lines and preserve only the stdout-equivalent final result text
   - if a parent thread id is provided for experimental background notification, allow one extra `send_input` call after a successful shell result and before finishing
   - the child prompt must mention the tool name `send_input` literally; do not replace it with a vague instruction like "send a message to the parent"
@@ -141,6 +148,7 @@ Subagent launch:
   - for background rescue, use that same steering message as the child's own final assistant message instead of echoing the raw companion result
   - tell the child not to inspect the repository, read files, grep, or do the task directly
   - tell the child not to reinterpret routing flags that were already resolved by the parent
+  - include the matching `--cwd <workspace-root>` whenever the command includes that reserved `--job-id`
   - tell the child to copy the resolved rescue task text byte-for-byte into that exact command after parent-side routing flags are removed
   - explicitly forbid appending terminal punctuation, adding quotes, dropping prefixes such as `completed:`, or stripping leading slash commands such as `/simplify`
   - include one short exact-output example such as `completed:/simplify make the output compact`

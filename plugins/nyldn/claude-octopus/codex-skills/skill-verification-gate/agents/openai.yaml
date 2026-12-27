@@ -1,0 +1,5 @@
+interface:
+  display_name: "Verification Gate"
+  short_description: "Check completion claims against current execution evidence"
+policy:
+  allow_implicit_invocation: false

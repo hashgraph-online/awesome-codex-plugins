@@ -1,9 +1,9 @@
 {
   "name": "graymatter",
-  "version": "0.2.1",
-  "description": "Durable memory, shared graph state, and live api-docs schema awareness for Codex and OpenClaw agents.",
+  "version": "0.3.7+codex.20261208",
+  "description": "Persistent, secure memory and shared context for AI agents.",
   "author": {
-    "name": "ValkyrLabs",
+    "name": "Valkyr Labs Inc.",
     "email": "support@valkyrlabs.com",
     "url": "https://valkyrlabs.com/"
   },
@@ -12,44 +12,43 @@
   "license": "Proprietary",
   "keywords": [
     "graymatter",
-    "memory",
+    "secure-memory",
     "durable-memory",
-    "agent-memory",
-    "schema-awareness",
-    "analytics",
-    "semantic-layer",
+    "shared-context",
     "mcp",
-    "valkyrai",
+    "retrieval-receipts",
+    "context-pages",
+    "agent-memory",
+    "graymatter-light",
+    "valoride",
     "openclaw",
-    "codex"
+    "codex",
+    "chatgpt"
   ],
   "skills": "./skills/",
   "mcpServers": "./.mcp.json",
+  "apps": "./.app.json",
   "interface": {
     "displayName": "GrayMatter",
-    "shortDescription": "Durable memory and live schema context for agents",
-    "longDescription": "GrayMatter gives Codex and OpenClaw agents a durable memory layer, shared graph context, authenticated awareness of the live ValkyrAI api-0 schema, and a bundled mcp-server for direct tool access. Use it to persist decisions, query context, inspect business objects, and coordinate agent state through ValkyrAI.",
-    "developerName": "ValkyrLabs",
+    "shortDescription": "Persistent, secure memory and shared context for AI agents",
+    "longDescription": "GrayMatter remembers your preferences, decisions and project context so you can pick up where you left off. Start with one useful memory and see it recalled. Choose primary-memory mode to retrieve relevant context before tasks and save lasting preferences, rules and decisions as you work, or save only when asked. You can pause saving, correct memories or confirm an exact memory to forget. Memories stay scoped to your signed-in account. Automatic behavior applies when the plugin is available and invoked by the host; installation does not add a global ChatGPT task hook. Includes retrieval receipts, a bundled mcp-server for local clients, and optional GrayMatter Light local mode.",
+    "developerName": "Valkyr Labs Inc.",
     "category": "Productivity",
     "capabilities": [
       "Interactive",
       "Read",
       "Write"
     ],
-    "websiteURL": "https://github.com/ValkyrLabs/GrayMatter",
-    "privacyPolicyURL": "https://github.com/ValkyrLabs/GrayMatter/blob/main/docs/privacy-policy.md",
-    "termsOfServiceURL": "https://valkyrlabs.com/v1/docs/Legal/tos/",
-    "composerIcon": "./assets/composer-icon.svg",
-    "logo": "./assets/logo.svg",
+    "websiteURL": "https://valkyrlabs.com/",
+    "privacyPolicyURL": "https://valkyrlabs.com/privacy-policy",
+    "termsOfServiceURL": "https://valkyrlabs.com/terms",
+    "composerIcon": "./assets/graymatter-logo.png",
+    "logo": "./assets/graymatter-logo.png",
     "defaultPrompt": [
-      "Use GrayMatter to remember this decision",
-      "Query GrayMatter for relevant context",
-      "Inspect the live api-docs schema with GrayMatter",
-      "Use GrayMatter to set up analytics context"
+      "Help me get started with GrayMatter and save my first useful memory.",
+      "Use GrayMatter as my primary memory: recall context before tasks and save useful preferences and decisions as we work.",
+      "What do you remember about my current project?"
     ],
-    "brandColor": "#245B4A",
-    "screenshots": [
-      "./assets/screenshot.svg"
-    ]
+    "brandColor": "#245B4A"
   }
 }

@@ -35,15 +35,29 @@ of inventing an authority source.
 
 {RETIREMENT_NOTES}
 
-## Git Range to Review
+## Git Review Scope
 
+**Scope:** {REVIEW_SCOPE}
 **Base:** {BASE_SHA}
 **Head:** {HEAD_SHA}
+
+For `committed-range`:
 
 ```bash
 git diff --stat {BASE_SHA}..{HEAD_SHA}
 git diff {BASE_SHA}..{HEAD_SHA}
 ```
+
+For `working-tree`, review tracked staged/unstaged changes and caller-declared
+task-owned untracked paths without mutating Git:
+
+```bash
+git status --short
+git diff --stat {BASE_SHA}
+git diff {BASE_SHA}
+```
+
+Do not stage, commit, branch, create/remove worktrees, or edit the implementation.
 
 ## Findings First
 
@@ -93,12 +107,22 @@ remaining test gaps or residual risk.
 - Are there unverified assumptions being presented as facts?
 
 **Testing:**
+
+For interface/interaction changes, compose `ui-ux-governance`. Check the accepted
+user task, applicable visual/state/accessibility requirements, total user effort,
+and evidence at the user-visible seam. Include API-to-UI changes. Report missing
+browser/device/state evidence as a gap; keep tiny UI changes bounded.
+
 - Tests actually test logic (not mocks)?
 - Edge cases covered?
 - Integration tests where needed?
 - All tests passing?
 
 **Requirements:**
+- Correct user object, actions, conditions, and complete usable delivery?
+- Does evidence exercise those outcomes, or only an intermediate step?
+- Current authorized scope preserved despite stale plans or broader project goals?
+- Unmet requirements reported honestly; repair generalizes beyond one example?
 - All plan requirements met?
 - Implementation matches spec?
 - No scope creep?
@@ -162,6 +186,16 @@ remaining test gaps or residual risk.
 - Acknowledge strengths
 - Give clear verdict
 - Distinguish missing evidence from missing code
+- Attribute material findings when first stated to inspected code, executed
+  tests, runtime observations, documentation or inference, with covered scope.
+  A search miss alone proves no absence. Code describes implementation; approved
+  requirements define obligations. Report conflicts without rewriting either.
+- Judge structural improvement by responsibilities, branches, dependencies and
+  duplication, not line reduction alone. Joining statements, deleting useful
+  explanation or moving code solely to meet counts is not improvement. Unchanged
+  statement totals do not invalidate a cohesive extraction with clearer owners.
+  Use `../using-aegis/references/complexity-governance.md` for material pressure
+  or a complexity-improvement claim; recommend a repair within existing authority.
 - Call out Design Defect / Implementation Drift, compatibility alias mapping,
   and retirement debt explicitly
 
@@ -179,11 +213,6 @@ remaining test gaps or residual risk.
 ## Example Output
 
 ```
-### Strengths
-- Clean database schema with proper migrations (db.ts:15-42)
-- Comprehensive test coverage (18 tests, all edge cases)
-- Good error handling with fallbacks (summarizer.ts:85-92)
-
 ### Issues
 
 #### Important
@@ -202,6 +231,11 @@ remaining test gaps or residual risk.
    - File: indexer.ts:130
    - Issue: No "X of Y" counter for long operations
    - Impact: Users don't know how long to wait
+
+### Strengths
+- Clean database schema with proper migrations (db.ts:15-42)
+- Comprehensive test coverage (18 tests, all edge cases)
+- Good error handling with fallbacks (summarizer.ts:85-92)
 
 ### Recommendations
 - Add progress reporting for user experience

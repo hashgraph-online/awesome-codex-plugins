@@ -1,0 +1,61 @@
+{
+  "name": "auditdeck",
+  "version": "1.1.0",
+  "description": "100% local-first, zero-dependency CLI & MCP server that audits any Git repository and generates boardroom-ready Client Codebase Audit & Project Handover PDF reports.",
+  "keywords": [
+    "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "codebase-audit",
+    "technical-due-diligence",
+    "handover",
+    "security-audit",
+    "pdf",
+    "freelance",
+    "agency",
+    "cli",
+    "local-first"
+  ],
+  "homepage": "https://danielneuron.github.io/auditdeck/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/danielneuron/auditdeck.git"
+  },
+  "bugs": {
+    "url": "https://github.com/danielneuron/auditdeck/issues"
+  },
+  "author": "danielneuron",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "bin": {
+    "auditdeck": "./dist/cli.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "prepare": "npm run build",
+    "build": "tsc -p tsconfig.json && node -e \"require('fs').chmodSync('dist/cli.js', 0o755)\"",
+    "build:test": "tsc -p tsconfig.test.json",
+    "test": "npm run build && npm run build:test && node --test .test-build/tests/*.test.js",
+    "typecheck": "tsc --noEmit -p tsconfig.test.json",
+    "clean": "rm -rf dist .test-build"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.8.2"
+  }
+}

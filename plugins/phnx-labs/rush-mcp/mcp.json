@@ -1,0 +1,22 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "rush": {
+      "type": "streamable-http",
+      "url": "https://api.phoenix.so/mcp",
+      "extensions": {
+        "com.openai": {
+          "auth": {
+            "type": "oauth",
+            "authorizationUrl": "https://api.phoenix.so/oauth/authorize",
+            "tokenUrl": "https://api.phoenix.so/oauth/token",
+            "registrationUrl": "https://api.phoenix.so/oauth/register",
+            "client": {
+              "mode": "dcr"
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "name": "rag-reviewer",
+  "version": "0.8.0+codex.55a97c3091b4",
+  "description": "Agentic PR review: hybrid RAG + code graph via MCP, review skills for Codex",
+  "repository": "https://github.com/mimfort/rag_for_git",
+  "license": "MIT",
+  "author": {
+    "name": "mimfort"
+  },
+  "homepage": "https://github.com/mimfort/rag_for_git#readme",
+  "keywords": [
+    "code-review",
+    "rag",
+    "code-graph",
+    "mcp",
+    "pr-review"
+  ],
+  "skills": "./plugin/skills/",
+  "hooks": [
+    "./plugin/hooks/hooks.json",
+    "./plugin/hooks/codex-usage.json"
+  ],
+  "interface": {
+    "displayName": "RAG Reviewer",
+    "shortDescription": "RAG + code graph PR review pipeline",
+    "longDescription": "Agentic pull request review using hybrid RAG search, code graph analysis, and MCP tools.",
+    "developerName": "mimfort",
+    "category": "Productivity",
+    "capabilities": [
+      "Interactive",
+      "Write"
+    ],
+    "defaultPrompt": [
+      "Review PR 123 for owner/repo",
+      "Solve task PRI-4",
+      "Sync tasks from the board"
+    ],
+    "composerIcon": "./plugin/assets/icon.svg",
+    "brandColor": "#3B82F6"
+  }
+}

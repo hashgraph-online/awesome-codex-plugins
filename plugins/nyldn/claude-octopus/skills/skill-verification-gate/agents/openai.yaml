@@ -1,3 +1,0 @@
-interface:
-  display_name: "Verification Gate"
-  short_description: "Evidence before claims — run verification commands before declaring work complete, fixed, or passing"

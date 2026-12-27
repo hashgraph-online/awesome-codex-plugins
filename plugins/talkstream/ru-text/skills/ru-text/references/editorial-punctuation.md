@@ -13,6 +13,8 @@ Subordinate clause is separated by comma. Conjunctions: **что, который
 
 Base rule: comma before the conjunction starting the subordinate clause.
 
+A restrictive or intensifying particle standing in front of the conjunction takes the comma with it: the boundary moves left, it does not disappear. `вызывай ru-text только когда я прошу` -> `вызывай ru-text, только когда я прошу`. Particles: только, лишь, исключительно, как раз, даже, ведь, всё же. (ПАС §116–117; Розенталь §33.6.) The mistake is dropping the comma altogether because the particle looks like part of the main clause — it is not, and the clause it introduces is still subordinate.
+
 When comma before "что" is NOT needed:
 
 construction|comma?|rule
@@ -20,7 +22,8 @@ compound conjunction stays whole|no|"потому что" is one unit; comma bef
 negation + что|no|fixed expression: "не то что обидно"
 semantically whole phrase|no|"делай что хочешь" -- indivisible
 что = interrogative pronoun|no|"что случилось?" -- not a conjunction
-two conjunctions without "то"|no|no comma between "что" and "если" when "то" follows
+two conjunctions, "то" follows|no|"я знаю, что если он придёт, то поможет" -- no comma between "что" and "если"
+two conjunctions, no "то"|yes|"я знаю, что, если он придёт, всё решится" -- comma between "что" and "если"
 parallel subordinates with "и"|no|"я знаю, что он придёт и что поможет" -- no comma before second "что"
 
 Compound conjunctions -- where to place the comma:
@@ -69,7 +72,7 @@ Dash is NOT placed:
 
 Introductory words/phrases: commas on both sides (mid-sentence) or one comma (start/end).
 
-NOT introductory (no commas): ведь, вот, всё-таки, даже, именно, как будто, как бы, между тем (= тем временем), поэтому, примерно, притом, причём, якобы.
+NOT introductory (no commas): ведь, вот, именно, между тем (= тем временем), примерно — и другие частицы/наречия, ошибочно принимаемые за вводные (всё-таки, даже, как бы, поэтому, притом, причём, якобы и т. д.): полная таблица в §B ниже.
 
 ---
 
@@ -114,7 +117,8 @@ construction|comma?|rule
 в свою очередь (= ответно)|no|circumstance
 к сожалению|yes|introductory, emotional evaluation
 к счастью|yes|introductory, emotional evaluation
-по крайней мере|yes (usually)|introductory, limitation
+по крайней мере (= во всяком случае)|yes|introductory, limitation: "он, по крайней мере, пытался"
+по крайней мере (= не меньше чем)|no|circumstance: "пришли по крайней мере десять человек"
 впрочем|yes, after (start); both sides (mid)|introductory, caveat
 итак|yes, after|introductory, conclusion
 следовательно|yes|introductory, conclusion

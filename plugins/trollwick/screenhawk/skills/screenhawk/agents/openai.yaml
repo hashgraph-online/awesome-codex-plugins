@@ -1,0 +1,4 @@
+interface:
+  display_name: "Screenhawk"
+  short_description: "Well-designed pages from our templates, as code"
+  default_prompt: "Use $screenhawk to build this page from a Screenhawk template."

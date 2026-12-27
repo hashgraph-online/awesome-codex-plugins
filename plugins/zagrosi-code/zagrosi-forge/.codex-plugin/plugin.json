@@ -1,7 +1,7 @@
 {
   "name": "zagrosi-forge",
-  "version": "0.2.0",
-  "description": "Zagrosi Forge Codex-native project decomposition, planning, quality gates, traceability, and TDD implementation skills.",
+  "version": "0.7.22",
+  "description": "Test-first planning, implementation and behavior-preserving cleanup for Claude Code and Codex, with optional cross-model review.",
   "author": {
     "name": "Zagrosi",
     "url": "https://github.com/zagrosi-code"
@@ -10,33 +10,36 @@
   "repository": "https://github.com/zagrosi-code/zagrosi-forge",
   "license": "MIT",
   "keywords": [
+    "claude-code",
     "codex",
     "planning",
     "tdd",
     "implementation",
+    "refactoring",
+    "cleanup",
     "code-review",
+    "spec-driven-development",
     "skills"
   ],
   "skills": "./skills/",
-  "scripts": "./scripts/",
   "interface": {
     "displayName": "Zagrosi Forge",
-    "shortDescription": "Plan and implement complex work with TDD",
-    "longDescription": "Zagrosi Forge provides three Codex-native workflows: decompose broad chat ideas or project briefs into focused specs, create reviewed TDD implementation plans, and implement generated sections with tests, review, documentation, git hygiene, quality gates, traceability, risk registers, decision logs, and Forge helper checks.",
+    "shortDescription": "Plan, build and clean up code",
+    "longDescription": "Forge takes a task from brief to tested change: a plan with requirements, owned files and tests; test-first implementation that saves progress to disk, so another session or host can resume; and cleanup that captures passing checks before an edit and replays them unchanged after. Black-box user tests try the running product the way its users would. Optional reviews from Codex, Claude or Gemini, with one agent writing. No telemetry.",
     "developerName": "Zagrosi",
-    "category": "Coding",
+    "category": "Developer Tools",
     "capabilities": [
       "Interactive",
       "Write"
     ],
+    "logo": "./assets/icon.svg",
     "composerIcon": "./assets/icon.svg",
     "websiteURL": "https://github.com/zagrosi-code/zagrosi-forge",
-    "privacyPolicyURL": "https://github.com/zagrosi-code/zagrosi-forge",
-    "termsOfServiceURL": "https://github.com/zagrosi-code/zagrosi-forge",
+    "privacyPolicyURL": "https://github.com/zagrosi-code/zagrosi-forge#privacy-and-data",
+    "termsOfServiceURL": "https://github.com/zagrosi-code/zagrosi-forge/blob/main/LICENSE",
     "defaultPrompt": [
-      "Use $zagrosi-forge:zagrosi-project to split this project idea into planning specs",
-      "Use $zagrosi-forge:zagrosi-plan to create a reviewed TDD implementation plan",
-      "Use $zagrosi-forge:zagrosi-implement to build these sections with TDD"
+      "Use $zagrosi-forge:zagrosi-forge to take this task through the appropriate Forge workflow",
+      "Use $zagrosi-forge:zagrosi-cleanup to simplify this code while preserving behavior"
     ],
     "brandColor": "#0F766E",
     "screenshots": [

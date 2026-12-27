@@ -1,108 +1,151 @@
-# development-skills
+# Development Skills
 
-A plugin for [Claude Code](https://docs.claude.com/en/docs/claude-code) and [Codex CLI](https://github.com/openai/codex) that adds a 4-phase development workflow, language-specific patterns for Python, Java, TypeScript, Swift, and frontend frameworks, and a `staff-reviewer` subagent that does a fresh-eyes code review on every change.
+**Development Skills helps you ship reliable code with less back-and-forth.**
 
-<a href="https://github.com/reidemeister94/development-skills/releases"><img src="https://img.shields.io/github/v/release/reidemeister94/development-skills?style=flat-square&color=blue" alt="Release"/></a>
-<a href="LICENSE"><img src="https://img.shields.io/github/license/reidemeister94/development-skills?style=flat-square" alt="License"/></a>
+It gives Claude Code, Codex and Antigravity a shared workflow for challenging assumptions, catching regressions and reviewing code independently.
+For planned changes, you agree on acceptance criteria before coding starts.
+A second agent then reviews the diff against those criteria without seeing the author's conversation.
 
-## Installation
+[Install](#install) · [Development loop](#the-development-loop) · [Featured skills](#featured-skills) · [All skills](docs/GUIDE.md#skills) · [Settings](#adjust-the-workflow)
 
-Same marketplace flow on both CLIs.
+## The development loop
+
+The [development loop](shared/development-loop.md) selects skills based on the change.
+A small, clearly defined local fix goes straight to implementation and tests. Planned work follows the full loop.
+
+<p align="center">
+  <picture>
+    <source media="(max-width: 760px)" srcset="docs/images/development-loop-mobile.svg">
+    <img src="docs/images/development-loop.svg" alt="Design and approve the plan, then build and test. Independent review sends serious issues back for fixes and retesting. Explain the result and update the docs.">
+  </picture>
+</p>
+
+**Design.** [brainstorming](skills/brainstorming/SKILL.md) checks the code and project rules before asking you questions.
+[rethink](skills/rethink/SKILL.md) challenges the first solution, even the agent's own. Can an existing library replace that new dependency?
+
+**Approval.** Changes to stored data, authentication or shared contracts need a plan, as do migrations and deployments.
+So do unresolved decisions that affect others or cannot be undone.
+You can approve, edit or cancel the plan. The agent [records the work and the reasons behind it](docs/GUIDE.md#follow-a-change).
+
+**Verification.** [create-test](skills/create-test/SKILL.md) defines what would prove the change works.
+For a bug, the same test must fail before the fix and pass afterward.
+For a large refactor, the agent compares both versions on identical inputs, including side effects and errors.
+
+**Independent review.** [staff-review](skills/staff-review/SKILL.md) gives a fresh agent the request, diff and test results without the author's conversation.
+The reviewer sketches its own solution before reading the diff. Your agent fixes serious findings and reruns the checks.
+
+**What you get.** [explain-diff](skills/explain-diff/SKILL.md) walks you through the new behavior, failure cases and trade-offs.
+[align-docs](skills/align-docs/SKILL.md) updates the affected guides and checks their links.
+
+## Featured skills
+
+You can also call a skill by name. For example, use `$rethink` in Codex, `/development-skills:rethink` in Claude Code or `/rethink` in Antigravity.
+
+### Get a second opinion
+
+[expert](skills/expert/SKILL.md) asks a fresh agent to weigh a difficult technical choice against your constraints and measurements.
+[phone-a-friend](skills/phone-a-friend/SKILL.md) brings in a different model family to challenge a plan or review a diff.
+You see where the reviewers disagree and what evidence would settle it.
+
+### Delegate a larger change
+
+[refactor-loop](skills/refactor-loop/SKILL.md) improves the code while preserving observable behavior.
+[evolve-loop](skills/evolve-loop/SKILL.md) can change behavior toward an agreed goal and records each intended difference.
+Both work on a separate branch, verify each change and can commit locally.
+You control the push and merge. [How to start a loop](docs/GUIDE.md#run-a-longer-task).
+
+### Protect your data
+
+[data-modeling](skills/data-modeling/SKILL.md) turns business rules into database constraints and tests.
+It checks that invalid records fail, existing records survive a migration and repeated imports leave unchanged rows alone.
+
+### Compare coding agents on your codebase
+
+[ai-agent-bench](skills/ai-agent-bench/SKILL.md) gives each agent the same task, starting commit and acceptance checks in an isolated worktree.
+Compare the resulting diffs, test results, elapsed time, token use and cost where available.
+
+[Browse all skills](docs/GUIDE.md#skills) · [Evaluate the plugin](evals/README.md)
+
+## Install
 
 ### Claude Code
+
+Run these commands in Claude Code.
 
 ```text
 /plugin marketplace add reidemeister94/development-skills
 /plugin install development-skills@development-skills
 ```
 
-### Codex CLI
+### Codex
 
-```bash
+Run this command in a terminal.
+
+```sh
 codex plugin marketplace add reidemeister94/development-skills
 ```
 
-Then run `codex`, open `/plugins`, search `development-skills`, install.
+Open `/plugins` in Codex and install `development-skills`. Review the hooks before trusting them.
 
-Activates on any coding task. No further configuration needed.
+### Antigravity
 
-Hooks (auto-format, SessionStart context inject) run natively on Claude Code and on Codex 0.131+ — no configuration needed. On Codex 0.128–0.130, enable them in `~/.codex/config.toml`:
+From a checkout of this repository, run the installer with [uv](https://docs.astral.sh/uv/) and `agy` available.
 
-```toml
-[features]
-plugin_hooks = true
+```sh
+uv run scripts/build_antigravity.py
 ```
 
-Without hook firing, Codex skills + subagents still work; only the auto-format / SessionStart hooks need to be run manually (commands in [`AGENTS.md`](AGENTS.md)).
+The installer builds a separate copy, adapts the reviewer and hooks, validates it and calls `agy plugin install`.
+To inspect the files first, use `--build <output-directory>` with an unused destination outside the repository.
 
-## Why it exists
+### Check the installation
 
-LLMs are good at writing code and bad at remembering why they wrote it. Two sessions in, the original requirements are gone, the rejected alternatives are gone, and the agent rebuilds context from the diff. This plugin pushes that context to disk in two places that survive `/compact` and `/clear`:
+Start a new session. Ask for the current harness setting using the command for your client.
+The reply should identify the active setting and the file that supplied it, or say it used the default.
 
-- **Plan files** (`docs/plans/NNNN__YYYY-MM-DD__implementation_plan__slug.md`) — the single source of truth for a task. Accumulates across phases: workflow state, clarifications, HOW-level locks, task checklist, implementation log, verification results, review log. When the context window clears, the agent reads this file and picks up where it left off.
-- **Chronicles** (`docs/chronicles/NNNN__YYYY-MM-DD__slug.md`) — the WHY. User requirements verbatim, business context, rejected alternatives, discoveries made during implementation.
-
-```
-Code + Git    →  WHAT changed
-Plan files    →  HOW it was built
-Chronicles    →  WHY it happened
-```
-
-Numbered like SQL migrations.
-
-## Workflow
-
-Triaged at session start:
-
-- **`PASS_THROUGH`** — trivial single-file mechanical change (rename, format, typo). Skips the workflow.
-- **`LIGHT`** — mechanical change with no design choice, no logic/business/architecture impact, no new patterns. Follows a 6-step inline flow (detect language → read patterns → sketch+gate → implement+verify → iron-rules walk → done) without plan file or staff-reviewer. File count is NOT the criterion — qualitative.
-- **`FULL`** (default on uncertainty) — runs the four phases below in order. Each is a hard gate.
-
-| Phase | What happens | Output |
+| Client | Check the setting | Review a branch |
 |---|---|---|
-| 1. Research + Plan | Reads existing research, fills gaps via an isolated research subagent only when needed, writes a plan with a 6-dimension HOW-level locks table (edge cases / data shapes / error semantics / contract boundaries / test scope / rollback). Asks the user to approve. | Plan file with `## Plan`, `### HOW-level locks`, user approval |
-| 2. Chronicle | Initialises the chronicle file, or marks `NOT NEEDED` with a reason. | Chronicle file (or annotated WORKFLOW STATE) |
-| 3. Implement + Verify | Main-thread TDD (RED → GREEN → REFACTOR). Anti-slop self-check during REFACTOR. 5-step verification gate (`IDENTIFY → RUN → READ → VERIFY → CLAIM`) before any positive claim. | Updated `## Task Checklist`, `## Implementation Log`, `## Verification Results` |
-| 4. Review + Finalize | `staff-reviewer` subagent runs two-stage review (spec compliance → code quality), iterates until `APPROVED`. Chronicle finalised. Docs aligned. User decides whether to commit. | `## Review Log`, completed chronicle |
+| Claude Code | `/development-skills:harness status` | `/development-skills:staff-review` |
+| Codex | `$harness status` | `$staff-review` |
+| Antigravity | `/harness status` | `/staff-review` |
 
-The rules that apply across phases live in [`shared/iron-rules.md`](shared/iron-rules.md) — 14 principles (0-13) plus one meta-rule (spirit beats letter), referenced from every skill and phase rather than duplicated.
+## Adjust the workflow
 
-## What's included
+The harness controls automatic brainstorming, plan approval, independent review and documentation updates.
+It starts **on**. Turn it off to run those steps only when you request them.
 
-**26 skills**
+To change your default, replace `status` with `off` or `on`.
+Add `--project` to change only the current repository. For example, in Codex use `$harness off --project`.
+Start a new session after changing the setting.
 
-- **Workflow** — `using-development-skills`, `core-dev`, `brainstorming`, `debugging`
-- **Languages** — `python-dev`, `java-dev`, `typescript-dev`, `swift-dev`, `frontend-dev` (React / Next.js / Vite / Raycast auto-detection)
-- **Testing & review** — `create-test`, `staff-review` (branch / repo / dir / file, optional `--spec` compliance check), `roast-my-code` (`--fix` optional), `eval-regression`, `ai-agent-bench`
-- **Utilities** — `commit`, `distill`, `align-docs`, `resolve-merge`, `update-precommit`, `update-reqs`, `update-reqs-dev`, `best-practices`, `claude-to-agents`
-- **User-invocable** — `handoff`, `produce-feedback`, `ingest-feedback`
+| File | Applies to |
+|---|---|
+| `.agents/development-skills.conf` at the Git root | This project. Commit the file to share the setting. |
+| `~/.agents/development-skills.conf` | Your other projects. |
 
-**1 named subagent:** `staff-reviewer`. Implementation and verification run in the main thread per [`shared/phases/phase-3-implement-verify.md`](shared/phases/phase-3-implement-verify.md) — fewer context handoffs, less state to reconstruct.
+Each file holds one line, `harness=on` or `harness=off`. The project file wins. Invalid settings select `on`.
+Project permissions, data integrity checks and verification still apply.
 
-**Auto-format on edit** (Claude Code only): ruff (Python), biome or prettier (JS/TS), google-java-format (Java), ktfmt (Kotlin), swift-format (Swift). On Codex run formatters manually — commands in [`AGENTS.md`](AGENTS.md).
+## Hooks
 
-## Design notes
+Hooks are scripts that run at specific points in a session. Review [the scripts](hooks/) before enabling them.
 
-A few choices that aren't obvious from the file listing:
+| When | What the plugin does |
+|---|---|
+| Session starts | Loads the [workflow](shared/development-loop.md) and [writing rules](shared/writing.md). Claude Code loads writing rules as an output style. |
+| A subagent starts | Supplies design principles and naming rules unless the subagent inherits them. |
+| You send a prompt | Reminds the agent which language and workflow to use. |
+| A tool tries to change a table | Requests [data modeling](skills/data-modeling/SKILL.md) before recognized schema writes. This reminder has a retry limit. |
+| A tool edits a file | Runs a configured, available [formatter](.agents/rules/formatting-hooks.md). |
+| You approve a Claude Code plan | Continues the approved work. |
+| A task ends | Reminds the agent to check affected docs after background work finishes. |
 
-- **HOW-level locks before any code.** Phase 1 forces a 6-row table filled or explicitly marked `N/A`. A blank cell means the model doesn't know yet — it must ask. This is the primary "zero ambiguity at implementation start" gate.
-- **No positive claim without fresh evidence.** The 5-step verification gate blocks `should work`, `looks good`, and `done` unless the matching command was run in the current turn and its output read.
-- **Lint as a blocking gate (JS/TS).** [`skills/typescript-dev/references/lint-enforcement.md`](skills/typescript-dev/references/lint-enforcement.md) detects the *union* of configured linters (biome + eslint + oxlint), not the first match. Any one failing = Phase 3 fails.
-- **Package-manager detection is mandatory** before emitting any `install` / `run` / `exec` command. [`skills/typescript-dev/references/package-manager.md`](skills/typescript-dev/references/package-manager.md) handles `packageManager` field → lockfile priority → user prompt. The result is recorded in WORKFLOW STATE so it survives compaction.
-- **Verbose output stays off the main thread.** Implementation reasoning lands in `## Implementation Log`. Full verification output lands in `## Verification Results` (or a temp file path); only the pass/fail summary surfaces in chat. Staff-reviewer reads the plan file directly from disk rather than from a forwarded summary.
+If hooks are unavailable, follow the [manual steps](docs/GUIDE.md#work-without-hooks).
+See the [Codex](skills/using-development-skills/references/codex-tools.md) and [Antigravity](skills/using-development-skills/references/antigravity-tools.md) tool maps for client differences.
 
-For the longer write-up on templates, lifecycle, and how individual skills compose, see the [**in-depth guide**](docs/GUIDE.md).
+## Contribute
 
-## Acknowledgments
+Read [CONTRIBUTING.md](CONTRIBUTING.md) to set up a local checkout and run the checks without paid model sessions.
+See the [changelog](CHANGELOG.md) for release notes.
 
-Inspired by [superpowers](https://github.com/obra/superpowers) by Jesse Vincent — spec-first brainstorming, subagent-per-task dispatch with two-stage review, bite-sized TDD plans, and git worktree isolation.
-
-This plugin diverges in three places: language-specific patterns (5 languages with framework-level guidance), persistent chronicles for capturing decision rationale, and a canonicalised Iron Rules file referenced by every component.
-
-## Contributing
-
-Contributions welcome — especially new language skills (Rust, Go, Kotlin, Ruby, C#). See [CONTRIBUTING.md](CONTRIBUTING.md). Open an issue first. PRs need a passing `/eval-regression`.
-
-## License
-
-MIT
+Inspired by Jesse Vincent's [superpowers](https://github.com/obra/superpowers). Distributed under the [MIT license](LICENSE).

@@ -1,6 +1,6 @@
 # .kicad-happy.json Config Reference
 
-Configuration file for kicad-happy. Placed in the project directory (or any parent directory). All analyzers, the EMC skill, BOM skill, and kidoc skill read this file automatically.
+Configuration file for kicad-happy. Placed in the project directory (or any parent directory). The schematic, PCB, thermal and EMC analyzers and the BOM skill read this file automatically; the Gerber and cross-analysis tools do not.
 
 ## File Format
 
@@ -33,6 +33,8 @@ The loader walks upward from the project directory, collecting every `.kicad-hap
 
 **Error handling:** Parse errors print a warning to stderr and skip that layer. The loader never crashes. Invalid field values are warned and skipped individually.
 
+**Explicit config:** These rules apply only when no `--config` is given. `analyze_schematic.py`, `analyze_pcb.py`, `analyze_thermal.py` and `analyze_emc.py` accept `--config PATH`: that file replaces discovery, so parent-directory files and `~/.kicad-happy.json` do not contribute. A missing explicit file is not an error: the run uses the built-in defaults and prints a warning on stderr.
+
 ## Schema
 
 ### `version` (integer)
@@ -43,7 +45,7 @@ Always `1`. Reserved for future schema evolution.
 
 ### `project` (object)
 
-Document metadata. Consumed by kidoc for front matter and by analyzers for report context.
+Document metadata. Consumed by analyzers for report context.
 
 | Field | Type | Description |
 |-------|------|-------------|
@@ -56,6 +58,7 @@ Document metadata. Consumed by kidoc for front matter and by analyzers for repor
 | `ambient_temperature_c` | number | Ambient temperature for thermal analysis (default: `25`) |
 | `emc_standard` | string | EMC standard: `"fcc-class-b"`, `"fcc-class-a"`, `"cispr-class-a"`, `"cispr-class-b"` |
 | `compliance_market` | string | Same as `market`; used by the EMC analyzer |
+| `pdn_transient_current_a` | number | Transient load current in Amps for PD-001 PDN target-impedance calculation; overrides the power-budget-derived estimate and the 0.5A default |
 
 ---
 
@@ -69,30 +72,30 @@ Each entry:
 |-------|------|----------|-------------|
 | `rule_id` | string | **Yes** | Exact rule ID to suppress (e.g., `"DC-001"`, `"SW-002"`) |
 | `components` | array of strings | No | fnmatch glob patterns for component refs. At least one finding component must match at least one pattern. |
-| `nets` | array of strings | No | fnmatch glob patterns for net names. At least one finding net must match at least one pattern. |
+| `nets` | array of strings | No | fnmatch glob patterns for net names. At least one finding net must match at least one pattern. A pattern also matches the name after the sheet path (`/NAME` on the root sheet, `/<sheet>/NAME` below it) and the shown form of an escaped name (`D1/TX` for `D1{slash}TX`). |
 | `reason` | string | No | Human-readable explanation; shown in reports |
 
 **Matching:** `rule_id` must match exactly. If `components` is present, the finding must reference at least one matching component. If `nets` is present, the finding must reference at least one matching net. All present filters must match (AND logic). Patterns use Python `fnmatch` syntax (`*`, `?`, `[seq]`).
 
-**Entries missing `rule_id` are silently skipped** with a stderr warning.
+**Entries missing `rule_id`, that are not objects, or whose `components`/`nets` is not a list of strings are skipped** with a `Warning:` line on stderr.
 
 ```jsonc
 "suppressions": [
   // Suppress for all instances of this rule
   {
     "rule_id": "DC-001",
-    "reason": "Intentional — test pad left floating"
+    "reason": "Bulk cap sits away from the IC by design; local 100 nF caps cover high frequencies"
   },
   // Suppress only for specific components
   {
     "rule_id": "SW-002",
-    "components": ["Q1", "Q2"],
-    "reason": "Bootstrap topology confirmed with vendor"
+    "components": ["U3"],
+    "reason": "Larger switch-node copper accepted for heat spreading; layout follows the vendor reference design"
   },
-  // Suppress only for specific nets
+  // Suppress only for a specific connector
   {
-    "rule_id": "EMC-005",
-    "nets": ["VBUS_RAW", "USB_*"],
+    "rule_id": "IO-001",
+    "components": ["J1"],
     "reason": "USB VBUS handled by upstream filter board"
   },
 ]
@@ -140,11 +143,11 @@ Controls analysis script behavior and output.
 
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
-| `output_dir` | string | `"analysis"` | Directory for analysis JSON output |
-| `retention` | integer | `5` | Number of past analysis runs to keep |
+| `output_dir` | string | `"analysis"` | Directory name (a relative path without `..`, resolved against the current directory) that receives the `capability_mode.json` sidecar when neither `--analysis-dir` nor `--output` is given; the analysis JSON itself then goes to stdout |
+| `retention` | integer | `0` | 0 = keep every run (default); N keeps the N newest unpinned runs |
 | `auto_diff` | boolean | `true` | Automatically diff against the previous run |
 | `track_in_git` | boolean | `false` | Include analysis output in git tracking |
-| `diff_threshold` | string | `"major"` | Minimum change level to report: `"major"`, `"minor"`, or `"all"` |
+| `diff_threshold` | string | `"major"` | Change level at which a new timestamped run folder is created instead of overwriting the current one: `"all"` or `"minor"` (any detected change), `"major"` (default), or `"breaking"` |
 | `power_rails` | object | `{}` | Power rail filtering and annotation (see below) |
 
 #### `analysis.power_rails` (object) — v1.2
@@ -153,16 +156,16 @@ Filter and annotate power rails in analysis output. All patterns use fnmatch glo
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `ignore` | array of strings | Net name patterns to exclude from analysis. Ignored rails are removed from `rail_voltages`, `power_rails`, sleep current audit, and power tree figures. |
+| `ignore` | array of strings | Net name patterns to exclude from analysis. A pattern matches the full net name or the name after its sheet path. Ignored rails get no voltage in any check and are removed from `rail_voltages`, `power_rails`, the sleep current audit and the power budget. |
 | `flag` | array of strings | Net name patterns to highlight for extra scrutiny. Flagged rails appear in top-level `flagged_rails`. |
-| `voltage_overrides` | object | Manual voltage assignments: `{net_name: voltage_float}`. Overrides auto-detected voltages from regulator outputs and power symbol name inference. |
+| `voltage_overrides` | object | Manual voltage assignments: `{net_name: voltage_float}`, matched by full net name or the name after its sheet path (`+3V3` also sets `/<sheet>/+3V3`). Overrides auto-detected voltages from regulator outputs and power symbol name inference in every check (a regulator's own `estimated_vout` is kept). Findings that used an override carry `rail_voltage_source: "config"`; `power_rails` entries carry `source: "config"`. |
 
-`ignore` and `flag` must be arrays; `voltage_overrides` values must be numeric. Invalid entries are warned and skipped.
+`ignore` and `flag` must be arrays; `voltage_overrides` values must be finite numbers (not `true`/`false`). Invalid entries are warned and skipped.
 
 ```jsonc
 "analysis": {
   "output_dir": "analysis",
-  "retention": 5,
+  "retention": 0,
   "auto_diff": true,
   "track_in_git": false,
   "diff_threshold": "major",
@@ -210,8 +213,7 @@ Explicit design intent overrides. When absent, each field is **auto-detected** f
 2. PCB fab/user/comments layer text (looks for "IPC-6012 Class N", "IPC Class N", "IPC-6012EM/ES")
 3. PCB title block fields
 4. Schematic title block fields
-5. Inferred from `target_market` (medical/aerospace → Class 3)
-6. Default: Class 2
+5. Default: Class 2 (a medical or aerospace `target_market` adds a "Class 3 suggested" signal but does not set the class)
 
 ```jsonc
 "design_intent": {
@@ -228,56 +230,48 @@ Explicit design intent overrides. When absent, each field is **auto-detected** f
 
 ---
 
-### `reports` (object)
+### `datasheets` (object) — user-level only
 
-KiDoc report generation settings. Consumed by `kidoc_scaffold.py` and `kidoc_generate.py`.
+Read only from `~/.kicad-happy.json`. A project or workspace `.kicad-happy.json` cannot set it; the value there is ignored.
 
-#### `reports.classification` (string)
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `allow_private_hosts` | bool | `false` | Let the datasheet sync and fetch scripts download from loopback, private, link-local and other non-public addresses. Only the JSON value `true` turns it on. |
 
-Document classification label (e.g., `"Company Confidential"`, `"Internal Use Only"`). Appears in headers and cover pages.
+Without it, a datasheet download accepts only `http` and `https` URLs whose host resolves to public addresses, and every redirect is checked the same way. Each connection goes to the address the check approved, so a host cannot switch to a private address after the check; through a proxy, the proxy resolves the host. A `requests` older than 2.32.2 cannot be held to that address, so downloads use urllib instead. The browser fallback (playwright) resolves each host itself, so it runs only when this option is set; the run notes once when it was skipped.
 
-#### `reports.revision_history` (array of objects)
+```jsonc
+// ~/.kicad-happy.json
+{
+  "datasheets": { "allow_private_hosts": true }  // e.g. an internal datasheet mirror
+}
+```
 
-| Field | Type | Description |
-|-------|------|-------------|
-| `rev` | string | Revision identifier |
-| `date` | string | Date string |
-| `author` | string | Author name |
-| `description` | string | Change summary |
+The eight `sync_datasheets_<distributor>.py` and `fetch_datasheet_<distributor>.py` scripts also take two command-line limits per download:
 
-#### `reports.documents` (array of objects)
+| Flag | Default | Description |
+|------|---------|-------------|
+| `--max-download-mb MB` | 50 | Stop a download larger than this. |
+| `--download-timeout SECONDS` | 120 | Stop a download that takes longer than this, redirects included. |
 
-Each entry defines one document to generate.
+---
 
-| Field | Type | Description |
-|-------|------|-------------|
-| `type` | string | Document type: `"hdd"`, `"ce_technical_file"`, `"design_review"`, `"icd"`, `"manufacturing"`, `"schematic_review"`, `"power_analysis"`, `"emc_report"` |
-| `output` | string | Filename template; supports `{project}` and `{rev}` placeholders |
-| `formats` | array of strings | Output formats: `"pdf"`, `"docx"`, `"odt"`, `"html"` |
-| `sections` | array of strings | Override the default section list for this document type |
-| `standards` | array of strings | Standards references to include in the document |
+### `spice` (object) — user-level only
 
-#### `reports.branding` (object)
+Read only from `~/.kicad-happy.json`. A project or workspace `.kicad-happy.json` cannot set it; the value there is ignored.
 
-| Field | Type | Description |
-|-------|------|-------------|
-| `logo` | string | Path to logo image file |
-| `company_name` | string | Company name for headers and cover |
-| `header_left` | string | Left header text template; supports `{company}` |
-| `header_right` | string | Right header text template; supports `{number}`, `{rev}` |
-| `cover_template` | string | Path to custom cover page template |
-| `colors` | object | Color overrides as hex strings (see below) |
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `trust_project_models` | bool | `false` | Paste a project's cached part models (`spice/models/*.sub`) into the netlist verbatim, apart from a trailing `.end` line, which is dropped. Only the JSON value `true` turns it on. |
 
-**`reports.branding.colors` keys:**
+Without it, `simulate_subcircuits.py` uses a cached model only when its dot-cards are model-library cards (`.subckt`, `.ends`, `.model`, `.param`, `.func`, `.global`), plus a final `.end`, which is dropped. It skips a model with any other dot-card (a control block, an output, analysis or option card such as `.print`, `.tran` or `.option`, or an `.end` before the last line), a `shell` or `source` line, an include of any file (`.include`, `.inc`, `.lib`), or an XSPICE code model that reads a file (`file=`, `input_file=`, `state_file=`). The part falls back to the next model source (distributor data, the built-in table, or the ideal model) and the report's `diagnostics` gets one `project model skipped` record. The skipped file and its manifest entry are left as they are; the fallback model is not cached over them.
 
-| Key | Description |
-|-----|-------------|
-| `primary` | Primary brand color |
-| `secondary` | Secondary brand color |
-| `accent` | Accent color (links, highlights) |
-| `heading` | Heading text color |
-| `table_header` | Table header background |
-| `table_alt_row` | Alternating table row background |
+```jsonc
+// ~/.kicad-happy.json
+{
+  "spice": { "trust_project_models": true }  // e.g. vendor models you reviewed
+}
+```
 
 ---
 
@@ -315,16 +309,16 @@ Production consumer electronics board targeting the EU market. LCSC primary supp
   "suppressions": [
     {
       "rule_id": "DC-003",
-      "components": ["TP*"],
-      "reason": "Test points intentionally unpopulated in production build"
+      "components": ["C12"],
+      "reason": "C12 sits beside the board-edge connector where no via fits within 3 mm"
     },
     {
-      "rule_id": "EMC-011",
-      "nets": ["VBUS_RAW"],
+      "rule_id": "IO-001",
+      "components": ["J1"],
       "reason": "VBUS filtered upstream on power input board; this board sees clean rail"
     },
     {
-      "rule_id": "THM-002",
+      "rule_id": "TS-002",
       "components": ["U4"],
       "reason": "U4 (WiFi module) has internal thermal management; Rth_JA from module datasheet used directly"
     }
@@ -365,50 +359,6 @@ Production consumer electronics board targeting the EU market. LCSC primary supp
     "preferred_passive_size": "0402",
     "test_coverage_target": 0.90,
     "approved_manufacturers": ["Murata", "TDK", "Samsung", "ROHM", "Yageo", "onsemi", "STMicroelectronics"]
-  },
-
-  // ── KiDoc report settings ────────────────────────────────────────────
-  "reports": {
-    "classification": "Company Confidential",
-
-    "revision_history": [
-      { "rev": "A", "date": "2025-11-01", "author": "A. Engineer", "description": "Initial release" },
-      { "rev": "B", "date": "2026-03-15", "author": "A. Engineer", "description": "EMC fixes, ESD added to UART connector" }
-    ],
-
-    "documents": [
-      {
-        "type": "hdd",
-        "output": "{project}_HDD_rev{rev}.pdf",
-        "formats": ["pdf", "docx"],
-        "standards": ["IEC 62368-1", "EN 55032", "EN 55035"]
-      },
-      {
-        "type": "ce_technical_file",
-        "output": "{project}_CE_TechFile_rev{rev}.pdf",
-        "formats": ["pdf"]
-      },
-      {
-        "type": "emc_report",
-        "output": "{project}_EMC_rev{rev}.pdf",
-        "formats": ["pdf", "html"]
-      }
-    ],
-
-    "branding": {
-      "logo": "docs/assets/acme-logo.png",
-      "company_name": "Acme Devices Ltd.",
-      "header_left": "{company} — Confidential",
-      "header_right": "{number} rev {rev}",
-      "colors": {
-        "primary":        "#1A3A5C",
-        "secondary":      "#2E6DA4",
-        "accent":         "#E8A020",
-        "heading":        "#1A3A5C",
-        "table_header":   "#2E6DA4",
-        "table_alt_row":  "#EEF4FA"
-      }
-    }
   }
 }
 ```
@@ -427,12 +377,13 @@ Production consumer electronics board targeting the EU market. LCSC primary supp
 | `project.ambient_temperature_c` | number | — | 25 | — |
 | `project.emc_standard` | string | — | — | — |
 | `project.compliance_market` | string | — | — | — |
+| `project.pdn_transient_current_a` | number | — | — | — |
 | `suppressions` | array | — | [] | — |
 | `preferred_suppliers` | array | Yes | [] | — |
 | `bom.field_priority` | array | Yes | — | — |
 | `bom.group_by` | string | Yes | `"value+footprint"` | — |
 | `analysis.output_dir` | string | — | `"analysis"` | — |
-| `analysis.retention` | int | — | 5 | — |
+| `analysis.retention` | int | — | 0 | — |
 | `analysis.auto_diff` | bool | — | true | — |
 | `analysis.track_in_git` | bool | — | false | — |
 | `analysis.diff_threshold` | string | — | `"major"` | — |
@@ -449,12 +400,5 @@ Production consumer electronics board targeting the EU market. LCSC primary supp
 | `design_intent.preferred_passive_size` | string | — | `"0603"` | Yes |
 | `design_intent.test_coverage_target` | number | — | market-adj. | Yes |
 | `design_intent.approved_manufacturers` | array | — | [] | — |
-| `reports.classification` | string | — | — | — |
-| `reports.revision_history` | array | — | — | — |
-| `reports.documents` | array | — | — | — |
-| `reports.branding.logo` | string | — | — | — |
-| `reports.branding.company_name` | string | — | — | — |
-| `reports.branding.header_left` | string | — | — | — |
-| `reports.branding.header_right` | string | — | — | — |
-| `reports.branding.cover_template` | string | — | — | — |
-| `reports.branding.colors` | object | — | — | — |
+| `datasheets.allow_private_hosts` (user file only) | bool | — | false | — |
+| `spice.trust_project_models` (user file only) | bool | — | false | — |

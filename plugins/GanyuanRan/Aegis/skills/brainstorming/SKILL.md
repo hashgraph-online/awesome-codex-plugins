@@ -1,370 +1,243 @@
 ---
 name: brainstorming
-description: "Use when defining new features, product behavior, UI/component design, architecture choices, contract changes, or ambiguous medium/high-complexity work before implementation."
+description: "Use when defining ambiguous or high-complexity new features, product behavior, UI/component design, architecture choices, contract changes, or when grilling/pressure-testing a plan or design. Routine small requests stay on the fast path."
 ---
+
+<EXPLICIT-MODE-GATE>
+If activation mode is explicit (`~/.config/aegis/config.toml` has
+`activation_mode = "explicit"`, or `AEGIS_ACTIVATION_MODE=explicit` is visible
+in the environment) and the current user request did not explicitly invoke
+Aegis or this skill by name, exit back to the fast path: answer concisely
+without this workflow's checklist, ceremony, or document requirements. If the
+user explicitly named Aegis or this skill, proceed normally.
+</EXPLICIT-MODE-GATE>
 
 # Execute
 
-→ New feature, product behavior, UI/component design, architecture/contract change, or ambiguous medium/high-complexity work? → **Design first. No implementation until the needed design/spec is approved.**
-  1. Explore project context → read authority docs, check for existing patterns
-  2. Ask clarifying questions one at a time (prefer multiple choice)
-  3. Propose 2-3 approaches with trade-offs and your recommendation
-  4. Present design sections → get user approval after each
-  5. Write spec → self-review → user review → transition to writing-plans
-→ HARD GATE: For tasks that match this skill, do NOT write code, scaffold projects, or invoke implementation skills until design/spec approval is satisfied.
+Choose the route before reading references:
 
-# Brainstorming Ideas Into Designs
-
-Help turn ideas into fully formed designs and specs through natural collaborative dialogue.
-
-Start by understanding the current project context and authority boundary, then ask questions one at a time to refine the idea. Once you understand what you're building, present the smallest design artifact that stabilizes the work and get the required approval.
+1. Tiny wording edits, simple Q&A/status, local utility or mechanical changes
+   stay on the fast path. Bugs/diagnosis use `systematic-debugging`; PR, diff,
+   or current-code review uses `requesting-code-review`; explicit goal framing
+   uses `goal-framing`. File count alone does not decide design complexity.
+2. Direct interview requests use `Grilling Mode` below; soft challenge intent
+   requires its one-line mode confirmation. Ordinary evaluation is not grilling.
+3. Ambiguous or medium/high-complexity feature, product, UI, architecture or
+   contract design follows `Default Design Path`. Escalate depth from evidence:
+   contracts, owners, persistence, migration, security, consumers and blast radius.
 
 <HARD-GATE>
-Do NOT invoke any implementation skill, write any code, scaffold any project, or take implementation action for work that matches this skill until you have presented the required design/spec and the user has approved it where this workflow requires approval.
+Do NOT write code, scaffold projects, or invoke implementation skills until the
+needed design/spec approval is satisfied. Existing approval satisfies unchanged
+decisions; clarify only decision-changing gaps. Grilling never authorizes
+implementation or normal design artifacts while the interview is active.
 </HARD-GATE>
 
-## Route Away When It Is Small
-
-Do not force this workflow onto low-complexity work. A tiny wording edit,
-single-owner bug fix, simple config/status question, or local utility change
-can proceed through concise intent, baseline check, TDD/debugging, and
-verification. If uncertainty or impact grows, escalate back here and write the
-smallest stabilizing spec.
-
-## Checklist
-
-You MUST create a task for each of these items and complete them in order:
-
-1. **Explore project context** — check files, docs, recent commits, authority docs, CONTEXT.md
-2. **Choose the path and scope** — real design? diagnosis? route accordingly or decompose first
-3. **Ask clarifying questions** — one at a time, understand purpose/constraints/success criteria
-4. **Draft working artifacts** — `TaskIntentDraft`, `BaselineReadSetHint`, `ImpactStatementDraft`
-5. **Propose 2-3 approaches** — with trade-offs and your recommendation
-6. **Present design** — in sections scaled to complexity, get user approval where required
-7. **Write spec artifact** — save a Spec Brief or Design Spec under `docs/aegis/specs/` when persistent requirements are needed
-8. **Spec self-review** — check for placeholders, contradictions, ambiguity, scope, boundary
-9. **User reviews written spec** — ask user to review before proceeding
-10. **Transition to implementation** — invoke writing-plans skill (terminal state)
-
-**The terminal state is invoking writing-plans.** Do NOT invoke any other implementation skill.
-
-## The Process
-
-**Understanding the idea:**
-- Check current project state first (files, docs, recent commits)
-- Read relevant authority docs before asking deep questions
-- If the request is diagnosis/root-cause/follow-up to an approved plan → route to correct workflow
-- If the request spans multiple independent subsystems → flag and decompose first
-- Ask clarifying questions one at a time, prefer multiple choice
-- Separate facts, assumptions, unknowns while exploring
-
-**Working artifacts:** Keep three drafts: `TaskIntentDraft` (outcome, goal,
-success evidence, stop condition, non-goals, scope, risks),
-`BaselineReadSetHint` (candidate docs, authority gaps), `ImpactStatementDraft`
-(affected layers, owners, invariants, compat, non-goals). Refresh when scope
-changes.
-
-**Compact output contract:** `TaskIntentDraft`, `BaselineReadSetHint`,
-`ImpactStatementDraft`, `Product Risk Lens`, `Architecture Integrity Lens`,
-`Baseline Role Alignment`, `Plan-Time Complexity Check`, `Options`, and
-`Decision Needed`. Use this compact shape before expanding into a full design
-structure.
-
-**Product Risk Lens:** For ambiguous product, feature, UI, workflow, or
-architecture choices, add a compact review lens, not persona roleplay:
-
-```text
-Product Risk Lens:
-- Value:
-- Non-goals:
-- Trade-offs:
-- Decision needed:
-```
-
-This is a review lens, not persona output. It does not override baseline evidence,
-approved requirements, or current authority docs; it only makes the product risk
-and decision point visible before implementation.
-
-**Plan-Time Complexity Check:** Before choosing an implementation direction for
-medium/high work, inspect the likely owner files and current shape. This is an
-advisory design pressure check, not a gate and not completion authority. Do not
-force it onto tiny low-risk edits.
-
-```text
-Plan-Time Complexity Check:
-- Better file boundary:
-- Recommendation: edit-in-place | extract helper | add owner file | split task | defer refactor
-```
-
-Pressure signals: 800+ line source file, 80+ line block, router/manager/handler
-or generic utility receiving a new responsibility, fallback/adapter/guard
-growth, duplicate owner risk, or owner mismatch. A new file still needs a clear
-owner, contract, and retirement story.
-
-**Exploring approaches:** Propose 2-3 approaches with trade-offs and
-recommendation. Make scope boundary explicit: what's in, what's deferred, what
-belongs elsewhere.
-
-Before approach selection, use `first-principles-review` and its
-`Decision Hygiene Review` when the candidate direction introduces a new owner,
-duplicate owner, fallback, adapter, compat-only carrier, delete-first question,
-unverified assumption, or "long-term stable" claim. Do not make it a
-universal design ceremony; return to this workflow once the decision surface is
-clean.
-
-When the central decision is internal retirement vs compat retention vs
-persistent-state confirmation, compose `anti-entropy-governance`. It classifies
-the deletion target, chooses `delete-first | compat-exception |
-confirmation-first`, and keeps destructive authority outside the design skill.
-
-Use the narrower `Architecture Integrity Lens` when the main risk is not broad
-strategy but architecture coherence: unclear canonical owner, responsibility
-overlap, caller-side fallback, stale path carrying real logic, or a possible
-higher-level owner / contract / source-of-truth simplification. The lens should
-answer invariant, canonical owner / contract, responsibility overlap,
-higher-level simplification, retirement / falsifier, and verdict before the
-approach is recommended.
-
-**Baseline Role Alignment:** When a question may involve both "what should be
-built" and "where it should live", keep requirement truth separate from
-architecture truth:
-
-```text
-Baseline Role Alignment:
-- Product / Requirement Baseline:
-- Architecture / Runtime Boundary Baseline:
-- Result: aligned | Design Defect | Implementation Drift | missing-authority | needs-clarification
-- scope: requirements | architecture | both
-- Next action:
-```
-
-Use `Design Defect` when the relevant requirement, design, or baseline is wrong.
-Use `Implementation Drift` when the work deviates from a correct unchanged
-baseline. `Architecture Defect` and `Architecture Drift` remain compatibility
-aliases for architecture-scoped `Design Defect` and architecture-scoped
-`Implementation Drift`. This is a review lens, not a runtime gate or completion
-authority.
-
-**Presenting the design:** Scale sections to complexity. Cover only the surfaces that matter: architecture, components, data flow, error handling, testing, compatibility boundary. Get approval for the design before implementation when behavior, contract, architecture, or user-facing flow is being decided.
-
-**ADR signals:** When the design/spec touches durable architecture surfaces
-(owner, public contract, artifact shape, dependency direction,
-source-of-truth, host compatibility, runtime-ready boundary, fallback,
-adapter, or retirement schedule), mark the ADR signal, source refs, real
-alternatives, and expected baseline-sync question for later completion. Do not
-create accepted architecture memory from unexecuted ideas.
-
-**Design for isolation:** Each unit = one clear purpose, well-defined interface, testable independently. Can someone understand it without reading internals? Can you change internals without breaking consumers?
-
-**Existing codebases:** Follow existing patterns. Include targeted improvements only when they serve the current goal. If the design touches contracts, compat, fallbacks, or duplicated owners → call it out directly.
-
-## After the Design
-
-**Documentation:**
-
-1. **Aegis Project Workspace initialization (first creation only):**
-   If `docs/aegis/` does not exist and configured Aegis workspace support is
-   available, initialize the target project:
-   `python <aegis-workspace-helper> init --root <target-project-root>`.
-   If installed Aegis workspace support is unavailable, create it manually:
-   a. Create `docs/aegis/README.md` — describes workspace purpose and structure
-   b. Create `docs/aegis/INDEX.md` — empty index, will be appended below
-   c. Create `docs/aegis/BASELINE-GOVERNANCE.md` from the template in
-      "BASELINE-GOVERNANCE.md Template" section below
-   d. If the project has existing code, create an initial baseline snapshot:
-      `docs/aegis/baseline/YYYY-MM-DD-initial-baseline.md` using the
-      "Initial Baseline Snapshot Template" below
-   If `docs/aegis/` already exists, use it — do not recreate.
-
-2. **Write the validated spec artifact when needed:**
-   Use the smallest artifact that stabilizes the task:
-   - Spec Brief: `docs/aegis/specs/YYYY-MM-DD-<topic>-brief.md` for medium
-     tasks that need what/why/acceptance pinned before planning.
-   - Design Spec: `docs/aegis/specs/YYYY-MM-DD-<topic>-design.md` for high
-     complexity, architecture, contract, migration, cross-module, or ambiguous
-     behavior requiring user review.
-   Specs always go to `specs/` — never to `work/`.
-
-3. **Update INDEX.md:**
-   Prefer configured Aegis workspace support: `python <aegis-workspace-helper> append-index --root
-   <target-project-root> --path docs/aegis/specs/<filename>.md --kind spec
-   --title "<title>"`. If workspace support is unavailable, append the new spec entry
-   to `docs/aegis/INDEX.md` manually.
-   After the append, run `python <aegis-workspace-helper> check --root
-   <target-project-root>` when configured workspace support is available. This validates
-   structure and index coverage only; it does not grant completion authority.
-
-4. Commit the design document to git.
-
-5. Include the latest `TaskIntentDraft`, `BaselineReadSetHint`, and `ImpactStatementDraft` inline or in an appendix when they materially shaped the design.
-
-6. Record explicit non-goals and compatibility boundaries so the later implementation plan does not drift.
-
-**Spec Self-Review:**
-After writing the spec document, look at it with fresh eyes:
-
-1. **Placeholder scan:** Any "TBD", "TODO", incomplete sections, or vague requirements? Fix them.
-2. **Internal consistency:** Do any sections contradict each other? Does the architecture match the feature descriptions?
-3. **Scope check:** Is this focused enough for a single implementation plan, or does it need decomposition?
-4. **Ambiguity check:** Could any requirement be interpreted two different ways? If so, pick one and make it explicit.
-5. **Boundary check:** Did you clearly mark invariants, compatibility
-   boundaries, owners, non-goals, and any ADR signals for later completion
-   backfill? If the spec endorses a risky approach, confirm the
-   `first-principles-review` `Decision Hygiene Review` or `Architecture
-   Integrity Lens` result is reflected or explicitly marked unnecessary.
-
-Fix any issues inline. No need to re-review — just fix and move on.
-
-**User Review Gate:**
-After a Design Spec review loop passes, ask the user to review the written spec before proceeding:
-
-> "Spec written and committed to `<path>`. Please review it and let me know if you want to make any changes before we start writing out the implementation plan."
-
-Wait for the user's response when this workflow requires review. If they request changes, make them and re-run the spec review loop. Only proceed once the user approves. For a small Spec Brief created only to pin medium-task acceptance, user review may be concise unless project rules require a formal approval step.
-
-**Implementation:**
-
-- Invoke the writing-plans skill to create a detailed implementation plan
-- Do NOT invoke any other skill. writing-plans is the next step.
-
-## Key Principles
-
-- **One question at a time** - Don't overwhelm with multiple questions
-- **Multiple choice preferred** - Easier to answer than open-ended when possible
-- **YAGNI ruthlessly** - Remove unnecessary features from all designs
-- **Explore alternatives** - Always propose 2-3 approaches before settling
-- **Incremental validation** - Present design, get approval before moving on
-- **Be flexible** - Go back and clarify when something doesn't make sense
-
-## BASELINE-GOVERNANCE.md Template
-
-When creating `docs/aegis/BASELINE-GOVERNANCE.md` for the first time, use this template:
-
-```markdown
-# Baseline Governance
-
-## 1. Baseline Roles
-- Product / Requirement Baseline: problem, accepted behavior, success evidence,
-  non-goals, workflow constraints, and approved requirement/spec intent.
-- Architecture / Runtime Boundary Baseline: canonical owner, contract,
-  source-of-truth boundary, dependency direction, compatibility, runtime-ready
-  boundary, and retirement state.
-
-## 2. Design Defect
-A confirmed error, gap, contradiction, or wrong abstraction IN the relevant
-requirement, design, or baseline.
-- Fix the defective requirement/design/baseline first.
-- Then align implementation to the corrected baseline.
-- Do NOT patch implementation around a defective baseline.
-
-## 3. Implementation Drift
-Implementation, plan, review, or documentation has deviated from a confirmed,
-correct, unchanged requirement or architecture baseline.
-- Return to baseline via the simplest stable path.
-- Do NOT "update baseline to match drift" without explicit review.
-
-## 4. Compatibility Aliases
-- Architecture Defect = architecture-scoped Design Defect.
-- Architecture Drift = architecture-scoped Implementation Drift.
-- New findings should report Design Defect / Implementation Drift plus
-  `scope: requirements | architecture | both`.
-
-## 5. Baseline Check Protocol
-Before non-trivial changes:
-1. Read the latest Product / Requirement Baseline candidate.
-2. Read the latest Architecture / Runtime Boundary Baseline candidate.
-3. Compare current work against requirement acceptance and architecture owner /
-   contract boundaries.
-4. Check for new anti-patterns not recorded in known list.
-5. Report: aligned / Design Defect / Implementation Drift /
-   missing-authority / needs-clarification, with
-   `scope: requirements | architecture | both`.
-
-## 6. Architecture Review — 7 Dimensions
-After each non-trivial change:
-1. **Ownership integrity** — every component has exactly one canonical owner
-2. **Module boundaries** — no unauthorized cross-module coupling
-3. **Contract changes** — all API/signature/behavior contract changes documented
-4. **Cascade proliferation** — no new cascading dependency chains
-5. **Dependency direction** — dependencies flow toward stability
-6. **Retirement completeness** — old owners/fallbacks/paths removed or scheduled
-7. **Entropy flow** — net complexity decreased or stayed; no unjustified new entities
-
-## 7. Hard Boundaries
-- BASELINE-GOVERNANCE.md is the constitution for THIS project's Aegis workspace
-- Baseline snapshots in `baseline/` are evidence, not authority
-- ADRs in `adr/` record decisions; they do not replace baseline governance
-- This file is NEVER auto-updated — changes require explicit user review
-```
-
-## Initial Baseline Snapshot Template
-
-When creating the first `docs/aegis/baseline/YYYY-MM-DD-initial-baseline.md`:
-
-Bootstrap the project's dual baselines instead of writing a flat repo inventory.
-The first baseline should make later `Baseline Role Alignment` checks possible
-even when the repo is still early or partially defined.
-
-Minimum shape:
-
-```markdown
-# <Project> Initial Baseline
-
-Date: `YYYY-MM-DD`
-Status: `initial dual-baseline snapshot`
-
-## 1. Purpose
-- why this baseline exists
-- what later alignment checks should use it for
-
-## 2. Workspace Structure
-- top-level directories, entry points, substrate roots, or seams worth tracking
-
-## 3. Current Authority Surfaces
-- README / AGENTS / ADR / spec / baseline / external reference roots
-- current authority gaps or missing documents
-
-## 4. Product / Requirement Baseline
-### 4.1 Current Truth
-- accepted problem
-- target user or workflow
-- success evidence, value claim, or phase focus already fixed
-
-### 4.2 Non-negotiables
-1. ...
-
-### 4.3 Product Non-goals
-- ...
-
-## 5. Architecture / Runtime Boundary Baseline
-### 5.1 Current Truth
-- canonical owner or substrate split
-- contract / source-of-truth boundary
-- dependency direction or owner layering already fixed
-
-### 5.2 Architecture Non-negotiables
-1. ...
-
-### 5.3 Architecture Non-goals
-- ...
-
-## 6. Ownership / Contract Snapshot
-- important surface -> current owner
-- contract seams, missing seam inventory, or boundary gaps
-
-## 7. Current State and Risks
-- current stage
-- known risks, unknowns, or missing evidence
-
-## 8. Alignment Use
-- when to read the Product / Requirement Baseline
-- when to read the Architecture / Runtime Boundary Baseline
-- when to report `scope: both`
-
-## 9. Compatibility Boundary
-- what must NOT break during early work
-```
-
-Do not collapse the first bootstrap baseline into a generic 10-field checklist.
-If the project is sparse, keep sections short and mark authority gaps explicitly
-instead of guessing.
+## Route Fixtures
+
+These rows are calibration expectations for method behavior, not a runtime
+regex router. The Agent selects the route from evidence; route selection is
+not a user question.
+
+| Scenario | Route |
+| --- | --- |
+| 想法还没想清楚，先梳理功能设计 | normal brainstorming, compact output first |
+| 讨论公共 API 契约和兼容边界 | normal brainstorming, design sections before implementation |
+| 盘问/拷问/审问这个方案，不要顺着我 | `Grilling Mode` |
+| 修复登录按钮的空指针 | `systematic-debugging` |
+| review 当前 PR / diff / 当前代码 | `requesting-code-review` |
+| 给我一个有目标的方案 | `goal-framing` when goal intent is explicit; otherwise normal brainstorming |
+| 把按钮文案从保存改成提交 | fast-path; no design ceremony |
+
+## Grilling Mode
+
+### Grilling Entry Signals
+
+- **Direct:** `grill me`, `grill this plan`, `审问我`, `盘问我`, `拷问我`, or an
+  explicit request to interrogate/pressure-test a plan enters this mode.
+- **Soft:** challenge assumptions, find holes, red-team, or "别顺着我" without
+  explicit interview intent: ask only `Grill or normal brainstorming?` and
+  enter only after confirmation.
+- **Not grilling:** literal phrase explanations stay explanatory; PR, diff, or current-code review routes to `requesting-code-review`.
+
+Grilling Mode overrides the normal brainstorming execution flow. Suspend the
+Default Design Path, compact output contract, and documentation or planning
+requirements until the user exits the interview; retain the no-implementation
+gate. Only after entry, read `grilling-mode-reference.md` for interview pace,
+opening, questions and exit procedure. Do not read it for ordinary design,
+soft-intent confirmation, or literal phrase explanations.
+Stop the interview when the user says stop, defer, or that questions are
+sufficient. Its summary does not authorize planning or implementation; return
+to the normal design approval gate if the user asks to proceed.
+
+## Default Design Path
+
+Track the applicable steps in order; conditional steps do not create tasks or
+artifacts until their trigger is met. Keep one workflow, not separate checklist,
+process and after-design passes.
+
+1. **Ground the request.** Inspect current files, relevant authority docs and
+   recent changes. Passively use active `CONTEXT.md`/`CONTEXT-MAP.md` terms;
+   compose `establishing-project-context` only for a real semantic conflict.
+   Decompose independent subsystems before designing them. Define the user's
+   usable result, delivery and meaningful failure states; an unsupported action
+   remains an unmet need, not a reason to silently narrow the requirement.
+2. **Clarify decision-changing gaps.** Follow the authority contract below.
+   Ask one question at a time, preferably with choices and a recommendation.
+   Reuse answers and approvals; do not ask the user for repository facts.
+3. **Frame scope and alternatives.** Maintain the working drafts below, propose
+   2-3 approaches with trade-offs and a recommendation, and say what is in,
+   deferred or owned elsewhere. Apply only evidence-triggered checks from the
+   conditional table before recommending the approach.
+4. **Present the design.** Scale sections to complexity: affected architecture,
+   components/data flow, failure/recovery, consumers, compatibility and testing.
+   Follow existing patterns; keep each unit cohesive and testable, and remove
+   unnecessary features. Obtain required approval for each applicable design
+   section before proceeding; return to clarification when evidence changes it.
+5. **Persist only when needed.** Apply the Doc Necessity Gate. For a written
+   Design Spec, load the self-review section, fix placeholders, contradictions,
+   ambiguity, scope and boundary defects, then obtain user review. A small Spec
+   Brief may use concise review unless project authority requires a formal gate.
+6. **Hand off only when ready.** Check Design Ready And Design Complete below;
+   preserve ADR signals for durable owner/contract/schema/dependency/compatibility/
+   runtime-boundary changes, including source refs, alternatives and baseline-sync
+   questions. Do not create accepted architecture memory from unexecuted ideas.
+   The terminal state is invoking `writing-plans`, not another implementation
+   skill. For a scope ending at discussion or options, deliver that result;
+   do not advance beyond the user's request.
+
+## Compact output contract
+
+Use natural, proportional prose, not a mandatory stack of named cards.
+`Aegis Visibility` briefly explains the task-specific value of design first.
+Keep these working drafts current as scope changes; they are in-session views
+unless the Doc Necessity Gate requires persistence:
+
+- `TaskIntentDraft`: outcome, goal, success evidence, stop condition, non-goals,
+  scope and risks;
+- `BaselineReadSetHint`: candidate authority refs and gaps;
+- `BaselineUsageDraft`: required, delivered-context (optional), acknowledged,
+  cited and missing refs, plus the advisory decision;
+- `ImpactStatementDraft`: affected layers, owners, invariants, compatibility
+  and non-goals.
+
+Present the relevant intent, evidence, impact, options and decision needed at
+this stage. Conditional lenses below add only their applicable findings;
+mentioning a lens does not activate its template. Do not repeat satisfied checks
+or emit empty cards. Preserve decision-relevant meaning and evidence limits.
+
+## Doc Necessity Gate
+
+Before writing any spec, plan, ADR or baseline artifact:
+
+1. If an existing spec/plan/ADR/baseline owns this surface, update it in place;
+   never create a sibling owner.
+2. Write the smallest artifact only for a durable/irreversible surface (schema,
+   public API, owner, dependency, migration, compatibility retirement), cross-session/
+   cross-person handoff, or an approval/authority requirement. Otherwise keep
+   compact drafts in-session and write no document.
+3. Re-check at edit time and closeout; expand only if uncertainty or impact grows.
+   Workspace creation and spec persistence follow project authority. Read the
+   workspace/bootstrap reference only after selecting a durable artifact.
+
+## Role And Authority Contract
+
+### Agent-owned decisions
+
+Resolve these directly without asking the user:
+
+- repository investigation strategy and evidence gathering order
+- file and function organization inside an accepted owner
+- testing commands and proportional verification mechanics
+- inline versus subagent execution when policy already allows it
+- reversible implementation structure that does not change product behavior,
+  contract, authority, or durable boundaries
+
+### User-owned decisions
+
+Ask the user only for:
+
+- product behavior or preference
+- irreversible, destructive, external, public, production, or sensitive impact
+- explicit product/contract commitments only the user can make
+- necessary information unavailable from repository, tools, and authority docs
+
+Every user question must pass this test:
+
+> If the user chooses another answer, which design boundary, behavior, owner,
+> acceptance criterion, or risk decision changes?
+
+If none changes, do not ask. When a question passes this test,
+attach a recommended option and the reason for it, so the user decides
+between framed choices instead of researching. This classification clarifies which decisions
+are user-owned; it does not remove the approval points this workflow already
+defines.
+
+## Conditional Detailed Guidance
+
+For design detail, read only the evidence-matched heading of
+`expanded-design-guidance.md`, never the whole file. Do not load design detail
+for route selection, first-turn clarification, route-away cases, or an active
+Grilling Mode interview. The main file owns routing, approval and handoff;
+references supply the selected procedure or template only.
+
+| Evidence trigger | Exact section to read / action |
+| --- | --- |
+| Repository evidence is insufficient and a bounded probe can change the approach | `## Design Probe` |
+| The software scenario class is known and its domain risks matter | `## Software Scenario Profiles`; use only the relevant profile |
+| Doc Necessity Gate selects a spec/workspace artifact | `## Documentation And Workspace Bootstrap`; a named baseline template only when initializing that exact file |
+| A written Design Spec is ready for review | `## Spec Self-Review` |
+| A baseline-dependent recommendation needs structured usage evidence | `### Baseline Usage Draft` under `## Design Artifact Templates` |
+| Requirements, scenarios or acceptance remain incomplete or disputed before a design recommendation | `### Requirement Ready Check`; stay at proposal/spec clarification until decision-changing gaps are resolved |
+| An approach introduces an owner, skill, artifact, adapter, fallback, compatibility path, workflow step or metric | `### Existence Check`; reuse the existing owner when sufficient |
+| Ambiguous product, feature, workflow or architecture choices | `### Product Risk Lens`; keep value, non-goals, trade-offs and the decision compact |
+| Choosing a medium/high-complexity implementation direction | `### Plan-Time Complexity Check And Complexity Budget`; inspect actual owners/file shape before choosing |
+| Novel mechanism, protocol, artifact or interaction; unresolved alternatives after internal reuse checks; domain outside repository evidence | `### Prior-Art And Reuse Lens` (Prior-Art & Reuse Lens); routine established patterns need no external research ceremony |
+| Both what to build and where it belongs are at issue | `### Baseline Role Alignment`; distinguish requirement truth from architecture truth |
+
+Before approach selection, unresolved new/duplicate owners, fallback, adapter,
+compat-only carrier, delete-first questions, unverified assumptions or a
+"long-term stable" claim after Existence Check escalate to
+`first-principles-review` and its `Decision Hygiene Review`; return here once
+that decision surface is clean. Do not make this a universal design ceremony.
+
+For narrower architecture coherence risks, use `Architecture Integrity Lens`:
+invariant, canonical owner/contract, responsibility overlap, higher-level
+simplification, retirement/falsifier and verdict. For internal retirement vs
+compatibility retention vs persistent-state confirmation, compose `anti-entropy-governance`;
+it chooses `delete-first | compat-exception | confirmation-first` without
+transferring destructive authority to this skill.
+
+For user-facing interface or interaction design, compose `ui-ux-governance` and
+carry scoped experience rules into existing acceptance criteria. Design approval
+and handoff remain here.
+
+## Design Ready And Design Complete
+
+Approach selection is ready when:
+
+- the desired outcome and primary scenario are known;
+- scope and non-goals are explicit;
+- current behavior and the target delta are grounded;
+- key invariants and the likely canonical owner are identified;
+- at least one observable acceptance criterion exists;
+- no open unknown can still change the approach category.
+
+Not every unknown must be eliminated; only decision-changing unknowns block
+convergence.
+
+The design can hand off when all applicable conditions hold:
+
+- the selected approach and canonical owner are explicit;
+- fixed behavior/contract and implementation-owned choices are separated;
+- alternatives were materially compared or excluded by evidence;
+- critical assumptions have evidence or explicit acceptance;
+- failure/recovery and consumer impact are covered where applicable;
+- acceptance criteria are observable and usable by verification;
+- new owners, fallbacks, adapters, compatibility, or persistence have creation
+  proof and retirement/rollback treatment;
+- every user-owned decision has real user approval.
+
+Design Complete is method readiness, not completion authority. Transition to
+writing-plans only after these conditions hold; do not carry unresolved
+decision-changing unknowns into the plan.

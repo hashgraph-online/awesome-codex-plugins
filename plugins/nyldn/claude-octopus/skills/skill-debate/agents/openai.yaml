@@ -1,3 +1,0 @@
-interface:
-  display_name: "Debate"
-  short_description: "Structured four-way AI debates between Claude, Sonnet, Gemini, and Codex — use for critical decisions"

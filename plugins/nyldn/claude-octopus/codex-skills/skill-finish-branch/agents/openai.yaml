@@ -1,0 +1,5 @@
+interface:
+  display_name: "Finish Branch"
+  short_description: "Verify a branch and choose how to submit or finish it"
+policy:
+  allow_implicit_invocation: false

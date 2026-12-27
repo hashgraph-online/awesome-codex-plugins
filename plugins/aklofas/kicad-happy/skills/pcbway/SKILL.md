@@ -29,13 +29,17 @@ PCBWay is a PCB fabrication and assembly service based in Shenzhen, China. It is
 | Component sourcing | Turnkey (PCBWay sources by MPN) | LCSC parts library (you provide LCSC PNs) |
 | Parts library | No fixed library — sources globally | LCSC library (basic/extended parts) |
 | Assembly fee model | Quote-based per project | Per-part fees (basic free, extended $3 each) |
+| Pricing turnaround | **Manual quote, 1–2 business days** | Instant online pricing |
 | BOM format | MPN-based (manufacturer part numbers) | LCSC PN-based |
+
+> **Plan around manual quoting.** PCBWay assembly requires a human-reviewed quote before you can place the order — typically 1-2 business days after uploading files. JLCPCB shows assembly pricing instantly at checkout. If you're prototyping and need to iterate quickly, the JLCPCB feedback loop is much tighter. PCBWay's value is in sourcing parts JLCPCB can't, not in turnaround speed.
 
 **When to use PCBWay over JLCPCB:**
 - Parts not available on LCSC — PCBWay sources globally by MPN
 - Need turnkey sourcing — provide MPNs, PCBWay handles procurement
 - Prefer quote-based pricing over per-part fee model
 - Need consigned/kitted assembly (you ship parts to PCBWay)
+- Timeline allows for the manual-quote turnaround
 
 ## Assembly Options
 
@@ -94,6 +98,8 @@ For gerber export settings and CPL format, see the `bom` skill — both JLCPCB a
 | Board thickness | 0.2-3.2mm (default 1.6mm) |
 | Min board size | 3x3mm |
 | Max board size | 600x1200mm (1-2 layer) |
+
+These minima are not one via recipe: a 0.3 mm via on a 0.15 mm drill leaves a (0.3 − 0.15) / 2 = 0.075 mm ring, below the 0.15 mm ring above. The numbers were not re-checked against PCBWay's current page; check its capability page for the via pad, drill and ring that apply together.
 
 ### Multi-layer (4+ layers)
 

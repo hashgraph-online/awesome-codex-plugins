@@ -1,46 +1,50 @@
 ---
 name: test-driven-development
-description: Use when strict TDD is explicitly requested, or when an approved atomic implementation task has already chosen TDD Route strict.
+description: "Use when the user explicitly requests strict or test-first TDD, or when the current conversation already contains an explicit `TDD Route: strict` decision from another Aegis workflow."
 ---
 
 # Execute
 
-→ Implementing a feature or bugfix under TDD Route `strict`? → **No production code without a failing test first.**
-  Gate: medium/high complexity? → route to brainstorming or writing-plans first.
-  Mode: `auto` chooses strict/light/skipped by risk; `off` disables automatic TDD, not completion verification.
-  Cycle: RED (write test → watch it fail) → GREEN (minimal code → watch it pass) → REFACTOR (clean up → keep green)
-  Regression: shared module → related tests. contract change → producer + consumer. core logic → old + new tests.
-  Ripple signal hit → cover producer+consumer or real user path before claiming green.
-  GREEN proves the currently expressed behavior slice only.
-  GREEN does not by itself prove parent-task acceptance, business-value completion, or final completion.
-→ Done when: chosen TDD Route is recorded, strict-route tests pass, TDD preflight gate passed when applicable, pre-edit complexity risk was checked for non-trivial source edits, and `verification-before-completion` has fresh evidence.
+- **False-positive entry on a native-direct-skill host?** Exit immediately unless
+  the user explicitly requested TDD or the conversation records `TDD Route: strict`.
+  Return to the selecting workflow or fast path with proportional verification.
+- Under `strict`, validate preflight and Change Necessity before production
+  edits. No production code without an observed failing behavior test first.
+- RED (test and observe failure) -> GREEN (minimum owner repair and observe pass)
+  -> REFACTOR (clean up while green). Apply Regression Scope before closeout.
+- GREEN proves only the expressed behavior slice, not parent-task acceptance,
+  business-value completion or final completion. Use `verification-before-completion`.
 
-# Test-Driven Development (TDD)
+## Entry Boundary
 
-## Overview
+Enter only for an explicit strict TDD/test-first/RED / GREEN / REFACTOR request
+or a recorded `TDD Route: strict`. Native-direct-skill hosts must not infer
+entry from generic risky-code wording. Consume the selected route; a missing
+or invalid automatic decision returns to its selecting workflow.
 
-Write the test first. Watch it fail. Write minimal code to pass.
-
-If you didn't watch the test fail, you don't know if it tests the right thing.
-
-TDD Mode has two values: `auto` and `off`. `auto` lets Aegis choose a
-`TDD Route`; `off` disables automatic TDD routing but never disables
-`verification-before-completion`.
-
-## When to Use
-
-New features, bug fixes, refactoring, behavior/logic changes, interface/data contract changes, cross-module or shared module changes, core logic refactors.
-
-Exceptions (ask your human partner): throwaway prototypes, generated code, config files, pure docs cleanup, read-only diagnosis, comment-only changes.
+Once strict entry is justified, it may cover features, bug fixes, refactoring,
+behavior/logic, interface/data contracts, shared modules and core logic.
+Exceptions (ask your human partner): throwaway prototypes, generated code,
+config files, pure docs cleanup, read-only diagnosis and comment-only changes.
 
 ## TDD Mode and Route
+
+TDD Mode defaults to `off`, disabling automatic TDD, not completion verification.
+In `auto`, the selecting workflow chooses strict/light/skipped by task risk.
 
 Before source edits, decide:
 
 ```text
+Aegis Visibility:
+- Why this TDD route is strict, light, or skipped:
+- What RED/GREEN proves:
+- What still needs verification:
+
 TDD Route:
 - Mode: auto | off
 - Decision: strict | light | skipped
+- Strict authority: explicit user/project request | recorded auto decision | not applicable
+- Test posture: diagnostic reproduction | post-change regression | strict RED test
 - Reason:
 - Verification:
 ```
@@ -51,9 +55,20 @@ Use `light` for tiny low-risk edits with an obvious readback or command check.
 Use `skipped` for read-only, docs-only, generated, throwaway, comment-only, or
 environment-bound work where TDD does not fit.
 
-In `off`, do not automatically require TDD. Explicit user/project TDD requests
-still apply, and risky work may still justify recommending strict TDD.
-`verification-before-completion` still applies before any completion claim.
+In `off`, do not automatically require TDD, create a strict route, or infer one
+from risk alone. Explicit user/project TDD requests still apply; risky work may
+still need regression coverage and `verification-before-completion` before any
+completion claim.
+For plan or execution review, `Mode: off / Decision: skipped` is the normal
+record unless an explicit user/project strict request overrides it. That record
+does not load this skill or turn a diagnostic reproduction into RED. An
+approved plan does not supply strict authority by itself.
+If this skill was loaded anyway without an explicit TDD request or a visible
+`TDD Route: strict` marker, exit instead of improvising an automatic strict
+route from risk words alone.
+
+Keep `Aegis Visibility` task-specific: explain the route decision and the
+regression boundary, not a generic claim that TDD was used.
 
 ## Preflight Gate
 
@@ -77,52 +92,86 @@ planning. Only proceed directly with TDD for low-complexity work whose intent,
 owner, compatibility boundary, verification path, and slice goal / success
 evidence are already clear.
 
+## Change Necessity
+
+Before strict RED/GREEN enters production edits, expose why code needs to
+change: user-visible need, no-change/non-code alternative, why it is insufficient,
+and the minimum owner/file boundary. This is behavior-triggered, not prompt-triggered:
+any new source-code path, including a tiny helper, guard, branch, fallback,
+adapter or owner, needs the decision before RED/GREEN normalizes it as work.
+Keep this natural; it creates no new artifact or hot-path entry requirement.
+
+- `no-change`: do not write tests or production code for a non-change.
+- `docs/config-only`: route to that narrower surface and verify it.
+- `needs-clarification`: pause before RED/GREEN.
+- `code-change`: carry the minimum boundary into TDD Route, RED and regression.
+
+## Complexity Budget
+
+Before strict TDD on non-trivial work, record the planned complexity budget so
+RED/GREEN does not silently normalize a wrong or overloaded owner.
+
+For the Complexity Budget, state artifact class, current pressure, projected
+post-change pressure and planned governance in the existing task record.
+
+Use `using-aegis/references/complexity-governance.md` for shared artifact
+classes, pressure signals, and the meaning of planned governance.
+
 ## Pre-Edit Complexity Check
 
 Before production code edits, check whether the intended source edit would add
 logic to an overloaded or wrong owner. Tiny edits can keep this to one line.
 
-```text
-Pre-Edit Complexity Check:
-- Target edit file:
-- Existing pressure signal:
-- Owner fit:
-- Safer edit boundary:
-- Decision: edit-in-place | extract helper | add owner file | split task | pause for plan update
-```
+Use `using-aegis/references/complexity-governance.md` for shared pressure
+signals and the meaning of `over-budget`.
 
-Pressure signals: 800+ line file, 80+ line block, deep nesting, mixed reasons
-to change, generic owner receiving new responsibility, owner mismatch, or new
-fallback/adapter/guard paths. If the decision is `pause for plan update`, stop
-TDD and return to `writing-plans` or `brainstorming` with the evidence.
+Keep the Pre-Edit Complexity Check proportional: target file, pressure signal,
+owner fit, safer boundary and decision. For a pressured owner, include the
+Pre-Edit Owner-Fit Decision and classify intent as `wiring-only`,
+`move-out / extract-first`, `local-fix-without-new-responsibility`,
+`new-responsibility`, or `emergency / compatibility patch`.
+The decision is `edit-in-place | extract helper | add owner file | split task |
+pause for plan update`.
 
-When a medium- or high-complexity task needs project records, use configured Aegis workspace support
-lazily. Prefer the installed Aegis workspace helper
-(`python <aegis-workspace-helper> init --root <target-project-root>`) when it
-is available. If the task needs a process trail under `work/`, prefer
-`python <aegis-workspace-helper> new-work --root <target-project-root> ...`
-so the intent, checkpoint, drift, and evidence paths are indexed and
-structurally checkable:
+If the decision is `pause for plan update`, stop TDD and return to
+`writing-plans` or `brainstorming` with the evidence.
 
-```text
-docs/aegis/
-  README.md
-  INDEX.md
-  BASELINE-GOVERNANCE.md
-  adr/
-  baseline/
-  specs/
-  plans/
-  work/YYYY-MM-DD-<task-slug>/
-    10-intent.md
-    20-checkpoint.md
-    90-evidence.md
-    99-reflection.md
-```
+If the predicted result is that this slice would push a maintained artifact
+over budget and the slice does not also govern that overrun, do not continue
+with RED/GREEN as if the task were safely scoped. Pause and update the plan.
 
-Do not promote reusable project facts, decisions, specs, or plans into those
+When the target edit file is over-budget or mixed-purpose, classify edit intent
+before production source edits. `new-responsibility` must not be added in place
+by default. `wiring-only`, `move-out / extract-first`, and
+`local-fix-without-new-responsibility` may proceed only when they do not add a
+new responsibility and the verification boundary is clear. `emergency /
+compatibility patch` requires residual risk and a retirement trigger.
+
+## Conditional Reference Reads
+
+The main skill is sufficient for an ordinary strict cycle. Do not load all
+references by default. Select only the named section when its evidence trigger
+applies; leave unrelated examples and workspace instructions unread.
+
+| Trigger | Reference and exact section |
+| --- | --- |
+| Choosing observable assertions is unclear, or callback/mock counts can hide an incorrect result | `examples.md` — `## Behavior Assertions` |
+| The minimum GREEN implementation is unclear or proposed options exceed tested behavior | `examples.md` — `## Minimal GREEN` |
+| A concrete worked RED/GREEN/refactor sequence is requested or needed to understand the cycle | `examples.md` — `## Worked Bug Fix` |
+| A medium/high task needs authorized project records and workspace initialization | `long-task-continuation/durable-work-guidance.md` — `## Create A Durable Work Record`; use its initialization command only when initializing, and its new-work command only for a needed work record |
+| That task needs the work-record file layout | `long-task-continuation/durable-work-guidance.md` — `## Required Artifact Layout` |
+
+Resolve the shared reference beside the host-discovered `long-task-continuation`
+SKILL.md, preserving any installed directory prefix; do not assume an unprefixed
+sibling directory. If that reference is unavailable, report the workspace-support
+gap rather than inventing helper commands.
+
+Use configured Aegis workspace support lazily through the installed
+`<aegis-workspace-helper>`. Do not create records merely because TDD is active.
+Do not promote reusable project facts, decisions, specs or plans into workspace
 directories unless the workflow needs them and no existing project authority
-already owns them.
+already owns them. Helper commands and layout have one owner in long-task
+continuation; TDD retains its preflight and production-edit boundaries.
 
 ## Red-Green-Refactor
 
@@ -131,39 +180,6 @@ already owns them.
 State: input | output | boundary | acceptance criteria. Check existing test coverage first. Write one minimal test showing what should happen.
 A minimal test anchors the next behavior slice; it does not by itself define
 whole-task completeness unless the parent acceptance is already fully pinned.
-
-<Good>
-```typescript
-test('retries failed operations 3 times', async () => {
-  let attempts = 0;
-  const operation = () => {
-    attempts++;
-    if (attempts < 3) throw new Error('fail');
-    return 'success';
-  };
-
-  const result = await retryOperation(operation);
-
-  expect(result).toBe('success');
-  expect(attempts).toBe(3);
-});
-```
-Clear name, tests real behavior, one thing
-</Good>
-
-<Bad>
-```typescript
-test('retry works', async () => {
-  const mock = jest.fn()
-    .mockRejectedValueOnce(new Error())
-    .mockRejectedValueOnce(new Error())
-    .mockResolvedValueOnce('success');
-  await retryOperation(mock);
-  expect(mock).toHaveBeenCalledTimes(3);
-});
-```
-Vague name, tests mock not code
-</Bad>
 
 **Requirements:**
 - One behavior
@@ -188,45 +204,16 @@ Confirm:
 - Failure message is expected
 - Fails because feature missing (not typos)
 
-**Test passes?** You're testing existing behavior. Fix test.
+**Test passes before production edits?** Inspect the reproduction and assertions.
+If they miss the requested behavior, correct the test. If the behavior already
+exists, reassess Change Necessity; keep useful regression evidence without
+claiming a RED/GREEN cycle. Do not break or delete existing code to force RED.
 
 **Test errors?** Fix error, re-run until it fails correctly.
 
 ### GREEN - Minimal Code
 
 Write simplest code to pass the test.
-
-<Good>
-```typescript
-async function retryOperation<T>(fn: () => Promise<T>): Promise<T> {
-  for (let i = 0; i < 3; i++) {
-    try {
-      return await fn();
-    } catch (e) {
-      if (i === 2) throw e;
-    }
-  }
-  throw new Error('unreachable');
-}
-```
-Just enough to pass
-</Good>
-
-<Bad>
-```typescript
-async function retryOperation<T>(
-  fn: () => Promise<T>,
-  options?: {
-    maxRetries?: number;
-    backoff?: 'linear' | 'exponential';
-    onRetry?: (attempt: number) => void;
-  }
-): Promise<T> {
-  // YAGNI
-}
-```
-Over-engineered
-</Bad>
 
 Don't add features, refactor other code, or "improve" beyond the test.
 
@@ -278,19 +265,15 @@ based on impact:
 
 If the current environment cannot run automated tests, state the blocker and provide reproducible manual verification steps.
 
-## Good Tests
+## Strict-Route Red Flags - STOP and Diagnose
 
-| Quality | Good | Bad |
-|---------|------|-----|
-| **Minimal** | One thing. "and" in name? Split it. | `test('validates email and domain and whitespace')` |
-| **Clear** | Name describes behavior | `test('test1')` |
-| **Shows intent** | Demonstrates desired API | Obscures what code should do |
-
-## Red Flags - STOP and Start Over
+These red flags apply only after this skill has validly entered under
+`TDD Route: strict`. Do not project them onto debugging or regression work
+whose route is `light` or `skipped`.
 
 - Code before test
 - Test after implementation
-- Test passes immediately
+- Test passes immediately without an explanation of existing behavior
 - Can't explain why test failed
 - Tests added "later"
 - Rationalizing "just this once"
@@ -302,49 +285,18 @@ If the current environment cannot run automated tests, state the blocker and pro
 - "TDD is dogmatic, I'm being pragmatic"
 - "This is different because..."
 
-**All of these mean: Delete code. Start over with TDD.**
+Stop and establish which case applies. If you wrote task-owned production code
+before the required failing test, remove only that premature implementation
+and restart from the behavior test. Preserve pre-existing code and user edits;
+if changes are interleaved, isolate ownership before recovery. A test that
+passes before any production edit needs the test/Change Necessity diagnosis
+above, not code deletion. Missing evidence alone does not authorize a reset.
 
-## Example: Bug Fix
-
-**Bug:** Empty email accepted
-
-**RED**
-```typescript
-test('rejects empty email', async () => {
-  const result = await submitForm({ email: '' });
-  expect(result.error).toBe('Email required');
-});
-```
-
-**Verify RED**
-```bash
-$ npm test
-FAIL: expected 'Email required', got undefined
-```
-
-**GREEN**
-```typescript
-function submitForm(data: FormData) {
-  if (!data.email?.trim()) {
-    return { error: 'Email required' };
-  }
-  // ...
-}
-```
-
-**Verify GREEN**
-```bash
-$ npm test
-PASS
-```
-
-**REFACTOR**
-Extract validation for multiple fields if needed.
-
-## Verification Checklist
+## Strict-Route Verification Checklist
 
 - [ ] Defined input, output, boundaries, compatibility, acceptance criteria
-- [ ] Every new function/method has a test that failed first
+- [ ] Each new behavior has a test observed failing before implementation;
+      helpers extracted during GREEN refactoring may use that existing test
 - [ ] All tests pass, output pristine
 - [ ] Regression: shared/contract/core changes ran related tests
 - [ ] Ripple signal hit: downstream or real user path covered
@@ -352,7 +304,7 @@ Extract validation for multiple fields if needed.
 - [ ] GREEN treated as local behavior proof only, not final completion
 - [ ] If `TaskIntentDraft`, parent plan/spec, or `Slice Card` exists, covered and uncovered scope are explicit before any done claim
 
-Can't check all boxes? Start over.
+Can't check all applicable boxes? Diagnose the gap before claiming strict-route completion.
 
 ## Exploration and Emergency Exceptions
 
@@ -369,4 +321,9 @@ Don't know how to test → write wished-for API first. Test too complicated → 
 
 ## Debugging Integration
 
-Bug found? Write failing test reproducing it. Follow TDD cycle. Never fix bugs without a test.
+Bug found? Start with `systematic-debugging`: reproduce, trace the owner, and
+choose the smallest proof that supports the diagnosis. Under recorded
+`TDD Route: strict`, the reproduction becomes the required failing test before
+production edits. With `TDD Mode: off` and no strict route, use diagnostic
+reproduction and targeted post-change regression as fit the repair; do not
+start RED / GREEN by inference.

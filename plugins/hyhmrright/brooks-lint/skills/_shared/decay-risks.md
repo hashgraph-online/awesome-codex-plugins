@@ -4,7 +4,7 @@ Six patterns that cause software to degrade. Apply the Iron Law to each finding.
 
 ---
 
-## Risk 1: Cognitive Overload
+## Risk 1: Cognitive Overload (R1)
 
 **Diagnostic question:** How much mental effort does a human need to understand this?
 
@@ -27,37 +27,39 @@ Cognitive load beyond working memory causes mistakes, avoidance, and blocks the 
   which string is an email and which is a name
 - Shallow module: the interface or documentation of a component is more complex relative to
   the functionality it provides
+- Misleading or redundant comments: a comment that contradicts the code, a docblock that only
+  repeats the signature, or commented-out code that readers must decide whether to trust
+- Command/query mix: a function both changes state and answers a question, so its call site
+  can be read either way (e.g., `if (cart.reserve(item))`)
 
 ### Sources
 
-| Symptom | Book | Principle / Smell |
-|---------|------|-------------------|
-| Long Method | Fowler — Refactoring | Long Method |
-| Long Parameter List | Fowler — Refactoring | Long Parameter List |
-| Message Chains | Fowler — Refactoring | Message Chains |
-| Flag Arguments | Fowler — Refactoring | Flag Arguments |
-| Primitive Obsession | Fowler — Refactoring | Primitive Obsession |
-| Function length and nesting | McConnell — Code Complete | Ch. 7: High-Quality Routines |
-| Variable naming | McConnell — Code Complete | Ch. 11: The Power of Variable Names |
-| Magic numbers | McConnell — Code Complete | Ch. 12: Fundamental Data Types |
-| Domain name mismatch | Evans — Domain-Driven Design | Ubiquitous Language |
-| Shallow Module | Ousterhout — A Philosophy of Software Design | Ch. 4: Modules Should Be Deep |
+| Book | Principle / Smell |
+|------|-------------------|
+| Fowler — Refactoring | Long Method · Long Parameter List · Message Chains · Flag Arguments · Primitive Obsession |
+| McConnell — Code Complete | Ch. 7: High-Quality Routines (length, nesting) · Ch. 11: The Power of Variable Names · Ch. 12: Fundamental Data Types (magic numbers) |
+| Evans — Domain-Driven Design | Ubiquitous Language (domain name mismatch) |
+| Ousterhout — A Philosophy of Software Design | Ch. 4: Modules Should Be Deep (Shallow Module) |
+| Martin — Clean Code (2nd ed.) | Ch. 5: Comments (Misleading, Redundant, Commented-Out Code) · Ch. 8: Command Query Separation |
 
 ### Severity Guide
 
 - 🔴 Critical: function > 50 lines, nesting > 5, or virtually no meaningful names
-- 🟡 Warning: function 20–50 lines, nesting 4–5, some unclear names
-- 🟢 Suggestion: minor naming issues, 1–2 magic numbers, isolated train-wreck chains
+- 🟡 Warning: function 20–50 lines, nesting 4–5, some unclear names, a comment that contradicts the code
+- 🟢 Suggestion: minor naming issues, 1–2 magic numbers, isolated train-wreck chains, redundant comments or commented-out code
 
 ### What Not to Flag
 
 - Linear code with clear names and guard clauses is not automatically high cognitive load
 - Internal implementation detail hidden behind a deep, simple module boundary is not a shallow-module problem
 - Domain-specific terminology should not be flagged if it matches how experts actually speak
+- Comments that explain intent, clarify an opaque value, warn of a consequence, or carry legal or
+  public API documentation are not noise
+- A conventional combined operation such as `stack.pop()` is not a command/query problem by itself
 
 ---
 
-## Risk 2: Change Propagation
+## Risk 2: Change Propagation (R2)
 
 **Diagnostic question:** How many unrelated things break when you change one thing?
 
@@ -70,6 +72,10 @@ Each change ripples to unrelated modules, slowing velocity and multiplying regre
   billing logic AND notification logic AND profile logic)
 - A method uses more data from another class than from its own class
 - Two classes know each other's internal state directly
+- Subclass explosion: independent variations are combined through inheritance, so each new
+  option multiplies the subclasses that must be added and kept in step
+- Inheritance used only to reuse code: the subclass depends on how its parent is implemented,
+  so a change inside the parent forces changes in the subclass
 - Changing one module requires recompiling or retesting many unrelated modules
 - **Hyrum's Law**: with sufficient callers, every observable behavior — including
   implementation details, error message text, coincidental call ordering, and undocumented
@@ -81,20 +87,21 @@ Each change ripples to unrelated modules, slowing velocity and multiplying regre
 - Information Leakage: a design decision (e.g., a file format, protocol detail, or data
   shape) is encoded in more than one module, so changing it requires coordinated edits
   in multiple places even though only one module "owns" the concept
+- **Temporal coupling**: a side effect leaks out of a function, so callers must keep calls in an
+  order the interface does not enforce; moving or omitting one call breaks code elsewhere
 
 ### Sources
 
-| Symptom | Book | Principle / Smell |
-|---------|------|-------------------|
-| Shotgun Surgery | Fowler — Refactoring | Shotgun Surgery |
-| Divergent Change | Fowler — Refactoring | Divergent Change |
-| Feature Envy | Fowler — Refactoring | Feature Envy |
-| Inappropriate Intimacy | Fowler — Refactoring | Inappropriate Intimacy |
-| Orthogonality violation | Hunt & Thomas — The Pragmatic Programmer | Ch. 2: Orthogonality |
-| DIP violation | Martin — Clean Architecture | Dependency Inversion Principle |
-| High change propagation radius | Brooks — The Mythical Man-Month | Ch. 2: Brooks's Law (communication overhead) |
-| Hyrum's Law | Winters et al. — Software Engineering at Google | Ch. 1: Hyrum's Law |
-| Information Leakage | Ousterhout — A Philosophy of Software Design | Ch. 5: Information Hiding and Leakage |
+| Book | Principle / Smell |
+|------|-------------------|
+| Fowler — Refactoring | Shotgun Surgery · Divergent Change · Feature Envy · Inappropriate Intimacy |
+| Hunt & Thomas — The Pragmatic Programmer | Ch. 2: Orthogonality |
+| Martin — Clean Architecture | Dependency Inversion Principle |
+| Brooks — The Mythical Man-Month | Ch. 2: Brooks's Law (communication overhead, propagation radius) |
+| Winters et al. — Software Engineering at Google | Ch. 1: Hyrum's Law |
+| Ousterhout — A Philosophy of Software Design | Ch. 5: Information Hiding and Leakage |
+| Martin — Clean Code (2nd ed.) | Ch. 8: Side Effects (temporal coupling) |
+| Gamma et al. — Design Patterns | Sec. 1.6: Favor object composition over class inheritance · Bridge and Decorator (subclass explosion) |
 
 ### Severity Guide
 
@@ -107,10 +114,13 @@ Each change ripples to unrelated modules, slowing velocity and multiplying regre
 - A composition root wiring concrete dependencies is not a DIP violation by itself
 - A stable public API with intentionally supported behavior is not automatically Hyrum's Law debt
 - Similar edits inside one bounded context may be normal coordinated change, not shotgun surgery
+- Side effects kept behind one operation that enforces their order do not couple its callers in time
+- Inheritance that gives clients one shared interface, or a Template Method with documented hooks,
+  is not inheritance used only for reuse
 
 ---
 
-## Risk 3: Knowledge Duplication
+## Risk 3: Knowledge Duplication (R3)
 
 **Diagnostic question:** Is the same decision expressed in more than one place?
 
@@ -128,19 +138,24 @@ Multiple copies drift apart silently. DRY is about decisions, not code lines.
 
 ### Sources
 
-| Symptom | Book | Principle / Smell |
-|---------|------|-------------------|
-| Code duplication | Fowler — Refactoring | Duplicate Code |
-| Parallel Inheritance | Fowler — Refactoring | Parallel Inheritance Hierarchies |
-| DRY violation | Hunt & Thomas — The Pragmatic Programmer | DRY: Don't Repeat Yourself |
-| Inconsistent naming | Evans — Domain-Driven Design | Ubiquitous Language |
-| Alternative Classes | Fowler — Refactoring | Alternative Classes with Different Interfaces |
+| Book | Principle / Smell |
+|------|-------------------|
+| Fowler — Refactoring | Duplicate Code · Parallel Inheritance Hierarchies · Alternative Classes with Different Interfaces |
+| Hunt & Thomas — The Pragmatic Programmer | DRY: Don't Repeat Yourself |
+| Evans — Domain-Driven Design | Ubiquitous Language (inconsistent naming) |
 
 ### Severity Guide
 
-- 🔴 Critical: core business logic duplicated across modules, or same domain concept named 3+ different ways
-- 🟡 Warning: utility code duplicated, naming inconsistent within a subsystem
-- 🟢 Suggestion: minor literal duplication, single naming inconsistency
+Apply the shared Severity Calibration in `common.md`; business logic and naming
+counts do not establish impact by themselves.
+
+- 🔴 Critical: duplicated decisions have evidenced widespread, serious consequences
+  across essential workflows, or divergent domain meanings make a high-impact change
+  unsafe; identify the affected workflows and propagation
+- 🟡 Warning: bounded policy drift between implementations, repeated decisions that
+  impose coordinated changes, or meaningful naming inconsistency within a subsystem
+- 🟢 Suggestion: minor literal duplication or a single local naming inconsistency
+  with a concrete but limited maintenance consequence
 
 ### What Not to Flag
 
@@ -150,7 +165,7 @@ Multiple copies drift apart silently. DRY is about decisions, not code lines.
 
 ---
 
-## Risk 4: Accidental Complexity
+## Risk 4: Accidental Complexity (R4)
 
 **Diagnostic question:** Is the code more complex than the problem it solves?
 
@@ -166,22 +181,22 @@ Accidental complexity accumulates addition by addition until developers fight sc
   adding generality for requirements that do not yet exist
 - Switch statements that signal missing polymorphism
 - Configuration options that have never been changed from their defaults
+- A design pattern whose flexibility nothing uses: one Strategy that never varies, a factory
+  hierarchy with one product, or a Singleton where a single instance is not a requirement
 - Framework code larger than the application it powers
 - Code grown under sustained tactical shortcuts: each workaround seemed small, but
   accumulated shortcuts mean every new feature requires fighting the existing structure
 
 ### Sources
 
-| Symptom | Book | Principle / Smell |
-|---------|------|-------------------|
-| Speculative Generality | Fowler — Refactoring | Speculative Generality |
-| Lazy Class | Fowler — Refactoring | Lazy Class |
-| Middle Man | Fowler — Refactoring | Middle Man |
-| Switch Statements | Fowler — Refactoring | Switch Statements |
-| Second System Effect | Brooks — The Mythical Man-Month | Ch. 5: The Second-System Effect |
-| YAGNI violations | McConnell — Code Complete | Ch. 5: Design in Construction |
-| Over-engineering | Hunt & Thomas — The Pragmatic Programmer | Topic 4: Good-Enough Software |
-| Tactical programming debt | Ousterhout — A Philosophy of Software Design | Ch. 3: Strategic vs. Tactical Programming |
+| Book | Principle / Smell |
+|------|-------------------|
+| Fowler — Refactoring | Speculative Generality · Lazy Class · Middle Man · Switch Statements |
+| Brooks — The Mythical Man-Month | Ch. 5: The Second-System Effect |
+| McConnell — Code Complete | Ch. 5: Design in Construction (YAGNI) |
+| Hunt & Thomas — The Pragmatic Programmer | Topic 4: Good-Enough Software (over-engineering) |
+| Ousterhout — A Philosophy of Software Design | Ch. 3: Strategic vs. Tactical Programming |
+| Gamma et al. — Design Patterns | Sec. 1.8: apply a pattern only when its flexibility is needed · Applicability and Consequences of each pattern |
 
 ### Severity Guide
 
@@ -194,10 +209,12 @@ Accidental complexity accumulates addition by addition until developers fight sc
 - A switch over an external protocol, wire format, or closed enum is not automatically missing polymorphism
 - Thin wrappers that absorb vendor churn or hide instability may be justified
 - A larger second version is not second-system effect unless the added generality exceeds present needs
+- The absence of a named pattern is never a finding by itself
+- A pattern that isolates variation the code already has is earning its indirection
 
 ---
 
-## Risk 5: Dependency Disorder
+## Risk 5: Dependency Disorder (R5)
 
 **Diagnostic question:** Do dependencies flow in a consistent, predictable direction?
 
@@ -222,17 +239,12 @@ When business logic depends on infrastructure, infrastructure changes cascade in
 
 ### Sources
 
-| Symptom | Book | Principle / Smell |
-|---------|------|-------------------|
-| Dependency cycles | Martin — Clean Architecture | Acyclic Dependencies Principle (ADP) |
-| DIP violation | Martin — Clean Architecture | Dependency Inversion Principle (DIP) |
-| Instability direction | Martin — Clean Architecture | Stable Dependencies Principle (SDP) |
-| Abstraction mismatch | Martin — Clean Architecture | Stable Abstractions Principle (SAP) |
-| ISP violation | Martin — Clean Architecture | Interface Segregation Principle (ISP) |
-| Conceptual integrity | Brooks — The Mythical Man-Month | Ch. 4: Conceptual Integrity |
-| Law of Demeter | Hunt & Thomas — The Pragmatic Programmer | Ch. 5: Decoupling and the Law of Demeter |
-| SOLID violations | Martin — Clean Architecture | Single Responsibility, Open/Closed Principles |
-| Diamond dependency / upgrade blockage | Winters et al. — Software Engineering at Google | Ch. 21: Dependency Management |
+| Book | Principle / Smell |
+|------|-------------------|
+| Martin — Clean Architecture | Acyclic Dependencies (ADP, cycles) · Dependency Inversion (DIP) · Stable Dependencies (SDP, instability direction) · Stable Abstractions (SAP) · Interface Segregation (ISP) · Single Responsibility · Open/Closed |
+| Brooks — The Mythical Man-Month | Ch. 4: Conceptual Integrity |
+| Hunt & Thomas — The Pragmatic Programmer | Ch. 5: Decoupling and the Law of Demeter |
+| Winters et al. — Software Engineering at Google | Ch. 21: Dependency Management (diamond dependency, upgrade blockage) |
 
 ### Severity Guide
 
@@ -248,7 +260,7 @@ When business logic depends on infrastructure, infrastructure changes cascade in
 
 ---
 
-## Risk 6: Domain Model Distortion
+## Risk 6: Domain Model Distortion (R6)
 
 **Diagnostic question:** Does the code faithfully represent the problem it is solving?
 
@@ -271,15 +283,11 @@ Code that mismatches business language forces mental translation. Over time it m
 
 ### Sources
 
-| Symptom | Book | Principle / Smell |
-|---------|------|-------------------|
-| Anemic Domain Model | Evans — Domain-Driven Design | Domain Model pattern |
-| Ubiquitous Language drift | Evans — Domain-Driven Design | Ubiquitous Language |
-| Bounded context violation | Evans — Domain-Driven Design | Bounded Context |
-| Data Class | Fowler — Refactoring | Data Class |
-| Refused Bequest | Fowler — Refactoring | Refused Bequest |
-| Feature Envy | Fowler — Refactoring | Feature Envy |
-| LSP violation | Martin — Clean Architecture | Liskov Substitution Principle (LSP) |
+| Book | Principle / Smell |
+|------|-------------------|
+| Evans — Domain-Driven Design | Domain Model pattern (Anemic Domain Model) · Ubiquitous Language · Bounded Context |
+| Fowler — Refactoring | Data Class · Refused Bequest · Feature Envy |
+| Martin — Clean Architecture | Liskov Substitution Principle (LSP) |
 
 ### Severity Guide
 

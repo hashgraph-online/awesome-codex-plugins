@@ -1,0 +1,30 @@
+{
+  "name": "agentgraph",
+  "repository": "https://github.com/makerY666/AgentGraph",
+  "license": "MIT",
+  "version": "1.6.3",
+  "description": "跨对话追踪交付，展开任务分支、排查阻塞并核对变更影响",
+  "interface": {
+    "displayName": "AgentGraph",
+    "shortDescription": "展开任务树，追踪阻塞、验收证据与仓库变更。",
+    "longDescription": "在桌面端或 CLI 接续跨会话任务。核对提交与已记录的验收条件，逐条忽略无关活动。停用时停止记录，保留任务树。",
+    "developerName": "AgentGraph",
+    "category": "Productivity",
+    "defaultPrompt": [
+      "创建并置顶 AgentGraph 项目进度看板",
+      "在右侧打开当前项目的进度图",
+      "打开全部项目的进度总览"
+    ],
+    "brandColor": "#2454cf",
+    "composerIcon": "./assets/icon.svg",
+    "logo": "./assets/icon.svg"
+  },
+  "hooks": "./hooks/hooks.json",
+  "skills": "./skills/",
+  "mcpServers": "./mcp.json",
+  "extensions": {
+    "com.openai": {
+      "onboardingSkill": "./skills/setup/SKILL.md"
+    }
+  }
+}

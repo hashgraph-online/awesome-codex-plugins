@@ -1,0 +1,20 @@
+{
+  "name": "stop-that-shit",
+  "interface": {
+    "displayName": "Stop That Shit"
+  },
+  "plugins": [
+    {
+      "name": "stop-that-shit",
+      "source": {
+        "source": "local",
+        "path": "./codex-plugin"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

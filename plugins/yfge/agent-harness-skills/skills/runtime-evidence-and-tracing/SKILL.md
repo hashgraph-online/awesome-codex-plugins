@@ -1,6 +1,7 @@
 ---
 name: runtime-evidence-and-tracing
 description: Use when connecting observed behavior, logs, metrics, request IDs, run IDs, screenshots, traces, external dependency results, or artifacts into a runtime evidence loop.
+license: MIT
 ---
 
 # Runtime Evidence And Tracing
@@ -13,7 +14,7 @@ Agents should not only say they tested something; they should leave run IDs, req
 
 ## When To Use
 
-- The user mentions interactive validation, runtime validation, request IDs, traces, logs, metrics, or artifacts.
+- The user asks to connect, diagnose, or design interactive validation, runtime validation, request IDs, traces, logs, metrics, or artifacts.
 - A production or test-environment issue must be traced from observed behavior to runtime evidence.
 - A flow with external dependencies needs classification as code failure, dependency blocker, environment issue, or data problem.
 

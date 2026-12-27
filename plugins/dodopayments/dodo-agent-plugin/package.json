@@ -1,7 +1,7 @@
 {
     "name": "@dodopayments/opencode-plugin",
-    "version": "0.3.3",
-    "description": "Dodo Payments skills and MCP server hints for OpenCode.",
+    "version": "0.8.0",
+    "description": "Dodo Payments agent skills and MCP servers for OpenCode.",
     "type": "module",
     "main": "opencode-plugin/index.js",
     "exports": {
@@ -10,14 +10,15 @@
     "files": [
         "opencode-plugin/",
         "skills/",
+        "mcp.json",
         ".mcp.json",
         "LICENSE"
     ],
     "scripts": {
-        "sync": "node scripts/sync-manifests.mjs",
-        "sync:check": "node scripts/sync-manifests.mjs --check",
-        "prepack": "node scripts/build-skills-for-npm.mjs materialize",
-        "postpack": "node scripts/build-skills-for-npm.mjs restore && git checkout skills/"
+        "build": "node scripts/build.mjs",
+        "build:check": "node scripts/build.mjs --check",
+        "conformance": "node scripts/conformance.mjs",
+        "verify": "node scripts/build.mjs --check && node scripts/conformance.mjs"
     },
     "keywords": [
         "opencode",

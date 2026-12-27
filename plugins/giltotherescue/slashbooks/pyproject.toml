@@ -1,0 +1,28 @@
+[project]
+name = "agent-books"
+version = "0.10.1"
+license = "Apache-2.0"
+description = "Slashbooks — agent-native bookkeeping tools: cash books and opt-in accrual for single-company USD SaaS and services."
+authors = [{ name = "Gil Hildebrand" }]
+requires-python = ">=3.11"
+dependencies = []
+
+[project.scripts]
+books = "bookkeeping.cli:main"
+
+[project.optional-dependencies]
+xlsx = ["xlsxwriter==3.2.9"]
+pdf = ["pypdf==6.21.4"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+bookkeeping = [
+    "templates/entity.json",
+    "templates/business-profile.md",
+    "templates/trust-policy.json",
+    "templates/gitignore-template",
+    "procedures/*.md",
+    "tax1099_templates/*",
+]

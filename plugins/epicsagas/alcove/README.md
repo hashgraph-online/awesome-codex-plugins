@@ -141,15 +141,41 @@ alcove setup   # run once after plugin install
 
 Updates with `claude plugin update alcove@epicsagas`.
 
-### Codex CLI
+### Codex
 
 ```bash
 codex plugin marketplace add epicsagas/plugins
+codex plugin add alcove@epicsagas
 ```
 
-Auto-installs the skill and starts the API server. Available immediately — no further steps needed.
+Auto-installs the skill and starts the API server (the plugin is enabled automatically). Available immediately — no further steps needed.
 
-Updates with `codex plugin update alcove@epicsagas`.
+Updates with `codex plugin marketplace upgrade && codex plugin add alcove@epicsagas`.
+
+### Antigravity (Gemini CLI)
+
+```bash
+agy plugin install https://github.com/epicsagas/alcove
+```
+
+Auto-installs the plugin (API server, skill, hooks) and starts it on next session start.
+
+```bash
+alcove setup   # run once after plugin install
+```
+
+### Grok Build (xAI)
+
+```bash
+grok plugin marketplace add epicsagas/plugins
+grok plugin install alcove@epicsagas --trust
+```
+
+Auto-installs the binary and starts the API server on next session start.
+
+```bash
+alcove setup   # run once after plugin install
+```
 
 ### macOS (Apple Silicon only)
 
@@ -161,32 +187,22 @@ No Homebrew? Use the installer script:
 
 ```bash
 curl --proto '=https' --tlsv1.2 -LsSf \
-  https://github.com/epicsagas/alcove/releases/latest/download/install.sh | sh
+  https://github.com/epicsagas/alcove/releases/latest/download/alcove-installer.sh | sh
 ```
 
-### Linux (x86_64 / ARM64)
+### Linux (x86_64)
 
 ```bash
 curl --proto '=https' --tlsv1.2 -LsSf \
-  https://github.com/epicsagas/alcove/releases/latest/download/install.sh | sh
+  https://github.com/epicsagas/alcove/releases/latest/download/alcove-installer.sh | sh
 ```
 
 ### Windows (x86_64 / ARM64)
 
+Pre-built Windows binaries are not currently published. Build from source:
+
 ```powershell
-irm https://github.com/epicsagas/alcove/releases/latest/download/install.ps1 | iex
-```
-
-### Antigravity (Gemini CLI)
-
-```bash
-agy plugins install https://github.com/epicsagas/alcove
-```
-
-Auto-installs the plugin (API server, skill, hooks) and starts it on next session start.
-
-```bash
-alcove setup   # run once after plugin install
+cargo install alcove --features full-cross
 ```
 
 ### Via Rust toolchain
@@ -393,6 +409,7 @@ alcove promote      Bring a file from an external vault into your doc-repo
 alcove index        Update the search index (incremental — only changed files)
 alcove rebuild      Rebuild the search index from scratch (use after schema changes)
 alcove search       Search docs from the terminal
+alcove bench        Search quality benchmark [--corpus] (precision, latency, regression detection)
 alcove index-code   Generate code structure index from source [--language LANG] [--source PATH]
 alcove token        Print the bearer token (for background server auth)
 alcove uninstall    Remove skills, config, and legacy files
@@ -482,6 +499,43 @@ alcove promote ~/my-brain/Projects/auth-notes.md --mv
 
 Files with no matching project land in `inbox/` for manual review.
 
+### Benchmark
+
+Measure and track search quality with built-in IR metrics and regression detection.
+
+**Isolated corpus mode** (`--corpus`) uses a self-contained test dataset (19 synthetic documents, 25 queries) for fast, reproducible CI benchmarks — no real docs needed, completes in under 60 seconds.
+
+```bash
+# Run against the built-in eval corpus (recommended for CI)
+alcove bench --corpus --baseline benches/corpus/baseline.json
+
+# Update the corpus baseline after intentional changes
+alcove bench --corpus --save-baseline benches/corpus/baseline.json
+
+# Run against your real docs (50 queries across 10 categories)
+alcove bench --metrics precision
+
+# Save as baseline for future comparison
+alcove bench --output json --save-baseline benches/baseline.json
+
+# Compare against baseline — detect regressions in CI
+alcove bench --baseline benches/baseline.json
+
+# Markdown report
+alcove bench --output markdown --output-file bench-report.md
+```
+
+| Metric | What it measures |
+|--------|-----------------|
+| Precision@K | Fraction of top-K results that are relevant |
+| Recall@K | Fraction of relevant docs found in top-K |
+| NDCG@K | Ranking quality with position discounting |
+| MAP@K | Mean average precision across queries |
+| MRR | Reciprocal rank of first relevant result |
+| Chunk accuracy | Whether retrieved chunks fall within correct sections |
+
+**Regression thresholds**: precision >5%, latency >20%, throughput >15%. Warnings at half the threshold.
+
 ### Background Server
 
 Running a persistent background server eliminates cold-start latency on every new agent session. **`alcove setup` enables this by default** (macOS login item).
@@ -549,7 +603,18 @@ alcove search "authentication flow"
 alcove search "FR-023" --mode grep
 ```
 
-The index builds automatically in the background when the API server starts, and rebuilds when it detects file changes. No cron jobs, no manual steps.
+If no index exists, the API server builds one in the background at startup. After that, searches keep it fresh: when docs change, the next MCP `search_project_docs` or REST `/search` call starts an incremental reindex on a background thread (only changed files) and keeps answering from the current index until it finishes. No cron jobs needed. Vault searches refresh each vault the same way, and `alcove vault add` reindexes the vault right away. Edited docs get their vectors re-embedded (unchanged passages come from the embedding cache), and deleted docs drop out of both the BM25 and vector indexes.
+
+To turn this off or change how often it checks, set it in `config.toml` and restart the server:
+
+```toml
+# config.toml
+[index]
+auto_refresh = true       # false: only `alcove index` updates the index
+refresh_check_secs = 60   # minimum seconds between staleness checks
+```
+
+With `auto_refresh = false`, run `alcove index` after editing docs.
 
 **How it works for agents:** agents just call `search_project_docs` with a query. Alcove handles the rest — ranking, deduplication (one result per file), cross-project search, and fallback. The agent never needs to choose a search mode.
 
@@ -706,9 +771,10 @@ files = ["README.md", "CHANGELOG.md", "PRD.md"]  # PRD exposed as public for thi
 | Claude Desktop | platform config | — |
 | Cline (VS Code) | VS Code globalStorage | `~/.cline/skills/alcove/` |
 | OpenCode | `~/.config/opencode/opencode.json` | `~/.opencode/skills/alcove/` |
-| Codex CLI | `~/.codex/config.toml` | `~/.codex/skills/alcove/` |
+| Codex | `~/.codex/config.toml` | `~/.codex/skills/alcove/` |
 | Copilot CLI | `~/.copilot/mcp-config.json` | `~/.copilot/skills/alcove/` |
-| Antigravity | `agy plugins install` | — |
+| Antigravity | `agy plugin install` | — |
+| Grok Build | `grok plugin install` | — |
 
 ```
 /alcove                          Summarize current project docs and status
@@ -867,6 +933,10 @@ Bigger windows don't solve the relevance problem. Even a 200K-token window fille
 ## Contributing
 
 Bug reports, feature requests, and pull requests are welcome. Please open an issue on [GitHub](https://github.com/epicsagas/alcove/issues) to start a discussion.
+
+## Acknowledgments
+
+The temporal validity model (`valid_until` / `last_verified` with query-time expiry exclusion) was informed by the lifecycle schema of [Data Olympus](https://github.com/knaisoma/data-olympus) by [@ajdelaguila](https://github.com/ajdelaguila) (discussion in [#37](https://github.com/epicsagas/alcove/issues/37)).
 
 ## License
 

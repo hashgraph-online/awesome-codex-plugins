@@ -1,0 +1,69 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "oh-my-cassette"
+version = "0.8.0"
+description = "Retired relay for the Cassette video editor; its MCP tools now come from the Cassette desktop app."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+authors = [{ name = "Oh My Cassette contributors" }]
+keywords = ["cassette", "video-editing", "mcp", "model-context-protocol"]
+classifiers = [
+  "Development Status :: 7 - Inactive",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Topic :: Multimedia :: Video",
+]
+dependencies = [
+  "mcp>=2.3,<3",
+]
+
+[project.urls]
+Homepage = "https://github.com/Cassette-Editor/oh-my-cassette"
+Repository = "https://github.com/Cassette-Editor/oh-my-cassette"
+Changelog = "https://github.com/Cassette-Editor/oh-my-cassette/blob/main/CHANGELOG.md"
+Documentation = "https://cassette-editor.github.io/oh-my-cassette/"
+Issues = "https://github.com/Cassette-Editor/oh-my-cassette/issues"
+Discord = "https://discord.gg/qd9NY4k8d7"
+
+[project.scripts]
+oh-my-cassette = "oh_my_cassette.cli:main"
+
+[dependency-groups]
+dev = [
+  "pytest>=8.3",
+  "anyio>=4.9",
+  "ruff>=0.11",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/oh_my_cassette"]
+
+[tool.hatch.build.targets.sdist]
+include = ["/src/oh_my_cassette", "/README.md", "/LICENSE", "/pyproject.toml"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "RUF", "S"]
+ignore = ["E501", "RUF001", "RUF002", "RUF003", "S101"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S"]

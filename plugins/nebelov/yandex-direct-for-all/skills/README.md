@@ -1,69 +1,25 @@
-# Plugin Skills
+# Навыки модуля
 
-Это не заглушка. В plugin bundled четыре полноценные skills-директории.
+Всегда начинать с yandex-direct-unified/SKILL.md.
 
-## Что входит
+Директ, спрос и выдача:
+- yandex-wordstat — узкий справочник Wordstat v2 (Yandex Cloud);
+- xmlriver-serp-research — выдача Яндекса и Google и Wordstat через XMLRiver, альтернатива Yandex Cloud;
+- commercial-demand-research — оценка спроса;
+- yandex-cloud-search-cost-control — контроль расходов платного поиска Yandex Cloud;
+- direct-report-wizard-library — сохранённые отчёты в Мастере отчётов Директа;
+- keysso-competitor-research — реклама конкурентов из Keys.so;
+- serp-rank-verification — проверка позиций в выдаче.
 
-### `yandex-performance-ops`
+CRM и продажи (подключаются, только если есть у клиента):
+- bitrix24-crm-api — Битрикс24 как CRM;
+- bitrix24-bi-reports — BI-отчёты в Битрикс24;
+- amocrm-api-control — amoCRM; сверка работает и по CRM-выгрузке файлом;
+- roistat-reports-api — Roistat.
 
-Главный downstream/day-2/day-N skill.
+Качество данных и отчётов:
+- analytics-dashboard-integrity, structured-output-file-integrity, google-sheets-live-guard, work-status-reporting, client-communications-research.
 
-Использовать для:
+Переходники для старых установок: yandex-performance-ops, yandex-direct-client-lifecycle.
 
-- `Yandex Direct` audit и optimisation
-- `Wordstat` collection
-- `Metrika`
-- `Roistat`
-- apply/readback/live-validation
-
-Точка входа:
-
-- `skills/yandex-performance-ops/SKILL.md`
-
-### `yandex-direct-client-lifecycle`
-
-Upstream/onboarding skill.
-
-Использовать для:
-
-- intake
-- client knowledge base
-- competitor research
-- proposal
-- handoff в `yandex-performance-ops`
-
-Точка входа:
-
-- `skills/yandex-direct-client-lifecycle/SKILL.md`
-
-### `roistat-reports-api`
-
-Отдельный skill для работы с `Roistat` через API без UI.
-
-Точка входа:
-
-- `skills/roistat-reports-api/SKILL.md`
-
-### `amocrm-api-control`
-
-Companion skill для `amoCRM OAuth/control` и CRM-driven automation.
-
-Точка входа:
-
-- `skills/amocrm-api-control/SKILL.md`
-
-## Что читать первым
-
-Если задача неизвестна:
-
-1. `skills/yandex-performance-ops/SKILL.md`
-2. `skills/yandex-direct-client-lifecycle/SKILL.md`
-3. `docs/skill-index.md`
-
-## Как bundle указывает на skills
-
-Manifest плагина уже смотрит сюда:
-
-- `.codex-plugin/plugin.json` -> `"skills": "./skills/"`
-
-То есть именно эта папка и является canonical bundled skill-root.
+Клиентские данные и секреты в каталоге skills не хранятся.

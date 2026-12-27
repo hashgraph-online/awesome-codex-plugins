@@ -9,29 +9,34 @@ acceptance criteria, UAT) apply unchanged.
 
 | Context | Form | Example |
 |---|---|---|
-| Repo / directory name | `vsql-<name>-rx` | `vsql-rot13-rx` |
-| Cargo package name | `vsql_<name>_rx` | `vsql_rot13_rx` |
-| SQL install name | matches `name` in `manifest.json` | `vsql_rot13_rx` |
-| VEB output file | `dist/<cargo-package-name>.veb` | `dist/vsql_rot13_rx.veb` |
+| Repo / directory name | `vsql-<name>` | `vsql-rot13` |
+| Cargo package name | `vsql_<name>` | `vsql_rot13` |
+| SQL install name | matches `name` in `manifest.json` | `vsql_rot13` |
+| VEB output file | `dist/<cargo-package-name>.veb` | `dist/vsql_rot13.veb` |
 
-The `-rx` suffix marks the repo as a Rust extension. Use it consistently
-in the directory name, Cargo package name, and manifest name.
+Rust extensions use the same naming as C++ extensions — the language
+is recorded in `Cargo.toml` and `manifest.json`, not in the repo name.
+Match the convention used by the reference examples in `vsql-rust-sdk`
+(`vsql_rot13`, `vsql_rational`).
 
 ## Phase 1: SDK Discovery & Feasibility
 
 ### SDK Discovery (replaces Phase 1 step 2)
 
 There is no staged SDK directory for Rust. The `villagesql` crate is the
-SDK. To verify the crate version matches the running server:
+SDK. To check what it supports against the running server:
 
 1. Find the installed Rust SDK source. Check `~/.villagesql/credentials.txt`
    for a `RUST_SDK_PATH` entry first; fall back to asking the user.
 2. Read `Cargo.toml` at the crate root and extract the `version` field.
-3. Compare to the server's `villagesql_server_version` from Phase 0. The
-   crate major and minor versions must match the server major and minor
-   versions. If they differ, pause and ask the user to update the SDK.
-4. Note the confirmed crate version as `sdk_version` in the conversation
-   (written to `.claude/tracking/architecture.md` in Phase 2).
+3. Do not judge the crate by its version number: every version is `0.0.x`
+   until beta, and a server patch release can add a hook the crate lacks.
+   For each hook the design needs, find it in
+   `{sdk_dir}/include-dev/villagesql/vsql/` (see
+   `references/environment.md`), then grep the crate source for it. A hook
+   missing from the crate is a gap — present it before Phase 2.
+4. Note the crate version as `sdk_version` in the conversation (written
+   to `.claude/tracking/architecture.md` in Phase 2).
 
 ### Feasibility (replaces Phase 1 step 3)
 
@@ -41,16 +46,42 @@ These define what the Rust SDK can express today.
 
 **Available in the Rust SDK (stable):**
 - VDF functions: scalar functions over `&[InValue]` → `VdfReturn`
+- Zero-argument VDFs (e.g. `currency_count()`) work; pass `[]` for params
+  in `func!`
 - Custom types: fixed-length binary storage via `custom_type!` (encode,
   decode, compare, hash)
 - Null handling: `InValue::Null` variant and `VdfReturn::null()`
 - Error and warning returns: `VdfReturn::Error(String)` and
   `VdfReturn::Warning(String)`
+- Aggregate functions (`agg_func!`) and variadic-argument functions (`varargs_func!`)
 
-**Not yet available in the Rust SDK:**
-- Aggregate functions
-- Preview APIs (background threads, SQL sessions, sys vars)
+**Known behaviors that constrain design** (see
+`references/capabilities.md` → "STRING return size and charset"):
+- STRING return size is bounded by the `buffer_size:` key declared in
+  `func!`, not by a fixed server-wide constant — a result larger than the
+  declared buffer errors rather than silently truncating
+  (`villagesql/src/lib.rs`: "Too large for the result buffer. Errors rather
+  than truncates. The function should declare a larger buffer_size in
+  func!"). Size `buffer_size:` to the largest result the function can
+  produce; verify against the running server rather than assuming a cap,
+  the same as the C SDK's `.buffer_size()` (see `references/capabilities.md`).
+- On VillageSQL 0.0.6 and earlier, STRING results carry the `binary`
+  charset; callers consuming results via MySQL JSON functions need
+  `CONVERT(... USING utf8mb4)` there. Fixed in VillageSQL 0.0.7 — check
+  `SELECT VERSION()` against the target server rather than assuming.
+
+**Preview capabilities:** the crate has a `preview` module
+(`villagesql/src/preview/`), and each ported capability ships a working
+example under `examples/`. Do not rely on a remembered list — read those
+two directories in the SDK source you verified above to see what is
+ported today. Extensions using any preview capability require the server
+to run with `vsql_allow_preview_extensions=ON`.
+
+**Not yet available in the Rust SDK** (confirm against the crate source
+before treating as current):
 - Variable-length column storage (Column Storage ABI)
+- `bind_and_check_types`, which a function needs to declare the type
+  parameters of a parameterized custom-type result
 
 If the user's request requires any unavailable capability, present the
 gap explicitly before Phase 2. Do not proceed with a workaround that
@@ -60,17 +91,30 @@ silently drops the capability — the user must confirm the reduced scope.
 
 ### Scaffold (replaces Phase 2 step 1)
 
-No template repo exists for Rust extensions. Scaffold manually:
+A cargo-generate template exists:
+[vsql-extension-template-rust](https://github.com/villagesql/vsql-extension-template-rust).
+Prefer it — it generates `Cargo.toml`, `manifest.json`, a working
+passthrough function, and an MTR test skeleton from prompts. It needs
+cargo-generate 0.18 or higher, as the "Prerequisites" section of its README
+describes. Generate from the reviewed commit, so that a later change to the
+template does not reach the user unreviewed:
 
 ```bash
-cargo new --lib vsql-<name>-rx
-cd vsql-<name>-rx
+cargo generate --git https://github.com/villagesql/vsql-extension-template-rust \
+  --revision f6c5f6c0cef178ebac446e4edbfc1329399a3839 --name vsql_<name>
+```
+
+If cargo-generate is unavailable, scaffold manually:
+
+```bash
+cargo new --lib vsql-<name>
+cd vsql-<name>
 ```
 
 Configure `Cargo.toml`:
 ```toml
 [package]
-name = "vsql_<name>_rx"
+name = "vsql_<name>"
 version = "0.0.1"
 edition = "2021"
 
@@ -79,12 +123,18 @@ crate-type = ["cdylib"]
 
 [dependencies]
 villagesql = "<crate-version-from-sdk-discovery>"
+
+[workspace]
 ```
+
+Keep the empty `[workspace]` table, and add it to a `cargo generate`
+scaffold too. Without it, an extension inside another Cargo project fails
+with `package ID specification ... did not match any packages`.
 
 Create `manifest.json` next to `Cargo.toml`:
 ```json
 {
-  "name": "vsql_<name>_rx",
+  "name": "vsql_<name>",
   "version": "0.0.1",
   "description": "<one-line description>",
   "author": "<author>",
@@ -107,9 +157,22 @@ the canonical minimal starting point for a string VDF. `vsql_rational` is
 the canonical starting point for a custom type. Read the relevant example
 before writing any implementation code.
 
+**`custom_type!` intrinsic default.** Every custom type needs an encodable
+intrinsic default. With no `default:` set, the server encodes the empty
+string `''` at `CREATE TABLE` and type initialization fails with:
+
+```
+Type 'X.Y' failed to initialize: from_string VDF failed to encode intrinsic default input ''
+```
+
+Either set `default:` to a value your `encode` accepts, or ensure
+`encode("")` succeeds. The
+[vsql-uuid](https://github.com/villagesql/vsql-uuid) nil-UUID default
+is the canonical pattern for choosing a value.
+
 **File structure for a VDF-only extension:**
 ```
-vsql-<name>-rx/
+vsql-<name>/
 ├── Cargo.toml
 ├── Cargo.lock
 ├── manifest.json
@@ -161,6 +224,16 @@ When reinstalling via SQL shell, run `UNINSTALL` and `INSTALL` as
 ```bash
 cargo vsql test           # run MTR suite
 cargo vsql test --record  # record/update .result files
+```
+
+MTR stops at the first failing test, so the tests after it do not run, and
+`cargo vsql test` cannot pass `--force` yet. To run every test while one
+fails, install and then call MTR directly:
+
+```bash
+cargo vsql install
+cd "$VillageSQL_BUILD_DIR/mysql-test"
+perl mysql-test-run.pl --suite=<extension_dir>/mysql-test --force
 ```
 
 MTR test files live in `mysql-test/t/` and results in `mysql-test/r/`.

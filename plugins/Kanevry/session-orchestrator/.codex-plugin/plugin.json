@@ -1,15 +1,7 @@
 {
   "name": "session-orchestrator",
-  "version": "3.8.0",
-  "description": "Session-level orchestration for structured planning, wave execution, quality gates, and clean session close-out",
-  "author": {
-    "name": "Bernhard Goetzendorfer",
-    "email": "office@gotzendorfer.at",
-    "url": "https://gotzendorfer.at"
-  },
-  "homepage": "https://gotzendorfer.at/en/session-orchestrator",
-  "repository": "https://github.com/Kanevry/session-orchestrator",
-  "license": "MIT",
+  "version": "5.24.0+codex.20261216095134",
+  "description": "Your AI coding agent, with a plan, a check and a memory. Free and open source (MIT license). For Claude Code, Codex CLI, Cursor and Pi.",
   "keywords": [
     "session",
     "orchestration",
@@ -19,27 +11,30 @@
     "quality-gates",
     "codex"
   ],
-  "skills": "./skills/",
+  "skills": "./.codex-plugin/skills/",
+  "commands": [],
   "hooks": "./hooks/hooks-codex.json",
-  "mcpServers": "./.mcp.json",
+  "mcpServers": "./mcp/servers.json",
   "interface": {
     "displayName": "Session Orchestrator",
-    "shortDescription": "Structured engineering sessions for Codex",
-    "longDescription": "Adds reusable session workflows to Codex: project analysis, wave planning, guided execution, quality gates, persistence, and clean session close-out.",
-    "developerName": "Bernhard Goetzendorfer",
-    "category": "Coding",
+    "shortDescription": "Plan, check and remember",
+    "longDescription": "It agrees on a plan with you, runs your tests after each round of changes, and writes notes in your repo so the next session can continue. Three commands: /session plans, /go runs, /close checks and hands over. Free and open source (MIT license). For Claude Code, Codex CLI, Cursor and Pi.",
+    "developerName": "Bernhard Götzendorfer",
+    "category": "Developer Tools",
     "capabilities": [
       "Interactive",
       "Write"
     ],
     "composerIcon": "./assets/icon.svg",
-    "websiteURL": "https://gotzendorfer.at/en/session-orchestrator",
-    "privacyPolicyURL": "https://gotzendorfer.at/en/session-orchestrator/privacy",
-    "termsOfServiceURL": "https://gotzendorfer.at/en/session-orchestrator/terms",
+    "logo": "./assets/icon.svg",
+    "websiteURL": "https://session-orchestrator.com",
+    "supportURL": "https://github.com/Kanevry/session-orchestrator/issues",
+    "privacyPolicyURL": "https://github.com/Kanevry/session-orchestrator/blob/main/SECURITY.md#scope",
+    "termsOfServiceURL": "https://session-orchestrator.com/terms",
     "defaultPrompt": [
-      "Start a structured feature session for this repo",
-      "Plan a feature PRD and turn it into waves",
-      "Close the current session with verification"
+      "$session-orchestrator:session",
+      "$session-orchestrator:go",
+      "$session-orchestrator:close"
     ]
   }
 }

@@ -1,11 +1,31 @@
 ---
 name: alcove
-description: "HTTP API-based documentation server (always running). Questions about project architecture, conventions, decisions, code structure, tech debt, env config, progress, or doc health. Also: init project, audit docs, lint, validate, promote note, rebuild index, search vaults."
+description: "HTTP API-based documentation server (always running). Questions about project architecture, conventions, decisions, code structure, tech debt, env config, progress, or doc health. Also: store and recall agent memory (global memory/ + per-project <project>/memory/ inside the docs vault), init project, audit docs, lint, validate, promote note, update index, search vaults."
 ---
 
 # Alcove
 
 HTTP API-based documentation server (always running). Auto-detects project by matching CWD against `DOCS_ROOT` folders.
+
+## Paths
+
+All paths are resolved at runtime. `ALCOVE_HOME` env var overrides the default `~/.alcove`.
+
+| Name | Resolved Path | Description |
+|------|---------------|-------------|
+| ALCOVE_HOME | `~/.alcove` | Root of all alcove data |
+| Docs Root | `~/.alcove/docs` | Project documentation directories |
+| Vaults Root | `~/.alcove/vaults` | Knowledge base vaults |
+| Config | `~/.alcove/config.toml` | Global configuration file |
+| Project Docs | `~/.alcove/docs/{project}/` | Per-project documentation |
+
+Quick resolution from CLI:
+```bash
+alcove path              # show all resolved paths
+alcove path --json       # JSON output (for scripts/AI)
+alcove path docs         # docs root only
+alcove path vaults       # vaults root only
+```
 
 ## Prerequisites
 
@@ -36,21 +56,36 @@ Any question about project design, status, conventions, decisions, env config, t
 
 ## Document Routing
 
-| Question | File |
-|----------|------|
-| "What does this do?" | `PRD.md` |
-| "How is this built?" / code structure | `ARCHITECTURE.md` / `CODE_INDEX.md` |
-| "What's the status?" | `PROGRESS.md` |
-| "Why was X chosen?" | `DECISIONS.md` |
-| "What style to use?" | `CONVENTIONS.md` |
-| "What env vars needed?" | `SECRETS_MAP.md` |
-| "Any known issues?" | `DEBT.md` |
+**IMPORTANT**: This table maps question types to document filenames. When users ask these questions, **SEARCH first** — do not directly fetch files.
 
-Unsure → search via API. **Never contradict existing decisions.**
+| Question | Search Keywords |
+|----------|------------------|
+| "What does this do?" | product requirements PRD |
+| "How is this built?" / code structure | architecture code structure CODE_INDEX |
+| "What's the status?" | progress PROGRESS status |
+| "Why was X chosen?" | decisions DECISIONS rationale |
+| "What style to use?" | conventions CONVENTIONS style guide |
+| "What env vars needed?" | SECRETS_MAP env vars environment |
+| "Any known issues?" | technical debt DEBT backlog issues |
+
+**Workflow**: Search → read results. Never fetch `PRD.md`, `ARCHITECTURE.md` etc. directly based on this table alone.
 
 ## API Reference
 
 ### Search & Discovery
+
+#### Query Construction
+
+**Extract 2-3 key terms from the question.** Avoid natural language filler.
+
+| Question | Key Terms | Query |
+|----------|-----------|-------|
+| "code structure" | code, structure | `q=code+structure` |
+| "Why was X chosen?" | why, chosen | `q=decision` (use DECISIONS.md) |
+| "Any known issues?" | issues, bugs | `q=debt` (use DEBT.md) |
+| "architecture documentation" | architecture | `q=architecture` |
+
+Default: 1-2 keywords from the question.
 
 Use the search endpoint. Project is auto-detected from CWD.
 
@@ -126,9 +161,11 @@ curl -s -X POST $ALCOVE_URL/index-code \
 ```bash
 # Update index — incremental (changed/added/deleted files only), all projects
 curl -s -X POST $ALCOVE_URL/index
+# ↑ DEFAULT for "make new docs searchable" or "rebuild index"
 
 # Update index — single project only
 curl -s -X POST $ALCOVE_URL/projects/PROJECT/index
+# ↑ ONLY when explicitly targeting a specific project
 
 # Check changed files since last index
 curl -s '$ALCOVE_URL/changes?auto_rebuild=true'
@@ -136,6 +173,10 @@ curl -s '$ALCOVE_URL/changes?auto_rebuild=true'
 # Lint docs
 curl -s '$ALCOVE_URL/lint?project=PROJECT'
 ```
+
+**Rule**: Default to `/index` (global). Use `/projects/{name}/index` only when task specifies a single project.
+
+**⚠️ NEVER run `alcove rebuild` / `alcove vault rebuild` (CLI) to make new docs searchable** — they DELETE the entire index and vectors, then re-embed everything, leaving search on grep fallback until done. `/index` above is incremental (unchanged files are skipped) and is the only update path agents ever need. The rebuild CLI only runs in an interactive terminal (y/N approval, no flag bypass) — agents cannot run it at all.
 
 | Action | Method | Endpoint |
 |--------|--------|----------|
@@ -170,6 +211,60 @@ curl -s -X POST $ALCOVE_URL/promote \
 | Search vault | GET | `/vaults/search?q=...` |
 | Backup vault | POST | `/vaults/backup` |
 | Promote doc | POST | `/promote` |
+
+### Agent Memory (#37)
+
+Durable cross-session memory stored INSIDE the docs vault — global notes in `<docs_root>/memory/`, project notes in `<docs_root>/<project>/memory/`. Plain markdown, git-versioned with the vault, indexed on store. `valid_until` (ISO 8601) makes time-sensitive facts drop out of recall automatically.
+
+Scope routing:
+- Facts about the user, tools, or environment → global (omit `project`)
+- Facts tied to one project → include `"project": "<name>"` (folder must exist under docs_root)
+
+```bash
+# Store global memory (title defaults to first line)
+curl -s -X POST $ALCOVE_URL/memory/store \
+  -H 'Content-Type: application/json' \
+  -d '{"content": "user prefers turbofish syntax", "valid_until": "2027-01-01T00:00:00Z"}'
+
+# Store project-scoped memory
+curl -s -X POST $ALCOVE_URL/memory/store \
+  -H 'Content-Type: application/json' \
+  -d '{"content": "uses rustls, never openssl", "project": "alcove"}'
+
+# Recall — global + merged project scope, one ranked list (hybrid BM25 + vector)
+curl -s '$ALCOVE_URL/memory/recall?q=syntax+preference&project=alcove&limit=10'
+```
+
+| Action | Method | Endpoint |
+|--------|--------|----------|
+| Store memory | POST | `/memory/store` |
+| Recall memories | GET | `/memory/recall?q=...&project=...` |
+
+Notes are editable/removable directly in those folders; changes are picked up on next store (which re-indexes). `memory/` folders are excluded from the main project index — `/memory/recall` is the only search path for them. The former separate `~/.alcove/vaults/memory` vault is superseded.
+### Doc Graph (backlinks/related) — requires `doc-graph` feature
+
+```bash
+# Docs linking TO a file (backlinks)
+curl -s '$ALCOVE_URL/docs/backlinks?file=PROJECT/PRD.md'
+
+# Docs a file links TO (related)
+curl -s '$ALCOVE_URL/docs/related?file=PROJECT/PRD.md'
+
+# Stamp last_verified=now on a doc
+curl -s -X POST '$ALCOVE_URL/docs/verify?file=PROJECT/PRD.md'
+
+# Count docs excluded from recall by expiry
+curl -s $ALCOVE_URL/docs/expired
+```
+
+| Action | Method | Endpoint |
+|--------|--------|----------|
+| Backlinks | GET | `/docs/backlinks?file=...` |
+| Related docs | GET | `/docs/related?file=...` |
+| Verify doc | POST | `/docs/verify?file=...` |
+| Expired count | GET | `/docs/expired` |
+
+Expired docs (valid_until in the past) are excluded from backlinks/related recall in both directions.
 
 ### MCP Proxy (Legacy)
 

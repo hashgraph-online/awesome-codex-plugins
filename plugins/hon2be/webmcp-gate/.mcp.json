@@ -1,0 +1,9 @@
+{
+    "mcpServers": {
+        "webmcp-gate": {
+            "command": "node",
+            "args": ["./dist/cli.mjs"],
+            "cwd": "."
+        }
+    }
+}

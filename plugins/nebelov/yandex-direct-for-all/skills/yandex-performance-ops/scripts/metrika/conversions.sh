@@ -8,6 +8,7 @@
 # Use --all-goals to show all goals, or --goals to specify goal IDs manually.
 
 set -e
+umask 077
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 . "$SCRIPT_DIR/common.sh"
@@ -81,6 +82,13 @@ IFS="$_IFS"
 
 if [ -z "$_metrics" ]; then
     echo "Error: No valid goal IDs found." >&2
+    exit 1
+fi
+
+# Metrika allows max 20 metrics per request = 6 goals x 3 metrics
+_goal_count=$(echo "$_metrics" | tr ',' '\n' | grep -c 'conversionRate')
+if [ "$_goal_count" -gt 6 ]; then
+    echo "Error: $_goal_count goals requested, Metrika limit is 6 per request (20 metrics). Split --goals into chunks of 6." >&2
     exit 1
 fi
 

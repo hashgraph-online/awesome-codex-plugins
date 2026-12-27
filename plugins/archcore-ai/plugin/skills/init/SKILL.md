@@ -1,369 +1,158 @@
 ---
 name: init
-argument-hint: "[--mode=small|medium|large]"
-description: "First-time Archcore setup. Detects repo scale and seeds a stack rule, run guide, entry-point inventory, optional top-level map, hotspot candidates, and imports from CLAUDE.md/AGENTS.md/.cursorrules. Use on a fresh clone, empty `.archcore/`, or 'set up archcore'. Not for individual docs or planning."
+argument-hint: "[import|refresh] [path or domain]"
+description: "First-time Archcore setup. Wires the host (MCP config, hooks, CLAUDE.md/AGENTS.md managed block), measures the authored context the repo already holds, then composes a first-day seed — stack rule, run guide, data-model, integrations, config, entry points, public surface, a linked architecture overview, and specs for the top hotspot modules — shown in ONE preview and created on a single confirm. Modes, named as the first word: init import converts the repo's authored context — CLAUDE.md, AGENTS.md, .cursor/rules and other agent instructions, ADR and RFC folders, contributor docs, internal pages of a published docs site, recoverable git history — into native typed documents with no import marks, staged by a plan when the volume is large; init refresh adds facts that appeared since, or drills into one domain with init refresh <domain>. Use on a fresh clone, empty `.archcore/`, 'set up archcore', 'migrate our CLAUDE.md to archcore', 'import our docs and ADRs', or to wire host configs. Not for individual docs or planning."
 ---
 
 # /archcore:init
 
-First-time onboarding. Detects repo scale (small / medium / large) and seeds scale-appropriate `.archcore/` documents so push-mode (`check-code-alignment` hook) and pull-mode (`/archcore:context`) have substance to inject. Agent-file import (CLAUDE.md, AGENTS.md, .cursorrules) is the opt-in final step in every mode. Exact per-mode output is in the Routing Table below.
+First-time onboarding. Wires the host, measures the authored context the repository already holds, and fills `.archcore/` from two sources — what people wrote and what the code shows — so the code-alignment hook and per-command grounding have substance from day one. Per `magic-first-day-init.adr` and `init-import-mode.adr`: extractive facts are composed in full; authored content wins over synthesized content on the same subject; the overview is an index, never a prose blob. **Nothing is written before `confirm`.**
 
-## Argument
+Before planning or writing relations, load `skills/_shared/relation-authoring.md`.
+Apply its claim check to seed and import wiring after reading the endpoint content.
 
-`--mode=small|medium|large` — force a mode, overriding auto-detection.
+## Arguments
+
+The first word selects the run: `import` or `refresh`. These two words are the command's modes in the sense of `command-surface-v2.spec`. The rest of the arguments is the subject. No arguments, or any other first word, start a plain init.
+
+- `import [path]` — convert the repository's authored context into native documents, at all five discovery levels of `lib/sources.md`; a path limits the run to that path. Resumes an open import plan when one exists.
+- `refresh [path or domain]` — re-run on a seeded repo to add facts that appeared since (a new schema, config, or modules) and to retrofit host wiring. A subject scopes the top-up: an existing path wins; otherwise a detected domain slug runs the single-domain pass. Bypasses the "already seeded" early-exit.
+- Depth and scale are not arguments. The preview offers the toggles `depth:light|standard|deep` (default `standard`) and `scale:small|medium|large`, where the user already sees each choice's cost (`lib/seed-compose.md`). Import has no depth.
+- A retired form as the first word — `domain`, or a flag such as `--refresh`, `--depth=deep`, `--scale=large` — starts a plain init; name the current form once: *"`/archcore:init [import|refresh] [path or domain]`; depth and scale are toggles in the preview."*
 
 ## When to use
 
 - Empty `.archcore/` — the SessionStart nudge points here.
 - First session on a fresh clone / fresh install.
 - User says: "initialize archcore", "set up archcore", "seed archcore", "first-time setup", "what should I do first".
+- User says: "migrate our CLAUDE.md / AGENTS.md / cursor rules to archcore", "import our ADRs and docs", "move our docs into archcore" → `import`.
 
 **Not init** (route elsewhere):
 
-- Recording a specific decision → `/archcore:decide`.
+- Recording a specific decision → `/archcore:document`.
 - Planning a feature → `/archcore:plan`.
-- Documenting one module → `/archcore:capture`.
-- Codifying a team standard → `/archcore:decide` (offers rule + guide continuation).
-- Reading applicable context before coding → `/archcore:context`.
-- Docs health audit → `/archcore:audit`.
+- Documenting one module → `/archcore:document`.
+- Codifying a team standard → `/archcore:document` (offers rule + guide continuation).
+- Filing one external material or a finished report → `/archcore:document research`.
+- Reading applicable context before coding → automatic; the code-alignment hook injects it on file edits.
+- Docs health audit → `/archcore:review`.
 
 ## Routing table
 
-**Mode routing** — Step 0.5 classifier, evaluated top-to-bottom, first match wins. The **empty** route is decided earlier in Step 0(b) and short-circuits the classifier entirely. Precise conditions for the rest in `lib/detect-scale.md`.
+**Mode routing** — evaluated top-to-bottom, first match wins.
 
-| Signal | Route | Seeded artifacts |
+| Signal | Route | Flow files |
 |---|---|---|
-| No manifest AND no top-level source (Step 0b) | → **empty** | none — acknowledge-only, no placeholder docs |
-| `--mode=X` flag | → forced `X` (detected mode still reported) | per row below |
-| `domain_count ≤ 1` AND `module_count ≤ 15` | → **small** | stack rule, run guide |
-| `domain_count ≤ 2` AND `module_count ≤ 40` | → **medium** | small + entry-point inventory |
-| `domain_count ≥ 3` OR `module_count > 40` | → **large** | medium + top-level map + domain dialog |
+| First word `import`, and the assessment gate (step 5) finds no authored source | → **no-source**: the no-source report; no gated operation, no confirm, no code seed | `lib/sources.md` "No authored source" |
+| First word `import` | → **import**: the whole import track, levels L1–L5; no code seed | `skills/_shared/tracks/import.md`, `lib/sources.md` |
+| First word `refresh` | → **refresh**: plain-init flow with the early-exit bypassed; existing artifacts are **skip (exists)** | as the plain rows below |
+| Open import plan found (step 3) on a plain init | → report the plan, name `/archcore:init import`, then continue the plain init without new conversion targets | — |
+| No manifest, no source, no authored source (step 4) | → **empty**: host wiring only, behind its own mini-confirm | `lib/host-wiring.md` "Empty route" |
+| No manifest and no source, authored sources found | → **import-only**: host wiring + the import track in one preview; no code seed | `skills/_shared/tracks/import.md` |
+| Anything else | → **plain init**: host wiring + facts + the fill the assessment gate divides | `lib/seed-detect.md`, `lib/seed-compose.md` |
 
-Each non-empty mode additionally runs hotspot capture-candidate proposal (Step 6) and optional agent-file import (Step 8). Medium additionally runs cross-cutting rule candidate (Step 7). The empty route exits after Step 0.
+**Fill routing** — what the assessment gate (step 5) decides on a plain init or a refresh. The extractive facts are composed in **every** row.
+
+| Assessment result | Authored sources | Hotspot specs |
+|---|---|---|
+| no authored source — nothing found, or every source found is `skip` | none; the announce line names what was checked, and names `/archcore:init import` when deeper levels hold files | the depth's budget over the unchanged ranked pool |
+| tier `S` (≤ 8 targets) | every target listed in the init preview; converted on the init confirm | budget over the pool **minus** the `coverage_set` |
+| tier `M` (9–40) or `L` (> 40) | the init confirm creates the import plan and runs wave 1; the closing message names `/archcore:init import` | budget over the pool **minus** the `coverage_set` |
+
+Scale routing (small / medium / large, and what each seeds) lives in `_shared/grounding/detect-scale.md` and `lib/seed-compose.md`. Tier-1 facts are seeded in any scale **when detected** — breadth scales with the repo, presence does not.
 
 **Follow-up routing** — closing-message hand-offs. Init surfaces these as todos; MUST NOT auto-invoke.
 
 | User wants to... | → Invoke |
 |---|---|
-| Capture a hotspot module | `/archcore:capture <path>` |
-| Record a decision | `/archcore:decide` |
-| Codify a convention as a rule | `/archcore:decide` |
+| Continue an open import, or import beyond agent files and ADR folders | `/archcore:init import` |
+| Import one folder only | `/archcore:init import <path>` |
+| Add facts that appeared since first init | `/archcore:init refresh` |
+| Drill into another domain (large) | `/archcore:init refresh <domain>` |
+| Capture another module, record a decision, codify a convention | `/archcore:document` |
 | Plan a feature | `/archcore:plan` |
-| Drill into another domain (large) | `/archcore:init --domain=<name>` |
-| Scope queries to a domain (large) | `/archcore:context domain:<slug>` |
-| See what's loaded | `/archcore:audit` (short mode) |
+| Scope queries to a domain (large) | `mcp__archcore__search_documents` with the domain tag |
+| See what's loaded | `/archcore:review` |
 
 ## Execution
 
-Content voice: default to architectural prose — decisions, rationale, intent.
-See `skills/_shared/precision-rules.md` Rule 6. Code blocks only where the
-document type requires it (`rule`, `guide`, `cpat`) or the user asks.
+Content voice: default to architectural prose — decisions, rationale, intent. See `skills/_shared/precision-rules.md` Rule 6. Code blocks only where the document type requires it (`rule`, `guide`, `cpat`, and `spec` examples) or the user asks.
 
-### Pre-flight: CLI availability check
+**Gating (write boundary).** `init_project()` and the read-only MCP calls (`list_documents`, `get_document`, `search_documents`) are infrastructure — they run **before** the preview. Three groups of operations are gated:
 
-Before any init step, verify that the Archcore CLI is available on PATH. The canonical installer is documented at https://docs.archcore.ai/cli/install/ — use it as the single source of truth; do **not** suggest other channels (`brew`, `go install`, etc.) even if the user mentions them.
+- document writes: `create_document`, `update_document`, `remove_document`, `add_relation`;
+- host-wiring writes: `install_host_config` / `archcore init --agent` — they touch files outside `.archcore/`, like `.mcp.json` and `.claude/settings.json`;
+- the source-file edits of the import track's retire gate.
 
-1. Run: `archcore --version` (via Bash tool)
-2. If it **succeeds** → proceed immediately to Step -1.
-3. If it **fails** (command not found):
-   - Detect the platform via `uname -s` (Bash). `Darwin`/`Linux` → POSIX path. Anything else (Windows native) → instruct-only path.
-   - **POSIX path** — ask the user once:
-     > Archcore CLI not found. The official installer runs:
-     >
-     > ```
-     > curl -fsSL https://archcore.ai/install.sh | bash
-     > ```
-     >
-     > Run it now? (y/N)
-   - On `y` → execute the command exactly as shown (Bash tool). After it returns, re-run `archcore --version`.
-     - Success → print: *"Archcore CLI installed (`<version>`). Proceeding with init."* → go to Step -1.
-     - Still failing → print the install message below and **stop**.
-   - On `N` / silence / **instruct-only path** → print and stop:
-     > Archcore CLI required. Install it, then re-run `/archcore:init`:
-     >
-     > - macOS / Linux / WSL: `curl -fsSL https://archcore.ai/install.sh | bash`
-     > - Windows (PowerShell 5.1+): `irm https://archcore.ai/install.ps1 | iex`
-     > - Verify: `archcore --version`
-     > - Full docs: https://docs.archcore.ai/cli/install/
+**No gated operation fires before the user types `confirm`.** Absence of an answer is never `confirm`: IF this invocation cannot receive further user input in this turn (a print-mode run, a sub-agent call), THEN print the preview and stop. `cancel` therefore leaves `.archcore/` content-empty and the repo's files untouched (the directory and `settings.json` may exist from `init_project`, which is harmless and idempotent).
 
-Do **not** attempt `brew install`, `go install`, package-manager wrappers, or any other install command — they are not the supported path and will produce a CLI that is not version-compatible with the plugin.
+**Lazy reading.** Load a flow file only when its step starts: `lib/host-wiring.md` at step 1, `lib/sources.md` at step 5, `lib/seed-detect.md` then `lib/seed-compose.md` at step 6, `skills/_shared/tracks/import.md` when a route reaches it. Never load them all at once.
 
-### Pre-flight: lazy reading
+### 1. Pre-flight — CLI and host-wiring gate
 
-Init MUST give the user fast feedback. The detection catalogs under `skills/init/lib/` are heavy (≥ 350 lines for scale alone) and they are read **lazily**: do NOT open any `lib/*.md` file until you reach the step that explicitly tells you to read it. Step 0 finishes before any `lib/` file is opened.
+Run the CLI availability check and the `cli-gte 0.7.0` host-wiring version gate per `lib/host-wiring.md` "Pre-flight". The canonical installer is documented at https://docs.archcore.ai/start/install/; never suggest another install channel. A missing CLI that the user declines to install stops the run. A CLI older than v0.7.0 continues with host wiring **disabled**.
 
-### Step -1: Initialize and acknowledge (fast)
+### 2. Initialize and probe the host
 
-Call `mcp__archcore__init_project()` exactly once. It is idempotent — safe on an already-initialized project (returns existing settings). It creates `.archcore/` and `settings.json` if missing.
+Call `mcp__archcore__init_project()` exactly once (pre-gate infrastructure — idempotent, safe on an already-initialized project). It creates `.archcore/` and `settings.json` if missing. On `initialized: true` print *"Archcore initialized at `.archcore/`."*; on `already_initialized: true` print nothing.
 
-Immediately after the call, give the user a one-line confirmation so they see something tangible without waiting for any detection:
+Then run the host and project-root probe per `lib/host-wiring.md` "Host and project root probe" — always, even when host wiring is disabled. It prints one token: `claude-code` | `cursor` | `codex-cli` | `__UNKNOWN__`. On `__UNKNOWN__`, or anything else than the three host tokens, ask one `AskUserQuestion` — "Which AI host is this session running in?" with options Claude Code / Cursor / Codex (CLI or desktop app) / GitHub Copilot CLI — and map the answer to the agent id (`claude-code` / `cursor` / `codex-cli` / `copilot`); there is no `codex-desktop` id. A GitHub Copilot CLI session always lands on `__UNKNOWN__`. Do not run `archcore init` yourself at this step; if the archcore MCP tools are unavailable in this session, the terminal command `archcore init --agent <host> --project "<root>"` is the user's recovery path.
 
-- If the response includes `initialized: true` (created now) — print: *"Archcore initialized at `.archcore/`."*
-- If `already_initialized: true` — print nothing here; the existing knowledge base will speak for itself in Step 0(a).
+Host wiring is planned **first** in every preview: when the probe finds the host configs absent, the Host wiring line leads the preview, and its writes lead the create phase.
 
-Do NOT ask the user to run `archcore init` in the terminal — `mcp__archcore__init_project` is the correct path in a plugin session.
+### 3. Check state
 
-### Step 0: Check state and source signal
+Call `mcp__archcore__list_documents()` once. **Derive every flag below from local documents only** — skip any result carrying `global: true` / `read_only: true` / `source_kind: "global"`. A mounted global source must not satisfy the already-seeded early-exit: init seeds THIS repo's documents. If any global results appear, load `skills/_shared/globals.md`; never modify a global document and never target one with `add_relation`. Derive:
 
-Two cheap probes, in order. Each can short-circuit the whole skill. Neither reads anything under `lib/`.
+- `has_stack_rule` — a `rule` whose title contains "stack" in `conventions/`; `has_run_guide` — a `guide` whose title contains "run"/"running" in `onboarding/`.
+- `has_data_model`, `has_integrations`, `has_config`, `has_entry_points`, `has_surface`, `has_top_level_map`, `has_overview` — any `doc` tagged `data-model`, `integrations`, `config`, `entry-points`, `surface`, `top-level-map`, `architecture-overview`.
+- `open_import_plan` — a local `plan` tagged `import-plan`.
 
-#### Step 0(a) — Existing documents
+**Open import plan.** On `import`, resume it (`skills/_shared/tracks/import.md`, "Track state and the import plan") and skip steps 4–5. On a plain init or a refresh, report it — rows done, rows open — and name `/archcore:init import`; plan no new conversion targets in this run.
 
-Call `mcp__archcore__list_documents()` once. Derive:
+**Already-seeded early-exit.** If `has_stack_rule` AND `has_run_guide` AND `has_overview` are all true AND the first word is neither `refresh` nor `import`, reply:
 
-- `has_stack_rule` — any `rule` whose title contains "stack" in `conventions/`.
-- `has_run_guide` — any `guide` whose title contains "run" or "running" in `onboarding/`.
-- `has_top_level_map` — any `doc` with tag `top-level-map`.
-- `has_entry_points` — any `doc` with tag `entry-points`.
-- `has_imports` — any document with tag `imported`.
+> Init already seeded this repo. Applicable context auto-injects on file edits via the code-alignment hook; use `/archcore:review` for the dashboard. To add facts that appeared since (a new schema, config, or modules), re-run `/archcore:init refresh`; to drill into one domain, `/archcore:init refresh <domain>`; to convert the repo's authored docs and agent instructions, `/archcore:init import`. (Seeded before host wiring existed, or missing the host configs? `refresh` also adds host wiring — MCP config, SessionStart hook, usage hint.)
 
-If `has_stack_rule` AND `has_run_guide` are both true, reply:
+Then stop. On a `refresh` run, skip this early-exit — every already-present artifact is marked **skip (exists)** in the preview and only missing ones are composed. Resolve a `refresh` subject here: an existing path → path scope; else a detected domain slug → single-domain pass; else ask one question that lists the detected domains.
 
-> Init already seeded stack rule and run guide. Use `/archcore:context` to see what's loaded, or re-run a specific step (say "regenerate the stack rule", "refresh the entry-point inventory", etc.).
+### 4. Source-signal gate
 
-Then stop. Per-step idempotency checks (below) handle mode-specific artifacts when the user asks for a selective refresh.
+Single filesystem probe — one shell call, no catalog reads:
 
-#### Step 0(b) — Source-signal gate (empty-repo early exit)
+- **`has_manifest`** — at least one project-defining manifest or build file at the project root (depth ≤ 2 for monorepo workspaces): `package.json`, `pyproject.toml`, `requirements.txt`, `Cargo.toml`, `go.mod`, `Gemfile`, `composer.json`, `*.csproj`, `pom.xml`, `build.gradle*`, `mix.exs`, `Package.swift`. **Seed examples, not exhaustive** — also `CMakeLists.txt`, `Makefile`, `deps.edn`, `pubspec.yaml`, `build.sbt`, `*.cabal`, `*.tf`, `Chart.yaml`, `*.sln`, and agent/LLM-plugin manifests such as `marketplace.json` / `plugin.json` / `.claude-plugin/*`.
+- **`has_top_level_source`** — at least one file with a recognizable source extension under the project root, capped at depth 3, excluding `.archcore/`, `.git/`, `node_modules/`, `vendor/`, `dist/`, `build/`, `out/`, `target/`, `coverage/`, `.venv/`, `__pycache__/`, `.next/`, `.turbo/`. The extension list is **not exhaustive** — count any file whose contents are plainly source (a shebang, or import/include/package/module/def/func/class constructs).
 
-Single filesystem probe — one shell call, no catalog reads. Detect whether the repository has any executable shape yet:
+If BOTH are false, do not decide yet — step 5 tells whether authored sources exist. Both false and no authored source → the **empty** route of `lib/host-wiring.md` (no placeholder documents, ever). Both false with authored sources → the **import-only** route.
 
-- **`has_manifest`** — at least one of these exists at the project root (depth ≤ 2 for monorepo workspaces): `package.json`, `pyproject.toml`, `Pipfile`, `requirements.txt`, `Cargo.toml`, `go.mod`, `Gemfile`, `composer.json`, `*.csproj`, `*.fsproj`, `*.vbproj`, `pom.xml`, `build.gradle`, `build.gradle.kts`, `mix.exs`, `Package.swift`.
-- **`has_top_level_source`** — at least one file with a recognizable source extension exists anywhere under the project root, capped at depth 3, excluding `.archcore/`, `.git/`, `node_modules/`, `vendor/`, `dist/`, `build/`, `out/`, `target/`, `coverage/`, `.venv/`, `__pycache__/`, `.next/`, `.turbo/`. Extensions: `.ts`, `.tsx`, `.js`, `.jsx`, `.mjs`, `.cjs`, `.py`, `.rs`, `.go`, `.rb`, `.php`, `.java`, `.kt`, `.kts`, `.swift`, `.cs`, `.fs`, `.ex`, `.exs`, `.scala`, `.clj`, `.cljs`.
+### 5. Assessment gate
 
-If BOTH are false, take the **empty** route. Reply with exactly:
+Skip on the `import` mode when step 3 resumed a plan. Otherwise read `lib/sources.md` and run the assess gate of `skills/_shared/tracks/import.md` in callable mode: list authored sources from paths, byte sizes, heading counts, and path mentions — never a full file body — with sizes computed only **after stripping any archcore managed block** (a file whose only content is the managed block is not a source). A plain init and a refresh assess levels L1–L2 — agent instructions (`CLAUDE.md`, `AGENTS.md`, `.cursor/rules/*.mdc`, `.github/instructions/*.md`, and the other L1 paths) and decision records; `import` assesses L1–L5. A plain init and a refresh also record `deeper_present` — a presence-only path listing of L3–L4 that feeds no measure.
 
-> Archcore is ready at `.archcore/`. No source code detected yet — nothing to set up.
->
-> Re-run `/archcore:init` after the first manifest or source file lands. The SessionStart empty-state nudge will keep pointing here until then.
+The gate returns `targets_est`, `tier`, `coverage_set`, and `levels_found`. Announce them in one line, e.g.:
 
-Then stop. **Do NOT** create placeholder documents (no "no stack selected yet" rule, no "no run command yet" guide). They have no practical value, they cost MCP roundtrips and tokens, and they suppress the SessionStart empty-state nudge — which is the user's primary breadcrumb back to /archcore:init once code actually exists.
+> Authored context: 9 sources at L1–L2 (CLAUDE.md 6 KB, 6 .cursor/rules files, docs/adr × 2) → ~14 target documents, tier M. 2 hotspot modules look covered (estimate).
 
-Otherwise (`has_manifest` OR `has_top_level_source`), proceed to Step 0.5.
+Print the line in every run, including the run that finds nothing. WHEN the gate returns no authored source (`levels_found` is empty), follow `lib/sources.md` "No authored source": a plain init or a refresh prints the "none" announce line and goes on to step 6 with the pool unchanged; the `import` mode prints the no-source report and stops — it MUST NOT fall back to the code seed, because the user asked for a conversion and the seed is a separate, costlier run.
 
-### Step 0.5: Detect scale
+### 6. Run the route
 
-Read `skills/init/lib/detect-scale.md`, `detect-domains.md`, and `detect-modules.md`.
+- **Plain init / refresh** — run `lib/seed-detect.md` (Phase A — DETECT), then `lib/seed-compose.md` (Phase B compose → Phase C preview → Phase D confirm → Phase E — CREATE + WIRE). The `coverage_set` narrows the hotspot pool in Phase A; the authored block of the preview follows the Fill routing table. One preview, one confirm.
+- **Import / import-only** — run `skills/_shared/tracks/import.md` from its discover gate (or from the resumed row). Its plan preview carries the Host wiring line when wiring is absent. One confirm per wave when the plan grew; a separate confirm before any source file is edited.
 
-1. **Parse `--mode=X`.** If provided and valid (`small|medium|large`), record the forced mode.
-2. **Compute signals:**
-   - `domain_count` — per `detect-domains.md`.
-   - `module_count` — source files > 100 LOC, excluding tests and generated code.
-   - `entry_point_count` — per `detect-entry-points.md` (informational only).
-3. **Classify** per `detect-scale.md`. If `--mode` was forced, use the forced value but remember the auto-detected one for the announcement.
-4. **Announce:**
-   - Auto-detected: *"Mode: `<mode>` (detected from `<domain_count>` domains, `<module_count>` modules). Override with `/archcore:init --mode=X`."*
-   - Forced: *"Mode: `<forced>` (forced; auto-detected was `<detected>`)."*
-5. **Outline the flow:**
-   - Small: Steps 1, 2, 6, 8.
-   - Medium: Steps 1, 2, 4, 6, 7, 8.
-   - Large: Steps 1, 2, 3, 4, 5, 6, 8. (Step 7 runs in medium mode only.)
+### 7. Close
 
-### Step 1: Stack rule (all modes)
+Seed runs close per `lib/seed-compose.md` "Closing message"; host-wiring outcome lines per `lib/host-wiring.md`. Import runs close with: documents created by type, the conflicts list, fidelity departures, rows still open with `/archcore:init import` as the continuation, and — after the last row — the retire offer and the removal of the import plan. Always end with:
 
-1. **Idempotency.** If `has_stack_rule`, show existing rule's title + path. Ask: *"Stack rule exists. Regenerate (overwrite), skip this step, or keep and continue?"* On regenerate, warn manual edits will be lost.
-2. **Detect the stack.** Read `skills/init/lib/detect-stack.md` for manifests, allowlist, exclusions, template.
-
-    Read in order, stopping at the first match per language: `package.json`, `pyproject.toml`, `Pipfile`, `requirements.txt`, `Cargo.toml`, `go.mod`, `Gemfile`, `composer.json`, `*.csproj`, `pom.xml`, `build.gradle*`. Polyglot repos: collect from each manifest.
-
-    Extract top-level (declared, not transitive) dependencies. Apply the allowlist + exclusions from `detect-stack.md`. Cap at **5 signals total**.
-
-    No manifest → file-extension fallback on top-level source dirs (`src/`, `lib/`, `app/`, repo root) for majority language(s), up to 2.
-3. **Compose body** per `detect-stack.md` template. Drop lines whose placeholder has no signal. Imperative, no versions, no library enumerations. ≤ 6 lines.
-4. **Create** via `mcp__archcore__create_document(type='rule', filename='project-stack', directory='conventions', title='Project stack', status='accepted', tags=['stack', 'conventions'], content=<body>)`.
-
-    Report: *"Stack: <signals> → `.archcore/conventions/project-stack.rule.md`"*.
-
-### Step 2: Run-the-app guide (all modes)
-
-1. **Idempotency.** If `has_run_guide`, show existing guide's title + path. Ask same regenerate/skip/keep prompt as Step 1.
-2. **Detect shape.** Read `skills/init/lib/extract-run-instructions.md`. Monorepo markers: `pnpm-workspace.yaml`, `turbo.json`, `nx.json`, `lerna.json`, OR ≥ 2 `package.json` under `apps/` or `packages/`. Monorepo path is default in large mode; in small/medium, only when detected.
-3. **Extract commands** — two paths, first-match wins:
-   - **README** — read `README.md` (or `README.{en,ru,*}.md` if absent). First section matching the regex in `extract-run-instructions.md`. Pull fenced ```bash/sh/shell/zsh``` blocks. Filter to install/run/test commands per `extract-run-instructions.md`.
-   - **Scripts** — if README yields nothing: `scripts:` in `package.json` (or language equivalents: `[tool.poetry.scripts]`, `Cargo.toml [[bin]]`, `Rakefile` tasks, `composer.json scripts`). Pick `dev`, `start`, `build`, `test`, `lint` if present.
-   - **Neither** — ask: *"I couldn't extract run commands automatically. In one line: how do you run this app locally?"* Use the answer verbatim.
-4. **Detect prerequisites** from `engines` (package.json), `[project].python` (pyproject.toml), `rust-version` (Cargo.toml), `go` directive (go.mod). State as-is; do not invent.
-5. **Compose body** per `extract-run-instructions.md`. Single-app ≤ 15 lines; monorepo per-app subsection ≤ 6 lines. Strip marketing prose — commands + prerequisites only.
-6. **Create** via `mcp__archcore__create_document(type='guide', filename='running-the-project', directory='onboarding', title='Running the project locally', status='accepted', tags=['onboarding'], content=<body>)`.
-
-    Report: *"Run commands from <README section X / package.json scripts / user answer> → `<path>`"*.
-
-### Step 3: Top-level map (large mode only)
-
-Skip unless mode is `large`.
-
-1. **Idempotency.** If `has_top_level_map`, ask regenerate/skip/keep.
-2. **Enumerate domains** per `detect-domains.md` ranking rule. Collect `(name, path, file_count, total_loc, auto_summary)` per domain.
-3. **Compose body:**
-
-    ```
-    ## Domains
-
-    | Domain | Path | Modules | Summary |
-    |---|---|---|---|
-    | <name> | `<path>` | <file_count> | <auto_summary> |
-
-    ## Conventional roots
-
-    <e.g. "Monorepo under `apps/` (N workspaces) and `packages/` (M shared libs).">
-
-    ## How to drill in
-
-    Run `/archcore:init --domain=<name>` for a focused per-domain pass later. Scope queries with `/archcore:context domain:<slug>`.
-    ```
-
-    If ranked domains > 10, include top 10 in the table; list the rest on an "Also detected" line.
-4. **Create** via `mcp__archcore__create_document(type='doc', filename='top-level-map', directory='architecture', title='Top-level domain map', status='accepted', tags=['top-level-map', 'architecture'], content=<body>)`.
-
-    Report: *"Top-level map → `.archcore/architecture/top-level-map.doc.md` (N domains)."*
-
-### Step 4: Entry-point inventory (medium and large modes)
-
-Skip in small mode.
-
-1. **Idempotency.** If `has_entry_points`, ask regenerate/skip/keep.
-2. **Enumerate entry points** per `detect-entry-points.md`. Bucket into HTTP, CLI, Worker, Cron, Other.
-3. **Compose body** with one `##` section per non-empty bucket:
-
-    ```
-    ## HTTP
-    - <path> — <signature>
-
-    ## CLI
-    - <path> — <signature>
-
-    ## Workers
-    - <path> — <queue name>
-
-    ## Cron / scheduled
-    - <path> — <schedule>
-
-    ## Other
-    - <path> — <short description>
-    ```
-
-    In large mode, additionally group by domain using domain tags from `detect-domains.md`.
-
-    Nothing detected → single-line body:
-
-    > No entry points detected automatically. This repo may be a pure library / SDK consumed by other projects.
-4. **Create** via `mcp__archcore__create_document(type='doc', filename='entry-points', directory='architecture', title='Entry-point inventory', status='accepted', tags=['entry-points', 'architecture'], content=<body>)`.
-
-    Report: *"Entry points: <http_count> HTTP / <cli_count> CLI / <worker_count> workers → `<path>`."*
-
-### Step 5: Domain selection dialog (large mode only)
-
-Skip unless mode is `large`.
-
-1. **Present top 5 domains** from Step 3's ranked list, one line per domain.
-2. **Ask:** *"Which domains are you working on right now? (pick 1–3 by name or number, or `skip` to defer.)"* Accept single name, comma-separated list, or `skip`.
-3. **Tag the top-level map.** Call `mcp__archcore__update_document` on the map. Add `domain:<slug>` tags for each selected domain (slugs per `detect-domains.md` "Domain tags"). Preserve existing tags — do not remove them.
-4. **Announce:** *"Focused on: <domain-a>, <domain-b>. Step 6 proposes hotspot captures within these."*
-5. **Other domains.** Remember for the closing message: *"Other domains: <list>. Run `/archcore:init --domain=<name>` later to drill into any of them."*
-
-### Step 6: Hotspot capture-candidate proposal (all modes)
-
-1. **Scope.**
-   - Small / medium: whole repo (minus generated code per `detect-modules.md`).
-   - Large: union of paths under selected domains. If user said `skip` in Step 5, skip this step and note in closing.
-2. **Rank** per `detect-hotspots.md`. Apply thresholds and top-N per mode (small/large: 3; medium: 5).
-3. **Present** as numbered list with rationale template from `detect-hotspots.md`. Example:
-
-    ```
-    Hotspot capture candidates:
-
-    1. src/token-mutex.ts — 137 LOC source, 396 LOC tests. Suggested: spec. heavily tested (2.9:1).
-    2. src/token-rotation.ts — 235 LOC source, 968 LOC tests. Suggested: spec. heavily tested (4.1:1).
-    3. src/auth-client.ts — 52 LOC source, 0 LOC tests. Suggested: spec. concentrated public surface.
-
-    To capture any: run /archcore:capture <path>. For decisions: /archcore:decide. For rules: /archcore:decide.
-    ```
-4. **Empty pool.** No modules meet the threshold → use the exact closing text from `detect-hotspots.md`.
-5. **Sibling patterns.** If `detect-hotspots.md` flagged ≥ 3 siblings, append its "Run `/archcore:decide` to codify..." line verbatim.
-6. **Do NOT auto-invoke** `/archcore:capture`, `/archcore:decide`, or `/archcore:decide`. The output is a todo list; the user walks through at their own pace.
-
-### Step 7: Cross-cutting rule candidate (medium mode only)
-
-Skip in small and large modes.
-
-1. **Detect** per `detect-cross-cutting.md`. Apply H1 / H2 / H3 heuristics. Pick at most one via priority H2 > H1 > H3.
-2. **No candidate → skip silently.** Do not announce the step was skipped.
-3. **One candidate** — show to user:
-
-    > Detected cross-cutting pattern: <description>. Seen in: <path-1>, <path-2>, <path-3> (+ N more). Codify as a rule? (y/n)
-4. **On `y`** — instruct the user: *"Run `/archcore:decide` and paste this draft as the starting rule."* Do NOT auto-invoke.
-5. **On `n`** — skip silently.
-
-### Step 8: Import agent-instruction files (opt-in, all modes)
-
-Opt-in. Slowest, most token-intensive step — always confirm before starting.
-
-1. **Detect candidates** per `skills/init/lib/agent-files.md`. For each probe path/glob: check existence, measure byte size. Empty set → announce *"No agent-instruction files found."* and finish.
-2. **Estimate cost.** Sum bytes + count. Document yield estimate = `ceil(combined_bytes / 800)` (assumes ~800 bytes per extracted document block on average), capped at 25. Token estimate: `combined_bytes * 2` for extract, `~200 * file_count` for link.
-3. **Cost tier — HIGH** if any: combined size > **50 KB** OR file count > **5** OR yield > **8**.
-4. **Prompt:**
-   - **Normal** — *"Found N files (X KB). Parsing will create up to ~Y documents. **do** / skip?"*
-   - **HIGH** — prefix `⚠️ HIGH COST:` and require explicit `do` (not Enter/y/yes alone).
-
-    Skip or declined HIGH → exit Step 8.
-5. **Skip already-imported.** Call `mcp__archcore__list_documents(tags=['imported'])`. For each detected file, compute its slug per `agent-files.md` "Source slugging". Match against existing `source:<slug>` tags. Report: *"Skipping N files already imported."*
-6. **Per-file mode.** For each remaining file: *"`{path}` ({size}) — link (default), extract, or skip?"*
-   - **link** — one `doc`, single-line pointer body, zero content duplication.
-   - **extract** — split into semantic blocks, route per `lib/extract-routing.md` into `rule` / `adr` / `doc`.
-   - **skip** — omit from this run.
-
-    Accept batch answers ("link all" / "skip all").
-7. **Encoding: tag + body convention.** MCP strips unknown frontmatter fields; encode source identity in tags + body instead:
-
-    - **Tags (mandatory):**
-      - `imported` — literal marker.
-      - `source:<slug>` — slug rules: lowercase alphanumeric + hyphens; dots → hyphens, slashes → hyphens; collapse repeated hyphens; preserve extension segment (prevents `.md`/`.mdc` collisions); leading `.` dropped before slugging. Examples: `AGENTS.md` → `source:agents-md`; `.cursorrules` → `source:cursorrules`; `.cursor/rules/styling.mdc` → `source:cursor-rules-styling-mdc`.
-    - **Body first line (exact format):**
-
-      ```
-      > Imported from `<exact-relative-path>` on <ISO-8601-date>.
-      ```
-
-      Use repo-root-relative path. Current date in `YYYY-MM-DD`.
-8. **Build create list.**
-   - **Link mode** — `create_document(type='doc', title='Imported: <basename>', directory='imports', filename='imported-<slug>', status='accepted', tags=['imported', 'source:<slug>'], content=<pointer-line-only>)`. Body < 200 bytes (empty-state threshold — a stubby import must not defeat the SessionStart nudge on an otherwise-empty repo).
-   - **Extract mode** — one document per semantic block per `extract-routing.md`. Same `imported` + `source:<slug>` tags, same pointer body first line + extracted content. Add `related` edges from each extracted document to an umbrella `doc` (create the umbrella first via link-mode rules).
-9. **Dry-run preview.** Before any creates: *"Will create N documents: X rule(s), Y adr(s), Z doc(s). Confirm? (y/n)"* On `n`, cancel all Step 8 creates without partial state.
-10. **Batch execute.** `create_document` per item. Then `add_relation` for extract-mode umbrella links. Individual failure → roll forward (surface error, continue; do not delete successful creates).
-11. **Report** one line per file: *"`<path>` → created N documents (link/extract)"* or *"skipped"*.
-
-### Closing message: outlook
-
-Summarize what was created and what remains in the tracked-context outlook. Per-mode template.
-
-**Small:**
-
-> Done. Seeded: stack rule, run guide. Proposed: N hotspot captures.
->
-> Over time: ADRs for non-trivial dependency choices (`/archcore:decide`), specs for hotspot modules (`/archcore:capture <path>`), a task-type for any repeating extension pattern (`/archcore:decide`). Edit a file matching the stack rule — relevant context auto-injects via `check-code-alignment`. Use `/archcore:context` to query what applies to a code area.
-
-**Medium:**
-
-> Done. Seeded: stack rule, run guide, entry-point inventory. Proposed: N hotspot captures[, 1 cross-cutting rule candidate].
->
-> Over time: ADRs for architectural decisions (persistence, auth, observability), specs for hotspot modules, rules per cross-cutting concern (logging, error-handling, request-context), task-types for common change patterns. Run `/archcore:decide`, `/archcore:capture`, `/archcore:decide`, `/archcore:plan` as the work takes you there.
-
-**Large:**
-
-> Done. Seeded: workspace stack rule, monorepo run guide, top-level map (N domains), entry-point inventory. Focused on: <selected-domains>. Proposed: M hotspot captures in selected domains.
->
-> Over time, each domain needs its own ADRs, specs, and task-types. Repo-wide: cross-cutting rules (logging, errors, auth, transactions, telemetry). Run `/archcore:init --domain=<name>` later for other domains. Use `/archcore:context domain:<slug>` to scope queries.
-
-Always end with:
-
-> Use `/archcore:audit` for a dashboard, `/archcore:audit --deep` for a health audit.
+> Use `/archcore:review` for the dashboard, `/archcore:review deep` for a health audit.
 
 ## Result
 
-Mode-appropriate `.archcore/` seed:
+A `.archcore/` filled from two sources, created only on `confirm`; existing artifacts skipped.
 
-- **Empty**: 0 seeded — `.archcore/` and `settings.json` only. Fast acknowledge + early exit. No catalog files read.
-- **Small**: 2 seeded (`rule`, `guide`) + 3 hotspot proposals.
-- **Medium**: 3 seeded (`rule`, `guide`, entry-point `doc`) + 5 hotspot proposals + ≤ 1 cross-cutting rule candidate.
-- **Large**: 4 seeded (`rule`, `guide`, top-level-map `doc`, entry-point `doc`) + domain selection + 3-per-domain hotspot proposals.
+- **Empty**: 0 content docs — `.archcore/` and `settings.json`, plus host wiring behind its own mini-confirm. No catalog files read.
+- **Plain init**: host wiring, the detected Tier-1 facts, the architecture overview, hotspot specs for the depth's budget over the pool that authored sources do not cover (the spec budget has no absolute maximum — `standard` 25% of the ranked pool, `light` 10%, `deep` 60%; `lib/seed-compose.md`), cross-cutting rules (medium/large), and — tier `S` — the converted authored documents, or — tier `M`/`L` — the import plan with wave 1 done. Every synthesized or converted document is `status='draft'`.
+- **No-source** (`import` found nothing to convert): 0 documents, 0 file writes — a per-level report of what was checked, each `skip` with its class, and the next command.
+- **Import**: native typed documents (`rule`, `adr`, `rfc`, `guide`, `spec`, `doc`, `idea`) clustered by topic across sources, linked to each other and to the seed facts where their claims support a relation; a conflicts list instead of silent choices; no `imported` tag, no `source:` tag, no pointer line, no `imported-` prefix. After the last wave: the retire offer for agent-instruction files, then the import plan is removed, so the corpus holds no record of the import.
 
-All seeds idempotent. Agent-file import is opt-in and previewed. The empty route never creates placeholder documents — it keeps `.archcore/` functionally empty so the SessionStart nudge continues pointing the user back here.
+Idempotency: the flagged Tier-1 facts and the overview are skip-on-exists; Tier-2 specs and rules dedupe by filename before create; conversion targets dedupe by a topic search before create and, for tiers `M`/`L`, by the import plan's row states. Host wiring is idempotent end-to-end. A second `/archcore:init` on a fully-seeded repo early-exits (step 3) unless `refresh` or `import` is the first word. The empty route never creates placeholder documents, so the SessionStart nudge keeps pointing here.

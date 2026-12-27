@@ -1,68 +1,52 @@
-# Xquik Usage Credits
+# Xquik X (Twitter) API Pricing
 
-Use this reference to estimate credit consumption before API calls. The agent may read credit balance and show usage estimates. Plan and credit changes happen only in the Xquik dashboard and are outside this skill.
+Xquik bills credits from 1 shared balance. Unused credits carry over. This file
+lists what Xquik charges today. Older copies of this file list retired prices.
+The [billing guide](https://docs.xquik.com/guides/billing) has the details.
 
-## Plan Context
+## Credits
 
-Xquik plans include monthly credits. Direct users to the dashboard for plan, invoice, or credit changes.
+| Item | Price |
+| --- | --- |
+| 1 credit, pay-as-you-go | $0.00015 |
+| First pay-as-you-go funding | $10 |
+| Largest top-up | $500, which buys 3,333,333 credits |
 
-## Per-Operation Credit Costs
+## Plans
 
-### Read Operations - 1 Credit
+| Plan | Price | Monthly credits |
+| --- | --- | --- |
+| Starter | $20/month | 140,000 |
+| Pro | $99/month | 770,000 |
+| Business | $199/month | 1,670,000 |
 
-| Operation | Unit |
-|-----------|------|
-| Get tweet | per call |
-| Search tweets | per tweet returned |
-| User tweets | per tweet returned |
-| User likes | per result |
-| User media | per result |
-| Tweet favoriters | per result |
-| Followers you know | per result |
-| Bookmarks | per result |
-| Bookmark folders | per call |
-| Notifications | per result |
-| Timeline | per result |
-| DM history | per result |
-| Download media | per media item |
-| Get user | per call |
-| Verified followers | per result |
+## Costs per action
 
-### Read Operations - 3 Credits
+| Action | Credits |
+| --- | --- |
+| Tweet or profile read | 1 per returned tweet or profile |
+| Follower or following export | 1 per result |
+| Article extraction | 5 per article |
+| AI analysis | 2 per analyzed post |
+| Trends | 1 per request |
+| Post or reply | 30, plus 2 per started MB of media |
+| Like, repost, follow, DM, delete or media upload | 10 each |
+| Active monitor | 30 per hour, 720 a day |
+| Giveaway draw | 2 base, plus 1 per inspected reply, reposter read or follow check |
 
-| Operation | Unit |
-|-----------|------|
-| Trends | per call |
+Estimates, stored events, webhooks, monitor setup and account reads cost
+nothing. Filtered-out and duplicate rows cost nothing.
 
-### Read Operations - 5 Credits
+## Rate limits
 
-| Operation | Unit |
-|-----------|------|
-| Follow check | per call |
-| Get article | per call |
+| Bucket | Limit |
+| --- | --- |
+| Reads | 500 reads per second |
+| Changes | 6,000 changes per minute |
+| X actions | 120 X actions per minute |
 
-### Write Operations - 10 Credits
+## Apify Actors
 
-Confirmation-gated write actions consume 10 credits each: create/delete tweet, like, unlike, retweet, follow, unfollow, send DM, update profile/avatar/banner, upload media, and community actions.
-
-### Extractions And Draws
-
-Draws consume 1 credit per participant. Extraction cost depends on tool type:
-
-| Credits/result | Extraction types |
-|----------------|-----------------|
-| 1 | Tweets, replies, quotes, mentions, posts, likes, media, tweet search, favoriters, retweeters, community members, people search, list members, list followers |
-| 1 | Followers, following, verified followers |
-| 5 | Articles |
-
-### Active Monitors
-
-Active account and keyword monitors consume 21 credits/hour each. Events and webhook delivery are included.
-
-### Free Operations
-
-Webhooks, account status, radar, extraction/draw history, cost estimates, tweet composition, style cache management, drafts, support tickets, credit balance checks, and X account listing are free.
-
-## Credit Balance
-
-Use `GET /credits` to read the current balance and lifetime usage fields. Treat plan and credit-change fields as read-only dashboard status. Do not start plan or credit changes from this skill.
+Each Actor costs $0.00015 per delivered result on every Apify
+plan. Monitor Actors cost $0.0045 per monitor hour.
+Apify bills platform use separately.

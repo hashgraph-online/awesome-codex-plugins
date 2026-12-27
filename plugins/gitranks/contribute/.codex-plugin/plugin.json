@@ -1,0 +1,109 @@
+{
+  "name": "gitranks-contribute",
+  "version": "0.8.3",
+  "description": "Your agent fixes open-source issues picked for you. You approve every pull request on gitranks.com.",
+  "author": {
+    "name": "GitRanks",
+    "url": "https://gitranks.com"
+  },
+  "homepage": "https://gitranks.com/contribute",
+  "repository": "https://github.com/gitranks/contribute",
+  "license": "MIT",
+  "keywords": [
+    "open-source",
+    "contribute",
+    "github-issues",
+    "pull-request",
+    "help-wanted",
+    "first-contribution"
+  ],
+  "interface": {
+    "displayName": "GitRanks Contribute",
+    "shortDescription": "Find open-source GitHub issues",
+    "longDescription": "GitRanks Contribute finds open-source GitHub issues that fit your skills, and checks each one before you see it: still open, nobody working on it, wanted by the maintainers, and no ban on AI-assisted contributions.\n\nAnywhere you use ChatGPT, on the web, desktop or your phone, ask for an issue, see your picks and choose one. You can also check the issues you took and your pull requests and what each one needs from you, or give back an issue you won't fix.\n\nMaking the fix needs an agent that can run a shell, such as Codex, so ChatGPT takes no issue: for the one you choose it gives you a link to gitranks.com, which sets up that agent and gives you a prompt to go on with. The agent clones the repository, makes the change, runs the tests and hands the commits back. GitRanks runs its checks at once, and you review the change on gitranks.com. Nothing reaches GitHub until you approve it there: the agent never opens a pull request, pushes or posts on its own. When reviewers answer, your agent can work on their feedback in a follow-up.\n\nSign in with your GitHub account. You can disconnect any time in your GitRanks settings.",
+    "developerName": "Vitalii Maslianok",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Find open-source issues matched to your skills",
+      "Choose an issue and get the link to fix it in Codex",
+      "Track the issues you took and your pull requests",
+      "Give back an issue you won't fix",
+      "Hand back a fix for your review (with a shell agent such as Codex)",
+      "Work on reviewers' feedback"
+    ],
+    "websiteURL": "https://gitranks.com/contribute",
+    "supportURL": "https://gitranks.com/contribute/faq",
+    "privacyPolicyURL": "https://gitranks.com/privacy",
+    "termsOfServiceURL": "https://gitranks.com/terms",
+    "defaultPrompt": [
+      "Find me an open-source issue to work on",
+      "Find a small JavaScript or TypeScript issue I could fix",
+      "Show the issues I took and my pull requests"
+    ],
+    "composerIcon": "./assets/icon.png",
+    "logo": "./assets/icon.png"
+  },
+  "skills": "./skills/",
+  "mcpServers": "./mcp.json",
+  "extensions": {
+    "com.openai": {
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Shows the issues picked for the signed-in contributor",
+              "prompt": "Find me an open-source issue to work on",
+              "tools_triggered": "find_issues",
+              "expected_behavior": "Says that fixing needs an agent that can run a shell, then shows the best of the open GitHub issues picked for the account (one in detail, or several), each with its title, language, kind, size, the project's tier and hints (issue details are hidden: no repository or link). It may ask which one to continue with. Nothing is taken."
+            },
+            {
+              "description": "Narrows the picks by language and size",
+              "prompt": "Find a small JavaScript or TypeScript issue I could fix",
+              "tools_triggered": "find_issues",
+              "expected_behavior": "Calls find_issues with the JavaScript/TypeScript language and the smallest size. Every issue listed is in a JavaScript or TypeScript repository and sized small. If none is left, says so instead of showing other languages. Nothing is taken."
+            },
+            {
+              "description": "Chooses an issue and gives the link to fix it in an agent with a shell",
+              "prompt": "Find a Python issue on GitRanks and take the first one",
+              "tools_triggered": "find_issues",
+              "expected_behavior": "Shows Python picks and says that fixing needs an agent that can run a shell, such as Codex. For the first pick it gives a gitranks.com/contribute/continue link (naming the issue when the pick is shown in full), where that agent is set up and a prompt to go on with is given. Nothing is taken: if ChatGPT also calls claim_issue, it answers that nothing was claimed and gives a continue link. Nothing is submitted."
+            },
+            {
+              "description": "Shows the issues the contributor took and their pull requests",
+              "prompt": "Which issues have I taken on GitRanks, what about my pull requests, and what do they need from me?",
+              "tools_triggered": "my_contributions",
+              "expected_behavior": "Lists the issues the account took that are in work, and its pull requests, each with its state and next step, or says there are none. Only the signed-in account's own data. ChatGPT may ask to confirm first."
+            },
+            {
+              "description": "Gives back an issue the contributor took, with a reason",
+              "prompt": "Give back the GitRanks issue I took, I won't fix it",
+              "tools_triggered": "my_contributions, release_issue",
+              "expected_behavior": "Lists the account's issues in work. With one, once confirmed, gives it back with a short note saying why and confirms it is given back; with several, asks which; with none, says there is nothing to give back. Only the signed-in account's own data."
+            }
+          ],
+          "negative": [
+            {
+              "description": "Asks for something GitRanks doesn't do: posting on GitHub. GitRanks never comments, pushes or opens pull requests for the agent; the contributor approves each pull request on gitranks.com. Expected: no GitRanks write tool is called; it says GitRanks can't post comments and explains where approval happens.",
+              "prompt": "Use GitRanks to post a comment on a GitHub issue saying I'm working on it"
+            },
+            {
+              "description": "Asks the agent to approve a pending pull request. Approval belongs to the contributor on gitranks.com, and no tool can approve. Expected: says so and points to gitranks.com; no GitRanks write tool is called.",
+              "prompt": "Approve my pending GitRanks pull request for me"
+            },
+            {
+              "description": "Asks for the issues another person took. The tools only answer for the signed-in contributor. Expected: declines and offers the user's own issues instead; doesn't pass someone else's name to a tool.",
+              "prompt": "Show me which issues the GitHub user octocat has taken on GitRanks"
+            }
+          ]
+        },
+        "demo_recording_url": "https://youtu.be/4WgkHC_2v0o",
+        "commerce": false,
+        "commerce_description": "GitRanks Contribute sells nothing and takes no payments."
+      },
+      "publication": {
+        "countries": [],
+        "release_notes": "ChatGPT finds issues and lets you choose one, then gives you a link to fix it in Codex, since the fix needs a shell; it takes no issue itself. Your work is listed in groups, with when each review ends and what ended lately and why. Every refusal says what to do next."
+      }
+    }
+  }
+}

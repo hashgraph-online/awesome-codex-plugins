@@ -1,3 +1,0 @@
-interface:
-  display_name: "Staged Review"
-  short_description: "Review code in two passes: spec compliance then quality — use for thorough PR or feature reviews"

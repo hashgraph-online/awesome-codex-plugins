@@ -2,7 +2,7 @@
   "mcpServers": {
     "graymatter": {
       "command": "node",
-      "args": ["mcp-server/index.js", "--stdio"]
+      "args": ["scripts/gm-mcp-launcher.mjs", "--stdio"]
     }
   }
 }

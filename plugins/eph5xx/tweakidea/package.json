@@ -1,0 +1,34 @@
+{
+  "name": "tweakidea",
+  "version": "3.0.4",
+  "description": "14-dimension startup idea evaluator for AI coding agents (Agent Skills)",
+  "bin": {
+    "tweakidea": "bin/install.js"
+  },
+  "scripts": {
+    "test": "node tests/run-tests.cjs"
+  },
+  "files": [
+    "bin",
+    "skills",
+    "!**/__pycache__"
+  ],
+  "keywords": [
+    "claude",
+    "claude-code",
+    "agent-skills",
+    "ai",
+    "startup",
+    "evaluation",
+    "agent"
+  ],
+  "author": "Aleksandr Sarantsev",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/eph5xx/tweakidea.git"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  }
+}

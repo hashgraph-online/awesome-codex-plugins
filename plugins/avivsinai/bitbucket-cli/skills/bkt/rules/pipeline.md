@@ -2,7 +2,7 @@
 
 # bkt pipeline
 
-Interact with Bitbucket Cloud Pipelines. Commands are no-ops for Data Center contexts.
+Interact with Bitbucket Cloud Pipelines. Commands fail with an error for Data Center contexts.
 
 ```
 bkt pipeline <command> [flags]
@@ -14,8 +14,8 @@ bkt pipeline <command> [flags]
 |---|---|---|
 | [list](#bkt-pipeline-list) | List recent pipeline runs *(Cloud)* | `--limit`, `--repo`, `--workspace` |
 | [logs](#bkt-pipeline-logs) | Fetch logs for a pipeline run *(Cloud)* | `--repo`, `--step`, `--workspace` |
-| [run](#bkt-pipeline-run) | Trigger a new pipeline run *(Cloud)* | `--ref`, `--repo`, `--var`, `--workspace` |
-| [view](#bkt-pipeline-view) | Show details for a pipeline run *(Cloud)* | `--repo`, `--workspace` |
+| [run](#bkt-pipeline-run) | Trigger a new pipeline run *(Cloud)* | `--interval`, `--max-interval`, `--ref`, `--repo` |
+| [view](#bkt-pipeline-view) | Show details for a pipeline run *(Cloud)* | `--interval`, `--max-interval`, `--repo`, `--timeout` |
 
 ## bkt pipeline list
 
@@ -47,7 +47,7 @@ bkt pipeline list [flags]
 |---|---|---|
 | `--context` | `-c` | Active Bitbucket context name |
 | `--format` |  | Output format: json or yaml (alias for --json/--yaml) |
-| `--jq` |  | Apply a jq expression to JSON output (requires --json or --format json) |
+| `--jq` |  | Apply a jq expression (implies JSON when no output format flag is set) |
 | `--json` |  | Output in JSON format when supported |
 | `--template` |  | Render output using Go templates |
 | `--yaml` |  | Output in YAML format when supported |
@@ -94,7 +94,7 @@ bkt pipeline logs <id> [flags]
 |---|---|---|
 | `--context` | `-c` | Active Bitbucket context name |
 | `--format` |  | Output format: json or yaml (alias for --json/--yaml) |
-| `--jq` |  | Apply a jq expression to JSON output (requires --json or --format json) |
+| `--jq` |  | Apply a jq expression (implies JSON when no output format flag is set) |
 | `--json` |  | Output in JSON format when supported |
 | `--template` |  | Render output using Go templates |
 | `--yaml` |  | Output in YAML format when supported |
@@ -119,9 +119,16 @@ bkt pipeline logs <id> [flags]
 
 Trigger a new pipeline run on Bitbucket Cloud for the current repository.
 
-The pipeline runs against the specified Git ref (branch, tag, or commit). You can
-pass custom pipeline variables using the --var flag, which accepts KEY=VALUE pairs
-and can be repeated. This command is available for Bitbucket Cloud contexts only.
+The pipeline runs against the specified branch. Set --selector-type to choose a
+pipeline definition for that branch target. For selector types other than default,
+also set --selector-pattern. Selector values are passed directly to Bitbucket. You
+can pass custom pipeline variables using the --var flag, which accepts KEY=VALUE
+pairs and can be repeated. This command is available for Bitbucket Cloud contexts
+only.
+
+Use --wait to poll the triggered pipeline until it completes, with exponential
+backoff and jitter. Exit codes in --wait mode: 0 = pipeline succeeded,
+1 = pipeline completed unsuccessfully, 8 = timed out while still running, 130 = interrupted.
 
 ### Usage
 
@@ -133,9 +140,15 @@ bkt pipeline run [flags]
 
 | Flag | Short | Description |
 |---|---|---|
-| `--ref` |  | Git ref to run the pipeline on |
+| `--interval` |  | Initial polling interval when using --wait |
+| `--max-interval` |  | Maximum polling interval (backoff cap) |
+| `--ref` |  | Branch to run the pipeline on |
 | `--repo` |  | Repository slug override |
+| `--selector-pattern` |  | Pipeline definition name or pattern; omit for default |
+| `--selector-type` |  | Pipeline selector type (for example custom or pull-requests) |
+| `--timeout` |  | Maximum time to wait for the pipeline (0 for no timeout) |
 | `--var` |  | Pipeline variable in KEY=VALUE form (repeatable) |
+| `--wait` |  | Wait for the triggered pipeline to complete |
 | `--workspace` |  | Bitbucket Cloud workspace override |
 
 ### Inherited Flags
@@ -144,7 +157,7 @@ bkt pipeline run [flags]
 |---|---|---|
 | `--context` | `-c` | Active Bitbucket context name |
 | `--format` |  | Output format: json or yaml (alias for --json/--yaml) |
-| `--jq` |  | Apply a jq expression to JSON output (requires --json or --format json) |
+| `--jq` |  | Apply a jq expression (implies JSON when no output format flag is set) |
 | `--json` |  | Output in JSON format when supported |
 | `--template` |  | Render output using Go templates |
 | `--yaml` |  | Output in YAML format when supported |
@@ -152,17 +165,23 @@ bkt pipeline run [flags]
 ### Examples
 
 ```bash
-# Run the pipeline on the default branch
+# Run the pipeline on the main branch
   bkt pipeline run
 
   # Run the pipeline on a specific branch
   bkt pipeline run --ref feature/my-branch
+
+  # Run a named custom pipeline
+  bkt pipeline run --ref master --selector-type custom --selector-pattern deploy-to-production
 
   # Run with custom pipeline variables
   bkt pipeline run --ref main --var ENV=staging --var DEBUG=true
 
   # Run against a specific repository
   bkt pipeline run --workspace myteam --repo backend-api --ref develop
+
+  # Trigger and wait for the result
+  bkt pipeline run --ref main --wait
 ```
 
 ## bkt pipeline view
@@ -172,6 +191,10 @@ Show details for a pipeline run on Bitbucket Cloud.
 Displays the pipeline state, result, and a breakdown of each step with its UUID,
 status, and name. The <id> argument accepts either a build number (e.g., 10) or a
 pipeline UUID. This command is available for Bitbucket Cloud contexts only.
+
+Use --wait to poll until the pipeline completes, with exponential backoff and
+jitter. Exit codes in --wait mode: 0 = pipeline succeeded, 1 = pipeline
+completed unsuccessfully, 8 = timed out while still running, 130 = interrupted.
 
 ### Usage
 
@@ -183,7 +206,11 @@ bkt pipeline view <id> [flags]
 
 | Flag | Short | Description |
 |---|---|---|
+| `--interval` |  | Initial polling interval when using --wait |
+| `--max-interval` |  | Maximum polling interval (backoff cap) |
 | `--repo` |  | Repository slug override |
+| `--timeout` |  | Maximum time to wait for the pipeline (0 for no timeout) |
+| `--wait` |  | Wait for the pipeline to complete |
 | `--workspace` |  | Bitbucket Cloud workspace override |
 
 ### Inherited Flags
@@ -192,7 +219,7 @@ bkt pipeline view <id> [flags]
 |---|---|---|
 | `--context` | `-c` | Active Bitbucket context name |
 | `--format` |  | Output format: json or yaml (alias for --json/--yaml) |
-| `--jq` |  | Apply a jq expression to JSON output (requires --json or --format json) |
+| `--jq` |  | Apply a jq expression (implies JSON when no output format flag is set) |
 | `--json` |  | Output in JSON format when supported |
 | `--template` |  | Render output using Go templates |
 | `--yaml` |  | Output in YAML format when supported |
@@ -208,5 +235,7 @@ bkt pipeline view <id> [flags]
 
   # View a pipeline in a specific repository
   bkt pipeline view 10 --workspace myteam --repo backend-api
-```
 
+  # Wait for a running pipeline to finish
+  bkt pipeline view 42 --wait
+```
