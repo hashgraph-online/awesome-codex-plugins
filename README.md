@@ -801,6 +801,7 @@ Third-party plugins built by the community. [PRs welcome](#contributing)!
 - [Tensorust](https://github.com/Mattbusel/tensorust-skills) - Public-records skills plus a hosted MCP server: who owns a US company or home, vendor screening against DoD 1260H, Section 889, FCC Covered List, UFLPA and BIOSECURE, BDC loan marks, and dated LLM API prices.
 - [Tentek Creative](https://github.com/kaicex/tentek-plugins) - Design covers, ad variants and icon sets with ChatGPT or Gemini through a local browser bridge.
 - [Tentek Publisher](https://github.com/kaicex/tentek-plugins) - Adapt articles and prepare platform-specific drafts through Tentek Poster.
+- [Tentek SEO](https://github.com/kaicex/tentek-plugins) - Research Yandex Wordstat keywords, regional demand and niche ideas.
 - [Termalin](https://github.com/termalinapp/termalin-plugin) - Manage your own Linux servers from Codex through Termalin's hosted MCP server (commands, background jobs, files over SFTP, databases, metrics, alerts) with ten ops skills, without handing the agent an SSH key.
 - [Textmock](https://github.com/hraness/product-skills) - Make iMessage-style conversation links that open as editable copies in Textmock, then save them as images or videos.
 - [Thalius Hippocampus](https://github.com/thalius-ai/hippocampus-plugin) - Search, read and quote a team's documents with their page and link, and save notes back, through Thalius's hosted Hippocampus MCP server with OAuth sign-in and a free plan.
