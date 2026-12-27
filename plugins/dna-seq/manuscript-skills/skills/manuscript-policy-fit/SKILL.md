@@ -94,8 +94,10 @@ or ethics page, the publisher-wide policy, a headless browser, the authors' own 
 browser-control tool is connected, an archived copy labelled with its date; the order is in the shared
 [rule for blocked pages](../manuscript-integrity-check/references/author-priorities.md#minimum-useful-work))
 and label remaining uncertainty; continue without making the author fetch every blocked page. A
-summarising fetch tool paraphrases: quote a rule only from text retrieved word for word, and say so when
-a quotation is a paraphrase. For which rules can be checked from the files and which rest on editorial
+summarising fetch tool paraphrases: quote a rule only from text retrieved word for word (`uv run --script
+../manuscript-journal-adapt/scripts/policy_watch.py fetch URL --into RUN/manuscript-policy-fit/pages/NAME` saves
+the page as served and as text, and says when it was a challenge or a script shell; write no fetcher of your own),
+and say so when a quotation is a paraphrase. For which rules can be checked from the files and which rest on editorial
 judgement, see
 [requirement-checkability.md](../manuscript-integrity-check/references/requirement-checkability.md).
 Read legal sources only for issues the facts actually raise; the legal entry points in applicability.md

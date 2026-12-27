@@ -4,7 +4,7 @@
   "updated": "2026-11-14",
   "homepage": "https://skills.suedeai.ai/",
   "repository": "https://github.com/JasonColapietro/suede-creator-skills",
-  "summary": "Local MCP access to the open-source Suede skill pack: SEO, AEO, and GEO audits, visibility grading, conversion copy and design, one-pass code review and A-F grade, any-repo CI ship gate, agent-team orchestration, launch packaging, AI eval design, artist campaigns, and creator rights tools.",
+  "summary": "Local MCP access to the open-source Suede skill pack: SEO, AEO, and GEO audits, visibility grading, conversion copy and design, one-pass code review and A-F grade, any-repo CI ship gate, workflow planning, AI eval design, artist campaigns, and creator rights tools.",
   "publicLinks": [
     {
       "label": "GitHub Pages site",
@@ -41,9 +41,8 @@
       "mcpServer": "suede_skills_mcp",
       "skills": [
         "android-app-factory",
-        "site-to-ios-app",
-        "suede-agent-teams",
         "suede-ai-eval",
+        "suede-animation-tools",
         "suede-app-rea",
         "suede-campaign-in-a-box",
         "suede-ci-gate",
@@ -51,10 +50,10 @@
         "suede-component-lab",
         "suede-copy",
         "suede-design",
+        "suede-design-guides",
         "suede-deslop",
         "suede-graph-flo-xr",
         "suede-interface-explain",
-        "suede-launch-packaging",
         "suede-ops-architecture",
         "suede-ops-assessment",
         "suede-parity-contract",
@@ -65,6 +64,7 @@
         "suede-ship-copy",
         "suede-site-alchemy",
         "suede-sync-packaging",
+        "suede-unslop-ui",
         "suede-v2-simplifier",
         "suede-visibility-grader",
         "suede-workflow-skills"
@@ -94,7 +94,6 @@
         "suede-analytics",
         "suede-aso",
         "suede-attribution",
-        "suede-churn-prevention",
         "suede-clip-to-guide",
         "suede-co-marketing",
         "suede-cold-email",
@@ -126,6 +125,10 @@
         "suede-programmatic-seo",
         "suede-prospecting",
         "suede-public-relations",
+        "suede-patient-reviews",
+        "suede-rea-healthcare",
+        "suede-rea-practice",
+        "open-web-foundation",
         "suede-reddit-serp",
         "suede-referrals",
         "suede-release-to-marketing",
@@ -151,11 +154,11 @@
       "key": "ship",
       "label": "Ship",
       "summary": "Get the change built, reviewed, and merged.",
-      "count": 15,
+      "count": 13,
       "lanes": [
         {
           "label": "Orchestration & routing",
-          "count": 6
+          "count": 5
         },
         {
           "label": "Code review & CI",
@@ -163,7 +166,7 @@
         },
         {
           "label": "Apps: iOS & Android",
-          "count": 4
+          "count": 3
         }
       ]
     },
@@ -171,11 +174,11 @@
       "key": "craft",
       "label": "Craft",
       "summary": "Make the thing look and read like someone built it on purpose.",
-      "count": 11,
+      "count": 14,
       "lanes": [
         {
           "label": "Design & copy",
-          "count": 5
+          "count": 8
         },
         {
           "label": "Creative assets",
@@ -187,11 +190,11 @@
       "key": "found",
       "label": "Get found",
       "summary": "Be discoverable by search, by AI answers, and by an audience.",
-      "count": 22,
+      "count": 26,
       "lanes": [
         {
           "label": "Search & AI visibility",
-          "count": 13
+          "count": 17
         },
         {
           "label": "Content & audience",
@@ -223,11 +226,11 @@
       "key": "revenue",
       "label": "Revenue & retention",
       "summary": "Convert the attention, then keep what it earned.",
-      "count": 12,
+      "count": 10,
       "lanes": [
         {
           "label": "Money & funnel",
-          "count": 7
+          "count": 5
         },
         {
           "label": "Measure & operate",
@@ -270,10 +273,9 @@
           "tagline": "The momentum loop. Every finished move hands back the next one as a runnable prompt, so the session never idles between doses."
         }
       ],
-      "count": 3,
+      "count": 2,
       "skills": [
         "suede-graph-flo-xr",
-        "suede-agent-teams",
         "suede-workflow-skills"
       ]
     }
@@ -284,18 +286,9 @@
       "area": "workflow",
       "specialty": "ship",
       "lane": "Apps: iOS & Android",
-      "description": "Suede Android App Factory Skills. Use when asked to \"build an Android app\" or modernize a Kotlin/Compose product: architecture, policy, privacy, billing, tests and a Play-ready release evidence package. NOT FOR: Play uploads or rollout (suede-play-release), website-to-iOS conversion (site-to-ios-app), review-only work (suede-code), or store listing strategy (suede-aso).",
+      "description": "Suede Android App Factory Skills. Use when asked to \"build an Android app\" or modernize a Kotlin/Compose product: architecture, policy, privacy, billing, tests and a Play-ready release evidence package. NOT FOR: Play uploads or rollout (suede-play-release), website-to-iOS conversion (iOS development), review-only work (suede-code), or store listing strategy (suede-aso).",
       "useWhen": "The user wants to plan, build, or ship a native Android app from an idea, keyword, or existing spec, or prepare a Play Store listing and release.",
       "displayName": "Suede Android App Factory Skills"
-    },
-    {
-      "name": "site-to-ios-app",
-      "area": "workflow",
-      "specialty": "ship",
-      "lane": "Apps: iOS & Android",
-      "description": "Suede Site to iOS App Skills. Use when asked to \"turn this site into an iOS app\" or convert a PWA: inspect the URL, choose shell or native strategy, then deliver an audit, build plan and release evidence. NOT FOR: Android builds (android-app-factory), Play rollout (suede-play-release), store listing strategy (suede-aso), or a native iOS app with no website.",
-      "useWhen": "Convert a website or web app into an iOS app plan or shell that can survive App Store review.",
-      "displayName": "Suede Site to iOS App Skills"
     },
     {
       "name": "suede-ab-testing",
@@ -325,20 +318,11 @@
       "displayName": "Suede Ads Skills"
     },
     {
-      "name": "suede-agent-teams",
-      "area": "workflow",
-      "specialty": "ship",
-      "lane": "Orchestration & routing",
-      "description": "Suede Agent Teams Skills. Use when asked to \"split this work across agents\" or run coordinated shared changes in lanes with exclusive file ownership, collision checks, worktrees, rollback plans and evidence handoffs; also supports bounded contribution programs. NOT FOR: one bundled code DAG (suede-graph-flo-xr), diff review (suede-code), CI wiring (suede-ci-gate), or choosing one skill (suede-workflow-skills).",
-      "useWhen": "Coordinate large changes across safe lanes, or run a public-repository contribution program with collision checks, issue leases, quality gates, explicit publication authority, and a verified handoff.",
-      "displayName": "Suede Agent Teams Skills"
-    },
-    {
       "name": "suede-ai-eval",
       "area": "workflow",
       "specialty": "ship",
       "lane": "Code review & CI",
-      "description": "Suede Eval Skills. Use when asked to \"write evals for this AI feature\" or assess LLM, RAG, agent, classifier or generated-media behavior: AI-SPEC, failure rubric, executable cases, coverage and acceptance evidence. NOT FOR: implementation review (suede-code), wiring existing evals into CI (suede-ci-gate), or coordinating builder lanes (suede-agent-teams).",
+      "description": "Suede Eval Skills. Use when asked to \"write evals for this AI feature\" or assess LLM, RAG, agent, classifier or generated-media behavior: AI-SPEC, failure rubric, executable cases, coverage and acceptance evidence. NOT FOR: implementation review (suede-code), wiring existing evals into CI (suede-ci-gate), or coordinating builder lanes (multi-agent coordination).",
       "useWhen": "Define measurable quality, safety, and regression checks for LLMs, classifiers, recommenders, agents, RAG, search, and media generation.",
       "displayName": "Suede Eval Skills"
     },
@@ -374,7 +358,7 @@
       "area": "marketing",
       "specialty": "found",
       "lane": "Search & AI visibility",
-      "description": "Suede App Store Optimization Skills. Use when asked to \"improve our App Store listing\" or prepare prelaunch keyword, title, subtitle, description and screenshot fields from app and console evidence. NOT FOR: app builds (android-app-factory or site-to-ios-app), release rollout (suede-play-release), paid assets (suede-ad-creative), or install instrumentation (suede-analytics).",
+      "description": "Suede App Store Optimization Skills. Use when asked to \"improve our App Store listing\" or prepare prelaunch keyword, title, subtitle, description and screenshot fields from app and console evidence. NOT FOR: app builds (android-app-factory or iOS development), release rollout (suede-play-release), paid assets (suede-ad-creative), or install instrumentation (suede-analytics).",
       "useWhen": "The user wants to improve app store visibility, downloads, or listing conversion, or has shared an App Store or Play URL.",
       "displayName": "Suede App Store Optimization Skills"
     },
@@ -392,25 +376,16 @@
       "specialty": "position",
       "lane": "Creator toolkit",
       "name": "suede-campaign-in-a-box",
-      "description": "Suede Campaign in a Box Skills. Use when asked to \"plan a release campaign\" for a song, era, show or catalog: select a lane and build announce, tease, launch and follow-up assets with rights gaps and fan actions. NOT FOR: isolated copy (suede-copy), sync packages (suede-sync-packaging), rights resolution (suede-rights-passport), or software releases (suede-launch-packaging).",
+      "description": "Suede Campaign in a Box Skills. Use when asked to \"plan a release campaign\" for a song, era, show or catalog: select a lane and build announce, tease, launch and follow-up assets with rights gaps and fan actions. NOT FOR: isolated copy (suede-copy), sync packages (suede-sync-packaging), rights resolution (suede-rights-passport), or software releases (release preparation).",
       "useWhen": "Turn the artist world and rollout into usable campaign moves.",
       "displayName": "Suede Campaign in a Box Skills"
-    },
-    {
-      "name": "suede-churn-prevention",
-      "area": "marketing",
-      "specialty": "revenue",
-      "lane": "Money & funnel",
-      "description": "Suede Churn Prevention Skills. Use when asked to \"reduce subscription churn\" or design cancel flows, reason-matched save offers, failed-payment recovery and win-back measurement. NOT FOR: lifecycle email copy (suede-emails), pricing architecture (suede-pricing), paywalls (suede-paywalls), or tracking implementation (suede-analytics).",
-      "useWhen": "The user is losing subscribers, designing a cancellation flow, or recovering revenue lost to failed payments.",
-      "displayName": "Suede Churn Prevention Skills"
     },
     {
       "name": "suede-ci-gate",
       "area": "workflow",
       "specialty": "ship",
       "lane": "Code review & CI",
-      "description": "Suede CI Gate Skills. Use when asked to \"fix a required check stuck pending\" or set up branch protection and path-aware CI, runtime/lockfile pinning and one aggregator gate from the real repository. Returns workflows and settings. NOT FOR: reviewing implementation (suede-code), designing AI evals (suede-ai-eval), or release packaging (suede-launch-packaging).",
+      "description": "Suede CI Gate Skills. Use when asked to \"fix a required check stuck pending\" or set up branch protection and path-aware CI, runtime/lockfile pinning and one aggregator gate from the real repository. Returns workflows and settings. NOT FOR: reviewing implementation (suede-code), designing AI evals (suede-ai-eval), or release packaging (release preparation).",
       "useWhen": "Add CI, protect main, repair duplicate or hanging pipelines, and make required checks hold.",
       "displayName": "Suede CI Gate Skills"
     },
@@ -428,7 +403,7 @@
       "area": "marketing",
       "specialty": "found",
       "lane": "Content & audience",
-      "description": "Suede Co-Marketing Skills. Use when asked to \"find co-marketing partners\" or plan a joint campaign: evidence-backed fit, reciprocal value, format, roles, consent, shared KPIs and content. NOT FOR: affiliate/referral programs (suede-referrals), software release packaging (suede-launch-packaging), or partner-facing sales collateral (suede-sales-enablement).",
+      "description": "Suede Co-Marketing Skills. Use when asked to \"find co-marketing partners\" or plan a joint campaign: evidence-backed fit, reciprocal value, format, roles, consent, shared KPIs and content. NOT FOR: affiliate/referral programs (suede-referrals), software release packaging (release preparation), or partner-facing sales collateral (suede-sales-enablement).",
       "useWhen": "The user is looking for co-marketing partners or planning a joint campaign or cross-promotion.",
       "displayName": "Suede Co-Marketing Skills"
     },
@@ -437,7 +412,7 @@
       "area": "workflow",
       "specialty": "ship",
       "lane": "Code review & CI",
-      "description": "Use when explicitly asked \"review this PR\" or to grade a diff, branch, or commit range. Suede returns evidence-backed P0-P3 findings, fix paths and an A-F ship grade; supports findings-only, grade-only and fix modes, seven review lanes, security checks, deploy safety and commit dirt. NOT FOR: automatic CI enforcement (use suede-ci-gate), agent evaluations (use suede-ai-eval), implementation-plan search (use suede-graph-flo-xr), or parallel fix coordination (use suede-agent-teams).",
+      "description": "Use when explicitly asked \"review this PR\" or to grade a diff, branch, or commit range. Suede returns evidence-backed P0-P3 findings, fix paths and an A-F ship grade; supports findings-only, grade-only and fix modes, seven review lanes, security checks, deploy safety and commit dirt. NOT FOR: automatic CI enforcement (use suede-ci-gate), agent evaluations (use suede-ai-eval), implementation-plan search (use suede-graph-flo-xr), or parallel fix coordination (use multi-agent coordination).",
       "useWhen": "Review, grade, audit, security-check, or ship-gate a diff, PR, file, branch, or release.",
       "displayName": "Suede Code Skills"
     },
@@ -518,7 +493,7 @@
       "area": "workflow",
       "specialty": "craft",
       "lane": "Design & copy",
-      "description": "Use when asked \"review this UI diff\" or \"audit this flow\"; to design interface hierarchy, tokens, color, type, accessibility or a design system; run a whole-flow review; restyle a dashboard; or verify a visual build. NOT FOR: component state workbenches or live variants (use suede-component-lab), source-backed effect explanations (use suede-interface-explain), sales copy (use suede-copy), funnel architecture (use suede-site-alchemy), or general code/security review (use suede-code).",
+      "description": "Use when asked \"review this UI diff\" or \"audit this flow\"; to design interface hierarchy, tokens, color, type, accessibility or a design system; run a whole-flow review; restyle a dashboard; or verify a visual build. NOT FOR: only choosing a spacing, grid or breakpoint guide (use suede-design-guides), component state workbenches or live variants (use suede-component-lab), source-backed effect explanations (use suede-interface-explain), sales copy (use suede-copy), funnel architecture (use suede-site-alchemy), or general code/security review (use suede-code).",
       "useWhen": "Review an existing flow or UI diff without editing, or implement an authorized design while preserving scope, existing brand and tokens; distinguish source findings from rendered proof.",
       "displayName": "Suede Design Skills"
     },
@@ -536,7 +511,7 @@
       "area": "marketing",
       "specialty": "found",
       "lane": "Search & AI visibility",
-      "description": "Use when asked \"plan our directory submissions\" or to select and sequence startup, SaaS, AI, MCP, marketplace or review listings. Suede adapts truthful positioning, maintains entity consistency and tracks submission evidence and verified backlinks. NOT FOR: release packaging (use suede-launch-packaging), scaled destination pages (use suede-programmatic-seo), or AI visibility audits (use suede-ai-seo).",
+      "description": "Use when asked \"plan our directory submissions\" or to select and sequence startup, SaaS, AI, MCP, marketplace or review listings. Suede adapts truthful positioning, maintains entity consistency and tracks submission evidence and verified backlinks. NOT FOR: release packaging (use release preparation), scaled destination pages (use suede-programmatic-seo), or AI visibility audits (use suede-ai-seo).",
       "useWhen": "The user is submitting a product to startup, SaaS, AI, or MCP directories, or wants backlinks from listings.",
       "displayName": "Suede Directory Submissions Skills"
     },
@@ -595,15 +570,6 @@
       "displayName": "Suede Interface Explain Skills"
     },
     {
-      "name": "suede-launch-packaging",
-      "area": "workflow",
-      "specialty": "revenue",
-      "lane": "Money & funnel",
-      "description": "Suede Launch Packaging Skills: software release packaging, handoff notes, and clean-install verification. Use when asked \"fix this install command\" or to prepare README, release notes, docs, proof links, and handoff copy for software, skills, or MCP servers. NOT FOR: campaign strategy (suede-marketing-plan), new copy (suede-copy), code review (suede-code), or conversion design (suede-site-alchemy).",
-      "useWhen": "Package a skill, repo, site, MCP server, feature, docs update, failed install, or public launch so a stranger can use it.",
-      "displayName": "Suede Launch Packaging Skills"
-    },
-    {
       "name": "suede-lead-magnets",
       "area": "marketing",
       "specialty": "demand",
@@ -644,7 +610,7 @@
       "area": "marketing",
       "specialty": "found",
       "lane": "Content & audience",
-      "description": "Suede Newsroom Skills. editorial pipeline with six role contracts, an inspectable campaign record, distinct distribution arguments, and performance feedback. Use when asked \"build an AI content team\" or to repair duplicated, generic, or unsourced agent content. NOT FOR: topics (suede-content-strategy), channel calendars (suede-social), scheduling (suede-marketing-loops), code lanes (suede-agent-teams), or flagship writing (suede-ship-copy).",
+      "description": "Suede Newsroom Skills. editorial pipeline with six role contracts, an inspectable campaign record, distinct distribution arguments, and performance feedback. Use when asked \"build an AI content team\" or to repair duplicated, generic, or unsourced agent content. NOT FOR: topics (suede-content-strategy), channel calendars (suede-social), scheduling (suede-marketing-loops), code lanes (multi-agent coordination), or flagship writing (suede-ship-copy).",
       "useWhen": "The user wants an AI content team, an editorial pipeline, or a one-person media company, or their content agents return generic, duplicated, or unsourced work, or one idea has to fill several surfaces without every asset arguing the same thing.",
       "displayName": "Suede Newsroom Skills"
     },
@@ -662,7 +628,7 @@
       "area": "marketing",
       "specialty": "revenue",
       "lane": "Money & funnel",
-      "description": "Suede Onboarding Skills: time to value, ranked friction audits, first-value flows, empty states, checklists, and measurement. Use when asked \"users sign up but never activate\" or to improve registration and first-run setup. NOT FOR: non-account forms (suede-site-alchemy), lifecycle email copy (suede-emails), paywalls (suede-paywalls), cancellation (suede-churn-prevention), or unreviewed auth deployment.",
+      "description": "Suede Onboarding Skills: time to value, ranked friction audits, first-value flows, empty states, checklists, and measurement. Use when asked \"users sign up but never activate\" or to improve registration and first-run setup. NOT FOR: non-account forms (suede-site-alchemy), lifecycle email copy (suede-emails), paywalls (suede-paywalls), cancellation (retention planning), or unreviewed auth deployment.",
       "useWhen": "The user has people signing up but not activating, or wants to design the first session in a product.",
       "displayName": "Suede Onboarding Skills"
     },
@@ -698,7 +664,7 @@
       "area": "marketing",
       "specialty": "revenue",
       "lane": "Money & funnel",
-      "description": "Suede Paywall Skills: paywalls, entitlement gates, usage limits, trial expiry, screen copy, trigger rules, experiment plans, and mobile subscription-app paywalls. Use when asked \"improve this upgrade prompt\" after users experience value, or \"design our App Store subscription paywall.\" NOT FOR: public pricing-page or tier architecture (suede-pricing), cancellation and save flows (suede-churn-prevention), or unapproved billing changes.",
+      "description": "Suede Paywall Skills: paywalls, entitlement gates, usage limits, trial expiry, screen copy, trigger rules, experiment plans, and mobile subscription-app paywalls. Use when asked \"improve this upgrade prompt\" after users experience value, or \"design our App Store subscription paywall.\" NOT FOR: public pricing-page or tier architecture (suede-pricing), cancellation and save flows (retention planning), or unapproved billing changes.",
       "useWhen": "The user wants to build or improve an in-product upgrade screen, feature gate, or trial-expiration prompt.",
       "displayName": "Suede Paywall Skills"
     },
@@ -752,7 +718,7 @@
       "area": "marketing",
       "specialty": "found",
       "lane": "Content & audience",
-      "description": "Build earned-media angles, sourced media lists, journalist and podcast pitches, reporter replies, and press kits with consistent entity facts. Use when asked to \"draft a journalist pitch\", assess newsjacking, or prepare third-party coverage for search and AI citations. Returns review-ready drafts and measurement steps. NOT FOR: directory submissions (use suede-directory-submissions), release packaging (use suede-launch-packaging), social posts (use suede-social), or sending without approval.",
+      "description": "Build earned-media angles, sourced media lists, journalist and podcast pitches, reporter replies, and press kits with consistent entity facts. Use when asked to \"draft a journalist pitch\", assess newsjacking, or prepare third-party coverage for search and AI citations. Returns review-ready drafts and measurement steps. NOT FOR: directory submissions (use suede-directory-submissions), release packaging (use release preparation), social posts (use suede-social), or sending without approval.",
       "useWhen": "The user wants press coverage, is pitching journalists, or is deciding how to announce something publicly.",
       "displayName": "Suede Public Relations Skills"
     },
@@ -761,7 +727,7 @@
       "area": "marketing",
       "specialty": "demand",
       "lane": "Acquisition assets",
-      "description": "Design a referral and affiliate program with incentives, commission and payout rules, fraud controls, disclosure, attribution, and cohort measurement. Use when asked to \"design our referral program\" or repair customer, ambassador, or partner incentives. Returns a program spec, economics, tooling options, and launch checklist. NOT FOR: payouts or billing changes, brand partnerships (use suede-co-marketing), launch packaging (use suede-launch-packaging), or lifecycle messages (use suede-emails).",
+      "description": "Design a referral and affiliate program with incentives, commission and payout rules, fraud controls, disclosure, attribution, and cohort measurement. Use when asked to \"design our referral program\" or repair customer, ambassador, or partner incentives. Returns a program spec, economics, tooling options, and launch checklist. NOT FOR: payouts or billing changes, brand partnerships (use suede-co-marketing), launch packaging (use release preparation), or lifecycle messages (use suede-emails).",
       "useWhen": "The user wants existing users or partners bringing in new customers, or is designing a referral or affiliate program.",
       "displayName": "Suede Referral Skills"
     },
@@ -896,7 +862,7 @@
       "area": "workflow",
       "specialty": "ship",
       "lane": "Orchestration & routing",
-      "description": "Route requests across the full public Suede pack to the narrowest specialist and preserve the request verbatim. Use when asked \"which Suede skill should I use?\", when work crosses lanes, or when only the umbrella is installed. For next-action help: what’s next, recommend the next move, give me the prompt, expand prompt, or make it granular. NOT FOR: one clear lane (use its specialist), one multi-file implementation graph (use suede-graph-flo-xr), or parallel file ownership (use suede-agent-teams).",
+      "description": "Route requests across the full public Suede pack to the narrowest specialist and preserve the request verbatim. Use when asked \"which Suede skill should I use?\", when work crosses lanes, or when only the umbrella is installed. For next-action help: what’s next, recommend the next move, give me the prompt, expand prompt, or make it granular. NOT FOR: one clear lane (use its specialist), one multi-file implementation graph (use suede-graph-flo-xr), or parallel file ownership (use multi-agent coordination).",
       "useWhen": "Load the full public Suede workflow pack from one GitHub skill path with the quality gates intact.",
       "displayName": "Suede Workflow Skills"
     },
@@ -959,7 +925,7 @@
       "area": "marketing",
       "specialty": "craft",
       "lane": "Creative assets",
-      "description": "Turn Git changes and verified deployments into accurate release notes and channel-specific drafts. Use when asked \"What actually shipped this week?\" Separate merged, deployed, rolled out and directly verified changes. NOT FOR: deployment (use suede-launch-packaging), editorial team production (use suede-newsroom), or posting announcements.",
+      "description": "Turn Git changes and verified deployments into accurate release notes and channel-specific drafts. Use when asked \"What actually shipped this week?\" Separate merged, deployed, rolled out and directly verified changes. NOT FOR: deployment (use release preparation), editorial team production (use suede-newsroom), or posting announcements.",
       "useWhen": "Turn changes that users can actually access into accurate channel-ready drafts.",
       "displayName": "Suede Release to Marketing Skills"
     },
@@ -1007,6 +973,69 @@
       "description": "Adapt an owned launch, benchmark or report to external publications with rights, privacy checks and canonical decisions. Use when asked \"Adapt our benchmark for three publications.\" Return review-ready, channel-specific packets. NOT FOR: journalist relationships (use suede-public-relations) or editorial team design (use suede-newsroom).",
       "useWhen": "Adapt one verified story for distinct audiences without blurring canonicals or permissions.",
       "displayName": "Suede Syndication Skills"
+    },
+    {
+      "name": "suede-patient-reviews",
+      "area": "marketing",
+      "specialty": "found",
+      "lane": "Search & AI visibility",
+      "description": "Use when asked to \"mine patient reviews\", \"find what patients complain about\", \"turn reviews into pages\", or \"what should my practice site answer\". Pulls public App Store reviews for healthcare apps in a specialty, sorts them into patient concerns, and drafts one cited page brief per concern for clinician sign-off. NOT FOR: replying to reviews, scoring a named clinician, or publishing pages.",
+      "useWhen": "Turn public patient reviews into cited page briefs for clinician sign-off.",
+      "displayName": "Suede Patient Reviews Skills"
+    },
+    {
+      "name": "suede-rea-healthcare",
+      "area": "marketing",
+      "specialty": "found",
+      "lane": "Search & AI visibility",
+      "description": "Use when asked \"how does this health brand rank\", \"reverse engineer a clinic's SEO\", \"why does ChatGPT or Claude cite them\", or \"build a healthcare SEO playbook\". Reads a healthcare site's public article library, measures topics, publishing pace, clinical review and page features, checks which patient questions surface it, and turns the evidence into a playbook. NOT FOR: medical advice, copying articles, or a full company growth history (use suede-reverse-engineer-anyone).",
+      "useWhen": "Reverse engineer a healthcare site's article library and build a search playbook from it.",
+      "displayName": "Suede REA Healthcare Skills"
+    },
+    {
+      "name": "suede-rea-practice",
+      "area": "marketing",
+      "specialty": "found",
+      "lane": "Search & AI visibility",
+      "description": "Use when asked \"how do local practices get patients\", \"what are dentists near me doing online\", \"reverse engineer practices in my county\", or \"where are local clinics weak\". Lists practices in an area from open map data, reads each public homepage once, counts channels and booking tools by practice type, and ranks the user's gaps. NOT FOR: tearing down one named company (use suede-reverse-engineer-anyone), collecting contacts, or outreach lists.",
+      "useWhen": "See how local practices get found and booked, then rank the gaps on your own site.",
+      "displayName": "Suede REA Practice Skills"
+    },
+    {
+      "name": "open-web-foundation",
+      "area": "marketing",
+      "specialty": "found",
+      "lane": "Search & AI visibility",
+      "description": "Scan and repair the production foundations AI-built websites usually miss: indexing, structured data, server-rendered content, accessibility, security headers, tests and CI. Use when asked to \"harden this vibe-coded site\" or \"make this site production ready\". Works with the existing framework, preserves design and behavior, and proves repairs with a before-and-after score. NOT FOR: a scored content and search audit (use suede-seo-audit), a one-page grade (use suede-visibility-grader), or code diff review (use suede-code).",
+      "useWhen": "Scan a site for the production foundations AI builders skip, then repair them and score the result.",
+      "displayName": "The Open Web Foundation by Suede"
+    },
+    {
+      "name": "suede-unslop-ui",
+      "area": "workflow",
+      "specialty": "craft",
+      "lane": "Design & copy",
+      "description": "Use when asked to \"unslop this UI\", when a screen \"looks AI-generated\", generic, cluttered or vibe-coded, or to declutter a list, form, modal, checkout or loading state. Finds and fixes ten tells: colored left borders, filler text, nested modals, cute copy, padded screens, a badge on every row, layout shift, tiny View links, unfamiliar layouts and multi-stage loading. NOT FOR: whole-flow review, UI diff review, tokens or restyles (use suede-design), component state workbenches (use suede-component-lab), AI patterns in prose (use suede-deslop), or landing page copy (use suede-copy).",
+      "useWhen": "A screen looks generated: decorated, over-explained and badged. Cut what does no work and fix the behavior that remains.",
+      "displayName": "Suede Unslop UI Skills"
+    },
+    {
+      "name": "suede-design-guides",
+      "area": "workflow",
+      "specialty": "craft",
+      "lane": "Design & copy",
+      "description": "Use when asked \"which design guide should this follow\", to apply Material 3, Apple HIG, Carbon, Fluent 2, Atlassian or Ant Design spacing, to choose a spacing scale, layout grid or breakpoints, or when a layout looks cramped, uneven or misaligned and the project has no layout rules. Picks one lead guide, maps its numbers to your tokens, builds, then measures the render. NOT FOR: whole-flow or UI diff review, color, type, design systems or restyles (use suede-design), AI-looking clutter (use suede-unslop-ui), or component state workbenches (use suede-component-lab).",
+      "useWhen": "A layout looks cramped or misaligned and the project has no spacing, grid or breakpoint rules. Pick one lead guide, build to its numbers and measure the result.",
+      "displayName": "Suede Design Guides Skills"
+    },
+    {
+      "name": "suede-animation-tools",
+      "area": "workflow",
+      "specialty": "craft",
+      "lane": "Design & copy",
+      "description": "Use when asked \"which animation library should I use\", \"make this UI move\", or to choose between Motion, Framer Motion, Anime.js, GSAP, Lottie, Remotion, Konva or plain CSS; to add an enter, exit, reorder, scroll or page transition; or to play a Lottie file. Picks the smallest tool for each effect, starting with what the browser and the project already have, then checks license, download size and reduced motion and tests the rendered result. NOT FOR: deciding a page's overall look or motion style (use suede-design), planning or rendering a marketing video (use suede-video), component state workbenches (use suede-component-lab), or explaining an existing effect (use suede-interface-explain).",
+      "useWhen": "An interface needs motion and nobody has picked the tool. Match each effect to the smallest one, then check license, size and reduced motion.",
+      "displayName": "Suede Animation Tools Skills"
     }
   ],
   "mcp": {

@@ -9,11 +9,21 @@
 
 Suede publishes open-source skills for Claude Code, Codex, and other agents. Search by task, inspect a skill’s instructions on GitHub, or install a focused pack.
 
+## New: The Open Web Foundation
+
+**Vibe code anything. Ship it properly.** [The Open Web Foundation](skills/open-web-foundation) scans your site for the foundations AI builders skip, from indexing and structured data to security headers and tests. Your coding agent then repairs the gaps in the framework you already use and scores the site before and after. The demo site goes from 28 to 100 on the 15 checks measured in both runs.
+
+```bash
+npx skills add JasonColapietro/suede-creator-skills --skill open-web-foundation
+```
+
+[Read the skill](skills/open-web-foundation/SKILL.md) · [See every check](skills/open-web-foundation/references/checks.md) · [Browse framework recipes](skills/open-web-foundation/references/recipes)
+
 ## Browse by pack
 
 | Pack | Use it to | Skills |
 | --- | --- | ---: |
-| [**Open GEO**](packs/open-geo/README.md#install) | Audit technical SEO, check which sources AI answers cite, and plan what to improve. | 23 |
+| [**Open GEO**](packs/open-geo/README.md#install) | Audit technical SEO, check which sources AI answers cite, and plan what to improve. | 22 |
 | [**REA**](packs/rea/README.md#install) | Trace how a product grew with Reverse Engineer Anyone, or trace an iOS or Android feature to shipped code with App REA. | 2 |
 
 To support either pack, use the **Star** button on this repository. [![GitHub stars](https://img.shields.io/github/stars/JasonColapietro/suede-creator-skills?style=social)](https://github.com/JasonColapietro/suede-creator-skills)
@@ -28,13 +38,12 @@ Every skill is a folder with a readable `SKILL.md`. Each name below links to tha
 
 <a name="spec-ship"></a>
 
-### Ship · 15
+### Ship · 13
 
 *Get the change built, reviewed, and merged.*
 
 | Skill | Lane | Try asking |
 |---|---|---|
-| [`suede-agent-teams`](skills/suede-agent-teams) | Orchestration & routing | “split this work across agents” |
 | [`suede-graph-flo-xr`](skills/suede-graph-flo-xr) | Orchestration & routing | “Pressure-test two fixes for duplicate bookings” |
 | [`suede-ops-architecture`](skills/suede-ops-architecture) | Orchestration & routing | “turn this ops assessment into a plan” |
 | [`suede-ops-assessment`](skills/suede-ops-assessment) | Orchestration & routing | “where is our team losing time” |
@@ -46,23 +55,25 @@ Every skill is a folder with a readable `SKILL.md`. Each name below links to tha
 | [`suede-parity-contract`](skills/suede-parity-contract) | Code review & CI | “these app and web thresholds disagree” |
 | [`suede-v2-simplifier`](skills/suede-v2-simplifier) | Code review & CI | “simplify this code without breaking behavior” |
 | [`android-app-factory`](skills/android-app-factory) | Apps: iOS & Android | “build an Android app” |
-| [`site-to-ios-app`](skills/site-to-ios-app) | Apps: iOS & Android | “turn this site into an iOS app” |
 | [`suede-app-rea`](skills/suede-app-rea) | Apps: iOS & Android | “Which Android split implements this screen?” |
 | [`suede-play-release`](skills/suede-play-release) | Apps: iOS & Android | “promote this Android build” |
 
 <a name="spec-craft"></a>
 
-### Craft · 11
+### Craft · 14
 
 *Make the thing look and read like someone built it on purpose.*
 
 | Skill | Lane | Try asking |
 |---|---|---|
+| [`suede-animation-tools`](skills/suede-animation-tools) | Design & copy | “which animation library should I use” |
 | [`suede-component-lab`](skills/suede-component-lab) | Design & copy | “stress test this component” |
 | [`suede-copy`](skills/suede-copy) | Design & copy | “rewrite this landing page” |
 | [`suede-design`](skills/suede-design) | Design & copy | “review this UI diff” |
+| [`suede-design-guides`](skills/suede-design-guides) | Design & copy | “which design guide should this follow” |
 | [`suede-deslop`](skills/suede-deslop) | Design & copy | “deslop this draft” |
 | [`suede-interface-explain`](skills/suede-interface-explain) | Design & copy | “explain this interface” |
+| [`suede-unslop-ui`](skills/suede-unslop-ui) | Design & copy | “unslop this UI” |
 | [`suede-ad-creative`](skills/suede-ad-creative) | Creative assets | “write Google ad variants” |
 | [`suede-clip-to-guide`](skills/suede-clip-to-guide) | Creative assets | “turn this clip into a guide funnel” |
 | [`suede-image`](skills/suede-image) | Creative assets | “create an Open Graph image” |
@@ -72,19 +83,23 @@ Every skill is a folder with a readable `SKILL.md`. Each name below links to tha
 
 <a name="spec-found"></a>
 
-### Get found · 22
+### Get found · 26
 
 *Be discoverable by search, by AI answers, and by an audience.*
 
 | Skill | Lane | Try asking |
 |---|---|---|
+| [`open-web-foundation`](skills/open-web-foundation) | Search & AI visibility | “harden this vibe-coded site” |
 | [`suede-ai-seo`](skills/suede-ai-seo) | Search & AI visibility | “improve our AI citations” |
 | [`suede-aso`](skills/suede-aso) | Search & AI visibility | “improve our App Store listing” |
 | [`suede-directory-submissions`](skills/suede-directory-submissions) | Search & AI visibility | “plan our directory submissions” |
 | [`suede-domain-migration`](skills/suede-domain-migration) | Search & AI visibility | “move this site without breaking search” |
 | [`suede-internal-linking`](skills/suede-internal-linking) | Search & AI visibility | “find our orphan pages” |
 | [`suede-organic-gap-research`](skills/suede-organic-gap-research) | Search & AI visibility | “find competitor keyword or backlink gaps” |
+| [`suede-patient-reviews`](skills/suede-patient-reviews) | Search & AI visibility | “mine patient reviews” |
 | [`suede-programmatic-seo`](skills/suede-programmatic-seo) | Search & AI visibility | “build location pages at scale” |
+| [`suede-rea-healthcare`](skills/suede-rea-healthcare) | Search & AI visibility | “how does this health brand rank” |
+| [`suede-rea-practice`](skills/suede-rea-practice) | Search & AI visibility | “how do local practices get patients” |
 | [`suede-search-titles`](skills/suede-search-titles) | Search & AI visibility | “rewrite these SEO titles” |
 | [`suede-seo-audit`](skills/suede-seo-audit) | Search & AI visibility | “audit this site for SEO” |
 | [`suede-seo-proof-kb`](skills/suede-seo-proof-kb) | Search & AI visibility | “prove the claims on this page” |
@@ -121,14 +136,12 @@ Every skill is a folder with a readable `SKILL.md`. Each name below links to tha
 
 <a name="spec-revenue"></a>
 
-### Revenue & retention · 12
+### Revenue & retention · 10
 
 *Convert the attention, then keep what it earned.*
 
 | Skill | Lane | Try asking |
 |---|---|---|
-| [`suede-churn-prevention`](skills/suede-churn-prevention) | Money & funnel | “reduce subscription churn” |
-| [`suede-launch-packaging`](skills/suede-launch-packaging) | Money & funnel | “fix this install command” |
 | [`suede-offers`](skills/suede-offers) | Money & funnel | “improve this service offer” |
 | [`suede-onboarding`](skills/suede-onboarding) | Money & funnel | “users sign up but never activate” |
 | [`suede-paywalls`](skills/suede-paywalls) | Money & funnel | “improve this upgrade prompt” |
@@ -172,7 +185,7 @@ Every skill is a folder with a readable `SKILL.md`. Each name below links to tha
 /plugin install suede-skills@suede
 ```
 
-`suede-skills` installs every skill. Want less? Three focused subsets: `/plugin install suede-marketing@suede` (53 marketing and growth skills), `/plugin install suede-agent-workflows@suede` (Suede Thought Graph shipping, orchestration, workflows, evals), and `/plugin install suede-code@suede` (review, grade, ship-gate).
+`suede-skills` installs every skill. Want less? Three focused subsets: `/plugin install suede-marketing@suede` (56 marketing and growth skills), `/plugin install suede-agent-workflows@suede` (Suede Thought Graph shipping, orchestration, workflows, evals), and `/plugin install suede-code@suede` (review, grade, ship-gate).
 
 **Codex** — add the Codex-native marketplace, install the complete plugin:
 
@@ -232,7 +245,7 @@ focused plugin, and the empty string for clone or manual user-agent installs.
 ```bash
 python3 ~/.codex/skills/.system/skill-installer/scripts/install-skill-from-github.py \
   --repo JasonColapietro/suede-creator-skills \
-  --path skills/suede-agent-teams
+  --path skills/suede-workflow-skills
 ```
 
 Swap `skills/<skill>` for any skill folder, or pass extra `skills/<name>` paths to install several at once. Restart Codex after installing.
@@ -242,7 +255,7 @@ Swap `skills/<skill>` for any skill folder, or pass extra `skills/<name>` paths 
 ```bash
 git clone https://github.com/JasonColapietro/suede-creator-skills.git /tmp/suede-creator-skills
 mkdir -p .claude/skills
-cp -R /tmp/suede-creator-skills/skills/suede-agent-teams .claude/skills/
+cp -R /tmp/suede-creator-skills/skills/suede-workflow-skills .claude/skills/
 ```
 
 For a user-level install, copy into `~/.claude/skills/` instead. Claude.ai and organization-managed Claude Skills may use upload or admin-managed flows instead of filesystem copy.
@@ -288,7 +301,6 @@ If the pack saves you an hour, [star the repo](https://github.com/JasonColapietr
 Tell your agent "max effort, spare no compute, fix everything" and most of the time you get enthusiasm, not engineering. The orchestration lane turns that intent into structure:
 
 - [`suede-graph-flo-xr`](skills/suede-graph-flo-xr): **Make the plans compete, not the patches.** Challenge competing fixes against the repo, build only the winner in an isolated worktree, and hand back the diff and evidence. Pick **Light** (3 plans, 55 calls max), **Standard** (5, 110), or **Deep** (8, 200). The bundled runner is for Claude Code on macOS.
-- [`suede-agent-teams`](skills/suede-agent-teams) wires complex changes into coordinated agent lanes with WIP collision detection, RFC mode, feature-flag strategy, rollback trees, and a handoff checklist that won't close without evidence. Its public-contribution mode adds scored issue queues, atomic leases, isolated worktrees, and authority-gated contribution packets.
 - [`suede-ship-copy`](skills/suede-ship-copy) is a separate copy-only orchestration DAG for one high-stakes piece of writing: five blind research lenses, a claim audit that closes the set of assertable facts, disjoint section writers, adversarial refutation, a deslop pass, and a publish-readiness gate.
 
 ## AI code review with an A–F ship grade
@@ -315,7 +327,7 @@ Suede Skills gives founders, marketers, and small teams reusable workflows for S
 
 These are **public, broadly reusable, open-source skill folders**, installable from one path. Every `skills/<name>/SKILL.md` is readable on GitHub. The pack also covers campaign planning, code review, app delivery, and music release prep. Original work is MIT licensed; adapted components keep their upstream licenses, listed in [NOTICE.md](NOTICE.md). No binaries, no telemetry, no accounts.
 
-<img src="docs/assets/readme/pack-map.svg" alt="The pack at a glance: 81 skills in six specialties. Ship 15, Craft 11, Get found 22, Demand channels 9, Revenue and retention 12, Strategy and rights 12, each broken into lanes with every skill listed." width="100%">
+<img src="docs/assets/readme/pack-map.svg" alt="The pack at a glance: 87 skills in six specialties. Ship 15, Craft 13, Get found 26, Demand channels 9, Revenue and retention 12, Strategy and rights 12, each broken into lanes with every skill listed." width="100%">
 
 ## Suede Awesome Everything
 
@@ -337,7 +349,7 @@ The SEO skill is [listed on seoskills.sh](https://seoskills.sh/jasoncolapietro/s
 <details>
 <summary>Project badges and listings</summary>
 
-[![Skills: 81](https://img.shields.io/badge/skills-81-c8a96e?labelColor=080808)](#the-skills)
+[![Skills: 84](https://img.shields.io/badge/skills-84-c8a96e?labelColor=080808)](#the-skills)
 [![Licenses: MIT + BSD](https://img.shields.io/badge/licenses-MIT_%2B_BSD-c8a96e?labelColor=080808)](NOTICE.md)
 [![Claude Code](https://img.shields.io/badge/Claude_Code-plugin-c8a96e?labelColor=080808)](#install-in-30-seconds)
 [![Codex](https://img.shields.io/badge/Codex-plugin-c8a96e?labelColor=080808)](#install-in-30-seconds)

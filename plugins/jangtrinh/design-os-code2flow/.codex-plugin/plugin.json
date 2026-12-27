@@ -1,7 +1,7 @@
 {
   "name": "design-os-code2flow",
-  "description": "Local-first AST codebase-to-user-flow mapper and 11-heuristic UX gap auditor across 7 frontend and mobile frameworks.",
-  "version": "1.0.0",
+  "description": "Local CLI that maps the screens and user flows of Next.js App Router, React Router and static HTML projects, with a flow lint.",
+  "version": "0.4.2",
   "author": {
     "name": "Jang Trinh",
     "url": "https://github.com/jangtrinh"
@@ -12,18 +12,18 @@
   "keywords": [
     "code2flow",
     "user-flow",
-    "ux-audit",
+    "flow-lint",
     "static-analysis",
     "nextjs",
-    "swiftui",
-    "mermaid",
+    "react-router",
+    "static-html",
     "design-os"
   ],
   "skills": "./skills/",
   "interface": {
     "displayName": "DESIGN:OS Code2Flow",
-    "shortDescription": "Local-first AST codebase-to-user-flow mapper and 11-heuristic UX gap auditor across 7 frontend and mobile frameworks.",
-    "longDescription": "Statically analyze Next.js, React Router, TanStack Router, Expo Router, SwiftUI, Flutter, and Jetpack Compose repositories to generate Mermaid user-flow graphs and catch dead-end screens, missing error boundaries, and unguarded auth routes.",
+    "shortDescription": "Local CLI that maps the screens and user flows of Next.js App Router, React Router and static HTML projects, with a flow lint.",
+    "longDescription": "Reads the routes, screens and transitions of a Next.js App Router, React Router or static HTML project, captures the screens from the running app, and lints the flow for dead links, orphan screens and dead ends. Everything runs locally.",
     "developerName": "DESIGN:OS",
     "category": "Developer Tools",
     "capabilities": [
@@ -33,9 +33,9 @@
     "websiteURL": "https://jangtrinh.github.io/design-os-code2flow/",
     "privacyPolicyURL": "https://github.com/jangtrinh/design-os-code2flow/blob/main/PRIVACY.md",
     "defaultPrompt": [
-      "Scan this Next.js App Router repository with code2flow, generate the Mermaid user-flow diagram, and list all high-severity UX gaps.",
-      "Audit our SwiftUI navigation stack for dead-end screens, missing loading/error states, and unguarded destructive actions.",
-      "Export a JSON + Markdown user-flow topology report for our PR review gate."
+      "Scan this Next.js App Router repository with code2flow, then list every lint error and warning with its evidence.",
+      "Run code2flow lint on this React Router app and explain each broken link and orphan screen.",
+      "Export the user-flow map of this project as an offline HTML file for our review."
     ],
     "brandColor": "#202020",
     "composerIcon": "./docs/images/composer-icon.svg",

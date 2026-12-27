@@ -25,7 +25,7 @@ Target users: developers and creators running the skill inside a Claude Code or 
 
 Use when asked to \"improve our App Store listing\" or prepare prelaunch keyword, title, subtitle, description and screenshot fields from app and console evidence.
 
-Out of scope — app builds (android-app-factory or site-to-ios-app), release rollout (suede-play-release), paid assets (suede-ad-creative), or install instrumentation (suede-analytics).
+Out of scope — app builds (android-app-factory or iOS development), release rollout (suede-play-release), paid assets (suede-ad-creative), or install instrumentation (suede-analytics).
 
 ## Deployment Geography
 

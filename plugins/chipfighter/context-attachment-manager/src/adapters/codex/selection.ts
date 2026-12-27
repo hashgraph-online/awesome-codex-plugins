@@ -1,6 +1,6 @@
 // Purpose: P3 — a forked Codex task starts with what its parent had unchecked when the fork was made (user decision
 // 2026-09-24); from then on the two are independent. v0.7 — a task's subagents (started without history) and side
-// chats get automatic selection. (v0.11: split from selection.ts, docs/v0.11/plan.md.)
+// chats get automatic selection. (v0.11: split from selection.ts, docs/history/v0.11/plan.md.)
 
 import { existsSync } from "node:fs";
 import { autoDefaultSince, fileFor, readSelection, selectionDir, withAutoDefault, writeSelection, type Mark, type Selection } from "../../core/selection.ts";
@@ -35,6 +35,9 @@ export function childSelection(own: Selection, startedAt: string | null): Select
 // earlier, so all of them are left out but the ones pinned there.
 export function sideChatSelection(origin: string, sessionsDir: string, dir = selectionDir): Selection {
   const from = effectiveSelection(origin, sessionsDir, dir);
+  // Side chats default to automatic even on legacy tasks without a switch.
+  // An explicit revocation or a manual exclusion must still be respected.
+  if (from.auto === false || (!from.auto && Object.keys(from.unchecked).length)) return from;
   return { threadId: origin, unchecked: {}, auto: true, autoSince: from.autoSince ?? new Date().toISOString(), ...(from.pinned ? { pinned: from.pinned } : {}) };
 }
 

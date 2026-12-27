@@ -29,14 +29,15 @@ fixture / reference / suppression / routing へ還元する継続改善ループ
 
 ## Responsibilities / 責務
 
-このエントリ skill は以下を担う。順序は実行フローと一致する。
+このエントリ skill は以下を担う。順序は実行フローと一致する（責務 1〜2 が実行フロー 1、責務 3 が実行フロー 2、責務 4〜7 が実行フロー 3〜6 に当たる）。
 
 1. **Classify input intent**: ユーザー意図 / phase / artifact / risk から target カテゴリを決める。
 2. **Select specialist skills**: routing 表と優先度ルールで専門 skill を選ぶ。複数該当なら併用する。
 3. **Create review execution plan**: input 優先度に従って artifact を集め、実行プランを作る。
 4. **Verify findings**: 専門 skill の生成 finding に対して [VERIFICATION.md](./references/VERIFICATION.md) の self-check を適用する。
-5. **Classify feedback**: レビュー後にフィードバックが与えられた場合、[FEEDBACK.md](./references/FEEDBACK.md) の taxonomy で分類する。
-6. **Hand off learnings**: 改善作業も依頼範囲に含まれる場合、分類結果を fixture / reference / suppression / routing 更新へ降ろす（[IMPROVEMENT_LOOP.md](./references/IMPROVEMENT_LOOP.md)）。
+5. **Synthesize unknown coverage**: 検証済み finding のあと、unknown-coverage-review へ委譲して残存 Unknown / 証拠不足を合成する。
+6. **Classify feedback**: レビュー後にフィードバックが与えられた場合、[FEEDBACK.md](./references/FEEDBACK.md) の taxonomy で分類する。
+7. **Hand off learnings**: 改善作業も依頼範囲に含まれる場合、分類結果を fixture / reference / suppression / routing 更新へ降ろす（[IMPROVEMENT_LOOP.md](./references/IMPROVEMENT_LOOP.md)）。
 
 ## Instruction and Evidence Boundaries / 指示と証拠の境界
 
@@ -74,6 +75,16 @@ review 実行プランを組むときに参照する入力は、以下の優先�
 
 `.river/` 系が見つからない場合は `.claude/rules/` を fallback として使う。
 
+### 外部のレビュー結果を統合するとき
+
+利用者が別ツール・別モデル・人間のレビュー結果（`review-external`）や実装者のセルフレビュー（`review-self`）を渡し、River Review の結果との統合を求めた場合は、`<plugin root>/skills/midstream/independent-review-synthesis/SKILL.md` を Read し、その Rule に従って統合する（plugin root は「How to Invoke」の手順で求める）。
+
+- 重複排除・実在性の検証・merge 可否の規則はこの SKILL.md に書き写さず、`independent-review-synthesis` を正本とする
+- 各 finding には、どのレビューから来たか（`reviewer` / `sourceKind`）を残す。多数決で採否を決めない
+- 外部のレビュー結果が渡されていなければ、このステップは行わない
+
+CLI で行う場合の手順（`river review exec --artifact review-external=...` / `--ensemble`）は、River Review リポジトリの `pages/guides/w-check.md`（W チェック）にある。
+
 ## Routing / ルーティング
 
 入力に応じて、以下の専門スキルへ案内します。詳細な優先度規則は [ROUTING.md](./references/ROUTING.md)。
@@ -92,6 +103,8 @@ review 実行プランを組むときに参照する入力は、以下の優先�
 > **デフォルト動作**: キーワードがどれにも当てはまらない場合は一般コードレビュー (river-review-code) にフォールバックします。
 >
 > **複数カテゴリ該当時**: severity重み → キーワード数 → 入力内位置の順で優先度を解決します。同点時は併用実行します。
+>
+> **変更ファイルからの併用**: キーワードに関係なく、`review route` が `fileType:sensitiveCode` を返したら river-review-security を併用します（ROUTING.md「2.5」）。
 
 ## Execution Flow / 実行フロー
 
@@ -115,7 +128,8 @@ review 実行プランを組むときに参照する入力は、以下の優先�
    └─ VERIFICATION.md の 8 項目 self-check を全件通過したものだけ出力
 
 4. Unknown Coverage 合成（finding verification 後のメタ観点）
-   └─ 検証済み finding + artifact を横断し、unknown-coverage-review へ委譲して残存 Unknown / 証拠不足を合成（report-only・マージは止めない・plan 欠損時は skippedSkills でデグレード）
+   ├─ 検証済み finding + artifact を横断し、unknown-coverage-review へ委譲して残存 Unknown / 証拠不足を合成（report-only・マージは止めない・plan 欠損時は skippedSkills でデグレード）
+   └─ 常に委譲する。plan が無く diff だけの場合も省かない。実行するか NO_REVIEW かは unknown-coverage-review の Pre-execution Gate が決める（docs・コメントのみの差分は NO_REVIEW）
 
 5. Feedback classification（人間/エージェント返答受領後）
    └─ FEEDBACK.md の 7 type で分類

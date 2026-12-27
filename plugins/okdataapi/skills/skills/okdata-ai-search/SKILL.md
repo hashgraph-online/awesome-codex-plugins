@@ -1,6 +1,6 @@
 ---
 name: okdata-ai-search
-description: "Public AI search data through okdata: doubao, deepseek, kimi, yuanbao, qwen, baidu. 7 endpoints, $0.028–$0.06 a call. Use when a task needs AI search data. 通过 okdata 取AI 搜索公开数据：doubao、deepseek、kimi、yuanbao、qwen、baidu。7 个接口，每次 $0.028–$0.06。"
+description: "Public AI search data through okdata: doubao, deepseek, kimi, yuanbao, qwen, baidu. 8 endpoints, $0.028–$0.06 a call. Use when a task needs AI search data. 通过 okdata 取AI 搜索公开数据：doubao、deepseek、kimi、yuanbao、qwen、baidu。8 个接口，每次 $0.028–$0.06。"
 license: MIT
 ---
 
@@ -8,18 +8,19 @@ license: MIT
 
 > What Chinese AI assistants answer to a question — Doubao, DeepSeek, Kimi, Yuanbao, Qwen and Baidu AI — with the web pages they cite: for brand visibility in AI answers (GEO). (AI 搜索：豆包、DeepSeek、Kimi、元宝、千问和百度 AI 的回答及引用网页，看品牌在 AI 回答里的露出（GEO）。)
 
-7 endpoints, $0.028–$0.06 a call. Nothing here needs an AI search account, cookie or QR login.
+8 endpoints, $0.028–$0.06 a call. Nothing here needs an AI search account, cookie or QR login.
 
 ## Which endpoint answers which question
 
 | Question | Endpoint | Needs | Price |
 |---|---|---|---|
-| Doubao answer (豆包回答): What Doubao answers to a question, asked fresh with web search on: the full answer in ai_overview (Markdown), the web pages it cites (organic: title, url, snippet and, where given, source and date), the follow-up questions it suggests (related_questions) and the searches it ran (related_searches). For checking whether and how AI answers mention a brand or product (GEO). An answer takes 20-90 seconds. | `ai_search.doubao.answers.get` | `query` | $0.028 per call |
+| Doubao answer (豆包回答): What Doubao answers to a question, asked fresh with web search on: the full answer in ai_overview (Markdown), the web pages it cites (organic: title, url, snippet and, where given, source and date), the follow-up questions it suggests (related_questions) and the searches it ran (related_searches). For checking whether and how AI answers mention a brand or product (GEO). An answer usually takes 1 to 3 minutes, at most about 5. | `ai_search.doubao.answers.get` | `query` | $0.028 per call |
 | DeepSeek answer (DeepSeek 回答): What DeepSeek answers to a question, asked fresh with web search on: the full answer in ai_overview (Markdown), the web pages it cites (organic: title, url, snippet and, where given, source and date), the follow-up questions it suggests (related_questions) and the searches it ran (related_searches). For checking whether and how AI answers mention a brand or product (GEO). An answer takes 20-90 seconds. | `ai_search.deepseek.answers.get` | `query` | $0.035 per call |
 | Kimi answer (Kimi 回答): What Kimi answers to a question, asked fresh with web search on: the full answer in ai_overview (Markdown), the web pages it cites (organic: title, url, snippet and, where given, source and date), the follow-up questions it suggests (related_questions) and the searches it ran (related_searches). For checking whether and how AI answers mention a brand or product (GEO). An answer takes 20-90 seconds. | `ai_search.kimi.answers.get` | `query` | $0.028 per call |
 | Yuanbao answer (元宝回答): What Yuanbao answers to a question, asked fresh with web search on: the full answer in ai_overview (Markdown), the web pages it cites (organic: title, url, snippet and, where given, source and date), the follow-up questions it suggests (related_questions) and the searches it ran (related_searches). For checking whether and how AI answers mention a brand or product (GEO). An answer takes 20-90 seconds. | `ai_search.yuanbao.answers.get` | `query` | $0.028 per call |
 | Qwen answer (千问回答): What Qwen answers to a question, asked fresh with web search on: the full answer in ai_overview (Markdown), the web pages it cites (organic: title, url, snippet and, where given, source and date), the follow-up questions it suggests (related_questions) and the searches it ran (related_searches). For checking whether and how AI answers mention a brand or product (GEO). An answer takes 20-90 seconds. | `ai_search.qwen.answers.get` | `query` | $0.028 per call |
 | Qwen product recommendations (千问推荐商品): The Taobao and Tmall products Qwen recommends for a shopping question, asked fresh, in the order it shows them (ext.rank with view=full): title, price, original price, sales shown, shop and picture. For checking which products and shops an AI shopping answer puts first (GEO for e-commerce). The answer text itself is ai_search.qwen.answers.get. An answer takes 20-90 seconds. | `ai_search.qwen.products.list` | `query` | $0.06 per call |
+| Doubao product recommendations (豆包推荐商品): The Douyin Shop products Doubao recommends for a shopping question, asked fresh, in the order it shows them (ext.rank with view=full): title, shop, sales shown and picture. Doubao shows only the first digit of a price (1??? is ¥1,000 to ¥1,999), so price is empty and ext.price_shown keeps what it shows. For checking which products and shops an AI shopping answer puts first (GEO for e-commerce). The answer text itself is ai_search.doubao.answers.get. An answer takes 20-90 seconds. | `ai_search.doubao.products.list` | `query` | $0.06 per call |
 | Baidu AI answer (百度 AI 回答): What Baidu AI answers to a question, asked fresh with web search on: the full answer in ai_overview (Markdown), the web pages it cites (organic: title, url, snippet and, where given, source and date), the follow-up questions it suggests (related_questions) and the searches it ran (related_searches). For checking whether and how AI answers mention a brand or product (GEO). An answer takes 20-90 seconds. | `ai_search.baidu.answers.get` | `query` | $0.028 per call |
 
 ## How to call it
@@ -67,4 +68,4 @@ Not connected yet? Follow https://okdata.online/agents.md.
 
 Every AI search endpoint with its full contract: https://okdata.online/apis/ai_search/?src=skill-okdata-ai-search
 
-Generated from okdata catalog fdcca9fa405aa33c, price book 5197ac121284f070.
+Generated from okdata catalog 6311e58fc702b2d6, price book f6ec566496f6121a.

@@ -1,5 +1,5 @@
 // Purpose: v0.13+ — the lightweight MCP core shared by every host, and the complete runtime for core-only platforms
-// (docs/v0.11/plan.md 3.8): exposes only cam_view_image and engine supervision, without importing Codex, Claude, the
+// (docs/history/v0.11/plan.md 3.8): exposes only cam_view_image and engine supervision, without importing Codex, Claude, the
 // panel, SQLite, pixel hashing, or the auto-updater.
 // Input: MCP tool calls and arguments. Output: tool definitions, cam_view_image results, plugin-server.jsonl entries.
 
@@ -94,7 +94,7 @@ export function callPlatformTool(platform: string, name: string, args: Json, roo
     const [full, id, ref] = CORE_FETCH_ID.exec(asked.trim().toUpperCase()) ?? [];
     const image = ref ? referencedImage(platform, id, ref, root, bound, hostClaim)
       : id && bound ? seenImage(index ??= openRequestIndex(platform, bound, root), id, root) : null;
-    if (!image) { content.push({ type: "text", text: words.missing(asked) }); continue; }
+    if (!full || !image) { content.push({ type: "text", text: words.missing(asked) }); continue; }
     if (!image.data) { content.push({ type: "text", text: words.unavailable(full) }); continue; }
     const { seen } = image;
     content.push({ type: "text", text: fetchedLabel({ id: full, name: null, label: null, kind: seen.kind, turn: seen.turn, width: seen.width, height: seen.height }, lang) }, { type: "image", data: image.data, mimeType: seen.mime ?? "image/png" });

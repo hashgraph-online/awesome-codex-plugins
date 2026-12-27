@@ -25,7 +25,7 @@ Target users: developers and creators running the skill inside a Claude Code or 
 
 Use when asked \"build an AI content team\" or to repair duplicated, generic, or unsourced agent content.
 
-Out of scope — topics (suede-content-strategy), channel calendars (suede-social), scheduling (suede-marketing-loops), code lanes (suede-agent-teams), or flagship writing (suede-ship-copy).
+Out of scope — topics (suede-content-strategy), channel calendars (suede-social), scheduling (suede-marketing-loops), code lanes (multi-agent coordination), or flagship writing (suede-ship-copy).
 
 ## Deployment Geography
 

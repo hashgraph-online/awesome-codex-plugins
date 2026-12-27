@@ -25,7 +25,7 @@ Target users: developers and creators running the skill inside a Claude Code or 
 
 Use when asked to \"fix a required check stuck pending\" or set up branch protection and path-aware CI, runtime/lockfile pinning and one aggregator gate from the real repository. Returns workflows and settings.
 
-Out of scope — reviewing implementation (suede-code), designing AI evals (suede-ai-eval), or release packaging (suede-launch-packaging).
+Out of scope — reviewing implementation (suede-code), designing AI evals (suede-ai-eval), or release packaging (release preparation).
 
 ## Deployment Geography
 

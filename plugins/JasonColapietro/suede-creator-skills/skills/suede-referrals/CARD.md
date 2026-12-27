@@ -25,7 +25,7 @@ Target users: developers and creators running the skill inside a Claude Code or 
 
 Use when asked to \"design our referral program\" or repair customer, ambassador, or partner incentives. Returns a program spec, economics, tooling options, and launch checklist.
 
-Out of scope — payouts or billing changes, brand partnerships (use suede-co-marketing), launch packaging (use suede-launch-packaging), or lifecycle messages (use suede-emails).
+Out of scope — payouts or billing changes, brand partnerships (use suede-co-marketing), launch packaging (use release preparation), or lifecycle messages (use suede-emails).
 
 ## Deployment Geography
 

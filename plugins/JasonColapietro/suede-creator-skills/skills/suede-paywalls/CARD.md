@@ -25,7 +25,7 @@ Target users: developers and creators running the skill inside a Claude Code or 
 
 Use when asked \"improve this upgrade prompt\" after users experience value, or \"design our App Store subscription paywall.\".
 
-Out of scope — public pricing-page or tier architecture (suede-pricing), cancellation and save flows (suede-churn-prevention), or unapproved billing changes.
+Out of scope — public pricing-page or tier architecture (suede-pricing), cancellation and save flows (retention planning), or unapproved billing changes.
 
 ## Deployment Geography
 

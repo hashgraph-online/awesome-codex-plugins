@@ -229,6 +229,7 @@ class LtspiceBackend(SimulatorBackend):
                 os.path.join(os.environ.get("PROGRAMFILES", ""), "LTC", "LTspiceXVII", "XVIIx64.exe"),
                 os.path.join(os.environ.get("PROGRAMFILES(X86)", ""), "LTC", "LTspiceXVII", "XVIIx64.exe"),
                 os.path.join(os.environ.get("LOCALAPPDATA", ""), "Programs", "ADI", "LTspice", "LTspice.exe"),
+                os.path.join(os.environ.get("PROGRAMFILES", ""), "ADI", "LTspice", "LTspice.exe"),
             ]:
                 if os.path.isfile(candidate):
                     return candidate

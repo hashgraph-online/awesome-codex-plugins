@@ -25,7 +25,7 @@ Target users: developers and creators running the skill inside a Claude Code or 
 
 Use when asked to \"draft a journalist pitch\", assess newsjacking, or prepare third-party coverage for search and AI citations. Returns review-ready drafts and measurement steps.
 
-Out of scope — directory submissions (use suede-directory-submissions), release packaging (use suede-launch-packaging), social posts (use suede-social), or sending without approval.
+Out of scope — directory submissions (use suede-directory-submissions), release packaging (use release preparation), social posts (use suede-social), or sending without approval.
 
 ## Deployment Geography
 

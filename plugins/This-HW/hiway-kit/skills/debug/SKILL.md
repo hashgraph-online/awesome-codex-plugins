@@ -28,6 +28,8 @@ Phase 1 Reproduce → Phase 2 Isolate → Phase 3 Fix → (수정 반영) → Ph
 
 ## 위임 수단이 없는 하네스 — 강등 경로
 
+Codex·Hermes에서 킷 에이전트를 위임할 때는 [위임 라우팅](../plan-task/references/task-tools-fallback.md#codex-및-hermes-위임-라우팅)을 따른다.
+
 아래 `subagent_type:` 블록은 운송 수단일 뿐이고, 불변식은 블록의 `prompt:` 계약(검사 항목·출력
 형식·완료 선언)이다. 쓸 수 있는 수단을 호스트에 확인하고 위에서부터 한 칸씩 내려간다:
 **① 네이티브 서브에이전트**(블록 그대로) → **② 호스트의 다른 격리 위임 수단**(에이전트 정의

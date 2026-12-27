@@ -25,7 +25,7 @@ Target users: developers and creators running the skill inside a Claude Code or 
 
 Use when asked \"users sign up but never activate\" or to improve registration and first-run setup.
 
-Out of scope — non-account forms (suede-site-alchemy), lifecycle email copy (suede-emails), paywalls (suede-paywalls), cancellation (suede-churn-prevention), or unreviewed auth deployment.
+Out of scope — non-account forms (suede-site-alchemy), lifecycle email copy (suede-emails), paywalls (suede-paywalls), cancellation (retention planning), or unreviewed auth deployment.
 
 ## Deployment Geography
 

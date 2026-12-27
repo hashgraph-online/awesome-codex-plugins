@@ -714,7 +714,7 @@ def _attach_usage(
 FAILURE_CATEGORY_KEY = "failure_category"
 
 #: ``details`` key for the reason an adapter's stdout watch stopped the child
-#: (``Capture.stream_stop``, opencode's ``provider loop``); absent otherwise
+#: (``Capture.stream_stop``); absent otherwise
 #: (docs/development/providers.md#a-cli-that-loops).
 STREAM_STOP_KEY = "stream_stop"
 

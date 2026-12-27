@@ -1,0 +1,6 @@
+interface:
+  display_name: "Suede Patient Reviews Skills"
+  short_description: "Turn public patient reviews into page briefs"
+  default_prompt: "Use $suede-patient-reviews to read reviews in my specialty and draft one page brief per concern for clinician sign-off."
+policy:
+  allow_implicit_invocation: true

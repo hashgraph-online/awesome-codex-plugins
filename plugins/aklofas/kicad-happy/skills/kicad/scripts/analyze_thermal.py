@@ -24,18 +24,21 @@ import re
 import sys
 import time
 
-from envelopes.thermal import ThermalEnvelope
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+from envelopes.thermal import ThermalEnvelope  # noqa: E402
 from schema_codec import emit_schema
 from inputs_builder import build_inputs, build_upstream_artifact, build_compat
-from kicad_core.fileio import atomic_write_text, json_load
+from kicad_core.fileio import atomic_write_text, json_load, json_output
 from kicad_core.render import summary_or_title, wrap_lines
-from capability_mode import get_capability_mode_ref
+from capability_mode import get_capability_mode_ref, analysis_cache_dir
 from kicad_core.cli import (add_config_arg, add_only_deterministic_arg, add_output_arg, add_schema_arg,
                             add_stage_audience_args, add_text_arg, envelope_type_error,
                             utf8_text_stdout)
 from lookup_detectors import detect_tj_exceeds_max
 from kicad_core.project import extraction_project_dir
 from datasheet_types.cache_reader import safe_extract_dir
+from datasheet_types.quality import current_quality
 from datasheet_types.trust_gating import finite_score
 
 ANALYZER_SOURCE = "thermal"
@@ -154,12 +157,13 @@ def _classify_package(library_str: str) -> tuple:
 
 def _extraction_trusted(data: dict) -> bool:
     """The datasheet readers' trust gate: a v1.4 ``extraction.quality_score`` of at least
-    60, else a v1.3 ``extraction_metadata`` (or hand-made ``meta``) ``extraction_score``
-    of at least 6.0. An extraction with no usable score is not trusted."""
+    60 (re-scored with the current rubric, never raised: ``current_quality``), else a
+    v1.3 ``extraction_metadata`` (or hand-made ``meta``) ``extraction_score`` of at
+    least 6.0. An extraction with no usable score is not trusted."""
     block = data.get("extraction")
     v14 = block.get("quality_score") if isinstance(block, dict) else None
     if isinstance(v14, (int, float)):
-        score = finite_score(v14)
+        score = current_quality(data)
         return score is not None and score >= 60
     for name in ("extraction_metadata", "meta"):
         meta = data.get(name)
@@ -230,7 +234,64 @@ def _estimate_all_power_dissipation(schematic: dict) -> tuple:
     power_budget = schematic.get("power_budget", {})
     seen_refs = set()
 
-    # 1. Linear regulators (LDOs) — use pre-computed power_dissipation
+    budget_rails = power_budget.get("rails", {}) if isinstance(power_budget, dict) else {}
+    regs_by_ref = {r.get("ref"): r for r in regulators if r.get("ref")}
+
+    def _rail_load_a(rail: str, seen: frozenset, counted: set) -> float:
+        """The rail's power-budget load. A regulator fed from the rail is listed there at a flat
+        per-IC estimate; it draws its own output load instead (through its efficiency, for a
+        switcher). seen holds the rails already on the chain, so a loop is counted once; counted
+        holds the ICs already charged, so an IC on two rails of one tree is charged once."""
+        rail_data = budget_rails.get(rail)
+        if not isinstance(rail_data, dict):
+            return 0.0
+        load_ma = rail_data.get("estimated_load_mA") or 0
+        seen = seen | {rail}
+        fresh = []
+        for ic in rail_data.get("ics") or []:
+            if ic.get("ref") in counted:
+                load_ma -= ic.get("estimated_mA") or 0
+            else:
+                fresh.append(ic)
+        counted.update(ic.get("ref") for ic in fresh)
+        for ic in fresh:
+            down = regs_by_ref.get(ic.get("ref"))
+            if (not down or down.get("input_rail") != rail
+                    or down.get("output_rail") in seen):
+                continue
+            out_a = _rail_load_a(down.get("output_rail", ""), seen, counted)
+            if out_a <= 0:
+                continue
+            topology = (down.get("topology") or "").lower()
+            if topology in ("ldo", "linear", "ic_with_internal_regulator"):
+                # A regulator inside a larger IC (an LT3094 in MSOP-12) is costed as linear.
+                in_a = out_a
+            elif topology == "switching":
+                pd = down.get("power_dissipation")
+                vin = pd.get("vin_estimated_V") if isinstance(pd, dict) else None
+                vout = down.get("estimated_vout")
+                if not isinstance(vin, (int, float)) or not vin or not isinstance(vout, (int, float)):
+                    continue
+                in_a = abs(vout) * out_a / (SWITCHING_EFFICIENCY["switching"] * abs(vin))
+            else:
+                continue
+            load_ma += in_a * 1000.0 - (ic.get("estimated_mA") or 0)
+        return load_ma / 1000.0
+
+    def _budget_load_a(reg: dict) -> float:
+        out_rail = reg.get("output_rail", "")
+        # Only a linear or switching regulator passes its rail's current; one read as feeding
+        # its own input rail, or of another kind, takes the rail's own budget load.
+        if ((reg.get("topology") or "").lower() not in ("ldo", "linear", "switching")
+                or out_rail == reg.get("input_rail")):
+            rail_data = budget_rails.get(out_rail)
+            return ((rail_data.get("estimated_load_mA") or 0) / 1000.0
+                    if isinstance(rail_data, dict) else 0.0)
+        return _rail_load_a(out_rail, frozenset(), set())
+
+    # 1. Linear regulators (LDOs): the drop times the output rail's power-budget load. Without a
+    # budget load, the regulator detector's estimate, whose load is sized from output capacitance
+    # (marked load_proxy so its findings stay at info).
     for reg in regulators:
         ref = reg.get("ref", "")
         topology = reg.get("topology", "").lower()
@@ -238,7 +299,29 @@ def _estimate_all_power_dissipation(schematic: dict) -> tuple:
 
         if topology in ("ldo", "linear"):
             p_w = pdiss.get("estimated_pdiss_W") if isinstance(pdiss, dict) else None
-            if p_w is None:
+            load_a = _budget_load_a(reg)
+            dropout = pdiss.get("dropout_V") if isinstance(pdiss, dict) else None
+            if p_w is not None and load_a > 0 and isinstance(dropout, (int, float)):
+                p_w = dropout * load_a
+                if p_w > MIN_PDISS_W:
+                    results.append({
+                        "ref": ref,
+                        "value": reg.get("value", ""),
+                        "type": "ldo",
+                        "pdiss_w": round(p_w, 4),
+                        "pdiss_source": (f"({pdiss.get('vin_estimated_V', '?')}V - "
+                                         f"{pdiss.get('vout_V', '?')}V) × "
+                                         f"{load_a:.3f}A power budget load"),
+                        "pdiss_confidence": "heuristic",
+                        "vin_v": pdiss.get("vin_estimated_V"),
+                        "vout_v": pdiss.get("vout_V"),
+                        "iout_a": round(load_a, 4),
+                    })
+                else:
+                    skipped.append({"ref": ref, "value": reg.get("value", ""),
+                                     "reason": "below_min_pdiss"})
+                seen_refs.add(ref)
+            elif p_w is None:
                 # The upstream regulator detector never produced an
                 # estimate (no power_dissipation block, or no estimated_pdiss_W
                 # in it) — distinct from a real sub-threshold estimate.
@@ -258,6 +341,7 @@ def _estimate_all_power_dissipation(schematic: dict) -> tuple:
                     "vin_v": pdiss.get("vin_estimated_V"),
                     "vout_v": pdiss.get("vout_V"),
                     "iout_a": pdiss.get("estimated_iout_A"),
+                    "load_proxy": True,
                 })
                 seen_refs.add(ref)
             else:
@@ -265,7 +349,8 @@ def _estimate_all_power_dissipation(schematic: dict) -> tuple:
                                  "reason": "below_min_pdiss"})
                 seen_refs.add(ref)
 
-    # 2. Switching regulators — estimate from efficiency
+    # 2. Switching regulators — estimate from efficiency, at the output rail's power-budget
+    # load, else at the regulator detector's estimate (a load_proxy, as for LDOs)
     for reg in regulators:
         ref = reg.get("ref", "")
         if ref in seen_refs:
@@ -274,19 +359,18 @@ def _estimate_all_power_dissipation(schematic: dict) -> tuple:
         if topology in ("ldo", "linear", ""):
             continue
 
-        # Get output current estimate from power_budget
-        output_rail = reg.get("output_rail", "")
-        iout_a = 0
-        for rail_name, rail_data in power_budget.get("rails", {}).items():
-            if isinstance(rail_data, dict) and rail_name == output_rail:
-                iout_a = rail_data.get("estimated_load_mA", 0) / 1000.0
-                break
+        iout_a = _budget_load_a(reg)
 
         vout = reg.get("estimated_vout")
         if not vout:
             skipped.append({"ref": ref, "value": reg.get("value", ""),
                              "reason": "no_vout"})
             continue
+        proxy = False
+        if not iout_a or iout_a <= 0:
+            pd = reg.get("power_dissipation")
+            iout_a = pd.get("estimated_iout_A") if isinstance(pd, dict) else None
+            proxy = True
         if not iout_a or iout_a <= 0:
             skipped.append({"ref": ref, "value": reg.get("value", ""),
                              "reason": "no_load_estimate"})
@@ -307,6 +391,7 @@ def _estimate_all_power_dissipation(schematic: dict) -> tuple:
                 "pdiss_confidence": "heuristic",
                 "vout_v": vout,
                 "iout_a": iout_a,
+                **({"load_proxy": True} if proxy else {}),
             })
             seen_refs.add(ref)
         else:
@@ -1002,18 +1087,17 @@ def main(argv: list[str] | None = None) -> int:
                 extract_dir = candidate
 
     # Load project config
+    config_hash = None
     try:
-        from project_config import load_config_from_path, load_config, apply_suppressions
-        if args.config:
-            config = load_config_from_path(args.config)
+        from project_config import resolve_config, apply_suppressions
+        input_path = args.schematic if hasattr(args, 'schematic') and args.schematic else None
+        if input_path:
+            search = os.path.dirname(os.path.abspath(input_path))
         else:
-            input_path = args.schematic if hasattr(args, 'schematic') and args.schematic else None
-            if input_path:
-                search = os.path.dirname(os.path.abspath(input_path))
-            else:
-                sch_file = schematic.get("file", "")
-                search = os.path.dirname(sch_file) if sch_file else "."
-            config = load_config(search)
+            sch_file = schematic.get("file", "")
+            search = os.path.dirname(sch_file) if sch_file else "."
+        resolved_cfg = resolve_config(args.config, search)
+        config, config_hash = resolved_cfg.effective, resolved_cfg.config_hash
     except ImportError:
         config = {"version": 1, "project": {}, "suppressions": []}
 
@@ -1030,10 +1114,6 @@ def main(argv: list[str] | None = None) -> int:
         "schematic": build_upstream_artifact(_sch_path, schematic),
         "pcb": build_upstream_artifact(_pcb_path, pcb),
     }
-    _cfg_path = _Path(args.config) if args.config else None
-    if _cfg_path and not _cfg_path.is_file():
-        _cfg_path = None
-
     # Resolve the canonical analysis_dir once, including the --analysis-dir
     # branch, so capability mode lands with the outputs, not in the
     # ./analysis fallback.
@@ -1046,12 +1126,15 @@ def main(argv: list[str] | None = None) -> int:
 
     # Resolve capability_mode_ref BEFORE build_inputs so inputs.run_id ==
     # capability_mode_ref.run_id.
-    _capability_mode_ref = get_capability_mode_ref(_analysis_dir)
+    _capability_mode_ref = get_capability_mode_ref(
+        _analysis_dir,
+        cache_dir=_Path(extract_dir) if extract_dir else analysis_cache_dir(schematic, pcb),
+        named_cache_dir=bool(args.datasheets))
 
     inputs = build_inputs(
         source_files=[_sch_path, _pcb_path],
         upstream_artifacts=_upstream_artifacts,
-        config_path=_cfg_path,
+        config_hash=config_hash,
         run_id=_capability_mode_ref["run_id"],
     )
     compat = build_compat()
@@ -1079,6 +1162,12 @@ def main(argv: list[str] | None = None) -> int:
         cache_dir=extract_dir,
         diagnostics=diagnostics,
     ))
+
+    # A load sized from output capacitance is too rough to raise more than an info.
+    proxy_refs = {c["ref"] for c in power_comps if c.get("load_proxy")}
+    for f in findings:
+        if f.get("severity") != "info" and proxy_refs & set(f.get("components") or []):
+            f["severity"] = "info"
 
     # Apply suppressions
     try:
@@ -1173,7 +1262,13 @@ def main(argv: list[str] | None = None) -> int:
                          and hasattr(args, "analysis_dir")
                          and args.analysis_dir)
 
-    # Output
+    # Output: --text prints the report; a JSON destination given with it is still written
+    if args.text:
+        if args.audience:
+            from output_filters import format_text
+            print(format_text(result.get('findings', []), args.audience, args.stage), flush=True)
+        else:
+            print(format_text_report(result), flush=True)
     if analysis_dir_mode:
         from output_io import write_derived_output
         out_path = write_derived_output(args.analysis_dir, json.dumps(result, indent=2), analyzer="thermal")
@@ -1182,17 +1277,11 @@ def main(argv: list[str] | None = None) -> int:
             print(f"Thermal analysis complete: {len(findings)} findings "
                   f"(score {score_str}) -> {out_path}", file=sys.stderr)
     elif output_path:
-        atomic_write_text(output_path, json.dumps(result, indent=2), follow_symlinks=False)
+        atomic_write_text(output_path, json_output(result, 2), follow_symlinks=False)
         score_str = "SKIPPED" if score is None else f"{score}/100"
         print(f"Thermal analysis complete: {len(findings)} findings "
               f"(score {score_str}) -> {output_path}", file=sys.stderr)
-    elif args.text:
-        if args.audience:
-            from output_filters import format_text
-            print(format_text(result.get('findings', []), args.audience, args.stage))
-        else:
-            print(format_text_report(result))
-    else:
+    elif not args.text:
         json.dump(result, sys.stdout, indent=2)
         print(file=sys.stdout)
     return 0

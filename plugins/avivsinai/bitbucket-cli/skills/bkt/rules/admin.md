@@ -102,9 +102,9 @@ bkt admin logging get [flags]
 
 Update the logging configuration of a Bitbucket Data Center instance at
 runtime. You can change the log level (TRACE, DEBUG, INFO, WARN, ERROR)
-and toggle asynchronous logging without restarting the server. This
-command requires a Data Center context and will fail against Cloud
-instances.
+and toggle asynchronous logging without restarting the server. Only the
+settings you give are sent. This command requires a Data Center context
+and will fail against Cloud instances.
 
 ### Usage
 

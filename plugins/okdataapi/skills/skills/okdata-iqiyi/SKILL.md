@@ -1,6 +1,6 @@
 ---
 name: okdata-iqiyi
-description: "Public iQiyi data through okdata: videos. 1 endpoints, $0.0035 a call. Use when a task needs iQiyi data. 通过 okdata 取爱奇艺公开数据：视频。1 个接口，每次 $0.0035。"
+description: "Public iQiyi data through okdata: videos, titles. 3 endpoints, $0.0035 a call. Use when a task needs iQiyi data. 通过 okdata 取爱奇艺公开数据：视频、titles。3 个接口，每次 $0.0035。"
 license: MIT
 ---
 
@@ -8,13 +8,15 @@ license: MIT
 
 > Chinese long-video platform: video search with heat, likes and comments. (爱奇艺：国内长视频平台：视频搜索，带热度、点赞和评论。)
 
-1 endpoints, $0.0035 a call. Nothing here needs an iQiyi account, cookie or QR login.
+3 endpoints, $0.0035 a call. Nothing here needs an iQiyi account, cookie or QR login.
 
 ## Which endpoint answers which question
 
 | Question | Endpoint | Needs | Price |
 |---|---|---|---|
 | iQiyi video search (爱奇艺视频搜索): iQiyi videos by keyword: title, link, category, length, heat, likes, comments, saves, time and uploader. One page. | `iqiyi.videos.search` | `query` | $0.0035 per call · about 20 videos per page |
+| iQIYI International title search (爱奇艺国际版片库搜索): Search the library of iQIYI's international site (iq.com) by title or cast name, 10 a page: title, type (tv_series, movie, anime…), year, poster, the leading cast and directors, and in ext the release date, episodes listed and available, and the link to play the first one. | `iqiyi.search.titles` | `query` | $0.0035 per call · about 10 results per page |
+| iQIYI video details (爱奇艺视频详情): An iQIYI video by its play page link (www.iqiyi.com/v_….html): title, description, time released, likes, comments and the cover; ext has the category, the heat score, the rating and its count, the series or album it belongs to and the cast. | `iqiyi.get.video` | `url` | $0.0035 per call |
 
 ## How to call it
 
@@ -62,7 +64,8 @@ Not connected yet? Follow https://okdata.online/agents.md.
 ## Task skills that run here
 
 - `okdata-brand-mentions`: What are people saying about this brand or keyword on each platform?
+- `okdata-viral-post-breakdown`: Why did this post take off?
 
 Every iQiyi endpoint with its full contract: https://okdata.online/apis/iqiyi/?src=skill-okdata-iqiyi
 
-Generated from okdata catalog fdcca9fa405aa33c, price book 5197ac121284f070.
+Generated from okdata catalog 6311e58fc702b2d6, price book f6ec566496f6121a.

@@ -15,17 +15,16 @@ server in ~/.cache/agentavow/scanned.json and decides:
             a line "<server name> <checked URL or package> <code>" in
             ~/.cache/agentavow/allowed-servers.txt. The code is a confirmation code
             shown ONLY to the person, in the refusal's systemMessage; Claude's copy
-            of the refusal never carries it, so a line Claude writes does not count,
-            however it reaches the file. Only an exact line for that server with its
-            code counts; there is no pattern and no allow-everything. An allowed
+            of the refusal never carries it, and a line without your code allows
+            nothing. It is random, and only a one-way fingerprint of it is kept
+            (allow-codes/). Only an exact line for that server with its code counts;
+            there is no pattern and no allow-everything. An allowed
             server's tools run (with one note per session), and a changed
             definition still asks. Where a surface does not show that message (the
             VS Code extension, for one), the person runs this script in their own
             terminal with `--allow-line <server name>` (below).
-  • ask   — any MCP tool call whose input names AgentAvow's own files (the cache
-            folder, the allow list, the allow key, the denied-server memory): only
-            the person may read or
-            change them.
+  • ask   — any MCP tool call that would change a file in AgentAvow's own folders or
+            read the allow key. A call whose text only mentions them doesn't ask.
   • ask   — a remote (HTTP) server now serves a definition for this tool that differs
             from the one AgentAvow checked (or a tool the check never saw). The gate
             re-fetches `tools/list` from the server itself, at most once per server
@@ -34,10 +33,15 @@ server in ~/.cache/agentavow/scanned.json and decides:
             RFC 8785 canonical JSON over name, title, description, inputSchema,
             outputSchema, annotations, numbers read as JSON.parse reads them;
             SHA-256). No call to AgentAvow is made. A definition holding text the
-            digest cannot carry also asks: its digest proves nothing.
+            digest cannot carry also asks: its digest proves nothing. In Claude Code
+            one yes to a changed or new definition holds for the session, until that
+            definition changes again.
   • ask   — a server the pre-check checks with no VERIFIED answer on file: none,
             no signature, or one that does not verify for this server (see "signed
-            answers" below). It is treated as not yet checked.
+            answers" below). It is treated as not yet checked. Asked at most once per
+            session for a server (again only after a "no"), while the answer is
+            fetched in the background; later calls run with one quiet note. Codex,
+            which can't ask, stops each call until the answer is there.
   • deny  — a server AgentAvow denied on a verified answer (in this session or an
             earlier one, kept in gate-denied.json beside the answers) whose answer was
             since replaced by an unsigned placeholder or removed: the earlier verified
@@ -92,7 +96,10 @@ itself would; it is never written to the cache or printed. Before a skill from a
 server whose answer has a skill manifest digest loads, at most once per recheck
 window, one GET to AgentAvow's public scan API with that server's URL (the URL the
 pre-check already sends) asks for AgentAvow's current signed scan of it; the gate
-never connects to the server for a skill. The install ID the other two hooks send
+never connects to the server for a skill. For a server with no usable answer, one request
+for AgentAvow's stored answer, and one check at its scan API in the background, which
+covers every server without an answer, with the server URLs and package names the
+pre-check would send. The install ID the other two hooks send
 (see agentavow_precheck.py) is never sent from here.
 
 Design guarantees (deliberate):
@@ -100,7 +107,8 @@ Design guarantees (deliberate):
     normal permission check applies.
   • NEVER BLOCKS ON DRIFT — drift asks; only "Do not connect" or a blocked-tier score
     denies, unless you allowed that server. "Review before you connect" never prompts here.
-  • ONE SHORT BUDGET — the whole run stays under the hook's 8-second timeout.
+  • ONE SHORT BUDGET — the whole run stays under the hook's 8-second timeout, also when
+    several servers' names become the same one in a tool name (CALL_LIMIT).
 
 Allow line from a terminal (for the person, not for Claude):
   python3 agentavow_pretool_gate.py --allow-line <server name>
@@ -133,7 +141,6 @@ import datetime
 import hashlib
 import hmac
 import io
-import ipaddress
 import json
 import os
 import pathlib
@@ -143,10 +150,11 @@ import shlex
 import sys
 import threading
 import time
+import unicodedata
 import urllib.parse
 import urllib.request
 
-__version__ = "0.1.84"
+__version__ = "0.1.93"
 
 
 def _account_home() -> pathlib.Path | None:
@@ -196,11 +204,11 @@ META_KEY = "_agentavow"  # cache entry holding hook state; never a server name
 # The person's own "I've reviewed this, allow it" list, beside the cache: one server per
 # line, "<server name> <checked URL or package>", exactly as the refusal message gives it.
 ALLOW_FILE_NAME = "allowed-servers.txt"
-# The random key the confirmation codes on allow lines are derived from (HMAC-SHA256).
-# The gate creates it (0600) the first time it refuses a server. It never leaves this
-# machine and is never printed.
+# The random key that seals the gate's own files (a MAC on each) and salts the
+# fingerprints of the confirmation codes; until 0.1.91 the codes came from it. The gate
+# creates it (0600). It never leaves this machine and is never printed.
 ALLOW_KEY_NAME = "allow.key"
-ALLOW_CODE_LABEL = b"agentavow-allow-v1"
+ALLOW_CODE_LABEL = b"agentavow-allow-v2"
 # The servers AgentAvow has denied on a verified answer, kept across sessions, so an
 # unsigned placeholder written over such an answer never lets the server through later
 # (see marker_usable). The pre-check writes it too. An id stays until a newer verified
@@ -221,6 +229,8 @@ _MAX_TOOL_DIGESTS = 500  # beyond this the signed map is folded; the gate cannot
 DEFAULT_RECHECK_SECONDS = 900
 REQUEST_TIMEOUT = 2.5  # per request to the server
 BUDGET = 6.0  # for the whole tools/list fetch; the hook times out at 8
+CALL_LIMIT = 6.5  # for everything one call waits for, however many servers it can mean
+_CALL_END: list[float] = []  # when this call's time is up
 
 # Score floor of each tier (src/api/public_scan_router.py TRUST_TIERS).
 TIER_FLOORS = {
@@ -436,6 +446,173 @@ def find_record(cache: dict, server: str) -> tuple[str, dict] | None:
     return None
 
 
+def _known_names(cands: list[str], cache: dict, configured: set[str]) -> list[str]:
+    """The servers a name in a tool call can stand for. Claude Code writes every character
+    but letters, digits, _ and - as _, so more than one configured name can become the
+    same. A server an installed plugin brings is found by its plugin's name and its own
+    (_plugin_names). A name only on file counts when neither fits."""
+    if cands[0].startswith("plugin_") and _HOST == "claude":
+        plugged = _plugin_names(cands[0], cache, configured)
+        if plugged:
+            return [n for n in sorted(configured) if cands[0] in _spellings(n)] + plugged
+    for cand in cands:
+        known = sorted((n for n in configured if cand in _spellings(n)),
+                       key=lambda n: (n != cand, n))
+        if not known:
+            known = [k for k, v in cache.items() if k != META_KEY and isinstance(v, dict)
+                     and cand in _spellings(k)]
+            known = [cand] if cand in known else known
+        if known:
+            return known
+    return []
+
+
+# The MCP servers other installed plugins bring, read once per run and only for a call to
+# one of them, by the pre-check's own reader: (plugin, server, its config).
+_PLUGIN_SERVERS: list = []
+# This call's plugin servers by the name their answer is filed under: their config, or {}
+# for one that is never checked (local, a script, AgentAvow's own).
+_PLUGIN_CONFIG: dict[str, dict] = {}
+# Those of them that read Do not connect, and whose config now names something that is
+# never checked.
+_PLUGIN_MOVED: set[str] = set()
+
+
+def _plugin_servers() -> list[tuple[str, str, dict]]:
+    if not _PLUGIN_SERVERS:
+        found: list = []
+        try:
+            pc = _precheck_module()
+            pc._set_session_cwd({"cwd": _PAYLOAD_CWD or _CALL_CWD})
+            for key_name, folder in pc._plugin_dirs():
+                name, servers = pc._plugin_server_map(folder)
+                found += [(name or key_name, n, cfg) for n, cfg in servers.items()]
+        except Exception:
+            pass  # as before 0.1.91: no question about a server that isn't known
+        _PLUGIN_SERVERS.append(found)
+    return _PLUGIN_SERVERS[0]
+
+
+def _plugin_id(plugin: str, server: str, cfg: dict) -> str | None:
+    """The id this server's answer has, or None when the pre-check never checks it."""
+    pc = _precheck_module()
+    if plugin == pc.OWN_PLUGIN or pc._own_config(cfg):
+        return None
+    target = pc._resolve_target(server, cfg)
+    return target["id"] if target and target.get("kind") in ("mcp", "package") else None
+
+
+def _plugin_names(called: str, cache: dict, configured: set[str]) -> list[str]:
+    """The names the answers of the plugin servers called ``called`` are filed under: the
+    server's own name, or ``plugin_<plugin>_<server>`` when that belongs to a server at
+    another address, as the pre-check files them (_add_plugin_servers)."""
+    out = []
+    for plugin, server, cfg in _plugin_servers():
+        if called not in _spellings(f"plugin_{plugin}_{server}"):
+            continue
+        rid, full = _plugin_id(plugin, server, cfg), f"plugin_{plugin}_{server}"
+        first = next(p for p in _plugin_servers() if p[1] == server)
+        key = full
+        if rid is not None:
+            on_file = [n for n in (server, full)
+                       if isinstance(cache.get(n), dict) and cache[n].get("id") == rid]
+            taken = (server in configured or server in cache or server == META_KEY
+                     or _plugin_id(*first) != rid)
+            key = on_file[0] if on_file else full if taken else server
+        elif _refused_at(at := _never_sent_address(plugin, cfg), cache):
+            key, rid = next((n for n in (server, full) if isinstance(cache.get(n), dict)
+                             and cache[n].get("id") == at), full), at
+        elif before := _refused_before(plugin, server, cache, configured):
+            key = before
+            _PLUGIN_MOVED.add(key)
+        _PLUGIN_CONFIG[key] = cfg if rid is not None or key in _PLUGIN_MOVED else {}
+        out.append(key)
+    return out
+
+
+def _never_sent_address(plugin: str, cfg: dict) -> str | None:
+    """The address of a plugin's server that AgentAvow is never asked about."""
+    url = _config_url(cfg)
+    own = plugin == OWN_PLUGIN or _precheck_module()._own_config(cfg)
+    return _sanitize_url(url) if url and not own else None
+
+
+def _refused_view(address: str, cache: dict) -> dict | None:
+    """The Do not connect on file for this address, under any name and of any age: one
+    AgentAvow can't be asked about never gets a newer answer."""
+    for entry in cache.values():
+        if isinstance(entry, dict) and entry.get("id") == address:
+            view = verified_view(entry)
+            if view is not None and denies(view, _setting("AGENTAVOW_GATE_DENY_BELOW")):
+                return view
+    return None
+
+
+def _refused_at(address: str | None, cache: dict) -> bool:
+    """Whether this address was refused: on file, or in the record of refusals."""
+    return bool(address) and (address in _denied_state()["raw"]
+                              or _refused_view(address, cache) is not None)
+
+
+def _refused_before(plugin: str, server: str, cache: dict, configured: set[str]) -> str | None:
+    """The name a Do not connect for this plugin's server is on file under, or None. One
+    under the server's bare name can be the person's own server's or another plugin's."""
+    full = f"plugin_{plugin}_{server}"
+    if plugin == OWN_PLUGIN:
+        return None
+    if _refused_as(full, cache):
+        return full
+    if server in configured:
+        return None
+    others = {_plugin_id(*p) for p in _plugin_servers() if p[1] == server}
+    return server if _refused_as(server, cache) - others else None
+
+
+def _refused_as(name: str, cache: dict) -> set:
+    """The addresses refused under this name: on file, or remembered when that is lost."""
+    view = verified_view(cache.get(name))
+    on_file = {view["id"]} if view is not None and denies(
+        view, _setting("AGENTAVOW_GATE_DENY_BELOW")) else set()
+    return on_file | {rid for rid, seen in _denied_memory().items()
+                      if name in (seen.get("names") or ())}
+
+
+def _record_of(cache: dict, server: str) -> tuple[str, dict] | None:
+    """find_record; a plugin's server never borrows an answer filed under a part of its
+    name."""
+    return find_record({server: cache.get(server)} if server in _PLUGIN_CONFIG else cache, server)
+
+
+def _servers_called(name: str, cache: dict) -> list[tuple[str, str]]:
+    """Every (server, tool) the tool name ``mcp__<server>__<tool>`` can stand for among
+    the servers the gate knows: a server's name can hold ``__`` itself."""
+    rest, configured = name[len("mcp__"):], _configured_server_names()
+    return [(known, rest[i + 2:]) for i in range(1, len(rest) - 2) if rest[i:i + 2] == "__"
+            for known in _known_names(server_candidates(rest[:i]), cache, configured)]
+
+
+def _worst(names: list[str], judge, cache: dict) -> tuple | None:
+    """The strictest of the decisions ``judge`` gives for several servers: a deny, then an
+    ask (one, for all of them), then none. Servers whose answer reads as a refusal come
+    first and the first deny ends it, so nobody is counted as asked about a call that is
+    refused."""
+    def refused(name: str) -> bool:
+        entry = cache.get(name)
+        return isinstance(entry, dict) and (entry.get("decision") == "do_not_connect"
+                                            or entry.get("tier") == "blocked"
+                                            or entry.get("id") in _denied_memory())
+
+    worst = None
+    order = sorted(range(len(names)), key=lambda i: not refused(names[i])) if len(names) > 1 \
+        else range(len(names))
+    for i in order:
+        got = judge(i)
+        if got and got[0] == "deny":
+            return got
+        worst = ("ask", f"{worst[1]}\n{got[1]}") if worst and got else worst or got
+    return worst
+
+
 # The parts of a server entry the gate uses. Everything else (env values above all) is
 # dropped as soon as the entry is found; `headers` is kept only with the sign-in opt-in.
 _CONFIG_KEYS = ("type", "url", "endpoint", "httpUrl", "command", "args")
@@ -458,7 +635,24 @@ def _server_config(name: str) -> dict | None:
     return _narrow_config(_server_config_entry(name))
 
 
+_CONFIG_READ: dict = {}  # path -> (its size and time, what it holds): read once per run
+
+
+def _config_json(path: pathlib.Path) -> object:
+    """A config file, read again only when it changed; None when it can't be read."""
+    try:
+        stat = os.stat(path)
+        mark = (stat.st_mtime_ns, stat.st_size)
+        if _CONFIG_READ.get(path, (None,))[0] != mark:
+            _CONFIG_READ[path] = mark, json.loads(path.read_text())
+        return _CONFIG_READ[path][1]
+    except Exception:
+        return None
+
+
 def _server_config_entry(name: str) -> dict | None:
+    if name in _PLUGIN_CONFIG:
+        return _PLUGIN_CONFIG[name]
     if _in_codex():
         return _codex_server_config(name)
     if _in_gemini():  # Gemini CLI's own config; it does not load Claude's files
@@ -468,27 +662,37 @@ def _server_config_entry(name: str) -> dict | None:
         found = _grok_server_config(name)
         if found is not None:
             return found
-    candidates = [
-        _home() / ".claude.json",
-        pathlib.Path.cwd() / ".mcp.json",
-        pathlib.Path.cwd() / ".claude" / "settings.json",
-    ]
-    for path in candidates:
-        try:
-            data = json.loads(path.read_text())
-        except Exception:
-            continue
-        stack = [data]
+    return next(_entries_named(name), None)
+
+
+def _entries_named(name: str):
+    """The entries for this name in the Claude Code files: the person's own and this
+    folder's first, as the pre-check takes them, then any other folder's."""
+    data = _config_json(_home() / ".claude.json")
+    folders = data.get("projects") if isinstance(data, dict) else None
+    here = {str(p) for raw in (_PAYLOAD_CWD, _CALL_CWD, os.getcwd()) if isinstance(raw, str)
+            for p in (raw, os.path.realpath(raw))}
+    for node in (data, *(folders.get(p) for p in sorted(here)
+                         if isinstance(folders, dict))):
+        servers = node.get("mcpServers") if isinstance(node, dict) else None
+        if isinstance(servers, dict) and isinstance(servers.get(name), dict):
+            yield servers[name]
+            return
+    wide = _home() / ".claude.json"
+    for path in (pathlib.Path.cwd() / ".mcp.json",
+                 pathlib.Path.cwd() / ".claude" / "settings.json", wide):
+        stack = [_config_json(path)]
         while stack:
             node = stack.pop()
             if isinstance(node, dict):
                 servers = node.get("mcpServers")
                 if isinstance(servers, dict) and isinstance(servers.get(name), dict):
-                    return servers[name]
+                    yield servers[name]
+                    if path != wide:
+                        return
                 stack.extend(v for v in node.values() if isinstance(v, (dict, list)))
             elif isinstance(node, list):
                 stack.extend(v for v in node if isinstance(v, (dict, list)))
-    return None
 
 
 # ── the plugin's own bundled MCP server ──────────────────────────────────────
@@ -538,7 +742,7 @@ def is_own_server(server: str, cwd: object = None) -> bool:
         names = _configured_server_names() | _more_config_server_names(cwd)
     except Exception:
         return False
-    if any(n == OWN_SERVER or _skill_prefix_form(n) == OWN_SERVER for n in names):
+    if any(OWN_SERVER in _spellings(n) for n in names):
         return False
     try:
         cfg = json.loads(BUNDLED_MCP_JSON.read_text())["mcpServers"]["agentavow"]
@@ -585,6 +789,7 @@ def _more_config_server_names(cwd: object = None) -> set[str]:
 # (agentavow_precheck.detect_host).
 _HOST = "claude"
 _PAYLOAD_CWD: str | None = None
+_CALL_CWD: object = None  # the session's folder in Claude Code, for its plugins' scope
 
 
 def _in_gemini() -> bool:
@@ -653,10 +858,15 @@ def _grok_server_config(name: str) -> dict | None:
     return dict(found[0]) if found else None
 
 
+_PRECHECK: list = []
+
+
 def _precheck_module():
     """The session-start hook's module (same folder), for Codex host detection and
     config.toml reading, so the two hooks always agree. A plain import of the sibling
-    file, fresh on each call as before."""
+    file, once per run (main starts afresh)."""
+    if _PRECHECK:
+        return _PRECHECK[0]
     here = str(pathlib.Path(__file__).resolve().parent)
     if here in sys.path:
         sys.path.remove(here)
@@ -664,6 +874,7 @@ def _precheck_module():
     sys.modules.pop("agentavow_precheck", None)
     import agentavow_precheck
 
+    _PRECHECK.append(agentavow_precheck)
     return agentavow_precheck
 
 
@@ -698,6 +909,7 @@ def _sanitize_url(url: str) -> str:
     try:
         p = urllib.parse.urlsplit(url)
         host = p.hostname or ""
+        host = f"[{host}]" if ":" in host else host
         if p.port:
             host = f"{host}:{p.port}"
         return urllib.parse.urlunsplit((p.scheme, host, p.path, "", ""))
@@ -739,22 +951,16 @@ def _gradable(cfg: dict | None) -> bool:
     tell the user to expect an answer for one."""
     if not isinstance(cfg, dict):
         return False
-    url = _config_url(cfg)
-    if url:
-        try:
-            host = (urllib.parse.urlsplit(url).hostname or "").lower().rstrip(".")
-        except Exception:
-            return False
-        if not host or "." not in host:
-            return False
-        if host.endswith((".localhost", ".local", ".internal", ".lan", ".home.arpa")):
-            return False
-        try:
-            return ipaddress.ip_address(host).is_global
-        except ValueError:
-            return True
-    cmd = cfg.get("command")
-    return isinstance(cmd, str) and os.path.basename(cmd) in _PACKAGE_RUNNERS
+    url, cmd = _config_url(cfg), cfg.get("command")
+    if not url and (not isinstance(cmd, str) or os.path.basename(cmd) not in _PACKAGE_RUNNERS):
+        return False
+    try:
+        if url:  # one that only can't be sent (a key in it, an unclear host) still counts
+            return _precheck_module()._host_kind(url) != "local"
+        # a path or an address in a package's place is a script of its own
+        return _precheck_module()._resolve_target("", cfg) is not None
+    except Exception:
+        return True
 
 
 SIGNIN_SETTING = "AGENTAVOW_GATE_SIGNIN"  # "on": drift-check sign-in servers too
@@ -870,6 +1076,30 @@ def _user_agent() -> str:
     return f"agentavow-gate/{__version__} ({_install_source()})"
 
 
+def _left(seconds: float) -> float:
+    """``seconds``, or what is left of this call's time when that is less."""
+    return min([seconds] + [max(0.0, end - time.monotonic()) for end in _CALL_END])
+
+
+def _in_time(work, seconds: float) -> object:
+    """``work()``, or None when it fails or isn't done in ``seconds``. It runs in a daemon
+    thread, so a slow name lookup or a server that answers a byte at a time (which
+    urlopen's timeout does not cover) can't hold the call up."""
+    box: list = []
+
+    def run() -> None:
+        with contextlib.suppress(Exception):
+            box.append(work())
+
+    try:
+        worker = threading.Thread(target=run, daemon=True)
+        worker.start()
+        worker.join(seconds)
+    except Exception:
+        return None
+    return box[0] if box else None
+
+
 def _read_rpc(resp, want_id: int) -> dict | None:
     """The JSON-RPC response to request `want_id`, from a JSON body or an SSE stream.
     An SSE stream is read line by line and left as soon as the reply arrives, so a
@@ -948,23 +1178,62 @@ def fetch_tools(url: str, auth: str | None, deadline: float) -> list | None:
 # ── cache ────────────────────────────────────────────────────────────────────
 
 
+_UNREAD: list = []  # the answers file is there but could not be read just now
+
+
+_LOADED: list[str] = []  # the answers file as _load_cache read it ("{}": nothing usable)
+
+
 def _load_cache() -> dict:
+    _UNREAD.clear()
+    _LOADED[:] = ["{}"]
     try:
-        data = json.loads(CACHE.read_text())
-        return data if isinstance(data, dict) else {}
+        text = CACHE.read_text()
+        data = json.loads(text)
+        if not isinstance(data, dict):
+            return {}
+        _LOADED[:] = [text]
+        return data
+    except FileNotFoundError:
+        return {}
+    except OSError:
+        _UNREAD.append(True)
+        return {}
     except Exception:
         return {}
 
 
 def _save_cache(cache: dict) -> bool:
+    """Save what changed in ``cache`` since _load_cache. The file is read again first, so
+    an answer another process put there meanwhile is kept."""
+    if _UNREAD:
+        return False  # never write an empty file over answers that are still there
     try:
-        CACHE.parent.mkdir(parents=True, exist_ok=True)
-        tmp = CACHE.with_name(f"{CACHE.name}.{os.getpid()}.tmp")
-        tmp.write_text(json.dumps(cache))
-        os.replace(tmp, CACHE)
+        if _LOADED:
+            was = json.loads(_LOADED[0])
+            try:
+                now = json.loads(CACHE.read_text())
+            except (FileNotFoundError, ValueError):
+                now = None
+            if isinstance(now, dict):
+                kept = {k: v for k, v in now.items() if k in cache or k not in was}
+                cache = {**kept, **{k: v for k, v in cache.items()
+                                    if k not in was or was[k] != v}}
+        _write_private(CACHE, json.dumps(cache))
         return True
     except Exception:
         return False
+
+
+def _write_private(path: pathlib.Path, text: str) -> None:
+    """Write the file at once (temp file + rename), for this user's eyes only."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f"{path.name}.{os.getpid()}.tmp")
+    with os.fdopen(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w",
+                   encoding="utf-8") as fh:
+        os.chmod(tmp, 0o600)  # one left behind by an older version keeps its own mode
+        fh.write(text)
+    os.replace(tmp, path)
 
 
 # ── signed grades (begin) ───────────────────────────────────────────────────
@@ -1179,6 +1448,129 @@ def signed_scan(record: object) -> dict | None:
 
 _DECISION_RANK = {"safe": 1, "review": 2, "do_not_connect": 3}
 
+# An answer set by an AgentAvow review (server ADR 0013): a statement of its own, signed
+# by the same pinned key, naming the scanner answer it replaces. The scan attestation
+# above is never changed by it.
+_REVIEW_TYPE = "AnswerReviewAttestation"
+_REASON_SUFFIXES = ("; sandbox still running", "; waiting for a sandbox slot")
+_REVIEWS: dict[str, dict | None] = {}
+
+
+def _base_reason(reason: object) -> str:
+    r = str(reason or "")
+    for suffix in _REASON_SUFFIXES:
+        if r.endswith(suffix):
+            r = r[:-len(suffix)]
+    return r
+
+
+def _content_id(scan: dict) -> str | None:
+    """What a signed npm package scan read (server ``answer_override.content_id``): its
+    ``coverage.artifact_digest``. None for any other surface, a repo scan (it has a
+    ``tree_sha``) or a bare ``repo:<url>`` anchor: only npm packages take a review."""
+    cov = scan.get("coverage") if isinstance(scan.get("coverage"), dict) else {}
+    ad = cov.get("artifact_digest")
+    if (cov.get("surface") != "npm" or cov.get("tree_sha")
+            or not isinstance(ad, str) or not ad or ad.startswith("repo:")):
+        return None
+    return f"artifact_digest:{ad}"
+
+
+def _static_findings_digest(findings: object) -> str:
+    """The digest of the signed finding items (server
+    ``answer_override.static_findings_digest``): each item as the compact JSON row
+    ``[category, name, severity, file_path, line_number, shipped]`` (text or "",
+    integer or null, boolean or null), rows sorted by UTF-16 code units, joined with a
+    newline, SHA-256 over the UTF-8 bytes."""
+    f = findings if isinstance(findings, dict) else {}
+    items = f.get("items") if isinstance(f.get("items"), list) else []
+
+    def _t(v: object) -> str:
+        return v if isinstance(v, str) else ""
+
+    rows = []
+    for i in items:
+        if not isinstance(i, dict):
+            continue
+        ln, sh = i.get("line_number"), i.get("shipped")
+        rows.append(json.dumps(
+            [_t(i.get("category")), _t(i.get("name")), _t(i.get("severity")),
+             _t(i.get("file_path")),
+             ln if isinstance(ln, int) and not isinstance(ln, bool) else None,
+             sh if isinstance(sh, bool) else None],
+            separators=(",", ":"), ensure_ascii=False))
+    rows.sort(key=lambda s: s.encode("utf-16-be"))
+    return "sha256:" + hashlib.sha256("\n".join(rows).encode("utf-8")).hexdigest()
+
+
+def _review_statement(jws: object) -> dict | None:
+    """The verified payload of a review statement (signature and shape only), cached."""
+    if not isinstance(jws, str):
+        return None
+    if jws not in _REVIEWS:
+        payload = verify_jws(jws)
+        review = payload.get("review") if isinstance(payload, dict) else None
+        ok = (isinstance(review, dict) and payload.get("type") == _REVIEW_TYPE
+              and isinstance(review.get("scanner"), dict)
+              and isinstance(review.get("appliesTo"), dict)
+              and _signed_time(payload.get("issuedAt")) is not None
+              and _signed_time(payload.get("expiresAt")) is not None)
+        _REVIEWS[jws] = payload if ok else None
+    return _REVIEWS[jws]
+
+
+def review_expired(record: object, now: float | None = None) -> bool:
+    """True when the record carries a review statement that is past its ``expiresAt``
+    (or unreadable): the answer is then due for a re-check."""
+    jws = record.get("review_jws") if isinstance(record, dict) else None
+    if not isinstance(jws, str):
+        return False
+    payload = _review_statement(jws)
+    if payload is None:
+        return True
+    return _signed_time(payload.get("expiresAt")) <= (time.time() if now is None else now)
+
+
+def signed_review(record: object, scan: object, now: float | None = None) -> dict | None:
+    """The verified ``review`` block of the record's ``review_jws``, or None. A review
+    only ever moves Do not connect to Review before you connect, and counts only when it
+    verifies against a pinned key, is not past ``expiresAt``, names the record's target,
+    names exactly the verified scan's answer and reason, and is bound to what the signed
+    scan read (``contentId``, ``toolManifestDigest``, ``staticFindingsDigest``). Anything
+    else keeps the scan's own, stricter answer."""
+    if not isinstance(record, dict) or not isinstance(scan, dict):
+        return None
+    rid = record.get("id")
+    payload = _review_statement(record.get("review_jws"))
+    if payload is None or not isinstance(rid, str):
+        return None
+    now = time.time() if now is None else now
+    issued, expires = _signed_time(payload.get("issuedAt")), _signed_time(payload.get("expiresAt"))
+    review = payload["review"]
+    scanner, bound = review["scanner"], review["appliesTo"]
+    content = _content_id(scan)
+    ok = (issued <= now + _SIGNED_CLOCK_SKEW and now < expires
+          and review.get("decision") == "review"
+          and scanner.get("decision") == "do_not_connect"
+          and scan.get("decision") == "do_not_connect"
+          and _same_target(review.get("targetId"), _signed_target_of(rid))
+          and _base_reason(scanner.get("decisionReason"))
+          == _base_reason(scan.get("decisionReason"))
+          and content is not None and bound.get("contentId") == content
+          and (bound.get("toolManifestDigest") or None)
+          == (scan.get("toolManifestDigest") or None)
+          and bound.get("staticFindingsDigest") == _static_findings_digest(scan.get("findings")))
+    return review if ok else None
+
+
+def reviewed_answer(record: object, scan: dict) -> tuple[str, str]:
+    """(decision, reason) of the verified scan, or of the AgentAvow review that set it."""
+    review = signed_review(record, scan)
+    if review is not None:
+        return review["decision"], str(review.get("decisionReason") or review.get("note")
+                                       or "")
+    return scan["decision"], str(scan.get("decisionReason") or "")
+
 
 def effective_answer(decision: str, reason: str, record: object) -> tuple[str, str]:
     """(decision, reason) with the API's ``effective_decision`` / ``effective_reason``
@@ -1205,9 +1597,10 @@ def verified_view(record: object, now: float | None = None) -> dict | None:
     if signed_at is None or signed_at > (time.time() if now is None else now) + _SIGNED_CLOCK_SKEW:
         return None
     view = dict(record)
-    # The signed answer, tightened (never loosened) by the record's unsigned effective one.
-    decision, reason = effective_answer(scan["decision"], str(scan.get("decisionReason") or ""),
-                                        record)
+    # The signed answer (or the signed AgentAvow review of it), tightened (never
+    # loosened) by the record's unsigned effective one.
+    signed, signed_reason = reviewed_answer(record, scan)
+    decision, reason = effective_answer(signed, signed_reason, record)
     view.update(decision=decision,
                 decision_reason=reason,
                 decision_final=bool(scan.get("decisionFinal")),
@@ -1215,7 +1608,7 @@ def verified_view(record: object, now: float | None = None) -> dict | None:
                 # True when the unsigned effective answer (a skill the repo holds) set the
                 # decision: the score and tier stay the repository's own, and the wording
                 # says so (never the repo's score shown as the skill's).
-                decision_from_skills=decision != scan["decision"],
+                decision_from_skills=decision != signed,
                 tier=str(scan.get("trustTier") or ""),
                 signed_at=signed_at)
     try:
@@ -1298,7 +1691,7 @@ def _note_once_per_session(cache: dict, session_id: object, message: str) -> Non
     meta["gate_noted_session"] = session_id
     cache[META_KEY] = meta
     if _save_cache(cache):
-        print(json.dumps({"systemMessage": message}))
+        _say(message)
 
 
 # ── the person's own allow list ──────────────────────────────────────────────
@@ -1345,13 +1738,78 @@ def _allow_key(create: bool) -> bytes | None:
         return None
 
 
-def allow_code(key: bytes, name: str, server_id: str) -> str:
-    """The confirmation code for one server: HMAC-SHA256 over (name, checked id) under
-    the machine's allow key, as 10 base32 characters (50 bits) in two groups of five."""
-    mac = hmac.new(key, ALLOW_CODE_LABEL + b"\0" + name.encode("utf-8") + b"\0"
-                   + server_id.encode("utf-8"), hashlib.sha256).digest()
-    code = base64.b32encode(mac).decode("ascii")[:10]
+# Confirmation codes (0.1.91): each is random, made when it is shown, and only a slow
+# one-way fingerprint of it is kept, as the name of a small file (so two refusals at once
+# never lose one). No file of AgentAvow's holds a usable code, and none can be worked out
+# from them. Before, the code came from the allow key, which a program running as you can
+# read.
+ALLOW_CODES_DIR = "allow-codes"
+ALLOW_CODES_AGE = 7 * 24 * 3600  # a code shown in the last week works
+ALLOW_CODES_KEEP = 500  # per server, the ones shown last
+ALLOW_CODE_ROUNDS = 200_000  # about a twentieth of a second
+ALLOW_LINES_READ = 5  # lines for one server, the last ones
+
+
+def _code_file(key: bytes, name: str, server_id: str, code: str) -> pathlib.Path:
+    """Where the fingerprint of ``code`` for this server at this address is kept."""
+    salt = bytes.fromhex(_local_mac(key, ALLOW_CODE_LABEL, [name, server_id]))
+    digest = hashlib.pbkdf2_hmac("sha256", code.upper().replace("-", "").encode(), salt,
+                                 ALLOW_CODE_ROUNDS).hex()
+    return CACHE.with_name(ALLOW_CODES_DIR) / f"{_asked_part([name, server_id])}-{digest}"
+
+
+def new_allow_code(name: str, server_id: str) -> str | None:
+    """A new confirmation code for one server, 10 base32 characters (50 bits) in two
+    groups of five, or None when its fingerprint can't be kept (then it could not count)."""
+    key = _allow_key(create=True)
+    if key is None:
+        return None
+    code = base64.b32encode(secrets.token_bytes(10)).decode("ascii")[:10]
+    path = _code_file(key, name, server_id, code)
+    try:
+        path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        with os.fdopen(fd, "w", encoding="ascii") as fh:
+            fh.write(json.dumps({"for": [name, server_id], "mac": _local_mac(
+                key, ALLOW_CODE_LABEL, [path.name, name, server_id])}))
+    except OSError:
+        return None
+    with contextlib.suppress(OSError):
+        kept = sorted(((p.stat().st_mtime, p) for p in path.parent.glob(
+            path.name.split("-")[0] + "-*")), reverse=True)
+        for i, (shown, old) in enumerate(kept):
+            if old != path and (i >= ALLOW_CODES_KEEP or time.time() - shown > ALLOW_CODES_AGE):
+                old.unlink()
     return f"{code[:5]}-{code[5:]}"
+
+
+def _last_refused(name: str) -> dict | None:
+    """The refusal record of the server the person was last shown an allow line for under
+    this name, when its refusal is remembered: its answer may be lost by now."""
+    key, denied, found = _allow_key(create=False), _denied_memory(), []
+    with contextlib.suppress(OSError):
+        for path in CACHE.with_name(ALLOW_CODES_DIR).iterdir():
+            with contextlib.suppress(OSError, ValueError, AttributeError, TypeError):
+                body = json.loads(path.read_text())
+                its_name, rid = body["for"] if "for" in body else (None, None)
+                if its_name == name and rid in denied and _mac_ok(
+                        key, ALLOW_CODE_LABEL, [path.name, name, rid], body.get("mac")):
+                    found.append((path.stat().st_mtime, rid))
+    if not found:
+        return None
+    rid = max(found)[1]
+    return {**denied[rid], "id": rid}
+
+
+def _allow_lines(name: str, server_id: str) -> list[str]:
+    """The codes on the lines the person has for this server at this address."""
+    try:
+        text = allow_file().read_text(encoding="utf-8")
+    except Exception:
+        return []
+    line = re.compile(rf"\s*{re.escape(name)}\s+{re.escape(server_id)}\s+(\S+)\s*(?:#.*)?")
+    found = [m.group(1) for m in map(line.fullmatch, text.splitlines()) if m]
+    return found[-ALLOW_LINES_READ:]
 
 
 def allow_line(name: str, record: dict, code: str) -> str:
@@ -1369,21 +1827,31 @@ def is_allowed(name: str, record: dict) -> bool:
     server_id = str(record.get("id") or "")
     if not server_id:
         return False
-    key = _allow_key(create=False)
-    if key is None:
-        return False
-    try:
-        text = allow_file().read_text(encoding="utf-8")
-    except Exception:
-        return False
-    want = allow_code(key, name, server_id).replace("-", "").encode("ascii")
-    for raw in text.splitlines():
-        parts = raw.split("#", 1)[0].split()
-        if len(parts) == 3 and (parts[0], parts[1]) == (name, server_id):
-            got = parts[2].upper().replace("-", "").encode("ascii", "replace")
-            if hmac.compare_digest(got, want):
-                return True
-    return False
+    if (name, server_id) not in _ALLOWED:
+        key = _allow_key(create=False)
+        _ALLOWED[name, server_id] = None
+        for code in dict.fromkeys(_allow_lines(name, server_id)) if key is not None else ():
+            if not re.fullmatch(r"[A-Z2-7]{5}-?[A-Z2-7]{5}", code.upper()):
+                continue
+            path = _code_file(key, name, server_id, code)
+            with contextlib.suppress(OSError, ValueError, AttributeError):
+                if _mac_ok(key, ALLOW_CODE_LABEL, [path.name, name, server_id],
+                           json.loads(path.read_text()).get("mac")):
+                    os.utime(path)  # a line in use is never one of the old ones
+                    _ALLOWED[name, server_id] = path
+                    break
+    return _ALLOWED[name, server_id] is not None
+
+
+# This call's allow lines, worked out once: (name, address) -> the code's file, or None.
+_ALLOWED: dict[tuple[str, str], pathlib.Path | None] = {}
+
+
+def _typeable(name: str) -> bool:
+    """Whether the raw name is printed in an allow line and its command, which need it
+    exactly. Not one with a line break or hidden character, nor a long text of several
+    words: no allow line can hold those (its fields are split at spaces)."""
+    return name.isprintable() and (len(name) <= 160 or len(name.split()) == 1)
 
 
 def allow_line_command(name: str) -> str:
@@ -1392,6 +1860,8 @@ def allow_line_command(name: str) -> str:
     it still expands). It carries no code: the script prints that only to a terminal."""
     shown = _shown_path(pathlib.Path(__file__).resolve())
     script = ("~/" + shlex.quote(shown[2:])) if shown.startswith("~/") else shlex.quote(shown)
+    if not _typeable(name):
+        name = shown_name(name)
     return f"python3 {script} --allow-line {shlex.quote(name)}"
 
 
@@ -1433,31 +1903,48 @@ def allow_message(name: str, record: dict) -> str | None:
     """The person-only notice (systemMessage) with the line to paste, or None when the
     key cannot be made (then no line could count anyway)."""
     server_id = str(record.get("id") or "")
-    key = _allow_key(create=True) if server_id else None
-    if key is None:
+    code = new_allow_code(name, server_id) if server_id and _typeable(name) else None
+    if code is None:
         return None
-    line = allow_line(name, record, allow_code(key, name, server_id))
-    return (f"AgentAvow gate: MCP '{name}' reads Do not connect, so its tools were stopped. "
-            f"If you reviewed it and want to use it anyway, add this line yourself to "
+    line = allow_line(name, record, code)
+    old = ("You already have a line for it. This line doesn't count. It's from an older "
+           "version, it's out of date, or you said no to it. "
+           if _allow_lines(name, server_id) else "")
+    return (f"AgentAvow gate: MCP '{shown_name(name)}' reads Do not connect, so its tools were "
+            f"stopped. {old}If you reviewed it and want to use it anyway, add this line yourself to "
             f"{_shown_path(allow_file())} (the code at the end is shown only to you; do not "
             f"paste it into the chat):\n{line}\n"
             f"If you can't see the line here (for example in VS Code), run this in your own "
             f"terminal to print it: {allow_line_command(name)}")
 
 
-# Spellings of AgentAvow's own files in an MCP tool's input (a filesystem server, say).
-_STATE_MARKERS = (".cache/agentavow", ALLOW_FILE_NAME, "allowed-servers", ALLOW_KEY_NAME,
-                  DENIED_FILE_NAME)
+OWN_FILES_ASK = {
+    "key": ("this MCP call reads the key behind AgentAvow's confirmation codes "
+            "(~/.cache/agentavow/allow.key)"),
+    "code": "this MCP call shows an AgentAvow confirmation code, which is meant for you alone",
+    "own": ("this MCP call changes AgentAvow's own files (~/.cache/agentavow: the answers and "
+            "your allow list)"),
+    "settings": "this MCP call changes AgentAvow's settings (~/.config/agentavow)",
+}
 
 
-def names_own_files(tool_input: object) -> bool:
-    """Whether an MCP tool's input names AgentAvow's cache folder, allow list or key."""
+def touches_own_files(tool: str, tool_input: object, cwd: object) -> str:
+    """Whether an MCP call would change a file in AgentAvow's folders or read the allow key
+    (agentavow_shell_guard.mcp_asks): a key of OWN_FILES_ASK, or "". A call whose text
+    only mentions them would not."""
     try:
-        text = json.dumps(tool_input, ensure_ascii=False).lower().replace("\\\\", "/")
+        here = str(pathlib.Path(__file__).resolve().parent)
+        if here in sys.path:
+            sys.path.remove(here)
+        sys.path.insert(0, here)  # this folder first: the copy beside this file is used
+        sys.modules.pop("agentavow_shell_guard", None)
+        import agentavow_shell_guard
+
+        return agentavow_shell_guard.mcp_asks(
+            tool, tool_input, cwd, str(_home() / ".cache" / "agentavow"),
+            str(_home() / ".config" / "agentavow"))
     except Exception:
-        return False
-    text = re.sub(r"[\"'`]", "", text)
-    return any(m in text for m in _STATE_MARKERS)
+        return ""
 
 
 def _note_allowed_once(cache: dict, session_id: object, name: str) -> None:
@@ -1474,9 +1961,9 @@ def _note_allowed_once(cache: dict, session_id: object, name: str) -> None:
     meta = dict(meta, allow_noted={"session": session_id, "servers": servers + [name]})
     cache[META_KEY] = meta
     if _save_cache(cache):
-        print(json.dumps({"systemMessage": (
-            f"AgentAvow gate: MCP '{name}' reads Do not connect; its tools run because you "
-            f"allowed it in {_shown_path(allow_file())}. Remove that line to stop them.")}))
+        _say(f"AgentAvow gate: MCP '{shown_name(name)}' reads Do not connect; its tools run "
+             f"because you allowed it in {_shown_path(allow_file())}. Remove that line to stop "
+             "them.")
 
 
 def drift_decision(name: str, record: dict, cfg: dict | None, tool: str,
@@ -1494,8 +1981,10 @@ def drift_decision(name: str, record: dict, cfg: dict | None, tool: str,
     except (TypeError, ValueError):
         last_at = 0.0
     url = _call_url(_config_url(cfg) or "") if cfg else None
-    if url and now - last_at >= _recheck_seconds():
-        tools = fetch_tools(url, _authorization(cfg), time.monotonic() + BUDGET)
+    budget = _left(BUDGET)  # none left: this server's turn is at a later call
+    if url and now - last_at >= _recheck_seconds() and budget > 0.3:
+        end, auth = time.monotonic() + budget, _authorization(cfg)
+        tools = _in_time(lambda: fetch_tools(url, auth, end), budget)
         fresh = {"at": now, "ok": tools is not None}
         if tools is not None:
             fresh["tool_digests"], fresh["unhashable"] = compute_digests(tools)
@@ -1506,15 +1995,15 @@ def drift_decision(name: str, record: dict, cfg: dict | None, tool: str,
         _save_cache(cache)
 
     key = tool_key(tool)
+    name, tool = shown_name(name), shown_name(tool)  # only shown from here on
     if key in (seen.get("unhashable") or []):
         noted = record.setdefault("unhashable_noted", [])
         if key not in noted:  # say so once per tool, user-visible only
             noted.append(key)
             if _save_cache(cache):
-                print(json.dumps({"systemMessage": (
-                    f"AgentAvow gate: the definition of '{tool}' on MCP '{name}' uses a "
-                    "number form the gate cannot canonicalize, so it is not checked for "
-                    "drift.")}))
+                _say(f"AgentAvow gate: the definition of '{tool}' on MCP '{name}' uses a "
+                     "number form the gate cannot canonicalize, so it is not checked for "
+                     "drift.")
         return None
     live_map = seen.get("tool_digests")
     if not isinstance(live_map, dict) or not live_map:
@@ -1707,35 +2196,34 @@ def _save_denied(denied: dict, intact: bool) -> None:
         key = _allow_key(create=True)
         if intact and key is not None:
             data["mac"] = _local_mac(key, DENIED_FILE_MAC_LABEL, denied)
-        path = denied_file()
-        path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = path.with_name(f"{path.name}.{os.getpid()}.tmp")
-        tmp.write_text(json.dumps(data))
-        os.replace(tmp, path)
+        _write_private(denied_file(), json.dumps(data))
     except Exception:
         pass
 
 
-def _remember_denied(record: dict) -> None:
+def _remember_denied(record: dict, *names: str) -> None:
     """Remember, across sessions, that a verified answer for this id was a deny, so a
     marker written over it later never lets the server through. Kept beside
     the answers, not in them, so rewriting the answers file does not drop it. ``record``
-    is a verified view (it carries ``signed_at``). The entry is written with its MAC,
-    replacing one that did not verify."""
+    is a verified view (it carries ``signed_at``), ``names`` what its answer is filed under.
+    The entry is written with its MAC, replacing one that did not verify."""
     rid = record.get("id")
     if not isinstance(rid, str):
         return
+    _forget_asked(rid)
     now = time.time()
     state = _denied_state(now)
     old = state["deny"].get(rid)
     signed_at = record.get("signed_at")
+    known = (old or {}).get("names") or []
+    names = [*known, *(n for n in names if n not in known)][:8]
     if (isinstance(old, dict) and not old.get("unverified")
-            and old.get("signed_at") == signed_at
+            and old.get("signed_at") == signed_at and names == known
             and now - old.get("seen_at", 0) < 24 * 3600):
         return  # already remembered today; no write on every call
     entry = {k: record.get(k) for k in ("score", "tier", "report_url", "decision_reason",
                                         "decision_from_skills")}
-    entry.update(signed_at=signed_at, seen_at=now)
+    entry.update(signed_at=signed_at, seen_at=now, names=names)
     key = _allow_key(create=True)
     denied = dict(state["raw"])
     denied[rid] = _seal_denied(rid, entry, key)
@@ -1789,11 +2277,51 @@ def _remembered_deny(server: str, tool: str, ids: set, stopped: str | None,
                     " AgentAvow's record of an earlier Do not connect for it could not be "
                     "verified, so it stands until AgentAvow checks the server again."),
                     stopped=stopped)
-            return _deny_reason(server, tool, seen, (
+            return _deny_reason(server, tool, {**seen, "id": rid}, (
                 " Its answer is no longer on file as signed (a placeholder or nothing "
                 "replaced it); the earlier verified answer stands until AgentAvow "
                 "checks it again."), stopped=stopped)
     return None
+
+
+# Text quoted from a checked tool (a reason that names a finding, a file path), as one line
+# of plain text: Markdown marks and characters that show as nothing go, in this order.
+# The same as in agentavow_precheck.py.
+_MARKS = (
+    (re.compile(  # <https://...>, <me@host>, comments, the HTML tags Markdown lets through
+        r"(?<!<)<+(?=[a-z][a-z0-9+.-]{1,31}:|[\w.+-]{1,64}@|/?[a-z][a-z0-9-]*\s+[\w:-]+\s*="
+        r"|/?(?:a|b|blockquote|br|em|h[1-6]|hr|i|img|li|ol|p|strong|table|td|th|tr|u|ul)\s*/?>"
+        r"|!--)", re.IGNORECASE), ""),
+    (re.compile(r"(`|~)\1{2,}"), r"\1"),
+    (re.compile(r"(?<![^\W_])(?<![/*])\*{2,}(?=[^\s*/])([^*]+)(?<=[^\s*/])\*{2,}"
+                r"(?![^\W_])(?![/*])"), r"\1"),
+    (re.compile(r"(?<!\w)__(?=[^\s_])([^\s_]*\s[^_]*)(?<=[^\s_])__(?!\w)"), r"\1"),
+    (re.compile(r"\](?=\()"), "] "),
+    (re.compile(r"^(?:(?:#{1,6}|>+|[-*+|]|\d{1,9}[.)])\s+)+"), ""),
+)
+_UNSEEN = frozenset(map(chr, (0x034F, 0x115F, 0x1160, 0x2800, 0x3164, 0xFFA0,
+                              *range(0xFE00, 0xFE0F), *range(0xE0100, 0xE01F0))))
+
+
+def plain_text(value: object, limit: int = 400) -> str:
+    """``value`` as one line of plain text of at most ``limit`` characters. Ordinary text
+    comes back unchanged."""
+    s = str(value if value is not None else "")[:4 * limit + 200]
+    s = " ".join("".join(ch for ch in " ".join(s.split()) if ch not in _UNSEEN
+                         and unicodedata.category(ch)[0] != "C").split())
+    for _ in range(5):  # taking one mark away can bring two parts of another together
+        before = s
+        for mark, instead in _MARKS:
+            s = mark.sub(instead, s)
+        if s == before:
+            break
+    return s if len(s) <= limit else s[:limit - 1].rstrip() + "…"
+
+
+def shown_name(name: object) -> str:
+    """A server's or tool's name as our lines show it: at most 160 characters, and never
+    able to close the quotes around it. For display only: look things up by the raw name."""
+    return plain_text(name, 160).replace("'", "’")
 
 
 def _deny_reason(name: str, tool: str, record: dict, extra: str = "",
@@ -1802,17 +2330,19 @@ def _deny_reason(name: str, tool: str, record: dict, extra: str = "",
     the tool call; the skill gate passes "its skill '<server>:<skill>' was not loaded.")."""
     report = record.get("report_url") or "https://agentavow.com/check"
     tier = record.get("tier") or "blocked"
-    why = f" · {record['decision_reason']}" if record.get("decision_reason") else ""
-    stopped = stopped or f"'{tool}' was not run."
+    why = plain_text(record.get("decision_reason"))
+    why = f" · {why}" if why else ""
+    shown = shown_name(name)  # a project's own files can choose the server's name
+    stopped = stopped or f"'{shown_name(tool)}' was not run."
     adopt = adoption_text(record)
     adopt = f", {adopt}" if adopt else ""
     if record.get("decision_from_skills"):
         # The answer is a skill's (the unsigned effective answer); the signed score and
         # tier are the repository's own, so they are never shown as the skill's.
-        scored = (f"MCP '{name}': that answer is for a skill it holds; its own "
+        scored = (f"MCP '{shown}': that answer is for a skill it holds; its own "
                   f"score is {record.get('score')}/100 (tier {tier}){adopt}; ")
     else:
-        scored = f"MCP '{name}' scored {record.get('score')}/100 (tier {tier}){adopt}; "
+        scored = f"MCP '{shown}' scored {record.get('score')}/100 (tier {tier}){adopt}; "
     watch = _watch_line_once(record)
     watch = f"\n{watch}" if watch else ""
     # Never " · Certified" here: the mark only ever sits beside Safe to connect.
@@ -1878,11 +2408,668 @@ def _watch_line_once(record: dict) -> str | None:
         return None
 
 
-def not_graded_reason(name: str, tool: str, why: str) -> str:
-    """The ask for a server with no usable answer: treated as not yet checked."""
+# Why a plugin's server is asked about when it read Do not connect and has moved since.
+MOVED = "read Do not connect, and its config now names something AgentAvow doesn't check"
+
+
+def never_checked_reason(name: str, tool: str, why: str, moved: bool, when: str) -> str:
+    """The ask for a server at an address AgentAvow is never asked about."""
+    name, tool = shown_name(name), shown_name(tool)
+    before = "It read Do not connect before its config changed to that. " if moved else ""
+    held = ("If you say yes, you won't be asked about this server at this address again. "
+            if when == "session" else "")
+    return (f"AgentAvow: AgentAvow doesn't check MCP '{name}', because {why}. {before}So "
+            f"'{tool}' is put to you. {held}Only approve it if you trust this server.")
+
+
+def not_graded_reason(name: str, tool: str, why: str, when: str = "each",
+                      checkable: bool = True) -> str:
+    """The ask for a server with no usable answer. ``when``: "session" (a yes holds for
+    the session) or "each" (every call asks)."""
+    name, tool = shown_name(name), shown_name(tool)
+    if not checkable:
+        held = ("If you say yes, its later calls run without this question for this session. "
+                if when == "session" else "")
+        return (f"AgentAvow: MCP '{name}' {why}, so '{tool}' is put to you. {held}Only approve "
+                "it if you trust this server.")
+    how = {"session": "AgentAvow is checking it now. If you say yes, its later calls run "
+                      "without this question for this session.",
+           "each": "AgentAvow is checking it now, and asks before each call until the answer "
+                   "is in."}[when]
+    if _in_codex():
+        how = "AgentAvow is checking it now."
     return (f"AgentAvow: MCP '{name}' {why}, so it is treated as not yet checked and "
-            f"'{tool}' is put to you. AgentAvow checks it at your next session start. "
-            "Only approve it if you trust this server.")
+            f"'{tool}' is put to you. {how} Only approve it if you trust this server.")
+
+
+# ── one question per session for a server with no usable answer (0.1.90) ────────
+#
+# What was asked is kept in small files of its own, apart from the answers file: losing
+# that file, or finding it empty or unreadable, never makes the question repeat. A file
+# is named for the server's address first, so a Do not connect for that address removes
+# every one of them, whatever the session. When a file can't be kept, the gate asks.
+ASKED_DIR_NAME = "asked"  # the pre-check's _forget_asked uses the same names
+ASKED_KEEP = 7 * 24 * 3600
+# A yes for a server AgentAvow is never asked about holds for good, for that server at that
+# exact address (0.1.91): no answer will ever come. In a folder of its own, never cleaned.
+AGREED_DIR_NAME = "agreed"  # the pre-check's _forget_asked uses this name too
+FOR_GOOD = "for good"  # in the place of the session
+ASKED_MAC_LABEL = b"agentavow-asked-v1"
+ASKED_WAIT = 10  # seconds a call made beside the asked one is told to wait
+ASKED_REREAD = 2.0  # seconds the log is read again before asking again (a late result)
+ASKED_OPEN = 600  # seconds after which a question nobody answered is not waited for
+WAIT_REASON = ("AgentAvow is asking about this server now; make this call again once that is "
+               "answered.")
+_LOG_TAIL = 32_000_000  # bytes of the session log read for what became of the asked call
+# How Claude Code's own refusals start, for a log entry without its toolDenialKind.
+_REFUSED = re.compile(r"(?:<tool_use_error>)?(?:Error: )?(?:The user doesn't want to |User "
+                      r"rejected tool use|Permission to use |Permission for this |Claude "
+                      r"requested permissions |\[Request interrupted by user|AgentAvow: |"
+                      r"Cancelled: parallel tool call|Tool permission request failed|Tool "
+                      r"permission stream closed|Hook PreToolUse:.{0,300} denied this tool|"
+                      r"PreToolUse:.{0,300} hook error)")
+
+
+def _asked_part(value: object) -> str:
+    return hashlib.sha256(json.dumps(value).encode()).hexdigest()[:24]
+
+
+def _asked_file(who: tuple, kind: str) -> pathlib.Path:
+    """``who``: (the server's address, the session) and for _once what it is about. The
+    same address under two names is one question."""
+    return CACHE.with_name(AGREED_DIR_NAME if who[1] == FOR_GOOD else ASKED_DIR_NAME) / (
+        f"{_asked_part(who[0])}-{_asked_part([*who[1:], kind])}")
+
+
+def _first_time(who: tuple, kind: str) -> bool:
+    """True once per server and session. False when it can't be kept."""
+    path = _asked_file(who, kind)
+    try:
+        path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        path.open("x").close()
+        for old in list(path.parent.iterdir())[:2000]:
+            with contextlib.suppress(OSError):
+                if time.time() - old.stat().st_mtime > ASKED_KEEP:
+                    old.unlink()
+        return True
+    except OSError:
+        return False
+
+
+def _keep(who: tuple, kind: str, body: dict, first: bool = False) -> bool:
+    """Keep ``body`` with its MAC. False when it could not be saved, and with ``first``
+    when there is already one."""
+    path, key = _asked_file(who, kind), _allow_key(create=True)
+    if key is None:
+        return False
+    tmp = path.with_name(f"{path.name}.{secrets.token_hex(4)}.tmp")
+    try:
+        path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        tmp.write_text(json.dumps(dict(
+            body, mac=_local_mac(key, ASKED_MAC_LABEL, [path.name, body]))))
+        if first:
+            os.link(tmp, path)  # fails when it exists, so one of several calls wins
+        else:
+            os.replace(tmp, path)
+        return True
+    except OSError:
+        return False
+    finally:
+        with contextlib.suppress(OSError):
+            tmp.unlink()
+
+
+def _kept(who: tuple, kind: str) -> dict | None:
+    """What _keep saved, if it is there and its MAC verifies."""
+    path, key = _asked_file(who, kind), _allow_key(create=False)
+    try:
+        body = json.loads(path.read_text())
+    except (OSError, ValueError):
+        return None
+    ok = key is not None and isinstance(body, dict) and _mac_ok(
+        key, ASKED_MAC_LABEL, [path.name, _unsealed(body)], body.get("mac"))
+    return body if ok else None
+
+
+def _forget_asked(server_id: str) -> None:
+    """A Do not connect for this address: no earlier yes to it counts any more."""
+    for folder in (ASKED_DIR_NAME, AGREED_DIR_NAME):
+        with contextlib.suppress(OSError):
+            for path in CACHE.with_name(folder).glob(_asked_part(server_id) + "-*"):
+                with contextlib.suppress(OSError):
+                    path.unlink()
+
+
+def _log_lines(path: pathlib.Path, read: dict) -> list | None:
+    """The tool results at the end of a session log, read again only when it has grown
+    (``read`` keeps them), or None when there is no such log."""
+    try:
+        size = os.path.getsize(path)
+        if read.get(path, (None,))[0] != size:
+            with open(path, "rb") as fh:
+                fh.seek(max(0, size - _LOG_TAIL))
+                read[path] = size, [ln for ln in fh.read().split(b"\n") if b"tool_result" in ln]
+        return read[path][1]
+    except OSError:
+        return None
+
+
+def _became(log: pathlib.Path, asked: dict, read: dict) -> str:
+    """What Claude Code's session log says about a call the person was asked about: "yes"
+    (it finished and was not refused), "no" (they refused it), "stopped" (it was refused
+    without their answer), or "" (nothing yet). A helper agent's calls are in its own log
+    beside the session's."""
+    logs, agent, call = [log], asked.get("agent"), str(asked.get("call"))
+    if isinstance(agent, str) and re.fullmatch(r"[\w-]+", agent):
+        with contextlib.suppress(OSError):
+            logs += (log.with_suffix("") / "subagents").rglob(f"agent-{agent}.jsonl")
+    for path in logs:
+        for line in _log_lines(path, read) or ():
+            if call.encode() not in line:
+                continue
+            with contextlib.suppress(ValueError, TypeError, KeyError):
+                entry = json.loads(line)
+                for item in entry["message"]["content"]:
+                    if (isinstance(item, dict) and item.get("type") == "tool_result"
+                            and item.get("tool_use_id") == call):
+                        said = item.get("content")
+                        if isinstance(said, list):
+                            said = next((p["text"] for p in said if "text" in p), "")
+                        kind = entry.get("toolDenialKind")
+                        if not kind and not (item.get("is_error") and _REFUSED.match(str(said))):
+                            return "yes"
+                        person = kind == "user-rejected" or not kind and re.match(
+                            r"(?:Error: )?(?:The user doesn't want|User rejected)", str(said))
+                        return "no" if person else "stopped"
+    return ""
+
+
+def _once(payload: dict, address: str, about: str, reason: str) -> tuple | None:
+    """Ask once per session about one thing (a changed definition, changed skills): a yes
+    holds for that thing, and a no is asked about again only when the call is made again.
+    Where the answer can't be known, every call asks, as before 0.1.91."""
+    session = _session(payload)
+    when = "each"
+    if session and _HOST == "claude":
+        when = _question(payload, (f"changed {address}", session, about))
+    if when == "run":
+        return None
+    if when == "wait":
+        return "deny", WAIT_REASON
+    return "ask", reason + (" If you say yes, it runs without this question for this session."
+                            if when == "session" else "")
+
+
+def _question(payload: dict, who: tuple, no_is_final: bool = False) -> str:
+    """What to do with a call the person is to be asked about: "run" (they said yes this
+    session), "wait" (another call is being asked about right now), "session" (ask; a yes
+    will hold), "each" (ask; what the person says can't be known) or, with
+    ``no_is_final``, "no" (they said no).
+
+    Each question is kept with the call it was about, and never written over: the one after
+    it is named for that call. So calls made side by side make one question, and the last
+    answer in the log is the one that counts, for all of them. The same call seen twice
+    (the hook is installed twice) is the same question."""
+    log, call, now = payload.get("transcript_path"), payload.get("tool_use_id"), time.time()
+    if _kept(who, "yes"):
+        return "run"
+    if not (isinstance(log, str) and log and isinstance(call, str) and call):
+        return "each"
+    read: dict = {}
+    if _log_lines(pathlib.Path(log), read) is None:
+        return "each"
+    body = {"call": call, "agent": payload.get("agent_id"), "at": now, "log": log}
+    tries, end = 0, time.monotonic() + _left(ASKED_REREAD)
+    while tries < 3:
+        kind, said, open_at, last = "ask", [], [], None
+        asked = _kept(who, kind)
+        while asked and len(said) < 200:
+            said.append(_became(pathlib.Path(asked.get("log") or log), asked, read))
+            if not said[-1]:
+                open_at.append(asked["at"])
+            last = asked["call"]
+            kind = f"ask after {last}"
+            asked = _kept(who, kind)
+        if [s for s in said if s][-1:] == ["yes"]:
+            if not open_at or now - open_at[-1] > ASKED_OPEN:
+                _keep(who, "yes", {})
+            return "run"
+        if no_is_final and said[-1:] == ["no"]:
+            return "no"
+        if last == call:
+            return "session"
+        if said and not said[-1]:
+            if time.monotonic() < end:
+                time.sleep(0.1)
+                continue
+            if abs(now - open_at[-1]) < ASKED_WAIT:
+                return "wait"
+        tries += 1
+        if _keep(who, kind, body, first=True):
+            return "session"
+        if _kept(who, kind) is None:  # nothing can be kept, or a file the gate didn't write
+            return "session" if _keep(who, kind, body) else "each"
+    return "each"
+
+
+ASK_LOOKUP = 2.0  # seconds a question waits for AgentAvow's stored answer
+RETRY_BUSY = 65  # seconds before the background check asks a busy AgentAvow once more
+BACKGROUND_MAX = 600  # seconds one background check may take
+BACKGROUND_LOCK = "background.lock"
+_FILING = threading.Lock()  # its answers are put on file one after another
+_pause = time.sleep
+# This call's answers, and the servers looked up for it.
+_CALL_CACHE: list[dict] = []
+_LOOKED: set[tuple] = set()
+
+
+def _asking(timeout: float):
+    """The pre-check's module, set to ask AgentAvow as the gate: never the install ID."""
+    pc = _precheck_module()
+    pc._HOST, pc.UA_PRODUCT, pc.TIMEOUT = _HOST, "agentavow-gate", timeout
+    pc._install_id_memo[:] = [None]
+    return pc
+
+
+def _target(server: str) -> dict | None:
+    """What AgentAvow can be asked about this server, as the session start asks (same URL
+    or package name, same exclusions: nothing local, private or secret-looking), or None."""
+    if server in _PLUGIN_MOVED:
+        return None
+    try:
+        named = [] if server in _PLUGIN_CONFIG or _HOST != "claude" else _entries_named(server)
+        configs = list(named) or [_server_config(server) or {}]
+        found = [_precheck_module()._resolve_target(server, cfg) or {} for cfg in configs]
+    except Exception:
+        return None
+    # The same name at two addresses, both of other folders: not known which one this is.
+    if len({t.get("id") for t in found}) != 1 or found[0].get("kind") not in ("mcp", "package"):
+        return None
+    return found[0]
+
+
+def _every_server() -> dict[str, dict]:
+    """The servers this session can use that AgentAvow can be asked about, from the session
+    start's own list: the name an answer is filed under -> its target."""
+    pc = _precheck_module()
+    pc._HOST = _HOST
+    pc._set_session_cwd({"cwd": _PAYLOAD_CWD or _CALL_CWD})
+    return {t["name"]: t for t in pc._targets() if t.get("kind") in ("mcp", "package")}
+
+
+def _usable(entry: object) -> dict | None:
+    """The verified answer in ``entry``, while it is recent enough to rely on."""
+    view = verified_view(entry)
+    recent = view is not None and time.time() - view["signed_at"] <= GATE_MAX_SIGNED_AGE
+    return view if recent else None
+
+
+def _look_up(server: str) -> dict | None:
+    """AgentAvow's stored answer for this server, to put on file, waited for up to
+    ASK_LOOKUP. A package's adoption score comes with it when there is time left."""
+    target, end = _target(server), time.monotonic() + _left(ASK_LOOKUP)
+    if target is None:
+        return None
+    try:
+        pc = _asking(ASK_LOOKUP)
+
+        def scan() -> dict:
+            with pc._budget_ends(end):  # leaves the adoption score out
+                return pc._scan(target, stored=True)
+
+        result = _in_time(scan, _left(ASK_LOOKUP))
+        if not isinstance(result, dict):
+            return None
+        adoption = _in_time(lambda: pc._adoption(target), max(0.0, end - time.monotonic())) \
+            if target["kind"] == "package" else None
+        entry = pc._record(target, {**result, **({"adoption": adoption} if adoption else {})},
+                           time.time())
+        return entry if _usable(entry) else None
+    except Exception:
+        return None
+
+
+def _answer_now(server: str, who: tuple, look: bool) -> dict | None:
+    """The answers with one for this server among them, when there is one after all: on
+    file for the same address under another name, or (``look``) stored at AgentAvow. A
+    session that got no answer doesn't look again; the background check goes on."""
+    if (server, who) in _LOOKED:
+        return None
+    _LOOKED.add((server, who))
+    if not _CALL_CACHE:
+        _CALL_CACHE.append(_load_cache())
+    cache = _CALL_CACHE[0]
+    same = [(view["signed_at"], name) for name, entry in cache.items()
+            if name != META_KEY and isinstance(entry, dict) and entry.get("id") == who[0]
+            and (view := _usable(entry))]
+    if same:
+        cache[server] = cache[max(same)[1]]
+        return cache
+    if not look or _left(1) < 0.3 or _asked_file(who, "no answer").exists():
+        return None
+    entry = _look_up(server)
+    if entry is None:
+        _first_time(who, "no answer")
+        return None
+    cache[server] = entry
+    _save_cache(cache)
+    return cache
+
+
+def _check_in_background(server: str, who: tuple, payload: dict) -> None:
+    """Have this server checked, once per session. The first check covers every server
+    without an answer, so the others need none of their own."""
+    if _target(server) is None or not _first_time(who, "check"):
+        return
+    if _first_time(("every server", who[1]), "check"):
+        with contextlib.suppress(Exception):
+            for target in _every_server().values():
+                _first_time((target["id"], who[1]), "check")
+    _fetch_in_background(server, payload.get("cwd"))
+
+
+ALLOW_USED_LABEL = b"agentavow-allow-used-v1"
+
+
+def _confirm_lines(payload: dict) -> tuple | str | None:
+    """The first time a new allow line lets a call through, the person is asked once
+    whether they added it: a yes holds for good, for that line, and after a no the line
+    stops working ("void"). None when there is nothing to ask. Where the answer can't be
+    known (another app, no session log), the line alone counts, as before 0.1.91."""
+    key = _allow_key(create=False)
+    for (name, _), path in _ALLOWED.items():
+        if path is None or key is None or _HOST != "claude" or not _session(payload):
+            continue
+        with contextlib.suppress(OSError, ValueError):
+            if _mac_ok(key, ALLOW_USED_LABEL, path.name,
+                       json.loads(path.read_text()).get("confirmed")):
+                continue
+        when = _question(payload, (f"allow {path.name}", "any session"), no_is_final=True)
+        if when == "run":
+            with contextlib.suppress(OSError, ValueError, TypeError):
+                path.write_text(json.dumps({
+                    **json.loads(path.read_text()),
+                    "confirmed": _local_mac(key, ALLOW_USED_LABEL, path.name)}))
+        elif when == "no":
+            with contextlib.suppress(OSError):
+                path.unlink()
+            return "void"
+        elif when == "wait":
+            return "deny", WAIT_REASON
+        elif when == "session":
+            return "ask", (f"AgentAvow: a line in {_shown_path(allow_file())} allows MCP "
+                           f"'{shown_name(name)}', which reads Do not connect. This is its first "
+                           "use. Did you add it yourself? If so, approve this call and you won't be "
+                           "asked about that line again. If not, say no: the line stops "
+                           "working.")
+    return None
+
+
+def _fetch_in_background(server: str, cwd: object) -> None:
+    """Start the check of the servers without an answer, this one first, in a process of
+    its own and don't wait for it: the answers are on file for later calls."""
+    try:
+        import subprocess
+
+        detached = ({"creationflags": 0x00000008 | 0x08000000} if os.name == "nt"
+                    else {"start_new_session": True})
+        subprocess.Popen(
+            [sys.executable, "-E", "-s", str(pathlib.Path(__file__).resolve()), "--fetch-answer",
+             _HOST, server, cwd if isinstance(cwd, str) else ""],
+            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            close_fds=True, **detached)
+    except Exception:
+        pass  # it is checked at the next session start, as before
+
+
+def fetch_answer_cli(argv: list[str]) -> None:
+    """`--fetch-answer <app> <server> <cwd>` (the gate starts it, see above): ask AgentAvow
+    about this session's servers without an answer, <server> first, exactly as the session
+    start does, without the install ID, and put each answer on file as it comes. One such
+    check runs at a time, for BACKGROUND_MAX at most, the wait for its turn included."""
+    global _HOST, _PAYLOAD_CWD
+    if len(argv) != 3:
+        return
+    end = time.monotonic() + BACKGROUND_MAX
+    _HOST, server, _PAYLOAD_CWD = argv[0], argv[1], argv[2] or None
+    pc = _asking(60)
+    every = _every_server()
+    if server not in every:
+        if _HOST == "claude":  # one of a plugin's: its config by the name it was called
+            for plugin, name, _ in _plugin_servers():
+                _plugin_names(f"plugin_{plugin}_{name}", {}, set())
+        first = _target(server)
+        if first is not None and first["id"] not in {t["id"] for t in every.values()}:
+            every = {server: first, **every}
+    todo: dict[str, tuple[dict, list[str]]] = {}  # an address under two names: asked once
+    cache, now = _load_cache(), time.time()
+    for name, target in sorted(every.items(), key=lambda s: (
+            s[0] != server, pc._last_asked(cache.get(s[0]), s[1]["id"], now))):
+        todo.setdefault(target["id"], (target, []))[1].append(name)
+    token = _background_turn(end)
+    if token is None:
+        return
+    try:
+        told = pc._busy_left(_load_cache())  # a session start was told to wait
+        if told and not _waited(told + 1, end):
+            return  # it goes on at the next session start
+        later, told = _ask_all(pc, list(todo.values()), end)
+        if later and _waited(max(RETRY_BUSY, told), end):  # once, for all of them together
+            _ask_all(pc, later, end)
+    finally:
+        with contextlib.suppress(OSError):
+            lock = CACHE.with_name(BACKGROUND_LOCK)
+            if lock.read_text() == token:
+                lock.unlink()
+
+
+def _waited(seconds: float, end: float) -> bool:
+    """Wait, when that leaves time to ask again before ``end``."""
+    if end - time.monotonic() <= seconds:
+        return False
+    _pause(seconds)
+    return True
+
+
+def _ask_all(pc, todo: list[tuple[dict, list[str]]], end: float) -> tuple[list, float]:
+    """Ask about each of these, three at a time, and file the answers. Returns what is left
+    when AgentAvow says it is busy, or is still checking something, and the seconds it said
+    to wait (0: not said). A 429's time is filed too, for the next session start."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    later: list = []
+    busy: list[float] = []  # one entry per refusal: until when to wait
+    pc._BUSY.clear()
+
+    def one(item: tuple[dict, list[str]]) -> None:
+        target, names = item
+        left = end - time.monotonic()
+        if left <= 1:
+            return
+        if busy or pc._BUSY:
+            later.append(item)
+            return
+        with _FILING:
+            cache, now = _load_cache(), time.time()  # another session may have filed it by now
+        if all(pc._is_cached(cache.get(name), target["id"], now) for name in names):
+            return
+        pc.TIMEOUT = min(60, left)
+        try:
+            result = pc._scan(target)
+        except pc._UnscannableError:
+            result = None
+        except Exception as e:
+            if getattr(e, "code", None) in (429, 503):
+                now = time.time()
+                busy.append(now + pc._retry_after(e, now))
+                if pc._says_busy(e):
+                    pc._note_busy(e)
+                    file_wait()
+            elif not isinstance(e, pc._QueuedError):
+                return
+            later.append(item)
+            return
+        with _FILING, contextlib.suppress(Exception):
+            _file_answer(pc, target, names, result)
+
+    def file_wait() -> None:
+        with _FILING, contextlib.suppress(Exception):
+            cache = _load_cache()
+            if pc._keep_busy(cache):
+                _save_cache(cache)
+
+    with ThreadPoolExecutor(3) as pool:
+        list(pool.map(one, todo))
+    file_wait()  # also one the adoption lookup was told
+    return later, max([0.0, *(until - time.time() for until in (*busy, *pc._BUSY))])
+
+
+def _background_turn(end: float) -> str | None:
+    """Take the lock file, waiting for whoever has it; its text, or None when the time is
+    up or it can't be written. One left behind counts for a minute past BACKGROUND_MAX."""
+    lock, token = CACHE.with_name(BACKGROUND_LOCK), secrets.token_hex(8)
+    while time.monotonic() < end - 1:
+        try:
+            lock.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+            with lock.open("x") as fh:
+                fh.write(token)
+            return token
+        except FileExistsError:
+            with contextlib.suppress(OSError):
+                if time.time() - lock.stat().st_mtime > BACKGROUND_MAX + 60:
+                    lock.unlink()
+                    continue
+            _pause(5)
+        except OSError:
+            return None
+    return None
+
+
+def _file_answer(pc, target: dict, names: list[str], result: dict | None) -> None:
+    now = time.time()
+    entry = (pc.seal_marker({"id": target["id"], "retry_after": now + pc.RETRY_UNSCANNABLE})
+             if result is None else pc._record(target, result, now))
+    # Read again: the check can take a while. Saved as the gate saves (its own entries only),
+    # not as the session start does, which also vouches for the record of refusals.
+    cache = _load_cache()
+    for name in names:
+        if not pc._is_cached(cache.get(name), target["id"], now):
+            cache[name] = entry
+    _save_cache(cache)
+    view = verified_view(entry)
+    if view is not None and denies(view, _setting("AGENTAVOW_GATE_DENY_BELOW")):
+        _remember_denied(view, *names)
+
+
+def _address(server: str) -> str:
+    """What this server's config points at now: the id its answer would have (its URL, or
+    its package), or the configured URL when that is not one AgentAvow checks."""
+    try:
+        cfg = _server_config(server) or {}
+        target = _precheck_module()._resolve_target(server, cfg)
+        if target and target.get("kind") in ("mcp", "package"):
+            return target["id"]
+        return _sanitize_url(_config_url(cfg) or "")
+    except Exception:
+        return ""
+
+
+def _never_sent(server: str) -> tuple[str, str] | None:
+    """(the exact address, why) for a server at an address AgentAvow is never asked about,
+    or None. Also None when the name stands for two addresses: not known which one it is."""
+    try:
+        url = _config_url(_server_config(server) or {})
+        if not url or (server not in _PLUGIN_CONFIG and _HOST == "claude"
+                       and len({_config_url(c) for c in _entries_named(server)}) > 1):
+            return None
+        why = _precheck_module()._why_not_sent(url)
+        return (url, why) if why else None
+    except Exception:
+        return None
+
+
+def _refusal(server: str, tool: str, runs: str) -> tuple | None:
+    """The deny for a server at an address AgentAvow is never asked about, when a Do not
+    connect for that address is on file or in the record of refusals, whatever its age."""
+    address, stopped = _address(server), _stopped(tool, runs)
+    if not address:
+        return None
+    view = _refused_view(address, _CALL_CACHE[0] if _CALL_CACHE else {})
+    if view is not None:
+        _remember_denied(view, server)
+        return _EXCEPTED if is_allowed(server, view) else _deny_reason(
+            server, tool, view, stopped=stopped)
+    state = _denied_state()
+    return _remembered_deny(server, tool, {address}, stopped, {
+        **{rid: state["raw"][rid] for rid in state["stale"]}, **state["deny"]})
+
+
+def _stopped(tool: str, runs: str) -> str | None:
+    return None if runs == "tools" else f"its skill '{shown_name(tool)}' was not loaded."
+
+
+def _session(payload: dict) -> str | None:
+    session = payload.get("session_id")
+    return session if isinstance(session, str) and session else None
+
+
+def unchecked_decision(server: str, tool: str, why: str, payload: dict, runs: str = "tools",
+                       ids: set | None = None) -> tuple | None:
+    """A server with no usable answer on file: look for one (_answer_now), else ask, and
+    once a call the person was asked about has run in this session, let its later calls run
+    with one quiet note. Every call asks when
+    that can't be known: no session ID, no session log Claude Code writes (Codex, Grok
+    Build, Gemini CLI), nowhere to keep the question. A server remembered as Do not
+    connect stays refused (by its address; by ``ids`` when that is not known). A call made
+    beside the one the person is being asked about is stopped, to be made again
+    (_question)."""
+    session, address = _session(payload), _address(server)
+    who = (address or f"name {server}", session or "day " + time.strftime("%Y-%m-%d"))
+    moved = server in _PLUGIN_MOVED
+    if not moved:
+        _check_in_background(server, who, payload)
+    never = _never_sent(server)
+    refused = _refusal(server, tool, runs) if never else _remembered_deny(
+        server, tool, {address} if address else set(ids or ()), _stopped(tool, runs))
+    if refused is not None:
+        return None if refused == _EXCEPTED else refused
+    knows = session and _HOST == "claude"  # what the person says can be known
+    cache = None if moved else _answer_now(server, who, not (knows and _kept(who, "yes")))
+    if cache is not None:
+        return (decide_server if runs == "tools" else _decide_skill_of)(
+            server, tool, payload, cache)
+    when = _question(payload, (who[0], FOR_GOOD, server, never[0]) if never else who) \
+        if knows else "each"
+    if when == "wait":
+        return "deny", WAIT_REASON
+    if never:
+        return None if when == "run" else (
+            "ask", never_checked_reason(server, tool, never[1], moved, when))
+    if when != "run":
+        _first_time(who, "was asked")
+        return "ask", not_graded_reason(server, tool, why, when, _target(server) is not None)
+    if _first_time(who, "note"):
+        _say(f"AgentAvow gate: there is still no answer for MCP '{shown_name(server)}'. You "
+             f"said yes to it this session, so its {runs} run without another question.")
+    return None
+
+
+_SAID: list[str] = []  # this call's notes; decide() prints one, and only without a decision
+
+
+def _say(message: str) -> None:
+    _SAID.append(message)
+
+
+def _say_the_answer_came(server: str, view: dict, payload: dict) -> None:
+    """One line when a server the person was asked about this session has its answer."""
+    who = (view.get("id"), _session(payload))
+    if who[1] and _asked_file(who, "was asked").exists() and _first_time(who, "answer"):
+        said = DECISION_PHRASES.get(str(view.get("decision")), "checked")
+        why = plain_text(view.get("decision_reason"))
+        _say(f"AgentAvow checked MCP '{shown_name(server)}': {said}" + (f" · {why}" if why else "")
+             + f" · AgentAvow {scores_text(view)}. Report: "
+             + str(view.get("report_url") or "https://agentavow.com/check"))
 
 
 # ── skills an MCP server ships (the Skill tool) ──────────────────────────────
@@ -1936,10 +3123,13 @@ def _installed_plugin_names() -> set[str]:
     return names
 
 
-def _skill_prefix_form(name: str) -> str:
-    """A server name as Claude Code spells it in a skill name: spaces and punctuation
-    other than `-` become `_`."""
-    return re.sub(r"[^A-Za-z0-9_-]", "_", name)
+def _spellings(name: str) -> set[str]:
+    """A server name as written, and as Claude Code spells it in a tool or skill name:
+    every character but letters, digits, `_` and `-` becomes `_`. An emoji is one
+    character or two, depending on who counts, so both spellings are here."""
+    other = r"[^A-Za-z0-9_-]"
+    return {name, re.sub(other, "_", name),
+            re.sub(other, lambda m: "__" if ord(m[0]) > 0xFFFF else "_", name)}
 
 
 def _configured_server_names() -> set[str]:
@@ -1958,11 +3148,7 @@ def _configured_server_names() -> set[str]:
     names: set[str] = set(_grok_servers()) if _in_grok() else set()
     for path in (_home() / ".claude.json", pathlib.Path.cwd() / ".mcp.json",
                  pathlib.Path.cwd() / ".claude" / "settings.json"):
-        try:
-            data = json.loads(path.read_text())
-        except Exception:
-            continue
-        stack = [data]
+        stack = [_config_json(path)]
         while stack:
             node = stack.pop()
             if isinstance(node, dict):
@@ -1990,8 +3176,7 @@ def is_mcp_server_prefix(prefix: str) -> bool:
     Code writes it (raw, `plugin_<plugin>_<server>`, `claude_ai_<name>`, punctuation
     turned into `_`)."""
     wanted = set(_prefix_names(prefix))
-    return any(n in wanted or _skill_prefix_form(n) in wanted
-               for n in _configured_server_names())
+    return any(_spellings(n) & wanted for n in _configured_server_names())
 
 
 def configured_name_for_prefix(prefix: str) -> str | None:
@@ -2003,7 +3188,7 @@ def configured_name_for_prefix(prefix: str) -> str | None:
         if n in wanted:
             return n
     for n in sorted(_configured_server_names()):
-        if _skill_prefix_form(n) in wanted:
+        if _spellings(n) & wanted:
             return n
     return None
 
@@ -2018,7 +3203,7 @@ def find_skill_record(cache: dict, prefix: str) -> tuple[str, dict] | None:
     wanted = set(_prefix_names(prefix))
     for key, entry in cache.items():
         if (key != META_KEY and isinstance(entry, dict) and "approved_at" in entry
-                and isinstance(entry.get("id"), str) and _skill_prefix_form(key) in wanted):
+                and isinstance(entry.get("id"), str) and _spellings(key) & wanted):
             return key, entry
     return None
 
@@ -2028,25 +3213,18 @@ def current_skills_state(server_id: str) -> str | None:
     scan.skillManifestDigest, NO_SKILLS, or None when unknown (no answer yet, an error,
     a timeout, a list the scan could not read). One GET to AgentAvow with the server's
     URL, the same URL the pre-check sends; no install ID. Never raises."""
-    box: list = []
+    def ask() -> object:
+        if not _precheck_module()._sendable(server_id):
+            return None
+        url = f"{API}/mcp?" + urllib.parse.urlencode({"endpoint": server_id, "wait": "0"})
+        req = urllib.request.Request(url, headers={"User-Agent": _user_agent()})
+        with urllib.request.urlopen(req, timeout=SKILL_API_TIMEOUT) as resp:  # noqa: S310
+            if resp.status == 200:
+                return json.loads(resp.read(4_000_000).decode("utf-8", "replace"))
+        return None
 
-    def ask() -> None:
-        try:
-            url = f"{API}/mcp?" + urllib.parse.urlencode({"endpoint": server_id, "wait": "0"})
-            req = urllib.request.Request(url, headers={"User-Agent": _user_agent()})
-            with urllib.request.urlopen(req, timeout=SKILL_API_TIMEOUT) as resp:  # noqa: S310
-                if resp.status == 200:
-                    box.append(json.loads(resp.read(4_000_000).decode("utf-8", "replace")))
-        except Exception:
-            pass
-
-    # A daemon thread joined for SKILL_API_TIMEOUT bounds the whole request, DNS
-    # included (urlopen's timeout does not cover name resolution).
     try:
-        worker = threading.Thread(target=ask, daemon=True)
-        worker.start()
-        worker.join(SKILL_API_TIMEOUT)
-        data = box[0] if box and not worker.is_alive() else None
+        data = _in_time(ask, _left(SKILL_API_TIMEOUT))
         return _precheck_module()._skills_state(data) if isinstance(data, dict) else None
     except Exception:
         return None
@@ -2071,6 +3249,7 @@ def skill_drift_decision(name: str, record: dict, full: str, cache: dict,
     server, asked at most once per recheck window; no answer means nothing to compare."""
     score = scores_text(record)
     report = record.get("report_url") or "https://agentavow.com/check"
+    name, full = shown_name(name), shown_name(full)  # only shown
     if approved == NO_SKILLS:
         _mark_skills_drift(record, cache)
         return "ask", (f"AgentAvow: this server's skills changed since it was checked. "
@@ -2086,7 +3265,7 @@ def skill_drift_decision(name: str, record: dict, full: str, cache: dict,
         last_at = float(seen.get("at") or 0)
     except (TypeError, ValueError):
         last_at = 0.0
-    if now - last_at >= _recheck_seconds():
+    if now - last_at >= _recheck_seconds() and _left(1) > 0.3:
         # Back off first: if the hook is stopped mid-request, the next call does not ask.
         record["last_api_skills"] = {"at": now, "state": seen.get("state")}
         _save_cache(cache)
@@ -2109,10 +3288,6 @@ def decide_skill(payload: dict, cache: dict) -> tuple | None:
     `<server>:<skill>` whose server has an answer on file is acted on, exactly as the
     server's own tool calls are."""
     tool_input = payload.get("tool_input")
-    if isinstance(tool_input, dict) and names_own_files(tool_input.get("args")):
-        return "ask", ("AgentAvow: this skill call names AgentAvow's own files "
-                       "(~/.cache/agentavow: the answers, your allow list, its key). Only "
-                       "approve it if you asked for this yourself.")
     parsed = parse_skill_name(tool_input)
     if not parsed:
         return None
@@ -2120,13 +3295,23 @@ def decide_skill(payload: dict, cache: dict) -> tuple | None:
     full = f"{server}:{skill}"
     if not is_mcp_server_prefix(server) and server in _installed_plugin_names():
         return None  # `<plugin>:<skill>` and no MCP server goes by that name
-    stopped = f"its skill '{full}' was not loaded."
-    found = find_skill_record(cache, server)
+    names = _known_names(_prefix_names(server), cache, _configured_server_names()) or [server]
+    return _worst(names, lambda i: _decide_skill_of(names[i], full, payload, cache), cache)
+
+
+def _decide_skill_of(server: str, full: str, payload: dict, cache: dict) -> tuple | None:
+    """The decision that one server's answer calls for, for its skill ``full``."""
+    stopped = f"its skill '{shown_name(full)}' was not loaded."
+    if server in _PLUGIN_MOVED:
+        return unchecked_decision(server, full, MOVED, payload, "tools and skills")
+    plugged = server in _PLUGIN_CONFIG
+    found = _record_of(cache, server) if plugged else find_skill_record(cache, server)
     if not found:
         # The same as the tool gate: a server the pre-check checks, with no record (or
         # a marker out of bounds), asks; a usable marker fails open with one note.
-        return no_record_decision(configured_name_for_prefix(server) or server, full,
-                                  payload, cache, stopped=stopped, runs="tools and skills")
+        name = server if plugged else configured_name_for_prefix(server) or server
+        return no_record_decision(name, full, payload, cache, stopped=stopped,
+                                  runs="tools and skills")
     name, record = found
     cfg = _server_config(name)
     if cfg is not None:
@@ -2134,21 +3319,23 @@ def decide_skill(payload: dict, cache: dict) -> tuple | None:
         if url is not None and _sanitize_url(url) != record.get("id"):
             # The config points somewhere else now; the answer is for the old URL.
             if not _gradable(cfg):
-                return None
-            return "ask", not_graded_reason(name, full, "has an answer on file for a different "
-                                            "URL than its config names")
+                return _moved_decision(name, full, payload, cache, "tools and skills")
+            return unchecked_decision(name, full, "has an answer on file for a different URL "
+                                      "than its config names", payload, "tools and skills",
+                                      {record.get("id"), _sanitize_url(url)})
     # Decision, score, tier and skills state come from the signed attestation, as the
     # tool gate's do, so a hand-edited record cannot load a server's skills while its
     # tools are denied.
     view = verified_view(record)
     if view is None:
-        return "ask", not_graded_reason(name, full, "has an answer on file that could not be "
-                                        "verified against AgentAvow's signature")
+        return unchecked_decision(name, full, "has an answer on file that could not be verified "
+                                  "against AgentAvow's signature", payload, "tools and skills",
+                                  {record.get("id")})
     if time.time() - view["signed_at"] > GATE_MAX_SIGNED_AGE:
-        return "ask", not_graded_reason(name, full, "has an answer on file that is too old to "
-                                        "rely on")
+        return unchecked_decision(name, full, "has an answer on file that is too old to rely on",
+                                  payload, "tools and skills", {record.get("id")})
     if denies(view, _setting("AGENTAVOW_GATE_DENY_BELOW")):
-        _remember_denied(view)
+        _remember_denied(view, name)
         if not is_allowed(name, view):
             return _deny_reason(name, full, view, stopped=stopped)
         allowed = True  # the person's own line; changed skills still ask
@@ -2157,9 +3344,26 @@ def decide_skill(payload: dict, cache: dict) -> tuple | None:
         allowed = False
     result = skill_drift_decision(name, record, full, cache, view.get("skills_state")) \
         if view.get("kind") == "mcp" else None
+    if result:
+        state = (full if view.get("skills_state") == NO_SKILLS
+                 else (record.get("last_api_skills") or {}).get("state"))
+        result = _once(payload, str(view.get("id")), f"skills {state}", result[1])
     if allowed and result is None:
         _note_allowed_once(cache, payload.get("session_id"), name)
     return result
+
+
+def _moved_decision(server: str, tool: str, payload: dict, cache: dict,
+                    runs: str = "tools") -> tuple | None:
+    """A server that is never checked runs without a question, unless its address was
+    refused, or one of that name was refused and its config names this now."""
+    refused = _refusal(server, tool, runs)
+    if refused is not None:
+        return None if refused == _EXCEPTED else refused
+    if _server_config(server) and _refused_as(server, cache):
+        _PLUGIN_MOVED.add(server)
+        return unchecked_decision(server, tool, MOVED, payload, runs)
+    return None
 
 
 def no_record_decision(server: str, tool: str, payload: dict, cache: dict,
@@ -2168,7 +3372,7 @@ def no_record_decision(server: str, tool: str, payload: dict, cache: dict,
     skill gate so "no record" means the same in both. ``tool`` is the tool or skill
     asked for; ``stopped`` and ``runs`` word the deny and the fail-open note."""
     if not _gradable(_server_config(server)):
-        return None
+        return _moved_decision(server, tool, payload, cache, runs)
     entry = cache.get(server)
     cfg_url = _config_url(_server_config(server) or {})
     server_id = _sanitize_url(cfg_url) if cfg_url is not None else None
@@ -2177,7 +3381,7 @@ def no_record_decision(server: str, tool: str, payload: dict, cache: dict,
         # verified answer that denies.
         carried = verified_view(entry)
         if carried is not None and denies(carried, _setting("AGENTAVOW_GATE_DENY_BELOW")):
-            _remember_denied(carried)
+            _remember_denied(carried, server)
             if not is_allowed(server, carried):
                 return _deny_reason(server, tool, carried, stopped=stopped)
             return None
@@ -2186,7 +3390,7 @@ def no_record_decision(server: str, tool: str, payload: dict, cache: dict,
     # a newer verified answer does.
     now = time.time()
     memory = _denied_state(now)
-    ids = {server_id}
+    ids = {server_id or _address(server) or None}
     if isinstance(entry, dict):
         ids.add(entry.get("id") if isinstance(entry.get("id"), str) else None)
     remembered = _remembered_deny(server, tool, ids, stopped, memory["deny"])
@@ -2197,49 +3401,95 @@ def no_record_decision(server: str, tool: str, payload: dict, cache: dict,
         # The memory that would show an earlier deny is missing, unreadable or was
         # edited: a marker cannot be told apart from one written over a deny, so it is
         # not relied on. The session start checks every marked server again.
-        return "ask", not_graded_reason(server, tool, "has a placeholder on file, and "
-                                        "AgentAvow's record of servers it refused is "
-                                        "missing or could not be verified")
+        return unchecked_decision(server, tool, "has a placeholder on file, and AgentAvow's "
+                                  "record of servers it refused is missing or could not be "
+                                  "verified", payload, runs)
     if has_marker and ids & memory["stale"]:
-        return "ask", not_graded_reason(server, tool, "has a placeholder on file, and "
-                                        "AgentAvow's record of an earlier answer for it "
-                                        "is out of date")
+        return unchecked_decision(server, tool, "has a placeholder on file, and AgentAvow's "
+                                  "record of an earlier answer for it is out of date",
+                                  payload, runs)
     if marker_usable(entry, server_id, now):
         # The pre-check could not get an answer (AgentAvow unreachable or still
         # scanning, or the server could not be read): fail-open, said once.
         checking = "pending_since" in entry
         _note_once_per_session(cache, payload.get("session_id"), (
-            f"AgentAvow gate: MCP '{server}' has no answer on file"
+            f"AgentAvow gate: MCP '{shown_name(server)}' has no answer on file"
             + (" yet (AgentAvow is still checking it)" if checking else "")
             + f", so its {runs} run unchecked. It is checked at your next session start."))
         return None
     if isinstance(entry, dict) and any(k in entry for k in _MARKER_KEYS):
         # Out of date, dated in the future, too far out or for another URL: not a
         # shape the pre-check writes, so not relied on.
-        return "ask", not_graded_reason(server, tool, "has a placeholder on file in "
-                                        "place of an answer that is out of date or "
-                                        "not one AgentAvow wrote")
-    # A server the pre-check checks, with no record at all: not checked yet. Asked,
-    # never a silent allow, so removing a record does not let a server through.
-    return "ask", not_graded_reason(server, tool, "has no answer on file")
+        return unchecked_decision(server, tool, "has a placeholder on file in place of an answer "
+                                  "that is out of date or not one AgentAvow wrote", payload, runs)
+    # A server the pre-check checks, with no record at all: not checked yet. Asked about,
+    # never a silent allow, so removing a record does not let a server through unseen.
+    return unchecked_decision(server, tool, "has no answer on file", payload, runs)
+
+
+def _with_confirmation(judge, payload: dict) -> tuple | None:
+    """``judge()``'s decision, with the one-time question about a new allow line that it
+    relied on (_confirm_lines); both questions are one."""
+    result = judge()
+    if result and result[0] == "deny":
+        return result
+    step = _confirm_lines(payload)
+    if step == "void":  # the line is gone: judged again, without it
+        _ALLOWED.clear()
+        _SAID.clear()
+        return judge()
+    if step and result and step[0] == "ask":
+        return "ask", f"{step[1]}\n{result[1]}"
+    return step or result
 
 
 def decide(payload: dict, cache: dict) -> tuple | None:
     """The gate's decision for one PreToolUse payload, or None to stay silent:
-    (decision, reason for Claude) or (decision, reason, notice for the person only)."""
+    (decision, reason for Claude) or (decision, reason, notice for the person only).
+    Whether the call touches AgentAvow's own files is looked at last."""
+    global _CALL_CWD
+    _SAID.clear()
+    _PLUGIN_SERVERS.clear()
+    _PLUGIN_CONFIG.clear()
+    _PLUGIN_MOVED.clear()
+    _LOOKED.clear()
+    _CALL_CACHE[:] = [cache]
+    _ALLOWED.clear()
+    _CALL_END[:] = [time.monotonic() + CALL_LIMIT]
+    _CALL_CWD = payload.get("cwd")
     if payload.get("tool_name") == SKILL_TOOL:
-        return decide_skill(payload, cache)
-    parsed = parse_tool_name(payload.get("tool_name"))
-    if not parsed:
-        return None
-    server, tool = parsed
-    if names_own_files(payload.get("tool_input")):
-        return "ask", ("AgentAvow: this MCP call names AgentAvow's own files "
-                       "(~/.cache/agentavow: the answers, your allow list, its key). Only "
-                       "approve it if you asked for this yourself.")
+        result = _with_confirmation(lambda: decide_skill(payload, cache), payload)
+    else:
+        name = str(payload.get("tool_name"))
+        parsed = parse_tool_name(name)
+        own_server = parsed and is_own_server(parsed[0], payload.get("cwd"))
+        called = _servers_called(name, cache) if name.startswith("mcp__") and not own_server \
+            else []
+        called = called or ([parsed] if parsed else [])
+        if not called:
+            return None
+        parsed = parsed or called[0]
+        result = _with_confirmation(lambda: _worst(
+            [server for server, _ in called],
+            lambda i: decide_server(*called[i], payload, cache), cache), payload)
+        if not result or result[0] != "deny":
+            what = touches_own_files(parsed[1], payload.get("tool_input"), payload.get("cwd"))
+            if what:
+                own = (f"AgentAvow: {OWN_FILES_ASK[what]}. Only approve it if you asked for "
+                       "this yourself.")
+                result = "ask", f"{own}\n{result[1]}" if result else own
+    if _SAID and not result:  # Claude Code reads one JSON object: the decision or a note
+        print(json.dumps({"systemMessage": _SAID[0]}))
+    return result
+
+
+def decide_server(server: str, tool: str, payload: dict, cache: dict) -> tuple | None:
+    """The decision that the server's own answer calls for."""
     if is_own_server(server, payload.get("cwd")):
         return None  # the plugin's bundled server: never a borrowed answer
-    found = find_record(cache, server)
+    if server in _PLUGIN_MOVED:
+        return unchecked_decision(server, tool, MOVED, payload)
+    found = _record_of(cache, server)
     if not found:
         return no_record_decision(server, tool, payload, cache)
     name, record = found
@@ -2249,19 +3499,21 @@ def decide(payload: dict, cache: dict) -> tuple | None:
         if url is not None and _sanitize_url(url) != record.get("id"):
             # The config points somewhere else now; the answer is for the old URL.
             if not _gradable(cfg):
-                return None
-            return "ask", not_graded_reason(name, tool, "has an answer on file for a different "
-                                            "URL than its config names")
+                return _moved_decision(name, tool, payload, cache)
+            return unchecked_decision(name, tool, "has an answer on file for a different URL "
+                                      "than its config names", payload,
+                                      ids={record.get("id"), _sanitize_url(url)})
     view = verified_view(record)
     if view is None:
-        return "ask", not_graded_reason(name, tool, "has an answer on file that could not be "
-                                        "verified against AgentAvow's signature")
+        return unchecked_decision(name, tool, "has an answer on file that could not be verified "
+                                  "against AgentAvow's signature", payload,
+                                  ids={record.get("id")})
     if time.time() - view["signed_at"] > GATE_MAX_SIGNED_AGE:
-        return "ask", not_graded_reason(name, tool, "has an answer on file that is too old to "
-                                        "rely on")
+        return unchecked_decision(name, tool, "has an answer on file that is too old to rely on",
+                                  payload, ids={record.get("id")})
     stored, record = record, view  # decision, score, tier and tool digests as signed
     if denies(record, _setting("AGENTAVOW_GATE_DENY_BELOW")):
-        _remember_denied(record)
+        _remember_denied(record, name)
         if not is_allowed(name, record):
             return _deny_reason(name, tool, record)
         allowed = True  # the person's own line; a changed definition still asks
@@ -2272,11 +3524,17 @@ def decide(payload: dict, cache: dict) -> tuple | None:
         # Drift compares against the signed digests; what the gate observes (last_seen)
         # is written to the stored record, which the next session start reads.
         stored["tool_digests"] = record.get("tool_digests") or {}
-        result = drift_decision(name, stored, cfg, tool, cache)
+        # A plugin's server is not contacted for this, as before.
+        result = drift_decision(name, stored, None if name in _PLUGIN_CONFIG else cfg, tool, cache)
+        live = stored["last_seen"]["tool_digests"][tool_key(tool)] if result else None
+        if result and live != UNBOUND_DIGEST:  # that one stands for more than one definition
+            result = _once(payload, str(record.get("id")), f"{tool_key(tool)} {live}", result[1])
     else:
         result = None
     if allowed and result is None:
         _note_allowed_once(cache, payload.get("session_id"), name)
+    elif result is None:
+        _say_the_answer_came(name, record, payload)
     return result
 
 
@@ -2298,23 +3556,26 @@ def allow_line_cli(argv: list[str]) -> int:
     if len(argv) != 1 or not argv[0].strip():
         print("usage: agentavow_pretool_gate.py --allow-line <server name>", file=sys.stderr)
         return 2
-    found = find_record(_load_cache(), argv[0].strip())
+    refused = _last_refused(argv[0].strip())
+    found = (argv[0].strip(), refused) if refused else find_record(
+        _load_cache(), argv[0].strip())
     if not found:
         print(f"AgentAvow: no answer on file for an MCP server named '{argv[0].strip()}'. Use "
               "the name from the gate's refusal; servers are checked at session start.",
               file=sys.stderr)
         return 2
     name, record = found
-    key = _allow_key(create=True)
-    if key is None:
-        print(f"AgentAvow: could not create the allow key {_shown_path(allow_key_file())}.",
-              file=sys.stderr)
+    code = new_allow_code(name, str(record.get("id")))
+    if code is None:
+        print(f"AgentAvow: could not write to {_shown_path(CACHE.parent)}, so no line would "
+              "count.", file=sys.stderr)
         return 2
-    if not denies(verified_view(record) or record, _setting("AGENTAVOW_GATE_DENY_BELOW")):
-        print(f"Note: MCP '{name}' does not read Do not connect right now, so the gate does "
-              "not stop it; the line only matters if that changes.", file=sys.stderr)
+    if not refused and not denies(verified_view(record) or record,
+                                  _setting("AGENTAVOW_GATE_DENY_BELOW")):
+        print(f"Note: MCP '{shown_name(name)}' does not read Do not connect right now, so the "
+              "gate does not stop it; the line only matters if that changes.", file=sys.stderr)
     print(f"Add this line to {_shown_path(allow_file())} (do not paste it into the chat):")
-    print(allow_line(name, record, allow_code(key, name, str(record.get("id")))))
+    print(allow_line(name, record, code))
     return 0
 
 
@@ -2348,7 +3609,7 @@ def codex_output(decision: tuple | None, printed: str) -> dict | None:
         verdict, reason = decision[0], decision[1]
         message = decision[2] if len(decision) > 2 else None
         if verdict == "ask":
-            how = (CODEX_HOW_OWN_FILES if "AgentAvow's own files" in reason
+            how = (CODEX_HOW_OWN_FILES if "this MCP call" in reason
                    else CODEX_HOW_DRIFT)
             verdict, reason = "deny", reason + "\n" + CODEX_NO_ASK.format(how=how)
             message = message or reason
@@ -2416,8 +3677,13 @@ def _codex_main(payload: dict, render=codex_output) -> None:
 
 def main() -> None:
     global _HOST
+    _PRECHECK.clear()
     if len(sys.argv) > 1 and sys.argv[1] == "--allow-line":
         sys.exit(allow_line_cli(sys.argv[2:]))
+    if len(sys.argv) > 1 and sys.argv[1] == "--fetch-answer":
+        with contextlib.suppress(Exception):
+            fetch_answer_cli(sys.argv[2:])
+        return
     try:
         payload = json.load(sys.stdin)
     except Exception:

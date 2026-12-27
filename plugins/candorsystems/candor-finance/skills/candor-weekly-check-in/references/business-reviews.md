@@ -41,9 +41,10 @@ candor_write({
 })
 ```
 
-4. If the owner wants a saved page for the period (or the closing response
-   offers one), load the `period_review` template and save a snapshot attached
-   to that review:
+4. Offer a snapshot of the closed review. If the owner requests or agrees
+   to keep it, load `period_review`, preview the page and save it after
+   closing so it includes the decisions. Attach it as agreed with
+   `reviews.update` using `review` and `report_key`.
 
 ```text
 candor_get({

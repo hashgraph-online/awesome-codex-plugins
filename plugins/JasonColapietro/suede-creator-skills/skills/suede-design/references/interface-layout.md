@@ -2,7 +2,9 @@
 
 Reuse the existing grid, density, spacing tokens and responsive strategy.
 Review grouping, reading order and adaptation through real content. A value
-that differs from a favored spacing multiplier is not a finding.
+that differs from a favored spacing multiplier is not a finding. For new work
+in a project with no layout rules, choose them with
+[layout systems](layout-systems.md) first.
 
 ## Inspect before proposing structure
 

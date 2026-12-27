@@ -25,7 +25,7 @@ Target users: developers and creators running the skill inside a Claude Code or 
 
 Use when asked \"What actually shipped this week?\" Separate merged, deployed, rolled out and directly verified changes.
 
-Out of scope — deployment (use suede-launch-packaging), editorial team production (use suede-newsroom), or posting announcements.
+Out of scope — deployment (use release preparation), editorial team production (use suede-newsroom), or posting announcements.
 
 ## Deployment Geography
 

@@ -177,7 +177,7 @@ choices:
   clock still read chapter numbers, so check those, and Twine or ink state
   variables, by hand against the State table in the branch map.
 
-[`examples/the-gull-rock-light`](../../../examples/the-gull-rock-light/)
+[`examples/the-gull-rock-light`](https://github.com/danjdewhurst/story-skills/tree/main/examples/the-gull-rock-light/)
 is a small branch-and-bottleneck story built this way.
 The `interactive-fiction` skill covers drafting and revising such a
 project: rejoins, endings, and path continuity.

@@ -25,7 +25,7 @@ Target users: developers and creators running the skill inside a Claude Code or 
 
 Use when asked to \"write evals for this AI feature\" or assess LLM, RAG, agent, classifier or generated-media behavior: AI-SPEC, failure rubric, executable cases, coverage and acceptance evidence.
 
-Out of scope — implementation review (suede-code), wiring existing evals into CI (suede-ci-gate), or coordinating builder lanes (suede-agent-teams).
+Out of scope — implementation review (suede-code), wiring existing evals into CI (suede-ci-gate), or coordinating builder lanes (multi-agent coordination).
 
 ## Deployment Geography
 

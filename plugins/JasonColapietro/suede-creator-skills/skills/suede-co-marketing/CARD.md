@@ -25,7 +25,7 @@ Target users: developers and creators running the skill inside a Claude Code or 
 
 Use when asked to \"find co-marketing partners\" or plan a joint campaign: evidence-backed fit, reciprocal value, format, roles, consent, shared KPIs and content.
 
-Out of scope — affiliate/referral programs (suede-referrals), software release packaging (suede-launch-packaging), or partner-facing sales collateral (suede-sales-enablement).
+Out of scope — affiliate/referral programs (suede-referrals), software release packaging (release preparation), or partner-facing sales collateral (suede-sales-enablement).
 
 ## Deployment Geography
 

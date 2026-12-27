@@ -2,13 +2,16 @@
 name: reproducibility-statement
 description: Prepare the reproducibility, transparency and open-science parts of a paper, including data and code availability statements, reproducibility checklists (NeurIPS, ICML, ICLR, ACL Responsible NLP, Nature reporting summaries), research artifact packaging (Zenodo DOI, CITATION.cff, environment lockfiles, seeds), ethics/broader-impact statements, CRediT author contributions, competing interests and AI-use disclosures. Use when a venue requires any of these statements or checklists, or when preparing code/data for release alongside a paper.
 license: MIT
-compatibility: No runtime dependencies.
+compatibility: Python 3.11+ standard library for scripts/cff_tool.py (CITATION.cff make and validate, offline). No other runtime dependencies.
 metadata:
-  version: "1.0"
-  category: research-writing
+  version: "1.1"
+  category: reproducibility-and-research-software
   maintainer: Kalaris Labs
   author: Kalaris Labs (Sayan Chowdhury)
-  tags: reproducibility, data availability, code availability, open science, FAIR, checklist, CRediT, Zenodo, ethics statement
+  last-reviewed: '2026-12-22'
+  review-interval-days: '90'
+  status: active
+  tags: CITATION.cff, reproducibility, data availability, code availability, open science, FAIR, checklist, CRediT, Zenodo, ethics statement
 ---
 
 # Reproducibility and Transparency Statements
@@ -85,8 +88,29 @@ Report hardware (GPU/CPU type and count), total compute (GPU-hours) for main exp
 - **Limitations / broader impact**: concrete failure modes, populations or settings where results
   may not hold, potential misuse, and mitigations.
 
+## 6. CITATION.cff (script-backed)
+
+Generate and validate with `scripts/cff_tool.py`; do not hand-write the YAML or recall the format from memory.
+Facts about the format (required keys, date and license formats, current version) are in
+`references/cff_facts.yaml`; re-check them at https://github.com/citation-file-format/citation-file-format.
+
+1. Collect from the user: title, every author (family, given, optional ORCID, affiliation), version, release date,
+   licence (SPDX id), repository URL, and the DOI only if a repository already minted one. Never invent any of them.
+2. Write `meta.json` (keys listed in `python scripts/cff_tool.py --help`) and run
+   `python scripts/cff_tool.py make meta.json --out CITATION.cff`. Exit 0 = written and valid; exit 1 = missing or
+   malformed data (read stderr, ask the user, re-run; max 2 loops); exit 2 = unreadable input.
+3. Validate any existing file with `python scripts/cff_tool.py validate CITATION.cff --json -`. Use
+   `--require-doi --require-version` for a release that is archived. Report each finding with its code.
+4. A `license-unchecked` warning is expected: the tool checks the id's shape, not membership in the SPDX list.
+   Say the licence id is unverified unless the user confirms it.
+5. The file describes the archive, not the paper. For a dataset deposit use `type: dataset`; for a paper citation
+   use the venue's BibTeX.
+
 ## Rules
 
+- Never generate or edit CITATION.cff without running `scripts/cff_tool.py` and reporting its exit code and findings.
+- Do not state a CITATION.cff key, format or version from memory; use `references/cff_facts.yaml`. If a lookup
+  fails, write `[UNVERIFIED: reason]` and keep going; never fill the gap.
 - Every statement must be true at submission time. Verify each link and accession works (logged out, private window).
 - Don't claim "fully reproducible" unless someone other than the author has rerun it from the README.
 - Answer checklists honestly. "No" with a justification beats an unjustified "Yes".
@@ -94,4 +118,5 @@ Report hardware (GPU/CPU type and count), total compute (GPU-hours) for main exp
 ## Related skills
 
 `ml-paper-writing`, `scientific-writing`, `venue-templates`, `datalad`, `lamindb`,
-`research-grants` (data management plans).
+`research-grants` (data management plans), `replication-package` (README, master script, rerun proof),
+`dataset-deposit` (DataCite/Zenodo metadata, sandbox dry run), `environment-capture` (software and hardware record).

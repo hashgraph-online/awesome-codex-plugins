@@ -1,6 +1,6 @@
 # CLI Reference (generated — do not edit)
 
-> Regenerate: `python api/scripts/skill-truth/generate.py`. CI enforces freshness.
+> Regenerate: `./test.sh generate`. CI enforces freshness.
 
 ## `admin`
 
@@ -1670,6 +1670,9 @@ Usage: forms create [OPTIONS]
 Options:
   --name TEXT                     name  [required]
   --description TEXT              description
+  --show-execution-after-signed-embed / --no-show-execution-after-signed-embed
+                                  show_execution_after_signed_embed (tri-
+                                  state; omit to leave unchanged).
   --confirmation-markdown TEXT    confirmation_markdown
   --workflow TEXT                 workflow ref (UUID or name) for workflow_id.
   --launch-workflow TEXT          workflow ref (UUID or name) for
@@ -1749,6 +1752,9 @@ Usage: forms update [OPTIONS] REF
 Options:
   --name TEXT                     name
   --description TEXT              description
+  --show-execution-after-signed-embed / --no-show-execution-after-signed-embed
+                                  show_execution_after_signed_embed (tri-
+                                  state; omit to leave unchanged).
   --confirmation-markdown TEXT    confirmation_markdown
   --workflow TEXT                 workflow ref (UUID or name) for workflow_id.
   --launch-workflow TEXT          workflow ref (UUID or name) for
@@ -1791,7 +1797,8 @@ Commands:
   create        Connect an existing workspace or Solution to a repository.
   delete        Disconnect Git from Workspace Sync or a Solution install.
   list          List Workspace Sync and visible Solution Git connections.
-  saved         List saved GitHub connections available in the current...
+  save-app      Save an installation using its GitHub repository access...
+  saved         List saved GitHub connections across authorized...
   setup         Open GitHub setup in Bifrost.
   setup-status  Show the latest GitHub App setup for the signed-in...
 ```
@@ -1849,12 +1856,29 @@ Options:
   --help                         Show this message and exit.
 ```
 
+### `git connections save-app`
+
+```
+Usage: git connections save-app [OPTIONS] SETUP_ID INSTALLATION_ID
+
+  Save an installation using its GitHub repository access without starting
+  Sync.
+
+Options:
+  --org TEXT               Bifrost organization ID or name.
+  --global                 Use Global scope.
+  --name TEXT              Connection name.
+  --allow-workspace-write  Allow a future reviewed Workspace binding.
+  --json                   Emit JSON instead of human-readable output.
+  --help                   Show this message and exit.
+```
+
 ### `git connections saved`
 
 ```
 Usage: git connections saved [OPTIONS]
 
-  List saved GitHub connections available in the current workspace.
+  List saved GitHub connections across authorized organizations.
 
 Options:
   --json  Emit JSON instead of human-readable output.
@@ -2129,6 +2153,59 @@ Options:
                                   leave unchanged).
   --json                          Emit JSON instead of human-readable output.
   --help                          Show this message and exit.
+```
+
+## `maintenance`
+
+```
+Usage: maintenance [OPTIONS] COMMAND [ARGS]...
+
+  Drain and resume the instance for a planned stop.
+
+Options:
+  --json  Emit JSON instead of human-readable output.
+  --help  Show this message and exit.
+
+Commands:
+  drain   Hold async work and refuse new sync calls until resumed.
+  resume  Resume admission for the generation returned by drain.
+  status  Show outstanding work and readiness to stop.
+```
+
+### `maintenance drain`
+
+```
+Usage: maintenance drain [OPTIONS]
+
+  Hold async work and refuse new sync calls until resumed.
+
+Options:
+  --json  Emit JSON instead of human-readable output.
+  --help  Show this message and exit.
+```
+
+### `maintenance resume`
+
+```
+Usage: maintenance resume [OPTIONS] GENERATION
+
+  Resume admission for the generation returned by drain.
+
+Options:
+  --json  Emit JSON instead of human-readable output.
+  --help  Show this message and exit.
+```
+
+### `maintenance status`
+
+```
+Usage: maintenance status [OPTIONS]
+
+  Show outstanding work and readiness to stop.
+
+Options:
+  --json  Emit JSON instead of human-readable output.
+  --help  Show this message and exit.
 ```
 
 ## `orgs`
@@ -3139,7 +3216,7 @@ Commands:
   pull              Pull captured entities into the local .bifrost/...
   pull-manifests    Pull captured entities into the local .bifrost/...
   scaffold-app      Scaffold a standalone_v2 React app (package.json,...
-  sdk               Manage the app's vendored Bifrost SDK.
+  sdk               Discover Solution SDKs and manage vendored App SDKs.
   start             Run the app's dev server + local workflows on one...
   swap-slugs        Atomically exchange two apps' slugs (v1→v2 migration...
   sync              Update a Git-connected Solution from its configured ref.
@@ -3205,6 +3282,9 @@ Options:
   --allow-inbound-access / --no-allow-inbound-access
                                   Let other installs target this one via per-
                                   call solution refs.
+  --allow-sdk-access / --no-allow-sdk-access
+                                  Publish this install's SDK to other
+                                  workflows and Solutions.
   --url TEXT                      Bifrost instance URL (default: current
                                   profile).
   --global                        Target global scope (org=NULL). Alias for
@@ -3414,6 +3494,9 @@ Options:
   --allow-inbound-access / --no-allow-inbound-access
                                   Let other installs target this one via per-
                                   call solution refs.
+  --allow-sdk-access / --no-allow-sdk-access
+                                  Publish this install's SDK to other
+                                  workflows and Solutions.
   --url TEXT                      Bifrost instance URL (default: current
                                   profile).
   --global                        Target global scope (org=NULL). Alias for
@@ -3450,6 +3533,9 @@ Options:
   --reactivate                    Reactivate an existing inactive
                                   (uninstalled) install of the same slug
                                   rather than refusing.
+  --allow-sdk-access / --no-allow-sdk-access
+                                  Permit calls to published Python exports on
+                                  a new installation.
   --help                          Show this message and exit.
 ```
 
@@ -3474,6 +3560,9 @@ Options:
   --connection TEXT               Saved GitHub connection name or ID in the
                                   install organization.
   --git-source-id TEXT            Authorized Solution GitHub App source UUID.
+  --allow-sdk-access / --no-allow-sdk-access
+                                  Permit calls to published Python exports on
+                                  a new installation.
   --global                        Target global scope (org=NULL). Alias for
                                   --org global.
   --org, --organization, --scope TEXT
@@ -3553,7 +3642,7 @@ Options:
 ```
 Usage: solution sdk [OPTIONS] COMMAND [ARGS]...
 
-  Manage the app's vendored Bifrost SDK.
+  Discover Solution SDKs and manage vendored App SDKs.
 
 Options:
   --help  Show this message and exit.
@@ -3561,6 +3650,8 @@ Options:
 Commands:
   deployed-status  Show deployed SDK status for Apps owned by a Solution...
   deployed-update  Queue deployed SDK update jobs for Apps owned by a...
+  discover         Show the public Python SDK discovered for a deployed...
+  stubs            Generate a typed ``.pyi`` stub for a deployed Solution...
   update           Re-vendor the Bifrost SDK into the app (re-download +...
 ```
 
@@ -3584,6 +3675,30 @@ Usage: solution sdk deployed-update [OPTIONS] SOLUTION_REF
 
 Options:
   --help  Show this message and exit.
+```
+
+#### `solution sdk discover`
+
+```
+Usage: solution sdk discover [OPTIONS] SOLUTION_REF
+
+  Show the public Python SDK discovered for a deployed Solution.
+
+Options:
+  --json  Emit JSON instead of human-readable output.
+  --help  Show this message and exit.
+```
+
+#### `solution sdk stubs`
+
+```
+Usage: solution sdk stubs [OPTIONS] SOLUTION_REF
+
+  Generate a typed ``.pyi`` stub for a deployed Solution SDK.
+
+Options:
+  --output FILE  Write the generated .pyi stub to this path instead of stdout.
+  --help         Show this message and exit.
 ```
 
 #### `solution sdk update`
@@ -3660,6 +3775,9 @@ Options:
   --allow-inbound-access / --no-allow-inbound-access
                                   Let other installs target this one via per-
                                   call solution refs.
+  --allow-sdk-access / --no-allow-sdk-access
+                                  Publish this install's SDK to other
+                                  workflows and Solutions.
   --url TEXT                      Bifrost instance URL (default: current
                                   profile).
   --global                        Target global scope (org=NULL). Alias for

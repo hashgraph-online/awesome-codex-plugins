@@ -12,7 +12,7 @@ Ask the user to sign in at https://runheed.com/login, create a project under Pro
 
 ## 2. Install
 ```bash
-pip install https://runheed.com/dl/runheed-0.1.7-py3-none-any.whl
+pip install https://runheed.com/dl/runheed-0.1.8-py3-none-any.whl
 ```
 Add the same URL to `requirements.txt` or `pyproject.toml` so the deploy installs it too.
 

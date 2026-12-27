@@ -60,9 +60,11 @@ state. Do not split these two blocks across shell calls:
 RUN_TIMESTAMP="$(date +%s)"
 RUN_NONCE="$(od -An -N16 -tx1 /dev/urandom | tr -d '[:space:]')"
 RUN_ID="flow-${RUN_TIMESTAMP}-${RUN_NONCE}"
+OCTOPUS_RESEARCH_EVIDENCE="${OCTOPUS_RESEARCH_EVIDENCE:-true}"
 HANDOFF_STATE_FILE=$("${OCTO_ROOT:?}/scripts/state-manager.sh" handoff_path) || exit 1
 python3 "$OCTO_ROOT/scripts/helpers/discovery-handoff.py" begin "$HANDOFF_STATE_FILE" "$RUN_ID" || exit 1
-printf 'OCTO_ROOT=%q\nRUN_ID=%q\nRUN_TIMESTAMP=%q\nRUN_NONCE=%q\n' "$OCTO_ROOT" "$RUN_ID" "$RUN_TIMESTAMP" "$RUN_NONCE"
+printf 'OCTO_ROOT=%q\nRUN_ID=%q\nRUN_TIMESTAMP=%q\nRUN_NONCE=%q\nOCTOPUS_RESEARCH_EVIDENCE=%q\n' \
+  "$OCTO_ROOT" "$RUN_ID" "$RUN_TIMESTAMP" "$RUN_NONCE" "$OCTOPUS_RESEARCH_EVIDENCE"
 ```
 
 Preserve these printed literal assignments in the task handoff. Include them
@@ -95,6 +97,22 @@ after compaction, reload the current phase resource before resuming execution.
 4. Read `codex-skills/flow-discover/references/complete.md`. Verify a nonempty synthesis,
    present complete findings, then persist completion if enabled. Do not report
    completion when dispatch, evidence, or presentation is missing.
+
+Align final research reports with `commands/research.md`'s 5-section template
+(`Executive Summary` -> `Themes` -> `Key Takeaways` -> `Sources` -> `Methodology`)
+and attribute every factual claim with `[Source N]` (resolved through `## Sources`
+via its ledger ID `[S00N]` or canonical source URL), a verifiable workspace
+`path:line` citation for local-only files, or `[Inference]`. `research-verify`
+mechanically audits body-line claims containing numbers, straight double-quoted
+quotations of at least 4 characters, workspace `path:line` citations, or ledger
+citations while treating `## Sources` as bibliographic metadata (skipping
+`## Sources` body lines) and skipping column-zero Markdown headings (`#...`) and
+column-zero triple-backtick (` ``` `) fenced code blocks (indented
+headings/fences and tilde fences are audited as body lines); uncited
+qualitative/non-numeric claims, curly or shorter (<4-character) quotations, and
+any factual/numeric claims or citations in `## Sources`, skipped headings, or
+skipped fenced blocks require explicit manual/reviewer attribution review before
+final delivery.
 
 Load `codex-skills/flow-discover/references/guidance.md` when selecting context-specific
 presentation, handling errors, checking quality, or consulting examples. It

@@ -2,7 +2,35 @@
 
 # Amazon Agent Skills for Claude and Codex
 
-Audit Amazon Ads campaigns, review Seller Central listings, or calculate the lowest price that covers your costs. Each Kuudo Skill specifies the data it needs, the steps your agent follows and the result you can check. Some accept exports or figures you supply. Live account work requires the corresponding Amazon MCP connection.
+Use [Amazon Seller Skills](https://www.kuudo.com/features/skills/amazon-seller/) to review listings, investigate returns and calculate a break-even price. Use [Amazon Ads Skills](https://www.kuudo.com/features/skills/amazon-ads/) to audit campaigns and check spending. Each Skill describes the inputs, the steps your agent follows and the result you can check.
+
+[Install in your client](#get-started) · [Try a seller example](#amazon-seller-skills-for-claude-and-codex) · [Try an ads audit](#amazon-ads-skills-for-claude-code)
+
+## Amazon Seller Skills for Claude and Codex
+
+**Can you tell whether a product has a high return rate from a returns file alone?** Try this example with the [refund and return monitor](skills/amazon-sp-refund-return-monitor/SKILL.md) after installation. The data is fictional. You can paste it directly into chat without connecting Seller Central.
+
+```text
+Use amazon-sp-refund-return-monitor. Work only from this US FBA summary
+for November 2026. Each row counts returned units for one SKU.
+
+sku,returned_units
+A,12
+B,28
+
+What share of all returns came from SKU A? Did its return rate exceed
+5%? Show the calculation and tell me what information is missing.
+```
+
+**Expected answer.** SKU A accounts for 12 of 40 returned units, or **30% of returns**. Its return rate is unknown. To check the 5% threshold, match returned units to units shipped for that SKU over a defined follow-up period.
+
+Try a second question. If 400 units of A shipped and 12 of those units came back within 30 days, the 30-day return rate for that group is **3%**.
+
+[Check the formulas](skills/amazon-sp-refund-return-monitor/references/computing-return-rate.md) · [See evaluation case 2](skills/amazon-sp-refund-return-monitor/evals/evals.json) · [Explore the returns workflow](https://www.kuudo.com/features/skills/amazon-seller/refund-return-monitor/)
+
+For a [live listing review](skills/amazon-sp-listing-optimizer/SKILL.md), connect your [Selling Partner tools](docs/mcp-configuration.md) and supply a SKU and marketplace. The workflow calls for a preview of changed attributes and your confirmation before submission.
+
+## Amazon Ads Skills for Claude Code
 
 **Try a Sponsored Products audit in Claude Code** (2.1.275 or later). Install the suite from within Claude Code:
 
@@ -16,7 +44,7 @@ One example from the audit evaluations: five campaigns account for 82% of spend 
 
 **What was validated?** Repository validation passed on December 11, 2026 for suite v0.13.0, which includes campaign auditor v0.5.0 as a Reference Skill. The evaluation file specifies expected agent behavior. The linked run checks the repository and packages. [Validation run](https://github.com/KuudoAI/skills/actions/runs/48869252526) · [Skill quality](#skill-quality)
 
-[Choose a Skill by job](#what-you-can-do) · [Install in your client](#get-started) · [Grok Bot templates for Amazon](#grok-bot-templates-for-amazon) · [Set up Claude step by step](https://www.kuudo.com/guides/claude-skills-for-amazon/) · [Create or request a Skill](#creating-skills)
+[Choose a Skill by job](#what-you-can-do) · [Grok Bot templates for Amazon](#grok-bot-templates-for-amazon) · [Set up Claude step by step](https://www.kuudo.com/guides/claude-skills-for-amazon/) · [Create or request a Skill](#creating-skills)
 
 ## What you can do
 
@@ -27,7 +55,9 @@ One example from the audit evaluations: five campaigns account for 82% of spend 
 | Get the right advertising data | [Account and marketplace selection](skills/amazon-ads-accounts/), [Amazon Ads reporting](skills/amazon-ads-reporting/) |
 | Go deeper on audiences and attribution | [Amazon Marketing Cloud analysis, SQL, and audiences](skills/amazon-ads-marketing-cloud/) |
 | Build campaigns and creative | [Campaign, keyword, and bid changes on the v1 API](skills/amazon-ads-campaign-management/), [DSP Performance+ and Brand+ setup](skills/amazon-ads-create-dsp-campaign/), [Review Requests campaigns for new-product reviews](skills/amazon-ads-review-requests/), [ad images and copy](skills/amazon-ads-creative-assets/) |
+| Research the competition | [Competitor offers, keyword landscapes and market entry](skills/amazon-sp-competitor-research/) |
 | Improve your product pages | [Listing and A+ Content optimization](skills/amazon-sp-listing-optimizer/), [listing compliance checks](skills/amazon-sp-listing-compliance/), [product image creation and review](skills/amazon-product-image/) |
+| Get Seller and Vendor Central reports | [Find, request, download and schedule SP-API reports](skills/amazon-sp-reporting-api/) |
 | Understand what drives sales and returns | [Sales and traffic analysis](skills/amazon-sp-sales-traffic-analyzer/), [refund and return monitoring](skills/amazon-sp-refund-return-monitor/) |
 | Protect your margins | [Profitability and break-even calculations](skills/amazon-profitability-calculator/), [repricing strategy](skills/amazon-sp-repricing/) |
 | Keep FBA stock flowing | [Stockout risk and restock timing](skills/amazon-sp-stockout-prevention/), [FBA inbound shipments](skills/amazon-sp-fba-inbound/) |

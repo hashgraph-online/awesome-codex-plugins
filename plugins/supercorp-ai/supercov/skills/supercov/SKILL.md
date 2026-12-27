@@ -1,6 +1,6 @@
 ---
 name: supercov
-description: Measures test coverage, mutation testing and code quality in a repository with the supercov CLI, and turns what it finds into small, focused tests or fixes. Use when the user asks to add or improve tests, find untested code or raise coverage, check whether tests would catch bugs (mutation testing, surviving mutants), or find what to refactor. Works with JavaScript, TypeScript, Python, Ruby, Rust, Go, Java and Kotlin projects.
+description: Measures test coverage, mutation testing and code quality in a repository with the supercov CLI, and turns what it finds into small, focused tests or fixes. Use when the user asks to add or improve tests, find untested code or raise coverage, check whether tests would catch bugs (mutation testing, surviving mutants), or find what to refactor. Works with JavaScript, TypeScript, Python, Ruby, Rust, Go, Java, Kotlin, PHP, C# and Dart projects.
 license: MIT
 ---
 
