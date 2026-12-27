@@ -47,9 +47,9 @@ compose it and run it. Examples of a complete prompt:
 
 ## 1. Ask who selects
 
-Entries live one per file: the shipped ones in
+Entries live one per file, in group folders under the shipped tree at
 `$NIGHTSHIFT_PLUGIN_ROOT/skills/nightshift/references/compose/shifts/`, and the owner's in the
-catalog folders [Owner knobs](https://github.com/orwa-mahmoud/nightshift/blob/main/docs/knobs.md#catalogs) describes. **Start with what the catalog holds, not with
+catalog folders [Owner knobs](https://github.com/orwa-mahmoud/nightshift/blob/main/docs/knobs.md#catalogs) describes. A folder's `README.md` names the group and is not an entry. **Start with what the catalog holds, not with
 every contract in it:**
 
 ```bash
@@ -67,9 +67,9 @@ ending, refusals, verification and supported stacks bind the shift, and none of 
 index line. `shift-catalog.md` beside the folder explains the two endings and
 carries the Maintainer night preset; it does not list the entries.
 
-If the helper is missing or fails, list the directory and read the entries yourself: discovery is
-the point, and a job that exists in the folder but never reaches the owner is the failure to
-avoid.
+If the helper is missing or fails, walk that shifts tree and read the entries yourself: every
+`.md` file except a folder's `README.md`. Discovery is the point, and a job that exists in the
+tree but never reaches the owner is the failure to avoid.
 
 Offer two first-class modes when the prompt did not already choose:
 
@@ -90,11 +90,10 @@ work target cannot be resolved, work-mode is missing or malformed, or `$NS/recei
 not a usable directory. Never `git init` a notes folder to get past a refusal.
 
 The GitHub issue-hunt entry is offered with the rest of the catalog. It consumes only
-drafting-table entries the Import issues skill created (canonical Source URL and
-`Status: proposed`); list them by reading `$NS/staging/drafting-table.md`. Promote a selection by cutting
-the item — never a copy — with
-`"$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns" import-issues --promote …`,
-or do the cut here when that helper cannot parse the file.
+drafts the Import issues skill created (canonical Source URL and `Status: proposed`); list them with
+`ns draft list` and read each with `ns draft show <id>`. Put a selection into the list with
+`ns draft plan <id>,<id> --punch-list`, which marks each draft planned. An import with review flags
+other than `none` stays a draft unless the owner overrides after seeing the flags.
 It does not replace defect hunt or product evolution, and never searches or writes back to GitHub.
 Never select it when work mode is artifact.
 
@@ -105,11 +104,9 @@ Never select TODO and FIXME debt when work mode is artifact.
 Never select coverage hunt when work mode is artifact.
 Never select tooling quality-debt entries when work mode is artifact.
 
-`ns normalize-output` and `ns inventory` are read-only reports a shift may
-lean on when the host carries them — if present, optional, never required. The first turns a
-supported tool format into one compact summary for the receipt and the ledger; the second lists
-each workspace package's manager, lockfile, declared scripts, configs, and which named tools are
-runnable. Automatic composes and works a shift without either.
+`ns normalize-output` is a read-only report a shift may lean on when the host carries it — if
+present, optional, never required. It turns a supported tool format into one compact summary for
+the receipt and the ledger. Automatic composes and works a shift without it.
 
 ## 2. Ask when execution starts
 
@@ -186,7 +183,9 @@ it; the owner's words become their own sub-bullet:
 
 The entry's rules stay above it untouched. They enforce the shift contract — assert behaviour
 rather than counts, gate green at every commit or artifact receipt, never silence instead of
-fixing — and owner text adds constraints rather than replacing them.
+fixing — and owner text adds constraints rather than replacing them. When an entry says what
+`## Gates` contains, write that into the plan. When its item closes the plan, paste that item
+last under `## Items`, so the plan shows it.
 
 ## 6. Review or cut
 
@@ -208,7 +207,7 @@ shift. Record significant discovery and selection decisions as decision files.
 
 On approval, run `"$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns" scaffold work-orders`, which creates
 `$NS/staging/work-orders.md` from its template the first time and keeps it after, then append to it —
-hunt's own file; the drafting table stays the owner's room. Never clobber orders already sitting
+hunt's own file; the drafts stay the owner's. Never clobber orders already sitting
 there — append below them:
 
 ```text
@@ -240,12 +239,14 @@ do not leave an empty order heading behind), put only the item under `## Items` 
   keeps any already there;
 
 - write `$NS/run/deadline` as a UNIX epoch from the recorded hours — `date +%s` plus hours*3600 on
-  POSIX, or `Get-NSUnixTime` plus hours*3600 after
-  `Import-Module "$NIGHTSHIFT_PLUGIN_ROOT\lib\Nightshift.psm1" -Force` on native Windows;
+  POSIX, or `[DateTimeOffset]::UtcNow.ToUnixTimeSeconds()` plus hours*3600 on native Windows;
 - **arm the gate** with `touch "$("$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns" path armed)"` on POSIX, or
   `New-Item -ItemType File -Force (& "$NIGHTSHIFT_PLUGIN_ROOT\runtime\windows\ns.ps1" path armed)` in native Windows PowerShell;
 - log the start and run the binding probe (`: nightshift-binding-probe` on POSIX,
   `$null = 'nightshift-binding-probe'` on native Windows);
+- record this project once with `"$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns" projects add` on POSIX, or
+  `& "$NIGHTSHIFT_PLUGIN_ROOT\runtime\windows\ns.ps1" projects add` in native Windows PowerShell
+  (a second time changes nothing);
 - run `ns start-preflight --phase bind` and act on its verdicts as the Start skill does, before
   arming the watchman or beginning item work;
 - **arm the watchman** as the Start skill requires, with `ns start-watchman` for this host; never

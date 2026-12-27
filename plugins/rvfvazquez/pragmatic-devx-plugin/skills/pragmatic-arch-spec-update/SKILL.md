@@ -261,7 +261,7 @@ Report:
 1. A concise summary of what was changed
 2. Any remaining `[TODO: ...]` items still present in the document
 3. Sections that may need human review due to the changes
-4. Glossary and context-map changes, and every other spec or arch spec that still uses an old term — those need their own `pragmatic-spec-update` / `pragmatic-arch-spec-update`
+4. Glossary and context-map changes, and every other spec or arch spec that still uses an old term — those need their own `pragmatic-spec-update` / `pragmatic-arch-spec-update`, except `Delivered` feature specs, which are listed as historical, no action
 
 > **Arch spec updated** — `docs/arch/<name>.arch.md`.
 >

@@ -675,6 +675,13 @@ Create a new pull request. The source branch defaults to the current git branch,
 and the target branch defaults to the remote's default branch (e.g. main).
 The title defaults to the first unique commit subject on the source branch.
 
+In a terminal, choose a committed template from the local source branch
+and edit it before submission. Use --body "" to skip templates. In CI,
+with redirected streams or with structured output, only an explicit
+--pr-template is used and its contents are submitted without editing.
+If a filename matches multiple templates, specify a repository-relative path
+(use ./ for a root file). VISUAL or EDITOR can include arguments such as --wait.
+
 Reviewers can be added with repeatable --reviewer flags.
 --with-default-reviewers merges the repository's configured default reviewers
 into the reviewer list. On Cloud, the current user is automatically excluded.
@@ -701,6 +708,7 @@ bkt pr create [flags]
 | `--description` |  | Pull request description |
 | `--destination` |  | Target branch (alias for --target) |
 | `--draft` | `-d` | Create pull request as a draft (DC 8.18+, Cloud always supported) |
+| `--pr-template` | `-T` | Template file to use as starting body text |
 | `--project` |  | Bitbucket project key override |
 | `--repo` |  | Repository slug override |
 | `--reviewer` |  | Reviewer username or {UUID} (repeatable) |
@@ -731,6 +739,10 @@ bkt pr create [flags]
 
   # Create with an explicit title and description
   bkt pr create --title "Add OAuth2 support" --description "Implements RFC 6749"
+
+  # Start with a template from the source branch
+  bkt pr create --pr-template .bitbucket/pull_request_template.md
+  bkt pr create -T bugfix.md
 
   # Create with reviewers and close source branch on merge
   bkt pr create --title "Fix login bug" --reviewer alice --reviewer bob --close-source

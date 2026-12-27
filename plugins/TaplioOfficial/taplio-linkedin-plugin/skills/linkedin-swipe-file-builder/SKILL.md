@@ -84,7 +84,7 @@ Each one reuses the structure of a post that works, not its content.
 
 Once connected, use these tools to ground this skill in real LinkedIn data instead of guessing.
 
-1. Call `get_me` first to read the user's niche, keywords, and language so every sourced post fits their lane.
+1. Call `get_me` first to read the user's niche, keywords, and language so every sourced post fits their lane. Then call `get_context` for how the user writes : who they are, who they write for, their language, voice and the rules they saved. Follow it in everything you write, with their rules first. If it returns `has_context: false`, rely on the AI context from `get_me`.
 2. Source references with MULTIPLE `search_inspiration` queries, one per hook pattern or format you want represented (curiosity, contrarian, number, story, listicle, question, and so on). Set `min_likes` high on each pass, for example `search_inspiration(query="<niche> <pattern>", min_likes=1000, lang="<user language>", limit=20)`. This fills the STARTER LIST with real posts instead of remembered ones.
 3. Add the user's OWN top performers to the file. Pull their posts with `list_posts(status="sent")`, fetch the winners with `get_post(id)`, and rank by `get_post_analytics(limit=30)`. Their personal hits matter as much as outside inspiration.
 4. Classify every saved post on the 4 axes (hook pattern, format, angle, why saved) before writing it into the file, exactly as the classification section requires.

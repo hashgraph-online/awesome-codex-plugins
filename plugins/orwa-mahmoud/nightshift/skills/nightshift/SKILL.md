@@ -30,7 +30,8 @@ for what it holds:
 - `inbox/decisions/` — one file per parked decision. `inbox/parking-lot.md` is the table `ns pages` builds from those files, and `$NS/decisions.md` lists every decision of the project.
 - `inbox/snag-log.md` — findings with dispositions, so a later pass never re-reports an earlier one.
 - `.nightshift/inbox/decisions/` and `.nightshift/inbox/snag-log.md` — open decisions and open snags carried forward when a finished run is filed. Read these with the run's own, so a later pass does not report them again.
-- `staging/drafting-table.md` — known work the owner stages for a later shift.
+- `staging/drafts/` — one file per draft or idea: known work for a later shift.
+  `staging/drafting-table.md` is the table built from them.
 - `staging/work-orders.md` — timed catalog work composed only through Hunt.
 - `run/shift-log.md` — the journal: one line per cycle, plus a handover line if the night ended
   early. Everything else under `run/` is the runtime's own.
@@ -39,15 +40,10 @@ Never route an ordinary plan through Hunt, call later work "parked," or put a kn
 parking lot. Repository mode leaves commits as the punch-list contract says — one per item unless the contract
 above `## Items` says otherwise; artifact mode completes an item with its receipt under `$NS/receipts/`.
 
-**Three ways a shift gets composed**, after Setup has scaffolded the site once:
-
-- **Start** works whatever is already in the punch list. It asks nothing, so a scheduled or
-  headless run behaves exactly like an interactive one.
-- **Hunt** composes a shift from the ready catalog — guided or automatic, reviewed first or run
-  directly — then cuts and starts it.
-- **Quality** does the same for the project's quality debt, and hands a feature objective to Hunt.
-
-Those skills own scaffolding, composition, and preflight. This skill owns the work itself.
+Start works whatever is already in the punch list and asks nothing, so a scheduled run behaves like
+an interactive one. Hunt composes a shift from the ready catalog, and Quality does the same for the
+project's quality debt. Those skills own scaffolding, composition and preflight; this one owns the
+work itself.
 
 Resolve `$NIGHTSHIFT_PLUGIN_ROOT` to the copy this host installed, as an absolute path.
 On Claude Code that is `${CLAUDE_PLUGIN_ROOT}`, on Cursor `${CURSOR_PLUGIN_ROOT}`, and on
@@ -95,8 +91,11 @@ Read the resolved policy once at the start of the shift and follow it:
 ```
 
 Two rows decide how the loop below runs. `verificationLevel` is the gate cadence: `none` runs the `## Gates` block never,
-`final` once before clock-out, `per-item` before every tick, and `custom` on the cadence the punch
-list itself names. `toolingPolicy` says what to do about tooling the project does not have. The
+`final` once before clock-out, `per-item` before every tick, and `custom` on the cadence the
+`shift.verificationEvery` row names ("3 items", "45 minutes"), or the one the punch list names when
+that row is empty. On a cadence a `checks: due` notice says when; the gates run once more before
+clock-out whatever it was. A `Checks:` line under the punch list's `## Run` is the same choice in
+words. `toolingPolicy` says what to do about tooling the project does not have. The
 rest of the table is guards and the owner's preference blocks — `receipts.*`, `handoff.*`,
 `archive.*`, `recovery.*` and `shift.*` — and they apply whatever this skill says.
 
@@ -125,7 +124,8 @@ Top to bottom, one item:
   do it now. Effort is never a reason to defer: "this deserves a focused session" — this IS the
   focused session. Only correctness justifies narrowing an item.
 3. **Gate** — at `per-item`, run the `## Gates` commands right before the commit or artifact
-  receipt, and require green. At `custom`, follow the cadence the punch list states. At `final`,
+  receipt, and require green. At `custom`, run them when a `checks: due` notice says so, or on the cadence the punch list
+  states, and once more before clock-out. At `final`,
   run them once before clock-out instead. At `none`, run nothing and record that nothing ran.
   Whenever a gate does run, it must be green, and no suppression goes in without a written reason
   beside it.
@@ -149,22 +149,19 @@ did, and write the `Diagram:` line the notice gives. `Diagram: unchanged — <wh
 answer and never a gap. The runtime keeps the snapshots and links.
 
 Then the next item. Item anatomy: one top-level checkbox per task, plain `-` sub-bullets, its own
-**Verify** and **Commit** lines. Promotion from `$NS/staging/drafting-table.md` into `## Items` happens only
+**Verify** and **Commit** lines. Promoting a draft into `## Items` happens only
 when the punch list has no open item, and only through Start; on shift, drafts stay where the owner
 left them, and you never invent scope the owner didn't ask for.
 
-**Budgets.** An item may carry a `Budget:` line — a soft and/or a hard limit in time and/or tokens —
-and the shift block's `itemBudget` covers an item that names none. The runtime measures it; you never
-do. A soft budget arrives once as a notice: start finishing the item. A spent hard budget leaves only
-wrap-up from the next tool call: commit the work in progress, write the receipt, then close the item
-as stopped — change its box to `- [-]` and add a `Stopped:` sub-bullet naming the limit, what was
-spent and the commit — and move to the next item. A stopped item is never ticked; it stays open work
-for the owner.
+**Budgets.** When an item carries a `Budget:` line, or the policy table sets an `itemBudget`, read
+`$NIGHTSHIFT_PLUGIN_ROOT/skills/nightshift/references/shift/budgets.md`. The runtime measures it and says when a limit
+is reached; a spent hard budget closes the item as stopped, `- [-]`, never as ticked.
 
 ## Helpers
 
 You work alone unless the contract above `## Items` allows helpers in so many words, for example
-"use at most one helper", or asks for a review of each finished item. When it does, and whenever
+"use at most one helper" or a `- Helpers:` line under `## Run`, or asks for a review of each
+finished item. When it does, and whenever
 the prompt names you as a helper or a reviewer, read
 `$NIGHTSHIFT_PLUGIN_ROOT/skills/nightshift/references/shift/helpers.md` before the first item: it covers handing items out, the
 hosts a helper may use, watching and merging helpers, reviewers, and what a helper may and may not
@@ -174,6 +171,11 @@ the host or the model, and follow what that reference says the table means. An i
 item, then the same lines in the contract, then the rules file's `workers` block, then your own
 choice from `ns hosts`. The helpers reference says how a stop, an error or a usage limit moves
 down `Fallback:`, and what the receipt records.
+
+An item with an `Attempts:` line is attempted several times, each attempt in a worktree of its
+own, and the best one is taken. Read Several attempts in that same reference when the item-start
+notice names attempts, and whenever the prompt names you as an attempt or a judge: it says how to
+start them with `ns attempts`, who judges, and how the verdict reaches the receipt.
 
 ## The receipts
 
@@ -188,7 +190,9 @@ means write no receipt files; every other record stays exactly as honest.
 
 The shape of every item file is What was delivered · Why · Tried and rejected · Verification ·
 Not verified · Check it yourself · Outputs · Parked decisions and snags. When the
-`receipts.templatePath` row names the owner's template, follow that template instead.
+`receipts.templatePath` row names the owner's template, follow that template instead. An item
+with a `- Receipt: <key>` bullet takes that entry of the receipts catalog in place of either; the
+start notice names its file.
 
 Write for the owner reading it in the morning, not for another agent: plain sentences, the
 behaviour that changed rather than file names, and nothing the reader gains nothing from. Length
@@ -196,29 +200,17 @@ follows the work. An item of a few minutes gets a line or two in each section. A
 for hours has more to report and may run longer, a line or two for each stretch of work. Never
 paste a log, a diff, or a list of changed files: the commit holds those.
 
-An item with an `Evidence:` line also gets an `## Evidence` section after Verification; read
-`$NIGHTSHIFT_PLUGIN_ROOT/skills/nightshift/references/evidence/receipt-evidence.md` when you start such an item.
-
-An item that changes a database also gets a `## Database changes` section after Verification, with
-its diagram, and redraws the shift's `receipts/database.svg`; read
-`$NIGHTSHIFT_PLUGIN_ROOT/skills/nightshift/references/evidence/database-changes.md` when you start such an item.
-When the owner's template names its own sections, the template decides.
+Read `$NIGHTSHIFT_PLUGIN_ROOT/skills/nightshift/references/receipts/writing.md` before the first receipt of a
+shift, and again after compaction. It says what an item with numbered `Done when:` criteria, an
+`Evidence:` line or a database change owes its receipt, which sections the runtime writes, how time
+is charged to an item, and when a baseline or a checkpoint is due.
 
 **One file per punch-list item**, named `<NN>-<slug>-<id>.md`: the item's number, its title, and
 the permanent id on the item's line (`<!-- id: k7q2 -->`). The pulse names the file, the runtime
 finds it by its id, and between shifts it is renamed to follow a renumbered or retitled item.
 
-The runtime measures what each item cost, from the records the host already keeps, and keeps one
-section under the receipt's heading: the Tokens and Time totals over every stretch the item was
-worked, a Sessions table with one row per stretch naming its host and model, and any handoff between
-hosts. It redraws that section in place whenever a stretch closes. **Do not write, estimate or edit
-a usage or duration figure, and keep that section as the runtime wrote it**: you cannot see your
-own token counts from inside the conversation, and a number you infer would be a guess wearing a
-measurement's clothes.
-
-The item being charged is the open item whose receipt you wrote last. Setting an item aside for
-another is therefore just writing the other item's receipt when you start on it, and writing this
-one's again when you come back; nothing else to announce.
+The runtime writes the Tokens, Time, Sessions and What ran sections. **Do not write, estimate or
+edit a usage or duration figure, and leave those sections as the runtime wrote them.**
 
 **Start the receipt when substantive work on the item starts.** While it is running, keep one
 short paragraph on where it has got to and what is left. Update that paragraph rather than
@@ -235,22 +227,6 @@ wrote and whatever is still unresolved. Do not re-read the whole commit history 
 conversation to reconstruct the night; go back to the original evidence only for a specific gap.
 A missing morning page never holds up a stop or a deadline.
 
-Receipt shapes live one per kind in
-`$NIGHTSHIFT_PLUGIN_ROOT/skills/nightshift/references/receipts/`. Open the page whose title names
-the kind you are writing, for source, cycle and specialist receipts, and no other.
-
-Before the first fix that answers an originating source, write that source's baseline — once per
-source class — using
-`$NIGHTSHIFT_PLUGIN_ROOT/skills/nightshift/references/evidence/baseline.md`, and reuse that id for
-every later record from that source. Before a risky cluster — a migration, a codemod, a
-provisioning step, anything whose undo is not obvious — write a checkpoint using
-`$NIGHTSHIFT_PLUGIN_ROOT/skills/nightshift/references/evidence/checkpoint.md`, naming
-touched paths, the rollback ref, and remaining verification. Both are ledger records; nothing here requires a parser.
-
-Cited research, SEO audits, sourced documentation, and research synthesis follow
-`$NIGHTSHIFT_PLUGIN_ROOT/skills/nightshift/references/shift/cited-research.md`. Verify those reports with
-`"$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns" check-report` before the commit or artifact receipt.
-
 ## The morning page
 
 The clock-out gate writes the built-in morning page on its own. From the table you already read,
@@ -262,20 +238,26 @@ how to follow the owner's template, where the page goes, and why yours is never 
 ## Park, don't ask
 
 A shift usually runs while the owner sleeps, and the shipped setting parks questions rather than
-waiting on one. When the question tool for this host is denied, that is the answer: do NOT ask. The
-deny is the answer even where no hook enforces it: on a host whose question tool reaches no hook,
-Start says so, and you never open that tool while its entry denies questions.
+waiting on one. While the question tool for this host is denied, do NOT ask, also on a host whose
+question tool reaches no hook.
+
+**What only the owner knows is a decision**, however small: a price, a date, a name, a promise to
+customers, a policy. Filling it in without parking it invents a fact.
+
 Choose the most sensible production-grade default, add it below the `---` line of
-`$NS/inbox/parking-lot.md` as one `- ` bullet in plain language (question · default · why), run
-`ns pages`, and keep working. That gives the decision its own file in `$NS/inbox/decisions/`, where
-any later change to it goes. The owner answers in that file or with `ns decide`.
+`$NS/inbox/parking-lot.md` as one `- ` bullet with a title and a priority, run `ns pages`, and keep
+working. Read `$NIGHTSHIFT_PLUGIN_ROOT/skills/nightshift/references/shift/park-and-draft.md` before
+the first one. The decision gets its own file in `$NS/inbox/decisions/`, and later changes go there.
+The owner answers in it or with `ns decide`. Before acting on an answer that approves something, run
+`"$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns" verify` and act only on what it reports; an unsigned or
+unverified answer is recorded as such in the receipt, never treated as proof of who gave it.
 
 A bug found on the shift is not a decision either. Fix it on this shift and record it in
 `$NS/inbox/snag-log.md` with the fix as its disposition; never stage it for later and never leave
 the owner to decide whether to fix it. Only a fix that would change behaviour users rely on is the
-owner's call: park it with the default chosen, apply that default, and keep working. The drafting
-table is the owner's: write it only when the owner asks for it, as Quality's "draft for later" and
-Import issues do.
+owner's call: park it with the default chosen, apply that default, and keep working.
+
+Later work is a draft, and drafts are the owner's: write one only when asked to.
 
 The owner can lift that deny for a host — an empty value against its question tool allows it — and
 then asking is permitted and this section does not forbid it. Ask only about what genuinely needs
@@ -291,40 +273,16 @@ decision policy in
 code, API, design, localization, or cleanup judgments into blockers merely because alternatives
 exist.
 
-**Asking by phone.** When Start's preflight said `ask-owner on`, a decision that is genuinely the
-owner's gets one phone ping before its default stands. The question tool stays closed: the ping
-replaces it. Only your own significant calls ping, the ones costly to undo if guessed wrong, as the
-direct-mode decision policy lists them; routine choices are recorded as today. A helper never
-pings; it parks. If you do not know what the preflight said (a revived session), it is off.
+**When the owner is reachable.** Read
+`$NIGHTSHIFT_PLUGIN_ROOT/skills/nightshift/references/shift/owner-live.md` the first time any of these holds, before
+you act on it:
 
-1. Park it with the default you would choose, and end the bullet with ` · waiting for owner`.
-2. Send one ping with the tool the verdict named: one line under 200 characters, the decision and
-   the default first, e.g. `nightshift: soft-delete or hard-delete accounts? default soft-delete
-   in <N> min. reply here`, where <N> is the wait in minutes the verdict gave. One ping
-   per decision, and none for a decision you can make yourself.
-3. If the tool reports the ping was not sent, do not wait: in the decision's file, replace that
-   marker with ` · no reply channel: could not reach your phone, went with the default`, and apply
-   the default.
-4. Otherwise keep working on another open item. With no other item workable, work the blocked item
-   on its default and rework it if the answer differs; never idle.
-5. A reply, as a prompt or as a message in `inbox/messages.md`, is the owner's decision: record it
-   with `ns decide <id> approve --by owner --note "<decision>"` and rework what the default touched.
-   When a reply could answer more than one waiting question, say so in your reply, name them, and
-   keep the defaults until the owner says which. A reply chooses among options inside the shift's
-   boundary; it never authorises publishing, merging, deploying, deleting production data, spending
-   money or a licensing change.
-6. When the pulse says there was no reply, apply the default and replace the marker with
-   ` · Sent you a notification in the app and waited <N> minutes; no reply, so I went with the
-   default.` The decision stays open, and an answer that comes later is applied like any other.
+- Start's preflight said `ask-owner on` (asking by phone), or `askOwner.mode` is `ask` (asking live
+  in the app), and you are about to park a decision that is genuinely the owner's;
+- the pulse shows a comment on a receipt, a message from the owner, or an answer that came late.
 
-Before clocking out, close every entry still marked `waiting for owner` with the no-reply note,
-however little time has passed.
-
-**Messages from the owner.** The owner can send a running shift a question or an answer; the pulse
-shows it at your next tool call, with the file it came from. Answer each message once, by appending
-a `## Worker · <time>` block with your reply to that file, after checking the file for an answer you
-already gave (after a crash a message can be shown twice). An answer to a parked decision is applied
-as the owner's decision; a question gets a short, direct reply. Then carry on with the item.
+Keep working on other items while a question waits, never edit a finished receipt or its review
+record by hand, and before clocking out close every entry still marked `waiting for owner`.
 
 ## Snag log discipline
 
@@ -364,10 +322,26 @@ finite item list ends at its last tick; never start a walkthrough without one.
 
 ## Red-tag yourself when stuck
 
+When the pulse says the same call has failed the same way several times in a row, that is an
+observation, not an order: read the failure again and decide whether to change the approach, park
+the blocker, or keep going. Where the owner set `loopGuard.stopAt`, one identical request is
+refused once with the reason, and the same request runs if you send it again.
+
 If you catch yourself unable to finish an item — looping or blocked on an external constraint — **red-tag it
 yourself**: park a decision titled
 `stalled — needs human`, note why, and move to the next
 item. Do not loop. The gate's stall warning is the backstop, not the plan.
+
+## Taking over a shift
+
+When you start as a fresh session on a shift that was already running (a revival, a move to
+another host or connection), you are given a short handoff made from the run's records. Start
+from it: the contract, the item in hand, its receipt's progress, then the work already in the
+folder. The last session may have stopped mid-edit, so check what is there against the receipt
+before changing it, and check where a step's result lands before doing the step again. Do not go
+looking for the earlier conversation; if one question is left that the records cannot answer,
+`ns recall --find "<words>"` returns a short excerpt when this computer still has it, and when it
+prints `unavailable` you carry on from the records.
 
 ## Ending the shift
 
@@ -378,20 +352,10 @@ artifact mode, plus one handover line in `$NS/run/shift-log.md`, then
 stop. History is append-only on shift — no `reset --hard`, `amend`, or force operations, and no
 `rebase` except to catch up with the base branch when the contract says so; the night's receipts
 must survive to morning. No decision may still say `waiting for owner` when you stop;
-close each as "Asking by phone" says.
+close each as "Asking by phone" in
+`$NIGHTSHIFT_PLUGIN_ROOT/skills/nightshift/references/shift/owner-live.md` says.
 
-If `archive.automatic=true` in the resolved policy, the shift is filed before the session ends,
-and the order is the gate's, not yours to arrange:
-
-1. You stop as usual. The gate ends the shift — marker written, site disarmed, policy archived —
-   and then holds the session once, telling you filing is due. By that point the shift really has
-   ended, which is what makes filing it legitimate.
-2. Run the Archive skill now. Decide from the punch list and the records which belong to work that
-   is finished with, file those, and delete `$NS/run/.pending-filing` when it is done.
-3. Stop again. That releases.
-
-The gate never files: deciding what is finished with reads the punch list and the work, which a
-stop hook cannot do. It also never holds you twice — stopping a second time releases whether or
-not filing succeeded, so a session that could not file leaves the marker rather than being stuck.
-A marker still there at the next Start means exactly that, and the next explicit Archive picks it
-up. The default is `false`: filing stays something the owner asks for.
+If `archive.automatic=true` in the resolved policy, the gate ends the shift and then holds the session
+once, telling you filing is due. Read
+`$NIGHTSHIFT_PLUGIN_ROOT/skills/nightshift/references/shift/filing-at-clock-out.md` then, and follow it. The default is
+`false`: filing stays something the owner asks for.

@@ -1,6 +1,6 @@
 ---
 name: awesome-git-author-rewrite
-description: "Rewrites the author and committer on commits with a wrong identity, then force-pushes after access checks, a mirror backup and a confirmation gate. Use when a commit has the wrong name or email."
+description: "Rewrites the author and committer on commits with a wrong identity, then force-pushes after access checks, a mirror backup and a confirmation gate. Use when asked to fix the name or email on commits."
 disable-model-invocation: true
 license: MIT
 compatibility: "Requires git with push access to the target repository; git-filter-repo preferred, filter-branch as the fallback. A host CLI (gh or glab) enables the access gates; without one they are reported as unavailable."
@@ -32,6 +32,8 @@ Four invariants hold throughout:
 ```
 /awesome-git-author-rewrite <commit-url> --name '<Git Author Name>' --email '<git@email>' [--scope commit|identity] [--field author|committer|both]
 ```
+
+The command is written as a standalone install names it. Installed as a plugin it carries the plugin's prefix (`/awesome-agent-skills:awesome-git-author-rewrite` in Claude Code), and an agent without slash commands takes the same arguments after the skill's name.
 
 - `<commit-url>` — required. A web URL to a commit on any host (GitHub, GitLab, Bitbucket, Gitea/Forgejo, Azure DevOps), or `<repository-url>#<sha>` for a host whose URL shape you don't recognize.
 - `--name` / `--email` — required. The replacement identity. If either is missing, ask before anything else.

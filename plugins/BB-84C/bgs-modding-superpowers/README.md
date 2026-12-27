@@ -1,12 +1,12 @@
 # bgs-modding-superpowers
 
-An agent plugin for Bethesda Game Studio modpack curation. Installs on OpenCode, Claude Code, and Codex. Ships xEdit and knowledge-base MCP servers, an MO2 control-plane installer, and skills that walk the agent through first-run setup, conflict audit, and project documentation.
+An agent plugin for Bethesda Game Studios modding on OpenCode, Claude Code, Codex, and [DeepSeek Harness on Windows](#deepseek-harness-windows). It includes MCP servers for xEdit, Mod Organizer 2, the modding knowledge base and scene previews. Game installations and third-party executables are not bundled in this source checkout.
 
 ## What's in v0.2
 
 - **`xedit` MCP server** — nine intent tools (`xedit_session`, `xedit_list_capabilities`, `xedit_find_record`, `xedit_read_record`, `xedit_inspect_conflicts`, `xedit_inspect_conflicts_deep`, `xedit_find_records_by_pattern`, `xedit_create_child_record`, `xedit_navigate_ancestry`) plus the atomic `xedit_call` passthrough for the native xEdit daemon command set discovered at runtime via `system.capabilities`. Goes through a 7-stage harness pipeline (validate → state-check → rules → forward → envelope → audit).
 - **`bgs_kb` MCP server** — local SQLite + FTS5 knowledge-base lookup (`bgs_kb_status`, `bgs_kb_query`, `bgs_kb_get`) over the bundled core BGS modding KB. Works without MO2 or xEdit running.
-- **MO2 control plane** — C++ MO2 plugin DLL + Python loader + broker that lets the agent drive your MO2 instance (read profile state, run launchers, capture child PIDs). Deployed by `scripts/install-mo2-control-plane.ps1` into your own MO2.
+- **MO2 control plane** — a Python MO2 plugin and a PowerShell broker let the agent inspect a profile and launch tools through the VFS. The [installer](scripts/install-mo2-control-plane.ps1) targets a chosen MO2 instance. A read-only Stock preview does not need MO2.
 - **xEdit hook bridge (retired)** — historical Delphi DLL retained at `tools/xedit-hook-bridge/dist/`; native `xEdit.exe -automation-serve` now handles unattended launches.
 - **Skills**:
   - `using-bgs-modding-superpowers` — per-session bootstrap.
@@ -32,17 +32,16 @@ Full instructions: [`.opencode/INSTALL.md`](.opencode/INSTALL.md).
 For a project-local vendor install, use `npm install --prefix .opencode/vendor ...` and configure the plugin as `./.opencode/vendor/node_modules/bgs-modding-superpowers`. This path is resolved from the project configuration, so a shared OpenCode server does not depend on its own working directory.
 #### Working from a git checkout (issue #44)
 
-A plain clone carries the built `dist/` of all three MCP servers but no
-`node_modules`, so the servers cannot start until their runtime dependencies
-exist. One command fixes a checkout:
+A plain clone carries the built `dist/` of all four MCP servers. Install their
+runtime dependencies in the checkout before starting the servers:
 
 ```powershell
 pwsh -File scripts/install-mcp-runtime-deps.ps1
 ```
 
-It runs `npm ci --omit=dev --ignore-scripts` in `tools/xedit-mcp`,
-`tools/bgs-kb-mcp`, `tools/mo2-mcp` and `tools/bgs-scene-mcp` (no build step:
-Verify that the tree can really serve MCP before pointing a client at it:
+It runs `npm ci` when a lockfile is present and `npm install` otherwise, with
+`--omit=dev --ignore-scripts`, inside each MCP package. Verify the actual
+product tree before pointing a client at it:
 
 ```powershell
 pwsh -File scripts/verify-plugin-bundle.ps1
@@ -95,7 +94,9 @@ The repo carries the materialized plugin tree at `plugins/bgs-modding-superpower
 
 ### DeepSeek Harness (Windows)
 
-Follow the [DSH adapter guide](scripts/dsh/README.md) to prepare one local bundle for MO2, xEdit, the KB, scene rendering, and skills. Select the game at runtime. After installation, [render a Skyrim interior and move the camera](docs/dsh-quickstart.md) without modifying game files.
+1. Start with the [checkout dependency and handshake checks](#working-from-a-git-checkout-issue-44). Use the **same product directory** for installation, verification and adapter generation. Do not register the incomplete contents of a source checkout's marketplace mirror as a fresh portable build.
+2. Follow the [DSH adapter guide](scripts/dsh/README.md) to configure a trusted xEdit, native scene tools, archive reader, Python, Godot and GPU, generate a local configuration bundle, and restrict the four MCPs and skills to your workspace before enabling them. A successful Node handshake is not a renderer test.
+3. In a fresh allowed session, [render a Skyrim interior and move the camera](docs/dsh-quickstart.md). This first Stock example does not need MO2 or edit permissions. Select the game at runtime, not by making a separate MCP per game.
 
 ## First run
 
@@ -126,7 +127,7 @@ Examples:
   ```json
   {
     "mcp": {
-      "xedit": { "env": { "BGS_MO2_ROOT": "D:\\Starfield MO2" } }
+      "xedit": { "env": { "BGS_MO2_ROOT": "<MO2_ROOT>" } }
     }
   }
   ```
@@ -135,7 +136,7 @@ Examples:
 
   ```toml
   [mcp_servers.xedit.env]
-  BGS_MO2_ROOT = "D:\\Starfield MO2"
+  BGS_MO2_ROOT = "<MO2_ROOT>"
   ```
 
 - Claude Code: edit the materialized plugin's `.mcp.json` env block, or set the env var in the shell that launches Claude Code.

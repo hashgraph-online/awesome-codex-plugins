@@ -2,15 +2,25 @@
 
 [![FlicLabs/mylastwill-mcp MCP server](https://glama.ai/mcp/servers/FlicLabs/mylastwill-mcp/badges/score.svg)](https://glama.ai/mcp/servers/FlicLabs/mylastwill-mcp) [![skills.sh](https://img.shields.io/badge/skills.sh-mylastwill--mcp-111827)](https://skills.sh/fliclabs/mylastwill-mcp) [![MCP Registry](https://img.shields.io/badge/MCP%20Registry-io.github.FlicLabs%2Fmylastwill-2563eb)](https://registry.modelcontextprotocol.io/v0/servers?search=mylastwill) [![Validate Manifests & Skills](https://github.com/FlicLabs/mylastwill-mcp/actions/workflows/validate.yml/badge.svg)](https://github.com/FlicLabs/mylastwill-mcp/actions/workflows/validate.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE)
 
-Zero-auth Streamable HTTP MCP server for MyLastWill.org (mylastwill v1.0.0, 15 live tools, operated by 501(c)(3) nonprofit Systemic Altruism Foundation): draft U.S. wills, codicils, and charitable bequest wording; look up IRS 501(c)(3) EINs; check 50-state will signing, intestacy, and probate thresholds; audit shadow-estate beneficiary conflicts; and model estate taxes and IRA charitable tax efficiency.
+Zero-auth Streamable HTTP MCP server for MyLastWill.org (mylastwill v1.1.0, 15 live tools, operated by 501(c)(3) nonprofit Systemic Altruism Foundation): draft U.S. wills, codicils, and charitable bequest wording; look up IRS 501(c)(3) EINs; check 50-state will signing, intestacy, and probate thresholds; audit shadow-estate beneficiary conflicts; and model estate taxes and IRA charitable tax efficiency.
 
 - **Remote MCP Endpoint:** `https://mylastwill.org/mcp`
-- **Live Server Info:** `mylastwill` `v1.0.0` (15 verified live tools)
+- **Live Server Info:** `mylastwill` `v1.1.0` (15 verified live tools)
 - **Official MCP Registry:** `io.github.FlicLabs/mylastwill`
 - **Website & Documentation:** [https://mylastwill.org/agents/](https://mylastwill.org/agents/)
 - **Privacy & Security:** [https://mylastwill.org/privacy](https://mylastwill.org/privacy) · [SECURITY.md](./SECURITY.md)
 
 ---
+
+## Access and privacy
+
+MyLastWill offers free U.S. will drafting and estate planning information. It cannot draft wills for residents of Louisiana or North Carolina. No MyLastWill account required. Your AI provider may charge.
+
+https://mylastwill.org/mcp has 15 tools including will drafting. For 12 information tools without drafting, use https://mylastwill.org/mcp/guide. Send one tool call per request. The request body limit is 64 KiB.
+
+Share only details you’re authorized to disclose. MyLastWill counts requests, errors and signs of automated scanning without saving your answers. For charity searches it can’t answer locally, MyLastWill sends the charity name or EIN and any state filter to ProPublica. Anyone with a builder link can see the state or giving choices in it. Calculator links omit balances and tax rates.
+
+Review your draft and follow the signing instructions. MyLastWill does not provide legal advice.
 
 ## Install as a Plugin or Agent Skill
 
@@ -199,7 +209,7 @@ Add to `~/.gemini/config/mcp_config.json`:
 
 ## Verified Live MCP Tools (15 Tools)
 
-Documented directly from live `POST https://mylastwill.org/mcp` JSON-RPC `tools/list` (`mylastwill` v1.0.0):
+Documented directly from live `POST https://mylastwill.org/mcp` JSON-RPC `tools/list` (`mylastwill` v1.1.0):
 
 | Tool | Parameters (`*` required) | Description |
 | --- | --- | --- |

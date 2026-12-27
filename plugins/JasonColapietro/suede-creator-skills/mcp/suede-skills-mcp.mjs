@@ -766,6 +766,7 @@ const skillOutputSchema = {
   type: "object",
   properties: {
     name: { type: "string" },
+    displayName: { type: "string" },
     area: { type: "string" },
     specialty: { type: "string" },
     lane: { type: "string" },

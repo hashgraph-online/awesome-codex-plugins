@@ -41,7 +41,7 @@ artifacts before creating new ones. Preserve unrelated work.
 |---|---|
 | Help, examples or a question about available workflows | [Help](../help/SKILL.md), without starting work |
 | Review an existing PR or diff without changes | [Review](../review/SKILL.md) |
-| Several independent products or planning units | [Project](../project/SKILL.md), then each ready unit |
+| Several independent products or planning units | [Project](../project/SKILL.md), then each ready unit; resume from its ledger, below |
 | Bug, failing test, crash or regression whose cause is unknown, or an unresolved `debug` case in `status` | [Debug](../debug/SKILL.md); it fixes through Plan and Implement, tied to a `REQ-*` |
 | Feature, bug with a known cause, or coherent change without an admitted plan | At `lean`, the [lean route](references/lean-route.md) first; [Plan](../plan/SKILL.md), then Implement |
 | Unfinished or unadmitted plan | [Plan](../plan/SKILL.md); finish its existing contract |
@@ -52,6 +52,14 @@ artifacts before creating new ones. Preserve unrelated work.
 
 Load a phase by invoking its skill, such as `nicodeen:plan`, where the
 host supports skill invocation; otherwise read and follow its `SKILL.md`.
+
+Resume a project with `status --path "{project_dir}"`, the folder holding its
+`project-manifest.md`. Its ledger gives each `REQ-*` its unit, state and evidence;
+follow the `next_action` each call returns, which takes failing and stale evidence
+first. `project-reverify` first lists a unit's recorded checks: approve only test
+commands the unit's plan or journeys name, asking the user about any other, by
+running its `next_command` with a host timeout above `--timeout` times its checks,
+or in the background. Debug a failing rerun in that unit's folder.
 
 For a small change, keep one compact section; do not split it into a project.
 Use `lean` unless the user requests `standard`/`deep` or material risk warrants
