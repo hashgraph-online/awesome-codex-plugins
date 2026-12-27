@@ -41,7 +41,7 @@ Field notes:
 - `notify`: optional (`wake` or `passive`). Missing or empty uses normal wake eligibility. Passive mail stays readable and drains normally, but never starts or extends a turn. Sends refuse urgent plus passive, and stored urgent messages remain eligible. A reply chooses its own intent. A follow-up or news notice carries the intent the sender chose with `--reminder-notify`.
 - `kind`: optional; one of the kinds below.
 - `labels`: optional list of tags for filtering.
-- `context`: optional JSON object for structured metadata. `context.pictures` is reserved for validated `--picture` admission and caller-supplied values are refused. Each generated entry has a queue-relative `ref`, `sha256`, `mime`, `width`, and `height`. The body has one `[image: agents/user/remote-files/<name>]` line per picture. Neither place contains source paths or picture bytes. New admission accepts only strict whole-line references, including native absolute drive, UNC, and mixed-separator paths. Retention and public rendering share a tolerant stored-reference parser for relative, absolute, historical inline, and native-separator forms. Public render boundaries replace path-like references with `[picture attached]` and omit `context.pictures`; ordinary captions and the literal `[image: <path>]` example remain text. Compact summaries replace an unterminated path fragment with the picture marker; stored evidence remains unchanged for compatible upgrade and downgrade reads.
+- `context`: optional JSON object for structured metadata. `context.pictures` is reserved for validated `--picture` admission and caller-supplied values are refused. Each generated entry has a queue-relative `ref`, `sha256`, `mime`, `width`, and `height`. The body has one `[image: agents/user/remote-files/<name>]` line per picture. Neither place contains source paths or picture bytes. Admission accepts PNG and JPEG only (WebP is refused until a full decoder is available; Windows refuses local admission with `code=platform`), up to 6 pictures, 4 MiB each, 24 MiB total, and 32 MiB decoded size (about 8 MP for 8-bit color, 4 MP for 16-bit color; some shapes can use up to 8x that memory during decoding). Source and destination must share the same physical root, paths must stay below the working directory, and symlinked or hard-linked source files are refused (linked directories staying inside the working directory are followed). `amq-zap` export refuses `remote-files` (pictures stay on their host); clean up unreferenced pictures with `amq cleanup --history-older-than <duration>` and stale `.incoming-*` staging with `amq cleanup --tmp-older-than <duration>`. New admission accepts only strict whole-line references, including native absolute drive, UNC, and mixed-separator paths. Retention and public rendering share a tolerant stored-reference parser for relative, absolute, historical inline, and native-separator forms. Public render boundaries replace path-like references with `[picture attached]` and omit `context.pictures`; ordinary captions and the literal `[image: <path>]` example remain text. Compact summaries replace an unterminated path fragment with the picture marker; stored evidence remains unchanged for compatible upgrade and downgrade reads.
 - `reply_by`: optional RFC 3339 UTC time, to the second, by which the sender expects a reply; advisory; set by a send or reply with `--follow-up`.
 - `news_by`: optional RFC 3339 UTC time, to the second, by which the sender expects the recipient's first reply about this request; advisory; set by a send or reply with `--news-within`.
 
@@ -240,8 +240,13 @@ command per option:
 ```
 
 Send it with `amq send --to user --kind question --subject "..." --body @file
---context @decision.json`. Readers accept an optional `effect: "allow"` or
-`effect: "deny"` from this release. Writers do not emit it yet; a later
+--context @decision.json`. After a successful `send` or `reply`, an agent's
+question to `user` without `context.decision` prints a one-line warning on
+stderr. A question labeled `owner-audit` with `context.owner_audit` already has
+its own review buttons, so it does not print this warning. The warning names
+`--context @decision.json` and the 2-to-6-option limit. It does not change
+delivery, the stored message, JSON output, or the exit code. Readers accept an
+optional `effect: "allow"` or `effect: "deny"` from this release. Writers do not emit it yet; a later
 change turns the writer on after deployed readers accept it. The board uses
 a received effect, not the visible label, to decide whether hiding the page
 may flush a held answer. An allow hold flushes once with `keepalive`; a

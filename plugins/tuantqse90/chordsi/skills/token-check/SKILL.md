@@ -47,5 +47,5 @@ Example: `python3 scripts/token_check.py monad 0x754704bc059f8c67012fed69bc8a327
 
 ## Cost
 
-300 calls a month are free; then $0.006 a check from your ChordSI credit. If the script exits with code 4, show the
+10,000 calls a month are free; then $0.0003 a check from your ChordSI credit. If the script exits with code 4, show the
 person the message: their credit is empty or a limit was reached, and chordsi.xyz/me is where they top up.

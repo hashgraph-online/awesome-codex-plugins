@@ -147,8 +147,8 @@ dependencies = [
     # =========================================================================
     # Exact pins are intentional: the Harness API is still pre-1.0 and is the
     # execution boundary for every Bifrost agent surface.
-    "pydantic-ai-slim[openai,anthropic,google,retries]==2.80.0",
-    "pydantic-ai-harness==0.80.0",
+    "pydantic-ai-slim[openai,anthropic,google,retries]==2.81.0",
+    "pydantic-ai-harness==0.81.0",
     "pydantic-monty==1.7.0",  # Local language sandbox for Automatic CodeMode
 
     # =========================================================================

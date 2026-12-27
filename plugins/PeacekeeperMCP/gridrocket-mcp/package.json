@@ -1,0 +1,46 @@
+{
+  "name": "@peacekeepermcp/gridrocket-mcp",
+  "version": "1.0.1",
+  "description": "Official remote MCP server for GridRocket (Streamable HTTP + OAuth 2.1). Browse 45 cloud AI agent server plans (Hermes, Paperclip, PasClaw, OpenClaw, OpenCode), manage instances, and call deployed agents.",
+  "license": "MIT",
+  "author": {
+    "name": "Peacekeeper Enterprises, LLC",
+    "email": "mcp@peacekeeper.com",
+    "url": "https://www.peacekeeper.com/"
+  },
+  "homepage": "https://gridrocket.dev/connect",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/PeacekeeperMCP/gridrocket-mcp.git"
+  },
+  "bugs": {
+    "url": "https://github.com/PeacekeeperMCP/gridrocket-mcp/issues"
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "mcp",
+    "remote-mcp",
+    "gridrocket",
+    "cloud-agents",
+    "server-hosting",
+    "openclaw",
+    "hermes"
+  ],
+  "engines": {
+    "dsh": ">=0.3.0-0 <0.5.0"
+  },
+  "files": [
+    "cordis.patch.yml",
+    "skills",
+    "assets",
+    "README.md",
+    "LICENSE"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

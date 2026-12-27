@@ -223,8 +223,93 @@ def build_commands(project: Project, folder: Path, docs: list[Doc]) -> list[list
             out.append(shlex.split(fill(project.block["build"], file=relative, stem=doc.source.stem)))
         else:
             clean = doc.source.with_name(f"{doc.source.stem}.clean{doc.source.suffix}")
-            out.append(["pandoc", str(clean if clean.exists() else doc.source), "-o", str(built(doc.source))])
+            source = clean if clean.exists() else doc.source
+            bibs = bibliographies(doc.source)
+            extra = (["--resource-path", str(doc.source.parent)] if doc.source.parent != folder else [])
+            extra += ["--citeproc", *[a for b in bibs for a in ("--bibliography", str(b))]] if bibs or \
+                front_bibliography(doc.source) else []
+            out.append(["pandoc", str(source), *extra, "-o", str(built(doc.source))])
+            out.append([sys.executable, str(Path(__file__).resolve()), "widen-tables", str(built(doc.source))])
     return out
+
+
+BIB_COMMAND = re.compile(r"\\(?:bibliography|addbibresource)\s*(?:\[[^\]]*\])?\{([^}]*)\}")
+TIKZ = re.compile(r"\\begin\{tikzpicture\}")
+
+
+def bibliographies(master: Path) -> list[Path]:
+    """The bibliography files a LaTeX master names (\\bibliography{refs}, \\addbibresource{refs.bib}) that exist."""
+    if master.suffix.lower() != ".tex" or not master.is_file():
+        return []
+    found = []
+    for group in BIB_COMMAND.findall(master.read_text(encoding="utf-8", errors="replace")):
+        for name in (n.strip() for n in group.split(",") if n.strip()):
+            path = master.parent / (name if name.lower().endswith(".bib") else f"{name}.bib")
+            if path.is_file() and path not in found:
+                found.append(path)
+    return found
+
+
+def front_bibliography(master: Path) -> bool:
+    """Whether a Markdown master's front matter names a bibliography, which pandoc reads only with --citeproc."""
+    if master.suffix.lower() == ".tex" or not master.is_file():
+        return False
+    text = master.read_text(encoding="utf-8", errors="replace")
+    head = re.match(r"---\n(.*?)\n(?:---|\.\.\.)\n", text, re.S)
+    return bool(head and re.search(r"^bibliography\s*:", head.group(1), re.M))
+
+
+def tikz_figures(master: Path) -> int:
+    """How many TikZ pictures a LaTeX master draws: pandoc leaves each out of the .docx."""
+    if master.suffix.lower() != ".tex" or not master.is_file():
+        return 0
+    return len(TIKZ.findall(master.read_text(encoding="utf-8", errors="replace")))
+
+
+WORD_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+TEXT_TWIPS = 9360  # pandoc's page: 8.5 inches less two 1-inch margins
+
+
+def widen_tables(docx: Path) -> int:
+    """Set every table of a .docx to the page's width (w:tblW 100 %, a fixed layout dropped): Google Docs keeps the narrow widths
+    pandoc writes, and the tables come out cut. Returns how many tables it set."""
+    import zipfile
+    with zipfile.ZipFile(docx) as archive:
+        parts = {i.filename: archive.read(i.filename) for i in archive.infolist()}
+        infos = archive.infolist()
+    xml = parts["word/document.xml"].decode("utf-8")
+    count = 0
+
+    after = ("jc", "tblCellSpacing", "tblInd", "tblBorders", "shd", "tblLayout", "tblCellMar", "tblLook",
+             "tblCaption", "tblDescription")  # the schema's order: w:tblW goes before these
+
+    def fix(m: re.Match) -> str:
+        nonlocal count
+        count += 1
+        props = re.sub(r"<w:tblW\b[^>]*/>", "", m.group(1))
+        props = re.sub(r'<w:tblLayout\b[^>]*w:type="fixed"[^>]*/>', "", props)  # fixed widths would win
+        width = '<w:tblW w:w="5000" w:type="pct"/>'
+        at = re.search(r"<w:(?:%s)\b" % "|".join(after), props)
+        props = props[:at.start()] + width + props[at.start():] if at else props + width
+        return f"<w:tblPr>{props}</w:tblPr>"
+
+    xml = re.sub(r"<w:tblPr>(.*?)</w:tblPr>", fix, xml, flags=re.S)
+
+    def grid(m: re.Match) -> str:  # the columns in proportion, summing to the text width
+        widths = [int(w) for w in re.findall(r'<w:gridCol w:w="(\d+)"', m.group(0))]
+        if not widths or not sum(widths):
+            return m.group(0)
+        scaled = [round(w * TEXT_TWIPS / sum(widths)) for w in widths]
+        return "<w:tblGrid>" + "".join(f'<w:gridCol w:w="{w}"/>' for w in scaled) + "</w:tblGrid>"
+
+    xml = re.sub(r"<w:tblGrid>.*?</w:tblGrid>", grid, xml, flags=re.S)
+    parts["word/document.xml"] = xml.encode("utf-8")
+    tmp = docx.with_suffix(".widened.docx")
+    with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as out:
+        for info in infos:
+            out.writestr(info, parts[info.filename])
+    tmp.replace(docx)
+    return count
 
 
 def remote(project: Project, name: str, file: str = "") -> list[str]:
@@ -343,6 +428,21 @@ def drive_remotes() -> list[str] | None:
             if ":" in line and line.split(":", 1)[1].split() == ["drive"]] if done.returncode == 0 else []
 
 
+def route_problem(project: Project, name: str) -> str | None:
+    """Why the project's rclone route cannot upload from this host, with the way that can; None when it can."""
+    remotes = drive_remotes()
+    wanted = project.block.get("remote") or ""
+    if remotes is None:
+        why = "rclone is not installed on this host"
+    elif wanted not in remotes:
+        why = (f"rclone has no Drive remote named {wanted} on this host"
+               + (f" (it has {', '.join(remotes)})" if remotes else ""))
+    else:
+        return None
+    return (f"{why}: release through the Drive connector with `rounds.py push {name} --via connector` (it lists each "
+            f"file and the title to upload it as, and the `rounds.py record` line for the links), {RCLONE_SETUP}.")
+
+
 def say(payload: dict[str, Any]) -> None:
     typer.echo(json.dumps(payload, indent=2, ensure_ascii=False))
 
@@ -412,13 +512,62 @@ def open_round(name: str, source: Annotated[str | None, typer.Option("--from", h
 
 
 @app.command()
+def adopt(root: Annotated[Path, typer.Argument(help="The folder that holds the round folders (v0.3/, v0.4/)")],
+          manuscript: Annotated[list[str], typer.Option("--manuscript", help="The master, as project.py takes it")],
+          drive: Annotated[str, typer.Option("--drive", help="How releases reach Drive: connector, rclone or folder")] = "connector",
+          round_folder: Annotated[str, typer.Option("--round-folder", help="Each round's folder name")] = "v{round}",
+          extra: Annotated[list[str] | None, typer.Option(
+              "--configure", help="A further project.py configure argument, e.g. --configure=--drive-remote=gdrive")] = None) -> None:
+    """Take in a tree of rounds kept by hand: write the project file at ROOT (project.py configure) and record each
+    round folder found there with the commit that first added it, so open, push and pull work from here on."""
+    root = root.expanduser().resolve()
+    p = projects()
+    target = root / p.CONFIG
+    if target.exists() and "coauthors" in (p.read(target) or {}):
+        raise Refused(f"{target} already holds co-author settings: record a round's links with rounds.py record.", 1)
+    pattern = re.escape(round_folder).replace(re.escape("{round}"), r"(?P<round>\d[\w.-]*)")
+    found = sorted(((m.group("round"), d) for d in root.iterdir() if d.is_dir() and (m := re.fullmatch(pattern, d.name))),
+                   key=lambda rd: [int(x) if x.isdigit() else x for x in re.split(r"[.-]", rd[0])])
+    if not found:
+        raise Refused(f"No round folder named like {round_folder} in {root}.", 1)
+    command = [sys.executable, str(SCRIPTS / "project.py"), "configure", str(root),
+               *[a for m in manuscript for a in ("--manuscript", m)], "--drive", drive, "--round-folder", round_folder,
+               *(extra or [])]
+    done = subprocess.run(command, capture_output=True, text=True, encoding="utf-8")
+    if done.returncode != 0:
+        raise Refused(f"project.py configure refused: {(done.stderr or done.stdout).strip()}", done.returncode)
+    project = Project(root)
+    for name, folder in found:
+        first = git(root, "log", "--diff-filter=A", "--format=%h", "--reverse", "--", folder.name)
+        entry = project.rounds().setdefault(name, {})
+        if first:
+            entry.setdefault("base", first.split()[0])
+    project.save()
+    latest = found[-1][0]
+    say({"project_file": target.as_posix(), "rounds": [n for n, _ in found],
+         "next": f"record each released round's Doc links (rounds.py record {latest} --doc TITLE=LINK) and when it went "
+                 f"out (--released YYYY-MM-DD), then rounds.py open the next round."})
+
+
+@app.command("widen-tables", hidden=True)
+def widen_tables_command(docx: Path) -> None:
+    """A built .docx with every table at the page's width (the release build's last step)."""
+    say({"docx": docx.as_posix(), "tables": widen_tables(docx)})
+
+
+@app.command()
 def push(name: str, go: Annotated[bool, typer.Option("--go", help="Build and upload; without it, only print")] = False,
          replace: Annotated[bool, typer.Option("--replace", help="Replace files already in the round's Drive folder")] = False,
          unsynced_ok: Annotated[bool, typer.Option(
              "--unsynced-ok", help="Release although the previous round's Docs hold changes these masters lack")] = False,
+         via: Annotated[str | None, typer.Option(
+             "--via", help="Upload this release another way than the project's setting: connector (print each file and "
+                           "its title for the Drive connector), folder or rclone")] = None,
          project_dir: ProjectOption = None) -> None:
     """Build the round's Docs and upload them, with its files, to the round's Drive folder. The previous round's Docs
-    are checked first: what was changed there after they went out must be in these masters (rounds.py sync)."""
+    are checked first: what was changed there after they went out must be in these masters (rounds.py sync). Where
+    the project's rclone remote is missing on this host, the plan says so and `--via connector` releases through the
+    Drive connector."""
     project = Project(project_dir)
     folder = project.folder(name)
     if not folder.is_dir():
@@ -428,7 +577,14 @@ def push(name: str, go: Annotated[bool, typer.Option("--go", help="Build and upl
         raise Refused("Nothing to release: save release docs and files with project.py configure --release-doc/--release-file.")
     if missing := [d.source.as_posix() for d in docs if not d.source.is_file()]:
         raise Refused(f"Missing: {', '.join(missing)}.")
-    drive = project.block["drive"]
+    if via not in (None, "connector", "folder", "rclone"):
+        raise Refused(f"--via {via}: use connector, folder or rclone.", 2)
+    if via == "folder" and not project.block.get("folder"):
+        raise Refused("--via folder needs the synced folder saved: project.py configure --drive folder --drive-path DIR.", 2)
+    drive = via or project.block["drive"]
+    problem = route_problem(project, name) if drive == "rclone" else None
+    if problem and go:
+        raise Refused(problem, 1)
     builds = build_commands(project, folder, docs)
     uploads: list[list[str]] = []
     existing: list[str] = []
@@ -454,12 +610,21 @@ def push(name: str, go: Annotated[bool, typer.Option("--go", help="Build and upl
             uploads.append(["copy", str(file.source), str(target / file.dest)])
     plan = {"round": name, "drive": drive, "destination": destination, "build": [shlex.join(c) for c in builds],
             "upload": [shlex.join(c) for c in uploads], **({"not_found": unmatched} if unmatched else {})}
+    if tikz := {d.source.name: n for d in docs if not d.office and not project.block.get("build")
+                and (n := tikz_figures(d.source))}:
+        plan["tikz_left_out"] = {"figures": tikz, "note": "pandoc cannot draw TikZ pictures, so the Doc would lack "
+                                 "them: export each from the PDF build as an image, put it in the master with "
+                                 "\\includegraphics, or save a build command (project.py configure --release-build)."}
     if unsigned := sign_offs([d.source for d in docs if not d.office]):
         plan["no_sign_off"] = unsigned  # tell the co-authors which wording nobody has put their name to yet
+    if problem:
+        plan["route_problem"] = problem
     if drive == "connector":
         plan["by_hand"] = ([f"{d.upload.as_posix()} as the Google {'Sheet' if d.kind == 'xlsx' else 'Doc'} “{d.title}”"
                             for d in docs] + [f"{f.source.as_posix()} as {f.dest}" for f in files])
-        plan["note"] = "Upload these through the Drive connector or the Drive web page; then record the Doc links."
+        plan["note"] = (f"Upload these into the Drive folder {destination} through the Drive connector or the Drive web "
+                        f"page, then record each Doc's link: rounds.py record {name} --doc "
+                        + " --doc ".join(shlex.quote(f"{d.title}=LINK") for d in docs) + ".")
     if drive == "folder":
         plan["note"] = ("Drive for desktop uploads a .docx as a Word file unless its 'Convert uploads' setting is on; "
                         "open each in Google Docs (File > Save as Google Docs) before the co-authors comment.")

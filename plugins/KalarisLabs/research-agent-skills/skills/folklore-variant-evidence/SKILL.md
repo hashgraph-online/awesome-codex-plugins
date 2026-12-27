@@ -227,3 +227,4 @@ without automatic candidate selection.
 ## Related skills
 
 - `bgpt-paper-search`: Search scientific papers and retrieve structured experimental data extracted from full-text studies via the BGPT MCP server.
+- `literature-review`: Plan, search, synthesise and write a narrative or scoping literature review (a thesis chapter, a review article, a related-work section) wi…

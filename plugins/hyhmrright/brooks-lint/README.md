@@ -1,17 +1,39 @@
-<p align="center"><img src="assets/logo.svg" alt="brooks-lint" width="150"></p>
+<p align="center"><img src="assets/logo.svg" alt="brooks-lint" width="72"></p>
 
 # brooks-lint
 
 **English** · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Español](README.es.md)
 
-![Source version](https://img.shields.io/badge/version-2.2.0-blue.svg)
+![Source version](https://img.shields.io/badge/version-3.0.0-blue.svg)
 ![MIT](https://img.shields.io/badge/license-MIT-green.svg)
 
-Six focused workflows for code review, architecture, technical debt, test quality, a health dashboard, and scoped repairs — grounded in fourteen classic engineering books. The seventh skill checks explicit code contracts with Lean 4.
+For developers reviewing a Git diff, brooks-lint guides your coding agent to explain what can break, show a reproducible example and suggest a fix.
+
+**Should a missing symlink fail the Codex installation check?**
+
+| Observed `doctor` exit codes | Before · `ed7d19cc` | After · `7a330946` |
+|---|---:|---:|
+| Plugin cache without symlinks | Fail (1) | **Pass (0)** |
+| Source checkout without symlinks | Fail (1) | Fail (1) |
+
+[![Codex reviews the symlink fix and the CLI replay compares cache and checkout exit codes](assets/brooks-review-demo-26s.gif)](https://hyhmrright.github.io/brooks-lint/demo.html)
+
+[HD MP4 · 26.2 s](https://hyhmrright.github.io/brooks-lint/demo.html) · Recorded `$brooks-review` session in Chinese. Codex CLI took 48.90 s. The wait was shortened.
+
+[Replay the AI code review case](docs/review-cases.md) · [Prioritize technical debt](docs/review-cases.md#debt) · [Install by tool](docs/getting-started.md#install-by-tool)
+
+> **22/22 correct target decisions in a focused Codex replay**
+>
+> All 11 target issues found, 0 target false alarms on 11 controls. Across 12 matched cases, uncached input plus output tokens fell 19.6% vs fe73951. [Results by skill](https://github.com/hyhmrright/brooks-lint/blob/v3.0.0/docs/results-v3.md)
+>
+> Each case ran once. The previous revision also got all 22 targets right. Related cases limit what we can infer about other repositories.
 
 Published versions: [npm](https://www.npmjs.com/package/brooks-lint) · [GitHub Releases](https://github.com/hyhmrright/brooks-lint/releases)
 
-[Migration from 1.9.1 to 2.0.0](docs/migration-v2.md)
+[Migration from 2.x to 3.0](docs/migration-v3.md) · [Migration from 1.9.1 to 2.0.0](docs/migration-v2.md)
+
+Five focused workflows for code review, architecture, technical debt, test quality and a health dashboard — grounded in fourteen classic engineering books. The sixth skill checks explicit code contracts with Lean 4.
+
 brooks-lint is a collection of Agent Skills, shared guidance and small deterministic reporting tools. Your coding agent performs the diagnosis; the project supplies a repeatable workflow, risk vocabulary and reporting contract. It is not a static analyzer and it does not guarantee that a model finds every defect.
 
 ## Quick start: Codex
@@ -34,7 +56,7 @@ This installs the current source into the global Codex skills directory. Start a
 
 Install the latest published package with Node.js 20+: `npx brooks-lint@latest install codex`. See [getting started](docs/getting-started.md) for other installation targets.
 
-Install from npm 2.2.0 or from `main` for all seven skills, including `brooks-verify`. Verify needs Python 3, a trusted Lean 4 executable on PATH and a writable temporary directory.
+npm 3.0.0 and `main` both include `brooks-verify`. Verify needs Python 3, a trusted Lean 4 executable on PATH and a writable temporary directory.
 
 ## Choose the smallest workflow that fits
 
@@ -45,12 +67,11 @@ Install from npm 2.2.0 or from `main` for all seven skills, including `brooks-ve
 | `$brooks-debt` | Maintainability debt, priorities and a repayment plan. | No |
 | `$brooks-test` | An existing test suite: what failures its assertions do and do not detect. | No |
 | `$brooks-health` | An abbreviated four-dimension assessment and evidence-scoped dashboard. | No |
-| `$brooks-sweep` | Diagnose and apply authorized, verifiable repairs within a bounded scope. | Yes |
 | [`$brooks-verify`](docs/lean-review.md) | Check a supported source file against an independent contract with Lean 4. Get a replayable proof, a certified counterexample, or an explanation of what remains unverified. | No |
 
 For multi-file updates, use Verify as an optional check on new projects. To gate a pinned tool and invocation in CI, require both a source-bound Lean proof and a real CLI replay that checks the exit status, target mutations in order and final bytes. [Experimental results and replay commands](docs/research/001-evidence.md).
 
-Use `$brooks-review` in Codex; other hosts have their own invocation syntax. Natural-language discovery depends on the host and model. Health is a summary, not four exhaustive audits. Sweep requires editing and verification capabilities and respects existing authorization; it does not demand another approval merely because a change spans files.
+Use `$brooks-review` in Codex; other hosts have their own invocation syntax. Natural-language discovery depends on the host and model. Health is a summary, not four exhaustive audits.
 
 ## What a report means
 
@@ -60,7 +81,7 @@ The score is a configured summary of retained findings, **not a probability of c
 
 The delivery helper checks that supplied output bytes equal the finalized report and match its receipt. It does not verify diagnostic truth, later UI rendering or transport. Without permitted tool execution, the guide requires explicit verification limits; it must not invent a tool receipt. [Ledger and tool contract](skills/brooks-health/score-ledger.md).
 
-Sweep defaults to **three total repair rounds**, including the initial and Critical-only rounds. User time/tool budgets also apply. It reports a supported stop reason and unresolved work. A clean local scope can coexist with unknown broader dashboard dimensions. [Sweep guide](skills/brooks-sweep/sweep-guide.md).
+[† Sweep was retired in 3.0](docs/getting-started.md#sweep)
 
 ## Risk vocabulary
 
@@ -98,7 +119,7 @@ The detailed [source coverage matrix](skills/_shared/source-coverage.md) records
 
 ## Benchmark: choose a workflow, inspect its results
 
-Try a skill on a task you already need to do: a review with a concrete witness, a dependency diagnosis, a debt plan, a test gap, a scoped dashboard or a verified repair. The table shows **the six benchmarked skills**, including ties and regressions. Workflow usefulness and measured improvement are separate claims.
+Try a skill on a task you already need to do: a review with a concrete witness, a dependency diagnosis, a debt plan, a test gap or a scoped dashboard. The table shows **the six benchmarked skills**, including ties and regressions. Workflow usefulness and measured improvement are separate claims.
 
 | Experiment | Skill / evidence | Baseline → skill | Observed change |
 |---|---|---:|---|
@@ -107,7 +128,7 @@ Try a skill on a task you already need to do: a review with a concrete witness, 
 | E1 | [test](docs/benchmark-evidence.md#test-the-difference-and-the-correction) | 5/6 → 6/6 | **+1 passing answer**; BV5-23 |
 | E2 | [debt](docs/benchmark-evidence.md#debt--older-case-only-baseline) | 11/15 → 12/15 | **+1 complete-supported answer**; older baseline |
 | E3 | [health](docs/benchmark-evidence.md#health--adverse-result-remains-visible) | 15/18 → 10/18 | **−5 passing answers**; excessive abstention |
-| E3 | [sweep](docs/benchmark-evidence.md#sweep--advantage-limited-to-one-family) | 15/18 → 18/18 | **+3 passing answers**; repeats in one family |
+| E3 | [sweep †](docs/benchmark-evidence.md#sweep--advantage-limited-to-one-family) | 15/18 → 18/18 | **+3 passing answers**; repeats in one family |
 
 **Read within each experiment, not across rows.** E1: generic checklist versus focused guidance, six cases per skill, one response per arm. E2: older case-only baseline versus guidance, five debt cases × three repeats; counts complete-supported answers, not E1’s primary passes. E3: generic checklist versus full guidance, 18 responses per skill and arm in the 72-answer health/sweep campaign. Sweep’s gain is confined to one priority-routing family. Health’s later fixes have offline coverage but **no completed post-fix efficacy result**. Do not combine these counts into an overall accuracy or a six-skill ranking.
 
@@ -128,7 +149,6 @@ These are starting prompts and intended deliverables, not additional benchmark w
 | `$brooks-debt` | Rank these maintenance problems by change impact; propose the smallest repayment step. |
 | `$brooks-test` | Show a faulty implementation these tests would accept, and the assertion that distinguishes it. |
 | `$brooks-health` | Assess this scope with one finding ledger; separate supported findings, clean dimensions and unknowns. |
-| `$brooks-sweep` | Diagnose and repair this authorized scope within three total rounds; run available checks and report what remains. |
 
 These studies use related development-authored cases and non-independent grading. Repeated answers are not independent projects. Static supplied instructions do not test native skill discovery, all models or the entire source tree.
 
@@ -164,8 +184,6 @@ version: 1
 strictness: balanced
 ignore:
   - "**/vendor/**"
-sweep:
-  max_iterations: 3
 # Optional: deliberately omit a risk from this review.
 # disable:
 #   - T5
@@ -178,7 +196,7 @@ Copy [`.brooks-lint.example.yaml`](.brooks-lint.example.yaml). The shared contra
 The shipped GitHub Action uses an **Anthropic-compatible API**, not Codex login. It supports **review of the collected diff only**, without interactive repository tools or repairs. This historical provider path is not part of current maintainer live verification. Use the example below after its matching tag appears in GitHub Releases.
 
 ```yaml
-- uses: hyhmrright/brooks-lint/.github/actions/brooks-lint@v2.2.0
+- uses: hyhmrright/brooks-lint/.github/actions/brooks-lint@v3.0.0
   with:
     mode: review
     anthropic-api-key: ${{ secrets.ANTHROPIC_API_KEY }}

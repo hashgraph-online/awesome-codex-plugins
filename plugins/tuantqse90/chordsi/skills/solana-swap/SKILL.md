@@ -77,5 +77,5 @@ Example: `python3 scripts/solana_swap.py quote SOL USDC 0.5 9WzDXwBbmkg8ZTbNMqUx
 ## Cost
 
 Free to call: preparing a trade never uses your ChordSI credit. `find` and the safety check on a token you buy (other than
-USDC or USDT) are one billable call each (300 a month are free, then $0.006). If the script exits with code 4, show the
+USDC or USDT) are one billable call each (10,000 a month are free, then $0.0003). If the script exits with code 4, show the
 person the message: their credit is empty or a limit was reached, and chordsi.xyz/me is where they top up.

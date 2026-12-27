@@ -99,16 +99,31 @@ Or install directly as a Kimi plugin inside the TUI (configured via [`.kimi-plug
 ```
 
 ### DeepSeek Harness (`dsh`)
-This repository includes [`.dsh/mcp.json`](./.dsh/mcp.json) in workspace MCP format, or you can configure the remote Streamable HTTP endpoint in **Settings -> MCP** (`Authenticate` for OAuth 2.1 DCR + PKCE) or in `cordis.patch.yml`:
+Install this bundle directly from GitHub (`dsh` 0.3+):
+```bash
+dsh plugin --profile web add github:PeacekeeperMCP/ion7-mcp
+```
+This repository ships [`package.json`](./package.json) (`dsh.bundle.patch`) and [`cordis.patch.yml`](./cordis.patch.yml) registering the remote Streamable HTTP endpoint via `@deepseek-ai/dsh-mcp-manager/server`:
 ```yaml
 - insert:
-    - id: mcp-ion7
-      name: '@deepseek-ai/dsh-mcp-client'
+    - id: mcp-server-ion7
+      name: '@deepseek-ai/dsh-mcp-manager/server'
       config:
         serverName: ion7
         transport: streamable-http
         url: https://ion7.com/mcp
+        oauth:
+          credentialKey: mcp-client/ion7
 ```
+OAuth 2.1 DCR + PKCE is configured via `oauth.credentialKey` (`mcp-client/ion7`). Requires DeepSeek Harness `0.3+`.
+
+### Hermes Agent
+Install from the Hermes plugin catalog (requires Hermes `>=1.0.0`), then sign in with OAuth 2.1:
+```bash
+hermes plugins install ion7
+hermes mcp login ion7
+```
+This repository declares `extensions["com.nousresearch.hermes"].servers.ion7.trust = "untrusted"` in [`plugin.json`](./plugin.json) so mutating calls prompt for approval and are refused in unattended runs. Read-only tools emit `readOnlyHint: true`.
 
 ### Kiro IDE / CLI
 Import this repository URL directly in Kiro (**Powers -> Add Custom Power -> Import from GitHub**) or install via the Kiro Powers Registry once listed.
@@ -152,21 +167,24 @@ Modern MCP clients support native Streamable HTTP + OAuth 2.1 directly and **do 
 
 ## Available Tools
 
+All **14 live MCP tools** (verified via `tools/list`, with explicit `readOnlyHint` annotations on every tool):
+
 | Tool | Mode | Description |
 |---|---|---|
-| `list_runtimes` | Read-only | List supported build stacks (such as fpc-httproute-htmx and php-htmx). |
-| `list_my_projects` | Read-only | List projects in your authenticated ion7 workspace. |
-| `get_my_project_summary` | Read-only | Read summary metadata, status, and links for a project. |
-| `get_build_progress` | Read-only | Inspect current build status and logs for a project. |
-| `get_preview` | Read-only | Retrieve the live preview URL for a project build. |
-| `ask_project` | Read-only | Ask read-only questions about an existing project's codebase. |
-| `create_project` | Write | Create or initialize a new Object Pascal or PHP web app project. |
-| `send_message` | Write | Steer an active app build with new instructions. |
-| `answer_question` | Write | Respond to a pending build or clarification prompt. |
-| `approve_plan` | Write (confirm) | Approve a proposed app build plan to start generation. |
-| `publish_project` | Write (confirm) | Publish the built web app to a live public URL. |
-
-> ion7 exposes 14 MCP tools on its live endpoint (the 11 primary tools documented above plus workspace/project duplication utilities).
+| `list_my_projects` | Read-only | List your Ion7 projects with status and published address (up to 50/page). |
+| `get_my_project_summary` | Read-only | Read the status and latest build phase of one project you own. |
+| `list_runtimes` | Read-only | List the app types (runtimes) a new Ion7 project can be built with. |
+| `get_build_progress` | Read-only | Read a project's current turn status, recent steps, open question, and waiting plan. |
+| `get_preview` | Read-only | Get a project's live preview link, build status, publish eligibility, and published URL. |
+| `get_turn_report` | Read-only | Explain a build turn step by step (tokens, context breakdown, tools called). |
+| `ask_project` | Read-only (credits after free allowance) | Ask a read-only question about a project (never modifies files; free daily allowance, then a small credit charge per answer). |
+| `create_project` | Write (confirm) | Create a new Ion7 project from a prompt and start its first turn. Uses agent credits. |
+| `send_message` | Write (confirm) | Send a change request to a project; starts or queues a build/plan turn. Uses agent credits. |
+| `answer_question` | Write (confirm) | Answer the agent's open question so the turn continues (may start a charged build turn). |
+| `approve_plan` | Write (confirm) | Approve the waiting plan on a project and start building it. Uses agent credits. |
+| `publish_project` | Write (confirm) | Publish one of your projects live (or update it) and return its public URL. |
+| `stop_build` | Write | Stop the running turn on one of your projects. |
+| `duplicate_project` | Write | Copy one of your projects into a new project with an empty DB (no credits used). |
 
 ---
 

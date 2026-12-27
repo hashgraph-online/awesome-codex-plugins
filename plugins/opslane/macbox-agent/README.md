@@ -57,8 +57,11 @@ https://github.com/user-attachments/assets/f097334e-2a53-4f5b-b94d-eb5517c5d4f3
   type, and swipe, so the agent can check its own work.
 - **Watch live:** every running app gets a browser link where you can watch and use it too.
 
-$0.05 per Mac minute, whole minutes only, and a job under a minute is free. New accounts get
-$10 of credit at **[macbox.ai](https://macbox.ai)**.
+The [Free plan](https://macbox.ai/#pricing) includes **100 Mac minutes a month**.
+Each job rounds down to whole minutes. A 67-second test uses one minute.
+With a minute left in your allowance, that costs nothing extra. After the allowance,
+Free users can buy 100 extra minutes for $10 ($0.10 per minute). Paid plans have
+different rates.
 
 ## Set up
 
@@ -92,7 +95,7 @@ codex plugin add macbox@macbox
 }
 ```
 
-**The CLI** (macOS or Linux):
+**The CLI** (macOS, Linux or Windows through WSL):
 
 ```sh
 curl -fsSL https://macbox.ai/install.sh | sh
@@ -112,6 +115,14 @@ If the CLI isn't set up yet, the skill sends your agent to the guide to install 
 Log in with `macbox login`, or set `MACBOX_API_KEY` (in a cloud agent, as an environment
 secret).
 
+## Try the counter app
+
+[Run a small SwiftUI app and its UI test](examples/Counter).
+Check the upload locally, then build on a remote Mac, tap the increment button
+and verify the count on screen. The [MCP setup guide](https://macbox.ai/docs/mcp/)
+covers Claude Code, Codex and Cursor. For a local checkout, run the stdio server
+where your project and login are available.
+
 ## What your agent gets
 
 | MCP tool | CLI | What it does |
@@ -128,13 +139,25 @@ For deeper work there is also `macbox mcp --xcode`: Sentry's open-source
 [MobileBuildMCP](https://www.mobilebuildmcp.com/) Xcode tools (LLDB debugging, Swift packages,
 simulator settings), running on the macbox Mac.
 
-## How it works
+## What you can run
 
-`macbox` sends the files git tracks (never `.env` files unless you ask) to one Mac mini,
-into your own macOS VM that only you use and that can't reach other VMs or our network.
-Only changed files are sent after the first time, and the build cache stays, so the second
-build is fast. Native iOS apps work today: Xcode projects and workspaces, Swift packages,
-CocoaPods, XcodeGen. Not yet: signing, TestFlight, React Native, Flutter.
+- **Native iOS** — Xcode projects and workspaces, Swift packages, CocoaPods and XcodeGen.
+  Run tests and interact with the iOS Simulator. Physical device testing is unavailable.
+- **[React Native and Expo](https://macbox.ai/docs/projects/#react-native-and-expo)** — put
+  `package.json` and the package manager lockfile at the repository root. Run
+  `macbox run` again after JavaScript changes. Flutter is unsupported.
+- **macOS** — unsigned builds and tests. Live interaction and screenshots are iOS only.
+- **[Preparing for TestFlight](https://macbox.ai/docs/testflight/)** — `macbox build --device-build`
+  exports an unsigned iPhone build. The experimental `macbox sign` command runs locally
+  on Linux for a single app with basic entitlements. Keep signing credentials off the
+  remote Mac. Upload the signed IPA to Apple separately.
+
+## Before uploading
+
+Run `macbox build --dry-run` from your project. The CLI scans the Git checkout,
+including new files that Git does not ignore. Check for secrets in `.xcconfig`
+files, which can be included even when ignored. [Review the upload rules](https://macbox.ai/docs/projects/#review-the-upload).
+Keep the live simulator link private and run `macbox stop` when finished.
 
 Full guide: https://macbox.ai/guide/ · Questions: [Discord](https://discord.gg/zukPCGsTnw)
 

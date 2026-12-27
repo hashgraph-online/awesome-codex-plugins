@@ -179,29 +179,20 @@
 	"dependencies": {
 		"@codex-ai/plugin": "file:vendor/codex-ai-plugin",
 		"@codex-ai/sdk": "file:vendor/codex-ai-sdk",
-		"hono": "4.13.13",
-		"undici": "8.11.2",
-		"ws": "8.22.0",
-		"zod": "4.6.5"
+		"hono": "4.13.28",
+		"undici": "8.14.1",
+		"ws": "8.23.4",
+		"zod": "4.6.7"
 	},
 	"overrides": {
-		"hono": "4.13.13",
+		"hono": "4.13.28",
 		"flatted": "3.4.2",
-		"minimatch": {
-			".": "10.2.4",
-			"brace-expansion": "5.0.12"
-		},
+		"minimatch": "11.0.22",
 		"picomatch": "4.0.4",
 		"rollup": "4.59.0",
 		"vite": "^7.3.2",
 		"micromatch": {
 			"picomatch": "2.3.2"
-		},
-		"@typescript-eslint/typescript-estree": {
-			"minimatch": {
-				".": "9.0.9",
-				"brace-expansion": "2.1.7"
-			}
 		},
 		"postcss": "8.5.25",
 		"nanoid": "3.3.18"

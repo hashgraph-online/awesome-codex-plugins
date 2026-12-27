@@ -74,7 +74,7 @@ site takes that shape or it does not go in.
 ```
 **Stop here.**
 
-**Check the references.** Every path under `screenshot_dir` named in a node spec must exist on disk. If any are missing, print which ones and continue. A missing reference image never blocks the build: the plan carries every number the implementation needs, and the images are there for a human reading the plan.
+**Check the references.** Every path under `screenshot_dir` named in a node spec must exist on disk. If any are missing, print which ones and continue. A missing reference image never blocks the build: the plan carries every number the implementation needs. This skill does not open the images; `/quiver:design` checks its plan against them, and a person reading the plan can look at them.
 
 ### Frontmatter fields this skill reads
 
@@ -256,8 +256,8 @@ Then print exactly one line for the run, whatever the plan and the tasks contain
 Design match: skipped -- nothing measured the built UI
 ```
 
-Nothing in this skill measures the built UI against the plan's Node Specs, and no other
-skill does it either. Reporting the step as skipped with its reason is the
+Nothing in this skill measures the built UI against the plan's Node Specs. `/design-fix` can
+compare one component afterwards, against its code and a screenshot the user gives. Reporting the step as skipped with its reason is the
 `skipped: <reason>` grammar of `skills/verification/SKILL.md`; leaving it out of the
 summary would read as a step that ran and passed.
 
@@ -295,7 +295,7 @@ Do not open a pull request directly -- `/create-pr` owns that.
 Follow all rules in `.claude/rules/skill-rules.md`. Additionally:
 
 - **Don't** call figma-bridge tools. This skill runs with Figma disconnected; the plan carries the data.
-- **Don't** capture, screenshot, or compare here. Nothing in this skill measures the built UI, and no other skill does it for you.
+- **Don't** capture, screenshot, or compare here. Nothing in this skill measures the built UI; comparing it is a `/design-fix` run the user starts.
 - **Don't** report a design-match result. The Phase 4 line is `Design match: skipped -- nothing measured the built UI`, on every run.
 - **Don't** drop that line from the summary. A step left out of the summary reads as a step that passed.
 - **Don't** loop the fix cycle without a bound. Three attempts, then ask -- or, in auto mode, accept and move on.

@@ -61,8 +61,8 @@ Example: `python3 scripts/liquidity_watch.py base 0x940181a94a35a4569e4529a3cdfb
 ## Cost
 
 Two calls on Avalanche, Base, BNB Chain, Arbitrum and Ethereum (one with `--quick`), one on Solana and Arc, plus one
-for a Solana symbol. `billableCalls` says how many it used. Token lists are free. 300 calls a month are free; then
-$0.006 a call from your ChordSI credit. If the script exits with code 4, show the person the message: their credit is
+for a Solana symbol. `billableCalls` says how many it used. Token lists are free. 10,000 calls a month are free; then
+$0.0003 a call from your ChordSI credit. If the script exits with code 4, show the person the message: their credit is
 empty or a limit was reached, and chordsi.xyz/me is where they top up.
 
 ## Chord endpoints it calls

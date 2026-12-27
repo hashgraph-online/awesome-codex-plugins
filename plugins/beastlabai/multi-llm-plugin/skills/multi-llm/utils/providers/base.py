@@ -1076,8 +1076,8 @@ class LLMProvider(ABC):
         verdicts that change a batch's fate (auth, rate limit, invalid model,
         sandbox, context length); a ``runner_error`` from it is dropped and the
         attempt keeps its parse failure's status and text. An adapter that can
-        recognize a failure from the *shape* of its stream — opencode's turn
-        ended by an auto-rejected permission (``OpenCodeProvider``) — returns
+        recognize a failure from the *shape* of its stream — fx's turn ended by a
+        permission nobody was there to give (``FxProvider``) — returns
         ``(status, reason)`` here, and the executor records both. It is
         consulted only after :meth:`classify_failure`'s verdict was not one of
         the forwarded ones, so a genuine vendor error still wins.
@@ -1428,7 +1428,7 @@ class LLMProvider(ABC):
         """Recover the CLI version from ``version_cmd`` output (D3m).
 
         The default finds the first dotted numeric token on either stream, which
-        covers ``codex-cli 0.146.0``, ``1.18.12`` and ``2.1.224 (Claude Code)``
+        covers ``codex-cli 0.146.0``, ``1.4.0`` and ``2.1.224 (Claude Code)``
         alike. **Both streams are read**: some CLIs banner their version
         to stderr and opencode is stdout-only, so a probe that read one stream
         would report ``unknown`` for whichever half of the roster it guessed

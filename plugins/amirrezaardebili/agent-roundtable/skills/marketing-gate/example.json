@@ -1,0 +1,36 @@
+{
+  "checks": {
+    "audience": {
+      "status": "pass",
+      "evidence": "synthetic fixture only; replace with independent evidence"
+    },
+    "objective": {
+      "status": "pass",
+      "evidence": "synthetic fixture only; replace with independent evidence"
+    },
+    "competitive_evidence": {
+      "status": "pass",
+      "evidence": "synthetic fixture only; replace with independent evidence"
+    },
+    "baseline": {
+      "status": "pass",
+      "evidence": "synthetic fixture only; replace with independent evidence"
+    },
+    "metric_definition": {
+      "status": "pass",
+      "evidence": "synthetic fixture only; replace with independent evidence"
+    },
+    "guardrail": {
+      "status": "pass",
+      "evidence": "synthetic fixture only; replace with independent evidence"
+    },
+    "experiment": {
+      "status": "pass",
+      "evidence": "synthetic fixture only; replace with independent evidence"
+    },
+    "privacy": {
+      "status": "pass",
+      "evidence": "synthetic fixture only; replace with independent evidence"
+    }
+  }
+}

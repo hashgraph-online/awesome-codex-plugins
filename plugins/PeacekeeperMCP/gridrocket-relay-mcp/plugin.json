@@ -18,6 +18,13 @@
     "remote-compiler"
   ],
   "extensions": {
+    "com.nousresearch.hermes": {
+      "servers": {
+        "gridrocket-relay": {
+          "trust": "untrusted"
+        }
+      }
+    },
     "com.openai": {
       "interface": {
         "displayName": "GridRocket Relay",

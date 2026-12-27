@@ -1,6 +1,6 @@
 ---
 name: okdata-producthunt
-description: "Public Product Hunt data through okdata: products. 3 endpoints, $0.0035–$0.007 a call. Use when a task needs Product Hunt data. 通过 okdata 取Product Hunt公开数据：products。3 个接口，每次 $0.0035–$0.007。"
+description: "Public Product Hunt data through okdata: products. 1 endpoints, $0.0035 a call. Use when a task needs Product Hunt data. 通过 okdata 取Product Hunt公开数据：products。1 个接口，每次 $0.0035。"
 license: MIT
 ---
 
@@ -8,15 +8,13 @@ license: MIT
 
 > Where new tech products launch: the top launches of the day, week or month. (Product Hunt：科技新品的发布平台：当日、本周或本月的热门新品榜。)
 
-3 endpoints, $0.0035–$0.007 a call. Nothing here needs a Product Hunt account, cookie or QR login.
+1 endpoints, $0.0035 a call. Nothing here needs a Product Hunt account, cookie or QR login.
 
 ## Which endpoint answers which question
 
 | Question | Endpoint | Needs | Price |
 |---|---|---|---|
 | Product Hunt top launches (Product Hunt 热门新品): The top launches on Product Hunt, in order: product name, tagline, link and launch time. | `producthunt.products.trending` | nothing | $0.0035 per call · about 20 products per page |
-| Coming soon, not callable yet: Product Hunt product details (Product Hunt 产品详情): One product on Product Hunt by its link: name, tagline, description, upvotes, comments, rating, topics and launch time. | `producthunt.products.get` | `url` | $0.007 per call |
-| Coming soon, not callable yet: Product Hunt product reviews (Product Hunt 产品评价): Users' reviews of a product on Product Hunt: stars, text, helpful votes and date. No reviewer names. | `producthunt.products.reviews.list` | `url` | $0.0035 per call · about 20 reviews per page |
 
 ## How to call it
 
@@ -61,4 +59,4 @@ Not connected yet? Follow https://okdata.online/agents.md.
 
 Every Product Hunt endpoint with its full contract: https://okdata.online/apis/producthunt/?src=skill-okdata-producthunt
 
-Generated from okdata catalog fdcca9fa405aa33c, price book 5197ac121284f070.
+Generated from okdata catalog 6311e58fc702b2d6, price book f6ec566496f6121a.

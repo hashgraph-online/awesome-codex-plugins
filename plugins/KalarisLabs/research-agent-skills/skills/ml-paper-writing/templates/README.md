@@ -1,3 +1,5 @@
+> **Out of date by design.** Venue rules change every cycle. The bundled folders carry older years in their names; download the current year's style files from the venue and check [facts.yaml](../references/facts.yaml).
+
 # LaTeX Templates for ML/AI Conferences
 
 This directory contains official LaTeX templates for major machine learning and AI conferences.

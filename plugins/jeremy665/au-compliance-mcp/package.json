@@ -1,8 +1,8 @@
 {
   "name": "au-compliance-mcp",
-  "version": "1.6.0",
+  "version": "1.9.1",
   "mcpName": "io.github.jeremy665/au-compliance-mcp",
-  "description": "Zero-dependency MIT Model Context Protocol (MCP) server (stdio + hosted Streamable HTTP at theaiconsultancy.com.au/api/mcp) for Australian ATO Mod-89 ABN & s 29-70 GST validation, Privacy Act APP 1.7-1.9 ADM auditing, 167-org AU ADM Review Register (26/117 customer review, 21 explicit human + 5 review request; 19 query incl. P&N Bank; 23 internal; ANU Commonwealth Privacy Act note), 20-dept QLD Government SME Payment Benchmark (August 2025 policy, fixed 12.43% FY 2026-27 QRO rate independent of financing rate), 46-agency Federal AI Transparency Register (13 PGPA portfolios, 12 DTA Standard v2.2 checks incl. defence_nic scope, 34 named / 12 not named on-page AO titles, 24/46 restrict/no autonomous decision AI), 134 AusTender AI & automation contract notices (RMG 423 max values, GRDC PGPA Rule s 30, 3 verbatim Anthropic PBC vs 2 ASD Anthropic Team T1, 59 AU private/specialist [52 firms], 7/6/4 Copilot split, 12 Appendix A exemptions restored, +15.95% net / +81.52% amended), 133 Queensland Government Digital & IT Projects (21 active depts, Active 129 A$2.24B vs Closed 4 A$336.2M, 0/133 explicit AI, QH blank-cell caveat), active AU AI laws mapping, 6 states and 2 territories, and 13 open CSV/JSON datasets.",
+  "description": "Zero-dependency Australian compliance MCP server with 19 stdio tools (8 offline and 11 read-only HTTPS proxies), 16 resources and 19 open datasets. Check ABN, GST and privacy rules or search ACNC large charities, ASIC credit and AFS licensees, WGEA and other public registers.",
   "type": "module",
   "main": "./src/index.js",
   "exports": {

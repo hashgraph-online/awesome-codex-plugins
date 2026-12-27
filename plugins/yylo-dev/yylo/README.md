@@ -174,10 +174,10 @@ YYLO CLI delegates to independently versioned companion packages:
 
 ```bash
 # Pin exact CLI version
-npm install -g @yylo/cli@0.2.19
+npm install -g @yylo/cli@0.2.21
 
-# YYLO Ledger (exact Ledger compatibility policy `0.4.0`)
-python3 -m pip install 'yylo-ledger==0.4.0'
+# YYLO Ledger (exact Ledger compatibility policy `0.4.2`)
+python3 -m pip install 'yylo-ledger==0.4.2'
 
 # YYLO Benchmark
 npm install --global '@yylo/benchmark@0.2.1'

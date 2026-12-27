@@ -111,16 +111,31 @@ Or install directly as a Kimi plugin inside the TUI (configured via [`.kimi-plug
 ```
 
 ### DeepSeek Harness (`dsh`)
-This repository includes [`.dsh/mcp.json`](./.dsh/mcp.json) in workspace MCP format, or you can configure the remote Streamable HTTP endpoint in **Settings -> MCP** (`Authenticate` for OAuth 2.1 DCR + PKCE) or in `cordis.patch.yml`:
+Install this bundle directly from GitHub (`dsh` 0.3+):
+```bash
+dsh plugin --profile web add github:PeacekeeperMCP/gridrocket-relay-mcp
+```
+This repository ships [`package.json`](./package.json) (`dsh.bundle.patch`) and [`cordis.patch.yml`](./cordis.patch.yml) registering the remote Streamable HTTP endpoint via `@deepseek-ai/dsh-mcp-manager/server`:
 ```yaml
 - insert:
-    - id: mcp-gridrocket-relay
-      name: '@deepseek-ai/dsh-mcp-client'
+    - id: mcp-server-gridrocket-relay
+      name: '@deepseek-ai/dsh-mcp-manager/server'
       config:
         serverName: gridrocket-relay
         transport: streamable-http
         url: https://gridrocket.dev/mcp/relay
+        oauth:
+          credentialKey: mcp-client/gridrocket-relay
 ```
+OAuth 2.1 DCR + PKCE is configured via `oauth.credentialKey` (`mcp-client/gridrocket-relay`). Requires DeepSeek Harness `0.3+`. For headless/Bearer-token use, replace `oauth:` with `headers: { Authorization: 'Bearer ${credential:GRIDROCKET_RELAY_TOKEN}' }` (never combine `oauth` and `Authorization` headers).
+
+### Hermes Agent
+Install from the Hermes plugin catalog (requires Hermes `>=1.0.0`), then sign in with OAuth 2.1:
+```bash
+hermes plugins install gridrocket-relay
+hermes mcp login gridrocket-relay
+```
+This repository declares `extensions["com.nousresearch.hermes"].servers.gridrocket-relay.trust = "untrusted"` in [`plugin.json`](./plugin.json) so mutating calls prompt for approval and are refused in unattended runs. Read-only tools emit `readOnlyHint: true`.
 
 ### Kiro IDE / CLI
 Import this repository URL directly in Kiro (**Powers -> Add Custom Power -> Import from GitHub**) or install via the Kiro Powers Registry once listed.
@@ -164,14 +179,16 @@ Modern MCP clients support native Streamable HTTP + OAuth 2.1 directly and **do 
 
 ## Available Tools
 
+All **6 live MCP tools** (verified via `tools/list`, with explicit `readOnlyHint` annotations on every tool):
+
 | Tool | Mode | Description |
 |---|---|---|
-| `list_relays` | Read-only | List paired Windows Delphi / Free Pascal relay hosts connected to your account. |
-| `compiler_info` | Read-only | Inspect online compiler versions, target platforms, and relay connector status. |
-| `get_job` | Read-only | Retrieve compile job status, diagnostics, and compiled build artifact links. |
-| `create_upload` | Write | Create an upload target for a project source archive. |
-| `compile` | Write (confirm) | Trigger a Delphi or Free Pascal build on a paired local relay connector. |
-| `cancel_job` | Write | Cancel an in-progress remote compilation job. |
+| `list_relays` | Read-only | List the relays (machines) you can compile on: id, name, and whether each is online. |
+| `compiler_info` | Read-only | Check whether the relay's Windows machine is connected and list Delphi versions / target platforms. |
+| `get_job` | Read-only | Status and result of a compile job, compiler diagnostics, and short-lived result zip link. |
+| `create_upload` | Write | Get an `upload_id` and short-lived `upload_url` to HTTP PUT a source zip. |
+| `compile` | Write (confirm) | Compile the uploaded project on the user's paired local machine. |
+| `cancel_job` | Write | Cancel a queued or running compile job. |
 
 ---
 

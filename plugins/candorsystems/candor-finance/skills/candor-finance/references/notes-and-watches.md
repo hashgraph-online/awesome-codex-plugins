@@ -90,6 +90,10 @@ section says what each one came to, so you do not search.
   `broken`.
 - A balance floor: `{"account_id": "ACCOUNT_ID", "balance_below": "USD
   500.00"}`. Reports when it is crossed.
+- A savings target: `{"account_id": "ACCOUNT_ID", "balance_at_least": "USD 45000.00"}`.
+  Reports `seen` while this one account's recorded balance meets the target.
+  For a saved decision, link the note with `linked_note_id`. Preserve any
+  existing follow-up. This checks a balance, not affordability or pooled cash.
 - A large transaction: `{"amount_over": "USD 1000.00", "direction":
   "outflow"}`.
 

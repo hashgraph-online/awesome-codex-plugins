@@ -1,0 +1,50 @@
+{
+  "name": "jepa-video-keyframe-mcp",
+  "version": "0.4.0",
+  "description": "Local MIT stdio MCP server & CLI: zero-dependency 0.2ms CPU Patch-EMA screencast gate + optional Meta V-JEPA 2 (326M) & V-JEPA 2.1 (80M) keyframe extraction, visual dead-air pacing audit, 9:16 auto-reframe, -14 LUFS highlight export, and CMX 3600 EDL / YouTube chapters.",
+  "author": {
+    "name": "ShortsCutAI",
+    "url": "https://shortscutai.com"
+  },
+  "homepage": "https://shortscutai.com/compare/klap-pro-vs-local-vjepa-2-1-whisper-benchmark",
+  "repository": "https://github.com/rhinorescuejason-cpu/jepa-video-keyframe-mcp",
+  "license": "MIT",
+  "keywords": [
+    "codex",
+    "mcp",
+    "jepa",
+    "vjepa2",
+    "video-keyframes",
+    "ffmpeg",
+    "vlm-token-optimization",
+    "edl",
+    "lufs",
+    "youtube-shorts"
+  ],
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "JEPA Video Keyframe MCP",
+    "shortDescription": "Local MIT MCP server for JEPA video keyframes, dead-air QC, 9:16 reframe, and EDL export",
+    "longDescription": "Two-tier MIT local MCP server and CLI (0 npm runtime dependencies) combining a 0.2ms CPU Patch-EMA screencast gate with optional Meta V-JEPA 2 (326M) and V-JEPA 2.1 (80M, 212 MB MPS) engines to cut VLM video tokens by 80-95%, detect visual dead-air spans, auto-reframe 16:9 to 9:16 with -14 LUFS loudness normalization, and export CMX 3600 .edl and YouTube chapters.",
+    "developerName": "ShortsCutAI",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Video keyframe extraction",
+      "Visual dead-air pacing audit",
+      "9:16 auto-reframe and -14 LUFS export",
+      "VLM video token budget estimation",
+      "CMX 3600 EDL and YouTube chapters"
+    ],
+    "websiteURL": "https://shortscutai.com/compare/klap-pro-vs-local-vjepa-2-1-whisper-benchmark",
+    "supportURL": "https://github.com/rhinorescuejason-cpu/jepa-video-keyframe-mcp/issues",
+    "privacyPolicyURL": "https://github.com/rhinorescuejason-cpu/jepa-video-keyframe-mcp/blob/main/SECURITY.md",
+    "termsOfServiceURL": "https://github.com/rhinorescuejason-cpu/jepa-video-keyframe-mcp/blob/main/LICENSE",
+    "defaultPrompt": [
+      "Estimate VLM video token and USD savings for a 30-minute tutorial using estimate_vlm_video_budget.",
+      "Run benchmark_jepa_synthetic_video to verify zero-dependency Patch-EMA keyframe extraction locally.",
+      "Extract semantic keyframes from my local video and export a CMX 3600 .edl and YouTube chapters without overwriting source files."
+    ],
+    "composerIcon": "./assets/icon.svg",
+    "logo": "./assets/icon.svg"
+  }
+}

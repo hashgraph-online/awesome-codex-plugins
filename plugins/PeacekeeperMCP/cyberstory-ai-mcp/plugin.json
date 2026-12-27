@@ -18,6 +18,13 @@
     "creative-writing"
   ],
   "extensions": {
+    "com.nousresearch.hermes": {
+      "servers": {
+        "cyberstory-ai": {
+          "trust": "untrusted"
+        }
+      }
+    },
     "com.openai": {
       "interface": {
         "displayName": "CyberStory AI",

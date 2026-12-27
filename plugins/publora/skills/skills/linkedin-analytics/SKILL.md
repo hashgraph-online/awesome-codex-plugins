@@ -17,7 +17,7 @@ shown in the [Publora Dashboard](https://app.publora.com/dashboard).
 
 ## Prerequisites
 
-**Plans:** Reactions, comments and reshares work on the free Starter plan. The @mention directory (`linkedin_list_mentionables`) needs a paid plan, and LinkedIn statistics need a plan that includes analytics. Current limits and pricing: [publora.com/pricing](https://publora.com/pricing).
+**Plans:** Reactions, comments and reshares work on the free Starter plan. The @mention directory (`linkedin_list_mentionables`) needs a paid plan. Profile-link lookup (`linkedin_person_lookup`) needs a paid plan or trial and a LinkedIn Page connected to Publora, and LinkedIn statistics need a plan that includes analytics. Current limits and pricing: [publora.com/pricing](https://publora.com/pricing).
 
 ### Getting Started
 
@@ -199,6 +199,15 @@ Resolve names to the URNs that @mentions need, so you never hand-write a member 
 - `limit` (optional): how many results to return, 1-100, default 25
 
 On the free Starter plan this tool returns `403 UPGRADE_REQUIRED`.
+
+### linkedin_person_lookup
+Turn a public profile link (`linkedin.com/in/<name>`) into a ready mention token, for people who never engaged with your Page. The lookup runs through the user's own connected LinkedIn Page.
+
+**Parameters:**
+- `platformId` (required): the LinkedIn Page's connection, or the personal profile of the member who connected that Page, from `list_connections`
+- `profileUrl` (required): the public profile link. Links with an internal id (`/in/ACoA…`) are refused.
+
+Paste `person.mention` into LinkedIn post text exactly as returned, not into comments. A `null` mention means the person cannot be mentioned: never build a token yourself. Each LinkedIn account has a daily allowance, shown in `allowance`. A profile LinkedIn did not find still spends one, so do not repeat a lookup that failed. On `PAID_PLAN_REQUIRED`, `NO_PAGE_AVAILABLE`, `NOT_PAGE_ADMIN` or a reconnect code, show the message to the user and wait. On `LINKEDIN_RATE_LIMITED`, wait for `retryAfter` seconds.
 
 ## Example Prompts
 

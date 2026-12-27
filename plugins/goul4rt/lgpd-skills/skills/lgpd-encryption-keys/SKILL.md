@@ -66,6 +66,16 @@ export const db = new PrismaClient().$extends({
 });
 ```
 
+### Python 3.10+
+
+Instale `python -m pip install cryptography` e use [field_encryption.py](assets/field_encryption.py).
+Passe a `encrypt_field` e `decrypt_field` o mesmo contexto AAD (por exemplo, `"User.cpf"`) e um
+`Keyring(current_version=2, keys={1: chave_antiga, 2: chave_ativa})` com chaves de 32 bytes.
+Mantenha a chave antiga até migrar os registros. Reserve o prefixo `enc:v` para valores já cifrados.
+Para buscas por igualdade, use `compute_blind_index(chave_indice, valor)` com uma chave separada
+de pelo menos 32 bytes. Em `assets/`, rode `python -m unittest test_field_encryption` para conferir
+o vetor gerado pelo TypeScript.
+
 ### Limites conhecidos de extensões Prisma (documente para o time!)
 Nenhuma extensão de ORM é 100% mágica. `createPrismaModelEncryptionHandlers` **não intercepta automaticamente**:
 1. Queries SQL cruas (`$queryRaw`, `$executeRaw`) — cifre/decifre explicitamente usando `encryptField`/`decryptField`;

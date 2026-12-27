@@ -18,6 +18,8 @@ Agent Kit CLI is part of the [Mission Kit](https://missionkit.io) suite: [Colony
 
 Ships as **Agent Kit CLI** on npm (`@dadado/agent-kit-cli`). The `missionkit` package runs it at the same version.
 
+**Used to ship:** [Fish Thanks](https://fishthanks.app), an app for people who keep freshwater aquariums, reached production on the Android store 60 days after Mission Kit was installed in its repository, with one person operating between other projects. The first-person report by that operator, who also maintains Mission Kit, covers the cost, the stops, the cancelled to-dos and a corrected launch plan: https://doi.org/10.5281/zenodo.24801023
+
 ## Install
 
 From your project root:
@@ -25,6 +27,8 @@ From your project root:
 ```bash
 npx missionkit@latest install
 ```
+
+In a terminal, `install` first shows what it will write (kit files by area and the root files it creates or updates) and asks before writing; `--dry-run` shows the same preview and writes nothing.
 
 Node.js 22.12+. Git is recommended; the staging and prod routines depend on it. Use `@latest` so npx does not reuse a stale cached CLI. Pin `@x.y.z` when you need a reproducible install. Non-interactive: add `-y` and `--yes`.
 
@@ -46,23 +50,52 @@ On Claude Code before 2.1.275: `/plugin marketplace add mission-kit/agent-kit`, 
 
 ## Pick your surface
 
-- **Cursor.** The first-class surface. Slash commands land in `.cursor/commands/`: `/start-project`, `/continue-plan`, `/run-plan`, `/git-staging`, `/git-prod`, `/dashboard` and more. Confirmations use Cursor's Ask questions.
-- **Claude Code.** Run `npx missionkit@latest install --claude` (on an existing install: `update --claude`), then `CLAUDE.md` plus `/agent-kit` give you the same contracts. Confirmations fall back to numbered lists.
+- **Grok Build.** The desktop app reads the kit's `.cursor/` layout: slash commands land in `.cursor/commands/` (`/start-project`, `/continue-plan`, `/run-plan`, `/git-staging`, `/git-prod`, `/dashboard` and more), and confirmations use its Ask questions tool. The `grok` terminal UI reads the Claude Code files below once you trust the folder (`grok --trust`).
+- **Claude Code.** `npx missionkit@latest install` detects it (`claude` on your PATH, or your own files in `.claude/`) and registers the slash commands and hooks; `--claude` forces that and `--no-claude` leaves it out. `CLAUDE.md` plus `/agent-kit` give you the same contracts. Confirmations fall back to numbered lists. `agent-kit launch` opens Claude Code on `/run-plan` with the session named after the active plan and Remote Control on (`--all` for `/run-plan-all`; `--harness pi` opens pi instead, named the same way, with the run state in pi's footer; `--harness codex` and `--harness grok` open the Codex CLI or the Grok Build TUI on the same run and say what they cannot do: name the session, remote control, status line); `agent-kit statusline` is a status line command that shows that plan, its to-do count and the run state in color; `install --claude-statusline` (or `update --claude-statusline`) writes it into `.claude/settings.json` and leaves a status line you already set alone.
+- **Qwen Code.** `npx missionkit@latest install --qwen` (automatic when `qwen` is on your PATH) registers the slash commands, session context and shell guard in `.qwen/`. Works with a local model. See [docs/qwen-code-surface.md](docs/qwen-code-surface.md).
 - **Terminal.** `npx missionkit@latest mission-control` renders Mission Control as a live TUI in your terminal. `--once` prints a single frame and exits. Shipped in 5.6.0.
 - **Browser.** `npx missionkit@latest dashboard` serves Mission Control on `127.0.0.1`. LAN sharing is opt-in and token-gated (`dashboard-broadcast`).
 
-Agent Kit CLI is Cursor-first. VS Code and Windsurf get partial config generators, not full parity.
+VS Code and Windsurf get partial config generators, not full parity.
+
+In Grok Build, Claude Code and Qwen Code, a shell guard refuses commands that throw away uncommitted work, push to `main` or force a push: [what it covers and what it does not](docs/shell-guard.md).
+
+## MCP server
+
+Skills, plan files and HANDOFF notes for your coding agent. Read-only, no sign-in. Nothing to install: add this URL to any client that takes remote MCP servers over HTTP.
+
+```
+https://mcp.missionkit.io/mcp
+```
+
+In Claude Code:
+
+```bash
+claude mcp add --transport http mission-kit https://mcp.missionkit.io/mcp
+```
+
+| Tool | What it returns |
+|------|-----------------|
+| `search_kit` | Skills and packs that match a task, each with its install command |
+| `get_skill` | The full `SKILL.md` playbook of one skill, to apply in the chat |
+| `draft_plan_file` | A `.plan.md` file from the goal and phases you agreed on, and the path to save it under |
+| `draft_handoff_file` | A `HANDOFF.md` for the next session, and the path to save it under |
+
+The tools return text and write nothing to your repository. Setup for other clients and examples: [mcp/README.md](mcp/README.md).
 
 ## A normal day
 
 ```
-/start-project   describe a goal, approve the plan, approve the first unit
-/continue-plan   confirm the next to-do, ship one unit, stop
-/run-plan        run the active plan to the end or until blocked
-/backlog-add     queue a plan for later without activating it
-/git-staging     branch, PR, merge to staging
-/git-prod        staging to main, only after you say yes
+/agent-kit-onboard  first run: readiness, safe fixes, one decision at a time
+/start-project      describe a goal, approve the plan, approve the first unit
+/continue-plan      confirm the next to-do, ship one unit, stop
+/run-plan           run the active plan to the end or until blocked
+/backlog-add        queue a plan for later without activating it
+/git-staging        branch, PR, merge to staging
+/git-prod           staging to main, only after you say yes
 ```
+
+`install` ends with one `Next:` line naming the first command for your repository: `/agent-kit-onboard` while readiness has pending actions, otherwise `/start-project`. Type it in your agent chat: the Grok Build desktop app, or Claude Code once its commands are installed (automatic when it is detected, or `--claude`).
 
 Production promotion is never automatic. The kit asks; you answer.
 
@@ -92,7 +125,7 @@ A local dashboard over the same workspace state the CLI drives — current missi
 
 ## Usage
 
-1. **Prepare the repository:** `/agent-kit-onboard` - readiness, safe fixes, one decision at a time.
+1. **Prepare the repository:** `/agent-kit-onboard` - readiness, safe fixes, one decision at a time. Skip it when `install` names `/start-project` as the next step.
 2. **Start a plan:** `/start-project` - describe a goal; confirm the plan, then the first unit.
 3. **Work a phase:** the agent implements, saves resume state, and stops (manual mode).
 4. **Continue later:** `/continue-plan` in a fresh chat.
@@ -123,7 +156,7 @@ npx missionkit@latest dashboard-broadcast
 
 `npx` is ephemeral: it never leaves an `agent-kit` bin on your `PATH`. Run `npm i -g @dadado/agent-kit-cli` once if you prefer the bare `agent-kit dashboard` form. Using mise with `node = "latest"` (or nvm, fnm)? Install it as a mise tool instead, or the next node patch drops it: [Getting started - node managers](docs/getting-started.md#how-to-invoke-them). Once installed, the kit tells you at session start when the CLI or a repo falls behind, and `agent-kit update --all` (typed in your own terminal) opens one update PR/MR per repo.
 
-Open the **printed** URL if the browser did not open (with `PORT` unset, each workspace gets a stable port in `3333–3588`; do not assume `:3333`). In Cursor chat, `/dashboard` starts the same flow.
+Open the **printed** URL if the browser did not open (with `PORT` unset, each workspace gets a stable port in `3333–3588`; do not assume `:3333`). In a Grok Build chat, `/dashboard` starts the same flow.
 
 **If the `dashboard` subcommand says no `dashboard/start.mjs`:** upgrade to `@dadado/agent-kit-cli@latest` (the subcommand needs 4.8.2 or newer), or set `MISSION_CONTROL_KIT_ROOT` / `AGENT_KIT_HOME`. Install does not copy `dashboard/` into your app tree.
 
@@ -143,6 +176,14 @@ More: [Getting started - Mission Control](docs/getting-started.md#mission-contro
 | [Contributing](docs/CONTRIBUTING.md) | Working on the kit |
 | [Development](docs/DEVELOPMENT.md) | Factory topology and maintainer workflows |
 | [Docs index](docs/README.md) | Everything else |
+
+## Support
+
+Agent Kit CLI is free and open source, and sponsorship through [GitHub Sponsors](https://github.com/sponsors/agent-kit-startup) pays for time to work on it. Updates are also on [Substack](https://missionkit.substack.com).
+
+### Sponsors
+
+There are no sponsors yet, and this section is where they are listed. The monthly Backer tier puts your name here; Team Backer puts your name or logo; Founding Sponsor and Founding Partner put your logo here and on missionkit.io. The [Sponsors page](https://github.com/sponsors/agent-kit-startup) has the current tiers, including one-time options. Sponsorship is recognition, not support or an SLA.
 
 ## Licensing
 
