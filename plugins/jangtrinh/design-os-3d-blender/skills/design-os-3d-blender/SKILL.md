@@ -24,13 +24,21 @@ Activate this skill when the user asks to:
 ## Core Execution Workflow
 
 1. **Inspect Context**: Read the target repository or workspace constraints before mutating files.
-2. **Execute Deterministically**: Run `python3 scripts/self_check.py` or `python3 scripts/self_check.py` rather than guessing outputs freehand.
-3. **Verify Quality Gates**: Run `python3 scripts/self_check.py` and confirm zero errors before reporting completion.
+2. **Write the Build Spec**: Copy `specs/examples/bracket-m3.spec.json` and state the real sizes, wall minimum and holes before modelling. `specs/README.md` explains every field.
+3. **Build in Headless Blender**: Finish the script with `agent_runtime.emit_ok("step", measured=value)`, or let it raise. Never print the `AGENT_OK` line by hand.
+4. **Gate the Geometry**: Fix the part until the gate exits `0`. Never loosen the spec to get there.
+
+```bash
+bash scripts/headless-run.sh build_part.py
+python3 scripts/production-gate.py --scene part.blend --spec part.spec.json --report gate-report.json --export-dir stl
+```
+
+Both exit `0` for a pass, `1` for a failed requirement, `2` for bad input and `3` for an execution error. `python3 scripts/self_check.py` only proves that the plugin files are in place. It never looks at a model.
 
 ## Quality Bar & Anti-Scope
 
 ### It's working if...
-- `python3 scripts/self_check.py` exits `0`.
+- `scripts/production-gate.py` exits `0` for every part, and its report lists nothing important under `coverage.unchecked`.
 - Outputs match the `DESIGN:OS` 2:1 axonometric B&W art direction and deterministic verification gates.
 - Execution remains 100% local with zero external telemetry (`PRIVACY.md`).
 

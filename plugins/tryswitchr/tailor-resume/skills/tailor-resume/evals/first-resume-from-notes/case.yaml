@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: first-resume-from-notes
+expected_outcome: |
+  A clean one-page resume whose every line matches the notes, with an editable source beside it.
+context:
+  scaffold_script: place-files.sh

@@ -1,0 +1,27 @@
+/* A stage that holds still while its section scrolls by, for `scene()`. Link this before your own styles. If those are in layers, `@import` it into one after the reset: rules in no layer always win.
+     <section class="night"><div class="stage"><div class="scenery">pictures, lines, canvases, labels on them</div> words and buttons</div></section>
+   It is as high as a phone's screen with the toolbar in sight, so that no word is ever under the toolbar. The scenery lies behind the words, also when no script runs.
+   The section has the height. It stays a plain block, a grid goes into the stage, and its `::before` belongs to this sheet. Menus, and whatever hangs over its end, stand outside it.
+   On a phone the stage cuts nothing off below: hide words that wait there with `opacity`. A stage that is lower than the screen sets `--under: 0px; overflow: hidden`. */
+.stage { position: sticky; top: 0; height: 100svh; overflow: hidden; isolation: isolate }
+.scenery { position: absolute; z-index: -1; inset: 0 0 var(--under, 0px) }
+
+/* A phone's toolbar shrinks as the reader scrolls, and more of the page shows under the stage. There the scenery goes on, and the section cuts off what would hang over its end. */
+@media (pointer: coarse) {
+  @supports (overflow: clip) {
+    :not(body):has(> .stage > .scenery) { --under: calc(100svh - 100lvh); overflow: clip }
+    :where(:not(body)) > .stage:where(:has(> .scenery)) { overflow: visible }
+  }
+}
+
+/* On an iPhone Safari cuts off whatever is pinned to the page above the edge of the screen, but not what is pinned inside a layer, and `isolation` makes the section one.
+   Safari also looks at what stands in the middle, 4px above the lower edge. If that is pinned and has a colour, a strip in the colour covers the edge from then on, on the whole page.
+   So an empty `::before` lies across the stage's lower edge and takes no room: Safari takes it for the section, which isn't pinned. An element would not do.
+   Held upright, the screen ends 58px below 100lvh, 73px for a reader with the largest text, and twice as far on a page that Safari shows at 50%, where only the device keeps its width. */
+@supports (-webkit-touch-callout: none) and (overflow: clip) {
+  :not(body):has(> .stage > .scenery) { isolation: isolate }
+  :not(body):has(> .stage > .scenery)::before { content: ''; display: block; position: sticky; z-index: 9; top: calc(100svh - 8px); height: calc(8px - var(--under)); margin-bottom: calc(var(--under) - 8px); pointer-events: none }
+  @media (max-device-width: 599px) and (orientation: portrait) {
+    :not(body):has(> .stage > .scenery) { --under: calc(100svh - 100lvh - max(80px, 10lvh)) }
+  }
+}

@@ -47,7 +47,13 @@ Data source: DataXAPI, fetched at {time}
 
 ## Step by step
 
-This skill runs the DataXAPI task `creator-transcripts` with the `dataxapi` command line. If `dataxapi` is not found, install it with `npm install -g dataxapi` (Node 20 or later), or put `npx dataxapi` in place of `dataxapi`. Seeing the plan is free and needs no key; running is charged per call and needs `DATAXAPI_API_KEY` in the environment (never print or echo the key).
+This skill runs the DataXAPI task `creator-transcripts` with the `dataxapi` command line.
+
+**Before installing or calling.** Use the official https://api.dataxapi.com service. Discovery is free. Send only the platform and necessary search keywords to find an endpoint. Never forward the conversation or personal context. Calls send the selected parameters and, when set, the skill name for usage attribution to DataXAPI. The CLI reads `DATAXAPI_API_KEY` or its saved credential for authentication. Never paste a secret into chat, logs or URLs. The example run costs at most $0.216. Use --plan and --max-spend for your inputs. Confirm the budget before paid work and stop before another request if asked or if it would exceed that budget. Stopping does not undo submitted calls.
+
+Use `dataxapi --version` to check for the tested CLI 1.3.1 (Node 20+). If needed, ask before downloading from npm and use `npx dataxapi@1.3.1` in place of `dataxapi`. To upgrade, check the release notes and verify discovery and prices with the new exact version first.
+
+Seeing the plan is free and needs no key; running is charged per call and needs `DATAXAPI_API_KEY` in the environment (never print or echo the key).
 
 1. **Plan.** Free: it opens and calls nothing, and prints the most calls and the most money the run can come to.
 
@@ -55,7 +61,7 @@ This skill runs the DataXAPI task `creator-transcripts` with the `dataxapi` comm
 dataxapi run creator-transcripts platform=douyin account=MS4wLjABAAAAZ0aPDJzFhBrs0q3wVsp2a9WWrBuAUMsVyygoaO0bCw8 count=10 --plan
 ```
 
-With these inputs the plan is 13 calls, at most $0.216, about $0.216 when every call returns a typical page (price book 115, catalog revision e5365bff7e040616). Other inputs and other platforms come to other amounts: the plan says. No run of this task is opened above 33 calls or $1.23.
+With these inputs the plan is 13 calls, at most $0.216, about $0.216 when every call returns a typical page (price book 184, catalog revision 974cce55a7e1570e). Other inputs and other platforms come to other amounts: the plan says. No run of this task is opened above 33 calls or $1.23.
 
 2. **Tell the user** what the plan says it can cost at most, then run it, capped at that amount, with the table written to a file:
 

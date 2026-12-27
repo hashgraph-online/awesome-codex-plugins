@@ -1,4 +1,4 @@
-// Purpose: v0.12 — how a request reaches its service, whatever the platform (docs/design.md section 4).
+// Purpose: v0.12 — how a request reaches its service, whatever the platform (docs/design.md#transport).
 // Over HTTP/2 when the service speaks it: connections stay open and the requests to one service share them, and each
 // connection sends a PING every 15 s. A proxy may end connections that carry nothing for a while: the user's ended
 // them after 60 s (2026-11-22, some routes after 20 s), and an image being generated sends nothing until it is done,
@@ -20,7 +20,7 @@ import type tls from "node:tls";
 import { connectUpstream, HOP_BY_HOP } from "./transport.ts";
 
 export type Via = { host: string; port: number } | null;
-export type Target = { host: string; port: number; secure: boolean; via: Via };
+export type Target = { host: string; port: number; secure: boolean; via: Via; http1Only?: boolean };
 // headers: as the engine forwards them, `host` included; body: the whole body, or null when the request has none.
 export type Outgoing = { method: string; path: string; headers: Record<string, string | string[]>; body: Buffer | null };
 export type Answer = {
@@ -62,6 +62,7 @@ export const authorityOf = (target: Pick<Target, "host" | "port" | "secure">) =>
 
 export async function sendUpstream(target: Target, out: Outgoing, signal: AbortSignal): Promise<Answer> {
   for (let retries = 0; ; retries++) {
+    signal.throwIfAborted();
     try {
       return { ...(await sendOnce(target, out, signal)), retries };
     } catch (error) {
@@ -76,7 +77,7 @@ async function sendOnce(target: Target, out: Outgoing, signal: AbortSignal): Pro
   const now = Date.now();
   const h1Until = http1Until.get(key) ?? 0;
   if (h1Until > 0 && h1Until <= now) http1Until.delete(key);
-  const h2 = H2_ENABLED && target.secure && h1Until <= now;
+  const h2 = H2_ENABLED && !target.http1Only && target.secure && h1Until <= now;
   if (h2) {
     const pooled = pick(key);
     if (pooled) return onHttp2(pooled, target, out, signal, true, 0);
@@ -149,6 +150,24 @@ function adopt(key: string, target: Target, socket: net.Socket): Pooled {
   return pooled;
 }
 
+// Node charges queued writes against maxSessionMemory across all streams. A single end(largeBody)
+// can make it reject even a sibling GET's response headers with ENHANCE_YOUR_CALM. Keep one slice
+// per upload in flight. The full buffer remains available for a refused stream.
+function upload(stream: http2.ClientHttp2Stream, body: Buffer): void {
+  let offset = 0;
+  const next = (error?: Error | null) => {
+    if (stream.closed || stream.destroyed || stream.writableEnded) return;
+    if (error) { stream.destroy(error); return; }
+    try {
+      if (offset === body.length) { stream.end(); return; }
+      const chunk = body.subarray(offset, offset + (64 << 10));
+      offset += chunk.length;
+      stream.write(chunk, next);
+    } catch (cause) { stream.destroy(cause as Error); }
+  };
+  next();
+}
+
 function onHttp2(pooled: Pooled, target: Target, out: Outgoing, signal: AbortSignal, reused: boolean, connectMs: number): Promise<Omit<Answer, "retries">> {
   const headers: http2.OutgoingHttpHeaders = { ":method": out.method, ":path": out.path, ":scheme": "https", ":authority": String(out.headers.host ?? authorityOf(target)) };
   for (const [name, value] of Object.entries(out.headers)) if (!HOP_BY_HOP.has(name) && !NOT_IN_H2.has(name)) headers[name] = value;
@@ -181,7 +200,12 @@ function onHttp2(pooled: Pooled, target: Target, out: Outgoing, signal: AbortSig
       let bytes = 0;
       let endedWithState = false;
       stream.on("data", (chunk: Buffer) => { bytes += chunk.length; });
-      stream.once("end", () => { endedWithState = Object.keys(stream.state ?? {}).length > 0; });
+      stream.once("end", () => {
+        endedWithState = Object.keys(stream.state ?? {}).length > 0;
+        // A peer can complete an error response without reading the rest of our upload. Waiting for
+        // its flow-control window here would hang both sides. The checks on close still detect cuts.
+        if (status >= 400 && endedWithState && !stream.writableEnded && !stream.closed) stream.close(NGHTTP2_NO_ERROR);
+      });
       stream.pipe(body, { end: false });
       const status = Number(received[HTTP2_HEADER_STATUS]);
       const declared = out.method !== "HEAD" && status !== 204 && status !== 304 && back["content-length"] !== undefined ? Number(back["content-length"]) : NaN;
@@ -193,10 +217,13 @@ function onHttp2(pooled: Pooled, target: Target, out: Outgoing, signal: AbortSig
       resolve({ status, headers: back, body, proto: "h2", reused, connectMs, cancel });
     });
     // A refused stream (also one past the last a closing connection accepted) never reached the service.
-    const failed = (error: Error) => reject(stream.rstCode === NGHTTP2_REFUSED_STREAM ? retryable(error) : error);
+    const failed = (error: Error) => {
+      if (stream.rstCode === NGHTTP2_CANCEL) Object.assign(error, { cancelled: true });
+      reject(stream.rstCode === NGHTTP2_REFUSED_STREAM ? retryable(error) : error);
+    };
     stream.once("error", failed);
     stream.once("close", () => failed(new Error(`upstream closed the request (HTTP/2 code ${stream.rstCode ?? "none"})`)));
-    if (out.body?.length) stream.end(out.body);
+    if (out.body?.length) upload(stream, out.body);
   });
 }
 
@@ -217,8 +244,7 @@ function onHttp1(socket: net.Socket, target: Target, out: Outgoing, signal: Abor
   });
 }
 
-// Tests: the open connections, and closing them all.
-export const openConnections = () => [...pools.values()].reduce((sum, pool) => sum + pool.filter(usable).length, 0);
+// Close pooled connections after an isolated transport run.
 export function closeConnections(): void {
   for (const pool of pools.values()) for (const pooled of pool) pooled.session.destroy();
   pools.clear();

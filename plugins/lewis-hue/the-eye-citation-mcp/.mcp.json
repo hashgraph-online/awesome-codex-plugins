@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "the-eye-citation": {
+      "command": "python3",
+      "args": [
+        "-m",
+        "the_eye_citation_mcp"
+      ]
+    }
+  }
+}

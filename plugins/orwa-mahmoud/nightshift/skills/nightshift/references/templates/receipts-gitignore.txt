@@ -1,0 +1,14 @@
+# What the local receipts repository inside .nightshift/ leaves out: the runtime's own files and raw
+# data, for a shift at work and for a filed one alike. They stay on disk, and what a project shares
+# through Git leaves out the same.
+STOP
+/runtime/
+/worktrees/
+/shifts/*/runtime/
+/shifts/*/agents/*/runtime/
+/shifts/*/receipts/*/
+/shifts/*/keep/
+/archive/*/runtime/
+/archive/*/agents/*/runtime/
+/archive/*/receipts/*/
+/archive/*/keep/

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Сравнение ниш"
+  short_description: "Сравни ниши и выбери гипотезу для проверки"
+  default_prompt: "Use $wordstat-niches. Сравни в Казани букеты невесты и цветы в коробке. Какую категорию проверить первой?"

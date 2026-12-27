@@ -192,7 +192,7 @@ Write your full account to .claude/work/<plan-basename>/task-{N}-report.md.
 2. Read all files listed in the brief to understand current state and existing patterns.
 3. Follow the test-first cycle: write the test for the behavior the brief describes, run the test command named on the brief's Test command line exactly as written, and record the red line -- this run's exit code, the new test's name, and its first error line. When that line reads none, skip the red step and report TDD | skipped: test command none (<the reason on that line>); when the brief describes no behavior a test can assert, report TDD | skipped: no testable behavior (<what the change is>).
 4. Implement the changes described, following the codebase's existing conventions, then run the test command again exactly as written. When the Test command line reads none, run nothing and report TESTS | skipped: <the reason on that line>. On a failure, fix and run again, at most three runs after the implementation exists -- the red run in instruction 3 is not one of the three attempts. When the third run still fails, stop, report STATUS | FAILED, and put the first failing test and its first error line on REASON. Never grant yourself more attempts.
-5. Self-review your changes: check for missing edge cases, naming consistency, and adherence to acceptance criteria.
+5. Check the result against the brief: for each acceptance criterion, name the change or the test that meets it. When nothing meets one, finish that work and run the test command again, within the same three runs.
 6. Commit each logical unit on your worktree branch, writing each commit message by the brief's ## Commit Messages section, then report every commit on a COMMITS line. If the tree already matched the spec and there was nothing to commit, return no COMMITS line.
 
 ## Constraints
@@ -206,7 +206,7 @@ Write your full account to .claude/work/<plan-basename>/task-{N}-report.md.
 - Write the test for the behavior before the implementation and run the test command you were given exactly as written, then report the red step by quoting that run's exit code, the new test's name, and its first error line -- a test that was never seen failing, or a red line naming a test you did not write in this task, is not red evidence; when no test can be written, report skipped with the reason.
 ```
 
-**Return contract.** The agent's final text is data, not prose. It writes its full account -- what it implemented, what it tested, files changed, self-review findings, concerns -- to the report path, and returns only these lines, in this order:
+**Return contract.** The agent's final text is data, not prose. It writes its full account -- what it implemented, what it tested, files changed, what meets each acceptance criterion, concerns -- to the report path, and returns only these lines, in this order:
 
 ```
 STATUS | DONE | BLOCKED | FAILED
@@ -256,7 +256,7 @@ Status is read from the return contract's `STATUS` line, not from the prose of a
 | Status | Detection | Action |
 |--------|-----------|--------|
 | **DONE** | `STATUS \| DONE` | When there is a `COMMITS` line, check the return against git first, as two separate commands from the main checkout: `git rev-parse --verify --quiet refs/heads/<branch>` and `git merge-base --is-ancestor <head7> <branch>`. If either exits nonzero and the harness has not yet notified you that this task's agent finished, append nothing, print `Task <N> reported finishing on <branch> at <head7>, but git has no such branch or commit -- waiting for its real result.`, and keep waiting for that notification. If the notification has arrived, handle the task as BLOCKED with the reason `returned branch <branch> and commit <head7>, which git cannot find`; a `blocked` line does not stop the next invocation from re-dispatching it. Otherwise append `Task <N> [<task title>]: complete (branch <branch>, commits <base7>..<head7>)`, taking `<branch>` from `BRANCH`, `<base7>` from `BASE`, and `<head7>` from the short sha on the last `COMMITS` line, and queue the branch for merge. With no `COMMITS` line, write `commits none` and queue no branch. Do not read the report file. |
-| **BLOCKED** | `STATUS \| BLOCKED` | Append `Task <N> [<task title>]: blocked -- <one-line reason>`, taking the reason from `REASON`. Read the report file at `REPORT` for the detail. Pause dependents, report to the user. |
+| **BLOCKED** | `STATUS \| BLOCKED` | Read the report file at `REPORT`, then the task's brief and the plan. When they already settle the question, dispatch the task once more as described under Handling BLOCKED/FAILED tasks. Otherwise append `Task <N> [<task title>]: blocked -- <one-line reason>`, taking the reason from `REASON`, pause dependents, and report to the user. |
 | **FAILED** | `STATUS \| FAILED` | Append `Task <N> [<task title>]: failed -- <one-line reason>`, taking the reason from `REASON`. Read the report file at `REPORT` for the detail. Pause dependents, report to the user. |
 
 An agent that returns nothing -- killed on a terminal error, or skipped -- is neither blocked nor complete. Append no ledger line for it. The absent `complete` line is what makes the next invocation re-dispatch it cleanly.
@@ -269,8 +269,9 @@ The git check on a DONE return exists because the orchestrator has written a `co
 
 - All tasks that have a direct or transitive dependency on a BLOCKED/FAILED task are paused — they do not dispatch.
 - Tasks in the same or later groups that are independent of the failed task continue normally.
-- The orchestrator reports the situation to the user and waits for guidance before retrying paused tasks.
-- In auto mode (`skills/work/SKILL.md` Arguments), a FAILED task is not waited on: print `Task <N>: still failing after 3 attempts -- accepted`, keep its dependents paused, let independent tasks continue, and carry on to Post-Merge Validation and Phase 4 with the failed task and every paused dependent listed for the 5d summary. The ledger line stays the `failed` form -- accepted is a routing decision, not a status. BLOCKED waits in auto mode too: a blocker's answer changes what gets built, and auto mode answers no such question.
+- **A blocker the brief or the plan already settles gets one more dispatch, not a question.** Rewrite the brief with the line `Answer to an earlier blocker: "<quoted line>" (<brief or plan>)` directly under the task's own text, delete the old report as Prompt Template Part 1 item 2 describes, print `Task <N> stopped on a question the plan already answers. Running it again.`, and dispatch the task again. Append no `blocked` line; the ledger gets one only when the user is asked. A line settles the question only when the task can go on without breaking anything the brief fixes. A line that repeats the `## Interfaces` signature or the Global Constraint the task says it has to break settles nothing, and neither does one that can be read two ways. A failed worktree sync and a DONE return git cannot find are not questions and never take this path. A brief that already carries an `Answer to an earlier blocker:` line has had its second run.
+- Every other BLOCKED task, a second BLOCKED on the same task, and a FAILED task are the user's: the orchestrator reports the situation and waits for guidance before retrying paused tasks.
+- In auto mode (`skills/work/SKILL.md` Arguments), a FAILED task is not waited on: print `Task <N>: still failing after 3 attempts -- accepted`, keep its dependents paused, let independent tasks continue, and carry on to Post-Merge Validation and Phase 4 with the failed task and every paused dependent listed for the 5d summary. The ledger line stays the `failed` form -- accepted is a routing decision, not a status. A BLOCKED task that the rule above does not dispatch again waits in auto mode too: its answer changes what gets built, and auto mode answers no such question.
 
 ---
 
@@ -304,7 +305,7 @@ Do not attempt automatic conflict resolution. The user must resolve conflicts be
 After the final group's branches have merged successfully -- once per run, not once per group:
 
 1. Run the test command Phase 2.5 resolved, on the merged result, and record the evidence line; when it resolved to none, record skipped with the reason and report that the merged result is unverified.
-2. If tests pass, report success.
+2. If tests pass, record the tree id as `### Reusing a pass` in `skills/verification/SKILL.md` describes, before anything else changes, and report success. Phase 4a quotes this pass instead of running the command again.
 3. If tests fail, report the failures with:
    - Which tests failed
    - Likely responsible task (based on which files the failing tests cover)
@@ -388,4 +389,4 @@ Merged so far: Task 1, Task 2.
 Awaiting: Resolve Task 3 blocker, then Task 3 and Task 4 can proceed.
 ```
 
-In auto mode a FAILED task prints the same table with `FAILED (accepted)` in its Status cell and `Awaiting:` replaced by the list of paused dependents; the run then continues to Post-Merge Validation instead of pausing. A BLOCKED task pauses the run in auto mode as well.
+In auto mode a FAILED task prints the same table with `FAILED (accepted)` in its Status cell and `Awaiting:` replaced by the list of paused dependents; the run then continues to Post-Merge Validation instead of pausing. A BLOCKED task the user has to answer pauses the run in auto mode as well.

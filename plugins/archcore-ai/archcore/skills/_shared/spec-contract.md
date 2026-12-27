@@ -25,7 +25,7 @@ If it answers *"what behavior can consumers rely on right now"*, it is a spec.
 
 - Requirements / what is needed and why → `prd`
 - Task breakdown / execution order → `plan`
-- Rationale / why a choice was made → `adr`
+- Rationale / why a choice was made → `rule`, or `adr` when a rejected alternative is named
 - Non-normative reference (tables, registries, glossaries) → `doc`
 - Team-wide human practice ("always do X") → `rule`
 - A trivial internal helper, or behavior nobody depends on → not a spec
@@ -174,7 +174,7 @@ below that the evidence supports.
 
 1. The skill MUST replace pasted source, schemas, and inventories with
    `@path/to/file` citations (Forbidden section below).
-2. The skill MUST route foreign content to its owning type — rationale to an `adr`,
+2. The skill MUST route foreign content to its owning type — rationale to a `rule` or `adr`,
    stories and metrics to a `prd`, reference material to a `doc`, steps to a `guide`.
 3. WHEN the subject exposes two or more independently consumable sub-surfaces, the
    skill MUST compose one spec per sub-surface, each inside the default cap
@@ -209,7 +209,7 @@ from a verified one.
 
 ## Forbidden in the body
 
-- Decision rationale ("we chose JWT because…") → belongs in a linked `adr`.
+- Decision rationale ("we chose JWT because…") → belongs in a linked `rule` or `adr`.
 - User stories, priorities, success metrics → belong in a `prd` (routing gate above).
 - General reference material (glossaries of everything, inventories) → belongs in a `doc`.
 - Sequential how-to steps ("first call X, then Y") → belongs in a `guide`.
@@ -331,5 +331,5 @@ As a user, I want reliable webhooks so that I never miss an update.
 ```
 
 (Mixes rationale + how-to + reference + a user story. Split by subject — one subject
-per spec; move the "why" to an `adr`, the steps to a `guide`, the event table to a
+per spec; move the "why" to a `rule` or `adr`, the steps to a `guide`, the event table to a
 `doc`, the story to a `prd`.)

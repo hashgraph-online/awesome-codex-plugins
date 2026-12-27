@@ -1,0 +1,12 @@
+<svg width="256" height="256" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="18" fill="#f86b24" />
+  <g id="mark" transform="translate(32 32) rotate(-30) scale(0.92) translate(-32 -32)">
+    <rect x="16" y="9" width="11" height="29" rx="3" fill="#ffffff" />
+    <rect x="37" y="9" width="11" height="29" rx="3" fill="#ffffff" />
+    <rect x="26" y="23" width="12" height="9" fill="#ffffff" />
+    <path d="M16 40C16 46 18.5 48 19 55L21.5 50.5L24 55C24.5 48 27 46 27 40Z" fill="#ffd166" />
+    <path d="M37 40C37 46 39.5 48 40 55L42.5 50.5L45 55C45.5 48 48 46 48 40Z" fill="#ffd166" />
+    <path d="M19.5 40.5C19.5 44 21 46.5 21.5 48.5C22 46.5 23.5 44 23.5 40.5Z" fill="#ffffff" />
+    <path d="M40.5 40.5C40.5 44 42 46.5 42.5 48.5C43 46.5 44.5 44 44.5 40.5Z" fill="#ffffff" />
+  </g>
+</svg>

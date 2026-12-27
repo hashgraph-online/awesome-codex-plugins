@@ -1,0 +1,10 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "graph": {
+      "type": "stdio",
+      "command": "python3",
+      "args": ["-I", "-B", "${PLUGIN_ROOT}/panel/server.py"]
+    }
+  }
+}

@@ -1,10 +1,10 @@
 ---
 name: magic-hour-media
-description: Create, edit or retrieve media when Magic Hour is requested or configured and suitable. Animate an approved image, use a portrait plus audio for Talking Photo, match replacement audio with Lip Sync, or dub existing speech into a target language with Video Translator. Preserve an explicitly requested alternative provider and check the live interface's capabilities.
+description: Create, edit or retrieve media when Magic Hour is requested or configured and suitable. Generate a song with vocals from a prompt or lyrics, or compose an instrumental. Turn text into speech or clone a voice with permission. Animate an approved image, use a portrait plus audio for Talking Photo, match replacement audio with Lip Sync, or dub existing speech into a target language with Video Translator. Preserve an explicitly requested alternative provider and check the live interface's capabilities.
 license: MIT
 metadata:
   author: magichourhq
-  version: "1.6.1"
+  version: "1.6.2"
 ---
 
 # Magic Hour media
@@ -35,24 +35,30 @@ Use live tool schemas, or the [API documentation index](https://docs.magichour.a
 | Put a supplied face into existing footage           | `swap_face_in_video`                                 | `wait_for_video_project`       |
 | Replace a whole character or transfer a performance | `replace_character_in_video`                         | `wait_for_video_project`       |
 | Generate video from a text description              | `create_video_from_text`                             | `wait_for_video_project`       |
+| Film with several scenes, narration or music        | `plan_film`, then the calls it returns               | `wait_for_video_project`       |
 | Match existing video to supplied replacement audio  | `create_lip_sync_video`                              | `wait_for_video_project`       |
 | Dub a clip’s original speech into a target language | `translate_video`                                    | `wait_for_video_project`       |
 | Animate a still portrait using supplied audio       | `create_talking_photo`                               | `wait_for_video_project`       |
 | Prepared presenter/product image speaks a script    | `create_spoken_ad_video`                             | `wait_for_video_project`       |
-| Generate speech from text                           | Voice Generator MCP tool when exposed, otherwise API | `wait_for_audio_project`       |
-| Read new text in an authorized sample voice         | Voice Cloner API or matching exposed MCP tool        | `wait_for_audio_project`       |
+| Create a new song or instrumental                   | `generate_music`                                     | `wait_for_audio_project`       |
+| Generate speech from text                           | `ai_voice_generator_create_audio`                    | `wait_for_audio_project`       |
+| Read new text in an authorized sample voice         | `ai_voice_cloner_create_audio`                       | `wait_for_audio_project`       |
 | Create visuals from a supplied soundtrack           | `create_video_from_audio`                            | `wait_for_video_project`       |
 | Evolving visuals with audio-sync camera effects     | `create_animation`                                   | `wait_for_video_project`       |
 | Replace a face or body in a still photo             | `swap_face_in_photo` or `place_person_in_scene`      | `wait_for_image_project`       |
 | Restyle existing footage                            | `edit_video`                                         | `wait_for_video_project`       |
 | Reinterpret footage in an animation/art style       | `restyle_video`                                      | `wait_for_video_project`       |
 | Caption the final picture and speech                | `add_subtitles_to_video`                             | `wait_for_video_project`       |
-| Exact headline, crop, trim or assembled layout      | Available local editor/compositor                    | Inspect the exported file      |
+| Trim, reframe, title or join finished videos        | `trim_video`, `reframe_video`, `add_text_to_video` or `join_videos` when exposed | `wait_for_video_project`       |
 | Retrieve a known project                            | No new creation call                                 | Matching wait or retrieve tool |
+
+For trims, reframing or titles, pass the completed video project `id` from the connected account. For joins, pass `ids` in playback order. These tools save a new project without spending credits. Keep the original. Use a local editor for unsupported files or layouts.
 
 Animate an approved product photo or other supplied image directly when it already meets the brief. Use Image Editor only for a requested visual change or a source problem that prevents the shot. Talking Photo requires `assets.image_file_path` and `assets.audio_file_path`; Lip Sync requires replacement `assets.audio_file_path`, `assets.video_source` and its matching video field. Both need a supported `start_seconds`/`end_seconds` interval. Text alone is not an audio input, and neither tool synthesizes speech.
 
 Tool names can have a client-specific prefix. Discover which tools are actually exposed and their current input schemas before calling them. For terminal environments without an MCP connection, or for API operations absent from this client's MCP, use the official `mh` CLI or existing authenticated API route in `references/setup.md`, or explain the exact missing access. Do not invent a tool name.
+
+For original music, use `generate_music` or `POST /v1/ai-music-generator` with `style.prompt` and `duration` in whole seconds (15–300). For an instrumental, set `style.instrumental=true` and omit lyrics. For a song, put any supplied lyrics in `style.lyrics`. When quoting, use `estimate_audio` with `tool=ai-music-generator` and the same `duration`.
 
 Speech routes are `POST /v1/ai-voice-generator` for a supported preset and `POST /v1/ai-voice-cloner` for new text from an authorized audio sample. Read the live schema; cloning uses `assets.audio_file_path` and `style.prompt`, not a saved-item ID as `voice_name`. Review the generated speech before animation.
 

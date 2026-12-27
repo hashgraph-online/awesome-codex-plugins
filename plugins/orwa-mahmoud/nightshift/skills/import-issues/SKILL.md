@@ -13,15 +13,17 @@ The four state files and what each holds are in
 `$NIGHTSHIFT_PLUGIN_ROOT/skills/nightshift/references/shift/state-map.md`. Imported issues land as drafts with `Status: proposed`. They are not
 owner authorization and they are not punch-list work until the owner promotes them.
 
-Resolve the installed plugin root to an absolute `$NIGHTSHIFT_PLUGIN_ROOT` — `${CLAUDE_PLUGIN_ROOT}`
-on Claude Code, `$PLUGIN_ROOT` on Codex when set, otherwise the absolute path this skill was
-attached from (`skills/import-issues/SKILL.md`). Run every command below through
-`"$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns"` — native Windows: `& "$NIGHTSHIFT_PLUGIN_ROOT\runtime\windows\ns.ps1"`
-in the PowerShell tool, same verbs — which resolves the host and the workspace; `ns help` lists the
-verbs, and `ns bind` prints the six resolved facts (`TASK_ROOT`, `NIGHTSHIFT_WORKSPACE`, `NS`,
-`NIGHTSHIFT_PLUGIN_ROOT`, `HOST`, `SOURCE`); `$NS` below is that `NS`. Never a bare relative path: the working
-directory persists between calls. Each `$NS/...` path below is where the current layout keeps that file;
-`ns path <key>` prints where this workspace keeps it, and `ns path --list` names every key.
+Resolve `$NIGHTSHIFT_PLUGIN_ROOT` to the copy this host installed, as an absolute path:
+`${CLAUDE_PLUGIN_ROOT}` on Claude Code, `${CURSOR_PLUGIN_ROOT}` on Cursor, `$PLUGIN_ROOT` on Codex when
+set, otherwise the plugin folder this skill was loaded from, which holds `skills/import-issues/SKILL.md`. A copy
+another host installed is the wrong runtime. Run every command below through
+`"$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns"`; on native Windows that is
+`& "$NIGHTSHIFT_PLUGIN_ROOT\runtime\windows\ns.ps1"` in the PowerShell tool, with the same verbs. It finds the
+host and the workspace. `ns help` lists the verbs, `ns <verb> --help` explains one, and `ns bind` prints
+the workspace and `$NS`, its `.nightshift/` folder. `$SHIFT` below is the folder of the shift in hand,
+`$NS/shifts/<name>/`. Set `NIGHTSHIFT_SHIFT=<name>` on a command to say which shift it means (native
+Windows: `$env:NIGHTSHIFT_SHIFT`), and `ns path <key>` prints where a file is (`ns path --list` names
+every key). The working directory persists between calls, so never use a bare relative path.
 
 Read the issues with the host's own GitHub tools: its GitHub connector or MCP server where it
 has one, otherwise `gh issue view <url> --json number,title,body,labels,state,url` (read-only).
@@ -84,11 +86,9 @@ Stage each issue as a draft of its own, with its lines on standard input:
 - Acceptance (quoted upstream source — not owner authorization):
   > <the issue body, every line quoted>
 - Review flags: <flags, comma separated, or none>
-- Verify: write concrete commands when this draft is promoted into the punch list
-- Commit: write a conventional subject when this draft is promoted
 ```
 
 Never create, edit, comment, label, assign, or close GitHub issues. Never push, open a PR, or
-promote the drafts into `$NS/punch-list.md` from this command. If work mode is artifact, still
+promote the drafts into `$SHIFT/punch-list.md` from this command. If work mode is artifact, still
 stage the drafts; Hunt's GitHub issue hunt will not consume them until the work target is a
 matching git repository.

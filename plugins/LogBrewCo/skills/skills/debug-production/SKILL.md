@@ -1,7 +1,12 @@
 ---
 name: debug-production
-description: Finds why production broke from the error, stack trace, and logs, and reads them straight from LogBrew when it is connected. Names the cause and the affected release, fixes the bug with the smallest change, and checks after the deploy whether the error comes back. Use when someone asks why something broke in production, why checkout or login fails, what a production error or stack trace means, or to debug a production incident, outage, crash, exception, 500 error, or error spike. Works from a pasted stack trace and logs of the production failure, or with the LogBrew MCP server or the logbrew CLI. To decide whether to keep or roll back a release, use verify-release instead.
+description: Finds why production broke from the error, stack trace, logs, distributed traces, and metrics, and reads them straight from LogBrew when it is connected. Names the cause and the affected release, fixes the bug with the smallest change, and checks after the deploy whether the error comes back. Use when someone asks why something broke in production, why checkout or login fails, why latency or a metric spiked, what a production error or stack trace means, or to debug a production incident, outage, crash, exception, 500 error, or error spike. Works from a pasted stack trace and logs of the production failure, or with the LogBrew MCP server or the logbrew CLI. To decide whether to keep or roll back a release, use verify-release instead.
 license: MIT
+compatibility: Works with any Agent Skills client; connects optionally to the hosted LogBrew MCP server (https://logbrew.co/mcp) or the logbrew CLI.
+metadata:
+  author: LogBrew
+  version: "0.3.24"
+  homepage: https://logbrew.co
 ---
 
 # Debug production
@@ -115,6 +120,15 @@ Find the last successful step before the failure and the first warning or
 error. Compare the request inputs (route, method, status) with a request
 that succeeded. The same trace and log reads work for services exporting
 over OpenTelemetry OTLP/HTTP.
+
+For a latency jump, saturation spike, or metric regression, read metric
+semantics, prior-window comparison, and linked trace exemplars before raw
+samples. A metric shift or nearby deployment does not prove cause without
+linked trace or log evidence.
+
+- CLI: `logbrew explain metric "$METRIC_NAME" --project "$PROJECT_ID" --service "$SERVICE" --environment production --since 24h --json`
+- CLI: `logbrew read metrics --project "$PROJECT_ID" --name "$METRIC_NAME" --service "$SERVICE" --environment production --since "$WINDOW_START" --until "$WINDOW_END" --json`
+- MCP: `metrics.investigate.v2` with `project_id`, `name`, `service_name`, `environment`, `since`, then `metrics.list.v1` with `project_id`, `name`, `service_name`, `environment`, `since`, `until`
 
 ### 4. Check who is affected
 

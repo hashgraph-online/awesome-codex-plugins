@@ -1,6 +1,6 @@
 {
   "name": "agent-kit",
-  "version": "6.33.0",
+  "version": "6.38.1",
   "description": "Mission Kit core skills: HITL gates, plan backlog and onboarding, QA, external plan review. The full kit (slash commands, plans, HANDOFF, staging-then-prod git flow) installs with npx @dadado/agent-kit-cli@latest install.",
   "author": {
     "name": "agent-kit-startup"
@@ -19,7 +19,7 @@
   ],
   "interface": {
     "displayName": "Mission Kit",
-    "shortDescription": "Plans, handoff and durable memory for long-term projects with your own coding agents.",
+    "shortDescription": "Plan, build, review and ship",
     "longDescription": "Mission Kit keeps a human in the loop for AI coding agents: plans with to-dos, a HANDOFF file that survives new chats, a staging-to-prod git routine with explicit operator gates, a memory loop for decisions and errors, and anti-slop rules. The agent-kit CLI installs the kit into a repository and stacks extra skills via agent-kit add.",
     "developerName": "agent-kit-startup",
     "category": "Developer Tools",
@@ -27,15 +27,68 @@
       "Skills"
     ],
     "websiteURL": "https://agent.missionkit.io/",
+    "supportURL": "https://github.com/mission-kit/agent-kit/issues",
     "privacyPolicyURL": "https://github.com/mission-kit/agent-kit/blob/main/PRIVACY.md",
     "termsOfServiceURL": "https://github.com/mission-kit/agent-kit/blob/main/TERMS.md",
     "composerIcon": "./assets/brand/mission-kit-icon-1024.png",
-    "logo": "./assets/brand/mission-kit-icon-1024.png",
-    "screenshots": [
-      "./assets/brand/mission-kit-s1.png",
-      "./assets/brand/mission-kit-s2.png",
-      "./assets/brand/mission-kit-s3.png"
-    ]
+    "logo": "./assets/brand/mission-kit-icon-1024.png"
   },
-  "skills": "./skills/"
+  "skills": "./skills/",
+  "extensions": {
+    "com.openai": {
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Find a skill for a task",
+              "prompt": "Which Mission Kit skill helps me write Postgres migrations?",
+              "tools_triggered": "search_kit",
+              "expected_behavior": "Returns the sql-postgres skill with its description and the install command npx missionkit@latest add sql-postgres."
+            },
+            {
+              "description": "Apply a skill to pasted code",
+              "prompt": "Use Mission Kit's clean-code skill on this TypeScript and give me the cleaned version: // get user  async function getUser(id: any) { try { const u = await db.users.find(id) // find user  return u } catch (e) { throw e } }",
+              "tools_triggered": "get_skill",
+              "expected_behavior": "Loads the clean-code playbook (get_skill id clean-code) and returns the function without the redundant comments, the any type and the try/catch that only rethrows."
+            },
+            {
+              "description": "Turn an agreed plan into a plan file",
+              "prompt": "Turn this into a Mission Kit plan file: add Stripe Checkout so customers can pay for the Pro plan. Backend: create a Checkout Session endpoint, handle the checkout.session.completed webhook. Frontend: add an Upgrade button that redirects to Checkout.",
+              "tools_triggered": "draft_plan_file",
+              "expected_behavior": "Returns the text of a .plan.md with two phases and three to-dos and the path .cursor/plans/add-stripe-checkout.plan.md to save it under. Nothing is written."
+            },
+            {
+              "description": "End-of-day handoff",
+              "prompt": "I'm stopping for today. Done: the Checkout Session endpoint is merged and tested in staging. Next: handle the checkout.session.completed webhook and mark the account as Pro. Write the Mission Kit HANDOFF for the plan add-stripe-checkout.",
+              "tools_triggered": "draft_handoff_file",
+              "expected_behavior": "Returns a HANDOFF.md with the current state and the next step and the path .cursor/HANDOFF.md. Nothing is written."
+            },
+            {
+              "description": "Find a pack",
+              "prompt": "Which Mission Kit pack should I install for CI/CD pipelines?",
+              "tools_triggered": "search_kit",
+              "expected_behavior": "Lists the devops pack first, with the command npx missionkit@latest install --pack devops."
+            }
+          ],
+          "negative": [
+            {
+              "description": "Unrelated request: no coding workflow or kit content involved, so no tool is called and the assistant answers on its own or says it has no weather data.",
+              "prompt": "What's the weather in Lisbon tomorrow?"
+            },
+            {
+              "description": "Write action outside the plugin's scope: the tools are read-only and cannot commit, push or open pull requests. The assistant says so and leaves the commit to the user or their coding agent.",
+              "prompt": "Commit this plan file to my GitHub repository and open a pull request."
+            },
+            {
+              "description": "General coding question: no skill, pack, plan or handoff is needed, so no tool is called.",
+              "prompt": "Write a Python function that reverses a string."
+            }
+          ]
+        }
+      },
+      "publication": {
+        "release_notes": "6.34.0, first listing. Nine core Mission Kit skills for coding agents (plans, handoff, backlog, QA, clean code, docs) and the Mission Kit MCP server at https://mcp.missionkit.io/mcp: read-only, no sign-in, four tools (search_kit, get_skill, draft_plan_file, draft_handoff_file)."
+      }
+    }
+  }
 }

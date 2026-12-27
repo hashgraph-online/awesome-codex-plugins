@@ -1,0 +1,45 @@
+{
+  "name": "@peacekeepermcp/tunesizzle-mcp",
+  "version": "1.0.1",
+  "description": "Official remote MCP server for TuneSizzle (Streamable HTTP + OAuth 2.1). Search public songs, inspect lyrics and libraries, toggle visibility, and generate AI songs and music videos.",
+  "license": "MIT",
+  "author": {
+    "name": "Peacekeeper Enterprises, LLC",
+    "email": "mcp@peacekeeper.com",
+    "url": "https://www.peacekeeper.com/"
+  },
+  "homepage": "https://tunesizzle.com/connect",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/PeacekeeperMCP/tunesizzle-mcp.git"
+  },
+  "bugs": {
+    "url": "https://github.com/PeacekeeperMCP/tunesizzle-mcp/issues"
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "mcp",
+    "remote-mcp",
+    "tunesizzle",
+    "ai-music",
+    "song-generation",
+    "music-video"
+  ],
+  "engines": {
+    "dsh": ">=0.3.0-0 <0.5.0"
+  },
+  "files": [
+    "cordis.patch.yml",
+    "skills",
+    "assets",
+    "README.md",
+    "LICENSE"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

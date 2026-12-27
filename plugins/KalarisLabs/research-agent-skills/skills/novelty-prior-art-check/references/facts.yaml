@@ -1,0 +1,61 @@
+facts:
+  - key: openalex.api_key_budget
+    value: "Keyless requests share a small daily budget per IP; a free API key gives its own budget"
+    source: https://api.openalex.org/works?search=x (meta.notice field in the response)
+    quote: "No API key, so this request shares one free daily budget ($0.10) with everyone on your network's IP address. Get a free key with its own $1/day"
+    verified: 2026-12-18
+    expires: 2027-03-18
+  - key: s2.rate_limit
+    value: "Unauthenticated: shared pool, throttled under load; API key: 1 request/second introductory"
+    source: https://www.semanticscholar.org/product/api
+    quote: "The introductory rate limit for an API key is 1 RPS on all endpoints."
+    verified: 2026-12-18
+    expires: 2027-06-18
+  - key: s2.keyless_429
+    value: "Keyless /paper/search returned HTTP 429 on the first request during verification"
+    source: https://api.semanticscholar.org/graph/v1/paper/search
+    quote: "Too Many Requests. Please wait and try again or apply for a key for higher rate limits."
+    verified: 2026-12-18
+    expires: 2027-03-18
+  - key: arxiv.rate_limit
+    value: "1 request every 3 seconds, one connection at a time"
+    source: https://info.arxiv.org/help/api/tou.html
+    quote: "make no more than one request every three seconds, and limit requests to a single connection at a time."
+    verified: 2026-12-18
+    expires: 2027-06-18
+  - key: reporter.rate_limit
+    value: "no more than one URL request per second; offset max 14,999"
+    source: https://api.reporter.nih.gov
+    quote: "post no more than one URL request per second ... Maximum allowed value is 14,999."
+    verified: 2026-12-18
+    expires: 2027-06-18
+  - key: nsf.endpoint
+    value: "GET https://api.nsf.gov/services/v1/awards.json?keyword=...; bare words are ORed, use AND"
+    source: https://resources.research.gov/common/webapi/awardapisearch-v1.htm
+    quote: "Searches for all awards containing the keyword term 'water' [JSON Format]: http://api.nsf.gov/services/v1/awards.json?keyword=water"
+    verified: 2026-12-18
+    expires: 2027-06-18
+  - key: cordis.search_json
+    value: "Website search accepts format=json without a key (undocumented); the documented DET API needs a personal key"
+    source: https://cordis.europa.eu/about/dataextractions-api
+    quote: "The CORDIS Data Extraction Tool REST API (DET API hereafter) is a programming interface intended for users who want to extract CORDIS data without using the regular interface."
+    verified: 2026-12-18
+    expires: 2027-03-18
+  - key: ctgov.rate_limit
+    value: "[UNVERIFIED] about 50 requests/minute per IP is widely quoted, but no figure was found on the official API pages; pace at ~1 request/second"
+    source: https://clinicaltrials.gov/data-api/api
+    quote: "(no official rate-limit sentence found on 2026-12-18)"
+    verified: 2026-12-18
+    expires: 2027-03-18
+  - key: lens.access
+    value: "Patent API needs a granted access plan and a Bearer token; POST https://api.lens.org/patent/search"
+    source: https://docs.api.lens.org/getting-started.html
+    quote: "Your use of the API is subject to the Lens Terms of Use. Lens uses token-based API authentication, you can request access and manage your access plan and tokens from your Lens user profile."
+    verified: 2026-12-18
+    expires: 2027-03-18
+  - key: google_patents.api
+    value: "[UNVERIFIED] no documented public REST search API was found; use the web UI and log the query by hand"
+    source: https://patents.google.com/
+    quote: "(absence of an API is not a quotable fact)"
+    verified: 2026-12-18
+    expires: 2027-03-18

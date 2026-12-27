@@ -140,6 +140,11 @@ def main(argv):
     upd = d.get("updatedAt")
     age_min = round((time.time() * 1000 - upd) / 60000, 1) if isinstance(upd, (int, float)) else None
 
+    if d.get("tradesThroughContract"):
+        c.out({"wallet": w, "chain": "Robinhood Chain", "chainId": 4663, "explorer": EXPLORER + w, "tradesThroughContract": True,
+               "note": "This wallet trades through a contract: Chord may see only part of its trades, so there is no profit to score.", "billableCalls": calls})
+        return
+
     if not toks:
         c.out({
             "wallet": w, "chain": "Robinhood Chain", "chainId": 4663, "explorer": EXPLORER + w,
@@ -169,10 +174,11 @@ def main(argv):
     untracked = [t for t in toks if num(t.get("untrackedAmount")) > 0]
     odd = [t for t in toks if over_x(t)]
     realized, paper, total = num(d.get("realized")), num(d.get("unrealized")), num(d.get("total"))
+    unread = d.get("realized") is not None and d.get("total", 0) is None  # some balances did not come: what is open is unknown, not 0
     ews = d.get("exitedWithoutSale") if isinstance(d.get("exitedWithoutSale"), dict) else None
 
     score = {
-        "realizedUsd": usd(realized), "paperUsd": usd(paper), "totalUsd": usd(total),
+        "realizedUsd": usd(realized), "paperUsd": None if unread else usd(paper), "totalUsd": None if unread else usd(total),
         "tokensTraded": len(toks),
         "winRate": {
             "over": "tokens it sold (all or part) with a realized result of $1 or more either way",
@@ -193,6 +199,8 @@ def main(argv):
                        "such positions out of every figure.",
         }
     lines = []
+    if unread:
+        lines.append("Some of its balances could not be read: its paper profit and its total are unknown, not zero. The realized figure stands.")
     if sold and len(sold) < 5:
         lines.append(f"Only {len(sold)} token{'s' if len(sold) != 1 else ''} sold: too few to call the win rate a pattern.")
     if len(won) >= 20 and not lost:
@@ -339,7 +347,7 @@ def main(argv):
 
     notes = [
         "One PnL rule: realized = what it sold against its average buy price; paper = what it still holds x (the last price - its "
-        "average buy price). Tokens that arrived by transfer have no cost and are out of the PnL (arrivedByTransferUsd); tokens that "
+        "average buy price). Tokens that arrived by transfer count from the last price before the hour they came; with none they are out of the PnL (arrivedByTransferUsd); tokens that "
         "left with no sale are counted in exitedWithoutSale.",
         "Robinhood Chain has no minimum trade size: every priced swap is counted.",
         "The scorecard covers every swap Chord holds for the wallet and counts every token; today's board covers the last 24 hours with "
