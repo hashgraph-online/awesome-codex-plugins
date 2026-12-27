@@ -50,7 +50,9 @@ payoff exists in the ledger, the thread is alive — leave it.
    - Update affected scene records' `state-changes` if the cut removes a
      change other chapters assumed.
    - If a character is cut, set their file's `status: cut` and leave the
-     file in place. `story reindex` rebuilds `characters/_index.md` from
+     file in place. Keep `died-in` and `revived-in` for the record if the
+     chapters still exist. Remove both if you remove the death.
+     `story reindex` rebuilds `characters/_index.md` from
      every character file, including `status: cut`, so the cut stays in
      that registry. Drop the character from casts, relationships, and arc
      `characters` lists.

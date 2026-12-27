@@ -1,0 +1,5 @@
+interface:
+  display_name: "nicodeen adopt"
+  short_description: "Take over an existing codebase"
+  brand_color: "#E8551E"
+  default_prompt: "Use $nicodeen:adopt to take over this codebase: list what it does today, prove the riskiest area with tests, and keep later work from breaking it."

@@ -18,5 +18,5 @@ at its declared condition:
  record: read it first on resume and keep its completed work, rejected paths, exact next action,
  and remaining verification current at meaningful boundaries. Only quitting time ends the item.
 
-Log one line per cycle to `$NS/run/shift-log.md`. A cycle that finds
+Log one line per cycle to `$SHIFT/runtime/shift-log.md`. A cycle that finds
 nothing new is success, not idleness.

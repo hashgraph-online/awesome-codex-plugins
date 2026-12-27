@@ -36,6 +36,10 @@ generic body without first logging method/path/cause hides the root failure behi
 a 500 and costs a full re-diagnosis per incident. Every handler logs the cause
 before it masks. Missing config/dependency is a NAMED condition in the response
 (which var, which service), never a generic error.
+Log diagnostic context without raw credentials, session IDs, access tokens, sensitive
+personal data, or request bodies that may contain them. Encode untrusted values in a
+structured log format so line breaks cannot forge entries.
+Source: https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html
 </check>
 
 <check id="4" name="duplication" detection="jscpd or manual review">

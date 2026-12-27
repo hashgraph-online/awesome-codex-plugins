@@ -1,0 +1,54 @@
+{
+  "name": "postal-mail-mcp",
+  "version": "0.2.5",
+  "description": "MCP server to send postal mail from an AI agent: physical USPS letters, Certified Mail with a return receipt, and postcards. You check the pages and pay. By MailmanAPI.",
+  "license": "MIT",
+  "author": "MailmanAPI",
+  "homepage": "https://mailmanapi.com/assistants",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mailmanapi/postal-mail-mcp.git"
+  },
+  "bugs": {
+    "url": "https://github.com/mailmanapi/postal-mail-mcp/issues"
+  },
+  "keywords": [
+    "mcp",
+    "mcp-server",
+    "modelcontextprotocol",
+    "ai-agent",
+    "physical-mail",
+    "postal-mail",
+    "snail-mail",
+    "send-mail",
+    "letter",
+    "letters",
+    "usps",
+    "certified-mail",
+    "return-receipt",
+    "postcard",
+    "print-and-mail",
+    "claude",
+    "codex",
+    "cursor"
+  ],
+  "type": "module",
+  "bin": {
+    "postal-mail-mcp": "bin/postal-mail-mcp.js"
+  },
+  "files": [
+    "bin",
+    "skills",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18.17"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "mailmanapi": "^1.9.0"
+  }
+}

@@ -2,7 +2,7 @@
 name: bioservices
 description: Unified Python interface to 40+ bioinformatics services. Use when querying multiple databases (UniProt, KEGG, ChEMBL, Reactome) in a single workflow with consistent API. Best for cross-database analysis, ID mapping across services. For quick single-database lookups use gget; for sequence/file manipulation use biopython.
 license: GPLv3 license
-compatibility: Requires Python 3.9–3.12 and internet access to 40+ bioinformatics web APIs. NCBI BLAST requires a contact email (`NCBI_EMAIL` env var or explicit parameter).
+compatibility: Requires Python 3.10+ and internet access to 40+ bioinformatics web APIs. NCBI BLAST requires a contact email (`NCBI_EMAIL` env var or explicit parameter).
 allowed-tools: Read Write Edit Bash
 metadata:
   version: '1.4'
@@ -22,7 +22,7 @@ metadata:
 
 BioServices is a Python package providing programmatic access to approximately 40 bioinformatics web services and databases. Retrieve biological data, perform cross-database queries, map identifiers, analyze sequences, and integrate multiple biological resources in Python workflows. The package handles both REST and SOAP/WSDL protocols transparently.
 
-**Version note:** Examples target **bioservices 1.16.0** (PyPI, Mar 2026). Requires **Python 3.9–3.12**. UniProt REST changes in mid-2022 (bioservices ≥1.10) mainly affect tabular `columns` names — see upstream `_legacy_names` if parsing breaks. ChEMBL wrappers changed at 1.6.0 (2018 API); use `get_similarity`, `get_substructure`, `get_molecule` instead of pre-1.6 method names.
+**Version note:** Examples target **bioservices 1.16.1** (PyPI, Nov 2026). Requires **Python 3.10+**. **KEGG needs 1.16.1 or later:** KEGG now answers `list/organism` with HTTP 400, and 1.16.0 requests that list before a search, so its KEGG searches fail with `'HTTPResponseError' object has no attribute 'split'`. 1.16.1 falls back to `list/genome`; it still logs the HTTP 400 warning, which is harmless. UniProt REST changes in mid-2022 (bioservices ≥1.10) mainly affect tabular `columns` names — see upstream `_legacy_names` if parsing breaks. ChEMBL wrappers changed at 1.6.0 (2018 API); use `get_similarity`, `get_substructure`, `get_molecule` instead of pre-1.6 method names.
 
 ## When to Use This Skill
 
@@ -370,10 +370,10 @@ Load references when working with specific services or complex integration tasks
 ## Installation
 
 ```bash
-uv pip install "bioservices==1.16.0"
+uv pip install "bioservices==1.16.1"
 ```
 
-Dependencies are installed automatically. Upstream CI tests Python 3.9–3.12 ([PyPI](https://pypi.org/project/bioservices/), [docs](https://bioservices.readthedocs.io/)).
+Dependencies are installed automatically. The release supports Python 3.10–3.14 ([PyPI](https://pypi.org/project/bioservices/), [docs](https://bioservices.readthedocs.io/)).
 
 ## Credentials
 

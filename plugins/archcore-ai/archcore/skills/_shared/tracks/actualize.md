@@ -92,7 +92,7 @@ unavailable, skip the code-drift check and run cascade and temporal only.
    | `machine_path` | `spec-wrong` with a project-relative path or a visible placeholder; `ok` for a route or a path that is the same on every machine |
    | `oversize` | a split candidate: the body passes its type's write size cap; propose moving a sub-surface or closed items into a document of their own, never cutting a live clause to fit |
    | `journal` | a cut candidate per check 5: dated revision paragraphs are history; the Journal fix form batches them |
-   | `finished_plan` | `shipped` per check 7: every task carries its proof and the plan is still `draft`; the closeout track removes the plan |
+   | `finished_plan` | `shipped` per check 7: every task carries its proof and the plan is still in the corpus, `draft` or `accepted`; the closeout track removes the plan |
 
    6. Report every finding on an `accepted` document that is not
       `historical`, and every `draft_cited_by_code` document by name: one line
@@ -224,8 +224,9 @@ draft. The forms per finding:
   with one `@path` when the reader needs the location.
 - Journal, cut candidate: run `"${CLAUDE_SKILL_DIR:-<absolute dir of the executing SKILL.md>}/../../bin/cli-gte" 0.16.1` once. IF it returns `no` or `__NO_CLI__`, THEN offer no journal line. IF it returns `yes`, THEN offer one strikable line per `journal` finding in the same batch: the document, `line`, the paragraph's first words, recommended answer "cut".
   Before the line, read every dated paragraph the finding counts. IF a paragraph still states a current decision, requirement, or status provenance, THEN keep it or rewrite it as current prose without the date, and name that rewrite in the line. Cut only the paragraphs that hold obsolete history. IF no obsolete paragraph remains, THEN offer no cut line for that finding. Before asking, name the commit that still carries each document, or name an uncommitted document as unrecoverable.
-- Shipped draft, `spec-wrong`: propose `accepted`; apply it only after the
-  user accepts that document by name.
+- Shipped draft, `spec-wrong`: one strikable line per draft in the same batch
+  (filename, title, the claims that verified), recommended answer "accept";
+  set `accepted` only on a line the user did not strike.
 - Hung plans, `spec-wrong`: one line per plan in the same batch (filename,
   `shipped` or `abandoned`, the evidence), recommended answer "remove". Call
   `remove_document` per remaining plan and report each with the commit that

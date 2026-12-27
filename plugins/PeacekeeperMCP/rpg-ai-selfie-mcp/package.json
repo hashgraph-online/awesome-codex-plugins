@@ -1,0 +1,45 @@
+{
+  "name": "@peacekeepermcp/rpg-ai-selfie-mcp",
+  "version": "1.0.1",
+  "description": "Official remote MCP server for RPG AI Selfie (Streamable HTTP + OAuth 2.1). Browse character options, manage selfie pools, generate face-locked fantasy RPG portraits, and inspect orders.",
+  "license": "MIT",
+  "author": {
+    "name": "Peacekeeper Enterprises, LLC",
+    "email": "mcp@peacekeeper.com",
+    "url": "https://www.peacekeeper.com/"
+  },
+  "homepage": "https://rpgaiselfie.com/connect",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/PeacekeeperMCP/rpg-ai-selfie-mcp.git"
+  },
+  "bugs": {
+    "url": "https://github.com/PeacekeeperMCP/rpg-ai-selfie-mcp/issues"
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "mcp",
+    "remote-mcp",
+    "rpg-ai-selfie",
+    "fantasy-portraits",
+    "character-art",
+    "rpg"
+  ],
+  "engines": {
+    "dsh": ">=0.3.0-0 <0.5.0"
+  },
+  "files": [
+    "cordis.patch.yml",
+    "skills",
+    "assets",
+    "README.md",
+    "LICENSE"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

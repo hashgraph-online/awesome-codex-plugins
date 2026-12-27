@@ -1,0 +1,31 @@
+facts:
+  - key: crossref.updated_by_shape
+    value: "Original record carries updated-by[]: {DOI, type, label, source: retraction-watch|publisher, updated}; notice record carries update-to[]"
+    source: https://api.crossref.org/works/10.1177/1758835919874651
+    quote: "\"updated-by\":[{\"DOI\":\"10.1177\\/17588359211061903\",\"type\":\"retraction\",\"label\":\"Retraction\",\"source\":\"retraction-watch\""
+    verified: 2026-12-22
+    expires: 2027-03-22
+  - key: crossref.retraction_filter
+    value: "Retraction notices are listable with filter=update-type:retraction (82845 results on the verification date)"
+    source: https://api.crossref.org/works?filter=update-type:retraction&rows=1
+    quote: "\"update-to\":[{\"DOI\":\"10.1177\\/1758835919874651\",\"type\":\"retraction\",\"label\":\"Retraction\",\"source\":\"retraction-watch\""
+    verified: 2026-12-22
+    expires: 2027-03-22
+  - key: pubmed.retracted_pubtype
+    value: "esummary pubtype includes 'Retracted Publication'; unknown PMIDs return an error field, not HTTP 404"
+    source: https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=pubmed&id=43036613&retmode=json
+    quote: "\"pubtype\":[\"Journal Article\",\"Retracted Publication\"]"
+    verified: 2026-12-22
+    expires: 2027-03-22
+  - key: pubmed.unknown_pmid
+    value: "An unassigned PMID returns an error entry"
+    source: https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=pubmed&id=31553353&retmode=json
+    quote: "\"error\":\"cannot get document summary\""
+    verified: 2026-12-22
+    expires: 2027-03-22
+  - key: arxiv.id_list
+    value: "export.arxiv.org/api/query?id_list=ID returns an Atom feed with one entry per known ID"
+    source: https://export.arxiv.org/api/query?id_list=1706.03762
+    quote: "<opensearch:totalResults>1</opensearch:totalResults>"
+    verified: 2026-12-22
+    expires: 2027-06-22

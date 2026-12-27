@@ -1,5 +1,5 @@
 // Purpose: v0.11 — DeepSeek Harness (dsh): automatic selection as a dsh plugin, in place of dsh's own
-// `@deepseek-ai/dsh-compaction-image-offload` (docs/v0.11/plan.md 3.9). dsh keeps an image's offload as a durable mark
+// `@deepseek-ai/dsh-compaction-image-offload` (docs/history/v0.11/plan.md 3.9). dsh keeps an image's offload as a durable mark
 // in the session log (an `image/offload` event); every later request shows that image to the model as text naming the
 // attachment and a read-only path it can read the image back from. dsh's plugin marks the oldest images only when a
 // route refuses a request as over its image budget. This one does the same, and also, as a new turn starts, marks every

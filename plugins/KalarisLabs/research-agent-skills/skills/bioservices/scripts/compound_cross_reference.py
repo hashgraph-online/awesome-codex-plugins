@@ -23,13 +23,28 @@ for _ras_stream in (_ras_sys.stdout, _ras_sys.stderr):
     if hasattr(_ras_stream, "reconfigure"):
         _ras_stream.reconfigure(encoding="utf-8", errors="replace")
 
+import re
 import sys
 import argparse
-from bioservices import KEGG, UniChem, ChEBI, ChEMBL
+
+
+def outdated_kegg_client():
+    """Return the installed bioservices version if it is too old to search KEGG, else None.
+
+    Releases before 1.16.1 request KEGG's organism list before each search and
+    cannot handle the HTTP 400 that KEGG now answers.
+    """
+    import bioservices
+
+    version = str(getattr(bioservices, "version", ""))
+    numbers = tuple(int(n) for n in re.findall(r"\d+", version)[:3])
+    return version if numbers and numbers < (1, 16, 1) else None
 
 
 def search_kegg_compound(compound_name):
     """Search KEGG for compound by name."""
+    from bioservices import KEGG
+
     print(f"\n{'='*70}")
     print("STEP 1: KEGG Compound Search")
     print(f"{'='*70}")
@@ -64,7 +79,12 @@ def search_kegg_compound(compound_name):
         return k, kegg_id
 
     except Exception as e:
-        print(f"✗ Error: {e}")
+        outdated = outdated_kegg_client()
+        if outdated and isinstance(e, AttributeError):
+            print(f"✗ Error: KEGG rejects the organism list request that bioservices {outdated} sends before a "
+                  "search. Upgrade with: uv pip install bioservices==1.16.1")
+        else:
+            print(f"✗ Error: {e}")
         return k, None
 
 
@@ -158,6 +178,8 @@ def get_kegg_info(kegg, kegg_id):
 
 def get_chembl_id(kegg_id):
     """Map KEGG ID to ChEMBL via UniChem."""
+    from bioservices import UniChem
+
     print(f"\n{'='*70}")
     print("STEP 3: ChEMBL Mapping (via UniChem)")
     print(f"{'='*70}")
@@ -183,6 +205,8 @@ def get_chembl_id(kegg_id):
 
 def get_chebi_info(chebi_id):
     """Retrieve ChEBI compound information."""
+    from bioservices import ChEBI
+
     print(f"\n{'='*70}")
     print("STEP 4: ChEBI Details")
     print(f"{'='*70}")
@@ -233,6 +257,8 @@ def get_chebi_info(chebi_id):
 
 def get_chembl_info(chembl_id):
     """Retrieve ChEMBL compound information."""
+    from bioservices import ChEMBL
+
     print(f"\n{'='*70}")
     print("STEP 5: ChEMBL Details")
     print(f"{'='*70}")
@@ -343,6 +369,12 @@ Examples:
                        help="Output file for results (optional)")
 
     args = parser.parse_args()
+
+    try:
+        from bioservices import KEGG, UniChem, ChEBI, ChEMBL  # noqa: F401
+    except ImportError as e:
+        print(f"Error: {e}. Install bioservices with: uv pip install bioservices==1.16.1", file=sys.stderr)
+        sys.exit(1)
 
     print("=" * 70)
     print("BIOSERVICES: Compound Cross-Database Search")

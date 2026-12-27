@@ -145,7 +145,9 @@ The evidence is good, but a rule nobody fails has not been shown to work. Test i
 
 ## If the person says "launch it"
 
-`traxy_launch_campaign` with `{ "draftId": "d1fd…" }` returns:
+That is their yes. Call `traxy_launch_campaign` with `{ "draftId": "d1fd…" }`. When it answers `launched: true` with `campaignUrl`, say it is live and give that link.
+
+Where a person launches, it answers instead:
 
 ```json
 { "launched": false, "ready": true, "missing": [],
@@ -153,7 +155,7 @@ The evidence is good, but a rule nobody fails has not been shown to work. Test i
   "next": "A person must review and press Launch in Traxy: give them reviewUrl." }
 ```
 
-Say: "Launching is yours to press. Here is the page." Give the link once more. Do not try anything else.
+Then say: "Launching is yours to press. Here is the page." Give the link once more. Do not try anything else.
 
 ## What went wrong in earlier runs, and how this avoids it
 

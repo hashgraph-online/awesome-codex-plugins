@@ -4,7 +4,9 @@ Arm the Cursor watchman, never the Claude or Codex one. Record the Cursor conver
 `.shift-session` (host line `cursor`); that id is the origin IDE tab. Revival mints or resumes a
 CLI worker in `.shift-worker` and never passes the IDE id to `agent --resume`.
 
-The CLI runs the installed plugin's hooks, including in print mode (`agent -p`). A finished shift whose session is gone or idle is clocked out by the watchman, which runs the same ending as the stop hook. A project
+The CLI runs the installed plugin's hooks. In print mode (`agent -p`) it runs the ones around tools and the
+session's end, and neither the stop hook nor the prompt hook: the end of the session clocks out a shift with
+every item ticked, and the watchman ends any other once its session is gone or idle. A project
 `.cursor/hooks.json` is not required. One that points at Nightshift's hook scripts runs each
 of those hooks twice; remove that file. Setup does not write it.
 
@@ -14,4 +16,4 @@ question tool during a shift: park the decision in the parking lot and keep work
 
 The plan room closes on the owner's typed `/nightshift:plan-exit` or `/nightshift:start` as the first
 word of a message: `beforeSubmitPrompt` carries the typed text in `prompt` and removes the marker.
-`ns plan-exit` in a terminal is the other exit.
+`ns plan-exit` in a terminal is the other exit, and the only one in print mode.

@@ -1,0 +1,50 @@
+facts:
+  - key: cfr45.46.116.a5i.key_information
+    value: "Informed consent must begin with a concise, focused key-information presentation (not for broad consent)"
+    source: https://www.ecfr.gov/current/title-45/part-46/section-46.116
+    quote: "Informed consent must begin with a concise and focused presentation of the key information that is most likely to assist a prospective subject or legally authorized representative in understanding the reasons why one might or might not want to participate in the research."
+    verified: 2026-12-22
+    expires: 2027-03-22
+    note: "eCFR versioner, section last amended 2018-07-19 (issue date 2023-03-30)."
+  - key: cfr45.46.116.a3.understandable
+    value: "Consent information must be in language understandable to the subject"
+    source: https://www.ecfr.gov/current/title-45/part-46/section-46.116
+    quote: "The information that is given to the subject or the legally authorized representative shall be in language understandable to the subject or the legally authorized representative."
+    verified: 2026-12-22
+    expires: 2027-03-22
+  - key: cfr45.46.116.b.basic_elements
+    value: "Nine basic elements (b)(1)-(9); (b)(9) is a statement on future use of identifiable data/biospecimens either way"
+    source: https://www.ecfr.gov/current/title-45/part-46/section-46.116
+    quote: "(8) A statement that participation is voluntary, refusal to participate will involve no penalty or loss of benefits to which the subject is otherwise entitled, and the subject may discontinue participation at any time without penalty or loss of benefits"
+    verified: 2026-12-22
+    expires: 2027-03-22
+  - key: cfr45.46.116.f.waiver
+    value: "General waiver or alteration of consent needs IRB findings in (f)(3), starting with no more than minimal risk and not practicable without the waiver"
+    source: https://www.ecfr.gov/current/title-45/part-46/section-46.116
+    quote: "(i) The research involves no more than minimal risk to the subjects; (ii) The research could not practicably be carried out without the requested waiver or alteration"
+    verified: 2026-12-22
+    expires: 2027-03-22
+  - key: cfr45.46.104.d.exempt_categories
+    value: "Eight exempt categories (d)(1)-(8); (d)(2) interviews/surveys/tests/public observation need (i) not readily identifiable, (ii) disclosure not damaging, or (iii) identifiable with limited IRB review"
+    source: https://www.ecfr.gov/current/title-45/part-46/section-46.104
+    quote: "(2) Research that only includes interactions involving educational tests (cognitive, diagnostic, aptitude, achievement), survey procedures, interview procedures, or observation of public behavior (including visual or auditory recording) if at least one of the following criteria is met"
+    verified: 2026-12-22
+    expires: 2027-03-22
+  - key: cfr45.46.104.b.subparts
+    value: "Subpart C: exemptions do not apply (except incidental prisoners). Subpart D (children): (d)(2)(i)-(ii) only for educational tests or public-behaviour observation without investigator participation; (d)(2)(iii) not allowed"
+    source: https://www.ecfr.gov/current/title-45/part-46/section-46.104
+    quote: "Paragraph (d)(2)(iii) of this section may not be applied to research subject to subpart D."
+    verified: 2026-12-22
+    expires: 2027-03-22
+  - key: cfr45.46.117.documentation
+    value: "Written signed consent form is the default; electronic signature allowed; copy to signer"
+    source: https://www.ecfr.gov/current/title-45/part-46/section-46.117
+    quote: "informed consent shall be documented by the use of a written informed consent form approved by the IRB and signed (including in an electronic format)"
+    verified: 2026-12-22
+    expires: 2027-03-22
+  - key: cfr21.50.25.fda
+    value: "FDA-regulated research has its own consent elements at 21 CFR 50.25; do not assume 45 CFR 46 alone applies"
+    source: https://www.ecfr.gov/current/title-21/chapter-I/subchapter-A/part-50/subpart-B/section-50.25
+    quote: "Elements of informed consent. (a) Basic elements of informed consent. In seeking informed consent, the following information shall be provided to each subject"
+    verified: 2026-12-22
+    expires: 2027-03-22

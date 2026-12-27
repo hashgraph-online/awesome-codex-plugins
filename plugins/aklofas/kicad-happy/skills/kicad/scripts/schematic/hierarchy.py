@@ -14,7 +14,8 @@ from kicad_core.diagnostics import record
 from kicad_core.sexp import (find_all, get_at, get_value, net_name_escape, parse_file,
                              parse_file_checked)
 from kicad_core.project import (declared_top_level_sheets, empty_input_error, expand_sheet_file,
-                                 find_project_settings_file, load_kicad_pro, parse_input_problem)
+                                 find_project_settings_file, load_kicad_pro, parse_input_problem,
+                                 project_bus_aliases)
 from schematic.reader import (
     TextVarRegistry,
     extract_components,
@@ -205,7 +206,8 @@ def parse_all_sheets(root_path: str, root_tree: list | None = None,
             not parse whole (root_tree, when given, is the caller's to check).
         project_path: the schematic whose project this sheet belongs to (names the
             project and finds its .kicad_pro); defaults to root_path.  Set when
-            root_path is another top-level sheet of that project.
+            root_path is another top-level sheet of that project: the project's bus
+            aliases then stay with the analysis of project_path.
         variant: a KiCad 10 design variant name (see extract_components); None is the
             default variant.
 
@@ -221,6 +223,8 @@ def parse_all_sheets(root_path: str, root_tree: list | None = None,
         root_tree = _read_sheet(root_path, diagnostics)
     # A sheet file is parsed once, however many instances it has.
     trees = {str(Path(root_path).resolve()): root_tree}
+    # Each symbol's instance candidates, read once however many instances its sheet has.
+    instance_cache: dict = {}
 
     if symbol_instances_override is not None:
         root_symbol_instances = symbol_instances_override
@@ -234,6 +238,7 @@ def parse_all_sheets(root_path: str, root_tree: list | None = None,
     elif root_symbol_instances:
         root_symbol_instances = _settle_kicad6_values(root_symbol_instances, root_path,
                                                       root_tree)
+    peer_top_level_sheet = bool(project_path)
     project_path = project_path or root_path
     project_name = Path(project_path).stem
     pro = load_kicad_pro(project_path)
@@ -291,7 +296,8 @@ def parse_all_sheets(root_path: str, root_tree: list | None = None,
         pending_before = registry.pending
         sheet_kwargs = dict(instance_uuid=inst_path, symbol_instances=root_symbol_instances,
                             instance_path=root_kiid + inst_path, root_kiid=root_kiid,
-                            project_name=project_name, text_ctx=text_ctx, variant=variant)
+                            project_name=project_name, text_ctx=text_ctx, variant=variant,
+                            instance_cache=instance_cache)
         if sheet_path not in trees:
             trees[sheet_path] = _read_sheet(sheet_path, diagnostics)
         sd = parse_single_sheet(sheet_path, root=trees[sheet_path], **sheet_kwargs)
@@ -374,7 +380,12 @@ def parse_all_sheets(root_path: str, root_tree: list | None = None,
             c["_sheet"] = sheet_idx
         all_components[start:start + len(components)] = components
 
-    merged_bus = {"bus_wires": [], "bus_entries": [], "bus_aliases": []}
+    # KiCad 10 loads the project file's bus aliases first and the sheets' after them, and the
+    # later definition of a name wins (schematic.cpp SCHEMATIC::loadBusAliasesFromProject,
+    # connection_graph.cpp CONNECTION_GRAPH::buildItemSubGraphs). A peer top-level sheet
+    # leaves them to the sheet it is merged into, so they are listed once.
+    merged_bus = {"bus_wires": [], "bus_entries": [],
+                  "bus_aliases": [] if peer_top_level_sheet else project_bus_aliases(pro)}
     for be in all_bus_elements:
         merged_bus["bus_wires"].extend(be.get("bus_wires", []))
         merged_bus["bus_entries"].extend(be.get("bus_entries", []))

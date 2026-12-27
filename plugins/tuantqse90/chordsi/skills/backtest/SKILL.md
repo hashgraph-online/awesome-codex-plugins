@@ -78,7 +78,7 @@ Example: `python3 scripts/backtest.py BTC --strategy supertrend --interval 4h --
 
 ## Cost
 
-One call per test. 300 calls a month are free; then $0.006 a call from your ChordSI credit. If the script exits with
+One call per test. 10,000 calls a month are free; then $0.0003 a call from your ChordSI credit. If the script exits with
 code 4, show the person the message: their credit is empty or a limit was reached, and chordsi.xyz/me is where they top
 up. Exit 2 with `INVALID_PARAMS` means the symbol, interval or window cannot be tested; the message says why.
 
