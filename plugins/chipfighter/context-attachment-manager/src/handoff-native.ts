@@ -2,8 +2,9 @@
 // damaged row or follow a fork. A cross-host reference must do neither.
 import { isUtf8 } from "node:buffer";
 import { createHash } from "node:crypto";
-import { closeSync, lstatSync, openSync, readdirSync, readSync, realpathSync } from "node:fs";
-import { isAbsolute, join, relative, resolve } from "node:path";
+import { closeSync, lstatSync, openSync, readSync } from "node:fs";
+import { isAbsolute } from "node:path";
+import { locateNativeSession as locate } from "./core/handoff/location.ts";
 import { nativeReadBudget, validPng, type NativeSession, type NativeTurn } from "./core/handoff/native.ts";
 import type { Upload } from "./core/handoff/registry.ts";
 import { buildClaudeIndex, compactRecord, isPrompt, type ClaudeRecord } from "./adapters/claude/claude-index.ts";
@@ -21,78 +22,10 @@ type Json = Record<string, any>;
 export { nativeReadBudget, type NativeSession, type NativeTurn };
 type Budget = ReturnType<typeof nativeReadBudget>;
 
-const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const token = (s: unknown): s is string => typeof s === "string" && /^[\w.:@-]{1,256}$/.test(s);
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 function check(ok: unknown): asserts ok {
   if (!ok) throw new Error("unverified native session");
-}
-
-// Cache directory entries under their directory identity and change time.
-// Recheck each folder, including archives, so a second file disables the first.
-type Listing = { key: string; folders: string[]; byId: Map<string, string[]>; weight: number };
-const listings = new LruCache<Listing>(2048, listing => listing.weight);
-function listing(dir: string) {
-  const stat = lstatSync(dir, { bigint: true });
-  check(stat.isDirectory());
-  const key = [stat.dev, stat.ino, stat.mtimeNs, stat.ctimeNs].join(":");
-  const cached = listings.get(dir);
-  // Rapid Windows writes can share timestamps. Do not reuse a listing while
-  // it is still within a filesystem timestamp tick of a possible change.
-  if (cached?.key === key && Date.now() - Number(stat.mtimeMs) > 2_000) return cached;
-  const result: Listing = { key, folders: [], byId: new Map(), weight: 512 };
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    const name = entry.name;
-    check(!entry.isSymbolicLink());
-    if (entry.isDirectory()) result.folders.push(name);
-    else if (/^rollout-.*\.jsonl(?:\.zst)?$/i.test(name)) {
-      const ids = name.toLowerCase().match(/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}/g);
-      for (const id of ids ?? []) {
-        const names = result.byId.get(id) ?? [];
-        names.push(name);
-        result.byId.set(id, names);
-      }
-    } else continue;
-    result.weight += name.length * 2 + 512;
-  }
-  listings.set(dir, result);
-  return result;
-}
-
-function locate(host: Host, session: string, home: string) {
-  check(UUID.test(session) && isAbsolute(home) && relative(resolve(home), realpathSync.native(home)) === "");
-  let file = "";
-  let visited = 0;
-  function scan(dir: string, depth: number, archived = false) {
-    check(++visited <= 8192);
-    const { folders, byId } = listing(dir);
-    if (host === "codex") for (const name of byId.get(session) ?? []) {
-      check(!archived && !file && name.endsWith("-" + session + ".jsonl") &&
-        /^rollout-[\dT:-]+-[a-f\d-]{36}\.jsonl$/.test(name));
-      file = join(dir, name);
-    }
-    if (!depth) return;
-    for (const name of folders) {
-      const path = join(dir, name);
-      if (host === "claude") {
-        const candidate = join(path, session + ".jsonl");
-        if (lstatSync(candidate, { throwIfNoEntry: false })) {
-          check(!file);
-          file = candidate;
-        }
-      } else scan(path, depth - 1, archived);
-    }
-  }
-  if (host === "codex") {
-    const archive = join(home, "archived_sessions");
-    if (lstatSync(archive, { throwIfNoEntry: false })) scan(archive, 3, true);
-    scan(join(home, "sessions"), 3);
-  } else {
-    check(host === "claude");
-    scan(join(home, "projects"), 1);
-  }
-  check(file && relative(file, realpathSync.native(file)) === "");
-  return file;
 }
 
 function status(file: string) {
@@ -445,6 +378,9 @@ function codex(origin: Origin, rows: Parsed[], stamp: string): NativeSession {
   for (const image of index.images) {
     const hit = direct.get(image.item);
     if (!hit || image.source !== "upload" || image.part === null) continue;
+    // A flat desktop video result can resemble an ordinary PNG upload.
+    // Never authorize individual frames via the visual handoff grant.
+    check(!index.nativeVideoKeys?.has(image.key));
     const content = hit.row.payload.content;
     check(content[image.part].type === "input_image");
     if (!fetchedIdIn(content[(image.openTag ?? image.part) - 1]?.text ?? "", true))

@@ -8,11 +8,11 @@
 // checks), and the images the model fetched in the latest turn.
 // v0.7 — a Codex task's subagents and side chats (children.ts), each with its last request. v0.8: always managed by
 // automatic selection; the task's switch for them is gone.
-// v0.8 — what the panel searches and groups by, and never shows (docs/v0.8/plan.md): each image's scene (its feature
+// v0.8 — what the panel searches and groups by, and never shows (docs/history/v0.8/plan.md): each image's scene (its feature
 // line's first part) and the feature line and ratings the model noted; and per turn, what was said in it. v0.12: the
-// category, card and characters of each image's feature line instead of the scene (docs/v0.12/plan.md §3); the panel
+// category, card and characters of each image's feature line instead of the scene (docs/history/v0.12/plan.md §3); the panel
 // shows the card names.
-// v0.11: platform-free (docs/v0.11/plan.md): what the panel shows is computed here from the core's index, selection
+// v0.11: platform-free (docs/history/v0.11/plan.md): what the panel shows is computed here from the core's index, selection
 // and statistics; reading a platform's records is its adapter's (adapters/<platform>/panel.ts).
 // Input: a session's index, selection and statistics. Output: PanelState as plain JSON, selection changes.
 
@@ -31,13 +31,15 @@ export type PanelImage = {
   // checked: the box is ticked: sent with automatic selection off, pinned with it on (v0.3). fetched: the model fetched
   // it in the latest turn.
   sameAs: string[]; checked: boolean; replaceable: boolean; requested: boolean; fetched: boolean;
+  // Automatic selection leaves this occurrence with its original media group.
+  grouped?: true;
   // Whether the last full request carried it (null: no such request recorded yet), and whether the next one will
   // (carried last time, or added since; images compacted out of the history will not come back).
   inLastRequest: boolean | null; inNextRequest: boolean;
   // v0.5: from before a Claude Code compaction: Claude Code no longer sends it, the engine sends it again if checked.
   compacted: boolean;
   // v0.8: the feature line and ratings the model noted, for the search only.
-  // v0.12: what the panel browses by (docs/v0.12/plan.md §3), from the feature line (core/notes.ts lineParts): the
+  // v0.12: what the panel browses by (docs/history/v0.12/plan.md §3), from the feature line (core/notes.ts lineParts): the
   // category and the card it goes under; part, a screen's page; page, a document's page; characters, those in the
   // picture; run, the run of screenshots one line stood for. null: no feature line yet.
   group: PanelGroup | null; search: string;
@@ -47,7 +49,10 @@ export type SendInfo = {
   // The last full HTTP request as Codex built it, before any rewrite: the baseline of the estimate.
   baseline: { at: string; bytes: number } | null;
   // What the engine sent for that request; resent: images from before a compaction it sent again (v0.5).
-  last: { at: string; bytesBefore: number; bytesAfter: number; replaced: number; resent: number; skipped: boolean } | null;
+  last: {
+    at: string; bytesBefore: number; bytesAfter: number; replaced: number; resent: number; skipped: boolean;
+    nativeAudio?: { omitted: number; listed: number; savedBytes: number };
+  } | null;
   // v0.4: "fallback": Anthropic refused the rewritten history under its thinking, so the engine sent the original
   // (anthropic-messages/rewrite.ts): what the user unchecked went out that time. "thinking": the account checks thinking, and the
   // engine left out `count` thinking records that no longer fit the history as sent (anthropic-messages/thinking.ts); the model may
@@ -89,6 +94,12 @@ export function sendInfo(stats: RequestStats | null): SendInfo {
   const http = stats?.lastHttp ?? null;
   const bytes = typeof http?.decodedBytes === "number" ? http.decodedBytes : null;
   const rewrite = http?.rewrite ?? null;
+  // Keep only measured counts and the signed net cost, never the clips or their manifest.
+  const audio = rewrite?.nativeAudio;
+  const nativeAudio = audio && !rewrite.skipped && !rewrite.fallback && !rewrite.blocked &&
+    Number.isSafeInteger(audio.omitted) && audio.omitted >= 0 && Number.isSafeInteger(audio.listed) && audio.listed >= 0 &&
+    Number.isSafeInteger(audio.savedBytes) && (audio.omitted || audio.listed)
+    ? { omitted: audio.omitted, listed: audio.listed, savedBytes: audio.savedBytes } : null;
   let notice: SendInfo["notice"] = null;
   if (latest?.transport === "websocket" && (latest.event === "active-while-unchecked" || latest.activeWhileUnchecked)) notice = { kind: "websocket", at: latest.at };
   else if (latest?.transport === "http" && rewrite?.skipped) {
@@ -101,6 +112,7 @@ export function sendInfo(stats: RequestStats | null): SendInfo {
       at: http.at, bytesBefore: bytes, bytesAfter: rewrite?.fallback ? bytes : rewrite?.decodedAfter ?? bytes,
       replaced: rewrite?.fallback ? 0 : rewrite?.replaced?.length ?? 0, resent: rewrite?.fallback ? 0 : rewrite?.compacted?.resent?.length ?? 0,
       skipped: !!rewrite?.skipped || !!rewrite?.fallback,
+      ...(nativeAudio ? { nativeAudio } : {}),
     } : null,
     notice,
   };
@@ -163,7 +175,7 @@ export const piece = (texts: Map<number, string[]>, turn: number, text: unknown)
 
 // v0.4: the same for any index: Codex's (from a rollout) or Claude Code's (claude-index.ts), with the ids the model's
 // latest reply asked for and whether the conversation has started.
-export function panelStateOf(threadId: string, index: SessionIndex, unchecked: Set<string>, stats: RequestStats | null, title: string | null, auto: boolean, requested: string[], started: boolean, turnTexts: Record<string, string> = {}): PanelState {
+export function panelStateOf(threadId: string, index: SessionIndex, unchecked: Set<string>, stats: RequestStats | null, title: string | null, auto: boolean, requested: string[], started: boolean, turnTexts: Record<string, string> = {}, groupedKeys?: ReadonlySet<string>): PanelState {
   const fetched = [...new Set([...index.copies.values()].filter((copy) => copy.turn !== null && copy.turn === index.turns).map((copy) => copy.of))];
   const carried: Record<string, number> | null = stats?.lastHttp?.imageSizes ?? null;
   // Images after the last one that request carried, or from a later turn, were added since and go out next time.
@@ -171,21 +183,26 @@ export function panelStateOf(threadId: string, index: SessionIndex, unchecked: S
   const lastTurn = stats?.lastHttp?.turnId ? index.turnNumbers.get(stats.lastHttp.turnId) ?? null : null;
   const images = index.images.map((image, position): PanelImage => {
     const inLast = carried ? image.key in carried : null;
-    // v0.5: Claude Code's images from before a compaction (claude-index.ts) go out again from the engine when checked.
-    const compacted = "compacted" in image && image.compacted === true;
+    // A frame can never be restored separately after its group leaves context.
+    // While present it can still be explicitly excluded in manual mode.
+    const grouped = groupedKeys?.has(image.key) === true;
+    const inNext = image.compacted ? !grouped
+      : inLast !== false || position > lastCarried || (lastTurn !== null && image.turn !== null && image.turn > lastTurn);
+    const together = auto && grouped && inNext;
     const notes = index.notes?.get(image.id);
     return {
       id: image.id, kind: image.kind, name: image.name, label: image.label, turn: image.turn,
-      source: image.source, pdfPage: image.pdfPage, pdfName: image.pdfName,
+      source: image.source, pdfPage: image.pdfPage ?? null, pdfName: image.pdfName ?? null,
       width: image.width, height: image.height, bytes: image.bytes, base64Chars: image.base64Chars,
       sameAs: sameContent(index, image),
-      checked: !unchecked.has(image.key),
-      replaceable: image.replaceable,
+      checked: together || !unchecked.has(image.key),
+      replaceable: !together && image.replaceable,
+      ...(together ? { grouped: true } : {}),
       requested: requested.includes(image.id),
       fetched: fetched.includes(image.id),
       inLastRequest: inLast,
-      inNextRequest: compacted || inLast !== false || position > lastCarried || (lastTurn !== null && image.turn !== null && image.turn > lastTurn),
-      compacted,
+      inNextRequest: inNext,
+      compacted: image.compacted === true && !grouped,
       group: groupOf(notes),
       search: [notes?.line, ...(notes?.ratings ?? []).map((rating) => rating.text)].filter(Boolean).join(" "),
     };

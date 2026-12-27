@@ -35,9 +35,9 @@ bkt admin <command> [flags]
 ## bkt admin logging
 
 Inspect or update the logging configuration of a Bitbucket Data Center
-instance. You can view the current log level and async setting, or change
-them at runtime without restarting the server. This command group is only
-available for Data Center contexts.
+instance. You can view the log level of the root logger, or change it at
+runtime without restarting the server. This command group is only available
+for Data Center contexts.
 
 ```
 bkt admin logging <command> [flags]
@@ -51,9 +51,6 @@ bkt admin logging <command> [flags]
 
   # Set the log level to WARN
   bkt admin logging set --level WARN
-
-  # Enable async logging at DEBUG level
-  bkt admin logging set --level DEBUG --async
 ```
 
 | Subcommand | Description |
@@ -63,9 +60,8 @@ bkt admin logging <command> [flags]
 
 ## bkt admin logging get
 
-Display the current logging configuration of a Bitbucket Data Center
-instance, including the active log level and whether asynchronous logging
-is enabled. Output defaults to human-readable text but supports JSON via
+Display the log level of the root logger of a Bitbucket Data Center
+instance. Output defaults to human-readable text but supports JSON via
 the --json flag. Requires a Data Center context.
 
 ### Usage
@@ -100,10 +96,9 @@ bkt admin logging get [flags]
 
 ## bkt admin logging set
 
-Update the logging configuration of a Bitbucket Data Center instance at
-runtime. You can change the log level (TRACE, DEBUG, INFO, WARN, ERROR)
-and toggle asynchronous logging without restarting the server. This
-command requires a Data Center context and will fail against Cloud
+Set the log level of the root logger of a Bitbucket Data Center instance
+(TRACE, DEBUG, INFO, WARN, ERROR) at runtime, without restarting the server.
+This command requires a Data Center context and will fail against Cloud
 instances.
 
 ### Usage
@@ -116,7 +111,6 @@ bkt admin logging set [flags]
 
 | Flag | Short | Description |
 |---|---|---|
-| `--async` |  | Enable asynchronous logging |
 | `--level` |  | Logging level: TRACE, DEBUG, INFO, WARN, ERROR |
 
 ### Inherited Flags
@@ -136,11 +130,8 @@ bkt admin logging set [flags]
 # Set the log level to INFO
   bkt admin logging set --level INFO
 
-  # Enable async logging
-  bkt admin logging set --async
-
-  # Set DEBUG level with async on a named context
-  bkt admin logging set --level DEBUG --async --context staging-dc
+  # Set DEBUG level on a named context
+  bkt admin logging set --level DEBUG --context staging-dc
 ```
 
 ## bkt admin secrets

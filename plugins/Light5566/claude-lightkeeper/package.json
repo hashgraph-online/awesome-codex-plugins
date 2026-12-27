@@ -1,6 +1,6 @@
 {
   "name": "lightkeeper",
-  "version": "2.12.0",
+  "version": "2.12.1",
   "private": true,
   "description": "Lightkeeper's OpenClaw packaging. The plugin itself is Python and Markdown and has no dependencies.",
   "license": "MIT",

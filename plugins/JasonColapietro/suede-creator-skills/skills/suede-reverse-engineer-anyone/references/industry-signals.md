@@ -102,7 +102,7 @@ Legal notes are dated pointers, not legal advice: check the current rule, and co
 - **Signals:** presale pages for new locations; intro offer history; pricing by location; cancellation terms over time; aggregator listings; challenge calendar; reviews per studio; instructor followings; corporate wellness deals; seasonal offers (January, pre-summer).
 - **Stage 3:** intro class only if someone attends; log the intro-window messages; cancel an approved intro membership and record each step. No member photos.
 - **Copying limits:** ROSCA and state auto-renewal laws (2024 click-to-cancel rule vacated July 2025); health club statutes; weight-loss claim substantiation; before-and-after ad limits.
-- **Plays:** intro offer test (`$suede-offers`); intro-window follow-up (`$suede-emails`, `$suede-sms`); location presale (`$suede-marketing-plan`); challenges (`$suede-community-marketing`, `$suede-referrals`); compliant save offers (`$suede-churn-prevention`).
+- **Plays:** intro offer test (`$suede-offers`); intro-window follow-up (`$suede-emails`, `$suede-sms`); location presale (`$suede-marketing-plan`); challenges (`$suede-community-marketing`, `$suede-referrals`); compliant save offers (retention planning).
 - **Watch:** intro offer conversion, first-30-day attendance, monthly churn.
 
 ## Legal and Professional Services
@@ -220,7 +220,7 @@ Alcohol, cannabis, hemp, tobacco and vaping, firearms.
 - **Signals:** 990 revenue mix (Part VIII) and paid fundraisers (Schedule G); campaign calendar (Giving Tuesday, year-end, matches); donate page defaults; donation platform changes; peer-to-peer programs; matching and DAF options; Ad Grants use; appeal cadence; charity ratings.
 - **Stage 3:** donate only with approval and a budget; log the thank-you and next ask; peer-to-peer pages only if the user will fundraise.
 - **Copying limits:** state solicitation registration; IRS receipt and political activity rules; Ad Grants policies; commercial co-venture laws.
-- **Plays:** monthly giving default (`$suede-site-alchemy`); year-end sequence (`$suede-emails`); peer-to-peer (`$suede-referrals`); matching deadlines (`$suede-offers`); donor retention (`$suede-churn-prevention`).
+- **Plays:** monthly giving default (`$suede-site-alchemy`); year-end sequence (`$suede-emails`); peer-to-peer (`$suede-referrals`); matching deadlines (`$suede-offers`); donor retention (retention planning).
 - **Watch:** donor retention, recurring donors, cost to raise a dollar.
 
 ## Marketplaces
@@ -238,7 +238,7 @@ Alcohol, cannabis, hemp, tobacco and vaping, firearms.
 - **Signals:** store page history (icon, screenshots, subtitle); version history; in-app events; soft launch countries; UA creative; custom product pages; deep link files; `app-ads.txt`; featuring; account networks posting one format; web-to-app funnels.
 - **Stage 3:** install on a device the user controls; screenshot onboarding and paywall; no paid trial without approval; note when the rating prompt appears.
 - **Copying limits:** store rules on subscription disclosure, screenshots, and incentivized reviews; external payment link rules by region; App Tracking Transparency.
-- **Plays:** store page tests (`$suede-aso`); paywall after first result (`$suede-paywalls`); personalizing onboarding (`$suede-onboarding`); creator launch (`$suede-influencer-outreach`); short-form format (`$suede-social`, `$suede-video`); UA creative (`$suede-ad-creative`); win-back (`$suede-churn-prevention`).
+- **Plays:** store page tests (`$suede-aso`); paywall after first result (`$suede-paywalls`); personalizing onboarding (`$suede-onboarding`); creator launch (`$suede-influencer-outreach`); short-form format (`$suede-social`, `$suede-video`); UA creative (`$suede-ad-creative`); win-back (retention planning).
 - **Watch:** store conversion, day 1, 7, 30 retention, trial to paid.
 
 ## PC and Console Games

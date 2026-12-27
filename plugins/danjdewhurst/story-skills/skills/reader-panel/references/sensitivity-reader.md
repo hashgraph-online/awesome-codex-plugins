@@ -17,6 +17,7 @@ passages to brief a paid reader on, through the `editorial-review` skill.
 - Real, identifiable people or organisations (hand these to
   `editorial-review`'s real-people pass).
 - Research notes with a `risk` list that the chapters in range rely on.
+  The reader-panel skill hands these over. When there are none, skip this.
 
 ## How to write notes
 

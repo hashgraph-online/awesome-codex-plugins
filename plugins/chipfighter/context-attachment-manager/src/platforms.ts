@@ -1,4 +1,4 @@
-// Purpose: v0.11 — the platforms the plugin connects (docs/v0.11/plan.md 3.8; ADAPTERS.md). Codex and Claude Code have
+// Purpose: v0.11 — the platforms the plugin connects (docs/history/v0.11/plan.md 3.8; ADAPTERS.md). Codex and Claude Code have
 // adapters of their own, with the panel (adapters/codex, adapters/claude). The others use the core alone: their entry
 // (core/platform.ts) is all the engine, the plugin's MCP service and `cam connect` need. A new platform adds its
 // adapters/<name>/platform.ts and one line here. DeepSeek Harness (adapters/dsh) and Hermes Agent (adapters/hermes)

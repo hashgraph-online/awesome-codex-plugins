@@ -1,0 +1,40 @@
+# Time-sensitive facts for replication-package. Re-check each at its source before quoting it.
+# Journal-specific replication policies (AEA, Econometrica, Review of Economic Studies, ...) are NOT stored here:
+# fetch the target journal's current data-editor page and quote it in the output.
+facts:
+  - key: template.name_and_doi
+    value: "Template README for social science replication packages, by the Social Science Data Editors; DOI 10.5281/zenodo.7293838"
+    source: https://social-science-data-editors.github.io/template_README/
+    quote: "doi: 10.5281/zenodo.7293838 ... The template README provided on this website is in a form that follows best practices as defined by a number of data editors at social science journals."
+    verified: 2026-12-22
+    expires: 2027-06-22
+  - key: template.releases
+    value: "Latest tagged release is v1.1 (2022-11-05); the website shows a newer release-candidate from the development branch (last pushed 2026-12-09)"
+    source: https://github.com/social-science-data-editors/template_README/releases
+    quote: "GitHub API releases list: v1.1 published 2022-11-05; v1.0.0 2020-12-08; repository pushed_at 2026-12-09"
+    verified: 2026-12-22
+    expires: 2027-03-22
+  - key: template.sections
+    value: "Overview; Data Availability and Provenance Statements; Dataset list; Computational requirements (Software Requirements, Controlled Randomness, Memory/Runtime/Storage); Description of programs/code; Instructions to Replicators; List of tables and programs; References; Acknowledgements"
+    source: https://github.com/social-science-data-editors/template_README/blob/development/template-README.md
+    quote: "## Data Availability and Provenance Statements ... ## Dataset list ... ## Computational requirements ... ### Controlled Randomness ... ## Description of programs/code ... ## Instructions to Replicators ... ## List of tables and programs"
+    verified: 2026-12-22
+    expires: 2027-03-22
+  - key: template.computational_elements
+    value: "Authors should give software with versions, packages with versions, hardware (OS, CPU, memory, disk) and wall-clock time"
+    source: https://github.com/social-science-data-editors/template_README/blob/development/README.md
+    quote: "The wall-clock time given the provided computer hardware, expressed in appropriate units (minutes, days)."
+    verified: 2026-12-22
+    expires: 2027-03-22
+  - key: template.minimal_manual_steps
+    value: "A good package uses few automated scripts and no manual interventions where avoidable"
+    source: https://github.com/social-science-data-editors/template_README/blob/development/README.md
+    quote: "a good replication package uses a minimal number of automated scripts, with no manual interventions required unless absolutely unavoidable."
+    verified: 2026-12-22
+    expires: 2027-03-22
+  - key: template.license
+    value: "The template README itself is licensed CC-BY-NC; reuse headings and structure, write your own text, credit the source"
+    source: https://github.com/social-science-data-editors/template_README/blob/development/README.md
+    quote: "The README is under a CC-BY-NC license. Usage by commercial entities is allowed, reselling it is not."
+    verified: 2026-12-22
+    expires: 2027-06-22

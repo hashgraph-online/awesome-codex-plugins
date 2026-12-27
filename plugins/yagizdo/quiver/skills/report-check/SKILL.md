@@ -121,7 +121,7 @@ Handle each option:
 
 <!-- SYNC: The apply-fixes procedure below (REMOVE/DOWNGRADE/REWRITE actions + recalculation steps) is duplicated in skills/review/SKILL.md Step 3.5 "Handle results" block. Keep both in sync. -->
 **Apply fixes:**
-1. For each issue with action REMOVE: delete the finding from the report file.
+1. For each issue with action REMOVE: delete the finding from the report file. A REMOVE on a finding that carries `Verification: confirmed` is applied only when its `Evidence:` quotes a command output or a code line that contradicts the evidence on that line; otherwise the finding stays unchanged and the objection goes in one line under `## Quality Check Notes`, created just before `## Verdict` when absent.
 2. For each issue with action DOWNGRADE: change the finding's severity and move it to the correct severity section.
 3. For each issue with action REWRITE: replace the finding's recommendation text with the corrected version. It changes only the recommendation text, so the finding keeps its `Verification:` line.
 4. After applying all fixes, recalculate:
@@ -150,3 +150,6 @@ Stop. Report unchanged.
 2. Confirm no `{placeholder}` text remains in the report.
 3. Print:
    > Report updated: {N} findings removed, {M} downgraded, {K} rewritten.
+
+   Count only the changes made. When an objection was not applied, add:
+   > Kept {J} findings the audit wanted to remove. They had been confirmed against the code, and it gave no evidence that they are wrong. Its objections are listed near the end of the report.

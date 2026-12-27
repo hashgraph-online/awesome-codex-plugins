@@ -7,7 +7,6 @@ Search PubMed using E-utilities API and export results.
 import sys
 import os
 import re
-import requests
 import argparse
 import json
 import time
@@ -38,6 +37,13 @@ class PubMedSearcher:
         self.api_key = api_key or os.getenv('NCBI_API_KEY', '')
         self.email = email or os.getenv('NCBI_EMAIL', '')
         self.base_url = 'https://eutils.ncbi.nlm.nih.gov/entrez/eutils/'
+        try:
+            import requests
+        except ModuleNotFoundError as exc:
+            if exc.name != "requests":
+                raise
+            raise SystemExit("Missing requests. Install it with: python -m pip install requests") from None
+
         self.session = requests.Session()
         
         # Rate limiting

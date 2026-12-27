@@ -17,6 +17,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from datasheet_types.cache_reader import MAX_CACHE_BYTES, safe_extract_dir  # noqa: E402
+from datasheet_types.quality import current_quality  # noqa: E402
+from datasheet_types.trust_gating import finite_score  # noqa: E402
 from datasheet_extract_cache import find_extraction  # noqa: E402
 
 
@@ -51,35 +53,71 @@ def _is_sectioned_format(extraction: dict) -> bool:
     return isinstance(extraction.get("base"), dict)
 
 
+_TRANSIENT = re.compile(
+    r"transient|pulse|surge|non-?repetitive|\bpeak\b|\bESD\b|\bHBM\b|\bCDM\b"
+    r"|\bt[pw]?\s*[<\u2264]|\d\s*(?:ms|\u00b5s|\u03bcs|us|ns)\b", re.I)
+_NUM = r"([-\u2212\u2013]?\+?\d+(?:\.\d+)?)"
+# Degrees written as °C, ºC (ordinal sign) or ℃ (U+2103).
+_TEMP = re.compile(
+    _NUM + r"\s*(?:[\u00b0\u00ba]?\s*C|\u2103)?"
+    r"(?:\s*(?:to|~|-|\u2013|\u2014)\s*" + _NUM + r")?\s*(?:[\u00b0\u00ba]?\s*C\b|\u2103)")
+
+
+def _condition_matches(condition) -> bool:
+    """True when a SpecValue condition describes a DC limit at room temperature:
+    it is empty or names no transient, and every temperature it gives is 25 C
+    or a range containing it."""
+    if not isinstance(condition, str) or not condition.strip():
+        return True
+    if _TRANSIENT.search(condition):
+        return False
+    temps = [float(t.replace("\u2212", "-").replace("\u2013", "-"))
+             for pair in _TEMP.findall(condition) for t in pair if t]
+    if not temps:
+        return True
+    if len(temps) == 1:
+        return temps[0] == 25
+    return min(temps) <= 25 <= max(temps)
+
+
+def _pick_spec_max(sv_list, *, voltage_only=False):
+    """The `max` of the entry for a 25 C DC condition (the first such entry in
+    list order), else the lowest `max` listed. Entries without a numeric `max`
+    are skipped; with `voltage_only` so are entries in a unit other than volts."""
+    if not isinstance(sv_list, list):
+        return None
+    entries = [sv for sv in sv_list
+               if isinstance(sv, dict)
+               and isinstance(sv.get("max"), (int, float))
+               and not isinstance(sv.get("max"), bool)
+               and (not voltage_only or sv.get("unit") in (None, "", "V"))]
+    if not entries:
+        return None
+    for sv in entries:
+        if _condition_matches(sv.get("condition")):
+            return sv["max"]
+    return min(sv["max"] for sv in entries)
+
+
 def _domain_absolute_voltage_max(base: dict, domain: str) -> float | None:
     """Resolve a per-domain abs-max voltage from base.absolute_max.
 
     Tries key patterns: "<domain>_max", "<domain>".  Returns the SpecValue
-    `max` field (first entry) or None if unavailable.
+    `max` of the entry for a 25 C DC condition (else the lowest), or None if
+    unavailable.
     """
     abs_max = base.get("absolute_max") or {}
     for key in (f"{domain}_max", domain):
-        sv_list = abs_max.get(key)
-        if isinstance(sv_list, list) and sv_list:
-            sv = sv_list[0]
-            if isinstance(sv, dict):
-                v = sv.get("max")
-                if isinstance(v, (int, float)):
-                    return v
+        v = _pick_spec_max(abs_max.get(key))
+        if v is not None:
+            return v
     return None
 
 
 def _domain_operating_voltage_max(base: dict, domain: str) -> float | None:
     """Resolve a per-domain operating-max voltage from base.recommended_operating."""
     rec_op = base.get("recommended_operating") or {}
-    sv_list = rec_op.get(domain)
-    if isinstance(sv_list, list) and sv_list:
-        sv = sv_list[0]
-        if isinstance(sv, dict):
-            v = sv.get("max")
-            if isinstance(v, (int, float)):
-                return v
-    return None
+    return _pick_spec_max(rec_op.get(domain))
 
 
 def _legacy_verifier_view(extraction: dict) -> dict:
@@ -89,7 +127,9 @@ def _legacy_verifier_view(extraction: dict) -> dict:
     Sectioned (base/pinout, has 'base'): synthesize the flat legacy keys the
     verifiers READ:
       - 'pins': list of dicts with 'number', 'name', 'type', 'voltage_abs_max',
-        'voltage_operating_max'.  One entry per number of each base.pinout[]
+        'voltage_operating_max'; a power pin (power_in / power_out) gets type 'power'
+        and 'direction' input / output, or 'function': 'GND' when it is a ground
+        pin.  One entry per number of each base.pinout[]
         record, with voltage limits resolved per-domain from
         base.absolute_max / base.recommended_operating via power_domain.
         A pin's own absolute_max / recommended SpecValue lists
@@ -111,6 +151,7 @@ def _legacy_verifier_view(extraction: dict) -> dict:
     # sectioned: synthesise flat legacy pins from base.pinout
     if not _is_sectioned_format(extraction):
         return extraction
+    from kicad_core.netnames import is_ground_name
     base = extraction["base"]
     pinout = base.get("pinout") or []
     v1_pins = []
@@ -124,6 +165,15 @@ def _legacy_verifier_view(extraction: dict) -> dict:
         if not numbers:
             continue
         pin_type = pin.get("type") or ""
+        role = {}
+        # The v1 checks read type "power" with a direction, and a ground
+        # pin by function.
+        if pin_type in ("power_in", "power_out"):
+            if is_ground_name(pin.get("name") or ""):
+                role["function"] = "GND"
+            else:
+                role["direction"] = "input" if pin_type == "power_in" else "output"
+            pin_type = "power"
         domain = pin.get("power_domain")
         v_abs_max = _spec_max_voltage(pin.get("absolute_max"))
         if not isinstance(v_abs_max, (int, float)):
@@ -143,6 +193,7 @@ def _legacy_verifier_view(extraction: dict) -> dict:
                 "type": pin_type,
                 "voltage_abs_max": v_abs_max,
                 "voltage_operating_max": v_op_max,
+                **role,
                 # required_external intentionally absent — no v2 equivalent
             })
     # Build the minimal v1 view; no application_circuit (no v2 equivalent)
@@ -172,10 +223,15 @@ def _v13_score(extraction: dict):
 
 
 def _v14_score(extraction: dict):
-    """v1.4 0-100 score from the `extraction` block, or None."""
+    """v1.4 0-100 score from the `extraction` block, or None. A finite score is
+    re-scored with the current rubric, never raised (current_quality); any other
+    number is returned as stored for the trust gate to refuse."""
     block = extraction.get("extraction")
     score = block.get("quality_score") if isinstance(block, dict) else None
-    return score if isinstance(score, (int, float)) else None
+    if not isinstance(score, (int, float)):
+        return None
+    current = current_quality(extraction)
+    return score if current is None else current
 
 
 def _passes_trust_gate(extraction: dict) -> bool:
@@ -185,12 +241,14 @@ def _passes_trust_gate(extraction: dict) -> bool:
     v1.3: extraction_metadata (else meta).extraction_score 0-10, threshold 6.0.
     No quality metadata at all: pass (don't gate; let downstream decide).
     """
-    quality_v14 = _v14_score(extraction)
-    if quality_v14 is not None:
-        return quality_v14 >= 60
-    quality_v13 = _v13_score(extraction)
-    if isinstance(quality_v13, (int, float)):
-        return quality_v13 >= 6.0
+    v14 = _v14_score(extraction)
+    if v14 is not None:
+        quality_v14 = finite_score(v14)
+        return quality_v14 is not None and quality_v14 >= 60
+    v13 = _v13_score(extraction)
+    if v13 is not None:
+        quality_v13 = finite_score(v13)
+        return quality_v13 is not None and quality_v13 >= 6.0
     return True
 
 
@@ -204,15 +262,17 @@ def _quality_finding(mpn, extraction):
         return None
     q14 = _v14_score(extraction)
     q13 = _v13_score(extraction)
-    score = q14 if q14 is not None else q13
+    score = finite_score(q14 if q14 is not None else q13)
+    shown = f"score {score} is below the trust threshold" if score is not None \
+        else "has no valid quality score"
     return {
         "type": "extraction_quality_low",
         "severity": "info",
         "mpn": mpn,
         "quality_score": score,
-        "detail": (f"{mpn}: extraction quality score {score} is below the "
-                   f"trust threshold; verification findings for this part "
-                   f"are based on a low-quality extraction"),
+        "detail": (f"{mpn}: extraction quality {shown}; verification "
+                   f"findings for this part are based on a low-quality "
+                   f"extraction"),
     }
 
 
@@ -846,18 +906,14 @@ def _spec_max(sv_list):
 
 
 def _spec_max_voltage(sv_list):
-    """First SpecValue max with a voltage (or unspecified) unit.
+    """The voltage (or unspecified unit) SpecValue max for a 25 C DC condition,
+    else the lowest.
 
     Per-pin absolute_max lists may mix voltage and current entries
     (pinout.schema.json) — comparing a current rating against net volts
     would fabricate false CRITICALs.
     """
-    if not isinstance(sv_list, list):
-        return None
-    for sv in sv_list:
-        if isinstance(sv, dict) and sv.get("unit") in (None, "", "V"):
-            return sv.get("max")
-    return None
+    return _pick_spec_max(sv_list, voltage_only=True)
 
 
 def _all_pin_numbers(pinout):

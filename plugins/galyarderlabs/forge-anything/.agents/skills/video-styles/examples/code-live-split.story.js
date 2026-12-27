@@ -3,15 +3,25 @@
 // https://github.com/satyaxbt/reel-skills). Reuse the palette, textures,
 // drawing functions, caption, transition and sound settings; write new
 // scenes for the actual subject. See ../LICENSE-reel-skills.
-// Code live split. The lower half is a real program, typed at 28 characters a second. Every frame the finished lines are compiled and run, and the upper half is what they draw. Delete a line and that part of the picture is gone.
+// Code live split. The lower half is a program, typed at 28 characters a second. Every frame the finished lines run (each line maps to one action in ACT below, no dynamic code execution), and the upper half is what they draw. Delete a line and that part of the picture is gone.
 (() => {
   const { lerp, clamp, seg, hash, TAU, E } = RS, MONO = '"Cascadia Mono", Consolas, "Courier New", monospace', CPS = 28, SPLIT = 700;
-  const CODE = [['sky("night");', 'ground("green");', 'stand(rocket);', 'ask("orbit?");'], ['open(rocket);', 'level = pump(t) * 0.9;', 'fill(oxygen, level);', 'fill(fuel, level);', 'show(level * 100 + "%");'], ['fire(engine1, DOWN);', 'height = push(t);', 'lift(rocket, height);', 'smoke(t);'], ['tilt = lean(t) * 80;', 'turn(rocket, tilt);', 'trail("gold");', 'show(tilt + " deg");'], ['if (empty(tank1))', '  drop(tank1);', 'fire(engine2, DOWN);', 'show("lighter");'], ['planet("earth");', 'speed = climb(t) * 7.8;', 'orbit(rocket, speed);', 'show(speed + " km/s");']], progs = {};
+  const CODE = [['sky("night");', 'ground("green");', 'stand(rocket);', 'ask("orbit?");'], ['open(rocket);', 'level = pump(t) * 0.9;', 'fill(oxygen, level);', 'fill(fuel, level);', 'show(level * 100 + "%");'], ['fire(engine1, DOWN);', 'height = push(t);', 'lift(rocket, height);', 'smoke(t);'], ['tilt = lean(t) * 80;', 'turn(rocket, tilt);', 'trail("gold");', 'show(tilt + " deg");'], ['if (empty(tank1))', '  drop(tank1);', 'fire(engine2, DOWN);', 'show("lighter");'], ['planet("earth");', 'speed = climb(t) * 7.8;', 'orbit(rocket, speed);', 'show(speed + " km/s");']];
+  // One action per typed line in CODE, same order: running the first n
+  // actions is what "the finished lines run" means, without dynamic execution.
+  const ACT = [
+    [(a) => a.sky('night'), (a) => a.ground('green'), (a) => a.stand(a.rocket), (a) => a.ask('orbit?')],
+    [(a) => a.open(a.rocket), (a) => (a.level = a.pump(a.t) * 0.9), (a) => a.fill(a.oxygen, a.level), (a) => a.fill(a.fuel, a.level), (a) => a.show(a.level * 100 + '%')],
+    [(a) => a.fire(a.engine1, a.DOWN), (a) => (a.height = a.push(a.t)), (a) => a.lift(a.rocket, a.height), (a) => a.smoke(a.t)],
+    [(a) => (a.tilt = a.lean(a.t) * 80), (a) => a.turn(a.rocket, a.tilt), (a) => a.trail('gold'), (a) => a.show(a.tilt + ' deg')],
+    [(a) => (a.cond = a.empty(a.tank1)), (a) => { if (a.cond) a.drop(a.tank1); }, (a) => a.fire(a.engine2, a.DOWN), (a) => a.show('lighter')],
+    [(a) => a.planet('earth'), (a) => (a.speed = a.climb(a.t) * 7.8), (a) => a.orbit(a.rocket, a.speed), (a) => a.show(a.speed + ' km/s')],
+  ];
   const skin = RS.painter({ lower: '#f3f4fb', upper: '#f3f4fb', nose: '#ff6b6b', finL: '#ff6b6b', finR: '#ff6b6b', finC: '#c94b55', band: '#6c8cff', inter: '#272a44', bell: '#8d93b5', bell2: '#8d93b5', window: '#6fe3ff', lox: '#4db8ff', fuel: '#ffb454', inside: '#1a1d33', flame: '#ffb454', core: '#fff4c4', round: 0.6, line: '#1b1e36', lw: 3 });
   /** the words the program may use. Each call only writes into S; draw() turns S into a picture */
   const run = (k, n) => {
     const S = { sky: '#14172b', k }, api = { t: k.u, DOWN: 1, rocket: 'rocket', oxygen: 'lox', fuel: 'fuel', engine1: 'f1', engine2: 'f2', tank1: 'tank1', level: 0, height: 0, tilt: 0, speed: 0, sky: () => (S.sky = 'night'), ground: () => (S.ground = 1), stand: () => (S.ship = 'stand'), ask: (s) => (S.ask = s), open: () => (S.open = 1), pump: () => Math.round(k.fill * 100) / 100, fill: (n, v) => (S[n] = v), show: (s) => (S.show = s.replace(/(\d+\.\d)\d*/, '$1').replace(/\.0+(?=\D)/, '')), fire: (e) => (S[e] = e === 'f1' ? k.ign : k.eng2), push: () => k.rise, lift: (r, h) => (S.lift = h), smoke: (t) => (S.smoke = t), lean: () => k.tilt, turn: (r, a) => (S.tilt = a), trail: () => (S.trail = 1), empty: () => k.u > 1.2, drop: () => (S.drop = k.u - 1.2), planet: () => (S.planet = 1), climb: () => Math.round((k.spd / 7.8) * 100) / 100, orbit: (r, v) => (S.orbit = v) };
-    const key = k.i + ':' + n; progs[key] ||= new Function('api', `with (api) { ${CODE[k.i].slice(0, n).join('\n')} }`); progs[key](api); return S;
+    for (const act of ACT[k.i].slice(0, n)) act(api); return S;
   };
   const picture = (g, k, S) => {
     const i = k.i, hist = i > 0 && i < 5; g.fillStyle = S.sky === 'night' || i ? RS.vgrad(g, [[0, i > 3 ? '#0b0d20' : '#141a44'], [1, i > 3 ? '#1a1f4c' : i === 2 ? '#7a4a7c' : '#35549c']], 0, SPLIT) : '#14172b'; g.fillRect(0, 0, 720, SPLIT); if (S.sky === 'night' || i) for (const s of RS.stars(60, 5, 560)) RS.disc(g, s.x, s.y, s.r * (0.8 + 0.35 * Math.sin(k.t * 3 + s.x)), 'rgba(255,255,255,.7)'); const gy = 606, floor = (y) => { g.fillStyle = '#2f8f6a'; g.beginPath(); g.ellipse(360, y + 330, 760, 336, 0, 0, TAU); g.fill(); g.fillStyle = '#3fae7f'; g.beginPath(); g.ellipse(360, y + 340, 760, 336, 0, 0, TAU); g.fill(); g.fillStyle = '#272a44'; g.fillRect(285, y - 8, 150, 12); };

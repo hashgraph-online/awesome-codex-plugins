@@ -18,6 +18,13 @@
     "php-htmx"
   ],
   "extensions": {
+    "com.nousresearch.hermes": {
+      "servers": {
+        "ion7": {
+          "trust": "untrusted"
+        }
+      }
+    },
     "com.openai": {
       "interface": {
         "displayName": "ion7",

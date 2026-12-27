@@ -13,25 +13,28 @@ The [template permission](https://github.com/pallgeuer/la-dev-codex-plugins/blob
 
 ## Choose a template
 
-| Template group                                           | Workspace destinations / applicability                                    |
-|----------------------------------------------------------|---------------------------------------------------------------------------|
-| [Instructions](instructions.md)                          | AGENTS.md                                                                 |
-| [Navigation](navigation.md)                              | root README.md                                                            |
-| [Paths inventory](paths.md)                              | paths/README.md, workspace locations and populated topic inventories      |
-| [Workspace checks](checks.md)                            | optional local hooks, table and language checks, and hosted CI            |
-| [Human overview](../computer_workspace_overview.md)      | overview.md, copied verbatim for a new workspace                          |
-| [System](system.md)                                      | system overview, workspace and index                                      |
-| [Software](software.md)                                  | software index and actual application topics                              |
-| [Automation](automation.md)                              | automation context; add helper notes only for actual deployments          |
-| [History](history.md)                                    | history index, populated year index and actual work note                  |
-| [Tasks](tasks.md)                                        | task index and actual pending tasks                                       |
-| [Artifacts](artifacts.md)                                | local/README.md, .gitignore and task-bundle README when needed            |
-| [Installation](installation.md)                          | maintenance guidance and a starter installation document                  |
-| [Configuration](configuration.md)                        | config/README.md and canonical config/agents.json; independent of Toolkit |
-| [Project Codex configuration](codex.md)                  | `.codex/config.toml` and optional `.codex/rules/git.rules`                |
-| [Software maintenance](tasks.md#taskssoftware-updatesmd) | permanent task, optional local inventory and read-only checker            |
-| [Workspace actions](maintenance.md)                      | repo Perform `actions.json` when Toolkit is installed and available       |
+| Template group                                           | Workspace destinations / applicability                               |
+|----------------------------------------------------------|----------------------------------------------------------------------|
+| [Instructions](instructions.md)                          | AGENTS.md                                                            |
+| [Navigation](navigation.md)                              | root README.md                                                       |
+| [Paths inventory](paths.md)                              | paths/README.md, workspace locations and populated topic inventories |
+| [Workspace checks](checks.md)                            | optional local hooks, table and language checks, and hosted CI       |
+| [Human overview](../computer_workspace_overview.md)      | overview.md, copied verbatim for a new workspace                     |
+| [System](system.md)                                      | host overview, provenance, system index and optional topic guides    |
+| [Software](software.md)                                  | software index, populated group guides and application topics        |
+| [Automation](automation.md)                              | automation index, optional deployment records and starters           |
+| [Backup and recovery](backup_recovery.md)                | optional backup operation and restore verification records           |
+| [History](history.md)                                    | history index, populated year index and actual work note             |
+| [Tasks](tasks.md)                                        | task index and actual pending tasks                                  |
+| [Artifacts](artifacts.md)                                | local/README.md, .gitignore and task-bundle README when needed       |
+| [Installation](installation.md)                          | maintenance guidance and a starter installation document             |
+| [Configuration](configuration.md)                        | configuration maintenance guide and canonical config/agents.json     |
+| [Project Codex configuration](codex.md)                  | `.codex/config.toml` and optional `.codex/rules/git.rules`           |
+| [Software maintenance](tasks.md#taskssoftware-updatesmd) | permanent task, optional local inventory and read-only checker       |
+| [Workspace actions](maintenance.md)                      | repo Perform `actions.json` when Toolkit is installed and available  |
 
 For an external installation document, use a tracked absolute symlink and merge the installation maintenance guidance into the selected note. Unavailable targets stay explicitly pending; preserve existing links and follow the recipe's limited temporary-document handoff without creating a competing canonical record. Include the five workspace actions by default when Toolkit is available; if absent, the recipe asks whether to install it. Preserve existing repository config/action definitions and resolve conflicts instead of overwriting them. The general `loupe-fixes` action comes from Toolkit, while the five administration workflows, including `spring-clean`, belong in the generated workspace's single `actions.json`.
 
 The [configuration payload](config/agents.json), [checker source](automation/scripts/spring-clean/status.py) and [checker guide](automation/scripts/spring-clean/README.md) are named file payloads, not additional competing defaults. Generate the configured recurring task and grouped automation paths even without Toolkit; verify setup tracking without marking cleanup complete. Ask before installing a missing Python and record verification limits if unavailable.
+
+The [deployment receipt helper](automation/scripts/verify-deployment/verify-deployment.py) is an optional named file payload for preparing and checking receipts for ordinary user-owned copies. Add it to the generated automation index when selected, following the [receipt helper instructions](automation.md#optional-deployment-receipt-helper). The [standard-library tests](automation/scripts/verify-deployment/test_verify_deployment.py) are an optional companion for checking the workspace copy.

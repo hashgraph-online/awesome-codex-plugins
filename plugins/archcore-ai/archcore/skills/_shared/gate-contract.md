@@ -115,7 +115,7 @@ copy this template:
   - budget: <maximum questions at this gate>
 - Produces:
   - type: <archcore document type>
-  - status: draft
+  - status: <draft, or `accepted or draft` where execution rule 3a can apply>
   - relations: <relation type and target, or none>
 - Exit checks:
   - blocking: <objectively verifiable check>
@@ -189,7 +189,7 @@ investigation. Failure recovery and edge ordering belong to
 
 ### State lifecycle
 
-1. The draft artifact is the only carrier of track state.
+1. The draft artifact is the only carrier of track state; a document created `accepted` carries no state block, its next gate runs in the same invocation, and items 3–6 do not apply to it.
 2. The executing skill MUST NOT hold track state in session memory or in a side file.
 3. WHEN a gate closes, the executing skill MUST persist accepted answers and the state block in one `update_document` call.
 4. WHEN all blocking exit checks pass, the executing skill MUST advance the `gate` field to the next stage.
@@ -208,7 +208,8 @@ side file for this bookkeeping. Plan-backed imports follow the lifecycle above.
 
 1. WHEN a gate opens, the executing skill MUST evaluate `skip_when` before any other gate step, except at a gate that resume rule 7 selects.
 2. WHEN existing documents or the request text satisfy a gate's entry conditions, the executing skill MUST NOT treat that fact alone as a reason to skip the gate's elicitation checks.
-3. WHEN a gate produces a document, the executing skill MUST create it with `status: draft` via `create_document`.
+3. WHEN a gate produces a document, the executing skill MUST create it via `create_document` with `status: draft`; rule 3a names the exception.
+3a. WHEN the user stated the choice or constraint of an `adr`, `rule`, or `cpat` as settled, the executing skill MUST create it with `status: accepted`. A trial or a doubt ("let's try", "maybe") and the agent's own inference are not settled.
 4. WHEN a gate produces a document, the executing skill MUST check the draft against Rules 1, 7, and 8 of `skills/_shared/precision-rules.md`.
 5. IF the draft departs from those rules, THEN the executing skill MUST report each departure as an advisory finding.
 6. IF an advisory exit check fails, THEN the executing skill MUST report the finding.

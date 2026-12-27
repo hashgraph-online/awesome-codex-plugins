@@ -1,0 +1,49 @@
+{
+  "name": "video-qc-mcp",
+  "version": "0.1.2",
+  "description": "Zero-dependency local MIT MCP server & CLI for AI video pre-publish QC: inspect streams, measure & master -14 LUFS audio, detect dead air/black frames, and render 9:16 Shorts/TikTok/Reels safe-zone proof overlays with FFmpeg.",
+  "author": {
+    "name": "ShortsCutAI",
+    "url": "https://shortscutai.com"
+  },
+  "homepage": "https://shortscutai.com/calculators/lufs-loudness-checker",
+  "repository": "https://github.com/rhinorescuejason-cpu/video-qc-mcp",
+  "license": "MIT",
+  "keywords": [
+    "codex",
+    "mcp",
+    "video-qc",
+    "ffmpeg",
+    "lufs",
+    "safe-zone",
+    "youtube-shorts",
+    "tiktok",
+    "reels"
+  ],
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "Video QC MCP",
+    "shortDescription": "Local FFmpeg MCP server for -14 LUFS loudness mastering, dead-air QC, and 9:16 safe-zone proof",
+    "longDescription": "Zero-dependency MIT local MCP server and CLI (Glama A, Official MCP Registry) with 5 tools: inspect_video, check_loudness, master_loudness (-14 LUFS / -1.0 dBTP), detect_dead_air, and render_safezone_proof for YouTube Shorts, TikTok, and Instagram Reels.",
+    "developerName": "ShortsCutAI",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Video stream inspection",
+      "Two-pass -14 LUFS mastering",
+      "Dead-air and black-frame detection",
+      "9:16 safe-zone visual proof"
+    ],
+    "websiteURL": "https://shortscutai.com/calculators/lufs-loudness-checker",
+    "supportURL": "https://github.com/rhinorescuejason-cpu/video-qc-mcp/issues",
+    "privacyPolicyURL": "https://github.com/rhinorescuejason-cpu/video-qc-mcp/blob/main/SECURITY.md",
+    "termsOfServiceURL": "https://github.com/rhinorescuejason-cpu/video-qc-mcp/blob/main/LICENSE",
+    "defaultPrompt": [
+      "Inspect this MP4 with inspect_video and check_loudness against -14 LUFS Shorts targets.",
+      "Master this voiceover video to -14 LUFS and <= -1.0 dBTP without overwriting the original file.",
+      "Render a 9:16 safe-zone visual proof overlay so I can verify captions clear Shorts, TikTok, and Reels UI chrome."
+    ],
+    "composerIcon": "./assets/icon.svg",
+    "logo": "./assets/icon.svg"
+  }
+}

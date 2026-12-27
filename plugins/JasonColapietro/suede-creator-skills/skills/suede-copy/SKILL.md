@@ -378,7 +378,7 @@ Never wait on that answer to finish.
 - Scored SEO, AEO, or GEO audit, schema, or ranking plan → suede-seo-audit; A-F
   page grade before launch → suede-visibility-grader
 - Words are done but the page still does not convert → suede-site-alchemy
-- Approved copy needs packaging for release → suede-launch-packaging
+- Approved copy needs packaging for release → release preparation
 
 ## Worked contract
 

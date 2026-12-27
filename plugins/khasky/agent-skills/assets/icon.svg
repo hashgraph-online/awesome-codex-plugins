@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Agent Skills">
+  <rect width="512" height="512" rx="112" fill="#8B5FD0"/>
+  <path fill="#E8623A" d="M150 166Q150 134 182 134H267C284 134 286 104 306 104H374Q402 104 402 132V295Q402 325 372 325H180Q150 325 150 295Z"/>
+  <path fill="#1F3F7A" d="M68 181Q68 142 107 142H182C214 142 218 188 250 188H405Q444 188 444 227V357Q444 398 403 398H109Q68 398 68 357Z"/>
+  <path d="M184 287L235 336L328 241" fill="none" stroke="#F6DDA6" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

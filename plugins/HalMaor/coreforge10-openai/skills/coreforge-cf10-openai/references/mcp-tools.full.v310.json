@@ -1,0 +1,146 @@
+[
+  {
+    "name": "cf10_multicore_status",
+    "description": "Engine status, hardware GPU/CPU topology & license.",
+    "inputSchema": {
+      "type": "object"
+    }
+  },
+  {
+    "name": "cf10_multicore_batch",
+    "description": "Local CPU/GPU batch (shared_config.root_dir or input_path + output_sink_path; adapter='describe' for recipes).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "adapter": {
+          "type": "string",
+          "enum": [
+            "describe",
+            "property_contact_etl",
+            "document_chunk_extract",
+            "structured_doc_extract",
+            "codebase_file_scan",
+            "large_file_reduce",
+            "partner_compute",
+            "d1_sql_pack",
+            "gpu_spatial_matrix",
+            "gpu_semantic_index",
+            "gpu_vision_ocr"
+          ]
+        },
+        "shared_config": {
+          "type": "object"
+        },
+        "output_sink_path": {
+          "type": "string"
+        },
+        "sqlite_sink_path": {
+          "type": "string"
+        },
+        "wire_format": {
+          "type": "string",
+          "enum": [
+            "json",
+            "compact"
+          ]
+        },
+        "pool": {
+          "type": "string"
+        },
+        "items": {
+          "type": "array"
+        },
+        "return_all_items": {
+          "type": "boolean"
+        },
+        "force_batch": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "adapter"
+      ]
+    }
+  },
+  {
+    "name": "cf10_db_write_benchmark",
+    "description": "SQLite/D1 benchmark.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "row_count": {
+          "type": "integer"
+        },
+        "work_rounds": {
+          "type": "integer"
+        },
+        "trials": {
+          "type": "integer"
+        }
+      }
+    }
+  },
+  {
+    "name": "cf10_gpu_benchmark",
+    "description": "GPU/SIMD benchmark.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "points": {
+          "type": "integer"
+        },
+        "anchors": {
+          "type": "integer"
+        }
+      }
+    }
+  },
+  {
+    "name": "cf10_pool_contention_benchmark",
+    "description": "Contention benchmark.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "urgent_waves": {
+          "type": "integer"
+        }
+      }
+    }
+  },
+  {
+    "name": "cf10_grade_run",
+    "description": "Log grade (1-10).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "score_1_to_10": {
+          "type": "number"
+        },
+        "letter_grade": {
+          "type": "string"
+        },
+        "use_case": {
+          "type": "string"
+        },
+        "notes": {
+          "type": "string"
+        },
+        "wave_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "score_1_to_10",
+        "use_case",
+        "notes"
+      ]
+    }
+  },
+  {
+    "name": "cf10_benchmark_report",
+    "description": "Benchmark report.",
+    "inputSchema": {
+      "type": "object"
+    }
+  }
+]

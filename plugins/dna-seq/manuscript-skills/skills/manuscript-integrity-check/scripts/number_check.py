@@ -1392,8 +1392,9 @@ CELL_NUMBER = re.compile(rf"^\s*(?P<num>{INT}(?:\.\d+)?)\s*(?P<pct>%)?\s*(?:[a-z
 EMPTY_CELL = re.compile(r"^\s*(?:[-–—]{1,2}|n/?a|\.|)\s*$", re.IGNORECASE)
 NOT_A_SUM = re.compile(r"mean|median|average|\bavg\b|\bsd\b|\bsem?\b|ratio|rate|%|percent|proportion|fraction|score|"
                        r"p[- ]?value|\bci\b|±|range|\bmin|\bmax|time|age\b|accuracy|recall|precision|auc|\bf1\b|"
-                       r"\br2\b|÷|fold|ram|cpu|memory", re.IGNORECASE)
-TOTAL_CUE = re.compile(r"\b(?:total|in all|altogether|overall|combined|together|across|sum|holds?|contains?|"
+                       r"\br2\b|÷|fold|ram|cpu|memory|correlat|\br\b|\brho\b|ρ|pearson|spearman|coefficient|"
+                       r"\bbeta\b|β|odds|hazard|effect|density|concentration|dose", re.IGNORECASE)
+TOTAL_CUE = re.compile(r"\b(?:total|in all|altogether|overall|combined|together|sum|holds?|contains?|"
                        r"compris\w+)\b", re.IGNORECASE)
 N_HEADER = re.compile(r"^\s*(?:n|no\. of runs|number of (?:runs|samples|replicates))\b(?!\s*\(\s*%)", re.IGNORECASE)
 SEM_HEADER = re.compile(r"\bSEM?\b|standard error", re.IGNORECASE)
@@ -1430,6 +1431,8 @@ def _column_sum(j: int, rows: list[Unit]) -> tuple[list[str], Optional[str]]:
         if literal is None:
             return literals, f"cell '{cell}' (row '{row.cells[0]}') is not a plain number"
         literals.append(literal)
+    if len(literals) >= 2 and all("." in v and abs(float(v.replace(",", ""))) <= 1 for v in literals):
+        return literals, "its cells are values between -1 and 1 (correlations, ratios or rates), not counts"
     return literals, None if len(literals) >= 2 else "fewer than two numbers to add"
 
 
@@ -1863,16 +1866,19 @@ CONVENTIONAL = re.compile(r"^(?:p|q|n|p-?values?|q-?values?|p\.?adj(?:usted)?|ad
 # Outside the Methods a comparison is a constant only in a sentence that applies it as a rule.
 RULE_VERB = re.compile(r"\b(?:classif|categori[sz]|defin|consider|exclud|remov|discard|retain|kept|keep|filter|"
                        r"select|flag|label|call(?:ed)?\b|requir|threshold|cut-?off|deemed|treated as|regarded as|"
-                       r"assigned|grouped|only (?:samples|genes|reads|datasets|batches|cells))", re.IGNORECASE)
+                       r"assigned|grouped|merg|collaps|combin|pool|trimm|mask|drop|accept|reject|"
+                       r"only (?:samples|genes|reads|datasets|batches|cells))", re.IGNORECASE)
+# In the design sections a condition applies a comparison as a rule too: "merged when their correlation exceeds 0.999".
+CONDITION = re.compile(r"\b(?:when|if|unless)\b", re.IGNORECASE)
 _NOT_VARIABLE = {"than", "and", "or", "of", "the", "a", "an", "with", "to", "in", "at", "for", "by", "on", "from",
                  "that", "which", "was", "were", "is", "are", "be", "not", "all", "any", "each", "only", "values",
                  "value", "when", "where", "if", "had", "have", "has", "we", "it", "they", "this", "these"}
 
 
-def comparison_constants(sentence: str, rule_only: bool) -> list[re.Match[str]]:
+def comparison_constants(sentence: str, rule_only: bool, conditions: bool = False) -> list[re.Match[str]]:
     """Each constant the sentence writes as a comparison with a named variable; with rule_only, none unless the
-    sentence applies it as a rule (classified, excluded, defined, retained ...)."""
-    if rule_only and not RULE_VERB.search(sentence):
+    sentence applies it as a rule (classified, excluded, defined, retained ...; with conditions, also when, if)."""
+    if rule_only and not (RULE_VERB.search(sentence) or (conditions and CONDITION.search(sentence))):
         return []
     out = []
     for m in COMPARISON.finditer(sentence):
@@ -1938,6 +1944,21 @@ def schedule_point(sentence: str, m: re.Match[str]) -> bool:
     return bool(re.match(r"\d", m.group(0))) and bool(SCHEDULE_BEFORE.search(sentence[max(0, m.start() - 40):m.start()]))
 
 
+# A count of agreeing items ("12 of 20 runs") or a run's length ("40,000 steps") is a setting only where the sentence
+# sets it; "12 of 20 runs converged" and "the run reached 40,000 steps" report a result.
+REPORTED_KIND = re.compile(rf"^(?:at least\s+)?{COUNT}\s+(?:of|out of)\b|^\d[\d,]*(?:\.\d+)?\s*k?\s+(?:iterations|epochs|"
+                           r"training steps|steps|trials|warm-?up steps)\b", re.IGNORECASE)
+SETS = re.compile(r"\b(?:set|fixed|chose|chosen|choose|required?|requiring|at least|up to|maximum|minimum|limit(?:ed)?|"
+                  r"cap(?:ped)?|we (?:train\w*|ran|run\w*|use\w*|kept|keep)|trained\b|run for|ran for|for a total of|"
+                  r"was used|were used)\b", re.IGNORECASE)
+
+
+def sets_it(sentence: str, m: re.Match[str]) -> bool:
+    """Whether the sentence sets this value rather than reports it: a count of agreeing items or a run's length
+    needs a verb of choosing or a rule; every other constant pattern names a setting by itself."""
+    return not REPORTED_KIND.match(m.group(0)) or bool(SETS.search(sentence) or RULE_VERB.search(sentence))
+
+
 def check_constants(doc: Document, summary: CheckSummary) -> list[Finding]:
     """Sentences that set a design constant (outside the Abstract, Introduction, Results and Discussion; a comparison
     such as "FSR > 20%" also where a Results, Discussion or legend sentence applies it as a rule) with no reason in
@@ -1950,11 +1971,13 @@ def check_constants(doc: Document, summary: CheckSummary) -> list[Finding]:
             continue
         said = sentences(unit)
         for n, (offset, sentence) in enumerate(said):
-            found = [] if framing else [m for m in CONSTANT.finditer(sentence) if not schedule_point(sentence, m)]
+            found = [] if framing else [m for m in CONSTANT.finditer(sentence)
+                                        if not schedule_point(sentence, m) and sets_it(sentence, m)]
             spans = [m.span() for m in found]
-            # A comparison is read in the design sections, and in the Results, Discussion and figure legends where
-            # the sentence applies it as a rule ("we classified batches with a median FSR > 10% as gDNA-free").
-            found += [m for m in comparison_constants(sentence, rule_only=framing)
+            # A comparison is a constant where the sentence applies it as a rule ("we classified batches with a median
+            # FSR > 10% as gDNA-free", "reads with MAPQ < 20 were removed"), in any section; "coverage was above 30x in
+            # every sample" reports a measured value.
+            found += [m for m in comparison_constants(sentence, rule_only=True, conditions=not framing)
                       if not any(a < m.end() and m.start() < b for a, b in spans)]
             found.sort(key=lambda m: m.start())
             if not found:

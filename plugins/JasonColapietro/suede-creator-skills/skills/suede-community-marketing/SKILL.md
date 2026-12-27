@@ -249,7 +249,7 @@ and do not imply the blocker was resolved.
 - Need referral or ambassador incentives -> use `suede-referrals`.
 - Need public social content -> use `suede-social`.
 - Need member-language research -> use `suede-customer-research`.
-- Need retention diagnosis beyond community behavior -> use `suede-churn-prevention`.
+- Need retention diagnosis beyond community behavior -> use retention planning.
 - Need graphics for welcome posts, ritual announcements, or ambassador assets -> use `suede-image`; for video assets -> use `suede-video`.
 - Need a final anti-slop pass on member-facing copy before it ships -> use `suede-deslop`.
 - From those skills, route community purpose, platform, rituals, and moderation design back to `suede-community-marketing`.

@@ -225,7 +225,8 @@ def main(argv):
     act, today = activity(ov)
     chain_vol = (ov.get("last24h") or {}).get("volUsd") or 0
     rows = board.get("tokens") or []
-    moved = [t for t in rows if isinstance(t.get("change24hPct"), (int, float)) and t["change24hPct"] != 0]
+    # ranksByChange False = one of the last two days hardly traded: Chord ranks such a token nowhere by its change.
+    moved = [t for t in rows if isinstance(t.get("change24hPct"), (int, float)) and t["change24hPct"] != 0 and t.get("ranksByChange") is not False]
     low = min((t.get("volume24h") or 0 for t in rows), default=0)
     floor = (ov.get("ingestFloor") or {}).get("minTradeUsd")
     floor = floor if isinstance(floor, (int, float)) and floor > 0 else None

@@ -46,9 +46,10 @@ The CLI bundles no PDF engine, but `story build . --format print --pdf`
 finds one the author has installed and runs it, writing
 `dist/<story-id>.pdf`. It tries Prince, WeasyPrint, `pagedjs-cli`, then
 headless Chrome or Chromium, in that order; `--pdf-engine <name|path>` picks
-one. Chrome is a fallback: it skips the blank pages that start chapters on a
-recto, leaves the contents page without page numbers in every book, and older
-versions drop running heads. When the CLI reports `(chrome)`, tell the author
+one. Chrome is a fallback. Chrome 131 and later print page numbers and the
+author’s running head. Chrome omits the chapter title on right-hand pages
+(left-hand pages in right-to-left or vertical books). It skips the blank pages
+that start chapters on a recto and omits page numbers from the contents. When the CLI reports `(chrome)`, tell the author
 and suggest one of the other three for the upload copy. To run an engine by
 hand:
 

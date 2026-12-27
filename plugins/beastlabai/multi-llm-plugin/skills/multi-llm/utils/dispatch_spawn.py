@@ -86,9 +86,8 @@ def _preflight_version(provider: Any) -> Optional[str]:
 
     Strictly the cache (:data:`_VERSION_CACHE`), never a spawn: it is read on
     the dispatch path, once per dispatch, and handed to the adapter's dispatch
-    context so a version-gated config key (opencode's
-    ``continue_loop_on_deny``, plan T4.2) costs nothing beyond the preflight's
-    one ``version_cmd`` per process. A recorded ``"unknown"`` is passed through
+    context so its version check (opencode refuses a release below its floor
+    there) costs nothing beyond the preflight's one ``version_cmd`` per process. A recorded ``"unknown"`` is passed through
     as itself, so the adapter can tell "the read failed" from "no read here".
     """
     try:
@@ -110,7 +109,7 @@ def dispatch_child_env(
 
     ``resolve_env`` + ``build_child_env`` and nothing else: the two calls
     :func:`_spawn_in_context` makes, factored out so the auth probe and
-    opencode's ``debug config`` reader (T8.3) see what a dispatch sees — the
+    opencode's config reader (T8.3) see what a dispatch sees — the
     adapter's delta, the ``env_allowlist`` filter and the running host's
     ``env_guards``. ``None`` means "inherit this process's environment
     unchanged", exactly as :func:`build_child_env` returns it.
@@ -501,9 +500,9 @@ def _spawn_child(
     argv either way; one that cannot carry it raises before any argv exists.
 
     M4/§2.3: the adapter's run-scoped dispatch context wraps argv *and* env,
-    because an adapter that contains its own config layering renders a flag and
-    an env redirect that only mean anything together (opencode's ``--pure`` and
-    its ``XDG_CONFIG_HOME``). The ``with`` is the ``finally`` half of that
+    because an adapter that contains its own config layering renders both from
+    one piece of state (opencode's empty ``XDG_CONFIG_HOME`` and the variables it
+    strips beside it). The ``with`` is the ``finally`` half of that
     lifecycle — it is left on a clean return, on a per-slot timeout, on
     ``KeyboardInterrupt`` and on the §8 process-group teardown alike.
     """

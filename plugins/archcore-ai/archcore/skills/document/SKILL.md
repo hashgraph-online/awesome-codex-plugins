@@ -1,7 +1,7 @@
 ---
 name: document
 argument-hint: "[subject]"
-description: "Record a decision, document existing code, or file a supplied research material, in free text; no first word is a mode. Use for 'we decided', 'record this decision', 'document why we chose X', 'make it our standard', 'draft an RFC', 'should we switch to Y' proposals, 'resolve the RFC', 'we accepted the proposal', 'document the auth module', 'capture how the payment system works', reference material, how-to instructions, a repeated agent procedure, a user flow with examples over an existing spec, or a finished report or one external material already in hand. Name any document type inside the subject — journey, prd, idea, or cpat included — to get exactly that type. Planning a feature, an investigation not yet done, or an intended user journey the request asks to plan ('plan the onboarding journey') → /archcore:plan. Checking docs against code or docs health → /archcore:review."
+description: "Record a decision, document existing code, or file a supplied research material, in free text; no first word is a mode. Use for 'we decided', 'from now on', 'record this decision', 'document why we chose X', 'make it our standard', 'draft an RFC', 'should we switch to Y' proposals, 'resolve the RFC', 'we accepted the proposal', 'document the auth module', 'capture how the payment system works', reference material, how-to instructions, a repeated agent procedure, a user flow with examples over an existing spec, or a finished report or one external material already in hand. Name any document type inside the subject — journey, prd, idea, or cpat included — to get exactly that type. Planning a feature, an investigation not yet done, or an intended user journey the request asks to plan ('plan the onboarding journey') → /archcore:plan. Checking docs against code or docs health → /archcore:review."
 ---
 
 # /archcore:document
@@ -25,7 +25,7 @@ Load `skills/_shared/gate-contract.md` and `skills/_shared/elicitation-contract.
 
 | Classification | Track and entry | Types the entry gate selects |
 |---|---|---|
-| decision | `skills/_shared/tracks/decision.md`, `decision.classify` | `adr`, `rfc`; `rule` through the standard cascade; an existing `rfc` draft on the topic → `decision.resolve`, which records an `adr` on an accepted verdict |
+| decision | `skills/_shared/tracks/decision.md`, `decision.classify` | `rule`, `adr`, `rfc`; an existing `rfc` draft on the topic → `decision.resolve`, which records an `adr` on an accepted verdict |
 | code-doc | `skills/_shared/tracks/describe.md`, `describe.read` | `spec`, `guide`, `task-type`, `scenario`, `doc` |
 | research material | `skills/_shared/tracks/research.md`, `research.frame` | `research`, `rnd` by the closing test; one external material → `evidence` |
 
@@ -43,28 +43,31 @@ A slug elsewhere in plain topic text names no type here; inside a track the gate
 contract's naming rule still applies. When two slugs qualify, the
 first one wins.
 
-1. IF a document track produces the named type as its own product, THEN enter that track with the type settled: `adr`, `rfc` → decision; `spec`, `doc`, `guide`, `scenario` → describe; `research`, `rnd`, `evidence` → research.
-2. IF no document track produces it as its own product — `rule`, `journey`, `prd`, `idea`, `plan`, `cpat`, `task-type`, `mrd`, `brd`, `urd`, `brs`, `strs`, `syrs`, `srs` — THEN compose it directly per the steps below. A `rule` comes from the decision track only as a cascade member behind an `adr`; a named `rule` needs neither. A legacy type is composed as named, and the closing report adds one line: the type is legacy, and `prd` (`syrs`, `srs`: `spec`) now holds that content.
+1. IF a document track produces the named type as its own product, THEN enter that track with the type settled: `rule`, `adr`, `rfc` → decision; `spec`, `doc`, `guide`, `scenario` → describe; `research`, `rnd`, `evidence` → research.
+2. IF no document track produces it as its own product — `journey`, `prd`, `idea`, `plan`, `cpat`, `task-type`, `mrd`, `brd`, `urd`, `brs`, `strs`, `syrs`, `srs` — THEN compose it directly per the steps below. A legacy type is composed as named, and the closing report adds one line: the type is legacy, and `prd` (`syrs`, `srs`: `spec`) now holds that content.
 3. Apply the compatibility file for the type before the first MCP call that names it.
 4. Search `.archcore/` for a local document of that type on the topic; when one exists, offer to update it instead.
 5. Load `skills/_shared/<type>-contract.md` when that file exists, and `skills/_shared/precision-rules.md`.
 6. WHEN no contract file exists, compose the sections of the `create_document` template for that type.
-7. Create the document with `status: draft` through `create_document`.
+7. Create the document through `create_document`, with the status of `skills/_shared/gate-contract.md`, Execution rules 3 and 3a.
 8. Evaluate relations through `skills/_shared/relation-authoring.md`.
 9. WHEN the type's routing condition fails, report it in one result line naming the better-fitting type; ask no question.
 
 Examples of a failed routing condition: a `journey` where a covering `spec`
-exists (`scenario` fits), a `plan` composed without the conductor (it
-carries no Declared Delta), or a `rule` with no `adr` recording its reason.
+exists (`scenario` fits), or a `plan` composed without the conductor (it
+carries no Declared Delta).
 
 ## When to use
 
 - "We decided to go with microservices" — settled decision
 - "Record the decision to use PostgreSQL"
 - "Document why we chose JWT over sessions"
-- "Make this our team standard for error handling"
+- "We decided to use PostgreSQL", "from now on every handler returns typed errors" — one `rule`; with a rejected alternative ("pnpm, not npm, because…"), one `adr`
+- "Make it our standard", when only an `adr` records the choice — one `rule` that `implements` it
+- "From now on Kafka", when an `adr` records RabbitMQ — one `adr` that `supersedes` it; a replaced `rule` gets the same edge
+- "adr: we use PostgreSQL" — one `adr`, even beside a `rule` with the same choice; with no alternative named, it says so and invents none
 - "Draft an RFC for switching from REST to gRPC"
-- "Should we switch to Kubernetes?" — open choice: one question offers an `adr`, an `rfc` (resolved into an `adr` later), or investigating first
+- "Should we switch to Kubernetes?" — open choice: one question offers recording it now, an `rfc` (resolved into an `adr` later), or investigating first
 - "We accepted the proposal — resolve the RFC" — proposal resolution
 - "Document the auth module"
 - "Capture how the payment system works"
@@ -89,7 +92,7 @@ carries no Declared Delta), or a `rule` with no `adr` recording its reason.
 | No arguments, branch changes or supplied material name a present fact | → a start menu of at most four owners, each with its evidence, the smallest owner first |
 | No arguments and no reliable signal | → ask one question: what present fact or subject to record |
 | The subject names a document type that no document track produces | → Named type, direct composition |
-| Decision signals: "we decided", "record this decision", "document why we chose X", "make it our standard", "draft an RFC", a "should we switch to Y" question (the decision track asks which exit). A bare "compare X vs Y" with no proposed target belongs to `/archcore:plan`'s research track; a proposal to add a new capability with no named technical target ("should we add caching?") is feature framing → `/archcore:plan` | → decision track — `skills/_shared/tracks/decision.md`, entry at `decision.classify` |
+| Decision signals: "we decided", "record this decision", "document why we chose X", "from now on", "make it our standard", "draft an RFC", a "should we switch to Y" question (the decision track asks which exit). A bare "compare X vs Y" with no proposed target belongs to `/archcore:plan`'s research track; a proposal to add a new capability with no named technical target ("should we add caching?") is feature framing → `/archcore:plan` | → decision track — `skills/_shared/tracks/decision.md`, entry at `decision.classify` |
 | Resolution signals: "resolve the RFC", "we accepted the proposal", "reject the RFC" — an `rfc` draft exists on the topic | → decision track — `skills/_shared/tracks/decision.md`, entry at `decision.resolve` |
 | Code-doc signals: "document the auth module", "capture how the payment system works", reference material (registry, glossary, lookup), how-to instructions, a repeated agent procedure, a user flow with examples over an existing `spec` | → describe track — `skills/_shared/tracks/describe.md`, entry at `describe.read` |
 | Research-material signals: a supplied investigation report, benchmark, transcript, or vendor document to file as is | → research track — `skills/_shared/tracks/research.md`, entry at `research.frame` |
@@ -164,10 +167,10 @@ Classify the target as resolution, decision, code-doc, research material, or unc
   track at `decision.resolve`. Check this before Decision: wording that also
   reads as a settled-decision signal ("we accepted the proposal") routes here
   whenever a matching `rfc` draft exists.
-- **Decision** — the request records a settled choice or an open proposal
-  (decision signals above) → decision track at `decision.classify`, which
-  selects `adr`, `rfc`, or the standard outcome. A type name in the subject
-  (`adr`, `rfc`, `rule`) satisfies that gate's `skip_when`.
+- **Decision** — the request records a settled choice, a standing constraint, or
+  an open proposal (decision signals above) → decision track at
+  `decision.classify`, which selects `rule`, `adr`, or `rfc`, or takes the one
+  the subject names.
 - **Code-doc** — the request describes existing code, reference material, a
   procedure, or a user flow over an existing `spec` (code-doc signals above) →
   describe track at `describe.read`. `describe.read` records

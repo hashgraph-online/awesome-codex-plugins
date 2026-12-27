@@ -79,6 +79,23 @@ repository / subsystem / bounded source surface を対象にした security audi
 
 同点の場合: 両カテゴリのスキルを併用する。無関係な観点まで広げず、対象範囲が重なる finding は最終出力で統合する。
 
+### 2.5 変更ファイルからの併用（security）
+
+依頼文に security のキーワードが無くても、変更ファイルのパスが認証・認可・決済・秘密情報・個人情報の領域を指すときは、`river-review-security` を併用に足す。依頼文で選んだ skill は置き換えない。
+
+判定は CLI の `review route` に任せ、パスの語を手で照合しない（語彙の正本は `src/lib/sensitive-code-paths.mjs` の `findSensitiveCodePaths`）。
+
+1. plugin root（SKILL.md「How to Invoke」の手順で求める）の `scripts/plugin-river.mjs` で、レビュー対象と同じ base を指定して次を実行する
+
+   ```bash
+   node <plugin root>/scripts/plugin-river.mjs review route --base <base> --format json
+   ```
+
+2. 出力の `matchedTriggers` に `fileType:sensitiveCode` があれば、`river-review-security` を併用に足す
+3. 実行できなかったとき（ランチャーが無い、diff が取れない、コマンドが失敗した）は併用を足さず、レビュー結果に「変更ファイルからの security 判定は未実行」と理由を添えて書く
+
+この判定はパスだけを見る。docs のみの変更や、パス名に現れない認証まわりの変更は拾わない。
+
 ### 3. フォールバック
 
 上記いずれにも該当しない場合 → `river-review-code`（一般コードレビュー）。
@@ -89,6 +106,7 @@ repository / subsystem / bounded source surface を対象にした security audi
 
 ```text
 → [river-review-security] にルーティングしました（理由: 「脆弱性」キーワード検出）
+→ [river-review-security] を併用しました（理由: review route の fileType:sensitiveCode。例: app/Http/Controllers/Auth/LoginController.php）
 ```
 
 ユーザーが観点や範囲を変更した場合は、新しい依頼を優先してルーティングし直す。

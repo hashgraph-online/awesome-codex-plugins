@@ -1,7 +1,7 @@
 {
   "name": "heyalgo",
   "version": "1.5.2",
-  "description": "Hosted B2B sales and GTM MCP server (ai.heyalgo/mcp) on the 52-tool non-commerce OpenAI Directory endpoint over OAuth 2.1 + PKCE. Research public buying signals, manage lists, verify work emails (opt-out via eddie@algominds.ai), draft or publish Email and LinkedIn sequences, delete records, and triage Master Inbox replies with DNC enforcement.",
+  "description": "Hosted B2B sales and GTM MCP server (ai.heyalgo/mcp) on the 52-tool non-commerce OpenAI Directory endpoint over OAuth 2.1 + PKCE. Research public buying signals, manage lists, verify work emails (opt-out via eddie@heyalgo.ai), draft or publish Email and LinkedIn sequences, delete records, and triage Master Inbox replies with DNC enforcement.",
   "author": {
     "name": "HeyAlgo",
     "email": "support@heyalgo.ai",
@@ -27,7 +27,7 @@
   "interface": {
     "displayName": "HeyAlgo",
     "shortDescription": "B2B buyer research & outreach",
-    "longDescription": "Connects ChatGPT and Codex to the hosted 52-tool HeyAlgo MCP server (/api/mcp/openai) over Streamable HTTP with OAuth 2.1 + PKCE and no in-chat commerce. Research public buying signals, manage People/Companies lists, verify B2B work emails (sourced from public web data, customer lists, and workspace-configured B2B enrichment providers under customer controller legitimate interests or prior consent; listed individuals may opt out anytime via eddie@algominds.ai), draft sequences with clear opt-outs, triage Master Inbox replies, and, only when explicitly confirmed, publish sequences, approve drafts, edit Reply Agent settings, or delete lists/sequences.",
+    "longDescription": "Connects ChatGPT and Codex to the hosted 52-tool HeyAlgo MCP server (/api/mcp/openai) over Streamable HTTP with OAuth 2.1 + PKCE and no in-chat commerce. Research public buying signals, manage People/Companies lists, verify B2B work emails (sourced from public web data, customer lists, and workspace-configured B2B enrichment providers under customer controller legitimate interests or prior consent; listed individuals may opt out anytime via eddie@heyalgo.ai), draft sequences with clear opt-outs, triage Master Inbox replies, and, only when explicitly confirmed, publish sequences, approve drafts, edit Reply Agent settings, or delete lists/sequences.",
     "developerName": "HeyAlgo",
     "category": "Productivity",
     "capabilities": [

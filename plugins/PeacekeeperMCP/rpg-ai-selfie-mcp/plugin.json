@@ -18,6 +18,13 @@
     "rpg"
   ],
   "extensions": {
+    "com.nousresearch.hermes": {
+      "servers": {
+        "rpg-ai-selfie": {
+          "trust": "untrusted"
+        }
+      }
+    },
     "com.openai": {
       "interface": {
         "displayName": "RPG AI Selfie",
