@@ -196,7 +196,51 @@ def crossref_notices(rec: dict) -> list[dict]:
     for n in rec.get("updated-by") or []:
         kind = str(n.get("type", "")).lower().replace(" ", "_")
         out.append({"type": kind, "doi": n.get("DOI", ""), "source": n.get("source", "")})
+    # Publishers also prefix the record title; a second signal when `updated-by` is missing (observed 2026-12-22).
+    title = (rec.get("title") or [""])[0].lstrip().lower()
+    if title.startswith(("retracted:", "retracted article")) and not any(n["type"] in RETRACTION_TYPES for n in out):
+        out.append({"type": "retraction", "doi": "", "source": "title-prefix"})
     return out
+
+
+ARXIV_ID = re.compile(r"^(?:arxiv:)?(\d{4}\.\d{4,5}|[a-z-]+(?:\.[a-z]{2})?/\d{7})(?:v\d+)?$", re.I)
+
+
+def pubmed_record(pmid: str) -> dict | None:
+    """Resolve a PMID with NCBI esummary. `pubtype` containing 'Retracted Publication' marks a retraction."""
+    data = http_json("https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?"
+                     + urllib.parse.urlencode({"db": "pubmed", "id": pmid, "retmode": "json"}))
+    item = ((data or {}).get("result") or {}).get(str(pmid))
+    if not item or item.get("error"):  # unknown PMIDs return {"uid":..., "error":"cannot get document summary"}
+        return None
+    names = [a.get("name", "") for a in item.get("authors") or []]
+    doi = next((a.get("value", "") for a in item.get("articleids") or [] if a.get("idtype") == "doi"), "")
+    year = (item.get("pubdate") or "")[:4]
+    notices = [{"type": "retraction", "doi": "", "source": "pubmed"}] if "Retracted Publication" in (
+        item.get("pubtype") or []) else []
+    return {"doi": doi, "title": item.get("title", ""), "year": int(year) if year.isdigit() else None,
+            "first_author": norm(names[0].split()[0]) if names and names[0] else "",
+            "venue": item.get("source", ""), "source": "pubmed", "notices": notices}
+
+
+def arxiv_record(arxiv_id: str) -> dict | None:
+    """Resolve an arXiv ID with the Atom `id_list` query. Unknown IDs return no entry or an entry titled 'Error'."""
+    import xml.etree.ElementTree as ET  # response from export.arxiv.org (trusted, no DTDs/entities used)
+
+    clean = re.sub(r"^arxiv:|v\d+$", "", arxiv_id.strip(), flags=re.I)
+    req = urllib.request.Request("https://export.arxiv.org/api/query?" + urllib.parse.urlencode({"id_list": clean}),
+                                 headers={"User-Agent": UA})
+    with urllib.request.urlopen(req, timeout=20) as r:  # noqa: S310
+        root = ET.fromstring(r.read())  # noqa: S314
+    ns = {"a": "http://www.w3.org/2005/Atom"}
+    entry = root.find("a:entry", ns)
+    title = " ".join((entry.findtext("a:title", "", ns) or "").split()) if entry is not None else ""
+    if entry is None or title.lower() == "error":
+        return None
+    first = entry.findtext("a:author/a:name", "", ns) or ""
+    published = entry.findtext("a:published", "", ns) or ""
+    return {"doi": f"10.48550/arXiv.{clean}", "title": title, "year": int(published[:4]) if published[:4].isdigit() else None,
+            "first_author": norm(first.split()[-1]) if first else "", "venue": "arXiv", "source": "arxiv", "notices": []}
 
 
 def datacite_record(doi: str) -> dict | None:
@@ -303,6 +347,30 @@ def _check_by_doi(res: dict, title: str, doi: str, year: str, author: str) -> di
         res["status"] = "uncertain"
     else:
         res["status"] = "verified" if not res["problems"] else "mismatch"
+    return res
+
+
+def _check_by_record(res: dict, got: dict | None, label: str, title: str, year: str, author: str) -> dict:
+    """Fill the result for an entry identified by PMID or arXiv ID (no DOI in the entry)."""
+    if got is None:
+        res["status"] = "id-not-found"
+        res["problems"].append(f"{label} does not resolve ({'PubMed' if label.startswith('PMID') else 'arXiv'}); "
+                               "typo or fabricated identifier")
+        return res
+    res["problems"].extend(_doi_problems(title, year, author, got) if title else [])
+    notice_problems, retracted = _notice_problems(got)
+    res["problems"].extend(notice_problems)
+    if retracted:
+        res["status"] = "retracted"
+    elif notice_problems:
+        res["status"] = "uncertain"
+    elif res["problems"]:
+        res["status"] = "mismatch"
+    elif got.get("doi") and got["source"] == "pubmed":
+        res["status"] = "found-add-doi"
+        res["suggestion"] = {"doi": got["doi"], "title": got["title"]}
+    else:
+        res["status"] = "verified"
     return res
 
 
@@ -414,6 +482,12 @@ def check_entry(e: dict) -> dict:
     res = {"key": e.get("_key", doi), "doi": doi, "title": title, "status": "", "problems": [], "suggestion": None}
     if doi:
         return _check_by_doi(res, title, doi, year, author)
+    pmid = re.sub(r"\D", "", e.get("pmid", ""))
+    arx = e.get("arxiv") or e.get("eprint") or ""
+    if pmid:
+        return _check_by_record(res, pubmed_record(pmid), f"PMID {pmid}", title, year, author)
+    if arx and ARXIV_ID.match(arx.strip()) and (e.get("archiveprefix", "arxiv").lower() == "arxiv"):
+        return _check_by_record(res, arxiv_record(arx), f"arXiv {arx}", title, year, author)
     if not title:
         res["status"] = "unverifiable"
         res["problems"].append("no DOI and no title")
@@ -447,20 +521,41 @@ def annotate_bib(text: str, report: list[dict]) -> str:
     return text
 
 
+def gate_report(report: list[dict]) -> dict:
+    """Default gate contract for callers (other skills, CI): pass only if every reference is verified.
+
+    Schema: {"schema_version": 1, "gate": "pass"|"fail", "checked": N, "counts": {status: n},
+             "blocking": [{"key", "status", "problems"}]}. `error` and `uncertain` block too: a failed
+    lookup is not evidence of a good reference.
+    """
+    counts: dict[str, int] = {}
+    for r in report:
+        counts[r["status"]] = counts.get(r["status"], 0) + 1
+    blocking = [{"key": r.get("key"), "status": r["status"], "problems": r.get("problems", [])}
+                for r in report if r["status"] not in GOOD]
+    return {"schema_version": 1, "gate": "fail" if blocking or not report else "pass", "checked": len(report),
+            "counts": counts, "blocking": blocking}
+
+
 def main() -> int:
     """Run the command-line interface."""
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("bib", nargs="?")
     ap.add_argument("--doi", nargs="+", default=[])
+    ap.add_argument("--pmid", nargs="+", default=[], help="PubMed IDs to resolve (NCBI esummary)")
+    ap.add_argument("--arxiv", nargs="+", default=[], help="arXiv IDs to resolve, e.g. 1706.03762")
+    ap.add_argument("--gate", metavar="PATH", help="write the gate-contract JSON (pass only if all verified)")
     ap.add_argument("--keys", help="comma-separated subset of citation keys")
     ap.add_argument("--json", metavar="PATH", help="write the full report as JSON")
     ap.add_argument("--annotate", action="store_true",
                     help="rewrite the .bib in place, adding '%% UNVERIFIED' comments above entries needing attention")
     ap.add_argument("--delay", type=float, default=0.2, help="seconds between API calls (default 0.2)")
     args = ap.parse_args()
-    if not args.bib and not args.doi:
-        ap.error("give a .bib file or --doi")
+    if not (args.bib or args.doi or args.pmid or args.arxiv):
+        ap.error("give a .bib file, --doi, --pmid or --arxiv")
     entries: list[dict] = [{"_key": d, "doi": d} for d in args.doi]
+    entries += [{"_key": f"pmid:{p}", "pmid": p} for p in args.pmid]
+    entries += [{"_key": f"arxiv:{a}", "arxiv": a} for a in args.arxiv]
     if args.bib:
         try:
             with open(args.bib, encoding="utf-8") as fh:
@@ -475,11 +570,11 @@ def main() -> int:
     for e in entries:
         try:
             r = check_entry(e)
-        except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
+        except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, SyntaxError) as exc:  # SyntaxError: XML parse
             r = {"key": e.get("_key"), "status": "error", "problems": [f"lookup failed: {exc}"], "suggestion": None}
         report.append(r)
         mark = {"verified": "OK  ", "found-add-doi": "DOI+", "mismatch": "FAIL", "doi-not-found": "FAIL",
-                "not-found": "FAIL", "retracted": "RETR", "uncertain": "??  ", "unverifiable": "??  ",
+                "not-found": "FAIL", "id-not-found": "FAIL", "retracted": "RETR", "uncertain": "??  ", "unverifiable": "??  ",
                 "error": "ERR "}[r["status"]]
         print(f"{mark} {r['key']}: {r['status']}")
         for p in r["problems"]:
@@ -498,6 +593,9 @@ def main() -> int:
     if args.json:
         with open(args.json, "w", encoding="utf-8") as fh:
             json.dump(report, fh, indent=2, ensure_ascii=False)
+    if args.gate:
+        with open(args.gate, "w", encoding="utf-8") as fh:
+            json.dump(gate_report(report), fh, indent=2, ensure_ascii=False)
     bad = [r for r in report if r["status"] not in ("verified", "found-add-doi")]
     print(f"\n{len(report)} checked: {len(report) - len(bad)} verified, {len(bad)} need attention")
     return 1 if bad else 0

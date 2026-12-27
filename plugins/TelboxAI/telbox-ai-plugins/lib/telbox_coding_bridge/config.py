@@ -32,6 +32,24 @@ def restrict_fd(fd: int) -> None:
         fchmod(fd, 0o600)
 
 
+def write_json_atomic(path: Path, data: Any) -> None:
+    """Replace a private file whole or not at all. A full disk raises and leaves the old file:
+    ``os.write`` alone can write a part and say nothing."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp_name = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".tmp", dir=str(path.parent))
+    try:
+        with os.fdopen(fd, "wb") as out:
+            restrict_fd(fd)
+            out.write((json.dumps(data, indent=2, sort_keys=True) + "\n").encode("utf-8"))
+            out.flush()
+            os.fsync(fd)
+        os.replace(tmp_name, path)
+    except BaseException:
+        with contextlib.suppress(OSError):
+            os.unlink(tmp_name)
+        raise
+
+
 BRIDGE_USER_AGENT = f"telbox-coding-bridge/{__version__}"
 
 CheckinMode = Literal["silent", "card", "walkie"]
@@ -215,23 +233,7 @@ def pending_device_auth_lock(config_path: Path | None = None) -> Any:
 def save_pending_device_auth(payload: dict[str, Any], config_path: Path | None = None) -> Path:
     """Persist in-flight RFC 8628 device_code at mode 0600 so it never enters LLM context."""
     path = pending_device_path(config_path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    encoded = (json.dumps(payload, indent=2, sort_keys=True) + "\n").encode("utf-8")
-    fd, tmp_name = tempfile.mkstemp(prefix=".device-", suffix=".tmp", dir=str(path.parent))
-    try:
-        restrict_fd(fd)
-        os.write(fd, encoded)
-        os.fsync(fd)
-        os.close(fd)
-        os.replace(tmp_name, path)
-    except Exception:
-        try:
-            os.close(fd)
-        except OSError:
-            pass
-        if os.path.exists(tmp_name):
-            os.unlink(tmp_name)
-        raise
+    write_json_atomic(path, payload)
     return path
 
 
@@ -635,28 +637,9 @@ def save_config(cfg: BridgeConfig, config_path: Path | None = None) -> Path:
     with config_file_lock(path):
         disk = _read_config_file(path) or {}
         merged = _merge_into_disk(_user_payload(cfg), cfg._baseline, disk)
-        _write_config_file(path, merged)
+        write_json_atomic(path, merged)
         _adopt(cfg, merged)
     return path
-
-
-def _write_config_file(path: Path, payload: dict[str, Any]) -> None:
-    encoded = (json.dumps(payload, indent=2, sort_keys=True) + "\n").encode("utf-8")
-    fd, tmp_name = tempfile.mkstemp(prefix=".config-", suffix=".tmp", dir=str(path.parent))
-    try:
-        restrict_fd(fd)
-        os.write(fd, encoded)
-        os.fsync(fd)
-        os.close(fd)
-        os.replace(tmp_name, path)
-    except Exception:
-        try:
-            os.close(fd)
-        except OSError:
-            pass
-        if os.path.exists(tmp_name):
-            os.unlink(tmp_name)
-        raise
 
 
 def save_workspace_preferences(

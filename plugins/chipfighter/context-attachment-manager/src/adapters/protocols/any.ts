@@ -1,4 +1,4 @@
-// Purpose: v0.11 — the rewrite for a platform that uses the core alone, without a panel (docs/v0.11/plan.md 3.8),
+// Purpose: v0.11 — the rewrite for a platform that uses the core alone, without a panel (docs/history/v0.11/plan.md 3.8),
 // whatever request format it speaks: the format is told by the path, the images and their turns by the format's
 // translator, their ids by the session's request index (core/request-index.ts). Automatic selection is always on there:
 // the images of earlier turns go out as placeholders, and the model fetches what it needs with cam_view_image; a copy
@@ -18,9 +18,10 @@ import { CORE_FETCH_REF_MARKER, ensureImageReference, hasStoredImage, namedReque
 import type { Described } from "../../core/words.ts";
 import type { Offer } from "./handoff.ts";
 import { canReadMedia, foldReadMedia } from "./gemini/antigravity-media.ts";
+import { appAllows, appImageFilter, appImageResult, knownAppParts, onlyFields, unambiguousAppBody } from "./gemini/antigravity-parts.ts";
 import { applyAgHandoff } from "./gemini/handoff.ts";
 import type { antigravityRequestReader, InlinePayloads } from "./gemini/request-reader.ts";
-import { imageBlocks, rewriteBlocks, type RequestImage } from "./anthropic-messages/rewrite.ts";
+import { imageBlocks, rewriteBlocks } from "./anthropic-messages/rewrite.ts";
 import { geminiContents, geminiImages, isGeminiPrompt, rewriteGemini, withContents, withoutToolWrapper, type GeminiImage } from "./gemini/rewrite.ts";
 import { chatImages, rewriteChat, type ChatImage } from "./openai-chat/rewrite.ts";
 import { findImages, type ImageRef } from "./openai-responses/images.ts";
@@ -46,7 +47,7 @@ type Read = { images: AnyImage[]; turns: number; first: string; rewrite: Rewrite
 const DATA_URL = /^data:[^;,]+;base64,(.*)$/s;
 
 // A tool definition comes from this request's actual MCP client. Older stdio versions can only fetch bare ids.
-function canFetch(format: FormatName, json: Json): boolean {
+function canFetch(format: FormatName, json: Json, app: boolean): boolean {
   const request = format === "gemini" && !Array.isArray(json?.contents) ? json?.request : json;
   if (!Array.isArray(request?.tools)) return false;
   const declarations: Json[] = format === "openai-chat"
@@ -66,6 +67,7 @@ function canFetch(format: FormatName, json: Json): boolean {
   if (!names.size) return false;
 
   if (format === "gemini") {
+    if (app) return appAllows(request, names);
     const config = request.toolConfig ?? request.tool_config;
     const choice = config?.functionCallingConfig ?? config?.function_calling_config;
     const allowed = choice?.allowedFunctionNames ?? choice?.allowed_function_names;
@@ -83,7 +85,7 @@ function canFetch(format: FormatName, json: Json): boolean {
   return choice.type === "function" && names.has(format === "openai-chat" ? choice.function?.name : choice.name);
 }
 
-function readRequest(format: FormatName, json: Json): Read | null {
+function readRequest(format: FormatName, json: Json, app: boolean): Read | null {
   if (format === "openai-chat") {
     if (!Array.isArray(json.messages)) return null;
     const found = chatImages(json.messages, true);
@@ -95,7 +97,7 @@ function readRequest(format: FormatName, json: Json): Read | null {
   if (format === "gemini") {
     const contents = geminiContents(json);
     if (!contents) return null;
-    const found = geminiImages(contents, true);
+    const found = geminiImages(contents, true, app ? appImageFilter : undefined);
     return { ...found, rewrite: (describe, leaveOut, pixels, options) => {
       const out = rewriteGemini(contents, found.images, describe as (image: GeminiImage) => Described | undefined, leaveOut, pixels as (image: GeminiImage) => string | null, options as never);
       return { body: withContents(json, out.contents), report: out.report };
@@ -120,7 +122,7 @@ function readRequest(format: FormatName, json: Json): Read | null {
     });
     const first = prompts.length ? textOfAnthropic(messages[prompts[0]].content) : "";
     return { images: refs, turns: Math.max(prompts.length, 1), first, rewrite: (describe, leaveOut, pixels, options) => {
-      const out = rewriteBlocks(messages, refs as RequestImage[], describe as (ref: RequestImage) => Described | undefined, leaveOut, pixels as (ref: RequestImage) => string | null, options as never);
+      const out = rewriteBlocks(messages, refs, describe, leaveOut, pixels, options);
       return { body: { ...json, messages: out.messages }, report: out.report };
     } };
   }
@@ -194,10 +196,11 @@ function restoreOffloadedGeminiFetches(contents: Json[], current: number, index:
     if (isGeminiPrompt(content)) turns++;
     const turn = Math.max(turns, 1);
     if ((content?.role !== "user" && content?.role !== "model") || !Array.isArray(content.parts)) return content;
+    if (!onlyFields(content, "role", "parts")) return content;
     let contentChanged = false;
     const parts = content.parts.map((part: Json) => {
       const fn = part?.functionResponse;
-      if (!fn || typeof fn.name !== "string" || !CAM_FETCH_NAME.test(fn.name) || typeof fn.response?.output !== "string") return part;
+      if (!appImageResult(part) || !CAM_FETCH_NAME.test(fn.name)) return part;
       const lines = fn.response.output.split(/\r?\n/);
       const missing = lines.filter((line: string) => OFFLOADED_RESOURCE_LINE.test(line)).length;
       if (!missing) return part;
@@ -292,8 +295,10 @@ type PlatformPlan = { changed?: Json; report: Json; session: string | null };
 function planPlatformRequest(platform: string, format: FormatName, json: Json, text: string, named: string | null,
   root: string, lang: Lang, offer?: Offer | null, payloads?: InlinePayloads): PlatformPlan & { ordinary?: PlatformPlan } {
   const asIs = (report: Json, session: string | null = null): PlatformPlan => ({ report, session });
-  const imagesEnabled = canFetch(format, json);
+  const imagesEnabled = canFetch(format, json, platform === "antigravity");
   const contents = platform === "antigravity" && format === "gemini" ? geminiContents(json) : null;
+  if (contents && (!knownAppParts(contents) || Array.isArray(json.contents) && Array.isArray(json.request?.contents)
+    || !payloads && !unambiguousAppBody(text, json))) return asIs({ skipped: "ambiguous App request" });
   const mediaEnabled = contents && canReadMedia(Array.isArray(json.contents) ? json : json.request);
   if (!imagesEnabled && !mediaEnabled) return asIs({ skipped: "no compatible image fetch tool" });
   // The streaming reader checks numbers even when no tools are available.
@@ -309,7 +314,7 @@ function planPlatformRequest(platform: string, format: FormatName, json: Json, t
     const summary = { format, auto: true, images: 0, replaced: [] };
     return media?.count ? changed(json, summary, null) : asIs(summary);
   }
-  let read = readRequest(format, json);
+  let read = readRequest(format, json, !!contents);
   if (!read) return asIs({ skipped: `no ${format} history` });
   const session = sessionOfRequest(platform, named, read.first);
   if (!session) return asIs({ skipped: "no session" });
@@ -327,7 +332,7 @@ function planPlatformRequest(platform: string, format: FormatName, json: Json, t
   if (platform === "antigravity" && format === "gemini" && text.includes("[Resource offloaded to file://")) {
     const fixed = restoreOffloadedGeminiFetches(geminiContents(json)!, current, index, root);
     if (fixed.cleaned) {
-      read = readRequest(format, withContents(json, fixed.contents))!;
+      read = readRequest(format, withContents(json, fixed.contents), true)!;
       restored = fixed.restored;
       // Mixed tool results can drop earlier inline copies and restore current
       // ones before planRewrite sees them. Paths alone never count as images.

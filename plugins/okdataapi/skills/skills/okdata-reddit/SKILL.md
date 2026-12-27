@@ -1,6 +1,6 @@
 ---
 name: okdata-reddit
-description: "Public Reddit data through okdata: posts, popular posts, subreddits, trending board, accounts. 13 endpoints, $0.0025–$0.005 a call. Use when a task needs Reddit data. 通过 okdata 取Reddit公开数据：帖子、热门帖子、社区、热榜、账号。13 个接口，每次 $0.0025–$0.005。"
+description: "Public Reddit data through okdata: posts, popular posts, subreddits, trending board, accounts, comment replies, feeds, topics, suggestions. 19 endpoints, $0.0025–$0.005 a call. Use when a task needs Reddit data. 通过 okdata 取Reddit公开数据：帖子、热门帖子、社区、热榜、账号、评论回复、feeds、topics、suggestions。19 个接口，每次 $0.0025–$0.005。"
 license: MIT
 ---
 
@@ -8,7 +8,7 @@ license: MIT
 
 > Posts, comments, communities, people and what is trending. (Reddit：帖子、评论、社区、用户和正在热的内容。)
 
-13 endpoints, $0.0025–$0.005 a call. Nothing here needs a Reddit account, cookie or QR login.
+19 endpoints, $0.0025–$0.005 a call. Nothing here needs a Reddit account, cookie or QR login.
 
 ## Which endpoint answers which question
 
@@ -27,6 +27,12 @@ license: MIT
 | Reddit video transcript (Reddit 视频字幕): The captions of a Reddit-hosted video post, with timestamps. A post without captions comes back not_found and is charged like any lookup. | `reddit.get.post_transcript` | `id` or `url` | $0.005 per call |
 | Reddit search inside a community (Reddit 社区内搜索): Search the posts of one subreddit by keyword, by relevance, newest or top, optionally within a time range: title, text, score, comments and time. | `reddit.search.subreddit_posts` | `id`, `query` | $0.005 per call · about 10 posts per page |
 | Reddit user comments (Reddit 用户评论): The comments a Reddit user has written, newest or top first, 25 a page: the comment's opening text, score, time, and the post and community it is under. | `reddit.list.user_comments` | `username` | $0.0025 per call · about 25 comments per page |
+| Reddit comment replies (Reddit 评论回复): The replies under one comment, by the post and comment IDs (post_id and id of a comment from reddit.posts.comments.list) or the comment link: text, replier, score, depth and the comment each answers (parent_id). ext.more_replies marks a reply with more replies under it. | `reddit.list.comment_replies` | `id` or `url` | $0.0025 per call · about 10 comments per page |
+| Reddit News and Games feeds (Reddit 新闻和游戏频道): The posts on Reddit's News feed (the news communities' posts, with the article link in ext.link) or its Games feed, as Reddit orders them: title, community, author, score and comment count. | `reddit.list.feed_posts` | nothing | $0.0025 per call · about 25 posts per page |
+| Reddit community highlights (Reddit 社区置顶帖): A community's highlighted (pinned) posts, as shown at the top of the community: title, author, score and comment count. A community that pins nothing answers an empty list. | `reddit.list.subreddit_highlights` | `id` | $0.0025 per call · about 4 posts per page |
+| Reddit Explore topics (Reddit 探索分类): The topics on Reddit's Explore page (Games, Technology, Sports and so on): name, link and the topic ID that reddit.topics.subreddits.list takes. | `reddit.list.topics` | nothing | $0.0025 per call · about 26 results per page |
+| Reddit communities in a topic (Reddit 分类下的社区): The communities Reddit lists under an Explore topic, in its order, as accounts: name, description, icon, and weekly visitors (ext.weekly_visitors). most_visited gives the most visited communities across Reddit. | `reddit.list.topic_subreddits` | `id` | $0.0025 per call · about 100 accounts per page |
+| Reddit search suggestions (Reddit 搜索联想词): The searches Reddit's search box suggests for what has been typed so far, in its order. | `reddit.list.suggestions` | `query` | $0.0025 per call · about 5 board entries per page |
 
 ## How to call it
 
@@ -85,4 +91,4 @@ Not connected yet? Follow https://okdata.online/agents.md.
 
 Every Reddit endpoint with its full contract: https://okdata.online/apis/reddit/?src=skill-okdata-reddit
 
-Generated from okdata catalog fdcca9fa405aa33c, price book 5197ac121284f070.
+Generated from okdata catalog 6311e58fc702b2d6, price book f6ec566496f6121a.

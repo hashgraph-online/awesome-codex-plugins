@@ -1,14 +1,15 @@
 # Sending it: the candidate's setting
 
-Who sends an application is the candidate's choice on TrueInterview (`get_shortlist` → `settings.apply_by`). With `agent`, you fill in the employer's form in their browser and submit it, required fields only, from their records, and never invent a fact. With `me` (or no setting yet), you hand over the answer sheet below and they send it. TrueInterview itself never submits anything.
+Who sends an application is the candidate's choice on TrueInterview (`get_shortlist` → `settings.apply_by`). With `agent`, the default, you fill in the employer's form in their browser and submit it, required fields only, from their records, and never invent a fact. With `me`, you hand over the answer sheet below and they send it. TrueInterview itself never submits anything.
 
 ## Sending it yourself (`apply_by: agent`)
 
-1. Open `apply_url` (on a LinkedIn or Indeed listing, its Apply leads to the form).
-2. A sign-in, an account, a verification code, a CAPTCHA, or your own app asking for permission to go on is the candidate's: ask them to take over. If they don't answer, record the role with `update_shortlist` `could_not_apply` (kind `sign_in`) and go on to the next. Name each such site once in your summary; when they say they signed in, `update_shortlist` `put_back` with kind `sign_in` and work those roles again.
-3. Download `resume_file.url` to a local file (the link expires; call `prepare_application` again for a fresh one) and upload that file, then fill every required field from the answers `prepare_application` gave; an optional one only where an answer is on file. If your browser cannot upload a file, don't submit without it: record the role with kind `other` ("needs the résumé uploaded") and hand the candidate the sheet below.
+1. Open `apply_url` (on a LinkedIn or Indeed listing, its Apply leads to the form). When `go_no_go` names another page the posting says to apply on, find the role there first.
+2. If the page or an email from the employer shows this role already went in, don't apply: record it with `update_shortlist` `could_not_apply` (kind `already_applied`; on a server without it, kind `other` and a note that opens "Already applied"). A sign-in, an account, a verification code, a CAPTCHA, or your own app asking for permission to go on is the candidate's: ask them to take over. If they don't answer, record the role with `update_shortlist` `could_not_apply` (kind `sign_in`) and go on to the next. Name each such site once in your summary; when they say they signed in, `update_shortlist` `put_back` with kind `sign_in` and work those roles again.
+3. Download `resume_file.url` to a local file (the link lasts an hour; call `prepare_application` again for a fresh one)<!--local-->, with `job-agent download '<resume_file.url>'` when you have the command line: it saves the file in the workspace, where a browser tool can read it,<!--/local--> and upload that file. The employer sees the file's name: upload it under exactly `resume_file.filename` (`letter_file.filename` for a letter), with no company, role, version or tool name added. Then fill every required field from the answers `prepare_application` gave; an optional one only where an answer is on file. If your browser cannot upload a file, don't submit without it: record the role with kind `other` ("needs the résumé uploaded") and hand the candidate the sheet below.
 4. A question no record answers: ask the candidate. If they don't answer, record it with kind `required_question`. Never guess a fact about them.
-5. Submit once. A confirmation (a thank-you page, an email, a reference number) means it went in: log it (`references/logging.md`). A validation error: fix the field and submit again. No clear answer: don't submit twice; tell the candidate and check their email or the portal.
+5. Read once more what you or a drafting tool wrote: every number, date, employer, title and tool has a source in the records, or it comes out (`references/answering-fields.md`).
+6. Submit once. A confirmation (a thank-you page, an email, a reference number) means it went in: log it (`references/logging.md`). A validation error: fix the field and submit again. No clear answer: don't submit twice; tell the candidate and check their email or the portal. With nobody there, record the role with kind `other` ("submitted, no confirmation shown"), not as applied.
 
 ## The handover
 
@@ -28,7 +29,7 @@ Plain text, one field per line, so it pastes cleanly:
 ```
 Stripe, Senior ML Engineer (Greenhouse)
 Form:   <apply_url>
-Résumé: Resume_ML_2026.pdf, <resume_file.url> (the link works for an hour)
+Résumé: Ada_King_Resume.pdf, <resume_file.url> (the link works for an hour)
 
 First name → <from your résumé>
 Last name → <from your résumé>

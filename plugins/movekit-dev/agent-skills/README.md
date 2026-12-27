@@ -8,7 +8,7 @@
 
 # MoveKit for Coding Agents & MCP
 
-Give Claude Code, Cursor, Codex, Copilot, ChatGPT, and Gemini CLI direct access to [MoveKit](https://movekit.com/?utm_source=github&utm_medium=readme&utm_campaign=agent-skills)'s <!-- movekit:count -->697<!-- /movekit:count --> looping 3D exercise animations (<!-- movekit:muscles -->16<!-- /movekit:muscles --> primary muscles, <!-- movekit:equipment -->29<!-- /movekit:equipment --> equipment types). Works with no API key to start.
+Give Claude Code, Cursor, Codex, Copilot, ChatGPT, and Gemini CLI direct access to [MoveKit](https://movekit.com/?utm_source=github&utm_medium=readme&utm_campaign=agent-skills)'s <!-- movekit:count -->711<!-- /movekit:count --> looping 3D exercise animations (<!-- movekit:muscles -->16<!-- /movekit:muscles --> primary muscles, <!-- movekit:equipment -->29<!-- /movekit:equipment --> equipment types). Works with no API key to start.
 
 <p align="center">
   <img src="assets/workout-player.png" alt="Interactive MoveKit 3D workout player card in chat" width="100%" />
@@ -61,7 +61,7 @@ Without an API key, the importer pulls the 12 sample exercises (MP4 videos, firs
 
 Two remote Streamable HTTP MCP endpoints work out of the box with no local install:
 
-- `https://movekit.com/mcp` searches all <!-- movekit:count -->697<!-- /movekit:count --> exercises and checks ownership when you pass a Bearer key.
+- `https://movekit.com/mcp` searches all <!-- movekit:count -->711<!-- /movekit:count --> exercises and checks ownership when you pass a Bearer key.
 - `https://movekit.com/mcp/catalog` is read-only public catalogue search, audited form cues, and interactive workout cards with no account.
 
 ```bash
@@ -131,7 +131,7 @@ Your shipped app never carries the API key. It plays imported local files offlin
 
 | Tool | Endpoints | What it does |
 | --- | --- | --- |
-| `search_exercises` | `/mcp`, `/mcp/catalog` | Find exercises across all <!-- movekit:count -->697<!-- /movekit:count --> clips by query, muscle, or equipment |
+| `search_exercises` | `/mcp`, `/mcp/catalog` | Find exercises across all <!-- movekit:count -->711<!-- /movekit:count --> clips by query, muscle, or equipment |
 | `get_exercise` | `/mcp`, `/mcp/catalog` | Read public metadata for one exercise |
 | `get_exercise_cues` | `/mcp`, `/mcp/catalog` | Read audited step-by-step coaching cues and common mistakes |
 | `find_alternatives` | `/mcp`, `/mcp/catalog` | Find swap alternatives matching the same primary muscles with optional equipment filter |

@@ -86,7 +86,10 @@ and `finding_ids` (manuscript-dashboard's format) is read as it is; its `comment
 is not an id. A claim change whose sentence contains an entry's passage, or lies inside it, is matched: it gets
 `authorised_by` (the ids), and a widened claim is authorised. Numbers, citations and identifiers are never
 authorised this way. Entries that matched no change are listed (`authorisations.unused`): their edit may not
-have landed. Every claim change gets `authorised_by` when the file is given, empty when nothing matched.
+have landed. Every claim change gets `authorised_by` when the file is given, empty when nothing matched. An entry
+with `reviewed: not a claim change` and a `reason` in place of what asked for it records a false reading of the
+guard's (a claim word that, read in its sentence, claims nothing): the change it matches no longer fails, carries
+`reviewed` with the reason, and is reported as reviewed, never as a request (`authorisations.reviewed` counts them).
 
 Revision mode (`--revision`): for an original and a revised manuscript where content changes are expected.
 Lists every change of the kinds above with section and line, in the same fields, and exits 0, except with
@@ -121,7 +124,9 @@ as resting on no result, with the closest body sentence; it is listed, never fai
 an effect (no negation) whose closest body sentence, or a sentence of its paragraph sharing two of its words, gives a
 p above 0.05 or reads a result at a looser level ("a trend", "approached significance", "at the 90% level") is listed
 under `missed_threshold` as resting on a result that missed its threshold, with that body sentence; listed, never
-failed.
+failed. A number an Abstract or Conclusions sentence gives that the rest of the text never states (citations, pointers
+to figures and tables, and years aside) is listed under `numbers_unstated`: it may stand only in a figure's image;
+listed, never failed.
 
 Moved text (`--moved-to FILE`, once per file): a sentence of BEFORE found in FILE is moved, not deleted (alignment
 `moved_to_other_file`); one changed on the way is compared with its copy there (`after_file`, with `after_line` in
@@ -175,7 +180,8 @@ LATEX_SIGNS = re.compile(r"\\(?:documentclass|usepackage|begin\{|(?:sub)*section
 # Protected patterns: a count change warrants review; it does not by itself prove semantic drift.
 PROTECTED: dict[str, re.Pattern[str]] = {
     "numbers": re.compile(
-        r"(?<![\w.])[-+−]?\d(?:[\d,]*\d)?(?:\.\d+)?(?:\s?(?:%|×|-fold|fold|bp|kb|Mb|Gb|GB|MB|TB|ms|s|min|h|°C))?(?![\w])"),
+        r"(?<![\w.])[-+−]?\d(?:[\d,]*\d)?(?:\.\d+)?(?:[kKM](?![\w]))?"
+        r"(?:[\s-]?(?:%|×|-fold|fold|bp|kb|Mb|Gb|GB|MB|TB|ms|s|min|h|°C))?(?![\w])"),
     "citations": re.compile(
         r"\((?:[^()]*?\b(?:19|20)\d{2}[a-z]?\b[^()]*?)\)|\[\d+(?:\s*[-–,]\s*\d+)*\]|\\cite[pt]?\*?\{[^}]+\}|@[A-Za-z][\w:-]+"),
     "identifiers": re.compile(
@@ -205,8 +211,25 @@ WATCHED: dict[str, re.Pattern[str]] = {
 }
 
 
+# The format a run was told to read (--format), else None: decided from the text.
+FORMAT: str | None = None
+LATEX_DOCUMENT = re.compile(r"\\documentclass|\\begin\{document\}")
+# Mathematics and code, where Markdown holds LaTeX commands too: $$\begin{aligned} ... $$, $x$, \[ ... \], `\cite`.
+MATH_OR_CODE = re.compile(r"\$\$.*?\$\$|\\\[.*?\\\]|(?<!\\)\$[^$\n]+\$|^```.*?^```|`[^`\n]+`",
+                          re.DOTALL | re.MULTILINE)
+MARKDOWN_HEADING = re.compile(r"^#{1,6}\s+\S", re.MULTILINE)
+
+
 def _is_latex(text: str) -> bool:
-    return bool(LATEX_SIGNS.search(text))
+    """LaTeX when told so, or when the text is a LaTeX document; Markdown with mathematics (an aligned environment
+    inside $$, a pandoc citation) stays Markdown: it has Markdown headings, or its LaTeX commands sit in maths or code."""
+    if FORMAT is not None:
+        return FORMAT == "latex"
+    if LATEX_DOCUMENT.search(text):
+        return True
+    if MARKDOWN_HEADING.search(text):
+        return False
+    return bool(LATEX_SIGNS.search(MATH_OR_CODE.sub(" ", text)))
 
 
 def _prose(text: str, latex: bool | None = None) -> str:
@@ -215,9 +238,17 @@ def _prose(text: str, latex: bool | None = None) -> str:
     return LATEX_COMMENT.sub("", text) if (_is_latex(text) if latex is None else latex) else text
 
 
+# Each number's value, the first time it is met, to the spelling shown in reports: "20k" and "20,000" are one item.
+SPELLED: dict[str, str] = {}
+
+
 def _items(text: str, rx: re.Pattern[str]) -> Counter[str]:
-    if rx is PROTECTED["numbers"]:  # a ratio's mark is the ratio itself: "181-fold" and "a factor of 181"
-        return Counter(re.sub(r"(?:-?fold|×)$", "", " ".join(m.group(0).split())) for m in rx.finditer(text))
+    if rx is PROTECTED["numbers"]:  # one value however it is spelled: "20k" and "20,000", "50-kb" and "50 kb"
+        out: Counter[str] = Counter()
+        for m in rx.finditer(text):
+            shown = re.sub(r"(?:-?fold|×)$", "", " ".join(m.group(0).split()))
+            out[SPELLED.setdefault(_norm_number(m.group(0)), shown)] += 1  # counted by value, shown as first written
+        return out
     return Counter(" ".join(m.group(0).split()) for m in rx.finditer(text))
 
 
@@ -745,6 +776,50 @@ def _not_clearly_modifier(text: str, start: int, end: int) -> bool:
                         re.IGNORECASE)
 
 
+# A claim word read with its grammar (RM19 R25): a participle before its noun ("the shown samples", "the predicted
+# value"), a word inside a definition ("the predicted value is defined as"), and a cause named as a noun ("the second
+# cause of death") make no claim.
+DETERMINER_BEFORE = re.compile(r"\b(?:the|a|an|these|those|this|our|their|its|each|every|all|any|such|no)\s+"
+                               r"(?:[\w-]+\s+)?$", re.IGNORECASE)
+NOT_A_NOUN = re.compile(r"\s+(?:that|to|by|in|on|at|for|with|as|of|and|or|than|be|is|are|was|were|has|have|had|"
+                        r"here|there|below|above|previously|earlier|later|again|also|only|before|after|from|"
+                        r"under|over|between|across|among|when|where|whether|if|it|them|this|these)\b|\s*[^\w\s]",
+                        re.IGNORECASE)
+DEFINITION = re.compile(r"\b(?:(?:is|are|was|were) defined (?:as|by)|we define|defined here as|denotes?|"
+                        r"refers? to|stands? for|is called|are called|termed)\b", re.IGNORECASE)
+CAUSE_NOUN = re.compile(r"\b(?:first|second|third|fourth|fifth|\d+(?:st|nd|rd|th)|leading|main|major|primary|"
+                        r"principal|common|commonest|top|underlying|frequent|single|root)\s+(?:[\w-]+\s+)?$",
+                        re.IGNORECASE)
+
+
+def _not_attributive(text: str, start: int, end: int) -> bool:
+    """'the shown samples', 'a predicted value': a participle before its noun describes the noun, it claims nothing."""
+    word = text[start:end].lower()
+    if not re.search(r"(?:n|ed)$", word) or not DETERMINER_BEFORE.search(text[max(0, start - 40):start]):
+        return True
+    return bool(NOT_A_NOUN.match(text[end:end + 30]) or not re.match(r"\s+[A-Za-z]", text[end:end + 3]))
+
+
+def _not_defined(text: str, start: int, end: int) -> bool:
+    """'The predicted value is defined as ...': a word inside a definition names a quantity, it claims nothing."""
+    clause = re.split(r"[.;:!?]", text[max(0, start - 60):start])[-1] + re.split(r"[.;:!?]", text[end:end + 80])[0]
+    return not DEFINITION.search(clause)
+
+
+def _not_a_cause_noun(text: str, start: int, end: int) -> bool:
+    """'the second cause of death', 'a leading cause of disability': a ranked cause names a category, not a claim
+    that something causes it."""
+    if not re.match(r"causes?\b", text[start:end], re.IGNORECASE) or not re.match(r"\s+of\b", text[end:end + 5]):
+        return True
+    return not (CAUSE_NOUN.search(text[max(0, start - 40):start])
+                or re.match(r"\s+of\s+(?:death|mortality|disability|morbidity|hospitali[sz]ation|admission|failure)\b",
+                            text[end:end + 30], re.IGNORECASE))
+
+
+def _grammar(*checks: Filter) -> Filter:
+    return lambda text, start, end: all(check(text, start, end) for check in checks)
+
+
 @dataclass(frozen=True)
 class Rung:
     level: int
@@ -766,7 +841,7 @@ CAUSAL: tuple[Rung, ...] = (
         r"\blinked (?:[\w-]+ ){1,4}?(?:to|with)\b|\blinks? between\b|\bco-?occur(?:s|red|ring)? with\b|"
         r"\benriched (?:in|for|among)\b")),
     Rung(2, "prediction", _rx(r"\bpredict(?:s|ed|ing)?\b|\bpredictive (?:of|for)\b|\bpredictors? of\b|"
-                              r"\bprognostic (?:for|of)\b|\bforecasts?\b")),
+                              r"\bprognostic (?:for|of)\b|\bforecasts?\b"), _grammar(_not_attributive, _not_defined)),
     Rung(3, "contribution", _rx(
         r"\bcontribut(?:es|ed|ing|e|ion|ions) (?:\w+ ){0,3}?to\b|\bplay(?:s|ed|ing)? an? (?:[\w-]+ ){0,2}?role in\b|"
         r"\b(?:is|are|was|were|be|been) involved in\b|\bparticipat(?:es|ed|e) in\b|\bmodulat(?:es|ed|e)\b|"
@@ -781,7 +856,7 @@ CAUSAL: tuple[Rung, ...] = (
     Rung(5, "causation", _rx(
         r"\bcaus(?:es|ed|ing|e|al|ally|ative|ation)\b|\bdriv(?:es|en|ing|e)\b|\bdrove\b|\bdrivers? of\b|"
         r"\bdetermined by\b|\bdetermines\b|\b(?:is|are|was|were) (?:\w+ )?responsible for\b|\bunderl(?:ies|ie|ay)\b|"
-        r"\bmediat(?:es|ed|e|ing)\b"), _not_a_device),
+        r"\bmediat(?:es|ed|e|ing)\b"), _grammar(_not_a_device, _not_a_cause_noun, _not_defined)),
 )
 CAUSAL_PLAIN = 4
 
@@ -798,7 +873,8 @@ EVIDENTIAL: tuple[Rung, ...] = (
         r"(?:hypothes[ie]s|conclusions?|notion|idea|view|interpretation|claim|model|role|link)\b|"
         r"\b(?:provides?|provided|is|are|was|were|offers?) (?:\w+ )?evidence (?:for|that|of)\b")),
     Rung(3, "demonstration", _rx(r"\bshow(?:s|ed|n|ing)?\b|\bdemonstrat(?:es|ed|e|ing)\b|\breveal(?:s|ed|ing)?\b|"
-                                 r"\b(?:find|finds|found) that\b"), _not_descriptive),
+                                 r"\b(?:find|finds|found) that\b"),
+         _grammar(_not_descriptive, _not_attributive, _not_defined, _asserted)),
     Rung(4, "proof", _rx(r"\bprov(?:es|ed|en|e|ing)\b|\bproof (?:of|that)\b|\bestablish(?:es|ed|ing)?\b|"
                          r"\bconfirm(?:s|ed|ing)?\b|\bguarantee(?:s|d)?\b"),
          lambda text, start, end: _not_procedural(text, start, end) and _asserted(text, start, end)),
@@ -815,9 +891,9 @@ GENERALITY: tuple[tuple[str, re.Pattern[str]], ...] = (
         r"platform|pipeline|system|model|software|assay|test|solution|database|benchmark|application)\b|\bfirst-ever\b|"
         r"\bnovel\b|\bunprecedented\b|\bpioneering\b|\bgroundbreaking\b|\bstate-of-the-art\b")),
     ("generality", _rx(
-        r"\balways\b|\binvariably\b|\buniversal(?:ly)?\b|\bin (?:all|every) (?:[\w-]+ ){0,1}?(?:cases?|settings?|"
+        r"\balways\b|\binvariably\b|\buniversal(?:ly)?\b|\bin (?:all|every) (?!\d)(?:[\w-]+ ){0,1}?(?:cases?|settings?|"
         r"populations?|patients|individuals|samples|species|tissues|conditions|contexts?|cohorts?)\b|"
-        r"\bacross all\b|\bregardless of\b|\birrespective of\b|\bgenerali[sz]able\b|"
+        r"\bacross all\b(?!\s+\d)|\bregardless of\b|\birrespective of\b|\bgenerali[sz]able\b|"
         r"\bbroadly applicable\b|\bin any (?:[\w-]+ )?(?:setting|population|"
         r"species|tissue|genome|context)\b")),
 )
@@ -1086,7 +1162,12 @@ def _norm_number(s: str) -> str:
     "181×") read as the ratio itself, which "a factor of 181" also states. Units that change the value stay."""
     s = s.replace("−", "-").replace("\u2009", "").replace("\u00a0", "").replace(" ", "")
     s = re.sub(r"(?:-?fold|×)$", "", s)
-    return re.sub(r"(?<=\d),(?=\d{3}(?!\d))", "", s).lower()
+    s = re.sub(r"(?<=\d)-(?=[A-Za-z%°])", "", s)  # "50-kb" is "50 kb"
+    s = re.sub(r"(?<=\d),(?=\d{3}(?!\d))", "", s)
+    if m := re.fullmatch(r"([-+]?\d+(?:\.\d+)?)([kKM])(.*)", s):  # "20k" is 20000, "1.5M" 1500000
+        value = float(m.group(1)) * (1_000_000 if m.group(2) == "M" else 1000)
+        s = (f"{value:.0f}" if value.is_integer() else f"{value:g}") + m.group(3)
+    return s.lower()
 
 
 def _expand_numeric(group: str) -> list[int]:
@@ -1400,10 +1481,31 @@ DECLARATION_CUES = _rx(
     r"\bcontributed equally\b|\bauthors? (?:read|approved|have read)\b")
 
 
+# An attribution a data provider prescribes ("Data were obtained from the X Project, which is funded by Y"): its
+# subject is the provider or its data, not this work, so it declares nothing of the authors' (RM19 R25).
+PROVIDER_SUBJECT = _rx(
+    r"\b(?:data|samples?|resources?|genotypes?|datasets?|images?|records?|specimens?|cell lines?)\b[^.]{0,80}?"
+    r"\b(?:obtained|provided|generated|downloaded|accessed|made available|came|were from|was from|derive[ds]?)\b|"
+    r"\b(?:project|consortium|biobank|database|resource|initiative|programm?e|repository|atlas|portal|cohort)\b"
+    r"[^.]{0,40}?\b(?:is|was|were|are|has been|have been)\s+(?:\w+\s+)?(?:funded|supported|sponsored)\b")
+OWN_SUBJECT = _rx(r"\b(?:this|the present|the current|our) (?:work|study|research|project|paper|analysis)\b|\bwe\b|"
+                  r"\bour\b|\bthe authors?\b|\b[A-Z]\.(?:\s?[A-Z]\.)+")
+FUNDING_HEADING = _rx(r"^\s*(?:[A-Z]?[\d.]+\s+)?(?:funding|financial (?:support|disclosure))")
+
+
+def _attribution(s: Sentence) -> bool:
+    """A provider's prescribed attribution: about the provider or its data, never about this work or its authors,
+    and outside a Funding section."""
+    return bool(PROVIDER_SUBJECT.search(s.text) and not OWN_SUBJECT.search(s.text)
+                and not any(FUNDING_HEADING.match(h) for h in s.section.split(" > ")))
+
+
 def _declares(s: Sentence) -> bool:
     """A sentence under a declarations heading (Competing interests, Consent, Ethics, Funding, Author contributions,
     Acknowledgements), or one with a cue phrase of consent, ethics approval, competing interests, funding or
-    authorship."""
+    authorship; never a data provider's prescribed attribution."""
+    if _attribution(s):
+        return False
     return bool(any(DECLARATION_HEADING.match(h) for h in s.section.split(" > ")) or DECLARATION_CUES.search(s.text))
 
 
@@ -1479,11 +1581,20 @@ def _token_findings(g: Group, bs: list[Sentence], as_: list[Sentence], tok_b: li
                       "from_other_file" if came_from and moved_in else
                       "from_elsewhere" if token in ctx["doc_b"][kind] else  # type: ignore[index]
                       "from_other_file" if came_from else "new")
-            found.append(_finding(kind, "added", "warning" if in_paragraph or came_from and status == "from_other_file"
+            # An Abstract or other summary restating a number the original's body gives adds no number: it is read
+            # against the body sentence by --summary, and here only flagged to check.
+            restated = (kind == "number" and status == "from_elsewhere" and g.after
+                        and all(_in_summary(as_[j].section) for j in g.after))
+            if restated:
+                status = "restated_in_summary"
+            found.append(_finding(kind, "added", "warning" if in_paragraph or restated or came_from
+                                  and status == "from_other_file"
                                   else "protected", g, bs, as_, added=[token], token=token, token_status=status,
                                   token_file=came_from if status == "from_other_file" else None,
                                   note={"new": "It is not in the original.", "from_elsewhere": "It appears "
                                         "elsewhere in the original, but not in this sentence or its paragraph.",
+                                        "restated_in_summary": "A summary restates it from the original's body; "
+                                        "check that it says what the body says (guard.py --summary).",
                                         "moved_within_paragraph": "It moved here from another sentence of the same "
                                         "paragraph.", "from_other_file": f"It came with text moved here from "
                                         f"{came_from}."}[status]))
@@ -2029,6 +2140,9 @@ def _folded(text: str) -> str:
     return " ".join(text.lower().split())
 
 
+REVIEWED = "not a claim change"
+
+
 def parse_authorisations(data: object) -> list[dict[str, object]]:
     """The requested claim changes from a loaded YAML or JSON document: a list of entries, or a mapping with the
     list under `authorised` (or `changes`, for change records). Each entry gives `passages` (folded), `findings`
@@ -2048,6 +2162,13 @@ def parse_authorisations(data: object) -> list[dict[str, object]]:
         if not passages:
             raise ValueError(f"entry {n} needs a passage: at least three words in a row, copied exactly from the "
                              "sentence")
+        if raw.get("reviewed") is not None:
+            if str(raw["reviewed"]).strip().lower() != REVIEWED or not str(raw.get("reason") or "").strip():
+                raise ValueError(f"entry {n}: `reviewed` says `{REVIEWED}` and comes with a `reason` (why the guard's "
+                                 "reading is no claim change)")
+            entries.append({"passages": passages, "shown": given[0], "findings": [], "kinds": [
+                str(k) for k in raw.get("kinds") or []], "reviewed": str(raw["reason"]).strip()})
+            continue
         by = next((raw[k] for k in ("finding", "findings", "finding_ids", "id") if raw.get(k)), None)
         if by is None and raw.get("comment"):
             # A referee comment id ("R2.4") asked for it; a change record's `comment` is a question, never an id.
@@ -2079,6 +2200,12 @@ def authorise(changes: list[dict[str, object]], entries: list[dict[str, object]]
                 continue
             if any(p in t or (len(t.split()) >= 3 and t in p) for p in e["passages"] for t in texts):  # type: ignore[union-attr]
                 used[n] = True
+                if e.get("reviewed"):
+                    # A false reading recorded as one: it no longer fails, and is never shown as a request.
+                    c["reviewed"] = e["reviewed"]
+                    if c["severity"] == "protected":
+                        c["authorised"] = True
+                    continue
                 c["authorised_by"] += [f for f in e["findings"] if f not in c["authorised_by"]]  # type: ignore[operator, union-attr]
                 if c["severity"] == "protected":
                     c["authorised"] = True
@@ -2188,6 +2315,11 @@ def _title_sentence(text: str) -> Optional[Sentence]:
     return Sentence(body, text.count("\n", 0, found[1]) + 1, -1, "Title", _content_words(body), None)
 
 
+def _in_summary(section: str) -> bool:
+    """A sentence under an Abstract, Summary or Highlights heading (a part that restates the body)."""
+    return any(SUMMARY_PART.match(_heading_key(part)) for part in (section.split(" > ") if section else []))
+
+
 def _summary_part(s: Sentence, title: Optional[str], headed: bool) -> Optional[str]:
     """'title', 'abstract' or 'conclusions' for a sentence of a summary part, else None. In a paper with headings, the
     text before the first one (under the title) is its abstract."""
@@ -2288,6 +2420,45 @@ def _definition_only(s: Sentence, paragraph: list[Sentence]) -> bool:
     return len(words) <= DEFINITION_WORDS and not re.search(r"[.!?:][\"\u201d\u2019)*_]*$", s.text.strip())
 
 
+SUMMARY_NUMBER = re.compile(r"(?<![\w.,])[-−]?\d[\d,]*(?:\.\d+)?(?=\s?%|(?![\w]))")
+POINTER_NUMBER = re.compile(r"\b(?:Fig(?:ure)?s?\.?|Tables?|Boxe?s?|Supplementary\s+\w+|Section|Eq(?:uation)?\.?)"
+                            r"\s*S?\d+[a-z]?(?:\s*[-–,]\s*S?\d+[a-z]?)*", re.IGNORECASE)
+
+
+def _value_numbers(text: str) -> list[str]:
+    """The numbers a text states as values: citations, pointers to figures and tables, and years left out."""
+    for pattern in (LINK_CITES, CITE_NUMERIC, CITE_SUPERSCRIPT, CITE_PAREN, POINTER_NUMBER):
+        text = pattern.sub(" ", text)
+    out = []
+    for m in SUMMARY_NUMBER.finditer(text):
+        value = _norm_number(m.group(0)).lstrip("-")
+        if re.fullmatch(r"(?:19|20)\d{2}", value):
+            continue
+        out.append(value)
+    return out
+
+
+def summary_numbers_unstated(text: str, summary: list["Sentence"], title: str) -> list[dict[str, object]]:
+    """Each number an Abstract or Conclusions sentence gives that the rest of the text never states: it may stand only
+    in a figure's image, which no reader of the text can check it against."""
+    counts = Counter(_value_numbers(text))
+    in_summary: Counter = Counter()
+    for x in summary:
+        in_summary.update(_value_numbers(x.text))
+    out: list[dict[str, object]] = []
+    seen: set[str] = set()
+    for x in summary:
+        part = _summary_part(x, title, True) or ""
+        if part == "title":
+            continue
+        for value in _value_numbers(x.text):
+            if value in seen or counts[value] > in_summary[value]:
+                continue
+            seen.add(value)
+            out.append({"part": part, "section": x.section, "line": x.line, "number": value, "sentence": x.text})
+    return out
+
+
 def summary_check(text: str) -> dict[str, object]:
     """Each sentence of the title, the Abstract and the Conclusions against the body sentences closest to it: a claim
     stronger or more general than every one of them, or a scope, limit, null result or evidence status that the
@@ -2379,10 +2550,12 @@ def summary_check(text: str) -> dict[str, object]:
                              "body_sentence": shown.text if shown else None,
                              "removed": f["removed"], "added": f["added"], "strength_summary": f["strength_after"],
                              "strength_body": f["strength_before"]})
+    unstated = summary_numbers_unstated(text, [x for x in summary if x is not named], title)
     return {"mode": "summary", "title": title, "summary_sentences": len(summary), "body_sentences": len(body),
             "findings": findings, "unmatched": unmatched, "no_result": no_result, "missed_threshold": missed,
+            "numbers_unstated": unstated,
             "summary": {"findings": len(findings), "unmatched": len(unmatched), "no_result": len(no_result),
-                        "missed_threshold": len(missed),
+                        "missed_threshold": len(missed), "numbers_unstated": len(unstated),
                         "by_kind": dict(Counter(str(f["kind"]) for f in findings))}}
 
 
@@ -2468,6 +2641,14 @@ def compare(before_text: str, after_text: str, threshold: float = 0.5, *, revisi
                 added[item] -= n
                 if not added[item]:
                     del added[item]
+    # A number a summary part restates from the body (a new Abstract) is accounted for by its sentence's warning.
+    restated = Counter(str(c["token"]) for c in changes
+                       if c["kind"] == "number" and c.get("token_status") == "restated_in_summary")
+    added = protected["numbers"]["added"]
+    for item, n in (restated & Counter(added)).items():
+        added[item] -= n
+        if not added[item]:
+            del added[item]
     if allow_strengthening:
         for c in changes:
             if c["kind"] in CLAIM_KINDS and c["severity"] == "protected":
@@ -2511,7 +2692,8 @@ def compare(before_text: str, after_text: str, threshold: float = 0.5, *, revisi
             report["relocated_in"] = {"passages": len(relocated_in)}
     if authorised is not None:  # likewise only with the requests
         report["authorisations"] = {"entries": len(authorised), "unused": [
-            {"findings": e["findings"], "passage": e["shown"]} for e in unused]}
+            {"findings": e["findings"], "passage": e["shown"]} for e in unused],
+            "reviewed": sum(1 for c in changes if c.get("reviewed") and not c.get("authorised_by"))}
         report["summary"]["unrequested"] = len(unrequested(report))  # type: ignore[index]
     return report
 
@@ -2734,6 +2916,8 @@ def describe(c: dict[str, object]) -> str:
 
 
 def _action(c: dict[str, object], revision: bool) -> str:
+    if c.get("reviewed") and not c.get("authorised_by"):
+        return f"Reviewed: not a claim change ({c['reviewed']})."
     by = c.get("authorised_by")
     if by:
         return f"Asked for by {_listed([str(x) for x in by])}; it is listed so that the authors see it."  # type: ignore[union-attr]
@@ -2765,6 +2949,8 @@ TOKEN_SENTENCES = {
     "new": ("{items} {is} new: {they} {is} not in the original.", "Remove {them} unless the authors supplied {them}."),
     "from_elsewhere": ("{items} {is} new to this sentence and its paragraph; {they} {appear} elsewhere in the "
                        "original.", "Check that {they} {belong} here."),
+    "restated_in_summary": ("{items} {is} restated in a summary part from the original's body.",
+                            "Check that the summary says what the body says (guard.py --summary)."),
     "moved_within_paragraph": ("{items} moved between sentences of the same paragraph.",
                                "Check that {they} still {belong} to the right claim."),
     "moved_within_section": ("{items} moved between two sentences of the same section that are about the same "
@@ -3109,6 +3295,14 @@ def summary_markdown(report: dict[str, object]) -> str:
                       f"  - The body, in {_section(body, title)} (line {u['body_line']}), with {', '.join(why)}: "
                       f"{excerpt(u['body_sentence'])}"]
         lines.append("")
+    unstated: list[dict[str, object]] = report.get("numbers_unstated") or []  # type: ignore[assignment]
+    if unstated:
+        lines += ["## Numbers the summary gives that the text never states", "",
+                  "The rest of the paper's text never gives these numbers; one may stand only in a figure's image, where "
+                  "a reader of the text cannot check it. State each in the Results, or a caption or table, where it "
+                  "comes from.", ""]
+        lines += [f"- {u['number']}, in {_summary_place(u, title)}: {excerpt(str(u['sentence']))}" for u in unstated]
+        lines.append("")
     if unmatched:
         lines += ["## Summary sentences with no close body sentence", "",
                   "No sentence of the body shares enough words with these to be compared. Check that the body "
@@ -3163,7 +3357,14 @@ def main(
         "--summary", help="Check one manuscript: a sentence of the title, the Abstract or the Conclusions that claims "
         "more than the body sentences closest to it, or leaves out a scope, limit or null result the closest one "
         "states, fails")] = False,
+    text_format: Annotated[str, typer.Option(
+        "--format", help="auto (the default: LaTeX for a LaTeX document, else Markdown with its maths), markdown or "
+        "latex. The report's first line says which was read")] = "auto",
 ) -> None:
+    global FORMAT
+    if text_format not in ("auto", "markdown", "latex"):
+        raise typer.BadParameter("--format is auto, markdown or latex.")
+    FORMAT = None if text_format == "auto" else text_format
     if summary:
         if (after is not None or against or revision or only or moved_to or moved_from or relocated or relocated_in
                 or authorised):
@@ -3202,7 +3403,8 @@ def main(
                          authorised=requests, relocated_in=scope, only=only)
     except ValueError as exc:
         raise typer.BadParameter(str(exc)) from exc
-    markdown = to_markdown(report)
+    report["format"] = "latex" if _is_latex(before_text) or _is_latex(after_text) else "markdown"
+    markdown = f"Read as {'LaTeX' if report['format'] == 'latex' else 'Markdown'}.\n\n" + to_markdown(report)
     if json_out:
         json_out.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
     if md_out:

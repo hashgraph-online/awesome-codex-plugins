@@ -1,6 +1,6 @@
 ---
 name: scientific-slides
-description: Build slide decks and presentations for research talks. Use this for making PowerPoint slides, conference presentations, seminar talks, research presentations, thesis defense slides, or any scientific talk. Provides slide structure, design templates, timing guidance, and visual validation. Works with PowerPoint and LaTeX Beamer.
+description: 'Build slide decks and presentations for research talks. Use this for making PowerPoint slides, conference presentations, seminar talks, research presentations, thesis defense slides, or any scientific talk. Provides slide structure, design templates, timing guidance, and visual validation. Works with PowerPoint and LaTeX Beamer. Also covers the former presenting-conference-talks skill: Beamer and PPTX conference talks from a compiled paper with speaker notes and talk script (ML and systems conferences).'
 license: MIT
 allowed-tools: Read Write Edit Bash
 metadata:
@@ -380,6 +380,17 @@ See `skills/pptx/SKILL.md` for complete PowerPoint workflow.
 - **Visual + Research = Impact**: Combine compelling visuals with research-backed context
 - **You are the presentation, slides are visual support**: They should enhance, not replace your talk
 
+## Folded skill: presenting-conference-talks
+
+The former `presenting-conference-talks` skill (turning a compiled paper into a conference talk: Beamer PDF and editable PPTX, speaker notes, talk script, slide counts per talk type) now lives in references.
+
+| Need | Read |
+|---|---|
+| Oral, spotlight or invited ML/systems talk from a paper: slide counts, structure, notes, script, output formats | `references/presenting-conference-talks.md` |
+| Slide templates | `references/presenting-conference-talks/slide-templates.md` |
+
+Every number on a slide must come from the paper; check it against the source before finishing.
+
 ## Agent operating procedure
 
 1. **Check the environment.** Confirm the data source, the message each figure must convey, and the target medium (journal, poster, slides).
@@ -404,6 +415,5 @@ See `skills/pptx/SKILL.md` for complete PowerPoint workflow.
 
 ## Related skills
 
-- `presenting-conference-talks`: Generates conference presentation slides (Beamer LaTeX PDF and editable PPTX) from a compiled paper with speaker notes and talk script.
 - `pptx-posters`: Create and audit editable scientific posters in macro-free PowerPoint (.pptx) from author-approved local content and assets.
 - `latex-posters`: Creates research posters in LaTeX with beamerposter, tikzposter, or baposter, covering page sizes (A0, A1, 36x48 inch), multi-column layout…

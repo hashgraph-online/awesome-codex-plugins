@@ -1,7 +1,7 @@
 // Purpose: v0.10 — keep Claude Code's prompt cache readable after the engine changed the history. Claude Code marks
 // the end of each request for the cache: the last two messages (with two marks in the system prompt, the four
 // allowed). A read lands only where an earlier request wrote a mark; Anthropic looks back from this request's marks
-// for one, but in a long-task eval (docs/v0.10/plan.md) it missed marks 6 places back, while a mark put on the very
+// for one, but in a long-task eval (docs/history/v0.10/plan.md) it missed marks 6 places back, while a mark put on the very
 // place was read every time. When the engine changes a message (an earlier turn's images become placeholders),
 // Claude Code's marks all sit after the change; 7–9 requests a run read only the system prompt and wrote the whole
 // conversation again. So the engine places the message marks itself:
@@ -83,7 +83,8 @@ function blockBefore(messages: Json[], at: Mark): Mark | null {
 
 export type Placed = { messages: Json[]; marks: { read: Mark | null; prepare: Mark | null; dropped: Mark[] } | null };
 
-export function keepCacheRead(messages: Json[], previous: SentPrefix[], outside: number, volatile: Mark | null = null): Placed {
+export function keepCacheRead(messages: Json[], previous: SentPrefix[], outside: number, volatile: Mark | null = null,
+  preferWrite = false): Placed {
   const none = { messages, marks: null };
   const current = marksOf(messages);
   const end = current.at(-1);
@@ -99,6 +100,12 @@ export function keepCacheRead(messages: Json[], previous: SentPrefix[], outside:
   const chosen = [...wanted];
   if (!chosen.some((mark) => same(mark, end))) chosen.push(end);
   chosen.splice(slots);
+  // Repeated misses on a confirmed prefix can justify trading only a
+  // speculative, newly inserted read for the host's own last write. A
+  // shared read/prepare mark or an existing read is never displaced.
+  const replaceRead = preferWrite && slots > 0 && read && !current.some(mark => same(mark, read)) &&
+    !(prepare && same(prepare, read)) && !chosen.some(mark => same(mark, end));
+  if (replaceRead) chosen[0] = end;
   // Room left: Claude Code's other marks stay, latest first.
   for (const mark of [...current].reverse()) if (chosen.length < slots && !chosen.some((other) => same(other, mark))) chosen.push(mark);
   if (!chosen.length) return none;
@@ -121,5 +128,5 @@ export function keepCacheRead(messages: Json[], previous: SentPrefix[], outside:
       }),
     };
   });
-  return { messages: next, marks: { read, prepare, dropped: current.filter((mark) => !keep(mark)) } };
+  return { messages: next, marks: { read: replaceRead ? null : read, prepare, dropped: current.filter((mark) => !keep(mark)) } };
 }

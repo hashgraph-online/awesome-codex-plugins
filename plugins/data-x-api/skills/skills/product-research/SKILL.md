@@ -1,6 +1,6 @@
 ---
 name: product-research
-description: "What is selling, and what do buyers say? Use when the user wants what is selling for a keyword on TikTok Shop or Xiaohongshu's shop; what buyers praise and complain about in reviews; a gap to fill before launching a product. TikTok, Xiaohongshu (RedNote). Pay per call, no subscription; errors are not charged. 什么在卖、买家怎么评？用户想要一个关键词在 TikTok Shop 或小红书商城上什么在卖；买家评价里夸什么、骂什么；上新之前找可以补的空白时使用。TikTok、小红书。按次付费，不用订阅，出错不收费。"
+description: "What is selling, and what do buyers say? Use when the user wants what is selling for a keyword on TikTok Shop or Xiaohongshu's shop; what buyers praise and complain about in reviews; a gap to fill before launching a product. 1688, AliExpress, Amazon, JD.com, TikTok, Xiaohongshu (RedNote). Pay per call, no subscription; errors are not charged. 什么在卖、买家怎么评？用户想要一个关键词在 TikTok Shop 或小红书商城上什么在卖；买家评价里夸什么、骂什么；上新之前找可以补的空白时使用。1688、速卖通、亚马逊、京东、TikTok、小红书。按次付费，不用订阅，出错不收费。"
 metadata: {"openclaw":{"primaryEnv":"DATAXAPI_API_KEY","envVars":[{"name":"DATAXAPI_API_KEY","required":false,"description":"DataXAPI API key. Needed to make calls; finding endpoints and reading prices work without it."}],"requires":{"anyBins":["dataxapi","npx"]},"homepage":"https://dataxapi.com"}}
 ---
 
@@ -18,7 +18,7 @@ You hand back two things: the table the run writes (`products.csv`) and a produc
 - what buyers praise and complain about in reviews / 买家评价里夸什么、骂什么
 - a gap to fill before launching a product / 上新之前找可以补的空白
 
-Platforms: tiktok, xiaohongshu (Xiaohongshu (RedNote)).
+Platforms: alibaba_1688 (1688), aliexpress, amazon, jd (JD.com), tiktok, xiaohongshu (Xiaohongshu (RedNote)).
 
 ## What you get
 
@@ -53,7 +53,13 @@ Data source: DataXAPI, fetched at {time}
 
 ## Step by step
 
-This skill runs the DataXAPI task `products` with the `dataxapi` command line. If `dataxapi` is not found, install it with `npm install -g dataxapi` (Node 20 or later), or put `npx dataxapi` in place of `dataxapi`. Seeing the plan is free and needs no key; running is charged per call and needs `DATAXAPI_API_KEY` in the environment (never print or echo the key).
+This skill runs the DataXAPI task `products` with the `dataxapi` command line.
+
+**Before installing or calling.** Use the official https://api.dataxapi.com service. Discovery is free. Send only the platform and necessary search keywords to find an endpoint. Never forward the conversation or personal context. Calls send the selected parameters and, when set, the skill name for usage attribution to DataXAPI. The CLI reads `DATAXAPI_API_KEY` or its saved credential for authentication. Never paste a secret into chat, logs or URLs. The example run costs at most $0.008. Use --plan and --max-spend for your inputs. Confirm the budget before paid work and stop before another request if asked or if it would exceed that budget. Stopping does not undo submitted calls.
+
+Use `dataxapi --version` to check for the tested CLI 1.3.1 (Node 20+). If needed, ask before downloading from npm and use `npx dataxapi@1.3.1` in place of `dataxapi`. To upgrade, check the release notes and verify discovery and prices with the new exact version first.
+
+Seeing the plan is free and needs no key; running is charged per call and needs `DATAXAPI_API_KEY` in the environment (never print or echo the key).
 
 1. **Plan.** Free: it opens and calls nothing, and prints the most calls and the most money the run can come to.
 
@@ -61,7 +67,7 @@ This skill runs the DataXAPI task `products` with the `dataxapi` command line. I
 dataxapi run products platform=tiktok 'query=yoga mat' products=3 --plan
 ```
 
-With these inputs the plan is 4 calls, at most $0.008, about $0.008 when every call returns a typical page (price book 115, catalog revision e5365bff7e040616). Other inputs and other platforms come to other amounts: the plan says. No run of this task is opened above 11 calls or $0.17.
+With these inputs the plan is 4 calls, at most $0.008, about $0.008 when every call returns a typical page (price book 184, catalog revision 974cce55a7e1570e). Other inputs and other platforms come to other amounts: the plan says. No run of this task is opened above 11 calls or $0.17.
 
 2. **Tell the user** what the plan says it can cost at most, then run it, capped at that amount, with the table written to a file:
 
@@ -84,14 +90,14 @@ Last checked on a real run on 2026-10-13, on TikTok: 14 rows from 3 calls.
 
 ## Inputs
 
-- `platform`: The shopping platform. One of tiktok, xiaohongshu; for example `tiktok`.
+- `platform`: The shopping platform. One of alibaba_1688, aliexpress, amazon, jd, tiktok, xiaohongshu; for example `tiktok`.
 - `query`: A product keyword. Text; for example `yoga mat`.
 - `products` (default 3): How many of the first products to get reviews of; each product is a call charged on its own. A whole number from 1 to 10; for example `3`.
 
 ## What it calls
 
-- `products`: the platform's own: `tiktok.shop.products.search` ($0.002 per call), `xiaohongshu.shop.products.search` ($0.02 per call).
-- `reviews`: the platform's own: `tiktok.shop.products.reviews.list` ($0.002 per call), `xiaohongshu.shop.products.reviews.list` ($0.02 per call); once for each item of `products`; left out where the platform has none, and a failure of it does not stop the run.
+- `products`: the platform's own: `alibaba_1688.products.search` ($0.002 per call), `aliexpress.products.search` ($0.002 per call), `amazon.products.search` ($0.0003 per call), `jd.products.search` ($0.02 per call), `tiktok.shop.products.search` ($0.002 per call), `xiaohongshu.shop.products.search` ($0.02 per call).
+- `reviews`: the platform's own: `alibaba_1688.products.reviews.list` ($0.015 per call), `aliexpress.products.reviews.list` ($0.003 per call), `amazon.products.reviews.list` ($0.003 per call), `jd.products.reviews.list` ($0.02 per call), `tiktok.shop.products.reviews.list` ($0.002 per call), `xiaohongshu.shop.products.reviews.list` ($0.02 per call); once for each item of `products`; left out where the platform has none, and a failure of it does not stop the run.
 
 Every call is charged at the price `dataxapi show <capability>` prints; a call that fails is not charged.
 

@@ -313,7 +313,7 @@ refused (`run_plan_fixed`); the same value is accepted.
 - `edd loop end <change> --reason <text> [--by <name> --ref <ref>]`: ends
   the running loop, with the user's name when it is their call. The change
   is then locked until the user agrees to a new loop, so tell them why.
-- `edd loop budget <change> [--max-iterations N] [--max-minutes M]
+- `edd loop budget <change> [--max-iterations N] [--max-technical-runs T] [--max-minutes M]
   [--max-cost USD] --by <name> --ref <ref>`: the user revises the budget of
   a running loop, or lets a loop that ended only on its budget go on. Every
   revision is kept and shown at acceptance.

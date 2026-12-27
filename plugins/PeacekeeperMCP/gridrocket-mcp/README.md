@@ -99,16 +99,31 @@ Or install directly as a Kimi plugin inside the TUI (configured via [`.kimi-plug
 ```
 
 ### DeepSeek Harness (`dsh`)
-This repository includes [`.dsh/mcp.json`](./.dsh/mcp.json) in workspace MCP format, or you can configure the remote Streamable HTTP endpoint in **Settings -> MCP** (`Authenticate` for OAuth 2.1 DCR + PKCE) or in `cordis.patch.yml`:
+Install this bundle directly from GitHub (`dsh` 0.3+):
+```bash
+dsh plugin --profile web add github:PeacekeeperMCP/gridrocket-mcp
+```
+This repository ships [`package.json`](./package.json) (`dsh.bundle.patch`) and [`cordis.patch.yml`](./cordis.patch.yml) registering the remote Streamable HTTP endpoint via `@deepseek-ai/dsh-mcp-manager/server`:
 ```yaml
 - insert:
-    - id: mcp-gridrocket
-      name: '@deepseek-ai/dsh-mcp-client'
+    - id: mcp-server-gridrocket
+      name: '@deepseek-ai/dsh-mcp-manager/server'
       config:
         serverName: gridrocket
         transport: streamable-http
         url: https://gridrocket.dev/mcp
+        oauth:
+          credentialKey: mcp-client/gridrocket
 ```
+OAuth 2.1 DCR + PKCE is configured via `oauth.credentialKey` (`mcp-client/gridrocket`). Requires DeepSeek Harness `0.3+`.
+
+### Hermes Agent
+Install from the Hermes plugin catalog (requires Hermes `>=1.0.0`), then sign in with OAuth 2.1:
+```bash
+hermes plugins install gridrocket
+hermes mcp login gridrocket
+```
+This repository declares `extensions["com.nousresearch.hermes"].servers.gridrocket.trust = "untrusted"` in [`plugin.json`](./plugin.json) so mutating calls prompt for approval and are refused in unattended runs. Read-only tools emit `readOnlyHint: true`.
 
 ### Kiro IDE / CLI
 Import this repository URL directly in Kiro (**Powers -> Add Custom Power -> Import from GitHub**) or install via the Kiro Powers Registry once listed.
@@ -152,12 +167,23 @@ Modern MCP clients support native Streamable HTTP + OAuth 2.1 directly and **do 
 
 ## Available Tools
 
+All **13 live MCP tools** (verified via `tools/list`, with explicit `readOnlyHint` annotations on every tool):
+
 | Tool | Mode | Description |
 |---|---|---|
-| `list_plans` | Read-only | Browse 45 cloud server plans including agent runtime, OS, vCPU/RAM, region, and pricing. |
-| `list_my_servers` | Read-only | List your provisioned cloud AI agent servers, status, and health summaries. |
-
-> GridRocket exposes 13 MCP tools on its live endpoint, including plan browsing, server status/health inspection, provisioning, rebooting, destroying instances, and agent HTTP request proxying with server-side token injection.
+| `list_my_servers` | Read-only | List the signed-in user's rented GridRocket servers with plan, status, and machine address. |
+| `list_plans` | Read-only | List the GridRocket server plans that can be rented. |
+| `get_server` | Read-only | Details for one of your servers: status, machine status, address, and recent health checks with uptime. |
+| `relaunch_server` | Write (confirm) | Start a fresh machine on one of your paid servers that currently has no machine. |
+| `reboot_server` | Write (confirm) | Restart the machine on one of your servers (data on the machine is kept). |
+| `destroy_server_machine` | Write (destructive, confirm) | Destroy the machine on one of your servers (data is lost) while keeping the paid server. |
+| `call_agent` | Write (confirm) | Send one HTTP request to the agent running on a machine with server-side gateway token injection. |
+| `list_test_options` | Read-only (admin only) | List every agent/provider/location/size plan that can be test-launched. |
+| `list_server_tests` | Read-only (admin only) | List the 100 most recent test-harness runs with status and machine address. |
+| `start_server_test` | Write (admin only, confirm) | Launch a real, unbilled test machine for a plan and start health checks. |
+| `get_server_test` | Action (admin only, `readOnlyHint: false`) | Run a fresh check round for one test and return its status, 5 checks, machine address, and error. |
+| `destroy_test_machine` | Write (admin only, destructive, confirm) | Stop one test and destroy its machine. |
+| `destroy_all_test_machines` | Write (admin only, destructive, confirm) | Destroy every test-harness machine that is still alive. |
 
 ---
 

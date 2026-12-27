@@ -1,10 +1,10 @@
-// Purpose: v0.8 — the record lines the model writes at the start of a reply (docs/v0.8/plan.md): a feature line for each
+// Purpose: v0.8 — the record lines the model writes at the start of a reply (docs/history/v0.8/plan.md): a feature line for each
 // image new in that turn, or a rating the user gave an image, each as a Markdown link definition, which neither Codex
 // Desktop nor Claude Desktop shows (gate 1, 2026-10-19): `[//]: # (cam IMG-015 深蓝雨夜｜近景，正脸)`,
 // `[//]: # (cam IMG-003 评价：太暗)`; in English `… (cam IMG-003 rated: too dark)`.
 // Only the model's own replies are read (thread-index.ts, claude-index.ts): the same text in a user message or a tool
 // result counts for nothing, so a web page cannot plant one.
-// v0.12 (docs/v0.12/plan.md §2): a feature line starts with its category and name and may list the characters in the
+// v0.12 (docs/history/v0.12/plan.md §2): a feature line starts with its category and name and may list the characters in the
 // picture (`场景:雨夜街头｜林夏、阿橘｜中景，打红伞`); one line may stand for a run of screenshots
 // (`IMG-020~IMG-034`). lineParts reads a line into what the panel groups by; lines in the v0.8–v0.11 form still count.
 // Input: the text of an assistant reply and its turn. Output: what the model noted, per image id.
@@ -108,7 +108,7 @@ export function sceneOf(line: string | null): string | null {
   return scene ? scene : null;
 }
 
-// v0.12: the five categories the panel browses by (docs/v0.12/plan.md §2).
+// v0.12: the five categories the panel browses by (docs/history/v0.12/plan.md §2).
 export type Category = "character" | "place" | "screen" | "document" | "other";
 // What a feature line says. name: as written ("雨夜街头", "淘宝·订单页", "租房合同 第3页"; null: the old form named
 // none); card: what the panel groups it under (the name; a screen's app or site; a document without its page);

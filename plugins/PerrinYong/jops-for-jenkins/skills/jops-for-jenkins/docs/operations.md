@@ -37,6 +37,18 @@ jops artifact fetch --match '*.json' --sha256 --dir json-42 team/app 42
 
 For a known run, use `jops run inspect team/app 42` for archives or `jops run diagnose --max-bytes 8192 team/app 42` for failure evidence. Missing tests, stages, plugins or permissions cannot establish success.
 
+### Parallel build failures
+
+If the console ends with another branch's output, start with `sources.failedSteps.data[]` in `run diagnose`. For example, the console might only say “exit code 7” while the failing step shows the missing header.
+
+```json
+{"stageId":"6","stage":"Build","branch":"compiler","stepId":"11","step":"Windows Batch Script","log":{"status":"available","data":"MISSING_HEADER_123 \r\n"}}
+```
+
+JOps asks the [Pipeline REST API](https://github.com/jenkinsci/pipeline-stage-view-plugin/blob/master/rest-api/README.md) for up to four `FAILED` stages and four distinct failed steps per build. It follows unambiguous parent links to a branch label and reads each step's `wfapi/log`. Nested stages can hide the parent. An absent `branch` means unknown. Check all candidates before assigning a cause. An aborted sibling alone is insufficient evidence.
+
+Check both `failedSteps.status` and each `log.status` for gaps or truncation. Step excerpts share at most half of `--max-bytes` (64 KiB total by default). The remaining budget goes to the merged console tail. If the plugin, permissions or step output are missing, use `sources.stages`, `sources.tests` and `sources.log` as available. To read earlier console output, use `jops run log --start 0 --max-bytes 8192 team/app 42` with the appropriate server byte offset.
+
 ### Discover jobs and inputs
 
 Use `jops job search --folder team android` for a case-insensitive substring of a visible child name. Omit the fragment to browse a named folder or omit the folder to search from root. Defaults are two levels and 20 results. Set `--depth` (1–5) and `--limit` (1–100). Search visits at most 20 folders and scans the first 500 entries in each. Omitted entries and 403/404 child folders set `truncated`. The latter count toward `skipped`. Jenkins can hide inaccessible items. Writes require the exact path.

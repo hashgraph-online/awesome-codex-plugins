@@ -22,6 +22,7 @@ import { basename, dirname, join, relative, toNamespacedPath } from "node:path";
 import { zstdDecompressSync } from "node:zlib";
 import { sqliteHome } from "./codexconfig.ts";
 import { inferRecalled } from "./recalled.ts";
+import { nativeVideoImageKeys } from "./video-native.ts";
 import { findImages, type ImageRef } from "../protocols/openai-responses/images.ts";
 import { readLines, readRecord } from "../../core/jsonl.ts";
 import { imageDigest, rememberImageDigest } from "../../core/images.ts";
@@ -39,10 +40,16 @@ export type IndexedImage = ImageRef & SessionImage;
 type CodexCopy = FetchedCopy & { compacted?: boolean; alias?: string };
 export type ThreadIndex = Omit<SessionIndex<IndexedImage>, "copies"> & {
   copies: Map<string, CodexCopy>;
+  // Legacy flat tool frames keep their original panel IDs and manual marks.
+  // They are not independently recoverable screenshots.
+  nativeVideoKeys?: ReadonlySet<string>;
   aliases?: Map<string, IndexedImage>;
-  compaction?: { before: number; notes: Map<string, Notes> };
+  compaction?: { before: number; notes: Map<string, Notes>; marker?: Json };
   requestAmbiguous?: boolean;
-  requestTurn?: { start: number; disabled: string[] | null; compactions?: number[] };
+  requestTurn?: { start: number; disabled: string[] | null; compactions?: number[]; compactionThrough?: number };
+  // Original item positions of earlier turns still visible after the last
+  // compaction. Only used to reproduce the wording of earlier placeholders.
+  earlierTurns?: Map<number, { id: string; start: number; end: number }>;
 };
 export type Parsed = { offset: number; type: string; payload: Json; timestamp: string | null };
 type FileStamp = { ino: number; size: number; mtimeMs: number; ctimeMs: number };
@@ -65,11 +72,20 @@ function walk(directory: string): string[] {
 
 // Index media while its bytes are available. A later explicit fetch reads just the owning line of a plain rollout.
 const indexedPixels = new WeakMap<object, string | null>();
-// A verified fetch also rereads small inline images. Keep their source out of the
+// A verified fetch also rereads small inline media. Keep their source out of the
 // serialized item and record the offset in the decompressed byte stream.
-type Source = { file: string; offset: number; length: number };
+type Source = {
+  file: string; offset: number; length: number;
+  audioDigest?: string;
+  audioLoaders?: Map<number, () => string>;
+};
 const sources = new WeakMap<object, Source>();
 const deferredImageUrls = new WeakMap<object, () => string>();
+
+function audioParts(item: Json): Json[] | undefined {
+  if (Array.isArray(item.output)) return item.output;
+  if (item.type === "message" && item.role === "user" && Array.isArray(item.content)) return item.content;
+}
 
 // A single non-Latin character can make a JSON source containing many MB
 // of base64 a two-byte V8 string. Separate long, unescaped ASCII values
@@ -122,9 +138,10 @@ function parseRecord(line: Buffer, offset: number, file: string, cache: RowCache
     cache.firstInvalid ??= offset;
   }
   let retained = line.length;
+  let hasAudio = false;
+  const source: Source = { file, offset, length: line.length };
   if (compactAll && (!record.payload || typeof record.payload !== "object")) throw new Error("missing rollout payload");
   if ((compactAll || line.length >= 4096) && record.payload && typeof record.payload === "object") {
-    const length = line.length;
     const deferred: { path: string[]; digest?: ReturnType<typeof imageDigest>; pixels?: string | null }[] = [];
     function visit(value: Json, path: string[]): void {
       for (const [key, child] of Object.entries(value)) {
@@ -132,9 +149,11 @@ function parseRecord(line: Buffer, offset: number, file: string, cache: RowCache
         if (typeof child !== "string" || (!compactAll && child.length < 4096)) continue;
         const inline = key === "image_url" && (value.type === "input_image" || value.type === "output_image")
           ? /^data:([^;,]+);base64,/.exec(child) : null;
+        const audio = key === "audio_url" && value.type === "input_audio" && /^data:audio\//i.test(child);
         const generated = key === "result" && value.type === "image_generation_call";
         // Event messages can contain additional copies that aren't used to build the timeline.
-        if (!inline && !generated && !(record.type === "event_msg" && path.includes("images"))) continue;
+        if (!inline && !audio && !generated && !(record.type === "event_msg" && path.includes("images"))) continue;
+        if (audio) hasAudio = true;
         const data = inline ? child.slice(inline[0].length) : child;
         const digest = inline || generated ? imageDigest(value, data, inline?.[1] ?? "image/png") : undefined;
         deferred.push({ path: [...path, key], digest, pixels: digest ? pixelHashOfData(digest, data) : null });
@@ -150,14 +169,23 @@ function parseRecord(line: Buffer, offset: number, file: string, cache: RowCache
         let owner = record.payload;
         for (const step of path.slice(0, -1)) owner = owner[step];
         if (digest) { rememberImageDigest(owner, digest); indexedPixels.set(owner, pixels ?? null); }
-        const loader = loadField(file, offset, length, path, digest?.contentId);
+        const loader = loadField(source, path, digest?.contentId);
         if (path.at(-1) === "image_url") deferredImageUrls.set(owner, loader);
+        if (path.at(-1) === "audio_url" && path.length === 3 && record.type === "response_item" &&
+            (path[0] === "output" || path[0] === "content")) {
+          (source.audioLoaders ??= new Map()).set(Number(path[1]), loader);
+        }
         Object.defineProperty(owner, path.at(-1)!, { enumerable: true, get: loader });
       }
     }
   }
+  // Bind even small, non-deferred clips to the complete original line.
   if (record.type === "response_item" && record.payload && typeof record.payload === "object") {
-    sources.set(record.payload, { file, offset, length: line.length });
+    hasAudio ||= audioParts(record.payload)?.some(part => part?.type === "input_audio") ?? false;
+    sources.set(record.payload, source);
+  }
+  if (hasAudio && cache.firstInvalid === undefined) {
+    source.audioDigest = createHash("sha256").update(line).update("\n").digest("hex");
   }
   cache.weight += Math.max(128, retained) * 4;
   cache.records.push({ offset, type: record.type, payload: record.payload ?? {}, timestamp: record.timestamp ?? null });
@@ -194,12 +222,14 @@ function readAt(file: string, offset: number, length: number): Json {
     : readRecord(file, offset, length, parseLine);
 }
 
-function loadField(file: string, offset: number, length: number, path: string[], contentId?: string) {
+function loadField(source: Source, path: string[], contentId?: string) {
   return () => {
+    const { file, offset, length } = source;
     const plain = file.replace(/\.zst$/, "");
     const current = existing(plain);
     if (!current) throw missing(plain);
-    let value = readAt(current, offset, length).payload;
+    let value = (path.at(-1) === "audio_url" && source.audioDigest
+      ? checkedAudioRow(current, source) : readAt(current, offset, length)).payload;
     for (const step of path) value = value[step];
     if (contentId) {
       const data = path.at(-1) === "image_url" ? value.slice(value.indexOf(",") + 1) : value;
@@ -538,7 +568,7 @@ const available = new WeakMap<object, { key: string; contentId: string; digest: 
 // Hash the exact bytes of a previously verified row, including its terminator.
 // After an append the old bytes could also have changed. Check them directly
 // without rebuilding the large JSON string or decoding all of its image URLs.
-// No hashing is done by the ordinary cold index reader.
+// Native audio records also use this digest at first read.
 function checkedRow(file: string, { offset, length }: Source, hashOnly: boolean, batch: ReadBatch) {
   const hash = createHash("sha256");
   const size = length + 1;
@@ -564,8 +594,70 @@ function checkedRow(file: string, { offset, length }: Source, hashOnly: boolean,
   return { digest: hash.digest("hex"), raw: hashOnly ? undefined : parseLine(bytes) };
 }
 
+function checkedAudioRow(file: string, source: Source, batch: ReadBatch = {}): Json {
+  const row = checkedRow(file, source, false, batch);
+  if (row.digest !== source.audioDigest) throw new Error("rollout audio changed");
+  return row.raw!;
+}
+
+// Read the whole original once, even for a result containing many clips.
+// Replacement histories have lazy fields for serialization but no source here.
+export function verifiedAudioParts(item: Json, batch: ReadBatch = {}): Map<number, string> | undefined {
+  const source = sources.get(item);
+  if (!source?.audioDigest) return;
+  try {
+    const file = existing(source.file.replace(/\.zst$/, ""));
+    if (!file) return;
+    const row = checkedAudioRow(file, source, batch);
+    const actual = row.payload;
+    if (row.type !== "response_item" || actual?.type !== item.type || actual.id !== item.id ||
+        actual.call_id !== item.call_id || actual.role !== item.role ||
+        actual.internal_chat_message_metadata_passthrough?.turn_id !== item.internal_chat_message_metadata_passthrough?.turn_id) return;
+    const parts = audioParts(actual), indexed = audioParts(item);
+    if (!parts || !indexed || parts.length !== indexed.length) return;
+    const result = new Map<number, string>();
+    for (const [i, part] of parts.entries()) {
+      if (part?.type !== indexed[i]?.type) return;
+      if (part?.type !== "input_audio") continue;
+      const url = part.audio_url;
+      if (typeof url !== "string" || !url) return;
+      const field = Object.getOwnPropertyDescriptor(indexed[i], "audio_url");
+      if (!field || (field.get ? field.get !== source.audioLoaders?.get(i) : field.value !== url)) return;
+      result.set(i, url);
+    }
+    if (result.size) return result;
+  } catch { /* Changed or unavailable original. */ }
+}
+
+// Only a direct, text-only result can be paged back. No getters, file
+// arguments or embedded URLs from tool output are evaluated here.
+export function toolText(item: Json): string | undefined {
+  if (item.type !== "function_call_output" && item.type !== "custom_tool_call_output") return;
+  if (typeof item.output === "string") return item.output;
+  if (!Array.isArray(item.output) || item.output.length !== 1) return;
+  const part = item.output[0];
+  if (part?.type === "input_text" && typeof part.text === "string" &&
+      Object.keys(part).every(k => k === "type" || k === "text")) return part.text;
+}
+
+export function verifiedToolText(item: Json,batch:ReadBatch={}): string | undefined {
+  const source = sources.get(item);
+  if (!source) return;
+  try {
+    const file = existing(source.file.replace(/\.zst$/, ""));
+    if (!file) return;
+    const row = checkedRow(file, source, false, batch).raw;
+    const actual = row?.payload;
+    if (row?.type !== "response_item" || actual?.type !== item.type || actual.id !== item.id ||
+        actual.call_id !== item.call_id || actual.role !== item.role ||
+        actual.internal_chat_message_metadata_passthrough?.turn_id !== item.internal_chat_message_metadata_passthrough?.turn_id) return;
+    const text = toolText(actual);
+    if (text === toolText(item)) return text;
+  } catch { /* Changed or unavailable original. */ }
+}
+
 function occurrence(index: ThreadIndex, image: IndexedImage) {
-  if (index.byKey.get(image.key) !== image || !index.images.includes(image) ||
+  if (index.nativeVideoKeys?.has(image.key) || index.byKey.get(image.key) !== image || !index.images.includes(image) ||
     !image.mime?.startsWith("image/") || image.base64Chars <= 0) return null;
   const item = index.items?.[image.item];
   if (!item) return null;
@@ -665,6 +757,7 @@ export function buildIndex(threadId: string, history: Parsed[], options: { chron
   const copies = new Map<string, CodexCopy>();
   const aliases = new Map<string, IndexedImage>();
   const refs = findImages(items);
+  const nativeVideoKeys = nativeVideoImageKeys(items, refs);
   if (options.strict) {
     const occurrences = new Map<string, ImageRef>();
     for (const ref of refs) {
@@ -716,6 +809,7 @@ export function buildIndex(threadId: string, history: Parsed[], options: { chron
   }
   if (compaction) for (const entry of images) if (entry.item < compaction.before && !compaction.kept.has(entry.key)) entry.compacted = true;
   return { threadId, images, byKey, turns: turnNumbers.size, turnNumbers, copies, notes, items, interrupted,
+    ...(nativeVideoKeys?.size ? { nativeVideoKeys } : {}),
     ...(aliases.size ? { aliases } : {}), ...(compaction ? { compaction: { before: compaction.before, notes: compaction.notes } } : {}) };
 }
 
@@ -851,7 +945,7 @@ export function sessionMetaOf(sessionsDir: string, threadId: string): Json | nul
 
 const noteTakers = new LruCache<boolean>();
 
-// v0.8: whether a thread's model writes feature lines (docs/v0.8/plan.md): the user's own tasks and their forks, not a
+// v0.8: whether a thread's model writes feature lines (docs/history/v0.8/plan.md): the user's own tasks and their forks, not a
 // subagent (started with history or without) or one of Codex's internal tasks. Without a first line yet, yes, and not
 // cached: a subagent's first request can come before its rollout is written (v0.7); a user's task's rarely does.
 export function writesNotes(sessionsDir: string, threadId: string): boolean {

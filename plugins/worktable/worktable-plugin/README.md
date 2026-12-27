@@ -15,8 +15,14 @@ your other connected agents can open it, edit it, and continue it later.
 - One remote MCP connection to `https://app.worktable.cloud/api/mcp`.
 - Six workflow skills: find and synthesize context, create or update Docs,
   create or manage interactive HTML Docs, create or manage Records, review with
-  annotations, and collaborate in threads. Each reads its current guide from
-  Worktable, so it stays current in apps that keep their own copy.
+  annotations, and collaborate in threads. Each reads its guide from Worktable
+  when the agent doesn't already have it for the current task.
+
+These built-in workflows are separate from skills your team saves in the
+[Library](https://docs.worktable.dev/agents/skills/#your-teams-skills).
+Your agent can still offer to save useful work. If it checks the Library on
+every task, check its own instructions and any older copy of **Check the
+Library** you installed separately.
 
 The plugin contains no hooks, background listeners, executables, or
 credentials, and its skills never run local commands. Thread checks happen only
@@ -104,7 +110,8 @@ then choose **Save** and **Connect**.
 The Gemini app takes one skill folder and never updates it. Download
 [worktable.tar](https://docs.worktable.dev/downloads/skills/gemini/worktable.tar),
 unpack it, then open **Customize**, then **Skills**, and upload the `worktable`
-folder. It holds the Library check and names each workflow guide.
+folder. It explains how to find a Library skill on request and names each
+workflow guide.
 
 ### Pi
 

@@ -41,15 +41,15 @@ Use these types in character frontmatter `relationships[].type` field.
 
 | Type | Description |
 |------|-------------|
-| protagonist | Main character in opposition or partnership (any backlink type) |
-| antagonist | Primary opposition to this character (any backlink type) |
+| protagonist | Main character in opposition or partnership (usual backlink: `antagonist`) |
+| antagonist | Primary opposition to this character (usual backlink: `protagonist`) |
 | love-interest | Romantic interest |
 | foil | Character who contrasts/highlights traits |
 | confidant | Character they confide in |
 
 ## Usage
 
-The type set is open and extensible: the CLI does not enum-check `relationships[].type`, so any kebab-case value passes `story validate`. Prefer a type from this reference when one fits; when none does, coin a descriptive kebab-case type and use it consistently. `story links` checks the backlink type only for the inverse pairs and symmetric types below; any other type accepts any backlink type.
+The type set is open and extensible: the CLI does not enum-check `relationships[].type`, so any kebab-case value passes `story validate`. Prefer a type from this reference when one fits; when none does, coin a descriptive kebab-case type and use it consistently. `story links` checks the backlink type only for the inverse pairs and symmetric types below. It checks both directions, so pair a type outside those lists with another type outside them.
 
 Relationships are bidirectional. When adding a relationship to one character, add the inverse to the other:
 

@@ -1,7 +1,7 @@
 {
   "name": "kling-ai-cn-plugin",
-  "version": "1.5.4",
-  "description": "可灵 AI 国内版支持在 Claude 中生成或编辑图片、使用可用的可灵 4.5 Preview 与可灵 4.0 模型生成视频、控制动作、复用主体，以及使用可灵 Audio 1.0 生成和编辑音频、管理音色并查询任务。",
+  "version": "1.5.6",
+  "description": "🔥 支持可灵 4.5 Preview（3–45 秒电影级音画同出、样片转正片、多图参考）— 可灵 AI 国内版官方 Claude 插件，支持可灵图片 4.0、可灵 4.5 Preview / 4.0 视频、可灵 Audio 1.0 音频、音色与主体库复用及动作控制。",
   "author": {
     "name": "KLING AI Pte Ltd",
     "url": "https://klingai.com/app"

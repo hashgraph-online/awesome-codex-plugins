@@ -10,7 +10,7 @@ contracts work in every mode; no word minimums or obligatory duplicate documents
 | `deep` | Investigate consequential uncertainty; record researched evidence, decisions/tradeoffs, failure modes, test mapping, and relevant independent review perspectives. |
 
 At `standard` and `deep`, Implement also runs a
-[user test](../../usertest/SKILL.md) of runnable user-facing changes.
+[user test](../../user-testing/SKILL.md) of runnable user-facing changes.
 
 Honor requested depth. All modes retain stable requirements, measurable acceptance,
 exact ownership, dependency order, runnable verification, and material risk/rollback.

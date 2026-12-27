@@ -4,10 +4,10 @@
 
 Load this when `workspace_setup.kind` is `business`.
 
-## Fixed 35-category taxonomy
+## Fixed 36-category taxonomy
 
-Business transactions use Candor's fixed 35-category taxonomy (3 income, 25
-Schedule C-aligned expense, and 7 movement categories). Do not invent custom
+Business transactions use Candor's fixed 36-category taxonomy (3 income, 25
+Schedule C-aligned expense, and 8 movement categories). Do not invent custom
 category names. Read the active categories and totals first:
 
 ```text
@@ -21,10 +21,12 @@ candor_query({
 })
 ```
 
-- **Owner movements:** mark transfers out to the owner's personal accounts or
-  personal purchases paid from a business account as `owner_draw`. Money the
-  owner puts in is `owner_contribution`. Reimbursing business costs the owner
-  paid personally is `owner_reimbursement`.
+- **Owner movements:** mark money paid to the owner, such as a transfer out to
+  their personal accounts, as `owner_draw`: it counts as owner pay. Mark a
+  personal purchase on a business account as `personal_spending`, however it was
+  paid: it counts apart from owner pay and business costs. Either one corrects a
+  record read as the other. Money the owner puts in is `owner_contribution`.
+  Reimbursing business costs the owner paid personally is `owner_reimbursement`.
 - **Internal transfers:** `transfer` is for moves between the business's own
   accounts (including paying a business card). An unmarked transfer out to an
   unseen account stays unsorted until marked as `owner_draw` or another

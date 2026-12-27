@@ -1,6 +1,6 @@
 ---
 name: okdata-amazon
-description: "Public Amazon data through okdata: products, bestsellers, categories, sellers, keywords. 9 endpoints, $0.016–$0.035 a call. Use when a task needs Amazon data. 通过 okdata 取亚马逊公开数据：products、bestsellers、categories、sellers、keywords。9 个接口，每次 $0.016–$0.035。"
+description: "Public Amazon data through okdata: products, bestsellers, categories, sellers, keywords, creators. 13 endpoints, $0.0035–$0.60 a call. Use when a task needs Amazon data. 通过 okdata 取亚马逊公开数据：products、bestsellers、categories、sellers、keywords、creators。13 个接口，每次 $0.0035–$0.60。"
 license: MIT
 ---
 
@@ -8,7 +8,7 @@ license: MIT
 
 > Product search, details, reviews and Best Sellers lists, in 22 Amazon stores. (亚马逊：22 个国家站点的商品搜索、详情、评论和畅销榜。)
 
-9 endpoints, $0.016–$0.035 a call. Nothing here needs an Amazon account, cookie or QR login.
+13 endpoints, $0.0035–$0.60 a call. Nothing here needs an Amazon account, cookie or QR login.
 
 ## Which endpoint answers which question
 
@@ -23,6 +23,10 @@ license: MIT
 | Amazon seller products (Amazon 卖家在售商品): The products a third-party seller lists on amazon.com, about 16 a page: title, price, rating, review count, picture and badges; ext has the "bought in past month" label. The seller ID comes from amazon.products.offers.list or seller= in a seller page link. | `amazon.sellers.products.list` | `id` | $0.022 per call · about 16 products per page |
 | Amazon product stock (Amazon 商品库存): How many units of a product Amazon will sell now, read from the cart: stock is the exact count when Amazon shows it; when a purchase limit caps it, stock is null and ext.stock_at_least gives the floor (and ext.purchase_limit the cap). Any of the 21 Amazon stores by link. | `amazon.products.stock.get` | `id` | $0.016 per call |
 | Amazon keyword search volume (Amazon 关键词搜索量): Estimated monthly searches on amazon.com for up to 20 keywords in one call: search_index is the monthly search volume of each keyword. | `amazon.keywords.volume.list` | `query` | $0.028 per call · about 20 results per page |
+| Amazon product ranked keywords (亚马逊商品排名关键词): The search keywords one product ranks for on amazon.com, 20 a page: each keyword's estimated monthly searches, where the product appears in its results and whether there as an ad (sponsored) or not (organic), how many results the keyword has and when the position was seen. ext.total_keywords (view=full) says how many keywords the product ranks for in all. amazon.com only. | `amazon.list.ranked_keywords` | `id` | $0.60 per call · about 20 results per page |
+| Amazon shared keywords of products (亚马逊多个商品的共同关键词): The search keywords that 2 to 10 products on amazon.com all rank for, up to 100 in one call: each keyword's estimated monthly searches and every product's position for it, organic or sponsored, in the order the products were given. Only each product's 200 highest-volume keywords are compared, so fewer can come back. amazon.com only. | `amazon.list.keyword_intersections` | `ids` | $0.028 per call · about 100 results per page |
+| Amazon seller feedback (亚马逊卖家反馈): The feedback buyers left for a third-party seller on amazon.com, newest first, 5 a page and up to 100 in all: stars, text, date and the buyer's name as Amazon shows it, with the seller's reply (ext.seller_reply) and the product's ASIN (ext.asin) where Amazon shows them. product_id is the seller ID. A seller without feedback gives an empty list. amazon.com only. | `amazon.list.seller_reviews` | `id` | $0.0035 per call · about 5 reviews per page |
+| Amazon creator storefront (亚马逊达人店铺): A creator's storefront on Amazon (amazon.com/shop/<name>): its name, the Top creator label where Amazon shows it (tags), and in ext the idea lists on its first page (title, item count, link), its trending picks (ASIN, price, discount, picture, link) and its curations (title, post count, link). Links come without the creator's tracking tag. | `amazon.get.creator_storefront` | `url` | $0.005 per call |
 
 ## How to call it
 
@@ -73,4 +77,4 @@ Not connected yet? Follow https://okdata.online/agents.md.
 
 Every Amazon endpoint with its full contract: https://okdata.online/apis/amazon/?src=skill-okdata-amazon
 
-Generated from okdata catalog fdcca9fa405aa33c, price book 5197ac121284f070.
+Generated from okdata catalog 6311e58fc702b2d6, price book f6ec566496f6121a.

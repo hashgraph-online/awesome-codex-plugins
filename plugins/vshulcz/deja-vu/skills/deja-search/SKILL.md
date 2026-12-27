@@ -25,7 +25,7 @@ Two triggers are easy to miss because they are not questions:
 - The user states that something of theirs already exists and you have no record of it — "I already have X", "we use Y for this", "that's what Z is for". They are not asking; they are telling you the history exists, which is a stronger reason to search than a question is.
 - You are about to tell the user that something on this machine does not exist — a command, a file, a setting, a past decision. Recall first. Absence from the code in front of you is not absence from the machine, and a wrong denial sends them to rebuild what they have.
 
-This skill drives the `deja` binary through the shell. If the deja MCP tool is available in this session — one tool with a mode of recall, context, blame, fix, how, orient, review, remember or handoff — use that instead: same index, one less hop. It appears only when `deja install` has wired this harness.
+This skill drives the `deja` binary through the shell. If the deja MCP tool is available in this session — one tool with a mode of recall, context, show, blame, fix, how, orient, review, remember or handoff — use that instead: same index, one less hop. It appears only when `deja install` has wired this harness.
 
 When running without hooks or MCP, keep CLI lookups scoped to explicit subcommands rather than assuming background hooks are active: use `deja recall` for queries, `deja --framed orient` for project orientation, `deja --framed review` for diff or commit context, `deja --framed fix` for errors, and `deja --framed blame` for file, line, or commit rationale. Check `deja doctor` when wiring is uncertain; if neither hooks nor MCP are wired for the active harness, emit one short note pointing to `deja install --auto` instead of assuming automatic injection or installing without permission.
 
@@ -76,8 +76,8 @@ When recalled history genuinely helps — a reused fix, a skipped re-debug, even
 
 When the user asks you to find or suggest their standing rules — the things they keep having to tell their agents:
 
-1. Run `deja rules candidates` (`--since 90d` for recent ones). It lists turns where the user corrected an agent, across every tool on this machine, each numbered `#n` with the session it came from. It writes nothing.
-2. Find the standing rules in that list: preferences the user would want applied in every future session, stated in at least two different sessions. Ignore one-off corrections about a specific task. For each rule give one imperative sentence, the `#n` that state it, and how many distinct sessions. At most 15, most recurring first.
+1. Run `deja rules candidates` (`--since 90d` for recent ones). It lists numbered `#n` rows across tools on this machine: `rule` (user correction), `gotcha` (recurring error), and `fix` (previous workaround). It writes nothing.
+2. Group only `rule` rows (`kind: rule` in JSON, `user:` in text) into preferences the user would want applied in every future session. Require corrections from at least two different sessions. You may mention `gotcha` and `fix` rows as project evidence, but never propose them as lines for `rules.md` (for recurring project `gotcha` and `fix` rows, suggest `AGENTS.md`, `CODING_STANDARDS.md`, or a regression test instead). Ignore one-off corrections about a specific task. For each rule give one imperative sentence, the `#n` that state it, and how many distinct sessions. At most 15, most recurring first.
 3. Show the list and stop. Write nothing until the user picks.
 4. After the user picks, show the exact lines you will append to the rules file `deja rules` names and wait for a yes to those exact lines before appending them or running `deja rules sync`, which copies the file into every installed agent's global rules file.
 

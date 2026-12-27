@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "imzala-musavir",
-  "version": "1.1.0",
-  "description": "GÜNLÜK GÜNCELLENİR, HEP TAZE. SMMM ve YMM'ler için GİB özelgesi, vergi mevzuatı, fiş/fatura ve KDV mutabakatı, denetim, finansal anomali ve nakit akışı aracı.",
+  "version": "1.2.0",
+  "description": "GÜNLÜK GÜNCELLENİR, HEP TAZE. SMMM, YMM ve muhasebe büroları için 18 bini aşkın GİB özelgesi, Danıştay vergi içtihadı, vergi mevzuatı, fiş/fatura kontrolü, 191-391 KDV ve 120-320 cari mutabakat, mizan anomali tespiti, vergi takvimi, nakit akışı ve portal ekran adımları aracı. Araç kaynağı getirir; değerlendirme meslek mensubunundur.",
   "author": {
     "name": "imzala.net",
     "url": "https://musavir.imzala.net"
@@ -40,7 +40,7 @@
       "interface": {
         "displayName": "imzala: Mali Müşavir & Vergi",
         "shortDescription": "Muhasebe, fatura, denetim, KDV",
-        "longDescription": "GÜNLÜK GÜNCELLENİR, HEP TAZE: yeni GİB özelgeleri, Danıştay vergi kararları, Resmî Gazete ve vergi verileri her gün arşive eklenir.\n\nSMMM, YMM, bağımsız denetçiler ve muhasebe büroları için vergi, muhasebe, mutabakat ve denetim araştırma aracı: 18 binin üzerinde Gelir İdaresi Başkanlığı (GİB) özelgesi ile 11,7 milyon Türk yargı ve düzenleyici kurum kararında (Danıştay vergi dava daireleri, VDDK, KGK, TÜRMOB, SGK, MASAK, SPK, BDDK, Rekabet, Sayıştay, Ticaret Sicili Gazetesi) arama yapar; özelgenin, kararın ve yürürlükteki vergi kanunu maddesinin (VUK, KDVK, GVK, KVK, 6183, 5510, 3568, TTK) birebir metnini getirir; künyelerin varlığını ve tırnak içi alıntıların doğruluğunu tek seferde denetler.\n\nPaketteki mali müşavir becerileri (skills); yüklenen fiş ve fatura okuma çıktılarının resmî KDV ve kısmi tevkifat oranlarıyla kontrolünü, 191-391 KDV ve 120-320 cari hesap mutabakatını, mizan üzerinde finansal anomali ve muhasebe hata tespitini (ters bakiye, tevsik haddi, binek oto gider kısıtı, 100/131 kasa ve ortaklar adat faizi, KKEG), VUK 370 izaha davet ve mali tatil süre hesabını, ayrıca resmî GİB vergi takvimi ile maaş/SGK bordro ve geçici vergi yüklerine dayalı 30-90 günlük nakit akışı tahminini adım adım yürütür. Mali bilirkişi raporları ve izaha davet yanıtları UDF biçimine dönüştürülebilir.\n\nAraç kaynağı getirir; değerlendirme meslek mensubunundur. Muhasebe programının yerine geçmez. Arama, okuma ve hesaplama aletleri salt okunurdur; arşive veri yazılmaz. Giriş e-posta doğrulamasıyla yapılır. Arama sorgularının metni sunucuda saklanmaz; derin araştırmada sorunun ilk 300 karakteri iş kaydına yazılır ve soru, raporu hazırlayan bir dış hizmete iletilir (ayrıntı gizlilik bildiriminde). Hizmet Türkçedir; bir imzala.net hesabı gerekir.",
+        "longDescription": "GÜNLÜK GÜNCELLENİR, HEP TAZE: yeni GİB özelgeleri, Danıştay vergi kararları, Resmî Gazete ve vergi verileri her gün arşive eklenir.\n\nSMMM, YMM, bağımsız denetçiler ve muhasebe büroları için vergi, muhasebe, mutabakat ve denetim araştırma aracı: 18 binin üzerinde Gelir İdaresi Başkanlığı (GİB) özelgesi ile 11,7 milyon Türk yargı ve düzenleyici kurum kararında (Danıştay vergi dava daireleri, VDDK, KGK, TÜRMOB, SGK, MASAK, SPK, BDDK, Rekabet, Sayıştay, Ticaret Sicili Gazetesi) arama yapar; özelgenin, kararın ve yürürlükteki vergi kanunu maddesinin (VUK, KDVK, GVK, KVK, 6183, 5510, 3568, TTK) birebir metnini getirir; künyelerin varlığını ve tırnak içi alıntıların doğruluğunu tek seferde denetler.\n\nPaketteki mali müşavir becerileri (skills); yüklenen fiş ve fatura okuma çıktılarının resmî KDV ve kısmi tevkifat oranlarıyla kontrolünü, 191-391 KDV ve 120-320 cari hesap mutabakatını, mizan üzerinde finansal anomali ve muhasebe hata tespitini (ters bakiye, tevsik haddi, binek oto gider kısıtı, 100/131 kasa ve ortaklar adat faizi, KKEG), VUK 370 izaha davet ve mali tatil süre hesabını, ayrıca resmî GİB vergi takvimi ile maaş/SGK bordro ve geçici vergi yüklerine dayalı 30-90 günlük nakit akışı tahminini adım adım yürütür. Resmî portal ve e-dönüşüm ekran adımları, vergi mevzuatı ve Resmî Gazete takibi ile bordro, SGK ve teşvik akışları da pakettedir. Mali bilirkişi raporları ve izaha davet yanıtları UDF biçimine dönüştürülebilir.\n\nAraç kaynağı getirir; değerlendirme meslek mensubunundur. Muhasebe programının yerine geçmez. Arama, okuma ve hesaplama aletleri salt okunurdur; arşive veri yazılmaz. Giriş e-posta doğrulamasıyla yapılır. Arama sorgularının metni sunucuda saklanmaz; derin araştırmada sorunun ilk 300 karakteri iş kaydına yazılır ve soru, raporu hazırlayan bir dış hizmete iletilir (ayrıntı gizlilik bildiriminde). Hizmet Türkçedir; bir imzala.net hesabı gerekir.",
         "developerName": "imzala.net",
         "category": "Education & Research",
         "capabilities": [
@@ -56,7 +56,7 @@
         "termsOfServiceURL": "https://imzala.net/api-kosullar",
         "defaultPrompt": [
           "Yüklediğim fatura ve mizanda KDV tevkifatını, 191-391 mutabakatını ve finansal anomalileri denetle.",
-          "131 ortaklardan alacaklar hesabı için 2026 adat faizini, KDV'sini ve güncel GİB özelgelerini getir.",
+          "131 ortaklardan alacaklar hesabı için cari yıl adat faizini, KDV'sini ve güncel GİB özelgelerini getir.",
           "Önümüzdeki iki ay için resmî GİB vergi takvimine ve bordro yüküne göre nakit akışı tahmini çıkar."
         ],
         "composerIcon": "./assets/icon.png",
@@ -64,7 +64,7 @@
         "logo": "./assets/logo.png",
         "logoDark": "./assets/logo-dark.png"
       },
-      "onboardingSkill": "./skills/ozelge-denetim-izaha-davet/SKILL.md"
+      "onboardingSkill": "./skills/get-started/SKILL.md"
     }
   },
   "homepage": "https://musavir.imzala.net/yapay-zeka",
