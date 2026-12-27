@@ -7,7 +7,7 @@
 <h1 align="center">SysKnife</h1>
 
 <p align="center">
-  <em>Your sysadmin co-pilot. Plan. Approve. Audit.</em>
+  <em>The Linux sysadmin MCP server. Plan. Approve. Audit.</em>
 </p>
 
 <p align="center">
@@ -18,6 +18,8 @@
   <a href="https://github.com/lacs-project/sysknife/discussions"><img src="https://img.shields.io/github/discussions/lacs-project/sysknife?style=flat-square&label=discuss" alt="Discussions"></a>
   <a href="https://www.npmjs.com/package/sysknife-setup"><img src="https://img.shields.io/npm/v/sysknife-setup?style=flat-square&logo=npm&label=npx%20setup" alt="npm version"></a>
   <a href="https://glama.ai/mcp/servers/lacs-project/sysknife"><img src="https://glama.ai/mcp/servers/lacs-project/sysknife/badges/score.svg" alt="Glama MCP server quality score"></a>
+  <a href="https://github.com/lacs-project/sysknife/blob/main/tests/evidence/workspace-tests.json"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Flacs-project%2Fsysknife%2Fmain%2Ftests%2Fevidence%2Fworkspace-tests.json&query=$.tests&label=Rust%20tests&style=flat-square&color=2f855a" alt="Rust test count, read from the recorded baseline"></a>
+  <a href="https://github.com/lacs-project/sysknife/blob/main/tests/evidence/workspace-tests.json"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Flacs-project%2Fsysknife%2Fmain%2Ftests%2Fevidence%2Fworkspace-tests.json&query=$.frontend_tests&label=frontend%20tests&style=flat-square&color=2f855a" alt="Frontend test count, read from the recorded baseline"></a>
 </p>
 
 <p align="center">
@@ -28,6 +30,7 @@
 </p>
 
 <p align="center">
+  <a href="#mcp-server">MCP server</a> ·
   <a href="#install">Install</a> ·
   <a href="#how-it-works">How it works</a> ·
   <a href="#why-not-just-x">Why not <em>X</em>?</a> ·
@@ -73,6 +76,42 @@ the shell string entirely: the model emits
 
 ---
 
+## MCP server
+
+SysKnife is an MCP server first. Point Claude Code, Cursor or Codex CLI at it and
+your assistant gets typed, risk-classified sysadmin tools in place of a shell:
+
+| Tool | What it does |
+|---|---|
+| `sysknife_plan` | Turns plain language into typed steps, each with a risk level, a resolved command and a daemon transaction ID |
+| `sysknife_execute` | Runs steps that carry a one-time receipt, and nothing else |
+| `sysknife_history` | Reads past runs out of the signed audit log |
+| `sysknife_doctor` | Reports daemon, provider and audit-chain health |
+| `sysknife_audit_verify` | Walks the Ed25519 chain and says whether it is intact |
+| `sysknife_get_disk_usage`, and the rest of the read-only catalogue | Direct queries, selected for the distro you are on |
+
+```sh
+npx sysknife-setup
+```
+
+One command wires the server into your client and installs the daemon.
+[Install](#install) has the detail, and [MCP protocol](#mcp-protocol) has the
+wire behaviour.
+
+**Your assistant cannot approve its own work.** `sysknife_plan` hands back a
+transaction ID and stops there. The receipt `sysknife_execute` demands comes
+from `sysknife approve <transaction-id>`, typed in your terminal, on a channel
+the model does not sit on. Missing, expired, mismatched and replayed receipts
+are all refused. Only you can change that, when you start the server: with
+`--dangerously-skip-approval`, its environment key and a `--max-risk` ceiling,
+the server approves steps up to that ceiling itself, from the daemon's record of
+each step ([unattended mode](docs/mcp.md#unattended-mode)).
+
+Prefer to stay in the shell? [The CLI](#prefer-the-terminal-the-cli-is-a-first-class-path)
+is the same engine with no client in front of it.
+
+---
+
 ## Install
 
 The fastest path is the setup wizard. It installs the daemon and wires
@@ -83,8 +122,9 @@ plan and execute from chat.
 npx sysknife-setup
 ```
 
-Needs **Node 18 or newer**. On Ubuntu 22.04 `apt install nodejs` gives Node 12,
-which is too old; the installer says so and how to get a current Node. No Rust
+Needs **Node 22 or newer**; older Node releases no longer receive security fixes.
+On Ubuntu 22.04 `apt install nodejs` gives Node 12, which is too old; the installer
+says so and how to get a current Node. No Rust
 toolchain and no compile: it downloads verified prebuilt binaries.
 
 [![npm version](https://img.shields.io/npm/v/sysknife-setup?style=flat-square&logo=npm)](https://www.npmjs.com/package/sysknife-setup)
@@ -121,6 +161,13 @@ What this does:
    To verify the download against a checksum list you trust independently of the
    release, set `SYSKNIFE_PINNED_SHA256SUMS=/path/to/sums`; see
    [SECURITY.md](SECURITY.md#release-artefact-trust).
+
+To check where a release binary was built, download it from the release page and
+run `gh attestation verify sysknife-vX.Y.Z-linux-x86_64 --repo lacs-project/sysknife`.
+It succeeds only if the file matches a provenance statement GitHub signed for a
+build of this repository by `release.yml`. Each release also ships that
+provenance as `sysknife-vX.Y.Z-linux-<arch>.intoto.jsonl`, so the same check works
+with `--bundle`; see [Verify the published release](docs/release.md#verify-the-published-release).
 
 | Client          | Files written                                        |
 |-----------------|------------------------------------------------------|
@@ -171,8 +218,10 @@ npx sysknife-setup --no-binary --daemon-mode=skip
 Whichever way you installed, there is one command for it.
 
 ```sh
-# Removes what the wizard installed: the user service, the binaries in
-# ~/.local/bin, and the MCP + agent config in the current directory.
+# Removes the user service, the binaries in ~/.local/bin, and the SysKnife
+# entries in the MCP and agent config it wrote: Claude Code's in the current
+# directory, .cursor/mcp.json and .cursor/rules/sysknife.mdc, the sysknife block
+# in ~/.codex/config.toml, and the SysKnife block in AGENTS.md.
 npx sysknife-setup --uninstall
 
 # See exactly what that would touch, without touching it.
@@ -197,13 +246,14 @@ privilege boundary is worse than none:
 sudo make uninstall
 ```
 
-All three Ubuntu LTS releases record a live-VM run of the 79-story Ubuntu
-suite, and each run has a replay twin that reproduces it: 22.04, 24.04 and 26.04
-all at 79/79, every twin serving every call with zero misses. The runs are in
+All three Ubuntu LTS releases record a live-VM run of <!-- fig:lts_story_total -->79<!-- /fig --> stories from the Ubuntu
+suite (which has since grown to <!-- fig:stories_ubuntu floor=10 -->100+<!-- /fig -->), and each run has a replay twin that reproduces it: 22.04, 24.04 and 26.04
+all at <!-- fig:lts_story_rate -->79/79<!-- /fig -->, every twin serving every call with zero misses. The runs are in
 `tests/evidence/story-runs/`. The suite grew from 50 when every Debian-only
 action got a story, `GetHostState` first.
-Fedora Atomic is the rpm-ostree target; record a current Silverblue 44 VM run
-before treating a release as current-validated. Plain Fedora Workstation and
+Fedora Atomic is the rpm-ostree target; `make install` does not complete on
+rpm-ostree yet ([#301](https://github.com/lacs-project/sysknife/issues/301)), and
+a release needs a current Silverblue 44 VM run before it counts as validated. Plain Fedora Workstation and
 Server remain experimental until the `dnf` action family ships. See the
 [`distro support matrix`](docs/distro-support.md) for evidence and scope.
 </details>
@@ -255,11 +305,23 @@ sysknife-brain   →   approval gate    →   sysknife-daemon
                      takes y/n          every action
 ```
 
-The approval gate is a surface, not a component. In the maintained paths it is
-`sysknife approve <transaction-id>` in your terminal — for the CLI and for MCP
-alike, which is why an AI client cannot approve its own plan. The paused Tauri
-GUI (`sysknife-shell`) is a third implementation of that same gate, not a step
-the other two route through.
+The approval gate is a surface, not a component, and it depends on how you
+reach SysKnife:
+
+- **MCP:** a plan from an AI client needs a receipt from
+  `sysknife approve <transaction-id>`, typed in your terminal, so the client
+  cannot approve its own plan. A server you start unattended approves up to
+  your `--max-risk` ceiling instead.
+- **The standalone CLI:** `sysknife "<intent>"` asks about each step at its own
+  prompt, or approves up to `--max-risk` under `--yes`. It never calls
+  `sysknife approve`.
+- **An agent with a shell on your account** can drive the CLI by itself. In that
+  case the daemon's role limits
+  ([SECURITY.md, layer 3](SECURITY.md#layer-3--role-based-authorization-sysknife-daemon))
+  are the boundary that holds.
+
+The paused Tauri GUI (`sysknife-shell`) is a third implementation of the gate,
+not a step the other two route through.
 
 1. You type a natural-language request.
 2. The brain proposes a plan — each step is a **typed action** with
@@ -267,8 +329,8 @@ the other two route through.
 3. The shell shows the plan with previews, side-effects, and rollback
    metadata.
 4. You approve each step explicitly (or set `--yes` up to a risk ceiling).
-5. The daemon executes, streams live output, rolls back automatically on
-   high-risk failure.
+5. The daemon executes, streams live output, and rolls back atomic-host
+   (rpm-ostree) changes automatically on failure.
 6. Every execution is logged to a hash-chained SQLite or Postgres audit
    trail you can verify with `sysknife audit verify`.
 
@@ -276,6 +338,27 @@ The brain *proposes*; only the daemon is privileged. The daemon *enforces*
 policy, executes typed actions, writes the signed chain, and triggers
 atomic-host rollback (rpm-ostree) on failure. The trust boundary is
 mechanical: no shell strings cross the wire.
+
+### What happens when someone edits the audit log
+
+<p align="center">
+  <img src="assets/demo/audit-tamper.gif" alt="An agent plans six changes, the operator approves three reads, someone rewrites the ssh change in the SQLite file, and sysknife audit verify names the edited row" width="900"/>
+</p>
+
+<p align="center">
+  <em>A real recording: the daemon, the MCP server and <code>sysknife audit verify</code> are the
+  shipped binaries, and an LLM planned each request. An agent asked for six changes and only
+  the three reads were approved (a script plays the operator and answers yes to Low-risk steps).
+  Then someone rewrites the sshd change in the SQLite file
+  so it reads as a harmless query. <code>history</code> repeats the edit; <code>audit verify</code>
+  names the row, and the public key alone is enough to show it. The <code>NOTE</code> lines are cut
+  at the terminal width. <a href="assets/demo/README.md#audit-tamper-demo">How to regenerate it</a>.</em>
+</p>
+
+Deleting the newest rows is a different attack. Without an external checkpoint
+anchor a truncated chain still verifies, which is why the output carries that
+`NOTE`; [the audit chain](docs/the-audit-chain.md#limits-and-honest-scope) covers
+the anchor.
 
 ## Why not just X?
 
@@ -291,7 +374,8 @@ mechanical: no shell strings cross the wire.
 
 SysKnife is different by construction: typed actions, an Ed25519-signed audit
 chain, explicit approval gate, automatic rollback for atomic-host (rpm-ostree)
-changes, polkit-mediated privilege boundary. The AI never holds a shell. See the
+changes, a privilege boundary scoped per action across sudo and polkit. The AI
+never holds a shell. See the
 full [SysKnife vs. alternatives](docs/comparison.md) breakdown (AIShell-Gate,
 gate-oc-audit, MCP gateways, generic mcp-shell).
 
@@ -303,18 +387,18 @@ milestone.
 | Component | State |
 |---|---|
 | `sysknife-brain` — LLM planner, tool loop, safety fence | ✅ |
-| `sysknife-daemon` — 190 typed actions, auth, preview, transactions | ✅ |
+| `sysknife-daemon` — <!-- fig:typed_actions floor=10 -->190+<!-- /fig --> typed actions, auth, preview, transactions | ✅ |
 | Live IPC + streaming + atomic-host rollback (rpm-ostree) | ✅ |
 | Terminal approval gate — one-time, TTL-bounded receipts | ✅ |
 | MCP server (Claude Code / Cursor / any MCP client) | ✅ |
 | Tamper-evident Ed25519-signed audit chain | ✅ |
 | RFC 5424 syslog forwarding (Splunk / Sentinel / QRadar) | ✅ |
 | Postgres backend (RDS / Cloud SQL / Neon / Supabase) | ✅ |
-| **Ubuntu support** — 79/79 stories on a live 22.04 VM, recorded in `tests/evidence/story-runs/` | ✅ |
-| **Every Ubuntu LTS validated** — 22.04, 24.04 and 26.04 all at 79/79, each with a replay twin that reproduces it | ✅ |
+| **Ubuntu support** — <!-- fig:story_run:ubuntu-22.04-gpt-oss-120b -->79/79<!-- /fig --> stories on a live 22.04 VM, recorded in `tests/evidence/story-runs/` | ✅ |
+| **Every Ubuntu LTS validated** — 22.04, 24.04 and 26.04 all at <!-- fig:lts_story_rate -->79/79<!-- /fig -->, each with a replay twin that reproduces it | ✅ |
 | Telegram approval interface | 📋 roadmap |
 
-**1,845 Rust tests and 72 frontend tests** form the current deterministic
+**<!-- fig:rust_tests floor=1000 -->2,000+<!-- /fig --> Rust tests and <!-- fig:frontend_tests floor=10 -->70+<!-- /fig --> frontend tests** form the current deterministic
 release baseline.
 
 ## Configure your LLM
@@ -360,8 +444,8 @@ All config files that may contain API keys are created with `chmod 0600`.
 
 See [ROADMAP.md](ROADMAP.md) for the full milestone breakdown.
 
-- ✅ **Ubuntu 22.04** — 79/79 stories on a live VM (recorded in `tests/evidence/story-runs/`)
-- ✅ **Ubuntu 24.04 and 26.04** — 79/79 and 79/79 on live VMs; every LTS run has a replay twin that reproduces it
+- ✅ **Ubuntu 22.04** — <!-- fig:story_run:ubuntu-22.04-gpt-oss-120b -->79/79<!-- /fig --> stories on a live VM (recorded in `tests/evidence/story-runs/`)
+- ✅ **Ubuntu 24.04 and 26.04** — <!-- fig:story_run:ubuntu-24.04-gpt-oss-120b -->79/79<!-- /fig --> and <!-- fig:story_run:ubuntu-26.04-gpt-oss-120b -->79/79<!-- /fig --> on live VMs; every LTS run has a replay twin that reproduces it
 - ✅ `sysknife audit export` — stored signed chain rows as JSON with `--since` / `--limit`
 - 📋 Telegram inline-button approvals
 - 📋 CEF / NDJSON output modes for SIEM ingest
@@ -427,7 +511,7 @@ helps other people find the project.
 
 | Channel | Install | Notes |
 |---------|---------|-------|
-| **npm** | `npx sysknife-setup` | [npmjs.com/package/sysknife-setup](https://www.npmjs.com/package/sysknife-setup) — setup wizard; needs Node 18+, no compile |
+| **npm** | `npx sysknife-setup` | [npmjs.com/package/sysknife-setup](https://www.npmjs.com/package/sysknife-setup) — setup wizard; needs Node 22+, no compile |
 | **crates.io** | `cargo install sysknife-cli` / `cargo install sysknife-daemon` | Needs `build-essential`; ~7-12 min build. Published by reviewed version tags; see [docs/release.md](docs/release.md) |
 | **MCP Registry** | `io.github.lacs-project/sysknife` | [registry.modelcontextprotocol.io](https://registry.modelcontextprotocol.io) — resolves to the crates.io install above. Directory pages that sandbox a server list every tool but cannot call the ones needing the daemon; [docs/mcp-registry.md](docs/mcp-registry.md#what-a-directory-sandbox-can-and-cannot-tell-you) explains the split |
 | **GitHub Releases** | Download from [Releases](https://github.com/lacs-project/sysknife/releases) | Prebuilt x86_64 + aarch64 binaries with SHA-256 checksums on every tag |
@@ -446,4 +530,8 @@ The [LACS specification](https://github.com/lacs-project/specification) is
   Built by <a href="https://github.com/vladimirrott">Vladimir Rotariu</a>.
   ·
   Issues, ideas, war stories — <a href="https://github.com/lacs-project/sysknife/discussions">come say hi</a>.
+</p>
+
+<p align="center">
+  To cite this project: Rotariu, V. (2026). <em>SysKnife</em> [Computer software]. <a href="https://github.com/lacs-project/sysknife">https://github.com/lacs-project/sysknife</a>
 </p>

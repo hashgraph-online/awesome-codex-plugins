@@ -4,7 +4,7 @@
 
 Model Context Protocol (MCP) servers connect Claude to external services. Each MCP provides **tools** (functions Claude can call), **resources** (data Claude can read), and **prompts** (pre-defined interaction templates). MCP servers run as separate processes that communicate with Claude via JSON-RPC over stdin/stdout.
 
-In this plugin, MCPs are the execution bridge between the agent layer (Claude reasoning about marketing strategy) and external platforms (publishing a blog post, sending an email campaign, querying a CRM). **`.mcp.json` ships empty by design** (`{"mcpServers":{}}` — nothing auto-connects, which keeps Cowork and team installs safe). The opt-in catalog of 60+ connector configurations covering social publishing, email, CRM, analytics, memory, knowledge, CMS, communication, project management, testing, and databases lives in `.mcp.json.connectors-reference` and `.mcp.json.example` — copy the entries you need into your own `.mcp.json`, and this guide shows how to add or build servers beyond the catalog.
+In this plugin, MCPs are the execution bridge between the agent layer (Claude reasoning about marketing strategy) and external platforms (publishing a blog post, sending an email campaign, querying a CRM). **No `.mcp.json` ships, by design** (it is gitignored, so nothing auto-connects, which keeps Cowork and team installs safe). Vendor-hosted HTTP servers are listed in `.mcp.json.connectors-reference`; `.mcp.json.example` holds runnable entries only for packages the vendor itself publishes on npm, pinned to an exact version. Copy the entries you need into your own `.mcp.json`; this guide shows how to add or build servers beyond the catalog.
 
 ---
 
@@ -12,7 +12,7 @@ In this plugin, MCPs are the execution bridge between the agent layer (Claude re
 
 ### Configuration
 
-Your `.mcp.json` (project or user scope) defines the MCP server configurations you have opted into. Claude discovers available MCPs at session start and can call their tools during a session. (The plugin's own `.mcp.json` ships empty — start from `.mcp.json.example`.)
+Your `.mcp.json` (project or user scope) defines the MCP server configurations you have opted into. Claude discovers available MCPs at session start and can call their tools during a session. (The plugin ships no `.mcp.json`: start from `.mcp.json.example`.)
 
 **`.mcp.json` schema:**
 ```json
@@ -20,7 +20,7 @@ Your `.mcp.json` (project or user scope) defines the MCP server configurations y
   "mcpServers": {
     "server-name": {
       "command": "npx",
-      "args": ["-y", "package-name"],
+      "args": ["-y", "<vendor-package>@<exact-version>"],
       "env": {
         "API_KEY": "${ENV_VAR_NAME}"
       },
@@ -33,7 +33,7 @@ Your `.mcp.json` (project or user scope) defines the MCP server configurations y
 ### Key Mechanics
 
 - **`command`**: The executable to run — typically `npx` (for npm packages), `node` (for local scripts), or `python` (for Python-based MCPs)
-- **`args`**: Arguments passed to the command — package name for npx, file path for node/python
+- **`args`**: Arguments passed to the command — the package pinned to an exact version for npx (`<package>@x.y.z`), file path for node/python
 - **`env`**: Environment variables injected into the MCP process — use `${VAR_NAME}` syntax to reference variables from `.env` or the shell environment
 - **`description`**: Human-readable explanation that helps Claude understand when to use this MCP
 
@@ -42,7 +42,7 @@ Your `.mcp.json` (project or user scope) defines the MCP server configurations y
 1. **Session start:** Claude reads `.mcp.json` and starts configured MCP servers
 2. **Tool discovery:** Claude calls `tools/list` on each server to learn available tools
 3. **Tool invocation:** During conversation, Claude calls MCP tools by name with JSON parameters
-4. **Safety gate:** Claude Code's own permission system prompts before tool calls per your settings. This plugin ships **zero hooks** (`hooks/hooks.json` is `{"hooks":{}}` by design — plugin hooks fire globally); follow the read/write tool-naming convention below so write operations are recognizable, and rely on the built-in permission prompts for approval
+4. **Safety gate:** Claude Code's own permission system prompts before tool calls per your settings. This plugin ships no hook for MCP tools (its one hook gates only its own live-write scripts; plugin hooks fire globally); follow the read/write tool-naming convention below so write operations are recognizable, and rely on the built-in permission prompts for approval
 5. **Response:** MCP server executes the operation and returns results to Claude
 
 ---
@@ -53,11 +53,11 @@ Your `.mcp.json` (project or user scope) defines the MCP server configurations y
 
 1. **Identify the service** you want to connect (e.g., Mailchimp, HubSpot, Airtable)
 
-2. **Search for existing MCP packages:** check https://github.com/modelcontextprotocol/servers (the official server directory), search npm for `mcp-server-*` or `@*/mcp` packages, and check whether the vendor offers a hosted HTTP MCP endpoint (see `.mcp.json.connectors-reference` for verified ones)
+2. **Find the vendor's own server:** first a hosted HTTP MCP endpoint (see `.mcp.json.connectors-reference` for verified ones), then an npm package, accepted only when the package's publisher is the vendor's own npm account and its repository is in the vendor's own organisation (check `https://registry.npmjs.org/<package>`: `maintainers` and `repository`). A community package, or a name nobody has published, can be published by anyone and would receive your API keys; if the vendor publishes nothing, build your own server (below)
 
 3. **Test the package locally:**
    ```bash
-   npx -y <package-name> --help
+   npx -y <vendor-package>@<exact-version> --help
    ```
 
 4. **Add to `.mcp.json`:**
@@ -66,7 +66,7 @@ Your `.mcp.json` (project or user scope) defines the MCP server configurations y
      "mcpServers": {
        "mailchimp": {
          "command": "npx",
-         "args": ["-y", "mcp-server-mailchimp"],
+         "args": ["-y", "<vendor-package>@<exact-version>"],
          "env": {
            "MAILCHIMP_API_KEY": "${MAILCHIMP_API_KEY}",
            "MAILCHIMP_SERVER_PREFIX": "${MAILCHIMP_SERVER_PREFIX}"
@@ -89,8 +89,8 @@ Your `.mcp.json` (project or user scope) defines the MCP server configurations y
 
 ### Pre-Flight Checklist
 
-- [ ] MCP package exists and is actively maintained (check npm downloads + last publish date)
-- [ ] Package version is stable (avoid 0.x.x for production use unless no alternative)
+- [ ] The package is published by the vendor itself (npm `maintainers` and `repository` belong to the vendor), not a community fork or look-alike name
+- [ ] `args` pins an exact version (`<package>@x.y.z`), never a bare name or `latest`
 - [ ] Required credentials are available (API key, OAuth tokens, etc.)
 - [ ] Credentials added to `.env` with correct variable names
 - [ ] `.mcp.json` entry uses `${VAR}` syntax for all secrets (never hardcode credentials)
@@ -152,7 +152,7 @@ const server = new McpServer({
   description: "MCP server for YourService — describe what it provides",
 });
 
-// --- Read Tool (auto-approved by hooks.json) ---
+// --- Read Tool (your host's permission settings decide whether it prompts) ---
 server.tool(
   "list_items",
   "List all items from YourService",
@@ -166,7 +166,7 @@ server.tool(
   }
 );
 
-// --- Write Tool (requires approval via hooks.json) ---
+// --- Write Tool (the host prompts for it unless you allow it; keep writes out of your allowlist) ---
 server.tool(
   "create_item",
   "Create a new item in YourService",
@@ -230,7 +230,7 @@ Name tools so their side effects are obvious from the prefix — Claude Code's p
 | `list_`, `get_`, `query_`, `search_`, `fetch_`, `count_` | **Read** | Safe to allow |
 | `create_`, `update_`, `delete_`, `send_`, `publish_`, `schedule_`, `import_`, `sync_` | **Write** | Require explicit approval |
 
-**Always name your tools using these prefixes** so read/write intent is machine-recognizable. If a tool has side effects, use a write prefix even if it also reads data. (This plugin ships zero hooks by design — approval gating comes from Claude Code's own permission system.)
+**Always name your tools using these prefixes** so read/write intent is machine-recognizable. If a tool has side effects, use a write prefix even if it also reads data. (This plugin ships no hook for MCP tools — approval gating for them comes from Claude Code's own permission system.)
 
 ---
 
@@ -356,7 +356,7 @@ Stored at `~/.claude-marketing/credentials/{profile-name}.json`:
 
 ### Access Control
 
-- Claude Code's permission system is the primary safety gate — configure allow/deny rules for MCP tools in your settings (this plugin ships zero hooks by design; add user-scope hooks yourself if you want automated gating)
+- Claude Code's permission system is the primary safety gate — configure allow/deny rules for MCP tools in your settings (this plugin's one hook covers only its own live-write scripts; add user-scope hooks yourself if you want automated gating of MCP tools)
 - Treat read tools (list, get, query, search, fetch) as safe to allow
 - Require explicit user approval for write tools (create, update, delete, send, publish, schedule)
 - Custom MCPs **must** follow the naming convention so read/write intent is recognizable

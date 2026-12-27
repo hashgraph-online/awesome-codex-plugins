@@ -1,7 +1,0 @@
-{
-  "generator": "codex-sync",
-  "source_skill": "skills/account-rotation",
-  "layout": "modular",
-  "source_hash": "0929b03a8b42808ee604f53653e7887e8509bebffc2f2e7648a6c7c269fcac8e",
-  "generated_hash": "a85b1160cd503bd0c61cce17b09e4a1313a78565914e586862660f22bb15e686"
-}

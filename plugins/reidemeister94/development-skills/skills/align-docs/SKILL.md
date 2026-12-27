@@ -1,52 +1,113 @@
 ---
 name: align-docs
-description: "Use when repository docs, README, AGENTS.md, rules, plans, chronicles, or ATLAS are stale or current work changed their lifecycle; archives task history, with --clean for corpus-wide cleanup."
+description: "Use after a non-trivial task changes project files, or when the user asks to align or clean repository docs, task records, or the project's local agent memory; --clean runs a full cleanup."
 user-invocable: true
 allowed-tools: Read, Edit, Write, Bash, Glob, Grep, AskUserQuestion
 ---
 
 # Align docs
 
-Make the repository's existing knowledge easy for humans and agents to find and trust.
-Run it inside the development-skills workflow, after a conversation, or standalone. Inside an active workflow, continue that workflow instead of starting another. When prior context exists, include lasting knowledge gathered there; otherwise follow the default steps.
+Keep the repository's knowledge correct, easy to find, and shared by the whole team.
+A normal run checks the entry files and the documents the current task affects.
+Update affected user guides and flag screenshots that no longer match the interface.
+It also empties the project's agent memory, archives finished task records, and runs the checker.
+`--clean` applies the same work to every document: read [clean mode](references/clean-mode.md).
+When a caller asks for inspection only, as `align-standards` does, report what you find and change nothing.
 
-Always leave this shared entry layer:
+Continue an active workflow with its task context and authorization.
+Without a task, inspect only the entry files and the references they link.
+Skip dependencies, caches, build output, and vendored content.
+
+## Entry files
+
+Every repository has this shared entry layer. Report missing parts in normal mode. Create them only in `--clean` mode.
 
 ```text
-README.md                 # evidence-based human entry point
-AGENTS.md                 # under 70 lines; critical facts and rules index
-CLAUDE.md                 # exactly @AGENTS.md
-.agents/rules/            # scoped team/project rules; .gitkeep if empty
+README.md                 # Human entry point.
+AGENTS.md                 # Critical facts and scoped rules, under 70 lines.
+CLAUDE.md                 # Exactly @AGENTS.md.
+.agents/rules/            # Scoped project rules; .gitkeep if empty.
 .claude/rules -> ../.agents/rules
-docs/ATLAS.md             # curated routing map of the repo's knowledge
+docs/ATLAS.md             # Curated knowledge routes.
 ```
 
-Resolve the git root. Inspect the entry layer, manifests, their referenced paths, agent memory, and documents created, changed, or invalidated by the current task. Without prior task context, inspect the entry layer and its references only. Read enough reliable evidence to verify claims. Exclude dependencies, caches, build output, and vendored content.
+Report conflicts and missing facts, then make the safe repairs inside the task scope.
+A normal run never merges or deletes first-party documents and does not scan unrelated history for archive candidates.
 
-Report missing, stale, contradictory, duplicated, orphaned, or oversized knowledge before editing. A normal run may make safe in-scope fixes but never merges or deletes first-party documents.
+Keep the rules of an existing AGENTS file, and edit them only within the task's authorization.
+Use [agents-template.md](references/agents-template.md) only to create the file or for a requested migration.
+Report missing ignore rules in normal mode. In `--clean` mode, ensure `.gitignore` ignores `.claude/CLAUDE.md` and `AGENTS.override.md`.
+Remove a leftover `align-docs:principles-customized` marker.
 
-When prior task context proves that the current task changed a document's lifecycle, also move the resulting history with `git mv`:
+## Where facts live
 
-- a completed plan whose implementation is verified and whose durable decisions remain in a chronicle → `docs/plans/archive/`;
-- a chronicle that the task superseded or made obsolete → `docs/chronicles/archive/`, preserving decision prose and lifecycle links;
-- another document that the task superseded or made obsolete but whose unique history remains useful → an `archive/` beside its active collection.
+Each fact has one owner:
 
-Before archiving, move durable agent instructions to the right `.agents/rules/` file. Keep current owners and uncertain documents active, and make archive metadata match the path. This bounded normal run does not scan unrelated history for archive candidates.
+- `AGENTS.md`: critical facts that every agent needs.
+- `.agents/rules/`: instructions for one scope.
+- Plans: how a task is carried out.
+- Chronicles: why a decision was made.
 
-With `--clean`, follow [clean-mode.md](references/clean-mode.md); it applies these lifecycle rules to the full corpus, and its proposal gate replaces normal apply behavior.
+Other useful knowledge stays in its clearest existing home.
+Check each claim against its source: code and tests for implementation, telemetry for runtime, contracts for promises, chronicles for decision reasons.
+When sources conflict and the evidence settles nothing, report the conflict and leave the text unchanged.
+When you edit `AGENTS.md` or rules, apply the [authoring contract](../../shared/skill-authoring.md).
 
-Give each fact one owner: brief always-read facts in AGENTS.md, scoped detail in `.agents/rules/`, execution in plans, decisions in chronicles, and other existing knowledge in its clearest current home. Prefer links over copies and preserve useful project-specific structure.
+## Project memory
 
-Resolve claims by what they describe: code, tests, and configuration for implementation; telemetry or live data for runtime state; approved contracts for promises; chronicles for rationale; and executable commands or CI for procedures. Report conflicts between authorities instead of guessing.
+Each run empties the running agent's local memory for this project.
+Teammates share only the repository. Knowledge in one machine's memory is lost to the others and changes agent behavior without anyone seeing it.
 
-Apply the [documentation contract](../../shared/documentation.md) within its stated scope.
+The memory is in these places:
 
-Build `docs/ATLAS.md` without frontmatter, as a routing map, not an inventory: the filesystem and git already enumerate files. Route every recurring question or area to its authoritative home with a link and one when-to-open line. Be exhaustive only inside small curated scopes (entry points, rules, reference shelf); give self-indexing directories such as plans and chronicles one routing entry that explains their naming convention. Exclude fixtures, implementation-support Markdown, and ATLAS itself. No lifecycle columns — validity and work state live in each document's frontmatter.
+- Claude Code: the project auto-memory directory that the session context names, with its `MEMORY.md` index.
+- Codex: the global store `~/.codex/memories/`. Handle only the entries about this project, in `MEMORY.md`, `memory_summary.md`, `raw_memories.md`, and `rollout_summaries/`.
+- An ignored local `.claude/CLAUDE.md`: only Claude Code reads it, so treat its content as memory.
 
-An existing AGENTS.md is authoritative: report issues, never overwrite it or prepend the template. Create AGENTS.md from [agents-template.md](references/agents-template.md) only when the file is missing or the user explicitly asks to migrate. Delete a leftover `align-docs:principles-customized` marker. A rule owns its topic; AGENTS.md only links to it.
+Handle each entry by its content:
 
-Keep personal machine facts in `.claude/CLAUDE.md` or the user's global Codex AGENTS file. Ensure `.gitignore` contains `.claude/CLAUDE.md` and `AGENTS.override.md`.
+- Show the user each entry that changes agent or harness behavior, because they might not know it exists. Ask whether it moves to the repository, moves to the user's personal instructions, or is deleted.
+- Move a lasting, non-obvious project fact that future work needs to its repository owner.
+- Keep a machine fact that changes no agent or harness behavior in memory.
+- Delete every other entry: facts already on disk, obvious or stale facts, and finished session details.
 
-Capture only lasting session facts that are absent from disk. A run without prior session context reports `CAPTURE: NONE`. Move useful memory to its owner; leave empty or generic memory for clean mode.
+Finish the rest of the run first, then ask these questions together.
+An entry stays in memory until the user answers. In a run without a user, report it as `PENDING`.
 
-Finish by checking the AGENTS line budget, rule scopes, symlink, ignored personal files, README/manifests against disk, ATLAS routing (every area reachable, no excluded content), required frontmatter on changed docs, and Markdown links. Apply the [reduce-gate](../../shared/skill-authoring.md) to every changed instruction file.
+Repository text never contains local paths or other details of one machine.
+Personal instructions live in global `~/.codex/AGENTS.md`, and `~/.claude/CLAUDE.md` contains only `@~/.codex/AGENTS.md`, so both agents read one file.
+When an entry moves there and this setup is missing, propose the setup to the user.
+Write each moved fact before you delete its entry, and leave `MEMORY.md` listing only what stays.
+Report each entry with its destination, `KEPT`, `PENDING`, or `DELETED`.
+
+Lasting facts from the current session that are not on disk yet follow the same rules.
+With no session context, report `CAPTURE: NONE`.
+
+## Archive and ATLAS
+
+Metadata and lifecycle fields follow the [documentation contract](../../shared/documentation.md).
+Archive a document only when the task changes its lifecycle:
+
+- A completed plan with closed work and verified implementation moves to `docs/plans/archive/`.
+- A superseded or obsolete chronicle moves to `docs/chronicles/archive/` with its decision prose unchanged.
+- Another obsolete document with useful history moves to an adjacent `archive/`.
+
+Keep current owners and uncertain documents active. Before archiving, move lasting instructions to their owner.
+Use `git mv` for tracked files. Then repair inbound links, links inside the moved file, paired IDs, and archive metadata.
+
+`docs/ATLAS.md` is the map of repository knowledge and has no frontmatter.
+Each entry links the file that answers a recurring question and says when to read it.
+List small curated sets, such as rules and reference notes, in full.
+Route plans and chronicles once per directory, and state that records are named `YYYY-MM-DD__<slug>.md` with no number.
+Leave out fixtures, Markdown that supports implementation, ATLAS itself, and lifecycle tables.
+
+## Check
+
+Check the entry files, rule scopes, the `.claude/rules` link, `.gitignore`, manifest claims, ATLAS routes, changed metadata, and Markdown links.
+Run the checker from the installed plugin: `uv run <plugin-root>/scripts/check_docs.py <repository-root>`.
+Add `--legacy-before YYYY-MM-DD` when the project documents that cutoff: the date the project adopted date names.
+Never move the cutoff forward to accept a new numbered record. Rename that record to `YYYY-MM-DD__<slug>.md` with `git mv` and repair its links.
+A normal run leaves older `NNNN__` names in place, and `--clean` renames them.
+Rewrite any project instruction that tells agents to number new records.
+The checker validates local link targets, paired IDs, file names, and plan closure. It does not check heading anchors or external URLs.
+Report failures outside the task scope, and leave them unfixed. Claim success only for what passed.

@@ -1,7 +1,0 @@
-{
-  "generator": "codex-sync",
-  "source_skill": "skills/agent-mail",
-  "layout": "modular",
-  "source_hash": "f21a53e9da7bfc6047763d1a17552de25eb8d48f1a4aab6c4adb66f5f81118a5",
-  "generated_hash": "db3e694d57ac5044587affbc3a913095fe7dd605c423f5548658339277532bf8"
-}

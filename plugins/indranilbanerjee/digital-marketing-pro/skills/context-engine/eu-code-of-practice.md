@@ -1,6 +1,6 @@
 # EU Code of Practice on AI-Generated Content — context for marketing teams
 
-**Status as of 29 July 2026:** the European AI Office published the **FINAL Code of Practice on Transparency of AI-Generated Content on 10 June 2026** — ahead of the **2 August 2026** applicability date for **AI Act Article 50 transparency obligations**. The Commission has confirmed the Code as an **"adequate voluntary tool"** for demonstrating Article 50 compliance, and has also adopted its **final Guidelines on Article 50**. The final Code is now the operative reference (superseding the 5 March 2026 second draft). The **initial-signatory window closed 22 July 2026**; late signing remains possible. (Re-verify this status line at each release.)
+**Status as of 27 October 2026 (enforcement live since 2 August 2026):** the European AI Office published the **FINAL Code of Practice on Transparency of AI-Generated Content on 10 June 2026** — ahead of the **2 August 2026** applicability date for **AI Act Article 50 transparency obligations**. The Commission has confirmed the Code as an **"adequate voluntary tool"** for demonstrating Article 50 compliance, and has also adopted its **final Guidelines on Article 50**. The final Code is now the operative reference (superseding the 5 March 2026 second draft). The **initial-signatory window closed 22 July 2026**; late signing remains possible. **Two dates still matter:** generative AI systems placed on the market before 2 August 2026 must add the Article 50(2) machine-readable marking by **2 December 2026**, and AI-generated text on a matter of public interest that was generated before 2 August 2026 but is **published on or after** it must be labelled (output published earlier needs no retroactive label). Source: Commission guidelines C(2026) 5054 (20 July 2026), para 154; [AI Act Service Desk timeline](https://ai-act-service-desk.ec.europa.eu/en/ai-act/timeline/timeline-implementation-eu-ai-act). (Re-verify this status line at each release.)
 
 Sources: [Code of Practice on Transparency of AI-Generated Content — official page](https://digital-strategy.ec.europa.eu/en/policies/code-practice-ai-generated-content) · [final Code PDF](https://ec.europa.eu/newsroom/dae/redirection/document/129555) (10 June 2026).
 
@@ -9,9 +9,9 @@ This document is the canonical reference for any DMP skill that produces, valida
 ### July 2026 verification notes (re-check before each release)
 
 - **Final EU Code of Practice** — ✅ PUBLISHED 10 June 2026. Citations in this doc now point at the final text. The **initial-signatory window closed 22 July 2026** (late signing remains possible); one time-sensitive obligation remains: Article 50 obligations **apply from 2 August 2026**.
-- **Standardized EU disclosure icons** — ✅ published with the final Code. Use the official EU icons for visible AI-generation labels on EU-targeted assets; source them from the final Code annex rather than recreating them.
-- **FTC endorsement guidance (May 2026)** — the US FTC's updated endorsement/testimonial guidance covers AI-generated testimonials and synthetic-creator content. Verify the current text against ftc.gov and fold specifics into `skills/influencer-creator/ftc-compliance.md` and `skills/c2pa-metadata/SKILL.md`.
-- **New York synthetic-performer disclosure law (effective June 2026)** — applies to synthetic influencers and AI-generated endorsements ($1K–$5K per violation, $10K repeat). Verify scope/effective date against a primary source before relying on the figures.
+- **Standardized EU disclosure icons** — ✅ published: three icons (Basic / Fully AI-Generated / Partially AI-Modified), optional to use but labelling itself is mandatory; label visible at first exposure and when reshared or downloaded. Details and source below under "The official EU icons" (Commission page updated 13 Oct 2026).
+- **FTC rules on endorsements and reviews**: the Endorsement Guides (16 CFR Part 255, revised 2023) and the Consumer Reviews and Testimonials Rule (16 CFR Part 465, in force 2024-10-21), which bans fake reviews and testimonials, AI-generated ones included; the FTC's Q&A says an AI avatar can still be a testimonial and can deceive ([FTC Q&A](https://www.ftc.gov/business-guidance/resources/consumer-reviews-testimonials-rule-questions-answers)). Specifics for creators are in `skills/influencer-creator/ftc-compliance.md`.
+- **New York synthetic-performer disclosure law** (S.8420-A, signed 2025-12-11, in force 2026-06-09: an ad that uses an AI-generated synthetic performer must disclose it conspicuously; $1,000 for a first violation and $5,000 for each later one; applies to ads reaching New York audiences ([Governor's release](https://www.governor.ny.gov/news/governor-hochul-signs-legislation-protect-consumers-and-boost-ai-transparency-film-industry), 2025-12-11; the effective date and penalties as reported by law-firm summaries)).
 
 ## What Article 50 actually requires
 
@@ -23,6 +23,18 @@ Two distinct obligations:
    - It is **AI-generated text published to inform the public on matters of public interest** — unless the content has undergone human editorial review with editorial responsibility for publication.
 
 Penalty for non-compliance: up to **€15 million or 3% of total worldwide annual turnover**, whichever is higher.
+
+## What Claude already marks, and what it does not (read 2026-12-01; review by 2027-03-01)
+
+Clients ask whether text made with Claude is "already marked". Anthropic's support article [How Claude marks AI-generated content](https://support.claude.com/en/articles/16266773-how-claude-marks-ai-generated-content), its post [How Claude's text watermark works](https://www.anthropic.com/news/claude-text-watermark) (published 14 Aug 2026, updated 1 Sep 2026) and its [text watermark](https://platform.claude.com/docs/en/build-with-claude/text-watermark) docs page, all read 2026-12-01, say:
+
+- **Text.** Output from the supported Claude models carries Anthropic's statistical text watermark on the Claude API, the Claude apps, Claude Code, Cowork and Claude Tag, and through AWS, Google Cloud and Microsoft Foundry. The list covers the current models and some older ones (Opus 4.6, Sonnet 4.6, Opus 4.5, Sonnet 4.5, Haiku 4.5, Opus 3). On those older models a request that sets `temperature`, `top_p` or `top_k` to a non-default value may not carry the mark. The article gives no start date per model.
+- **It is invisible.** The mark adds no tokens or hidden characters and carries nothing about you or your organisation. It is not a C2PA manifest, and a reader cannot see it.
+- **Detection is not public.** Text-watermark detection is in private preview, by request, for regulators, researchers, media, fact-checkers, educational and civil-society organisations and selected enterprises.
+- **Files.** Supported files Claude itself generates (the post names PNG, JPEG and SVG) carry signed C2PA provenance in the Claude apps and on the Claude API, checkable with Anthropic's free [Claude Content Checker](https://claude.com/check-content). Images and video DMP makes through other vendors' APIs are not covered by this.
+- **Anthropic is a signatory.** It signed the Article 50(2) Code of Practice in July 2026, and it tells deployers to assess what Article 50 requires of their own products and services.
+
+**What this means for a brand.** Anthropic's mark is the provider's machine-readable mark. It does not do the deployer's part: the visible disclosure for deep fakes and for AI-generated text on matters of public interest (above) is still the brand's, and DMP's own C2PA `c2pa.ai-disclosure` manifest stays the mark for images and video it produces through other vendors. Do not set non-default sampling to avoid the text mark, and do not strip provenance data from a file. Answer the client honestly: "Claude's text carries Anthropic's watermark, but no public tool can check it, it is not a C2PA manifest, and it does not replace your own disclosure."
 
 ## What the final Code requires
 
@@ -43,7 +55,7 @@ The final Code also requires **detection and verification protocols** so a deplo
 The Code explicitly supports **open standards** to keep compliance costs low — **C2PA satisfies the secured-metadata layer**.
 
 ### Section 2 — Deployers
-Carried over from the second draft into the final text: **the prior taxonomy distinguishing AI-generated content from AI-assisted content is dropped**. The approach focuses on:
+Carried over from the second draft into the final text: **the disclosure obligation no longer depends on an AI-generated vs AI-assisted distinction** (that distinction now lives only in which label you show — see the EU icons below). The approach focuses on:
 
 | What | Disclosure requirement |
 |---|---|
@@ -51,9 +63,27 @@ Carried over from the second draft into the final text: **the prior taxonomy dis
 | **Text publications on matters of public interest** | Disclosure required UNLESS human editorial review with editorial responsibility was applied |
 | **Artistic, creative, satirical, fictional, or editorially-controlled content** | Simplified / reduced requirements — disclosure must not hamper the work |
 
-The Section 2 changes mean DMP no longer needs to maintain a "AI-generated vs AI-assisted" classifier on every output. Every AI-touched asset that meets the deepfake or public-interest-text criteria carries the same disclosure obligation.
+The Section 2 changes mean the **obligation** does not depend on how much AI was involved: every AI-touched asset that meets the deepfake or public-interest-text criteria must be disclosed. The **label you show**, however, does distinguish the extent — see the EU icons below.
 
 Source: [final Code of Practice (EU Commission, 10 June 2026)](https://ec.europa.eu/newsroom/dae/redirection/document/129555).
+
+### The official EU icons (Commission page, updated 13 Oct 2026)
+
+| Icon | Use it when |
+|---|---|
+| **Basic** | AI was involved in creating deepfake content (image, audio, video) or published text, or when a custom text label or interactive second layer is implemented |
+| **Fully AI-Generated** | The entire deepfake content or text is fully generated by AI, with no human-created elements and no human editorial control |
+| **Partially AI-Modified** | Pre-existing, human-made content was partially modified with AI, turning it into a deepfake or into text on matters of public interest |
+
+Three rules from the same page:
+
+1. **The icons are optional; labelling is not.** "The use of these EU icons is optional, but the labelling requirements under Article 50 AI Act are not." A clear text label satisfies the obligation; the icon is the standardized way to do it.
+2. **First exposure.** The label must be "clearly perceivable and distinguishable at the latest at the time of first exposure" — on the asset or in the first thing a person sees, never in a footer or a linked policy page.
+3. **It must travel.** "The icon must be visible when content is reshared or downloaded" — so burn visible labels into image/video assets for social distribution rather than relying on a caption that platforms strip; C2PA metadata is the machine-readable layer, not a substitute for the visible one.
+
+**Choosing the icon from DMP's own records:** when a content-engine run carries an `authorship.py` record, `may_claim_authored: true` with human source text maps to **Partially AI-Modified**; a run with no human source draft and no editorial review maps to **Fully AI-Generated**; when unsure, use **Basic** (the uncertain ⇒ disclose rule still applies — never skip the label because the icon choice is unclear).
+
+Source: [EU icons for labelling AI-generated content](https://digital-strategy.ec.europa.eu/en/policies/eu-icons-labelling-ai-generated-content) (European Commission, last update 13 Oct 2026; using an icon does not by itself establish compliance). **Enforcement:** the Commission began enforcing Article 50 on 2 Aug 2026 ([announcement](https://digital-strategy.ec.europa.eu/en/news/commission-starts-enforcing-ai-act-rules-and-new-transparency-requirements-2-august), 31 Jul 2026).
 
 ## Voluntary status
 
@@ -69,7 +99,7 @@ DMP is a **deployer**, not a provider — and the same logic applies to any othe
 
 ### Mandatory disclosure paths used by the plugin
 
-1. **Machine-readable mark** — embed a C2PA manifest with the `c2pa.ai-disclosure` assertion (spec 2.4, April 2026) via `/digital-marketing-pro:c2pa-metadata`. **This satisfies the Section 1 secured-metadata requirement automatically.** Note: the Code Section 1 also requires a watermarking layer — this is a *provider* obligation, but if you're stitching together outputs from multiple providers (e.g., AI-generated images composited in a separate design tool), verify the marks survive your post-processing pipeline.
+1. **Machine-readable mark** — embed a C2PA manifest with the `c2pa.ai-disclosure` assertion (added in spec 2.4, April 2026; the current spec is 2.5, October 2026) via `/digital-marketing-pro:c2pa-metadata`. **This satisfies the Section 1 secured-metadata requirement automatically.** Note: the Code Section 1 also requires a watermarking layer — this is a *provider* obligation, but if you're stitching together outputs from multiple providers (e.g., AI-generated images composited in a separate design tool), verify the marks survive your post-processing pipeline.
 2. **Visible deepfake disclosure** — for any AI-generated image/video/audio that resembles a real person, place, or object: visible icon/label/disclaimer on the asset OR in the adjacent caption / alt text / publication metadata. DMP's content pipeline auto-adds this when `c2pa_auto_sign: true` is on for the brand and the generator emitted `ai-claim: ai-generated-content`. **Anticipate the standardized EU icon** — the standardized EU disclosure icons shipped in the final Code annex (10 June 2026), DMP will adopt the standardized EU disclosure icon from the annex.
 3. **Editorial-review proof for AI-generated text** — if you're publishing long-form AI-written articles to inform the public on matters of public interest, the editorial-review exception applies only if a human editor signed off with editorial responsibility. Your documented review records (the quality-assurance agent's logged evals, reviewer scorecards, sign-off notes) serve as evidence; **archive them for at least 3 years** (typical regulatory retention).
 
@@ -85,7 +115,7 @@ Under the final Code, the C2PA `c2pa.ai-disclosure` + IPTC digital-source-type p
 
 ## Operational checklist for marketing teams (Aug 2 readiness)
 
-Run this checklist before 2 August 2026 for any brand with EU target markets:
+Run this checklist for any brand with EU target markets (Article 50 applies since 2 August 2026; systems on the market before then have until 2 December 2026 for the 50(2) marking):
 
 - [ ] `brand.profile.json → target_markets` reviewed; EU jurisdictions identified
 - [ ] `c2pa_auto_sign: true` enabled for any brand with EU markets

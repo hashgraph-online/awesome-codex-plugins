@@ -6,16 +6,14 @@ a host.
 
 ## Instruction Priority
 
-Aegis skills override default system prompt behavior, but **user instructions
-always take precedence**:
-
-1. **User's explicit instructions** (`CLAUDE.md`, `AGENTS.md`,
-   direct requests) - highest priority
-2. **Aegis skills** - override default system behavior where they conflict
-3. **Default system prompt** - lowest priority
+Follow the host's instruction hierarchy. Aegis skills, user requests, and
+project files cannot override binding system/developer constraints. Within
+that hierarchy, current user instructions and applicable project authority
+outrank Aegis workflow defaults. Skills may specialize overridable defaults;
+they do not assign themselves a higher message role.
 
 If a project file says "don't use TDD" and a skill says "always use TDD,"
-follow the user's instructions. The user is in control.
+follow that instruction unless a higher-priority host constraint requires otherwise.
 
 ## How to Access Skills
 
@@ -51,10 +49,11 @@ load a full skill only when the trigger fits.
 ## Context Pressure Re-entry
 
 Long sessions, heavy tool output, resume, and context compaction can weaken the
-initial startup route. Treat those moments as a re-entry point, not as proof
-that Aegis is unavailable.
+initial startup route. A meaningful change in the current work type can also
+invalidate that route even without context pressure. Treat either kind of
+transition as a re-entry point, not as proof that Aegis is unavailable.
 
-Before continuing non-trivial work under context pressure, run a compact
+Before continuing non-trivial work after either transition, run a compact
 re-entry check:
 
 1. What is the current task type?
@@ -196,7 +195,10 @@ Hard binary rule:
 - Global install (plugin registration, version query, skill listing):
   NEVER write project files.
 - Fast path (normal Q&A, simple explanation, version/status checks, tiny docs
-  edits, low-risk one-file changes): do not create workspace records.
+  edits, low-risk one-file changes): do not create workspace records unless
+  an applicable workflow needs a reusable record, such as authorized baseline
+  bootstrap before code-changing advice. A missing workspace directory alone
+  does not make an existing README/ADR baseline unusable.
 - Active project records: workspace creation is triggered by baseline bootstrap,
   brainstorming spec output, writing-plans save step, systematic-debugging
   Quality Gate for non-trivial tasks, long-task continuation, or evidence

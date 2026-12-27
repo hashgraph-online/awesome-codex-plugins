@@ -1,81 +1,80 @@
 ---
 name: explain-diff
-description: "Explain a diff, branch, PR, patch, or review packet; use after Full-path verification when the change teaches a useful business or technical concept."
+description: "Use when the user asks to explain, understand, or describe a code change: a branch, pull request, commit, diff, or patch, such as 'explain what branch X does' or 'what does this PR change', even when bro is also active or the diff is pasted inline. Also use it when the user did not understand a reply or a concept, or asks to explain it better or to give a real example; at the end of planned work, after its checks and review; and to write or update a pull request description."
 argument-hint: "[--visual] [scope]"
 user-invocable: true
-allowed-tools: Glob, Grep, Read, Bash, Write, AskUserQuestion
+allowed-tools: Glob, Grep, Read, Bash, Write, AskUserQuestion, Artifact, Skill
 ---
 
 # Explain diff
 
-Transfer ownership of a change. Manual mode is repository-read-only; `--visual` may write only to the system temp directory.
+People often no longer read the code that agents write.
+This explanation is how a person learns what was built, how it works, and why, well enough to own it.
+Write for someone who knows nothing about the project or the task: first invoke `development-skills:bro` for this output.
 
-## Establish the evidence
+## Gather the facts
 
-Parse `--visual`; the rest is a working tree, branch, range, PR, patch, or packet. Default to the current worktree. Use the available request, plan, chronicle, verification, and details about what was not checked. Do not require a standard packet.
+Use the scope the user names: a branch, range, pull request, commit, or patch. Default to the work just finished.
+Read the request, the plan and chronicle, the final diff, the check results, and the review verdict.
+Check the behavior you describe in the code, and in real data and logs when they settle a claim.
+Check unresolved claims before writing. State the reason for any remaining limit.
+Change no repository file.
 
-In Full, require the request, plan or chronicle, diff, fresh Verify results, and details about what was not checked. Otherwise inspect read-only.
+## Write the explanation
 
-State verification status. With absent or stale evidence, label **Unverified change** and separate code facts from unproved behavior.
+Write these parts in this order, and skip a part that has nothing to say:
 
-For `--visual`, read [visual mode](references/visual-mode.md). At the automatic Full checkpoint, name the dynamic concept a visual would clarify and ask **Continue in chat** or **Create visual**; only the latter activates it.
+1. **What changed:** the result for the people or systems that use it compared with before, and the problem it solves, in two or three sentences.
+2. **Concepts:** each functional, business, or technical idea the solution rests on, such as an idempotency key or a dead-letter queue. Explain it in plain words, then say where this change uses it.
+3. **Flow:** follow one real case from input to result, with real values from the data, tests, or logs. Show what is read, stored, sent, or shown at each step.
+4. **Edge cases and errors:** what happens with missing or duplicate data, a timeout, or a failing dependency, and what a user or operator sees.
+5. **Choices and limits:** the alternatives the work rejected and why, the trade-offs, and what stays unchecked.
 
-## Teach the change
+Explain each term the first time it appears, including common technical ones such as hash, lock, or transaction.
+Use the names a person sees or operates: endpoints, tables, queues, settings, screens, log messages.
+Leave out internal files, functions, classes, variables, and code settings unless the user asks for them.
+Draw a small text diagram when the flow branches.
+For planned work, keep it to about one screen. For a small change, write a few lines.
+At the end of planned work, give the explanation and the questions in their own message, before the next step such as `align-docs`.
 
-Assume no project knowledge. Present only what the change needs:
+## Explain a reply or a concept
 
-1. the minimum background and vocabulary needed;
-2. the intuition and functional result;
-3. concrete examples or sanitized toy data;
-4. a guided diff ordered by concept, not file order;
-5. decisions, trade-offs, failure modes, and evidence limits;
-6. the comprehension dialogue below.
-
-Use a small diagram only when clearer than prose.
+When the user did not understand a reply or a concept, explain that point only.
+Use the parts that fit and a real case from this project.
+Keep every fact of the earlier reply, and ask no understanding questions unless the user asks for them.
 
 ## Check understanding
 
-Merge overlapping concepts and omit filler. Zero questions is valid. Cover relevant business rules, invariants, flows, states, edge cases, architecture, lifecycle, concurrency, trade-offs, failure modes, and evidence—not syntax.
+After planned work, ask two or three questions about the most important concepts: behavior, flow, or a technical choice.
+The explanation alone must be enough to answer them, without opening the code.
+Ask them in one call to the question tool.
+Each question is a concrete scenario with three plausible answers: one correct, and two that a reasonable person could believe.
+Shuffle the three answers and mark none as recommended. Add a fourth option last, "I don't know, explain", in the user's language.
+The free text field stays open for another answer.
 
-Ask one applied free-response question at a time through `AskUserQuestion`. Show the text box with **I don't know — explain** and **Proceed without answering**, translated to the conversation language. Do not offer answer choices. In the question text, invite the user to answer in the free-text box; never name interface internals such as "Other".
+- Good: "A client sends the same order again after a timeout. How many orders are in the database?"
+- Bad: "Which function handles the retry?"
 
-If the interface cannot show selectable actions, list those two actions beside the free-response prompt.
+## Recap the answers
 
-- Correct: cite the evidence briefly and continue.
-- Incorrect or explain: reteach from first principles, then ask a different applied question.
-- Second unsuccessful attempt: expose the gap and offer more dialogue or conscious skip.
-- **Proceed without answering:** record a conscious decision in the chronicle as unverified, without raw dialogue; never count it as success.
+After the user answers, write a recap in chat. For each question, show the question, the user's answer, and "correct", "wrong", or "skipped".
+"I don't know, explain" counts as skipped. For a wrong or skipped answer, explain the correct answer with a different example.
+A wrong answer can mean two things: the user lacks a concept, or the user wanted the system to behave that way.
+For each wrong answer, say which one the answer suggests, and why.
+When the user wanted a different behavior, check whether the code or the requirement is wrong before you correct the user.
 
-Set no question quota, score, or pass threshold.
+Then ask with the question tool how to continue, and wait for the answer before the next step:
 
-## Resolve divergence without presuming fault
+- All answers correct: continue (recommended), more questions, or more explanation.
+- Some answers wrong: review the work on those points, more questions or explanation, or continue. Recommend the option that matches what the wrong answers suggest.
 
-When an answer conflicts with the current explanation:
+To review the work, settle the new requirement with the user, then change the work, repeat its checks and review, and explain the changed part again.
 
-1. show the answer's implication and what request, plan, code, and evidence support;
-2. label the diagnosis as a hypothesis;
-3. pause only that question while locating the gap in understanding, explanation, requirements, plan, implementation, or proof;
-4. return to an earlier phase only after shared confirmation.
+## Visual mode
 
-If work is valid, explain the divergence and rephrase. If invalid, end the dialogue and return to the first agreed invalid phase.
+With `--visual`, or when the user asks for it, also build a page the user can step through: read [visual mode](references/visual-mode.md).
+When the flow has states, ordering, or branches that are hard to follow in text, offer the page in one line.
 
-## Preserve only durable understanding
+## Pull request description
 
-Persist a concept only when both parties confirm it, evidence supports it, it resolves a real ambiguity or decision, and it helps maintainers.
-
-When all four hold in the Full path:
-
-1. update the source requirement, plan, acceptance criterion, or implementation first;
-2. then add a faithful English paraphrase to `How the understanding evolved`, naming the ambiguity, evidence, and effect.
-
-The chronicle records evolution; it never replaces the source contract. In manual mode, propose edits without writing.
-
-In Full, record verified concepts, conscious skips, unresolved gaps, and resolved divergences, including empty categories and no raw dialogue.
-
-Do not store raw answers, scores, failed attempts, personal judgments, or disputed claims as facts.
-
-## Hand off to review
-
-Summarize what was verified, what the user chose to skip, remaining gaps, known differences from the plan, and what was not checked. A conscious skip continues to Review. Evidence that disproves an earlier decision returns the work to the affected phase.
-
-Give Review the request, plan, diff, standards, and verification—not answers or this skill's interpretation.
+Use the same parts for a reviewer who knows nothing about the project or the task: read [pull request](references/pull-request.md).

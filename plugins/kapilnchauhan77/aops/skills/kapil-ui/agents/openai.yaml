@@ -1,0 +1,4 @@
+interface:
+  display_name: "Kapil UI"
+  short_description: "Apply Kapil’s design preferences to business sites"
+  default_prompt: "Use $kapil-ui to refine this site using real work, clear actions and a tested mobile flow."

@@ -1,0 +1,20 @@
+{
+  "name": "androidnexus-plugins",
+  "interface": {
+    "displayName": "AndroidNexus"
+  },
+  "plugins": [
+    {
+      "name": "androidnexus",
+      "source": {
+        "source": "local",
+        "path": "./"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

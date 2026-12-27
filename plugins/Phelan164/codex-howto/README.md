@@ -20,6 +20,8 @@ DevOps, security, and multi-agent orchestration.
 **New to Codex?** Run the dependency-free
 [five-minute playground](labs/engineering-playground/README.md).
 **Already using Codex?** [Install `engineering-loop`](#try-the-engineering-loop).
+**Want a quick improvement?** Try [10 practical Codex tips](resources/codex-tips.md)
+with copy-ready prompts and guidance on when each helps.
 
 ![Codex How To: from scope through evidence](assets/social-preview.svg)
 
@@ -40,7 +42,8 @@ DevOps, security, and multi-agent orchestration.
 > **Status:** active. Latest release: [v0.6.0](https://github.com/Phelan164/codex-howto/releases/tag/v0.6.0).
 > Content was checked against official Codex documentation on 2026-07-31.
 > Codex changes quickly; verify settings and commands through the links marked
-> **Official source**.
+> **Official source**. See [compatibility tracking](COMPATIBILITY.md) for current
+> checks, historical runtime evidence, and untested behavior.
 
 ## Choose the smallest workflow that fits
 
@@ -446,6 +449,18 @@ flowchart TD
 ```
 
 Parallel agents often improve elapsed time and protect the main thread from noisy logs, but they normally use **more total tokens**. The efficiency target is fewer failed loops and cleaner context, not the maximum number of agents.
+
+Want configurable models for delegated work? Try the experimental
+[subagent model-routing hooks](examples/hooks/model-routing/README.md): personal
+easy/medium/difficult tiers, preserved explicit choices, reviewer minimums, and
+bounded escalation. Setup and runtime verification are required; this does not
+switch the main app model or establish token savings.
+
+For optional **main-turn routing in the CLI**, see the
+[experimental JEV Router pilot](resources/jev-router-pilot.md). It covers
+third-party prompt sharing, compatibility checks, and a quality-first comparison
+of time and usage. No installation is required for this guide, and no savings
+have been established by this pilot.
 
 ## Repository map
 

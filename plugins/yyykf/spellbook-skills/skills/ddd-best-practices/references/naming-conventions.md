@@ -72,6 +72,7 @@
 |---|---|---|
 | 实体 | `{Domain}Entity` | `OrderEntity` |
 | 命令实体 | `{Action}{Domain}CommandEntity` | `CreateOrderCommandEntity` |
+| 查询实体 | `{Domain}QueryEntity`（筛选条件）/ `{Domain}PageEntity`（分页查询） | `GatewayQueryEntity`, `GatewayPageEntity` |
 | 值对象 | `{Concept}` 或 `{Concept}VO` | `Money`, `OrderStateVO` |
 | 枚举值对象 | `{Concept}EnumVO` 或 `{Concept}VO` | `OrderStateVO`, `RefundTypeEnumVO` |
 | 聚合 | `{Domain}Aggregate` | `OrderAggregate` |
@@ -115,6 +116,7 @@
 |---|---|---|
 | 仓储接口 | `I{Domain}Repository` | `IOrderRepository` |
 | 端口接口 | `I{ExternalSystem}Port` | `IPaymentPort` |
+| 反向通知端口 | `I{Subject}Notifier` 或 `I{Subject}ProgressPort`（domain 定义、application/trigger 实现，见 domain-modeling.md） | `IDeployProgressNotifier` |
 | 领域服务接口 | `I{Domain}DomainService` 或 `I{Domain}Service` | `IOrderDomainService` |
 | DAO 接口 | `I{Domain}Dao` | `IOrderDao` |
 | 策略接口 | `I{Domain}Strategy` | `IRefundOrderStrategy` |

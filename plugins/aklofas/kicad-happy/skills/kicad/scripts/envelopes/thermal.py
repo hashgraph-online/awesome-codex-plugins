@@ -1,4 +1,4 @@
-"""Thermal analyzer output envelope (v1.4 SOT)."""
+"""Thermal analyzer output envelope."""
 from __future__ import annotations
 
 import os
@@ -14,7 +14,7 @@ if _PARENT not in sys.path:
     sys.path.insert(0, _PARENT)
 
 from analyzer_envelope import (  # noqa: E402
-    TrustSummary, Finding, Assessment, BySeverity, InputsBlock, CompatBlock,
+    TrustSummary, Finding, Assessment, BySeverity, InputsBlock, CompatBlock, Diagnostic,
 )
 
 
@@ -41,7 +41,7 @@ class ThermalSummary:
         "description": "Composite thermal risk score, 0-100. None when no "
                        "components were assessable (see skipped_reason) — a "
                        "100/100 default in that case would falsely suggest a "
-                       "clean thermal pass (F3)."})
+                       "clean thermal pass."})
     total_board_dissipation_w: float = field(metadata={
         "description": "Sum of estimated dissipation (W) across all analyzed components."})
     components_analyzed: int = field(metadata={
@@ -61,6 +61,31 @@ class ThermalSummary:
                        "None). Present only when no components could be "
                        "assessed — e.g., missing MPNs or no datasheet "
                        "extraction cache. F3."})
+    components_skipped: int = field(default=0, metadata={
+        "description": "Count of power components (regulators) that could "
+                       "not be assessed and were dropped from power-"
+                       "dissipation estimation — e.g. a switching regulator "
+                       "whose rail has no load estimate. See top-level "
+                       "skipped_components for the per-component detail."})
+
+
+@dataclass
+class ThermalSkipped:
+    ref: str = field(metadata={
+        "description": "Reference designator of the power component that "
+                       "could not be assessed."})
+    value: str = field(metadata={
+        "description": "Component value/MPN string."})
+    reason: str = field(metadata={
+        "description": "Why the component was skipped: 'no_load_estimate' "
+                       "(switching regulator with zero/absent "
+                       "estimated_load_mA on its output rail), 'no_vout' "
+                       "(no estimated output voltage), 'below_min_pdiss' "
+                       "(a real estimate at or below the reporting threshold), "
+                       "'no_pdiss_estimate' (LDO whose upstream "
+                       "power_dissipation was never computed), or "
+                       "'no_operating_current' (current-sense shunt: only "
+                       "the sense range is known, not the load)."})
 
 
 @dataclass
@@ -69,12 +94,11 @@ class ThermalMissingInfo:
         "description": "Component references that used a package-default Rθ_JA "
                        "because no datasheet value was available. Empty when "
                        "every assessed component had a datasheet-sourced "
-                       "Rθ_JA. TH-043."})
+                       "Rθ_JA."})
     default_tj_max: list[str] = field(default_factory=list, metadata={
         "description": "Component references that used a default max junction "
                        "temperature (typically 125 °C). Empty when every "
-                       "assessed component had a datasheet-sourced Tj_max. "
-                       "TH-043."})
+                       "assessed component had a datasheet-sourced Tj_max."})
 
 
 @dataclass
@@ -84,7 +108,7 @@ class ThermalEnvelope:
         "description": "Always 'thermal'.",
         "const": "thermal"})
     schema_version: str = field(metadata={
-        "description": "Schema semver. Value: '1.4.0' at Track 1.1 landing.",
+        "description": "Schema semver. Value: '1.4.0'.",
         "const": "1.4.0"})
 
     # --- Provenance ---
@@ -94,6 +118,9 @@ class ThermalEnvelope:
     compat: CompatBlock = field(metadata={
         "description": "Schema compatibility metadata: minimum consumer "
                        "version + deprecated/experimental field lists."})
+    diagnostics: list[Diagnostic] = field(default_factory=list, kw_only=True, metadata={
+        "description": "Guarded failures that degraded this run (section omitted, "
+                       "fallback model used). Empty when nothing degraded."})
 
     summary: ThermalSummary = field(metadata={
         "description": "Roll-up summary of thermal analysis."})
@@ -108,8 +135,13 @@ class ThermalEnvelope:
         "description": "Wall-clock analysis time in seconds."})
     missing_info: Optional[ThermalMissingInfo] = field(default=None, metadata={
         "description": "Emitted when any component used default thermal params."})
+    skipped_components: Optional[list[ThermalSkipped]] = field(default=None, metadata={
+        "description": "Power components (regulators) that could not be "
+                       "assessed for power dissipation. Present only when "
+                       "non-empty; see summary.components_skipped for the "
+                       "count."})
 
-    # --- Phase 4 capability pointer ---
+    # --- Capability pointer ---
     capability_mode_ref: Optional[dict] = field(default=None, metadata={
         "description": "Pointer to canonical analysis/capability_mode.json run-level "
-                       "record. Shape: {source, run_id}. See Phase 4 spec §3.3."})
+                       "record. Shape: {source, run_id}."})

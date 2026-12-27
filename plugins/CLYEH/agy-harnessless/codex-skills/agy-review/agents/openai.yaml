@@ -1,0 +1,7 @@
+interface:
+  display_name: "Antigravity Review"
+  short_description: "Read-only code review via agy"
+  icon_small: "../../../assets/agy-icon.svg"
+  icon_large: "../../../assets/agy-icon.svg"
+  brand_color: "#4285F4"
+  default_prompt: "Use $agy-review to run a read-only Antigravity code review on my current changes."

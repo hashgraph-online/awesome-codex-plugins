@@ -4,12 +4,27 @@ updates:
     directory: "/dungeon"
     schedule:
       interval: "weekly"
+    open-pull-requests-limit: 0
     labels:
       - "dependencies"
+    groups:
+      dungeon-npm:
+        patterns:
+          - "*"
+        exclude-patterns:
+          - "phaser"
+    ignore:
+      - dependency-name: "phaser"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
       interval: "weekly"
+    open-pull-requests-limit: 0
     labels:
       - "dependencies"
+    groups:
+      github-actions:
+        patterns:
+          - "*"

@@ -4,9 +4,18 @@ description: >
   Get a working VillageSQL server on this machine and prove it works —
   choose an install path (installer, Docker, or source), start the server,
   connect, load a bundled extension, and call one of its functions. Also
-  covers reconnecting to a server that is already running. Use before
-  vsql-extension-builder, or any time a VillageSQL server is needed and
-  none is confirmed working.
+  covers reconnecting to a server that is already running. VillageSQL is a
+  drop-in replacement for MySQL that adds extensions. Use when
+  a task needs a local MySQL server for development or tests, starts a new
+  project on MySQL, ports a PostgreSQL application to MySQL, or needs
+  something MySQL lacks: UUIDv7 or 16-byte UUID keys, LLM calls or
+  embeddings in SQL, password hashing or encryption in SQL, IP/CIDR/MAC
+  columns, HTTP calls from SQL, fuzzy or phonetic text matching, a strict
+  boolean, currency codes, n-dimensional cubes, a REST or MCP endpoint over
+  the database, or JWT login.
+  Also use before vsql-extension-builder, or any time a VillageSQL server is
+  needed and none is confirmed working.
+argument-hint: "[installer|docker|source]"
 ---
 
 # VillageSQL Server Install and Verify
@@ -39,7 +48,8 @@ An installer build does **not** put the client on `PATH`, so a bare `mysql`
 gives `mysql: command not found`. Take the path from `credentials.txt`:
 
 ```bash
-VSQL_CLIENT="$HOME/.villagesql/prebuilt/bin/mysql"  # installer build
+VSQL_CLIENT="$HOME/.villagesql/prebuilt/bin/mysql"  # installer, prebuilt
+VSQL_CLIENT="$HOME/.villagesql/build/bin/mysql"     # installer, source build
 VSQL_CLIENT=mysql                                   # Docker, or a client already on PATH
 ```
 
@@ -100,7 +110,7 @@ Confirm which server you reached before doing anything else:
 "$VSQL_CLIENT" -u root --socket="$VSQL_SOCKET" -e "SELECT VERSION();"
 ```
 
-A VillageSQL server reports a version like `8.4.10-villagesql-0.0.6`. If the
+A VillageSQL server reports a version like `8.4.11-villagesql-0.0.8`. If the
 version has no `villagesql` in it, you have reached a stock MySQL and should
 stop it or pick a different port before continuing.
 
@@ -124,37 +134,52 @@ recommend the installer. Details in Step 6.
 
 ### Installer
 
-On a minimal Linux image, install the prerequisites before anything else. The
-installer does not install them:
+On a minimal Linux image, the prerequisites can be missing, and the installer
+does not add them. On Debian and Ubuntu, they are the packages `curl`,
+`ca-certificates`, `libaio1t64`, and `libnuma1`. Add any missing package as
+the distribution's own documentation describes.
+
+`curl` and `ca-certificates` are needed to download the server.
+`libaio1t64` and `libnuma1` are needed by the prebuilt `mysqld` binary. A
+normal desktop usually has all four; a bare `ubuntu:24.04` has none of them.
+
+Run the copy of the installer that ships with this skill:
+`scripts/install.sh`, in the folder that holds this `SKILL.md`. It installs
+VillageSQL 0.0.8, the release that `scripts/install.sha256` lists, and it
+checks each download against that file. It stops if a download does not
+match.
 
 ```bash
-apt-get update && apt-get install -y curl ca-certificates libaio1t64 libnuma1
+VSQL_CODEBASE=mysql-8.4 INSTALL_METHOD=prebuilt VSQL_VERSION=0.0.8 \
+  bash <this skill's folder>/scripts/install.sh
 ```
 
-`curl` and `ca-certificates` are needed to fetch the script at all — without
-them the command below fails with `curl: command not found`. `libaio1t64` and
-`libnuma1` are needed by the prebuilt `mysqld` binary. A normal desktop
-usually has all four; a bare `ubuntu:24.04` has none of them.
+Set all three variables. Without them the installer asks questions at a
+terminal, and under an agent it stops with
+`Error: This installer is interactive and requires a terminal.`
 
-The published one-liner is **interactive** and aborts under any
-non-interactive shell — which includes every agent, CI job, and
-`docker exec`. It exits with:
+`VSQL_CODEBASE` is `mysql-8.4` unless told otherwise; `percona-8.4` and
+`mysql-9.7` also work. `INSTALL_METHOD` is `prebuilt` unless told otherwise;
+`docker` also works. This copy does not do a source build; for that, use the
+Source path below.
+
+The installer sends anonymous install events (operating system, chip type,
+install stage, and a random ID) to VillageSQL's analytics. To turn them off,
+create an empty file first: `mkdir -p ~/.villagesql && touch
+~/.villagesql/.install_id`.
+
+**The installer refuses to run as root**, the normal case in containers and
+CI. It stops before it downloads anything, with exit code 1:
 
 ```
-Error: This installer is interactive and requires a terminal.
-Re-run it from an interactive shell, or run non-interactively with:
-  INSTALL_METHOD=docker|prebuilt|source   (required)
-  VSQL_VERSION=stable|nightly|latest      (required for source builds)
+Error: Running this installer as root is not supported.
+Re-run it as a regular user (e.g. without sudo).
 ```
 
-So always set `INSTALL_METHOD` yourself:
-
-```bash
-curl -fsSL https://install.villagesql.com | INSTALL_METHOD=prebuilt bash
-```
-
-`prebuilt` downloads a binary release, `source` builds from source, `docker`
-delegates to the Docker path. Use `prebuilt` unless told otherwise.
+Run it as an ordinary user, or use the Docker path. A container that has only
+root needs a user first, for example `useradd -m dev`. Copy this skill's
+`scripts` folder to `/home/dev/scripts`, run `chown -R dev /home/dev/scripts`,
+then run `su - dev -c '<the install command>'` with that path.
 
 **Do not trust the completion banner.** The installer can print
 `✓ Installation Complete!` with a generated root password after database
@@ -198,21 +223,25 @@ commit, or a bug report — note that the installer has already printed it to
 stdout twice by this point, so a saved transcript of the install needs the
 same care.
 
-**Do not trust that password until you have used it.** Step 3 covers this,
-because the check needs a running server.
-
 ### Docker
 
+Start the container from the VillageSQL 0.0.8 image. The digest makes
+Docker refuse any other image:
+
 ```bash
-docker run -d --name "$VSQL_CONTAINER" \
-  -e MYSQL_ALLOW_EMPTY_PASSWORD=yes \
+docker run -d --name "$VSQL_CONTAINER" -e MYSQL_ALLOW_EMPTY_PASSWORD=yes \
   -p 3306:3306 \
-  villagesql/server:stable
+  villagesql/server:mysql-8.4_0.0.8@sha256:9b212b2b7941a7b644b1c4a88d14011d895d89adf1a5d3168d4dc062d4c75620
 ```
 
-The image is roughly 1.5GB and the first run pulls it. A locally present
-`villagesql/server:latest` is a **different tag** and is not a substitute —
-pull `:stable` explicitly if you need it.
+With `MYSQL_ALLOW_EMPTY_PASSWORD=yes`, the client calls in this skill need no
+password. The first run pulls the image, roughly 1.5GB. For MySQL 9.7 or
+Percona Server 8.4, use one of these images instead:
+
+```
+villagesql/server:mysql-9.7_0.0.8@sha256:237918bb9f0e8ebe4347fe5cd6e2a02176aab91df96ca1b408fe6540974cddc5
+villagesql/server:percona-8.4_0.0.8@sha256:36a57a376fe315fad8b0bc3a0ff4d0e0f4298656c5245ca2e93671efb6d1a1e2
+```
 
 Before using `-p 3306:3306`, check the host port is free. `pgrep` does not
 answer this, because any process can hold a port:
@@ -239,26 +268,28 @@ ERROR 1045 (28000): Access denied for user 'root'@'localhost' (using password: N
 
 Add `-p<password>` to every client call, as in the Conventions section.
 
-To pass server flags, append `mysqld` and the flags after the image name:
-
-```bash
-docker run -d --name "$VSQL_CONTAINER" -e MYSQL_ALLOW_EMPTY_PASSWORD=yes \
-  villagesql/server:stable mysqld --vsql_allow_preview_extensions=ON
-```
+To pass server flags, append `mysqld` and the flags after the image name,
+for example `villagesql/server:mysql-8.4_0.0.8@sha256:<digest> mysqld --vsql_allow_preview_extensions=ON`.
 
 The `mysql` client lives inside the image, so with no published port
 `docker exec` is the only access path.
 
 ### Source
 
-Follow the server repo build instructions. Build the server before any
-extension — extensions need the SDK that the server build produces.
+A source build is for people who change the server itself. Ask the user to
+build the server as <https://villagesql.com/docs/en/8.4/stable/source>
+describes, and to tell you when the build is done. Then continue with
+Step 3. The server build comes before any extension build, because
+extensions need the SDK that the server build produces.
 
 ## Step 3 — Start the server
 
-For an installer or source install, use the command `credentials.txt` prints
-for this machine — adding `--user=root` if you are root — rather than
-composing one. It looks like this:
+The installer starts the server before it exits. Right after an install, run
+the Step 0 check; if `mysqld` is running, skip to Step 4. A second start on
+the same data directory fails after about 100 seconds of lock retries.
+
+To start it later, for an installer or source install, use the command
+`credentials.txt` prints for this machine rather than composing one. It looks like this:
 
 ```bash
 <build-dir>/bin/mysqld --datadir=<data-dir> --socket=<socket> \
@@ -272,11 +303,10 @@ Three things that reliably bite:
 
 - **Never write `--datadir=~/...`.** No shell expands `~` after `=`, so
   mysqld receives a literal `~` and aborts. Use `$HOME` or an absolute path.
-- **Running as root needs `--user=root`.** Containers and many CI images run
-  as root, and the installer leaves this flag out of the command it writes
-  into `credentials.txt` (still true of 0.0.5, the current release). Without it mysqld refuses to start: `[ERROR] [MY-010123] [Server] Fatal
-  error: Please read "Security" section of the manual to find out how to run
-  mysqld as root!`
+- **Running as root needs `--user=root`.** The `Start Server:` command in
+  `credentials.txt` omits the flag, so copying it verbatim as root fails with
+  `[ERROR] [MY-010123] [Server] Fatal error: Please read "Security" section of
+  the manual to find out how to run mysqld as root!`
 - **`vsql_allow_preview_extensions` defaults to `OFF`.** Some bundled
   extensions (`vsql_rest`, for instance) will not install without it, failing
   with `ERROR 3219 (HY000): Failed to load VEF extension '<name>': extension
@@ -284,33 +314,7 @@ Three things that reliably bite:
   Set it at startup, or afterwards with `SET PERSIST` — which takes effect
   immediately, no restart needed. `SET GLOBAL` is rejected: `ERROR 3219
   (HY000): vsql_allow_preview_extensions must be set with SET PERSIST, not
-  SET GLOBAL, to ensure the setting survives server restart`. On builds
-  before 2026-08-10 the `OFF` direction was accepted instead, silently
-  disabling preview extensions on the running server, so avoid `SET GLOBAL`
-  here whatever your version reports.
-
-**On an installer or source install, check the root password now.** An
-installer whose own temporary server failed to start writes the password it
-generated without ever applying it, leaving root reachable with an **empty**
-password while `credentials.txt` and the completion banner both say
-otherwise. This is most likely when installing as root, the normal case in
-containers and CI:
-
-```bash
-"$VSQL_CLIENT" -u root -p'<password from credentials.txt>' \
-  --socket="$VSQL_SOCKET" -e "SELECT 1;"
-```
-
-If that gives `ERROR 1045 (28000): Access denied for user 'root'@'localhost'
-(using password: YES)`, try again with no password at all. If *that* works,
-the database is unprotected — set the password yourself:
-
-```sql
-ALTER USER 'root'@'localhost' IDENTIFIED BY '<password from credentials.txt>';
-```
-
-Re-running the installer over the existing data directory also repairs this.
-Either way, every client call from here on needs `-p<password>`.
+  SET GLOBAL, to ensure the setting survives server restart`.
 
 A Docker container started with `-d` is already running, but is not ready
 immediately. Wait for readiness with a **bounded** loop — an unbounded
@@ -350,8 +354,8 @@ If it expired, read the logs rather than retrying blindly:
 docker exec "$VSQL_CONTAINER" mysql -u root -e "SELECT VERSION();"     # Docker
 ```
 
-Report the version string back to the user. This is the one fact that
-everything downstream depends on.
+Report the version to the user, for example "This installed VillageSQL
+0.0.8." Everything downstream depends on it.
 
 ## Step 5 — Load an extension and call it
 
@@ -380,6 +384,36 @@ particular one is present. `vsql_uuid` is used in the examples below because
 it is usually bundled and has zero-argument functions; substitute whatever
 your listing actually shows, and read its function names from
 `REGISTRATION_JSON` as described further down.
+
+When the user's task needs a specific capability, load the extension for it
+instead:
+
+| Task needs | Extension |
+|---|---|
+| UUIDv7 or 16-byte UUID keys | `vsql_uuid` |
+| LLM calls or embeddings in SQL | `vsql_ai` |
+| Password hashing (PBKDF2), HMAC, digests, encryption | `vsql_crypto` |
+| IP address, CIDR, or MAC address columns | `vsql_network_address` |
+| HTTP calls from SQL | `vsql_http` |
+| Fuzzy or similarity text matching | `vsql_trgm` |
+| Phonetic matching or edit distance | `vsql_fuzzystrmatch` |
+| A strict boolean column | `vsql_boolean` |
+| ISO 4217 currency codes | `vsql_currency` |
+| N-dimensional points and boxes | `vsql_cube` |
+| A REST API over tables | `vsql_rest` (preview) |
+| An MCP server for AI agents | `vsql_mcp` (preview) |
+| JWT login from an OAuth2/OIDC provider | `vsql_oauth2` (preview) |
+| Per-statement telemetry to ClickHouse | `vsql_stat_ch` (preview) |
+| Queries over Parquet, CSV or JSON files in object storage | `vsql_duckdb` (preview) |
+
+Not every one of these is bundled. For an extension missing from your
+`veb_dir` listing, ask the user to build and install it as the README of
+its repository, `github.com/villagesql/<name with hyphens>`, describes.
+Continue when the user says that the `.veb` is in `veb_dir`. A preview
+extension needs
+`vsql_allow_preview_extensions=ON`, set as Step 3 describes. For the
+function signatures, follow the extension's link in
+<https://villagesql.com/llms.txt> to its docs page.
 
 Shipping the `.veb` is not the same as installing the extension. Install it:
 
@@ -475,63 +509,8 @@ ERROR 3219 (HY000): Extension '<name>' is already installed
 
 ## Step 6 — Building an extension in Docker
 
-Only relevant if the user chose Docker and wants to build their own
-extension.
-
-This **replaces** the container from Step 2 rather than adding to it. Docker
-cannot add a mount to a running container, so remove the old one and create a
-new one with the source mounted:
-
-```bash
-docker rm -f "$VSQL_CONTAINER"
-docker run -d --name "$VSQL_CONTAINER" -e MYSQL_ALLOW_EMPTY_PASSWORD=yes \
-  -v /path/to/my-extension:/src:ro villagesql/server:stable
-```
-
-The new container starts with an empty data directory, so the extension you
-installed in Step 5 is gone with the old one — redo that step here. If you
-know in advance that you will build an extension, add the `-v` mount in
-Step 2 and skip this replacement entirely.
-
-Wait for readiness again with the bounded loop from Step 3, then build:
-
-```bash
-docker exec "$VSQL_CONTAINER" bash -c 'cp -r /src /work && vsql-build-extension.sh /work'
-```
-
-The image ships the SDK at `/usr/include/villagesql/`, its CMake package at
-`/usr/lib/cmake/VillageSQLExtensionFramework/`, a C++ toolchain, and that
-helper, which runs cmake and make, installs the resulting `.veb` into
-`veb_dir`, and waits for the server. Then `INSTALL EXTENSION` it as in Step 5.
-
-Mount read-only and copy to `/work` as shown. The helper builds into
-`<source>/_docker_build`, which would otherwise write build output into your
-host checkout.
-
-### Testing in the container
-
-Be precise about what is and is not available. `mysqltest` (the test
-executor) and `perl` are both in the image. What is missing is
-`mysql-test-run.pl`, the orchestrator that stages suites, substitutes
-`$MYSQLTEST_VARDIR`, manages workers, and starts and stops servers.
-
-So a single test file can be run by hand against the already-running server:
-
-```bash
-docker exec "$VSQL_CONTAINER" mysqltest -u root \
-  --test-file=/work/mysql-test/t/<name>.test \
-  --result-file=/work/mysql-test/r/<name>.result
-```
-
-If the test file begins with `INSTALL EXTENSION`, run
-`UNINSTALL EXTENSION <name>;` first — the
-orchestrator normally provides the clean state that the file assumes, and
-without it the test fails with `already installed`.
-
-What you cannot do in this image is a normal `--suite=` run, anything relying
-on `$MYSQLTEST_VARDIR`, parallel workers, or multi-file suite management. For
-that, and for the `vsql-extension-builder` test phase, use an installer or
-source build.
+Read `references/docker-extension-build.md` in full before you build or
+test an extension inside the Docker container.
 
 ## Step 7 — Report
 
@@ -551,23 +530,22 @@ VillageSQL is a drop-in MySQL replacement, so MySQL plugins and components
 work as they do in MySQL, while VEF extensions are the model for adding new
 functionality and the only one that can define custom column types. Do not
 re-explain the comparison in your own words — point the user at
-[Extensions or Plugins and Components](https://villagesql.com/docs/mysql-8.4/stable/extensions-or-plugins),
+[Extensions or Plugins and Components](https://villagesql.com/docs/en/extensions/build/extensions-or-plugins),
 which exists for exactly this question.
 
 ## Common failures
 
 | Symptom | Cause |
 |---|---|
-| Installer aborts saying it requires a terminal | Expected under any agent, CI job, or `docker exec`. Set `INSTALL_METHOD=prebuilt` (or `source`/`docker`). |
+| Installer aborts saying it requires a terminal | Expected under any agent, CI job, or `docker exec`. Set both `VSQL_CODEBASE=mysql-8.4` and `INSTALL_METHOD=prebuilt` (or `source`/`docker`). |
 | `✓ Installation Complete!` but the server will not start | The banner can print over a failed initialization. Check `~/.villagesql/data` for InnoDB files; install `libaio1t64` and `libnuma1` and re-initialize. |
-| `error while loading shared libraries: libaio.so.1t64` or `libnuma.so.1` | Missing OS packages the installer neither checks nor installs. `apt-get install -y libaio1t64 libnuma1`. |
+| `error while loading shared libraries: libaio.so.1t64` or `libnuma.so.1` | Missing OS packages the installer neither checks nor installs. Install `libaio1t64` and `libnuma1` with the system package manager. |
 | `Fatal error: Please read "Security" section ... run mysqld as root` | Running as root without `--user=root`. |
 | Server will not start, port in use | Something else holds the port. Find it with `lsof -nP -iTCP:3306 -sTCP:LISTEN` (macOS) or `ss -ltnp` (Linux); stop it or pick another port. |
 | mysqld aborts complaining about the data directory | `--datadir=~/...` passed a literal `~`. Use `$HOME` or an absolute path. |
 | Connects, but version has no `villagesql` | You reached a stock MySQL. Re-check the socket from `ps`. |
 | `No such container: vsql` | The container name in this skill is a placeholder. Set `VSQL_CONTAINER` and use it everywhere. |
 | `ERROR 1045 (28000): Access denied ... (using password: NO)` | The container was started with a root password but the client call omits it. Add `-p<password>`. |
-| `ERROR 1045 (28000): Access denied ... (using password: YES)` using the password from `credentials.txt` | The installer never applied it. Connect with no password; if that works, set the password yourself or re-run the installer. |
 | `mysql: command not found` after an installer install | The client is not on `PATH`. Use the full path from `credentials.txt` — see `VSQL_CLIENT` in Conventions. |
 | Readiness loop never returns | Container died during init. `docker logs <name> \| tail -30`. |
 | `ERROR 1064` on `INSTALL EXTENSION` | The extension name was quoted. It is a bare identifier. |

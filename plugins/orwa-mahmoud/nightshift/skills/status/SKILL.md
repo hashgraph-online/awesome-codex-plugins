@@ -1,7 +1,9 @@
 ---
 name: status
-description: Read-only shift status: items, parked decisions, snags, deadline, STOP or stall state.
+description: Read-only shift status covering items, parked decisions, snags, the deadline and STOP or stall state; starts no work.
 license: MIT
+metadata:
+  internal: true
 ---
 
 Report the shift status for the host-opened project **without starting or changing anything** —
@@ -14,7 +16,8 @@ attached from (`skills/status/SKILL.md`). Run every command below through
 in the PowerShell tool, same verbs — which resolves the host and the workspace; `ns help` lists the
 verbs, and `ns bind` prints the six resolved facts (`TASK_ROOT`, `NIGHTSHIFT_WORKSPACE`, `NS`,
 `NIGHTSHIFT_PLUGIN_ROOT`, `HOST`, `SOURCE`); `$NS` below is that `NS`. Never a bare relative path: the working
-directory persists between calls.
+directory persists between calls. Each `$NS/...` path below is where the current layout keeps that file;
+`ns path <key>` prints where this workspace keeps it, and `ns path --list` names every key.
 
 ## 1. Run the two read-only inspectors
 
@@ -26,9 +29,12 @@ directory persists between calls.
 `ns status` prints every fact: workspace, schema, armed or not, item counts and the current open
 item, parked entries, staged drafts and Hunt orders, recent snag dispositions, opportunity counts
 and any building entry, deadline remaining, `STOP`, stall attempts, session, lease, watch reason,
-work mode and target, artifact receipts, and recent transitions. `ns doctor` adds the checks Status
+work mode and target, artifact receipts, the completion record, and recent transitions. `ns doctor` adds the checks Status
 cannot make safely on its own — process liveness, the lease lines, and every Warning about a path
 that is not a usable file.
+
+With several runs, `ns status` prints a `run <name>` line per run (state, open item, deadline) and,
+with none named, stops there. For one run's facts, run `ns status --run <name>`.
 
 ## 2. Render, never re-derive
 
@@ -52,6 +58,13 @@ action the inspector offers. Never soften a warning into silence.
 Do not print a project tool's raw output, credentials, raw evidence, a session id, or a transcript
 path. The inspectors do not emit them; do not go looking.
 
-The project inventory is a separate optional report the owner asks for by name:
-`"$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns" inventory`. Status never prints it unasked — a table of
-packages is not a glance.
+**Messages.** To ask or answer a running shift, pipe the text to `ns send-message --run <name>`; it
+prints the run's messages file. The worker replies there under `## Worker · <time>` after its next
+tool call; read and relay the reply on the owner's next turn.
+
+The project inventory (Doctor describes it) is a separate report the owner asks for by name.
+Status never prints it unasked — a table of packages is not a glance.
+
+End the report with this line, once:
+
+The same records open in the app with `"$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns" ui`.

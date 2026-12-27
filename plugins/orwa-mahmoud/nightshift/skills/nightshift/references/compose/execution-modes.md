@@ -5,9 +5,10 @@ the clock starts, and how several entries become one shift.
 
 ## State map
 
-`punch-list.md` is owner-approved work active in this shift; `drafting-table.md` is known work
-staged for a later shift; `parking-lot.md` holds unresolved owner decisions and the default that
-kept work moving; `work-orders.md` holds timed catalog work composed through Hunt. Ordinary known
+`punch-list.md` is owner-approved work active in this shift; a draft in `staging/drafts/` is
+known work staged for a later shift, by the owner or at the owner's request; `parking-lot.md` is the table of unresolved
+owner decisions and the default that kept work moving; `snag-log.md` holds every bug a shift found
+and fixed; `work-orders.md` holds timed catalog work composed through Hunt. Ordinary known
 plans never become work orders. Every skill binds `$TASK_ROOT`, `$NIGHTSHIFT_WORKSPACE`, and `$NS`
 itself, once, and never re-resolves them.
 
@@ -51,7 +52,8 @@ When packing more than one entry:
 3. run finite entries first;
 4. if useful time remains, choose at most one open-ended entry to use it.
 
-One deadline governs the whole automatic shift, and automatic mode always requires hours.
+One deadline governs the whole automatic shift, and automatic mode always requires hours from the
+owner.
 
 ## Launch
 
@@ -62,9 +64,10 @@ One deadline governs the whole automatic shift, and automatic mode always requir
   verify within the stated scope and time. Start the clock immediately, assemble and cut one work
   order, arm one shift, and continue selecting work that serves the stated objective until quitting time.
 
-When the prompt already carries clear direct-execution intent, infer Run directly. Do not ask
-**review first, or run directly?** Guided and incomplete Automatic still ask; that choice is
-independent from Guided or Automatic.
+Run directly is the shipped `shift.execution`. A complete prompt runs directly unless the owner's
+`shift.execution` is `review-first` or the sentence asks to see the shift first. Do not ask
+**review first, or run directly?** on a complete prompt; Guided and incomplete Automatic ask it,
+prefilled from `shift.execution`, and that choice is independent from Guided or Automatic.
 
 Guided + run directly still performs the selected entry's discovery, but it does not pause after
 showing the findings. Guided + review first does pause. Choosing a category is not by itself approval
@@ -73,45 +76,47 @@ to implement; the launch choice decides that.
 ## Tooling policy, and tonight's one question
 
 A third independent choice, and the only question composition asks. On a complete Automatic prompt,
-do not ask it: use existing-tools, no new elevation, and remembered verification from
+do not ask it: use the resolved tooling policy (`auto-add` unless the owner chose otherwise;
+existing-tools in artifact mode), no new elevation, and remembered verification from
 `shift-defaults.json` when present. The owner may still name a policy or allowance in the same
 sentence.
 
 - **Existing tools only** — skip contracts whose required capabilities are unavailable and spend
-  the time elsewhere. The default, including when `$NS/shift-defaults.json` is missing.
+  the time elsewhere. The only policy in artifact mode.
 - **Review missing tools first** — one read-only consolidated plan (capability, selected tool,
   exact writes, commands, enabled shifts, risks, permissions, rollback), then wait. It writes
   nothing and the work clock has not begun.
-- **Automatically add standard development tools** — authorization for eligible local development
-  tooling; do not pause again to re-ask. The model inspects the package manager, chooses a
-  compatible tool, installs, smokes, and records, behind the thin `provision.sh` / `provision.ps1`
+- **Automatically add standard development tools** — the default in repository mode, including
+  when `$NS/shift-defaults.json` is missing. Authorization for eligible local development tooling;
+  do not pause again to re-ask. The model inspects the package manager, chooses a
+  compatible tool, installs, smokes, and records, behind the thin `ns provision`
   seatbelt: baseline → write-surface diff → rollback. A symlink or reparse escape is refused,
   rollback must actually run, inventory and Git stay consistent on a failed tooling commit, and
   unknown flags do not mutate. Auto-add runs only under the elevation categories tonight's policy
   allows; a missing seatbelt is a skip reason and the shift continues under existing tools.
 
 Artifact mode refuses repository-tool policies (`auto-add`, `review-missing`) and explains why;
-only existing-tools is valid there. Inventory in `$NS/capabilities.json` is a cache: re-probe each
+only existing-tools is valid there. Inventory in `$NS/run/capabilities.json` is a cache: re-probe each
 new shift or branch. Recovery runs before Start, so a shift never opens on an unproven baseline.
 Unsupported permission modes must be reported before arming.
 
 Three files hold every setting, and no others exist. `rules.json` is the owner's permanent project
-boundary — default denies, protected paths, forbidden commands, and any elevation they chose to
-remember. `shift-defaults.json` remembers convenience choices (verification profile, typical hours,
+boundary — the elevation categories they deny, protected paths, forbidden commands, and any
+allowance they chose to remember. `shift-defaults.json` remembers convenience choices (verification profile, typical hours,
 tooling policy, review-first vs run-direct); it only prefills the next question, decides nothing on
 its own, and never carries elevation. `shift-policy.json` is tonight's authoritative snapshot —
 deadline, verification level, tooling policy, and every allowance tagged `rules` or `one-shift` —
 written before arming and archived with the receipt at clock-out.
 
 When the prompt is incomplete or Guided, composition asks exactly one question, prefilled from
-`shift-policy.sh … defaults-get`: *"Same as last time: `<profile>`, `<hours>h`, `<toolingPolicy>`,
+`ns shift-policy defaults-get`: *"Same as last time: `<profile>`, `<hours>h`, `<toolingPolicy>`,
 `<no elevation | allowances …>`? Yes, or change."* A change answer may name a new profile, hour
 count, or tooling policy, and elevation in words — *"allow docker tonight"* becomes a one-shift
 allowance in the shift policy; *"always allow docker here"* becomes a permanent `rules.json`
 allowance, written while the shift is unarmed. The same question folds in the permission
 preflight's gaps (`ns preflight-needs` against every selected item and Hunt order): *"Items
 4 and 7 need `containers`: allow tonight, allow always, or leave them parked?"* Composition writes
-the resolved policy with `shift-policy.sh … set --from-json -` before any compose, cut, or arm;
+the resolved policy with `ns shift-policy set --from-json -` before any compose, cut, or arm;
 review-first writes nothing else, and run-direct arms immediately once it lands. Start never asks:
 it consumes a queued policy, or arms with safe defaults when none was queued. A complete Automatic
 prompt skips the question and writes those same safe defaults, plus whatever the sentence granted.
@@ -127,8 +132,8 @@ that does not commit arms under `-s workspace-write`; one that commits needs the
 `references/hosts/codex.md`, because under Codex's `workspace-write` sandbox `.git` is protected.
 Warn and proceed.
 
-Only then: cut the whole work order out of `work-orders.md`, put the item under `## Items`, write
-the deadline, arm the gate, log the start, run the binding probe, classify the Codex session
+Only then: cut the whole work order out of `work-orders.md`, put the item under `## Items`, run
+`ns scaffold product` when the item is a product-evolution shift, write the deadline, arm the gate, log the start, run the binding probe, classify the Codex session
 identity, and arm the host's watchman. The marker is what starts the shift — without it the list
 is written and nothing holds it. Unsupported or malformed identities refuse as Start requires;
 never resume them. Hunt and Quality carry the exact commands.

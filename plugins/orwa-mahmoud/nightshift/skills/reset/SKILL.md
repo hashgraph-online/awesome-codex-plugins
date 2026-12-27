@@ -1,7 +1,9 @@
 ---
 name: reset
-description: Drop the runtime markers and deadline without deleting the owner's work or evidence.
+description: Drop the runtime markers and deadline after damaged or confusing runtime state, without deleting the owner's work or evidence.
 license: MIT
+metadata:
+  internal: true
 ---
 
 Reset runtime mechanics for the host-opened project. This recovers from damaged or confusing
@@ -14,7 +16,8 @@ attached from (`skills/reset/SKILL.md`). Run every command below through
 in the PowerShell tool, same verbs — which resolves the host and the workspace; `ns help` lists the
 verbs, and `ns bind` prints the six resolved facts (`TASK_ROOT`, `NIGHTSHIFT_WORKSPACE`, `NS`,
 `NIGHTSHIFT_PLUGIN_ROOT`, `HOST`, `SOURCE`); `$NS` below is that `NS`. Never a bare relative path: the working
-directory persists between calls.
+directory persists between calls. Each `$NS/...` path below is where the current layout keeps that file;
+`ns path <key>` prints where this workspace keeps it, and `ns path --list` names every key.
 
 Run the trusted helper. Do not delete runtime files by hand:
 

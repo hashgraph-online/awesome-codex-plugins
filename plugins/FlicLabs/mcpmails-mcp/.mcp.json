@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "mcpmails": {
+      "type": "http",
+      "url": "https://mcpmails.com/mcp"
+    }
+  }
+}

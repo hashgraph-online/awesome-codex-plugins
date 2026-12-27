@@ -1,0 +1,5 @@
+interface:
+  display_name: "Product Requirements"
+  short_description: "Write product requirements with scope and success criteria"
+policy:
+  allow_implicit_invocation: false

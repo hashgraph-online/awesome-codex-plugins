@@ -1,14 +1,13 @@
    - **Subsystem prior (architectural map).** Use `payload.subsystems` from the Step 0
-     `prepare_task_context` call — already the top-k relevant subsystems by proximity to the task
-     (top-k vs all is server-side; PRI-167) for the same `branch` as `search_codebase`. An empty
-     `payload.subsystems` is a normal outcome (summaries not warmed, or no cluster close enough) —
-     do NOT call `get_subsystem_summaries` again for a merely empty list. Call
+     `prepare_task_context` call for the same `branch` as `search_codebase`. The server chooses
+     top-k or all summaries and removes confirmed stale texts from this payload. Call
      `get_subsystem_summaries(repo, branch, query="<task title>. <first lines of description>")`
-     directly only as a fallback: when `gaps` carries an entry with `section == "subsystems"` (a
-     real failure), or when `prepare_task_context` itself is unavailable. Fail-open either way: an
-     empty/absent `payload.subsystems` (no `gaps` entry) or a genuine failure (with one) both omit
-     the `## Subsystems` brief section — note the gap only when one exists. The summary is only a
-     prior — every `path:line` in the brief still comes from `search_codebase` snippets, never from the summary text.
+     directly only as a fallback when `gaps` contains `section == "subsystems"` or
+     `prepare_task_context` itself is unavailable. Continue without summary context when the
+     section is absent, the list is empty, or retrieval fails. If the result has no usable fresh
+     summaries, briefly carry any returned `note` into **Constraints / open questions**.
+     The summary is only a prior — every `path:line` in the brief still comes from
+     `search_codebase` snippets, never from the summary text.
    - **Project scope.** Pass `project=<task_board.project>` (from Step 1; empty = unscoped) to
      `get_task`, `get_task_context`, and `search_tasks` so only this repo's project surfaces (PRI-170).
    - **Linked tasks.** Use `payload.related.linked` from the Step 0 `prepare_task_context` call when
@@ -28,9 +27,37 @@
      existing code (files/symbols to touch or mimic). Call `search_codebase("<task description>")`
      directly only as a fallback: when `payload.code` is absent/empty without a matching `gaps`
      entry, or when `prepare_task_context` itself is unavailable.
+   - **Local lexical fallback.** If the allowed reviewer calls give no usable numbered code
+     after a retrieval failure, search the current worktree from the repo root resolved in
+     Step 0. Keep usable BM25 excerpts even when semantic search failed. Switch to local
+     tools after an unavailable response without repeating the failed search.
+     Choose up to three literal terms from the task (an exact path or symbol when supplied,
+     then concrete feature terms). Run `reviewer local-context --path <repo-root> -- <term> ...`
+     before any other local content search, even if the reviewer MCP server is unavailable. This
+     CLI command runs independently of the server. It applies
+     `paths.ignore` before opening candidate files and returns numbered working-tree snippets
+     in JSON. Use those anchors and record the coverage limit when `truncated` is true.
+     If the command reports a policy error, record the gap and stop local content search.
+     If the executable or subcommand is missing, use these manual steps:
+     1. Read the repo's `.review.yml` in a separate call before searching file contents.
+        Set exclusions from `paths.ignore` on repo-relative paths. A plain path excludes
+        itself and its subtree. Glob patterns match the relative path. Restrict each
+        content search to allowed paths or pass exclusions to it (for example
+        `rg -g '!generated/**'` for an ignored directory). Stay inside the root and respect
+        Git ignores.
+     2. Enumerate allowed paths before reading content. If you cannot enforce the exclusions,
+        record the missing code context. Use `Glob`/`Grep` or `rg` to keep at most 20
+        candidate paths across the searches. Prefer exact named paths, then exact
+        symbols, then other text matches; break ties by relative path.
+     3. Use `Read` or numbered shell output to confirm fully visible lines in at most five
+        directly useful files.
+     Cite only the observed `path:line` anchors. In the brief constraints, write
+     `(лексический fallback — без семантики)` verbatim and name the working tree as the source.
+     If there are no confirmed matches, record the gap.
    - **Stale summary handling.** If a returned summary has `stale: true`, keep it only as a weak prior, do not use it for structural
-     claims, and prefix its `## Subsystems` line with `[stale]`. `stale: null` is unknown freshness and
-     gets no marker. For `stale: true`, either omit the item or use exactly this line shape:
+     claims, and prefix its `## Subsystems` line with `[stale]`. Use `stale: null` as a tentative
+     prior. When using a summary with that value, record its unconfirmed freshness in
+     **Constraints / open questions**. For `stale: true`, either omit the item or use exactly this line shape:
      `- [stale] <cluster_key> — summary content omitted; verify against code.` Do not interpolate its
      title or summary claims. Omitting a stale summary does not change the directly-informing
      `search_codebase` entries selected for `## Relevant code`: evaluate every code item solely against

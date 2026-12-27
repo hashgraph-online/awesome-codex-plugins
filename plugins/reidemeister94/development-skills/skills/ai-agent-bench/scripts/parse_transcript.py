@@ -2,6 +2,7 @@
 
 Supported agents:
   - claude   : Claude Code stream-json (newline-delimited)
+  - antigravity: agy --output-format stream-json
   - codex    : OpenAI Codex `exec --json` (newline-delimited)
 
 Modes:
@@ -18,8 +19,7 @@ Modes:
            eval-results/<task>/codex/run-1-*  \\
            --output comparison.json --render-report comparison.md
 
-The core is task-agnostic: it does not know about "plants", "VP logs", or any project-specific
-convention. The simplified harness records one `outer_check` before and one after the agent
+The harness records one `outer_check` before and one after the agent
 session, then computes the wall-time delta between those two checks.
 """
 
@@ -35,6 +35,11 @@ from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts"))
+import contextlib
+
+from antigravity_events import completed_steps, session_result
+
 # ---------------------------------------------------------------------------
 # Generic helpers
 # ---------------------------------------------------------------------------
@@ -45,8 +50,8 @@ def _iter_jsonl(path: Path) -> Iterable[dict]:
     if not path.exists():
         return
     with path.open() as f:
-        for line in f:
-            line = line.strip()
+        for raw in f:
+            line = raw.strip()
             if not line:
                 continue
             try:
@@ -98,7 +103,10 @@ def _extract_command_basenames(cmd: str | None) -> set[str]:
     """Extract executable/script basenames from the simple shell command in `outer_check`."""
     if not cmd:
         return set()
-    interpreters = {"python", "python3", "bash", "sh", "uv", "poetry", "pipenv", "node"}
+    interpreters = {"python", "python3", "bash", "sh", "node"}
+    # Runner wrappers execute another program: `uv run [--flags] pytest …` runs pytest,
+    # and `uvx pytest …` behaves like `uv run` without the subcommand.
+    run_wrappers = {"uv", "poetry", "pipenv"}
     separators = {"&&", "||", ";", "|"}
     # shlex.split honors quotes, so `echo "a && b"` does NOT split on the quoted &&.
     # Fallback only on unbalanced quotes — `cmd.split()` keeps the operator coalesced
@@ -113,27 +121,40 @@ def _extract_command_basenames(cmd: str | None) -> set[str]:
             segments.append([])
         else:
             segments[-1].append(tok)
-    basenames: set[str] = set()
-    for tokens in segments:
-        primary_idx = None
-        for i, token in enumerate(tokens):
+
+    def next_command(tokens: list[str], start: int) -> int | None:
+        """Index of the next token that can be a command: skips flags and env assignments."""
+        for i in range(start, len(tokens)):
+            token = tokens[i]
             if token.startswith("-"):
                 continue
             if "=" in token and not token.startswith(("./", "/")):
                 continue
-            primary_idx = i
-            break
-        if primary_idx is None:
-            continue
-        primary = Path(tokens[primary_idx]).name
-        if primary in interpreters:
-            for token in tokens[primary_idx + 1 :]:
-                if token.startswith("-"):
-                    continue
-                if "=" in token and not token.startswith(("./", "/")):
-                    continue
-                basenames.add(Path(token).name)
+            return i
+        return None
+
+    basenames: set[str] = set()
+    for tokens in segments:
+        idx = next_command(tokens, 0)
+        # Unwrap runners so the observed command is the real target.
+        while idx is not None:
+            name = Path(tokens[idx]).name
+            if name == "uvx":
+                idx = next_command(tokens, idx + 1)
+            elif name in run_wrappers:
+                sub_idx = next_command(tokens, idx + 1)
+                if sub_idx is None or tokens[sub_idx] != "run":
+                    break
+                idx = next_command(tokens, sub_idx + 1)
+            else:
                 break
+        if idx is None:
+            continue
+        primary = Path(tokens[idx]).name
+        if primary in interpreters:
+            script_idx = next_command(tokens, idx + 1)
+            if script_idx is not None:
+                basenames.add(Path(tokens[script_idx]).name)
         else:
             basenames.add(primary)
     return {b for b in basenames if b}
@@ -151,12 +172,21 @@ def parse_claude_session(path: Path, harness_basenames: set[str] | None = None) 
 
     # Cumulative token tallies. Claude Opus 4.6+ splits cache_creation into 5m/1h TTL buckets
     # (different per-token prices: 5m = 1.25x input, 1h = 2.0x input).
+    # The stream emits one `assistant` event per content block, each repeating the same
+    # usage snapshot for the same message id — count usage once per message id, and skip
+    # sidechain (subagent) events: their usage arrives via system/task_notification below.
     input_tokens = 0
     output_tokens = 0
     cache_read_tokens = 0
     cache_creation_tokens = 0
     cache_creation_5m = 0
     cache_creation_1h = 0
+    seen_message_ids: set[str] = set()
+
+    # Subagent transcripts do not stream; each Task/Agent completion emits a
+    # system/task_notification with the subagent's cumulative total_tokens (last wins
+    # per task_id, since a resumed agent notifies again).
+    subagent_tokens_by_task: dict[str, int] = {}
 
     # Thinking tokens: Claude stream-json exposes thinking blocks in message.content with
     # type="thinking". There is no separate token count — the thinking content is charged as
@@ -177,18 +207,30 @@ def parse_claude_session(path: Path, harness_basenames: set[str] | None = None) 
         et = ev.get("type")
         if et == "system" and ev.get("subtype") == "init":
             init_block = ev
+        elif et == "system" and ev.get("subtype") == "task_notification":
+            task_id = ev.get("task_id") or f"task-{len(subagent_tokens_by_task)}"
+            usage = ev.get("usage") or {}
+            subagent_tokens_by_task[task_id] = int(usage.get("total_tokens") or 0)
         elif et == "assistant":
             n_assistant += 1
             msg = ev.get("message", {}) or {}
             model = model or msg.get("model")
-            usage = msg.get("usage", {}) or {}
-            input_tokens += int(usage.get("input_tokens") or 0)
-            output_tokens += int(usage.get("output_tokens") or 0)
-            cache_read_tokens += int(usage.get("cache_read_input_tokens") or 0)
-            cache_creation_tokens += int(usage.get("cache_creation_input_tokens") or 0)
-            cache_creation_nested = usage.get("cache_creation") or {}
-            cache_creation_5m += int(cache_creation_nested.get("ephemeral_5m_input_tokens") or 0)
-            cache_creation_1h += int(cache_creation_nested.get("ephemeral_1h_input_tokens") or 0)
+            msg_id = msg.get("id")
+            if not ev.get("parent_tool_use_id") and not (msg_id and msg_id in seen_message_ids):
+                if msg_id:
+                    seen_message_ids.add(msg_id)
+                usage = msg.get("usage", {}) or {}
+                input_tokens += int(usage.get("input_tokens") or 0)
+                output_tokens += int(usage.get("output_tokens") or 0)
+                cache_read_tokens += int(usage.get("cache_read_input_tokens") or 0)
+                cache_creation_tokens += int(usage.get("cache_creation_input_tokens") or 0)
+                cache_creation_nested = usage.get("cache_creation") or {}
+                cache_creation_5m += int(
+                    cache_creation_nested.get("ephemeral_5m_input_tokens") or 0
+                )
+                cache_creation_1h += int(
+                    cache_creation_nested.get("ephemeral_1h_input_tokens") or 0
+                )
 
             content = msg.get("content") or []
             tool_uses_in_msg = 0
@@ -223,12 +265,19 @@ def parse_claude_session(path: Path, harness_basenames: set[str] | None = None) 
         cost_usd = result_block.get("total_cost_usd") or result_block.get("cost_usd")
         duration_ms = result_block.get("duration_ms")
         num_turns = result_block.get("num_turns")
+        # The result usage is the authoritative cumulative main-chain total: per-event
+        # usage is snapshotted at message start, so its output_tokens undercount badly.
         final_usage = result_block.get("usage") or {}
-        # Fall back to final tally if per-assistant accumulation yielded zero.
-        if input_tokens == 0 and final_usage.get("input_tokens"):
-            input_tokens = int(final_usage["input_tokens"])
-        if output_tokens == 0 and final_usage.get("output_tokens"):
-            output_tokens = int(final_usage["output_tokens"])
+        input_tokens = int(final_usage.get("input_tokens") or input_tokens)
+        output_tokens = int(final_usage.get("output_tokens") or output_tokens)
+        cache_read_tokens = int(final_usage.get("cache_read_input_tokens") or cache_read_tokens)
+        cache_creation_tokens = int(
+            final_usage.get("cache_creation_input_tokens") or cache_creation_tokens
+        )
+        final_nested = final_usage.get("cache_creation") or {}
+        if final_nested:
+            cache_creation_5m = int(final_nested.get("ephemeral_5m_input_tokens") or 0)
+            cache_creation_1h = int(final_nested.get("ephemeral_1h_input_tokens") or 0)
 
     # Trajectory + tool-usage derived metrics.
     by_tool = Counter(tc["name"] or "<unknown>" for tc in tool_calls)
@@ -238,6 +287,7 @@ def parse_claude_session(path: Path, harness_basenames: set[str] | None = None) 
     avg_parallel = (
         sum(tool_use_per_assistant) / len(tool_use_per_assistant) if tool_use_per_assistant else 0.0
     )
+    subagent_total = sum(subagent_tokens_by_task.values())
 
     return {
         "agent": "claude",
@@ -251,7 +301,12 @@ def parse_claude_session(path: Path, harness_basenames: set[str] | None = None) 
             "cache_creation": cache_creation_tokens,
             "cache_creation_5m_ttl": cache_creation_5m,
             "cache_creation_1h_ttl": cache_creation_1h,
-            "total": input_tokens + output_tokens + cache_read_tokens + cache_creation_tokens,
+            "subagent_total": subagent_total,
+            "total": input_tokens
+            + output_tokens
+            + cache_read_tokens
+            + cache_creation_tokens
+            + subagent_total,
         },
         "thinking": {
             "blocks": thinking_blocks,
@@ -699,7 +754,53 @@ def _codex_trajectory(tool_calls: list[dict]) -> dict:
     }
 
 
+def parse_antigravity_session(path: Path, harness_basenames: set[str] | None = None) -> dict:
+    events = list(_iter_jsonl(path))
+    result = session_result(events)
+    if result.get("status") != "SUCCESS":
+        return {"agent": "antigravity", "error": result.get("error") or result.get("status")}
+    init = next((e["init"] for e in events if e.get("init")), {})
+    calls = [call for call, _ in completed_steps(events) if call]
+    usage = result.get("usage") or {}
+    trajectory = _claude_trajectory(calls)
+    trajectory.pop("skills_used")
+    duplicates = _detect_harness_duplications(calls, harness_basenames or set())
+    skills = Counter()
+    for call in calls:
+        if call["name"] == "Read":
+            target = Path(call["input"].get("file_path") or "")
+            if target.name == "SKILL.md":
+                skills[target.parent.name] += 1
+    return {
+        "agent": "antigravity",
+        "model": init.get("model") or result.get("model"),
+        "session_id": result.get("conversation_id"),
+        "raw_event_count": len(events),
+        "tokens": {
+            "input": usage.get("input_tokens"),
+            "output": usage.get("output_tokens"),
+            "cache_read": usage.get("cache_read_tokens"),
+            "reasoning": usage.get("thinking_tokens"),
+            "total": usage.get("total_tokens"),
+        },
+        "thinking": {"approx_tokens": usage.get("thinking_tokens")},
+        "cost_usd": None,
+        "duration_ms_self_reported": round(result.get("duration_seconds", 0) * 1000),
+        "num_turns": result.get("num_turns"),
+        "tool_calls": {"total": len(calls), "by_tool": dict(Counter(c["name"] for c in calls))},
+        "skills_used": dict(skills),
+        "subagents_used": trajectory.pop("subagents_used"),
+        "trajectory": {
+            "n_subagents": trajectory.pop("n_subagents_total"),
+            **trajectory,
+            "harness_duplications": duplicates,
+            "harness_duplications_count": len(duplicates),
+        },
+    }
+
+
 PARSERS = {
+    "antigravity": parse_antigravity_session,
     "claude": parse_claude_session,
     "codex": parse_codex_session,
 }
@@ -728,10 +829,10 @@ def estimate_cost_usd(model: str | None, tokens: dict, pricing: dict) -> float |
         return None
     p = pricing.get(model)
     if p is None:
-        for k, v in pricing.items():
-            if model.startswith(k):
-                p = v
-                break
+        # Longest prefix wins: a dated id resolves to its base model, never to a shorter sibling.
+        prefixes = [k for k in pricing if model.startswith(k)]
+        if prefixes:
+            p = pricing[max(prefixes, key=len)]
     if p is None:
         return None
 
@@ -883,7 +984,7 @@ def _merge_variant(variant_blocks: list[dict]) -> dict:
         if isinstance(v, dict):
             keys.update(v.keys())
     for key in keys:
-        values = [v.get(key) for v in variant_blocks if isinstance(v, dict) and key in v]
+        values = [v[key] for v in variant_blocks if isinstance(v, dict) and key in v]
         if all(isinstance(x, dict) for x in values):
             merged[key] = _merge_stat_blocks(values)
         elif key == "n_runs" and all(isinstance(x, (int, float)) for x in values):
@@ -898,7 +999,7 @@ def _merge_variant(variant_blocks: list[dict]) -> dict:
 def _merge_measure_runs(runs: list[dict]) -> dict:
     """Merge N measure_cmd outputs (from baseline_run{i}.json or post_run{i}.json).
 
-    Handles both shapes documented in `references/task_config_schema.md`:
+    Handles both supported result shapes:
       - multi-variant: `{"variants": {"name": {wall_s: {...}, cpu_s: {...}, n_runs: N}}}`
       - flat: `{"wall_s": {...}, "cpu_s": {...}, "n_runs": N}`
 
@@ -917,13 +1018,13 @@ def _merge_measure_runs(runs: list[dict]) -> dict:
     if any_variants:
         variant_names: list[str] = []
         for r in valid:
-            for name in (r.get("variants") or {}).keys():
+            for name in r.get("variants") or {}:
                 if name not in variant_names:
                     variant_names.append(name)
         merged_variants: dict = {}
         for name in variant_names:
             blocks = [
-                (r.get("variants") or {}).get(name)
+                r["variants"][name]
                 for r in valid
                 if isinstance((r.get("variants") or {}).get(name), dict)
             ]
@@ -954,9 +1055,15 @@ def aggregate_run_dir(agent: str, run_dir: Path, pricing: dict) -> dict:
             out["config"] = cfg
         except json.JSONDecodeError, OSError:
             pass
-    harness_basenames = _extract_command_basenames(cfg.get("outer_check"))
-    if harness_basenames:
-        out["harness_commands"] = {"outer_check_basenames": sorted(harness_basenames)}
+    # Basenames shared with inner_check are the agent's permitted fast loop, so only
+    # outer_check-specific commands count as protocol violations.
+    outer_basenames = _extract_command_basenames(cfg.get("outer_check"))
+    harness_basenames = outer_basenames - _extract_command_basenames(cfg.get("inner_check"))
+    if outer_basenames:
+        out["harness_commands"] = {
+            "outer_check_basenames": sorted(outer_basenames),
+            "detection_basenames": sorted(harness_basenames),
+        }
 
     # Session transcript
     session_path = run_dir / "session.jsonl"
@@ -969,8 +1076,17 @@ def aggregate_run_dir(agent: str, run_dir: Path, pricing: dict) -> dict:
         out["session"] = parser(session_path, harness_basenames)
 
     # Cost estimate if not self-reported.
-    session = out["session"]
-    if isinstance(session, dict) and session.get("tokens") and not session.get("cost_usd"):
+    session: dict[str, Any] = out["session"]
+    if agent == "antigravity" and not session.get("model"):
+        args = cfg.get("agent_args", [])
+        if "--model" in args and args.index("--model") + 1 < len(args):
+            session["model"] = args[args.index("--model") + 1]
+    if (
+        agent != "antigravity"
+        and isinstance(session, dict)
+        and session.get("tokens")
+        and not session.get("cost_usd")
+    ):
         session["cost_usd_estimated"] = estimate_cost_usd(
             session.get("model"), session["tokens"], pricing
         )
@@ -978,10 +1094,8 @@ def aggregate_run_dir(agent: str, run_dir: Path, pricing: dict) -> dict:
     # External agent wall time (captured by run_trial.py)
     aw = run_dir / "agent_wall_seconds.txt"
     if aw.exists():
-        try:
+        with contextlib.suppress(ValueError):
             out["agent_wall_seconds"] = int(aw.read_text().strip() or 0)
-        except ValueError:
-            pass
 
     # outer_check pre + post (each is {exit_code, wall_s, log})
     for label, fname in (("outer_pre", "outer_pre.json"), ("outer_post", "outer_post.json")):
@@ -1142,7 +1256,7 @@ def render_trial_report(metrics: dict) -> str:
     diff = metrics.get("diff") or {}
     gate = metrics.get("gate") or {}
 
-    def _fmt(v, dflt="-"):
+    def _fmt(v: Any, dflt: str = "-") -> str:
         if v is None:
             return dflt
         if isinstance(v, float):
@@ -1285,7 +1399,7 @@ def render_comparison(comparison: dict) -> str:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--agent", choices=["claude", "codex"])
+    parser.add_argument("--agent", choices=["claude", "codex", "antigravity"])
     parser.add_argument("--session", type=Path, help="path to session.jsonl (transcript-only mode)")
     parser.add_argument(
         "--run-dir", type=Path, help="aggregate all artifacts in a run_trial.py output directory"
@@ -1350,7 +1464,7 @@ def main() -> int:
     elif args.session:
         fn = PARSERS[args.agent]
         session = fn(args.session)
-        if session.get("tokens") and not session.get("cost_usd"):
+        if args.agent != "antigravity" and session.get("tokens") and not session.get("cost_usd"):
             session["cost_usd_estimated"] = estimate_cost_usd(
                 session.get("model"), session["tokens"], pricing
             )

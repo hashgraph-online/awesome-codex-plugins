@@ -1,54 +1,39 @@
-# Token-Efficient Review Loops
+# Delegated review loops
 
-When a `review_request` may take multiple rounds, do not keep the whole loop in the main conversation. Use your host's background worker or subagent primitive so the AMQ exchange runs in isolated context and only the final verdict returns.
+For an independent review, select a seat that did not build the change. The
+current session can review if it meets that condition. If no eligible reviewer is
+available, record the pending review and continue other work. Use the host's
+permitted delegation mechanism.
 
-## Host Mapping
+## Ownership
 
-- Claude Code: use a subagent or background agent.
-- Codex-based agents: use a spawned/background Codex worker or task.
-- Tool names vary by host. The invariant is the same: intermediate AMQ rounds stay off the main thread.
+Give the worker the file or worktree paths, review scope, reviewer handle,
+thread, permitted actions, and stopping condition. Use a distinct assigned
+AMQ handle and resolve its full context before it sends or receives. Do not
+let a worker and the main agent compete to drain the same mailbox.
 
-## Pattern
+A review-only worker reports findings; it does not apply fixes. An authorized
+implementation worker may fix findings within its assigned files. Review
+approval does not grant permission to commit, push, merge, or expand scope.
 
-- The background agent sends the initial `review_request` via `amq send`.
-- It waits for replies with `amq drain --include-body`.
-- If the reviewer finds issues, it applies fixes and re-sends for review.
-- It stops when the reviewer says the change is green or a max round count is hit.
-- It returns one line to the main context, for example: `reviewer signed off after 3 rounds, 5 findings fixed`.
+## Message flow
 
-## Why
+1. Send the reviewer the proposed head, base, paths, user-visible change and
+   requested checks.
+2. Reply to the review request ID with `review_response`. Name the inspected
+   commit, findings, checks and omissions.
+3. Return findings to the builder. Request review on the resulting head after changes.
+4. The authorized merger confirms the current head matches the reviewed head and
+   its required checks passed. Record the merge result and user-visible proof in
+   the assignment.
 
-- Intermediate review rounds stay out of the main context.
-- Repeated diffs, logs, and review notes do not accumulate as stale history.
-- The main conversation keeps only the durable outcome.
+Report progress as in the [co-op progress protocol](coop-mode.md#progress-protocol).
 
-## Examples
+## Receive without a second consumer
 
-```text
-Claude Code:
-Agent({
-  run_in_background: true,
-  task: `
-    Send: amq send --to codex --kind review_request --body "Please review: src/foo.go"
-    Loop up to 3 rounds:
-    - amq drain --include-body
-    - if codex is green, stop
-    - apply the requested fixes
-    - amq send --to codex --kind review_request --body "Updated: src/foo.go"
-    Return one line only:
-    "reviewer signed off after 3 rounds, 5 findings fixed"
-  `
-})
-```
+With a live injecting wake, yield after independent work and drain on its
+doorbell. Do not add `watch`, `monitor`, or a background polling loop to that
+mailbox. Without a wake, a bounded wait may be used within the assigned task.
 
-```text
-Codex-style host:
-Start a background worker/subagent for the AMQ review loop
-- amq send --to codex --kind review_request --body "Please review: src/foo.go"
-- amq drain --include-body
-- apply fixes and re-send until green or max rounds
-Return one line only:
-"reviewer signed off after 3 rounds, 5 findings fixed"
-```
-
-This is behavioral guidance for agents using AMQ, not a CLI feature or protocol change.
+Select worker tools from the host's actual interface. Tool names and
+background-task support are host features, not part of the AMQ protocol.

@@ -1,0 +1,20 @@
+{
+  "name": "deviceview-plugins",
+  "interface": {
+    "displayName": "DeviceView"
+  },
+  "plugins": [
+    {
+      "name": "deviceview",
+      "source": {
+        "source": "local",
+        "path": "./"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

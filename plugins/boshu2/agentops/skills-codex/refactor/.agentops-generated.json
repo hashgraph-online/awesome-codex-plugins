@@ -1,7 +1,0 @@
-{
-  "generator": "codex-sync",
-  "source_skill": "skills/refactor",
-  "layout": "modular",
-  "source_hash": "9b27393da0ab3775d23170b288c60cc0b60038e938e30dd23fbf395bea55b0a2",
-  "generated_hash": "93c9377e2862a9f968f4c820a27c649cc973c534f424065b24f92fbc9b8998b1"
-}

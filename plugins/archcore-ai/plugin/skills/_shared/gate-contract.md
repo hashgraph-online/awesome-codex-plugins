@@ -5,10 +5,32 @@ executing a track gate. Also the authoring contract for track files under
 `skills/_shared/tracks/`. Routing-signal order and track selection live in the
 executing skills, not in this file.
 
+Before a gate writes documents or reviews relations, load
+`skills/_shared/relation-authoring.md`. Apply its claim check to relation
+candidates and its incident-relation review after meaningful document changes.
+Required traceability remains part of the gate's checks.
+
 ## Track files
 
 - A track file lives at `skills/_shared/tracks/<track-id>.md`.
 - Each gate is one section with the heading `### gate: <track>.<stage>`.
+
+## Entry terms
+
+Gates and executing skills use these terms with one meaning:
+
+- **Expert invocation** — the first word of the command arguments is a mode that
+  the command's argument hint lists. A gate budget rises to that gate's maximum
+  only under an expert invocation.
+- **The request names a type** — the subject text contains a document type slug
+  (`adr`, `rfc`, `rule`, `spec`, `doc`, `guide`, `scenario`, `research`, `rnd`,
+  `evidence`, and the other registry slugs) as a whole word, in any letter case.
+  A description of a document's shape without the slug ("a proposal for review")
+  does not name a type.
+- **Investigation versus one external material** — supplied text that carries
+  findings, a synthesis, or a recommendation is an investigation. A source
+  excerpt, a measurement, a transcript, or a vendor document without them is
+  one external material.
 
 ## Gate record template
 
@@ -105,6 +127,11 @@ investigation. Failure recovery and edge ordering belong to
 3. WHEN a gate closes, the executing skill MUST persist accepted answers and the state block in one `update_document` call.
 4. WHEN all blocking exit checks pass, the executing skill MUST advance the `gate` field to the next stage.
 5. WHEN the track exits, the executing skill MUST remove the state block from the artifact.
+
+Import exception: before the confirmed plan exists, keep preview rows in the
+session. Tier `S` keeps its row results in the session through closing and
+restarts assessment after interruption. Do not create a plan, state block, or
+side file for this bookkeeping. Plan-backed imports follow the lifecycle above.
 
 ## Execution rules at a gate
 

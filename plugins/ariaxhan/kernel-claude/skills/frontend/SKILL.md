@@ -1,6 +1,6 @@
 ---
 name: frontend
-description: "Context-led frontend design. Derives art direction from product, audience, brand, content, and the existing system; avoids generic defaults. Triggers: frontend, UI, CSS, styling, visual, theme, component, layout, responsive, accessibility, design system, aesthetic, animation, motion, abyss, spatial, verdant, substrate, ember, arctic, void, patina, signal, kinetic-type, haunted-machine, cursor-field, real-weight, one-surface, liquid-material, held-breath, grand-tour."
+description: "Context-led frontend design: art direction derived from product, audience, brand and the existing system, not generic defaults. Named mood variants listed inside. Triggers: frontend, UI, CSS, styling, visual, theme, component, layout, responsive, accessibility, animation."
 allowed-tools: Read, Write, Edit, Bash, Grep, Glob
 kernel:
   kind: methodology
@@ -114,8 +114,10 @@ Change a warning sign when it is unexamined; keep it when the context earns it.
 <verification>
 Do visual QA on rendered output, not source alone. Inspect screenshots at the task's target
 sizes (for a general web page, start with 375, 768, and 1440 widths), then exercise keyboard,
-focus, hover/touch, overflow, and reduced motion. Fix the largest hierarchy or usability
-problem first and re-check. Never claim visual completion without seeing the rendered result.
+focus, hover/touch, overflow, and reduced motion. While tabbing, check that sticky headers,
+footers, and overlays never completely hide the focused control (WCAG 2.2 SC 2.4.11 AA).
+Fix the largest hierarchy or usability problem first and re-check. Never claim visual
+completion without seeing the rendered result.
 </verification>
 
 <reference>

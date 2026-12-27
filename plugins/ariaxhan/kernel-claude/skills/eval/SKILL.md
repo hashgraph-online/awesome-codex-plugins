@@ -67,8 +67,25 @@ See reference for calculation formula and worked examples.
 2. Model-based: for open-ended outputs that can't be checked deterministically. Run multiple times, take majority.
 3. Human: required for security-sensitive changes, UX evaluation, legal/compliance.
 
+Before trusting a model grader, compare its pass and fail decisions with labels from a
+human subject-matter expert. Tune it on separate examples, then measure its ability to
+find failures and recognize passes on a held-out set. Report both rates; overall accuracy
+can hide a grader that labels every case as passing. Recheck after changing the grader.
+
 See reference for full grader templates and examples.
 </grader_selection>
+
+<eval_validity>
+Before trusting a score:
+- Isolate trials: each starts from a clean environment (fresh checkout/fixture). Leftover state or git history from earlier trials correlates failures or inflates passes.
+- Reference solution: every task has a known-good output that passes all graders; proves the task is solvable and the grader is wired right.
+- Near-zero pass rate = suspect the task or grader first, not the agent.
+- Read transcripts and grades from many trials; separates real agent errors from graders rejecting valid solutions.
+- Grade the outcome produced, not the path taken; give partial credit on multi-part tasks.
+- Balance the set: include cases where the behavior should occur AND where it should not. One-sided sets optimize one-sided (e.g. an agent that searches/refuses/edits everything).
+- 100% pass tracks regressions only; add harder tasks once saturated.
+Source: https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents
+</eval_validity>
 
 <anti_patterns>
 <block id="eval_after_code">Writing evals after implementation tests existing bugs, not requirements.</block>

@@ -1,0 +1,53 @@
+codex-zcode-bridge
+Copyright 2026 codex-zcode-bridge contributors
+
+The project as a whole is licensed under the Apache License, Version 2.0;
+see the LICENSE file. The following notice applies to adapted third-party code.
+
+This product includes software developed as part of the cc-plugin-codex project
+(https://github.com/hex1n/cc-plugin-codex), licensed under the Apache License,
+Version 2.0.
+
+Adapted source: scripts/lib/process.mjs (commit
+501f975372ddb5117b6389114c15f1ccd0104711) was adapted, with modifications, into
+src/adapters/process-spawn.ts of this project. Modifications include the
+TypeScript ESM rewrite, injection-friendly types for this project's frozen
+adapter contract, and additional termination verification. The adapted file
+carries an attribution header.
+
+The upstream project's NOTICE is reproduced below as required.
+
+This product also includes a thin task-waiter lifecycle adapted from PR #49 of
+codex-zcode-bridge (head 13ab83626a7fa7f35319a21244215c2915ecb112), contributed
+by Bill <chen.pengyu1@student.zy.cdut.edu.cn>, licensed under the Apache License,
+Version 2.0. The adapted source retains argument validation, bounded waiting,
+polling, bounded JSON output, exit-code handling, and the read-only host
+lifecycle. Its task-state observation was replaced with the shared SQLite
+Attention Core; legacy event-tail parsing, request-ID pairing, and JSON task
+files were removed. The adapted file carries an attribution header.
+
+--------------------------------------------------------------------------------
+
+cc-plugin-codex
+Copyright 2026 cc-plugin-codex contributors
+
+This product is independently developed and is not affiliated with or endorsed
+by Anthropic PBC or OpenAI, L.L.C. Claude, Claude Code, Codex, and OpenAI are
+trademarks of their respective owners.
+
+The plugin bundles the following runtime dependencies. Their license texts
+are included under licenses/:
+
+  @modelcontextprotocol/server 2.1.0 and @modelcontextprotocol/core 2.1.0
+    Hybrid Apache-2.0/MIT license; the package license also references
+    CC-BY-4.0 for documentation. See MCP-TYPESCRIPT-SDK-LICENSE.txt.
+  Zod 4.6.5
+    MIT License. See ZOD-LICENSE.txt.
+  content-type
+    MIT License; bundled license comment credits Douglas Christopher Wilson.
+    See CONTENT-TYPE-LICENSE.txt.
+  playwright-core 1.64.0
+    Apache-2.0. Bundled in source form inside worker/vendor/pkg/browser-host.cjs
+    with its browsers.json and package.json registry data at worker/vendor/;
+    see PLAYWRIGHT-CORE-LICENSE.txt and
+    PLAYWRIGHT-CORE-THIRD-PARTY-NOTICES.txt.

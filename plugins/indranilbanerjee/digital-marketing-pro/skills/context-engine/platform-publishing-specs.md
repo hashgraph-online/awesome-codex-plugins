@@ -1,6 +1,8 @@
 # Platform Publishing Specs — API Requirements & Content Formats
 
-> **Benchmark provenance (as of 2026-08):** Dollar figures in this document are planning priors, not quotes — market and auction rates drift continuously. Before any figure enters a media plan, budget, or client deliverable, refresh it live (platform dashboards and current published reports beat memory) and record it with `python scripts/benchmark_book.py --action record ... --source <url>`; quote from the book thereafter (`--action quote`). Never present an unstamped figure as current market fact.
+> **Script location.** If your host does not set `${CLAUDE_PLUGIN_ROOT}`, the scripts are in this plugin's `scripts/` folder, next to `skills/`. Run them with Python 3.10 or newer: `python`, or `python3` where `python` is not found (macOS, many Linux systems).
+
+> **Benchmark provenance (as of 2026-08):** Dollar figures in this document are planning priors, not quotes — market and auction rates drift continuously. Before any figure enters a media plan, budget, or client deliverable, refresh it live (platform dashboards and current published reports beat memory) and record it with `python "${CLAUDE_PLUGIN_ROOT}/scripts/benchmark_book.py" --action record ... --source <url>`; quote from the book thereafter (`--action quote`). Never present an unstamped figure as current market fact.
 
 This file defines the API-level requirements for publishing and managing content across marketing platforms. Use this reference when constructing payloads, mapping fields, and validating content before execution. For visual creative specs (image sizes, character limits for organic posts), see `platform-specs.md`.
 
@@ -256,10 +258,10 @@ This file defines the API-level requirements for publishing and managing content
 
 | Platform | Max Chars | Image Size | Video Max Duration | Video Max Size | Hashtags | Link Behavior |
 |---|---|---|---|---|---|---|
-| **Twitter/X** | 280 (free), 25K (Premium) | 1600x900 or 1080x1080 | 2:20 (free), 4h (Premium) | 512 MB | 1-2 recommended | Auto-shortened (t.co) |
-| **Instagram Feed** | 2,200 | 1080x1080 or 1080x1350 | 60s (feed), up to 3 min (Reels) | 4 GB | 5-10 recommended (30 max) | Link in bio only (no clickable links in captions) |
+| **Twitter/X** | 280 (free), 25K (Premium) | 1600x900 or 1080x1080 | 2:20 (free), 4h (Premium) | 512 MB | 1-2 recommended | Auto-shortened (t.co); a link counts as 23 characters (platform_specs.json: twitter.link_chars) |
+| **Instagram Feed** | 2,200 | 1080x1080 or 1080x1350 | up to 20 min (Reels; keep to 3 min for reach) | 4 GB | 3-5 recommended, 5 max (platform_specs.json: instagram.hashtags_cap) | Link in bio only (no clickable links in captions) |
 | **LinkedIn** | 3,000 (posts), 125K (articles) | 1200x627 or 1080x1080 | 10 min | 5 GB | 3-5 recommended | Clickable in post (may reduce reach) |
-| **TikTok** | 4,000 | N/A (video-first) | 60 min | 10 GB (desktop) | 3-5 recommended | Link in bio; link sticker for 1K+ followers |
+| **TikTok** | 2,200 (platform_specs.json: tiktok.caption_chars) for a video caption; 4,000 for a photo post's description | N/A (video-first) | 60 min | 10 GB (desktop) | 3-5 recommended | Link in bio; link sticker for 1K+ followers |
 | **Facebook** | 63,206 | 1200x630 or 1080x1080 | 240 min | 10 GB | 1-3 recommended | Clickable link preview |
 | **YouTube** | Title: 100, Desc: 5,000 | Thumbnail: 1280x720 | 12 hours | 256 GB | N/A (tags: 500 chars total) | Clickable in description |
 | **Pinterest** | Desc: 500 | 1000x1500 | 15 min | 2 GB | Not used (keyword-based) | Clickable destination URL per pin |

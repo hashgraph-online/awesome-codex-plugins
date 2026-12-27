@@ -5,7 +5,7 @@
 
 An AI agent for professional business analysis compliant with **BABOK v3** (International Institute of Business Analysis) standard. Guides the analyst through a structured **9-stage** flow - from Stage 0 project charter to Stage 8 business case and ROI.
 
-**Current version:** 2.2.8 | **Plugin install:** Claude Code, Codex, Copilot CLI
+**Current version:** 2.4.0 | **Plugin install:** Claude Code, Codex, Copilot CLI
 
 ## What is BABOK Analyst?
 
@@ -17,6 +17,7 @@ BABOK Analyst is a set of system prompts for AI models (Claude, ChatGPT, other L
 - Generates complete **project documentation** in Markdown format
 - Manages **project lifecycle** with unique Project IDs, save/load, and persistent journal logs
 - Specializes in IT projects for **mid-market** companies (€10-100M revenue, 50-500 employees)
+- Also ships a **consulting** profile (no IT delivery) and a **software-development** profile for modernising an *existing* product — connects to real GitHub/GitLab repositories, builds an autonomous evidence-backed baseline (`babok sd baseline build`), and gates any code execution behind an explicit, separate authorisation (`babok sd exec authorize`)
 
 ## Repository Structure
 
@@ -62,7 +63,8 @@ BABOK_ANALYST/
 |   |   |-- prompts/                      # LLM prompt templates
 |   |-- src/lib/document-parser.js        # PDF/DOCX/XLSX/CSV/TXT/MD parser (NEW v2.1.0)
 |   |-- src/lock.js                       # File-locking for team collaboration
-|   |-- src/llm.js                        # Multi-provider LLM integration & keystore
+|   |-- src/llm.js                        # Multi-provider LLM integration, model discovery & keystore
+|   |-- src/model-routing.js              # Profile/stage model routing, temperature, effort, failover
 |   |-- src/journal.js                    # Project journal management
 |   |-- src/project.js                    # Project ID generation
 |   |-- src/display.js                    # Terminal output formatting
@@ -183,6 +185,20 @@ The table above is the default **`babok`** profile. A project can instead run th
 
 Profiles are plain data under `profiles/<id>/` (see `profiles/profile.schema.json`); the same CLI, MCP server, hooks and web UI serve every profile.
 
+A third **`software-development`** profile (`babok new --profile software-development`, `/babok-new-software-development`, or `babok_new_project { profile: "software-development" }`) plans modernisation or new-feature work against an **existing** product and its connected repositories — project IDs prefixed `SD-`:
+
+| Stage | Name | What You Get |
+|------|-------|----------------|
+| **Stage 0** ⭐ | Change Charter | Business trigger, product & repository scope, ownership & authorisation boundaries, budget ceiling, exclusions |
+| **Stage 1** | Product & Repository Baseline | Autonomous, evidence-cited Business/Technology/Architecture/SDLC baseline pinned to a commit — no technical interview |
+| **Stage 2** | Change Impact & Gap Analysis | Current vs. desired behaviour, affected components/contracts, migration & regression risks |
+| **Stage 3** | Options & Architecture Decisions | Autonomous option generation & evaluation, recommendation, draft ADRs, compatibility approach, self-critique pass |
+| **Stage 4** | Implementation & Verification Plan | Backlog (FR-NNN), RTM, roadmap, cost vs. budget ceiling, and a distinct **execution-authorisation** record |
+| **Stage 5** | Release & Operational Readiness | Actual verification evidence, migration/rollback, monitoring, risk register with owners |
+| **Stage 6** | Outcome & Context Reconciliation | Real deployment/KPI evidence and the proposed update to the product's Stage 1 baseline |
+
+This profile never self-approves a generated stage — `orchestrator.autoApproveGeneratedStages: false` means every stage, including the autonomous ones and `babok run --orchestrate`, still waits for a human `babok approve`. Approving Stage 4 freezes the plan; it does not authorise running the analysed repository's own code/tests or publishing a pull/merge request — that is requested and recorded separately in the deliverable's Execution Authorisation Status.
+
 ---
 
 ## Web UI Highlights
@@ -191,7 +207,8 @@ The bundled Next.js UI provides a lightweight review layer over the shared proje
 
 - **Dashboard**: server-rendered project cards with progress bars and approval counts
 - **Project view**: stage list, overall progress, and ZIP export
-- **Stage view**: rendered deliverables, Mermaid diagrams, quality score badge, and approve/reject controls
+- **Stage view**: AI-guided interview that starts from the earlier stages' deliverables (it never re-asks what they already establish, and it carries later-stage details forward instead of eliciting them), generated deliverable drafts, Mermaid diagrams, quality score badge, approve/reject controls, and an **Open revision to edit** action that reopens an approved stage (Two-Key Journal `revision_open`) so the interview/regeneration flow can complete or fix an incomplete deliverable without leaving the browser
+- **AI settings**: configure encrypted provider API keys, list the models each key can access, and route models per profile and per stage (temperature, reasoning effort, fallback chains across every configured key)
 - **Export endpoint**: project ZIP download via `web/app/api/projects/[id]/export/route.ts`, with Windows-compatible archive creation
 
 Run locally:
@@ -472,11 +489,17 @@ babok setup
 | `babok ingest <file>` | **Ingest a document** (PDF/DOCX/XLSX/CSV/TXT/MD) into the project (NEW v2.1.0) |
 | `babok score <id> <stage\|all>` | **Quality score** for a stage or all stages (NEW v2.1.0) |
 | `babok validate <id>` | **Cross-stage consistency validation** — 6 built-in rules (NEW v2.1.0) |
+| `babok sd product create --name "..." --repo host:owner:name[:role]` | **Software-development profile**: create a durable product with its repositories |
+| `babok sd baseline build <productId>` | Autonomously build an evidence-backed Stage 1 baseline from the product's repositories (read-only; GitHub/GitLab) |
+| `babok sd exec authorize <initiativeId> --scope run_tests --commands node --dirs <dir> --by "Name"` | Record the **explicit, separate** authorisation required before running an analysed repository's own commands |
+| `babok sd exec run <initiativeId> <command> [args...] --cwd <dir>` | Run one authorised, whitelisted command and report its real exit code |
 | `babok make docx <id>` | Generate DOCX document(s) from stage files |
 | `babok make pdf <id>` | Generate PDF document(s) from stage files |
 | `babok make all <id>` | Generate DOCX + PDF in one run |
 | `babok llm list` | List all available AI models |
 | `babok llm change` | Interactively switch AI provider/model |
+| `babok routing show\|resolve\|set\|unset\|failover\|reset` | **Advanced model routing** per profile and stage (model, temperature, effort, fallbacks) — see [Advanced model routing](#advanced-model-routing) |
+| `babok run --no-routing` / `babok chat <id> --no-routing` | Ignore `.babok_model_routing.json` and use the single selected provider |
 | `babok lang [EN\|PL]` | Set or show interface language |
 
 ### Stage diff
@@ -624,6 +647,8 @@ The repository now ships a **Next.js 15 App Router** web interface for teams who
 - **New project form** — name + language selection
 - **Project detail view** — stage pipeline with status indicators
 - **Stage view** — renders deliverable Markdown + Approve / Reject buttons
+- **AI stage interview** — gathers evidence one question at a time and generates a canonical draft
+- **AI settings** — stores provider credentials in the encrypted local BABOK keystore, shows the models available to each key, and configures advanced model routing (see below)
 - **Export page** — one-click ZIP download of all stage deliverables
 - **Mermaid diagram viewer** — inline rendering of auto-generated process maps
 
@@ -635,6 +660,69 @@ npm install
 npm run dev        # http://localhost:3000
 ```
 
+### Advanced model routing
+
+`/settings/ai` routes stage interviews and draft generation to a provider/model per **pipeline profile**
+(IT/BABOK, consulting, software development) and per **stage** of each profile. Every level can set the model,
+`temperature` (0–2; clamped to 1 for Anthropic) and reasoning `effort` (`minimal`/`low`/`medium`/`high`,
+mapped to OpenAI `reasoning.effort`, Anthropic `output_config.effort` and Gemini thinking budgets). Resolution is
+field-by-field, most specific first: stage → profile default → global default → active provider. Each level can
+define an ordered fallback chain, and *Fail over across every configured API key* appends all remaining configured
+providers, so a failing key, quota or model automatically moves to the next resource. Parameters a model rejects are
+dropped and the request is retried once with provider defaults.
+
+The routing is stored in `.babok_model_routing.json` (no credentials, gitignored; override the path with
+`BABOK_MODEL_ROUTING_FILE`) and implemented in `cli/src/model-routing.js`. Example:
+
+```json
+{
+  "version": 1,
+  "failover_all_providers": true,
+  "default": { "provider": "openai", "model": "gpt-4o-mini", "temperature": 0.4 },
+  "profiles": {
+    "software-development": {
+      "default": { "provider": "anthropic", "model": "claude-sonnet-4-5", "effort": "high" },
+      "stages": {
+        "1": { "provider": "gemini", "model": "gemini-2.5-pro", "effort": "medium",
+               "fallbacks": [{ "provider": "openai", "model": "gpt-4o" }] }
+      }
+    }
+  }
+}
+```
+
+Each stage-chat reply reports the provider and model that actually answered (after any failover).
+
+**The same routing file drives every interface.** The shared resolver in `cli/src/model-routing.js` (mirrored
+byte-for-byte in `babok-mcp/src/lib/model-routing.js`) and the failover client in `cli/src/routed-llm.js` are used by:
+
+| Interface | Behaviour |
+|-----------|-----------|
+| Web UI (`/settings/ai`, stage chat) | Edits the file; stage interviews and drafts use the resolved route with failover |
+| `babok run` (normal, `--auto`, `--orchestrate`) | Each stage is sent to its own route for the project's profile, with temperature/effort and failover across keys; the header and every stage print the model in use |
+| `babok chat` | Uses the route of the current stage, re-applies it after `/stage N`, fails over to the next candidate on errors; `/provider` shows parameters and remaining fallbacks, `/llm` switches routing off for the session |
+| `babok sd …` (software-development autonomous stages) | Uses the `software-development` profile route |
+| MCP server | `babok_get_stage` appends a *Model Route* section (preferred model, parameters, fallback order) for hosts that can pick a model or sub-agent; three tools read, resolve and edit the routing |
+
+Routing is active whenever the file defines at least one rule and at least one provider has a key. An explicit
+`--provider`, `--model` or `--deep-model` flag always wins over routing, and `--no-routing` (on `run` and `chat`)
+ignores the file. A request that was cancelled, timed out, or had already streamed partial output is never replayed on
+another provider.
+
+Manage the routing from the terminal:
+
+```bash
+babok routing show [--json]                                   # file path, configured keys, rules, route per profile
+babok routing resolve --profile consulting --stage 3          # effective route (or --project <id> --stage N)
+babok routing set --provider openai -m gpt-5.6-luna -t 0.4    # global default
+babok routing set --profile software-development --stage 1 \
+  --provider anthropic -m claude-opus-5 -e high -f openai:gpt-5.6-terra -f gemini
+babok routing set --profile consulting -t none                # 'none' removes a field (inherit again)
+babok routing unset --profile consulting --stage 3            # remove a rule (no --stage: whole profile)
+babok routing failover on|off                                 # fail over across every configured API key
+babok routing reset                                           # delete all rules
+```
+
 ### API Routes
 
 | Route | Method | Description |
@@ -642,6 +730,10 @@ npm run dev        # http://localhost:3000
 | `/api/projects` | GET / POST | List or create projects |
 | `/api/projects/[id]` | GET | Get project detail + stage list |
 | `/api/projects/[id]/stages/[n]` | GET / POST | Read or save a stage deliverable |
+| `/api/projects/[id]/stages/[n]/chat` | GET / POST | Read or continue the stage AI interview |
+| `/api/settings/ai` | GET / POST / DELETE | Inspect, configure, select, or remove an AI provider |
+| `/api/settings/ai/models` | GET | List models available to every configured API key (live for OpenAI, Anthropic, Gemini) |
+| `/api/settings/ai/routing` | GET / PUT | Read or save advanced model routing |
 | `/api/projects/[id]/export` | GET | Download all deliverables as ZIP |
 
 ---
@@ -669,7 +761,7 @@ When multiple analysts work on the **same project directory** (e.g. on a shared 
 
 > **The biggest differentiator.** Claude and other MCP-compatible AI assistants can now manage your BABOK project lifecycle _without leaving the chat interface_.
 
-The `babok-mcp` package is a [Model Context Protocol](https://modelcontextprotocol.io) server that exposes **19 tools** and 9 resources to any compatible AI client.
+The `babok-mcp` package is a [Model Context Protocol](https://modelcontextprotocol.io) server that exposes **32 tools** and 9 resources to any compatible AI client.
 
 ### Setup (Plugin install — recommended)
 
@@ -732,6 +824,12 @@ Restart Claude Desktop — a 🔧 tool icon confirms the server is connected.
 | `babok_create_jira_epic` | Create Jira epic from roadmap |
 | `babok_create_github_issues` | Create GitHub issues from roadmap |
 | `babok_read_external_context` | Read external context files |
+| `babok_get_model_routing` | Read the advanced model routing file and the providers that have keys |
+| `babok_resolve_model_route` | Effective provider/model, temperature, effort and fallback order for a profile/project and stage |
+| `babok_set_model_routing_rule` | Set or remove a routing rule (global, profile or stage) — only on explicit human request |
+
+The table lists the core tools; the server also exposes software-development product, baseline, execution and
+outcome tools.
 
 ### Example flow in Claude
 
@@ -829,6 +927,7 @@ All API keys are secured and **never committed to the repository**.
 3. **Gitignored**: `.babok_keystore`, `.env`, and `.env.*` are all in `.gitignore`
 4. **No keys in config**: `agent_config.json` (tracked by git) contains **zero API keys**
 5. **Per-provider storage**: Each provider's key is stored independently — you can have keys for all 5 providers
+6. **Multiple keys, one routing**: when several keys are configured, the Web UI (`/settings/ai`) lists the models each key can access and lets [advanced model routing](#advanced-model-routing) use, and fail over across, every configured provider. The routing file `.babok_model_routing.json` stores only provider/model names and parameters, never keys
 
 ### Setting Up API Keys
 
@@ -1043,7 +1142,7 @@ Most of the time is not spent working with the agent, but gathering data from st
 | Error in earlier response | `CORRECTION in [Section X.Y]: [error description and fix]` |
 | Document too technical | "Simplify section [X] for non-technical audience" |
 | Change requirement priority | "Change requirement FR-015 from MUST to SHOULD. Reasoning: [...]" |
-| Stage locked by another user | Wait for them to finish, or remove stale lock file after 2 h |
+| Stage locked by another user | Wait for them to finish, or remove stale lock file after 15 min |
 | `babok` command not found | Run `setup.bat` (Windows) or `npm link` in `cli/` |
 
 ---
@@ -1060,20 +1159,19 @@ The agent is designed in compliance with GDPR, BABOK Code of Conduct, and ISO 27
 
 ## Test Suite
 
-The repository currently runs **106 automated tests** (native `node:test` runner, ESM) covering CLI workflow, templates, Two-Key gate, plugin manifests, hooks, and uninstall flow:
+The root suite currently runs **362 automated tests** (native `node:test` runner, ESM). The files are listed in the
+`test` script of `package.json`:
 
-| File | Tests | What It Covers |
-|------|-------|----------------|
-| `tests/unit/project.test.js` | 15 | Project ID generation, path resolution |
-| `tests/unit/journal.test.js` | 16 | Journal CRUD, stage transitions |
-| `tests/unit/two-key-gate.test.js` | 7 | Two-Key attestation guard and SHA checks |
-| `tests/unit/scoring.test.js` | 14 | Quality scorer rubric logic |
-| `tests/unit/validation.test.js` | 18 | Cross-stage validation rules |
-| `tests/unit/templates.test.js` | 13 | Stage template manifest and rubric alignment |
-| `tests/integration/cli-workflow.test.js` | 10 | End-to-end CLI workflow steps |
-| `tests/plugin-manifest.test.cjs` | 12 | Marketplace/plugin manifest integrity |
-| `tests/hooks.test.cjs` | 1 | Lifecycle hook wiring checks |
-| `tests/uninstall.test.cjs` | 1 | External state uninstall behavior |
+| Area | Files |
+|------|-------|
+| Core storage & gates | `project`, `journal`, `two-key-gate`, `chat-locking`, `lib-parity` (CLI ↔ MCP library mirrors) |
+| Quality & validation | `scoring`, `validation`, `templates`, `profiles`, `knowledge-loader` |
+| LLM & routing | `llm`, `model-routing`, `routed-llm` (failover, stage routing, `babok run` routing selection), `staged-generator`, `generation-context-cache`, `engine` |
+| Web UI actions | `web-stage-actions` |
+| Software-development profile | `software-development-{storage,github,gitlab,baseline,runtime,execution,outcomes,options}` |
+| Integration & plugin | `tests/integration/cli-workflow.test.js`, `tests/plugin-manifest.test.cjs`, `tests/hooks.test.cjs`, `tests/uninstall.test.cjs` |
+
+Unit test files live in `tests/unit/<name>.test.js`. The MCP server has its own smoke test (`cd babok-mcp && npm test`).
 
 Run the tests:
 
@@ -1120,6 +1218,10 @@ Contributions are welcome! Please feel free to submit:
 **Grzegorz Skuza**
 - GitHub: [@GSkuza](https://github.com/GSkuza)
 - Repository: [BABOK_ANALYST](https://github.com/GSkuza/BABOK_ANALYST)
+
+## Acknowledgements
+
+- **Consulting Profile**: concept and initial prototype by [Łukasz Stachowiak](https://github.com/stalubalub) (see the `archive-consulting-prototype` branch in his fork).
 
 ---
 

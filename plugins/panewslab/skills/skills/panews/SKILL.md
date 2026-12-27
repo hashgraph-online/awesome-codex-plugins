@@ -9,7 +9,7 @@ description: >
   latest smart money boards, board highlights, and board comparisons.
 metadata:
   author: Seven Du
-  version: "2026.04.09"
+  version: "2026.10.11"
 ---
 
 This is the core PANews reading skill for users who want to follow cryptocurrency and blockchain news through PANews coverage and public Polymarket smart money leaderboard snapshots. Use it for market-moving headlines, project and token updates, rankings, deep dives, topics, columns, series, events, editorial picks, and structured leaderboard discovery.
@@ -29,7 +29,7 @@ It is best suited for structured news discovery, explanation, and leaderboard re
 | Scenario | Trigger intent | Reference |
 |----------|---------------|-----------|
 | Today's briefing | What's the big news today? What's happening in crypto? | [workflow-today-briefing](./references/workflow-today-briefing.md) |
-| Search | Search for XX / find reports about XX | [workflow-search](./references/workflow-search.md) |
+| Search | Search for XX / find reports about XX within a publication date range | [workflow-search](./references/workflow-search.md) |
 | Deep dive | What's going on with Bitcoin / a project / an event lately? | [workflow-topic-research](./references/workflow-topic-research.md) |
 | Read an article | User provides an article URL or ID | [workflow-read-article](./references/workflow-read-article.md) |
 | Discover trending | What is everyone talking about right now? | [workflow-trending](./references/workflow-trending.md) |
@@ -58,6 +58,7 @@ It is best suited for structured news discovery, explanation, and leaderboard re
 - Be more specific for fragile tasks:
   - Article URL or ID provided: resolve the article directly instead of broadening into generic search.
   - Rankings, events, calendar items, and platform picks: use the most direct matching workflow instead of combining unrelated workflows first.
+  - Events: read one page at a time with `--limit` / `--cursor`; `list-events` rejects the removed `--take` / `--skip` options. The [events workflow](./references/workflow-events.md) explains status ordering and how to continue with the same filters and language when more results are needed. Other commands keep their documented parameters.
   - Weak or missing PANews coverage: say so directly rather than filling gaps with outside knowledge.
   - Polymarket smart money board tasks: use the dedicated leaderboard workflows instead of article search.
   - Board requests: stay grounded in returned leaderboard fields and highlights; do not infer unsupported market or trader behavior.
@@ -67,6 +68,8 @@ It is best suited for structured news discovery, explanation, and leaderboard re
 PANews article, ranking, topic, series, column, event, and calendar commands support `--lang`, accepting standard locale strings (e.g. `zh`, `en`, `zh-TW`, `en-US`, `ja-JP`), automatically mapped to the nearest supported language. If omitted, the system locale is auto-detected. Match `--lang` to the user's question language.
 
 Polymarket smart money leaderboard endpoints currently expose fixed public fields and should not be assumed to localize with `--lang`. If the returned board data is in Chinese, translate or summarize it for the user rather than claiming the API itself localized it.
+
+Article bodies are read directly as Markdown, including supported media and tables.
 
 ## Scripts
 
@@ -89,7 +92,7 @@ Available commands:
          list-articles    List latest articles by type
   get-daily-must-reads    Get daily must-read articles
           get-rankings    Get article hot rankings (daily: 24h hot | weekly: 7-day search trending)
-       search-articles    Search articles by keyword
+       search-articles    Search articles by keyword and publication date
            get-article    Get full article content by ID
           list-columns    List or search PANews columns
             get-column    Get column details and recent articles

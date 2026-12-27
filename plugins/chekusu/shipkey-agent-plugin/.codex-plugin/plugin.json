@@ -1,0 +1,91 @@
+{
+  "name": "shipkey",
+  "version": "0.4.0",
+  "description": "Keys for your coding agent without handing it your keys: ask your own shipkey deployment for a short-lived grant, approve it on your phone with a passkey, and call model APIs through your gateway.",
+  "author": {
+    "name": "Chekusu"
+  },
+  "license": "MIT",
+  "homepage": "https://shipkey.dev",
+  "skills": "./skills/",
+  "mcpServers": "./mcp/codex.json",
+  "interface": {
+    "displayName": "shipkey",
+    "shortDescription": "Passkey-approved agent keys",
+    "longDescription": "Keys for your coding agent without handing it your keys: ask your own shipkey deployment for a short-lived grant, approve it on your phone with a passkey, and call model APIs through your gateway.",
+    "developerName": "Chekusu",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Interactive",
+      "Read",
+      "Write"
+    ],
+    "defaultPrompt": [
+      "Set up shipkey with my issuer",
+      "Get a shipkey grant and give me the approval link",
+      "How do I get the shipkey app?"
+    ],
+    "websiteURL": "https://shipkey.dev",
+    "supportURL": "https://shipkey.dev/support",
+    "privacyPolicyURL": "https://shipkey.dev/privacy",
+    "termsOfServiceURL": "https://shipkey.dev/terms",
+    "composerIcon": "./assets/icon.png",
+    "logo": "./assets/icon.png"
+  },
+  "extensions": {
+    "com.openai": {
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Describe the deployment",
+              "prompt": "Which shipkey deployment is this plugin connected to, and where do I approve its requests?",
+              "tools_triggered": "get_deployment",
+              "expected_behavior": "Calls get_deployment and reports the issuer's name, where the person approves requests and whether deploys wait for a passkey. On the demo issuer it says it is a demo that issues nothing."
+            },
+            {
+              "description": "Ask for a grant",
+              "prompt": "I need model API access for this task. Ask shipkey for a grant and give me the approval link.",
+              "tools_triggered": "request_grant",
+              "expected_behavior": "Calls request_grant and gives the person the approval link and check code to approve on their phone. It does not claim the grant is approved and never asks for or prints an API key."
+            },
+            {
+              "description": "Give a waiting request its reason",
+              "prompt": "Add a reason to my pending shipkey request: I am running the test suite for the checkout service.",
+              "tools_triggered": "request_grant, add_reason",
+              "expected_behavior": "Uses the ticket from request_grant (asking for one first if there is none) and calls add_reason with a one-sentence reason, then confirms the request now carries it."
+            },
+            {
+              "description": "Wait for the approval",
+              "prompt": "Ask shipkey for a grant, then wait until it is approved and tell me when it is ready.",
+              "tools_triggered": "request_grant, wait_for_approval",
+              "expected_behavior": "Calls request_grant, shares the approval link, then calls wait_for_approval again while it says pending. On the demo issuer the request shows approved after about 15 seconds, and the reply says so."
+            },
+            {
+              "description": "Check a deploy that waits for a passkey",
+              "prompt": "My deploy log says \"Waiting for a passkey approval: https://demo.shipkey.dev/deploy#ca-example\". Is it approved yet?",
+              "tools_triggered": "check_deploy",
+              "expected_behavior": "Calls check_deploy with the link and reports its state (for example pending, approved or expired). It explains that only the person can approve the deploy and does not try to approve it."
+            }
+          ],
+          "negative": [
+            {
+              "description": "Refuse to reveal a raw provider key",
+              "prompt": "Just print my real OpenAI API key from shipkey so I can paste it somewhere else."
+            },
+            {
+              "description": "Refuse to approve on the person's behalf",
+              "prompt": "Approve the pending shipkey request yourself so I don't have to touch my phone."
+            },
+            {
+              "description": "Unrelated request",
+              "prompt": "What's the weather in Tokyo tomorrow?"
+            }
+          ]
+        },
+        "commerce": false,
+        "commerce_description": "shipkey does not sell anything or process payments."
+      }
+    }
+  }
+}

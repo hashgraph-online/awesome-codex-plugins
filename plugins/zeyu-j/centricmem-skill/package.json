@@ -1,10 +1,14 @@
 {
   "name": "centricmem-skill",
-  "version": "0.21.40",
+  "version": "1.0.51",
   "private": true,
-  "description": "CentricMem agent skill for the hosted librarian. Install with npx skills add zeyu-j/centricmem-skill --skill centricmem-agent -y",
-  "license": "PolyForm-Noncommercial-1.0.0",
-  "author": "Dr. Z <zeyu@dr.com>",
+  "scripts": {
+    "check:kiro": "node tools/check-kiro-docs.mjs",
+    "check:versions": "node tools/check-versions.mjs"
+  },
+  "description": "CentricMem Agent Skill package for the hosted librarian. GitHub package name centricmem-skill; skill folder centricmem-agent. Install: npx skills add zeyu-j/centricmem-skill --skill centricmem-agent -y",
+  "license": "MIT",
+  "author": "Dr. Z <zeyu@poppyg.com>",
   "repository": {
     "type": "git",
     "url": "https://github.com/zeyu-j/centricmem-skill.git"
@@ -22,6 +26,19 @@
     "copilot",
     "kiro",
     "kilo",
-    "pi"
-  ]
+    "pi",
+    "hermes",
+    "openclaw",
+    "dsh-plugin"
+  ],
+  "pi": {
+    "skills": [
+      "./skills"
+    ]
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./dsh/cordis.patch.yml"
+    }
+  }
 }

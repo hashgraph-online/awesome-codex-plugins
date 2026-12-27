@@ -47,16 +47,22 @@ and action. For `unchanged`, verify no context write occurred. Compose
 
 ## Workspace Integrity
 
-Use only after the main-file helper hot path when the target project's
-configured Aegis workspace was created or changed. Report the work record,
-bundle/check results, target root, and structural-only boundary. A successful
-structure check does not prove evidence quality, semantic correctness, or
-completion.
+Use only when the target project's configured Aegis workspace was created or
+changed, or a work record exists. For a work record, run `python <aegis-workspace-helper> bundle
+--root <target-project-root> --work YYYY-MM-DD-<slug>`, then `python
+<aegis-workspace-helper> check --root <target-project-root>`. Report work record,
+results, target root, and the structural-only boundary: these commands prove
+structure, not evidence sufficiency, semantic correctness, or completion.
 
 ## Baseline and ADR Closure
 
 For product/requirement or durable architecture work, use
-`docs/current/AEGIS_PROCESS_BASELINE.md` §3.0e and §16. Record:
+`docs/current/AEGIS_PROCESS_BASELINE.md` §4 (Baseline Roles and Alignment).
+For skill-only installs without current docs, use the project's confirmed
+requirement and architecture owners with these portable definitions: Design
+Defect means the baseline itself is wrong; Implementation Drift means work
+deviated from a confirmed correct baseline. Correct the wrong owner, never
+rewrite a baseline merely to bless drift. Record:
 
 ```text
 Baseline Alignment:
@@ -110,6 +116,11 @@ Anti-Entropy Declaration:
 - Source-of-Truth Data Risk: none | possible | confirmed
 - User Confirmation Required: no | yes
 ```
+
+For external-unknown code, a generic original deletion request does not satisfy
+scoped confirmation. An existing user instruction counts only if it explicitly
+accepts the concrete external risk and authorizes the exact retirement scope;
+otherwise disclose the risk and request scoped confirmation before editing.
 
 If the target is persistent state or another irreversible source-of-truth
 object, use confirmation-first and stop at:

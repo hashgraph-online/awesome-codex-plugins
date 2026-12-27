@@ -1,0 +1,36 @@
+{
+  "name": "oh-my-openspec",
+  "version": "2.4.1",
+  "description": "OpenSpec multi-agent flow for Codex CLI: $omos-init / $omos-plan / $omos-apply / $omos-retro with seven role subagents and a mechanical openspec_validate MCP gate",
+  "author": {
+    "name": "Alexeyco",
+    "url": "https://github.com/alexeyco"
+  },
+  "homepage": "https://github.com/alexeyco/oh-my-openspec",
+  "repository": "https://github.com/alexeyco/oh-my-openspec",
+  "license": "MIT",
+  "keywords": [
+    "codex",
+    "codex-plugin",
+    "openspec",
+    "spec-driven-development",
+    "workflow",
+    "subagents"
+  ],
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "oh-my-openspec",
+    "shortDescription": "Plan, implement, and verify OpenSpec changes with role-based agents",
+    "longDescription": "Plan, implement, verify, and archive OpenSpec changes with seven role-based agents, parallel implementation waves, and mechanical OpenSpec validation.",
+    "developerName": "Alexeyco",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Plan OpenSpec changes",
+      "Implement OpenSpec tasks",
+      "Validate OpenSpec artifacts"
+    ],
+    "logo": "./assets/icon.svg",
+    "composerIcon": "./assets/icon.svg"
+  }
+}

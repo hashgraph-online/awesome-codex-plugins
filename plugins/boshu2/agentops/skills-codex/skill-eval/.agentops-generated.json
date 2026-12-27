@@ -1,7 +1,0 @@
-{
-  "generator": "codex-sync",
-  "source_skill": "skills/skill-eval",
-  "layout": "modular",
-  "source_hash": "579dfe394e4baa62287389c695735bfdc550e981381af084ff5667db4c3eaf4b",
-  "generated_hash": "0cd12a5dc16657870e444bdc9dc4dd2e9bd4bcca008dfc746a8fb35935cc1f4f"
-}

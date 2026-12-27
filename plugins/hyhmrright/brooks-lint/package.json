@@ -1,17 +1,81 @@
 {
   "name": "brooks-lint",
-  "version": "1.5.0",
+  "version": "2.2.0",
   "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "skills",
+    "cordis.patch.yml",
+    "README.md",
+    "LICENSE",
+    "bin",
+    "docs/codex-review-routing.md",
+    "scripts/install.sh",
+    "scripts/npm-platforms.mjs",
+    ".brooks-lint.example.yaml"
+  ],
+  "license": "MIT",
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
   "scripts": {
     "bump": "node scripts/bump-version.mjs",
     "validate": "node scripts/validate-repo.mjs",
-    "test": "node scripts/validate-repo.test.mjs",
+    "test": "node scripts/run-tests.mjs",
     "evals": "node scripts/run-evals.mjs",
     "evals:live": "node scripts/run-evals-live.mjs",
     "benchmark": "node scripts/benchmark.mjs",
-    "history": "node scripts/history.mjs"
+    "history": "node scripts/history.mjs",
+    "changelog:audit": "node scripts/changelog-audit.mjs",
+    "market:generate": "node scripts/gen-dsh-market.mjs",
+    "release:ci": "node scripts/check-release-ci.mjs",
+    "prepublishOnly": "npm run release:ci",
+    "github:metadata": "node scripts/github-metadata.mjs",
+    "evals:codex": "node scripts/run-codex-evals.mjs",
+    "evals:codex:validate": "node scripts/run-codex-evals.mjs --validate",
+    "doctor": "node scripts/doctor.mjs",
+    "check": "npm run doctor && npm run validate && npm test && npm run evals && npm run benchmark && npm run evals:codex:validate"
   },
   "devDependencies": {
     "@anthropic-ai/sdk": "0.52.0"
+  },
+  "description": "AI code quality reviews grounded in fourteen engineering books, with portable diagnostic skills and Lean contract verification.",
+  "author": "hyhmrright",
+  "homepage": "https://hyhmrright.github.io/brooks-lint/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hyhmrright/brooks-lint.git"
+  },
+  "bugs": {
+    "url": "https://github.com/hyhmrright/brooks-lint/issues"
+  },
+  "keywords": [
+    "agent-skills",
+    "code-review",
+    "architecture",
+    "technical-debt",
+    "codex",
+    "claude-code",
+    "cursor",
+    "copilot",
+    "deepseek-harness",
+    "dsh-plugin"
+  ],
+  "bin": {
+    "brooks-lint": "bin/brooks-lint.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
   }
 }

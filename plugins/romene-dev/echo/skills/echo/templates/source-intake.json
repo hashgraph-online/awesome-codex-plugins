@@ -1,0 +1,27 @@
+{
+  "id": "source-id",
+  "locator": "authorized file or URL",
+  "title": "Source title",
+  "date": null,
+  "retrieved_at": "YYYY-MM-DD",
+  "independence_chain": "original-source-chain",
+  "intake": {
+    "source_type": "transcript",
+    "method": "actual extraction method",
+    "evidence_layer": "transcript_only",
+    "transcript_status": "supplied_transcript_unverified",
+    "audio_analysis": "not_performed",
+    "visual_analysis": "not_performed",
+    "language": "unknown",
+    "automatic_captions": null,
+    "observed_coverage": {
+      "full_recording_coverage_verified": false
+    },
+    "uncertainties": [
+      "Supplied annotations are not independently verified diarization."
+    ],
+    "receipt_locator": "private receipt path",
+    "content_role": "primary_or_unspecified",
+    "caption_translation": "unknown"
+  }
+}

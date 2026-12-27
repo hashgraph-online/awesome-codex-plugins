@@ -22,6 +22,13 @@ in the official Codex plugins docs:
 It is the Codex counterpart to the existing OrgX Claude Code and OpenClaw
 plugin repos.
 
+Distribute this native runtime package through manual installation or the local
+Codex marketplace. It includes lifecycle hooks, which the
+[public directory submission requirements](https://developers.openai.com/plugins/deploy/submission)
+exclude. The separate ChatGPT directory candidate uses a hook-free package;
+valid listing metadata here does not make this runtime package eligible for
+public directory submission.
+
 ## Structure
 
 ```text
@@ -32,7 +39,6 @@ skills/orgx-runtime-reporting/SKILL.md
 hooks/hooks.json
 hooks/scripts/hydrate-context-pack.mjs
 hooks/scripts/orgx-work-graph-reconcile.mjs
-assets/icon.png
 assets/logo.png
 scripts/install-codex-hooks.mjs
 scripts/verify-plugin.mjs
@@ -50,18 +56,25 @@ workstream, milestone, task, blocker, or decision.
 Keep OrgX updated during live Codex execution with progress, artifacts,
 blockers, and completion events.
 
+After the matching MCP deployment, `commander` exposes the existing
+`orgx_update_work` operation for one reviewable output attachment: current work
+target, workspace, stable retry key, durable output location and optional plain
+answer, linked decisions and source notes. Inspect the stored artifact to read
+its canonical context, files and run receipt. Attaching leaves approval and
+completion pending. The runtime skill documents the bounded payload and retry
+behavior; Wizard continues to own passive capture, and the peer's terminal
+receipt outbox does not upload files.
+
 For reporting or daily-brief style questions, start with
 `get_operator_chronicle` when the live OrgX MCP tool map exposes it. Its
-`reportingNarrative.briefMarkdown` is the canonical concise answer for
+`chronicle.reportingNarrative.briefMarkdown` is the canonical concise answer for
 decisions made yesterday, the past week, the past 30 days, artifacts, PR
 receipts, velocity, top priorities, goals, and gaps.
 
-If an AI client has not refreshed its callable MCP schema after OrgX publishes
-the direct tool, use the existing `orgx_recommend` / `_orgx_recommend` fallback
-with `mode: "morning_brief"` and present the same
-`reportingNarrative.briefMarkdown`. Direct `get_operator_chronicle` calls remain
-preferred when callable; the fallback prevents a stale plugin session from
-blocking the report.
+For a selected `commander` connection, `orgx_recommend` with
+`mode: "morning_brief"` is another reporting read when actually callable.
+Its narrative is at `chronicle.reportingNarrative.briefMarkdown`. Refresh the MCP
+connection when its callable inventory differs from the selected profile.
 
 ## Runtime hooks and first-turn context
 
@@ -72,21 +85,33 @@ workstream, and task hierarchy, writes the bounded result to
 `additionalContext` so the accepted state is available in the first model turn.
 
 When the server returns `data.sessionWorkContext`, the adapter forwards that
-exact object to the supported Wizard interface:
+exact object to Wizard. A native Codex session or thread ID scopes the
+activation to that session in the project directory.
 
 ```bash
-orgx-wizard sessions context set --file - --cwd "$PWD" --json
+orgx-wizard sessions context set --file - --cwd "$PWD" \
+  --source-client codex --session-id "$SESSION_ID" \
+  --context-sha256 "$CONTEXT_DIGEST" --json
 ```
 
-The Wizard validates the 4 KiB contract and binds it to the exact project
-directory. If Wizard is unavailable or rejects the object, the adapter keeps
+Wizard validates the 4 KiB contract. The hook verifies the acknowledgement
+against the directory, Codex session, and canonical context digest. It uses
+directory-only activation exclusively for hooks that omit a native ID.
+If Wizard is unavailable or rejects the object, the adapter keeps
 the unchanged context at
 `.codex/orgx-session-work-context.activation-pending.json`. Codex sees that the
 context is pending and must not treat it as activated authority. Both runtime
 files can contain private organizational context and must stay out of version
 control. A definitive response with no receipt-ready context clears any prior
-exact-directory activation so stale authority does not survive; an offline or
-timed-out request fails open without pretending the server answered.
+activation for the same scope. An offline or timed-out request fails open
+without pretending the server answered.
+
+Peer launches pass the assigned workspace, initiative, workstream, task,
+and run IDs to Codex. The worker does not inherit the peer's session or
+gateway credentials. Execution graph reporting remains opt-in through
+`ORGX_EMIT_EXECUTION_GRAPH=1`. To reconcile a multi-session outbox, select
+a single session with `ORGX_SESSION_ID`. The report includes the native
+conversation ID even when it also has an OrgX run ID.
 
 Project config at `.codex/orgx.local.json` may contain only scope identifiers.
 `ORGX_API_KEY` and an optional `ORGX_BASE_URL` must come from the process
@@ -215,11 +240,21 @@ v2 success value is `authStatus: "oAuth"`. Installers that separately inspect
 (`auth_status: "o_auth"`) instead of reusing the app-server literal.
 
 The command needs no Gateway key. It exits zero only when the checkout is
-valid, Codex is ChatGPT-authenticated, current app-server RPC works, and a
+valid, a fresh account-only app-server check verifies managed ChatGPT authentication
+through the live usage endpoint, ordinary usage is allowed, and a
 read-only, shell-disabled app-server thread proves the authenticated OrgX server
-exposes exactly the bounded `orgx_bootstrap` MCP tool. This is an MCP inventory
+exposes exactly the bounded, read-only `orgx_get_workspace_context` MCP tool
+(the hosted `v2` catalog no longer registers `orgx_bootstrap`). This is an MCP inventory
 proof, not a claim that Codex has no other non-shell native tools. Real runs
 still compare every MCP tool schema to the signed per-run manifest.
+
+`login status` is cached inventory. Heartbeats expose that inventory separately
+from `provider_auth_verified` and `quota_status`; unavailable or blocked quota
+never reports dispatch readiness. The auth check starts no thread, model turn or
+tool and does not prove a model completed successfully. API-key, externally
+managed token and custom-provider authentication are outside this driver's scope.
+Both probes and execution use a process-scoped `model_provider="openai"` override;
+host configuration stays unchanged, and explicit conflicting task/provider contracts fail.
 
 Dry-run reconciliation does not require OrgX credentials:
 
@@ -341,10 +376,22 @@ This follows current OrgX MCP docs and lets OAuth happen in-browser on first
 use. After bootstrap, the preferred reporting first call is
 `get_operator_chronicle` with `period: "30d"` when the client exposes it.
 When the hosted MCP bootstrap advertises `get_operator_chronicle` but a client
-session still exposes only older OrgX tools, call `orgx_recommend` with
-`mode: "morning_brief"` as the compatibility path. Passive runtime hooks are a
+session still exposes only older OrgX tools, call `orgx_recommend` only when
+actually callable, with `mode: "morning_brief"`. Read its
+`chronicle.reportingNarrative.briefMarkdown`. Passive runtime hooks are a
 reconciliation backstop for session evidence; they are not a substitute for MCP
 read/write calls during the live operator report.
+
+The `commander` selector serves the peer's signed runtime contracts. The default
+endpoint exposes named workflow operations and portable receipt imports; keep
+the peer's selector unless its signed manifest and payloads change together.
+Refresh authenticated `tools/list` after updating the plugin or MCP server.
+`server.json` describes the default catalog, not this connection's inventory.
+
+`orgx_submit_receipt` records condensed runtime reporting; portable
+`orgx_submit_work_receipt` imports an entire receipt document. The Gateway
+terminal outbox and passive hooks use independent HTTP paths. Autonomous
+execution continues to enforce its signed tool names and schemas.
 
 ## Sources used
 
@@ -355,3 +402,12 @@ read/write calls during the live operator report.
 - Existing OrgX references:
   - `orgx-claude-code-plugin`
   - `orgx-openclaw-plugin`
+
+## About OrgX
+
+[OrgX](https://useorgx.com) is proof for AI-delivered work — the operating record your agents and tools share. Agents in ChatGPT, Claude, Cursor, and Codex work from one record of decisions, approvals, and work receipts.
+
+- [OrgX FAQ](https://useorgx.com/faq): what it is, who it's for, and what it costs
+- [Agent work receipts](https://useorgx.com/agent-work-receipts): how finished agent work is checked and signed off
+- [Pricing](https://useorgx.com/pricing)
+- Hosted MCP server: [useorgx/orgx-mcp](https://github.com/useorgx/orgx-mcp)

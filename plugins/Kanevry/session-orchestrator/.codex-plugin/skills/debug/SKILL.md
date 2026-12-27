@@ -1,7 +1,9 @@
 ---
 name: debug
-description: Run a 4-phase systematic debugging investigation before proposing any fix. Iron Law — NO FIXES WITHOUT ROOT CAUSE INVESTIGATION FIRST. Produces a `.orchestrator/debug/` artifact the fixer agent must reference.
+description: 'Use when encountering any bug, test failure, build break, or unexpected behavior — runs a 4-phase systematic debugging process before proposing any fix. Iron Law: NO FIXES WITHOUT ROOT CAUSE INVESTIGATION FIRST. Produces a `.orchestrator/debug/` artifact the fix must reference.'
 metadata:
+  model: inherit
+  user-invocable: 'true'
   argument-hint: '[bug-description-or-issue-ref]'
 ---
 
@@ -9,13 +11,11 @@ metadata:
 
 # debug
 
-Read [`commands/debug.md`](../../../commands/debug.md) in full before taking any action, then follow its complete workflow.
+Read [`skills/debug/SKILL.md`](../../../skills/debug/SKILL.md) in full before taking any action, then follow its complete workflow.
 The linked document is authoritative, including its prechecks, argument rules, and stop conditions.
 
 Resolve this link relative to this SKILL.md, not the project working directory. The plugin root is three directories above this file. Resolve package paths such as `skills/` and `scripts/` from that root; resolve relative links inside the canonical document from its own directory. Keep the user’s project as the target of project operations.
 
 `$ARGUMENTS` means the trailing user input after the selected command skill, or an empty string when absent. Preserve flags, quoted text, and Unicode as data. Do not perform global substitution in the command document, shell expansion on the argument string, or execution of that string as shell code. When the workflow needs a command, pass its arguments through structured tool parameters or safely quoted individual arguments.
-
-Read the full command before invoking an internal skill. An instruction to invoke a skill (including `session-orchestrator:<name>` or the `Skill` tool) means read and follow the canonical `skills/<name>/SKILL.md` beneath the plugin root. Do not redispatch the public command adapter: a same-named command and internal skill are distinct documents, and redispatch would recurse.
 
 Regenerate with `node scripts/generate-codex-skills.mjs`.

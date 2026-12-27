@@ -1,0 +1,41 @@
+{
+  "note": "Admin SDK Directory v1. Single synthetic tenant. Seed customer, users, domains, groups with members, and organizationUnits. Resolve a user by email, alias or ID. No password creation, mail, OAuth, delegated tokens, Apps Script or Pub/Sub.",
+  "url_env": "GOOGLE_WORKSPACE_API_URL",
+  "token_env": "GOOGLE_WORKSPACE_TOKEN",
+  "headers": {
+    "authorization": "Bearer genesis-test-google-workspace"
+  },
+  "seed_protocol": "google-workspace",
+  "collections": {
+    "customer": [],
+    "domains": [],
+    "users": [],
+    "groups": [],
+    "members": [],
+    "organizationUnits": []
+  },
+  "routes": [
+    {"method":"GET","path":"/admin/directory/v1/customers/{customer}","action":"get","collection":"customer","key":"id","protocol":"google-workspace"},
+    {"method":"GET","path":"/admin/directory/v1/customer/{customer}/domains","action":"list","collection":"domains","key":"id","protocol":"google-workspace"},
+    {"method":"GET","path":"/admin/directory/v1/customer/{customer}/domains/{domain}","action":"get","collection":"domains","key":"id","protocol":"google-workspace"},
+    {"method":"GET","path":"/admin/directory/v1/customer/{customer}/orgunits","action":"list","collection":"organizationUnits","key":"id","protocol":"google-workspace"},
+    {"method":"GET","path":"/admin/directory/v1/groups/{groupKey}/hasMember/{memberKey}","action":"get","collection":"members","key":"id","has_member":true,"protocol":"google-workspace"},
+    {"method":"GET","path":"/admin/directory/v1/users","action":"list","collection":"users","key":"id","protocol":"google-workspace"},
+    {"method":"GET","path":"/admin/directory/v1/users/{userKey}","action":"get","collection":"users","key":"id","protocol":"google-workspace"},
+    {"method":"PATCH","path":"/admin/directory/v1/users/{userKey}","action":"update","collection":"users","key":"id","protocol":"google-workspace"},
+    {"method":"PUT","path":"/admin/directory/v1/users/{userKey}","action":"update","collection":"users","key":"id","protocol":"google-workspace"},
+    {"method":"DELETE","path":"/admin/directory/v1/users/{userKey}","action":"delete","collection":"users","key":"id","protocol":"google-workspace"},
+    {"method":"GET","path":"/admin/directory/v1/groups","action":"list","collection":"groups","key":"id","protocol":"google-workspace"},
+    {"method":"POST","path":"/admin/directory/v1/groups","action":"create","collection":"groups","key":"id","protocol":"google-workspace"},
+    {"method":"GET","path":"/admin/directory/v1/groups/{groupKey}","action":"get","collection":"groups","key":"id","protocol":"google-workspace"},
+    {"method":"PATCH","path":"/admin/directory/v1/groups/{groupKey}","action":"update","collection":"groups","key":"id","protocol":"google-workspace"},
+    {"method":"PUT","path":"/admin/directory/v1/groups/{groupKey}","action":"update","collection":"groups","key":"id","protocol":"google-workspace"},
+    {"method":"DELETE","path":"/admin/directory/v1/groups/{groupKey}","action":"delete","collection":"groups","key":"id","protocol":"google-workspace"},
+    {"method":"GET","path":"/admin/directory/v1/groups/{groupKey}/members","action":"list","collection":"members","key":"id","protocol":"google-workspace"},
+    {"method":"POST","path":"/admin/directory/v1/groups/{groupKey}/members","action":"create","collection":"members","key":"id","protocol":"google-workspace"},
+    {"method":"GET","path":"/admin/directory/v1/groups/{groupKey}/members/{memberKey}","action":"get","collection":"members","key":"id","protocol":"google-workspace"},
+    {"method":"PATCH","path":"/admin/directory/v1/groups/{groupKey}/members/{memberKey}","action":"update","collection":"members","key":"id","protocol":"google-workspace"},
+    {"method":"PUT","path":"/admin/directory/v1/groups/{groupKey}/members/{memberKey}","action":"update","collection":"members","key":"id","protocol":"google-workspace"},
+    {"method":"DELETE","path":"/admin/directory/v1/groups/{groupKey}/members/{memberKey}","action":"delete","collection":"members","key":"id","protocol":"google-workspace"}
+  ]
+}
