@@ -1,4 +1,4 @@
-// Purpose: the panel's data for a Codex task (v0.11: split from panel/panel-state.ts, docs/v0.11/plan.md): the task's
+// Purpose: the panel's data for a Codex task (v0.11: split from panel/panel-state.ts, docs/history/v0.11/plan.md): the task's
 // rollout, selection, statistics, name, subagents and side chats, and the ids the model's latest reply asked for.
 // v0.1-9 — the task's name (thread-names.ts). v0.1-13 — whether part of the history could not be found. v0.7 — the
 // task's subagents and side chats (children.ts), each with its last request.
@@ -12,7 +12,7 @@ import { askedIn, changedSelection, imageUrl, joinTurns, offKeys, panelStateOf, 
 import { readChildren } from "./children.ts";
 import { canonicalSelection } from "./recalled.ts";
 import { effectiveSelection } from "./selection.ts";
-import { buildIndex, imageData, readThreadHistory, sessionMetaOf, type ThreadIndex } from "./thread-index.ts";
+import { buildIndex, imageData, readThreadHistory, sessionMetaOf, type Parsed, type ThreadIndex } from "./thread-index.ts";
 import { threadTitle } from "./thread-names.ts";
 
 type Json = Record<string, any>;
@@ -57,7 +57,8 @@ export function codexTurnTexts(history: Record_[]): Record<string, string> {
 // `unchecked`: the keys whose box is not ticked (v0.3: with automatic selection on, every image not pinned).
 export function panelState(threadId: string, history: Record_[], index: ThreadIndex, unchecked: Set<string>, stats: RequestStats | null, title: string | null = null, auto = false): PanelState {
   const requested = new Set(requestedIds(history).map(id => index.aliases?.get(id)?.id ?? id));
-  return panelStateOf(threadId, index, unchecked, stats, title, auto, [...requested], history.length > 0, codexTurnTexts(history));
+  return panelStateOf(threadId, index, unchecked, stats, title, auto, [...requested], history.length > 0,
+    codexTurnTexts(history), index.nativeVideoKeys);
 }
 
 // v0.7: oldest first, as the engine first saw each one.
@@ -75,7 +76,7 @@ function childrenOf(taskId: string, options: PanelOptions): ChildInfo[] {
 
 // A thread with no rollout yet (new, or the panel opened outside a thread) simply has no images. An earlier part of
 // the history that is gone for good is left out and reported.
-function historyOf(threadId: string, sessionsDir: string): { history: Record_[]; missing: string[] } {
+function historyOf(threadId: string, sessionsDir: string): { history: Parsed[]; missing: string[] } {
   const missing: string[] = [];
   try {
     return { history: readThreadHistory(sessionsDir, threadId, missing), missing };

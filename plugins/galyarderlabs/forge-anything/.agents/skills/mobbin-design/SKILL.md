@@ -20,7 +20,11 @@ Mobbin is the pattern library of shipped products. Its official MCP server is ho
 ## Route
 
 1. `mobbin` op `status`: endpoint reachable? op `config`: the exact client config to paste (Claude Code: `claude mcp add --transport http mobbin https://api.mobbin.com/mcp`).
-2. Not connected or free plan: say so plainly and stop; do not invent patterns from memory and dress them as Mobbin references.
+2. Not connected or free plan: say so plainly, in one line, and stop
+   claiming Mobbin. Do not invent patterns from memory and dress them
+   as Mobbin references. The work still needs a reference: open the
+   named product's own live site, compare structure then skin, and
+   cite that URL as the reference it actually is.
 3. Connected: `search_screens` for a screen, `search_flows` for a multi-step journey, `search_sections` for web sections. One to three constraints means deep mode; a short pull means few close matches, not none — re-query before declaring a pattern missing.
 4. Cite named products and opened screen URLs. A Mobbin example proves a product shipped a design, not that it converted; never claim the metric.
 

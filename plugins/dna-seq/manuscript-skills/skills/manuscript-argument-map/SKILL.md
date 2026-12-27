@@ -24,7 +24,11 @@ coordinator reads them beside the referees' findings at adjudication, so the ref
 
 1. **Build the map.** Read [references/method.md](references/method.md) whole, then the paper, and write
    `argument.yaml` in the run's `manuscript-argument-map/` folder. Map what the paper offers, not what it should
-   offer.
+   offer. When a fresh agent maps it (a seat through manuscript-other-models' `models.py run`), build its folder
+   and brief with `uv run --script scripts/argmap.py workspace mapper --paper PAPER.md --into
+   RUN/manuscript-argument-map/mapper` and run it with the `--expect argument.yaml` it prints: the brief asks for
+   no command, so check what comes back yourself (step 2), and copy it into the run's folder. Its `paper:
+   paper.md` may stay; `--paper` names the run's input.
 2. **Check it** from this skill's folder:
 
    ```bash
@@ -41,6 +45,10 @@ coordinator reads them beside the referees' findings at adjudication, so the ref
    uv run --script scripts/argmap.py reading RUN/manuscript-argument-map/argument.yaml --paper PAPER.md --out RUN/manuscript-argument-map/reading.yaml
    ```
 
+   `uv run --script scripts/argmap.py workspace reader --map RUN/manuscript-argument-map/argument.yaml --paper
+   PAPER.md --into RUN/manuscript-argument-map/reader` builds the reader's folder instead (the paper, the worksheet
+   and a brief, never the map) and prints the `models.py run` line; the filled `reading.yaml` comes back into that
+   folder, and step 4 reads it from there.
    For each item the reader copies from the paper the precise claim at stake (`claim`), the passage that undermines
    it (`undermined_by`), any passage elsewhere that answers it (`answered`), and writes the change in one sentence
    (`change`; empty when the answer settles the point, so an answer beside a change is a partial one); all four stay empty when the flag names no real problem, and of two items on one problem at one place

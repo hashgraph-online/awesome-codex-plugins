@@ -2,47 +2,42 @@
 
 # Taskade MCP Server and Agent Plugin for Taskade Genesis
 
-**Run your [Taskade](https://www.taskade.com/?utm_source=github&utm_medium=readme&utm_campaign=taskade-mcp) workspace from Claude, ChatGPT, Codex, Grok Build (formerly Cursor) or VS Code: plan a project, update tasks, ask an AI agent, create or run an automation, copy an App Kit, and edit a [Taskade Genesis](https://www.taskade.com/create?utm_source=github&utm_medium=readme&utm_campaign=taskade-mcp) app or ask Taskade EVE to build one.**
-
-This is the official Taskade MCP server and agent plugin. [Taskade Genesis](https://www.taskade.com/create?utm_source=github&utm_medium=readme&utm_campaign=taskade-mcp) builds apps with AI agents, automations and a workspace as the data layer. Taskade EVE is the builder inside Taskade. Connect your AI client here, and it can send a build to Taskade EVE, copy an App Kit, and work on the projects, agents and automations behind your apps.
+**The official Taskade MCP server and agent plugin connect Claude, ChatGPT, Codex, Grok Build (formerly Cursor), VS Code or any MCP client to your [Taskade](https://www.taskade.com/?utm_source=github&utm_medium=readme&utm_campaign=taskade-mcp) workspace, so an AI agent can work on your projects, tasks, AI agents, automations, App Kits and [Taskade Genesis](https://www.taskade.com/create?utm_source=github&utm_medium=readme&utm_campaign=taskade-mcp) apps.**
 
 The hosted server works on every Taskade plan, Free included. Each plan sets a daily number of MCP calls for each person. [Compare plans](https://www.taskade.com/pricing?utm_source=github&utm_medium=readme&utm_campaign=taskade-mcp) · [Create a Taskade account](https://www.taskade.com/signup?utm_source=github&utm_medium=readme&utm_campaign=taskade-mcp)
 
-The home of the Taskade agent skills is [taskade/skills](https://github.com/taskade/skills). Install them with `npx skills add taskade/skills`.
+</div>
 
-**One step.** Paste this to your agent:
+**Quick start.** Pick one path:
+
+| Path | Start |
+|---|---|
+| **Hosted server**<br>For a client that connects to remote MCP servers. This is the case for most clients. | Add `https://www.taskade.com/mcp` to your client, then sign in to Taskade. You install nothing.<br>Claude Code: `claude mcp add --transport http taskade https://www.taskade.com/mcp`<br>Codex: `codex mcp add taskade --url https://www.taskade.com/mcp`, then `codex mcp login taskade`<br>Grok Build (formerly Cursor), VS Code and Claude: the install buttons in [Connect in one step](#connect-in-one-step) |
+| **Local package**<br>For a client that runs only local stdio servers. | `npx -y @taskade/mcp-server`, with a [personal access token](https://www.taskade.com/settings/api) in `TASKADE_API_KEY`. The package forwards to the hosted server. The config file for each client is in [Local package (stdio)](#local-package-stdio). |
+| **Agent plugin**<br>The hosted server and the Taskade skills, for a coding agent. | Claude Code: `claude plugin marketplace add taskade/mcp`, then `claude plugin install taskade@taskade`<br>Codex, GitHub Copilot CLI, Gemini CLI and more: [Agent plugin](#agent-plugin-for-claude-code-codex-copilot-gemini-cli-and-grok-build-formerly-cursor)<br>The skills only: `npx skills add taskade/skills`, from [taskade/skills](https://github.com/taskade/skills), their home |
+
+Or paste this to your agent. It does the setup:
 
 ```text
 Set up Taskade for me. Read and follow https://www.taskade.com/SKILL.md
 ```
 
-Or add the hosted server to a client that connects to remote MCP servers:
+**What an agent can do.** The hosted tools cover these areas. The full list is in [Hosted tools](#hosted-tools).
 
-```text
-https://www.taskade.com/mcp
-```
+- **Projects and tasks:** search, read, create and change projects, tasks, notes, dates, assignees and custom fields (`search`, `read_project`, `create_task`, `update_task`)
+- **AI agents:** create an agent, attach knowledge, and ask it a question (`create_agent`, `add_knowledge_project`, `prompt_agent`)
+- **Automations:** create an automation, turn it On or Off, run it, and read its runs (`create_automation`, `switch_automation`, `run_flow`, `get_flow_runs`)
+- **Taskade Genesis apps:** ask Taskade EVE to build an app, edit the app files, and check, restore or export an app (`build_app`, `write_file`, `list_my_apps`, `app_versions`, `export_app`)
+- **App Kits:** find a kit, copy it into a workspace, and publish a version of your kit (`search_kits`, `clone_kit`, `publish_kit_version`)
+- **Workspaces:** list workspaces, folders, media and templates, and read the guides of Taskade (`list_spaces`, `learn_taskade`)
 
-Or add the local package to a client that runs only local servers. It needs a [personal access token](https://www.taskade.com/settings/api):
+**Docs and links.** [Taskade MCP](https://www.taskade.com/mcp) · [MCP docs](https://www.taskade.com/docs/mcp?utm_source=github&utm_medium=readme&utm_campaign=taskade-mcp) · [Developer docs](https://docs.taskade.com) ([open source](https://github.com/taskade/docs)) · [Agent skills](https://github.com/taskade/skills)
 
-```json
-{
-  "mcpServers": {
-    "taskade": {
-      "command": "npx",
-      "args": ["-y", "@taskade/mcp-server"],
-      "env": {
-        "TASKADE_API_KEY": "your-api-key-here"
-      }
-    }
-  }
-}
-```
+**Find it in.** [Official MCP Registry](https://registry.modelcontextprotocol.io/?q=io.github.taskade%2Fmcp-server) (`io.github.taskade/mcp-server`) · [GitHub MCP Registry](https://github.com/mcp/taskade/mcp-server) · [Glama](https://glama.ai/mcp/servers/taskade/mcp) · [MCP.so](https://mcp.so/servers/mcp-taskade) · [Cursor Marketplace](https://cursor.com/marketplace/cursor/taskade) · [Gemini CLI extensions](https://geminicli.com/extensions/) · [Context7](https://context7.com/taskade/mcp) · [npm](https://www.npmjs.com/package/@taskade/mcp-server)
 
-The package forwards to the hosted server, so the plan rules of the hosted server apply too. Add `"--legacy"` to `args` to serve the tools of version 0.2. The file and the steps for each client are in [Local package (stdio)](#local-package-stdio).
+**For agents.** [`SKILL.md`](https://www.taskade.com/SKILL.md) · [Tool list (JSON)](https://www.taskade.com/.well-known/mcp/tools.json) · [Server card (JSON)](https://www.taskade.com/.well-known/mcp/server-card.json) · [`llms.txt`](https://www.taskade.com/llms.txt)
 
-[Connect your client](#connect-in-one-step) · [What you can do](#what-you-can-do) · [Example prompts](#example-prompts) · [FAQ](#faq) · [Hosted tools](#hosted-tools)
-
-</div>
+**On this page.** [Connect your client](#connect-in-one-step) · [What you can do](#what-you-can-do) · [Example prompts](#example-prompts) · [FAQ](#faq) · [Hosted tools](#hosted-tools)
 
 ## Connect in one step
 
@@ -214,7 +209,7 @@ Set up Taskade for me. Read and follow https://www.taskade.com/SKILL.md
 |---|---|
 | Claude Code | `claude plugin marketplace add taskade/mcp`, then `claude plugin install taskade@taskade`. Run `/mcp`, select **taskade** and sign in. |
 | Codex | `codex plugin marketplace add taskade/mcp`, then `codex plugin add taskade@taskade` |
-| GitHub Copilot CLI | `copilot plugin install taskade/mcp` |
+| GitHub Copilot CLI | `copilot plugin marketplace add taskade/mcp`, then `copilot plugin install taskade@taskade` |
 | Gemini CLI | `gemini extensions install https://github.com/taskade/mcp --ref main` |
 | Qwen Code | `qwen extensions install taskade/mcp:taskade --ref main`. Run `/mcp` to sign in. |
 | Devin | `devin plugins install taskade/mcp`. Sign in to Devin first with `devin auth login`. The plugin works in Devin CLI and Devin Desktop. Devin asks you to sign in to Taskade when it first uses the server. |
@@ -228,7 +223,7 @@ Set up Taskade for me. Read and follow https://www.taskade.com/SKILL.md
 
 **Grok Build (formerly Cursor):** the Cursor plugin `taskade` (`.cursor-plugin/`) in this repository adds the same hosted server and skills.
 
-**Claude directory:** the directory listing reads the plugin from `plugins/taskade/`. The other hosts read the root files. The sync of each release of [taskade/skills](https://github.com/taskade/skills) writes `skills/` and `plugins/taskade/skills/` with the same files.
+**Claude directory:** the directory listing reads the plugin from `plugins/taskade/`. The other hosts read the root files. The sync of each release of [taskade/skills](https://github.com/taskade/skills) writes `skills/` and `plugins/taskade/skills/`. The folder `plugins/taskade/skills/` holds a shorter `taskade` skill with no setup commands, and it does not hold `taskade-api`. Each other skill is the same file in both folders.
 
 To add only the hosted server to Codex, run `codex mcp add taskade --url https://www.taskade.com/mcp`, then `codex mcp login taskade`.
 
@@ -705,12 +700,14 @@ Clients (read only):
 | A tool returns "permission denied" | Your role in that workspace or project does not allow the action. | Ask a workspace owner for access. |
 | The OAuth sign-in starts again and again | The browser is signed in to another Taskade account, or the stored credential is old. | Sign in to the right Taskade account in your browser. Remove the Taskade server from the client, then add it again. |
 | Claude shows "Authorization with the MCP server failed" | The connector sign-in failed. | Remove the connector, add it again, and sign in to the correct Taskade account. |
-| The local package stops with `TASKADE_API_KEY environment variable is not set.` or `TASKADE_API_KEY appears to be invalid (too short).` | The client did not pass a token to the local package. | Create a token in [Settings > API](https://www.taskade.com/settings/api), and set `TASKADE_API_KEY` in the `env` block of the client config. |
-| The local package stops with `The Taskade MCP server refused TASKADE_API_KEY (HTTP 401).` | By default, the local package forwards to the hosted server, and the hosted server refused the token. The token is wrong or revoked. The plan does not cause a 401. A token of a Free account signs in too. | Create a new token in [Settings > API](https://www.taskade.com/settings/api), and update `TASKADE_API_KEY`. |
+| Each tool call of the local package returns `TASKADE_API_KEY environment variable is not set.` or `TASKADE_API_KEY appears to be invalid (too short).` In legacy mode, the package stops with this message. | The client did not pass a token to the local package. | Create a token in [Settings > API](https://www.taskade.com/settings/api), and set `TASKADE_API_KEY` in the `env` block of the client config. Then restart the server from your client. |
+| Each tool call of the local package returns `The Taskade MCP server refused TASKADE_API_KEY (HTTP 401).` | By default, the local package forwards to the hosted server, and the hosted server refused the token. The token is wrong or revoked. The plan does not cause a 401. A token of a Free account signs in too. | Create a new token in [Settings > API](https://www.taskade.com/settings/api), and update `TASKADE_API_KEY`. Then restart the server from your client. |
 | The local package stops with `The local package cannot reach the Taskade MCP server` | In the default mode, the package connects to the hosted server when it starts. The network is down, or the server answered with an HTTP error. | Check the network, then restart the server from your client. Legacy mode (`--legacy`) starts without the hosted server. |
-| The local package stops with `TASKADE_API_KEY holds a control character` | The package removes the spaces, tabs and line breaks around the token. A control character is still in the token, for example a line break inside it, often from a copy and paste. | Copy the token again, and paste it on one line. |
+| Each tool call of the local package returns `TASKADE_API_KEY holds a control character` | The package removes the spaces, tabs and line breaks around the token. A control character is still in the token, for example a line break inside it, often from a copy and paste. | Copy the token again, and paste it on one line. Then restart the server from your client. |
 
-When the local package stops at its start in the default mode, it sends the message as the error of the `initialize` request, and writes it to stderr. This includes a missing or short token. In legacy mode, the message goes only to stderr, as in version 0.2. Many clients show only a failed state. The full message is then in the server log of the client, for example the MCP log of Claude Desktop or the Output panel of VS Code.
+In the default mode, a token problem does not stop the local package. A token problem is a missing token, a short token, a control character in the token, or a token that the hosted server refused (401). The package writes the message to stderr one time. It then lists the hosted tools, prompts and resources from a copy that it holds. Each tool call returns the message, and the instructions of the server hold it too, so the model can tell you what to correct. No call reaches Taskade until you set a valid token and restart the server.
+
+When the local package cannot reach the hosted server at its start in the default mode, it stops. It sends the message as the error of the `initialize` request, and writes it to stderr. In legacy mode, a start failure goes only to stderr, as in version 0.2. Many clients show only a failed state. The full message is then in the server log of the client, for example the MCP log of Claude Desktop or the Output panel of VS Code.
 
 The full list of tool errors is in [Troubleshooting](https://www.taskade.com/docs/mcp/hosted-mcp#troubleshooting) of the hosted guide.
 
@@ -728,7 +725,7 @@ For a check in a terminal, the CLI mode prints the tool list as JSON and exits:
 npx @modelcontextprotocol/inspector --cli -e TASKADE_API_KEY=your-api-key-here --method tools/list -- npx -y @taskade/mcp-server
 ```
 
-By default, the package connects to the hosted server when it starts. A wrong token stops it with the 401 message in [Failures and fixes](#failures-and-fixes). With `--legacy` after `@taskade/mcp-server`, the tool list does not call the Taskade API. To test the token in legacy mode, call a tool such as `workspacesGet`. The Inspector stores the `-e` values in the keychain of your system, or in a file when no keychain is available. See its README.
+By default, the package connects to the hosted server when it starts. With a wrong token, it lists the hosted tools from its copy, and each call returns the 401 message in [Failures and fixes](#failures-and-fixes). So the tool list does not prove that the token works. To test the token, call a tool such as `list_spaces`. With `--legacy` after `@taskade/mcp-server`, the tool list does not call the Taskade API. To test the token in legacy mode, call a tool such as `workspacesGet`. The Inspector stores the `-e` values in the keychain of your system, or in a file when no keychain is available. See its README.
 
 If the problem continues, open an [issue](https://github.com/taskade/mcp/issues) or email [support@taskade.com](mailto:support@taskade.com).
 
@@ -748,6 +745,8 @@ The package has two modes:
 Use legacy mode when you need a REST API v1 operation that the hosted server does not expose. Examples are generate an agent from a prompt, delete media, and the legacy webhook subscription tools (`subscribeWebhook`, `unsubscribeWebhook`). Legacy mode stays for one major version. Then it goes away.
 
 At each start in the default mode, the package writes one line about `--legacy` to stderr. It also adds one sentence about `--legacy` after the instructions of the hosted server, so the model can tell you about legacy mode.
+
+Without a valid token, the default mode still starts. The package lists the hosted tools, prompts and resources from a copy that it holds, and each call returns a token error. A directory can thus read the tool list with no Taskade account. See [Failures and fixes](#failures-and-fixes).
 
 What the default mode passes through, and what it does not:
 
@@ -1268,7 +1267,7 @@ See [open issues](https://github.com/taskade/mcp/issues) for planned features an
 ## Privacy & Security
 
 - **Hosted server.** Taskade runs it on `www.taskade.com`. It reads and writes only the workspaces that your Taskade account can access. The server does not read your chat history with the AI client. `prompt_agent` runs a Taskade agent, which can use its own tools, for example web search.
-- **Agent plugin.** The plugin holds skills (text files) and the address of the hosted server. It runs no code of its own. The `taskade-publish-app` skill writes its backup of an app to a local folder (`./taskade-backup/` unless you name another one). The `taskade-repo-to-project` skill reads a local code repository and sends no source code to Taskade.
+- **Agent plugin.** The plugin holds skills (text files) and the address of the hosted server. It runs no code of its own. The `taskade-publish-app` skill writes its backup of an app to a local folder (`./taskade-backup/` unless you name another one). The `taskade-repo-to-project` skill reads a local code repository and sends no source code to Taskade. The `taskade-api` skill can run the calls of the code that it writes, from your shell. Each API call goes over HTTPS to `https://www.taskade.com`, with the token of your environment variable and the data of the request. The skill asks for your yes before a call that writes.
 - **Local package.** By default, the package sends your API token and each request to the hosted server (`https://www.taskade.com/mcp`). In legacy mode, your API token authorizes the server to call the Taskade public API (`https://www.taskade.com/api/v1` and `https://www.taskade.com/api/v2`) on your behalf. The package sends your data to no other service. Keep the token in an environment variable, and never commit it.
 - **Privacy policy:** [taskade.com/privacy](https://www.taskade.com/privacy). **Terms:** [taskade.com/terms](https://www.taskade.com/terms).
 - **Security and vulnerability reports:** see [SECURITY.md](./SECURITY.md).
@@ -1296,10 +1295,13 @@ Help us improve MCP tools, OpenAPI workflows, and agent capabilities.
 ## Listed in
 
 - [Official MCP Registry](https://registry.modelcontextprotocol.io/?q=io.github.taskade%2Fmcp-server): `io.github.taskade/mcp-server`, with the hosted server and the npm package
+- [GitHub MCP Registry](https://github.com/mcp/taskade/mcp-server): the server list that the MCP page of VS Code opens
 - [npm](https://www.npmjs.com/package/@taskade/mcp-server): `@taskade/mcp-server`
 - [Glama](https://glama.ai/mcp/servers/taskade/mcp)
 - [MCP.so](https://mcp.so/servers/mcp-taskade)
+- [Cursor Marketplace](https://cursor.com/marketplace/cursor/taskade): the `taskade` plugin for Grok Build (formerly Cursor)
 - [Gemini CLI extensions gallery](https://geminicli.com/extensions/): the `taskade` extension of this repository
+- [Context7](https://context7.com/taskade/mcp): the docs of this repository for coding agents
 
 ---
 

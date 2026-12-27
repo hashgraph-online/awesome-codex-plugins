@@ -60,6 +60,11 @@ const ENTRY_RE = /^[A-Za-z0-9._-]+(\/[A-Za-z0-9._-]+)*$/;
 /** Bound central-directory metadata and integrity-check output before processing. */
 const LIST_MAX_BUFFER = 1024 * 1024;
 const CHECK_TIMEOUT_MS = 10000;
+/** Site limits of brewpage.app: a video may be 20 MiB, any other file 5 MiB. */
+const VIDEO_RE = /\.(?:mp4|webm|mov|mkv|avi)$/i;
+const MB = 1024 * 1024;
+const sizeLimit = (name) => (VIDEO_RE.test(name) ? 20 : 5) * MB;
+const OVER_ARCHIVE = 'archive exceeds local inspection limits: 300 files, 5 MB per file (video 20 MB), 20 MB for all files, 40 MB unpacked with system files, 25 MB zipped';
 
 // Bind reads to directory descriptors: a source rename must never redirect ZIP reads outside the selected tree.
 const SNAPSHOT = String.raw`
@@ -80,9 +85,10 @@ try:
         if [str(info.st_dev), str(info.st_ino)] != [data['dev'], data['ino']]:
             raise ValueError('source root changed')
         total = 0
-        if len(data['kept']) > 200:
+        if len(data['kept']) > 300:
             raise ValueError('file limit')
         for name, dev, ino in data['kept']:
+            limit = (20 if name.lower().endswith(('.mp4', '.webm', '.mov', '.mkv', '.avi')) else 5) * 1024 * 1024
             parts = name.split('/')
             if any(part in ('', '.', '..') for part in parts) or len(name.encode('utf-8')) > 900:
                 raise ValueError('invalid member')
@@ -95,7 +101,7 @@ try:
                 fd = os.open(parts[-1], os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=parent)
                 with os.fdopen(fd, 'rb') as source:
                     info = os.fstat(source.fileno())
-                    if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or [str(info.st_dev), str(info.st_ino)] != [dev, ino] or info.st_size > 5 * 1024 * 1024:
+                    if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or [str(info.st_dev), str(info.st_ino)] != [dev, ino] or info.st_size > limit:
                         raise ValueError('invalid source file')
                     target = os.path.join(sys.argv[1], *parts)
                     os.makedirs(os.path.dirname(target), mode=0o700, exist_ok=True)
@@ -108,7 +114,7 @@ try:
                                 break
                             size += len(chunk)
                             total += len(chunk)
-                            if size > 5 * 1024 * 1024 or total > 40 * 1024 * 1024:
+                            if size > limit or total > 20 * 1024 * 1024:
                                 raise ValueError('byte limit')
                             dest.write(chunk)
                         dest.flush()
@@ -175,7 +181,7 @@ except (OSError, ValueError, zipfile.BadZipFile):
 // Local and central entries must identify the same bounded, unambiguous UTF-8 members.
 function archiveMembers(zipPath, reserved) {
   const rejected = why => ({ why });
-  if (statSync(zipPath).size > 25 * 1024 * 1024) return rejected('archive exceeds local inspection limits');
+  if (statSync(zipPath).size > 25 * MB) return rejected(OVER_ARCHIVE);
   const data = readFileSync(zipPath);
   let end = data.length - 22;
   const floor = Math.max(0, end - 65535);
@@ -185,12 +191,14 @@ function archiveMembers(zipPath, reserved) {
   const size = data.readUInt32LE(end + 12);
   let position = data.readUInt32LE(end + 16);
   if (data.readUInt16LE(end + 4) || data.readUInt16LE(end + 6) || data.readUInt16LE(end + 8) !== count || count === 65535 || position + size !== end) return rejected('unsupported ZIP64 or split archive');
-  if (count > 400 || size > LIST_MAX_BUFFER) return rejected('archive exceeds local inspection limits');
+  if (count > 1500 || size > LIST_MAX_BUFFER) return rejected(OVER_ARCHIVE);
   const centralStart = position;
   const spans = [];
   const paths = new Set();
   const names = [];
   let expanded = 0;
+  let siteBytes = 0;
+  let siteFiles = 0;
   for (let i = 0; i < count; i++) {
     if (position + 46 > end || data.readUInt32LE(position) !== 0x02014b50) return rejected('archive central directory is malformed');
     const bytes = data.readUInt32LE(position + 24);
@@ -228,7 +236,9 @@ function archiveMembers(zipPath, reserved) {
     spans.push([local, memberEnd]);
     expanded += bytes;
     if (!directory) names.push(name);
-    if (bytes > 5 * 1024 * 1024 || expanded > 40 * 1024 * 1024 || names.length > 200 || length > 900) return rejected('archive exceeds local inspection limits');
+    if (!SYSTEM_RE.test(name)) { siteBytes += bytes; if (!directory) siteFiles++; }
+    if (bytes > sizeLimit(name) || expanded > 40 * MB || siteFiles > 300) return rejected(OVER_ARCHIVE);
+    if (length > 900) return rejected('archive member path is longer than 900 bytes');
     position = next;
   }
   if (position !== end) return rejected('archive central directory is malformed');
@@ -238,7 +248,7 @@ function archiveMembers(zipPath, reserved) {
     if (start !== offset) return rejected('archive has unlisted or overlapping member data');
     offset = finish;
   }
-  return offset === centralStart ? { names: names.sort() } : rejected('archive has unlisted member data');
+  return offset === centralStart ? { names: names.sort(), siteBytes } : rejected('archive has unlisted member data');
 }
 
 function sameArchiveName(data, start, end, name) {
@@ -286,6 +296,7 @@ function collect(root, reserved) {
   const skipped = [];
   let protectedSkipped = 0;
   const identified = new Map();
+  const sizes = [];
   const walk = (dir) => {
     for (const name of readdirSync(dir).sort()) {
       const abs = join(dir, name);
@@ -300,11 +311,22 @@ function collect(root, reserved) {
       if (!ALLOWED_EXT.has(extname(name).toLowerCase()) && !isWellKnownBare(rel)) { skipped.push(rel); continue; }
       if (/[\r\n]/.test(rel)) { skipped.push(rel); continue; }
       kept.push(rel);
+      sizes.push([rel, Number(st.size)]);
       identified.set(rel, [rel, String(st.dev), String(st.ino)]);
     }
   };
   walk(root);
-  return { kept: kept.sort(), skipped: skipped.sort(), protectedSkipped, identified };
+  return { kept: kept.sort(), skipped: skipped.sort(), protectedSkipped, identified, sizes };
+}
+
+/** Which site limit of brewpage.app the selected [name, bytes] pairs break, '' if none. */
+function overLimit(files) {
+  const mb = (bytes) => `${Math.ceil(bytes / MB * 10) / 10} MB`;
+  if (files.length > 300) return `${files.length} files, at most 300`;
+  const big = files.filter(([name, bytes]) => bytes > sizeLimit(name));
+  if (big.length) return big.map(([name, bytes]) => `${name} is ${mb(bytes)}, at most ${mb(sizeLimit(name))}`).join('; ');
+  const total = files.reduce((sum, [, bytes]) => sum + bytes, 0);
+  return total > 20 * MB ? `${mb(total)} in total, at most 20 MB` : '';
 }
 
 function resolveEntry(names, requested) {
@@ -354,6 +376,8 @@ function checkIntegrity(zipPath) {
 function listArchive(zipPath, reserved) {
   const inspected = archiveMembers(zipPath, reserved);
   if (inspected.why) return inspected;
+  // The service counts kept files here; the 40 MB above are every inflated byte.
+  if (inspected.siteBytes > 20 * MB) return { why: OVER_ARCHIVE };
   const why = checkIntegrity(zipPath);
   return why ? { why } : inspected;
 }
@@ -392,9 +416,11 @@ async function pack(args) {
 
   const reserved = reservedPaths(args);
   if (reserved.member(dir)) die(reservedMessage);
-  const { kept, skipped, protectedSkipped, identified } = collect(dir, reserved);
+  const { kept, skipped, protectedSkipped, identified, sizes } = collect(dir, reserved);
   if (kept.length === 0) die(`no publishable files under ${dir} after the allowlist filter`);
   const entry = resolveEntry(kept, entryArg);
+  const over = overLimit(sizes);
+  if (over) die(`site is over a BrewPage limit: ${over}`);
 
   // BD-N03: `mktemp` leaves a 0-byte file that Info-ZIP reads as a corrupt
   // archive and exits 3. Start from no file at all, every time.
@@ -510,7 +536,7 @@ function file(args) {
   if (!info.isFile() || info.nlink !== 1n) die('select a regular file without hard links');
   if (staged && (info.uid !== BigInt(process.getuid()) || (info.mode & 0o777n) !== 0o600n)) die('staged content must remain private');
   if (args['check-only'] === 'yes') return;
-  if (args['zip-snapshot'] === 'yes' && info.size > 25n * 1024n * 1024n) die('archive exceeds local inspection limits');
+  if (args['zip-snapshot'] === 'yes' && info.size > BigInt(25 * MB)) die(OVER_ARCHIVE);
   const copied = spawnSync('python3', ['-I', '-S', '-c', FILE_SNAPSHOT, source, args.out, String(info.dev), String(info.ino), staged ? 'yes' : 'no'], { stdio: 'ignore', timeout: CHECK_TIMEOUT_MS });
   if (failure('python3', copied)) die('source could not be snapshotted safely');
   const signature = Buffer.alloc(4);

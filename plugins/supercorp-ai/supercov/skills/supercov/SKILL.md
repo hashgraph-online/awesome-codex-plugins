@@ -1,6 +1,6 @@
 ---
 name: supercov
-description: Measures test coverage, mutation testing and code quality in a repository with the supercov CLI, and turns what it finds into small, focused tests or fixes. Use when the user asks to add or improve tests, find untested code or raise coverage, check whether tests would catch bugs (mutation testing, surviving mutants), or find what to refactor. Works with JavaScript, TypeScript, Python, Ruby, Rust, Go, Java and Kotlin projects.
+description: Measures test coverage, mutation testing and code quality in a repository with the supercov CLI, and turns what it finds into small, focused tests or fixes. Use when the user asks to add or improve tests, find untested code or raise coverage, check whether tests would catch bugs (mutation testing, surviving mutants), or find what to refactor. Works with JavaScript, TypeScript, Python, Ruby, Rust, Go, Java, Kotlin, PHP, C#, Dart, C, C++ and Swift projects.
 license: MIT
 ---
 
@@ -24,7 +24,7 @@ Coverage says code ran, not that a test would fail if it were wrong. Mutation te
 3. Write a test that fails on one surviving mutant, with an assertion on the value it changes. Change only tests.
 4. Run `npx supercov mutants` again and report which mutants are now killed and which still survive.
 
-Mutation testing is fully supported for JavaScript, TypeScript, Rust, Java, Kotlin, Python, Go and Ruby. Mutants under a runner Supercov has no strong driver for are `error`, never survivors.
+Mutation testing is fully supported for JavaScript, TypeScript, Rust, Java, Kotlin, Python, Go, Ruby, PHP, C#, Dart, Swift, C and C++. Mutants under a runner Supercov has no strong driver for are `error`, never survivors.
 
 Some mutants no test can tell apart from the original. Do not weaken code to kill them: say why, and the user can list them in `supercov.accepted.json`. Mutation testing reruns the tests, so prefer `--diff` on a large project.
 

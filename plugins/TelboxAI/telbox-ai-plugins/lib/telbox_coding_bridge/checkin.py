@@ -2,13 +2,19 @@
 
 from __future__ import annotations
 
+import base64
 import contextlib
 import functools
+import hashlib
+import json
+import math
+import random
 import re
 import secrets
 import time
-from typing import Any
-from uuid import uuid4
+from datetime import datetime, timezone
+from typing import Any, Callable
+from uuid import UUID, uuid4
 
 from telbox_coding_bridge import routing
 from telbox_coding_bridge.assets import avatar_image_payload, avatar_sha256_short, resolve_host_brand
@@ -33,6 +39,15 @@ _REJECT_WORDS = frozenset({"reject", "rejected", "no", "n", "deny", "stop", "can
 
 
 RATE_LIMIT_WAIT_SECONDS = 15.0
+# A check-in or approval the agent is blocked on retries a rate-limited read this many times
+# in a row after 2 to 3 s (the read budget refills one call every 10 s) before the wait above.
+CARD_WAIT_QUICK_RETRIES = 4
+# A card the agent waits on that has had no answer for this long rings the owner's phone, once.
+RING_AFTER_SECONDS = 60.0
+# An owner on another agent's call, or whose phone is ringing, is tried again this often. Any other
+# refusal is final, the owner's call with this agent included: hanging up is not followed by a ring.
+RING_RETRY_SECONDS = 30.0
+_ON_A_CALL = frozenset({"owner_on_agent_call", "owner_phone_ringing"})
 # A bot waiting for the owner's Allow is registered again at most this often.
 PENDING_RECHECK_SECONDS = 300.0
 
@@ -47,6 +62,112 @@ def _recently_checked(cached: dict[str, Any]) -> bool:
 
 def _is_rate_limited(err: RemoteMCPError) -> bool:
     return err.code in ("rate_limited", "group_rate_limited") or err.status == 429
+
+
+def card_wait_retry_seconds(limited: int) -> float:
+    """How long a card wait pauses after its ``limited``-th rate limit in a row."""
+    return random.uniform(2.0, 3.0) if limited <= CARD_WAIT_QUICK_RETRIES else RATE_LIMIT_WAIT_SECONDS
+
+
+def cursor_at(when: float) -> str:
+    """The server's reading position for a moment, in the form of its own cursors (``app_bots.encode_cursor``)."""
+    at = {"t": datetime.fromtimestamp(when, timezone.utc).isoformat(), "i": str(UUID(int=0))}
+    return "v1." + base64.urlsafe_b64encode(json.dumps(at).encode()).decode().rstrip("=")
+
+
+def _is_schema_refusal(err: RemoteMCPError) -> bool:
+    """An older server refusing a field it does not know."""
+    return err.code in ("-32602", "invalid_argument", "invalid_params") or (
+        "Additional properties" in err.message or "unexpected" in err.message
+    )
+
+
+#: What a message can go without, when an older server refuses the field.
+_NEWER_SEND_FIELDS = ("silent", "voice_audio", "delivery_notice", "delivery_notice_for")
+#: The server refuses a longer card, the lines it writes itself included (`content` of send_bot_message).
+CARD_MAX = 8192
+#: Room for those lines, or for the ones of the plain card below.
+CARD_LINES = 300
+#: The most the server takes as ``actions.detail``, where the command travels.
+DETAIL_MAX = 7000
+#: The voice on a call gets only this much of a command, from its start (BotVoiceTools in both apps).
+VOICE_COMMAND_CHARS = 300
+
+
+_LINE_BREAKS = re.compile("\r\n?|[\v\f\x1c-\x1e\x85\u2028\u2029]")
+#: Controls, direction overrides and characters nobody sees. The joiners and the plain direction
+#: marks stay (Arabic, Persian and emoji need them). The server has the same two lists (bot_actions.py).
+_HIDDEN = re.compile(
+    "[\x00-\x08\x0e-\x1f\x7f-\x9f\xad\u180e\u200b\u202a-\u202e\u2060-\u206f\ufeff"
+    "\ufff9-\ufffb\U000e0000-\U000e007f\ud800-\udfff]"
+)
+_BLANK_GLYPHS = re.compile(
+    "[\u034f\u115f\u1160\u17b4\u17b5\u180b-\u180f\u2800\u3164\ufe00-\ufe0f\uffa0\U000e0100-\U000e01ef]"
+)
+
+
+class RequestCancelled(Exception):
+    """The agent's request was cancelled, or the agent is gone: the wait ends and nothing rings."""
+
+
+def command_sha256(command: str) -> str:
+    """What names a command on its card, in the owner's answer and just before it is allowed."""
+    return hashlib.sha256(command.encode("utf-8", "surrogatepass")).hexdigest()
+
+
+def plain_text(text: str) -> str:
+    """An agent's words as text and nothing else: no hidden characters, one kind of line break and no
+    open code block, which would swallow the lines of the card that follow."""
+    text = _HIDDEN.sub("", _LINE_BREAKS.sub("\n", text)).strip()
+    fences = sum(line.lstrip().startswith("```") for line in text.split("\n"))
+    return f"{text}\n```" if fences % 2 else text
+
+
+def one_line(text: str) -> str:
+    return " ".join(plain_text(text).split())
+
+
+def visible(command: str) -> str:
+    """A command with every character that draws nothing, or moves others, written out."""
+    return "".join(
+        ch if ch in "\n\t" or (ch.isprintable() and not _BLANK_GLYPHS.match(ch))
+        else ch.encode("unicode_escape").decode("ascii")
+        for ch in command
+    ).strip()
+
+
+def fit(text: str, room: int) -> str:
+    """``text`` whole. Longer than ``room``: a first line that says how much is not shown, then its beginning
+    and its END, so nobody says yes to a command whose dangerous end was dropped without a word."""
+    if len(text) <= room:
+        return text
+    keep = (room - 100) // 2
+    missing = f"{len(text) - 2 * keep:,} characters"
+    return f"{missing} from the middle are not shown.\n{text[:keep]}\n[{missing} not shown]\n{text[-keep:]}"
+
+
+class _Ring:
+    """The one ring a waiting card gets, ``after`` seconds from now, if the owner allows it."""
+
+    def __init__(self, client: TelboxMCPClient, bot_id: str, card: str, *, after: float) -> None:
+        self._client = client
+        self._args = {"bot_id": bot_id, "message_id": card}
+        self.due = time.monotonic() + after
+        self.result: dict[str, Any] | None = None
+
+    def ring(self) -> None:
+        try:
+            self.result = self._client.call_tool("ring_owner", self._args)
+        except Exception as err:  # a refusal or a cut-off reply must never end the wait
+            # Not allowed, quiet hours, no calls left, rate limit...: the server's answer stands.
+            # The card still waits in the chat and is not rung again.
+            self.result = {
+                "rang": False,
+                "reason": getattr(err, "code", None) or type(err).__name__,
+                "message": getattr(err, "message", None) or str(err),
+            }
+        busy = self.result.get("reason") in _ON_A_CALL
+        self.due = time.monotonic() + RING_RETRY_SECONDS if busy else math.inf
 
 
 def mint_confirmation_code(length: int = 4) -> str:
@@ -80,14 +201,17 @@ def format_milestone_card(
     question: str | None = None,
     options: list[str] | None = None,
 ) -> str:
-    lines = [f"[{milestone.strip()}]", summary.strip()]
+    title = one_line(milestone)
+    if title.casefold().startswith("approval required"):
+        title = f"Check-in: {title}"  # the apps draw "[Approval Required: ...]" as an approval
+    lines = [f"[{title}]", plain_text(summary)]
     if question and question.strip():
         lines.append("")
-        lines.append(question.strip())
+        lines.append(plain_text(question))
     if options:
         lines.append("")
         for idx, opt in enumerate(options, 1):
-            lines.append(f"{idx}. {opt.strip()}")
+            lines.append(f"{idx}. {one_line(opt)}")
         lines.append("Reply with an option number or your instructions (text or voice note).")
     return "\n".join(lines)
 
@@ -207,8 +331,10 @@ class CheckinCoordinator:
         tts_fn: Any = synthesize_walkie_audio,
         conversation_id: str | None = None,
         call_fingerprint: str | None = None,
+        cancelled: Callable[[], bool] | None = None,
     ) -> None:
         self.client = client
+        self._cancelled = cancelled
         self.brand = resolve_host_brand(host)
         self.bot_name = (bot_name_override or "").strip() or self.brand.default_bot_name
         self._tts_fn = tts_fn
@@ -236,6 +362,10 @@ class CheckinCoordinator:
     def conversation_id(self, value: str | None) -> None:
         self._conversation_id = routing.clean_id(value)
         self._conversation_resolved = True
+
+    def _stop_if_cancelled(self) -> None:
+        if self._cancelled is not None and self._cancelled():
+            raise RequestCancelled
 
     def _cache_key(self) -> str:
         return f"{self.client.config.api_base_url}|{self.brand.key}|{self.bot_name.lower()}"
@@ -340,34 +470,35 @@ class CheckinCoordinator:
             args.pop("timeout_seconds")
             return self.client.call_tool("get_bot_updates", args)
 
-    def bootstrap_updates(self, bot_id: str, *, fresh_window_seconds: float = 120.0) -> list[dict[str, Any]]:
-        """First run on a machine: move past the chat's history, but return owner messages
-        sent in the last ``fresh_window_seconds`` (typically the first reply right after
-        connecting), so those are routed instead of skipped."""
-        from datetime import datetime, timezone
-
-        cutoff = time.time() - max(0.0, fresh_window_seconds)
-        fresh: list[dict[str, Any]] = []
-        out = self._read_now(bot_id, None)
-        hops = 0
-        while True:
+    def updates_since(self, bot_id: str, since: float, *, all_readers: bool = False) -> dict[str, Any]:
+        """Everything sent after ``since`` that nobody was given yet; the older rest is passed over.
+        ``all_readers``: also what was given to somebody. Such a read may only be looked at, never run.
+        ``has_more``: Telbox holds the rest back for now (a voice note without its words)."""
+        found: list[dict[str, Any]] = []
+        cursor = cursor_at(since) if all_readers else None
+        while True:  # without a cursor on every page: naming one also gets what another computer has
+            try:
+                out = self._read_now(bot_id, cursor if all_readers else None)
+            except RemoteMCPError as err:
+                if not found:
+                    raise
+                # Without a status: the pages before this one were taken (see ``_took_nothing``).
+                raise RemoteMCPError(err.code, "only a part of the chat was read") from err
             for msg in out.get("messages") or []:
-                if not isinstance(msg, dict) or msg.get("sender_kind") != "owner":
-                    continue
-                raw = str(msg.get("created_at") or "").strip()
-                try:
-                    dt = datetime.fromisoformat(raw.replace("Z", "+00:00"))
-                except ValueError:
-                    continue
-                if dt.tzinfo is None:
-                    dt = dt.replace(tzinfo=timezone.utc)
-                if dt.timestamp() >= cutoff:
-                    fresh.append(msg)
-            cursor = out.get("next_cursor")
-            hops += 1
-            if out.get("has_more") is not True or not isinstance(cursor, str) or hops >= 20:
-                return fresh
-            out = self._read_now(bot_id, cursor)
+                if isinstance(msg, dict) and (routing._timestamp(msg.get("created_at")) or 0.0) >= since:
+                    found.append(msg)
+            before, cursor = cursor, out.get("next_cursor") or cursor
+            if out.get("has_more") is not True or cursor == before:
+                return {"messages": found, "has_more": out.get("has_more") is True}
+
+    def is_settled(self, bot_id: str, message_id: str, owner_id: str) -> bool | None:
+        """Whether this bot reacted to the owner's message (some computer has it) or the owner deleted
+        it. None: Telbox did not answer that now. Taking away a reaction that was never there changes
+        nothing, and the answer lists the others."""
+        out = self.react_message(bot_id, message_id, remove_emoji="🫥")
+        if not out["supported"]:
+            return True if out.get("code") == "message_not_found" else None
+        return any(r.get("user_id") != owner_id for r in out.get("reactions") or [])
 
     def _record_sent(self, sent: dict[str, Any], waiter_id: str | None = None) -> None:
         mid = str(sent.get("message_id") or "").strip() or None
@@ -382,38 +513,40 @@ class CheckinCoordinator:
         if waiter_id:
             routing.attach_waiter_message(self.brand.key, waiter_id, mid, config_path=self.client.config_path)
 
-    def _finish_waiter(self, waiter_id: str) -> None:
+    def _finish_waiter(self, waiter_id: str, answer_id: str | None = None) -> None:
         """Unregister; a reply that reached the mailbox after we stopped reading is held
-        for this conversation instead of being lost."""
-        for msg in routing.unregister_waiter(self.brand.key, waiter_id, config_path=self.client.config_path):
-            routing.enqueue_reply(
-                self.brand.key,
-                text=str(msg.get("text") or ""),
-                input_kind=str(msg.get("content_type") or "text"),
-                message_id=str(msg.get("message_id") or "") or None,
-                conversation_id=self.conversation_id,
-                config_path=self.client.config_path,
-            )
+        for this conversation instead of being lost. ``answer_id`` is the reply the server
+        took as a tracked card's answer: it is never handed on as an instruction."""
+        host, cfg_path = self.brand.key, self.client.config_path
+        if answer_id and routing.claim_message(host, answer_id, config_path=cfg_path):
+            # This wait took the answer before the relay read it: the relay now skips it.
+            routing.owe_read_receipts(host, [answer_id], config_path=cfg_path)
+        elif answer_id:
+            # The relay claimed the answer first: let it reach this mailbox before it closes,
+            # or the relay would hand it to the conversation.
+            until = time.monotonic() + 2.0
+            while not routing.in_mailbox(host, waiter_id, answer_id, config_path=cfg_path) and time.monotonic() < until:
+                time.sleep(0.05)
+        routing.unregister_waiter(host, waiter_id, answer_id=answer_id, config_path=cfg_path)
 
-    def next_reply(self, bot_id: str, waiter_id: str, *, deadline: float) -> dict[str, Any] | None:
+    def next_reply(
+        self, bot_id: str, waiter_id: str, *, deadline: float, ring: _Ring | None = None
+    ) -> dict[str, Any] | None:
         """The next owner message routed to ``waiter_id``, or None at ``deadline`` (monotonic).
+        ``ring`` rings the owner's phone when it falls due before a reply does.
 
         Normally the host's inbound relay reads the chat and drops our replies into the
         mailbox. With no relay running we read the chat ourselves, and route every message
         with the same rule, so a reply meant for another conversation still reaches it.
         """
-        from telbox_coding_bridge.sidecar import (
-            _handle_guarded,
-            ensure_bootstrapped,
-            relay_leader_alive,
-            send_read_receipts,
-        )
+        from telbox_coding_bridge.sidecar import read_chat, relay_leader_alive
 
         host = self.brand.key
         cfg_path = self.client.config_path
-        bootstrapped = False
+        limited = 0  # rate limits in a row
         account_generation = routing.codex_account_generation(cfg_path) if host == "codex" else None
         while True:
+            self._stop_if_cancelled()
             if account_generation is not None and account_generation != routing.codex_account_generation(cfg_path):
                 return None
             got = routing.take_mailbox(host, waiter_id, config_path=cfg_path)
@@ -422,65 +555,57 @@ class CheckinCoordinator:
             remaining = deadline - time.monotonic()
             if remaining <= 0.0:
                 return None
+            if ring is not None:
+                to_ring = ring.due - time.monotonic()
+                if to_ring <= 0:
+                    ring.ring()
+                    continue
+                remaining = min(remaining, to_ring)
             if relay_leader_alive(host, cfg_path):
                 time.sleep(min(0.4, remaining))
                 continue
-            try:
-                if not bootstrapped:
-                    # Same first-run rule as the relay: history is skipped, never replayed as
-                    # instructions.
-                    ensure_bootstrapped(
-                        host_kind=host,
-                        coord=self,
-                        bot_id=bot_id,
-                        cfg=self.client.config,
-                        config_path=cfg_path,
-                        workspace_dir=None,
-                        account_generation=account_generation,
-                    )
-                    bootstrapped = True
-                    continue
-                # With no relay, this loop is the one reader of the chat: it also sends the
-                # read receipts owed for replies a session has taken.
-                with contextlib.suppress(Exception):
-                    send_read_receipts(host, self, bot_id, cfg_path)
-                slice_s = round(min(15.0, max(1.0, remaining)), 2)
+
+            def read(slice_s: float = round(min(15.0, max(1.0, remaining)), 2)) -> dict[str, Any]:
+                args: dict[str, Any] = {"bot_id": bot_id, "limit": 20}
                 try:
-                    res = self.client.call_tool(
-                        "wait_for_bot_updates",
-                        {"bot_id": bot_id, "timeout_seconds": slice_s, "limit": 20},
-                        timeout=slice_s + 15.0,
+                    return self.client.call_tool(
+                        "wait_for_bot_updates", {**args, "timeout_seconds": slice_s}, timeout=slice_s + 15.0
                     )
                 except RemoteMCPError as err:
                     if err.code != "unknown_tool":
                         raise
-                    time.sleep(min(2.0, remaining))
-                    res = self.client.call_tool("get_bot_updates", {"bot_id": bot_id, "limit": 20})
+                    time.sleep(min(2.0, slice_s))
+                    return self.client.call_tool("get_bot_updates", args)
+
+            try:
+                # With no relay, this loop is the one reader of the chat, by the relay's own rules.
+                handled = read_chat(
+                    read,
+                    host_kind=host,
+                    coord=self,
+                    bot_id=bot_id,
+                    cfg=self.client.config,
+                    config_path=cfg_path,
+                    workspace_dir=None,
+                    account_generation=account_generation,
+                )
             except RemoteMCPError as err:
                 # Several waits reading at once can exceed the read budget; that is a reason
-                # to wait longer, never to fail the check-in or approval that is waiting.
+                # to wait, never to fail the check-in or approval that is waiting.
                 if not _is_rate_limited(err):
                     raise
-                time.sleep(min(RATE_LIMIT_WAIT_SECONDS, max(0.0, deadline - time.monotonic())))
+                limited += 1
+                time.sleep(min(card_wait_retry_seconds(limited), max(0.0, deadline - time.monotonic())))
                 continue
-            for msg in res.get("messages") or []:
-                if isinstance(msg, dict) and msg.get("sender_kind") == "owner":
-                    _handle_guarded(
-                        host_kind=host,
-                        message=msg,
-                        coord=self,
-                        bot_id=bot_id,
-                        cfg=self.client.config,
-                        config_path=cfg_path,
-                        workspace_dir=None,
-                        account_generation=account_generation,
-                    )
+            limited = 0
+            if handled is None:  # another check-in reads right now, and routes ours to the mailbox
+                time.sleep(min(0.4, remaining))
 
     def _send_bot_message_compat(
         self,
         send_args: dict[str, Any],
     ) -> tuple[dict[str, Any], list[str]]:
-        """Send via ``send_bot_message``, gracefully stripping Phase-1 fields on older servers."""
+        """Send via ``send_bot_message``, without the newer fields when an older server refuses them."""
         payload = dict(send_args)
         if not payload.get("silent"):
             payload.pop("silent", None)
@@ -495,13 +620,10 @@ class CheckinCoordinator:
                 if refreshed_id and refreshed_id != payload.get("bot_id"):
                     payload["bot_id"] = refreshed_id
                     return self.client.call_tool("send_bot_message", payload), []
-            phase1_fields = [k for k in ("silent", "voice_audio") if k in payload]
-            is_schema_refusal = err.code in ("-32602", "invalid_argument", "invalid_params") or (
-                "Additional properties" in err.message or "unexpected" in err.message
-            )
-            if phase1_fields and is_schema_refusal:
-                fallback = {k: v for k, v in payload.items() if k not in ("silent", "voice_audio")}
-                return self.client.call_tool("send_bot_message", fallback), phase1_fields
+            newer = [k for k in _NEWER_SEND_FIELDS if k in payload]
+            if newer and _is_schema_refusal(err):
+                fallback = {k: v for k, v in payload.items() if k not in newer}
+                return self.client.call_tool("send_bot_message", fallback), newer
             raise
 
     def checkin(
@@ -516,13 +638,16 @@ class CheckinCoordinator:
         wait_timeout_seconds: int | None = None,
         reaction_emoji: str | None = None,
         automatic: bool = False,
+        ring: bool = False,
     ) -> dict[str, Any]:
         """Send a milestone check-in (`silent`, `card`, or `walkie`) and optionally await direction.
 
         ``automatic``: posted by a hook, not chosen by the agent; it does not mark the
         conversation as one the owner is using from the phone.
+        ``ring``: call the owner about this check-in at once; nothing to approve.
         """
         self._posting_automatically = automatic
+        options = [label for label in map(one_line, options or []) if label]
         cfg = self.client.config
         effective_mode: CheckinMode = (
             mode if mode in VALID_MODES else cfg.mode  # type: ignore[assignment]
@@ -534,16 +659,19 @@ class CheckinCoordinator:
             # Never leave a coding agent blocked on a silent message that never alerted the user
             effective_mode = "card"
             upgraded_from_silent = True
+        if ring:
+            effective_mode = "card"  # the call is the voice, and only a card can ring
 
         bot = self.ensure_bot()
         bot_id = str(bot["bot_id"])
         bot_status = str(bot.get("status") or "pending")
-        # The replies this check-in answers (this conversation's, and any never placed).
+        # The replies this check-in answers (this conversation's, and any never placed) get the reaction
+        # the agent chose. Without one they wait for the end of the turn: this is not it.
         answered = take_pending_reactions(
             host=self.brand.key,
             config_path=self.client.config_path,
             conversation_id=self.conversation_id,
-        )
+        ) if (reaction_emoji or "").strip() else []
         # A check-in means this conversation has paused for the owner: it stops "working".
         record_live_activity(
             state="idle",
@@ -584,6 +712,7 @@ class CheckinCoordinator:
                 expect_reply=expect_reply,
                 reaction_emoji=reaction_emoji,
                 answered=answered,
+                ring=ring,
             )
         finally:
             if waiter_id:
@@ -606,6 +735,7 @@ class CheckinCoordinator:
         expect_reply: bool,
         reaction_emoji: str | None,
         answered: list[dict[str, Any]],
+        ring: bool,
     ) -> dict[str, Any]:
         cfg = self.client.config
         send_args: dict[str, Any] = {
@@ -619,7 +749,7 @@ class CheckinCoordinator:
         walkie_degraded_reason: str | None = None
         walkie_backend: str | None = None
         if effective_mode == "walkie" and bot_status == "active":
-            spoken_parts = [f"{milestone.strip()}. {summary.strip()}"]
+            spoken_parts = [f"{one_line(milestone)}. {plain_text(summary)}"]
             if question and question.strip():
                 spoken_parts.append(question.strip())
             if options:
@@ -636,21 +766,37 @@ class CheckinCoordinator:
             else:
                 walkie_degraded_reason = clip.reason
 
-        sent, stripped_fields = self._send_bot_message_compat(send_args)
+        # A card the server tracks may ring the owner. A hook's own post never does.
+        # shortcut: a spoken walkie check-in is not tracked (the server refuses it with
+        # voice_audio), so it never rings; upgrade when the server takes both in one message.
+        attempts = [send_args]
+        asks = waiter_id and not self._posting_automatically and "voice_audio" not in send_args
+        if asks or (ring and bot_status == "active"):
+            attempts.insert(0, {**send_args, "expect_reply": True})
+            if options and waiter_id:
+                # The server writes the same numbered lines. As choices the card keeps its buttons
+                # when Telbox posts a line under it to say why it did not ring.
+                attempts.insert(0, {
+                    **send_args,
+                    "content": format_milestone_card(milestone=milestone, summary=summary, question=question),
+                    "actions": {"type": "choices", "choices": options},
+                })
+        for attempt in attempts:
+            try:
+                sent, stripped_fields = self._send_bot_message_compat(attempt)
+                break
+            except RemoteMCPError as err:
+                # An older server, options it cannot track, or a bot not allowed yet: the next shape.
+                if attempt is send_args or not (_is_schema_refusal(err) or err.code == "bot_pending"):
+                    raise
         self._record_sent(sent, waiter_id)
+        bot_id = str(sent.get("bot_id") or bot_id)  # the bot the card was sent as
         if bot_status == "active" and cfg.live_activity_for(self.brand.key):
-            explicit_rx = (reaction_emoji or "").strip()
             for entry in answered:
                 mid = str(entry.get("message_id") or "").strip()
                 arrival_emoji = str(entry.get("arrival_emoji") or "👀").strip()
-                completion_emoji = entry.get("completion_emoji")
-                target_rx = explicit_rx if explicit_rx else (
-                    completion_emoji.strip()
-                    if isinstance(completion_emoji, str) and completion_emoji.strip()
-                    else None
-                )
-                if mid and target_rx and target_rx != arrival_emoji:
-                    self.react_message(bot_id, mid, emoji=target_rx, remove_emoji=arrival_emoji)
+                if mid and entry.get("completion_emoji") and reaction_emoji.strip() != arrival_emoji:
+                    self.react_message(bot_id, mid, emoji=reaction_emoji.strip(), remove_emoji=arrival_emoji)
         result: dict[str, Any] = {
             "bot_id": bot_id,
             "bot_status": sent.get("status", bot_status),
@@ -669,15 +815,34 @@ class CheckinCoordinator:
         if walkie_degraded_reason:
             result["walkie_degraded_reason"] = walkie_degraded_reason
 
-        if not expect_reply or sent.get("status") == "held":
-            if expect_reply and sent.get("status") == "held":
+        held = sent.get("status") == "held"
+        phone = None
+        if held and ring:
+            result["ring"] = {
+                "rang": False,
+                "reason": "bot_pending",
+                "message": f"Allow '{self.bot_name}' in the Telbox app (Settings > Connected apps) first.",
+            }
+        elif ring or attempt is not send_args:
+            phone = _Ring(self.client, bot_id, str(sent.get("message_id") or ""),
+                          after=0.0 if ring else RING_AFTER_SECONDS)
+        reply = None
+        if waiter_id and not held:
+            reply = self.next_reply(bot_id, waiter_id, deadline=time.monotonic() + wait_s, ring=phone)
+        elif phone:
+            self._stop_if_cancelled()
+            phone.ring()  # nobody waits for a reply: one try, and the agent goes on
+        if phone and phone.result:
+            result["ring"] = phone.result
+
+        if not expect_reply or held:
+            if expect_reply and held:
                 result["reply_status"] = "bot_pending_owner_allow"
                 result["next_step"] = (
                     f"Allow '{self.bot_name}' in the Telbox app (Settings -> Connected apps) first."
                 )
             return result
 
-        reply = self.next_reply(bot_id, waiter_id, deadline=time.monotonic() + wait_s) if waiter_id else None
         if reply is None:
             result["reply_status"] = "timed_out"
             return result
@@ -698,7 +863,7 @@ class CheckinCoordinator:
         # silent written Check-In Receipt so spoken agreements leave an exact written record.
         if reply_kind == "voice" or effective_mode == "walkie":
             chosen = f" (Option {opt_index}: {opt_value})" if opt_index is not None else ""
-            receipt = f"Check-in receipt [{milestone.strip()}]: \"{reply_text[:240]}\"{chosen}"
+            receipt = f"Check-in receipt [{one_line(milestone)}]: \"{reply_text[:240]}\"{chosen}"
             try:
                 self._send_bot_message_compat(
                     {
@@ -752,9 +917,23 @@ class CheckinCoordinator:
         command_or_diff: str,
         risk_level: str = "high",
         ttl_seconds: int = 300,
+        ring: bool = False,
+        one_of_several: bool = False,
     ) -> dict[str, Any]:
-        """Request explicit owner approval on Telbox before a high-blast-radius action."""
+        """Request explicit owner approval on Telbox before a high-blast-radius action.
+        ``one_of_several``: others wait at the same time, so only a card the server tracks will do.
+        A plain "approve" to one of several plain or spoken cards would go to the newest.
+
+        The card shows the command itself, apart from the agent's words, and "approved" comes with
+        ``command_sha256``: what was approved is that command, exactly."""
+        from telbox_coding_bridge.hooks import matches_destructive_pattern
+
+        self._stop_if_cancelled()  # one of several, cancelled before it was sent
         norm_risk = risk_level if risk_level in ("medium", "high", "critical") else "high"
+        if norm_risk == "medium" and matches_destructive_pattern(
+            command_or_diff, self.client.config.approval_patterns
+        ):
+            norm_risk = "high"  # the agent does not get to make the hook's own commands answerable by voice
         ttl = max(15, min(1800, int(ttl_seconds)))
         bot = self.ensure_bot()
         bot_id = str(bot["bot_id"])
@@ -766,10 +945,49 @@ class CheckinCoordinator:
             }
 
         code = mint_confirmation_code(4)
-        snippet = command_or_diff.strip()
-        if len(snippet) > 1200:
-            snippet = snippet[:1200] + "\n... (truncated)"
+        sha = command_sha256(command_or_diff)
+        command = visible(command_or_diff)
+        summary = fit(plain_text(action_summary), 800)
+        # The server may quote each line of the summary (2 characters) and close a code block (4).
+        # Its own lines and the ones of the cards below fit CARD_LINES.
+        room = min(DETAIL_MAX, CARD_MAX - CARD_LINES - len(summary) - 2 * summary.count("\n") - 6)
+        shown = fit(command, room)
+        # The command travels apart from the agent's words, and the server builds the card from both.
+        exact = command_or_diff if shown == command and len(command_or_diff) <= room else shown
+        # For a server that does not take that yet, the same card in one text: what to know about the
+        # command first, then the agent's words in one line that cannot start like a line of the card.
+        notes = []
+        if shown != command:
+            notes.append("Only a part of the command is shown on this card.")
+        if len(command) > VOICE_COMMAND_CHARS:
+            notes.append(f"The command is {len(command):,} characters long. Read it to the end before you approve.")
+        words = f"Request: {one_line(summary)}"
+        asked = "\n".join([*notes, words, "", "Command / Change:", shown])
+        # That server does not know a part is missing: only a tap may answer such a card.
+        tap_risk = "high" if norm_risk == "medium" and shown != command else norm_risk
+        clip = None
+        if self.client.config.mode == "walkie" and not ring and not one_of_several:
+            clip = self._tts_fn(
+                f"Approval needed for {norm_risk} risk action: {one_line(fit(summary, 550))}. "
+                f"Read the command on the card, then reply approve { ' '.join(code) } or reject in Telbox.",
+                preferred_voice=self.client.config.tts_voice,
+                enabled=self.client.config.tts_enabled,
+            )
+        # shortcut: a spoken walkie card is not server-tracked (the server refuses actions with
+        # voice_audio), so it never rings; upgrade when the server takes both in one message.
+        if not isinstance(clip, WalkieClip):
+            actions = {"type": "approval", "risk": norm_risk, "expires_in_seconds": max(30, ttl)}
+            for card in (
+                {"content": summary, "actions": {**actions, "detail": exact, "detail_sha256": sha}},
+                {"content": asked, "actions": {**actions, "risk": tap_risk}},
+            ):
+                tracked = self._tracked_approval(bot_id, card, ring_after=0.0 if ring else RING_AFTER_SECONDS)
+                if tracked is not None:
+                    return {**tracked, "command_sha256": sha}
+            if one_of_several:
+                return {"decision": "denied", "reason": "This Telbox server takes one approval at a time. Ask for this one alone."}
 
+        norm_risk = tap_risk
         voice_note = (
             f"Voice replies MUST say '{code}' for critical actions."
             if norm_risk == "critical"
@@ -778,9 +996,7 @@ class CheckinCoordinator:
         card = "\n".join(
             [
                 f"[Approval Required: {norm_risk.upper()}]",
-                action_summary.strip(),
-                "",
-                f"Command / Change:\n{snippet}",
+                asked,
                 "",
                 f"To allow: reply APPROVE {code}",
                 "To block: reply REJECT",
@@ -793,15 +1009,8 @@ class CheckinCoordinator:
             "content": card,
             "client_message_id": f"approval-{code}-{uuid4().hex[:16]}",
         }
-        if self.client.config.mode == "walkie":
-            clip = self._tts_fn(
-                f"Approval needed for {norm_risk} risk action: {action_summary.strip()}. "
-                f"Reply approve { ' '.join(code) } or reject in Telbox.",
-                preferred_voice=self.client.config.tts_voice,
-                enabled=self.client.config.tts_enabled,
-            )
-            if isinstance(clip, WalkieClip):
-                send_args["voice_audio"] = clip.to_mcp_voice_audio()
+        if isinstance(clip, WalkieClip):
+            send_args["voice_audio"] = clip.to_mcp_voice_audio()
 
         waiter_id = routing.register_waiter(
             self.brand.key,
@@ -828,13 +1037,14 @@ class CheckinCoordinator:
                 )
                 if verdict in ("approved", "rejected"):
                     decision = "approved" if verdict == "approved" else "denied"
-                    self._post_silent_receipt(
+                    self._post_note(
                         bot_id,
-                        f"Approval receipt [{code}]: {decision.upper()} ({action_summary.strip()[:120]})",
+                        f"Approval receipt [{code}]: {decision.upper()} ({one_line(fit(action_summary, 300))})",
                     )
                     return {
                         "decision": decision,
                         "reason": reason,
+                        "command_sha256": sha,
                         "confirmation_code": code,
                         "reply_input_kind": "voice" if is_voice else "text",
                         "reply_message_id": reply.get("message_id"),
@@ -842,12 +1052,12 @@ class CheckinCoordinator:
                 # The reply lacked the code (critical voice), named another code, or was
                 # unclear: say so and keep waiting.
                 if verdict == "needs_code":
-                    self._post_silent_receipt(
+                    self._post_note(
                         bot_id,
                         f"Critical action still waiting: reply 'APPROVE {code}' in text (or speak code {code}) or 'REJECT'.",
                     )
                 elif verdict == "wrong_code":
-                    self._post_silent_receipt(
+                    self._post_note(
                         bot_id,
                         f"That code does not match this request. Still waiting: reply 'APPROVE {code}' or 'REJECT'.",
                     )
@@ -862,15 +1072,17 @@ class CheckinCoordinator:
                         conversation_id=self.conversation_id,
                         config_path=self.client.config_path,
                     )
-                    self._post_silent_receipt(
+                    self._post_note(
                         bot_id,
                         f"Kept your message for {self.bot_name}. Approval [{code}] is still waiting: "
                         f"reply 'APPROVE {code}' or 'REJECT'.",
+                        delivery_notice="not_started",
+                        about=reply.get("message_id"),
                     )
         finally:
             self._finish_waiter(waiter_id)
 
-        self._post_silent_receipt(
+        self._post_note(
             bot_id,
             f"Approval receipt [{code}]: EXPIRED after {ttl}s; action stayed blocked.",
         )
@@ -879,6 +1091,89 @@ class CheckinCoordinator:
             "reason": f"Timed out after {ttl}s without owner approval; action blocked.",
             "confirmation_code": code,
         }
+
+    def _tracked_approval(
+        self, bot_id: str, card: dict[str, Any], *, ring_after: float
+    ) -> dict[str, Any] | None:
+        """Approval on a card the server tracks: the server mints the code (it never reaches
+        this agent), decides the answer and posts the one receipt. ``ring_after`` seconds into
+        the wait the owner's phone is rung, once, if the owner allows that for this bot and risk.
+        None when the server is too old for this ``card`` (its content and actions): the caller
+        sends an older shape."""
+        ttl, sha = card["actions"]["expires_in_seconds"], card["actions"].get("detail_sha256")
+        waiter_id = routing.register_waiter(
+            self.brand.key,
+            conversation_id=self.conversation_id,
+            ttl_seconds=float(ttl),
+            config_path=self.client.config_path,
+        )
+        answer_id: str | None = None
+        try:
+            try:
+                sent, _ = self._send_bot_message_compat(
+                    {
+                        "bot_id": bot_id,
+                        **card,
+                        "client_message_id": f"approval-ring-{uuid4().hex[:16]}",
+                    }
+                )
+            except RemoteMCPError as err:
+                if _is_schema_refusal(err):
+                    return None
+                raise
+            # A registered wait with its outbound record: the relay hands the owner's reply to
+            # this wait instead of starting a new instruction with it.
+            self._record_sent(sent, waiter_id)
+            card_id = str(sent.get("message_id") or "")
+            bot_id = str(sent.get("bot_id") or bot_id)  # the bot the card was sent as
+            # The server settles an unanswered card on a read after its expiry, hence the 5 s.
+            deadline = time.monotonic() + float(ttl) + 5
+            ring = _Ring(self.client, bot_id, card_id, after=ring_after)
+            limited = 0  # rate limits in a row
+            while (left := deadline - time.monotonic()) > 0:
+                self._stop_if_cancelled()
+                to_ring = ring.due - time.monotonic()
+                if to_ring <= 0:
+                    ring.ring()
+                    continue
+                hold = max(1, min(25, int(min(left, to_ring))))
+                wait = {"bot_id": bot_id, "reply_to_message_id": card_id, "timeout_seconds": hold}
+                try:
+                    # A hook is killed at its own timeout: a hung read must end soon after the wait.
+                    out = self.client.call_tool("wait_for_bot_updates", wait, timeout=hold + 15.0)
+                except RemoteMCPError as err:
+                    # Other readers on this account can use up the read budget: wait, never fail.
+                    if not _is_rate_limited(err):
+                        raise
+                    limited += 1
+                    time.sleep(min(card_wait_retry_seconds(limited), max(0.0, deadline - time.monotonic())))
+                    continue
+                limited = 0
+                if out.get("answered"):
+                    answer = out.get("answer")
+                    answer = answer if isinstance(answer, dict) else {}
+                    answer_id = str(answer.get("reply_message_id") or "") or None
+                    decision = {"approved": "approved", "expired": "expired"}.get(
+                        str(answer.get("decision")), "denied"
+                    )
+                    reason = f"Owner answered on Telbox ({answer.get('decision')})."
+                    if decision == "approved" and sha and answer.get("detail_sha256") != sha:
+                        decision, reason = "denied", "The answer does not name this command. Ask again."
+                    return {
+                        "decision": decision,
+                        "reason": reason,
+                        "reply_message_id": answer_id,
+                        "message_id": card_id,
+                        "ring": ring.result,
+                    }
+            return {
+                "decision": "expired",
+                "reason": f"Timed out after {ttl}s without owner approval; action blocked.",
+                "message_id": card_id,
+                "ring": ring.result,
+            }
+        finally:
+            self._finish_waiter(waiter_id, answer_id)
 
     def ack_messages(
         self,
@@ -946,18 +1241,27 @@ class CheckinCoordinator:
         except RemoteMCPError as err:
             return {"supported": False, "code": err.code}
 
-    def _post_silent_receipt(self, bot_id: str, text: str) -> None:
+    def _post_note(
+        self, bot_id: str, text: str, *, delivery_notice: str | None = None, about: str | None = None, silent: bool = True
+    ) -> str | None:
+        """Post words of the plugin's own. Returns the error code if Telbox did not take them.
+        ``delivery_notice``: they say what became of the owner's message ``about``. The phone reads
+        that state, so on a call they are not taken for the agent's own answer."""
+        said_once = hashlib.sha256(f"{about}\n{text}".encode()).hexdigest() if about else uuid4().hex
+        args: dict[str, Any] = {
+            "bot_id": bot_id,
+            "content": text,
+            "silent": silent,
+            "client_message_id": f"rcpt-{said_once[:24]}",
+        }
+        if delivery_notice:
+            args["delivery_notice"] = delivery_notice
+            if about:
+                args["delivery_notice_for"] = about
         try:
-            sent, _ = self._send_bot_message_compat(
-                {
-                    "bot_id": bot_id,
-                    "content": text,
-                    "silent": True,
-                    "client_message_id": f"rcpt-{uuid4().hex[:24]}",
-                }
-            )
-        except RemoteMCPError:
-            return
+            sent, _ = self._send_bot_message_compat(args)
+        except RemoteMCPError as err:
+            return err.code
         if self.conversation_id:
             # Quoting a receipt answers the conversation it came from. Without a known
             # conversation it is not recorded, so it cannot become the "newest message".
@@ -967,6 +1271,7 @@ class CheckinCoordinator:
                 conversation_id=self.conversation_id,
                 config_path=self.client.config_path,
             )
+        return None
 
 
 def bridge_status_report(

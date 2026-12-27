@@ -405,6 +405,4 @@ cluster.close()
 
 ## Related skills
 
-- `nemo-guardrails`: Adds runtime safety rails to LLM applications with NVIDIA NeMo Guardrails, configured through Colang 2.0 flows.
-- `modal`: Modal is a serverless cloud platform for running Python on demand, including on-demand GPUs.
-- `exa-search`: Web toolkit powered by Exa, tuned for scientific and technical content.
+- `whisper`: Transcribes and translates audio with OpenAI's Whisper (openai-whisper Python package and whisper CLI), covering model sizes from tiny to l…

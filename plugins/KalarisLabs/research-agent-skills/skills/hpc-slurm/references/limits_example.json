@@ -1,0 +1,5 @@
+{
+  "_comment": "EXAMPLE ONLY with made-up numbers. Replace with the values from YOUR cluster's documentation or `scontrol show partition`. Never use these as real limits.",
+  "example_gpu": {"max_time": "24:00:00", "max_cpus_per_task": 8, "max_mem": "64G", "max_gpus": 2, "max_nodes": 1, "max_array_size": 100},
+  "example_cpu": {"max_time": "72:00:00", "max_cpus_per_task": 32, "max_mem": "256G", "max_nodes": 4}
+}

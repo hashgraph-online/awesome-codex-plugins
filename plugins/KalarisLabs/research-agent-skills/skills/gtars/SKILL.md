@@ -1,6 +1,6 @@
 ---
 name: gtars
-description: 'Inspects and plans work with Gtars, the Rust/Python/CLI toolkit for genomic intervals: BED RegionSet set algebra (reduce, setdiff, intersect, closest, cluster, gaps), overlap counts, consensus peak sets, coverage, tokenizers, fragment processing, and refget/BEDbase stores. Use when merging or comparing BED interval sets, building a consensus or universe from peaks, tokenizing regions for ML models, working with fragment files, or planning refget sequence-collection and BEDbase cache use. Use when checking BED coordinates, contigs, or strand before running gtars. Not for general BAM/VCF processing; use samtools or bedtools for that.'
+description: 'Inspects and plans work with Gtars, the Rust/Python/CLI toolkit for genomic intervals: BED RegionSet set algebra (reduce, setdiff, intersect, closest, cluster, gaps), overlap counts, consensus peak sets, coverage, tokenizers, fragment processing, and refget/BEDbase stores. Use when merging or comparing BED interval sets, building a consensus or universe from peaks, tokenizing regions for ML models, working with fragment files, or planning refget sequence-collection and BEDbase cache use. Use when checking BED coordinates, contigs, or strand before running gtars. Not for general BAM/VCF processing; use samtools or bedtools for that. Also covers the former geniml skill: Geniml Region2Vec, scEmbed and BEDspace planning, consensus universes (CC, CCF, ML, HMM), BED/assembly compatibility audits.'
 license: MIT
 compatibility: Python bindings require Python 3.10+ and gtars 0.9.2. The Rust meta-crate and gtars-cli are 0.9.0 and require a Rust toolchain supporting Edition 2024; upstream declares no rust-version. Bundled audit CLIs use only Python 3.10+ standard library and are local/network-free. Remote constructors, pretrained tokenizers, refget, and BEDbase caching require explicit network and storage approval.
 allowed-tools: Read Write Edit Bash Glob
@@ -283,6 +283,18 @@ These are the only six bundled references; all links are local and present:
 - `references/refget.md` — digests, stores, BEDbase, network/cache controls
 - `references/cli.md` — CLI 0.9.0 commands, features, and migrations
 
+## Folded skill: geniml
+
+The former `geniml` skill (planning and auditing genomic-interval machine-learning workflows with Geniml and Gtars: Region2Vec, scEmbed, BEDspace, consensus universes) now lives in references. Its scripts only validate or plan; they do not train.
+
+| Need | Read or run |
+|---|---|
+| Install, safety gate, coordinate/assembly contract, API map, model and universe compatibility | `references/geniml.md` |
+| Region2Vec / scEmbed / BEDspace / consensus peaks / utilities | `references/geniml/region2vec.md`, `scembed.md`, `bedspace.md`, `consensus_peaks.md`, `utilities.md` |
+| Validate BED, plan consensus or embedding runs, audit corpus, check tokenizer and model compatibility | `python scripts/geniml/<name>.py --help` (`bed_validator.py`, `consensus_plan.py`, `embedding_plan.py`, `corpus_auditor.py`, `tokenizer_compatibility.py`, `model_artifact_inspector.py`) |
+
+Note `scripts/geniml/bed_validator.py` is separate from this skill's own `scripts/bed_validator.py`; the Geniml one checks chromosome-size and assembly contracts.
+
 ## Agent operating procedure
 
 1. **Check the environment.** Confirm tool versions, the reference genome/annotation build and the input formats (FASTQ, BAM, VCF, h5ad).
@@ -307,6 +319,5 @@ These are the only six bundled references; all links are local and present:
 
 ## Related skills
 
-- `geniml`: Plans and audits local genomic-interval machine learning workflows with Geniml (0.8.4) and Gtars: validates BED files against chromosome si…
 - `polars-bio`: Python library polars-bio for genomic interval operations and bioinformatics file I/O on Polars DataFrames, built on Arrow and DataFusion.
 - `genomic-coordinates`: Convert genomic intervals between coordinate conventions, normalise and compare variant representations, and detect assembly or contig-nami…

@@ -1,0 +1,42 @@
+[
+  {
+    "task": "screen-records",
+    "host": "codex",
+    "provider": "Imbad0202/academic-research-skills-codex",
+    "revision": "834219b9975dc543da2a1ca9185e4664c07c6065",
+    "entry": "skills/academic-research-suite/ars/sr-screener/WORKFLOW.md",
+    "sha256": "6bab01023c6a4b6534a5ba904511c60f1212416ce3f51be36c73486059ad4789"
+  },
+  {
+    "task": "screen-records",
+    "host": "claude",
+    "provider": "imbad0202/academic-research-skills",
+    "revision": "41d80d57a9858267c1ef1d989db33a1d857428b8",
+    "entry": "sr-screener/SKILL.md",
+    "sha256": "0da8202b22318e7fa7589a7b895b812487fa2b48f4b4572c168f566246fcac7a"
+  },
+  {
+    "task": "figure-review",
+    "host": "any",
+    "provider": "Yuan1z0825/nature-skills",
+    "revision": "bbfb140bf5ce6172eac39a92f705cd187d0402bf",
+    "entry": "skills/nature-figure/SKILL.md",
+    "sha256": "5aefe708a2531c5ddaa8ee74d5155d747e96c0f21a33143d38316b7c5c88ffc4"
+  },
+  {
+    "task": "bilingual-edit",
+    "host": "any",
+    "provider": "leonchaox/qinyan-academic-skills",
+    "revision": "df5a498a81e0f9c8f79d814446dcf9e9b8f68888",
+    "entry": "skills/沁言学术skills/qinyan-nature-polishing/SKILL.md",
+    "sha256": "d15d72dc401de7d5b159f1dae028f39ff7bb5c02d11da539d1abd89211fc1425"
+  },
+  {
+    "task": "experiment-tracking",
+    "host": "any",
+    "provider": "orchestra-research/AI-research-SKILLs",
+    "revision": "773a52944ba4747a18bd4ae9ade53fff041adcbc",
+    "entry": "13-mlops/mlflow/SKILL.md",
+    "sha256": "36d2581f7d8beb8b27f66bbef5c94df7e9604b917c3aa15e4183a48a2b1f3f96"
+  }
+]

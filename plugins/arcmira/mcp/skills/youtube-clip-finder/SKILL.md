@@ -91,7 +91,7 @@ return { speaker: { id, name: e?.name ?? null, assumed, why }, as_of: hits.as_of
 
 - Caption timing can drift by a second or two, and the player seeks to the nearest keyframe, so a clip can start a moment early. Tell the user to check the cut on the first play.
 - The embed `end` counts from the start of the video, not from `start`.
-- A caption read uses 4 credits per started 15 minutes of its window. Keep the window short.
+- A YouTube captions read (`quality: "youtube"`) uses 5 credits per started 5 minutes (60 credits/hour) of its window. Keep the window short.
 - Some videos have no caption track yet (`transcript_unavailable`, `transcript_fetching`): the program marks the clip `approximate`, from the passage start plus 60 seconds. Say so, and say the words come from the search passage.
 - `passage_url` opens the passage on arcmira.com and can start before the moment; label it as the passage, not the cut.
 - A chunk found with `speakerIds` can include other people's lines. Lines start with "Name: " when the speaker is known.

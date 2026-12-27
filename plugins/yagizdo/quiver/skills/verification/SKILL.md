@@ -6,7 +6,7 @@ user-invocable: false
 
 # Verification
 
-Reference skill read by `/work`, `/ship`, `/design-build`, `/hypothesis-debugging`, and `/quiver:review` at their verification step. It is never invoked and never runs a command itself: the consumer resolves the command by the rules here, runs it, and quotes the evidence.
+Reference skill read by `/work`, `/quiver:ship`, `/design-build`, `/hypothesis-debugging`, and `/quiver:review` at their verification step. It is never invoked and never runs a command itself: the consumer resolves the command by the rules here, runs it, and quotes the evidence.
 
 ## Command Resolution
 
@@ -48,7 +48,7 @@ A command from rule 1 or 2 is confirmed before it runs: the script or task is de
 - **Pass** is this run's exit code plus the runner's summary line, from a run made after the last edit. When the runner prints no summary, the last output line stands in.
 - **Fail** is the first failing test name plus the first error line. More output belongs in a report file, not in the evidence line.
 - **Skipped** carries its reason: `none` from resolution, a failed confirmation, or a zero-test run. It never counts as a pass; a consumer that requires a pass treats skipped as not passed.
-- **No evidence means not run.** "Should pass", "ran earlier", and "the change is safe" are not outcomes.
+- **No evidence means not run.** "Should pass", "ran earlier", and "the change is safe" are not outcomes. The one exception is an earlier pass quoted under `### Reusing a pass` below.
 - **A command that has not returned is not a pass.** Waiting for it is the consumer's business.
 
 Consumers quote the outcome in one of these line formats:
@@ -57,6 +57,30 @@ Consumers quote the outcome in one of these line formats:
 pass:    <command> -> exit 0: <summary line>
 fail:    <command> -> exit <code>: <first failing test> -- <first error line>
 skipped: <reason>
+```
+
+### Reusing a pass
+
+A consumer step that names this section may quote an earlier full pass instead of running the command again. All three conditions must hold. When one fails, or you are not sure, run the command.
+
+1. **It was a pass of the same command.** Same text as the resolved command, on the whole project. A run narrowed to a file or a test name is not a full pass. A failure, a skip, and a red run are never quoted.
+2. **This session made the run,** and its evidence line and tree id are still in the conversation. A result a subagent returned, a line read from a file, and a line lost to a compaction do not count.
+3. **No project file changed after it.** Compare tree ids; do not answer from memory. A formatter, a lint command that fixes files, a commit hook, and a merge all change files without an edit of yours.
+
+The tree id is a hash of every file git does not ignore, committed or not. Taking it touches neither the index nor the working tree:
+
+```
+idx=$(mktemp) && cp -p "$(git rev-parse --git-path index)" "$idx" && GIT_INDEX_FILE="$idx" git add -A && GIT_INDEX_FILE="$idx" git write-tree; rm -f "$idx"
+```
+
+- **Record it** right after a full pass that a later step may quote, before the next edit, commit, or merge. A pass with no recorded id is not quoted.
+- **Compare it** when that step comes: take the id again. The same id means nothing changed, and a commit alone does not change it. When the ids differ, run `git diff --name-only <recorded id> <new id>`. The run's own records do not count as a change: the plan file being executed, and files under `.claude/work/`, `.claude/ship/`, and `.claude/worktrees/`. Any other path does, including everything else under `.claude/`.
+- **What git cannot see:** when the run changed an ignored file or a file inside a submodule after the pass, run the command. Without git there is no id, so always run it.
+
+A quoted pass says that it is one, so nobody reads it as a new run. `<when>` is plain words, such as `after the merge` or `after the last task`:
+
+```
+pass:    <command> -> exit 0: <summary line> (quoted from the run <when>; no project file has changed since)
 ```
 
 ## For Skill Authors

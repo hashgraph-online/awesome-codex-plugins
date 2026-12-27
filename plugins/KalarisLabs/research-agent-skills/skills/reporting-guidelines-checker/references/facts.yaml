@@ -1,0 +1,64 @@
+facts:
+  - key: consort2025
+    value: "CONSORT 2025: 30-item checklist; BMJ 2025;389:e081123, DOI 10.1136/bmj-2024-081123 (7 items added, 3 revised, 1 deleted vs 2010)"
+    source: https://doi.org/10.1136/bmj-2024-081123
+    quote: "The CONSORT 2025 statement consists of a 30-item checklist of essential items that should be included when reporting the results of a randomised trial"
+    verified: 2026-12-22
+    expires: 2027-06-22
+    note: "Abstract via Europe PMC; Crossref confirms BMJ vol 389 e081123. A figshare record cites it as BMJ 2025;388:e081123: use the Crossref volume."
+  - key: spirit2025
+    value: "SPIRIT 2025: updated protocol guideline, BMJ 2025;389:e081477, DOI 10.1136/bmj-2024-081477; 34 items [item count from secondary sources]"
+    source: https://doi.org/10.1136/bmj-2024-081477
+    quote: "The process led to the addition of two new protocol items, revision to five items, deletion/merger of five items"
+    verified: 2026-12-22
+    expires: 2027-06-22
+    note: "34-item total seen in a publisher-derived checklist ('34 Provisions, if any, for ancillary and post-trial care') and a secondary summary; the primary abstract gives changes, not the total. Confirm against the official checklist at init time (script reports top-level count)."
+  - key: strobe
+    value: "STROBE: 22-item checklist, PLoS Med 2007;4:e296, DOI 10.1371/journal.pmed.0040296; separate cohort, case-control, cross-sectional versions"
+    source: https://doi.org/10.1371/journal.pmed.0040296
+    quote: "a checklist of 22 items (the STROBE Statement) that relate to the title, abstract, introduction, methods, results, and discussion sections of articles"
+    verified: 2026-12-22
+    expires: 2027-06-22
+  - key: prisma2020
+    value: "PRISMA 2020: 27-item checklist plus abstract checklist and flow diagrams; BMJ 2021;372:n71"
+    source: https://pubmed.ncbi.nlm.nih.gov/34446261/
+    quote: "we present the PRISMA 2020 27-item checklist, an expanded checklist that details reporting recommendations for each item, the PRISMA 2020 abstract checklist, and the revised flow diagrams"
+    verified: 2026-12-22
+    expires: 2027-06-22
+  - key: arrive2
+    value: "ARRIVE 2.0: 21 items in two sets, Essential 10 (items 1-10) and Recommended Set (11-21); PLoS Biol 2020;18:e3000410"
+    source: https://doi.org/10.1371/journal.pbio.3000410
+    quote: "While reporting animal research in adherence to all 21 items of ARRIVE 2"
+    verified: 2026-12-22
+    expires: 2027-06-22
+  - key: tripod-ai
+    value: "TRIPOD+AI: 27-item checklist; BMJ 2024;385:e078378, DOI 10.1136/bmj-2023-078378"
+    source: https://doi.org/10.1136/bmj-2023-078378
+    quote: "presents the expanded 27 item checklist with more detailed explanation of each reporting recommendation"
+    verified: 2026-12-22
+    expires: 2027-06-22
+    note: "Quote is from a search-result summary of the article (ResearchGate listing); Crossref confirms bibliographic data."
+  - key: stard2015
+    value: "STARD 2015: 30-item checklist; BMJ 2015;351:h5527. A STARD-AI extension exists in development/publication; status not verified here"
+    source: https://pubmed.ncbi.nlm.nih.gov/28137831/
+    quote: "we clarify the rationale for each of the 30 items on the STARD 2015 checklist"
+    verified: 2026-12-22
+    expires: 2027-06-22
+  - key: care
+    value: "CARE: 13-item case report checklist; Headache 2013;53:1541-1547"
+    source: https://doi.org/10.1111/head.12246
+    quote: "resulted in a 13-item checklist-a reporting guideline for case reports"
+    verified: 2026-12-22
+    expires: 2027-06-22
+  - key: coreq
+    value: "COREQ: 32-item checklist for interviews and focus groups; Int J Qual Health Care 2007;19:349-57"
+    source: https://pubmed.ncbi.nlm.nih.gov/17872937/
+    quote: "The criteria included in COREQ, a 32-item checklist, can help researchers to report important aspects of the research team"
+    verified: 2026-12-22
+    expires: 2027-06-22
+  - key: srqr
+    value: "SRQR: 21 items; Acad Med 2014;89:1245-51"
+    source: https://doi.org/10.1097/ACM.0000000000000388
+    quote: "The Standards for Reporting Qualitative Research (SRQR) consists of 21 items."
+    verified: 2026-12-22
+    expires: 2027-06-22

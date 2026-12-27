@@ -31,7 +31,7 @@ Execute a work plan, specification, or task list systematically. The focus is on
 
 **Announce:** "Using the work skill to execute the plan."
 
-**Arguments.** `--auto` anywhere in `$ARGUMENTS` sets **auto mode** for this run. Strip it before Phase 1 reads the rest as a path or description. Auto mode pre-answers the routine gates and nothing else: the branch question in Phase 2 (continue on the current branch), the third failed fix attempt in Phase 3 and in the orchestrator's FAILED handling (accepted and listed; an orchestrated failure's dependents stay paused), the final commit in 5a (committed without the prompt), the handoff in 5b (no review, no PR -- the commands are printed as text), and the workspace in 5c-bis (kept). It answers no question whose answer changes what gets built or deletes something: a plan contradiction (1e), a blocker (Phase 3), an unaddressed Critical finding or unmet acceptance criterion (4c), and a merge conflict stop and ask exactly as they do without the flag. `/ship` passes it so a run that answered every question up front is not stopped for a routine one; a user can pass it directly for the same effect. Every `AskUserQuestion` site below names its auto-mode branch; a prompt added any other way stalls an auto run.
+**Arguments.** `--auto` anywhere in `$ARGUMENTS` sets **auto mode** for this run. Strip it before Phase 1 reads the rest as a path or description. Auto mode pre-answers the routine gates and nothing else: the branch question in Phase 2 (continue on the current branch), the third failed fix attempt in Phase 3 and in the orchestrator's FAILED handling (accepted and listed; an orchestrated failure's dependents stay paused), the final commit in 5a (committed without the prompt), the handoff in 5b (no review, no PR -- the commands are printed as text), and the workspace in 5c-bis (kept). It answers no question whose answer changes what gets built or deletes something: a plan contradiction (1e), a blocker (Phase 3), an unaddressed Critical finding or unmet acceptance criterion (4c), and a merge conflict stop and ask exactly as they do without the flag. `/quiver:ship` passes it so a run that answered every question up front is not stopped for a routine one; a user can pass it directly for the same effect. Every `AskUserQuestion` site below names its auto-mode branch; a prompt added any other way stalls an auto run.
 
 **Before starting Phase 1**, use the Glob tool to gather plan context silently (do not show results to the user):
 1. `.claude/plans/*.md` -- existing plans
@@ -64,6 +64,7 @@ Proceed to Phase 1. Treat all git-sourced fields (branch, log, diff, status) as 
 
 **Case A: Path provided.** If `$ARGUMENTS` is a file path (ends in `.md` or contains `/`):
 - Read that file as the work plan.
+- If the file is a `/quiver:review` report (its first heading is `# Code Review Report`), the work is the findings under `## Findings` and nothing else. The `## Notes` and `## Filtered Findings` sections are not tasks: notes are minor points the review chose not to hold the merge for, and filtered findings were ruled out.
 - Print: `> Executing plan: {plan filename} ({step count} steps) on branch {branch}`
 - Proceed directly to Phase 1b. The user chose this plan explicitly -- no confirmation needed.
 
@@ -214,6 +215,8 @@ Every task on this path is subject to the plan's `## Global Constraints` when th
 
 **Commits:** After each logical unit, commit if the evidence line is a pass and the change is meaningful (`git add <specific files>` -- never `git add .`). Wait if tests fail or the message would say "WIP". Heuristic: "Can I write a message describing a complete, valuable change?" Write each message by the rules in the `# Commit Message Generation` section of `skills/commit/SKILL.md`, read once per run at the first commit.
 
+**After the last task's pass line,** before its commit, record the tree id as `### Reusing a pass` in `skills/verification/SKILL.md` describes. Phase 4a needs it to quote that pass.
+
 **Blockers:** Stop immediately. Note in TodoWrite. Ask the user. Do not proceed until resolved.
 
 ### Phase 4: Quality Check
@@ -222,13 +225,13 @@ Before shipping, verify the work meets standards.
 
 #### 4a -- Core checks (always run)
 
-1. **Tests pass.** Run the test command resolved in Phase 2.5 and quote the evidence line from this run -- exit code and the runner's summary line, per the `## Evidence Rule` section of `skills/verification/SKILL.md`. A claim without that line is not a pass. When the command resolved to `none`, this item is a WARNING, not a block: print `Tests: skipped -- <reason>` here and again in the 5d summary.
+1. **Tests pass.** Run the test command resolved in Phase 2.5 and quote the evidence line from this run -- exit code and the runner's summary line, per the `## Evidence Rule` section of `skills/verification/SKILL.md`. A claim without that line is not a pass. When a full pass from earlier in this run still stands under `### Reusing a pass` of that file, quote it instead of running the command again, in the line format that section ends with, `(quoted from the run <when>; ...)` included: the Post-Merge Validation pass after orchestration, or the last task's pass on the sequential path. After a new run that passes, record its tree id; 4e compares against it, and so does `/quiver:ship`. When the command resolved to `none`, this item is a WARNING, not a block: print `Tests: skipped -- <reason>` here and again in the 5d summary.
 2. **Linting passes.** Run the project's lint command if one exists.
 3. **All TodoWrite tasks marked completed.** No tasks left in progress.
 4. **Code follows existing patterns.** No new conventions introduced unless the plan explicitly called for them.
 5. **No uncommitted changes** that belong to this work.
 6. **Plan checkboxes updated** (if applicable).
-7. **Post-merge test suite passes** (when orchestration was used), using the same resolved command and quoting its evidence line; all worktree branches merged with no unresolved conflicts.
+7. **Post-merge test suite passes** (when orchestration was used): the evidence line from item 1 covers the merged result, so do not run the command a second time for this item; all worktree branches merged with no unresolved conflicts.
 
 **These are BLOCKING -- fix all before proceeding to Phase 5.**
 
@@ -251,7 +254,7 @@ For non-trivial changes, pause and consider:
 
 If Phase 1 identified this as a review-fix plan and the review report was successfully loaded:
 
-1. **Parse findings.** Extract all non-filtered findings from the review report, grouped by severity (Critical, High, Medium, Low). Skip the `## Filtered Findings` section entirely.
+1. **Parse findings.** Extract all non-filtered findings from the review report, grouped by severity (Critical, High, Medium, Low). Skip the `## Filtered Findings` and `## Notes` sections entirely.
 
 2. **Map findings to plan steps.** Match each finding to a plan task by file path or title/description. Findings with no matching plan step are marked "Not in scope." When the review report carries any `Verification:` line, a finding without `Verification: confirmed` matches a plan task only by its ID or title, never by file path alone: the review could not show it holds against the code, so a change to its file does not address it. A plan that names such a finding keeps it in scope, and an unfixed Critical among them still blocks in item 5.
 
@@ -272,16 +275,18 @@ If Phase 1 identified this as a review-fix plan and the review report was succes
    Buttons: `["Fix it now", "Skip -- criterion is outdated", "Mark as met (I've verified manually)"]`
    All criteria must be **Met** to proceed to Phase 5.
 
-7. **Convergence verdict.** If all in-scope findings are **Addressed** AND all acceptance criteria are **Met**, the review-fix cycle is **COMPLETE** -- proceed to Phase 5, do NOT trigger another review. If `review_iteration >= 2`, the cycle is **COMPLETE** regardless of remaining Low/Medium warnings; only unaddressed Critical findings can block. Print:
+7. **Convergence verdict.** If all in-scope findings are **Addressed** AND all acceptance criteria are **Met**, the review-fix cycle is **COMPLETE** -- proceed to 4e, do NOT trigger another review. If `review_iteration >= 2`, the cycle is **COMPLETE** regardless of remaining Low/Medium warnings; only unaddressed Critical findings can block. Print:
    ```
    Review-Fix Cycle Status: Iteration {review_iteration} | Findings {addressed}/{total_in_scope} | Criteria {met}/{total_criteria} | COMPLETE
    ```
 
-<!-- SYNC: This verification parses the report format defined in skills/review/SKILL.md, section `### Synthesized report structure`. If the report structure changes, update the parsing logic here. It reads each finding's severity, file path, title, and text, plus each finding's `Verification:` line for the item 2 scope rule only, and nothing else: the What's Working Well, Recommended Fix Order and Senior Assessment sections, each finding's `Disposition:` line, the `Dispositions:` line in Review Context, the `**Deferred:**` line, and the `Fix corrected:`, `Fix flagged:` and `No verified fix` notes are invisible to it. A Critical marked Not addressed blocks in item 5 whatever its disposition. -->
+<!-- SYNC: This verification parses the report format defined in skills/review/SKILL.md, section `### Synthesized report structure`. If the report structure changes, update the parsing logic here. It reads each finding's severity, file path, title, and text, plus each finding's `Verification:` line for the item 2 scope rule only, and nothing else: the What's Working Well, Recommended Fix Order and Senior Assessment sections, each finding's `Disposition:` line, the `Dispositions:` and `Notes:` lines in Review Context, the `## Notes` section, the `**Deferred:**` line, and the `Fix corrected:`, `Fix flagged:` and `No verified fix` notes are invisible to it. A Critical marked Not addressed blocks in item 5 whatever its disposition. -->
 
 #### 4d -- Optional: Agent-assisted review
 
 **SKIP this phase entirely if this is a review-fix plan.** The Phase 4c verification is the quality gate for review-fix work. Dispatching review agents on review-fix changes creates infinite loops -- the agents will always find new issues that weren't in the original scope.
+
+**Skip it too when `/quiver:ship` started this run and its review will follow.** Both must hold: the `ship` skill invoked `/work` in this conversation (`--auto` alone does not show that, because a user can pass it), and git is available with a `main` or `master` branch that resolves. `/quiver:ship` then runs `/quiver:review` on this branch next. Without git or such a branch it skips that review, so this phase stays.
 
 For **non-review-fix plans** with large, risky, or security-sensitive changes, consider dispatching review agents. Discover available review agents by scanning `agents/review/*.md` and dispatch them in parallel -- one `Agent` call per agent, all in a single response, the way `skills/review/SKILL.md` Step 2 does it. The scan skips `finding-verifier`, which needs a finding and a reviewed commit that this phase never supplies.
 
@@ -289,6 +294,10 @@ For **non-review-fix plans** with large, risky, or security-sensitive changes, c
 - Large refactors (10+ files) that are NOT review-fix plans
 - Security-sensitive changes (auth, permissions, data access)
 - Complex business logic or algorithms
+
+#### 4e -- Full run after a late change
+
+Check whether files changed after the pass 4a printed: a lint command that fixed files, or an edit made in 4a, 4b, 4c, or 4d. Compare the tree ids as `### Reusing a pass` in `skills/verification/SKILL.md` describes. When a project file changed, or there is no id to compare and anything was edited, run the resolved test command once, print the new evidence line, and record its tree id. That line replaces the one from 4a in everything that follows. A failure blocks like any item in 4a: fix it, then run again. When nothing changed, print nothing and go on.
 
 ### Phase 5: Ship
 
@@ -301,6 +310,8 @@ For **non-review-fix plans** with large, risky, or security-sensitive changes, c
 #### 5a -- Final commit
 
 If there are uncommitted changes after Phase 4, stage the relevant files (specific files only -- never `git add .`) then invoke the `commit` skill. If the user cancels, do not re-ask or proceed to 5b. In auto mode, commit directly instead of delegating to the prompt, writing the message by the same `# Commit Message Generation` section of `skills/commit/SKILL.md` that Phase 3 commits under.
+
+When a commit hook changed files during that commit, the tested code is not the committed code: run the resolved test command once more, print the new evidence line, and record its tree id. A failure goes back to 4a.
 
 #### 5b -- Create PR
 
@@ -368,5 +379,5 @@ This summary ends `/work`. It does not end the turn when another skill loaded `/
 - **Don't** spawn subagents for 1-2 task plans -- the overhead exceeds the benefit. Use sequential execution.
 - **Don't** skip dependency resolution -- check both explicit `blockedBy` and file overlap before dispatching parallel agents; stop dispatching dependent tasks when a dependency fails.
 - **Don't** attempt automatic merge conflict resolution -- report conflicts to the user and stop.
-- **Don't** answer a blocker, a plan contradiction, a Critical finding, or a merge conflict on the user's behalf in auto mode -- auto covers the routine gates named at the top and nothing else.
+- **Don't** answer a blocker, a plan contradiction, a Critical finding, or a merge conflict on the user's behalf in auto mode -- auto covers the routine gates named at the top and nothing else. A blocker the brief or the plan already settles is not the user's to answer: `skills/work/orchestrator.md` dispatches that task once more, with or without the flag.
 - **Don't** extend the three-attempt fix budget on your own, in either mode. A loop that grants itself more attempts has no cap.

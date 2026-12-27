@@ -208,6 +208,12 @@ def quoted_in_problems(record: dict, folder: Path) -> list[str]:
     return [f"finding {rid}: its quote is not word for word in {named}: {record['quote'][:80]!r}"]
 
 
+def holds(text: str, quote: str) -> bool:
+    """The quote is in the text word for word, a line break in either read as a space (a quote copied from wrapped
+    Markdown, or written on one line from it)."""
+    return quote in text or " ".join(quote.split()) in " ".join(text.split())
+
+
 def placement(doc: dict, skill: str, folder: Path, inputs: list[dict]) -> list[str]:
     """IDs, evidence quotes in their files, finding quotes in the manuscript, proposals' before-texts in theirs."""
     out, seen = [], set()
@@ -226,7 +232,7 @@ def placement(doc: dict, skill: str, folder: Path, inputs: list[dict]) -> list[s
             path = Path(item["path"]) if Path(item["path"]).is_absolute() else folder / item["path"]
             if not path.is_file():
                 out.append(f"{kind} {rid}: its evidence file {item['path']} is not there")
-            elif item["quote"] not in path.read_text(encoding="utf-8", errors="replace"):
+            elif not holds(path.read_text(encoding="utf-8", errors="replace"), item["quote"]):
                 out.append(f"{kind} {rid}: its evidence quote is not word for word in {item['path']}: "
                            f"{item['quote'][:80]!r}")
     if not inputs:
@@ -241,9 +247,9 @@ def placement(doc: dict, skill: str, folder: Path, inputs: list[dict]) -> list[s
         if text(record.get("quoted_in")):  # a reading of a text the run wrote (the corrected version): quoted from it
             out += quoted_in_problems(record, folder)
             continue
-        if any(quote in t for i in inputs for t in i["marked"]):
+        if any(holds(t, quote) for i in inputs for t in i["marked"]):
             continue
-        if any(quote in t for i in inputs for t in i["clean"]):
+        if any(holds(t, quote) for i in inputs for t in i["clean"]):
             out.append(f"finding {rid}: a revision mark sits inside its quote; shorten it to a stretch without one: "
                        f"{quote[:80]!r}")
         else:

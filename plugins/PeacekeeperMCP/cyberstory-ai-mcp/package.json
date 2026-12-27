@@ -1,0 +1,45 @@
+{
+  "name": "@peacekeepermcp/cyberstory-ai-mcp",
+  "version": "1.0.1",
+  "description": "Official remote MCP server for CyberStory AI (Streamable HTTP + OAuth 2.1). Browse and author interactive fiction, manage story drafts, set art styles, and submit stories for review.",
+  "license": "MIT",
+  "author": {
+    "name": "Peacekeeper Enterprises, LLC",
+    "email": "mcp@peacekeeper.com",
+    "url": "https://www.peacekeeper.com/"
+  },
+  "homepage": "https://cyberstory.ai/connect",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/PeacekeeperMCP/cyberstory-ai-mcp.git"
+  },
+  "bugs": {
+    "url": "https://github.com/PeacekeeperMCP/cyberstory-ai-mcp/issues"
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "mcp",
+    "remote-mcp",
+    "cyberstory-ai",
+    "interactive-fiction",
+    "story-authoring",
+    "creative-writing"
+  ],
+  "engines": {
+    "dsh": ">=0.3.0-0 <0.5.0"
+  },
+  "files": [
+    "cordis.patch.yml",
+    "skills",
+    "assets",
+    "README.md",
+    "LICENSE"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

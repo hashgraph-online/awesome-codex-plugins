@@ -1,36 +1,32 @@
 ---
 name: reset
-description: Drop the runtime markers and deadline after damaged or confusing runtime state, without deleting the owner's work or evidence.
+description: Drop a shift's runtime markers and deadline after damaged or confusing runtime state, without deleting the owner's work or evidence.
 license: MIT
 metadata:
   internal: true
 ---
 
-Reset runtime mechanics for the host-opened project. This recovers from damaged or confusing
-runtime state. It does not delete the punch list, rules, history, or `.nightshift/` itself.
+Reset the runtime mechanics of a shift in the host-opened project, after damaged or confusing runtime
+state. It does not delete the punch list, rules, history, or `.nightshift/` itself.
 
-Resolve the installed plugin root to an absolute `$NIGHTSHIFT_PLUGIN_ROOT` — `${CLAUDE_PLUGIN_ROOT}`
-on Claude Code, `$PLUGIN_ROOT` on Codex when set, otherwise the absolute path this skill was
-attached from (`skills/reset/SKILL.md`). Run every command below through
-`"$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns"` — native Windows: `& "$NIGHTSHIFT_PLUGIN_ROOT\runtime\windows\ns.ps1"`
-in the PowerShell tool, same verbs — which resolves the host and the workspace; `ns help` lists the
-verbs, and `ns bind` prints the six resolved facts (`TASK_ROOT`, `NIGHTSHIFT_WORKSPACE`, `NS`,
-`NIGHTSHIFT_PLUGIN_ROOT`, `HOST`, `SOURCE`); `$NS` below is that `NS`. Never a bare relative path: the working
-directory persists between calls. Each `$NS/...` path below is where the current layout keeps that file;
-`ns path <key>` prints where this workspace keeps it, and `ns path --list` names every key.
-
-Run the trusted helper. Do not delete runtime files by hand:
+Resolve `$NIGHTSHIFT_PLUGIN_ROOT` to the copy this host installed, as an absolute path:
+`${CLAUDE_PLUGIN_ROOT}` on Claude Code, `${CURSOR_PLUGIN_ROOT}` on Cursor, `$PLUGIN_ROOT` on Codex when
+set, otherwise the plugin folder this skill was loaded from, which holds `skills/reset/SKILL.md`. A copy
+another host installed is the wrong runtime. Run every command below through
+`"$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns"`; on native Windows that is
+`& "$NIGHTSHIFT_PLUGIN_ROOT\runtime\windows\ns.ps1"` in the PowerShell tool, with the same verbs. It finds the
+host and the workspace; `ns bind` prints them, and `ns reset-shift --help` explains the command.
 
 ```bash
-"$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns" reset-shift
+"$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns" reset-shift --shift <name>
 ```
 
-The helper first performs Stop (pause and disarm), then removes the current deadline, leftover
-`STOP`, and temporary session, recovery, watchman, lease, and mutex markers. It preserves the punch
-list and unfinished items, rules, parking lot, work orders, receipts, archives, research,
-opportunities, snag log, shift log, and workspace configuration such as work-target and work-mode.
-A second Reset is safe. It never deletes `.nightshift/`.
+`ns status` lists the shifts; with one alone, `--shift` can be left out. Do not delete runtime files by
+hand.
 
-Report that the deadline was removed and that durable files remain. The plugin install is
-untouched. Start after Reset writes a new deadline only when Hunt, a work order, or the owner
-supplies one — it does not invent a time budget.
+It first performs Stop, then removes the deadline, the leftover stop-work order, and the temporary session,
+recovery, watchman, lease and lock markers. The punch list with its unfinished items, the rules, receipts,
+decisions, snags, shift log, worktrees and everything filed stay. A second Reset is safe.
+
+Report that the deadline was removed and that the records remain. Start goes on with the shift in place and
+without a deadline, unless the owner gives a new length.

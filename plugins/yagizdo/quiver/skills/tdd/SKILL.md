@@ -6,7 +6,7 @@ user-invocable: false
 
 # TDD
 
-Reference skill read by `/plan` Step 5, `/work` Phase 3 and `skills/work/orchestrator.md`, and `/hypothesis-debugging` Step 7; `/ship` names it where it hands the build to `/work`. It is never invoked and runs nothing itself: the consumer resolves the test command per `skills/verification/SKILL.md`, follows the cycle here, and quotes the evidence.
+Reference skill read by `/plan` Step 5, `/work` Phase 3 and `skills/work/orchestrator.md`, and `/hypothesis-debugging` Step 7; `/quiver:ship` names it where it hands the build to `/work`. It is never invoked and runs nothing itself: the consumer resolves the test command per `skills/verification/SKILL.md`, follows the cycle here, and quotes the evidence.
 
 ## Applicability
 

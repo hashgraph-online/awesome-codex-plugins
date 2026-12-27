@@ -1,0 +1,33 @@
+# budget.yaml for budget_check.py. EVERY rate below is a placeholder: replace it with the value from
+# your institution's documents and say where it came from in `source`. The script never supplies rates.
+currency: USD
+years: 2
+escalation:
+  rate: 0.03
+  applies_to: [personnel]
+  source: "PLACEHOLDER - institution budget office escalation guidance"
+indirect:
+  rate: 0.50
+  base: MTDC                       # MTDC | TDC | salaries | none
+  exclude_categories: [equipment, tuition, participant_support, patient_care, rental]
+  subaward_base_cap: 50000         # portion of each subaward inside the base, per your rate agreement
+  source: "PLACEHOLDER - negotiated F&A rate agreement, date"
+items:
+  - category: personnel
+    name: PI
+    base_salary: 100000
+    months: [1.2, 1.2]
+    fringe_rate: 0.30
+    fringe_source: "PLACEHOLDER - fringe rate agreement"
+  - category: equipment
+    name: "Imaging camera (quote Q-123)"
+    amounts: [40000, 0]
+  - category: supplies
+    name: "Reagents"
+    amount: 10000
+    every_year: true
+  - category: subaward
+    name: "Partner University (total costs)"
+    amounts: [30000, 30000]
+stated:
+  total: 0          # copy the total from the budget form; the script reports the difference

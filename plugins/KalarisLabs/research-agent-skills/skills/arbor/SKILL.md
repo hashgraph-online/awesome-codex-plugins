@@ -29,7 +29,7 @@ Reach for Arbor when the task is **iterative improvement of a concrete artifact 
 - Benchmark optimization: MLE-bench / Kaggle-style "improve the submission" tasks.
 - Prompt/system optimization where you can score outputs automatically.
 
-The distinguishing signals: there's an **artifact you can modify**, an **objective**, a way to **score** candidates, and you expect to run **many experiments**. If the user only wants a single fix or a one-shot answer, this is overkill — just do the work directly. If they want open-ended ideation with no evaluator, use `hypothesis-generation` or `scientific-brainstorming` instead.
+The distinguishing signals: there's an **artifact you can modify**, an **objective**, a way to **score** candidates, and you expect to run **many experiments**. If the user only wants a single fix or a one-shot answer, this is overkill — just do the work directly. If they want open-ended ideation with no evaluator, use `hypothesis-generation` or `research-ideation` instead.
 
 ## The AO setup — pin this down first
 
@@ -179,4 +179,3 @@ These come from the paper's analysis; understanding *why* matters more than foll
 
 - `research-skill-creator`: Create, improve and test agent skills for research workflows (paper writing, lab protocols, analysis pipelines, domain databases) that meet…
 - `statistical-analysis`: Guided statistical analysis for research data - test selection, assumption checking, effect sizes, power analysis, Bayesian alternatives, a…
-- `nextflow`: Build, run, and debug Nextflow data pipelines and nf-core workflows end to end.

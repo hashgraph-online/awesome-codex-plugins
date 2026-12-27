@@ -1,0 +1,20 @@
+# Time-sensitive facts used by this skill. Re-check at the source after `expires`.
+facts:
+  - key: pandoc.citeproc_builtin
+    value: "--citeproc is built in since Pandoc 2.11; the external pandoc-citeproc filter is no longer needed"
+    source: https://pandoc.org/releases.html
+    quote: "Add `--citeproc` (`-C`) option to trigger built-in citation processing. It is no longer necessary to use the external `pandoc-citeproc` filter."
+    verified: 2026-12-18
+    expires: 2027-06-18
+  - key: pandoc.default_csl
+    value: "chicago-author-date when no --csl is given"
+    source: https://www.pandoc.org/MANUAL.html
+    quote: "(If no stylesheet is specified, the `chicago-author-date` style will be used by default.)"
+    verified: 2026-12-18
+    expires: 2027-06-18
+  - key: bbt.keep_updated
+    value: "Better BibTeX export translators offer the Keep updated option"
+    source: https://retorque.re/zotero-better-bibtex/exporting/auto/index.html
+    quote: "With BBT's export translators (e.g., \"Better BibTeX\"), checking the `Keep updated` option will register the export for automation."
+    verified: 2026-12-18
+    expires: 2027-06-18

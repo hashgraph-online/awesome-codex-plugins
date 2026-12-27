@@ -1,6 +1,6 @@
 ---
 name: suede-co-marketing
-description: "Suede Co-Marketing Skills. Use when asked to \"find co-marketing partners\" or plan a joint campaign: evidence-backed fit, reciprocal value, format, roles, consent, shared KPIs and content. NOT FOR: affiliate/referral programs (suede-referrals), software release packaging (suede-launch-packaging), or partner-facing sales collateral (suede-sales-enablement)."
+description: "Suede Co-Marketing Skills. Use when asked to \"find co-marketing partners\" or plan a joint campaign: evidence-backed fit, reciprocal value, format, roles, consent, shared KPIs and content. NOT FOR: affiliate/referral programs (suede-referrals), software release packaging (release preparation), or partner-facing sales collateral (suede-sales-enablement)."
 metadata:
   display-name: "Suede Co-Marketing Skills"
   version: 2.1.0
@@ -317,7 +317,7 @@ Select capabilities against the campaign:
 ## Routing
 
 - Need referral or affiliate mechanics -> use `suede-referrals`.
-- Need launch sequencing and release assets -> use `suede-launch-packaging`.
+- Need launch sequencing and release assets -> use release preparation.
 - Need co-created editorial planning -> use `suede-content-strategy`.
 - Need partner-facing collateral -> use `suede-sales-enablement`.
 - Need earned media for a joint launch announcement -> use `suede-public-relations`.

@@ -74,7 +74,8 @@ Run after context resolution, before any question and any document creation:
 | Product outcome, beneficiary, or measurable goal beyond one contract | `prd` |
 | Depended-on behavior, interface, invariant, or failure response | `spec` — amend the covering `spec` when one exists |
 | User path before a covering contract | `journey`; a confirmed example after the contract is a `scenario` |
-| Settled choice with alternatives and reasons named in the request or evidence | `adr` |
+| Settled choice, with a rejected alternative named in the request or evidence | `adr` |
+| Settled choice or constraint, with no rejected alternative named | `rule` |
 | Open choice the team still debates | `rfc`, or a bounded `rnd` when evidence is missing |
 | Two or more dependent tasks, a coordination need, or a handoff | `plan` |
 | A market fact about the outside world | `research` through the research instrument |
@@ -91,7 +92,7 @@ Selection rules:
 3. The conductor MUST NOT create an `idea` beside a `prd` in one invocation.
 4. A security hazard engages its required check. It engages requirement
    documents only under a named compliance obligation.
-5. WHEN the request names alternatives with reasons for a settled choice, the
+5. WHEN the request names a rejected alternative for a settled choice, the
    conductor MUST create an `adr` through the decision instrument.
 
 ## Balance table
@@ -108,9 +109,9 @@ One row per CLI type. `type-balance.bats` checks this table against
 | `journey` | intent, beside the `prd` | user path before a covering contract | `sdd.design`, `sdd.illustrate` | `closeout.discharge` removes it when a covering `spec` and its `scenario` exist |
 | `plan` | decompose | two or more dependent tasks, a coordination need, or a handoff | the executing agent, `closeout.verify` | `closeout.discharge` removes it; review removes a hung plan |
 | `guide` | runbook, describe | a repeatable human operation | the operator | actualize amends it on drift |
-| `adr` | decision | settled choice with alternatives and reasons | review verdicts, code citations | a newer `adr` `supersedes` it |
+| `adr` | decision | settled choice over a named alternative | review verdicts, code citations | a newer `adr` `supersedes` it |
 | `rfc` | decision | open choice the team still debates | decision resolution | the resolving `adr` `extends` it |
-| `rule` | decision cascade, explicit type request | team standard | pre-write injection, review verdicts | a newer `rule` `supersedes` it, or status `rejected` |
+| `rule` | decision | constraint on future work | pre-write injection, review verdicts | a newer `rule` `supersedes` it, or status `rejected` |
 | `doc` | describe | reference material | readers, search | actualize amends or cuts it on drift |
 | `task-type` | describe, review capture | a procedure repeated across tasks | agents running that task | actualize amends it, or the review batch removes it |
 | `cpat` | review capture, explicit type request | a code pattern change | pre-write injection | the review batch removes it when the pattern is gone |
@@ -150,7 +151,7 @@ spike, then a formal document.
 | illustrate | `scenario` | `skills/_shared/tracks/sdd.md`, gate `sdd.illustrate` — once per capability, after that capability's `sdd.design` |
 | decompose | `plan` | `skills/_shared/tracks/sdd.md`, gate `sdd.decompose` |
 | runbook | `guide` | `skills/_shared/tracks/sdd.md`, gate `sdd.runbook` |
-| decision | `adr`, `rfc` | `skills/_shared/tracks/decision.md`, gate `decision.classify` |
+| decision | `rule`, `adr`, `rfc` | `skills/_shared/tracks/decision.md`, gate `decision.classify` |
 | research | `research`, `rnd`; optional `evidence` | `skills/_shared/tracks/research.md`, gate `research.frame` |
 | spike | timeboxed `rnd` | `skills/_shared/tracks/research.md`, gate `research.spike` |
 | describe | `spec`, `doc`, `guide`, `task-type` | `skills/_shared/tracks/describe.md`, gate `describe.read` |
