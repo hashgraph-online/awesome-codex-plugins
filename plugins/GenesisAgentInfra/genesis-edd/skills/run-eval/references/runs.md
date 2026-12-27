@@ -57,16 +57,370 @@ carries `--allow-env`, `--without-env` or `--yes`: add the names the user
 allowed, and no others. A suggested baseline carries `--expect` with the expectations file
 when that file is there.
 
-Runs need a running Docker daemon with the Compose plugin, and Harbor 0.27.0.
+Local runs need a running Docker daemon with the Compose plugin and Harbor 0.27.0.
 The CLI runs `harbor` from `PATH`, or the command in `GENESIS_EDD_HARBOR` as a
 JSON array, such as
 `GENESIS_EDD_HARBOR='["uvx","--from","harbor==0.27.0","harbor"]'`. Missing
 ones are `harbor_missing` and `docker_unavailable` (owner agent, layer
 machine): a machine problem, never a failing check.
 
-A run adds a few seconds per package to what the program itself takes, once
+Reuse the selected environment for the change. Only with no selection does a
+bare `run start` return two options and exit 2. Choose `--env docker` for local
+execution. Explicit `run start --env instabox` authorizes one upload; inherited
+Cloud requires `--authorize-upload` after fresh consent. `workflow status --env`
+only previews the target. No automatic fallback is allowed. Recording an unavailable baseline does not start a run.
+
+### InstaBox
+
+The sealed InstaBox task has no public network access. A separately
+configured [private browser](#private-browser-authorization) can provide
+read-only screen access to one approved site. If unavailable, report the
+affected pages. Never switch to local Docker without the user's explicit
+choice or substitute a simulated visit for a required live one.
+
+After reviewing and approving the upload, use `--env instabox` for a hosted run. The CLI submits one sealed package per
+attempt. The machine running the skill needs Python 3.10+ and an authenticated Cloud session. Existing operator-issued tickets remain supported through `GENESIS_EDD_RUNNER_URL` and `GENESIS_EDD_RUNNER_TOKEN`, or, on macOS and Linux only, `~/.config/genesis-edd/runner.json`; new users should use `edd cloud login`. Never put a ticket in the application repository. Check the staged build inputs and
+exclude secrets with `.dockerignore` before sending a project to the cloud.
+
+```sh
+edd workflow status <change> --env instabox --repo <app>
+edd run start <change> --env instabox --trial --result --jobs 1 --repo <app>
+```
+
+Before the first hosted run, sign in with `edd cloud login`; use `edd cloud status` to check the saved account and `edd cloud logout` to remove it from this machine (the ticket remains valid until it expires). The default is Genesis Cloud. To use a trusted custom server, override it with `edd cloud login --url https://<cloud-origin>` or set `GENESIS_EDD_CLOUD_URL`. Login prints a GitHub device authorization URL and code and saves the Genesis ticket, not the GitHub token, in an owner-only `~/.config/genesis-edd/runner.json` on macOS and Linux. Native Windows uses a user-scoped DPAPI-encrypted `runner.dpapi` instead. Do not copy a WSL ticket or ask for WSL, Bash, Docker or Harbor for Cloud. Use PowerShell with Git, Node.js and Python 3.10+ (`python`, `python3` or `py -3`). For model-backed runs on Windows prefer `--model-source prompt` for one run; saved model keys require macOS or Linux.
+
+New sign-ins last seven days from issuance with EDD 0.21.0 or later and an updated runner. Older plugins or runners use one hour. Sessions do not renew automatically; sign in again to replace an existing session. This does not change model key retention or VM quotas.
+
+The hosted runner starts Harbor 0.27.0 inside a fresh VM. It supports
+generated sealed tasks with a Python adapter and no host variables. For a
+standard hosted Eval (without a private browser), the CLI checks the live
+catalog once per run when official services are present. An offline catalog
+is not execution authority. Missing capabilities, changed routes or drift
+from the baseline's recorded service bindings stop the run before upload.
+`run.json` records official versions and digests under
+`environment_ref.cloud_bindings` and custom names under `compose_services`.
+
+In mixed tasks, only official services use the hosted bindings. Generated
+custom services run in the VM's sealed Compose network, not on the user's
+machine. A package with only custom services is currently unsupported on
+this path. Keep official service routes intact. Slack thread replies can
+be scheduled against shared input records with the generated recorder.
+Native services use vendor sandboxes: Stripe customer fields leave the VM,
+so use synthetic data only. An unavailable sandbox stops the run. Local
+Docker keeps these calls offline. The main container reads sealed evidence through a
+read-only mount. The bundled runner accepts up to 127 MiB of logs and video.
+Older deployments can limit the transfer to 32 MiB. Check
+`logs/attempt-1/receipt.json` for deletion status and
+`logs/attempt-1/remote/twins.json` for server events and initial and final
+states. A runner error or missing evidence is an infrastructure failure.
+For a cross-attempt stability check, inspect the case's `attempts.json`
+(comparisons), `check-results.json` and `reward.json` after all attempts.
+A single trial can legitimately report `unknown` before the comparison.
+Never merge trials from separate runs. A passing run outside a loop is not
+acceptance. Use local Docker for build-identity selection with `--affected`.
+
+### Direct Cloud recovery
+
+Run `edd run reconcile <change> --run <id>` yourself, including after a
+restart. It reads the original index and attempt ledgers, not a packed
+manifest. It uses GET only, including for an upload whose reply was lost.
+On supporting runners the request key binds the account, ledger and exact
+input. A refreshed ticket can recover a guarded job only when the same runner
+confirms ownership. `--recover-results` also verifies and caches completed
+results as `result.tgz`. This does not rewrite the original run, promote a
+baseline or authorize a new run. Never fabricate a manifest or share job files.
+
+- `admission_pending`: the old request can still arrive. Recheck after the
+  admission window (up to two minutes). For active jobs keep reading status.
+- `not_accepted`: the runner has fenced out late deliveries. No job was
+  accepted. `not_started` is an explicitly skipped case. Check scope and
+  approval before any new upload. An actual hourly refusal is separate.
+- `outcome_unknown`, `job_record_missing`, an expired job, an inaccessible
+  ledger or a binding mismatch is not permission to retry. Preserve evidence.
+  If access expired, sign in to the original account and check again.
+- A missing model offer means wait. Never replay a key handoff. Report
+  cleanup and model usage separately; handoff is not usage or an invoice.
+
+For a direct checkpointed Cloud baseline, head or trial, run
+`edd run resume <change> --run <id> --plan`. This only inspects and caches
+verified evidence. It checks the Spec, code, eval, runtime, model routing,
+expectations and exact archive bytes. A changed input needs a separate run.
+Never combine unrelated histories or hand-edit the checkpoint. Older runs,
+connected browsers and parallel joins have no such checkpoint.
+
+- `ready`, zero starts: run `edd run resume <change> --run <id>` yourself.
+  No upload, key prompt or model call. The linked run revalidates the evidence
+  and performs the normal scoring; the original run stays intact.
+- `ready`, positive starts: summarize the remaining scope, any replacement,
+  model route and possible charges. Obtain authorization for that scope. Run
+  `edd run resume <change> --run <id> --authorize-upload --approved-plan <digest>`
+  with the returned digest. For model use also give `--approved-by <name> --ref <ref>`.
+  Never reuse a previous one-run grant. A replacement requires positive proof
+  of no dispatch and successful cleanup, and is proposed at most once per slot.
+  An account start credit is not a model refund. If another interruption occurs,
+  follow the successor ID, not the original ID.
+- Otherwise wait for admission, quota or login, reconcile again, or report
+  the unresolved attempt. Never force a new run to bypass uncertainty.
+
+During an authorized submission, only the client may redeliver the identical
+bytes once under an open, server-guarded reservation. It never retries an
+unprotected write. Do not script retries. If reconciliation cannot finish,
+report progress and the short diagnostic ID (or run ID) only. Do not ask the
+user to copy logs, hashes or a support report between agents.
+
+### Model access
+
+Run `edd model inspect --repo <app>` before authoring. It checks bounded source
+hints without reading environment files or fetching saved credentials.
+Confirm the application's trusted route, then offer one-run access first.
+After explicit upload and model-use approval, the agent invokes and follows
+`run start` itself. The user only enters a dedicated key in the local masked
+dialog (Windows desktop, macOS, or Linux with zenity). It opens once per run,
+not once per case. Cancel, timeout or no desktop means stop before submission;
+never fall back automatically. For headless use offer an existing environment
+source from a trusted secret manager. Do not ask the user to run a long command.
+
+| Local choice | Setup | Explicit cloud source |
+| --- | --- | --- |
+| Only this run (recommended) | Agent starts `run start --env cloud --authorize-upload` with model options; user enters a key in the local dialog. | `prompt` |
+| Already configured | Provide `OPENAI_API_KEY` or `ANTHROPIC_API_KEY` to the CLI process from the user's secret manager. `model set --provider openai --ttl run` checks readiness without saving. | `environment` |
+| 1 hour or 24 hours | `model set --provider openai --ttl 1h` or `24h` | `keychain` |
+| Until removed | `model set --provider openai --ttl forever` | `keychain` |
+
+The last two choices use a hidden prompt on the user's terminal. A private pipe
+from a password manager can supply `--stdin`. Never paste a key into chat,
+an argument, a redirect from a plaintext file, or a project file. Replace
+`openai` with `anthropic` for Claude. By default, entries are scoped by canonical
+project directory and provider in macOS Keychain or Linux Secret Service
+with secret-tool. EDD refuses expired keys immediately and attempts deletion
+on next use or status check. The OS may retain the item until that check.
+Replacing or forgetting a key affects future attempts. The user controls the
+lifetime of their original environment variable and provider token.
+
+Run the setup commands locally from the trusted skill launcher. Example for
+a user who chose OpenAI and 1 hour, then explicitly approved a cloud trial:
+
+```sh
+edd model set --provider openai --ttl 1h --repo <app>
+edd model status --provider openai --repo <app>
+edd run start <change> --trial --result --env instabox --repo <app> \
+  --model-provider openai --model-source keychain --approved-by <name> --ref <approval-reference>
+edd model forget --provider openai --repo <app>
+```
+
+The last command removes a saved entry when the user requests removal.
+
+If the user requests reuse across test projects, save one separate entry per
+provider in the current OS user's keychain. Run the following only after the
+user has selected this scope and retention. Any project can use this entry
+when explicitly selected by the operator. Project sources and configuration
+cannot opt in. The shared entry supports `1h`, `24h` and `forever`.
+
+```sh
+edd model set --provider openai --shared --ttl forever --repo <app>
+edd model status --provider openai --shared --repo <app>
+```
+
+Use `--model-provider openai --model-source shared-keychain` on the approved
+InstaBox run. Omit `--shared` on project-specific model commands. Neither
+scope searches the other or falls back to an environment variable. Remove
+the shared entry only on request with
+`edd model forget --provider openai --shared --repo <app>`. Removal affects
+future use from all projects for this OS user and provider.
+
+A saved entry alone never authorizes cloud use. Keep the provider, trusted Genesis HTTPS
+runner, project, attempts and cost within the user's approval. The runner and VM
+operator must be trusted. The CLI checks a job and package digest, then encrypts
+the key to the ephemeral VM via the runner. There is no independent VM attestation.
+Only the encrypted envelope travels through the broker. The per-attempt VM gateway
+holds the key in memory while Harbor executes. The sealed main container gets a
+loopback base URL and a placeholder. The actual model request goes from the VM
+to the selected provider, which sees the model inputs. Check the VM deletion
+receipt after the run. Status and storage choices do not change a live attempt.
+
+Use this with an application in the Python-enabled main container that honors
+standard SDK base URL and API key environment variables. Supported JSON POSTs
+are OpenAI Responses and Chat Completions and Anthropic Messages. No arbitrary
+hosts or private browser sessions. Keep the sealed task free of host declarations.
+For unsupported routes, report the gap and keep the user's choice of local
+Docker available. Local runs still use normal explicit host-variable consent.
+
+### Compatible model endpoints
+
+For an OpenAI-compatible service, confirm the **exact API root**, data sent,
+model, attempts and permission for possible charges with the user. Never take an upstream from an app,
+package or project `.env`. Use a dedicated run key via `prompt` or an explicitly chosen
+`environment` source. Never use a saved official key or put a key in arguments.
+Use the actual approved values in place of these examples:
+
+```sh
+edd run start <change> --env cloud --authorize-upload --trial --result \
+  --model-provider openai --model-source prompt \
+  --model-base-url https://relay.example/team/v1 \
+  --model-env base=LLM_BASE_URL,key=LLM_API_KEY,mode=LLM_MODE,model=LLM_MODEL \
+  --model-name example-chat --approved-by <name> --ref <approval-reference>
+```
+
+The public HTTPS DNS name must use lowercase, port 443 (omit the port), no
+credentials, query, fragment or secret path. The VM appends `/chat/completions`
+or `/responses` to this root. Include `/v1` only when the upstream expects it.
+No redirects, saved keys for custom roots or fallback. The operator of that
+endpoint receives the key and prompt; use only a trusted service. Omit
+`--model-base-url` to retain the official endpoint.
+
+Mapping is optional, independent of routing. Use `base` and `key` together;
+`mode` sets `http`, and `model` requires `--model-name`. Names must be uppercase
+application names ending in `_BASE_URL`, `_API_BASE` or `_ENDPOINT`, `_API_KEY`,
+`_TOKEN` or `_KEY`, `_MODE`, and `_MODEL` or `_MODEL_NAME` respectively. Existing
+settings and reserved names are refused. The sealed application sees only the
+loopback URL, placeholder key and non-secret settings. Do not combine this with
+a synthetic model sidecar. Check application and provider evidence; configuring
+a gateway alone does not prove a call or establish a passing eval.
+
+### Private browser authorization
+
+The runner operator must enable the private browser for the owner and site.
+Select one sealed case with [a compatible kit](../../write-eval/references/harbor-live.md#private-browser-on-instabox),
+`desktop: true`, one exact HTTPS origin and a read-only test account. The
+candidate sees approved page images and the runner records the worker
+browser. Confirm that the account's visible data may be shared this way.
+Keep passwords, cookies and sign-in codes off the command line and out of chat.
+
+1. Check `edd browser status --origin https://books.example`. A current
+   `saved` profile can be checked again at run time. If the service is
+   `unavailable`, verify your Cloud session and the runner policy before retrying.
+2. For `login_required`, with the owner's consent run
+   `edd browser connect --origin https://books.example --consent`.
+   Run it on the owner's computer. When `opened` is true, the default
+   browser opens a private sign-in desktop. Keep the returned `request`
+   for cancellation. The owner verifies the site, signs in personally
+   with recording off and checks the account. Never ask them to share
+   the link or copy a local browser profile.
+3. The owner closes sensitive pages, approves recording the work screen
+   if they agree and clicks **Finish sign-in** in that tab. No CLI save is
+   needed. Check `edd browser status --origin https://books.example`
+   again. On `awaiting_owner`, wait for the existing request. Do not
+   reconnect or launch a job. `expires_at` is in Unix seconds. Proceed
+   only after `saved`. If opening failed, check whether cancellation
+   succeeded. To cancel a pending sign-in, use the matching request with
+   `edd browser abort --origin https://books.example --request ID`.
+   To revoke saved access with the owner's consent, use
+   `edd browser revoke --origin https://books.example --consent`.
+
+   On legacy runners that explicitly direct you to `browser save`, the
+   owner uses the operator's private display and separately approves
+   `edd browser save --origin https://books.example --request ID --consent`.
+   Recheck status after saving.
+4. Once the user chooses InstaBox and authorizes this site for the requested
+   run, add `--browser-origin` to that run only. Preserve cost approvals,
+   the run plan and scope. The following command runs a requested trial of
+   a single-package change.
+
+   ```sh
+   edd run start <change> --trial --result --env instabox --browser-origin https://books.example --repo <app>
+   ```
+
+Before a live run, check the selected account in the approved worker
+context. A different or newly created context can still be anonymous.
+An HTTP 403 alone is insufficient evidence that a person needs to log in.
+When access is lost mid-run, preserve the partial evidence and stop the
+affected attempt. Any sign-in belongs on the private unrecorded desktop.
+Check for earlier side effects before starting another attempt. Never
+splice recordings or silently switch the source to a simulation.
+
+The CLI checks for a saved session before upload. The provider rechecks
+access when the job starts. After a connected execution error, the CLI
+checks session status once more. It includes `browser_recovery` only
+when the provider now requires sign-in or reports a pending request. This status cannot establish
+the cause of the earlier error. Check for prior side effects and ask
+the owner before retrying. Keep the original failure and its evidence.
+
+A login wall, expired session or missing screen
+evidence leaves the business outcome unverified. Each attempt has one
+`desktop_recording`, the private browser video at `logs/attempt-N/browser.mp4`
+(N starts at 1). The CLI checks the video against the adjacent `browser.json`
+and matches its trial name to the Harbor result. The VM desktop is never a
+fallback. Keep the video private. Review the `audit.screen` steps in
+`logs/attempt-N/receipt.json` and check the visible selection
+against the service receipts. A click alone cannot prove a write or consent.
+An [input binding plan](../../write-eval/references/commands.md#input-bindings)
+remains advisory even with a saved session.
+
+### Desktop recordings
+
+A journey with `desktop: true` starts recording automatically. For the
+[private browser](#private-browser-authorization), the runner records the
+browser display directly. In other runs, the selected adapter and its own
+browser must use the same local X11 display. See
+[image prerequisites](../../write-eval/references/environment.md#recording-the-candidate-display).
+For those local displays, one encoder runs inside the main container from before adapter setup through
+the last call. On InstaBox this happens inside the VM. No screen polling from
+the user's computer is needed. The recording captures only what is visible.
+A headless browser, an API call or a background tab can produce real service
+activity with no visible navigation.
+
+`run start --result` returns the local MP4 in
+`cases[].trials[].desktop_recording`. `run show` keeps the case-relative path
+under `attempts`. `desktop_metadata` reports duration and capture time in
+seconds, frame count, dimensions, bytes and SHA-256. `black_display` warns
+when the display stayed black. A non-black frame alone proves no particular
+activity. The CLI checks any supplied archive, VM and capture digests.
+For measured recordings it also checks the downloaded MP4 frame table,
+dimensions and duration against the receipt. This check needs no local
+media tools. It does not decode every frame or judge the visible actions.
+
+If a status read or result download is interrupted, the client can retry
+the same job twice. It never resubmits the job automatically. Deleting a
+finished job's result only clears the remote archive. Verify VM removal in
+the separate `machine_deleted` field of the runner receipt.
+
+- `complete` means the measured capture covered the run. A failed business
+  check can still have a complete recording.
+- `diagnostic` means the attempt, its evidence or the capture was interrupted
+  or rejected. The CLI preserves a readable movie when the runner returned
+  one. Machine loss or a forced shutdown can prevent finalization or retrieval.
+- `legacy` means a recording predates capture measurements.
+
+A missing, corrupt or short requested recording is reported as
+`desktop_recording_error`. Review failed attempts in `logs/`. Keep recordings
+private because the display can include user data.
+
+### Daytona
+
+Use Python 3.12 or newer. Install with
+`uv tool install --python 3.12 'harbor[daytona]==0.27.0'` or set
+`export GENESIS_EDD_HARBOR='["uvx","--python","3.12","--from","harbor[daytona]==0.27.0","harbor"]'`.
+Provide `DAYTONA_API_KEY` or both `DAYTONA_JWT_TOKEN` and
+`DAYTONA_ORGANIZATION_ID` to the runner. Reserve `DAYTONA_*` for Harbor.
+
+```sh
+edd workflow status <change> --env daytona --repo <app>
+edd run start <change> --env daytona --trial --result --repo <app>
+```
+
+Harbor creates a sandbox for each attempt, runs Compose there, retrieves
+the logs and removes the sandbox. The CLI stages each selected package in
+a private temporary directory. A project-root Compose build using
+`${GENESIS_EDD_REPO}` gets Git-visible source filtered by Docker ignore
+rules, plus its Dockerfile. Kit references under `${GENESIS_EDD_HARNESS}`
+use the kit's `environment/` and `standins/` directories. Keep secrets
+out of the task and source. Use portable base images or build their
+dependencies in the Dockerfile. A local image tag needs a registry
+accessible from the sandbox. Project links and private configuration in
+the task can block staging. The CLI removes its temporary copy on exit.
+
+Daytona runs record `environment_ref.backend` and report `backend` in
+the result. A local run uses Docker. Older records can omit the backend field.
+`--affected` uses local Docker build identities. On Daytona use a full run
+or select packages with `--case`. Fixture proofs through `eval check` still
+run locally. If authentication fails, report the execution error and
+unknown checks. After an interrupted cloud run, check the sandbox in Daytona.
+
+### Timing and concurrency
+
+A local run adds a few seconds per package to what the program itself takes, once
 its image is built, and packages run at the same time. The first build of an
-image, a slow program or a model call takes longer. Before a run starts, the
+image, a slow program or a model call takes longer. Before a local run starts, the
 CLI builds the image of every package it could run, to record each package's
 build identity ([build-identity.md](build-identity.md)); Harbor's own build then finds the layers
 built, and the builds count in the run's minutes. Progress goes to stderr
@@ -76,7 +430,7 @@ host's wait operation across tool yields. Give progress updates while
 waiting; do not launch repeated status commands or duplicate runs. Read
 redirected output as complete only after the process exits.
 `--timeout MIN` is the time each attempt of a package may take (default 30).
-A run that is stopped midway can leave Harbor's containers behind:
+A local run that is stopped midway can leave Harbor's containers behind:
 `edd run cleanup <change> --run <id>` removes the containers, networks and
 volumes of that run's Harbor projects, and nothing else.
 
@@ -415,3 +769,14 @@ When `.genesis/` or the kit is reached through a symbolic link, it reports
 `records_unreadable` (owner user, layer machine) and leaves the layers it
 cannot read empty. Each command still enforces its own gates. `workflow check`
 is the same command.
+
+## Required transfers between services
+
+A journey with an explicitly required handoff includes the runtime check
+`handoff.<callback record>` in its results, comparison and combined reward.
+It verifies the actual callback input and one matching accepted write using
+both logs of that same attempt. Inspect the interaction in `behavior.json`
+for a mismatch. The original Harbor reward covers only the in-sandbox
+checks. The EDD result includes the host check. Keep the private callback
+log inside the run. A matched simulated action proves neither a human
+decision nor a live delivery.

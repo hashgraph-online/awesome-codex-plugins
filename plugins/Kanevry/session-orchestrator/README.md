@@ -5,15 +5,30 @@
 
 # Session Orchestrator
 
-**Your coding agents get an agreed plan, a check after each round of changes and a handover to the next session.**
+**Your AI coding agent, with a plan, a check and a memory.**
+
+It agrees on a plan with you, runs your tests after each round of changes, and writes notes in your repo so the next session can continue.
 
 [![Tests](https://github.com/Kanevry/session-orchestrator/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/Kanevry/session-orchestrator/actions/workflows/test.yml)
 [![npm](https://img.shields.io/npm/v/session-orchestrator)](https://www.npmjs.com/package/session-orchestrator)
-[![Version](https://img.shields.io/badge/version-5.22.0-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-5.24.0-blue.svg)](https://github.com/Kanevry/session-orchestrator/blob/main/CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Website](https://img.shields.io/badge/website-session--orchestrator.com-blue)](https://session-orchestrator.com)
 
 <br clear="left">
+
+Install in Claude Code (other platforms: [Install](#install)):
+
+```text
+/plugin marketplace add Kanevry/session-orchestrator
+/plugin install session-orchestrator@kanevry
+```
+
+## What runs and what leaves your machine
+
+Runs on your machine. Two background checks are on by default: an update check against npm, and a security check that sends the package names and versions from your lockfile to OSV. You can switch off each one. Telemetry only with your consent.
+
+[See what the hooks do, how to turn off each check and how to verify a release](https://session-orchestrator.com/trust) or read the [security policy](SECURITY.md#scope).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Kanevry/session-orchestrator/main/docs/img/lifecycle-dark.svg">
@@ -22,14 +37,14 @@
 
 ## Who it is for
 
-- People who run Claude Code, Codex CLI, Cursor IDE or Pi on a git repository and want an agreed plan before the agents start.
+- People who run Claude Code, Codex CLI, Cursor IDE or [the Pi coding agent](https://pi.dev) on a git repository and want an agreed plan before the agents start.
 - People who want a check after each round of changes and a written handover to the next session.
 - People who want it free (MIT) and local: it writes plain text into your repository, with no account and no server of its own. By default it makes two background connections, an update check against npm and a security check (Node release index, CISA KEV feed, and the names and versions of your lockfile packages sent to OSV; for GitHub remotes also `gh`); you can switch both off (see [SECURITY.md](SECURITY.md)). Usage telemetry stays off until you consent.
 
 ## What you need
 
 - Node.js 24 or later.
-- macOS or Linux (checked before every release). Windows is best effort: it runs and has a native smoke test in CI, but there is no native acceptance before each release; reported bugs get fixed (details in [docs/install.md](docs/install.md)).
+- macOS or Linux (checked before every release). Windows: supported, but tested less than macOS and Linux. It has a native smoke test in CI, but no native acceptance check before each release; reported bugs get fixed (details in [docs/install.md](docs/install.md)).
 - A git repository.
 - One of Claude Code, Codex CLI (0.160 or later), Cursor IDE or Pi. Claude Code has no declared minimum version.
 - Optional: `glab` for GitLab or `gh` for GitHub, only if you want issues and merge requests filed there.
@@ -37,14 +52,18 @@
 
 ## Install
 
-In Claude Code:
+In Claude Code, run the two commands at the top of this README.
 
-```text
-/plugin marketplace add Kanevry/session-orchestrator
-/plugin install session-orchestrator@kanevry
+Not installed yet? Let your agent read the docs first through the public, read-only [docs server](https://session-orchestrator.com/mcp) `https://mcp.session-orchestrator.com/mcp` (MCP). It offers search, fetch, a skills list, a Session Config check and release notes; no login, nothing stored. Pick your client:
+
+```bash
+claude mcp add --transport http session-orchestrator-docs https://mcp.session-orchestrator.com/mcp
+codex mcp add session-orchestrator-docs --url https://mcp.session-orchestrator.com/mcp
+gemini mcp add -t http session-orchestrator-docs https://mcp.session-orchestrator.com/mcp
+code --add-mcp '{"name":"session-orchestrator-docs","type":"http","url":"https://mcp.session-orchestrator.com/mcp"}'
 ```
 
-Not installed yet? Let your agent read the docs first: add the read-only [docs server](https://session-orchestrator.com/mcp) (MCP) with one URL, nothing to install.
+Cursor: open this install link (GitHub does not render `cursor://` links, so copy it into your browser): `cursor://anysphere.cursor-deeplink/mcp/install?name=session-orchestrator-docs&config=eyJ1cmwiOiJodHRwczovL21jcC5zZXNzaW9uLW9yY2hlc3RyYXRvci5jb20vbWNwIn0=`
 
 Codex CLI, Cursor IDE, Pi, upgrade and uninstall: [docs/install.md](docs/install.md). The guide also covers [installing the Lead add-on](docs/install.md#add-on-lead-session-orchestrator).
 
@@ -52,7 +71,7 @@ The npm release check installs the tagged version in a clean Node.js 24 environm
 
 For releases published by the trusted workflow, the version's npm page links to the source commit and build workflow under Provenance. [npm package](https://www.npmjs.com/package/session-orchestrator)
 
-**[Website](https://session-orchestrator.com)** ([Deutsch](https://session-orchestrator.com/de)) · **[Commands](https://session-orchestrator.com/commands)** · **[User guide](docs/USER-GUIDE.md)** · [Changelog](CHANGELOG.md)
+**[Website](https://session-orchestrator.com)** ([Deutsch](https://session-orchestrator.com/de)) · **[Commands](https://session-orchestrator.com/commands)** · **[User guide](docs/USER-GUIDE.md)** · [Changelog](https://github.com/Kanevry/session-orchestrator/blob/main/CHANGELOG.md)
 
 > **Beta:** 15 free seats in the agenticbuilders Pass for Session Orchestrator users. You learn to get real work done with Claude Code and agents. In return you tell me for 14 days what helped. Want a seat? [agenticbuilders.at/so](https://agenticbuilders.at/so?utm_source=session-orchestrator&utm_medium=readme#beta)
 
@@ -105,6 +124,6 @@ The destructive-command guard has 18 rules. When its hook is active, 14 rules bl
 
 ---
 
-[User guide](docs/USER-GUIDE.md) · [Install](docs/install.md) · [Components](docs/components.md) · [Telemetry](docs/telemetry.md) (off unless you turn it on) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Issues](https://github.com/Kanevry/session-orchestrator/issues) · [MIT](LICENSE) · [Privacy](https://session-orchestrator.com/datenschutz) · [npm](https://www.npmjs.com/package/session-orchestrator) · [All docs](docs/README.md)
+[User guide](docs/USER-GUIDE.md) · [Install](docs/install.md) · [Components](docs/components.md) · [Telemetry](docs/telemetry.md) (off unless you turn it on) · [Contributing](https://github.com/Kanevry/session-orchestrator/blob/main/CONTRIBUTING.md) · [Security](SECURITY.md) · [Issues](https://github.com/Kanevry/session-orchestrator/issues) · [MIT](LICENSE) · [Privacy](https://session-orchestrator.com/datenschutz) · [npm](https://www.npmjs.com/package/session-orchestrator) · [All docs](docs/README.md)
 
-Provided as-is: a community project with best-effort maintenance and no SLA. Independent, and not affiliated with or endorsed by Anthropic, OpenAI or Cursor. The method is taught at [agenticbuilders.at](https://agenticbuilders.at/?utm_source=session-orchestrator&utm_medium=readme); the plugin is free and does not need the courses.
+Provided as-is: a community project maintained by one person, with no SLA. Independent, and not affiliated with or endorsed by Anthropic, OpenAI or Cursor. The method is taught at [agenticbuilders.at](https://agenticbuilders.at/?utm_source=session-orchestrator&utm_medium=readme); the plugin is free and does not need the courses.

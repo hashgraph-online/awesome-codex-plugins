@@ -1,0 +1,7 @@
+{
+  "name": "e2e-plugin",
+  "private": true,
+  "dependencies": {
+    "e2e": "0.26.1"
+  }
+}

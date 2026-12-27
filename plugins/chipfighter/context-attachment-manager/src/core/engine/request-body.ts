@@ -5,14 +5,21 @@ import zlib from "node:zlib";
 import { MAX_BODY_DECODE_BYTES, parseBody, withZlibSlot, type ParsedBody } from "./transport.ts";
 
 const MIB = 1024 ** 2;
-export function requestLimit(codex: boolean): number {
+const STREAM_AFTER = 4 * MIB;
+export function requestLimit(streamable: boolean): number {
   const setting = process.env.CAM_MAX_BODY_MIB?.trim() ?? "";
   const mib = Number(setting);
   if (/^\d+$/.test(setting) && mib >= 1 && mib <= 512) return mib * MIB;
-  return codex ? 256 * MIB : MAX_BODY_DECODE_BYTES;
+  return streamable ? 256 * MIB : MAX_BODY_DECODE_BYTES;
 }
 
-export class BodyTooLarge extends Error {}
+export class BodyTooLarge extends Error {
+  limit?: number;
+  constructor(limit?: number) {
+    super("request body too large");
+    this.limit = limit;
+  }
+}
 type Reader = { write: (chunk: Buffer) => void; finish: () => Pick<ParsedBody, "text" | "json"> };
 type IncomingBody = { streamed: false; original: Buffer; decoded: Buffer | null; parsed: ParsedBody | null }
   | { streamed: true; decodedBytes: number; parsed: ReturnType<Reader["finish"]> };
@@ -38,7 +45,7 @@ export async function readManagedBody(req: IncomingMessage, encoding: string | u
     if (size > limit) throw new BodyTooLarge();
     // Keep small requests byte-for-byte for the usual pass-through and retry paths. Once
     // streaming starts, release both representations and forbid fallback to the raw request.
-    if (!reader && startReader && size > 4 * MIB) {
+    if (!reader && startReader && size > STREAM_AFTER) {
       reader = startReader();
       for (const part of decoded) reader.write(part);
       raw.length = decoded.length = 0;
@@ -64,7 +71,12 @@ export async function readManagedBody(req: IncomingMessage, encoding: string | u
       await withZlibSlot(() => new Promise<void>((resolve, reject) => {
         writing = error => error ? reject(error) : resolve();
         if (chunk) decoder.write(chunk, writing);
-        else decoder.end(writing);
+        else {
+          // Writable completion may precede a trailer/checksum error. Wait for
+          // the last decoded byte and the readable side's successful end.
+          decoder.once("end", resolve);
+          decoder.end();
+        }
       }));
     } catch (error) {
       // Keep the existing corrupt-gzip fallback only when the complete bounded original is
@@ -84,12 +96,17 @@ export async function readManagedBody(req: IncomingMessage, encoding: string | u
       if (received > wireLimit) throw new BodyTooLarge();
       if (identity) accept(chunk);
       else {
-        if (!reader) raw.push(chunk);
+        if (!reader && !(startReader && invalid && received > STREAM_AFTER)) raw.push(chunk);
         await inflate(chunk);
       }
     }
     await inflate();
     if (invalid && received > limit) throw new BodyTooLarge();
+    // A bad header can fail before the reader sees any decoded bytes. Never
+    // turn that into a pass-through for a large upload or ignore a trailing body.
+    if (startReader && decoder && (reader || received > STREAM_AFTER) && (invalid || decoder.bytesWritten !== received)) {
+      throw new Error("incomplete compressed request");
+    }
     if (reader) return { streamed: true, decodedBytes: size, parsed: reader.finish() };
     const original = join(identity ? decoded : raw);
     const result = invalid ? { decoded: null, parsed: null } : parseBody(identity ? original : join(decoded), undefined, limit);

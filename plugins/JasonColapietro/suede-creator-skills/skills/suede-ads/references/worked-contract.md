@@ -21,3 +21,9 @@ Reconcile spend/lead totals to the export, check currency and conversion windows
 ## Coverage and routing
 
 Suede paid-acquisition operating system for channel choice, campaign structure, audiences, bidding, budget pacing, negative keywords, retargeting, B2B and ABM playbooks, and kill-or-scale decisions, with platform facts checked in October 2026 (Meta Andromeda and attribution windows, Performance Max controls). Use when planning, auditing, or optimizing paid campaigns on Google, Meta, LinkedIn, X, TikTok, or comparable platforms. NOT FOR: producing ad copy or creative variants (use suede-ad-creative), implementing tracking (use suede-analytics), attribution models or reconciliation (use suede-attribution), or the landing page (use suede-site-alchemy).
+
+## Decision check
+
+At the weekly read, choose one instruction per campaign: hold, fix, test or investigate. Investigate takes precedence if two tags count the same order or the conversion lag is still open. A test needs a named hypothesis, budget and stopping rule; a proposed action is not permission to adjust spend.
+
+- [Weekly review: decision and evidence](operating-check.md)

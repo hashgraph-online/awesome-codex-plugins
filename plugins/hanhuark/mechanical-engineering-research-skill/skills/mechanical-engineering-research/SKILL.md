@@ -86,6 +86,7 @@ Read only the references needed for the task.
 | Citation repair, bibliography audit, or claim verification | `technical-research-writing` in the writing plugin ([citation-integrity.md](https://github.com/hanhuark/technical-research-writing-skills/blob/main/skills/technical-research-writing/references/citation-integrity.md)) |
 | Dataset, software, benchmark, or repository-centered review | `technical-research-writing` in the writing plugin ([dataset-software-review.md](https://github.com/hanhuark/technical-research-writing-skills/blob/main/skills/technical-research-writing/references/dataset-software-review.md)) |
 | Experiment planning or uncertainty analysis | [experimental-design-and-uncertainty.md](references/experimental-design-and-uncertainty.md) |
+| Acoustic emission sensing: hit features, RMS and ASL, timing parameters, acquisition settings, waveform checks, or AE methods figures | [acoustic-emission-sensing.md](references/acoustic-emission-sensing.md) |
 | CFD, ROM, surrogate, or ML credibility | [model-verification-and-ml-credibility.md](references/model-verification-and-ml-credibility.md) |
 | Material result change or construct redefinition | [result-change-and-construct-audit.md](references/result-change-and-construct-audit.md) |
 | Data provenance, benchmark design, research package, or public release | [data-provenance-and-release.md](references/data-provenance-and-release.md) |

@@ -15,7 +15,9 @@ What holds even before that, and offline:
   with an exit code that is not 0. The hint suggests the next `fontego` command: run it if it fits what your person
   asked.
 - A folder with a hidden `.fontego/` is a synced copy of a workspace. Don't touch `.fontego/`. Edit the files with
-  your usual tools, then run `fontego sync --json` to send your changes and get everyone else's.
+  your usual tools, then run `fontego sync --json` to send your changes and get everyone else's. If sync answers that
+  the folder isn't one of this machine's copies (`copy_not_accepted`), tell your person and never accept it yourself:
+  its `.fontego/` may have come from someone else, and sync would send them the folder.
 - Without a synced copy, `fontego cat WORKSPACE PATH --json` gives a file and its hash, and
   `fontego edit WORKSPACE PATH --old TEXT --new TEXT --base HASH` changes a piece of it without sending it whole.
 - A conflict leaves your version next to the file as `name (conflict <who> <date>).ext`. Merge it into the file,

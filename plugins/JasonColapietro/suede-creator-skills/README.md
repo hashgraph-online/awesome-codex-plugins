@@ -28,7 +28,7 @@ Every skill is a folder with a readable `SKILL.md`. Each name below links to tha
 
 <a name="spec-ship"></a>
 
-### Ship · 14
+### Ship · 15
 
 *Get the change built, reviewed, and merged.*
 
@@ -44,6 +44,7 @@ Every skill is a folder with a readable `SKILL.md`. Each name below links to tha
 | [`suede-ci-gate`](skills/suede-ci-gate) | Code review & CI | “fix a required check stuck pending” |
 | [`suede-code`](skills/suede-code) | Code review & CI | “review this PR” |
 | [`suede-parity-contract`](skills/suede-parity-contract) | Code review & CI | “these app and web thresholds disagree” |
+| [`suede-v2-simplifier`](skills/suede-v2-simplifier) | Code review & CI | “simplify this code without breaking behavior” |
 | [`android-app-factory`](skills/android-app-factory) | Apps: iOS & Android | “build an Android app” |
 | [`site-to-ios-app`](skills/site-to-ios-app) | Apps: iOS & Android | “turn this site into an iOS app” |
 | [`suede-app-rea`](skills/suede-app-rea) | Apps: iOS & Android | “Which Android split implements this screen?” |
@@ -261,7 +262,7 @@ Exposes 12 tools (`list_suede_skills`, `list_suede_specialties`, `search_suede_s
 <!-- listings:start -->
 Listed on [skills.sh](https://www.skills.sh/jasoncolapietro/suede-creator-skills) · [SkillsMP](https://skillsmp.com/creators/jasoncolapietro/suede-creator-skills) · [SkillsLLM](https://skillsllm.com/skill/suede-creator-skills) · [Skills Directory](https://www.skillsdirectory.com/authors/jasoncolapietro) · [ClaudSkills](https://claudskills.com/author/jasoncolapietro/) · [Awesome Claude Plugins](https://awesomeclaudeplugins.com/JasonColapietro/suede-creator-skills) · [PyPI](https://pypi.org/project/suede-creator-skills/) · [Official MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.JasonColapietro%2Fsuede-skills-mcp/versions/latest) · [npm](https://www.npmjs.com/package/suede-skills-mcp) · [Glama](https://glama.ai/mcp/servers/JasonColapietro/suede-creator-skills) · [MCP Market](https://mcpmarket.com/server/suede-creator-skills) · [Ext Ops Panel](https://extops.dev/plugins/mcp/io.github.JasonColapietro/suede-skills-mcp) · [Awesome Claude Skills (awesomeclaude.ai)](https://awesomeclaude.ai/awesome-claude-skills) · [VoltAgent/awesome-agent-skills](https://github.com/VoltAgent/awesome-agent-skills) · [Trendshift](https://trendshift.io/repositories/82031).
 
-All 36 directories, registries and curated lists: [skills.suedeai.ai/listings.html](https://skills.suedeai.ai/listings.html)
+All 34 directories, registries and curated lists: [skills.suedeai.ai/listings.html](https://skills.suedeai.ai/listings.html)
 <!-- listings:end -->
 
 ## Try a skill in Claude Code or Codex right now
@@ -314,7 +315,7 @@ Suede Skills gives founders, marketers, and small teams reusable workflows for S
 
 These are **public, broadly reusable, open-source skill folders**, installable from one path. Every `skills/<name>/SKILL.md` is readable on GitHub. The pack also covers campaign planning, code review, app delivery, and music release prep. Original work is MIT licensed; adapted components keep their upstream licenses, listed in [NOTICE.md](NOTICE.md). No binaries, no telemetry, no accounts.
 
-<img src="docs/assets/readme/pack-map.svg" alt="The pack at a glance: 80 skills in six specialties. Ship 14, Craft 11, Get found 22, Demand channels 9, Revenue and retention 12, Strategy and rights 12, each broken into lanes with every skill listed." width="100%">
+<img src="docs/assets/readme/pack-map.svg" alt="The pack at a glance: 81 skills in six specialties. Ship 15, Craft 11, Get found 22, Demand channels 9, Revenue and retention 12, Strategy and rights 12, each broken into lanes with every skill listed." width="100%">
 
 ## Suede Awesome Everything
 
@@ -336,7 +337,7 @@ The SEO skill is [listed on seoskills.sh](https://seoskills.sh/jasoncolapietro/s
 <details>
 <summary>Project badges and listings</summary>
 
-[![Skills: 80](https://img.shields.io/badge/skills-80-c8a96e?labelColor=080808)](#the-skills)
+[![Skills: 81](https://img.shields.io/badge/skills-81-c8a96e?labelColor=080808)](#the-skills)
 [![Licenses: MIT + BSD](https://img.shields.io/badge/licenses-MIT_%2B_BSD-c8a96e?labelColor=080808)](NOTICE.md)
 [![Claude Code](https://img.shields.io/badge/Claude_Code-plugin-c8a96e?labelColor=080808)](#install-in-30-seconds)
 [![Codex](https://img.shields.io/badge/Codex-plugin-c8a96e?labelColor=080808)](#install-in-30-seconds)

@@ -1,6 +1,6 @@
 ---
 name: amq-lead
-version: 0.254.0 # x-release-please-version
+version: 0.287.0 # x-release-please-version
 description: "Lead an AMQ fleet when assigning work, checking stalled seats, reviewing a worker result, deciding whether to merge, running a retrospective, or escalating a decision to the owner. Not for sending one message (use amq-cli) or for reading the board alone (use amq-board)."
 metadata:
   short-description: The lead's loop for a fleet of agents on AMQ
@@ -23,9 +23,11 @@ Check board freshness (`amq-board sync`) before dispatching; see `amq-board` and
 | Assign / move / land / finish | `amq dispatch assign\|move\|land\|finish <item> ...` |
 | Retrospective | `amq-board retro` (paired with `amq-remote dialogs` for recurring permission waits) |
 
+- Retro `ask_routes` compares per-seat owner questions sent through AMQ with retained, resolved question dialogs left in chat. It reports counts only, never prompt text. Permission dialogs and foreign roots are excluded; old records without a question kind are unknown. A missing, ambiguous, or reused binding keeps its count with `seat_unresolved`; do not assign it by display text. Unreadable history marks dialog counts unavailable without hiding the rest of retro.
 - Handle owner messages before agent mail; record standing rulings where seats read them.
 - **Forwarding to a coordinator:** When you lead a team under a coordinator and the owner writes to you directly, forward the owner's exact words for an instruction, decision, approval, or standing order (and when unsure), not chat, questions, or status. Default to `amq send --notify passive`; wake only when the words ask the coordinator to act now. Keep origin identity with the copy; a forwarded copy does not prove owner authorship or grant execution permission.
-- For a silent or late seat: inspect its evidence first (`amq-remote bindings` shows an open approval dialog — tell the owner, do not replace). Ask once by a named time; if no answer, reassign with `amq dispatch move` (arrange transfer if edits exist).
+- When dispatching a promoted owner instruction, send the assignee a todo with `--refs <instruction-id>`. The assignee's scoped status on that todo resets the board's overdue clock. An unlinked todo or another seat's status does not.
+- For a silent or late seat, the notified lead is the first responder: diagnose before escalating with the existing read-only check (`amq wake check --me <seat> --json`, plus `amq-remote bindings`, which shows an open approval dialog — tell the owner, do not replace). Never infer a dead wake from silence alone; a stall is not proof the wake died. When owner action is genuinely required, send **one** request naming the exact remedy and the affected work; skip a second request if the owner already holds the same actionable instruction. Ask the seat once by a named time; if no answer, reassign with `amq dispatch move` (arrange transfer if edits exist). If the lead itself is down, the direct owner path stays. Owner visibility, wake authority and restart checks are unchanged.
 - Prioritize finishing/reviewing started work before dispatching new work.
 
 ## Briefs and bead minimum
@@ -83,13 +85,59 @@ amq reply --id <todo-id> --kind status --labels done \
 
 ## Owner decisions (`user`)
 
-See `amq-cli` ("Ask the owner without stopping") and [message-format.md](../amq-cli/references/message-format.md#decision-for-the-owner) for exact commands and `context.decision` fields.
+See `amq-cli` ("Ask the owner without stopping") and [message-format.md](../amq-cli/references/message-format.md#decision-for-the-owner) for exact commands and `context.decision` fields. Add `context.triage` when it helps the owner sort the question: `look_for`, `effort` (`glance`, `minutes` or `deep`), and at most 3 `links` (`https`, or loopback `http`).
 
 - **Two-way door (undoable):** decide yourself and record `--kind decision` (`door: two-way`, `decided`, `task_ref`, one decision per record — never batch) before acting; the owner has 24h to overrule.
 - **One-way door (irreversible):** ask `user` (`--kind question`, `door: one-way`, `task_ref`) and wait before finishing (an agent never sends `decided` on one; reaching In review/Shipped without an answered question raises `door_without_go`).
 - **Owner-only decision:** send as a question or `decision` bead, never a Backlog task.
+
 - **Ruling:** when work would block on an undoable choice, label `ruling` with undo path and 24h clock and act now.
 - **No default, ever,** for deleting, publishing, deploying, spending, or speaking for the owner. Ask with no follow-up clock and continue other work.
+
+### Owner review audit (opt-in)
+
+Enable this only in the user's `~/.amq/board.json`, with
+`{"owner_audit":{"enabled":true,"max_findings":5}}`. The cap is 1–10.
+Neither `sync` nor the gate sends a question or starts a timer. After a fresh
+sync, run `amq-board retro --gate owner-audit --json`: exit 0 means due, 3
+means not due, and 1 means error. When due, obtain the batch once with
+`amq-board retro --owner-audit-batch --json` and send exactly its `subject`,
+`context`, and `question_text`:
+
+```sh
+amq send --from-session '<batch session>' --session '<owner session>' --me lead --to user --kind question --labels owner-audit --follow-up 48h --subject '<subject>' --context '<context JSON>' --body '<exact question_text>'
+```
+
+The emitted `session` and `context.owner_audit.session` are the same public
+session handle; an empty handle means the base root. Send from that session
+to the session containing `user`. Omit `--from-session` for an empty handle,
+and omit `--session` when the owner is in the base root. Never replace the
+handle with a filesystem path or edit the emitted context. The `owner-audit`
+label is required, and you must be the unique declared lead of the batch
+session. The board accepts only a retained question and review copy for that
+session. The owner's exact sent record proves the answer; its exact question
+reference then joins it to the batch's review root. The question must have an
+owner copy in that proved sent root. Identical message IDs in two sessions
+do not join, and retained copies do not duplicate a ledger finding. New
+batches require a unique declared lead. Later roster changes never rewrite
+proved decisions, and every recognized audit question still suppresses a
+duplicate proposal even if its session can no longer receive controls.
+
+Do not add finding prose. Each Inbox finding shows its task-tag miss name and
+severity, starts at 1, and links to the exact retained review text. The
+owner gets three choices per finding and sends one typed
+`review_disposition` decision; browser-only context fields are dropped. The
+CLI equivalent is in the exact question text. Declining uses a decision
+labelled `owner-audit-declined,done`, with no dispositions.
+
+Every quality-loop owner question carries the `quality-loop` label. The
+existing `quality-proposal` label also marks a tuner question. Open audit or
+quality-loop questions suppress a new batch; an answered one does not. An
+open or declined batch also retains the seven-day cooldown. Do not bypass a
+not-due reason. A board carrying a harness session marker refuses only
+owner-proof audit decisions and declines with `Restart the board from the
+service or an owner terminal`. Plain answers, sends, dispatch, and retro fixes
+keep their normal behavior. Do not strip the marker.
 
 ## Completion check
 

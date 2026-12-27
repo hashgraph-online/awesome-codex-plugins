@@ -52,7 +52,7 @@ def _blender(a):
              "samples": a.samples, "look": a.look, "transparent": a.transparent or None,
              "save_blend": a.save_blend}
     cfg.update({k: v for k, v in given.items() if v is not None})
-    return blender.render(P(a.src), P(a.out_dir), mp4=P(a.mp4) if a.mp4 else None, **cfg)
+    return blender.render(P(a.src), P(a.out_dir), mp4=P(a.mp4) if a.mp4 else None, preset=a.preset, **cfg)
 
 
 def _recipe(a):
@@ -110,6 +110,8 @@ def _add_render(sub) -> None:
     s.add_argument("src"); s.add_argument("out_dir")
     s.add_argument("--mp4"); s.add_argument("--frames", type=int); s.add_argument("--fps", type=int)
     s.add_argument("--width", type=int); s.add_argument("--height", type=int)
+    s.add_argument("--preset", choices=["preview", "animation", "fast-cycles", "hero"],
+                   help="tuned render preset (explicit flags override)")
     s.add_argument("--engine", choices=["cycles", "eevee"]); s.add_argument("--samples", type=int)
     s.add_argument("--look", choices=["studio", "dramatic", "soft"])
     s.add_argument("--transparent", action="store_true", help="alpha output (ProRes 4444 .mov)")

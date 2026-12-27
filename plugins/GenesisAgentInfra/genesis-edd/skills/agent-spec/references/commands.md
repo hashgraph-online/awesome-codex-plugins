@@ -322,6 +322,7 @@ is in layer `machine`.
 | Gap | Owner | Meaning |
 | --- | --- | --- |
 | `step_malformed` | agent | A line reads as a GIVEN, WHEN, THEN or AND step but is not written `- **KEYWORD** text`, or it belongs to no scenario. It would be left out of the export unnoticed. |
+| `marker_malformed` | agent | A PATH or EVIDENCE marker has another form, value or place than [spec-format.md](spec-format.md#eval-markers) allows, or an import's `path` or `evidence` does. A missing marker is a warning. |
 | `scenario_incomplete`, `scenario_missing` | agent | A scenario has no GIVEN or WHEN step, or no THEN step; or a requirement has no scenario |
 | `explicit_exceeds_quote` | agent | One quote backs more `explicit` requirements than it has sentence-level statements (counted by sentence, a heuristic) |
 | `spec_invalid` | agent | Frontmatter, sources, states, confirmations, duplicate IDs, an open question naming an unknown requirement, or a REMOVED or RENAMED delta |

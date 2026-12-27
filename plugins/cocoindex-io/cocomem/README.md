@@ -15,7 +15,7 @@
 <h1 align="center">The log <em>is</em> the memory.</h1>
 
 <p align="center">
-  <b>cocomem gives Claude Code, Codex, Gemini CLI, opencode and Cursor search over their own session history, fast and reliable. 2.4 - 4.7x answers right </b><br/>
+  <b>cocomem gives Claude Code, Codex, Gemini CLI, opencode, Cursor and Antigravity search over their own session history, fast and reliable. 2.4 - 4.7x answers right </b><br/>
   <sub>Nothing to curate &nbsp;·&nbsp; no model &nbsp;·&nbsp; runs on your machine</sub>
 </p>
 
@@ -137,6 +137,7 @@ cocomem init
 | Gemini CLI (`gemini-cli`) | `~/.gemini/tmp/*/chats` | An MCP server in `settings.json`, a section in `GEMINI.md` |
 | opencode (`opencode`) | `~/.local/share/opencode/opencode.db` | An MCP server and an instructions file in `~/.config/opencode` |
 | Cursor (`cursor`) | Cursor's `globalStorage/state.vscdb` | An MCP server in `~/.cursor/mcp.json`, a skill in `~/.cursor/skills` |
+| Antigravity (`antigravity`) | `~/.gemini/antigravity/brain/*/.system_generated/logs` | An MCP server in `~/.gemini/config/mcp_config.json`, a skill in `~/.gemini/config/skills`, a section in `GEMINI.md` |
 
 cocomem only reads these logs and databases. Sessions kept in a database (opencode, Cursor) are checked for changes every second. The benchmarks above were run with Claude Code.
 
@@ -198,7 +199,7 @@ The agent searches, finds the earlier session, and answers with the records it c
 
 - **One writer.** A background daemon watches the session folders (and polls the databases of opencode and Cursor), parses each session with an adapter for its agent, and writes rows to one SQLite database under `~/.cocomem`. It starts on first use and stops after three idle hours.
 - **Incremental.** Built on [CocoIndex](https://github.com/cocoindex-io/cocoindex): an ultra performant incremental process engine that materialize over unstructured data like sessions, codebase, meeting notes. Only process what changed for both source and code, and adapts to agent speed.
-- **Plain text, labeled.** Every event keeps its kind: `prompt`, `answer`, `tool_call`, `tool_result`. Search ranks what people and agents said above tool output. Known secret formats are replaced with `[redacted]`; long tool output is cut at 4,000 characters, and `read --raw` still shows the original.
+- **Plain text, labeled.** Every event keeps its kind: `prompt`, `answer`, `tool_call`, `tool_result`. Search ranks what people and agents said above tool output. Known secret formats are replaced with `[redacted]`, in `read --raw` too; long tool output is cut at 4,000 characters, and `read --raw` still shows it whole.
 - **Full-text search and SQL.** No embeddings, no vector database. FTS5 over the events, and read-only SQL over all six tables.
 - **Your agent's tools.** The CLI, an MCP server (`cocomem mcp`), a skill, and two Claude Code hooks: a brief at session start and a pointer after compaction. Other agents get the MCP server with instructions on when to use it.
 
@@ -226,14 +227,14 @@ Every hit has an address, `<session>:<seq>`, a kind, a time and the session titl
 - **The index follows the source.** cocomem keeps no copy of your logs. When an agent deletes a session, cocomem forgets it, so each agent's own retention (Claude Code: `cleanupPeriodDays`) sets how far back you can search.
 - **Leave things out** with `cocomem exclude add path '~/private/*'`, `exclude add project <id>` or `exclude add session <id>`. The session files are never touched.
 - **Everything is under `~/.cocomem`**, readable only by you. `cocomem reindex` throws the index away and builds it again.
-- **Telemetry.** cocomem sends nothing of its own. CocoIndex sends a few anonymous usage events when the daemon starts; its [telemetry page](https://cocoindex.io/docs/about/telemetry/) says what they contain and how to turn them off.
+- **Telemetry.** cocomem sends nothing of its own. CocoIndex sends a few anonymous usage events when the daemon starts, except a daemon started through the plugin's `mcp.json` (Hermes, Codex plugin installs), which turns them off; its [telemetry page](https://cocoindex.io/docs/about/telemetry/) says what they contain and how to turn them off.
 
 ## Manage your setup
 
 ```bash
 cocomem status | doctor                  # background process, sources, index; check the setup
 cocomem sources list|add|remove|enable|disable
-cocomem install|uninstall <agent>        # claude-code, codex, gemini-cli, opencode, cursor
+cocomem install|uninstall <agent>        # claude-code, codex, gemini-cli, opencode, cursor, antigravity
 cocomem daemon status|stop|restart|install|uninstall
 ```
 

@@ -1,6 +1,6 @@
 ---
 name: receipt-render
-description: Render a completed diamond's work as a shareable, factual one-page "work receipt" (problem framed, assumptions tested, what was killed vs kept) carrying an origin line + a volitional onward-handoff data flow. Read-only. Consults the attribution registry per `${CLAUDE_PLUGIN_ROOT}/engine/render-conventions.md` consent + privacy gate. Follows the render fleet's shared conventions + consent gate (Check 43 applies via the `-render` name); a standalone shareable-artifact generator, NOT a `/render` dispatcher target. Audience fixed `external` (a hand-it-over artifact).
+description: Render a completed diamond's work as a shareable, factual one-page "work receipt" (problem framed, assumptions tested, what was killed vs kept) ending with two lines that promote Mycelium (what made it, and an invitation to post about it, both with links), which the user can leave out. Read-only. Consults the attribution registry per `${CLAUDE_PLUGIN_ROOT}/engine/render-conventions.md` consent + privacy gate. Follows the render fleet's shared conventions + consent gate (Check 43 applies via the `-render` name); a standalone shareable-artifact generator, NOT a `/render` dispatcher target. Audience fixed `external` (a hand-it-over artifact).
 metadata:
   instruction_budget: "65"
   framework_dependency: "mycelium"
@@ -12,11 +12,11 @@ metadata:
 
 Read-only render of a **completed diamond** as a shareable, factual one-page **work receipt** — the problem as it was framed, the assumptions tested, what was killed and what was kept. It follows the render fleet's shared conventions and consent gate (`${CLAUDE_PLUGIN_ROOT}/engine/render-conventions.md`; Check 43 applies via the `-render` name), but unlike the diagram specialists (`diamond-render` / `ost-render` / `cycle-render`) it produces a shareable prose artifact and is **not** a `/mycelium:render` dispatcher target.
 
-The receipt is a **carrier the user may choose to hand to a colleague**. It is generated fully **locally** — nothing is transmitted. Its footer carries a volitional data flow (an origin line + a pre-filled GitHub Discussion deep-link) so that, *if the user chooses*, the work can surface back to the maintainer. The skill never posts anything; a human reviews a draft and submits it.
+The receipt is a **carrier the user may choose to hand to a colleague**. It is written to a file in the project, and the skill does not post it anywhere. Its footer carries a volitional data flow (an origin line + a pre-filled GitHub Discussion deep-link) so that, *if the user chooses*, the work can surface back to the maintainer. The skill never posts anything; a human reviews a draft and submits it.
 
 ## Why this exists (the honest framing)
 
-A silent adopter is invisible to a solo maintainer. This skill does not generate adoption and does not phone home. It gives a real piece of completed work a shareable shape with a low-friction, non-leading way for the user (or a colleague they hand it to) to surface themselves — if they want to. It surfaces **behaviour** (what was built), never solicits **praise** (whether it was good).
+A silent adopter is invisible to a solo maintainer. This skill does not generate adoption and does not report back to the author. It gives a real piece of completed work a shareable shape with a low-friction, non-leading way for the user (or a colleague they hand it to) to surface themselves — if they want to. It surfaces **behaviour** (what was built), never solicits **praise** (whether it was good).
 
 ## When NOT to use
 
@@ -62,7 +62,7 @@ Numbering resets per render; emit an anon-mapping footnote when redaction occurr
 | `unknown` | Treat as `generic_only` (conservative). |
 | (not in registry) | Fail loud unless `--no-identifiers=true`. |
 
-**Project names** are not in the registry; a receipt MUST NOT name a third party's private project. If the source work references a private project name, redact to a generic descriptor and surface a warning. (See the Frida carve-out precedent in `engine/render-conventions.md#carve-out-notes`.)
+**Project names** are not in the registry; a receipt MUST NOT name a third party's private project. If the source work references a private project name, redact to a generic descriptor and surface a warning. (See the Frida carve-out precedent in `engine/render-conventions.md#carve-out-notes-registry-note-field`.)
 
 ### Worked examples
 
@@ -71,13 +71,6 @@ Numbering resets per render; emit an anon-mapping footnote when redaction occurr
 **generic_only → anon-label**: `archived-solutions.yml#reason` names `Daniel`, registry `{name: "Daniel", consent: generic_only}` → renders `peer-practitioner-1` + anon-mapping footnote.
 
 **not in registry → fail loud**: a receipt source names `Random Name` with no registry entry → fail-loud with three fix options (add to registry, re-run with `--no-identifiers`, edit the source canvas).
-
-### Fixture pointer
-
-- `tests/bash/fixtures/receipt-render/redaction-public-ok-literal.yml`
-- `tests/bash/fixtures/receipt-render/redaction-generic-only-anon.yml`
-- `tests/bash/fixtures/receipt-render/redaction-no-registry-entry-fail-loud.yml`
-- `tests/bash/fixtures/receipt-render/private-project-name-redacted.yml`
 
 ## Preflight: Read sources
 
@@ -91,19 +84,20 @@ Numbering resets per render; emit an anon-mapping footnote when redaction occurr
 
 | Arg | Default | Values | Effect |
 |---|---|---|---|
-| `--diamond` | `null` | diamond ID | Which completed diamond to render. If omitted and exactly one diamond is in `deliver`/`complete`, use it; else fail loud listing candidates. |
+| `--diamond` | `null` | diamond ID | Which completed diamond to render. If omitted and exactly one diamond has `close` in its `decisions`, use it; else fail loud listing candidates. |
 | `--format` | `markdown` | `markdown` \| `json` | Output format. `mermaid`/`ascii`/`markdown-table` are NOT supported (a receipt is prose, not a diagram); fail loud per `engine/render-conventions.md#format-support-negotiation-global-rule`. |
+| `--no-origin` | `false` | bool | Leave out the two lines about Mycelium (Step 5, lines 1 and 2). Same effect as the person saying so. |
 | `--no-identifiers` | `false` | bool | Force all name references to redact regardless of consent state. |
 
 ## Workflow
 
 ### Step 1: Resolve the diamond
-Resolve `--diamond`; apply the single-completed-diamond default; fail loud if zero or ambiguous (list candidates with their phase). If the resolved diamond is not in `deliver`/`complete`, refuse (Rule 2).
+Resolve `--diamond`; apply the single-completed-diamond default; fail loud if zero or ambiguous (list candidates with their last recorded decision). Look in `active_diamonds` and `completed_diamonds`. If the resolved diamond has no `close`, refuse (Rule 2).
 
 ### Step 2: Gather the four factual sections (read-only)
 - **Problem (as framed):** from the diamond `definition_of_done` (`outcome`/`signal`) and `name`. State the problem the work addressed, in the user's own framing.
 - **Assumptions tested:** from `theory_gates_status`, the decision-log entries for this diamond, and any `four_risks` snapshots in `archived-solutions.yml`. List what was checked, not what was concluded about quality.
-- **Killed (and why):** read BOTH kill registries — `archived-solutions.yml` entries tied to this diamond (the canonical leaf registry; recorded `reason`) AND `cycle-history.yml` entries with a discard/kill outcome (`terminal_state: killed|archived`, or `outcome: discarded`, or a non-empty `discard_reason`/`discard_phase`). Projects record kills in either place, and a receipt that reads only `archived-solutions.yml` under-reports the work avoided when discards live in `cycle-history.yml` (dogfood finding 2026-06-20, v0.50.0 → v0.50.1). This section is the load-bearing honesty of the receipt — work NOT built is the point — so missing a kill is the costliest omission.
+- **Killed (and why):** read BOTH kill registries — `archived-solutions.yml` entries tied to this diamond (the canonical leaf registry; recorded `reason`) AND `cycle-history.yml` entries with a discard/kill outcome (`terminal_state: killed|archived`, or a non-empty `discard_reason`/`discard_phase`). Projects record kills in either place, and a receipt that reads only `archived-solutions.yml` under-reports the work avoided when discards live in `cycle-history.yml` (dogfood finding 2026-06-20, v0.50.0 → v0.50.1). This section is the load-bearing honesty of the receipt — work NOT built is the point — so missing a kill is the costliest omission.
 - **Kept / shipped:** surviving `opportunities.yml` solutions + launched entries in `cycle-history.yml`.
 
 ### Step 3: Consent check
@@ -128,9 +122,14 @@ Run every name-shaped identifier in the gathered prose through the registry per 
 
 **Hard content rule (non-leading + no invented metrics):** report what the USER did. NEVER narrate a tool win. NEVER invent a benefit-metric (a fabricated "N hours saved" / "X% faster" counterfactual is banned — it is unmeasured, it leads the verdict, and it contaminates `/mycelium:framework-health` evidence if it is ever shared back). Use only counts and states that exist in the canvas.
 
-**Format `json`** — same four sections as keyed fields plus `redactions_applied`, for external-system integration. No footer prose; include the origin URL as a field.
+**Format `json`** — same four sections as keyed fields plus `redactions_applied`, for external-system integration. No footer prose; include the origin URL as a field only where Step 5 keeps the origin line.
 
 ### Step 5: Footer (the data flow — see `engine/render-conventions.md` + below)
+
+**Lines 1 and 2 promote Mycelium, and the page is the user's to publish (v0.338.7).** Tell them before
+you write the file: "The receipt ends with two lines about Mycelium, with links. Keep them or leave
+them out?" Write them only on a yes. On a no, with `--no-origin`, or where nobody can be asked, write
+line 3 alone.
 
 Append, in order:
 
@@ -149,11 +148,11 @@ Append, in order:
 ## Rules
 
 1. **Read-only.** Never modify any canvas or state.
-2. **Completed work only.** Refuse on a non-`deliver`/`complete` diamond; a receipt of unfinished work over-claims.
+2. **Completed work only.** Refuse on a diamond with no `close` recorded; a receipt of unfinished work over-claims.
 3. **Non-leading + no invented metrics** (Step 4 hard content rule). This is the epistemic core: the receipt exists to surface behaviour without manufacturing the signal it hopes to detect.
 4. **Consent gate is non-skippable**, audience fixed `external`. Only override is `--no-identifiers=true`.
 5. **Never invent** work, decisions, or outcomes not in the canvas/decision-log.
-6. **The tool never posts.** The footer offers deep-links a human chooses to open and submit; the skill transmits nothing (privacy stance, `privacy-assessment` no-telemetry commitment).
+6. **The tool never posts.** The footer offers deep-links a human chooses to open and submit; the skill posts nothing itself. What the agent reads to write the page goes to the company that runs its model, as in any session.
 
 ## Counter-Argument Check
 
@@ -165,17 +164,17 @@ Before emitting:
 ## What this skill does NOT do
 
 - Does NOT render diamond state as a diagram → `/mycelium:diamond-render`.
-- Does NOT post, send, or transmit anything. It emits a local artifact with volitional share links.
-- Does NOT correlate or detect arrivals (no telemetry, no referrer polling). Detection is a human posting to GitHub Discussions of their own accord.
+- Does NOT post the page anywhere. It emits a local artifact with volitional share links.
+- Does NOT correlate or detect arrivals (no referrer polling). Detection is a human posting to GitHub Discussions of their own accord.
 - Does NOT invent benefit-metrics or quality verdicts.
 
-## Test fixtures (G-V12 / Check 43)
+## What is tested
 
-Check 43 (`tests/validate-template.sh`) enforces the `identifier_exposure` frontmatter + `## Identifier exposure` body section on this `-render` skill. Functional redaction fixtures per the Fixture pointer list above.
+Check 43 (`tests/validate-template.sh`) enforces the `identifier_exposure` frontmatter + `## Identifier exposure` body section on this `-render` skill. How it redacts is not covered by a test.
 
 ## Theory citations
 
 - Torres (assumption-testing shape; surface behaviour not opinion)
 - Moore, *Crossing the Chasm* (the spontaneous onward-handoff is the load-bearing adoption signal the data flow instruments)
-- Cavoukian / Privacy by Design (no-telemetry, local-only generation, volitional share)
+- Cavoukian / Privacy by Design (the skill posts nothing, volitional share)
 - WCAG 2.1 AA (n/a — prose artifact, no diagram palette)

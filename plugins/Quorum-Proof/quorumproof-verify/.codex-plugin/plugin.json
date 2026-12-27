@@ -1,0 +1,46 @@
+{
+  "name": "quorumproof-verify",
+  "version": "0.1.0",
+  "description": "Deterministic zero-LLM verification CLI (stdlib SHA-256/MANIFEST.sha256, optional cryptography extra for Ed25519, .NET vs SQL Server rounding tie-outs) and free read-only Streamable HTTP MCP server (com.quorumproof/quorumproof-mcp).",
+  "author": {
+    "name": "QuorumProof",
+    "url": "https://quorumproof.com"
+  },
+  "homepage": "https://quorumproof.com/docs/",
+  "repository": "https://github.com/Quorum-Proof/quorumproof-verify",
+  "license": "MIT",
+  "keywords": [
+    "mcp",
+    "mcp-server",
+    "codex-plugin",
+    "verification",
+    "ed25519",
+    "sha256",
+    "database-migration",
+    "sql-server",
+    "dotnet",
+    "cybersecurity",
+    "audit"
+  ],
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "QuorumProof Verify",
+    "shortDescription": "Deterministic zero-LLM verification CLI and read-only MCP server",
+    "longDescription": "Deterministic zero-LLM verification CLI (stdlib SHA-256/MANIFEST.sha256, optional cryptography extra for Ed25519, .NET vs SQL Server rounding tie-outs) and free read-only Streamable HTTP MCP server.",
+    "developerName": "QuorumProof",
+    "category": "Security",
+    "capabilities": [
+      "Read"
+    ],
+    "websiteURL": "https://quorumproof.com/docs/",
+    "defaultPrompt": [
+      "Verify this directory against its MANIFEST.sha256 file.",
+      "Check whether .NET banker's rounding drifts from SQL Server half-up on 1110.00 at 5.75%.",
+      "Verify an Ed25519 signature over a release manifest digest."
+    ],
+    "brandColor": "#D94E28",
+    "composerIcon": "./assets/icon.svg",
+    "logo": "./assets/logo.svg"
+  }
+}

@@ -143,7 +143,7 @@ Just-in-Time tech stack detection and setup.
 Create/update `.claude/jit-tooling/active-stack.yml` with detected stack configuration — **project state, in the consumer's `.claude/`**, never the shared plugin cache (which is read-only in practice and wiped on `/plugin update`).
 See `${CLAUDE_PLUGIN_ROOT}/jit-tooling/active-stack.example.yml` for the expected format.
 
-This file is the trigger for the whole XAI/AI-Act gate family: `ai_components.detected` gates Theory Gate 13 and `/mycelium:xai-check`, plus the AI arms of `/mycelium:threat-model`, `/mycelium:launch-tier`, `/mycelium:regulatory-review`, and `/mycelium:definition-of-done`. If it is not written here, every one of those silently reports N/A.
+This file is the trigger for the whole XAI/AI-Act gate family: `ai_components.detected` switches on Theory Gate 13 and `/mycelium:xai-check`. If it is not written here, both silently report N/A. The other skills that look at AI risk (`/mycelium:threat-model`, `/mycelium:regulatory-review`, `/mycelium:launch-tier`) ask about it themselves and do not read this file.
 
 ## Theory Citations
 - Forsgren: Accelerate (tooling and automation)

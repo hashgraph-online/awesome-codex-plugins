@@ -33,7 +33,7 @@ Never reconstruct these from the conversation. Append a `resume` event with what
 
 Do all of this before the first implementation dispatch. Skipping any step is a defect.
 
-1. **Register the goal.** Record the plan path, the concrete end state, the row counts, the delivery mode, and how completion will be verified. When the runtime exposes a goal mechanism, use it and record its id in `state.json`; otherwise the goal is the first ledger line. One session, one goal.
+1. **Register the goal.** Start with `run.started`, then `goal.registered`. Include plan path, outcome, counts, delivery and checks. Record a runtime goal ID in state if available. Otherwise the second event is the goal.
 2. **Register every row as a todo.** One todo per column-zero row in `## Todos` and per `F` row in `## Final verification wave`. Register all of them up front. Nested checkboxes are never tasks.
 3. **Keep them current.** A todo becomes `in_progress` when its work is dispatched and `done` immediately after its verification passes. Never batch-complete at the end, and never work on something that is not a registered row.
 4. **Handle discovered work by blast radius.** Work inside the current change's blast radius - the request not delivered, a regression this change introduces, an invalid proof, a failing test or stale doc of touched code - is appended to the plan as the next `- [ ] <N>.` row with all nine nested lines: `Wave`, `Depends on`, `Write scope`, `References`, `Acceptance`, `QA happy`, `QA failure`, `Commit`, and `Tier`. Add the row to a `### Wave <N>` block in `## Execution strategy`, starting a new block after the current wave when no existing wave fits, and add its row to the dependency matrix table. Mirror it as a todo and fix it once the current checkpoint closes; it joins the open checkpoint only when it blocks that checkpoint's acceptance. The run caps follow-up rows at 10; on the eleventh, stop and report the discovered work instead of appending it. A defect outside the radius gets a tracked issue with a reproduction and evidence, and one line in the completion block.
@@ -144,7 +144,7 @@ Run the five gates and the independent verifier from `rules/verification-gates.m
 1. Flip `- [ ]` to `- [x]`, or to `- [~]` with an `Unmet:` line when a stop rule fired, editing the plan at `<main_root>/.hyper/plans/<slug>.md`.
 2. On `[~]`, close every open row that depends on it, directly or transitively, with `Unmet: dependency <n> blocked` before continuing.
 3. Re-read the plan and confirm the open count decreased by the row and its propagated dependents.
-4. Append a `row.closed` ledger row with the verdict, artifacts, and cleanup receipts, and one `row.blocked` event per propagated dependent.
+4. Append `row.closed` only for `[x]`. Append `row.blocked` for each `[~]`, including the initial failure. Run the checker before landing.
 5. Continue with the next row or sub-wave. Do not ask whether to continue.
 
 ## 11. No-Subagent Fallback
@@ -164,7 +164,7 @@ Everything else is a worker's job. If you are about to edit a product file, writ
 
 ## Sources
 
-> Checked 2026-11-03.
+> Checked 2026-12-12.
 
 | Claim | Source |
 |---|---|

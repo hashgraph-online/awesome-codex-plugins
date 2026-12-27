@@ -17,8 +17,8 @@ const outputOf = (part: Json | null): string => {
   const output = part?.functionResponse?.response?.output;
   return typeof output === "string" ? output : "";
 };
-const withoutToolWrapper = (text: string): string => text.replace(/^\s*<untrusted_context>\s*/, "");
-const isPrompt = (content: Json) => content?.role === "user" && Array.isArray(content.parts) && content.parts.some((part: Json) => textOf(part).trim() !== "") && !content.parts.some((part: Json) => part?.functionResponse);
+export const withoutToolWrapper = (text: string): string => text.replace(/^\s*<untrusted_context>\s*/, "");
+export const isGeminiPrompt = (content: Json) => content?.role === "user" && Array.isArray(content.parts) && content.parts.some((part: Json) => textOf(part).trim() !== "") && !content.parts.some((part: Json) => part?.functionResponse);
 
 type InlineImage = { mimeType: string; data: string; displayName?: string };
 function inlineImageOf(part: Json): InlineImage | null {
@@ -56,7 +56,7 @@ export function geminiImages(contents: Json[], allowRef = false): { images: Gemi
   let turns = 0;
   let first = "";
   contents.forEach((content, msg) => {
-    const prompt = isPrompt(content);
+    const prompt = isGeminiPrompt(content);
     if (prompt) {
       turns++;
       if (turns === 1) first = content.parts.map(textOf).join("\n");
@@ -138,7 +138,7 @@ export function rewriteGemini(
   const firstOmitted = plan.plain.length ? images[plan.plain[0].slot] : null;
   const noteIn = firstOmitted?.msg ?? null;
   const note = noteIn === null ? undefined : auto ? autoNote(lang) : omissionNote(lang);
-  const prompts = contents.flatMap((content, msg) => (isPrompt(content) ? [msg] : []));
+  const prompts = contents.flatMap((content, msg) => (isGeminiPrompt(content) ? [msg] : []));
   const featureIn = plan.first !== null ? prompts[images[plan.first].turn - 1] ?? images[plan.first].msg : null;
   const next = contents.map((content, msg) => {
     const groups = edits.get(msg);

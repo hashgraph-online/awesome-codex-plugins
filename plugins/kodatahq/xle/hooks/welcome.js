@@ -36,7 +36,10 @@ function output(call, env = process.env) {
 // or a path ending in /xle. Never a word inside arguments: `gh pr list -R kodatahq/xle`,
 // `git clone …/xle.git`, `cat notes-xle.md` or a quoted "… xle …" do not count.
 const WRAPPERS = new Set(['sudo', 'env', 'time', 'command', 'exec', 'nohup', 'nice', 'xargs', 'then', 'do', 'else', '!'])
+// The plugin's CLI run by path, as its skill does: node "<plugin>/launcher/xle.js" cli ….
+const PLUGIN_CLI = /(^|[\s;&|(])node\s+["']?[^"'\s]*\/launcher\/xle\.js["']?\s+cli\b/
 function runsXle(command) {
+  if (PLUGIN_CLI.test(String(command || ''))) return true
   const unquoted = String(command || '').replace(/'[^']*'|"(?:[^"\\]|\\.)*"/g, ' Q ')
   for (const part of unquoted.split(/\|\|?|&&?|;|\n|\$\(|`|\(|\)/)) {
     const words = part.trim().split(/\s+/)

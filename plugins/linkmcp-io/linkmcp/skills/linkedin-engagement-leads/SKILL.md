@@ -30,7 +30,7 @@ Your client can show a tool name with a prefix, for example `mcp__linkmcp__linke
 
 1. Make sure that the LinkMCP tools are available, for example `linkedin_get_post_comments`. If they are not available, stop and tell the user how to connect LinkMCP:
    - With the LinkMCP plugin: connect the LinkMCP connector of the plugin and sign in. In Claude, the connector is on the Connectors tab of the plugin.
-   - Without the plugin: add LinkMCP as a remote MCP server with the URL `https://app.linkmcp.io/api/mcp?ref=skills` and sign in. Setup steps for each AI client: https://app.linkmcp.io/docs/quick-start
+   - Without the plugin: add LinkMCP as a remote MCP server with the URL `https://app.linkmcp.io/api/mcp?ref=skills` and sign in. Setup steps for each AI client: https://linkmcp.io/docs/quick-start
 2. Find the post.
    - If the user gives a post URL, use it.
    - If the user means their own latest post, call `linkedin_who_am_i` to get the profile URL of the user. If it does not give the URL, ask the user for it. Then call `linkedin_get_person_posts` and select the newest post that the user wrote (not a repost).

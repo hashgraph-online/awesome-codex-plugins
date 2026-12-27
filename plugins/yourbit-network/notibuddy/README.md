@@ -11,7 +11,7 @@ codex plugin add notibuddy@notibuddy
 
 ## Quick Start
 
-1. Install the **NotiBuddy** app on iPhone or iPad ([App Store](https://apps.apple.com/app/id6823749991)).
+1. Install the **NotiBuddy** app on iPhone or iPad ([App Store](https://notibuddy.app/go/app-store/mcp-plugin)).
 2. Open **NotiBuddy → Connect → Add → Create setup code → Share Setup**, then run in your own terminal:
    ```bash
    pbpaste | npx -y notibuddy@0.4.0 pair --to personal

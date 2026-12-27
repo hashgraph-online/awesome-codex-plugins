@@ -1,0 +1,4 @@
+interface:
+  display_name: "Manuscript integrity check"
+  short_description: "Find concrete scientific and submission problems before upload"
+  default_prompt: "Use $manuscript-integrity-check to review this manuscript: prioritise problems that could affect the conclusions or prevent review, quote the passage behind each finding, and order the findings by when they can be fixed, with end-of-submission packaging last."

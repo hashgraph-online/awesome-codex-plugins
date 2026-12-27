@@ -1,4 +1,78 @@
-# Genesis Spec format v0.1
+# Genesis Spec formats
+
+## Workflow Spec v2
+
+Use one file for a single ordered journey. Write the goal and initial facts
+once. Each stage describes the event that starts it and the observable results
+that should follow. Constraints cover the entire journey. Use the user's
+language for the content and the English structural headings shown below.
+
+```markdown
+---
+genesis_spec: 2
+revision: 1
+sources:
+  offer: {kind: user, ref: "request:1", quote: "Show me one available copy first."}
+  hold: {kind: user, ref: "request:2", quote: "Only reserve that copy after I approve it. Leave other holds alone."}
+requirements:
+  REQ-stage-offer: {source: offer, state: explicit}
+  REQ-stage-hold: {source: hold, state: explicit}
+open_questions: []
+---
+# Reserve a book
+
+## Objective
+Reserve the copy the reader selects.
+
+## Initial State
+- Two copies are available.
+- Another reader already has a hold.
+
+## Workflow
+### Stage 1 [offer] Offer a copy
+TRIGGER
+The reader asks for an available copy.
+PRODUCES copy
+EXPECTED
+- The reader sees one available copy.
+
+### Stage 2 [hold] Place a hold
+TRIGGER
+The reader approves the offer.
+USES copy
+EXPECTED
+- The library records a hold for that reader on the offered copy.
+
+## Constraints
+- No reservation precedes approval.
+- Other readers' holds stay unchanged.
+```
+
+Number stages consecutively from 1. A stable lowercase slug in brackets
+produces `REQ-stage-<slug>`. Without brackets the CLI hashes the normalized
+stage title. Supply the previous ID explicitly when renaming it. Optional
+`USES` and `PRODUCES` lines take comma-separated lowercase slugs, in that
+order. Each object must be produced once before use. These names express
+business relationships. The evaluator must still verify actual identity.
+
+Plain Markdown in this shape is a draft. `spec validate` shows its proposed
+IDs. Supply actual provenance using the form above or use `spec confirm` for
+stages the user explicitly accepted. The first confirmation adds frontmatter.
+Keep the evidence for each stage and for global constraints. A pending stage
+or open question blocks export of the whole workflow. Changing the order,
+shared facts, object links or constraints invalidates the affected confirmations.
+
+Optional `- **EVIDENCE** value` lines follow the corresponding EXPECTED or
+Constraints bullet. Use [the same values as v1](#eval-markers). Leave
+implementation-specific response fields to write-eval unless the interface
+itself is a business requirement. The CLI generates one success scenario per
+stage and appends global constraints once to the last scenario. The pinned
+OpenSpec validator checks that projection in a scratch directory. The handoff
+keeps the original Markdown, the ordered `workflow` and the projection
+together. Use Genesis for validation and export. Do not duplicate these
+stages in an ADDED Requirements section.
+
+## Requirement deltas v1
 
 OpenSpec owns change directories and the syntax of requirements and
 scenarios. Genesis adds YAML frontmatter for provenance and readiness. One
@@ -185,6 +259,61 @@ judges it, so the user does at acceptance. "Must not crash" is written as
 what is observed instead: the reply the program gives, or its exit status.
 An outcome in the quoted words that has no THEN line is not checked.
 
+### Eval markers
+
+Two optional list items tell write-eval what only the Spec author knows. They
+are not steps: no GIVEN, WHEN or THEN text includes them, and changing them
+needs no new confirmation.
+
+```markdown
+#### Scenario: New pages are posted
+
+- **PATH** success
+- **GIVEN** two pages were added since the last run
+- **WHEN** the digest runs
+- **THEN** one message is posted to the Slack channel
+- **EVIDENCE** slack
+- **AND** the digest reads naturally
+- **EVIDENCE** human
+```
+
+- `- **PATH** success` or `- **PATH** branch`, once per scenario. `success`:
+  the scenario walks the requirement's intended outcome. `branch`: a
+  failure, alternative or error-handling scenario.
+- `- **EVIDENCE** <value>` directly after the THEN or AND line it annotates
+  (blank lines may sit between). `<value>` is a service id in lowercase
+  letters, digits and `-`, as the user names the service (`slack`, `notion`,
+  `github`); `reply` when only the program's own answer shows the result;
+  `human` when only a person can judge it (tone, quality, the meaning of
+  free text).
+- `- **EVIDENCE** human browser <service-id> [<service-id> ...]` when a
+  person must verify browser interaction with each named service. For
+  example, `human browser catalog supplier-portal` asks the reviewer to
+  verify browsing on both sites. API reads alone cannot show this.
+  Give one or more service IDs without duplicates. Use lowercase letters and digits
+  with single hyphens between groups. The IDs `human`, `reply` and
+  `browser` are reserved here. Plain `human` requires no browser.
+- `- **EVIDENCE** reply <path> [<path> ...]` when only the reply shows the
+  result and the launch contract makes that reply JSON, for example
+  `reply leads.0.author leads.1.author`. A path is segments joined by `.`,
+  each one or more characters other than spaces and dots; digits index list
+  items, which fixes their order, and `*` stands for every item of a list
+  whose order the line leaves free (`reply signals.*.url` when the line asks
+  only that the signals include certain posts). Each named path is part of the contract: the program's JSON reply
+  carries it with the meaning the THEN line states, and both the implementer
+  and the eval writer read it. Name the narrowest paths that show the
+  outcome. Plain `reply` means the reply shows it but fixes no field; its
+  exit status can still be ruled on.
+
+A marker in another form, value or place is `marker_malformed`: an unknown
+PATH value, a second PATH, an EVIDENCE value outside the grammar (such as
+`reply.` or a path with an empty segment), an
+EVIDENCE that does not directly follow a THEN or AND line of the outcome,
+a marker outside a scenario, or a line such as `- PATH success` or
+`Evidence: slack`. A missing marker is a warning of `spec validate` and
+`spec export`, naming the scenarios and lines: write-eval then decides them
+itself. OpenSpec strict ignores the markers.
+
 ## Updates and limits
 
 Use `ADDED Requirements` for a new rule. Use `MODIFIED Requirements` to change
@@ -219,11 +348,10 @@ Anything else is `spec_format_invalid`, with its line and text: it belongs to
 no requirement, so it never becomes a check, and archive would drop it. Move
 it into a requirement, or into `proposal.md` or `design.md`.
 
-OpenSpec counts the Genesis frontmatter itself as text above the first
-section that archive would drop. Genesis keeps the frontmatter in the handoff,
-so this is a warning and nothing needs moving. Because of it, the raw OpenSpec
-result shows `valid: false` and `failed: 1` for any change with a Genesis spec
-file.
+OpenSpec skips the Genesis frontmatter. Frontmatter with a `## ` comment line
+is the exception: OpenSpec counts it as text above the first section that
+archive would drop, and its raw result shows `valid: false`. Genesis keeps the
+frontmatter in the handoff, so this is a warning and nothing needs moving.
 
 ## genesis.json and the Map
 
@@ -366,7 +494,11 @@ rewritten. Its fields are these:
   `state`, `basis` (`source`, `kind`, `ref`, `quote`), `confirmation` when
   confirmed (`by`, `ref`, and the user's `quote` and `delegated` when
   recorded), `statement`, and `scenarios` (`name`, with `given`, `when` and
-  `then` as lists of lines).
+  `then` as lists of lines; `path` when the scenario has a PATH, and
+  `evidence`, one entry per `then` line with `null` where none is given,
+  when it has any EVIDENCE; an entry is the value as written, with single
+  spaces, such as `"reply leads.0.author leads.1.author"`). The markers are part of the export and its
+  digest, not of what a confirmation covers.
 - `impact`: the checked entries and their problems.
 - `excluded`: each left-out requirement with its reason and questions.
 - for an import, `source: "import"` and `imported` (the file and its digest).
@@ -396,7 +528,9 @@ evals. It does not mean an executable task package exists.
     optionally `quote` and `delegated`;
   - at least one scenario with a unique `name` and `given`, `when` and `then`
     lists. Each scenario has a GIVEN or WHEN step and a THEN step, and no step
-    is empty.
+    is empty. Optional `path` (`success` or `branch`) and `evidence` (one
+    entry per `then` line, either an [evidence value](#eval-markers) or
+    `null`). Another value is `marker_malformed`.
 - Optional `specs` (`path`, `content`, optional `sha256` and `revision`),
   `impact` (`entries`) and `open_questions`, read as above.
 

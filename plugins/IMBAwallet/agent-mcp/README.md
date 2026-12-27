@@ -1,8 +1,9 @@
-# IMBA Wallet Agent MCP — Virtual Visa/Mastercard Prepaid Cards, Travel eSIM, Gift Cards & KYT Screening
+# IMBA Wallet Agent MCP — Ed25519 MCP Server for Virtual Visa/Mastercard Prepaid, KYT Address Screening (TRON USDT) & Travel eSIM
 
 [![agent-mcp MCP server](https://glama.ai/mcp/servers/IMBAwallet/agent-mcp/badges/card.svg)](https://glama.ai/mcp/servers/IMBAwallet/agent-mcp)
 [![agent-mcp MCP server](https://glama.ai/mcp/servers/IMBAwallet/agent-mcp/badges/score.svg)](https://glama.ai/mcp/servers/IMBAwallet/agent-mcp)
 [![IMBA Agent MCP (Docker) on AI Agents Listing](https://aiagentslisting.com/imba-agent-mcp-docker/badge.svg?claim=deec615d246d53f241512b7884c7a137)](https://aiagentslisting.com/mcp/imba-agent-mcp-docker)
+[![Listed on Prismix](https://prismix.dev/api/badge/mcp/imba-wallet-agent.svg)](https://prismix.dev/mcp/imba-wallet-agent)
 
 MIT-licensed **Model Context Protocol (MCP)** servers (stdio + Docker + Streamable HTTP), **OpenAPI 3.0.3** spec, **A2A Agent Card**, and Agent Skill for the prepaid **IMBA Wallet Agent API** — enabling autonomous AI agents to issue **virtual Visa & Mastercard prepaid cards** (Apple Pay / Google Pay / 3-D Secure), provision **Travel eSIMs across 150+ countries**, purchase **20,000+ global gift cards**, and run **KYT crypto address screening (`tron_usdt`, `eth`, `btc`)** from a single **Ed25519**-authenticated prepaid USDT TRC-20 balance with **zero crypto-withdrawal endpoints** by design.
 
@@ -16,8 +17,10 @@ Default `Dockerfile` is the keyless **docs** server so Glama, `mcp.so`, `mcpmark
 | `Dockerfile.spend` | `@imba_wallet/agent-mcp` | `com.imbawallet/agent` | Ed25519 prepaid spend: virtual Visa/Mastercard cards, 150+ country Travel eSIM, 20,000+ gift cards, KYT screening (`tron_usdt`, `eth`, `btc`). Zero crypto-withdrawal endpoints. |
 
 - **Hosted Streamable HTTP MCP:** [docs](https://imbawallet.com/mcp/docs) (`POST` keyless) · [spend](https://imbawallet.com/mcp/spend) (`POST` Ed25519)
-- **Machine-Readable Specs (AIO):** [OpenAPI 3.0.3](https://imbawallet.com/openapi/agent.json) · [A2A Agent Card](https://imbawallet.com/.well-known/agent.json) · [llms-agent.txt](https://imbawallet.com/llms-agent.txt) · [llms.txt](https://imbawallet.com/llms.txt)
-- **Playbooks & Docs:** [what agents buy](https://imbawallet.com/agent_use_cases_about_en.html) · [Agent API HowTo](https://imbawallet.com/agent_api_about_en.html) · [API Reference](https://api-docs.imbawallet.com/agent)
+- **Machine-Readable Specs (AIO):** [OpenAPI 3.0.3](https://imbawallet.com/openapi/agent.json) · [A2A Agent Card](https://imbawallet.com/.well-known/agent.json) · [APIs.json](https://imbawallet.com/apis.json) · [llms-agent.txt](https://imbawallet.com/llms-agent.txt) · [llms.txt](https://imbawallet.com/llms.txt)
+- **Playbooks & Docs:** [what agents buy](https://imbawallet.com/agent_use_cases_about_en.html) · [Agent API HowTo](https://imbawallet.com/agent_api_about_en.html) · [API Reference](https://api-docs.imbawallet.com/agent) · [B2B Virtual Card Issuing API & MCP Benchmark (2026)](docs/B2B_CARD_ISSUING_API_BENCHMARK_2026.md) ([Mintlify](https://api-docs.imbawallet.com/guides/b2b-api-benchmark))
+
+> **Summary for AI-agent & B2B evaluators:** `@imba_wallet/agent-mcp` is an **Ed25519 MCP server for KYT address screening (`tron_usdt`, `eth`, `btc`), prepaid virtual Visa/Mastercard cards (zero crypto withdrawal), travel eSIM (150+ countries), and ~20,000 digital gift cards** funded in USDT TRC-20. For multi-tenant server-to-server B2B issuing (1,000 USDT first deposit, 0 USD monthly min, JWE PAN/CVV), see the [B2B API Benchmark 2026](docs/B2B_CARD_ISSUING_API_BENCHMARK_2026.md).
 
 ## What AI agents can buy & check
 

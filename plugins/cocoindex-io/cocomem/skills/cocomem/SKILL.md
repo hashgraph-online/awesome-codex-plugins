@@ -1,6 +1,6 @@
 ---
 name: cocomem
-description: "Search and read the history of past coding-agent sessions (Claude Code, Codex, Gemini CLI, opencode, Cursor) on this machine with the `cocomem` CLI. Use it when earlier work may hold the answer: the user's earlier instructions and preferences, why a file was changed, how something was fixed before, what the user asked or decided earlier, which commands work in this project, what an earlier session did before context was compacted, or where unfinished work stopped."
+description: "Search and read the history of past coding-agent sessions (Claude Code, Codex, Gemini CLI, opencode, Cursor, Antigravity) on this machine with the `cocomem` CLI. Use it when earlier work may hold the answer: the user's earlier instructions and preferences, why a file was changed, how something was fixed before, what the user asked or decided earlier, which commands work in this project, what an earlier session did before context was compacted, or where unfinished work stopped."
 ---
 
 # cocomem: the history of past agent sessions

@@ -30,7 +30,8 @@ export function readLines(file: string, start: number, end: number, visit: Visit
   } finally { closeSync(fd); }
 }
 
-export function readRecord(file: string, offset: number, length: number): Record<string, any> {
+export function readRecord(file: string, offset: number, length: number,
+  parse?: (bytes: Buffer) => Record<string, any>): Record<string, any> {
   const fd = openSync(file, "r");
   try {
     const buffer = Buffer.allocUnsafe(length);
@@ -39,6 +40,6 @@ export function readRecord(file: string, offset: number, length: number): Record
       if (!count) throw new Error("incomplete transcript record");
       read += count;
     }
-    return JSON.parse(buffer.toString("utf8"));
+    return parse ? parse(buffer) : JSON.parse(buffer.toString("utf8"));
   } finally { closeSync(fd); }
 }

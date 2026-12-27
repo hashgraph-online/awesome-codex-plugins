@@ -29,7 +29,7 @@ overall-verdict: "{loved it | liked it with reservations | mixed | didn't connec
 ### {Problem title} (Ch {N})
 
 - **What the reader said:** {quote or close paraphrase}
-- **Where:** {paragraph label in the current build, e.g. ch03-p12, with the reader's original label and build in brackets when they differ; or chapter/scene reference}
+- **Where:** {paragraph label in the current build followed by the original label and build stamp, e.g. ch03-p14 [ch03-p12, 2026-12-13 a1b2c3d4]. Keep the stamp even if the label is unchanged. Use a chapter or scene reference for an unlabelled copy.}
 - **Quoted words:** {the paragraph's first few words, as the reader quoted them}
 - **Canon check:** {verified against the bible | contradicts canon — see note |
   outside canon scope}
@@ -56,8 +56,8 @@ Thanks for reading! The attached file opens in any web browser.
 - Please read chapters {range} by {date}.
 - Every paragraph has a small label beside it (like
   `ch03-p12`: chapter 3, paragraph 12). Put that label at the start of
-  each note, with the paragraph's first few words, so I can find the exact
-  spot even after I edit the text.
+  each note with the build stamp at the top of the copy and the paragraph's
+  first few words. That helps me find the spot after an edit.
 - Note anything: where you were confused, bored, or pulled out of the
   story; where you couldn't put it down; typos; anything that felt off.
 - Tell me how it made you feel, not how to fix it. Your reactions are the

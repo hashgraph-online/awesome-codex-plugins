@@ -172,7 +172,9 @@ Lottie animations import as components with every part editable
 ## Edit batches
 
 `ultrafast_edit` (and `uf edit doc.json edits.json`) applies a list of edits
-in order, all or nothing:
+in order, all or nothing. `uf edit` saves doc.json (before 0.4.1 it saved
+nothing unless given `--out doc.json`); `--out other.json` saves the result
+there and leaves doc.json as it was:
 
 ```json
 [

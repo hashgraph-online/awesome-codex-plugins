@@ -18,9 +18,10 @@ Fixes go to `main`. Update to the latest release to get them.
 
 ## The optional VoiceMoat connection
 
-The skills work on their own. Some of them can also use VoiceMoat's hosted MCP
-server, if you connect it separately in your assistant. That connection is not
-part of this repository.
+The skills work on their own. Some of them can also use VoiceMoat's tools, if
+you add the VoiceMoat connector from the Claude directory (in Claude:
+Customize > Connectors). That connector is listed and reviewed in the directory
+on its own and is not part of this plugin.
 
 It uses OAuth. You sign in on VoiceMoat's own sign-in page and your assistant
 keeps the token. No API key, password or token is ever stored in a file here.

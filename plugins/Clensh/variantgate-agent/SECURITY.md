@@ -8,7 +8,7 @@ We answer within three working days and tell you when a fix ships.
 
 ## Supported versions
 
-Only the latest release is supported. Hooks run a pinned version through `npx`; a version that is no longer built is served as the newest one.
+Only the latest release is supported. The Claude Code plugin runs its hook from `integrations/claude-code/hooks/variantgate.mjs`, one file bundled from `packages/agent/src` in the same commit by `scripts/build-hook-runner.mjs` (`npm i rolldown@1.2.18 && node scripts/build-hook-runner.mjs . out.mjs` rebuilds it for comparison), so it downloads nothing when it runs. The other hooks still run a pinned version through `npx`; a version that is no longer built is served as the newest one.
 
 ## What the clients send
 

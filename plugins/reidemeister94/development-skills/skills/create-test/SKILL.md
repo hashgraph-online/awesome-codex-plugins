@@ -1,6 +1,6 @@
 ---
 name: create-test
-description: "Use when you must define what done means for a task, design or write acceptance checks, build a regression gate for a refactor or behavior change, or check performance."
+description: "Use when the user asks to design or write tests or acceptance checks, to build a regression gate for a refactor or behavior change, or to check performance."
 argument-hint: "[file-or-directory-or-goal]"
 user-invocable: true
 allowed-tools: Glob, Grep, Read, Bash, Edit, Write, AskUserQuestion

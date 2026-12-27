@@ -103,13 +103,7 @@ cd "$CLAUDE_PROJECT_DIR"
 bash .claude/scripts/upgrade.sh --migrate-to-plugin
 ```
 
-If the user's `upgrade.sh` is older than v0.20.10 (predates the migration flag), it will fail with "Unknown flag: --migrate-to-plugin". In that case, tell them to first refresh their legacy install with the standard upgrade:
-
-```bash
-bash .claude/scripts/upgrade.sh
-```
-
-This pulls the latest legacy framework content (including the migration-aware `upgrade.sh`). Then re-invoke `/mycelium:migrate-from-legacy`.
+If the user's `upgrade.sh` is older than v0.20.10 (predates the migration flag), it reads the flag as a version and stops with "Failed to pull upstream. Check version/tag exists: --migrate-to-plugin". Nothing has been deleted at that point. Refreshing the script no longer helps: upstream stopped shipping the legacy files. Say so, and point the user to the manual steps, which they run themselves: https://github.com/haabe/mycelium/blob/main/docs/migration.md#path-c-manual. Then go on with Step 6.
 
 The script is interactive when run from a terminal — it asks for confirmation before deleting. When invoked from this skill in Claude Code's Bash tool, the script's `[ -t 0 ]` check fails (no TTY); it proceeds without prompting unless `MYCELIUM_MIGRATE_AUTO=cancel` is set. The user has already confirmed in Step 4, so non-interactive proceed is correct here.
 

@@ -31,9 +31,11 @@ Two equivalent interfaces:
   `xlsx_diff`, `xlsx_save`. Argument names (schemas may load late): `xlsx_open {path}`,
   `xlsx_read_range {path, target}`, `xlsx_find {path, terms: ["…"]}`,
   `xlsx_set_cells {path, edits: [{cell: "Sheet!B4", value}]}`, `xlsx_diff {path}`, `xlsx_save {path, out_path}`.
-- **CLI** `xle` (no network, no root) comes with this plugin. Add `--json` for
-  machine-readable output. In Claude Code it is on the Bash tool's PATH; elsewhere run
-  `node "<plugin folder>/launcher/xle.js" cli …`. The first run downloads the engine.
+- **CLI** `xle` (no root) comes with this plugin. In this guide `xle` stands for
+  `node "${CLAUDE_PLUGIN_ROOT}/launcher/xle.js" cli` (in Codex, put the plugin's folder in
+  place of `${CLAUDE_PLUGIN_ROOT}`); if `xle` is on the PATH (`xle.js setup`), use that.
+  Add `--json` for machine-readable output. The first run downloads the engine (about
+  9 MB, checksum-pinned) from the xle GitHub release; after that it works offline.
 - **MCP server**: this plugin starts it. Pass absolute workbook paths: the server's
   working directory depends on the host.
 

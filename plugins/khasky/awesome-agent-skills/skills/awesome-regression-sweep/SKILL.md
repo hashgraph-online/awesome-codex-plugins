@@ -1,6 +1,6 @@
 ---
 name: awesome-regression-sweep
-description: "Read-only sweep for regressions against a recorded baseline: typecheck, lint, test suites, wire contracts, generated-file drift, downstream builds, deploy drift. Use to verify everything before or after a deploy."
+description: "Read-only sweep for regressions against a recorded baseline: typecheck, lint, test suites, wire contracts, generated-file drift, downstream builds, deploy drift. Use when asked to check that nothing regressed, before or after a deploy or release."
 license: MIT
 metadata:
   author: Khasky

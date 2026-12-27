@@ -165,8 +165,11 @@ bkt pr auto-merge disable <id> [flags]
 
 Enable auto-merge for a pull request on Data Center. The pull request will be
 merged automatically when all preconditions are satisfied. You can optionally
-specify a merge strategy, a custom merge commit message, and whether the
-source branch should be closed after merge.
+specify a merge strategy and a custom merge commit message.
+
+If every merge check already passes, Data Center merges the pull request at
+once instead of waiting. If auto-merge is already requested, Data Center keeps
+the existing request and its message.
 
 ### Usage
 
@@ -178,7 +181,6 @@ bkt pr auto-merge enable <id> [flags]
 
 | Flag | Short | Description |
 |---|---|---|
-| `--close-source` |  | Close source branch when auto-merge completes |
 | `--message` |  | Custom merge commit message |
 | `--project` |  | Bitbucket project key override |
 | `--repo` |  | Repository slug override |
@@ -203,14 +205,11 @@ bkt pr auto-merge enable <id> [flags]
 
   # Enable with a specific merge strategy and message
   bkt pr auto-merge enable 42 --strategy squash --message "Squash merge feature X"
-
-  # Enable but keep the source branch
-  bkt pr auto-merge enable 42 --close-source=false
 ```
 
 ## bkt pr auto-merge status
 
-Show the current auto-merge configuration for a pull request on Data Center, including whether it is enabled, the merge strategy, commit message, and close-source-branch setting.
+Show the current auto-merge configuration for a pull request on Data Center, including whether it is enabled, the merge strategy, and commit message.
 
 ### Usage
 
@@ -676,6 +675,13 @@ Create a new pull request. The source branch defaults to the current git branch,
 and the target branch defaults to the remote's default branch (e.g. main).
 The title defaults to the first unique commit subject on the source branch.
 
+In a terminal, choose a committed template from the local source branch
+and edit it before submission. Use --body "" to skip templates. In CI,
+with redirected streams or with structured output, only an explicit
+--pr-template is used and its contents are submitted without editing.
+If a filename matches multiple templates, specify a repository-relative path
+(use ./ for a root file). VISUAL or EDITOR can include arguments such as --wait.
+
 Reviewers can be added with repeatable --reviewer flags.
 --with-default-reviewers merges the repository's configured default reviewers
 into the reviewer list. On Cloud, the current user is automatically excluded.
@@ -702,6 +708,7 @@ bkt pr create [flags]
 | `--description` |  | Pull request description |
 | `--destination` |  | Target branch (alias for --target) |
 | `--draft` | `-d` | Create pull request as a draft (DC 8.18+, Cloud always supported) |
+| `--pr-template` | `-T` | Template file to use as starting body text |
 | `--project` |  | Bitbucket project key override |
 | `--repo` |  | Repository slug override |
 | `--reviewer` |  | Reviewer username or {UUID} (repeatable) |
@@ -732,6 +739,10 @@ bkt pr create [flags]
 
   # Create with an explicit title and description
   bkt pr create --title "Add OAuth2 support" --description "Implements RFC 6749"
+
+  # Start with a template from the source branch
+  bkt pr create --pr-template .bitbucket/pull_request_template.md
+  bkt pr create -T bugfix.md
 
   # Create with reviewers and close source branch on merge
   bkt pr create --title "Fix login bug" --reviewer alice --reviewer bob --close-source

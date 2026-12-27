@@ -58,11 +58,40 @@ is installed; `edd map install` installs it or tries again
    `.dockerignore` line `.genesis` goes in before it.
 2. Read the evidence: accepted Specs, the project's documents, relevant Map
    flows and code. In an existing project write `impact.md`.
-3. Write `specs/<capability>/spec.md` with its provenance
+3. For one end-to-end business goal, use the [Workflow Spec](references/spec-format.md#workflow-spec-v2)
+   in a single `specs/<capability>/spec.md`. Write the objective, initial
+   state, ordered stages with triggers and expected outcomes, and constraints
+   for the whole run. Give stages stable IDs. Name objects that later stages
+   need with PRODUCES and USES. Keep project startup and test fixtures out of
+   this file. Use `spec validate` to review the generated requirement IDs
+   and the complete order. A proposed stage holds the entire path back.
+   Every stage is already on the success path. Mark evidence after outcomes
+   only when the business contract fixes where they must be observed.
+   Otherwise the evaluator chooses the source. Continue at step 4.
+
+   For existing v1 deltas, write `specs/<capability>/spec.md` with its provenance
    ([references/spec-format.md](references/spec-format.md)). Ask the
    questions whose answer changes acceptance (Judgment, below). `edd spec
    validate <change>` checks the draft; `edd spec instructions <change>`
-   gives OpenSpec's template and the project's rules.
+   gives OpenSpec's template and the project's rules. When the change will
+   get an eval (you recommend the eval path, or the user chose it), mark
+   every scenario: `- **PATH** success` when it walks the requirement's
+   intended outcome, `- **PATH** branch` for a failure, alternative or error
+   case; and after every THEN and AND line `- **EVIDENCE** <value>`: the
+   service where the result shows, as the user names it (`slack`, `notion`),
+   `reply` when only the program's own answer shows it, `human` when only a
+   person can judge it (tone, quality, the meaning of free text). When the
+   requirement calls for visible browser interaction, mark the line a person
+   will inspect with `human browser <service-id> [<service-id> ...]`. Name
+   every service the agent must operate in the browser. When only
+   the reply shows it and the launch contract makes the reply JSON, name the
+   narrowest fields that show it: `reply leads.0.author leads.1.author`
+   (positions where the line fixes an order, `signals.*.url` where it does not).
+   Each named path joins the contract: the JSON reply carries it with the
+   meaning the THEN line states, and both the implementer and the eval
+   writer read it. Plain `reply` fixes no field. You decide this once, so
+   write-eval does not guess; markers need no confirmation
+   ([grammar](references/spec-format.md#eval-markers)).
 4. Before you export, send the closing message (next section). Export only
    after the user's answer, recorded with `spec confirm`.
 5. `edd spec export <change>` validates again and writes the handoff. Show
@@ -117,7 +146,79 @@ Record the user's one reply with the same `--ref` three ways:
 direct path, `edd loop start <change> --direct --by <name> --ref <where>
 --runner ...`. That reply is also the user's go-ahead to implement: once the
 loop starts, go straight on with the loop-and-implement skill in the same
-turn, without asking again. For the eval path, go on to the write-eval skill.
+turn, without asking again. For the eval path, prepare the application first.
+
+## Preparing the eval path
+
+After export and the user's choice of Eval, use the [prepare skill](../prepare/SKILL.md)
+before handing off to write-eval or either parallel role. Start with `edd inspect
+<change> --repo <app>` and review the real entry point even with complete
+metadata. Use the proposal path for existing applications. Skip preparation for
+direct development, trace-only grading or a working legacy kit needing no migration.
+The following manual path is also available for an explicit declaration:
+
+- `needs_input` leaves the previous snapshot untouched. Resolve the returned
+  fields from the public project interface. Do not guess a protocol from a
+  start script. `--interface stdin-json` means one JSON request and one JSON
+  reply per process. `--node-version 22` declares a Node version when needed.
+  For a persistent JSON server, [declare its HTTP interface](references/prepare.md#call-a-node-http-application)
+  including the readiness path. Keep install and startup details out of business requirements.
+- Check `edd catalog [SERVICE]` offline. Select bundled startup dependencies
+  with `--service ID` (repeatable). Review `inferred_services` from non-branch
+  evidence. [Declare variable names](references/prepare.md#select-local-mock-services)
+  instead of credentials. Use [dependencies](references/prepare.md#declare-other-runtime-dependencies)
+  for infrastructure, the local model stub and named host inputs. Include `--harness` for a new or deferred app
+  with mocks so B has the pinned providers before authoring.
+- For an empty project, agree on a public entry point before dispatch. Supply
+  a partial or full [JSON declaration](references/prepare.md) with `--runtime FILE`.
+  Resolve conflicts before continuing. Keep credentials and expected results out.
+  For either supported JSON interface, add `--harness` to generate launch files for B
+  without running any code. Give only B those files alongside the handoff.
+- For an existing app with `verifyBeforeAuthoring`, follow [Verify](references/prepare.md#verify-an-existing-application-before-writing-the-first-package)
+  before write-eval. Reuse the change's selected environment or ask once.
+  Review the safe JSON input and build context. With upload approval run
+  `edd run verify <change> --env instabox --authorize-upload --input FILE --repo <app>`;
+  for approved local execution replace both Cloud flags with `--env docker`.
+  Fix technical blockers, or explicitly record why verification must wait.
+  For changes to generated files, [preview a refresh](references/prepare.md#refresh-an-existing-generated-kit)
+  before applying it. Do not overwrite custom launch files or silently rebind packages.
+  Neither a successful probe nor a deferral authorizes a formal eval run.
+- Keep `spec` and `digest` separately. On a runtime-only change, re-prepare,
+  review the kit and redispatch against the new digest without reconfirming
+  unchanged business rules. With an existing project, continue the baseline
+  workflow with write-eval. For a new project, dispatch as follows.
+
+## Dispatching a new project's eval path
+
+Run `edd parallel start <change> --repo <app>`. Give both roles in `dispatch`
+the named frozen handoff and, when present, the same `runtime_file` at its
+relative path. Retain `spec` and any `runtime_digest`. Start both roles
+before awaiting either.
+A uses loop-and-implement to build the first candidate. B uses write-eval
+to author and prove the checks. Use separate Codex or Claude Code sessions
+with fresh contexts and isolated file access. The host keeps the orchestration
+checkout, other chats, candidate and eval artifacts outside the workers'
+readable directories. A shared checkout or a prompt alone cannot enforce
+this boundary.
+
+The launch contract covers the executable, input/output and service endpoints.
+Keep business outcomes in the Spec. For each outside effect or reply the Spec
+requires, supplementary public notes can name the observation point and identifier both
+roles carry through it: for example, the service an approval request goes
+to and the draft identifier its action carries, or the field of the reply
+that holds a ranked list. It names no expected value and no internal field.
+Without it, B cannot tell a missing behavior from a different spelling, and
+falls back on guessing from free text. Give A its own implementation workspace and B its own
+EDD authoring workspace with the same frozen change, its parallel start
+record and the toolchain. When a role
+finishes, the host copies only its outputs into the orchestration checkout and
+submits its receipt using the exact `submit` arguments from dispatch, including
+`--runtime` when present. Never substitute a newer digest. When either
+receipt returns `ready_to_run`, reuse the change's selection. Only if `next_run`
+offers two options, ask the user to choose local Docker or Cloud (InstaBox).
+Give B the selected backend in an isolated workspace, never credentials or
+prior upload grants. Obtain fresh upload authorization before a Cloud run.
+The CLI records state. The host launches and resumes the workers.
 
 - Only `spec confirm` records a confirmation: it writes `state: confirmed`
   and the confirmation into the frontmatter and appends the user's words to
@@ -232,8 +333,8 @@ change them. Keep unrelated scenarios and stable headings.
 ## References
 
 - [references/spec-format.md](references/spec-format.md): frontmatter,
-  provenance, states, `confirmations.jsonl`, open questions, steps,
-  `genesis.json`, `impact.md`, the handoff.
+  provenance, states, `confirmations.jsonl`, open questions, steps, eval
+  markers, `genesis.json`, `impact.md`, the handoff.
 - [references/commands.md](references/commands.md): inputs and outputs, the
   CLI and `init`, what must hold at export, Maps and the Map tool, adopting
   and importing,
@@ -278,8 +379,9 @@ These hold whatever path you take.
 - Do not special-case evaluation inputs in application code. Do not use a
   stand-in for what the change modifies. Do not shape packages to get a tier.
   Make no behavior-free edits to get a new code identity.
-- Do not change application code before the baseline unless the user knows.
-  This module writes the Spec and `impact.md` only.
+- This module writes the Spec and `impact.md`. In a parallel workflow, A
+  begins implementation after dispatch. In a baseline-based workflow,
+  tell the user before changing application code ahead of the baseline.
 - Do not run Harbor directly on application code for this change's packages.
   Before the baseline, do not run the packages, their verifier or their
   inputs against the application outside the CLI by hand either:

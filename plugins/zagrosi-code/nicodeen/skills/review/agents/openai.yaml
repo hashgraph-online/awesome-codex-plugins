@@ -1,0 +1,5 @@
+interface:
+  display_name: "nicodeen review"
+  short_description: "Review a pull request or local change"
+  brand_color: "#E8551E"
+  default_prompt: "Use $nicodeen:review on my current diff. Trace callers, test the important boundaries and report reproducible findings."
