@@ -1,0 +1,153 @@
+// Loaded only by source.ts using PowerShell's Add-Type. Open each
+// component relative to the previous handle. Never resolve a user-supplied
+// multi-component path through a junction, even during a directory swap.
+export const windowsReader = String.raw`
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Text;
+using Microsoft.Win32.SafeHandles;
+
+public static class ProjectWav {
+    [StructLayout(LayoutKind.Sequential, Pack = 4)]
+    struct Info {
+        public FileAttributes Attributes;
+        public long Created, Accessed, Modified;
+        public uint Volume, SizeHigh, Size, Links, IndexHigh, IndexLow;
+        public string Id {
+            get {
+                ulong index = ((ulong)IndexHigh << 32) | IndexLow;
+                Check(index != 0 && Created != 0);
+                // Match Node's bigint dev, ino and Unix birthtimeNs.
+                return Volume + ":" + index + ":" + ((Created - 116444736000000000L) * 100L);
+            }
+        }
+    }
+    [StructLayout(LayoutKind.Sequential)]
+    struct UnicodeName {
+        public ushort Length, MaximumLength;
+        public IntPtr Buffer;
+    }
+    [StructLayout(LayoutKind.Sequential)]
+    struct ObjectAttributes {
+        public int Length;
+        public IntPtr Directory, Name;
+        public uint Attributes;
+        public IntPtr Security, Quality;
+    }
+    [StructLayout(LayoutKind.Sequential)]
+    struct IoStatus { public IntPtr Status, Information; }
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
+    static extern SafeFileHandle CreateFile(string path, uint access, FileShare share, IntPtr security,
+        FileMode mode, uint flags, IntPtr template);
+    [DllImport("ntdll.dll")]
+    static extern int NtOpenFile(out SafeFileHandle handle, uint access, ref ObjectAttributes attributes,
+        out IoStatus status, FileShare share, uint options);
+    [DllImport("kernel32.dll")]
+    static extern bool GetFileInformationByHandle(SafeFileHandle handle, out Info info);
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
+    static extern uint GetFinalPathNameByHandle(SafeFileHandle handle, StringBuilder path, int size, uint flags);
+
+    const uint ReadDirectory = 0x1000a0; // SYNCHRONIZE | FILE_TRAVERSE | FILE_READ_ATTRIBUTES
+    const uint ReadFile = 0x100081; // SYNCHRONIZE | FILE_READ_DATA | FILE_READ_ATTRIBUTES
+    const uint OpenReparsePoint = 0x00200000;
+    const uint BackupSemantics = 0x02000000;
+    const uint Synchronous = 0x20, DirectoryFile = 1, NonDirectoryFile = 0x40;
+    const uint CaseInsensitive = 0x40;
+
+    static void Check(bool ok) {
+        if (!ok) throw new IOException();
+    }
+
+    static SafeFileHandle Child(SafeFileHandle parent, string part, bool directory) {
+        ushort bytes = checked((ushort)(part.Length * 2));
+        UnicodeName name = new UnicodeName { Length = bytes, MaximumLength = bytes };
+        ObjectAttributes obj = new ObjectAttributes { Length = Marshal.SizeOf(typeof(ObjectAttributes)),
+            Directory = parent.DangerousGetHandle(), Attributes = CaseInsensitive };
+        try {
+            name.Buffer = Marshal.StringToHGlobalUni(part);
+            obj.Name = Marshal.AllocHGlobal(Marshal.SizeOf(typeof(UnicodeName)));
+            Marshal.StructureToPtr(name, obj.Name, false);
+            IoStatus status;
+            SafeFileHandle handle;
+            Check(NtOpenFile(out handle, directory ? ReadDirectory : ReadFile, ref obj, out status,
+                FileShare.Read, OpenReparsePoint | Synchronous | (directory ? DirectoryFile : NonDirectoryFile)) == 0);
+            return handle;
+        } finally {
+            Marshal.FreeHGlobal(obj.Name);
+            Marshal.FreeHGlobal(name.Buffer);
+            GC.KeepAlive(parent);
+        }
+    }
+
+    static Info Inspect(SafeFileHandle handle, string expected, bool directory) {
+        Info info;
+        Check(GetFileInformationByHandle(handle, out info));
+        Check((info.Attributes & FileAttributes.ReparsePoint) == 0);
+        Check(((info.Attributes & FileAttributes.Directory) != 0) == directory);
+        var actual = new StringBuilder(32768);
+        uint count = GetFinalPathNameByHandle(handle, actual, actual.Capacity, 0);
+        Check(count > 0 && count < actual.Capacity &&
+            String.Equals(actual.ToString(), @"\\?\" + expected, StringComparison.Ordinal));
+        if (!directory) Check(info.Links == 1 && info.SizeHigh == 0 && info.Size >= 12 && info.Size <= 67108864);
+        return info;
+    }
+
+    static byte[] Read(SafeFileHandle handle, string path, uint volume) {
+        Info before = Inspect(handle, path, false);
+        Check(before.Volume == volume);
+        byte[] data = new byte[before.Size];
+        using (var file = new FileStream(handle, FileAccess.Read)) {
+            int offset = 0;
+            while (offset < data.Length) {
+                int n = file.Read(data, offset, data.Length - offset);
+                Check(n > 0);
+                offset += n;
+            }
+            Check(file.ReadByte() == -1);
+            Info after = Inspect(handle, path, false);
+            Check(before.Id == after.Id && before.Modified == after.Modified && before.Size == after.Size);
+        }
+        return data;
+    }
+
+    public static void Run(string root, string expectedId, string relative) {
+        var drive = new DriveInfo(root.Substring(0, 3));
+        // BY_HANDLE_FILE_INFORMATION's 64-bit file ID is insufficient on ReFS.
+        Check(drive.DriveType == DriveType.Fixed && drive.DriveFormat == "NTFS");
+        var chain = new Stack<SafeFileHandle>();
+        try {
+            string path = drive.Name;
+            chain.Push(CreateFile(path, ReadDirectory, FileShare.Read, IntPtr.Zero, FileMode.Open,
+                BackupSemantics | OpenReparsePoint, IntPtr.Zero));
+            uint volume = Inspect(chain.Peek(), path, true).Volume;
+            foreach (string part in root.Substring(3).Split('\\')) {
+                path = Path.Combine(path, part);
+                chain.Push(Child(chain.Peek(), part, true));
+                Check(Inspect(chain.Peek(), path, true).Volume == volume);
+            }
+            string id = Inspect(chain.Peek(), root, true).Id;
+            if (String.IsNullOrEmpty(relative)) {
+                Console.Write(id);
+                return;
+            }
+
+            Check(id == expectedId);
+            string[] parts = relative.Split('\\');
+            for (int i = 0; i < parts.Length - 1; ++i) {
+                path = Path.Combine(path, parts[i]);
+                chain.Push(Child(chain.Peek(), parts[i], true));
+                Check(Inspect(chain.Peek(), path, true).Volume == volume);
+            }
+            using (var file = Child(chain.Peek(), parts[parts.Length - 1], false)) {
+                byte[] bytes = Read(file, Path.Combine(root, relative), volume);
+                Console.OpenStandardOutput().Write(bytes, 0, bytes.Length);
+            }
+        } finally {
+            while (chain.Count > 0) chain.Pop().Dispose();
+        }
+    }
+}
+`;

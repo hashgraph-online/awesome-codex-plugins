@@ -1,4 +1,4 @@
-// Purpose: what the core knows of an image whatever the platform (v0.11: split from images.ts, docs/v0.11/plan.md):
+// Purpose: what the core knows of an image whatever the platform (v0.11: split from images.ts, docs/history/v0.11/plan.md):
 // its kind and source, a content digest (sha256 of its base64, size from the header), the state our fetch tool writes
 // before each image it returns, and a file's base name. Finding images in a request is the request format's business
 // (adapters/protocols).

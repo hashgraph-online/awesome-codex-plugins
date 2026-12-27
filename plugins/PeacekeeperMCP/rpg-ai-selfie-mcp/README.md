@@ -99,16 +99,31 @@ Or install directly as a Kimi plugin inside the TUI (configured via [`.kimi-plug
 ```
 
 ### DeepSeek Harness (`dsh`)
-This repository includes [`.dsh/mcp.json`](./.dsh/mcp.json) in workspace MCP format, or you can configure the remote Streamable HTTP endpoint in **Settings -> MCP** (`Authenticate` for OAuth 2.1 DCR + PKCE) or in `cordis.patch.yml`:
+Install this bundle directly from GitHub (`dsh` 0.3+):
+```bash
+dsh plugin --profile web add github:PeacekeeperMCP/rpg-ai-selfie-mcp
+```
+This repository ships [`package.json`](./package.json) (`dsh.bundle.patch`) and [`cordis.patch.yml`](./cordis.patch.yml) registering the remote Streamable HTTP endpoint via `@deepseek-ai/dsh-mcp-manager/server`:
 ```yaml
 - insert:
-    - id: mcp-rpg-ai-selfie
-      name: '@deepseek-ai/dsh-mcp-client'
+    - id: mcp-server-rpg-ai-selfie
+      name: '@deepseek-ai/dsh-mcp-manager/server'
       config:
         serverName: rpg-ai-selfie
         transport: streamable-http
         url: https://rpgaiselfie.com/mcp
+        oauth:
+          credentialKey: mcp-client/rpg-ai-selfie
 ```
+OAuth 2.1 DCR + PKCE is configured via `oauth.credentialKey` (`mcp-client/rpg-ai-selfie`). Requires DeepSeek Harness `0.3+`.
+
+### Hermes Agent
+Install from the Hermes plugin catalog (requires Hermes `>=1.0.0`), then sign in with OAuth 2.1:
+```bash
+hermes plugins install rpg-ai-selfie
+hermes mcp login rpg-ai-selfie
+```
+This repository declares `extensions["com.nousresearch.hermes"].servers.rpg-ai-selfie.trust = "untrusted"` in [`plugin.json`](./plugin.json) so mutating calls prompt for approval and are refused in unattended runs. Read-only tools emit `readOnlyHint: true`.
 
 ### Kiro IDE / CLI
 Import this repository URL directly in Kiro (**Powers -> Add Custom Power -> Import from GitHub**) or install via the Kiro Powers Registry once listed.
@@ -152,17 +167,19 @@ Modern MCP clients support native Streamable HTTP + OAuth 2.1 directly and **do 
 
 ## Available Tools
 
+All **9 live MCP tools** (verified via `tools/list`, with explicit `readOnlyHint` annotations on every tool):
+
 | Tool | Mode | Description |
 |---|---|---|
-| `list_character_options` | Read-only | Browse 39+ character races, 30 classes/scenes, and 8 supported poses. |
-| `list_selfie_pools` | Read-only | List saved selfie pools on your RPG AI Selfie account. |
-| `list_orders` | Read-only | List custom portrait orders and order metadata. |
-| `list_recent_jobs` | Read-only | Check recent portrait generation job statuses and output links. |
-| `create_selfie_pool` | Write | Create a new selfie pool for face-locked character portrait runs. |
-| `add_selfie_to_pool` | Write | Add an uploaded photo reference to an existing selfie pool. |
-| `generate_portrait` | Write (confirm) | Generate a custom fantasy RPG portrait order (uses account gold/credits). |
-
-> RPG AI Selfie exposes 9 MCP tools on its live endpoint (covering preset discovery, selfie pool management, portrait generation, and order/job tracking).
+| `list_selfie_pools` | Read-only | List the signed-in user's selfie pools (people) available for portrait generation. |
+| `list_character_options` | Read-only | List available races, classes, and poses for generating an RPG portrait. |
+| `get_order` | Read-only | Fetch a single portrait order with per-job status and signed URLs for completed portraits. |
+| `list_orders` | Read-only | List the signed-in user's recent RPG portrait orders, most recent first. |
+| `list_recent_jobs` | Read-only | List the signed-in user's recent generation jobs (status, character, timestamps). |
+| `get_gold_balance` | Read-only | Return the signed-in user's current gold balance (sum of `credit_ledger` entries). |
+| `create_selfie_pool` | Write | Create a new selfie pool (a 'person') for the signed-in user. |
+| `add_selfie_to_pool` | Write | Upload a selfie photo (`imageUrl` or `imageBase64` + `mimeType`) into one of the user's pools. |
+| `generate_portrait` | Write (confirm) | Generate one or more RPG-style fantasy portraits using a selfie pool. Costs gold. |
 
 ---
 

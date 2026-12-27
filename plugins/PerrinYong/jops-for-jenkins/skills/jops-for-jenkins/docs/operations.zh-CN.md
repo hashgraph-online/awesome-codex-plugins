@@ -37,6 +37,18 @@ jops artifact fetch --match '*.json' --sha256 --dir json-42 team/app 42
 
 已知构建号直接用 `jops run inspect team/app 42` 查看归档，或用 `jops run diagnose --max-bytes 8192 team/app 42` 定位失败。缺失的测试、stage、插件或权限不能当成成功。
 
+### 并行构建失败
+
+如果控制台末尾全是其他分支的输出，先看 `run diagnose` 返回的 `sources.failedSteps.data[]`。例如控制台只剩退出码 7，失败步骤自己的日志里还能看到缺失的头文件。
+
+```json
+{"stageId":"6","stage":"Build","branch":"compiler","stepId":"11","step":"Windows Batch Script","log":{"status":"available","data":"MISSING_HEADER_123 \r\n"}}
+```
+
+JOps 通过 [Pipeline REST API](https://github.com/jenkinsci/pipeline-stage-view-plugin/blob/master/rest-api/README.md) 每次最多检查 4 个 `FAILED` 阶段，返回最多 4 个不同的失败步骤。沿单一父节点链查找分支名，按步骤 ID 读取 `wfapi/log`。嵌套阶段可能缺少父节点关联，此时省略 `branch`。多个步骤失败时要逐一核实原因，不能仅凭某分支被中止就判定它是故障源。
+
+查看 `failedSteps.status` 和各步骤的 `log.status`，确认数据是否缺失或截断。独立日志合计最多使用 `--max-bytes` 的一半（默认总计 64 KiB），余量用于合并日志尾部。缺少插件、权限或步骤输出时，仍可查已有的 `sources.stages`、`sources.tests` 和 `sources.log`。需要查看更早的控制台输出时，按服务端字节偏移调整 `jops run log --start 0 --max-bytes 8192 team/app 42` 的起点。
+
 ### 找到任务并核对输入
 
 用 `jops job search --folder team android` 在可见子项名称中做不区分大小写的包含匹配。省略片段可列出指定 Folder，省略 Folder 则从根搜索。默认深度 2、最多 20 个结果，`--depth` 可选 1 至 5，`--limit` 可选 1 至 100。最多访问 20 个目录，每个只扫描前 500 项。边界外还有数据或子目录返回 403/404 时标记 `truncated`，后者另计 `skipped`。Jenkins 可能隐藏无权限的项目。仅用完整路径执行写入。

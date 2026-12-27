@@ -1,6 +1,6 @@
 ---
 name: suede-campaign-in-a-box
-description: "Suede Campaign in a Box Skills. Use when asked to \"plan a release campaign\" for a song, era, show or catalog: select a lane and build announce, tease, launch and follow-up assets with rights gaps and fan actions. NOT FOR: isolated copy (suede-copy), sync packages (suede-sync-packaging), rights resolution (suede-rights-passport), or software releases (suede-launch-packaging)."
+description: "Suede Campaign in a Box Skills. Use when asked to \"plan a release campaign\" for a song, era, show or catalog: select a lane and build announce, tease, launch and follow-up assets with rights gaps and fan actions. NOT FOR: isolated copy (suede-copy), sync packages (suede-sync-packaging), rights resolution (suede-rights-passport), or software releases (release preparation)."
 metadata:
   display-name: "Suede Campaign in a Box Skills"
   version: 1.0.0
@@ -114,7 +114,7 @@ These lanes organize and prepare campaign material. They do NOT:
 
 Branded visual output (Lane 7 visualizers, cover motion, teaser edits; Lane 8
 merch objects) uses only the approved Suede S mark file named in
-`suede-launch-packaging`: never redraw, trace, recolor, or generate a
+release preparation: never redraw, trace, recolor, or generate a
 replacement. If that file is unavailable, block the branded visual and request
 it rather than substituting artwork.
 

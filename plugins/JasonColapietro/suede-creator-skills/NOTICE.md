@@ -12,7 +12,7 @@ Copyright (c) 2025 Corey Haines. MIT License. Full text:
 ### Skills adapted from this source
 
 `suede-ab-testing`, `suede-ad-creative`, `suede-ads`, `suede-ai-seo`, `suede-analytics`,
-`suede-aso`, `suede-attribution`, `suede-churn-prevention`, `suede-co-marketing`,
+`suede-aso`, `suede-attribution`, `suede-co-marketing`,
 `suede-cold-email`, `suede-community-marketing`, `suede-competitor-profiling`,
 `suede-competitors`, `suede-content-strategy`, `suede-copy`, `suede-customer-research`,
 `suede-directory-submissions`, `suede-emails`, `suede-free-tools`, `suede-image`,

@@ -1,32 +1,32 @@
 // Antigravity replays native read_file results in Gemini history. Only edit the outgoing copy.
 // A path is an opaque key from a tool call. Never open it, resolve it or include it in diagnostics.
 import type { Lang } from "../../../core/lang.ts";
+import { appAllows, onlyFields, plainResult } from "./antigravity-parts.ts";
 import { isGeminiPrompt } from "./rewrite.ts";
 import type { InlinePayloads } from "./request-reader.ts";
 
 type Json = Record<string, any>;
-type Read = { part: Json; source: string; data: string; mime: string };
+type Read = { part: Json; source: string; data: string; mime: string; layers: string };
 
 export function canReadMedia(request: Json): boolean {
-  const config = request.toolConfig ?? request.tool_config;
-  const choice = config?.functionCallingConfig ?? config?.function_calling_config;
-  const allowed = choice?.allowedFunctionNames ?? choice?.allowed_function_names;
-  if (String(choice?.mode).toUpperCase() === "NONE") return false;
-  if (allowed != null && (!Array.isArray(allowed) || (allowed.length && !allowed.includes("read_file")))) return false;
-  return Array.isArray(request.tools) && request.tools.some((tool: Json) => {
-    const declarations = tool?.functionDeclarations ?? tool?.function_declarations;
-    return Array.isArray(declarations) && declarations.some(d => d?.name === "read_file");
-  });
+  return appAllows(request, new Set(["read_file"]));
 }
 
-function sourceOf(call: Json): string | null {
-  const args = call.args;
-  if (!args || typeof args !== "object") return null;
-  const source = args.Path ?? args.path ?? args.file_path ?? args.filePath ?? args.absolute_path ?? args.absolutePath ?? args.AbsolutePath;
+const paths = ["Path", "path", "file_path", "filePath", "absolute_path", "absolutePath", "AbsolutePath"];
+function sourceOf(source: unknown): string | null {
   // A relative name can refer to a different file after a working-directory change.
   if (typeof source !== "string" || !/^(?:[a-z]:[\\/]|\/(?![\\/]))/i.test(source)
     || /[\x00-\x1f\x7f]/.test(source) || source.split(/[\\/]/).includes("..")) return null;
-  return /^[a-z]:/i.test(source) ? source.replaceAll("\\", "/").toLowerCase() : source;
+  const name = /^[a-z]:/i.test(source) ? source.replaceAll("\\", "/").toLowerCase() : source;
+  return name.replace(/\/+(?:\.\/+)*/g, "/");
+}
+
+function wholeCall(part: Json) {
+  const call = part.functionCall;
+  return onlyFields(part, "functionCall", "thoughtSignature")
+    && (part.thoughtSignature === undefined || typeof part.thoughtSignature === "string" && !!part.thoughtSignature)
+    && onlyFields(call, "name", "id", "args") && (call.id === undefined || typeof call.id === "string" && !!call.id)
+    && Object.keys(call.args).filter(k => k !== "toolSummary" || typeof call.args[k] !== "string").length === 1;
 }
 
 // An adjacent singleton needs no id. Parallel calls need unique ids on both sides; never pair by position.
@@ -52,9 +52,7 @@ function matchResults(calls: Json[], result: Json | undefined): Json[] | null {
 
 function mediaOf(part: Json, source: string, payloads?: InlinePayloads): Read | null {
   const fn = part.functionResponse;
-  const output = fn.response?.output;
-  if (Object.keys(part).length !== 1 || typeof output !== "string" || Object.keys(fn.response).length !== 1
-    || fn.thoughtSignature || fn.error || !Array.isArray(fn.parts) || fn.parts.length !== 1) return null;
+  if (!plainResult(part) || !Array.isArray(fn.parts) || fn.parts.length !== 1) return null;
   const only = fn.parts[0];
   const inline = only?.inlineData;
   if (!inline || Object.keys(inline).some(k => k !== "data" && k !== "mimeType")) return null;
@@ -76,7 +74,7 @@ function mediaOf(part: Json, source: string, payloads?: InlinePayloads): Read | 
   const stored = payloads?.get(data);
   if (typeof data !== "string" || !data || (stored?.length ?? data.length) % 4) return null;
   if (!stored && !/^[A-Za-z0-9+/]+={0,2}$/.test(data)) return null;
-  return { part, source, data, mime };
+  return { part, source, data, mime, layers: only.videoMetadata?.contentLayers.join(",") ?? "" };
 }
 
 function omit(part: Json, lang: Lang) {
@@ -105,7 +103,8 @@ export function foldReadMedia(contents: Json[], lang: Lang, payloads?: InlinePay
     }
     if (!inTurn || content?.role !== "model" || !Array.isArray(content.parts)) continue;
     const parts: Json[] = content.parts;
-    const calls = parts.flatMap(p => p?.functionCall ? [p.functionCall] : []);
+    const actions = parts.filter(p => p?.functionCall);
+    const calls = actions.map(p => p.functionCall);
     if (!calls.length) {
       if (!parts.some(p => p?.functionResponse) && parts.some(p => !p?.thought && typeof p?.text === "string" && p.text.trim())) answered = true;
       continue;
@@ -114,17 +113,21 @@ export function foldReadMedia(contents: Json[], lang: Lang, payloads?: InlinePay
     // followed by a new user prompt can retire the current turn's media.
     answered = false;
     if (!calls.some(c => c.name === "read_file")) continue;
-    const matches = matchResults(calls, contents[index + 1]);
+    const result = contents[index + 1];
+    const matches = onlyFields(content, "role", "parts") && onlyFields(result, "role", "parts") && matchResults(calls, result);
     for (const [i, call] of calls.entries()) {
       if (call.name !== "read_file") continue;
-      const source = sourceOf(call);
-      if (!source) continue;
-      // Extra arguments may select only a range. Preserve the previous complete result too.
-      const keys = Object.keys(call.args).filter(key => key !== "toolSummary" || typeof call.args[key] !== "string");
-      const read = matches && keys.length === 1 && mediaOf(matches[i], source, payloads);
+      // Conflicting aliases make all named sources uncertain, including prior reads.
+      const sources = paths.map(key => sourceOf(call.args?.[key])).filter(s => s !== null);
+      if (sources.length !== 1 || !wholeCall(actions[i])) {
+        for (const source of sources) uncertain.add(source);
+        continue;
+      }
+      const [source] = sources;
+      const read = matches && mediaOf(matches[i], source, payloads);
       const previous = versions.get(source);
       // A failed or changed re-read restores all originals still present for this source.
-      if (!read || (previous && (previous.mime !== read.mime || previous.data !== read.data))) {
+      if (!read || (previous && (previous.mime !== read.mime || previous.data !== read.data || previous.layers !== read.layers))) {
         uncertain.add(source);
         continue;
       }

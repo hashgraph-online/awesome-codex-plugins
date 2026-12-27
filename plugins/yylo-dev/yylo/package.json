@@ -1,6 +1,6 @@
 {
   "name": "@yylo/cli",
-  "version": "0.2.19",
+  "version": "0.2.21",
   "description": "YYLO (why-lo): task-driven AI subagent orchestration.",
   "yyloControllerGeneration": {
     "ordinaryDispatch": "explicit-only-v1"
@@ -179,7 +179,7 @@
     "version": "0.2.1"
   },
   "yyloLedger": {
-    "version": "0.4.0"
+    "version": "0.4.2"
   },
   "yyloSkills": {
     "version": "^2.1.2"

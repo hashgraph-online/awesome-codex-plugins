@@ -1,6 +1,6 @@
 # OpenAPI Digest (generated — do not edit)
 
-> Regenerate: `python api/scripts/skill-truth/generate.py`. CI enforces freshness.
+> Regenerate: `./test.sh generate`. CI enforces freshness.
 
 
 | Method | Path |
@@ -305,8 +305,10 @@
 | POST | `/api/github/connect` |
 | POST | `/api/github/connect/preview` |
 | GET | `/api/github/connections` |
+| POST | `/api/github/connections/app` |
 | POST | `/api/github/connections/token` |
 | PATCH | `/api/github/connections/{source_id}` |
+| GET | `/api/github/connections/{source_id}/installation` |
 | POST | `/api/github/connections/{source_id}/workspace` |
 | POST | `/api/github/create-repository` |
 | POST | `/api/github/diff` |
@@ -501,6 +503,9 @@
 | GET | `/api/platform-jobs` |
 | GET | `/api/platform-jobs/{job_id}` |
 | POST | `/api/platform-jobs/{job_id}/cancel` |
+| POST | `/api/platform/maintenance/drain` |
+| POST | `/api/platform/maintenance/resume/{generation}` |
+| GET | `/api/platform/maintenance/status` |
 | GET | `/api/platform/queue` |
 | GET | `/api/platform/scheduler` |
 | GET | `/api/platform/scheduler/tasks/{task_id}/runs` |

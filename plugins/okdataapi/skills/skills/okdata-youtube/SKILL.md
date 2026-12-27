@@ -1,6 +1,6 @@
 ---
 name: okdata-youtube
-description: "Public YouTube data through okdata: videos, comment replies, channels, posts, shorts, playlists, suggestions. 15 endpoints, $0.0025–$0.005 a call. Use when a task needs YouTube data. 通过 okdata 取YouTube公开数据：视频、评论回复、channels、帖子、shorts、playlists、suggestions。15 个接口，每次 $0.0025–$0.005。"
+description: "Public YouTube data through okdata: videos, comment replies, channels, posts, shorts, playlists, suggestions. 19 endpoints, $0.0025–$0.005 a call. Use when a task needs YouTube data. 通过 okdata 取YouTube公开数据：视频、评论回复、channels、帖子、shorts、playlists、suggestions。19 个接口，每次 $0.0025–$0.005。"
 license: MIT
 ---
 
@@ -8,7 +8,7 @@ license: MIT
 
 > Videos, comments and transcripts. (YouTube：视频、评论和字幕。)
 
-15 endpoints, $0.0025–$0.005 a call. Nothing here needs a YouTube account, cookie or QR login.
+19 endpoints, $0.0025–$0.005 a call. Nothing here needs a YouTube account, cookie or QR login.
 
 ## Which endpoint answers which question
 
@@ -29,6 +29,10 @@ license: MIT
 | YouTube playlist videos (YouTube 播放列表视频): The videos in a public playlist, in playlist order: title, channel, cover, length, views (rounded) and roughly when each was published ("3 months ago"). | `youtube.playlists.videos.list` | `id` | $0.0025 per call · about 100 videos per page |
 | YouTube related videos (YouTube 相关视频): The videos YouTube recommends next to one video, about 20 a page: title, channel, cover, length, views (rounded) and roughly when each was published. | `youtube.videos.related.list` | `id` | $0.0025 per call · about 20 posts per page |
 | YouTube search suggestions (YouTube 搜索联想词): What YouTube's search box suggests for a keyword, about 14 in its order, for keyword and title ideas. No heat number is shown. | `youtube.suggestions.list` | `query` | $0.0025 per call · about 14 board entries per page |
+| YouTube channel live streams (YouTube 频道直播): A channel's live streams, those on air now and past ones, by channel ID or handle, newest, most viewed or oldest first: title, views, cover and roughly when it streamed (YouTube says "Streamed 2 days ago"). A stream on air (ext.live_now) shows no time or views yet. | `youtube.list.channel_lives` | nothing | $0.0025 per call · about 30 posts per page |
+| YouTube channel post comments (YouTube 频道帖子评论): The comments on a channel post (once a Community post), by post ID or link, about 20 a page: text, commenter (handle, avatar), likes, reply count and roughly when it was posted (YouTube says "4 days ago", kept in ext.published_text). | `youtube.list.post_comments` | `id` or `url` | $0.0025 per call · about 20 comments per page |
+| YouTube channel post comment replies (YouTube 频道帖子评论回复): The replies under one comment on a channel post, about 10 a page, by the post and comment IDs (post_id and id, as the post's comment list gives them) or the comment link: text, who replied (handle, avatar), likes and roughly when (YouTube says "4 days ago", kept in ext.published_text). | `youtube.list.post_comment_replies` | `id` or `url` | $0.0025 per call · about 10 comments per page |
+| YouTube recommended Shorts (YouTube 推荐 Shorts): The Shorts YouTube recommends to a visitor who is not signed in, a page at a time (the first page is often short): title, channel, length and cover. The feed shows no posting time. | `youtube.list.recommended_shorts` | nothing | $0.0025 per call · about 10 posts per page |
 
 ## How to call it
 
@@ -86,4 +90,4 @@ Not connected yet? Follow https://okdata.online/agents.md.
 
 Every YouTube endpoint with its full contract: https://okdata.online/apis/youtube/?src=skill-okdata-youtube
 
-Generated from okdata catalog fdcca9fa405aa33c, price book 5197ac121284f070.
+Generated from okdata catalog 6311e58fc702b2d6, price book f6ec566496f6121a.

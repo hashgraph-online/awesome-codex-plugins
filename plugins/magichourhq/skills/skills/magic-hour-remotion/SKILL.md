@@ -1,6 +1,6 @@
 ---
 name: magic-hour-remotion
-description: Build and render programmatic Remotion videos paired with Magic Hour voiceovers, talking portraits, edited stills and animated B-roll clips. Use when building a Remotion composition in Claude Code, Cursor, Codex or Gemini CLI and Magic Hour is the chosen media provider.
+description: Build and render programmatic Remotion videos paired with Magic Hour voiceovers, talking portraits, edited stills and animated B-roll clips. Use when building a Remotion composition in Claude Code, Cursor, Codex, Gemini CLI or GitHub Copilot and Magic Hour is the chosen media provider.
 license: MIT
 metadata:
   author: magichourhq

@@ -14,10 +14,10 @@ The repository root contains the skill at `skills/computer-usage-summary/` (ofte
 
 ## Review config keys (`projects.json` / `--config`)
 
-- Known keys: `timezone`, `project_terms`, `project_aliases`, `matter_summary`, `browser_topics`, `deny_apps`, `deny_domains`. `review._policy()` raises a Chinese `配置里有未知字段：…` error listing the extra keys; `--doctor` reports the same before a review runs.
+- Known keys: `timezone`, `project_terms`, `project_aliases`, `matter_summary`, `browser_topics`, `orca_tasks`, `deny_apps`, `deny_domains`. `review._policy()` raises a Chinese `配置里有未知字段：…` error listing the extra keys; `--doctor` reports the same before a review runs.
 - A new key must be popped before `_policy()` in **both** `review.build_review` and `keywords.history` (history re-reads the config and calls `_policy`). Missing the second one breaks `--history --keyword` for any user whose config contains the new key.
 - `matter_summary` is boolean-checked and opt-in. It adds `matter` (≤30 chars) and `matter_seconds` per block, derived locally from sanitized titles; never send raw titles through. Anything stored in `matter` must pass `ledger.label()`: allowed characters are `[\w\u4e00-\u9fff ()（）\-、·]`, the first char must be a letter/CJK/underscore, and the value must not start with `=+-@`, otherwise `rows_for()` raises "Use short plain project labels…". Strip leading parentheses/bullets in the gist generator.
-- `matter` should be dropped for hidden (`[已隐藏]`), URL-like (`[URL omitted]`), generic page titles (新标签页, 登录, 简单问答, 小程序, 全局, 询问, 账号信息) and pure app names; otherwise the 事项 column degrades into noise. Two-character gists are dropped except the whitelist 热榜 and 映稿 (see `test_matter_gist_filters_noise`). A project prefix (`项目：事项`) is added only when exactly one project matched the block — with two matched projects the prefix would misattribute the gist.
+- `matter` should be dropped for hidden (`[已隐藏]`), URL-like (`[URL omitted]`), generic page titles (新标签页, 登录, 简单问答, 小程序, 全局, 询问, 账号信息) and pure app names; otherwise the 事项 column degrades into noise. Two-character gists are dropped except the whitelist 热榜 (see `test_matter_gist_filters_noise`); never hard-code project names in shipped code. A project prefix (`项目：事项`) is added only when exactly one project matched the block — with two matched projects the prefix would misattribute the gist.
 
 ## 自检命令（`--doctor`）
 
@@ -25,6 +25,16 @@ The repository root contains the skill at `skills/computer-usage-summary/` (ofte
 - 新鲜度判定按秒比较（age > 600 s 即 fail），但渲染文案是分钟：`{age / 60:.1f} 分钟前`。把秒数直接填进「分钟前」不会让断言挂（fail 判定用的是秒），所以测试必须直接断言渲染出来的字符串（如 `0.7 分钟前`）。
 - `tests/test_doctor.py` mock `doctor._get`、`doctor.platform.system`、`os.path.isdir`、`os.path.exists`、`os.access` 来隔离环境；`NOW` 由 `FRESH` 时间戳 +40 s 推出，不要写死 epoch。
 - 新增检查项必须同时给出可执行的下一步命令（安装 / 启动 / 辅助功能授权 / 重启监测器），并保持只读：不自动安装、不自动重启、不改权限；Screen Time 数据库只做 `os.path.exists` + `os.access` 探测，绝不打开。
+
+## Orca task attribution (1.6.0)
+
+- `summary_core/orca.py` owns the optional read-only local task store: `parse_config` validates `orca_tasks` (`enabled` bool, `db` path expanded with `expanduser`, optional `show_tasks` bool default false), the sqlite URI is `file:<quoted abspath>?mode=ro` plus `PRAGMA query_only=ON`, and only `SELECT coalesce(task_title, display_name), created_at, completed_at FROM tasks` is read. Skip rows with a null `completed_at`, `end <= start` or unparseable timestamps; `created_at` is UTC text (`%Y-%m-%d %H:%M:%S`), `completed_at` goes through `intervals.parse_time`. Any sqlite error becomes `OrcaUnavailable` → `review.build_review` appends a Chinese `health_warnings` line and falls back to v1.5.0 title attribution (never raises). `day_tasks(path, start, end, safe)` returns the day's task log for the opt-in `show_tasks` report section (completed tasks overlapping the day plus tasks created that day without `completed_at`; `New messages` and empty titles skipped; `_safe` sanitizes titles); `review.build_review` stores it as `orca_tasks` and `render_review` prints `## Orca 任务`.
+- Task→project mapping reuses `keywords.patterns(terms, safe)` on `normalize_title(title)`; the reserved bucket label `Orca（数字CEO）` is excluded from hits, and only a unique one-project hit maps (`0`/multi → `None`). Task titles must never be returned, logged or written into ledger/JSON/Feishu — assert with a canary in tests.
+- Attribution only replaces ActivityWatch active seconds where `app.casefold() == "orca"` (`orca.foreground_spans` reuses `projects._foreground`). Inside `[created_at, completed_at]` windows: exactly one mapped project → that project; multiple projects or none → `Orca（数字CEO）` bucket. Uncovered Orca seconds (dashboard/waiting) stay in the `Orca（数字CEO）` bucket — never assigned to a project (v1.8.0; earlier versions gave them to the day's largest mapped project). `summary` keys: `total_seconds`, `covered_seconds`, `mapped_seconds`, `uncovered_seconds`, `unattributed_seconds`, `main_project`, `projects` (minutes per label incl. bucket).
+- `keywords.attribute(..., orca_spans=None)`: when spans are given, Orca windows are excluded from title matching, `orca_spans` are appended to block counts, and `block["orca_seconds"]` marks Orca-attributed blocks. Bucket-labeled Orca spans stay out of `totals` (so `title_projects` / 归因覆盖 唯一匹配 never counts unattributed bucket minutes) but do fill block `匹配项目`.
+- `ledger.groups` accumulates `orca_seconds`; `ledger.rows_for` marks a row `orca_row` when `orca_seconds` is non-empty and `top_app(block).casefold() == "orca"` → 判定 `任务匹配` when the block overlaps task-window seconds (`orca_covered_seconds` > 0), else `看板/等待` (checked before 标题匹配). Footer row `Orca 归因` prints 前台/任务窗内（已归项目）/看板等待不计项目/未映射任务 minutes (no `main_project` since v1.8.0); Orca rows show 事项 = dominant mapped project label (bucket excluded, falls back to `Orca`); `归因范围` appends the Orca clause when `report["orca_attribution"]` is a dict. Period JSON `days[]` carries `orca_attribution`; period markdown and Feishu week `归因范围` append the same clause only when a day has it (weekly sheet layout/rows otherwise unchanged).
+- `orca_tasks` must be popped before `_policy()` in both `review.build_review` and `keywords.history`, and listed in `doctor.py`'s known-keys set. Doctor adds an `orca` check only when the config has the key: `ok` readable (+task count), `warn` unreadable (with next step), `info` when disabled.
+- Tests live in `tests/test_orca.py` (temp sqlite + synthetic intervals; never use real task titles): unique mapping + waiting→bucket, parallel projects→bucket, no task coverage→bucket, no mapping→bucket, 事项=project classification, show_tasks day log, disabled old behavior, missing/changed db fallback + warning, parsing rules, config validation, doctor ok/warn.
 
 ## Screen Time trial (`--trial`)
 
@@ -89,7 +99,7 @@ The repository root contains the skill at `skills/computer-usage-summary/` (ofte
 
 ## Weak-match wording
 
-- A weak project match (<20% share) must not prefix 事项 with `项目：` either: 12-17 had `Waffo Pancake：教师实用图文与映稿视频对接 | 项目待确认` (0.8 min of 13). The prefix is only added when `basis == "标题匹配"` (or `project_share(block) >= 0.2` in `desc()`), so 判定 and 事项 never contradict each other. Do not name a local helper `share` inside `rows_for` — a float variable of the same name is used later for the span share.
+- A weak project match (<20% share) must not prefix 事项 with `项目：` either: 12-17 had `示例项目：样片对接与排期（示例） | 项目待确认` (0.8 min of 13). The prefix is only added when `basis == "标题匹配"` (or `project_share(block) >= 0.2` in `desc()`), so 判定 and 事项 never contradict each other. Do not name a local helper `share` inside `rows_for` — a float variable of the same name is used later for the span share.
 
 ## Error message language
 

@@ -75,6 +75,19 @@ Installing RepoBrain into an existing project does not require `rb init` or `rb-
 
 ## Local evidence for coding agents
 
+Give the agent a task in business terms. For a trusted project manifest, run
+the first command when you want the configured models to analyze the repositories.
+The second command reads the published results and current source locally.
+
+```bash
+rb-refresh --project shop.json --facts
+rb-context "Who credits an approved refund?" --project shop.json --impact
+```
+
+Omit `--project shop.json` in a single checkout. Check the cited code, scope,
+exceptions and missing coverage before editing. A matching event does not
+establish that it was delivered. [See the measured limits](benchmarks/agent-context/README.md).
+
 Run `rb-context --anchor submitRefund` in a Git checkout. Search multiple
 repositories in one call, inspect potential HTTP, RPC and event consumers,
 then expand only the relevant source references. Queries need no model.

@@ -16,6 +16,7 @@ import os
 import sys
 import tempfile
 import time
+import urllib.parse
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import chord_api as c  # noqa: E402
@@ -151,10 +152,31 @@ def pct(x):
         return None
 
 
+def sale_note(q):
+    """A quote does not wait to hear whether the bought amount can be sold again (saleCheck "pending"): ask, and put the answer over it.
+    No answer reads "unknown", which is not a yes and never stops the quote itself."""
+    if q.get("saleCheck") != "pending":
+        return q
+    path, _, query = str(q.get("saleCheckPath") or "").partition("?")
+    late = quiet_api(path, dict(urllib.parse.parse_qsl(query)), retries=0) if path == "/v1/quote/sale" else None
+    if not isinstance(late, dict) or "__http_error__" in late:
+        late = {"saleCheck": "unknown"}
+    out = {k: v for k, v in q.items() if k not in ("saleCheck", "saleCheckPath")}
+    if late.get("valueUnknown"):
+        out["valueLossPct"] = out["valueLossUsd"] = None
+    out.update(late)
+    return out
+
+
+def loss_notes(q):
+    return {k: q[k] for k in ("valueUnknown", "sellBackUsd", "taxUnknown", "saleCheck", "saleBelowPct") if q.get(k)}
+
+
 def chord_quote(cid, tin, tout, raw, slip):
     q = quiet_api("/v1/quote", {"chain": cid, "inputMint": tin["address"], "outputMint": tout["address"], "amount": raw, "slippageBps": slip}, retries=0)
     if not isinstance(q, dict) or "__http_error__" in q or not (q.get("routePlan") or []):
         return None, (q.get("noRouteReason") or q.get("error") or "no route") if isinstance(q, dict) else "no route"
+    q = sale_note(q)
     gross, fee = int(q["outputAmount"]), int(q.get("feeAmount") or 0)
     known = {t["address"].lower(): t["symbol"] for t in (tin, tout)}
     name = lambda a: known.get(str(a or "").lower(), a)
@@ -169,8 +191,7 @@ def chord_quote(cid, tin, tout, raw, slip):
                    "to": name(st["swapInfo"].get("outputMint"))} for st in q["routePlan"]],
         "router": ROUTER,
     }
-    if q.get("valueUnknown"):
-        s["valueUnknown"] = q["valueUnknown"]
+    s.update(loss_notes(q))
     if q.get("preliminary"):
         s["preliminary"] = True
     return {"kind": "chord", "quote": q}, s
@@ -184,6 +205,7 @@ def meta_quote(cid, tin, tout, raw, slip, wallet):
     prov = m.get("provider")
     if prov is None:
         return {"kind": "meta", "params": params, "meta": m}, None
+    m = sale_note(m)
     s = {
         "provider": prov, "providerName": PROVIDER_NAMES.get(prov, prov), "fallbackReason": m.get("fallbackReason"),
         "expectedOut": c.to_human(m["amountOut"], tout["decimals"]),
@@ -193,8 +215,7 @@ def meta_quote(cid, tin, tout, raw, slip, wallet):
         "route": (m.get("route") or {}).get("venues"),
         "router": (m.get("tx") or {}).get("to") or (m.get("approval") or {}).get("spender"),
     }
-    if m.get("valueUnknown"):
-        s["valueUnknown"] = m["valueUnknown"]
+    s.update(loss_notes(m))
     if m.get("simulation") is not None:
         s["simulation"] = m["simulation"]
     if m.get("warnings"):
@@ -235,8 +256,16 @@ def warnings_for(s, tin, tout, chain_name):
         elif v is not None and v >= 2:
             w.append(f"{label} is {v}%: say it plainly in the summary.")
     if s.get("valueUnknown"):
-        w.append("Chord found no way to sell the bought token back: say so before anything else." if s["valueUnknown"] == "no_way_back"
+        w.append(f"Chord found a sale for about ${s['sellBackUsd']} of the bought token, not for all of it: say so before anything else." if s.get("sellBackUsd")
+                 else "Chord found no way to sell the bought token back: say so before anything else." if s["valueUnknown"] == "no_way_back"
+                 else "Chord has seen no trade of this token yet, so it could not check that it can be sold: say so before anything else." if s["valueUnknown"] == "never_bought"
                  else "Chord cannot say what this trade loses: one of the tokens has no price. Say so in the summary.")
+    if s.get("taxUnknown"):
+        w.append("Chord could not check this token for a transfer tax. If it has one, less than shown arrives: say so before the trade.")
+    if s.get("saleCheck") == "unknown":
+        w.append("Chord could not check that the bought token can be sold again. Say so before the person decides.")
+    if s.get("saleBelowPct"):
+        w.append(f"Selling the bought token now would pay about {s['saleBelowPct']}% less than its market price: say it in the summary.")
     if s.get("preliminary"):
         w.append("Preliminary (fast) quote: quote again before building.")
     try:
@@ -287,6 +316,9 @@ def cmd_quote(argv):
         why = s
         saved, s = meta_quote(cid, tin, tout, raw, slip, wallet)
         if s is None:
+            m = saved["meta"]
+            if any(str(x).startswith("NO_SELL_BACK") for x in m.get("warnings") or []):
+                c.die(f"NO_SELL_BACK: {m.get('message')} Do not build anything.", 2, chordReason=why)
             c.die("No route: neither Chord's router nor any fallback aggregator can fill this swap. Do not build anything.", 2, chordReason=why)
     summary = {
         "chain": {"id": cid, "name": name},
@@ -370,6 +402,8 @@ def cmd_build(argv):
             problems.append(f"the provider changed from {old.get('providerName')} to {PROVIDER_NAMES.get(m.get('provider'), m.get('provider'))} since the confirmed quote: show the new numbers and ask again")
         elif int(m.get("minAmountOut") or 0) < int(old.get("minimumReceivedRaw") or 0):
             problems.append(f"the minimum received fell to {c.to_human(m.get('minAmountOut') or 0, tout['decimals'])} {tout['symbol']} from the confirmed {old.get('minimumReceived')}: show it and ask again")
+        if sale_note(m).get("valueUnknown") == "no_way_back" and old.get("valueUnknown") != "no_way_back":
+            problems.append("Chord now finds no way to sell the bought token back, which the person has not heard: show it and ask again")
         approval = m.get("approval")
         if approval:
             approval = dict(approval, transaction={"to": approval.get("token"), "data": approve_data(approval["spender"], approval["amount"]), "value": "0", "chainId": cid})

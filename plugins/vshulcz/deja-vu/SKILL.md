@@ -9,7 +9,7 @@ Search `deja` before re-deriving past work: when the user refers to an earlier s
 
 - Before your first edit (`blame` on files to edit, `how` for build/test commands), or before any plan, design, review, audit, or tool recommendation (`recall` with 1-3 exact terms: file path, error string, flag, or identifier).
 - Inline recalled constraints, real commands, and `deja blame` checks into any written plan or subagent prompt so execution steps retain them.
-- Mid-task when a concrete project or machine entity surfaces: batch a `recall` lookup with your reads before concluding; follow up with `context` when full session detail matters.
+- Mid-task when a concrete project or machine entity surfaces: batch a `recall` lookup with your reads before concluding; use `context` for a digest or `show` for the messages.
 - When the user says something already exists (`"I already have X"`, `"we use Y"`), after an unfamiliar failure (`fix`), or before you claim a command, file, or decision does not exist on this machine.
 - Before calling work done or ready to merge (`recall`), and once via `remember` when the user corrects a choice or settles a non-obvious constraint or gotcha.
 
@@ -22,7 +22,8 @@ When the MCP server is wired, expose one tool, `deja`, with a `mode` matched to 
 - `fix` — after an unfamiliar command, test, or CI failure, commands executed after that same error (pass output verbatim).
 - `orient` — at task start in an unfamiliar project, recent commands run and files touched.
 - `recall` — search with 1-3 specific terms, scoped to the current project first (`--project` / `--harness` equivalents in parameters).
-- `context` — full digest of the best-matching session with code changes once a hit looks relevant.
+- `context` — bounded digest of the best-matching session and its changes.
+- `show` — read indexed dialogue with the exact session ID in `q` and a separate `harness`. Keep the same session and optional `role` and pass `next_offset` as `offset` until null.
 - `remember` — save one settled, self-contained decision when corrected by the user or after uncovering a non-obvious gotcha (`scope: "team"`, `kind`, `topic`, `body` for shared team memory).
 - `handoff` — save or pick up an active task snapshot when switching agents (`id` or harness name).
 - `review` — before reviewing local changes or a git revision (`rev`), past sessions and team notes for the touched files (also covers revision origin).

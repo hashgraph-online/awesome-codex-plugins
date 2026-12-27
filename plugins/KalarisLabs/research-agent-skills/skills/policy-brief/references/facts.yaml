@@ -1,0 +1,33 @@
+# Re-check each value at `source`. If `expires` has passed or the source differs, write
+# [UNVERIFIED: reason] instead of the value. Policy-content: 90-day review.
+facts:
+  - key: post.impartial_no_recommendations
+    value: "UK Parliament POSTnotes are impartial summaries of evidence and do not make recommendations; a brief that advocates is a different product"
+    source: https://www.software.ac.uk/blog/communicating-science-parliamentarians
+    quote: "POSTnotes are balanced and do not make recommendations."
+    verified: 2026-12-22
+    expires: 2027-03-22
+  - key: post.principles
+    value: "Impartiality principles: show balance, attribute and reference, no opinions, be clear about uncertainty; active voice; define acronyms; short sentences"
+    source: https://southcoastdtp.ac.uk/wp-content/uploads/2025/10/Parliament-Trip-Sep25-Natasha-Mutebi-Slides.pdf
+    quote: "Show balance • Attribute and reference • No opinions • Be clear about uncertainty"
+    verified: 2026-12-22
+    expires: 2027-03-22
+  - key: post.length
+    value: "Since 2022 POSTnotes may exceed four pages but keep the same word limit; the word limit itself is not stated in the sources checked"
+    source: https://publica.fraunhofer.de/bitstreams/174b0389-e77c-4968-8e2f-3b7ac633613d/download
+    quote: "POSTnotes are permitted to be longer than 4 pages, but maintain the same word limit."
+    verified: 2026-12-22
+    expires: 2027-03-22
+  - key: post.structure
+    value: "Start with an overview of the key points; headings and sub-headings; boxes for definitions, technical concepts and case studies; briefing answers what, why, who, when, where, how"
+    source: https://southcoastdtp.ac.uk/wp-content/uploads/2025/10/Parliament-Trip-Sep25-Natasha-Mutebi-Slides.pdf
+    quote: "Start with an overview that outlines the key points of the briefing"
+    verified: 2026-12-22
+    expires: 2027-03-22
+  - key: post.review_process
+    value: "Research, interviews with stakeholders, internal review, external review, sign-off before publication"
+    source: https://southcoastdtp.ac.uk/wp-content/uploads/2025/10/Parliament-Trip-Sep25-Natasha-Mutebi-Slides.pdf
+    quote: "Internal review: Colleagues review the briefing and check for impartiality, accessibility and balance"
+    verified: 2026-12-22
+    expires: 2027-03-22

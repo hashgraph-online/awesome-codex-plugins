@@ -53,7 +53,7 @@ See `${CLAUDE_PLUGIN_ROOT}/engine/agent-operating-contract.md` *Canvas writes �
    `rolls_up_to` resolves; untagged opportunities in a multi-root file are an error, not a
    default-to-first.
 
-2. **Review all research data**: Interview transcripts, behavioral data, analytics, observation notes — and, for a project with a public issue tracker, its open issues and discussions (v0.211.0). Issues are invited, structured statements of the opportunity space by the people who have it; the dogfood reader classified 15 of 53 open issues across two repos into actionable shapes on its first run (artifact requests, invited feedback, open questions, design decisions) while a Reddit scout of the same shape produced zero engage candidates in 46 runs. Honest limits: 72% of issues came back unclassified, so the tracker is research data for a human to read, not an automatic tree; and a reader is not a user.
+2. **Review all research data**: Interview transcripts, behavioral data, analytics, observation notes — and, for a project with a public issue tracker, its open issues and discussions (v0.211.0). Issues are invited, structured statements of the opportunity space by the people who have it; the dogfood reader classified 15 of 53 open issues across two repos into actionable shapes on its first run (artifact requests, invited feedback, open questions, design decisions) while a Reddit scout of the same shape produced zero engage candidates in 46 runs. Honest limits: 72% of issues came back unclassified, so the tracker is research data for a human to read, not an automatic tree; and a reader is not a user. A source on `go-to-market.yml` or `landscape.yml` that carries `scan_status: unscanned` gets `scan_status: scanned YYYY-MM-DD` once this skill has been run over it (`/mycelium:log-evidence`, Canvas Output; `validate_canvas` lists the sources with no status).
 
 3. **Extract opportunities** (unmet needs, pain points, desires):
    - Each opportunity must cite at least 2 evidence sources.
@@ -78,7 +78,7 @@ See `${CLAUDE_PLUGIN_ROOT}/engine/agent-operating-contract.md` *Canvas writes �
    - Include "do nothing" as an option when appropriate.
    - A solution's scenarios are the ones whose `addresses_opportunities` names its opportunity: derived, not stored on the solution (v0.314.0). Where a solution serves only some of them, say which in its `traces_to`.
 
-7. **For each solution leaf**, assess the Four Risks (Torres Product Trio):
+7. **For each solution leaf**, assess the Four Risks (Cagan; the three lenses are Torres's Product Trio):
    - **Value** (product lens): Is there evidence users want/need this?
    - **Usability** (design lens): Can users figure out how to use it?
    - **Feasibility** (engineering lens): Can we build it within constraints?
@@ -158,7 +158,7 @@ When generating solution ideas for leaf opportunities, frame each as a Lean UX h
 Flow: Opportunity (research) -> Solution hypothesis (Lean UX) -> Assumption test (smallest viable test).
 
 ## Theory Citations
-- Torres: Continuous Discovery Habits (OST methodology). Update 2026-05-13 ("Behind the Scenes: Building AI-Generated Opportunity Solution Trees", producttalk.org): Torres now ships AI-generated OSTs via Vistaly, generated *from* customer interview transcripts (3 minimum, scaling to 16+). This reinforces this skill's "never from brainstorming" rule — the canonical OST voice independently converged on evidence-only generation. Her service also exposes a structural lesson Mycelium has not yet implemented: when updating an OST from new evidence, emit a change set (add/delete/reframe/merge/split) alongside the new tree so users can accept/modify/reject each move. Today `/mycelium:ost-builder` and `/mycelium:canvas-update` silently rewrite `opportunities.yml`. Tracked as an L3 gap; see backlog rather than this skill's scope.
+- Torres: Continuous Discovery Habits (OST methodology). Update 2026-05-13 ("Behind the Scenes: Building AI-Generated Opportunity Solution Trees", producttalk.org): Torres now ships AI-generated OSTs via Vistaly, generated *from* customer interview transcripts (3 minimum, scaling to 16+). This reinforces this skill's "never from brainstorming" rule — the canonical OST voice independently converged on evidence-only generation. Her service also exposes a structural lesson Mycelium has not yet implemented: when updating an OST from new evidence, emit a change set (add/delete/reframe/merge/split) alongside the new tree so users can accept/modify/reject each move. Today `/mycelium:ost-builder` and `/mycelium:canvas-update` silently rewrite `opportunities.yml`. This is not built, and it is outside this skill's scope.
 - Christensen: Competing Against Luck (JTBD informing opportunities)
 - Gilad: Evidence-Guided (ICE as Impact x Confidence x Ease with the Confidence Meter, for solutions; the version `/mycelium:ice-score` uses since 0.319.0). Ellis: the inventor of ICE
 - Gothelf: Lean UX (hypothesis-driven solution framing)

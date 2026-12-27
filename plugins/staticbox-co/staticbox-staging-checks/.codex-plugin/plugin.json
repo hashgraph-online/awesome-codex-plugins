@@ -1,6 +1,6 @@
 {
   "name": "staticbox-staging-checks",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Check an authorized staging deployment in Chrome and get a screenshot and browser diagnostics.",
   "author": {
     "name": "StaticBox",

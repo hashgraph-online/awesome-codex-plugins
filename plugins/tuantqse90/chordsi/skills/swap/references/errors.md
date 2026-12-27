@@ -17,6 +17,11 @@ token takes a tax on transfer; say so. `value_guard`: Chord's own route lost too
 passing problem on Chord's side. The other aggregator's quote is still checked against its known router address; tell
 the person who routes it.
 
+## `NO_SELL_BACK` (nothing is quoted or built)
+
+Another aggregator offers the token, but it could not be sold again for at least 70 % of what it costs. Say so as it is, and
+do not look for another way to buy it. A smaller amount may work.
+
 ## `problems` (never sign when one is present)
 
 - The transaction or the approval targets a contract that is not the provider's known router.

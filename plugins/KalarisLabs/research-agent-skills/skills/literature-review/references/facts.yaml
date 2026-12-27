@@ -1,0 +1,27 @@
+# Re-check each value at `source`. If `expires` has passed or the source differs, write
+# [UNVERIFIED: reason] instead of the value.
+facts:
+  - key: sanra.items
+    value: "Six items, each scored 0-2 (maximum 12): importance, aims, literature search description, referencing, scientific reasoning, presentation of data. SANRA is a critical appraisal tool, not a reporting guideline"
+    source: https://pmc.ncbi.nlm.nih.gov/articles/PMC6434870/
+    quote: "The six items that form the revised scale are rated in integers from 0 (low standard) to 2 (high standard), with 1 as an intermediate score. The maximal sum score is 12."
+    verified: 2026-12-22
+    expires: 2027-12-22
+  - key: sanra.search_description
+    value: "A score of 2 on item 3 needs search terms and the types of literature included; it does not need the full detail of a systematic review"
+    source: https://pmc.ncbi.nlm.nih.gov/articles/PMC6434870/
+    quote: "it is necessary to specify search terms, and the types of literature included."
+    verified: 2026-12-22
+    expires: 2027-12-22
+  - key: sanra.citation
+    value: "Baethge C, Goldbeck-Wood S, Mertens S. Research Integrity and Peer Review 2019;4:5. doi:10.1186/s41073-019-0064-8"
+    source: https://doi.org/10.1186/s41073-019-0064-8
+    quote: "SANRA—a scale for the quality assessment of narrative review articles"
+    verified: 2026-12-22
+    expires: 2027-12-22
+  - key: prisma_scr.items
+    value: "20 essential reporting items plus 2 optional items"
+    source: https://www.prisma-statement.org/scoping
+    quote: "The checklist contains 20 essential reporting items and 2 optional items to include when completing a scoping review."
+    verified: 2026-12-18
+    expires: 2027-06-16

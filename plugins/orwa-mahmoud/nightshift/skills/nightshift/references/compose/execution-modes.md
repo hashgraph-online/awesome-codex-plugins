@@ -9,8 +9,7 @@ the clock starts, and how several entries become one shift.
 known work staged for a later shift, by the owner or at the owner's request; `parking-lot.md` is the table of unresolved
 owner decisions and the default that kept work moving; `snag-log.md` holds every bug a shift found
 and fixed; `work-orders.md` holds timed catalog work composed through Hunt. Ordinary known
-plans never become work orders. Every skill binds `$TASK_ROOT`, `$NIGHTSHIFT_WORKSPACE`, and `$NS`
-itself, once, and never re-resolves them.
+plans never become work orders.
 
 ## Selection
 
@@ -33,7 +32,7 @@ In repository mode inspect tooling, tests, documentation, issue references avail
 workspace, and recent git history. In artifact mode that is the persistent folder's files
 and any existing source manifests or reports; do not require a git history that cannot exist.
 Compose, cut and arm only through the Start preflight; it refuses, and names the repair, when the
-work target cannot be resolved, work-mode is missing or malformed, or `$NS/receipts` exists but is
+work target cannot be resolved, work-mode is missing or malformed, or `$SHIFT/receipts` exists but is
 not a usable directory. Never `git init` a notes folder to get past a refusal.
 An entry is applicable only when the work target can supply its discovery surface. Skip coverage,
 CI, dependency, and similar quality-debt entries when the folder has no tests, tooling, or
@@ -90,13 +89,13 @@ sentence.
   when `$NS/shift-defaults.json` is missing. Authorization for eligible local development tooling;
   do not pause again to re-ask. The model inspects the package manager, chooses a
   compatible tool, installs, smokes, and records, behind the thin `ns provision`
-  seatbelt: baseline → write-surface diff → rollback. A symlink or reparse escape is refused,
+  seatbelt: baseline → write-surface diff → keep or rollback. A symlink or reparse escape is refused,
   rollback must actually run, inventory and Git stay consistent on a failed tooling commit, and
   unknown flags do not mutate. Auto-add runs only under the elevation categories tonight's policy
   allows; a missing seatbelt is a skip reason and the shift continues under existing tools.
 
 Artifact mode refuses repository-tool policies (`auto-add`, `review-missing`) and explains why;
-only existing-tools is valid there. Inventory in `$NS/run/capabilities.json` is a cache: re-probe each
+only existing-tools is valid there. Inventory in `$NS/runtime/capabilities.json` is a cache: re-probe each
 new shift or branch. Recovery runs before Start, so a shift never opens on an unproven baseline.
 Unsupported permission modes must be reported before arming.
 
@@ -106,7 +105,7 @@ allowance they chose to remember. `shift-defaults.json` remembers convenience ch
 tooling policy, review-first vs run-direct); it only prefills the next question, decides nothing on
 its own, and never carries elevation. `shift-policy.json` is tonight's authoritative snapshot —
 deadline, verification level, tooling policy, and every allowance tagged `rules` or `one-shift` —
-written before arming and archived with the receipt at clock-out.
+written before arming, and filed with the rest of the shift by Archive.
 
 When the prompt is incomplete or Guided, composition asks exactly one question, prefilled from
 `ns shift-policy defaults-get`: *"Same as last time: `<profile>`, `<hours>h`, `<toolingPolicy>`,
@@ -123,25 +122,18 @@ prompt skips the question and writes those same safe defaults, plus whatever the
 
 ## Arming a shift
 
-Hunt and Quality start the shift themselves rather than printing another command for the owner to
-run. Both follow Start's whole preflight first — the one-shift check, state and work-target
-validation, stale run-control markers, deadline handling, rules, and unattended permissions — and
-report unsupported permission modes before arming, never mid-shift: Claude Code without
+Hunt and Quality start the shift themselves rather than printing another command for the owner. Start's
+"Start drafts or an order" says how an order is cut into a shift, and its steps 1 to 6 arm it. Report
+unsupported permission modes before arming, never mid-shift: Claude Code without
 `bypassPermissions` (or an allowlist covering the gates), and Codex without `-a never`. A contract
 that does not commit arms under `-s workspace-write`; one that commits needs the launch command on
 `references/hosts/codex.md`, because under Codex's `workspace-write` sandbox `.git` is protected.
-Warn and proceed.
-
-Only then: cut the whole work order out of `work-orders.md`, put the item under `## Items`, run
-`ns scaffold product` when the item is a product-evolution shift, write the deadline, arm the gate, log the start, run the binding probe, classify the Codex session
-identity, and arm the host's watchman. The marker is what starts the shift — without it the list
-is written and nothing holds it. Unsupported or malformed identities refuse as Start requires;
-never resume them. Hunt and Quality carry the exact commands.
+Warn and proceed. The marker is what starts the shift: without it the list is written and nothing holds it.
 
 ## One shift contract
 
 Any combination becomes one ordered work order, one punch list, one branch or artifact work target, one deadline where
-required, and one set of receipts. In repository mode those receipts are work-target commits. In artifact mode they are files under `.nightshift/receipts/`. Never arm a separate shift per entry. The catalog entry remains
+required, and one set of receipts. In repository mode those receipts are work-target commits. In artifact mode they are the files under `$SHIFT/receipts/`. Never arm a separate shift per entry. The catalog entry remains
 the definition of done; selection and launch modes decide who chooses it and whether discovery
 pauses for approval.
 

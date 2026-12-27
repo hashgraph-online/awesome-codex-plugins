@@ -93,7 +93,7 @@ Add the review in any of these forms:
 
 Then:
 
-1. **Check his work.** Each comment gets a fix where it makes sense, and a reply that says what he changed. Nothing is committed yet.
+1. **Check his work.** Each comment gets a fix where it makes sense, and a reply that says what he changed. If a request looks wrong or goes against what the rest of your repo does, he says why and leaves it to you. Nothing is committed yet.
 2. **Pick the rules to keep.** He proposes general rules based on the comments and points out repeats. Each new one comes with a suggestion (Keep, Maybe or Skip) and a short reason. He saves only the ones you agree to.
 3. **Push and send.** Say "commit, push and send all", or pick replies by number. He commits in the groups you choose, pushes, then posts each reply in its own thread, so you never leave the chat. He sends only the replies you pick, and never before the fix they talk about is pushed. You can still copy them by hand.
 
@@ -113,7 +113,7 @@ Then:
 /mr-feedback:check
 ```
 
-He compares what you've changed on this branch, committed or not, with the rules you've saved and the ones your team shares in the repo. For each conflict he shows the line, the rule, why your team cares and who asked for it on which PR, with a link back to their comment when he read the review from your code host. He checks nothing else: no bug hunting and no rules of his own. Add `--review` and he also runs Claude Code's code review on the same changes, with your rules and its bugs in one report.
+He compares what you've changed on this branch, committed or not, with the rules you've saved and the ones your team shares in the repo. With stacked PRs, he leaves the lower PR's changes out. For each conflict he shows the line, the rule, why your team cares and who asked for it on which PR, with a link back to their comment when he read the review from your code host. He checks nothing else: no bug hunting and no rules of his own. Add `--review` and he also runs Claude Code's code review on the same changes, with your rules and its bugs in one report.
 
 It's a report. He fixes only what you agree to, doesn't commit it and never blocks you. If a rule looks out of date, he says so and offers to reword or retire it.
 

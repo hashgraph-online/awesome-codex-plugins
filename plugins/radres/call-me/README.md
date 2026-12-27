@@ -217,8 +217,9 @@ server → the URL above, no authentication) gives full MCP only on Business and
 Enterprise/Edu workspaces; Pro gets read/fetch tools only, and placing a call is a
 write action ([OpenAI help](https://help.openai.com/en/articles/12584461)).
 
-**claude.ai** — Customize → Connectors → + Add → Add custom connector → the URL
-above, no sign-in. Free plans can add one custom connector.
+**Claude (claude.ai and the Claude apps)** — open
+[CallMeMCP Phone in Claude's directory](https://claude.ai/directory/callmemcp) and press Add,
+no sign-in. By hand: Customize → Connectors → + Add → Add custom connector → the URL above.
 
 **Hermes**: the [/call-me gateway plugin](https://github.com/radres/hermes-plugin-call-me) lets
 you text your agent from the phone and lets it ring you:
@@ -404,7 +405,6 @@ text you instead of going to sleep.
 ```sh
 claude plugin marketplace add radres/call-me
 claude plugin install call-me@call-me
-claude plugin enable call-me@call-me   # REQUIRED — install leaves it disabled
 claude plugin list                     # expect: call-me@call-me   ✔ enabled
 ```
 
