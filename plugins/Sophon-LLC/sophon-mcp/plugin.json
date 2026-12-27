@@ -1,0 +1,55 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "sophon-mcp",
+  "version": "1.14.0",
+  "description": "Read-only, zero-dependency Node.js MCP server (MCP 2025-06-18 + SEP-1865 + OpenAI ChatGPT Apps SDK) and Agent Skills for Copy-Only Deterministic OOXML Sanitization (sanitize_ooxml_for_sharing), Document Redline, Track-Changes & Review-Comment Auditing (audit_document_revisions_and_comments), Safe LLM Document Ingestion & Unified Pre-Flight Firewall (prepare_document_for_llm), Layer-Aware OOXML & PDF Prompt-Injection Firewalling, Layer-Aware Document PII & Secret Scanning, offline PDF redaction/metadata auditing, OOXML (.docx/.xlsx/.pptx) security auditing, Progressive OOXML Context (L0-L2), L3 Semantic Diffing, Deterministic OOXML Quality & Formula-Graph Verification, OOXML Lineage & Impact Tracing, Cross-Document OOXML Numeric & Chart Reconciliation, invisible Unicode scanning, OOXML fidelity fixture lookups, and 17 open voice-agent benchmarks.",
+  "author": {
+    "name": "Sophon LLC",
+    "email": "support@sophoninc.com",
+    "url": "https://sophoninc.com"
+  },
+  "homepage": "https://cueoffice.ai/docs/mcp",
+  "repository": "https://github.com/Sophon-LLC/sophon-mcp",
+  "license": "MIT",
+  "keywords": [
+    "pdf",
+    "ooxml",
+    "docx",
+    "xlsx",
+    "pptx",
+    "redaction",
+    "unicode",
+    "security",
+    "privacy",
+    "metadata",
+    "mcp",
+    "agent-skills",
+    "codex",
+    "benchmarks"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Sophon MCP",
+        "shortDescription": "Offline read-only PDF, OOXML (DOCX/XLSX/PPTX) & Unicode security auditor + open voice-agent benchmarks",
+        "longDescription": "Sophon MCP provides read-only, zero-dependency offline PDF redaction/metadata auditing, OOXML (.docx/.xlsx/.pptx) macro/DDE/beacon/tracked-change/hidden-content auditing, invisible Unicode prompt-injection scanning, 25 OOXML/PDF fidelity fixtures, and 17 source-audited open voice-agent benchmarks. Use it in Codex, Claude Code, or any MCP client before publishing, committing, or RAG-ingesting Office or PDF documents.",
+        "developerName": "Sophon LLC",
+        "category": "Security",
+        "capabilities": [
+          "Interactive",
+          "Read"
+        ],
+        "websiteURL": "https://cueoffice.ai/docs/mcp",
+        "privacyPolicyURL": "https://github.com/Sophon-LLC/sophon-mcp/blob/main/SECURITY.md",
+        "termsOfServiceURL": "https://github.com/Sophon-LLC/sophon-mcp/blob/main/LICENSE",
+        "defaultPrompt": [
+          "Audit this redacted PDF offline for hidden underlying text and metadata leaks",
+          "Audit this DOCX/XLSX/PPTX file offline for tracked deletions, macros, external beacons, and hidden prompt injections",
+          "Scan this untrusted text for invisible Unicode Tag or Bidi Trojan Source payloads"
+        ],
+        "brandColor": "#0F172A",
+        "screenshots": []
+      }
+    }
+  }
+}

@@ -1,6 +1,6 @@
 ---
 name: suede-release-to-marketing
-description: "Turn Git changes and verified deployments into accurate release notes and channel-specific drafts. Use when asked \"What actually shipped this week?\" Separate merged, deployed, rolled out and directly verified changes. NOT FOR: deployment (use suede-launch-packaging), editorial team production (use suede-newsroom), or posting announcements."
+description: "Turn Git changes and verified deployments into accurate release notes and channel-specific drafts. Use when asked \"What actually shipped this week?\" Separate merged, deployed, rolled out and directly verified changes. NOT FOR: deployment (use release preparation), editorial team production (use suede-newsroom), or posting announcements."
 metadata:
   display-name: "Suede Release to Marketing Skills"
   version: 1.0.0

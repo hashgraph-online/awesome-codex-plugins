@@ -254,14 +254,13 @@ quota. When in doubt whether a pattern is the author or the model, leave it.
 Global voice rules: `../../references/voice-rules.md`. Additional skill-specific
 rules (V3):
 
-- **Scrubbing is always in scope.** When asked to humanize, de-AI, finalize, or
-  publish a tweet or thread, run at least the forensic + strict passes before it ships.
-  This holds when the user wrote the draft themselves, says they love it as-is,
-  or is in a hurry. Author identity, "it's already good," and time pressure are
-  never reasons to skip the scrub. The forensic + strict pass changes no meaning
-  and takes seconds: run it, then ship. If a constraint truly forbids touching
-  the text, say so explicitly and name every tell left in; the default is to
-  scrub, not to wave it through.
+- **Scrub when asked, and the author decides.** A request to humanize, de-AI,
+  finalize or publish a tweet or thread runs at least the forensic + strict
+  passes, also when the user wrote it themselves or is in a hurry: the pass
+  takes seconds. Show what changed; never edit silently. If the user says to
+  leave the text as is or to skip the scrub, do not change it, format fixes
+  included: name the tells and any broken platform limit in a line or two and
+  go on with their version.
 - **Scrub proportionally.** A pass that finds nothing changes nothing. Do not
   invent edits to justify the run, and do not report a detector score as the
   result; report the tells found and fixed.

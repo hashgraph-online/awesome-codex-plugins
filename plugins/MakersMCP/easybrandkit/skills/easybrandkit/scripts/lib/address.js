@@ -35,28 +35,31 @@ const net = require("net");
 const dns = require("dns");
 const os = require("os");
 const util = require("util");
-const { domainToASCII, domainToUnicode } = require("url");
+const { spawnSync } = require("child_process");
+const { timeLeft, LONGEST_TIMER } = require("./time");
+const { readUrl } = require("./readurl");
 
 // The ranges that are not on the public internet, as MakersMCP's worker
 // counts them: this machine, private and shared networks, link-local, and
 // in IPv4 the ranges kept for protocol assignments (192.0.0.0/24), 6to4
 // relays (192.88.99.0/24), documentation, benchmarks, multicast and later
-// use; in IPv6 multicast, the documentation range 2001:db8::/32, the discard
-// range 100::/64, Teredo (2001::/32), whose addresses hold the IPv4
+// use; in IPv6 multicast, the documentation ranges 2001:db8::/32 and
+// 3fff::/20, the benchmarking one, 2001:2::/48, the discard range 100::/64
+// and the dummy one beside it, 100:0:0:1::/64, the identifiers of segment
+// routing (5f00::/16), Teredo (2001::/32), whose addresses hold the IPv4
 // addresses of a server and of a client, either of which can be this
 // machine or its network, NAT64's local use prefix (64:ff9b:1::/48) and the
-// site local range (fec0::/10). The other IPv6 ranges count as public, the
-// newer documentation range 3fff::/20 and the benchmarking one, 2001:2::/48,
-// among them, as the worker counts them too. The test cases are in
-// test/address-cases.json.
+// site local range (fec0::/10). The other IPv6 ranges count as public. The
+// test cases are in test/address-cases.json.
 const V4 = [
   ["0.0.0.0", 8], ["10.0.0.0", 8], ["100.64.0.0", 10], ["127.0.0.0", 8], ["169.254.0.0", 16],
   ["172.16.0.0", 12], ["192.0.0.0", 24], ["192.0.2.0", 24], ["192.88.99.0", 24], ["192.168.0.0", 16],
   ["198.18.0.0", 15], ["198.51.100.0", 24], ["203.0.113.0", 24], ["224.0.0.0", 4], ["240.0.0.0", 4],
 ];
 const V6 = [
-  ["::", 128], ["::1", 128], ["64:ff9b:1::", 48], ["100::", 64], ["2001::", 32], ["2001:db8::", 32],
-  ["fc00::", 7], ["fe80::", 10], ["fec0::", 10], ["ff00::", 8],
+  ["::", 128], ["::1", 128], ["64:ff9b:1::", 48], ["100::", 64], ["100:0:0:1::", 64], ["2001::", 32],
+  ["2001:2::", 48], ["2001:db8::", 32], ["3fff::", 20], ["5f00::", 16], ["fc00::", 7], ["fe80::", 10],
+  ["fec0::", 10], ["ff00::", 8],
 ];
 const blocked4 = new net.BlockList();
 for (const [address, prefix] of V4) blocked4.addSubnet(address, prefix, "ipv4");
@@ -462,35 +465,6 @@ const localName = (host) => /(^|\.)localhost$/i.test(host);
 // the run was not given is refused by its form, before any lookup.
 const linkName = (host) => !net.isIP(host) && (/(^|\.)local$/i.test(host) || !host.includes("."));
 
-// Whether a host has a label of broken punycode: one that starts with xn--
-// and does not decode to a name that is written back as that label, as
-// xn--a, xn--, xn--zz, or xn--a-, which decodes to a. The URL parser of
-// Node.js 22.22 refuses such a host, that of Node.js 22.23 reads xn--a- as
-// a host, and that of Node.js 24 keeps each as it is written, and the
-// browser reads them all the same: the kit reads each as no address, so its
-// rule is the same whatever Node.js it runs on. A label that decodes, as
-// xn--bcher-kva, is the name it stands for.
-const brokenPunycode = (host) =>
-  String(host)
-    .split(".")
-    .some((label) => {
-      if (!/^xn--/i.test(label)) return false;
-      const name = domainToUnicode(label);
-      return !name || /^xn--/i.test(name) || domainToASCII(name) !== label.toLowerCase();
-    });
-
-// A web address as the URL parser here reads it, or null for one it cannot
-// read: one whose host has a label of broken punycode is not read either.
-function readUrl(raw) {
-  let url;
-  try {
-    url = new URL(String(raw));
-  } catch {
-    return null;
-  }
-  return brokenPunycode(url.hostname) ? null : url;
-}
-
 // An address's host as it is judged: in small letters, without the brackets
 // of an IPv6 address and without its last dots, as 127.0.0.1.. is still
 // 127.0.0.1 to the browser. What is left is read again as the URL parser
@@ -753,9 +727,62 @@ function awayWhy(addresses) {
 
 // ---- The rule for a run ----
 
-// How long a name is looked up for: one that gives no answer in this time
-// is not opened.
+// How long a name is looked up for, from the start of its own lookup: one
+// that gives no answer in this time is not opened. The system's lookup runs
+// on libuv's threads, on half of them at most, and a name whose DNS gives no
+// answer holds its thread for as long as the system waits, 10 s with glibc's
+// own settings. So the run asks for no more names at once than libuv looks up
+// (atOnce), each of the others waits for its turn, and a lookup that ran out
+// of its time keeps its turn until the system gives it up: with the time
+// counted from when a name was asked for, a page that named 16 dead hosts
+// had every name after them refused as one not found. The command raises the
+// threads from Node's 4 to 32, which is 16 names at once (see
+// easybrandkit.js). A page can name hundreds of dead hosts, so the names the
+// run asks for itself go before those of the page (ofPage), and none is
+// waited for once the run's time is up: a kit that is made by then is saved.
+// One whose own lookup begins at the end of that time has a second at least,
+// as every step of a run has, where its whole 5 s held a run past its limit.
 const LOOKUP_WAIT = 5_000;
+const waiting = [];
+let looking = 0;
+const atOnce = () => Math.max(1, Math.floor((Math.min(1024, Math.max(1, Number(process.env.UV_THREADPOOL_SIZE) || 4)) + 1) / 2));
+
+function nextLookups() {
+  while (waiting.length && looking < atOnce()) {
+    const { host, found } = waiting.splice(Math.max(0, waiting.findIndex((one) => !one.ofPage)), 1)[0];
+    looking++;
+    const timer = setTimeout(found, Math.max(1_000, Math.min(LOOKUP_WAIT, timeLeft())), { list: [] });
+    new Promise((asked) => asked(dns.promises.lookup(host, { all: true, verbatim: true })))
+      .then((list) => ({ list: list.map((record) => record.address) }))
+      .catch(() => ({ list: [] }))
+      .then((answer) => {
+        looking--;
+        clearTimeout(timer);
+        found(answer);
+        nextLookups();
+      });
+  }
+}
+
+// For a stop that ends the process by an exit code (see easybrandkit.js
+// CORE): process.exit() waits for a name the system still looks up, 10 s and
+// more where its DNS gives no answer. So the process gives its place to a
+// shell that ends with the code, which waits for no thread. That call ends
+// Node.js by a signal where it fails, so the same shell is tried once
+// before; where it cannot be started, as before Node.js 22.15 or under
+// Node.js's permission model, this does nothing and the process waits. As
+// easyscreenshotkit has it.
+const SHELL = "/bin/sh";
+function endPastLookups(code) {
+  if (!looking || process.platform === "win32" || typeof process.execve !== "function") return;
+  try {
+    if (spawnSync(SHELL, ["-c", "exit 7"], { env: {}, stdio: "ignore", timeout: 2_000 }).status !== 7) return;
+    for (const { _handle: handle } of [process.stdout, process.stderr]) if (handle && handle.setBlocking) handle.setBlocking(true);
+    process.execve(SHELL, ["sh", "-c", `exit ${code}`], {});
+  } catch {
+    // No program may be started: the process waits for the system.
+  }
+}
 
 // The rule for the addresses a run opens, for the address given (given, a
 // web address, whose scheme, host and port are the run's own; null for a
@@ -766,14 +793,16 @@ const LOOKUP_WAIT = 5_000;
 // goes only to an address that lookup found and the rule took, so no name
 // is looked up twice and no later answer is ever used.
 //
-// judge(raw) resolves to "" for an address the run may open, and else to
-// why not, to follow "it" or "which". What is not a web address is not
-// judged here: a page that leads to one fails or is cancelled on its own
+// judge(raw, ofPage) resolves to "" for an address the run may open, and
+// else to why not, to follow "it" or "which"; ofPage says that a page asks
+// for it, as for a frame's (see nextLookups). What is not a web address is
+// not judged here: a page that leads to one fails or is cancelled on its own
 // (see chrome.js). One written with http: or https: that the URL parser
 // here cannot read is not opened: the browser can read it, and go where
 // its host leads.
 //
-// route(raw): { why, addresses }, why as judge gives it, and the addresses
+// route(raw), which the proxy asks for the browser: { why, addresses },
+// why as judge gives it, and the addresses
 // a connection to it may go to, for one the run may open: every address
 // the lookup found for its host. For the address given they are looked up
 // too, and none, for a name not found, is no refusal but a connection that
@@ -792,42 +821,58 @@ const LOOKUP_WAIT = 5_000;
 // addressesFor(raw): the addresses a request the kit makes itself to raw
 // connects to (see dial.js), those route gives; it fails for one the rule
 // refuses or the URL parser cannot read, and for a name not found.
+//
+// letGo(): a browser of the run has gone, and what it asked for with it (see
+// proxy.js close). A name still waiting for its turn is not looked up, where
+// each would keep the process until the system gave it up; one asked for
+// again later is.
 function guardFor(givenRaw, { refused = refusedAddresses("") } = {}) {
   const given = givenRaw ? new URL(givenRaw) : null;
   const answers = new Map();
-  const lookup = (host) => {
+  const lookup = (host, ofPage) => {
     if (!answers.has(host)) {
-      let timer;
-      const asked = Promise.race([
-        dns.promises.lookup(host, { all: true, verbatim: true }).then((list) => ({ list: list.map((record) => record.address) })),
-        new Promise((resolve) => (timer = setTimeout(resolve, LOOKUP_WAIT, { list: [] }))),
-      ])
-        .catch(() => ({ list: [] }))
-        .finally(() => clearTimeout(timer));
-      answers.set(host, asked);
+      const one = { host, answers, ofPage };
+      answers.set(host, new Promise((done) => {
+        let late;
+        one.found = (answer) => {
+          clearTimeout(late);
+          done(answer);
+        };
+        waiting.push(one);
+        nextLookups();
+        if (!waiting.includes(one)) return;
+        late = setTimeout(() => {
+          if (waiting.includes(one)) waiting.splice(waiting.indexOf(one), 1);
+          one.found({ list: [] });
+        }, Math.min(LONGEST_TIMER, Math.max(0, timeLeft())));
+      }));
+    } else if (!ofPage) {
+      const one = waiting.find((each) => each.answers === answers && each.host === host);
+      if (one) one.ofPage = false;
     }
     return answers.get(host);
   };
-  const found = async (host) => {
+  const found = async (host, ofPage = false) => {
     if (net.isIP(host)) return [host];
     if (localName(host)) return [...LOOPBACK];
-    return (await lookup(host)).list;
+    return (await lookup(host, ofPage)).list;
   };
   // On the scheme, host and port of the address given: its own pages; and
   // https on the host and port of an http address given, the same program,
   // which the browser asks over https by itself for a name that takes only
-  // https (HSTS), as every .dev and .app name, keeping the port. A move
-  // from https down to http there is not the address given, nor https on
-  // port 443 of a host given on port 80, which is another program. The host
-  // given is its own name, and of this machine's own names only those that
-  // reach an address of it on its port (see sameHost).
+  // https (HSTS), keeping the port. Chrome knows every .dev, .app and .page
+  // name as one by a list it is built with, and goes by that list for about
+  // ten weeks after it was built. A move from https down to http there is not
+  // the address given, nor https on port 443 of a host given on port 80, which
+  // is another program. The host given is its own name, and of this machine's
+  // own names only those that reach an address of it on its port (see sameHost).
   const givenHost = given ? bare(given) : "";
   const own = (url) => Boolean(given) && sameHost(url, given) && (url.protocol === given.protocol || (given.protocol === "http:" && url.protocol === "https:"));
   // The rule for one address. resolve: whether the addresses of one the run
   // may open are wanted, as for a connection; without it, the address given
   // is looked up only to check its answers, at a name, and to check them
-  // against the refused addresses.
-  async function rule(raw, resolve) {
+  // against the refused addresses. ofPage: whether a page asks for it.
+  async function rule(raw, resolve, ofPage) {
     const url = readUrl(raw);
     if (!url) return { why: webScheme(raw) ? UNREADABLE : "", addresses: [] };
     if (!/^https?:$/.test(url.protocol)) return { why: "", addresses: [] };
@@ -853,7 +898,7 @@ function guardFor(givenRaw, { refused = refusedAddresses("") } = {}) {
     // addresses the two share alone: from http://127.0.0.1:4000/, a page's
     // picture at http://localhost:4000/ comes from 127.0.0.1, never from
     // ::1, which can be another program on that port.
-    const addresses = (mine && sharedAddresses(host, givenHost)) || (await found(host));
+    const addresses = (mine && sharedAddresses(host, givenHost)) || (await found(host, ofPage));
     if (!addresses.length) return { why: mine && !refused.size ? "" : UNRESOLVED, addresses: [] };
     // A name whose answers mix is refused wherever it is, the address given
     // and its own pages included (see mixedWhy).
@@ -862,18 +907,25 @@ function guardFor(givenRaw, { refused = refusedAddresses("") } = {}) {
     for (const address of addresses) if (refused.match(address)) return { why: atRefused(refused.match(address)), addresses: [] };
     return { why: "", addresses: addresses.map(plainIp) };
   }
-  const judge = async (raw) => (await rule(raw, false)).why;
-  const route = (raw) => rule(raw, true);
+  const judge = async (raw, ofPage = false) => (await rule(raw, false, ofPage)).why;
+  const route = (raw) => rule(raw, true, true);
   async function inside(url) {
     const addresses = await found(bare(url));
     return !addresses.length || addresses.some((address) => Boolean(standingOf(address)));
   }
   async function addressesFor(raw) {
-    const { why, addresses } = await route(raw);
+    const { why, addresses } = await rule(raw, true, false);
     if (why || !addresses.length) throw Object.assign(new Error(`${String(raw).slice(0, 300)} ${why || UNRESOLVED}`), { code: why ? "ENOTPUBLIC" : "ENOTFOUND" });
     return addresses;
   }
-  return { given: given ? given.href : "", refused, judge, route, found, inside, addressesFor };
+  const letGo = () => {
+    for (const one of waiting.filter((each) => each.answers === answers)) {
+      waiting.splice(waiting.indexOf(one), 1);
+      answers.delete(one.host);
+      one.found({ list: [] });
+    }
+  };
+  return { given: given ? given.href : "", refused, judge, route, found, inside, addressesFor, letGo };
 }
 
-module.exports = { isPublicAddress, heldIpv4, ownIp, kernel, interfacesUnread, notPublicByForm, sameHost, portOf, refusedAddresses, guardFor, readUrl, atRefused, awayWhy, mixedAnswers, UNRESOLVED, REPORTS_HOST, ON_REPORTS_HOST };
+module.exports = { isPublicAddress, heldIpv4, ownIp, kernel, interfacesUnread, notPublicByForm, sameHost, portOf, refusedAddresses, guardFor, endPastLookups, readUrl, atRefused, awayWhy, mixedAnswers, UNRESOLVED, REPORTS_HOST, ON_REPORTS_HOST };

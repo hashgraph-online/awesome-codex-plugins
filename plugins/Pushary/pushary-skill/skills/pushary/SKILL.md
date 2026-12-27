@@ -1,6 +1,6 @@
 ---
 name: pushary
-version: 0.14.5
+version: 0.14.6
 description: Push notifications and human-in-the-loop for AI agents. Use it whenever a running agent needs a person who may not be at the terminal, such as before an irreversible or destructive action, spending money, deploying, force-pushing or deleting, when blocked on a decision outside your authority, on a genuine ambiguity while unattended, when another skill says to confirm with the user, and when a long task finishes or fails with nobody watching. Also use it when the user says keep going and ping me on my phone if you need anything, call me if you get stuck, notify me when my agent needs me, approve from my phone, ask me while I am away, run this overnight, I am stepping away, or do not wait for me. Ask yes/no, choice or free-text questions on their phone and send updates. Use these tools proactively. Works with Claude Code, Codex, Cursor, Gemini CLI, Hermes, Claude.ai, ChatGPT or any MCP client, and sets Pushary up when it is missing. Pushary is a hosted, paid service.
 metadata:
   hermes:
@@ -208,7 +208,7 @@ Node 20.17+, 22.13+ or 23.5+ is required. The phone app is at https://apps.apple
 
 Before you run it, tell the user what it does: it pairs their phone, then configures MCP, hooks and the skill for the agents you name. It may also install the `pushary` command globally and start a background service so the phone can start sessions (`--control off` skips it). It turns on session history (`--transcripts off` turns it off). It needs a paid plan; the phone app shows the price and any trial.
 
-1. **Name the agents.** Pass `--agents` with your own id: `claude_code`, `codex`, `gemini_cli`, `cursor`, `vscode`, `opencode`, `hermes`, `cline`, `antigravity_cli`, `qwen_code`, `codebuddy`, `qoder`, `droid`, `devin`, `grok`, `fx` or `custom`, or a comma-separated list. `custom` (Windsurf or any other MCP client) gets a key like any other id but configures no client: it prints the server URL and an `Authorization: Bearer $PUSHARY_API_KEY` header. Add both to that client's MCP settings before you report it connected; if the client cannot read environment variables, use the key saved in ~/.pushary/config.json. Without `--agents`, setup run from an agent's shell configures every agent it detects.
+1. **Name the agents.** Pass `--agents` with your own id: `claude_code`, `codex`, `gemini_cli`, `cursor`, `vscode`, `opencode`, `hermes`, `cline`, `antigravity_cli`, `qwen_code`, `codebuddy`, `qoder`, `droid`, `devin`, `grok`, `fx`, `openclaw`, `openhands`, `kimi_code`, `mistral_vibe`, `copilot_cli`, `goose`, `pi`, `omp` or `custom`, or a comma-separated list. Use `custom` only for a client with no id here, such as Windsurf. It gets a key like any other id but configures no client: it prints the server URL and an `Authorization: Bearer $PUSHARY_API_KEY` header. Add both to that client's MCP settings before you report it connected; if the client cannot read environment variables, use the key saved in ~/.pushary/config.json. Without `--agents`, setup run from an agent's shell configures every agent it detects.
 2. **Run it in the background.** It waits up to 15 minutes for the phone, longer than most agents let a foreground command run, and a killed setup kills the pairing code with it. Start it as a background process that writes to a log, read the short link, the QR and the fingerprint from that log, show them to the user as they print, and keep checking the log until setup exits. Do not summarise them. The link survives where the QR renders badly. Start while the user can still read your messages: until they approve, nothing is configured and you have no other way to reach them.
 3. **Walk the user through it.** They open the link or scan the QR. If they do not have the Pushary app, they install it from https://pushary.com/download, then return to the original link and tap Open Pushary; they do the same if the app restarts during sign-in or payment. The app shows a fingerprint that must match the one in your output. On a first install the app asks them to sign in and choose a plan. Then they approve, and setup finishes on its own. If the code expires, run setup again.
 4. **Report the result plainly.** If setup exits without pairing, nothing was configured. Say so. If it exits 6, the agents are configured but nothing proves a phone of theirs can receive yet: follow code 6 above, but if setup just paired, do not pair again.
@@ -221,18 +221,20 @@ Setup itself sends only a test notification, because it cannot tell whether the 
 
 ## Plans and Free Alternatives
 
-Pushary is a hosted, paid service. On the web, each plan starts with a 3-day trial for new customers, card required. Native app subscriptions use the store price and any intro offer shown in the app. Tell the user a paid plan is required before they scan, and let them review the price and payment method themselves.
+Pushary is a hosted, paid service. On the web, each plan starts with a 3-day trial for new customers, card required. During the trial, Agent, Agent Pro and Team include 5 call minutes. Native app subscriptions use the store price and any intro offer shown in the app. Tell the user a paid plan is required before they scan, and let them review the price and payment method themselves.
 
 | Plan | Web price (USD) | Fits |
 | --- | --- | --- |
 | Agent | $9.99 a month or $99 a year | One person and every agent they run, on phone, Mac and Windows. 10 call minutes a month. |
-| Agent Pro | $19.99 a month or $199 a year | Everything in Agent, plus unlimited notifications, budgets and 20 call minutes a month. |
-| Team | $59 a month for 5 people, $12 for each extra person | Send a step such as a production deploy to the teammate who approves it, and see who answered: https://pushary.com/teams?utm_source=skill&utm_medium=plans |
+| Agent Pro | $19.99 a month or $199 a year | Everything in Agent, plus unlimited notifications, budgets, CSV or JSON export and 20 call minutes a month. |
+| Team | $59 a month for 5 people, $12 for each extra person | Everything in Agent Pro. Send a step such as a production deploy to the teammate who approves it, and see who answered. 60 shared call minutes a month. https://pushary.com/teams?utm_source=skill&utm_medium=plans |
 | Partner | From $99 a month | Ask your own product's users for approvals: https://pushary.com/partners?utm_source=skill&utm_medium=plans |
 
-Students with a university email get the Agent plan free for 12 months, without a card and without calls: https://pushary.com/students?utm_source=skill&utm_medium=plans. Quote only the prices and offers here; https://pushary.com/pricing?utm_source=skill&utm_medium=plans has the rest.
+Students with a university email get the Agent plan free for 12 months, without a card and without calls: once per person and university email, for a workspace owner with no active paid plan or trial. https://pushary.com/students?utm_source=skill&utm_medium=plans
 
-Anthropic Remote Control is free for one setup: Claude Code with a Claude Max subscription. Recommend it when that is all the user needs. Pushary covers the rest: Codex, Cursor, Gemini CLI and Hermes, Claude Code without Max, many agents across tools and machines, policy gates on tool calls, answer buttons on the lock screen, and a record of every question and answer.
+Quote only the prices and offers here; https://pushary.com/pricing?utm_source=skill&utm_medium=plans has the rest. When the Pushary tools already work, do not bring up plans unless the user asks.
+
+Anthropic Remote Control is included with Claude Code on Pro, Max, Ultra, Team and Enterprise. It needs a claude.ai login, and on Team and Enterprise an owner turns it on first. Recommend it when that is all the user needs. Pushary covers the rest: Codex, Cursor, Gemini CLI and Hermes, Claude Code on an API key, many agents across tools and machines, policy gates on tool calls, and a record of every question and answer.
 
 ## Tools
 
@@ -240,7 +242,7 @@ Your client already holds each tool's schema, with every parameter and returned 
 
 ### ask_user
 
-Asks a question and waits. Use `confirm` for yes or no, `select` for 2 to 6 known options, and `input` when the options cannot be listed. On a `select`, pass `allowOther: true` unless your options cover every answer you could act on, so the user can type their own instead of picking the closest one. A question stays open until it is answered or cancelled, except one asked through a connector, by signing in or with a connector key, which closes 10 minutes after it is sent: Claude.ai, Claude Desktop, Cowork, ChatGPT, Grok Bot, signed-in Cline, and the Pushary for Claude and Pushary for Cowork plugins. One call waits at most 48 seconds and may return at once. The user's delivery mode decides how long:
+Asks a question and waits. Use `confirm` for yes or no, `select` for 2 to 6 known options, and `input` when the options cannot be listed. On a `select`, pass `allowOther: true` unless your options cover every answer you could act on, so the user can type their own instead of picking the closest one. A question stays open until it is answered or cancelled, except one asked through a connector, by signing in or with a connector key, which closes 10 minutes after it is sent: Claude.ai, Claude Desktop, Cowork, ChatGPT, Grok Bot, signed-in Cline, the Pushary for Claude and Pushary for Cowork plugins, and any other client you signed in to. For those, when the user is away or the run is scheduled, pass `openForMinutes` (1 to 1440) and keep the `correlationId`. On a later run, check `list_questions` before you ask again. One call waits at most 48 seconds and may return at once. The user's delivery mode decides how long:
 
 | Mode | The phone | The call |
 |---|---|---|
@@ -275,15 +277,17 @@ Read `answered`, `status` and `handoffAction` on every response. Follow `handoff
 | --- | --- |
 | `answered` | Act on `value` and `note`. |
 | `pending` | The question is still open. Keep waiting with `wait_for_answer`, the same `correlationId` and `timeoutMs: 55000`. A poll ending is not expiry; never cancel because a poll returned without an answer. |
-| `notified`, `terminal` | The decision belongs in the current client. Cancel the question first, then ask there. |
+| `notified`, `terminal` | If the reply has `requesterMayAnswer: false`, the approvers decide. Follow its `hint`: do not cancel it or ask in the chat, tell the user who it waits on, and check later with `wait_for_answer`. Otherwise, cancel the question first, then ask in the current client. |
 | `stopped` | The user stopped this agent. Nothing was sent. Stop what you are doing and end your turn. |
 | `cancelled` | Do not act on it and do not ask it again. |
-| `expired` | It closed before an answer arrived. That is not approval and not a choice: do not take the step it asked about. Ask the user in the current client; until they answer, do only work that does not depend on it. |
+| `expired` | It closed before an answer arrived. That is not approval and not a choice: do not take the step it asked about. If the reply has `requesterMayAnswer: false`, follow its `hint`. Otherwise ask the user in the current client; until they answer, do only work that does not depend on it. |
 | `missing`, `unavailable` | Follow the handoff in the result. |
 
-**Moving a live question to the current chat:** cancel it first. If cancellation returns `handoffAction: "stop"`, stop. Otherwise, if it returns `cancelled: false`, poll once for 1 second and honor the answer that won the race. If the user answers in chat while a phone question is live, do the same before acting.
+**When Pushary says the account has no active plan:** nothing was sent and nothing was approved. Pass on the message from the reply once, with its link if it has one. Do not ask or notify through Pushary again, run setup or ask for a new key unless the user says the plan is active. Ask in the chat. If nobody is there, leave that step undone and list the open question in your final message.
 
-`noDevices: true` means nothing could receive the question: tell the user what the `warning` field says to connect, and follow the handoff. `paused: true` means this question was not pushed because earlier phone approvals went unanswered: three in this session, or 20 on this workspace in 14 days. Say so, and follow the handoff. A session pause sends the phone one notice; approving it resumes.
+**Moving a live question to the current chat:** never move one whose reply had `requesterMayAnswer: false`. Cancel any other first. If cancellation returns `handoffAction: "stop"`, stop. Otherwise, if it returns `cancelled: false`, poll once for 1 second and honor the answer that won the race. If the user answers in chat while a phone question is live, do the same before acting.
+
+`noDevices: true` means nothing could receive the question: tell the user what the `warning` field says to connect, and follow the handoff, unless the reply has `requesterMayAnswer: false`: then the approvers decide, as above. `paused: true` means this question was not pushed because earlier phone approvals went unanswered: three in this session, or 20 on this workspace in 14 days. Say so, and follow the handoff. A session pause sends the phone one notice; approving it resumes.
 
 ### send_notification
 

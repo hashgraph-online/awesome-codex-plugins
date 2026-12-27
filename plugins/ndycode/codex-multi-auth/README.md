@@ -107,6 +107,8 @@ codex-multi-auth rotation status              # is live rotation enabled?
 
 With rotation on (the default), request-bearing wrapper commands — `exec`, `review`, `resume`, `fork`, `app`, and the bare TUI — route through a local proxy that picks the healthiest account per request, refreshes tokens as needed, and fails over across the pool on rate limits within a bounded retry budget. The proxy listens on loopback only, authenticates its own clients with a per-process token, forwards only Responses API, model-discovery, image, thread-goal, `POST /transcribe`, `POST /alpha/search` (web search), and native voice calls (`/live` and `/realtime/calls`, plus the call's sideband WebSocket), and never writes account emails or tokens to client headers or logs. Transcription preserves the incoming multipart audio body and boundary, uses managed ChatGPT OAuth, and does not replay ambiguous audio uploads across accounts. Plain `codex` is never touched: rotation exists only inside `codex-multi-auth-codex`/`mcodex` sessions, or inside the packaged desktop app after an opt-in, reversible bind. Turn it off with `codex-multi-auth rotation disable` or `CODEX_MULTI_AUTH_RUNTIME_ROTATION_PROXY=0`.
 
+For native collaboration children, the proxy sends an inherited Red program as Blue when the serving subscription workspace advertises Blue but not Red for that model. It makes this decision separately on each attempt. Ordinary subscription requests and explicit API routes keep their existing program handling.
+
 ### Quota cache revalidation
 
 Local rate-limit blocks are valid for at most one hour. The next request then

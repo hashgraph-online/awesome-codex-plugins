@@ -12,6 +12,8 @@ Use [first setup](distribution.md) to create a controller profile. Each private 
 
 ## Windows DPAPI
 
+For node registration with an approved Java runtime and controller-matched CLI, the [official CLI adapter](node-registration.md#windows-reuse-the-jops-identity) uses this same connection. It does not need a second token or an exported credential. Ordinary Remote API commands do not require Java.
+
 Use a protected `PSCredential` containing the Jenkins username and API token. With approval, provision it once from the user’s Security page. Enter the token at the secure prompt in `Get-Credential` and pipe to `Export-Clixml` at a new private path. DPAPI normally restricts decryption to that Windows user and machine. Reprovision for a different host or account. Keep private files out of Git.
 
 Use `%APPDATA%\JOps\jenkins-connection.psd1` or `JOPS_CONFIG_DIR` with the same filename. Source checkouts also support the previous `.local/jenkins-connection.psd1` as a fallback. Use the CLI directly for named profiles. Keep this launcher separate.

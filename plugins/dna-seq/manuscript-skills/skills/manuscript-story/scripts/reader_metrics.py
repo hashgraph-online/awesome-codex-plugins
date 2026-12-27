@@ -29,8 +29,9 @@ paragraph), or with a crowded sentence is listed, worst first (`dense_paragraphs
 
     uv run --script reader_metrics.py PAPER.md --check   # exit 1 while a Results paragraph holds three numbered claims
 
-Exit codes: 0 for every report (with --check: no Results paragraph holds three claims with their own numbers),
-1 with --check when one does, 2 for a usage error.
+Exit codes: 0 for every report (with --check on one file: no Results paragraph holds three claims with their own
+numbers; on several: no more Results words stand in such paragraphs in the last file than in the first, so splitting
+a dense paragraph never fails it), 1 with --check when it fails, 2 for a usage error.
 """
 
 from __future__ import annotations
@@ -164,6 +165,11 @@ def _drop_citations(text: str) -> str:
     return re.sub(r"\[\d+(?:[,–-]\s*\d+)*\]", " ", text)                     # [3], [3-5]
 
 
+# A list item's marker: a dash, star or plus followed by a space. A sign before a number on a wrapped line ("-0.42
+# (95% CI -0.61 to -0.23)", "+2 charge", "+/- strand") is no marker and stays.
+LIST_MARKER = re.compile(r"^[-*+]\s+")
+
+
 def parse(text: str) -> list[Section]:
     """Split a Markdown or LaTeX manuscript into sections with their kind, body paragraphs and captions."""
     latex = bool(re.search(r"\\(?:section|begin\{document\}|documentclass)\b", text))
@@ -224,7 +230,7 @@ def parse(text: str) -> list[Section]:
         if not latex and (stripped.startswith("|") or stripped.startswith("![")):
             flush()
             continue
-        para.append(stripped.lstrip("> ").lstrip("-*+ ") if not latex else stripped)
+        para.append(LIST_MARKER.sub("", stripped.lstrip("> ")) if not latex else stripped)
     flush()
     if not seen_body:  # no recognisable Abstract or Introduction: measure everything that is not back matter
         for s in sections:
@@ -533,8 +539,22 @@ def main(
     if md_out:
         md_out.write_text(report, encoding="utf-8")
     typer.echo(report, nl=False)
-    if check and any("claims" in d["reasons"] for d in profiles[-1]["dense_paragraphs"]):  # type: ignore[union-attr]
+    if check and gate_fails(profiles):
         raise typer.Exit(1)
+
+
+def crowded_words(profile: dict) -> int:
+    """The Results words that stand in paragraphs holding three numbered claims: a split of such a paragraph into
+    two that each still hold three leaves it as it was, so the gate never fails the fix it prescribes."""
+    return sum(int(d["words"]) for d in profile["dense_paragraphs"] if "claims" in d["reasons"])  # type: ignore[index]
+
+
+def gate_fails(profiles: list[dict]) -> bool:
+    """One file: a Results paragraph holds three numbered claims. Several (original first, the version to judge
+    last): more Results words stand in such paragraphs than in the first, so an edit made them worse."""
+    if len(profiles) == 1:
+        return any("claims" in d["reasons"] for d in profiles[0]["dense_paragraphs"])  # type: ignore[union-attr]
+    return crowded_words(profiles[-1]) > crowded_words(profiles[0])
 
 
 def _utf8_console() -> None:

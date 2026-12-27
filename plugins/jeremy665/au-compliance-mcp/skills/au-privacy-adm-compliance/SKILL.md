@@ -49,11 +49,11 @@ Before enabling recording, transcription, or LLM processing on Australian phone 
 You can run every check above deterministically without API keys using the open MCP server or read-only JSON APIs published by The AI Consultancy Australia:
 
 - **Hosted Streamable HTTP MCP:** `https://theaiconsultancy.com.au/api/mcp`
-- **Offline MIT Stdio MCP:** `npx -y au-compliance-mcp`
+- **Local MIT Stdio MCP (8 offline tools and 11 read-only HTTPS proxies):** `npx -y au-compliance-mcp`
 - **Public zero-auth CORS JSON APIs:**
-  - `GET https://theaiconsultancy.com.au/api/v1/abn?abn=96697573989&total_inc_gst=1100`
+  - `GET https://theaiconsultancy.com.au/api/v1/abn?abn=51824753556&total_inc_gst=1100`
   - `GET https://theaiconsultancy.com.au/api/v1/app17?entity_type=over_3m&program_role=substantial&significant_effect=yes`
   - `GET https://theaiconsultancy.com.au/api/v1/ai-laws?turnover_tier=over_threshold&sector=financial_apra&ai_decision_use=solely_automated`
   - `GET https://theaiconsultancy.com.au/api/v1/call-recording?state=NSW`
   - `GET https://theaiconsultancy.com.au/api/v1/benchmarks?sector=finserv`
-- **Documentation, AI Laws Mapper & 12 Open Datasets:** https://theaiconsultancy.com.au/mcp-server/, https://theaiconsultancy.com.au/ai-laws-australia/, and https://theaiconsultancy.com.au/datasets/
+- **Documentation, AI Laws Mapper & 19 Open Datasets:** https://theaiconsultancy.com.au/mcp-server/, https://theaiconsultancy.com.au/ai-laws-australia/, and https://theaiconsultancy.com.au/datasets/

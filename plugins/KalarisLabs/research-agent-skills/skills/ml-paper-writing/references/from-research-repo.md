@@ -69,7 +69,7 @@ Then verify and retrieve BibTeX using the citation workflow below.
 
 **Step 5: Deliver a First Draft**
 
-**Be proactive—deliver a complete draft rather than asking permission for each section.**
+**Draft one section at a time and show each for approval; never present the whole paper as final.**
 
 If the repo provides clear results and the contribution is apparent:
 1. Write the full first draft end-to-end

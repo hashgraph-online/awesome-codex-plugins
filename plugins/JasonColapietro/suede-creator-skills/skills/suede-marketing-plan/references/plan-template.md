@@ -223,7 +223,7 @@ Quarter-by-quarter outcome state (Q1 / Q2 / Q3 / Q4).
 - Annual plan default tests (cross-references to Revenue)
 
 ### Skills + tools
-`suede-emails`, `suede-churn-prevention`, `suede-copy`, `suede-paywalls`, etc.
+`suede-emails`, retention planning, `suede-copy`, `suede-paywalls`, etc.
 
 ---
 

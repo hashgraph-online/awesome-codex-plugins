@@ -1,0 +1,8 @@
+# Verified 2026-12-22 from the PyPI JSON API (https://pypi.org/pypi/<package>/json) and the Hugging Face model API. Re-check before relying on any entry.
+facts:
+  - key: vision_language_models.open_clip_torch.latest
+    value: "4.3.0 (2026-12-09)"
+    source: https://pypi.org/pypi/open-clip-torch/json
+    quote: '"version": "4.3.0" (upload_time 2026-12-09T15:32:37)'
+    verified: 2026-12-22
+    expires: 2027-03-22

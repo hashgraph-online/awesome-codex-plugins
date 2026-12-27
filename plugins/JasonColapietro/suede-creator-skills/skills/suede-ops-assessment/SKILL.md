@@ -267,6 +267,6 @@ OPEN
   `suede-analytics`.
 - Need a new user reaching first value in a product -> use `suede-onboarding`.
 - Need parallel lanes to run a large assessment across departments -> use
-  `suede-agent-teams`, then return here for the method.
+  multi-agent coordination, then return here for the method.
 - From `suede-ops-architecture`: route a missing or leadership-only floor map
   back here before the schema is drawn.

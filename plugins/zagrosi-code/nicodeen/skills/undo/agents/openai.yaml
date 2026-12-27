@@ -1,0 +1,5 @@
+interface:
+  display_name: "nicodeen undo"
+  short_description: "Take back a turn, or find lost files"
+  brand_color: "#E8551E"
+  default_prompt: "Use $nicodeen:undo to show what the last turn changed, then put those files back."

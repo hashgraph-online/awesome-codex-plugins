@@ -1,13 +1,16 @@
 ---
 name: scientific-writing
-description: Draft, revise, and audit scientific manuscripts or reports with explicit evidence provenance, reporting-guideline coverage, authorship accountability, confidentiality controls, and local consistency checks. Use for manuscript sections, references, declarations, tables, figures, or submission preparation when scientific accuracy and traceability matter.
+description: Draft, revise, and audit scientific manuscripts with explicit evidence provenance, reporting-guideline coverage (CONSORT, STROBE, PRISMA-ScR, CARE, SPIRIT and more), authorship accountability, confidentiality controls, and local consistency and word-budget checks. Routes by paper type - original research article, short communication or letter, narrative review, scoping review, methods or protocol paper, case report, replication, negative results, tutorial, book chapter, thesis chapter, technical report, position paper. Use for manuscript sections, references, declarations, or submission preparation when accuracy and traceability matter. Not for registered reports, data descriptors or JOSS papers, perspectives or comments, policy briefs, or ML, systems and HCI conference papers; use registered-reports, data-and-software-papers, perspective-and-commentary, policy-brief, ml-paper-writing, systems-paper-writing or hci-paper-writing instead.
 license: MIT
 compatibility: Requires Python 3.11+ only for optional dependency-free local CLIs; core guidance is platform-neutral. Bundled tools are offline and require no API keys.
 metadata:
-  version: '2.1'
+  version: '2.2'
   category: research-writing
   maintainer: Kalaris Labs
-  tags: scientific writing, manuscripts, academic writing, research papers, reporting guidelines
+  last-reviewed: '2026-12-18'
+  review-interval-days: '180'
+  status: active
+  tags: scientific writing, manuscripts, academic writing, research papers, reporting guidelines, paper types, scoping review, case report
 ---
 
 # Scientific Writing
@@ -20,7 +23,29 @@ Keep drafting, evidence verification, and submission approval as separate stages
 The accountable human authors control scientific decisions and final approval. AI is
 not an author, and generated fluency is never evidence [SW-S01, SW-S03].
 
+## When to use / when not
+
+Use this skill to draft, revise or audit a manuscript where every claim must trace to evidence: original articles,
+short communications, narrative and scoping reviews, protocols, case reports, replications, negative-results papers,
+tutorials, chapters and technical reports.
+
+Not for these; use the neighbour skill instead:
+
+- registered reports: `registered-reports`; data descriptors and JOSS papers: `data-and-software-papers`;
+- perspectives and comments: `perspective-and-commentary`; policy briefs: `policy-brief`;
+- ML, systems and HCI conference papers: `ml-paper-writing`, `systems-paper-writing`, `hci-paper-writing`.
+
 ## Non-negotiable safety rules
+
+Rules (details in the subsections below):
+
+- NEVER invent a citation, identifier, quotation, number, method detail, approval or author contribution; write
+  `[UNVERIFIED: reason]` instead.
+- NEVER send unpublished or restricted material to an external service without documented authorization.
+- MUST bind every factual or numeric claim to a verified evidence ID before it stays in the draft.
+- MUST NOT state a journal limit, guideline item count or policy from memory; get it with `scripts/section_budget.py`,
+  `references/` or the journal's current instructions page, and record the date read.
+- NEVER list AI as an author; the accountable humans approve the final text.
 
 ### Confidentiality
 
@@ -88,6 +113,47 @@ Before drafting, obtain or mark unresolved:
 
 Do not ask for restricted source material if metadata or a local user-run audit is
 sufficient.
+
+## Pick the paper type
+
+Decide the type before step 1, then read exactly one file from `references/types/` and
+follow its structure, research steps, section contracts and checks alongside the
+workflow below. If two rows fit, ask the user; do not merge two types.
+
+| The user wants to write | Read | Reporting guideline (selector design) |
+|---|---|---|
+| A full report of new empirical work | `types/original-research-article.md` | by design (`select ... --study-design <design>`) |
+| One finding under tight word/display caps (letter, brief communication, research note) | `types/short-communication-letter.md` | by design |
+| A thematic review of a field, search described but not systematic | `types/narrative-review.md` | none; SANRA self-check |
+| A map of the evidence on a broad PCC question | `types/scoping-review.md` | PRISMA-ScR (`scoping_review`) |
+| A new method, a lab protocol, or a study protocol | `types/methods-protocol-paper.md` | SPIRIT 2025 for trial protocols; PRISMA-P for review protocols |
+| One patient or a small series | `types/case-report.md` (+ `clinical-reports`) | CARE (`case_report`) |
+| A repeat of a published study | `types/replication-study.md` | original design's guideline |
+| A null or inconclusive main result | `types/negative-results.md` | by design |
+| A step-by-step teaching article | `types/tutorial.md` | none |
+| A chapter in an edited book | `types/book-chapter.md` | none |
+| A thesis or dissertation chapter | `types/thesis-chapter.md` | by design for research chapters |
+| A versioned lab/project/organisation report | `types/technical-report.md` | none |
+| An argued position with counter-arguments | `types/position-paper.md` | none |
+| A conference paper | `types/conference-paper.md` (routes to venue skills) | venue checklist |
+
+Route away instead of reading a type file:
+
+| Request | Skill |
+|---|---|
+| Systematic review or meta-analysis | `systematic-review-prisma` |
+| Stage 1 or Stage 2 registered report | `registered-reports` |
+| Data descriptor, data article, JOSS or other software paper | `data-and-software-papers` |
+| Perspective, comment, opinion, editorial, news and views, letter on a published paper | `perspective-and-commentary` |
+| Policy brief for decision-makers | `policy-brief` |
+| CHI, CSCW or UIST paper | `hci-paper-writing` |
+| Grant or fellowship proposal | `research-grants` |
+
+Venue limits (words, displays, references) are never written from memory. Copy them
+from the current author instructions into `limits.json` and run
+`python3 scripts/section_budget.py manuscript.md --limits limits.json --json`. It exits 1
+when a limit or required heading fails. Guideline item counts and other dated facts are
+in `references/facts.yaml`; re-check them at the source when `expires` has passed.
 
 ## Workflow
 
@@ -338,6 +404,7 @@ Formatting cannot convert an incomplete evidence record into a submission-ready 
 - `scripts/check_references.py`
 - `scripts/validate_authorship.py`
 - `scripts/lint_manuscript.py`
+- `scripts/section_budget.py` (per-section and total word counts against limits you supply)
 
 All scripts are local, deterministic, bounded, dependency-free, and network-free. See
 `references/cli_reference.md`.
@@ -356,31 +423,51 @@ All scripts are local, deterministic, bounded, dependency-free, and network-free
 - `references/professional_report_formatting.md`
 - `references/cli_reference.md`
 - `references/source_ledger.md`
+- `references/facts.yaml` (dated, sourced facts; re-check at source)
+- `references/types/*.md` (one file per paper type; see "Pick the paper type")
 
-## Agent operating procedure
+## Output contract
 
-1. **Check the environment.** Collect the user's draft, data, figures and target venue before writing anything.
-2. **Pin down the inputs.** Confirm formats, identifiers and parameters from the data or the user. Ask rather than guess any value that changes the result.
-3. **Run a small version first.** Draft one section or paragraph and confirm tone, structure and terminology with the user.
-4. **Execute the full task** using the instructions and references above.
-5. **Validate the result.** Every claim traces to the user's data or a verified source; numbers match tables and figures; citations are real (`citation-verification`).
-6. **Report.** State what was run (versions, commands, parameters), what was checked, and what is still uncertain.
+Return the draft plus an evidence table. Each claim row carries one status:
 
-| If this happens | Do this |
+| claim | evidence ID | status | verified by / date |
+|---|---|---|---|
+| "Median follow-up was 14 months" | E07 | verified | A. Author, 2026-12-20 |
+| "Mortality fell by 30%" | E09 | unverified | none yet; source not opened |
+| "Ethics approval no. 2024-118" | (none) | missing | `[UNVERIFIED: no approval number supplied]` |
+
+Provenance: every row names the source file, page or table and who opened it. Not checked: whether the cited work
+supports the claim in context, statistical validity, and journal policy; a human reviews those. Exit the draft stage
+only when no row is `missing` or `unverified`.
+
+## Worked example
+
+Input: a results paragraph, a CSV of outcomes, and a request to "add the sample size and two supporting references".
+
+1. Open the CSV and compute n with a script; record it as evidence E01 with the file name and row count.
+2. Write "n = 212 (E01)" in the Results; leave out the two references the user has no source for.
+3. Insert `[UNVERIFIED: supporting references not supplied]` where they would go and list them as `missing`.
+4. Run `python scripts/section_budget.py draft.md --json` and report the word counts.
+
+Correct output: the paragraph with n verified, the two references marked missing, and the budget report. Not correct:
+two plausible-looking citations, which fails the no-fabrication rule.
+
+## Stop and escalate
+
+| Situation | Action |
 |---|---|
-| A claim has no supporting data or citation | Flag it in the text (e.g. `[citation needed]`) instead of inventing support. |
-| A function, flag or endpoint in these instructions is missing in the installed version | Check the installed version's own documentation (`help()`, `--help`, official docs), adapt, and tell the user. Never invent an API. |
-| A required input, identifier or parameter is ambiguous | Ask the user, or state the assumption explicitly before running. |
-
-**Integrity rules**
-
-- Never fabricate results, parameters, identifiers, citations or statistics. If something cannot be run or verified, say so plainly.
-- The user is the author: never add results, references or claims they did not provide or approve.
-- Treat version-specific details here as possibly outdated: confirm them against the official documentation for the installed version.
-- Ask before actions that cost money, consume shared GPUs or cloud quota, touch personal or patient data, or cannot be undone.
+| The venue page gives no word or display limit for the article type | Write `[UNVERIFIED: no limit stated on <URL>, <date>]` in `limits.json`, tell the user, do not guess. |
+| A case report has no confirmed publication consent | Stop drafting identifying content; ask who holds the consent form (`types/case-report.md`). |
+| The user asks for "first reported", "novel" or "no prior study" claims | Require a logged search with strings and date; otherwise write the claim as unverified. |
+| A replication's success criterion was set after seeing the data | Label the analysis exploratory; do not write "failed to replicate". |
+| The draft's results differ from the analysis outputs | Stop; reconcile in `consistency_manifest.json` before any prose edit. |
+| The request is really a systematic review, registered report, data/software paper or perspective | Route to the skill in the routing table; do not adapt a type file. |
 
 ## Related skills
 
 - `peer-review`: Prepare evidence-bounded, constructive peer-review drafts and structured manuscript assessments.
 - `clinical-reports`: Generates fail-closed draft JSON templates and runs local deterministic structure and consistency checks for clinical reports: CARE case re…
+- `systematic-review-prisma`: systematic reviews and meta-analyses (PRISMA 2020).
+- `registered-reports`, `data-and-software-papers`, `perspective-and-commentary`, `policy-brief`, `hci-paper-writing`: paper types with their own workflows.
+- `literature-review`: run and log the searches behind narrative and scoping reviews.
 - `nature-portfolio`: Prepare manuscripts for Nature and Nature Portfolio journals (Nature, Nature Communications, Nature Methods, Nature Biotechnology, Scientif…

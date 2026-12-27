@@ -1,6 +1,6 @@
 # ChordSI skills
 
-64 web3 skills for AI agents, built and run by [Chord](https://getchord.xyz). Trade on eight EVM chains and Solana,
+64 web3 skills for AI agents, built and run by [Chord](https://getchord.xyz). Trade on EVM chains and Solana,
 check a token before buying, follow smart money, read any wallet, and read the stock and crypto market. Every skill is a
 folder with a `SKILL.md` and a small Python script (standard library only) that calls the Chord API.
 
@@ -39,7 +39,7 @@ claude mcp add --transport http chordsi https://chordsi.xyz/mcp
 
 ## API key and cost
 
-Skills read `CHORD_API_KEY`. Get one free at [chordsi.xyz/me](https://chordsi.xyz/me): sign in with Google, email (the same account as getchord.xyz) or a browser wallet. Installing is free. Trade skills are free to call. Every key gets 300 calls and 5 Ask Chord questions free in any 30 days; after that a call costs $0.006 and a question $0.05, taken from a credit you top up with one signed USDC transfer (USDG on Robinhood Chain) on Monad, Avalanche, Robinhood Chain, Arc or Arbitrum.
+Skills read `CHORD_API_KEY`. Get one free at [chordsi.xyz/me](https://chordsi.xyz/me): sign in with Google, email (the same account as getchord.xyz) or a browser wallet. Installing is free. Trade skills are free to call. Every key gets 10,000 calls and 5 Ask Chord questions free in any 30 days; after that a call costs $0.0003 and a question $0.05, taken from a credit. Top-ups are not open yet: when the free part is used up, a skill stops and says so.
 
 ## Skills
 
@@ -127,7 +127,7 @@ Stocks and crypto together: the map, the calendar, the odds, the calls and the s
 | <img src="skills/daily-brief/icon.svg" width="40" height="40" alt=""> | [Daily Brief](skills/daily-brief) | The day's market stories in a few lines, with the assets each one touches. | Per call |
 | <img src="skills/chain-overview/icon.svg" width="40" height="40" alt=""> | [Chain Overview](skills/chain-overview) | A chain's day: volume, traders and the venues that carried it. | Per call |
 | <img src="skills/stablecoin-fx/icon.svg" width="40" height="40" alt=""> | [Stablecoin FX](skills/stablecoin-fx) | Euro and dollar stablecoin rates on Arc's StableFX: last price, VWAP, volume and the latest fills. | Per call |
-| <img src="skills/picks/icon.svg" width="40" height="40" alt=""> | [Picks](skills/picks) | Bullish and bearish token signals with the reasons for and against, and a graded track record. | Per call |
+| <img src="skills/picks/icon.svg" width="40" height="40" alt=""> | [Picks](skills/picks) | Tokens with unusual buying or selling right now, each with the reason and the numbers behind it. | Per call |
 | <img src="skills/bsc-pulse/icon.svg" width="40" height="40" alt=""> | [BSC Pulse](skills/bsc-pulse) | BNB Chain's day in one answer: volume vs yesterday, the venue race, top tokens and movers. | Per call |
 | <img src="skills/bsc-winning-tokens/icon.svg" width="40" height="40" alt=""> | [BSC Winning Tokens](skills/bsc-winning-tokens) | Where traders made and lost the most on BNB Chain today, and when a few wallets took it all. | Per call |
 | <img src="skills/arbitrum-pulse/icon.svg" width="40" height="40" alt=""> | [Arbitrum Pulse](skills/arbitrum-pulse) | Arbitrum One's day in one answer: volume vs yesterday, the venue race, top tokens and movers. | Per call |

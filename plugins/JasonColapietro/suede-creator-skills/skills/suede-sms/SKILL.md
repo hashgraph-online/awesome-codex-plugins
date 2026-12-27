@@ -352,7 +352,7 @@ Run this on the messages you just drafted, not on the user's program: section 1 
 
 - Use `suede-emails` for the email side of a coordinated lifecycle program.
 - Use `suede-site-alchemy` for phone-number capture experiences.
-- Use `suede-churn-prevention` for approved win-back strategy.
+- Use retention planning for approved win-back strategy.
 - Use `suede-analytics` to define delivery, response, and revenue measurement.
 - Use `suede-ab-testing` to design the send-time, copy-length, and offer tests queued in the measurement plan.
 - Use `suede-deslop` before any message goes to a real recipient.

@@ -107,6 +107,8 @@ def period_report(args, start, end, zone):
                 "focus",
                 "health_warnings",
                 "ai_overlap",
+                "orca_attribution",
+                "orca_tasks",
             )
         }
         day["ledger"] = rows_for(report) if report["available"] else []
@@ -195,7 +197,13 @@ def render_period(data, fmt):
         else "项目归因（标题匹配分钟）：未匹配"
     )
     lines.append(
-        "归因范围：非网页浏览行按标题匹配；网页浏览行「事项」命中项目名或关键词时计入对应项目，未命中不计。"
+        "归因范围：非网页浏览行按标题匹配；网页浏览行「事项」命中项目名或关键词时计入对应项目，未命中不计"
+        + (
+            "；Orca 行按本地 Orca 任务窗口匹配，看板/等待与未映射任务时间归 Orca（数字CEO）"
+            if any(day.get("orca_attribution") for day in data["days"])
+            else ""
+        )
+        + "。"
     )
     notes = []
     total_active = data["active_seconds"] or 0

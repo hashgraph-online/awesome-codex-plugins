@@ -31,14 +31,14 @@ v2 删除新任务的模式问卷和手写 `execution-contract.md`，一份执�
 | 旧默认 | v2 默认 |
 |---|---|
 | 五种路径选择 | `direct` 或 `planned` |
-| 四份规划文档 + 手写契约 | `proposal.md` + `tasks.md`；spec/design 按需 |
+| 四份规划文档 + 手写契约 | proposal/design/tasks + 每个声明能力的 delta spec；不写契约 |
 | 逐阶段确认 | planned 只确认一次具体计划 |
 | SDD/子代理和逐任务审查 | 当前会话执行 + 最终审查 |
 | 自动 worktree | 当前目录特性分支；worktree 显式启用 |
 | 调试切换独立状态 | 普通诊断留在 `executing` |
 | 多处缓存可阻塞计划 | 已批准的 schema v2 执行计划是唯一判断依据 |
 
-已有变更继续按原来的状态、审批记录和审查结果恢复，不会被自动迁移或重置。默认 Skill 只保留 v2 流程；识别到旧版收据或执行计划时，才按需读取[旧流程恢复规则](docs/legacy-workflow.md)。
+已有变更保留原有文件、执行进度和审查结果，不会被自动迁移或重置；但旧审批在新版路径绑定摘要下已失效，恢复旧任务需按新版流程重新登记并批准。默认 Skill 只保留 v2 流程；识别到旧版收据或执行计划时，才按需读取[旧流程恢复规则](docs/legacy-workflow.md)。
 
 ## 快速开始
 
@@ -60,25 +60,38 @@ ssf workflow complete changes/fix-login-timeout \
   --verification-command "npm test"
 ```
 
-范围需要先对齐时，创建两份短文档：
+范围需要先对齐时，创建完整规划集：
 
 ```text
 changes/add-session-refresh/
-├── proposal.md   # 目标、边界、验收、风险
-└── tasks.md      # 有序 checkbox 任务及每项完成后的检查结果
+├── proposal.md              # 目标、边界、验收、风险
+├── design.md                # 技术决策与「受影响能力」清单
+├── specs/add-session/spec.md # design 声明的每个能力一份 delta spec
+└── tasks.md                 # 有序 checkbox 任务及每项完成后的检查结果
 ```
 
-用户批准这份具体计划后开始执行：
+先登记待批准单，把各产物的路径、逐文件 sha256、组合哈希和每份 3–5 行要点展示给用户（不要在对话里粘贴全文，用户要求时再贴）；用户明确批准后再记录回执并进入执行：
 
 ```bash
+ssf workflow start changes/add-session-refresh --path planned
+# 输出逐文件 hash、artifacts hash 与 token；确认用户已看过产物路径与要点后再 approve（全文按需）
+ssf workflow approve changes/add-session-refresh \
+  --proposal-hash "<proposal sha256>" \
+  --artifacts-hash "<artifacts sha256>" \
+  --token "<pending token>" \
+  --approval-quote "<用户批准原话>"
+
 ssf workflow start changes/add-session-refresh \
-  --path planned \
-  --confirm \
-  --reason "用户已批准 proposal.md 与 tasks.md"
+  --path planned
+# 已覆盖当前产物的批准会直接复用；--reason 只在需要记录具体决定时添加
 
 ssf workflow complete changes/add-session-refresh \
   --verification-command "npm test"
 ```
+
+纯文档、配置或工具改动没有行为变化时，可用 `--minimal-plan "<一句话改动描述>"` 豁免 design/spec；描述会写入待批准单和回执并展示给用户，不会静默豁免。
+
+批准后修改 `proposal.md`、`tasks.md`、specs 或 design 会使回执失效，必须重新展示变更后的路径、哈希与要点并重新批准。批准过期、无效或缺失时，`workflow complete`（`verified` 与 `--accept-risk` 都适用）会在重新批准前拒绝收尾，变更保持 executing。
 
 `planned` 默认生成 `inline + final` 执行计划。只有明确需要委派时才增加 `--mode sdd`；只有确实需要独立目录时才运行 `ssf isolate <dir> --worktree`。
 
@@ -95,9 +108,10 @@ ssf workflow complete changes/add-session-refresh \
 适合跨模块、公共接口、数据语义、安装器或状态机等需要先对齐的改动。
 
 - `proposal.md`：目标、非目标、验收条件、主要风险。
+- `design.md`：技术取舍，以及 `## 受影响能力（Affected Capabilities）` 清单。
+- `specs/<capability>/spec.md`：design 声明的每个受影响能力都必须有一份，且与清单一一对应。
 - `tasks.md`：唯一编号的 checkbox 任务，每项写清完成条件和检查结果。
-- `specs/`：行为约束或发布基线需要更新时添加。
-- `design.md`：存在真实技术取舍时添加。
+- `design.md`/`specs/` 缺一不可；只有纯文档、配置或工具改动才用 `--minimal-plan "<描述>"` 显式豁免。
 
 实现默认在当前会话串行完成，最后审查完整 Git range。失败审查必须使用稳定 issue ID；同一问题连续三次仍未解决时才进入人工裁决，不把无关问题累计成死循环。
 
@@ -109,7 +123,7 @@ Skill 是按需加载的职责模块，不是每次都要走完的九个阶段�
 |---|---|---|
 | `workflow-start` | 识别新任务或恢复已有 change，选择 `direct` / `planned` 并建立执行上下文 | 显式启用 spec-superflow 时的入口；普通编码会话不自动激活 |
 | `need-explorer` | 澄清问题、范围、非目标和成功标准，比较可选方案 | 需求模糊或需要先做取舍时按需使用 |
-| `spec-writer` | 编写 `proposal.md` 与 `tasks.md`；只在需要时增加 specs/design | `planned` 路径需要形成可批准计划时使用 |
+| `spec-writer` | 按 `templates/` 编写 proposal/design/specs/tasks；禁止参照历史 change 格式 | `planned` 路径需要形成可批准计划时使用 |
 | `build-executor` | 按已授权范围实现、运行相关验证并记录必要进度 | `direct` 和已批准的 `planned` 都进入这里；默认当前会话连续执行 |
 | `bug-investigator` | 复现问题、追踪根因、验证最小修复，避免试错循环 | 执行中遇到缺陷或测试失败时调用；新任务仍停留在 `executing` |
 | `code-reviewer` | 审查完整 Git range，验证范围、正确性和实现质量 | Native 默认只做一次最终审查；逐波审查仅在显式选择时使用 |
@@ -131,7 +145,7 @@ Legacy:  按已有状态恢复；必要时才进入 contract-builder
 
 ## 完成任务、处理失败与恢复
 
-`workflow complete` 会执行一次最终验证。planned 路径还会检查任务、最终审查和已有 delta spec 的同步状态。失败保持在执行阶段，修复后重试；不会把失败写成通过。
+`workflow complete` 会执行一次最终验证。planned 路径还会检查任务、最终审查、已有 delta spec 的同步状态以及覆盖当前规划产物的有效批准；过期、无效或缺失批准会在重新批准前同时阻止 verified 与 accepted-risk 收尾。失败保持在执行阶段，修复后重试；不会把失败写成通过。
 
 这里的“完成”不是让 AI 写一句“已经修好”，而是保存可以核对的结果：执行了什么验证命令、退出码是多少、审查覆盖了哪段 Git 变更，以及检查是否通过。验证通过后状态记为 `verified`；只有用户明确同意带着已知问题交付时，才记为 `accepted-risk`。验证失败、Git 审查范围为空或记录损坏，都不能算完成。
 
