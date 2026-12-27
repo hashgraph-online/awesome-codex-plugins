@@ -1,8 +1,13 @@
-name: Require Repository Star
+name: Require HOL Guard Star
 
 # Merge enforcement comes from the repository ruleset that requires the
 # `Repository Star Requirement` status on pull request heads. Keep that ruleset
-# context in sync with STATUS_CONTEXT in scripts/require-repo-star.py.
+# context in sync with STATUS_CONTEXT in scripts/require-repo-star.py. The
+# context name is retained so the existing ruleset continues to apply.
+#
+# The gate reads public star state for hashgraph-online/hol-guard. GitHub does
+# not send this repository an event when HOL Guard is starred, so reconciliation
+# runs on pull-request activity, a schedule, and manual dispatch.
 
 on:
   pull_request_target:
@@ -11,9 +16,6 @@ on:
       - synchronize
       - reopened
       - ready_for_review
-  watch:
-    types:
-      - started
   schedule:
     - cron: "*/15 * * * *"
   workflow_dispatch:
@@ -30,16 +32,17 @@ on:
 permissions: {}
 
 concurrency:
-  group: repository-star-gate
+  group: hol-guard-star-gate
   cancel-in-progress: false
   queue: max
 
 jobs:
   publish:
-    name: Publish repository star gate
+    name: Publish HOL Guard star gate
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      # Activation metadata and the default-branch checkout only need read access.
+      contents: read
       pull-requests: read
       statuses: write
     steps:
@@ -57,7 +60,6 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr_number }}
-          WATCH_ACTOR: ${{ github.event.sender.login }}
           DISPATCH_AUTHOR: ${{ inputs.author }}
           STAR_GATE_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
@@ -65,9 +67,7 @@ jobs:
           if [[ -n "$PR_NUMBER" ]]; then
             gate_args+=(--pr-number "$PR_NUMBER")
           fi
-          if [[ "$GITHUB_EVENT_NAME" == "watch" ]]; then
-            gate_args+=(--author "$WATCH_ACTOR")
-          elif [[ -n "$DISPATCH_AUTHOR" ]]; then
+          if [[ -n "$DISPATCH_AUTHOR" ]]; then
             gate_args+=(--author "$DISPATCH_AUTHOR")
           fi
           python3 scripts/require-repo-star.py "${gate_args[@]}"
