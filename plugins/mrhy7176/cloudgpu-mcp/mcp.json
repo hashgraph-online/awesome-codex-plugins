@@ -1,0 +1,15 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "cloudgpu": {
+      "type": "stdio",
+      "command": "npx",
+      "args": [
+        "-y",
+        "--package=cloudgpu-desktop-runtime@npm:cloudgpu-mcp@0.16.9",
+        "--",
+        "cloudgpu-mcp"
+      ]
+    }
+  }
+}

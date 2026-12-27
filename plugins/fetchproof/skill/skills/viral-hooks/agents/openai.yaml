@@ -1,0 +1,8 @@
+interface:
+  display_name: "Viral Hooks"
+  short_description: "Outlier videos in any niche on YouTube or TikTok, with their opening hooks."
+  default_prompt: "Find outlier videos in this niche and show me their opening hooks."
+  brand_color: "#111111"
+
+policy:
+  allow_implicit_invocation: true

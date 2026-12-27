@@ -1,0 +1,12 @@
+interface:
+  display_name: "DeviceView watch"
+  short_description: "Get told when a device event happens"
+policy:
+  allow_implicit_invocation: true
+dependencies:
+  tools:
+    - type: "mcp"
+      value: "deviceview"
+      description: "DeviceView public product tools and authorized customer tools"
+      transport: "streamable_http"
+      url: "https://api.deviceview.ai/mcp"

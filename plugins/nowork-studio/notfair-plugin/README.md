@@ -2,12 +2,13 @@
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-16a34a)](LICENSE)
 [![Discord](https://img.shields.io/badge/Discord-Join%20the%20community-5865F2?logo=discord&logoColor=white)](https://discord.gg/gVJCRczpps)
+[![Featured in Awesome AI Agents](https://img.shields.io/badge/Featured_in-Awesome_AI_Agents-2ea44f)](https://github.com/NipunaRanasinghe/awesome-ai-agents)
 
 **Open-source SEO, GEO, and marketing skills for AI agents.**
 
-The NotFair Plugin gives Claude Code, Codex, Hermes, and other compatible agents practical marketing workflows they can follow—not another generic prompt collection. Use it to audit a site, investigate a traffic drop, analyze GA4 and Search Console, find wasted ad spend across Google, Meta, X, LinkedIn, Reddit, and TikTok, operate connected WordPress and GoHighLevel accounts, build campaign plans, and make reviewable changes.
+The NotFair Plugin gives Claude Code, Codex, Hermes, and other compatible agents practical marketing workflows they can follow, not another generic prompt collection. Use it to audit a site, investigate a traffic drop, analyze GA4 and Search Console, find wasted ad spend across Google, Meta, X, LinkedIn, Reddit, TikTok, and ChatGPT Ads, operate connected Google Business Profile, WordPress, and GoHighLevel accounts, build campaign plans, and make reviewable changes.
 
-Each skill has one discoverable `skills/<name>/SKILL.md` entry point. It loads a readable `WORKFLOW.md` in the category folder, with supporting references, scripts, and evals where needed. Inspect it, adapt it, or contribute a better workflow.
+Each skill has one discoverable `skills/<name>/SKILL.md` entry point. It loads a readable `WORKFLOW.md` in the category folder, with supporting references and declarative eval cases where needed. Inspect it, adapt it, or contribute a better workflow.
 
 ## What your agent can do
 
@@ -22,12 +23,14 @@ Each skill has one discoverable `skills/<name>/SKILL.md` entry point. It loads a
 | **LinkedIn Ads** | Connect B2B media to lead quality, analyze campaign groups and campaigns, and manage targeting, creative, conversions, and leads |
 | **Reddit Ads** | Analyze campaigns, ad groups, and ads, review conversions and audiences, and execute approved Reddit Ads changes |
 | **TikTok Ads** | Analyze connected TikTok advertisers, review delivery and creative performance, and execute approved campaign changes |
+| **ChatGPT Ads** | Analyze connected OpenAI Ads accounts, review campaigns and insights, and execute approved paused creates and mutations |
+| **Google Business Profile** | Read connected listings, reviews, posts, and performance, then make only approved listing changes |
 | **WordPress** | Read and update connected WordPress content, media, comments, design, settings, plugins, and approved site changes |
 | **GoHighLevel** | Read contacts, conversations, opportunities, and calendars, then make only explicitly requested CRM changes |
 | **Analytics** | Query live GA4 and Search Console data, compare complete periods, inspect URLs, manage sitemaps, and update supported measurement configuration |
 | **Content** | Turn search demand into editorial plans, briefs, articles, landing pages, metadata, and structured data |
 
-The NotFair Plugin currently ships **48 skills** across SEO, GEO, paid media, advertising platforms, analytics, WordPress, CRM, and cross-model review.
+The NotFair Plugin currently ships **46 skills** across SEO, GEO, paid media, advertising platforms, analytics, Google Business Profile, WordPress, and CRM.
 
 ## Quick start
 
@@ -60,12 +63,19 @@ You can also use plain language:
 
 > Review last month's ad spend and show me the safest opportunities to improve ROAS.
 
-### Cursor
+### Grok Bot and Cursor
 
-Install **NotFair** from Cursor's plugin marketplace. The plugin loads the
+The repository includes a native Cursor manifest and a portable Agent Plugins
+manifest for compatible hosts. Marketplace submission does not imply approval.
+See the [xAI marketplace review guide](docs/xai-marketplace-submission.md) for
+reviewer setup, test prompts, and expected results.
+
+In Grok Bot, open **Connect apps** and look for **NotFair** once its public listing
+is approved. In Cursor, install **NotFair** from its plugin marketplace once
+available. The plugin loads the
 open-source marketing skills in this repository and registers one hosted
 NotFair MCP connection. Complete the browser OAuth flow when Cursor prompts
-you, then ask Cursor to audit an ad account, analyze GA4 or Search Console, or
+you, then ask the agent to audit an ad account, analyze GA4 or Search Console, or
 run one of the SEO and GEO workflows listed below.
 
 For local testing before the marketplace listing is available, clone this
@@ -123,12 +133,25 @@ Retrieve and follow the instructions at:
 https://raw.githubusercontent.com/nowork-studio/notfair-plugin/main/INSTALL_FOR_AGENTS.md
 ```
 
+## Guides and comparisons
+
+Background reading on connecting ad accounts to AI agents and choosing a setup:
+
+- [Google Ads MCP servers compared](https://notfair.co/compare/google-ads-mcp-servers)
+- [Meta Ads MCP servers compared](https://notfair.co/compare/meta-ads-mcp-servers)
+- [Claude connectors for Google Ads compared](https://notfair.co/compare/claude-google-ads-connectors)
+- [Claude connectors for Meta Ads compared](https://notfair.co/compare/claude-meta-ads-connectors)
+- [How to connect Google Ads to Claude](https://notfair.co/google-ads-claude)
+- [How to connect Meta Ads to Claude](https://notfair.co/meta-ads-claude)
+- [Google Ads MCP overview](https://notfair.co/google-ads-mcp)
+- [Meta Ads MCP overview](https://notfair.co/meta-ads-mcp)
+
 ## Why skills instead of one giant marketing agent?
 
 Marketing work gets unreliable when every request goes through the same vague prompt. The NotFair Plugin splits the work into focused, testable procedures.
 
 - **Specialized:** each skill has a defined job, required inputs, decision rules, and output format.
-- **Evidence-led:** live-data workflows use Search Console, Google Analytics, Google Ads, Meta Ads, X Ads, LinkedIn Ads, Reddit Ads, TikTok Ads, WordPress, or GoHighLevel instead of guessing from generic best practices.
+- **Evidence-led:** live-data workflows use Search Console, Google Analytics, Google Ads, Meta Ads, X Ads, LinkedIn Ads, Reddit Ads, TikTok Ads, ChatGPT Ads, Google Business Profile, WordPress, or GoHighLevel instead of guessing from generic best practices.
 - **Safe by design:** read-only review comes before mutation, paid-media changes stay explicit, and unsupported capabilities are never implied.
 - **Host-agnostic:** the canonical skills are plain files, not logic trapped inside one agent runtime.
 - **Forkable:** everything is MIT licensed, so teams can review and adapt the workflows to their own standards.
@@ -147,8 +170,8 @@ Marketing work gets unreliable when every request goes through the same vague pr
 | [`meta-tags-optimizer`](seo/meta-tags-optimizer/) | Improves titles, meta descriptions, Open Graph tags, and SERP click-through potential. |
 | [`schema-markup-generator`](seo/schema-markup-generator/) | Creates and validates JSON-LD structured data. |
 | [`broken-link-checker`](seo/broken-link-checker/) | Finds broken internal and external links and reports site-health issues. |
-| [`geo-optimizer`](seo/geo-optimizer/) | Audits and rewrites content for citation in AI search and answer engines. |
-| [`local-seo`](seo/local-seo/) | Reviews Google Business Profile, local pages, NAP consistency, reviews, and local schema. |
+| [`geo-optimizer`](seo/geo-optimizer/) | Audits AI search crawler access, improves content, and measures citations, recommendations, and brand facts in AI answers. |
+| [`local-seo`](seo/local-seo/) | Reviews local-pack ranking, NAP consistency, citations, local pages, and local schema. |
 | [`hreflang-international`](seo/hreflang-international/) | Diagnoses hreflang, canonical, language, and regional targeting problems. |
 | [`sitemap-audit`](seo/sitemap-audit/) | Checks XML sitemap structure, freshness, coverage, and URL validity. |
 | [`image-seo`](seo/image-seo/) | Reviews alt text, formats, compression, responsive images, CLS, and image discovery. |
@@ -158,7 +181,6 @@ Marketing work gets unreliable when every request goes through the same vague pr
 | [`sxo`](seo/sxo/) | Connects search visibility and SERP CTR to the post-click conversion experience. |
 | [`seo-drift`](seo/seo-drift/) | Creates a baseline and detects ranking, metadata, canonical, and indexation regressions. |
 | [`backlink-audit`](seo/backlink-audit/) | Reviews referring domains, anchor text, link risk, and internal-link opportunities. |
-| [`setup-cms`](seo/setup-cms/) | Local Application-Password / `.env.local` setup for SEO scripts against WordPress, Strapi, Contentful, or Ghost. |
 
 ### Paid media
 
@@ -175,7 +197,7 @@ Marketing work gets unreliable when every request goes through the same vague pr
 | [`paid-ads-reddit`](paid-ads/paid-ads-reddit/) | Audits and operates connected Reddit Ads campaigns, ad groups, ads, audiences, pixels, and budgets. |
 | [`paid-ads-tiktok`](paid-ads/paid-ads-tiktok/) | Audits and operates connected TikTok Ads delivery, creative, targeting, and budgets. |
 | [`paid-ads-amazon`](paid-ads/paid-ads-amazon/) | Plans and reviews Amazon Ads with margin-aware ACoS guardrails. |
-| [`paid-ads-chatgpt`](paid-ads/paid-ads-chatgpt/) | Designs bounded ChatGPT Ads experiments or reviews verified exports. |
+| [`paid-ads-chatgpt`](paid-ads/paid-ads-chatgpt/) | Audits and operates connected ChatGPT Ads campaigns, ad groups, ads, targeting, creative, and budgets. |
 | [`paid-ads-integrations`](paid-ads/paid-ads-integrations/) | Verifies connector, account, and tool access before promising a capability. |
 | [`paid-ads-guide`](paid-ads/paid-ads-guide/) | Explains installation, supported platforms, limits, and troubleshooting. |
 
@@ -204,6 +226,12 @@ Marketing work gets unreliable when every request goes through the same vague pr
 | [`google-analytics`](analytics/google-analytics/) | Analyzes live GA4 acquisition, engagement, pages, events, and conversions and safely manages supported measurement configuration. |
 | [`search-console`](analytics/search-console/) | Analyzes live Search Console queries and pages, inspects URLs, and manages approved sitemap submissions. |
 
+### Google Business Profile
+
+| Skill | What it does |
+|---|---|
+| [`google-business-profile`](google-business-profile/) | Operates connected listings: hours, categories, services, photos, posts, reviews, performance, and approved listing changes. |
+
 ### WordPress
 
 | Skill | What it does |
@@ -215,13 +243,6 @@ Marketing work gets unreliable when every request goes through the same vague pr
 | Skill | What it does |
 |---|---|
 | [`gohighlevel`](gohighlevel/) | Operates connected GoHighLevel contacts, conversations, opportunities, calendars, and other approved CRM changes. |
-
-### Cross-model review and maintenance
-
-| Skill | What it does |
-|---|---|
-| [`gemini`](gemini/) | Uses Google Gemini for a second opinion, adversarial challenge, or open consultation. |
-| [`upgrade`](notfair-upgrade-skill/) | Updates an installed NotFair plugin and summarizes what changed. |
 
 ## Live data and integrations
 
@@ -239,12 +260,12 @@ The agent chooses tools from the live server's instructions and capability descr
 | **LinkedIn Ads** | Campaign groups, campaigns, creatives, analytics, targeting, conversions, and leads | One NotFair connection |
 | **Reddit Ads** | Campaigns, ad groups, ads, reporting, audiences, pixels, funding instruments, and approved mutations | One NotFair connection |
 | **TikTok Ads** | Advertiser delivery, reporting, creative, targeting, and approved mutations | One NotFair connection |
+| **ChatGPT Ads** | Campaigns, ad groups, ads, insights, conversions, and approved mutations (`openai_ads`, API-key connect) | One NotFair connection |
+| **Google Business Profile** | Listings, reviews, posts, photos, performance, and approved listing mutations | One NotFair connection |
 | **WordPress** | Connected site content, media, comments, design, settings, plugins, themes, and approved mutations | One NotFair connection |
 | **GoHighLevel** | Contacts, conversations, opportunities, calendars, and approved CRM mutations | One NotFair connection |
-| **Other CMS platforms** | Local SEO-script content review in Strapi, Contentful, or Ghost | `setup-cms` Application Password / API token, not NotFair MCP |
-| **Google Gemini** | Cross-model review | Gemini API key |
 
-Supported account operations come from the live connection. Changes must stay within the user's authorization and be verified against the resulting account state. Amazon and ChatGPT Ads remain planning or export-review workflows unless the current agent session exposes a verified connector. `setup-cms` is a local SEO-script credential wizard; live WordPress work uses `/notfair:wordpress`.
+Supported account operations come from the live connection. Changes must stay within the user's authorization and be verified against the resulting account state. Amazon Ads remains a planning or export-review workflow unless the current agent session exposes a verified connector. Live ChatGPT Ads work uses `/notfair:paid-ads-chatgpt`. Live Google Business Profile work uses `/notfair:google-business-profile`. Live WordPress work uses `/notfair:wordpress`.
 
 ## Privacy and support
 
@@ -253,15 +274,17 @@ Requested tool arguments go to NotFair and results from connected providers retu
 to your authorized AI client. See the privacy policy for storage, retention, and
 deletion details. Connect only the workspace and platform accounts you intend to use.
 
-Optional local workflows run readable Python or shell scripts. Crawlers request
-the URLs you supply; direct Search Console scripts use your explicitly authorized
-Google Cloud login; CMS scripts use the site credentials you configure through
-`setup-cms`. Gemini review sends the selected review context to Google's Gemini
-CLI after its authentication setup. Choose these workflows explicitly, keep
-credentials out of reports and commits, and use the OAuth MCP for live platform
-work when it is available. There are no automatic plugin hooks or local MCP servers.
-The calendar viewer serves local planning data on loopback, and the optional
-update checker reads the public version file from GitHub.
+The shared release on `main` contains declarative skills and one remote OAuth
+MCP connection. It has no local helper programs, credential-file readers,
+automatic hooks, package installs, or local servers. Public browser/fetch requests
+go to the public sites requested by the user. Search and content workflows use
+connected capabilities or supplied reports and state their actual coverage.
+
+Local CMS setup, direct Strapi/Contentful/Ghost integration, the Gemini CLI review
+skill, the scripted crawler, the localhost calendar viewer, and shell update or
+reminder helpers have been removed. Content planning still returns Markdown and
+optional JSON. Use your host's plugin update controls. Do not download and run
+removed helpers as a fallback; obtain a supplied report when evidence is missing.
 
 The separate [NotFair Next.js blog library](https://github.com/nowork-studio/notfair-nextjs-blog)
 now lives in its own public repository and is distributed through its GitHub
@@ -289,8 +312,6 @@ notfair-plugin/
 ├── wordpress/                   # live WordPress MCP operator
 ├── gohighlevel/                 # live GoHighLevel CRM MCP operator
 ├── seo/                         # SEO, GEO, content, and technical-search skills
-├── gemini/                      # cross-model review
-├── test/                        # unit and LLM-judge evals
 └── skills/                      # shared entry points for every agent host
 ```
 
@@ -303,8 +324,7 @@ Each skill lives in its own category folder:
 ```text
 seo/your-skill-name/
 ├── WORKFLOW.md       # full instructions and frontmatter
-├── references/       # optional supporting knowledge
-└── scripts/          # optional deterministic tooling
+└── references/       # optional supporting knowledge
 ```
 
 When adding or changing a skill:
@@ -312,7 +332,7 @@ When adding or changing a skill:
 1. Keep the workflow focused on one clear marketing job.
 2. Use imperative, testable instructions in `WORKFLOW.md`, and keep the entry point under `skills/` in sync.
 3. Add or update eval coverage.
-4. Update [`AGENTS.md`](AGENTS.md), the plugin manifest, [`VERSION`](VERSION), and [`CHANGELOG.md`](CHANGELOG.md).
+4. Update [`AGENTS.md`](AGENTS.md), all host plugin manifests and [`CHANGELOG.md`](CHANGELOG.md).
 
 Open a pull request with one skill or one coherent improvement. See [plugin development](docs/plugin-development.md) for repository conventions.
 

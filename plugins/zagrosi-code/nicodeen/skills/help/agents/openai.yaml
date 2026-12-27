@@ -1,0 +1,5 @@
+interface:
+  display_name: "nicodeen help"
+  short_description: "Explore workflows and find your next step"
+  brand_color: "#E8551E"
+  default_prompt: "Use $nicodeen:help to show me what I can do in this project and how to continue saved work, without starting a task."

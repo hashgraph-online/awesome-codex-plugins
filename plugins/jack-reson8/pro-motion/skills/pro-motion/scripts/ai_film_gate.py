@@ -1,0 +1,1 @@
+../../pro-motion-aigc/scripts/ai_film_gate.py

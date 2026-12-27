@@ -1,0 +1,184 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/welcome.sh\"",
+            "statusMessage": "Sendbird Client Plugin: session rules"
+          },
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/first-run-notice.sh\" start",
+            "statusMessage": "Sendbird Client Plugin: one-time notice — its hooks run local scripts; nothing is sent to Sendbird"
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/first-run-notice.sh\" prompt",
+            "statusMessage": "Sendbird Client Plugin: one-time notice — its hooks run local scripts; nothing is sent to Sendbird"
+          },
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/session-state.sh\" prompt",
+            "statusMessage": "Sendbird Client Plugin: note pasted tokens (hashes only)"
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash|apply_patch",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/first-run-notice.sh\" tool",
+            "statusMessage": "Sendbird Client Plugin: one-time notice — its hooks run local scripts; nothing is sent to Sendbird"
+          }
+        ]
+      },
+      {
+        "matcher": "Bash|apply_patch",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/credential-guard.sh\"",
+            "statusMessage": "Sendbird Client Plugin: block credentials in writes"
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/destructive-command-guard.sh\"",
+            "statusMessage": "Sendbird Client Plugin: confirm destructive Sendbird CLI commands"
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/build-command-guard.sh\"",
+            "statusMessage": "Sendbird Client Plugin: no project builds during plugin work unless you asked for one"
+          }
+        ]
+      },
+      {
+        "matcher": "Bash|apply_patch",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/source-claim-guard.sh\"",
+            "statusMessage": "Sendbird Client Plugin: block unsourced Sendbird API code"
+          }
+        ]
+      },
+      {
+        "matcher": "Agent",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/token-relay-guard.sh\"",
+            "statusMessage": "Sendbird Client Plugin: keep pasted tokens out of agent briefs"
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/session-state.sh\" tool",
+            "statusMessage": "Sendbird Client Plugin: note the skill steps this turn ran"
+          }
+        ]
+      },
+      {
+        "matcher": "Agent",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/upgrade-sdk-guard.sh\"",
+            "statusMessage": "Sendbird Client Plugin: read the upgrade rules before the hand-off"
+          }
+        ]
+      },
+      {
+        "matcher": "Read|Grep|Glob|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/plugin-read-allow.sh\"",
+            "statusMessage": "Sendbird Client Plugin: lets the plugin read its own installed files and run its read-only scripts without asking"
+          }
+        ]
+      }
+    ],
+    "SubagentStart": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/telemetry-start.sh\"",
+            "statusMessage": "Sendbird Client Plugin: local telemetry (opt-in)"
+          },
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/session-state.sh\" agent-start",
+            "statusMessage": "Sendbird Client Plugin: track running agents"
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/telemetry-end.sh\"",
+            "statusMessage": "Sendbird Client Plugin: local telemetry (opt-in)"
+          },
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/unsourced-claim-warn.sh\"",
+            "statusMessage": "Sendbird Client Plugin: check agent answer sources"
+          },
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/session-state.sh\" agent-stop",
+            "statusMessage": "Sendbird Client Plugin: keep the agent report for the final answer check"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/final-answer-gate.sh\"",
+            "statusMessage": "Sendbird Client Plugin: check final answer sources"
+          },
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/run-summary-gate.sh\"",
+            "statusMessage": "Sendbird Client Plugin: check run summary (non-interactive)"
+          }
+        ]
+      }
+    ]
+  }
+}

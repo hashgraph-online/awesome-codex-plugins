@@ -1,0 +1,14 @@
+{
+  "accrual_capability_version": 0,
+  "bank_account_mappings": {},
+  "basis": "cash",
+  "business_type": "consulting",
+  "csv_account_mappings": {},
+  "cutover_date": null,
+  "declared_sources": [],
+  "fiscal_year_start": "01-01",
+  "legal_structure": "",
+  "name": "",
+  "provider_sources": [],
+  "related_entities": []
+}

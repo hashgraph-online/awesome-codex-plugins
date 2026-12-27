@@ -11,10 +11,6 @@ produces:
 context_rel: []
 skill_api_version: 1
 user-invocable: true
-context:
-  window: isolated
-  intent:
-    mode: task
 metadata:
   capabilities: [domain, clarify_domain_language, reconcile_domain_names]
   effects: [update_existing_domain_contracts]
@@ -26,10 +22,15 @@ output_contract: cited domain definitions, concrete behavioral distinctions, and
 ---
 # Domain
 
+This skill makes a run cite where the project defines a term or convention
+before using, renaming or applying it, and keep one meaning per bounded
+context. A user sees it worked when each contested term comes back with its
+source path, its context and a concrete example that tells the meanings apart.
+
 Two independent uses: [vocabulary work](#vocabulary-work) makes a term, name or
 rule boundary precise enough for acceptance examples, code and conversation; a
-[standards lookup](#standards-lookup) finds the language, data-format, risk or
-test-design standard for a change. Neither needs the other. [Plan](../plan/SKILL.md)
+[conventions lookup](#conventions-lookup) finds the standard the repository
+itself sets for a change. Neither needs the other. [Plan](../plan/SKILL.md)
 owns unified discovery and resumption; Domain resolves only the needed
 vocabulary or rule boundary and returns it to the existing intent.
 
@@ -58,13 +59,25 @@ vocabulary or rule boundary and returns it to the existing intent.
    operations, types and documentation. Ask only when an unresolved
    distinction would change behavior or ownership; a lookup needs no interview.
 6. **Update the owner; add no glossary by default.** When refinement is
-   authorized, update the existing owner with the meaning, context and example,
-   keeping useful aliases as explicit translations. Without an owner, return
-   the proposal in the caller's intent or conversation rather than creating a
-   new glossary file.
+   authorized, update the existing owner with the meaning, context and example.
+   Without an owner, return the proposal in the caller's intent or conversation
+   rather than creating a new glossary file. Admit a term only when a newcomer
+   needs it and it is a concept of its own, not a property of another entry or
+   a general programming word. An entry gives one sentence of meaning plus any
+   lifecycle or ownership rules, defines the project terms it uses, and records
+   behavior, not current values, dates, owners or status. Keep another
+   context's alias as a translation; mark a retired synonym on the surviving
+   entry as a word to avoid.
+7. **Propose a decision record only when it earns one.** When a boundary or
+   rename becomes a design decision, propose an ADR only if it is costly to
+   reverse, would puzzle a later reader without its context, and chose between
+   real alternatives for stated reasons; otherwise the owner update and its
+   example are enough. Use the repository's decision-record format, or a short
+   title and one to three sentences of context, choice and reason. Keep
+   implementation detail out of the vocabulary owner.
 
-Return vocabulary work in this shape, then stop once the next change can be
-named and judged consistently:
+Return vocabulary work in this shape. Stop when every contested term has a row
+with a source and a distinguishing example, or an open question for the caller:
 
 | Term | Context | Meaning | Source | Distinguishing example | Open question |
 |---|---|---|---|---|---|
@@ -81,25 +94,22 @@ judgment. Keep the original term when a substitute would move responsibility.
 
 ### AgentOps terms
 
-When AgentOps is the subject, its owners remain
-`docs/contracts/ubiquitous-language.md` and, for responsibilities and ports,
-`docs/contracts/bounded-contexts.yaml`. Return their exact definitions and
-source paths. Do not apply AgentOps vocabulary to an unrelated caller domain.
-The operations layer, federated integration graph, semantic work-and-proof
-protocol and RPI traversal retain their distinct meanings in the live contract.
-Queue, claim, lease, close, land, release and delivery remain caller-system
-responsibilities. Vocabulary edits do not authorize those transitions.
+Only when AgentOps itself is the subject, load its owners from
+[AgentOps terms](references/agentops-terms.md). Do not apply AgentOps
+vocabulary to an unrelated caller domain.
 
-## Standards lookup
+## Conventions lookup
 
-Load only the language or risk guidance needed for the current change, starting
-from the [common standards](references/standards/common-standards.md).
-Repository contracts and the actual toolchain take precedence. These references
-do not create a second approval or validation lane.
-
-- Languages: [Go](references/standards/go.md), [Python](references/standards/python.md), [Rust](references/standards/rust.md), [JavaScript](references/standards/javascript.md), [TypeScript](references/standards/typescript.md), [shell](references/standards/shell.md).
-- Data and prose: [JSON](references/standards/json.md), [YAML](references/standards/yaml.md), [Markdown](references/standards/markdown.md).
-- Relevant risk: [concurrency](references/standards/race-condition-checklist.md), [SQL](references/standards/sql-safety-checklist.md), [LLM trust](references/standards/llm-trust-boundary-checklist.md).
-- Test design: [test pyramid](references/standards/test-pyramid.md); package form: [skill structure](references/standards/skill-structure.md).
+The standard for a change is the one the repository sets. Find its owners for
+the touched paths: instruction files (`AGENTS.md`, `CLAUDE.md`, path-scoped
+rules), formatter, linter and type-checker configuration, the CI workflow that
+gates the change, and the existing code and tests in the same package. Cite
+each convention by path. Configuration and CI that run outrank prose; where
+two owners disagree, report the conflict rather than pick one. When the
+repository states nothing for a question, say so and follow the surrounding
+code; do not present a general language guide as the project's rule. A lookup
+is read-only and creates no second approval or validation lane. It is done
+when each convention question for the touched paths has a cited owner or the
+answer "not stated".
 
 Idea provenance: [Matt Pocock's engineering skills](https://github.com/mattpocock/skills) (domain modeling), adapted for AgentOps.

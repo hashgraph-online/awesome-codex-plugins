@@ -18,16 +18,21 @@ import io
 import json
 import re
 import shutil
+import stat
 import sys
 import urllib.request
 import zipfile
 from pathlib import Path, PurePosixPath
+from urllib.parse import quote, unquote
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from plugin_package import archive_package_manifest, compatibility_manifest, package_roots
 
 README = Path(__file__).parent.parent / "README.md"
 OUTPUT = Path(__file__).parent.parent / "plugins.json"
 MARKETPLACE_OUTPUT = Path(__file__).parent.parent / ".agents" / "plugins" / "marketplace.json"
 PLUGINS_ROOT = Path(__file__).parent.parent / "plugins"
-RETIRED_BUNDLE_IDENTITIES = {("samuelbushi", "uizze")}
+RETIRED_BUNDLE_IDENTITIES = {("samuelbushi", "uizze"), ("waynehamadi", "datacircle-plugin")}
 REQUEST_TIMEOUT_SECONDS = 60
 MAX_RETRIES = 3
 USER_AGENT = "awesome-codex-plugins-generator"
@@ -58,18 +63,44 @@ METADATA_ONLY_MIRROR_REPOS = {
     "mturac/everything-openai-codex",
 }
 EXTRA_MIRROR_PATHS = {
+    # Agent Harness Skills shares root references and templates across skills.
+    # Its package commands also need validation scripts and runtime entrypoints.
+    "yfge/agent-harness-skills": (
+        ".claude-plugin", ".cursor-plugin", ".opencode", "assets",
+        "AGENTS.md", "CODE_OF_CONDUCT.md", "CONTRIBUTING.md", "GEMINI.md",
+        "INDEX.md", "README.zh-CN.md", "docs", "gemini-extension.json",
+        "references", "scripts", "templates",
+    ),
+    # Multi-LLM's MCP configuration starts the bundled Python server.
+    "beastlabai/multi-llm-plugin": ("mcp",),
+    # Telbox's MCP launcher in bin/ loads the bundled Python bridge in lib/.
+    "TelboxAI/telbox-ai-plugins": ("bin", "lib"),
     # Workflow MCP bootstrap loads the sibling control-plane runtime; its MCP
     # App also reads assets/sidebar-icon.svg and Skills reference helper scripts.
     "TohmaN233/codex-agents-workflow": ("control-plane", "scripts", "assets"),
     # debt-ops's manifest points hooks at hooks/hooks.json; the hook commands
     # invoke sibling Python scripts in the same hooks/ directory at runtime.
     "bcanfield/agentic-tech-debt": ("hooks",),
+    # deja's hook configuration invokes its sibling executable wrapper.
+    "vshulcz/deja-vu": ("hooks",),
     # Codex Attachment Manager's .mcp.json starts ./scripts/launch with
     # ./src/plugin-server.ts; the MCP server, engine and panel all live in src/.
     "chipfighter/codex-attachment-manager": ("scripts", "src"),
+    "chipfighter/context-attachment-manager": ("scripts", "src"),
+    # Attachment Memory's .codex-plugin/mcp.json and hooks/hooks.json both start
+    # ./scripts/attachment-memory, which no manifest field references.
+    "hulagerushikesh/attachment-memory": ("hooks", "scripts"),
     # Cohesivity's .mcp.json starts its local stdio server from
     # ./mcp/project-bootstrap.mjs, which no manifest field references.
     "cohesivity-org/cohesivity-plugin": ("mcp",),
+    # Suede declares its local MCP command inline; keep its server, imported
+    # helpers and catalog data together in the installed bundle.
+    "JasonColapietro/suede-creator-skills": ("mcp",),
+    # Mirroring permission requires the complete, unmodified Metis bundle.
+    "MetisFoundry/metis-plugins": (".",),
+    # Espresso inline manifest hooks run src/hooks/*.js, which load the
+    # bundled Ponytail runtime from the top-level hooks/ directory.
+    "mirkobozzetto/espresso": ("src", "hooks"),
     # Staff Engineer Mode exposes one router skill and loads routed specialist
     # files from a top-level specialists/ directory at runtime.
     "sirmarkz/staff-engineer-mode": ("specialists",),
@@ -84,6 +115,17 @@ EXTRA_MIRROR_PATHS = {
         "plugin.json",
         "worker",
     ),
+    "yuyu5333/codex-git-graph": ("panel", "viewer"),
+}
+
+
+# Actera's source marketplace installs its local hook bridge. The sibling
+# openai-directory package has the same name but only reviews remote policies.
+SOURCE_PACKAGE_OVERRIDES = {
+    "actera-ai/actera-codex": {
+        "root": "plugins/actera",
+        "runtime_paths": ("bin", "vendor", "NOTICE"),
+    },
 }
 
 
@@ -128,7 +170,8 @@ def parse_plugins(readme_path: Path) -> list[dict[str, str]]:
             continue
 
         plugin_match = re.match(
-            r"^- \[([^\]]+)\]\((https://github\.com/([^/]+)/([^)#]+?))(?:#readme)?\)\s*[-–]\s*(.+)",
+            r"^- \[([^\]]+)\]\((https://github\.com/([^/]+)/([^/?#)]+)"
+            r"(?:/tree/([^?#)]+?))?/?)(?:#readme)?\)\s*[-–]\s*(.+)",
             line.strip(),
         )
         if not plugin_match:
@@ -148,22 +191,26 @@ def parse_plugins(readme_path: Path) -> list[dict[str, str]]:
 
         owner, repo = plugin_match.group(3), plugin_match.group(4)
         repo = repo.removesuffix(".git")
-        key = f"{owner}/{repo}/{plugin_match.group(1)}"
+        source_ref = unquote(plugin_match.group(5)) if plugin_match.group(5) else None
+        key = f"{owner}/{repo}/{source_ref or ''}/{plugin_match.group(1)}"
         if key in seen:
             continue
         seen.add(key)
-        plugins.append(
-            {
-                "name": plugin_match.group(1),
-                "url": plugin_match.group(2),
-                "owner": owner,
-                "repo": repo,
-                "description": plugin_match.group(5).strip(),
-                "category": current_category,
-                "source": "awesome-codex-plugins",
-                "install_url": f"https://raw.githubusercontent.com/{owner}/{repo}/{RAW_DEFAULT_BRANCH_REF}/.codex-plugin/plugin.json",
-            }
-        )
+        plugin = {
+            "name": plugin_match.group(1),
+            "url": plugin_match.group(2),
+            "owner": owner,
+            "repo": repo,
+            "description": plugin_match.group(6).strip(),
+            "category": current_category,
+            "source": "awesome-codex-plugins",
+            "install_url": build_raw_manifest_url(
+                {"owner": owner, "repo": repo, "source_ref": source_ref or ""}, ""
+            ),
+        }
+        if source_ref:
+            plugin["source_ref"] = source_ref
+        plugins.append(plugin)
 
     repo_counts: dict[str, int] = {}
     for plugin in plugins:
@@ -178,12 +225,15 @@ def parse_plugins(readme_path: Path) -> list[dict[str, str]]:
     return plugins + local_plugins
 
 
-def fetch_repo_archive(owner: str, repo: str) -> zipfile.ZipFile:
+def fetch_repo_archive(owner: str, repo: str, source_ref: str | None = None) -> zipfile.ZipFile:
     last_error = None
     for attempt in range(MAX_RETRIES):
         try:
+            archive_ref = (
+                f"refs/heads/{quote(source_ref, safe='/')}" if source_ref else "HEAD"
+            )
             request = urllib.request.Request(
-                f"https://github.com/{owner}/{repo}/archive/HEAD.zip",
+                f"https://github.com/{owner}/{repo}/archive/{archive_ref}.zip",
                 headers={"User-Agent": USER_AGENT},
             )
             with urllib.request.urlopen(request, timeout=REQUEST_TIMEOUT_SECONDS) as response:
@@ -209,9 +259,17 @@ def find_plugin_roots(names: set[str]) -> list[PurePosixPath]:
 
 
 def resolve_plugin_root(archive: zipfile.ZipFile, names: set[str], plugin: dict[str, str]) -> PurePosixPath:
-    roots = find_plugin_roots(names)
+    roots = sorted(package_roots(archive), key=lambda root: root.as_posix())
     if not roots:
-        raise ValueError("Archive does not contain .codex-plugin/plugin.json")
+        raise ValueError("Archive does not contain a supported plugin manifest")
+    override = SOURCE_PACKAGE_OVERRIDES.get(
+        f"{plugin.get('owner', '')}/{plugin.get('repo', '')}".lower()
+    )
+    if override:
+        for root in roots:
+            if plugin_root_relative_path(root) == override["root"]:
+                return root
+        raise ValueError("Declared native Codex package is missing")
     if len(roots) == 1:
         return roots[0]
 
@@ -233,8 +291,7 @@ def resolve_plugin_root(archive: zipfile.ZipFile, names: set[str], plugin: dict[
 
 
 def load_manifest(archive: zipfile.ZipFile, plugin_root: PurePosixPath) -> dict[str, object]:
-    manifest_name = plugin_root.joinpath(".codex-plugin", "plugin.json").as_posix()
-    return json.loads(archive.read(manifest_name).decode("utf-8"))
+    return archive_package_manifest(archive, plugin_root)[0]
 
 
 def plugin_root_relative_path(plugin_root: PurePosixPath) -> str:
@@ -242,13 +299,14 @@ def plugin_root_relative_path(plugin_root: PurePosixPath) -> str:
     return PurePosixPath(*repo_relative_parts).as_posix() if repo_relative_parts else ""
 
 
-def build_raw_manifest_url(plugin: dict[str, str], plugin_root_relative: str) -> str:
-    manifest_path = ".codex-plugin/plugin.json"
+def build_raw_manifest_url(plugin: dict[str, str], plugin_root_relative: str, manifest_path: str = ".codex-plugin/plugin.json") -> str:
     if plugin_root_relative:
         manifest_path = f"{plugin_root_relative}/{manifest_path}"
+    source_ref = plugin.get("source_ref")
+    raw_ref = quote(source_ref, safe="/") if source_ref else RAW_DEFAULT_BRANCH_REF
     return (
         f"https://raw.githubusercontent.com/{plugin['owner']}/{plugin['repo']}/"
-        f"{RAW_DEFAULT_BRANCH_REF}/{manifest_path}"
+        f"{raw_ref}/{manifest_path}"
     )
 
 
@@ -286,12 +344,30 @@ def collect_selected_paths(
 
     for key in ("skills", "scripts", "mcpServers", "apps", "app", "appConfig", "hooks"):
         value = manifest.get(key)
+        if key == "skills" and value in (".", "./"):
+            # Root-based collections contain sibling skill directories. Keep
+            # their helpers without copying unrelated repository contents.
+            relative_names = {
+                PurePosixPath(name).relative_to(plugin_root)
+                for name in all_names
+                if PurePosixPath(name).is_relative_to(plugin_root)
+                and ".." not in PurePosixPath(name).parts
+            }
+            skill_roots = {
+                path.parent for path in relative_names
+                if path.name == "SKILL.md" and len(path.parts) > 1
+            }
+            selected.update(
+                path.as_posix() for path in relative_names
+                if any(path.is_relative_to(root) for root in skill_roots)
+            )
+            continue
         if isinstance(value, str):
             add_recursive_selection(selected, all_names, plugin_root, value)
 
     interface = manifest.get("interface")
     if isinstance(interface, dict):
-        for key in ("composerIcon", "logo"):
+        for key in ("composerIcon", "logo", "logoDark"):
             value = interface.get(key)
             if isinstance(value, str):
                 add_recursive_selection(selected, all_names, plugin_root, value)
@@ -303,6 +379,11 @@ def collect_selected_paths(
 
     for extra_path in EXTRA_MIRROR_PATHS.get(f"{plugin['owner']}/{plugin['repo']}", ()):
         add_recursive_selection(selected, all_names, plugin_root, extra_path)
+
+    override = SOURCE_PACKAGE_OVERRIDES.get(f"{plugin['owner']}/{plugin['repo']}".lower())
+    if override:
+        for extra_path in override["runtime_paths"]:
+            add_recursive_selection(selected, all_names, plugin_root, extra_path)
 
     return selected
 
@@ -325,7 +406,7 @@ def collect_metadata_only_paths(
 
     interface = manifest.get("interface")
     if isinstance(interface, dict):
-        for key in ("composerIcon", "logo"):
+        for key in ("composerIcon", "logo", "logoDark"):
             value = interface.get(key)
             if isinstance(value, str):
                 add_recursive_selection(selected, all_names, plugin_root, value)
@@ -369,25 +450,36 @@ def sanitize_metadata_only_manifest(manifest: dict[str, object], plugin: dict[st
     return sanitized
 
 
-def mirror_plugin_bundle(plugin: dict[str, str]) -> tuple[dict[str, object], str, str]:
+def mirror_plugin_bundle(
+    plugin: dict[str, str], *, archive: zipfile.ZipFile | None = None,
+) -> tuple[dict[str, object], str, str]:
     owner_repo = f"{plugin['owner']}/{plugin['repo']}"
-    try:
-        archive = fetch_repo_archive(plugin["owner"], plugin["repo"])
-    except Exception as e:
-        raise ValueError(f"Failed to fetch {owner_repo}: {e}") from e
+    if archive is None:
+        try:
+            archive = fetch_repo_archive(
+                plugin["owner"], plugin["repo"], plugin.get("source_ref")
+            )
+        except Exception as e:
+            raise ValueError(f"Failed to fetch {owner_repo}: {e}") from e
     names = {name for name in archive.namelist() if not name.endswith("/")}
     try:
         plugin_root = resolve_plugin_root(archive, names, plugin)
     except ValueError:
         raise ValueError(f"Archive for {owner_repo} does not contain a matching .codex-plugin/plugin.json") from None
-    manifest = load_manifest(archive, plugin_root)
+    manifest, portable = archive_package_manifest(archive, plugin_root)
     metadata_only = is_metadata_only_mirror(plugin)
+    if portable and metadata_only:
+        raise ValueError("Portable packages require a complete bundle mirror")
     selected_paths = (
         collect_metadata_only_paths(manifest, names, plugin_root)
         if metadata_only
         else collect_selected_paths(manifest, names, plugin_root, plugin)
     )
     mirrored_manifest = sanitize_metadata_only_manifest(manifest, plugin) if metadata_only else manifest
+    if portable:
+        selected_paths.add("plugin.json")
+        if manifest.get("hooks") == "./hooks/hooks.json":
+            add_recursive_selection(selected_paths, names, plugin_root, "hooks/")
 
     plugin_root_relative = plugin_root_relative_path(plugin_root)
     use_subpath = plugin.get("_mirror_subpath") == "true"
@@ -399,17 +491,53 @@ def mirror_plugin_bundle(plugin: dict[str, str]) -> tuple[dict[str, object], str
         shutil.rmtree(destination_root)
     destination_root.mkdir(parents=True, exist_ok=True)
 
+    complete_bundle = "." in EXTRA_MIRROR_PATHS.get(owner_repo, ())
     for relative_path in sorted(selected_paths):
         archive_name = plugin_root.joinpath(PurePosixPath(relative_path)).as_posix()
         destination_path = destination_root / PurePosixPath(relative_path)
         destination_path.parent.mkdir(parents=True, exist_ok=True)
-        if relative_path == ".codex-plugin/plugin.json":
+        if relative_path == ".codex-plugin/plugin.json" and (not complete_bundle or portable):
+            compatibility = compatibility_manifest(mirrored_manifest) if portable else mirrored_manifest
             destination_path.write_text(
-                json.dumps(mirrored_manifest, indent=2, ensure_ascii=False) + "\n",
+                json.dumps(compatibility, indent=2, ensure_ascii=False) + "\n",
                 encoding="utf-8",
             )
         else:
             destination_path.write_bytes(archive.read(archive_name))
+        # Direct hook commands need the executable bits from the source ZIP.
+        source_mode = (archive.getinfo(archive_name).external_attr >> 16) if archive_name in names else 0
+        executable_bits = source_mode & 0o111 if stat.S_ISREG(source_mode) else 0
+        destination_path.chmod(0o644 | executable_bits)
+
+    # The BrewPage source README documents this public server, but its initial
+    # manifest references an omitted .mcp.json. Prefer the source file once added.
+    mcp_reference = mirrored_manifest.get("mcpServers")
+    if (owner_repo.casefold() == "kochetkov-ma/brewpage-codex-plugin"
+            and isinstance(mcp_reference, str)
+            and PurePosixPath(normalize_relative_path(mcp_reference)).as_posix() == ".mcp.json"):
+        config_path = destination_root / ".mcp.json"
+        if not config_path.exists():
+            config_path.write_text(json.dumps({
+                "mcpServers": {"brewpage": {"type": "http", "url": "https://brewpage.app/mcp"}}
+            }, indent=2) + "\n", encoding="utf-8")
+
+    # Nested bundles may inherit their license from an enclosing directory.
+    # Keep a bundle-specific license when present; otherwise retain the nearest
+    # ancestor's license verbatim alongside the mirrored files.
+    license_names = {f"{stem}{extension}" for stem in ("license", "licence", "copying")
+                     for extension in ("", ".md", ".txt")}
+    license_files = [PurePosixPath(name) for name in names
+                     if PurePosixPath(name).name.lower() in license_names]
+    for ancestor in (plugin_root, *plugin_root.parents):
+        if ancestor == PurePosixPath("."):
+            break
+        inherited = sorted(path for path in license_files if path.parent == ancestor)
+        if inherited:
+            for source_path in inherited:
+                destination_path = destination_root / source_path.name
+                if not destination_path.exists():
+                    destination_path.write_bytes(archive.read(source_path.as_posix()))
+            break
 
     marketplace_path = f"./plugins/{plugin['owner']}/{plugin['repo']}"
     if use_subpath and plugin_root_relative:
@@ -508,7 +636,11 @@ def main() -> None:
             print(f"WARNING: Skipping {owner_repo} — {e}", file=sys.stderr)
             skipped.append(owner_repo)
             continue
-        plugin["install_url"] = build_raw_manifest_url(plugin, plugin_root_relative)
+        portable_path = PLUGINS_ROOT / marketplace_path.removeprefix("./plugins/") / "plugin.json"
+        plugin["install_url"] = build_raw_manifest_url(
+            plugin, plugin_root_relative,
+            "plugin.json" if portable_path.is_file() else ".codex-plugin/plugin.json",
+        )
 
         # Determine icon path if available and actually mirrored
         icon_path: str | None = None

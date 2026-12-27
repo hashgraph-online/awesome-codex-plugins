@@ -1,0 +1,10 @@
+{
+  "name": "codex-attachment-manager-plugin",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "description": "The Codex plugin includes the MCP server, local proxy engine, panel and installer. Runs directly on Node 24 with the TOML parser bundled.",
+  "engines": {
+    "node": ">=24"
+  }
+}

@@ -1,15 +1,18 @@
-# Course Passport — starter
-# Schema: shared/course_passport_schema.md. Fill what you know; skills ask for the rest.
-# "unknown" is a legitimate value; a guess recorded as fact is not.
+# Course Passport — starter (Schema v1.1)
+# Contract: shared/course_passport_schema.md · Presets: shared/regional_presets.md
+# Fill what you know; skills ask for the rest. "unknown" is valid; a guess is not.
 
-passport_version: "1.0"
+passport_version: "1.1"
 course:
   code: ""
   title: ""
+  term: ""                  # e.g. "2026 Fall" / "2026-2027学年第一学期"
   discipline: ""
   level: ""
+  region_preset: "US"       # US | CN | EU-UK | custom
+  credit_system: "carnegie" # carnegie | xue_shi | ects | custom
   credits: null
-  modality: ""          # in-person | online-sync | online-async | hybrid | flipped
+  modality: ""              # in-person | online-sync | online-async | hybrid | flipped
   class_size: null
   contact_hours_per_week: null
   weeks: null
@@ -17,17 +20,27 @@ course:
   prerequisites: []
   institution_constraints: []
 
+term_calendar:
+  start_date: null
+  end_date: null
+  holidays: []
+  exam_weeks: []
+  add_drop_deadline: null
+  withdrawal_deadline: null
+
 learner_profile:
   prior_knowledge: ""
   motivation_context: ""
   known_difficulties: []
   accessibility_needs: "unknown"
+  cohort_evidence: []       # aggregates only from cohort-analyst
 
 learning_outcomes: []
 assessment_plan: []
 schedule: []
 
 policies:
+  grading_model: "weighted" # weighted | specs | mastery | contract | pass-fail
   grading_scheme: ""
   late_policy: ""
   ai_use_policy: ""
@@ -38,10 +51,12 @@ workload_audit:
   estimated_hours_per_week: null
   credit_hour_target: null
   status: not_audited
+  constants_used: ""
 
 gates:
-  alignment_gate: { status: not_run, last_run: null, findings: [] }
-  quality_gate: { status: not_run, last_run: null, findings: [] }
+  alignment_gate: { status: not_run, last_run: null, round: 0, findings: [] }
+  quality_gate: { status: not_run, last_run: null, round: 0, findings: [] }
 
 artifacts: []
-iteration_history: []
+iteration_evidence: []      # staging field for standalone skills (aggregates only)
+iteration_history: []       # single writer: teaching-pipeline iteration_coach_agent

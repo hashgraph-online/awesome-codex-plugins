@@ -5,7 +5,8 @@
 
 > Drafted only from `intake_record.md`. Every claim below carries a `[C#]` tag tying it to
 > a ledger row. The trace appendix at the bottom must account for every tagged claim — an
-> untagged evaluative sentence is a drafting error, not acceptable output.
+> untagged evaluative sentence is a drafting error, not acceptable output. **Before sending,
+> strip ALL inline `[C#]` tags from the letter body AND remove the trace appendix below.**
 
 ---
 
@@ -41,6 +42,7 @@ evidence = cut it or get the evidence.}}
 
 > ⚠️ **Verify before sending (non-removable):** This letter carries your name and
 > signature. Personally confirm every tagged claim against your own memory of this student
-> before it is sent — and confirm you are willing to make the comparative statements as
-> written. A fabricated anecdote in a signed letter is the single worst failure this
-> suite can produce; this draft is structured so you can catch one, but only you can.
+> before it is sent — confirm you are willing to make the comparative statements as written,
+> and **delete all inline `[C#]` tags plus the claim-to-intake trace appendix** before
+> exporting or submitting. A fabricated anecdote in a signed letter is the single worst
+> failure this suite can produce; this draft is structured so you can catch one, but only you can.

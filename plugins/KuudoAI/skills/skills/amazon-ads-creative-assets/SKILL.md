@@ -18,7 +18,8 @@ description: >-
 compatibility: Creative specs and policy work standalone. Registering assets requires the Amazon Ads MCP (code-mode meta-tools) plus an out-of-band HTTP PUT for the upload step; image generation requires an image tool.
 license: PolyForm-Shield-1.0.0 (see LICENSE.txt)
 metadata:
-  version: "0.4.1"
+  display-name: "Amazon Ads Creative Assets"
+  version: "0.5.0"
 ---
 
 # Amazon Ads creative assets
@@ -36,6 +37,10 @@ Campaign structure, targeting, and reporting belong to other skills.
 ## Account-context recovery
 
 If Amazon account scope, identifier type, marketplace mapping, or account relationships become unclear, consult `amazon-ads-accounts` when it is available. Resume this skill after resolving the ambiguity. If it is unavailable, use equivalent read-only discovery and ask the user when multiple valid choices remain. Never guess or interchange identifier types.
+
+For live asset registration, restore the confirmed identity if several exist
+and the required profile or account in each HTTP `execute` block. Keep the
+same target across upload preparation, registration and verification.
 
 ## Ask this first: which program?
 

@@ -1,444 +1,556 @@
-<img width="1920" height="1080" alt="Video 2" src="https://github.com/user-attachments/assets/f9c8c052-32fb-4b2f-8b89-a6f484b55035" />
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/preview-dark.png" />
+  <img alt="Dex: let your agent build your analytics. Explore, transform, maintain. Connects to your data and authors your semantic layer: dbt, SLayer, Cube, Apache Ossie, Snowflake Semantic Views and Databricks Metric Views." src="assets/preview-light.png" />
+</picture>
 
+> *Most deadly errors arise from obsolete assumptions.*
+>
+> Frank Herbert, *Children of Dune*
 
-**Built by [Exmergo](https://exmergo.com)** · The AI Stack for Your Data Stack.
+# Dex
+
+**Dex lets your agent build your analytics.**
+
+Explore your data, build models and semantic layers, and keep them in sync
+as schemas change.
+
+Works with databases, data warehouses, lakehouses, and SQL engine endpoints
+through [supported connectors](#connectors).
+
+**Built by [Exmergo](https://www.exmergo.com)**
 
 [![PyPI](https://img.shields.io/pypi/v/exmergo-dex-core?logo=pypi&logoColor=white&color=165dfc)](https://pypi.org/project/exmergo-dex-core/)
 [![License](https://img.shields.io/badge/license-Apache--2.0-165dfc)](LICENSE)
 [![data-eng-bench](https://img.shields.io/badge/data--eng--bench-57%25-33cf56)](benchmarks/data-eng-bench/README.md)
-[![ADE-bench](https://img.shields.io/badge/ADE--bench-76%25-33cf56)](benchmarks/ade_bench/README.md)
+[![ADE-bench](https://img.shields.io/badge/ADE--bench-80%25-33cf56)](benchmarks/ade_bench/README.md)
 [![CI](https://github.com/exmergo/dex/actions/workflows/ci.yml/badge.svg)](https://github.com/exmergo/dex/actions/workflows/ci.yml)
+[![Docs](https://img.shields.io/badge/docs-docs.exmergo.com%2Fdex-165dfc?logo=readthedocs&logoColor=white)](https://docs.exmergo.com/dex)
 
+[![Discord](https://img.shields.io/badge/Discord-Join%20the%20community-165dfc?logo=discord&logoColor=white)](https://trydex.ai/discord)
 [![LinkedIn](https://img.shields.io/badge/LinkedIn-Exmergo-165dfc?logo=linkedin&logoColor=white)](https://www.linkedin.com/company/exmergo/)
 [![X](https://img.shields.io/badge/Follow-%40exmergo-165dfc?logo=x&logoColor=white)](https://x.com/exmergo)
 [![Star the repo!](https://img.shields.io/github/stars/exmergo/dex?style=flat&label=Star%20the%20repo!%20%E2%AD%90&labelColor=555&logo=github&logoColor=white&color=165dfc)](https://github.com/exmergo/dex)
 
-## Install (Any Agent)
+## Install
 
-Run this command in your terminal
-```
+**Any agent** (run in your terminal):
+
+```bash
 npx skills add exmergo/dex
 ```
 
-## Install (Codex)
+**Claude Code** (run these inside Claude Code, one at a time):
 
-Install the three skills into Codex with the same Agent Skills installer:
+```
+/plugin marketplace add exmergo/exmergo-agent-plugins
+```
+
+```
+/plugin install dex@exmergo
+```
+
+**Codex**:
 
 ```bash
 npx skills add exmergo/dex --agent codex
 ```
 
-The repository also packages Explore, Transform, and Maintain as one native
-Codex plugin through `.codex-plugin/plugin.json`. Its wrappers and references
-travel with the skills; no MCP server is required. Codex needs a local shell and
-[`uv`](#prerequisite-uv), and the first command downloads the pinned dex engine.
-Run dex from your project directory so it finds your configuration and keeps
-its `.dex/` cache with your project.
+## What you get
 
-## Install (Claude Code)
+- **Explore** your database, data warehouse, or SQL endpoint. Find the tables that matter, understand their structure, and verify how they join. Get column profiles, personal-data flags, and an ER diagram.
+- **Transform** your dbt project and semantic layer. Create models, tests, docs, and metrics as reviewable plans, then build and verify on a dev target.
+- **Maintain** your models and metrics as sources change. Detect drift in schemas, volumes, grain, and metric definitions, with proposed fixes to review.
 
-Run these commands **inside Claude Code** one at a time
+Your source data stays read-only. Builds run on a dev target, query costs are
+quoted before spend, and every project change is a diff you review.
+Works in Claude Code, Codex, or any agent that loads Agent Skills.
+
+> [!IMPORTANT]
+> **Dex needs [`uv`](https://docs.astral.sh/uv/) on your `PATH`.** No agent installs
+> it for you. Run `brew install uv` or `pipx install uv`, or see the
+> [uv installation docs](https://docs.astral.sh/uv/getting-started/installation/)
+> for other platforms. `uv` supplies Python and the engine. Use uv 0.13.4 or
+> later (`uv self update`): earlier releases still trust the emSign CA roots
+> withdrawn after their keys were compromised.
+
+In Claude Code the skills appear as `/dex:explore`, `/dex:transform`, and
+`/dex:maintain` and trigger on matching intent. Update later with
+`/plugin marketplace update exmergo`. Codex also gets a native plugin, with no MCP
+server needed. Any other agent can be pointed at [`AGENTS.md`](AGENTS.md).
+
+Run Dex from your project directory, so it finds your `.dex/config.yml` and keeps
+its cache next to your project. Dex needs an agent with a local shell, so it does
+not run in claude.ai chat.
+
+> [!TIP]
+> **Skip the first-run wait.** The first command installs the engine, which takes
+> tens of seconds on a cold `uv` cache. Ask your agent to warm Dex once after
+> installing, or run the command below in a CI or container build step. Add
+> `--connector snowflake` (or any connector) to warm one before a project exists.
+
+```bash
+uv run --no-project --script skills/<skill>/scripts/run.py --warm
 ```
-/plugin marketplace add exmergo/exmergo-agent-plugins
+
+## Why
+
+Writing SQL is one part of analytics engineering. Your agent also needs to:
+
+- understand the schema without starting from scratch every session,
+- find the relevant tables among thousands,
+- account for what a query costs,
+- keep personal data out of its context,
+- keep models and metric definitions coherent as their sources change.
+
+Dex gives the agent a repeatable explore, transform, maintain loop, with
+guardrails enforced in the engine.
+
+## Quickstart
+
+### Initialize
+If you want to use the python package `exmergo-dex-core`:
+
+1. Install it with `uv`, with the extras you need (i.e. DuckDB)
+```bash 
+uv tool install "exmergo-dex-core[duckdb]"
 ```
+2. Initialize a Dex project (creatively called "analytics")
+```bash 
+dex init analytics
 ```
-/plugin install dex@exmergo
-```
 
-Update later with `/plugin marketplace update exmergo`. The skills appear as
-`/dex:explore`, `/dex:transform`, and `/dex:maintain` and auto-trigger on matching
-intent. Ask it to warm dex once after installing, so the first real command does
-not wait for the engine to install (see [Prerequisite: `uv`](#prerequisite-uv)).
+### Demo
 
-## `dex`: the agent-native analytics engineering toolkit
+Try Dex in a demo experience with no existing database, no credentials and
+no cloud warehouse: every query runs against a local DuckDB file.
 
-**`dex` is analytics engineering** for Claude Code and **any agent**: **data warehouse
-exploration**, **dbt transformation** and **semantic modeling**, and **schema-drift
-maintenance**. Point it at your warehouse (or a local DuckDB file, or the one
-`dex demo` generates for you) and at your repository; it learns the landscape,
-writes and refactors your dbt transformations and your semantic layer, and tells
-you what to fix when anything drifts. Your repository is the source of truth, on
-two independent axes: the transformation project, which is dbt, and the semantic
-layer, which is dbt's own, a hosted dbt Cloud deployment, or native Apache Ossie
-documents that need no dbt project at all. Every change is a reviewable diff.
-Read-only against your data.
-
-**It closes the gap a general coding agent still has**: agents re-learn the schema
-each session, have no strategy for thousands of tables, are blind to warehouse
-cost, will pull sensitive data into context, do not treat a dbt project as a
-first-class object, and have no concept of a semantic model to keep coherent over
-time. `dex` owns exactly that loop.
-
-## The loop
-
-**Explore. Transform. Maintain. (ETM)**
-
-- **Explore** an unfamiliar warehouse: rank what matters, profile selectively,
-  infer and verify joins, answer ad-hoc questions with guarded SQL probes behind
-  a PII-aware query firewall, read the semantic layer as the object graph it is
-  (semantic models, metrics with their composition, measures, dimensions, and the
-  declared join graph, each resolved to the relation and column behind it, and the
-  whole of it searchable and budgeted), read a
-  dimension's value domain before filtering on it,
-  and query its metrics (locally via
-  MetricFlow or against a hosted dbt Cloud deployment; a native Apache Ossie
-  layer is catalog-first and refuses a metric query by name, because the format
-  specifies interchange metadata and no query runtime), and render the map as a
-  Mermaid ER diagram that draws the joins the semantic layer declares and never
-  claims a cardinality the data has not proven.
-  Persist a draft map. Fully read-only.
-
-<img width="522" height="343" alt="image" src="https://github.com/user-attachments/assets/7f16b370-66ed-4596-ae01-041cf3db3525" />
-
-  
-- **Transform** the project: author dbt models (staging to marts) with tests
-  and docs, and the semantic layer on top, either as dbt semantic models
-  (MetricFlow YAML: entities, dimensions, measures, metrics) or as native Apache
-  Ossie documents written back byte for byte, with a free Viz preview.
-  Validated against a dev target, cost-guarded.
-
-<img width="504" height="271" alt="image" src="https://github.com/user-attachments/assets/fda40e48-b481-424c-adc7-d79c0ede346b" />
-
-  
-- **Maintain** the repository as it drifts: diff the warehouse, the project, and
-  the semantic layer against the last snapshot, surface schema, volume, grain,
-  and definition drift ranked by blast radius, and propose edits. The two project
-  axes are fingerprinted independently, so a repository with a semantic layer and
-  no dbt project still gets a baseline. `maintain verify` also reads the project
-  format seam directly: relation-existence and grain checks run from its declared
-  model relations, while compile, build-status, row-population, column-contract,
-  and join-contract checks are explicitly suppressed when the format cannot
-  provide dbt `target/` artifacts.
-
-<img width="484" height="344" alt="image" src="https://github.com/user-attachments/assets/ff714eaf-f0b2-46d6-8a4b-c69791740f18" />
-
-## Try it in three commands, on your laptop
-
-No warehouse, no credentials, no cloud account, no network. `dex demo` generates a
-small e-commerce DuckDB warehouse locally and points the following commands at it.
-
-```
-pip install "exmergo-dex-core[duckdb]"
-dex demo
+```bash
+uv tool install "exmergo-dex-core[duckdb]"
+dex init analytics --mode demo
 dex explore map
 ```
 
-`dex demo` writes two files in the directory you are standing in, and refuses rather
-than overwrite anything: `dex_demo.duckdb` (7 tables, 29,512 rows) and a
-`.dex/config.yml` so everything after it runs with no flags. The data is generated
-from a pinned seed, so what you see is what is written here. `dex config get` shows
-what that config resolves to, and `dex config set` and `dex config unset` change it as
-a diff you confirm, keeping its comments.
+`dex init analytics --mode demo` creates the e-commerce DuckDB warehouse
+(`dex_demo.duckdb`, 7 tables, 29,512 rows), a dbt project under `analytics/`,
+repository-level Dex configuration, and onboarding documentation. The dbt project
+declares the [Elementary](https://github.com/elementary-data/elementary) package,
+disabled on the dev target, so `dex transform deps` (or the first build) fetches it
+from the dbt package hub; `--no-elementary` leaves it out. Reruns preserve
+authored files. The lower-level `dex demo` command creates the warehouse and config
+with a smaller dbt project under `demo_project/` and the seeded history of its builds in Elementary's
+tables, in which one test starts failing, so `dex maintain incidents` and
+`dex maintain diagnose` have an incident to read, and a small semantic layer, one
+semantic model of which is keyed on the failing column. Beside it, under
+`demo_project/orchestration/`, a Dagster project runs that dbt project with the
+schedule its declarations give. The install above includes Dagster, and the
+demo prints the `dg dev` command that starts it, with no network. The data comes from a pinned seed.
 
-It is seeded to be **realistically broken**, because a first run that reports a clean
-bill of health teaches you nothing. `explore map` flags 6 columns as personal data,
-infers 5 joins, and reports 6 data-quality findings. Then:
+`explore map` maps all 7 tables, infers 5 joins, flags 6 columns as personal data,
+and reports 6 data-quality findings. Every command answers with one JSON envelope.
+An excerpt, for one table:
 
+```json
+{
+  "identifier": "dex_demo.main.order_items",
+  "row_count": 14000,
+  "grain": null,
+  "data_quality": [
+    "order_item_id is not unique: 13000 distinct over 14000 rows (1000 rows would have to be removed for it to be unique, so it is unique for 92.9% of rows); joins on it will fan out"
+  ]
+}
 ```
+
+### The demo is broken (on purpose!)
+
+A first run that reports a clean bill of health doesn't teach us much, 
+so the demo ships with real defects. Dig into them:
+
+```bash
 dex explore profile order_items products
 dex explore relationships --verify
 dex explore query "select email from customers"
 ```
 
-- **A broken grain, reported as duplicates rather than as a missing key.**
-  `order_item_id is not unique: 13000 distinct over 14000 rows (1000 rows would have
-  to be removed for it to be unique, so it is unique for 92.9% of rows)`, because a
-  batch was loaded twice. Any join on it silently fans out. The grain comes back
-  unknown rather than as one of the several column pairs that are technically unique
-  here only because `order_item_id` almost is; those are in `key_evidence` with the
-  reason each was suppressed.
-- **A key that mixes id schemes.** `sku` is `90% numeric, 10% 32-character
-  hexadecimal (md5-shaped)`, from a merged catalogue. Cast it to a number and you
-  drop 10% of your rows without an error.
-- **A join that looks right and is not.** `web_events.customer_id` shares the CRM's
-  column name and type, so it is inferred; verification finds **100% of values have
-  no match**, so the inference collapses instead of shipping a join that returns all
-  NULLs and looks like it worked.
-- **A refusal.** The query firewall declines to project `customers.email` into
-  context. `select count(distinct email) from customers` runs, because a statistic
-  is not a value.
-- Plus a table an interrupted load left empty, two columns whose declared type
-  contradicts their content, and two PII **false positives** on a distribution
-  centre's city and coordinates, which are a designed behaviour and worth meeting
-  early.
+- **A broken grain.** A batch was loaded twice, so `order_item_id` is unique for only 92.9% of rows. Dex reports the duplicates and leaves the grain unknown rather than guessing a key.
+- **A key that mixes id schemes.** `sku` is `90% numeric, 10% 32-character hexadecimal (md5-shaped)`. Cast it to a number and you silently drop 10% of products.
+- **A join that looks right and is not.** `web_events.customer_id` shares a name with the CRM's key, but verification finds 100% of its values have no match.
+- **A refusal.** The query firewall will not put `customers.email` into context. `select count(distinct email) from customers` runs, because a statistic is not a value.
 
-DuckDB is free and local, so nothing here asks you to confirm a spend. On BigQuery
-or Snowflake the same commands return an estimate first and run only once you agree
-to it.
+There is also a table an interrupted load left empty, two columns whose declared
+type contradicts their content, and two designed PII false positives. See the
+[`dex demo` reference](https://docs.exmergo.com/dex/cli/demo).
 
-## Prerequisite: `uv`
+> [!NOTE]
+> DuckDB is free and local, so nothing here asks you to confirm a spend. On a
+> metered connector the same commands return an estimate first and run only once
+> you agree to it.
 
-dex installs and runs its engine through [`uv`](https://docs.astral.sh/uv/), so you
-need it on your `PATH` before either install above. Neither Claude Code nor the
-plugin installs it for you.
-```
-brew install uv
-```
-`pipx install uv` works too, and the
-[uv installation docs](https://docs.astral.sh/uv/getting-started/installation/)
-cover every other platform. Nothing else is required: `uv` supplies the Python and
-the engine, with the connector extra chosen for you at runtime.
+## How it works
 
-The first command in a fresh environment pays for that install, which is tens of
-seconds on a cold `uv` cache. `--warm` pays it up front instead: it materializes
-the environment, prints what it installed, and exits without running anything.
-```
-uv run --no-project --script skills/<skill>/scripts/run.py --warm
-```
-Run it as a container build step or a CI setup step, or ask your agent to warm dex
-once after installing. Add `--connector snowflake` (or any other connector) to warm
-a warehouse before there is a project to read the choice from.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/how-it-works-dark.png" />
+  <img width="760" height="630" alt="How it works: your coding agent runs a Dex skill, which calls the exmergo-dex-core engine; the engine queries your data (SELECT-only, cost-capped, dbt builds on dev only), writes plans as reviewable diffs to your repository, keeps its cache in .dex/, and returns one sanitized JSON envelope to the agent" src="assets/readme/how-it-works-light.png" />
+</picture>
 
-## What dex runs and connects to
+The skills connect your agent to the `exmergo-dex-core` engine, which holds the
+logic and guardrails behind a [small command contract](https://docs.exmergo.com/dex/reference/command-contract).
+Your dbt project and semantic-layer definitions live in your repository as
+reviewable files. The `.dex/` directory holds Dex's cache and snapshots.
 
-dex runs on your machine, inside your coding agent. It needs an agent with a local
-shell: Claude Code, or any agent that loads Agent Skills. It does not run in
-claude.ai chat, which has no shell to run `uv` in.
+### Explore
 
-- **Install.** The skills run `uv`, which downloads the `exmergo-dex-core` engine at
-  the exact version the skill pins, with its dependencies, from PyPI (or the package
-  index your `uv` configuration names) on first use of each version. If no Python
-  3.11 or newer is on the machine, `uv` also downloads a managed Python.
-- **Your warehouse.** The engine connects only to the warehouse or database you
-  configure, with credentials it discovers from your existing credential chain, and
-  sends it read-only SQL. Credentials never enter the agent's context.
-- **dbt Cloud, if you turn it on.** The hosted dbt Cloud Semantic Layer backend is
-  off by default. Enabled, it sends semantic queries (metric names, dimension names
-  and filter expressions) and catalog requests to your dbt Cloud host with your
-  service token, and dbt Cloud runs them against your warehouse.
-- **dbt.** The dbt commands dex runs for `transform` and `maintain` are dbt-core's
-  own, so dbt-core sends its anonymous usage statistics to dbt Labs unless you turn
-  them off in your dbt configuration. `transform deps` runs `dbt deps`, which
-  downloads the packages your `packages.yml` declares.
-- **Exmergo.** dex sends nothing to Exmergo: no telemetry, analytics, license check
-  or update ping.
-- **Your repository.** dex keeps its own state in `.dex/`, and every change to your
-  project comes back as a diff you review. dbt writes its usual `target/` and
-  `logs/` when dex runs it.
+Find the tables that matter, profile their columns, and verify joins before
+writing SQL. Answer ad-hoc questions through a query firewall that checks for
+personal data, read and query the semantic layer, and map relationships as a
+Mermaid ER diagram. Exploration is read-only and needs no dbt project.
+[Skill](skills/explore/SKILL.md) · [methodology](https://docs.exmergo.com/dex/concepts/methodology) · [commands](https://docs.exmergo.com/dex/cli/explore)
 
-See the [dex privacy policy](https://www.exmergo.com/privacy/dex).
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/explore-dark.png" />
+  <img width="522" height="343" alt="Explore" src="assets/readme/explore-light.png" />
+</picture>
 
-## Benchmarks
+### Transform
 
-We run `dex` on two public analytics-engineering benchmarks. Every run's raw
-per-task results are committed, including the ones that flatter us least.
+Build and refactor dbt models from staging to marts, with tests, docs, and declared
+grain and population. Define semantic models and metrics over them, or work with a
+native semantic layer without a dbt project. Review each stored plan before
+applying it, then build and verify on a dev target.
+[Skill](skills/transform/SKILL.md) · [what Dex writes](https://docs.exmergo.com/dex/concepts/dbt-project) · [commands](https://docs.exmergo.com/dex/cli/transform)
 
-### data-eng-bench (Snowflake, 103 tasks)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/transform-dark.png" />
+  <img width="504" height="271" alt="Transform" src="assets/readme/transform-light.png" />
+</picture>
 
-Each task hands the agent a **2,356-model dbt project on a 489 MB DuckDB
-warehouse** and a prescriptive ticket, then runs a hidden pytest suite after a
-cold `dbt run`. Scoring is binary and total: one failed assertion is a zero.
+### Maintain
 
-`dex` + **Claude Sonnet 5** resolves **59 of 103 tasks (57.3%)**, with dex firing
-on **98% of trials**. That is nominally the highest published Sonnet 5 figure and
-statistically indistinguishable from the 56.6% Snowflake published for both Claude
-Code and their own CoCo harness, since 0.7 points on 103 tasks is less than one
-task. Read it as parity, not as a win.
+Compare database schemas and profiles, the dbt project, and the semantic layer
+with the last snapshot. See which models and metrics a change affects and review
+the proposed edits. `maintain verify` also checks a project as it stands, with no
+baseline needed.
+[Skill](skills/maintain/SKILL.md) · [commands](https://docs.exmergo.com/dex/cli/maintain)
 
-Because the reward is all-or-nothing, we also publish assertion-level results:
-**89.7% of assertions pass** (task-weighted), and 19 of the 44 unresolved tasks
-missed by exactly one assertion. Full methodology and the per-check record are in
-the [data-eng-bench README](benchmarks/data-eng-bench/README.md).
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/maintain-dark.png" />
+  <img width="484" height="344" alt="Maintain" src="assets/readme/maintain-light.png" />
+</picture>
 
-### ADE-bench (dbt Labs, 75 tasks)
-
-Fix, build, and extend dbt projects on DuckDB. `dex` + **Claude Sonnet 5** reaches
-**76% task resolution**, at **2.5x lower cost than Claude Fable 5**.
-
-<img width="719" height="283" alt="image" src="https://github.com/user-attachments/assets/9f8bca64-6508-4590-9fa7-bb1ac077263d" />
-
-
-With `dex`, accuracy clusters tightly across models (72-76%) while cost does not,
-so you can run an inexpensive model and still get top-tier results. One honest
-caveat on this one: dex was actually invoked in only 15 of the 75 Sonnet 5 trials,
-and on those 15 it netted a single extra task, so the 76% is mostly a statement
-about the model rather than about `dex`. Per-model cost and the raw `results.json`
-for every run are in the [ADE-bench README](benchmarks/ade_bench/README.md).
-
-### On benchmarks
-
-We publish these to be transparent, not to overclaim. A task-resolution score
-measures whether tests pass; it does not measure what matters most in practice:
-the experience of the human engineer working with the agent. Trust in a diff,
-clarity of the proposed change, cost surfaced before spend, and sensitive data
-kept out of context never show up in a pass rate. We optimize for that
-experience first and treat these scores as guide posts, not as the goal.
-
-Two habits follow from that. We report **how often `dex` actually ran** next to
-the accuracy, because a score with the tool firing on 98% of trials and the same
-score with it firing on 20% are different claims and only the first says anything
-about `dex`. And we do not turn a gap smaller than the noise into a headline: a
-single run, one attempt per task, tells you roughly where a setup stands, not that
-it is better than the one a point below it.
+> [!TIP]
+> **Give every agent in your repository the same procedure.**
+> `dex procedure --block` prints the procedure every Dex skill follows, ready to
+> paste into your `CLAUDE.md` or `AGENTS.md`, so an agent follows it even before
+> it loads a skill. Dex never writes the file;
+> `dex procedure --check CLAUDE.md` tells you when an upgrade has made your copy
+> stale. See
+> [`dex procedure`](https://docs.exmergo.com/dex/cli/procedure).
 
 ## Connectors
 
-| Connector | Type | Self-hostable | Extra / `--connector` | Cost surfaced as | Credentials discovered from |
+| Connector | Type | Self-hostable | Extra / `--connector` | Cost guardrail | Connection details |
 | --- | --- | :---: | --- | --- | --- |
-| <img src="https://www.exmergo.com/connectors/snowflake.png" width="20" height="20" alt=""> **Snowflake** | Cloud warehouse | ❌ | `snowflake` | Warehouse-seconds, credits alongside | `connections.toml`, `SNOWFLAKE_*` env, or a dbt profile |
-| <img src="https://www.exmergo.com/connectors/bigquery.png" width="20" height="20" alt=""> **BigQuery** | Cloud warehouse | ❌ | `bigquery` | Bytes scanned | Application Default Credentials (`gcloud auth application-default login`) |
-| <img src="https://www.exmergo.com/connectors/databricks.png" width="20" height="20" alt=""> **Databricks** | Cloud warehouse | ❌ | `databricks` | Warehouse-seconds, DBUs alongside | The SDK's unified chain: `databricks auth login`, `DATABRICKS_*` env, or a dbt profile |
-| <img src="https://www.exmergo.com/connectors/redshift.png" width="20" height="20" alt=""> **Amazon Redshift** | Cloud warehouse, Serverless-first | ❌ | `redshift` | Compute-seconds, RPU-hours alongside | The AWS credential chain (a pinned Serverless workgroup mints IAM temporary database credentials) or `REDSHIFT_*` env |
-| <img src="https://www.exmergo.com/connectors/clickhouse.png" width="20" height="20" alt=""> **ClickHouse** | Analytical database | ✅ | `clickhouse` | Compute-seconds on Cloud, with live allocated memory translating to approximate compute-unit-hours and optional USD; database-seconds self-hosted | `CLICKHOUSE_URL`, the `CLICKHOUSE_*` env, or a dbt profile |
-| <img src="https://www.exmergo.com/connectors/duckdb.png" width="20" height="20" alt=""> **DuckDB** | Embedded analytical | ✅ | `duckdb` | Free and local, nothing to confirm | None, just a file path |
-| <img src="https://www.exmergo.com/connectors/postgresql.png" width="20" height="20" alt=""> **Postgres** | Operational database | ✅ | `postgres` | Database-seconds, no invoice | `pg_service.conf`, `DATABASE_URL`, the `PG*` env, or a dbt profile |
+| <img src="https://www.exmergo.com/connectors/snowflake.png" width="20" height="20" alt=""> [**Snowflake**](https://docs.exmergo.com/dex/connectors/snowflake) | Cloud warehouse | ❌ | `snowflake` | Warehouse-seconds, with credits | `connections.toml`, `SNOWFLAKE_*` env, or a dbt profile |
+| <img src="https://www.exmergo.com/connectors/bigquery.png" width="20" height="20" alt=""> [**BigQuery**](https://docs.exmergo.com/dex/connectors/bigquery) | Cloud warehouse | ❌ | `bigquery` | Bytes scanned | Application Default Credentials |
+| <img src="https://www.exmergo.com/connectors/databricks.png" width="20" height="20" alt=""> [**Databricks**](https://docs.exmergo.com/dex/connectors/databricks) | Lakehouse via SQL endpoint | ❌ | `databricks` | Warehouse-seconds, with DBUs | `databricks auth login`, `DATABRICKS_*` env, or a dbt profile |
+| <img src="https://www.exmergo.com/connectors/redshift.png" width="20" height="20" alt=""> [**Amazon Redshift**](https://docs.exmergo.com/dex/connectors/redshift) | Cloud warehouse, Serverless-first | ❌ | `redshift` | Compute-seconds, with RPU-hours | The AWS credential chain or `REDSHIFT_*` env |
+| <img src="https://www.exmergo.com/connectors/postgresql.png" width="20" height="20" alt=""> [**Postgres**](https://docs.exmergo.com/dex/connectors/postgres) | Operational database | ✅ | `postgres` | Database-seconds | `pg_service.conf`, `DATABASE_URL`, `PG*` env, or a dbt profile<br>Also works with <img src="assets/supabase-logo.png" width="20" height="20" alt=""> [Supabase](https://supabase.com/), <img src="assets/neon-logo.png" width="20" height="20" alt=""> [Neon](https://neon.com/), and [more managed Postgres platforms](references/postgres.md#managed-postgres-platforms) |
+| <img src="https://www.exmergo.com/connectors/duckdb.png" width="20" height="20" alt=""> [**DuckDB**](https://docs.exmergo.com/dex/connectors/duckdb) | Embedded analytical | ✅ | `duckdb` | Free and local | None, just a file path |
+| <img src="assets/motherduck-logo.png" width="20" height="20" alt=""> [**MotherDuck**](https://docs.exmergo.com/dex/connectors/motherduck) | Hosted DuckDB | ❌ | `motherduck` | Compute-seconds, by instance size | `MOTHERDUCK_TOKEN` in the environment, or a dbt profile (a read/write token for dbt builds) |
+| <img src="https://www.exmergo.com/connectors/clickhouse.png" width="20" height="20" alt=""> [**ClickHouse**](https://docs.exmergo.com/dex/connectors/clickhouse) | Analytical database | ✅ | `clickhouse` | Compute-seconds on Cloud, database-seconds self-hosted | `CLICKHOUSE_URL`, `CLICKHOUSE_*` env, or a dbt profile |
+| <img src="https://www.exmergo.com/connectors/trino.png" width="20" height="20" alt=""> [**Trino**](https://docs.exmergo.com/dex/connectors/trino) | Federated query engine | ✅ | `trino` | Cluster-seconds| `TRINO_URL`, `TRINO_*` env, or a dbt profile<br>Also works with: <img src="assets/mysql-logo.png" width="20" height="20" alt=""> MySQL, <img src="assets/sqlserver-logo.png" width="20" height="20" alt=""> SQL Server, <img src="assets/mongodb-logo.png" width="20" height="20" alt=""> MongoDB, and [more databases through Trino catalogs](references/trino.md#databases-through-configured-catalogs)  |
 
-Credentials are discovered, never asked for. Every scan is estimated and
-confirmed before it spends, and capped server-side: `maximum_bytes_billed` on
-BigQuery, a per-statement statement timeout on Snowflake, Databricks, Redshift,
-and Postgres, and `max_execution_time` plus `max_bytes_to_read` on ClickHouse.
-All settled spend is recorded in a local ledger.
+Credentials are discovered and never enter the agent's context.
+Every scan is estimated, confirmed, and capped server-side, and settled spend is
+recorded in a local ledger ([cost controls](https://docs.exmergo.com/dex/guardrails/cost-controls)).
+Self-hosted databases bill no dollars and are still gated, because an unbounded
+scan on a production Postgres primary is a real cost too.
 
-Self-hosted Postgres and ClickHouse bill no dollars, and dex still gates them: an
-unbounded scan on a production Postgres primary or a shared ClickHouse cluster
-is a real cost even when nothing appears on an invoice.
-
-### Upcoming Connectors
-
-- Cloud warehouse: **Trino**, **Azure Synapse**, **Microsoft Fabric**
+**Coming next:** Starburst Galaxy, Microsoft Fabric.
 
 ## Semantic layers
 
-The semantic layer is a separate axis from the transformation project, chosen
-once per repository in `.dex/config.yml`. dex reads two vendors across three
-deployments today:
+Choose the semantic layer independently of your database connector.
+Configure the choice in `.dex/config.yml`.
+([overview](https://docs.exmergo.com/dex/semantic-layers/overview))
 
-| Semantic layer | Hosted | Queryable | `vendor` / `deployment` | Read through |
-| --- | :---: | :---: | --- | --- |
-| <img src="https://www.exmergo.com/connectors/dbt.png" width="20" height="20" alt=""> **dbt** | ✅ | ✅ | `dbt` / `local` or `dbt_cloud` | MetricFlow locally, with the rendered SQL run through the dex connector and its cost guard, or the hosted dbt Cloud Semantic Layer over its API |
-| <img src="https://www.exmergo.com/connectors/ossie.png" width="20" height="20" alt=""> **[Apache Ossie](https://github.com/apache/ossie)** (incubating) | ❌ | ❌ | `ossie` / `local` | Native documents read straight out of the repository, with no dbt project and no MetricFlow anywhere in the path |
+| Semantic layer                                                                                                                                                                              | Authorable | Hosted | Queryable | `vendor` / `deployment`        | Read through                                                                                                                                                  | Documentation                                                                                             |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :--------: | :----: | :-------: | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| <img src="https://www.exmergo.com/connectors/ossie.png" width="20" height="20" alt=""> **[Apache Ossie](https://github.com/apache/ossie)** (incubating)                                     | ✅          | ❌      | ❌         | `ossie` / `local`              | Native documents in the repository, no dbt or MetricFlow in the path                                                                                          | [Docs](https://docs.exmergo.com/dex/semantic-layers/ossie)                                                |
+| <img src="https://www.exmergo.com/connectors/dbt.png" width="20" height="20" alt=""> **[dbt](https://github.com/dbt-labs/dbt-core)**                                                        | ✅          | ✅      | ✅         | `dbt` / `local` or `dbt_cloud` | MetricFlow locally, run through the Dex connector and its cost guard, or the hosted dbt Cloud Semantic Layer API                                              | [Docs](https://docs.exmergo.com/dex/semantic-layers/overview#choosing-a-backend-ambient-like-a-connector) |
+| <img src="https://www.exmergo.com/connectors/databricks.png" width="20" height="20" alt=""> **[Databricks Metric Views](https://docs.databricks.com/aws/en/metric-views/)**                 | ✅          | ✅      | ✅         | `databricks` / `local` or `databricks_workspace` | Metric View YAML files in the repository, read and authored statically, or the views deployed in Unity Catalog; Dex renders `SELECT ... MEASURE(...)` and runs it under the cost guard. Under `local` (or `--local`) the deployed view is checked against its file first; workspace results name a matching file but are not checked against it | [Docs](https://docs.exmergo.com/dex/semantic-layers/databricks-metric-views)                        |
+| <img src="https://www.exmergo.com/connectors/snowflake.png" width="20" height="20" alt=""> **[Snowflake Semantic Views](https://docs.snowflake.com/en/user-guide/views-semantic/overview)** | ✅          | ✅      | ✅         | `snowflake` / `local` or `snowflake_account` | Semantic View YAML files in the repository, read and authored statically, or the views deployed on the account; Dex renders `SEMANTIC_VIEW()` and runs it under the cost guard. Under `local` (or `--local`) the deployed view is checked against its file first; account results name a matching file but are not checked against it | [Docs](https://docs.exmergo.com/dex/semantic-layers/snowflake-semantic-views)                             |
+| <img src="assets/motley-logo.jpeg" width="20" height="20" alt=""> **[SLayer](https://github.com/MotleyAI/slayer)** (by Motley)                                                              | ✅          | 🚧      | ✅         | `slayer` / `local`             | SLayer model files, validated by one pinned release; SLayer renders, Dex runs it under the cost guard                                                         | [Docs](https://docs.exmergo.com/dex/semantic-layers/overview#slayer-models-vendor-slayer)                 |
+| <img src="assets/cube-logo.png" width="20" height="20" alt=""> **[Cube](https://github.com/cube-js/cube)**                                                                                  | ✅          | ✅      | ✅         | `cube` / `local` or `cube_cloud` | Plain YAML model files, read statically with no Node or Cube server; on a Cube Core, Cube renders and Dex runs it under the cost guard (`--api` has Cube run it); on Cube Cloud, Cube runs it by default from the deployment's catalog (`--local` has Dex run it under the cost guard) | [Docs](https://docs.exmergo.com/dex/semantic-layers/overview#cube-models-vendor-cube)                     |
 
-Ossie is catalog-first, and that is a statement about the format rather than
-about how far we got: Ossie specifies interchange metadata and no portable query
-runtime, so dex reads and authors the layer, folds its declared keys and
-relationships (composites kept whole) into exploration and drift detection, and
-refuses a metric query by name instead of inventing execution semantics the
-specification does not define. What dex accepts, what it checks, and what it
-declines to claim is written out row by row in
-[`references/ossie-compatibility.md`](references/ossie-compatibility.md), and
-[`references/ossie-walkthrough.md`](references/ossie-walkthrough.md) runs one
-document through every command on a local warehouse.
+**Coming next:** hosted SLayer and Looker / LookML.
 
-### Upcoming Semantic Layers
-- Cube
+## Dex Semantics
 
-## The `exmergo-dex-core` package
+**Let your agent build analytics with 25% fewer errors**, thanks to data that
+explains itself to your coding agent.
 
-`dex` also bundles the `exmergo-dex-core` Python package.  
-This is the reusable and agent-friendly package that contains all the core
-explore, transform, and maintain logic. This also holds connectors and the
-write logic for .dex/ which stores cache, snapshots, and query billing logs. 
+A join can keep running after the source changes underneath it, and quietly
+count every row twice. Dex Semantics keeps each model's meaning with the model,
+as code, so that kind of error is caught instead of shipped:
 
-You can install it yourself in your projects:
+- **Declare the rules.** Every model your agent creates or changes carries a
+  declaration: what one row is, which rows belong, how each number adds up, and
+  the assumptions behind it. Dex drafts what it measured; the intent is yours.
+- **Check the results.** `transform build --verify` holds the built data to the
+  declaration: duplicate keys, rows the population excludes, a running total
+  summed across time.
+- **Keep the context.** The declaration becomes dbt tests, is read back by the
+  next agent session, and derives the semantic model for any layer above.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/semantics-dark.png" />
+  <img width="760" height="340" alt="Dex Semantics: the declaration lives with your models (one row per shipment; production counts harvests; revenue uses the agreed price), Dex checks the built data (S01 and S02: expected 1 row, found 2; without Dex 200 t, with Dex 100 t), and the meaning flows to tests, semantic models and the next agent session" src="assets/readme/semantics-light.png" />
+</picture>
+
+25% fewer failed tasks on [ADE-bench](benchmarks/ade_bench/README.md) with
+Claude Sonnet 5.5 (15 against 20 of 75). The image is an illustrated workflow on
+synthetic data.
+
+[Dex Semantics](references/dex-semantics.md) · [declarations](skills/transform/references/declarations.md) · [the film](https://www.youtube.com/watch?v=-iYwYuzZFg0)
+
+## Dex Telemetry
+
+**Open-source Datadog for analytics.** You set up analytics to monitor your
+business. But who's monitoring your analytics?
+
+A pipeline can run on time, pass its tests and still deliver the wrong number.
+Dex Telemetry watches the pipeline your reports depend on, built on dbt and
+[Elementary](https://github.com/elementary-data/elementary):
+
+- **Record every run.** `dex init` installs Elementary, so every production run
+  keeps its test results, and the rules you declare on your models become dbt
+  tests and anomaly monitors.
+- **Open incidents.** `maintain incidents` folds the run history into
+  incidents by one rule: a failure opens one, two passes close it, and a run
+  that recorded nothing is never read as a pass.
+- **Find the cause.** `maintain diagnose` takes each incident to its cause,
+  such as a source whose rows landed after the run read them, and names the
+  metrics that read the broken column. The fix comes back as a plan, and
+  nothing changes until you approve it.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/telemetry-dark.png" />
+  <img width="760" height="340" alt="Dex Telemetry: Dex remembers every run (on 299 nights the Ithaca ship's record arrived by 03:05; tonight, nothing by the 04:00 report run), Dex opens an incident at 04:01 (his rule: every ship booked tonight appears in the report, even if it's late; missing: Ithaca's 40 t), and nothing changes until he says yes: the agent finds the cause, the fix comes back as a plan, he approves" src="assets/readme/telemetry-light.png" />
+</picture>
+
+The image is an illustrated workflow on synthetic data. Telemetry here means
+monitoring your pipelines: the history stays in your warehouse and repository,
+and nothing is sent to Exmergo. Try it offline with `dex demo`, then
+`dex maintain incidents` and `dex maintain diagnose`: the demo holds two
+incidents, shipments that landed after the run read them and a key the loader
+delivered twice, and diagnosis names the cause of each.
+
+[Dex Telemetry](references/dex-telemetry.md) · [incidents](references/incidents.md) · [the film](https://www.youtube.com/watch?v=RBcf9eyZlaU)
+
+## Dex Orchestration
+
+**Ship analytics to production, at the speed of agents.** You and your agents
+can now orchestrate your analytics pipelines: self-hosted, open-source, with
+assets managed on your data platform of choice.
+
+You don't know if something really works until the rubber hits the road. Dex
+Orchestration lets your agent take your analytics and ship them as pipelines to
+prod, on [Dagster](https://github.com/dagster-io/dagster):
+
+- **Say when the data has to be ready.** Declare a deadline such as "ready by
+  07:00" on the model. Dex works out the schedule and builds the tests, in the
+  same plan as the model.
+- **Dry-run it on dev.** `transform build` runs the plan through Dagster on a
+  dev target. Once you approve and deploy it, Dagster runs it in production,
+  and a failing check blocks what depends on it.
+- **Fix what drifts.** When a check fails or a deadline is at risk, Dex reads
+  the run history and proposes the fix as a plan. Nothing changes until you
+  approve it.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/orchestration-dark.png" />
+  <img width="760" height="340" alt="Dex Orchestration: the Emperor declares what must be true of guild_manifest (ready for the Guild by 07:00, runs when spice lands, bad spice should never ship), Dex derives the schedule (when: by 05:00 at the latest, when spice lands; after: spice_landings, then spice_refined; owner: the Guild's data ops; checks: a failing check blocks all downstream updates), and one plan is reviewed once: priced and built on dev, approved, in production today" src="assets/readme/orchestration-light.png" />
+</picture>
+
+The image is an illustrated workflow on synthetic data. Add Dagster to your dbt
+project with `dex transform init --orchestrator dagster`, or try it offline with
+`dex demo`, which prints the `dg dev` command that starts it.
+
+[Dex Orchestration](references/orchestration.md) · [the film](https://www.youtube.com/watch?v=BGFkTtQWSy8)
+
+## See it on a real project
+
+**[github-repo-analytics](https://github.com/exmergo/github-repo-analytics)** is a template that tracks GitHub traffic, stars, downloads and contributors for your open-source projects, free on GitHub Actions.   
+Every model and metric was built and is maintained with Dex. Its [audit trail](https://github.com/exmergo/github-repo-analytics/blob/main/.dex/review/README.md) holds the raw envelopes, including the drift Dex blocked.
+
+## Use Dex from Python
+
+The engine is a plain Python package, `exmergo-dex-core`:
+
+```bash
+pip install exmergo-dex-core     # or: uv add exmergo-dex-core
 ```
-pip install exmergo-dex-core
-```
 
-or
-
-```
-uv add exmergo-dex-core
-```
-
-### Use it as a library
-
-The engine has a programmatic API, so you can drive the same loop from Python
-instead of shelling out to the CLI and parsing JSON:
+Drive the same loop from Python instead of parsing CLI output:
 
 ```python
 from exmergo_dex_core import DexEngine
 
 with DexEngine(connector="duckdb", path="shop.duckdb") as eng:
-    mapped = eng.map()                  # a DexCache, not a JSON blob
+    mapped = eng.map()  # a DexCache, not a JSON blob
     rows = eng.query("select status, count(*) from orders group by status")
 
 print(mapped.relationship_count, rows.cells)
 ```
 
-Methods return domain objects and result records, never the CLI's stdout
-envelope. Nothing above writes to disk: the default store keeps state in the
-process, so importing the package cannot leave a `.dex/` directory in your repo.
-`DexEngine.from_repo("path/to/repo")` opts in to a project on disk, which is exactly
-what the CLI itself does.
+Every guarantee the CLI makes holds here, because it is the same code. An
+unconfirmed billed call raises `ConfirmationRequiredError` carrying the estimate.
+By default nothing is written to disk; `DexEngine.from_repo("path/to/repo")` opts in
+to a project on disk, the way the CLI does.
 
-Every guarantee the CLI makes holds here too, because it is the same code: reads
-are read-only, cost is surfaced before any spend (an unconfirmed billed call
-raises `ConfirmationRequiredError` carrying the estimate), and PII stays flagged
-rather than surfaced.
+For hosts embedding Dex:
 
-A process serving more than one end user can pass a `ConnectionSource` so each
-request reaches the warehouse as its own principal rather than as the container,
-and a `SemanticSource` to do the same for a hosted dbt Cloud Semantic Layer
-token. `SemanticSource` is a credential and nothing more; the reader that decides
-which semantic layer answers is a separate seam, resolved from config, and the
-two share a word rather than a job.
-The host owns authentication; dex still builds the cost gate from your store, so
-the session budget binds either way.
+- **Values-free mode** keeps every table value out of the model's view, aggregates only. ([values-free mode](https://docs.exmergo.com/dex/guardrails/values-free-mode))
+- **Per-user credentials**: pass a `ConnectionSource` so each request reaches the connected system as its own principal.
+- **Multi-process lifecycles**: export a plan, verify and apply it elsewhere, and get typed evidence of what a build established. ([host integration](https://docs.exmergo.com/dex/reference/host-integration))
+- **Other formats and stores**: plug in a [project format](https://docs.exmergo.com/dex/reference/project-formats) or a [storage backend](https://docs.exmergo.com/dex/reference/storage-backends).
 
-An application that splits the loop across processes has its own seam,
-`exmergo_dex_core.host`: a stored plan exports as a document a second process can
-verify and apply with no plan store and no network, that plan's dependencies and
-its edits' contents come back as typed evidence, and a build reports what it
-actually established rather than only whether dbt exited zero. Conformance
-vectors ship in the wheel so a consumer can prove its own reader against the
-engine's. See [`references/host-integration.md`](references/host-integration.md).
+More in the [package README](packages/dex-core/README.md).
 
-More info in the package's [`README.md`](packages/dex-core/README.md)
+## Benchmarks
 
-## Agent References
+We run Dex on two public analytics-engineering benchmarks and commit every run's
+raw per-task results, including the ones that flatter us least.
 
-- Cross-agent contract: [`AGENTS.md`](AGENTS.md).
-- References: [`references/`](references/), covering the per-connector notes, the
-  command contract, the source of truth and the `.dex/` cache, the semantic layer
-  and Ossie compatibility, the project, storage and host-integration seams,
-  methodology, and evaluation.
-- The two guardrails that cut across all of it:
-  [`references/pii-policy.md`](references/pii-policy.md) and
-  [`references/cost-controls.md`](references/cost-controls.md).
+| Benchmark | Setup | Result | Details |
+|---|---|---|---|
+| **data-eng-bench** (Snowflake, 103 tasks) | Dex + Claude Sonnet 5 | **57.3%** resolved, 89.7% of assertions pass | [README](benchmarks/data-eng-bench/README.md) |
+| **ADE-bench** (dbt Labs, 75 tasks) | Dex 1.17.4 + Claude Sonnet 5.5 | **80%** resolved vs 73.3% without Dex; **25% fewer failures** | [README](benchmarks/ade_bench/README.md) |
+
+On ADE-bench, the same Claude Sonnet 5.5 model solves **60 of 75 tasks with Dex**,
+compared with **55 without it**: **+6.7 percentage points**, with net gains across
+six of seven projects. Both configurations make one scored attempt per task.
+[Compare the runs and raw results](benchmarks/ade_bench/README.md).
+
+We believe that benchmarks are important, but not as important as user/agent experience.  
+Trust in a diff, cost surfaced before spend, and sensitive data kept out of context. We optimize for that experience
+and treat these scores as guide posts. ([evaluation](https://docs.exmergo.com/dex/reference/evaluation))
+
+## Managing the Dex lifecycle
+
+### What Dex sends where
+
+- **On install**, `uv` downloads the pinned engine (and a Python 3.11 to 3.14 if you have none, or if your newest is a 3.15, which Dex does not support yet) from PyPI or your configured index.
+- **Your connected database, data warehouse, or SQL endpoint** gets SELECT-only SQL from Dex, plus the dbt builds you confirm on a dev target, with credentials from your existing credential chain.
+- **dbt Cloud** is contacted only if you enable the hosted semantic layer.
+- **dbt-core**, when Dex runs it, sends dbt Labs no usage statistics: Dex sets `DO_NOT_TRACK=1` for every dbt process it starts. `transform deps` downloads the packages your `packages.yml` declares.
+- **Your repository** holds Dex's state in `.dex/`. dbt writes its usual `target/` and `logs/`.
+
+> [!IMPORTANT]
+> **Dex sends nothing to Exmergo.** No telemetry, analytics, license check, or
+> update ping. See the [Dex privacy policy](https://trydex.ai/privacy)
+> and the [Dex terms of service](https://trydex.ai/terms).
+
+### What to commit in `.dex/`
+
+Dex keeps its working state in `.dex/`. Most of it is safe to commit; the
+exception is any file that can carry data values. Commit the lockfile and the
+config, and keep the exploration cache out of a repo that must not publish
+data values:
+
+| File | Commit? | Can it contain data values? |
+| --- | --- | --- |
+| `.dex/config.yml` | Yes | No: connector targets, `pii_overrides` (column names, not values), budgets and limits. Credentials live in environment variables or dbt profiles, never in this file. |
+| `.dex/snapshot.json` | Like a lockfile, where its values may be public; otherwise take a metadata-only baseline or keep it out | Yes: when snapshotted from a cache it pins the cache's datasets wholesale, including each non-PII column's capped value domain and min/max. A metadata-only baseline (no cache) carries schema and volume only. PII-flagged columns never carry value domains. |
+| `.dex/cache.json` | Only if values may be public | Yes: column profiles with capped value domains (actual values with counts). Never for PII-flagged columns. |
+| `.dex/plans/*.json` | Optional, as an audit trail | No data values: the proposed contents of project files. |
+| `.dex/queries.jsonl` | Optional, as a ledger | SQL text, which may hold literals. |
+| `.dex/drift.json` | No: regenerate with `maintain check` | Aggregates only: counts, names and schema metadata in drift findings. |
+
+For a repo that must not publish data values, ignore the rest:
+
+```gitignore
+# Dex state that can publish data values, or is local-only output.
+.dex/cache.json
+.dex/dex.db
+.dex/dex.db-journal
+.dex/queries.jsonl
+.dex/drift.json
+.dex/spend.jsonl
+.dex/spend.lock
+.dex/cache.lock
+```
+
+`.dex/dex.db` is the SQLite backend's equivalent of `cache.json`, so it gets
+the same caution. `.dex/spend.jsonl` is the billed-command ledger: byte
+counts, job ids and statement hashes only, never SQL values or credentials,
+but it is local spend history, so there is no reason to commit it.
+
+### What Dex will never do
+
+- **Write to your source data.** Dex's own SQL is SELECT-only. The only data writes are the dbt builds you confirm, on a dev target.
+- **Put personal data in your agent's context.** PII is flagged by column, category, and confidence, and never surfaced. Only a human clears a flag. ([PII policy](https://docs.exmergo.com/dex/guardrails/pii-policy))
+- **Spend before quoting.** A metered scan returns an estimate and runs only with your confirmation and a budget. ([cost controls](https://docs.exmergo.com/dex/guardrails/cost-controls))
+- **Change your project behind your back.** Every edit is a diff, and a human edit made since planning is never overwritten. ([source of truth](https://docs.exmergo.com/dex/concepts/source-of-truth))
+- **Build anywhere but dev.** Prod-looking targets are refused outright.
+
+## Further reading
+
+- [Documentation](https://docs.exmergo.com/dex): start here
+- [CLI reference](https://docs.exmergo.com/dex/cli/overview): every command and flag
+- [Command contract](https://docs.exmergo.com/dex/reference/command-contract) and [`AGENTS.md`](AGENTS.md): how any agent drives the engine
+- [Cost controls](https://docs.exmergo.com/dex/guardrails/cost-controls) and [PII policy](https://docs.exmergo.com/dex/guardrails/pii-policy): the two guardrails that cut across everything
+- [Configuration](https://docs.exmergo.com/dex/cli/config): read and change `.dex/config.yml` as a confirmed diff
+- [Connectors](https://docs.exmergo.com/dex/connectors/duckdb): setup, cost, and read-only enforcement per connector
+- [Changelog](https://docs.exmergo.com/dex/changelog)
+- [`references/`](references/): the same material as Markdown, for agents and offline reading
 
 ## Dex Enterprise
 
-Dex Enterprise runs `dex` as automated workflows in your own CI. It turns tickets
-into draft pull requests using `explore` and `transform`, and runs `maintain` on a
-schedule to turn detected drift into draft pull requests. Your engineers review
-each one. The workflows run in your repository's CI under your team's access
-controls, and no Exmergo service sits in the request path.
-
-Everything in this repository stays Apache-2.0. Dex Enterprise is built on the
-published `exmergo-dex-core` package and these skills.
-
-[Learn more about Dex Enterprise](https://www.exmergo.com/dex/enterprise).
-
-## Contributing
-
-See [`CONTRIBUTING.md`](CONTRIBUTING.md) for local setup, the Ruff lint and
-format workflow, the pre-commit hook, and changelog fragments. Every pull request
-into `main` must pass the Lint workflow and CI before it can merge, and describes
-its change in a fragment under [`changelog.d/`](changelog.d/) unless no user can
-see it.
+Dex Enterprise runs Dex as automated workflows in your own CI. It turns tickets into
+draft pull requests with `explore` and `transform`, and runs `maintain` on a schedule
+to turn drift into draft pull requests for your engineers to review. No Exmergo
+service sits in the request path, and everything in this repository stays
+Apache-2.0. [Learn more](https://trydex.ai/enterprise).
 
 ## Community
 
 ### Community Integrations
 
-#### **[dagster-dex](https://github.com/catincloud-labs/dagster-dex)**
-A rigorously-tested project format that allows `dex` to read a Dagster asset graph, maintained by CatInCloud Labs.  
-Instead of requiring a dbt project, `dagster-dex` maps your Dagster definitions directly into `dex`, allowing you to 
-run schema-drift maintenance and exploration natively against your orchestrated assets. `maintain verify` uses those
-definitions for relation-existence and grain checks and reports the dbt artifact-dependent checks as suppressed.
+| Integration&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Maintainer&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | What it does | Details |
+| --- | --- | --- | --- |
+| <img src="assets/dagster-logo.png" width="20" height="20" alt=""> **[dagster-dex](https://github.com/catincloud-labs/dagster-dex)** | <img src="assets/catincloudlabs-logo.png" width="20" height="20" alt=""> [CatInCloud Labs](https://github.com/catincloud-labs) | Explore and maintain your Dagster assets with Dex, using the asset graph in place of a dbt project. | [Repository](https://github.com/catincloud-labs/dagster-dex) |
+| <img src="assets/openlakeforge-logo.png" width="20" height="20" alt=""> **[OpenLakeForge](https://github.com/OpenLakeForge/openlakeforge)** | <img src="assets/openlakeforge-logo.png" width="20" height="20" alt=""> [OpenLakeForge](https://github.com/OpenLakeForge) | Explore an OpenLakeForge lakehouse alongside Dex through the `olf` CLI, with read-only access to Trino data, OpenMetadata domains and products, and Dagster jobs and runs. | [Skill](https://github.com/OpenLakeForge/openlakeforge/blob/main/skills/exploring-openlakeforge/SKILL.md) |
 
 ### Connect with the Community
 
-Connect with the Analytics Engineering Community (Data Engineers welcome as well!) 
-and discover how Exmergo brings AI Agents to Your Data Stack.
+Join the agent-native data/analytics community!
 
 - 🌟 [Star Us on GitHub](https://github.com/exmergo/dex/)
-- 👾 [Join Our Discord Community](https://www.exmergo.com/discord)
+- 👾 [Join Our Discord Community](https://trydex.ai/discord)
 - 🔗 [Follow Us on LinkedIn](https://www.linkedin.com/company/exmergo/)
 - 🐦 [Follow Us on X](https://x.com/exmergo)
 - 🔨 [Follow Us on GitHub](https://github.com/exmergo/)
 
+## Feedback and bug reports
+
+Found something wrong, or something Dex should do? Open an issue: bug reports and
+ideas are welcome, including ones your agent drafts for you. Run `dex feedback`
+for the environment to paste and links that prefill the
+[bug report](https://github.com/exmergo/dex/issues/new?template=bug_report.yml)
+and [feature request](https://github.com/exmergo/dex/issues/new?template=feature_request.yml)
+forms; nothing is sent. Security problems go to [SECURITY.md](SECURITY.md), never
+a public issue. More in [SUPPORT.md](SUPPORT.md).
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for local setup, linting, the pre-commit
+hook, and changelog fragments. Every pull request into `main` must pass Lint and
+CI, and adds a fragment under [`changelog.d/`](changelog.d/) unless no user can
+see the change. Please also read the [code of conduct](CODE_OF_CONDUCT.md).
+
 ## License
 
-Apache-2.0.
+Apache-2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE). The licence governs the
+software. Exmergo's distribution, documentation, support, and trademarks are
+covered by the [Dex terms of service](https://www.exmergo.com/terms/dex).

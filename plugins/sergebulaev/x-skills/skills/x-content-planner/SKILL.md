@@ -9,6 +9,16 @@ Produce a weekly X plan built around a pillar discipline and the faster cadence
 X allows. Unlike LinkedIn, X rewards posting multiple times a day, so the plan
 mixes single tweets, threads, and reply/quote-tweet targets.
 
+## Before you start
+
+These files are part of this skill, not background. Read them before the
+first draft (paths are from this skill's folder; in a Claude Code plugin the
+bundle root is `${CLAUDE_PLUGIN_ROOT}`):
+
+- `../../references/voice-rules.md`: the voice rules every draft follows.
+- `../../references/operating-rules.md`: the approval flow, how to run the
+  bundle's code, known gotchas.
+
 ## When to use
 
 - User asks "plan my week on X" or "what should I post this week"

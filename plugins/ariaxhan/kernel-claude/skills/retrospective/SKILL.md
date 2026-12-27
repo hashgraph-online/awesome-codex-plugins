@@ -9,7 +9,7 @@ kernel:
   side_effects: writes_repo
   confirmation: on_side_effect
   produces:
-    - kernel.retrospective-result/v2
+    - kernel.retrospective-result/v1
 ---
 
 <skill id="retrospective">
@@ -55,8 +55,8 @@ lines saying so.
 <on_start>
 agentdb read-start
 agentdb recall "<the run's concrete nouns: files, symbols, error text>"
-for L in beliefs patterns anomalies questions; do tail -20 "_meta/ledgers/$L.jsonl" 2>/dev/null; done
-python3 _meta/services/error-loop.py list      # anything still open from error time?
+python3 _meta/services/error-loop.py list || exit $?  # validate scaffold before phase 0
+for L in beliefs patterns anomalies questions; do tail -20 "_meta/ledgers/$L.jsonl" || exit $?; done
 ls -t _meta/reports/retrospective-*.json 2>/dev/null | head -3
 </on_start>
 
@@ -68,6 +68,11 @@ ls -t _meta/reports/retrospective-*.json 2>/dev/null | head -3
 A run that adds a new promise while an old one lies dead has made the problem worse, so this
 phase runs first and cannot be skipped.
 
+0. Before auditing anything else, check that the implementation loop runs at all:
+   `python3 scripts/claude-loop-check.py --repo OWNER/NAME` (exit 0 LIVE, 1 DEAD, 2 cannot check).
+   It looks at claude.yml's issues-event runs for the most recent bot-filed `claude` issue. DEAD
+   means filed issues are not being executed: report it as a REGRESSION before any new finding,
+   and file nothing new into that loop until it is fixed.
 1. Read the previous retrospective's `mechanisms[]` and the last 20 rows of each ledger.
 2. For each promised mechanism, resolve a verdict. **LIVE requires two facts: the file exists AND
    something invokes it.** Prove the second with a grep, never by reading the file.
@@ -185,7 +190,7 @@ A row that is neither is a defect in this report.
 <!-- ============================================================ -->
 <phase id="4_record" name="Record, proportionally">
 
-1. `_meta/reports/retrospective-<date>.json` as `kernel.retrospective-result/v2`, carrying
+1. `_meta/reports/retrospective-<date>.json` as `kernel.retrospective-result/v1`, carrying
    `followthrough[]`, the four counts, `recurrences[]`, `mechanisms[]`, and the lens artifacts.
    `mechanisms[]` is what the NEXT run's phase 0 audits, so name each one exactly as installed.
 2. Ledger writes only where the row will be read at a moment that matters. A belief nothing

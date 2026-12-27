@@ -1,6 +1,6 @@
 # Synthetic Data Patterns
 
-Working pattern library for `dataset_smith_agent` and the `variant` mode. The governing
+Working pattern library for `lab_builder_agent` and the `variant` mode. The governing
 rule for every pattern: a planted property exists only if the *intended analysis,
 actually executed on the generated data,* recovers it. Generation without recoverability
 verification is fabrication with extra steps.
@@ -28,7 +28,7 @@ deliberately and say so in ground truth.
 ## Seeding and per-student variation
 
 - **id → seed mapping**: `seed = H(course_salt + student_id)` with a stable hash;
-  mapping and salt documented in `ground_truth.md` only. The professor can regenerate
+  mapping and salt documented in `instructor_only/ground_truth.md` only. The professor can regenerate
   any student's exact dataset on demand — essential for grading disputes and defense
   sampling (`ts/shared/ai_era_integrity.md` patterns 3 and 5).
 - **What may jitter** (difficulty-preserving): noise realizations, nuisance-parameter

@@ -86,21 +86,21 @@ of evidence** for any score of 1 or 5. {{Self-rating is included so calibration 
 
 ---
 
-<!-- ─── INSTRUCTOR BLOCK — remove before publishing ─────────────────────────
+<!-- ─── INSTRUCTOR BLOCK — remove everything below before publishing to students ───
 Outcomes assessed: {{LO ids ↔ criteria mapping, incl. the individual-contribution criterion}}
 Interdependence check: {{why this task genuinely needs a group — the design property, not a hope}}
 Contribution-adjustment method: {{factor (individual ÷ team avg, capped) or additive band —
-  per references/peer_assessment_guide.md; the cap value; "professor reviews every adjustment"}}
-Peer-assessment validity caveat: {{moderate correlation with instructor judgment; multiple
-  rounds beat one; behavioral anchors reduce bias — [VERIFY institution's cited studies]}}
+  per ts/assessment-architect/references/peer_assessment_guide.md; the cap value; "professor reviews every adjustment"}}
+Peer-assessment validity caveat: {{moderate correlation with instructor judgment (Ohland et al.,
+  2012); multiple rounds beat one; behavioral anchors reduce bias}}
 Estimated student hours: {{hours}} (vs weight {{weight}}% — feeds Quality Gate W1)
 Estimated grading time: {{per-team minutes + per-individual minutes}} at {{n_teams}} teams
 Integrity notes: {{ai_resilience status; resilience patterns used; accepted-risk notes}}
-Institutional [NEEDS PROFESSOR INPUT]: team-formation policy, dispute/escalation procedure
-──────────────────────────────────────────────────────────────────────────── -->
+Institutional inputs needed: team-formation policy, dispute/escalation procedure
 
-> ⚠️ **Verify before grading (non-removable):** Peer-assessment ratings are *evidence*,
-> not a verdict — they carry friendship, feud, and bias noise. Review every contribution
-> adjustment against the milestone outputs and the contribution trail before it changes a
-> grade, apply the stated cap, and confirm the same contribution evidence moves any two
-> students' grades the same way. The grade, and every adjustment, is yours.
+⚠️ Verify before grading (instructor-only, non-removable in draft): Peer-assessment ratings
+are evidence, not a verdict — they carry friendship, feud, and bias noise. Review every
+contribution adjustment against milestone outputs and the contribution trail before it
+changes a grade, apply the stated cap, and confirm the same contribution evidence moves any
+two students' grades the same way. The grade, and every adjustment, is yours.
+──────────────────────────────────────────────────────────────────────────── -->

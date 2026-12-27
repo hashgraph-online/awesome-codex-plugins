@@ -1,6 +1,6 @@
 {
   "name": "krexa",
-  "version": "1.3.2",
+  "version": "1.6.0",
   "description": "Turn a trading idea, post or video into fixed rules, backtest and paper-trade them, and request a live trading agent that you approve and sign. Connects to Krexa's hosted MCP server; the key cannot move or withdraw funds.",
   "author": {
     "name": "Krexa",
@@ -18,13 +18,19 @@
     "solana",
     "hyperliquid",
     "polymarket",
-    "jupiter"
+    "jupiter",
+    "binance",
+    "bybit",
+    "okx",
+    "kraken",
+    "coinbase",
+    "xstocks"
   ],
   "skills": "./skills/",
   "interface": {
     "displayName": "Krexa",
     "shortDescription": "Backtest, paper-trade and run trading agents from your AI agent.",
-    "longDescription": "Paste a post, reel or idea, or bring your own strategy. Krexa pins it into fixed rules, backtests it, deep-tests it with real fees and slippage, and paper-trades it. When you ask, it requests a live agent on Solana DEXs, Jupiter perps, Hyperliquid or Polymarket, which you approve and sign in the Krexa app. Limits are checked in code on every order, and the agent's key cannot move or withdraw money.",
+    "longDescription": "Paste a post, reel or idea, or bring your own strategy. Krexa pins it into fixed rules, backtests it, deep-tests it with real fees and slippage, and paper-trades it. When you ask, it requests a live agent on Solana DEXs (crypto and xStocks), Jupiter perps, Hyperliquid, Polymarket, or perps in your own Binance, Bybit, OKX, Kraken or Coinbase account, which you approve and sign in the Krexa app. Limits are checked in code on every order, and the agent's key cannot move or withdraw money.",
     "developerName": "Krexa",
     "category": "Finance",
     "websiteURL": "https://www.krexa.xyz",

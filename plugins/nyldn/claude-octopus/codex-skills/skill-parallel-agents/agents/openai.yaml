@@ -1,0 +1,5 @@
+interface:
+  display_name: "Parallel Agents"
+  short_description: "Coordinate multiple providers for a compound task"
+policy:
+  allow_implicit_invocation: false

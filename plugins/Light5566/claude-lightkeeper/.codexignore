@@ -1,0 +1,11 @@
+# Files Codex has no use for when it works in or packages this repo.
+.github/
+demo/
+check.sh
+launch/
+openclaw/
+openclaw.plugin.json
+package.json
+__pycache__/
+*.pyc
+.DS_Store

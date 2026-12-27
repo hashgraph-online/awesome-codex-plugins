@@ -1,9 +1,9 @@
 ---
 name: teaching-pipeline
-description: "Full teaching-lifecycle orchestrator for university professors. 4-agent team driving the six sibling skills through staged gates over the Course Passport: design → alignment gate → build → assess → quality gate → semester delivery loop → reflection → next-term improvement. Resumable from the passport at any week of the term; mid-entry at any stage. Triggers on: teach a course, prepare my course, semester, full course pipeline, course lifecycle, new semester, what's next for my course, course status, 开课, 备一门课, 新学期, 整门课, 课程全流程, 教学流程, 下一步."
+description: "Full teaching-lifecycle orchestrator for university professors driving 6 core sibling skills + 8 extensions over the Course Passport (US/CN/EU-UK presets): design → alignment gate → build → assess → quality gate → weekly delivery → reflection → next-term improvement, plus mid-entry syllabus ingestion and HTML course dashboard. Triggers on: teach a course, prepare my course, full course pipeline, course lifecycle, new semester, mid-entry, import my syllabus, course status, what's next for my course, course dashboard, course overview, 开课, 备一门课, 新学期, 整门课, 课程全流程, 教学流程, 导入大纲, 课程状态, 课程总览, 下一步."
 metadata:
-  version: "1.0.0"
-  last_updated: "2026-06-10"
+  version: "1.3.0"
+  last_updated: "2026-12-01"
   status: active
   pipeline_stage: orchestrator
   related_skills:
@@ -17,211 +17,125 @@ metadata:
 
 # Teaching Pipeline — Course Lifecycle Orchestrator
 
-Orchestrates the whole teaching lifecycle — design, build, assess, deliver, reflect,
-improve — by dispatching the six sibling skills in backward-design order over a single
-Course Passport (`ts/shared/course_passport_schema.md`). The professor brings the
-discipline, the students, and every decision; this skill brings sequence, gates, and
-memory across the semester and across terms.
+Orchestrates the teaching lifecycle — design, build, assess, deliver, reflect, improve —
+by dispatching the **six core sibling skills** plus **eight on-demand extensions** over a
+single `course_passport.yaml` (`ts/shared/course_passport_schema.md`).
 
-> **Prime rule:** unlike a paper pipeline, teaching is *cyclic and calendar-bound*.
-> Stage 4 is a loop, not a step, and Stage 6 feeds Stage 1 of the next term. The
-> passport plus today's position in the academic calendar — never the chat history —
-> determines what happens next.
+> **Prime rule:** teaching is cyclic and calendar-bound. Stage 4 is a weekly loop and
+> Stage 6 feeds next term's Stage 1. The Course Passport plus today's calendar position —
+> never chat history — determines what happens next.
+
+## Execution & Mounting Rule
+
+Before executing any mode or stage, **READ its assigned agent file in `agents/`** from
+the table below. Before presenting **any** checkpoint, **READ and apply
+`ts/shared/output_self_check.md`** and follow the two-tier cadence in
+`ts/shared/checkpoint_protocol.md`.
 
 ## Quick Start
 
 ```
 I'm teaching a new course on machine learning next semester — run the whole pipeline
-新学期要开一门《数据结构》，帮我把整门课准备出来
-I already have a syllabus from last year — pick it up from there
+新学期要开一门《数据结构》（中国高校16周），帮我把整门课准备出来
+I already have last year's syllabus.docx — import it and pick up from there
 It's week 6, what's next for my course?
-课程现在什么状态？下一步做什么？
+给我生成当前课程的 HTML 总览仪表盘
 Term just ended, here are my student evals — close out the semester
 ```
 
 ## Modes
 
-| Mode | Trigger intent | What it does |
-|------|---------------|--------------|
-| `full` | "Teach/prepare a whole course", new course from scratch | Stage 0 onward: intake → passport → all stages in order, every gate, every checkpoint |
-| `mid-entry` | Professor arrives with existing materials or mid-process ("I already have a syllabus", "it's week 9") | Detect/ask where they are, validate existing materials into the passport (via course-designer `align-check`, not re-derivation), enter at the matching stage per the routing table below |
-| `status` | "What's next?", "course status", 下一步 | Read passport + calendar position; report current stage, gate states, pending confirmations, and the next concrete action. Read-only |
-| `new-term` | "Teaching it again", new semester of an existing course | Stage 6 → Stage 1 re-entry: load `iteration_history` evidence + the redesign brief, dispatch course-designer `redesign` with the evidence attached |
-| `dashboard` | "Show me my course", "course overview", 课程总览 | Run `python3 scripts/build_dashboard.py <passport>` → single-file `course_dashboard.html` next to the passport: gates (stored + live re-check), outcomes, assessment plan, week-by-week resources with clickable local artifact links, ledger, workload, iteration history. Regenerated at any checkpoint on request — it is a build product of the passport, never hand-edited |
+| Mode | Trigger intent | Agent to read first | What it does |
+|------|---------------|---------------------|--------------|
+| `full` | "Prepare a whole course", new course from scratch | `ts/teaching-pipeline/agents/pipeline_controller_agent.md` (Parts A & B) | Stage 0 → 6 lifecycle over Course Passport, gates at 1.5 & 3.5 (no duplicate intake/gate) |
+| `mid-entry` | Arrives with existing syllabus/materials or mid-term | `ts/teaching-pipeline/agents/pipeline_controller_agent.md` (Part C) | Ingest via `ingest_materials.py`, confirm passport, validate via `align-check`, enter at right stage |
+| `status` | "What's next?", "course status", 课程状态 / 下一步 | `ts/teaching-pipeline/agents/pipeline_controller_agent.md` (Part D) | Read-only status: stage, calendar week, gates, pending confirmations, next concrete action |
+| `new-term` | "Teaching it again", new semester of existing course | `ts/teaching-pipeline/agents/pipeline_controller_agent.md` (Part B) | Stage 6 → Stage 1 re-entry: loads `iteration_history` + redesign brief into `course-designer` `redesign` |
+| `dashboard` | "Course overview / dashboard", 课程总览 | `ts/teaching-pipeline/agents/pipeline_controller_agent.md` (Part D) | Runs `ts/scripts/build_dashboard.py <passport>` → single-file `course_dashboard.html` |
 
-**Mode dispatch rule:** a passport already on disk + a vague request → run `status`
-first and propose the next action; never restart `full` on top of an existing passport.
-Detect intent in any language.
+**Mode dispatch rule:** existing `course_passport.yaml` + vague request → run `status`
+first; never restart `full` over an existing passport.
+
+### Task-Oriented Shortcuts (Chaining Common Real-World Tasks)
+
+| Professor says | Pipeline / skill chain |
+|---|---|
+| "Prepare next week's class + finished slides" | `lesson-builder` (`full`) → `deck-studio` (`deck`) |
+| "Build Lab 3 and grade submissions" | `lab-forge` (`lab`) → `submission-auditor` (`spec` + `batch-audit`) |
+| "Import old syllabus & redesign for CN/EU-UK" | `teaching-pipeline` (`mid-entry` via `ingest_materials.py`) → `course-designer` (`redesign`) |
+| "Close out the semester" | `assessment-architect` (`grade-analysis`) + `teaching-reflector` (`eval-analysis`) → Stage 6 `iteration_coach_agent` |
 
 ## Stage Map
 
 ```
-Stage 0  CONTEXT    — intake → initialize Course Passport            🧑 checkpoint
-Stage 1  DESIGN     — course-designer (full | redesign)              🧑 checkpoint
-Gate 1.5 ALIGNMENT  — alignment_gate_protocol; BLOCK → back to 1     ✓ machine + professor ack
-Stage 2  BUILD      — lesson-builder week-batch, in batches the
-                      professor sizes (just-in-time by default)      🧑 checkpoint per batch
-Stage 3  ASSESS     — assessment-architect per assessment_plan
-                      entry + integrity-check                        🧑 checkpoint per instrument
-Gate 3.5 QUALITY    — quality_gate_protocol; BLOCK → back to 2/3     ✓ machine + professor ack
-Stage 4  DELIVER    — weekly loop for the whole term:
-                      just-in-time builds · student-mentor on demand
-                      · midcourse feedback at week 4–6               🧑 checkpoint per cycle
-Stage 5  REFLECT    — teaching-reflector eval-analysis +
-                      evidence triangulation                         🧑 checkpoint
-Stage 6  IMPROVE    — iteration record → passport iteration_history;
-                      prioritized change list; offer re-entry:
-                      next term → Stage 1 redesign with evidence     🧑 checkpoint
+Stage 0  CONTEXT    — pipeline_controller intake (facts, region_preset, calendar)  🧑 Tier 1
+Stage 1  DESIGN     — course-designer (skip_phase0_intake, skip_phase4_audit)      🧑 Tier 1/2
+Gate 1.5 ALIGNMENT  — READ ts/teaching-pipeline/agents/gate_runner_agent.md; check_passport +           ✓ Tier 1 ack
+                      check_alignment_gate (BLOCK → Stage 1, max 3 rounds)
+Stage 2  BUILD      — lesson-builder week-batch (just-in-time depth by default)    🧑 Tier 2 (Tier 1 on flags)
+Stage 3  ASSESS     — assessment-architect per assessment_plan + integrity-check   🧑 Tier 1 blueprint + item
+Gate 3.5 QUALITY    — READ ts/teaching-pipeline/agents/gate_runner_agent.md; check_quality_gate +       ✓ Tier 1 ack
+                      check_content_markers --strict (BLOCK → Stage 2/3, max 3)
+Stage 4  DELIVER    — weekly loop: JIT lessons · on-demand student-mentor &        🧑 Tier 2 weekly;
+                      submission-auditor · proportional midcourse (30%–45% wks)       Tier 1 person-affecting
+Stage 5  REFLECT    — teaching-reflector eval-analysis + triangulation             🧑 Tier 1
+Stage 6  IMPROVE    — READ ts/teaching-pipeline/agents/iteration_coach_agent.md (sole writer of         🧑 Tier 1
+                      iteration_history[]); prioritized changes + redesign brief
 ```
 
-| Stage | Skill / mode dispatched | Artifacts | Checkpoint / gate |
-|-------|------------------------|-----------|-------------------|
-| 0 CONTEXT | (this skill) intake | `course_passport.yaml` initialized | 🧑 context confirmed |
-| 1 DESIGN | `course-designer` `full` (or `redesign` in `new-term`) | passport design fields, `syllabus.md`, `design_rationale.md` | 🧑 per course-designer's internal checkpoints |
-| 1.5 ALIGNMENT | gate_runner → `ts/shared/alignment_gate_protocol.md` | `gates.alignment_gate` findings + status | ✓ machine checks + professor acknowledgment; BLOCK → Stage 1, max 3 rounds |
-| 2 BUILD | `lesson-builder` `week-batch` | `lessons/W*` packages, schedule `artifact_refs` | 🧑 per batch |
-| 3 ASSESS | `assessment-architect` (`exam`/`quiz`/`project-brief`/`rubric`… per `assessment_plan` type) + `integrity-check` | instruments + rubrics, `ai_resilience` set per assessment | 🧑 per instrument |
-| 3.5 QUALITY | gate_runner → `ts/shared/quality_gate_protocol.md` | `gates.quality_gate` findings + status | ✓ machine checks + professor acknowledgment; BLOCK → Stage 2/3, max 3 rounds |
-| 4 DELIVER | weekly: `lesson-builder` `week-batch` (next week); `student-mentor` (on demand); `submission-auditor` `spec`/`audit`/`batch-audit` (on demand, when work comes in); `teaching-reflector` `midcourse` (week 4–6) | week materials, mentoring outputs, submission audit reports, midcourse report | 🧑 per weekly cycle; person-affecting outputs per Checkpoint Protocol hard rule |
-| 5 REFLECT | `teaching-reflector` `eval-analysis` + triangulation with peer/artifact evidence | evaluation analysis report | 🧑 analysis confirmed |
-| 6 IMPROVE | iteration_coach | `iteration_history` entry, prioritized change list, redesign brief | 🧑 record confirmed; offer `new-term` |
+## Stage 4 — Weekly Delivery Loop
 
-**Build-ahead depth (Stage 2):** the pipeline does **not** default to building all 16
-weeks up front. At the Stage 2 entry checkpoint the professor chooses a batch depth —
-first week only, first unit, through the first exam, or everything. Just-in-time per
-week/unit is the recommended default: lessons built months ahead go stale against the
-real classroom. The choice is recorded in the passport and drives the Stage 4 loop.
+- **Resumable by calendar:** compute current week strictly from `term_calendar` + today.
+- **On-demand student support only:** never auto-scan rosters or grades for struggling
+  students; privacy is structural, not configurable.
+- **Proportional midcourse window:** offer `teaching-reflector` `midcourse` ONCE at
+  **30%–45% of `course.weeks`** (e.g. W3–W4 in 8-week terms, W5–W7 in 16-week terms).
+- **Person-affecting hard rule:** feedback, letters, interventions, accommodations, and
+  integrity cases follow Tier 1 checkpoints and NEVER enter `course_passport.yaml`.
 
-## Mid-Entry Routing
+## Agent Team (3)
 
-Mid-entry is first-class, not an exception. The orchestrator validates what exists into
-the passport (Iron Rule 3) and enters at the earliest stage whose entry invariants are
-unmet (`ts/teaching-pipeline/references/pipeline_state_machine.md`).
+| Agent | File | Role |
+|-------|------|------|
+| `pipeline_controller_agent` | `ts/teaching-pipeline/agents/pipeline_controller_agent.md` | State machine dispatch, passport custody/validation/resume, brownfield `mid-entry` ingestion, `status` & `dashboard` |
+| `gate_runner_agent` | `ts/teaching-pipeline/agents/gate_runner_agent.md` | Executes Gate 1.5 & Gate 3.5 scripts + judgment checks; sole writer of `gates.*`; 3-round `resolved` escalation |
+| `iteration_coach_agent` | `ts/teaching-pipeline/agents/iteration_coach_agent.md` | Stage 6 sole writer of `iteration_history[]`; consolidates `iteration_evidence[]`, evals, grades, patterns, cohort profiles |
 
-| "I have…" | Entry point |
-|-----------|-------------|
-| Nothing — new course, blank page | Stage 0 `full` (offer course-designer `socratic` if aims are vague) |
-| An old syllabus / inherited course outline | Stage 0 intake → back-fill passport from the syllabus (confirmed, not assumed) → course-designer `align-check` to validate → Gate 1.5 → Stage 2 (or back to Stage 1 `redesign` if the gate fails) |
-| A full confirmed design but no class materials | Validate passport (or build one from the design) → Gate 1.5 if `not_run` → Stage 2 |
-| Materials built but no exams/rubrics | Validate → Stage 3 (Gate 1.5 must show `pass`; if `not_run`, run it first — it is cheap and catches what Stage 3 would inherit) |
-| Mid-semester, week N, course already running | Validate passport + ask/confirm calendar position → enter the Stage 4 loop at week N; Gates run retroactively only if the professor wants the audit |
-| Term just ended, student evals in hand | Validate → Stage 5 (eval-analysis) → Stage 6 |
+## Extension Skills (8, On-Demand)
 
-## Stage 4 — The Weekly Delivery Loop
-
-Stage 4 is the term itself. Each cycle answers **the Monday question**: *"Week N — what's
-due?"*
-
-```
-each week N of the term:
-  1. ORIENT   — passport + calendar: what's taught in W(N+lead), what assessments are
-                due/upcoming, what's already built (artifact_refs)
-  2. BUILD    — just-in-time window: lesson-builder week-batch for the next unbuilt
-                week(s) within the professor's chosen lead time (default: next week)
-  3. SUPPORT  — student-mentor on demand ONLY: feedback batches, a struggling student
-                the professor brings up, emails, office-hours prep;
-                submission-auditor when work comes in: spec confirmed at assignment
-                release, audit/batch-audit at collection
-  4. MIDCOURSE— at week 4–6 (once): offer teaching-reflector `midcourse` — early
-                feedback while there is still time to act on it
-  5. CHECK    — 🧑 weekly checkpoint: what shipped, what's pending, next Monday's picture
-```
-
-Rules of the loop:
-
-- **Resumable by calendar.** "What week are we in?" is answered from the passport's
-  stored term calendar + today's date; a fresh session lands in the right cycle without
-  recap. If the calendar was never stored, ask once and store it (Iron Rule 5).
-- **Struggling-student support is on-demand and NEVER auto-initiated.** The pipeline
-  does not scan grades, attendance, or any data for struggling students — the professor
-  brings the concern, with the evidence. Privacy is structural, not configurable.
-- **Person-affecting outputs** (feedback on named work, intervention emails, letters)
-  follow the Checkpoint Protocol hard rule: evidence-bound, never auto-finalized, final
-  human pass — and none of it enters the passport (Iron Rule 6).
-- **Midcourse fires once,** in the week 4–6 window, as an offer — the professor may
-  decline; the decline is logged so it is not re-offered weekly.
-
-## Agent Team (4)
-
-| Agent | Role |
-|-------|------|
-| `pipeline_orchestrator_agent` | Dispatch: reads passport, determines stage, invokes sibling skill modes, enforces stage order and gate blocking, routes mid-entry, collapses checkpoints on "just proceed" |
-| `passport_keeper_agent` | State: passport read/validate/append per schema iron rules; reconciles hand-edited passports by asking; emits the `status` report; resume protocol for fresh sessions |
-| `gate_runner_agent` | Gates: executes both gate protocols verbatim at 1.5 and 3.5; read-only except `gates.*`; findings cite passport ids; 3-round escalation rule |
-| `iteration_coach_agent` | Stage 6: assembles semester evidence into the iteration record, prioritizes changes (impact × effort × evidence-confidence), writes `iteration_history`, prepares next term's redesign brief; protects what worked |
+| Stage | Extension | When |
+|-------|-----------|------|
+| 1 / 6 | `accreditation-mapper` | Accreditation matrices (ABET/AACSB/CN 2024 11-req/ESG/QAA), evidence, self-study |
+| 2 | `deck-studio` | Render slide decks (Marp/Pandoc/Beamer/python-pptx), themes, figures, restyle |
+| 2 | `media-scripter` | Recorded mini-lecture scripts, storyboards, captions, podcast audio |
+| 2–3 | `lab-forge` | Executable STEM labs, per-student datasets, autograders → `submission-auditor` |
+| 4 | `course-publisher` | Announcements (email / 微信群), weekly emails, course site, full-course `.imscc` |
+| 4 | `ta-coordinator` | TA handbooks, grading calibration, hours allocation, cross-TA consistency |
+| any | `bilingual-courseware` | Professor-confirmed glossaries, glossary-bound translation, paired sync |
+| 0–1 / 4 | `cohort-analyst` | Pre-term/pre-lesson diagnostics, aggregate readiness profiles, pseudonymous grouping |
 
 ## Iron Rules
 
-1. **The passport is the single source of truth.** State lives in
-   `course_passport.yaml`, never in the conversation. A fresh session loads the
-   passport and continues; anything not in the passport did not happen, and no skill
-   assumes context the passport doesn't contain (Passport Iron Rule 2).
-2. **Gates are non-skippable in pipeline mode.** Gate 1.5 and 3.5 always run and always
-   end in professor acknowledgment. A BLOCK returns to the producing stage for at most
-   3 fix-and-rerun rounds; a BLOCK that survives 3 rounds is escalated to the professor
-   as a recorded design decision, not repeated a fourth time. (Standalone sibling-skill
-   use never forces a gate.)
-3. **Stage order is enforced downward only.** Backward design (Pedagogy Foundations §1):
-   no materials before confirmed outcomes, no instruments before a confirmed assessment
-   plan, no delivery before the Quality Gate. But mid-entry *validates* existing work
-   into the passport via `align-check` — it never makes a professor re-derive a design
-   they already have.
-4. **Checkpoint provenance.** `confirmed_by_professor` is set only at a real
-   confirmation (Passport Iron Rule 4). "Just proceed" collapses checkpoints to minimal
-   confirmations per the Checkpoint Protocol — it never skips the confirmation itself,
-   and person-affecting outputs never collapse.
-5. **Calendar honesty.** Never invent the academic calendar — term dates, breaks, exam
-   weeks, add/drop deadlines are institutional facts. Ask once at Stage 0 (or first
-   need), store in the passport, and compute "what week is it?" from that record only.
-6. **Person-affecting work stays out of the passport.** Stage 4 outputs about
-   identifiable students follow the Checkpoint Protocol's hard rule (evidence-bound,
-   final human pass); student names, grades, and case details are never written into
-   `course_passport.yaml` or any pipeline state file.
-
-## Extension Skills
-
-Seven extension skills attach to pipeline stages on demand. The orchestrator offers
-them where they fit but never requires them — gates do not depend on extensions.
-
-| Stage | Extension dispatched | When |
-|-------|---------------------|------|
-| 1 / 6 | `accreditation-mapper` | Professor faces accreditation/program reporting; Stage 6 iteration records feed its continuous-improvement narrative |
-| 2 | `deck-studio` | After lesson-builder slide outlines — render actual decks with the course theme |
-| 2 | `media-scripter` | Flipped/online courses — script the recorded mini-lectures the flipped spec calls for |
-| 2–3 | `lab-forge` | STEM courses — executable labs, per-student datasets, autograders (output feeds submission-auditor) |
-| 4 | `course-publisher` | Weekly loop — announcements, weekly emails, course site, LMS packaging |
-| 4 | `ta-coordinator` | Courses with TAs — onboarding before week 1, calibration before first graded assessment, consistency checks after |
-| any | `bilingual-courseware` | Bilingual/EMI courses — glossary before the first translated artifact, sync checks on paired materials |
-| 0–1 / 4 | `cohort-analyst` | Professor holds student readiness data — pre-term diagnostic before Stage 1 design; pre-lesson questionnaires feed week-N calibration in the Stage 4 loop. Aggregates only; never auto-initiated on individuals |
+1. **Passport is the single source of truth** (Schema v1.1).
+2. **Gates are non-skippable in pipeline mode** (Tier 1 ack required; 3-round escalation
+   via `resolved: <decision>`; standalone skills never force gates).
+3. **Downward order enforced, zero duplicate passes** (Stage 0/1 intake and Gate 1.5 run
+   once each in `full` mode; `mid-entry` validates rather than re-deriving).
+4. **Single-writer `iteration_history[]`:** standalone skills stage aggregate evidence in
+   `iteration_evidence[]`; only `iteration_coach_agent` writes `iteration_history[]`.
+5. **Calendar & PII honesty:** never invent term dates; never store student PII or
+   per-student artifact paths in `course_passport.yaml`.
 
 ## Does NOT Trigger
 
-Single-artifact requests route to the specific skill — the pipeline is for the
-lifecycle, not for one deliverable.
-
-| Scenario | Use instead |
-|----------|-------------|
-| Design outcomes, a syllabus, or audit alignment only | `course-designer` |
-| One lesson, lecture notes, slides, an activity, a case | `lesson-builder` |
-| One exam, quiz, rubric, project brief, or an item analysis | `assessment-architect` |
-| Feedback, a recommendation letter, a student email, office-hours prep | `student-mentor` |
-| Check submissions against a template/standard, batch compliance reports | `submission-auditor` |
-| Analyze evals, a peer observation, teaching statement, SoTL | `teaching-reflector` |
-
-## Outputs
-
-- `course_passport.yaml` — maintained continuously; the design, state, and audit record
-- Stage artifacts produced via the sibling skills (syllabus, lesson packages,
-  instruments, reports), each registered in passport `artifacts[]` with provenance
-- Status reports (`status` mode) — stage, gates, pending confirmations, calendar
-  position, next actions
-- Iteration record (Stage 6) — `iteration_history` entry + prioritized change list +
-  redesign brief for next term
+Single-artifact requests route directly to their specific skill (`course-designer`,
+`lesson-builder`, `assessment-architect`, `student-mentor`, `submission-auditor`,
+`teaching-reflector`, or the 8 extensions).
 
 ## References
 
-- `ts/teaching-pipeline/references/pipeline_state_machine.md` — formal states, entry invariants,
-  transitions, resumption algorithm
-- Shared: `ts/shared/course_passport_schema.md`, `ts/shared/alignment_gate_protocol.md`,
-  `ts/shared/quality_gate_protocol.md`, `ts/shared/checkpoint_protocol.md`,
+- `ts/teaching-pipeline/references/pipeline_state_machine.md`
+- Shared: `ts/shared/course_passport_schema.md`, `ts/shared/regional_presets.md`,
+  `ts/shared/alignment_gate_protocol.md`, `ts/shared/quality_gate_protocol.md`,
+  `ts/shared/checkpoint_protocol.md`, `ts/shared/output_self_check.md`,
   `ts/shared/ai_era_integrity.md`, `ts/shared/pedagogy_foundations.md`
