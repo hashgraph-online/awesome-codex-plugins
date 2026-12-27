@@ -19,18 +19,26 @@ status: {outline|draft|revised|final|complete}
 date: {YYYY-MM-DD}
 time: "{HH:MM}"
 travel-hours: {N}
+travel-mode: {one of the story.md travel-modes}
 outcome: {yes|no|yes-but|no-and}
 sequel: {true|false}
 dilemma: "{The choice the POV character must make in the sequel}"
 state-changes:
-  - target: {character-or-artifact-kebab}
-    change: "{What changed and must carry forward}"
+  - character: {character-kebab}
+    knowledge: "{What they learned in this scene}"
+  - character: {character-kebab}
+    physical: "{An injury or other bodily change that carries forward}"
+  - target: {artifact-kebab}
+    owner: {character-kebab}
+    change: "{What happened to the object}"
 ---
 ```
 
-`date` and `time` place the scene on the story clock. Set them as soon as the scene's moment is settled: `story timeline` lists undated scenes separately, and `story continuity` runs its clock and travel checks (scenes out of order, a character reaching a location faster than the location `routes` allow) only on dated scenes, so leaving them blank switches those checks off without a warning. `date` is `YYYY-MM-DD`; `time` is a quoted `"HH:MM"` or one of `dawn`, `morning`, `midday`, `afternoon`, `evening`, `night`. `travel-hours` is optional: a plain number (not quoted) of hours the POV character needed to travel since the previous scene. Leave it out when no journey happens; `story continuity` errors when the timestamps allow less. `mentions` lists characters who are only referenced or remembered in the scene.
+Include only applicable fields.
 
-`outcome` is optional: whether the POV character gets what they want in the scene. `yes-but` and `no-and` are the complicating outcomes; `story pacing` warns after three or more consecutive `yes` outcomes. Leave it out for sequel scenes, which react rather than pursue a goal. `sequel` and `dilemma` are optional. Set `sequel: true` when the scene is the reaction half of the scene/sequel unit; leave them out for ordinary action scenes.
+- Set dates promptly. Time can also be dawn/morning/midday/afternoon/evening/night. Undated scenes skip clock and route checks. Positive travel without dates warns. For journeys use numeric minimum hours since previous scene. Insufficient time errors. With configured modes and geography, insufficient distance coverage warns (fastest mode if unspecified).
+- References and memories go in `mentions`. For enduring changes use `character` with `knowledge`, `physical` or `emotional`. Match `knowledge-state` in `continuity/state.md` including any `fact` id so later context reflects learning. Only artifacts use `target` with `change` and optional new `owner` or `location`. Check against `object-state`.
+- `outcome` records goal success. Prefer complications. Three consecutive clean wins warn. For pure reactions omit outcome and set `sequel: true` with optional `dilemma`. Ordinary action can omit both sequel fields.
 
 ## Purpose
 

@@ -121,7 +121,7 @@ Competitor job postings reveal strategy 3-6 months in advance:
 - **Shadowban patterns**: Sudden reach collapse without policy violation notice. Test by posting from a clean account on the same topic
 
 ### Policy and Targeting Changes
-- **Tracking restrictions**: Apple ATT, Google Privacy Sandbox, platform-specific consent requirements — all reduce targeting precision. Budget implications: broader targeting, more creative variants needed, first-party data becomes more valuable
+- **Tracking restrictions**: Apple ATT, browser tracking protections (Safari/Firefox), consent-mode requirements, platform-specific consent requirements — all reduce targeting precision. Budget implications: broader targeting, more creative variants needed, first-party data becomes more valuable
 - **Content moderation shifts**: New restricted categories, stricter enforcement on claims, increased scrutiny on certain industries (health, finance, crypto)
 - **API changes**: Deprecations affect reporting, automation, and integration workflows. Monitor developer blogs and changelog pages. Plan migrations 3+ months before deprecation deadlines
 - **Ad format changes**: New placements (e.g., AI chat placements), deprecated formats (e.g., expanded text ads), spec changes. Early adoption of new formats often yields lower CPMs
@@ -134,7 +134,7 @@ Competitor job postings reveal strategy 3-6 months in advance:
 | Jurisdiction | Law | Key Requirements | Penalties |
 |-------------|------|-----------------|-----------|
 | EU/EEA | GDPR | Explicit consent, data minimization, right to erasure, DPO required | Up to 4% global revenue or 20M EUR |
-| California | CCPA/CPRA | Opt-out of sale/sharing, right to delete, privacy policy requirements | $2,500-$7,500 per violation |
+| California | CCPA/CPRA | Opt-out of sale/sharing, right to delete, privacy policy requirements | $2,663-$7,988 per violation (inflation-adjusted from 1 Jan 2025) |
 | Canada | PIPEDA | Meaningful consent, purpose limitation, retention limits | Up to $100K CAD |
 | Brazil | LGPD | Consent or legitimate interest, DPO required, data portability | Up to 2% revenue or 50M BRL |
 | China | PIPL | Separate consent for cross-border transfers, data localization | Up to 5% annual revenue |

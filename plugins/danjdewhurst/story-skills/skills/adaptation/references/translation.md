@@ -42,8 +42,8 @@ archive playback.
 - Cover invented words, titles and ranks, forms of address, place names,
   faction names, units, and recurring phrases (oaths, sayings,
   catchphrases).
-- Add terms the glossary lacks: `story add term "Name" --category
-  <category>`.
+- Add terms the glossary lacks: `story add term 'Name' --category
+  <category>` (the `worldbuilding` skill owns glossary terms).
 
 ## Names
 
@@ -62,7 +62,7 @@ the id does not change. Check new names for clashes in the translated
 project:
 
 ```shell
-story names "Zweitlicht" "Schwarzwasser" --path ../book-de
+story names 'Zweitlicht' 'Schwarzwasser' --path ../book-de
 ```
 
 Update `pronunciation` in the translated project for its narrator.
@@ -74,7 +74,8 @@ unless the target is British or American English, and use `preferred`,
 `watch-words`, and the body for:
 
 - Quotation style: « » with spaces in French, „ " or » « in German,
-  em-dash dialogue in Spanish and many other languages
+  em-dash dialogue in Spanish and many other languages (see
+  `../../line-editing/references/language-conventions.md` for more)
 - Formal and informal address (tu/vous, du/Sie, tú/usted) per character
   pair, and when it changes in the story
 - Numbers, dates, units, and currency: convert or keep
@@ -93,21 +94,37 @@ every edition.
 2. In the new `story.md`, set `language` (BCP 47: `de`, `es-MX`,
    `pt-BR`), and clear `isbn`, `publisher`, `publication-date`,
    `description`, `keywords`, and `subjects` for the new edition's own
-   values. Every edition needs its own ISBN. Set `chapter-label` (the word
-   for "Chapter", such as `Kapitel`; a `{n}` places the number, as in
-   `第{n}章`) and `contents-label` (such as `Inhalt`) so the built headings
-   and table of contents are not in English. The review-copy note, the
-   narration credits, and the metadata sheet stay in English; translate
-   the narration credits by hand in the built script.
+   values. Every edition needs its own ISBN. `language` sets every
+   generated label in builds: chapter headings, the table of contents,
+   the copyright page, the review-copy note, the Shunn title block, and the
+   narration credits. For a Japanese, Chinese, or Korean edition set in
+   columns, also set `writing-mode: vertical`. Ask whether chapter
+   numbers should use the language's own numerals (`第十二章`, `١٢`) and,
+   if so, set `chapter-numerals: native`. Builds pick fonts for the
+   language's script on their own. A language with no pack of its own gets English
+   labels; ask the user for the wording and set each one under `labels`
+   (`- chapter: Kapitel {n}`; see docs/manuscripts.md, Build labels). The
+   metadata sheet and the narration script's working notes stay in
+   English.
 3. Remove `series`, `book-number`, `follows`, and `precedes` from the
    copied `story.md`. Those fields are for different books in a series,
    and copied values point at the source series, which breaks
    `story links` and `story series` for the new edition. Do not use them
    to link the editions. A translated series links its own translated
    books the same way the source series does.
-4. Translate titles and prose in place, chapter by chapter, keeping every
+   Link the edition to its source with `translation-of` instead, a path
+   from the new folder with `/`: `translation-of: ../book-en`.
+4. Before any prose is translated, record the version of each source
+   chapter the translation starts from. This writes `source-hash` into
+   each translated chapter:
+
+   ```shell
+   story translation ../book-de --record
+   ```
+
+5. Translate titles and prose in place, chapter by chapter, keeping every
    file name and id.
-5. If AI or machine translation is used at any stage, record it in
+6. If AI or machine translation is used at any stage, record it in
    `ai-disclosure`; some retailers require disclosure of machine
    translation. Check their current policy.
 
@@ -116,28 +133,39 @@ every edition.
 After each batch of translated chapters:
 
 ```shell
+story reindex ../book-de
 story wordcount ../book-de --write
-story validate ../book-de
-story links ../book-de
-story continuity ../book-de
-story compare ../book-de --against .
+story check ../book-de
+story translation ../book-de --json
 ```
 
-`story compare` reports chapters added or removed between the editions;
-the word and paragraph changes are expected and can be ignored. Also check:
-
-- [ ] Every chapter and scene file exists in both editions
+`story translation` compares the structure of the two editions, never
+their meaning. It reports, in `missing` and `extra` and as errors, every
+chapter, scene, and entity id that one edition has and the other does
+not. As warnings it reports a chapter whose paragraph count differs from
+the source (`translation-paragraph-count`) and a source chapter revised
+since its `source-hash` was recorded (`translation-source-changed`).
+Word counts are expected to differ and are not compared. Also check:
 - [ ] Glossary terms rendered as the term base says (search the
       translated chapters for each term)
-- [ ] `chapter-label` and `contents-label` set, and a built EPUB or print
-      interior checked for leftover English labels
+- [ ] `language` set (and `labels` for any wording to change), and a
+      built EPUB or print interior checked for leftover English labels
 - [ ] Chapter titles, epigraphs, and matter pages translated, with
       permissions cleared for the new language (quoted material may need
       a separate permission or an existing published translation)
 - [ ] Word count differences are plausible: many languages run longer
       than English, so page counts and the cover spine change
-- [ ] Revisions to the source after translation began are listed and
-      carried across by chapter id
+- [ ] No `translation-source-changed` warning is left: each revised
+      source chapter is carried across by chapter id
 
-When the source changes, list the changed chapter ids (`story compare .
---ref <tag>` in the source project) and hand them to the translator.
+When the source changes, `story translation` names each changed chapter.
+Hand those chapters to the translator. After the change is carried
+across, record the chapter again:
+
+```shell
+story translation ../book-de --record --chapter chapter-07
+```
+
+Record a chapter only after its change is in the translation; recording
+it earlier hides the change. `story compare . --ref <tag>` in the source
+project shows what changed in each chapter.

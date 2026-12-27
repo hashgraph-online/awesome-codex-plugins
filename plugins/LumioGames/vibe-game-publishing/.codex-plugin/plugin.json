@@ -1,0 +1,32 @@
+{
+  "name": "vibe-game-publishing",
+  "version": "1.0.0",
+  "description": "Plan multi-platform game launches across 20 global and China platforms using live verified guides and 55 rejection logs from wiki.lumio.games.",
+  "author": {
+    "name": "LumioGames",
+    "url": "https://github.com/LumioGames"
+  },
+  "homepage": "https://wiki.lumio.games/docs/index.html",
+  "repository": "https://github.com/LumioGames/vibe-game-publishing",
+  "license": "MIT",
+  "keywords": [
+    "gamedev",
+    "indie-game",
+    "game-publishing",
+    "steam",
+    "minigame",
+    "llms-txt"
+  ],
+  "skills": "./skills/",
+  "onboardingSkill": "./skills/vibe-game-publishing/SKILL.md",
+  "interface": {
+    "displayName": "Vibe Game Publishing",
+    "shortDescription": "20-platform global game publishing advisor backed by wiki.lumio.games",
+    "developerName": "LumioGames",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Read"
+    ],
+    "composerIcon": "./assets/icon.svg"
+  }
+}

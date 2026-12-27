@@ -1,9 +1,6 @@
 # Motif and Symbolism
 
-A motif is a recurring concrete element — an object, image, phrase, or action —
-that accrues meaning across the story. Unlike theme (an idea), a motif is a
-*thing the reader can see*. This reference covers the structural mechanics:
-planting, varying, and paying off.
+A motif is an object, image, phrase or action that gains meaning through repetition. In a bounded scene, vary the POV character’s attention or gesture. Preserve the object's established use. Cut invented witnesses, history, measurements and changes to its state.
 
 ## Plant-and-vary
 
@@ -34,8 +31,10 @@ resonance or cut the earlier appearances.
 
 ## Tracking motifs
 
-Maintain a motif table in the relevant arc file or a `continuity/motifs.md`
-ledger (one file per project is enough for most stories):
+Keep one motif table in `continuity/motifs.md` (one file per project is
+enough for most stories). Do not add motif rows to an arc's
+`## Foreshadowing` table, which holds other hints (see the story-maintenance
+conventions):
 
 | Motif | Planted (Ch) | Variations (Ch) | Ending resonance (Ch) | Status |
 |-------|--------------|-----------------|------------------------|--------|

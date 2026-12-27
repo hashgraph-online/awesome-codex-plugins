@@ -57,6 +57,12 @@ Before you leave this workflow, you must be able to state:
 
 Review in this method pack is advisory and evidence-oriented. It is not authoritative completion by itself.
 
+Compare requirements and result in both directions: omissions or weakening,
+and unsupported additions or strengthening. Preserve relevant relationships,
+behavior, ownership and qualifiers within the authorized transformation. Pair
+an evidenced defect with a relevant valid case; do not add acceptance criteria,
+reject authorized summaries or corrections, or require exhaustive equivalence.
+
 ## How to Request
 
 **1. Gather minimum review inputs:**
@@ -96,7 +102,9 @@ stage merely to make them visible to a reviewer.
 
 Use the Task tool with a general-purpose reviewer subagent. Fill the canonical
 template at `requesting-code-review/code-reviewer.md`; do not rely on a
-separate named agent prompt.
+separate named agent prompt. Start the reviewer with a fresh context window,
+not a fork of this conversation; some hosts fork by default, so request a fresh
+start explicitly.
 
 **Placeholders:**
 - `{WHAT_WAS_IMPLEMENTED}` - What you just built
@@ -126,7 +134,7 @@ separate named agent prompt.
 
 You: Let me request code review before proceeding.
 
-BASE_SHA=$(git log --oneline | grep "Task 1" | head -1 | awk '{print $1}')
+BASE_SHA=$(git log --oneline | grep "Task 1" | head -1 | cut -d' ' -f1)
 HEAD_SHA=$(git rev-parse HEAD)
 
 [Dispatch reviewer subagent using requesting-code-review/code-reviewer.md]

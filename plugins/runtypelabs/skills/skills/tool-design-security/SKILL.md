@@ -174,9 +174,10 @@ Violations return a clear, logged error.
 - **Boundaries.** Cap calls with `tools.maxToolCalls` (1 to 100 per execution) and bound
   the loop with `loopConfig.maxTurns` or `loopConfig.maxCost`. For expensive or
   destructive tools, enforce a per-tool budget inside the tool; do not set
-  `tools.perToolLimits`, which is retired and gets the agent rejected. A request
-  carries at most 50 runtime tools. Pin the host in an external tool's `url` instead of
-  accepting it as a parameter.
+  `tools.perToolLimits`, which is retired and gets the agent rejected. Runtype caps a
+  request's serialized `runtimeTools` at 1 MB and does not cap the tool count, so a
+  smaller tool set is not an injection defense. Pin the host in an external tool's `url`
+  instead of accepting it as a parameter.
 - **Permission gate.** `config.tools.approval` pauses gated tool calls for a human:
   - `require` takes tool names or patterns (`mcp:*`, `builtin:*`), or `true` for every
     tool. Prefer the list.
@@ -193,7 +194,12 @@ Violations return a clear, logged error.
   - Approval needs someone to answer it. API dispatch and agent execute wait for the
     approve call, and Slack, Telegram, SMS, and iMessage surfaces running a multi-turn
     agent collect the decision in the conversation. Client-token (Persona) chat and
-    product chat refuse approval-gated agents with 501 `APPROVAL_MODE_UNSUPPORTED`.
+    product chat refuse approval-gated agents with 501 `APPROVAL_MODE_UNSUPPORTED`,
+    except a root gate with `tools.approval.approver: "end-user"`, which the Persona
+    visitor approves in the widget. Use `end-user` only when the gate asks for the
+    visitor's own consent (confirming their order, booking, or message). Keep
+    `owner` for gates that enforce your policy or budget (refunds, discounts,
+    credits, spend on your account): the visitor must not grant those to themselves.
     Email, schedule, webhook, Discord, and WhatsApp surfaces cannot collect a decision,
     and neither can Slack, Telegram, SMS, or iMessage for a single-pass agent. Watch
     for the `APPROVAL_UNANSWERABLE_ON_SURFACE` warning when you save an agent or bind it

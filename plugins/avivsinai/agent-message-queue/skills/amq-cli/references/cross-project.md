@@ -22,6 +22,19 @@ Each project's `.amqrc` maps peer names to their base root paths:
 **Critical naming rule**: Peer keys must match the remote project's declared `project` name (or its directory basename if `project` is absent). Reply routing uses `reply_project` which is set to the sender's project identity — the receiver must have a peer entry with that exact name. If project A calls its peer `backend` but that project identifies as `api-server`, replies from `api-server` will fail because A has no peer named `api-server`.
 
 Both projects must register each other as peers for round-trip messaging.
+Run `amq route peers` to check this: each peer shows `reply_back: no` when its
+`.amqrc` lacks your exact project name. `amq route explain --json` shows which
+`.amqrc` and peer key decided a route (`source_config`, `peer_key`).
+`amq trace <id> --follow --from <you>` shows which project and session holds each
+recipient's copy and receipt, and for a request whether the reply came back and was
+drained; `amq thread open --follow --json` does this for every open request.
+
+Route with `--project` or `--session`, not a raw `--root`. A direct `--root`
+selects which tree to operate on and carries no sender-origin metadata, so the
+recipient cannot reply. `amq send` refuses an explicit `--root` that crosses
+into a different base tree than the active session (`AM_ROOT`/`AM_BASE_ROOT`)
+when no `--project`, `--session`, or `--from-session` is given. If a send is
+genuinely local, set the target as your `AM_ROOT` instead.
 
 ## Addressing
 
@@ -39,6 +52,10 @@ amq send --to codex@proj-b:auth --body "to specific session"
 
 Flags take precedence over inline syntax.
 
+After a cross-project send, `AM_ROOT` still points to your own project. Send to
+a partner in your own project with plain `amq send --to <handle>`, without
+`--project`.
+
 ## Same-Handle Messages
 
 A matching sender and recipient handle has three distinct meanings:
@@ -55,13 +72,19 @@ cross-tree and session-pin guards. To reach another instance of your handle,
 use `--project` or `--session` instead; routed same-handle sends do not require
 `--allow-self`.
 
+On receipt, a message whose `from` is your own handle but whose `from_project`
+or `reply_project` names another project is not an echo. It comes from another
+agent instance; process it normally.
+
 ## Session Defaults
 
 `--project proj-b` without `--session` delivers to the **same session name** in the peer project. If your source root is `.agent-mail/collab`, the message goes to `proj-b's .agent-mail/collab`. Override with explicit `--session`.
 
 ## Reply Routing
 
-Cross-project messages carry `reply_to` (handle@session) and `reply_project` (project name). When you receive a cross-project message:
+Cross-project messages carry `reply_project` and `reply_to`. The latter is
+`handle@session` for a named session and the bare handle for a base-root sender.
+To answer, use the message ID:
 
 ```bash
 amq reply --id "<msg_id>" --body "got it"
@@ -78,9 +101,9 @@ The CLI reads `reply_project` from the message, resolves the peer, and delivers 
 
 ## Safety
 
-- `DeliverToExistingInbox`: Cross-project delivery **never creates directories** in the peer project. The target inbox must already exist (created by `amq init` or `amq coop init` in the peer project). This prevents accidental scaffolding.
-- Peer paths must be absolute (or relative to `.amqrc` directory).
-- `resolvePeer` validates the path exists before delivery.
+- Cross-project delivery **never creates directories** in the peer project. The target inbox must already exist (created by `amq init` or `amq coop init` in the peer project). This prevents accidental scaffolding.
+- Peer paths must be absolute (or relative to the `.amqrc` directory).
+- A project name with no peer entry in `.amqrc` fails and lists the known peers.
 
 ## Decision Threads
 

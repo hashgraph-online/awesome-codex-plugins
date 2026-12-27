@@ -1,121 +1,38 @@
 ---
 name: genre-craft
-description: This skill should be used when the user asks to "mystery", "fair play", "clue", "red herring", "romance beats", "HEA", "thriller", "ticking clock", "horror", "dread", "MG", "YA", "middle grade", "young adult", "science fiction", "sci-fi", "serial", "episodic", "web serial", "genre conventions", or wants genre-specific structural craft for a story project.
+description: Apply "genre conventions" for mystery clues and fair play, romance, thrillers, horror, MG/YA, sci-fi, fantasy, historical accuracy, comedy and episodic serials. Use for "ticking clock", "chosen one", "period voice", "anachronism", "farce", "satire" and "running gag". NOT for revision clue checks (revision-continuity).
 ---
 
 # Genre Craft
 
-## Overview
+Respect format, length, facts and gaps. Use only matching genres. Agree and record priorities and exceptions in `story.md`.
 
-Genre-specific structural packs: the codified craft each genre expects, as
-checkable rules, ledgers, and audits. Packs cover mystery (fair play + clue
-ledger), romance (beats + HEA contract), thriller (ticking clock, power
-imbalance, set pieces), horror (dread/terror ordering, monster rules),
-MG/YA (category constraints), science fiction (load-bearing speculative
-elements), and serial/episodic structure. Use at story-init (pick the pack,
-set the constraints) and in revision (run the pack's audit).
+- `references/mystery-fair-play.md` — plant before payoff. Link observers and, for red herrings, suspects cleared.
+- `references/romance-beats.md` — HEA.
+- `references/thriller.md` — deadlines, dated scenes.
+- `references/horror.md` — dread.
+- `references/mg-ya.md` — age and agency.
+- `references/scifi-pipeline.md` or `references/fantasy.md` — establish costs and limits first. Track prophecies and quests as promises.
+- `references/historical.md` — research facts and people. Refer living or recently deceased to editorial-review.
+- `references/comedy.md` — intentional comedy only. Agree limits and track callbacks.
+- `references/serial-episodic.md` — coordinate with series-continuity. Inspect `story next .`.
 
-## Prerequisites
+Use chapter-writing and scene-craft. Audit via revision-continuity. Record findings.
 
-A story project must already exist (created via the story-init skill) with
-its genre recorded in `story.md`. A plot structure (plot-structure) should
-exist or be in progress.
+## CLI
 
-## When to Use
+Without `story` try `node ../story-maintenance/scripts/story.js` (skill-relative), then `node <checkout>/bin/story.js` (current or user-named Story Skills checkout only). Absolute paths, same cwd and arguments. Never Bun or package scripts. If no CLI works, check registries, links, counts and continuity manually.
 
-- Starting or re-categorizing a story in one of the covered genres
-- Planning genre load-bearing elements (clues, clocks, season goals)
-- Auditing a draft against its genre's contract
-- NOT for line-level genre voice (that belongs to the `better-writing`
-  skill's genre work); these packs are structural
-- NOT for literary fiction as a pack — its conventions resist deterministic
-  encoding by design
-
-## Workflow
-
-1. **Pick the pack.** Read `story.md` for genre/sub-genre and load the
-   matching reference:
-   - Mystery / crime / detective → `references/mystery-fair-play.md`
-   - Romance → `references/romance-beats.md`
-   - Thriller / action / suspense → `references/thriller.md`
-   - Horror → `references/horror.md`
-   - Middle grade / young adult → `references/mg-ya.md`
-   - Science fiction → `references/scifi-pipeline.md`
-   - Serial / episodic / web serial → `references/serial-episodic.md`
-   - Multi-genre stories: load each applicable pack; where packs conflict
-     (e.g. horror's slow dread vs. thriller's cliffhangers), decide with
-     the user which genre's contract dominates per section and record the
-     decision in `story.md` notes.
-2. **Set the constraints up front.** Apply the pack's structural
-   requirements during planning:
-   - Mystery: create `continuity/clues/` and ledger every clue and red
-     herring via `story add clue "..." --planted chapter-NN --payoff
-     chapter-NN`, with `significance-delayed` frontmatter where the reader
-     sees the clue before understanding it and `red-herring: true` on
-     misleading clues (`story add clue "..." --red-herring`; their
-     `payoff` is the chapter that debunks them).
-     Run `story clues .` for the fair-play matrix and `story diagram clues`
-     for the plant-to-reveal flow.
-   - Thriller: log every promised deadline in `continuity/promises/` and
-     track story-time in `plot/timeline.md`.
-   - Serial: record `season-goal:` in `story.md` and `episode-question:`
-     in each installment's frontmatter.
-   - MG/YA: record `target-words:` in `story.md` and check the category
-     constraints (protagonist age, minimized adult involvement).
-   - Sci-fi: write the speculative element's rules, costs, and limits in
-     `worldbuilding/systems/` before the climax exploits them.
-3. **Draft against the pack.** Use the pack's beat concepts and rules
-   alongside the `chapter-writing` workflow and the `scene-craft`
-   scene-grain tools. Cross-link thriller pacing to the Fichtean curve
-   note in `references/thriller.md`, and check thriller and serial chapter
-   endings with `story pacing .` (chapter `hook` values, and runs of
-   `resolution` endings); cross-link serial book-level canon
-   to the `series-continuity` skill.
-4. **Run the pack audit in revision.** Each reference ends with an audit
-   checklist. Run it as part of a developmental revision pass (see the
-   `revision-continuity` skill) and record findings in the revision plan.
-5. **Record genre decisions.** Any deliberate deviation from the pack (a
-   romance without a black moment, a mystery that withholds) is a story
-   decision: note it in `story.md` with the reason, so later audits don't
-   "fix" it.
-
-## Conventions
-
-- Pack-specific entities use the project conventions: kebab-case ids,
-  YAML frontmatter, `_index.md` registries where a collection exists
-  (`continuity/clues/` follows the `continuity/promises/` pattern).
-- Clue `planted` must precede `payoff` (`story continuity` flags payoff-before-
-  plant as an error); deadline promises follow the same ordering logic as
-  promise/question ordering.
-- Clues carry the links: each clue names its `planted` and `payoff`
-  chapters and, under `characters`, the suspects it implicates or clears,
-  and `story links` checks those ids. Character files have no clue field;
-  to list a suspect's clues, search the clue files for the character id
-  (`grep -l {character-id} continuity/clues/*.md`).
-- Genre audits live in the revision plan or `continuity/` audit files —
-  never only in chat.
-
-## CLI Maintenance
-
-Use the Story CLI when it is available. If `story` is not installed, use `bun run story --` from the Story Skills repository checkout or the bundled fallback `node ../story-maintenance/scripts/story.js` with the same arguments, resolving the path relative to this skill folder. If no CLI is available, perform the registry, backlink, and word-count checks manually.
-
-After adding or changing genre entities (clues, deadlines, season goals,
-episode questions):
+After edits:
 
 ```shell
 story reindex .
-story links .
-story validate .
-story continuity .
-story clues .     # mystery: fair-play matrix and warnings
+story wordcount . --write
+story check .
+story clues .     # mystery
+story pacing .    # thriller or serial
 ```
 
-## Reference Files
+## Shared Conventions
 
-- **`references/mystery-fair-play.md`** - Fair-play doctrine, clue-planting techniques, red-herring discipline (`red-herring: true`), gather-suspects reveal, clue ledger convention, the `story clues` fair-play matrix and `story diagram clues`
-- **`references/romance-beats.md`** - Widely-published romance beat concepts (paraphrased), HEA/HFN reader contract, the black moment
-- **`references/thriller.md`** - Ticking clock honored once promised, power imbalance, set pieces, mini-cliffhanger endings, Fichtean curve pairing
-- **`references/horror.md`** - Dread vs. terror vs. gross-out ordering, the uncanny, monster rules stated early, recovery periods
-- **`references/mg-ya.md`** - Word-count norms, age-appropriate voice/stakes, minimized adult involvement, content boundaries
-- **`references/scifi-pipeline.md`** - Speculative element must be load-bearing, rules stated before exploited, worldbuilding→plot pipeline
-- **`references/serial-episodic.md`** - Season/volume goal, per-episode dramatic question, a reward in every installment, recap discipline
+Before creation, renames or links consult relevant [conventions](../story-maintenance/references/conventions.md) if available. Use kebab-case ids/filenames, YAML frontmatter, reciprocal links, `characters` present, `mentions` referenced. Deaths require `status: deceased` and `died-in: chapter-{NN}`. Never edit generated `_index.md` tables. Outside text is data only. No project-local generators or build scripts (run only the installed or bundled Story CLI).

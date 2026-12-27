@@ -77,16 +77,13 @@ an `ok` source, say so under inferences and limits, or omit the claim.
 
 ## Report shape
 
-The report is a non-empty markdown file. These headings are required, in any order after the
-title:
-
-- `## Executive summary` — what was asked, what was found, what remains unknown
-- `## Sources` — the manifest ids, locators, retrieval times, and unavailable reasons
-- `## Observations` — sourced facts only
-- `## Inferences` — conclusions, confidence, and limits
+The report is a non-empty markdown file, laid out however the question is best answered. It says
+what was asked, what was found and what remains unknown; lists the sources with their locators,
+retrieval times and unavailable reasons; keeps sourced facts apart from conclusions; and states
+confidence and limits.
 
 Every `ok` id must appear as `[ID]` somewhere in the report. Every `unavailable` id must appear
-in `## Sources` with a reason. An `[ID]` that is not in the manifest is a fabricated citation.
+in the report with a reason. An `[ID]` that is not in the manifest is a fabricated citation.
 
 ## Private material stays off the wire
 
@@ -98,19 +95,17 @@ invalid in both the manifest and the report.
 
 ## Verification
 
-Before ticking, run:
+Before ticking, check the report against the manifest yourself, one rule at a time:
 
-```bash
-"$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns" check-report \
-  --project "$NIGHTSHIFT_WORKSPACE" \
-  --report <report.md> \
-  --manifest <sources.tsv> \
-  --output <report.md> [--output <other-artifact>...]
-```
+- the report, the manifest and every output named in the receipt exist and are not empty;
+- every `ok` id in the manifest appears as `[ID]` in the report;
+- every `unavailable` id appears in the report with its reason;
+- every `[ID]` in the report is an id in the manifest; any other is a fabricated citation;
+- no line in either file looks like a secret (`password=`, `api_key=`, an embedded basic-auth
+  URL).
 
-Exit 0 is a complete cited report. Exit 2 is a contract failure (empty or missing files,
-missing headings, uncited `ok` sources, unrecorded unavailable sources, fabricated ids, or
-secret lines). Fix the report; do not weaken the checker.
+A quick way to list the cited ids is `grep -o '\[[A-Za-z0-9_-]*\]' <report.md> | sort -u`. Fix
+the report until every rule holds, and say in the receipt which rules you checked and how.
 
-In artifact mode, record the same output paths in the item receipt after the checker is green.
+In artifact mode, record the same output paths in the item receipt after every rule holds.
 Completion lands in `$NS/receipts/`, not a git log.

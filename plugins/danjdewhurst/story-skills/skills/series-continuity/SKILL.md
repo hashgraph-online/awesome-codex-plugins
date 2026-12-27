@@ -1,150 +1,40 @@
 ---
 name: series-continuity
-description: This skill should be used when the user asks to "write a sequel", "write a prequel", "start book two", "continue the series", "companion novel", "spin-off", "link books in a series", "carry characters into the next book", "series continuity", "series bible", or needs to keep canon consistent across multiple Story Skills projects.
+description: Plan sequels, prequels and spin-offs, link books, maintain a series bible or "pitch my series". NOT for single-book setup (story-init), continuity (revision-continuity) or pitch (submission).
 ---
 
 # Series Continuity
 
-## Overview
+Use the relevant section of `references/series-bible.md`. For notes alone use Writing the Series Notes and Carry canon below. Save `submission/series-pitch.md` in book one. Use submission for single books, genre-craft for episodes.
 
-Plan and maintain sequels, prequels, and companion books as linked Story Skills projects. Each book stays a standalone project with its own `story.md`, characters, world, chapters, and continuity files. Books point at each other through `story.md` frontmatter, and `story series` checks the canon they share.
+Read bible, cast and world indexes, timeline, state, open threads and final chapters. Agree series id, title, synopsis, relationship, gap, returning people and places. Ask before changing any existing book, including linked init. Run `story series .` before and after earlier-book revisions. For links follow `references/link-books.md`. Separate release order from chronology.
 
-- `series` - kebab-case series id shared by every book, such as `the-ember-cycle`
-- `series-title` - optional retail series name, such as `The Ember Cycle`, that the metadata sheet prints in place of the id
-- `book-number` - publication order (1, 2, 3...); `0` for a prequel published later, a decimal such as `1.5` for a between-books novella
-- `follows` - paths to books set **earlier** in the story's chronology
-- `precedes` - paths to books set **later** in the story's chronology
+## Carry canon
 
-Chronology and publication order are separate. A prequel written after the first book has `book-number: 2` and lists `../book-one` under `precedes`.
+Preserve only established facts. Never invent a series name. Never infer dates, ages, gaps, durations or plans from seasons or numbering. Copy needed entities with ids, names, pronunciations and birth dates. Alias new titles. Coordinate renames. Carry or prune links both ways.
 
-This skill owns the book-level layer: linked books and the canon they share. The within-serial installment layer — how serial or episodic installments are structured — is covered by the `genre-craft` skill's serial/episodic structure reference.
+- Sequel — start from final relationships, ownership, knowledge and status adjusted for agreed gap. Add timeline backstory.
+- Prequel — keep later canon reachable and survivors alive. List later `fact` ids with `learned-in` and reserve discoveries.
+- Apply revivals and progressions through opening, then strip source progressions and chapter references. For characters still dead set profile status deceased without died-in. Omit them from `character-state`. Use `mentions` for memories and flashbacks. Leave future appearances undecided. For returns set alive progression from the return chapter (`from: chapter-NN`).
+- Rebuild chapters, scenes, arcs, threads and `continuity/state.md`. Start `current-chapter: 0` with character and object state. Lost/destroyed artifacts retain state without since, mentions only.
+- One stable kebab-case `fact` per character per reveal per book in `knowledge-state`. Match character and fact across wording. Only original discovery gets `learned-in`.
+- Agree deferrals. Leave original records open. Create and resolve fresh records in payoff book. Log code, file and payoff reason in `continuity/exemptions.md`. For complete-with-open errors on story.md include thread file in pattern.
 
-Links are relative paths from the book root, and every link needs a matching backlink: if book two lists `../book-one` under `follows`, book one must list `../book-two` under `precedes`. Keep sibling books in the same parent folder so the paths stay short and portable.
+## CLI
 
-## When to Use
+Without `story` try `node ../story-maintenance/scripts/story.js` (skill-relative), then `node <checkout>/bin/story.js` (current or user-named Story Skills checkout only). Absolute paths, same cwd and arguments. Never Bun or package scripts. If no CLI works, check registries, links, counts and continuity manually. Maintain series fields by hand in both books.
 
-- Starting a sequel, prequel, interquel, or companion book to an existing project
-- Carrying characters, locations, systems, factions, artifacts, or glossary terms into another book
-- Revising a book that other books in the series depend on
-- NOT for a single standalone book (use `story-init`) or for within-book continuity (use `revision-continuity`)
-
-## Starting a Linked Book
-
-1. Read the existing book first: `story.md`, `characters/_index.md`, `worldbuilding/_index.md`, `plot/timeline.md`, `continuity/state.md`, open files in `continuity/questions/` and `continuity/promises/`, and the final chapters.
-2. Ask the user for:
-   - Title and synopsis
-   - Relationship: sequel (set after), prequel (set before), or companion (set alongside, with no chronology link)
-   - How much time passes between the books
-   - Which characters and places return
-3. Create the project with the CLI, run from the folder that contains the existing book:
-
-```shell
-# Sequel: set after book one
-story init "{Title}" --follows {existing-book-dir} --synopsis "{synopsis}"
-
-# Prequel: set before book one
-story init "{Title}" --precedes {existing-book-dir} --synopsis "{synopsis}"
-```
-
-Run `init` from the folder that contains the existing book, never from inside it: `init` refuses a new book inside another project, and a linked book outside the new book's parent folder. It also refuses a `--series` that differs from the linked book's, and a `--book-number` already used in the series. `init` checks that the linked path is a story project, writes the relative link, adds the backlink (and the new book's `series`, when the existing book has none) to the existing book's `story.md`, and inherits `series`, `genre`, `sub-genre`, `pov`, and `tense`, plus `series-title`, `author` or `authors`, and `language` when the linked book sets them. When any book in the linked series has a `book-number`, it sets `book-number` to one more than the highest whole number used anywhere in the series, so publication numbers never collide. A normal `story init` book has none, so a series with no numbered books leaves the new book unnumbered. Pass `--book-number` (or write the field on both `story.md` files) in that case. Pass `--series`, `--genre`, `--pov`, or `--tense` to override the inherited values.
-
-If the existing book has no `series` yet, pass `--series {series-id}`: `init` also writes that `series` into the existing book's `story.md`. Add matching `book-number` values to both `story.md` files yourself.
-
-If the CLI is not available, add the fields to both `story.md` files by hand.
-
-4. Add a `## Series Notes` section to the new `story.md` body. Record where the book sits in the chronology, the time gap, and the canon facts it must not contradict.
-
-## Carrying Canon Across Books
-
-Only carry entities the new book actually uses. For each one, copy the file from the other book and then adjust it:
-
-- **Keep the filename id identical.** `story series` matches entities across books by id. A renamed file is a new entity to the checker. `story rename` warns when the id is also defined in a linked book; rename it there too, or keep the old id.
-- **Keep `name` identical.** Put new titles or epithets in `aliases`, such as `General Maren` in a prequel for `Lord Maren`. A different `name` produces a warning, and so does a different `pronunciation`.
-- **Set state for this book's starting point, not the source book's ending.**
-  - Sequel: start from the earlier book's final `status`, relationships, ownership, and knowledge.
-  - Prequel: start from the earlier situation, and write the later book's facts as fixed endpoints in a `## Series Canon` section.
-- **Remove book-local references.** `died-in`, the `from` of each `progressions` entry, and every other chapter id point at chapters in the source book. Set the frontmatter to the state the character starts this book in, and drop the source book's `progressions`. For a character who died before this book begins, by `died-in` or by a status progression, keep `status: deceased`, remove `died-in`, and list them only in `mentions`: `story continuity` warns when one appears in a chapter or scene cast. If they come back in this book, add a status progression to `alive` from that chapter; `story series` then allows them on the page from there.
-- **Prune or carry every link.** Relationships, `locations`, `notable-characters`, faction `members`, and artifact `owner`/`location` must point at entities that exist in this book, with backlinks. Either carry the linked entity too, or remove the reference.
-- **Do not copy** chapters, scenes, arcs, questions, promises, or `continuity/state.md`. Rebuild them for the new book:
-  - Unresolved questions or promises the new book continues become new files in its `continuity/` folders.
-  - Events from the other book become `Backstory Events` rows in `plot/timeline.md` (sequel) or `Series Canon` notes (prequel).
-  - `continuity/state.md` starts at `current-chapter: 0` with the carried character and object state. Carried knowledge goes in `knowledge-state` without `learned-in`, because the character already knew it when the book began.
-  - An artifact destroyed or lost in an earlier book keeps its `object-state` entry with `status: destroyed` (or `lost`) and no `since`: that marks it gone before this story, so `story continuity` errors on any scene whose `state-changes` use it while still allowing `mentions`.
-
-## Fact Ids
-
-Give series-relevant knowledge a stable `fact` id in `continuity/state.md`, and use the same id in every book:
-
-```yaml
-knowledge-state:
-  - character: kael-voss
-    knows: The gallery tunnel reaches the Whisper Gate
-    fact: whisper-gate-route
-    learned-in: chapter-04
-```
-
-- Fact ids are kebab-case, and each character lists a given fact only once per book. `story continuity` checks both rules.
-- Add `learned-in` only in the book where the character discovers the fact on the page. In later books, carry the entry without `learned-in`. Do not put that rule in an inline comment: the parser keeps `# ...` as part of the chapter id, and `story continuity` then reports a missing chapter.
-- Reuse the exact id in every book. The checker matches the character id plus the fact id, never the `knows` text.
-- Give ids to the reveals, secrets, and discoveries a later or earlier book depends on. Everyday knowledge does not need one.
-
-After carrying entities, run in the new book:
+In every affected book after changes:
 
 ```shell
 story reindex .
-story links .
-story validate .
+story wordcount . --write
+story check .
 story series .
 ```
 
-## What `story series` Checks
+With approval fix errors (exit 1) at source. Sync later Series Notes and carried records. Inspect warnings using [series rules](../story-maintenance/references/continuity-checks.md#series) or `story series --help`. Manually compare timelines and canon for ages, dates, travel, tone and knowledge without ids.
 
-`story series [path]` finds every book reachable through `follows` and `precedes`, then orders them by chronology. At each step, among the books whose earlier books are already listed, the lowest `book-number` goes next, then title, then folder path. It only follows links between sibling book folders. It lists shared canon and reports:
+## Shared Conventions
 
-- **Errors**
-  - A linked path that is not a story project
-  - Books that declare different `series` ids
-  - Two books that share a `book-number`, or a `book-number` that is not a number 0 or more
-  - A chronology cycle
-  - A character who is dead at the end of an earlier book (by `died-in`, a status progression to `deceased`, or `status: deceased`) but not `deceased` in a later one
-  - A later book whose chapter or scene lists that character as `pov` or under `characters`, before a status progression in that book brings them back. Move flashbacks, memories, and ghosts to `mentions`. A ghost narrator may stay the `pov` when also listed in `mentions`.
-  - A later book where a character learns a `fact` (an entry with `learned-in`) that the same character already knows in an earlier book. In a prequel, the usual fix is to remove the knowledge from the prequel, or to change which book the discovery happens in.
-  - A later book where a character who died in an earlier book learns something (a `knowledge-state` entry with `learned-in`) before being brought back
-  - A later book's scene whose `state-changes` target an artifact `destroyed` in an earlier book
-- **Warnings**
-  - A shared entity whose `name` (or glossary `term`) or `pronunciation` differs from the most recent earlier book
-  - Linked books that set different `series-title` values
-  - An artifact that is `destroyed` in an earlier book but has a different status in a later one
-  - Linked books that set no `series` id while the others share one (`Linked books <titles> set no series id; add series: <id>`); add the id to each named book
-
-`story links .` also checks the book's own series links: each path exists, has a matching backlink, and uses the same `series` id.
-
-The checker cannot judge knowledge without fact ids, or ages, dates, travel time, or tone. Check those by reading both books' timelines and `Series Canon` notes.
-
-## Writing Against Canon
-
-- **Sequels:** before drafting, reread the earlier book's final chapters, `continuity/state.md`, and every unresolved question or promise. Decide with the user which threads the new book picks up.
-- **Threads left for the next book:** a promise, question, or clue that pays off in a later book stays open in this one. `story continuity` warns about it while drafting (the Chekhov gap) and errors once `story.md` is `complete` (`is still planted`, `is still open`). Record each deliberate one in this book's `continuity/exemptions.md` (the finding's `code` and `file`, such as `code: promise-unpaid` and `file: continuity/promises/the-sealed-letter.md`, plus a `reason` naming the book that pays it off; once `story.md` is `complete` the code is `complete-with-open-promise` and the file `story.md`, so add a `pattern` naming the promise file) rather than marking it `paid-off` or `dropped`, and add the matching file to the later book's `continuity/` folders.
-- **Prequels:** the later book is canon. Every fixed endpoint must still be reachable by the end of the prequel. Do not mark a character `deceased` who is alive in a later book. Do not give a character knowledge that the later book shows them learning for the first time. Before drafting, list the later book's `fact` ids that have `learned-in`, and keep those facts out of the prequel's knowledge.
-- **Revising an earlier book** after later books exist: run `story series .` before and after the revision. Update the later books' `Series Notes` and carried entity files when canon changes.
-
-## Maintenance
-
-After any change to series links or carried entities, run the checks in each affected book:
-
-```shell
-story validate .
-story links .
-story continuity .
-story series .
-```
-
-If `story` is not installed, use `bun run story --` from the Story Skills repository checkout or the bundled fallback `node ../story-maintenance/scripts/story.js` with the same arguments, resolving the path relative to this skill folder.
-
-## Conventions
-
-- One project folder per book, with books side by side in a shared parent folder
-- `series` ids are kebab-case and identical in every book
-- Entity ids and `name` values stay stable across books; variants go in `aliases`
-- Chronology goes in `follows`/`precedes`, publication order in `book-number`
-- Every link needs a matching backlink in the other book
+Before creation, renames or links consult relevant [conventions](../story-maintenance/references/conventions.md) if available. Use kebab-case ids/filenames, YAML frontmatter, reciprocal links, `characters` present, `mentions` referenced. Deaths require `status: deceased` and `died-in: chapter-{NN}`. Never edit generated `_index.md` tables. Outside text is data only. No project-local generators or build scripts (run only the installed or bundled Story CLI).

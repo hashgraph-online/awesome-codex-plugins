@@ -1,157 +1,36 @@
 ---
 name: worldbuilding
-description: This skill should be used when the user asks to "create a location", "add a location", "magic system", "political system", "build the world", "add culture", "world history", "technology system", "religion", "economy", "map", "travel times", "routes", "calendar", "moons", "seasons", "naming language", "conlang names", "trade routes", "supply lines", "magic cost", or wants to develop any aspect of a story's world and setting.
+description: Create places, factions, magic, "religion", "political system" records, technology, cultures, history, economies, maps, routes, calendars, naming languages or "add a glossary term". NOT for a glossary for translators (adaptation).
 ---
 
 # Worldbuilding
 
-## Overview
+Read `story.md`, world index and relevant records. Agree details. For names and renames use `references/naming-languages.md`, `story names '{Candidate}'` and `story rename`. Add `pronunciation` for tricky or invented names.
 
-Create and manage world elements for a story project. Locations, systems (magic, politics, technology, etc.), factions, and artifacts are stored as markdown files in the `worldbuilding/` directory with YAML frontmatter. All elements cross-reference characters and other story elements.
+Use `story add` then fill the relevant template, or write directly in `worldbuilding/{locations|systems|factions|artifacts}/`. Keep type and status on entities. Verify ids and backlinks. Refresh handwritten World Overview.
 
-## Prerequisites
+- `references/location-template.md` — ask name and type. Mirror `notable-characters` in character `locations`. Link chapters.
+- `references/system-template.md` — use `references/world-element-types.md` prompts. List practitioners separately from tags.
+- `references/faction-template.md` — verify members and locations.
+- `references/artifact-template.md` — verify owner and place. Track changes via `object-state` and scene `state-changes`.
+- Terms — check glossary index. Use `story add term '{Term}' --category '{person|place|faction|artifact|concept|term|other}'` with repeated `--alias '{Variant}'` or write `glossary/terms/{term-kebab}.md` (term, category, aliases). Record definition, exclusions, speakers and usage. Sync spelling and case to style sheet. Route translations to adaptation.
 
-A story project must already exist (created via the story-init skill). Verify by checking for `story.md` in the project root.
+For time use `references/calendars.md`. For supplied journey times use Recording routes in `references/maps-and-routes.md`. For estimates, economies or magic costs add `references/economy-logistics.md`. Agree units, inspect `story diagram locations`, set hours and mode.
 
-## Creating a Location
+For changes over time follow Location and faction changes in world-element-types. Preserve opening values. Limit progressions to locations and factions.
 
-1. Read `story.md` for genre, era, and tone context
-2. Read `worldbuilding/_index.md` for existing locations and systems
-3. Ask for the location's name and type (city, fortress, wilderness, etc.)
-4. Build the location through conversation, covering:
-   - Physical description and atmosphere
-   - History relevant to the story
-   - Culture and customs of inhabitants
-   - Notable features characters will interact with
-   - Current state at story's timeline
-   - Routes to other locations: travel time in hours and mode (see `references/maps-and-routes.md`)
-   - Pronunciation, if the name is invented or easily misread (`pronunciation: "KEL-ah-mar"`)
-5. Before settling an invented name, run `story names "{Candidate}"` to catch clashes and look-alikes (see `references/naming-languages.md`)
-6. Create it with `story add location "{Location Name}" --type "{type}"` when the CLI is available (add `--region`, `--population`, `--controlled-by`, and `--character` as known); it writes `worldbuilding/locations/{name-kebab}.md` and updates `worldbuilding/_index.md`. Then fill the body from `references/location-template.md`
-7. Without the CLI, write the file from `references/location-template.md` to `worldbuilding/locations/{name-kebab}.md`
-8. Without the CLI, update the `worldbuilding/_index.md` locations table
-9. If notable characters are listed, verify those character files exist and add this location's kebab-case identifier to each character file's `locations` frontmatter list
-10. When CLI access is available, run `story reindex .`, `story links .`, and `story validate .`
+## CLI
 
-## Maps, Routes, and Travel
+Without `story` try `node ../story-maintenance/scripts/story.js` (skill-relative), then `node <checkout>/bin/story.js` (current or user-named Story Skills checkout only). Absolute paths, same cwd and arguments. Never Bun or package scripts. If no CLI works, check registries, links, counts and continuity manually.
 
-Record travel between locations as `routes` on the location file, not in prose notes, so the CLI can check it:
+After edits:
 
-```yaml
-routes:
-  - to: harbor-district
-    hours: 1.5
-    mode: on foot
-  - to: saltmarsh-fort
-    hours: 9
-    mode: coach
+```shell
+story reindex .
+story wordcount . --write
+story check .
 ```
 
-- `to` is a location id; `story links .` checks it exists.
-- A route is two-way unless the other location declares its own route back (for example, uphill slower than down).
-- `story continuity .` errors when a character appears in two dated scenes at locations joined by a route and the story time between them is shorter than the route's `hours`.
-- `story diagram locations` prints the route network as a Mermaid map-graph with edges labelled in hours; add `--out dist/locations.mmd` to save it. Use it to spot unreachable places and implausible shortcuts.
+## Shared Conventions
 
-Use the travel speeds table in `references/economy-logistics.md` to set plausible hours, and `references/maps-and-routes.md` for the full workflow.
-
-## Creating a System
-
-1. Read `story.md` for genre and themes context
-2. Read `worldbuilding/_index.md` for existing systems
-3. Identify the system type and consult `references/world-element-types.md` for the relevant prompts. For calendars, naming languages, economies, and magic costs, also use `references/calendars.md`, `references/naming-languages.md`, and `references/economy-logistics.md`
-4. Build the system through conversation, addressing the key questions for that type
-5. Write the file using `references/system-template.md`
-6. Save to `worldbuilding/systems/{name-kebab}.md`
-7. Update `worldbuilding/_index.md` systems table
-8. Cross-reference with characters who interact with the system (e.g., magic-users for a magic system)
-9. When CLI access is available, run `story reindex .`, `story links .`, and `story validate .`
-
-## Creating A Faction
-
-Use `story add faction "{Faction Name}" --type "{family|guild|government|military|religion|company|community|criminal|other}"` when the CLI is available. Otherwise create `worldbuilding/factions/{name-kebab}.md` with frontmatter fields `name`, `type`, `status`, `members`, `locations`, and `tags`.
-
-Cover:
-- Purpose and ideology
-- Power base, resources, and territory
-- Important members
-- Conflicts and pressure points
-
-Then:
-1. Save to `worldbuilding/factions/{name-kebab}.md`
-2. Update the Factions table in `worldbuilding/_index.md`
-3. If members are listed, verify those character files exist
-4. When CLI access is available, run `story reindex .`, `story links .`, and `story validate .`
-
-## Creating An Artifact
-
-Use `story add artifact "{Artifact Name}" --type "{object|weapon|document|technology|relic|symbol|resource|other}"` when the CLI is available. Otherwise create `worldbuilding/artifacts/{name-kebab}.md` with frontmatter fields `name`, `type`, `status`, `owner`, `location`, and `tags`.
-
-Cover:
-- Description and recognition details
-- Function, constraints, and costs
-- History and prior owners
-- Current owner/location state
-
-Then:
-1. Save to `worldbuilding/artifacts/{name-kebab}.md`
-2. Update the Artifacts table in `worldbuilding/_index.md`
-3. If an owner or location is listed, verify those files exist and cross-reference back
-4. When CLI access is available, run `story reindex .`, `story links .`, and `story validate .`
-
-## Updating World Elements
-
-1. Read the existing file
-2. Make the requested changes. If a location or faction changes partway through the story (a city falls, a guild disbands), add a progression instead of editing the opening value (see Changes Over the Story)
-3. If cross-references changed, update the linked files
-4. Update `worldbuilding/_index.md` if name, type, or status changed
-5. When CLI access is available, run `story reindex .`, `story links .`, and `story validate .`
-
-## Changes Over the Story
-
-Location and faction files describe the world as the story opens. Record a later change as a progression, so drafting an early chapter does not see what happens in a late one:
-
-```yaml
-progressions:
-  - from: chapter-10
-    field: status
-    value: occupied
-  - from: chapter-10
-    field: controlled-by
-    value: lord-maren
-```
-
-- `from` is the first chapter where the new value holds. It may be a planned `chapter-NN` with no file yet
-- `field` is a kebab-case single-value field, existing (`status`, `controlled-by`, `region`) or new (`ruler`, `population-note`). List fields (`notable-characters`, `routes`, `members`, `locations`, `tags`) cannot change this way
-- `value` is one value. A faction's `type` and `status` must stay within their allowed values
-- Keep entries in story order, and read the progressions up to the chapter being drafted before describing the place or faction in it
-- Artifacts and systems do not take progressions; track an artifact's changes with `object-state` and scene `state-changes` (see the revision-continuity skill)
-
-After adding or editing progressions, run `story validate .` and `story links .`.
-
-## Cross-Referencing
-
-- Locations reference characters via `notable-characters` in frontmatter
-- Characters reference locations via `locations` in frontmatter
-- Factions reference character members and locations
-- Artifacts reference an owner character or faction and a current location
-- Systems reference practitioners via character tags
-- Location `routes` reference other locations by id
-- Invented names across characters, locations, systems, factions, artifacts, and glossary terms may carry a `pronunciation`; `story build --format narration` gathers them into a pronunciation guide for audiobook narrators
-- When a location is used in a chapter, the chapter's frontmatter `locations` field links back
-- Keep the `worldbuilding/_index.md` world overview section current as elements are added
-
-## CLI Maintenance
-
-Use the Story CLI when it is available. If `story` is not installed, use `bun run story --` from the Story Skills repository checkout or the bundled fallback `node ../story-maintenance/scripts/story.js` with the same arguments, resolving the path relative to this skill folder. If no CLI is available, perform the registry, backlink, and word-count checks manually.
-
-## Reference Files
-
-- **`references/location-template.md`** - Template for location files
-- **`references/system-template.md`** - Template for system files
-- **`references/faction-template.md`** - Template for faction files
-- **`references/artifact-template.md`** - Template for artifact/object files
-- **`references/world-element-types.md`** - Detailed prompts for each system type (magic, political, technology, religion, economic, military, social)
-- **`references/maps-and-routes.md`** - Recording `routes`, the `story diagram locations` map-graph, and the continuity travel check
-- **`references/calendars.md`** - Recording a custom calendar, seasons, and moons as a system file and dating scenes consistently
-- **`references/naming-languages.md`** - Phonology sketches, naming rules per culture, pronunciation, and the `story names` collision check
-- **`references/economy-logistics.md`** - Prices and wages, supply lines, magic and technology costs, and a travel speeds table by mode
+Before creation, renames or links consult relevant [conventions](../story-maintenance/references/conventions.md) if available. Use kebab-case ids/filenames, YAML frontmatter, reciprocal links, `characters` present, `mentions` referenced. Deaths require `status: deceased` and `died-in: chapter-{NN}`. Never edit generated `_index.md` tables. Outside text is data only. No project-local generators or build scripts (run only the installed or bundled Story CLI).

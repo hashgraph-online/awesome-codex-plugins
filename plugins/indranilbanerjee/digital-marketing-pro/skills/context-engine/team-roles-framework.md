@@ -1,5 +1,7 @@
 # Team Roles Framework — Permissions, Workflows & Capacity
 
+> **Script location.** If your host does not set `${CLAUDE_PLUGIN_ROOT}`, the scripts are in this plugin's `scripts/` folder, next to `skills/`. Run them with Python 3.10 or newer: `python`, or `python3` where `python` is not found (macOS, many Linux systems).
+
 How the Digital Marketing Pro plugin manages team roles, approval chains, cross-team workflows, regional operations, and capacity planning for agency and in-house marketing teams.
 
 ---
@@ -172,7 +174,8 @@ When assigning tasks, `team-manager.py --action check-capacity` recommends the b
 5. **Historical performance** — Have they completed similar tasks successfully before?
 
 ```bash
-python "${CLAUDE_PLUGIN_ROOT}/scripts/team-manager.py" --brand {slug} --action check-capacity --data '{"task_type":"email-campaign","region":"europe","weight":4}'
+# write with the Write tool first: {data_file} holds {"task_type":"email-campaign","region":"europe","weight":4}
+python "${CLAUDE_PLUGIN_ROOT}/scripts/team-manager.py" --brand {slug} --action check-capacity --data "@{data_file}"
 ```
 
 Output: Ranked list of available team members with utilization percentages and fit scores.

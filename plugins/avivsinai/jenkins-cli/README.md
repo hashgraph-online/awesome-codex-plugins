@@ -5,7 +5,7 @@
 <p align="center">
   <a href="https://github.com/avivsinai/jenkins-cli/releases/latest"><img src="https://img.shields.io/github/v/release/avivsinai/jenkins-cli" alt="Latest release"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT"></a>
-  <a href="go.mod"><img src="https://img.shields.io/badge/Go-1.25+-00ADD8.svg" alt="Go Version"></a>
+  <a href="go.mod"><img src="https://img.shields.io/badge/Go-1.26+-00ADD8.svg" alt="Go Version"></a>
   <a href="https://github.com/avivsinai/jenkins-cli/actions/workflows/ci.yml"><img src="https://github.com/avivsinai/jenkins-cli/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://github.com/avivsinai/jenkins-cli/actions/workflows/gitleaks.yml"><img src="https://github.com/avivsinai/jenkins-cli/actions/workflows/gitleaks.yml/badge.svg" alt="Security"></a>
   <a href="https://scorecard.dev/viewer/?uri=github.com/avivsinai/jenkins-cli"><img src="https://api.scorecard.dev/projects/github.com/avivsinai/jenkins-cli/badge" alt="OpenSSF Scorecard"></a>
@@ -131,17 +131,87 @@ jk job scan platform/services/auth-relay
 jk run ls team/app/pipeline --filter result=SUCCESS --since 7d --limit 5 --json --with-meta
 jk run ls team/app/pipeline --include-queued   # include queued builds (shown as qN)
 jk run params team/app/pipeline                    # inspect inferred parameter metadata
-jk log team/app/pipeline 128 --follow              # stream logs until completion
+jk log team/app/pipeline 128 --follow              # stream logs, then wait for the final build result
+jk log team/app/pipeline 128 --tail 40 --plain      # last 40 lines of a completed console
+jk log team/app/pipeline 128 --grep '(?i)error|fail' --tail 20 --json # last 20 matching lines
 jk artifact download team/app/pipeline 128 -p "**/*.xml" -o out/
 ```
+
+Artifact downloads stage the file before replacing the destination. An
+existing file must be regular, writable, and have access controls that the
+command can verify on the replacement. Replacement uses a new file, not
+the original inode, and does not promise to copy arbitrary file metadata.
+Network and unsupported filesystems, extra access metadata such as SELinux
+labels, and macOS builds without cgo can cause a refusal. If replacement
+is refused, use a new directory with `--output`.
+
+Mutating commands do not automatically retry transport failures: Jenkins may
+have accepted the action before its reply was lost. Check the server state
+before submitting again. Read retries and one authentication/crumb refresh after
+a 401/403 response remain enabled.
+
+For older runs, pass `nextCursor` from `jk run ls --json` back with `--cursor`.
+If Jenkins history changes during a page request and the command reports an
+error, retry with the same cursor.
+
+### Multiple selections in build parameters
+
+For an Extended Choice checkbox (`PT_CHECKBOX`) or multi-select
+(`PT_MULTI_SELECT`), pass the selected options as a JSON array of strings.
+
+```bash
+jk run start team/app/pipeline -p ENV=staging --param-list 'DOMAINS=["a","b","c"]'
+```
+
+Use each parameter name once. `-p` passes a single value and preserves literal
+commas, so `-p CONFIG=a,b` passes the string `a,b`. Parameter discovery with
+`jk run params <jobPath> --json` reports `"inputFlag": "--param-list"` when it
+identifies a supported parameter from job configuration.
+
+### Source revisions in run output
+
+`run ls`, `run view`, and `search` prefer the job's `SCMRevisionAction`
+revision over shared-library checkouts. For GitHub pull requests built with a
+merge strategy, `commit` is the PR head, not Jenkins' synthetic merge commit.
+Branch and repository metadata are omitted when no current checkout can be
+matched to that revision; a matching branch name or historical checkout alone
+is insufficient. Controllers whose SCM revision exposes neither `hash` nor
+`pullHash` (including some Bitbucket/GitLab PR revisions) retain legacy checkout
+selection. A failed source-revision lookup is reported as an error.
+
+### Watch a commit's build
+
+```bash
+jk run watch team/app/main --commit <full-source-sha> --exit-status --timeout 20m
+jk run watch team/app/main --commit <full-source-sha> --json --timeout 20m
+```
+
+`run watch` scans retained build history in newest-first pages for an exact full
+40- or 64-character hexadecimal source SHA. If no build exists yet, it polls and
+shows queue reasons for the job without claiming that those queue entries belong
+to the commit. Once it finds a build, it pins that build number even if another
+build of the same commit starts later. Executor waits are correlated by the
+queue task's build URL, not by its display name.
+
+Progress goes to stderr and is printed only when the state changes; ETA-only
+changes are suppressed. JSON/YAML stdout contains one final result, including on
+timeout or cancellation. `--interval` defaults to `2s`; `--timeout 0` waits without
+a deadline. A timeout covers discovery and execution and exits 124; cancellation
+exits 130. With `--exit-status`, build results use the same codes as `run view`
+(SUCCESS 0, UNSTABLE 10, FAILURE 11, ABORTED 12, NOT_BUILT 13); an unknown terminal
+result exits 1. See the [watch output contract](docs/api.md#29-commit-watch-jk-run-watch---json).
+
+Log filters use Go regular expressions and apply `--grep` before `--tail`. They scan the complete console of a **completed** build; running builds and `--follow` cannot use these filters. Selected output is limited to 2 MiB: if the requested result does not fit, JSON/YAML reports `truncated: true` and `complete: false`. A line larger than 1 MiB fails explicitly. `--plain` keeps output free of headings and notices; use structured output when completeness matters.
 
 ### Jenkins SSO / Google OAuth
 
 `jk` uses Jenkins API tokens for scripted clients. If your controller uses Google OAuth, OpenID Connect, Okta, Azure AD, or another browser-based SSO realm, sign in to Jenkins in the browser first, open `/me/configure`, create a Jenkins API token, then run:
 
 ```bash
-jk auth login https://jenkins.company.example --username <jenkins-user-id> --token <JENKINS_API_TOKEN>
+jk auth login https://jenkins.company.example --username <jenkins-user-id> --with-token < jenkins-token.txt
 ```
+
+`--with-token` reads the token from standard input, so it never shows in the process list. `--token <JENKINS_API_TOKEN>` also works, but `ps` shows it.
 
 Use your Jenkins user ID for `--username`. For many Google/OIDC setups that is your email address, but some SSO realms use an opaque provider ID instead. If you are unsure, sign in to Jenkins in the browser and open `<jenkins-url>/whoAmI/api/json`; use the returned `name` value. If it reports `anonymous`, sign in first. Do not paste a Google OAuth access token into `--token` — Jenkins REST calls expect a Jenkins API token.
 
@@ -154,13 +224,71 @@ This works because Jenkins validates API tokens before consulting the security r
 - If the request is redirected to a sign-in page (Jenkins form login, `securityRealm/commenceLogin`, or an external identity provider), `jk` reports that the request never authenticated instead of failing on an HTML response. The same detection applies to every `jk` command, so an expired token against an SSO-fronted controller produces an actionable error.
 - If the controller cannot be reached, the credentials are saved unverified with a warning. Use `--no-verify` to skip the check entirely (for example when bootstrapping configuration before the controller is up).
 
-Service accounts cannot authenticate through a browser-based SSO realm like `google-login` — they never become Jenkins users, so they cannot hold API tokens. That setup requires a bearer-validating front door (Google IAP, a JWT filter, or similar) in front of Jenkins; support for bearer/front-door authentication is tracked in [issue #129](https://github.com/avivsinai/jenkins-cli/issues/129).
+Service accounts cannot authenticate through a browser-based SSO realm like `google-login` — they never become Jenkins users, so they cannot hold API tokens. Jenkins itself still needs a Jenkins API token; a front door in front of Jenkins can admit the service account (see below).
+
+### Front door (WAF, SSO proxy, Google IAP)
+
+Some controllers sit behind a front door that needs its own credential before a request reaches Jenkins (the controller answers by IP, but not through its DNS name). Add a `front_door` block to the context in `config.yaml`. `jk` keeps Jenkins Basic auth unchanged and also sends `<header>: Bearer <token>`, where the token is the output of `token_command`:
+
+```yaml
+contexts:
+  prod:
+    url: https://jenkins.example.com
+    username: alice@example.com
+    front_door:
+      mode: proxy-bearer-command
+      header: Proxy-Authorization
+      token_command: [gcloud, auth, print-identity-token, --audiences=<IAP_CLIENT_ID>]
+```
+
+- `token_command` is an argv list. `jk` runs it without a shell before the first request, trims the output, and runs it again when the token is older than 30 minutes. For a service account, add `--impersonate-service-account=<sa-email>` to the gcloud command.
+- The header goes on every request to the context's host, including login verification and CSRF crumb requests. Redirects to other hosts (for example artifact downloads from object storage) do not get it.
+- `header` cannot be `Authorization`, because `jk` sends the Jenkins API token there. Google IAP accepts `Proxy-Authorization`.
+- If the command fails, the error names the context and the command. `jk` never prints the token.
+- If a first `jk auth login` is rejected with a 401, 403, or 407 that has no `X-Jenkins` header, the response came from the front door and the login error adds a hint pointing here.
+- Configure `front_door` in `config.yaml` first, then run `jk auth login <url> --name prod ...`. Login keeps the existing `front_door` block and verifies through the front door.
 
 ### Secret Storage
 
 By default, `jk` stores API tokens in the OS keychain. `--allow-insecure-store` or `JK_ALLOW_INSECURE_STORE=1` selects the encrypted file backend instead of trying native keyring backends. `KEYRING_BACKEND` remains an explicit backend override for advanced use.
 
 For noninteractive file-backend use, set `JK_KEYRING_PASSPHRASE` before running `jk`; compatible fallback variables are `KEYRING_FILE_PASSWORD` and `KEYRING_PASSWORD`.
+
+### Listing jobs on large controllers
+
+`jk job ls` requests names and URLs. Use `jk job ls --json --with-status` to
+include `color`. Jenkins may need to load build records for every job to return it.
+
+Set `JK_TIMEOUT` to a positive Go duration such as `45s` or `2m` to change the
+30-second timeout per non-streaming request. A timeout ends the request without
+a retry. This setting does not change the wait limit set by `--timeout` on run commands.
+
+### Headless authentication
+
+Set `JK_TOKEN` to supply the API token for the selected context without opening
+the keyring or storing the token. Context selection stays `--context` >
+`JK_CONTEXT` > active context. Empty environment variables are treated as unset.
+
+With no selected context, provide `JK_URL`, `JK_USER` (the Jenkins user ID) and
+`JK_TOKEN` together to use an ephemeral connection. For example, after your
+secrets manager supplies `JK_TOKEN`:
+
+```bash
+export JK_URL=https://jenkins.example.com
+export JK_USER=automation
+jk run ls team/app/main --json
+jk auth status
+```
+
+Nothing is written to config or the keyring. `auth status` reports
+`Credential source: environment` and never prints the token.
+
+`JK_URL` and `JK_USER` require the complete three-variable tuple. When a stored
+context is selected, those values must match its URL and user; they cannot
+silently redirect its credential to another controller. An explicitly selected
+missing context is an error. `JK_TOKEN` alone requires an existing selected
+context. Unset all three variables before `auth login` or `auth logout` to manage
+stored credentials; these commands do not persist or remove environment tokens.
 
 Structured `jk search` output already includes lightweight search metadata; `--with-meta` is only needed for `jk run ls` (`jk search` accepts it as a no-op for flag parity).
 
@@ -174,9 +302,21 @@ jk run view team/app/pipeline 128 --format json --jq '.result'
 jk run view team/app/pipeline 128 --format json --template 'Result={{.result}}'
 ```
 
+## Pipeline Stage and Step Logs
+
+With the optional [Pipeline Graph View plugin](https://plugins.jenkins.io/pipeline-graph-view/), inspect native Pipeline stages and labelled steps without parsing the combined console:
+
+```bash
+jk run steps team/app/main 128
+jk run steps team/app/main 128 --json
+jk log team/app/main 128 --step 23 --plain
+```
+
+Use the returned node IDs, since parallel branches and repeated labels can have the same name. `--step` accepts a stage or step ID and reads only that node's log, capped at 2 MiB. JSON/YAML includes `stepId`, `truncated` and `complete`; `complete` is false for an unfinished build or capped response. Step logs cannot currently be combined with `--follow`, `--tail` or `--grep`. An absent plugin or unsupported run produces an explicit capability error; ordinary console logs keep working without the plugin. These endpoints require only read access to the run.
+
 ## Job Commands
 
-Current job provisioning and config management is focused on Multibranch Pipeline workflows:
+Job provisioning and config management:
 
 ```bash
 # Create a Bitbucket-backed Multibranch Pipeline job
@@ -187,6 +327,10 @@ jk job create auth-relay \
   --script-path services/auth-relay/Jenkinsfile \
   --credentials bitbucket-ro \
   --branch-strategy all
+
+# Create a job of any type (Pipeline, Freestyle, Folder, ...) from a full config.xml
+jk job config platform/services/auth-relay > auth-relay.config.xml
+jk job create auth-relay-copy --folder platform/services --file auth-relay.config.xml
 
 # Fetch raw config.xml (stdout is always XML)
 jk job config platform/services/auth-relay > auth-relay.config.xml
@@ -201,6 +345,22 @@ jk job configure platform/services/auth-relay --script-path services/auth-relay/
 # Trigger a multibranch rescan
 jk job scan platform/services/auth-relay
 ```
+
+## Test reports
+
+Inspect JUnit results with `jk test report <job> <build>` or show only failing
+cases with `jk test report <job> <build> --failed`. The filter includes both
+`FAILED` and `REGRESSION` cases and keeps aggregate counts for the whole report.
+Human case names and error details are single lines with control characters
+removed, capped at 160 and 1,024 Unicode characters respectively (plus an ellipsis).
+Add `--json` or `--yaml` for case failure details, full stack traces, `age` and
+`failedSince` when Jenkins supplies them.
+
+`jk run view <job> <build> --summary` includes at most five failed cases with
+their failure history and a short error detail. Names and details are bounded to
+160 and 240 Unicode characters respectively (plus an ellipsis when truncated);
+stack traces remain available through `test report --failed --json`. When
+Jenkins omits `totalCount`, totals are derived from pass, fail and skip counts.
 
 ## Documentation
 

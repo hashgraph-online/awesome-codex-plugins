@@ -6,12 +6,12 @@ would have written it.
 
 ## Before reading
 
-Take POV and tense from the `story context` output, and read
-`style-sheet.md` when there is one:
-its house spellings, dialogue punctuation, and watch words are the author's
-choices, not errors. Running `story prose .` gives a mechanical list to
-start from; use only its findings for chapters in range, and confirm each
-one in the text before noting it.
+Take POV and tense from `story context` or the author’s settings without the CLI. Your inputs include
+`style-sheet.md` when there is one: its house spellings, dialogue
+punctuation, and watch words are the author's choices, not errors. With the CLI they
+also include the `story prose .` findings for the chapters in range, a
+mechanical list to start from. Confirm each one in the text before noting
+it.
 
 ## Read for
 
@@ -20,7 +20,8 @@ one in the text before noting it.
   (a first-person narrator who tells us what another character thought).
   Quote the slip.
 - **Filter words and distance.** "I saw", "she felt", "he noticed" where
-  the book's psychic distance is otherwise close.
+  the book's psychic distance is otherwise close. In a book in another
+  language, look for the same perceiving verbs in that language.
 - **Tense drift** outside dialogue and deliberate shifts.
 - **Repetition.** The same distinctive word or construction close together.
 - **Unclear antecedents.** A "he" or "it" that could point at two things.
@@ -31,6 +32,8 @@ one in the text before noting it.
 Plot, pacing, or genre, and style choices the style sheet records or the
 book makes consistently on purpose (fragments in a spare voice, dialect
 spellings). A pattern the author uses throughout is voice, not error.
+
+Group symptoms of one underlying problem into a single note. Use the highest applicable severity.
 
 ## Severity
 

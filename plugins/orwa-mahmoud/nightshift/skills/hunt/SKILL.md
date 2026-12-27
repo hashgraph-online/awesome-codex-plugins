@@ -1,7 +1,9 @@
 ---
 name: hunt
-description: Compose a shift from the ready catalog under one time budget, guided or automatic, reviewed first or run directly.
+description: Turn a request like "improve this project for 5 hours" into a shift from the ready catalog and start it, asking only for the hours when they are missing.
 license: MIT
+metadata:
+  internal: true
 ---
 
 Compose a shift for the host-opened project: settle the work, the ending, and the hours, then
@@ -19,28 +21,36 @@ directory persists between calls. Each `$NS/...` path below is where the current
 
 Read `$NIGHTSHIFT_PLUGIN_ROOT/skills/nightshift/references/compose/execution-modes.md` before composing: it
 carries the state map, who selects work, when the clock starts, direct-mode authority, the tooling
-policy, and how several entries become one shift. If `$NS/` does not exist yet, tell the owner to
-run Setup, then return.
+policy, and how several entries become one shift. If `$NS/` does not exist yet, run the Setup skill
+(at most four questions) first, then continue with the same sentence.
+Never send the owner away to run Setup.
 
 ## 0. Read the sentence first
 
 The owner's sentence is binding intent. There is no keyword list.
 
-A time budget, an actionable objective, and clear direct-execution intent — regardless of
-wording — are a complete prompt: compose it and run it. Examples of a complete prompt:
+An actionable objective with a number of hours, regardless of wording, is a complete prompt:
+compose it and run it. Examples of a complete prompt:
+*"enhance my project for 5 hours"*;
 *"use the next 20 hours adding features and enhancing existing ones"*;
-*"8 hours clear lint and test debt"*; *"make checkout less ugly, run it"*.
+*"8 hours clear lint and test debt"*.
 
-- Complete → Automatic, run directly. Do not offer catalog cards. Do not ask who selects, when to
-  start, or "same as last time." Write the shift policy from existing tools, no new elevation, and
-  remembered verification, unless the sentence already granted a policy or allowance.
-- Incomplete → Ask only a field that is still missing, then continue.
+- Complete → Automatic. Do not offer catalog cards. Do not ask who selects, when to start, or "same
+  as last time." It runs directly under the resolved `shift.execution` (`run-direct` unless the
+  owner chose otherwise, or the sentence asks to see it first). Write the shift policy from the
+  resolved tooling policy, no new elevation, and remembered verification, unless the sentence
+  already granted a policy or allowance.
+- An objective with no hours → ask exactly one question, *"How many hours?"*, and offer nothing
+  else in it. The hours are the owner's; never choose them. Then continue as a complete prompt.
+- Any other incomplete prompt → Ask only a field that is still missing, then continue.
 - The owner asked to pick from the menu, or named Guided → section 1.
 
 ## 1. Ask who selects
 
-Entries live one per file in `$NIGHTSHIFT_PLUGIN_ROOT/skills/nightshift/references/compose/shifts/`.
-**Start with what the catalog holds, not with every contract in it:**
+Entries live one per file, in group folders under the shipped tree at
+`$NIGHTSHIFT_PLUGIN_ROOT/skills/nightshift/references/compose/shifts/`, and the owner's in the
+catalog folders [Owner knobs](https://github.com/orwa-mahmoud/nightshift/blob/main/docs/knobs.md#catalogs) describes. A folder's `README.md` names the group and is not an entry. **Start with what the catalog holds, not with
+every contract in it:**
 
 ```bash
 "$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns" catalog-index
@@ -50,15 +60,16 @@ One line per entry — slug, ending, title, purpose — read straight from the f
 An entry added today is discovered today, and one that was deleted stops being offered. There is no second list to keep in
 step, and the helper ranks nothing: which entries suit the objective is your judgement.
 
-**Then read in full only the entries you are actually going to use.** A complete objective needs
-the two or three contracts it names, not thirty. Read a contract before you compose it — its
+**Then read in full only the entries you are actually going to use** —
+`ns catalog-index --path <slug>` prints the file in force, an owner's entry included. A complete
+objective needs the two or three contracts it names, not thirty. Read a contract before you compose it — its
 ending, refusals, verification and supported stacks bind the shift, and none of that is in the
 index line. `shift-catalog.md` beside the folder explains the two endings and
 carries the Maintainer night preset; it does not list the entries.
 
-If the helper is missing or fails, list the directory and read the entries yourself: discovery is
-the point, and a job that exists in the folder but never reaches the owner is the failure to
-avoid.
+If the helper is missing or fails, walk that shifts tree and read the entries yourself: every
+`.md` file except a folder's `README.md`. Discovery is the point, and a job that exists in the
+tree but never reaches the owner is the failure to avoid.
 
 Offer two first-class modes when the prompt did not already choose:
 
@@ -79,11 +90,10 @@ work target cannot be resolved, work-mode is missing or malformed, or `$NS/recei
 not a usable directory. Never `git init` a notes folder to get past a refusal.
 
 The GitHub issue-hunt entry is offered with the rest of the catalog. It consumes only
-drafting-table entries the Import issues skill created (canonical Source URL and
-`Status: proposed`); list them by reading `$NS/staging/drafting-table.md`. Promote a selection by cutting
-the item — never a copy — with
-`"$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns" import-issues --promote …`,
-or do the cut here when that helper cannot parse the file.
+drafts the Import issues skill created (canonical Source URL and `Status: proposed`); list them with
+`ns draft list` and read each with `ns draft show <id>`. Put a selection into the list with
+`ns draft plan <id>,<id> --punch-list`, which marks each draft planned. An import with review flags
+other than `none` stays a draft unless the owner overrides after seeing the flags.
 It does not replace defect hunt or product evolution, and never searches or writes back to GitHub.
 Never select it when work mode is artifact.
 
@@ -94,16 +104,15 @@ Never select TODO and FIXME debt when work mode is artifact.
 Never select coverage hunt when work mode is artifact.
 Never select tooling quality-debt entries when work mode is artifact.
 
-`ns normalize-output` and `ns inventory` are read-only reports a shift may
-lean on when the host carries them — if present, optional, never required. The first turns a
-supported tool format into one compact summary for the receipt and the ledger; the second lists
-each workspace package's manager, lockfile, declared scripts, configs, and which named tools are
-runnable. Automatic composes and works a shift without either.
+`ns normalize-output` is a read-only report a shift may lean on when the host carries it — if
+present, optional, never required. It turns a supported tool format into one compact summary for
+the receipt and the ledger. Automatic composes and works a shift without it.
 
 ## 2. Ask when execution starts
 
-When the prompt did not already carry clear direct-execution intent, ask
-**review first, or run directly?** — a choice independent from Guided or Automatic.
+A complete prompt never asks this: it follows the resolved `shift.execution` (`run-direct` unless
+the owner chose otherwise). A Guided or incomplete prompt asks **review first, or run directly?**,
+prefilled from `shift.execution` — a choice independent from Guided or Automatic.
 
 - **Review first** — discovery stays read-only and the clock starts only after approval.
 - **Run directly** — start the clock once the tooling policy is settled and do not pause after
@@ -115,8 +124,8 @@ When the prompt did not already carry clear direct-execution intent, ask
 This is composition's one question for tonight's policy — Start never asks it. On a complete
 Automatic prompt, skip the question and write the safe defaults from `execution-modes.md`, parking
 any elevation gap. **The tooling policy is the owner's standing answer, not a default to re-pick:**
-read the resolved value and carry it. Only when the owner has no explicit persistent choice does a
-complete prompt run under existing tools. A saved `auto-add` or `review-missing` survives an
+read the resolved value and carry it. With no explicit persistent choice, a complete prompt runs
+under the built-in `auto-add` (existing-tools in artifact mode). A saved `auto-add` or `review-missing` survives an
 objective that says nothing about tooling; a tonight-only `existing-tools` in the prompt overrides
 it for that shift alone and changes nothing persistent. Carrying a policy forward grants no new
 elevation — an allowance is still the owner's to give. Otherwise ask **before scanning**, and
@@ -174,7 +183,9 @@ it; the owner's words become their own sub-bullet:
 
 The entry's rules stay above it untouched. They enforce the shift contract — assert behaviour
 rather than counts, gate green at every commit or artifact receipt, never silence instead of
-fixing — and owner text adds constraints rather than replacing them.
+fixing — and owner text adds constraints rather than replacing them. When an entry says what
+`## Gates` contains, write that into the plan. When its item closes the plan, paste that item
+last under `## Items`, so the plan shows it.
 
 ## 6. Review or cut
 
@@ -184,12 +195,19 @@ of the resolved workspace and work target, the shift policy, why each entry serv
 objective, overlaps removed, rejected alternatives, and the stopping rule.
 This is the last look before anything is armed. Write nothing before approval.
 
+With the preview, ask one planning-depth question: "Before I write
+these, want any of: evidence lines, an edge-case pass, a pre-mortem, an ordering and risk check, or
+research? The default is none." Ask once per compose, never in run directly, and take one answer.
+For the options picked, read `$NIGHTSHIFT_PLUGIN_ROOT/skills/nightshift/references/plan/menu.md`
+and run only those; the order holds only the lines the owner keeps. A yes to shift-wide evidence
+goes into tonight's policy under `receipts.evidence`. Evidence shows the work. check off leaves the tick alone, report names a missing file, and block keeps the stop open.
+
 In **run directly**, do not ask again: write the order and immediately cut it into the active
-shift. Record significant discovery and selection decisions in `$NS/inbox/parking-lot.md`.
+shift. Record significant discovery and selection decisions as decision files.
 
 On approval, run `"$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns" scaffold work-orders`, which creates
 `$NS/staging/work-orders.md` from its template the first time and keeps it after, then append to it —
-hunt's own file; the drafting table stays the owner's room. Never clobber orders already sitting
+hunt's own file; the drafts stay the owner's. Never clobber orders already sitting
 there — append below them:
 
 ```text
@@ -221,20 +239,21 @@ do not leave an empty order heading behind), put only the item under `## Items` 
   keeps any already there;
 
 - write `$NS/run/deadline` as a UNIX epoch from the recorded hours — `date +%s` plus hours*3600 on
-  POSIX, or `Get-NSUnixTime` plus hours*3600 after
-  `Import-Module "$NIGHTSHIFT_PLUGIN_ROOT\lib\Nightshift.psm1" -Force` on native Windows;
+  POSIX, or `[DateTimeOffset]::UtcNow.ToUnixTimeSeconds()` plus hours*3600 on native Windows;
 - **arm the gate** with `touch "$("$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns" path armed)"` on POSIX, or
   `New-Item -ItemType File -Force (& "$NIGHTSHIFT_PLUGIN_ROOT\runtime\windows\ns.ps1" path armed)` in native Windows PowerShell;
 - log the start and run the binding probe (`: nightshift-binding-probe` on POSIX,
   `$null = 'nightshift-binding-probe'` on native Windows);
-- classify Codex `$NS/run/.shift-session` line 1 with `ns_codex_identity_kind` from
-  `$NIGHTSHIFT_PLUGIN_ROOT/lib/lib.sh`, or `Get-NSCodexIdentityKind` after importing
-  `Nightshift.psm1` on native Windows, before arming the watchman or beginning item work;
+- record this project once with `"$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns" projects add` on POSIX, or
+  `& "$NIGHTSHIFT_PLUGIN_ROOT\runtime\windows\ns.ps1" projects add` in native Windows PowerShell
+  (a second time changes nothing);
+- run `ns start-preflight --phase bind` and act on its verdicts as the Start skill does, before
+  arming the watchman or beginning item work;
 - **arm the watchman** as the Start skill requires, with `ns start-watchman` for this host; never
   begin item work unless it reports the watchman armed.
 
 An empty `## Items` section still keeps the Shift contract and Gates; they bind the cut item.
-Record leftover campaign rules in `$NS/inbox/parking-lot.md` when they are not this order's.
+Record leftover campaign rules as decision files when they are not this order's.
 
 On **later** — the order stays parked in `$NS/staging/work-orders.md` with its hours, costing nothing. It
 arms nothing and the gate stays inert. Start (`/nightshift:start` on Claude Code, or ask Nightshift

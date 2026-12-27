@@ -20,22 +20,39 @@ resume rules: `skills/_shared/gate-contract.md`. Interview mechanics:
 
 A recommendation closes an `rnd`; coverage of a declared scope closes a
 `research`. Both belong to vision. An `evidence` records one external material
-and belongs to knowledge. Market discovery that feeds an `mrd` → `brd` → `urd`
-requirements chain belongs to `skills/_shared/tracks/requirements-cascade.md`.
+and belongs to knowledge. Market discovery is `research`; its findings
+feed the Stakeholders and Operational Concept sections of a `prd`.
 A proposed technical choice belongs to the decision instrument.
 
 Gate order: `research.frame` → `research.gather` → `research.conclude`.
-`/archcore:plan research` and `/archcore:document research` enter frame and
-select the investigation type by the closing test below; neither command exposes
-`rnd` or `evidence` as an entry. WHEN `/archcore:document research` supplies one
-external material and no investigation, frame records `artifact_type: evidence`,
-creates no investigation, and continues at gather, which exits there. `research.spike` remains the conductor's separate
-entry for an `empirical` Π source; its code is throwaway.
+`/archcore:plan <topic>` enters frame for a new investigation, and
+`/archcore:document <subject>` enters frame for a supplied report or material;
+both select the investigation type by the closing test below. WHEN
+`/archcore:document` supplies one external material and no investigation, frame
+records `artifact_type: evidence`, creates no investigation, and continues at
+gather, which exits there. `research.spike` remains the conductor's separate
+entry for a `feasibility` unknown; its code is throwaway.
 Spike code MUST NOT merge into the mainline.
 
 Gates check recorded content, not the method the executor used. Scope
-(`research`) or Approach (`rnd`) records the method used. Each gate budget is
-an expert maximum; auto mode uses the shared ceiling.
+(`research`) or Approach (`rnd`) records the method used. Each gate budget caps
+its gate inside the 5-question per-invocation ceiling of
+`skills/_shared/elicitation-contract.md`.
+
+Closing-test examples (non-normative):
+
+| Request | Type | Why |
+|---|---|---|
+| "Collect the licence terms of every dataset we ingest" | `research` | coverage of a declared scope; no choice is pending |
+| "Map how the three auth services issue tokens today" | `research` | a territory to cover |
+| "Compare Kafka, NATS, and SQS and recommend one for the event bus" | `rnd` | a named candidate set closes on a recommendation |
+| "Should we keep Postgres or move to DynamoDB for sessions?" | `rnd` | a pending decision |
+| "`research` queue brokers: Kafka, NATS, SQS" | `research` | the leading slug requests the type; the candidates are scope |
+
+Vision exits: a `research` closes when its Synthesis is current and a consumer
+cites it; an `rnd` closes when the decision it informs is recorded as an `adr`
+or the user defers or stops it. The closing report of `research.conclude` names
+that exit.
 
 ## Entry and resumption
 
@@ -44,13 +61,13 @@ an expert maximum; auto mode uses the shared ceiling.
 3. On a supported engine, include `research`, `evidence`, `rnd`, `idea`, and `prd` in the duplicate check.
 4. On an older engine, use `rnd`, `idea`, and `prd` in the duplicate check.
 5. If a result is global, load `skills/_shared/globals.md`.
-6. If the request is an explicit `evidence` entry, fix the artifact type to `evidence`, subject to the compatibility fallback.
+6. If the request is an explicit `evidence` entry, or names `rnd` or `research` as an explicit type request per `skills/_shared/gate-contract.md`, Entry terms, fix the artifact type to that type, subject to the compatibility fallback. A request that leads with the slug `research` requests the type `research`, even when it names candidates or supplies one external material.
 7. Otherwise, if the request names a pending decision or a set of candidates to choose between, select `rnd`; a supplied report that ends in a recommendation names a pending decision.
-8. Otherwise, select `research`. The path name `research` selects this instrument, not the type.
+8. Otherwise, select `research`.
 9. Record the artifact type in the artifact's `artifact_type` state field per `skills/_shared/gate-contract.md`.
 10. If an existing artifact has no `artifact_type`, derive the artifact type from its filename type.
 11. Keep the existing artifact's type on resume; the closing test does not convert an existing `rnd` or `research`.
-12. If a complete matching local artifact exists and the request does not ask to redo, refresh, or extend it, exit without writes.
+12. If a complete matching local artifact exists, the request does not ask to redo, refresh, or extend it, and every consumer edge the request or context identifies exists, exit without writes.
 13. If a matching local draft exists, resume it at its earliest unmet check.
 14. If the request asks to redo, refresh, or extend a complete matching artifact, resume that artifact at `research.gather` and record the request under Clarifications.
 
@@ -58,8 +75,9 @@ Create each artifact with composed `content`; do not create an empty template
 and fill it in a second call. A ready report supplies frame inputs without a
 frame interview. An explicit material supplies the frame for standalone
 `evidence`; record that fact under Clarifications in the evidence draft.
-This entry needs no parent investigation. A global match is read-only
-context, never a write target or relation endpoint.
+This entry needs no parent investigation. A global match is context: the
+evidence is written to the local project, and a relation never joins a local
+and a global document.
 
 ## Evidence writes
 
@@ -71,10 +89,14 @@ material even without a consumer. Raw material stays outside `.archcore/`; store
 its locator and extract. After promotion, the source row keeps the external
 locator; it does not name the `evidence` document.
 
+**Quote check.** Before any `create_document` with type `evidence`, call `search_documents` with one Extract sentence as `content`, `match="exact"`, `types=["evidence"]`, and `source="local"`. Take the sentence from one line, without Markdown markup: the match is a case-insensitive literal substring, so a line break or changed spacing misses. A search result is a snippet and usually lacks the Locator, so read each hit with `get_document` before comparing. IF the hit's Locator `Address:` names the same material, THEN reuse that document, create none, and still add each requested edge.
+
+On a redo, refresh, or extend resume, a Finding that a newer source refutes is not deleted. Move it to an optional `## Superseded Findings` section with its original text, the date (YYYY-MM-DD), and the replacing source — a Sources row or an `evidence` path — and write the replacement in Findings.
+
 Evidence produced during an investigation follows this sequence inside gather:
 
 1. Record the intended evidence path and first relation endpoints in the parent draft's `deferred` state before creating evidence.
-2. If the material already has a local evidence document, reuse that document.
+2. If the quote check finds a local evidence document for the material, reuse that document.
 3. Otherwise, call `create_document` with type `evidence`, status `draft`, and composed `content`.
 4. Check `list_relations` for the intended edge before adding it.
 5. If the edge is absent, call `add_relation` with `supports` or `contradicts`, from evidence to the local investigation.
@@ -92,12 +114,13 @@ They are separate MCP calls, not a transaction. Write failure handling:
 Standalone evidence follows this sequence:
 
 1. Compose Locator, Extract, and Notes.
-2. Call `create_document` with type `evidence`, status `draft`, and that `content`.
-3. Include `artifact_type: evidence` and the satisfied frame in the state block of that draft.
-4. If the request or context identifies a local consumer, include the intended edges in `deferred` at creation, then follow the relation check and write sequence above.
-5. If no consumer is identified, create the draft without an edge, report that fact, and ask no frame question.
-6. If an intended edge fails, keep its endpoints in the evidence draft's `deferred` field and leave gather open; the same read-before-retry rule applies.
-7. After successful completion, remove the state block at gate close.
+2. Run the quote check. IF it finds the material and the request or context identifies a local consumer, THEN run steps 4–6 of the sequence above from the reused document and skip steps 3–6 here. IF it finds the material and no consumer is identified, THEN report that document and stop without a write.
+3. Call `create_document` with type `evidence`, status `draft`, and that `content`.
+4. Include `artifact_type: evidence` and the satisfied frame in the state block of that draft.
+5. If the request or context identifies a local consumer, include the intended edges in `deferred` at creation, then follow the relation check and write sequence above.
+6. If no consumer is identified, create the draft without an edge, report that fact, and ask no frame question.
+7. If an intended edge fails, keep its endpoints in the evidence draft's `deferred` field and leave gather open; the same read-before-retry rule applies. If the evidence is an `accepted` reused document, report its missing endpoints instead of writing state.
+8. After successful completion, remove the state block at gate close.
 
 Relations are not bound to a category. `supports` points from material to the
 statement it backs; `contradicts` points from challenger to disputed statement;
@@ -159,6 +182,7 @@ never by the track.
   - blocking: evidence created for an investigation has its first `supports` or `contradicts` edge before gate close.
   - blocking: no intended evidence write or relation remains pending; standalone evidence without an identified consumer needs no edge.
   - advisory: findings follow the evidence and assumption rules in `skills/_shared/precision-rules.md`.
+  - advisory: on a redo, refresh, or extend resume, every refuted finding sits in `## Superseded Findings` with its date and replacing source; none is deleted.
 - Next: exit for standalone evidence; otherwise `research.conclude`.
 
 ### gate: research.conclude
@@ -185,7 +209,7 @@ never by the track.
 ### gate: research.spike
 
 - Purpose: Run a timeboxed empirical probe — answer one question only building
-  can answer, then hand the revised Δ back to the conductor.
+  can answer, then hand the revised claims back to the conductor.
 - Entry conditions:
   - skip_when: existing evidence (code, git history, `.archcore/`, recorded
     measurements) already answers the empirical question.
@@ -202,9 +226,9 @@ never by the track.
 - Exit checks:
   - blocking: the rnd draft holds the sections Goal, Questions, and Findings
     only, with the probe outcome recorded under Findings.
-  - blocking: the closing report states the probe outcome and the revised Δ
-    handed to the conductor.
+  - blocking: the closing report states the probe outcome and the revised
+    claims handed to the conductor.
   - blocking: no spike code was merged into the mainline; the report names
     where the throwaway code lives or states that it was discarded.
-- Next: exit — the conductor re-enters Derivation per
+- Next: exit — the conductor re-runs Selection per
   `skills/_shared/delta-routing.md`.

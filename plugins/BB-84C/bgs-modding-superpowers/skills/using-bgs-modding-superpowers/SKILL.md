@@ -28,7 +28,9 @@ for dev-log and release-changelog maintenance.
 | `curating-bgs-modpack` | Whole-pack incremental build strategy; "plan the pack", "batch strategy", "rollback point", "naming convention", "declare 风格", "策展整合包", "整合包规划" |
 | `diagnosing-bgs-problems` | It broke — symptom-first triage; "CTD", "crash log", "FPS drop", "stuttering", "Buffout", "freeze", "won't start", "崩溃", "掉帧", "卡顿" |
 | `testing-bgs-modpack` | Proactive post-install verification of a batch; "test the pack", "verification", "post-install check", "is it stable", "what should I test", "测试整合包", "验证安装" |
-| `xedit-automation` | Any task involving `.esp/.esm/.esl` plugin files, FormIDs, masters, conflicts, ESL flagging, ITM/UDR cleaning, Pascal scripts |
+| `using-bgs-scene` | “Show the whole interior”, “overview of the authored map”, “see people outside”, “quality lighting”, “add or swap a prop without reloading”, 大室内、全图、外景人物、实时预览 |
+| `comparing-bgs-mod-visuals` | “What changed on screen with this one mod?”, “同机位对比这个模组开和关” — Skyrim SE / Fallout 4, authorized T3 only, temporary clone and heatmap; not a new MCP tool |
+| `xedit-automation` | Rank cells, export world placements, trace actor appearance, or work with `.esp/.esm/.esl` plugin files, FormIDs, masters, conflicts, ESL flagging, ITM/UDR cleaning and Pascal scripts |
 | `xedit-conflict-audit` | "Why is this override not winning?", "Which plugins overlap on this record?", "Is this load order safe?" |
 | `writing-bgs-load-order` | Reading/editing/generating `plugins.txt` or `loadorder.txt`; enabling/disabling/reordering/adding/removing plugins; launching xEdit with a custom plugins file; "load order", "enable this plugin", "disable that plugin", "what does the asterisk mean" |
 | `using-bgs-translator` | Translate a Bethesda plugin's text to another language; "translate this mod", "汉化这个 mod", "localize mod to chinese", "build SST for", "use my LLM to translate plugins" |
@@ -54,11 +56,11 @@ with `code: "not_ready"` if you call them before the daemon is ready.
 | Tool | Use |
 |---|---|
 | `xedit_status` | Pure read. Returns `{ status: "not_started" \| "starting" \| "ready" \| "failed", ... }`. Never modifies state. Use this to POLL while waiting for a launch. |
-| `xedit_start` | Kicks off an asynchronous daemon launch if not already starting/ready. Returns immediately. Accepts optional overrides: `{ launcherPath?, gameMode?, dataPath?, pluginsFile?, moProfile? }`. Use `dataPath` (MO2 `gamePath + "\\Data"`) to override xEdit's registry-discovered platform path; use `pluginsFile` to point at a custom load order (see `writing-bgs-load-order`). The launch itself takes 60-240s; that work happens in the background. |
+| `xedit_start` | Starts a daemon in the background. In managed MO2 mode, pass `moRoot`, `moProfile`, `gameMode`, and `dataPath`; the supervisor can start the selected profile from cold and restore it on MO2 exit. Add `launcherPath` only if needed, or `pluginsFile` for a custom roster. Stock read-only uses an approved physical Data directory. |
 | `xedit_health` | When ready: sends `system.ping` through the named pipe to catch zombies. After a flush exit timeout, rechecks the retained managed PID so a delayed normal exit can clear lifecycle state without force. |
 | `xedit_dirty` | Returns xEdit dirty state plus authoritative contract-0.23 pending-rename readback when available, with a local fail-closed fallback for older daemons. Pending saves remain visible even when daemon dirty state is false. |
 | `xedit_flush` | Contract-0.23 durability boundary. Requires consent, drains pending renames, validates the response, waits for the managed daemon's promised self-exit, and reports complete, partial, or unknown outcome. Failed in-band renames get one final exit-time retry; fresh-daemon readback decides durability. |
-| `xedit_stop` | Stops the daemon and clears MCP runtime state. It refuses unsaved edits or pending-shutdown saves unless `force: true` is explicitly chosen; forced abandonment is reported and audited. |
+| `xedit_stop` | Stops the daemon and clears its MCP session. MO2 previews can use `discard: true` with the explicit session ID to discard only verified new unsaved test plugins. It refuses dirty existing plugins or pending saves on that route; `force: true` is separate and accepts broader loss. |
 | `xedit_restart` | Stops the daemon with the same dirty/pending-save safety, then kicks off a fresh async launch. Use only when no pending save is tracked; `force: true` is explicit abandonment, not a flush. |
 
 ### Domain tools (6) — require ready, fast-fail otherwise
@@ -75,21 +77,30 @@ with `code: "not_ready"` if you call them before the daemon is ready.
 ### Canonical lifecycle pattern (do this every session that touches xEdit)
 
 ```
-1. xedit_start({})                  -> { status: "starting" }      (or "ready")
-2. xedit_status({})                 -> poll until status="ready"   (sleep 5-15s between calls)
-3. xedit_health({})                 -> confirm responsive=true
-4. xedit_session({}) / xedit_*      -> normal domain work
-5. xedit_dirty({})                  -> check dirty state and pendingShutdownSave
-6. xedit_flush({})                  -> when pending > 0, drain + confirm daemon self-exit
-7. xedit_start({ ... })             -> fresh daemon for persistence readback after flush
-8. xedit_stop({}) / restart({ ... }) -> only when no dirty or pending state exists
+1. xedit_status({})                     -> inspect existing daemon without launching
+2. If idle, xedit_start({ ...target })  -> pass the intended instance or stock read-only target
+3. xedit_status({})                     -> poll at spaced intervals until ready
+4. xedit_health({}) / xedit_session({}) -> confirm responsiveness and target identity
+5. xedit_call({ command: "files.list", args: {} }) -> verify roster, then read a known record
+6. xedit_dirty({})                      -> inspect before any authorized lifecycle change
+7. xedit_flush({})                      -> consented MO2 write session only, if pending saves
+8. xedit_start({ ...target })           -> fresh daemon for persistence readback after flush
 ```
 
-NEVER call a domain tool in a tight loop expecting it to "wait." If
-`xedit_status` reports `status: "failed"`, surface `data.error` to the user and
-stop — common causes are MO2 not running visibly, the Python plugin not loaded,
-the xEdit binary missing, or xEdit's automation-serve tripping on the active
-load order.
+DSH uses one `bgs-mo2` and one `bgs-xedit` for all instances. Use
+`mo2_session({})` to inspect the current binding and `mo2_session({ mo2Root,
+profile })` to select the intended instance before running MO2 tools. That
+selection does not retarget an existing xEdit daemon. On DSH, `xedit_start`
+requires explicit target arguments. Other hosts may retain configured defaults.
+Keep the returned `xs_…` ID for every later call. Large MO2 profiles can take several minutes on cold start; wait for `ready`, not just a running window. See `xedit-automation` for target and live roster checks. To preview a `FE…` light or `FD…` medium record in 0.13.2, use its live filename and full FormID. Route scene and streaming camera questions to `using-bgs-scene`; support depends on the installed release and game.
+
+Do not use domain tools as a wait loop. If the launch fails with a missing or
+mismatched target, inspect `data.error` and the requested root, profile, Data,
+executable and roster. Correct the inputs, use the same MCP entry, and repeat
+readback. If a process may still be running, confirm ownership and disposition
+before attempting another launch. If an existing or foreign process differs,
+do not treat its data as the requested target or force-close it. Report any
+unresolved blocker. Do not create a per-game server, launcher or environment copy.
 
 The structured daemon-command and workflow reference now lives in KB records.
 Use `bgs_kb_query` / `bgs_kb_get` for deep reference retrieval; the old

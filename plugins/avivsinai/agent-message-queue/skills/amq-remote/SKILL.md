@@ -1,7 +1,7 @@
 ---
 name: amq-remote
-version: 0.85.0 # x-release-please-version
-description: Let the owner reach this running agent from Buzz, on the phone or in Buzz Desktop. Use when the user types /amq-remote, /amq-remote --native, /amq-remote off, or /amq-remote status, or asks to control this session from Buzz. Not for AMQ messaging between agents (use amq-cli).
+version: 0.287.0 # x-release-please-version
+description: "Connect the current session to its owner channel, inspect or disconnect its binding, or change session mirroring. Use for /amq-remote or $amq-remote and their native, off, status and mirror operations."
 metadata:
   short-description: Reach this agent from Buzz
   compatibility: claude-code, codex-cli
@@ -9,81 +9,35 @@ metadata:
 
 # AMQ Remote
 
-`/amq-remote` gives this session its own Buzz agent, "AMQ: <name>", with its
-own DM. The owner DMs that agent from the Buzz phone app or Buzz Desktop.
-Several sessions can be connected at once; each has its own agent.
+Give this session its own private Buzz channel (one machine agent per machine in `amq-remote serve`). Full reconnect and setup details live in [cmd/amq-remote/README.md](https://github.com/avivsinai/agent-message-queue/blob/main/cmd/amq-remote/README.md) and `amq-remote --help`.
 
-- **Default (AMQ mailbox).** Each DM arrives as an AMQ message from `buzz` in
-  this agent's inbox. This agent answers with `amq reply --id <id>`, and that
-  reply is shown in the DM. A reply with `--kind status` shows as progress;
-  any other reply is the final answer. No Stop hook and no wake are needed.
-  Noticing the message is this agent's own business (a wake, a built-in
-  consumer, monitor, or the next drain).
-- **`--native`.** For a session that is not on AMQ: each DM is typed into
-  this exact conversation, and the harness's own final answer goes back.
-  On Claude Code it needs the AMQ Stop hook.
+## Modes and boundaries
 
-Run the steps in order. When a step says to stop, show the user the
-command's own message. Do not work around a refusal.
+- **Default (AMQ mailbox).** Owner messages arrive from `buzz`; answer with `amq reply --id <id>` (`--kind status --notify passive` for progress; any other reply is the final answer). No Stop hook or wake is required.
+- **`--native` (non-AMQ session).** Messages are typed into this exact conversation. Claude Code needs the AMQ Stop hook. A Claude Code link session grant also needs the prompt hook (`amq-remote claude install-prompt-hook` / `uninstall-prompt-hook`), which only the owner installs — **never install it without the owner's explicit yes**.
+- **Channel isolation.** A different session never receives another session's channel.
+- **Status line.** `amq-remote statusline [--plain] [--session <id>]` reads only binding files and exits 0. AMQ never edits the user's `statusLine` setting.
+- **Trust limit.** `~/.amq/remote/machine/` holds the machine agent's key; the owner's grant stays valid until its signed end date (even if copied) unless revoked on the relay.
 
-## `/amq-remote` (connect)
+## Connect (`/amq-remote` or `$amq-remote`)
 
-1. **Tools.** Run `command -v amq-remote amq-acp`. If either is missing, tell
-   the user to run `brew install avivsinai/tap/amq`, then stop.
-2. **Bind.**
-   - Default: run `amq-remote attach --self`. It uses `AM_ROOT` and `AM_ME`.
-     If it says this session is not an AMQ participant, offer `--native`.
-   - `--native`: use `$AM_ROOT` when set, else `$HOME/.amq/remote/root`
-     (create it with `mkdir -p`). Run
-     `amq-remote attach --self --native --root "$ROOT"`.
-   If it fails, show its message and stop.
-3. **`--native` on Claude Code only: the Stop hook.** Run
-   `amq-remote doctor --root "$ROOT" --json` and read its `failing` list; the
-   exit code is not the signal. If an entry has `boundary`
-   `native_capability`, tell the user this step adds one Stop hook to
-   `~/.claude/settings.json` (it always exits 0, and
-   `amq-remote claude uninstall-stop-hook` removes it). Ask once, then run
-   `amq-remote claude install-stop-hook`. The default mailbox path never
-   needs this.
-4. **This session's Buzz agent.** Attach printed the session name `<name>`.
-   Run `amq-acp setup --session <name> --out "$HOME/Downloads/AMQ <name>.agent.json"`
-   and show its printed steps: in Buzz Desktop, Agents, then + then Import,
-   pick that file, then Start. If this was the first `/amq-remote` on the Mac
-   (the harness file did not exist before) and Desktop was open, it must be
-   restarted first so it sees the harness. Skip this step when the agent
-   "AMQ: <name>" already exists in Desktop.
-5. Tell the user: "Connected. DM **AMQ: <name>** from the Buzz app or
-   Desktop."
-   - Default: "DMs arrive in this agent's AMQ inbox. Stop in Buzz stops
-     waiting; a delivered message may still be acted on."
-   - `--native`: "A DM sent while this session is busy waits. Buzz Stop cannot
-     interrupt a Claude turn."
+Run in order; stop and report any refusal:
 
-Codex with `--native`: attach needs `CODEX_THREAD_ID` and a thread loaded in
-the Codex app-server daemon. A session started with plain `codex` is not in
-the daemon; start it with `codex app-server daemon start`, then
-`codex --remote unix://`.
+1. Verify `command -v amq-remote`. If missing, tell the user to run `brew install avivsinai/tap/amq` and stop.
+2. Attach:
+   - Default: `amq-remote attach --self --json` (uses `AM_ROOT` and `AM_ME`). If not an AMQ participant, offer `--native`.
+   - `--native`: if `$AM_ROOT` is unset, create private `(umask 077 && mkdir -p "$HOME/.amq/remote/root")`; then run `amq-remote attach --self --native --root "${AM_ROOT:-$HOME/.amq/remote/root}" --json`.
+   - If exit 6 names `amq-remote claude install-stop-hook`, explain it adds one Stop hook to `~/.claude/settings.json` (`$CLAUDE_CONFIG_DIR/settings.json` if set), ask once, run it, and retry attach.
+3. Report the channel, setup status, and approval carrier using [references/attach-result.md](references/attach-result.md).
 
-## Answering a Buzz DM (default mailbox)
+## Other operations
 
-A message from `buzz` with subject "Buzz DM" is the owner writing from Buzz.
-Do the work, then answer with `amq reply --id <that message id>`. Use
-`--kind status` for an interim update. Keep the final answer short; it is
-read in a chat.
+- **Answer a Buzz DM (`from: buzz`, subject `"Buzz DM"`):** Reply with `amq reply --id <id>` (short for chat; `--kind status --notify passive` for interim updates). A reply from `user` referencing your request is the owner's answer. A message from `amq-remote` labelled `post-uncertain` means the relay has not confirmed your reply; it says whether the reply may still arrive late (outcome unknown) or will not (refused). An ask is posted to Buzz only while it is open. If an image line reads `[image not attached: <name>: <reason>]`, say so and ask the owner to describe it if needed.
+- **`/amq-remote off`:** `amq-remote detach --self` (session keeps running; same channel returns on reconnect).
+- **`/amq-remote mirror on|off|status`:** `amq-remote mirror <on|off|status> --self` (agent-to-human/off is the default; `on` opts into every turn; turns that end while off are not posted later; the mode is kept when the session restarts or reconnects under the same name).
+- **`/amq-remote status`:** `amq-remote bindings` (machine agent status, connected sessions, open permission dialogs).
 
-## `/amq-remote off`
+## Completion check
 
-Run `amq-remote detach --self`. The session keeps running; the Buzz agent
-then answers "Not connected".
-
-## `/amq-remote status`
-
-List `~/.amq/remote/bindings/` (one file per connected session: carrier,
-root, and handle or target).
-
-## Trust limits
-
-The Buzz agent's identity belongs to Buzz Desktop. Its grant has no kind limit
-and no expiry. Archiving the agent does not invalidate a copied key and
-grant; only removing the agent's relay access does that. Buzz "owner only"
-also admits the owner's other agents. See the `amq-acp` README.
+- Connection request: attach JSON interpreted via `references/attach-result.md` or exact refusal reported.
+- Other operations: command executed and its output reported without modifying unapproved harness settings.

@@ -2,6 +2,8 @@
 name: schedule
 description: Print the launchd, cron or Task Scheduler config that starts a shift at a fixed time; registers nothing.
 license: MIT
+metadata:
+  internal: true
 ---
 
 Get the host-opened project ready to start on a clock, then hand the owner the config. Work through
@@ -31,27 +33,25 @@ If the work target cannot be resolved, refuse to print or install a job; a sched
 ## 2. Is there work queued?
 
 A scheduled start works the punch list it finds and **promotes nothing** — parked work orders and
-drafting-table entries stay exactly where they are. So an empty `## Items` means the scheduled run
+drafts stay exactly where they are. So an empty `## Items` means the scheduled run
 does nothing at all, and this is the moment to fix that, not 4am.
 
 Count the open `- [ ]` in `$NS/punch-list.md`:
 
 - **Items present** — say what they are in one line and carry on.
 - **None** — say so plainly and offer the ways to fix it: compose a shift now with
- Hunt (answer **later**, not **now** — a shift started here defeats scheduling it), cut an
- ordinary draft from `$NS/staging/drafting-table.md`, cut a `Status: proposed` import with
- `"$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns" import-issues --promote …`, or write an
- item by hand. Then re-check. Never schedule an empty list without saying it will do nothing.
+ Hunt (answer **later**, not **now** — a shift started here defeats scheduling it), add
+ drafts the owner picks from `ns draft list` (`ns draft plan <id> --punch-list`), imported ones the
+ same way, or write an item by hand. Then re-check. Never schedule an empty list without saying it will do nothing.
 
 A parked work order is not queued work. If one exists, say so: it must be moved into the punch list
 before the scheduled time, because start will not promote it.
 
 ## 3. Will the permissions hold?
 
-A scheduled run is headless and cannot answer a prompt. On Claude Code, if neither
-`$TASK_ROOT/.claude/settings.local.json` nor `$TASK_ROOT/.claude/settings.json` grants
-frictionless permissions, warn
-once. On Codex the grant travels in the command itself: pass the owner's Codex launch command, as
+A scheduled run is headless and cannot answer a prompt. On Claude Code, the preflight
+(`ns schedule --preflight`) checks the project's Claude Code settings for a frictionless permission
+grant; when it warns that none is granted, pass that warning on once. On Codex the grant travels in the command itself: pass the owner's Codex launch command, as
 the Codex host page (`$NIGHTSHIFT_PLUGIN_ROOT/skills/nightshift/references/hosts/codex.md`)
 spells it, through `--agent`. The generator's preflight warns when a Codex command carries no
 headless grant, and a Codex entry generated without one will stall on the first tool that asks.
@@ -65,7 +65,7 @@ stale markers and arms the shift.
 
 If `$NS/run/.shift-armed` already exists, stop here. This workspace has an active or stale shift,
 not merely queued work. Report that state and point the owner to Status (`/nightshift:status` on
-Claude Code, or ask Nightshift for status on Codex); do not tell them to create a STOP marker just
+Claude Code, or ask Nightshift for status on Codex); never suggest creating a STOP marker just
 to schedule the list. Continue only after the existing shift has been ended or its stale state has
 been diagnosed.
 
@@ -81,7 +81,7 @@ and show its output as it comes:
 # Linux user timers:  --target systemd
 ```
 
-`--preflight` / `-Preflight` checks the agent binary, permissions, resolved workspace, rules, queued work,
+On native Windows the same command prints a Task Scheduler task. `--preflight` checks the agent binary, permissions, resolved workspace, rules, queued work,
 generated paths, and scheduler syntax for Claude Code and Codex. It installs nothing, writes
 nothing under LaunchAgents, and does not enable, start, or register an entry. `--list` shows what
 is already registered for this project; `--remove` prints the command that unregisters it. The
@@ -94,7 +94,5 @@ list is two agents on one shift.
 
 Say where the run's output will land (`$NS/run/scheduled.log`), and
 mention once that the same generator runs from a terminal with no session —
-`ns schedule` is plain shell and spends no model tokens, which is
-what makes it reachable on a day this command is not. On native Windows the equivalent is
-; it likewise spends no model tokens and
-registers nothing. The README carries the full offline note.
+`ns schedule` spends no model tokens and registers nothing, which is
+what makes it reachable on a day this command is not. The README carries the full offline note.

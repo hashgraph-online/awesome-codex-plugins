@@ -1,0 +1,27 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "groundsocial-skills",
+  "version": "1.1.0",
+  "description": "Nineteen social media research workflows on public data from 82 platforms: viral outliers, Reddit pain points, competitor ad teardowns, influencer shortlists, app review insights, trend radar, launch buzz, lead signals, hashtag and music trends, Telegram channels, brand mentions, creator vetting and more.",
+  "author": {
+    "name": "Groundsocial",
+    "email": "support@groundsocial.dev",
+    "url": "https://groundsocial.dev"
+  },
+  "homepage": "https://groundsocial.dev",
+  "repository": "https://github.com/shivanshmehendiratta/groundsocial-skills",
+  "license": "MIT",
+  "keywords": [
+    "social-media",
+    "research",
+    "reddit",
+    "tiktok",
+    "youtube",
+    "instagram",
+    "influencer",
+    "social-listening",
+    "ad-library",
+    "trends",
+    "groundsocial"
+  ]
+}

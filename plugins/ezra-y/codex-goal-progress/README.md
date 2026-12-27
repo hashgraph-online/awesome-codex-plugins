@@ -16,17 +16,13 @@
 
 ## 🆕 Latest update
 
-### v0.3.9 — Compatible with recent Codex updates
+### v0.3.12 — Automatic connection recovery and lighter footprint
 
-**Updated: September 27, 2026**
+- Automatically reconnect and restore the progress bar after long sessions or system sleep.
+- Clear outdated update prompts immediately after upgrading.
+- Reclaim disk space from older versions during upgrades and reduce page and conversation overhead.
 
-- Keep Goal Progress working after recent Codex app updates.
-- Restore progress more reliably when the Codex window takes longer to become ready.
-
-Your existing goals, checklists, progress and display preferences are preserved.
-
-[Release notes](https://github.com/Ezra-Y/codex-goal-progress/releases/tag/v0.3.9) ·
-[Full changelog](https://github.com/Ezra-Y/codex-goal-progress/blob/main/CHANGELOG.md)
+Existing goals, checklists, progress and display preferences are preserved.
 
 ## ✨ Features
 

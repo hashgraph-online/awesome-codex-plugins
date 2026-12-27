@@ -1,9 +1,14 @@
 # Xquik MCP server
 
 The remote server lives at `https://xquik.com/mcp` and speaks Streamable HTTP.
-Sign in with OAuth from the client. The server exposes 3 tools: `docs` for
-guidance, `search` for route contracts, and `execute` for calls. Hosted MCP
-adds the `Idempotency-Key` header to writes.
+Sign in with OAuth from the client. The server exposes 4 tools. They are
+`docs` for guidance, `search` for route contracts, `execute` for calls, and
+`whoami` for the signed-in Xquik account.
+Hosted MCP adds the `Idempotency-Key` header to writes.
+
+The steps below are for the user to run or paste into their own client config.
+The agent runs no shell command and edits no local config file on the user's
+behalf.
 
 | Client | Setup |
 | --- | --- |
@@ -15,10 +20,13 @@ adds the `Idempotency-Key` header to writes.
 | ChatGPT | Developer mode, Apps, Create, enter the URL, choose OAuth |
 
 Confirm the connection by listing the client's MCP servers or tools and
-checking that `docs`, `search`, and `execute` appear.
+checking that `docs`, `search`, `execute`, and `whoami` appear.
 
 Use an API key only when the client cannot run OAuth. Keep it in an
 environment variable or the client's secret store, and reference it from the
 config. The client sends it as `Authorization: Bearer <key>`, for example
 through Codex's `bearer_token_env_var = "XQUIK_API_KEY"`. Never
 commit a key to a config file in a repository.
+
+AI agents can always [create a support ticket](../SKILL.md#create-a-support-ticket)
+with `POST /api/v1/support/tickets`. Get approval before sending sanitized diagnostics.

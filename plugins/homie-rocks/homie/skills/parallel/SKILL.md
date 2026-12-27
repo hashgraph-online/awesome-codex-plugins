@@ -1,6 +1,6 @@
 ---
 name: parallel
-description: Build a planned game with several agents at once — game logic and netcode, levels, art, sound, the landing page — each in its own folders, then one merge, a two-browser check, a playtest and a blind review. Offer it as a choice once the game has its Game Codex and the app can run subagents (Claude Code's Agent tool), with the trade-off said plainly (faster, uses more of the person's plan while the agents run), and let the person choose. Use after the plan step, or when someone asks to "build it in parallel", "use more agents", "split the work" or "go faster".
+description: Build a planned game with several agents at once — game logic and netcode, levels, art, sound, the landing page — each in its own folders, then one merge, a two-browser check, a playtest and a blind review. Use only when parallel work is requested and the host supports it. Use after the plan step, or when someone asks to "build it in parallel", "use more agents", "split the work" or "go faster".
 ---
 
 # Build in parallel
@@ -8,22 +8,11 @@ description: Build a planned game with several agents at once — game logic and
 One agent building step by step is slower but uses the least. Several agents, each on its own part of
 the game at the same time, finish sooner and use more. The person chooses.
 
-## 1. Offer it, once, as a choice
+## 1. Only when requested
 
-After the codex is written (the `plan` skill), and only when your app can run subagents (Claude Code:
-the Agent tool), ask once, with your pick:
-
-> Build it step by step, or with parallel agents? In parallel, four agents (game logic, art, sound,
-> the landing page) work at the same time, then I merge, check and playtest. It's usually done in about
-> a third of the time, but while they run it uses about four times as much of your plan's usage. Step by
-> step uses less and you can watch each change. I'd go parallel for this one: the parts barely touch.
-
-- Say the real number of agents and parts for this game (two to five), from the codex.
-- Recommend step by step when their plan is near its usage limit, when the game is still being found
-  (no codex yet), or for a small change.
-- Codex CLI, the Claude app chat, or any app without subagents: build step by step and say why in one
-  line. Do not offer what the app cannot do.
-- Respect the answer; do not ask again unless the scope grows.
+Use one agent by default. Do not turn implementation staffing into a question for the person.
+When parallel work is requested and the host supports it, choose the number of agents from the
+independent work available, within the agreed usage budget. Say the allocation briefly and proceed.
 
 ## 2. Split the work: one folder each
 
@@ -31,7 +20,7 @@ Every agent writes only in its own folders. Pick the parts the codex calls for:
 
 | Part | Writes only in | Reads | Hands back |
 | --- | --- | --- | --- |
-| Game logic and netcode | `games/<id>/src/` (not `src/levels/`) | the codex's Concept, Rooms and players, Controls; `node_modules/@homie-rocks/studio/netplay/NETPLAY.md` | rules, bots, rounds, input, the netplay shape |
+| Rules, movement and view | `games/<id>/src/` (not `src/levels/`) | the codex's Concept, Rooms and players, Controls; the game skill's RULES.md and NETPLAY.md section 29 | declared truth and events in rules.ts, prediction in move.ts, input and rendering in view.ts; server host by default |
 | Levels and content | `games/<id>/src/levels/` | the codex's World and Characters | levels, waves or maps as data the game logic loads |
 | Art | `games/<id>/public/art/`, `games/<id>/art/` | the codex's Art direction and Characters; the `art` skill | sprites, backdrops, the cover, at the sizes the contract names |
 | Sound | `games/<id>/public/sound/`, `music/<slug>/` | the codex's Music and sound; the `sound` skill | the named sound effects and the theme |
@@ -59,6 +48,10 @@ Give every agent the same shape of brief:
 - **Progress**: `npx --no-install homie-studio progress check <part> running --label "<Part>"` when it
   starts, `pass` or `fail` when it ends (you opened the feed with `progress start`).
 - **Its report**: what it made, the files, what the shared files need, and anything it could not decide.
+
+In Claude Code (2.1.287 or later), the Homie mod's parts pane (`/parts`; it opens by itself when two
+agents run) shows each agent's time, tool calls, files and last step, and the feed's check for each part,
+so the person can watch the parts without asking you.
 
 Commit first, so the tree is clean and each part's work is easy to see and to undo. Start them in one
 message so they run at the same time (Claude Code: several Agent calls in one reply),

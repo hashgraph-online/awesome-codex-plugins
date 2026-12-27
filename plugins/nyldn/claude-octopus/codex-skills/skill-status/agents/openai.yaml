@@ -1,0 +1,5 @@
+interface:
+  display_name: "Status"
+  short_description: "Summarize project progress and identify the next action"
+policy:
+  allow_implicit_invocation: false

@@ -94,6 +94,13 @@ public class UserRole {
 
 **判断依据**：问自己“它是在描述一个状态/属性/概念，而不是一个可独立追踪的对象吗？”——如果是，优先考虑值对象。
 
+**配置型值对象**：YAML / 配置中心的配置结构建模为不可变 VO（运行期只读快照，即使带 id 字段也按值对象对待）。`@ConfigurationProperties` 的绑定位置有两档取舍：
+
+- **严格派（默认推荐）**：绑定类放 app / infrastructure，转换成领域 VO 再进 domain——domain 零 Spring 依赖
+- **务实派**：`@ConfigurationProperties(prefix = "...")` 直接打在 domain 的 VO 上（它是元数据注解，无容器运行时行为），但 `@EnableConfigurationProperties` 激活必须留在 app
+
+务实派仅在团队已接受“domain 可带 Spring 元数据注解”的约定时使用——与本文末尾领域服务「退化版本」是同一取舍逻辑。
+
 ## 聚合（Aggregate）
 
 **定义**：一组需要在同一事务边界内保持一致的领域对象集合。
@@ -171,6 +178,18 @@ public interface IOrderRepository {
 }
 ```
 
+**领域语义化查询**：判断一个查询方法是否合法的标准，是参数表达的是**领域约束**还是**技术细节**：
+
+```java
+// 合法：tokenBudget 是领域约束（上下文预算），如何转成 ORDER BY/LIMIT 是实现细节
+List<ChatMessageEntity> findRecentWithinBudget(String sessionId, int tokenBudget);
+
+// 不合法：LIMIT/OFFSET/索引名是技术细节，不属于领域语言
+List<ChatMessageEntity> findBySql(String sql, int limit, int offset);
+```
+
+LLM 应用「按 token 预算取对话历史」是现成案例：预算、窗口、额度都是领域概念，可以放进仓储契约。配套规则：**查询语义修正收敛在实现层**——调用方拿到的集合顺序/结构必须直接符合领域语义（如对话按时间正序），DESC 取数后反转、多页拼接等修正动作在仓储实现内完成，不让调用方自己补偿。
+
 **关键约束**：
 
 - `save(entity)` 走全量保存（领域行为已在实体内完成状态变更），实现层负责拆 INSERT / UPDATE
@@ -189,6 +208,7 @@ public interface IOrderRepository {
 **实现层建议**：
 - 可以在仓储实现中自行完成 `Redis -> DB -> 回写 Redis`
 - 也可以组合缓存组件，但**不要把技术动作上提到领域接口**
+- 敏感字段（密码 / 密钥 / PII）的加解密属于持久化细节：收敛在仓储实现的 `toPO` / `toEntity` 转换中——领域内操作明文，PO 只存密文；加密组件放 infrastructure（如 `infrastructure/security`），加密前做幂等判断（`isEncrypted` 类标记）防双重加密，加密器与加密标记不出现在领域接口
 
 **映射建议**：
 - 简单同构映射可使用 MapStruct
@@ -227,6 +247,46 @@ public class UserIdentityAdapter implements IUserIdentityPort {
 - Repository：封装本域持久化访问
 - Port：封装外部系统访问
 
+**中间件依赖归位规则**：同一个中间件，按**使用语义**决定归位（以 Redis 为例）：
+
+| 用法 | 语义 | 归位 |
+|---|---|---|
+| 作本域数据缓存（加速读） | 持久化细节 | 收敛在 Repository 实现内部，不出现在任何领域接口 |
+| 作跨实例通信通道 / 分布式状态存储（发布订阅、会话同步、分布式协调） | 外部通信 | domain 定义业务语义 Port，infrastructure 实现，并约定为该中间件的**唯一通信入口** |
+
+Port 方法名用业务语义，不用裸技术动作——`publishSessionSyncEvent` / `loadActiveSessions`，而非 `get` / `set` / `publish`。这样替换中间件只动 infrastructure：
+
+```java
+public interface ISessionPort {
+    void saveSessionMeta(SessionMetaVO meta);
+    List<SessionMetaVO> loadActiveSessions();
+    void publishSessionSyncEvent(SessionSyncEventVO event);
+    void subscribeSessionSyncEvent(Consumer<SessionSyncEventVO> handler);
+}
+```
+
+### 反向通知端口（Notifier）
+
+Port 的依赖倒置还有**第二个方向**：长任务进度、流式输出、人工确认等场景，domain 需要向入口侧回推信息。做法是 domain 定义接口，由 **application / trigger 层实现**（SSE / WebSocket 等 Web 技术在哪层，实现类就在哪层，由 Spring 注入领域服务）：
+
+```java
+// domain 定义：参数只用领域语义类型
+public interface IDeployProgressNotifier {
+    void onStepCompleted(DeployStepVO step);
+    void onFailed(String reason);
+}
+```
+
+红线：domain 的任何签名中不得出现 `SseEmitter` / `ResponseBodyEmitter` / `HttpServletResponse`。命名约定 `{Subject}Notifier` 或 `I{Subject}ProgressPort`。
+
+### 三个接口方向对比
+
+| 接口类型 | 语义 | 定义方 | 实现方 |
+|---|---|---|---|
+| Repository | 本域持久化 | domain | infrastructure |
+| Port | 调用外部系统 / 跨进程中间件 | domain | infrastructure |
+| Notifier / Callback | 向入口侧回推进度与事件 | domain | application / trigger |
+
 ## 领域事件（Domain Event）
 
 **定义**：有明确业务意义的事件，用于表达“领域中已经发生了什么”。
@@ -259,6 +319,18 @@ public interface IDomainEventPublisher {
 1. 业务操作 + 写本地消息/Task 表（同一事务）
 2. 异步任务扫描并投递消息
 3. 消费端完成下游逻辑
+
+**投递强度分级**：不是所有事件都值得 Outbox 的成本，按事件承载的语义分级：
+
+| 事件语义 | 投递要求 | 方案 |
+|---|---|---|
+| 承载业务一致性（订单、资金、库存联动） | 不可丢失 | 本地消息表 / Outbox（上面的可靠投递模式） |
+| 跨实例内存状态同步（会话注册表同步、本地缓存失效通知），丢失可自愈 | 允许丢失 | 中间件 Pub/Sub 轻量投递 + 兜底恢复 |
+
+轻量投递的三条纪律：
+1. 发布动作放在状态写成功**之后**（先写后发，宁可漏发不可错发）
+2. 订阅能力暴露为 Port 方法（`subscribeXxxEvent(Consumer<XxxEvent>)`），由 trigger 的 Listener 发起订阅，Listener 只转发不含业务
+3. 必须有全量恢复 / 对账兜底（实例启动时 `loadAll` 或定时校准）——丢消息靠兜底自愈，这是“允许丢失”成立的前提
 
 ## 领域服务（Domain Service）
 

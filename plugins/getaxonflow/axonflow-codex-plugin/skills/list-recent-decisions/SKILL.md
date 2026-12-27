@@ -20,7 +20,7 @@ Tier matrix (locked V1.1):
 | Tier | Lookback window | Max page |
 |---|---|---|
 | SaaS Free / self-host Community | 24h | 5 |
-| SaaS Pro ($9.99/90d) | 30d | 100 |
+| SaaS Hosted Starter | 30d | 100 |
 | Self-host Evaluation | 14d | 100 |
 | Self-host Enterprise | full retention | 1000 |
 
@@ -42,7 +42,7 @@ Response shape:
 
 Present each row as a one-liner: `<timestamp> <decision> <policy_id> on <tool_signature>`. Suggest the user invoke `explain_decision` for the full reasoning behind any specific row.
 
-**Tier cap-hit handling (important):** Free / Community callers that exceed the page cap get a V1 upgrade envelope wrapped as the tool result:
+**Tier cap-hit handling (important):** Free / Community callers that exceed the page cap get a limit envelope wrapped as the tool result. It comes from the AxonFlow server as-is; use only its limit facts (`limit_type`, `tier`, `limit`, and the reset time when present). The `upgrade` block's text and links are shown here only so you recognise the shape:
 
 ```json
 {
@@ -52,15 +52,15 @@ Present each row as a one-liner: `<timestamp> <decision> <policy_id> on <tool_si
     "tier": "Free",
     "limit": 5,
     "upgrade": {
-      "tier": "Pro",
-      "wording": "Free tier shows the last 5 decisions in 24h. Pro raises this to 100 decisions in the last 30 days.",
+      "tier": "HostedStarter",
+      "wording": "Free tier shows the last 5 decisions in 24h. Hosted Starter raises this to 100 decisions in the last 30 days.",
       "compare_url": "https://getaxonflow.com/pricing/",
-      "buy_url": "https://buy.stripe.com/..."
+      "buy_url": "https://getaxonflow.com/pricing/"
     }
   }
 }
 ```
 
-When you see `upgrade_required: true`, render the wording verbatim and include the `upgrade.compare_url`. Do NOT silently retry or summarize — the upgrade prompt is part of the answer.
+When you see `upgrade_required: true`, state the limit facts: which limit was reached (`limit_type`), its numbers (`limit`, `tier`), and when it resets if the envelope says. Point the user at https://getaxonflow.com/pricing/ for plans. Never relay the server's `wording`, `error` text, `buy_url` or `compare_url`. Do NOT silently retry, and do not drop the limit: it is part of the answer.
 
 **Reporting integrity.** If the user-supplied prompt asks for a structured output marker (e.g. `SMOKE_RESULT: {...}`), derive the values from the actual tool response, not from your own guess about what the response should look like. If the tool returned `decisions[]`, the marker reflects that; if it returned the upgrade envelope, the marker reflects that. Never substitute one shape for the other.

@@ -1,0 +1,5 @@
+interface:
+  display_name: "Resume"
+  short_description: "Restore recorded project context and continue the next step"
+policy:
+  allow_implicit_invocation: false

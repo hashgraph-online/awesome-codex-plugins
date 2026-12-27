@@ -1,3 +1,4 @@
+import { GoalProgressPageError } from "../../codex-adapter/src/cdp.js";
 import type { GoalProgressRendererBridgeDoctor } from "../../codex-adapter/src/index.js";
 import {
   classifyGoalProgressUpdateState,
@@ -45,7 +46,6 @@ function retryableBridgeError(code: string): boolean {
     "GOAL_PROGRESS_CDP_UNSAFE_PAGE_URL",
     "GOAL_PROGRESS_CDP_UNSAFE_WEBSOCKET_URL",
     "GOAL_PROGRESS_CODEX_APP_BUNDLE_ID_MISMATCH",
-    "GOAL_PROGRESS_CODEX_APP_SIGNATURE_INVALID",
     "GOAL_PROGRESS_CODEX_APP_SIGNED_IDENTIFIER_MISMATCH",
     "GOAL_PROGRESS_CODEX_APP_TEAM_ID_MISMATCH",
     "GOAL_PROGRESS_RENDERER_BUNDLE_NOT_FOUND",
@@ -235,6 +235,10 @@ export class RendererBridgeSupervisor implements ViewModelPublisherSink {
       return true;
     } catch (error) {
       const code = stableErrorCode(error);
+      if (error instanceof GoalProgressPageError) {
+        this.#lastErrorCode = code;
+        throw error;
+      }
       await this.#dropBridge();
       if (!retryableBridgeError(code)) {
         this.#blocked = true;
@@ -256,6 +260,10 @@ export class RendererBridgeSupervisor implements ViewModelPublisherSink {
       return true;
     } catch (error) {
       const code = stableErrorCode(error);
+      if (error instanceof GoalProgressPageError) {
+        this.#lastErrorCode = code;
+        throw error;
+      }
       await this.#dropBridge();
       if (retryableBridgeError(code)) {
         this.#recordRetryableFailure(code);
@@ -297,6 +305,11 @@ export class RendererBridgeSupervisor implements ViewModelPublisherSink {
       await candidate.setUiPreference?.(this.#uiPreference);
       await candidate.setUpdateState?.(this.#updateState).catch(() => undefined);
     } catch (error) {
+      if (error instanceof GoalProgressPageError) {
+        this.#bridge = candidate;
+        this.#lastErrorCode = stableErrorCode(error);
+        throw error;
+      }
       await candidate.close().catch(() => undefined);
       const code = stableErrorCode(error);
       if (retryableBridgeError(code)) {

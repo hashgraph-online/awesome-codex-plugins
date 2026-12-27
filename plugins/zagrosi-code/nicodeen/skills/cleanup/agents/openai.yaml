@@ -1,0 +1,5 @@
+interface:
+  display_name: "nicodeen cleanup"
+  short_description: "Remove code clutter while preserving behavior"
+  brand_color: "#E8551E"
+  default_prompt: "Use $nicodeen:cleanup to simplify this code, fix mixed responsibilities, and verify that existing behavior still works."

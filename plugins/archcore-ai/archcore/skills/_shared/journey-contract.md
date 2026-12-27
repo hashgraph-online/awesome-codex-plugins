@@ -1,7 +1,8 @@
 # Journey Content Contract
 
 Plugin runtime asset. Loaded by skills creating journeys: `plan` (the intent
-instrument at `sdd.require`); no `document` mode produces a journey. Companion to `skills/_shared/scenario-contract.md`,
+instrument at `sdd.require`) and `document` when the subject names `journey`
+(its Named type path); no `document` mode produces a journey. Companion to `skills/_shared/scenario-contract.md`,
 `skills/_shared/prd-contract.md`, and `skills/_shared/precision-rules.md`. Engine
 gate: `skills/_shared/actor-subject-compatibility.md`.
 
@@ -24,7 +25,7 @@ sees…" with data in its examples.
 - A wanted outcome with a metric → `prd`
 - A concept and the opportunity it opens → `idea`
 - A rule or an obligation → `spec`
-- A persona and usability requirement on the Sources track → `urd`
+- A persona and usability requirement → `prd` Stakeholders
 
 ## Mandatory sections
 
@@ -56,7 +57,7 @@ Rules:
 
 ## Body cap
 
-**≤ 120 lines**, counted as the `spec` cap is counted. The Archcore CLI reports the
+**≤ 120 lines** over the whole body, headings and blank lines included. The Archcore CLI reports the
 same cap in `@templates/precision.go` (`MaxBodyLines`).
 
 ### Over the cap — split by actor, never compress

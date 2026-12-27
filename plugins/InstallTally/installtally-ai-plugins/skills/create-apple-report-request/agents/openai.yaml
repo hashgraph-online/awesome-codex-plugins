@@ -1,0 +1,4 @@
+interface:
+  display_name: "Create Apple report request"
+  short_description: "Start Apple analytics reports with a temporary Admin key kept on your machine"
+  default_prompt: "Use $create-apple-report-request for my InstallTally iOS app; check what already exists, then guide me through the Admin key step."

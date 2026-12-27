@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "scrapingrabbit": {
+      "command": "npx",
+      "args": ["-y", "scrapingrabbit-mcp@latest"],
+      "env_vars": ["SCRAPINGRABBIT_API_KEY"]
+    }
+  }
+}

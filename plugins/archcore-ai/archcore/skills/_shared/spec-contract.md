@@ -14,15 +14,16 @@ touching the subject reads one authoritative account of how it must behave, inst
 re-deriving it from drifting code or from an ADR (which records only *why*). A spec may
 be written **after** code (capture the behavior of what exists) or **before** it
 (specify what to build). One subject per spec — and **one form**: the same six sections
-regardless of subject.
+regardless of subject. The `surface` value adds `###` subsections under Surface only
+(see Surface profiles).
 
 **Routing gate:** if the document answers *"what should we build and why"* (user
-stories, priorities, success metrics), it is a `prd` (or ISO `syrs`/`srs`) — not a spec.
+stories, priorities, success metrics), it is a `prd` — not a spec.
 If it answers *"what behavior can consumers rely on right now"*, it is a spec.
 
 ## When NOT to write a spec
 
-- Requirements / what is needed and why → `prd` (or ISO `syrs` / `srs`)
+- Requirements / what is needed and why → `prd`
 - Task breakdown / execution order → `plan`
 - Rationale / why a choice was made → `adr`
 - Non-normative reference (tables, registries, glossaries) → `doc`
@@ -53,6 +54,54 @@ If it answers *"what behavior can consumers rely on right now"*, it is a spec.
    non-normative example block (≤ 5 lines, Given/When/Then) anchoring the most
    load-bearing behavior; an example past that allowance belongs in a linked `scenario`
    (`skills/_shared/scenario-contract.md`, `scenario depends_on spec`).
+   WHEN the spec is specified ahead of code at `sdd.design`, Conformance MUST
+   carry a **check map**: one line per Normative Behavior and Failure Behavior
+   clause, `- <n>: <test name or command>` for Normative Behavior clause n and
+   `- F<n>: …` for Failure Behavior clause n. The check map names checks only;
+   the proof commit belongs to the plan task per `skills/_shared/plan-contract.md`.
+   A spec captured after code MAY carry a check map; a spec without one stays
+   conformant. The check map stays outside the body cap.
+
+## Surface profiles
+
+A new spec carries one `surface` value. The value names the main surface of the
+subject and selects the `###` subsections under `## Surface`. The six `##` sections
+stay the same for every value. The Archcore CLI template is the canon for this table:
+`GenerateSpecTemplate` in `@cli/templates/templates.go`.
+
+| `surface` | Subject | `###` subsections under Surface |
+|---|---|---|
+| `behavior` | A feature or flow inside one component | Entry Points · Conditions and Variants |
+| `interface` | A called boundary: API, CLI, library, tool | Operations · Errors · Compatibility and Versioning |
+| `schema` | A stored or exchanged data shape | Entities and Fields · Evolution and Migration |
+| `protocol` | An exchange between two or more parties over time | Parties · Modes and States · Failure Windows |
+| `runtime` | A process, job, or service and how it runs | Configuration · Limits and Health · Modes and States |
+
+Rules for the composing skill:
+
+1. WHEN two values fit one subject, the skill MUST select the first value in the
+   order `protocol` > `schema` > `interface` > `runtime` > `behavior`.
+2. WHEN the version gate below returns `yes`, the skill MUST pass the value as the
+   `surface` parameter of `create_document`.
+3. WHEN the version gate returns `no` or `__NO_CLI__`, the skill MUST compose the
+   subsections of the value in `content`.
+4. WHEN the version gate returns `no` or `__NO_CLI__`, the skill MUST omit the
+   `surface` parameter.
+5. The skill MUST NOT add a `surface` key to an existing spec without the user's
+   confirmation in the review migration batch.
+
+### Version gate
+
+The floor is the first CLI release that ships the `surface` parameter.
+
+```sh
+spec_surface_skill_dir="${CLAUDE_SKILL_DIR:-<absolute dir of the executing SKILL.md>}"
+"$spec_surface_skill_dir/../../bin/cli-gte" 0.16.0
+```
+
+Run the gate once per invocation, before the first `create_document` call for a
+spec. Do not compare versions in prose. If the executor has no shell tool, take
+the `no` branch.
 
 ## Notation
 
@@ -84,6 +133,14 @@ Four rules keep each numbered line strict-EARS conformant:
    second obligation, or buried the actor behind subordinate clauses. Split it,
    or move the qualifier into Constraints & Invariants.
 
+**Traceability.** Traceability applies when the `prd` this spec implements
+carries `## Constraints and Compliance`, or when the request asks to trace
+requirements. WHEN traceability applies, each numbered line in **Normative
+Behavior** and **Failure Behavior** MUST end with the reference of the `prd`
+requirement it fulfils, in the form `(<prd slug> R<n>)`, where `<n>` is the
+number of that requirement line in the `prd`. The `implements` relation links
+the two documents; the reference links each clause to its requirement.
+
 Grade with intent: MUST only where required for interoperation or to prevent harm
 (RFC 2119 §6 — sparingly); SHOULD where deviation needs a weighed reason; MAY for
 true options. Existing conformant plain `X MUST Y` lines need no migration; add
@@ -91,20 +148,23 @@ trigger/state clauses when writing or editing a line whose behavior is condition
 
 ## Body cap
 
-**≤ 120 lines, one number for every path.** Six sections, each a handful of
-numbered/bulleted points — the "reference, don't reproduce" rule (Forbidden section
-below) is what keeps a spec inside the cap even for a complex subject.
+**≤ 120 lines of contract, one number for every path.** The cap counts the five
+contract sections — Purpose & Scope, Surface, Normative Behavior, Constraints &
+Invariants, Failure Behavior — headings and blank lines included. Conformance and
+any section a project adds after it (how to verify, when to revisit, open
+questions) stay outside the count. The "reference, don't reproduce" rule (Forbidden
+section below) is what keeps a spec inside the cap even for a complex subject.
 
-The cap counts the whole body, headings and blank lines included; on the six-section
-form those alone take about 19 lines, so the room for requirements is nearer 100. The
-extra room over the former 80 goes to Normative Behavior / Constraints & Invariants,
-never to reproducing source.
+The cap measures what it exists to signal: whether the contract has more than one
+subject. A verification map or a revisit list says nothing about that, so it does
+not push a one-subject spec into a split. Sections outside the count still obey the
+Forbidden list and MUST NOT restate Conformance.
 
 The separate flagship cap that `/archcore:init` hotspot synthesis carried is folded
 into this default — a synthesized spec and an authored one are now measured alike, and
 `skills/_shared/grounding/detect-hotspots.md` "Flagship specs" keeps only the
-decomposition treatment it always governed. The Archcore CLI enforces the same 120 in
-`@templates/precision.go` (`MaxSpecBodyLines`), so the contract and the hook agree.
+decomposition treatment it always governed. The Archcore CLI reports the 120 in
+`@templates/precision.go` (`MaxSpecBodyLines`); see Enforcement for how it counts.
 
 ### Over the cap — decompose, never compress
 
@@ -166,11 +226,11 @@ hook: the mandatory sections, `SHALL` in place of a BCP 14 modal, two modals in
 one numbered line, a subjectless passive, a condition placed after the obligation
 it controls, and a clause past 25 words.
 
-The hook applies the same 120-line cap this contract states, so a spec composed at
-the cap no longer reports a finding it was never meant to trip. That agreement
-replaced an earlier split — an 80-line hook against a 120-line flagship allowance —
-in which one finding per flagship spec was expected and the composing skill was left
-to decide the finding did not apply.
+The hook reports, never blocks. A CLI that counts the whole body reports a spec whose
+contract sections fit the cap but whose Conformance and added sections push the body
+past 120. WHEN the hook reports the body cap, the composing skill MUST count the five
+contract sections itself; IF they fit, THEN the skill MUST treat the finding as not
+applying and MUST NOT split or compress the spec for it.
 
 One limit remains, and no version removes it: whether the spec covers **one** subject,
 and whether Surface references the source instead of reproducing it, is not decidable
@@ -179,8 +239,8 @@ body is and where its mass sits; it cannot say whether that mass is one contract
 
 ## Rationale
 
-One form, not profiles — one template, varying content: pre-code requirement
-bundles stay in `prd`/`srs`, and `spec` holds the durable behavior contract.
+Pre-code requirement bundles stay in `prd`, and `spec` holds the durable
+behavior contract.
 The notation is a deliberate hybrid: EARS clause templates force the trigger or
 state to be stated explicitly — exactly where LLM agents otherwise guess —
 while BCP 14 keywords add the MUST/SHOULD/MAY grading that plain-`shall` EARS
