@@ -12,6 +12,8 @@
 
 ## Windows DPAPI
 
+登记节点时，使用已核验的 Java 和与 Controller 匹配的官方 CLI，通过[官方 CLI 适配入口](node-registration.zh-CN.md#windows复用-jops-认证)复用本连接，无需第二个 Token 或明文认证文件。日常 Remote API 操作不需要 Java。
+
 使用保存 Jenkins 用户名和 API Token 的 `PSCredential`。获准后在用户 Security 页准备 Token，在 `Get-Credential` 的安全提示框中输入，再通过管道用 `Export-Clixml` 保存到新的私有路径。DPAPI 通常只允许同一 Windows 用户在原机解密。换机或换账号须重新配置。私有文件不入库。
 
 将地址和路径放入 `%APPDATA%\JOps\jenkins-connection.psd1`，设置 `JOPS_CONFIG_DIR` 时使用该目录下的同名文件。源码检出保留原 `.local/jenkins-connection.psd1` 回退。命名连接直接用 CLI，勿与 DPAPI 启动器混用。

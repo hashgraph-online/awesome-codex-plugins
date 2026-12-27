@@ -2,6 +2,26 @@
 
 [English](acceptance.md) | 简体中文
 
+## 2026-12-27 · 并行构建失败时提取独立日志
+
+Windows x64 上两套隔离 Jenkins 2.568.3 验收均通过，最终一轮 605 条记录通过 Schema 校验。安装 62 个固定版本插件（含 Pipeline REST API 2.41）后，独立节点上 `compiler` 分支的批处理步骤失败，另一个分支随后输出超过 8 KiB。执行 `run diagnose --max-bytes 8192`，只有步骤日志包含 `MISSING_HEADER_123`，控制台尾部保留了 8,171 字节。另一个构建的 `error` 步骤没有日志，控制台保留全部预算。未装插件的环境验证了 Freestyle 构建失败时的控制台降级路径。
+
+另一次嵌套阶段实测只返回阶段和步骤，缺少分支关联，JOps 省略了分支名。多步骤失败、权限不足和阶段接口超时通过模拟 HTTP 响应验证。
+
+## 2026-12-24 · 命令执行平台
+
+[提交 d4bf8af 的六项原生测试](https://github.com/PerrinYong/jops-for-jenkins/actions/runs/51392067747) 全部通过，覆盖 Windows、macOS 和 Linux 各自的 x64 与 ARM64。每台机器都通过启动器运行了本次打包的程序，验证了安装、升级和 5 条模拟 HTTP 任务记录。CLI、Skill、插件 ZIP 返回的架构均符合预期。另行运行了市场固定版本（`bf4e6a4`）的二进制，六个平台均通过 `doctor --offline`。该市场版本尚未包含新的 Shell 启动器。
+
+以上验证覆盖运行 JOps 的机器。Linux 和 macOS 作为 Jenkins 构建节点仍需单独验收。
+
+[此前的 CI](https://github.com/PerrinYong/jops-for-jenkins/actions/runs/51377589865) 已在 Windows x64、macOS ARM64 和 Linux x64 上运行固定版本 0.2.0-rc.6 的内置程序。当时尚未加入 Shell 启动器。
+
+本地改动通过 Windows x64 和 Linux x64（WSL2）的 Go 测试与 vet、18 个压缩包校验、Windows 隔离 Codex 安装与升级，以及 Linux 源码、CLI、Skill、插件 ZIP 和 GitHub 插件目录检查。Linux 验证了空 PATH、命名连接路由、版本和平台不匹配、程序缺失，以及从其他目录生成 Windows 节点路径。两端的模拟 HTTP 任务共 10 条记录通过 Schema 校验。本次未在 macOS 上运行新启动器，未测试真实 Jenkins 构建节点。
+
+## 2026-12-23 · 入站节点登记
+
+Windows x64 上用 `tests/e2e/test-real-jenkins.ps1` 启动隔离的回环 Jenkins 2.568.3（未启用可选插件），验证 `node render`、官方 CLI 经 WebSocket 创建、HTTP 回读及 `job diff` 比对。回读含 XML 1.1 声明，结构差异为零。未启动新节点或验证生产反向代理。Windows CLI、Skill、Plugin、升级及桌面目录包均通过本地检查，未发布新版本。
+
 ## 2026-12-18 · Windows x64 多宿主 Skill 发现
 
 使用公开工具包 `fae4cf37`（0.2.0-rc.6）、独立测试项目及临时配置。Claude Code 2.1.352 严格校验市场清单，通过本地市场从 GitHub 安装固定版本，初始化时列出带命名空间的技能命令，刷新后报告已是最新版。通过 `skills` CLI 1.11.0 也能从 GitHub 直接安装项目 Skill。Claude Code 列出独立技能命令。OpenCode 1.17.9、GitHub Copilot CLI 1.0.128 和 Pi 1.10.0 均找到共享的项目 Skill。插件与共享 Skill 的 Windows 工具一致，均通过离线自检、XML 生成和审查。

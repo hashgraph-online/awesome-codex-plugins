@@ -85,16 +85,16 @@ Example: `python3 scripts/robinhood_movers.py --limit 8`
 ## Cost
 
 One call for the board, plus one call per checked token: 9 calls with the default 8 tokens, 16 at most (the stock-token
-list is free). `billableCalls` says how many it used (a report that did not come back is not counted). 300 calls a
-month are free; then $0.006 a call from your ChordSI credit. If the script exits with code 4, show the person the
+list is free). `billableCalls` says how many it used (a report that did not come back is not counted). 10,000 calls a
+month are free; then $0.0003 a call from your ChordSI credit. If the script exits with code 4, show the person the
 message: their credit is empty or a limit was reached, and chordsi.xyz/me is where they top up. Without CHORD_API_KEY,
 one address builds at most 10 new security reports every 10 minutes: a second run soon after can come back
 `checked: false` with HTTP 429.
 
 ## Traps (measured 03/12/2026)
 
-- The board's change order has no volume floor on Robinhood Chain: its top rows were dust launches up 55 billion
-  percent on $15. The script reads the 200 biggest moves and keeps those with $10,000 or more; 50 of the 200 passed.
+- The board's change order had no volume floor on Robinhood Chain: its top rows were dust launches up 55 billion
+  percent on $15. Since 20/12 it asks for $1,000 on each of the last two days. The script reads the 200 biggest moves and keeps those with $10,000 or more; 50 of the 200 passed.
 - All 8 top risers came back `caution` (8.3 seconds for the run, the slowest report 5.4 s). Five of them for liquidity
   one contract can pull: the same contract (0x2674...4952) held all of the main pool of WALV, DVK, SANTA and MERX.
 - Chord could not test a sale of 3 of the 8 (`no_route`: no route to buy them with USDG) and could not run it for 2

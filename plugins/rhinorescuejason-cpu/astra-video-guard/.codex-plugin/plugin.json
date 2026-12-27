@@ -1,0 +1,48 @@
+{
+  "name": "astra-video-guard",
+  "version": "0.2.0",
+  "description": "Zero-dependency local MIT FFmpeg MCP Server, CLI & Agent Skill for GPT-6.3 Astra video workflows: stay under the 272K token 2x cliff & 512MB upload cap, chunk analysis proxies, cut untouched masters, audit A/V sync drift & run -14 LUFS + 9:16 QC.",
+  "author": {
+    "name": "ShortsCutAI",
+    "url": "https://shortscutai.com"
+  },
+  "homepage": "https://shortscutai.com/calculators/gpt-6-3-astra-video-cost-calculator",
+  "repository": "https://github.com/rhinorescuejason-cpu/astra-video-guard",
+  "license": "MIT",
+  "keywords": [
+    "codex",
+    "mcp",
+    "gpt-6.3-astra",
+    "ffmpeg",
+    "video-budget",
+    "lufs",
+    "av-sync",
+    "youtube-shorts"
+  ],
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "Astra Video Guard",
+    "shortDescription": "Keep long videos under the 272K token cliff & 512MB upload cap with FFmpeg proxy chunking and A/V sync QC",
+    "longDescription": "Zero-dependency MIT local MCP server and CLI (Glama A, Official MCP Registry) with 6 tools: astra_probe_budget, astra_upload_plan, astra_chunk_proxies, astra_cut_master (-n no-clobber), astra_av_sync_audit, and astra_qc_video (-14 LUFS & 9:16 QC).",
+    "developerName": "ShortsCutAI",
+    "category": "Developer Tools",
+    "capabilities": [
+      "272K token & 512MB budget guard",
+      "720p proxy chunking",
+      "Lossless master cutting (-n)",
+      "A/V sync drift and -14 LUFS QC"
+    ],
+    "websiteURL": "https://shortscutai.com/calculators/gpt-6-3-astra-video-cost-calculator",
+    "supportURL": "https://github.com/rhinorescuejason-cpu/astra-video-guard/issues",
+    "privacyPolicyURL": "https://github.com/rhinorescuejason-cpu/astra-video-guard/blob/main/SECURITY.md",
+    "termsOfServiceURL": "https://github.com/rhinorescuejason-cpu/astra-video-guard/blob/main/LICENSE",
+    "defaultPrompt": [
+      "Probe this long recording with astra_probe_budget to check if it crosses the 272K token pricing cliff or 512MB upload cap.",
+      "Create chunked 720p analysis proxies while keeping the untouched 4K master safe on disk.",
+      "Run astra_av_sync_audit and astra_qc_video on my rendered draft before publishing."
+    ],
+    "composerIcon": "./assets/icon.svg",
+    "logo": "./assets/icon.svg"
+  }
+}

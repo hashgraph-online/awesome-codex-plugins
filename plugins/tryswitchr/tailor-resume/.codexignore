@@ -1,0 +1,8 @@
+.git/
+articles/
+assets/*.gif
+assets/*.png
+examples/
+skills/tailor-resume/evals/
+__pycache__/
+comparison/

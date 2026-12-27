@@ -2,8 +2,10 @@
 
 ## Supported versions
 
-Agent Guard ships fixes on the latest release line. Use the most recent tag:
-`@v3` for the GitHub Action, and the latest release for CLI and plugin installs.
+Agent Guard ships fixes on the latest release line. Use `@v3.22.7` or `@v3` for
+the GitHub Action, and the latest release for CLI and plugin installs. The exact
+version never changes, so you raise it yourself; `@v3` receives fixes by itself,
+but what it points to can change.
 
 | Version | Supported |
 |---|---|

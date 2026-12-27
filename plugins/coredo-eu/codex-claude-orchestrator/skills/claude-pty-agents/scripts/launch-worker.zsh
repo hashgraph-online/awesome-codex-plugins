@@ -65,7 +65,7 @@ worker_group=$(cco_process_group $$)
 [[ "$worker_group" == <-> && "$worker_group" -gt 1 && "$worker_group" == "$$" ]] || \
   cco_die 69 "PTY_PROCESS_GROUP_ISOLATION_REQUIRED: pid=$$ pgid=${worker_group:-unknown}; invoke the launcher as the PTY command or with exec"
 
-parent_model=${CODEX_CLAUDE_PARENT_MODEL:-claude-sonnet-5-5}
+parent_model=${CODEX_CLAUDE_PARENT_MODEL:-claude-opus-5-6}
 parent_effort=${CODEX_CLAUDE_PARENT_EFFORT:-high}
 parent_route_class=${CODEX_CLAUDE_PARENT_ROUTE_CLASS:-ordinary}
 parent_route_reason=${CODEX_CLAUDE_PARENT_ROUTE_REASON:-bounded_local_outcome}
@@ -255,7 +255,7 @@ fi
 
 cco_validate_model "$parent_model" || cco_die 64 "INVALID_PARENT_MODEL"
 if [[ "$mode" == "new" ]]; then
-  [[ "$parent_model" == "claude-sonnet-5-5" || "$parent_model" == "claude-opus-5-5" || "$parent_model" == "sonnet" || "$parent_model" == "opus" ]] || cco_die 64 "INVALID_PARENT_MODEL"
+  [[ "$parent_model" == "claude-opus-5-6" || "$parent_model" == "claude-opus-5-5" || "$parent_model" == "opus" ]] || cco_die 64 "INVALID_PARENT_MODEL"
   cco_validate_parent_effort "$parent_effort" || cco_die 64 "INVALID_PARENT_EFFORT"
   cco_validate_route_token "$parent_route_class" || cco_die 64 "INVALID_PARENT_ROUTE_CLASS"
   cco_validate_route_token "$parent_route_reason" || cco_die 64 "INVALID_PARENT_ROUTE_REASON"
@@ -597,12 +597,21 @@ elif [[ "$runtime_schema" == "5" ]]; then
         .explorer.model == .["log-analyzer"].model and
         .explorer.model == .["test-triager"].model and
         .explorer.model == .scout.model and
-        (.explorer.model == "claude-haiku-5-5" or (.explorer.model == "claude-haiku-4-5-20251001" and $legacy_routes)) and
         .implementer.model == .debugger.model and
-        (.implementer.model == "claude-sonnet-5-5" or (.implementer.model == "claude-sonnet-5" and $legacy_routes)) and
         .reviewer.model == .["security-reviewer"].model and
-        (.reviewer.model == "claude-opus-5-5" or (.reviewer.model == "claude-opus-5" and $legacy_routes)) and
-        (.["long-horizon"].model == "claude-fable-5-1" or (.["long-horizon"].model == "claude-fable-5" and $legacy_routes)) and
+        (
+          [.explorer.model, .implementer.model, .reviewer.model, .["long-horizon"].model] as $routes |
+          $routes == ["claude-haiku-5-5", "claude-opus-5-6", "claude-opus-5-6", "claude-fable-5-2"] or
+          (
+            $legacy_routes and
+            (
+              $routes == ["claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5", "claude-fable-5-1"] or
+              $routes == ["claude-haiku-4-5-20251001", "claude-sonnet-5", "claude-opus-5-5", "claude-fable-5-1"] or
+              $routes == ["claude-haiku-4-5-20251001", "claude-sonnet-5", "claude-opus-5-5", "claude-fable-5"] or
+              $routes == ["claude-haiku-4-5-20251001", "claude-sonnet-5", "claude-opus-5", "claude-fable-5"]
+            )
+          )
+        ) and
         (.explorer | has("effort") | not) and
         (.["log-analyzer"] | has("effort") | not) and
         (.["test-triager"] | has("effort") | not) and
@@ -614,6 +623,7 @@ elif [[ "$runtime_schema" == "5" ]]; then
         .["long-horizon"].effort == "xhigh"
       ) or
       (
+        $legacy_routes and
         .explorer.model == "haiku" and
         .["log-analyzer"].model == "haiku" and
         .["test-triager"].model == "haiku" and

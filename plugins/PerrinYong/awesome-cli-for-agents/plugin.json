@@ -1,0 +1,23 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "cli-for-agents",
+  "version": "1.1.0",
+  "description": "Select and invoke structured (--json), non-interactive, token-lean CLI tools and headless micro-engines across 9 software engineering workflows.",
+  "author": {
+    "name": "PerrinYong",
+    "url": "https://github.com/PerrinYong"
+  },
+  "homepage": "https://perrinyong.github.io/awesome-cli-for-agents/",
+  "repository": "https://github.com/PerrinYong/awesome-cli-for-agents",
+  "documentationUrl": "https://github.com/PerrinYong/awesome-cli-for-agents/blob/main/README.md",
+  "license": "CC0-1.0",
+  "keywords": [
+    "cli",
+    "ai-agents",
+    "coding-agents",
+    "agent-skills",
+    "headless",
+    "context-engineering",
+    "developer-tools"
+  ]
+}

@@ -178,7 +178,7 @@ Contested and Folklore entries are experiments to run, never reasons a change wi
 
 - `suede-pricing` for tiers, packaging, and value metrics.
 - `suede-copy` for the sales page and `suede-site-alchemy` for the conversion path.
-- `suede-campaign-in-a-box` (creator) or `suede-marketing-plan` (product or service) to launch; `suede-launch-packaging` when the thing shipping is software.
+- `suede-campaign-in-a-box` (creator) or `suede-marketing-plan` (product or service) to launch; release preparation when the thing shipping is software.
 - `suede-paywalls` for in-product upgrade prompts and subscription-law detail.
 - `suede-ab-testing` to size and read out any offer or behavioral test.
 - `suede-sales-enablement` or `suede-emails` for approved execution.

@@ -134,7 +134,7 @@ flowchart LR
 - **Data retention:** the `order_notifications` history must respect the customer data retention policy. Include `customer_id` to support deletion requests.
 - **Dependencies:** SendGrid SDK (`github.com/sendgrid/sendgrid-go`), AWS SDK for SQS — both already in `go.mod`.
 - **Breaking changes:** none — the order service only needs to publish events to the existing queue. No existing contracts are changed.
-- **Observability:** log `order_id`, `customer_id`, and `status` on each send attempt for traceability.
+- **Observability:** log `order_id`, `customer_id`, and `status` on each send attempt for traceability. A message that reaches the dead-letter queue is a customer who was never notified: an alert fires when the dead-letter queue depth is above 0 for 15 minutes.
 
 ## 9. Open Questions
 

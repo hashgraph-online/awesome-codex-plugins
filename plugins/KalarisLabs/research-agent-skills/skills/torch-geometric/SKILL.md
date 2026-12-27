@@ -484,4 +484,3 @@ Read `references/explainability.md` for all algorithms, heterogeneous explanatio
 ## Related skills
 
 - `networkx`: Create, analyze, and visualize complex networks and graphs in Python with NetworkX.
-- `torchdrug`: Build and troubleshoot TorchDrug 0.2.1 workflows for molecular graphs, property prediction, self-supervised pretraining, molecule generatio…

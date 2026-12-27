@@ -1,0 +1,5 @@
+interface:
+  display_name: "nicodeen explain code"
+  short_description: "See how code works, with proof"
+  brand_color: "#E8551E"
+  default_prompt: "Use $nicodeen:explain-code to explain what this change does, in plain words, with the lines that show it."

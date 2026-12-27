@@ -1,7 +1,7 @@
 # Connect the Screenhawk MCP
 
-Server URL (Streamable HTTP): `https://screenhawk.dev/mcp`. The first call opens a Screenhawk sign-in in the
-browser; a first sign-in opens a Free account. Restart or reload the agent after adding it.
+Server URL (Streamable HTTP): `https://screenhawk.dev/mcp`. Four designs open without an account.
+For the rest, sign in to Screenhawk in the browser when the agent asks; a first sign-in opens a Free account. Restart or reload the agent after adding it.
 
 Every option below is run by you, once. Each saves one MCP server entry named `screenhawk` in that client's settings
 and nothing else: no program is installed and nothing runs on your machine, because the server is remote. Signing in
@@ -17,5 +17,4 @@ saves a login token in the client. The entry stays until you remove it, and remo
 | Antigravity CLI (plugin) | a terminal | `agy plugin install https://github.com/trollwick/screenhawk` (adds this skill and the MCP) | The plugin (this skill and the MCP entry). Remove: uninstall the plugin in Antigravity |
 | Any other MCP client | its MCP settings | the server URL above, transport Streamable HTTP | One entry in its MCP settings. Remove: delete it there |
 
-Free MCP needs an account signed in with Google, GitHub or Microsoft; an account made with an email code can
-link one of those, and the MCP's reply says how. Plans and every limit: https://screenhawk.dev/pricing.
+Free works however you sign in: an email code, Google, GitHub or Microsoft. Plans and every limit: https://screenhawk.dev/pricing.

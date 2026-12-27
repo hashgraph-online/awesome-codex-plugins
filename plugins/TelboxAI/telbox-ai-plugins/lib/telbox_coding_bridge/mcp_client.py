@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import http.client
 import json
 import os
 import urllib.error
@@ -163,14 +164,19 @@ class TelboxMCPClient:
                 return resp.status, resp_headers, body
         except urllib.error.HTTPError as err:
             resp_headers = {k.lower(): v for k, v in err.headers.items()} if err.headers else {}
-            raw = err.read()
+            try:
+                raw = err.read()
+            except (OSError, http.client.HTTPException):  # cut off half way: the status alone says enough
+                raw = b""
             try:
                 body = _parse_mcp_http_body(raw, resp_headers.get("content-type", "application/json"))
             except json.JSONDecodeError:
                 body = {"error": {"message": raw.decode("utf-8", errors="replace")[:200]}}
             return err.code, resp_headers, body
-        except urllib.error.URLError as err:
-            raise RemoteMCPError("network_error", f"Could not reach Telbox MCP: {err.reason}") from err
+        # Not only URLError: a read that times out or is cut off half way raises these as they are.
+        except (OSError, http.client.HTTPException) as err:
+            reason = getattr(err, "reason", None) or err or type(err).__name__
+            raise RemoteMCPError("network_error", f"Could not reach Telbox MCP: {reason}") from err
 
     def _rpc(self, method: str, params: dict[str, Any] | None = None, *, timeout: float = 35.0) -> dict[str, Any]:
         token = self._ensure_token()

@@ -1,6 +1,6 @@
 ---
 name: okdata-weibo
-description: "Public Weibo data through okdata: posts, trending board, accounts, comment replies, videos, topics, hotspots, ai answers. 18 endpoints, $0.0025–$0.06 a call. Use when a task needs Weibo data. 通过 okdata 取微博公开数据：帖子、热榜、账号、评论回复、视频、topics、hotspots、ai answers。18 个接口，每次 $0.0025–$0.06。"
+description: "Public Weibo data through okdata: posts, trending board, accounts, comment replies, videos, topics, hotspots, ai answers. 19 endpoints, $0.0025–$0.06 a call. Use when a task needs Weibo data. 通过 okdata 取微博公开数据：帖子、热榜、账号、评论回复、视频、topics、hotspots、ai answers。19 个接口，每次 $0.0025–$0.06。"
 license: MIT
 ---
 
@@ -8,7 +8,7 @@ license: MIT
 
 > Posts, accounts and the hot search list. (微博：微博、账号和热搜。)
 
-18 endpoints, $0.0025–$0.06 a call. Nothing here needs a Weibo account, cookie or QR login.
+19 endpoints, $0.0025–$0.06 a call. Nothing here needs a Weibo account, cookie or QR login.
 
 ## Which endpoint answers which question
 
@@ -20,9 +20,7 @@ license: MIT
 | Weibo post detail (微博详情): One post by ID or link: the whole text (of a long post too), author, likes, comments, reposts, reads (plays on a video post), pictures, topics and IP location. | `weibo.get.post` | `id` or `url` | $0.0025 per call |
 | Weibo post comments (微博评论): Comments on a post by ID or link, hottest first: text, commenter, likes, reply count, time posted and IP location. | `weibo.list.post_comments` | `id` or `url` | $0.0025 per call · about 20 comments per page |
 | Weibo comment replies (微博评论回复): The replies to a comment by its ID: text, replier, likes, which comment each answers (parent_id), time posted and IP location. | `weibo.list.comment_replies` | `id` | $0.0025 per call · about 20 comments per page |
-| Weibo post likers (微博点赞用户): The accounts that most recently liked a post, about 50, by ID or link: name, bio, avatar, verification and its kind, followers, following, posts, and the gender and region their profiles give. | `weibo.list.post_likers` | `id` or `url` | $0.0025 per call · about 50 accounts per page |
 | Weibo account posts (微博用户微博): An account's posts (its own and its reposts), newest first, by user ID: text (a long post is cut short here; ext.text_truncated says so), likes, comments, reposts, video plays, pictures and topics. | `weibo.list.user_posts` | `id` | $0.0025 per call · about 20 posts per page |
-| Weibo account followers (微博用户粉丝列表): The accounts following a user, 20 a page: name, bio, avatar, verification and its kind, followers, following, posts, when the account was opened, and the gender and region their profiles give. Weibo shows only the first few pages. | `weibo.list.user_followers` | `id` | $0.0025 per call · about 20 accounts per page |
 | Weibo account search (微博用户搜索): Accounts for keywords: user ID, name, avatar and profile link. | `weibo.search.users` | `query` | $0.0025 per call · about 20 accounts per page |
 | Weibo account videos (微博用户视频): An account's videos, newest first, by user ID: the post's ID and text (cut short), plays, length and cover. The time posted is not given; weibo.posts.get has it and the rest. | `weibo.users.videos.list` | `id` | $0.0025 per call · about 20 videos per page |
 | Weibo video transcript (微博视频转文字): What is said in the video in a Weibo post, by post ID or link: the whole text and timed segments, transcribed from the video's sound by speech recognition. Videos up to 30 minutes; longer ones are refused before anything is charged for recognition. Asking again for the same video returns the transcript already made. | `weibo.videos.transcript.get` | `id` or `url` | $0.06 per call |
@@ -32,6 +30,9 @@ license: MIT
 | Weibo post video and image files (微博视频/图片文件地址): Where a Weibo post's video and pictures can be downloaded, by post ID or link: the video in each rendition up to 4K (size and bitrate), and every picture at full size. Weibo's video host wants https://weibo.com/ as Referer (given in referer). The links expire, mostly within hours: download soon after asking. | `weibo.get.post_media` | `id` or `url` | $0.0025 per call |
 | Weibo category boards (微博分类热榜): One of Weibo's category boards, about 50 entries with heat: entertainment, life or society. The main hot search list is weibo.trends.list. | `weibo.hotspots.list` | nothing | $0.0025 per call · about 50 board entries per page |
 | Weibo AI search answer (微博智搜回答): Weibo's AI search answer to a question or keyword: the written answer (ai_overview), drawn from recent Weibo posts, and the posts it cites (organic, with links). Answers take a while to write on Weibo's side; an answer still being written comes back short. | `weibo.ai_answers.get` | `query` | $0.0025 per call |
+| Weibo search inside an account (微博账号内搜索): Search one Weibo account's own posts by keyword, the way the search box on its profile does, by user ID: text, time, likes, comments, reposts, pictures and the device it was posted from. Long posts come cut short (ext.text_truncated); weibo.get.post has the whole text. | `weibo.search.user_posts` | `id`, `query` | $0.0025 per call · about 48 posts per page |
+| Weibo hot posts board (微博热门榜): Weibo's hot posts boards (热门微博): the hourly board (the default), yesterday's, the day before's, this week's, or the boards for men and for women, 20 posts a page in board order, up to 100: text, author, time, likes, comments, reposts and pictures. Long posts come cut short (ext.text_truncated). The hot search words are weibo.list.trends. | `weibo.trending.posts` | nothing | $0.0025 per call · about 20 posts per page |
+| Weibo account articles (微博用户文章): The latest Weibo articles (头条文章) an account published, by user ID, about 10: the post that shares each article, with its text, time, likes, comments and reposts, and under ext the article's title, link and cover. | `weibo.list.user_articles` | `id` | $0.0025 per call · about 10 articles per page |
 
 ## How to call it
 
@@ -91,4 +92,4 @@ Not connected yet? Follow https://okdata.online/agents.md.
 
 Every Weibo endpoint with its full contract: https://okdata.online/apis/weibo/?src=skill-okdata-weibo
 
-Generated from okdata catalog fdcca9fa405aa33c, price book 5197ac121284f070.
+Generated from okdata catalog 6311e58fc702b2d6, price book f6ec566496f6121a.

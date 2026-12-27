@@ -9,7 +9,7 @@ metadata:
 
 # Prompt Optimizer
 
-Systematically improve Mycelium instructions through measurement. Adapted from n-trax.
+Systematically improve the project's own CLAUDE.md instructions through measurement. Mycelium's instructions ship in the plugin, not in CLAUDE.md, and this skill does not change them. Adapted from n-trax.
 
 ## Commands
 

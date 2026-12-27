@@ -81,7 +81,7 @@ handful of users a percentage is not a percentage.
 
 ## STEP 3 — Hand it over, and only if the user says so
 
-**Show the draft. Say plainly where it would go. Ask.** Then:
+**Show the draft. Say plainly where it would go** (an issue or a discussion at github.com/haabe/mycelium, which the README invites). **Ask.** Then:
 
 - **User edits freely.** It is their account, not yours.
 - **The draft is sent only on an explicit yes.** No automatic transmission, no background collection,
