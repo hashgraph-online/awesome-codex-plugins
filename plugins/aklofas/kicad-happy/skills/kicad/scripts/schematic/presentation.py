@@ -4,7 +4,7 @@ analyses into the analyzer output dict.
 
 from kicad_core.classify import NON_COMPONENT_TYPES
 from kicad_core.render import normalize_severity
-from kicad_core.values import parse_value
+from kicad_core.values import component_value
 from kicad_core.project import (
     extract_pro_text_variables,
     load_lib_tables,
@@ -25,6 +25,8 @@ def _nets_for_output(nets):
     for info in nets.values():
         info.pop("_nc_marker", None)
         info.pop("_nc_touched", None)
+        info.pop("_pwr_flags", None)
+        info.pop("_nc_on_port", None)
     return nets
 
 
@@ -55,6 +57,8 @@ def _annotate_pin_nets(all_components, nets):
         _comp.pop("_unit_count", None)
         _comp.pop("_jumper_groups", None)
         _comp.pop("_dropped_values", None)
+        _comp.pop("_pin_ovr", None)
+        _comp.pop("_pin_pads", None)
 
 
 def _flatten_signal_findings(signal_analysis):
@@ -159,7 +163,7 @@ def assemble_result(ctx, parsed, nets, bom, analyses, *, path, sheets_parsed,
     for comp in all_components:
         comp["category"] = comp.get("type")
         if comp["type"] in ("resistor", "capacitor", "inductor", "ferrite_bead", "crystal"):
-            pv = parse_value(comp.get("value", ""), component_type=comp["type"])
+            pv = component_value(comp, component_type=comp["type"])
             if pv is not None:
                 comp["parsed_value"] = pv
 

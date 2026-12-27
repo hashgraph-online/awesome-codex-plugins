@@ -69,6 +69,16 @@
         "hooks": [
           {
             "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/open-access-guard.sh\"",
+            "statusMessage": "Sendbird Client Plugin: open sign-in without a token or the SDK user list only on an approved test app"
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
             "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/build-command-guard.sh\"",
             "statusMessage": "Sendbird Client Plugin: no project builds during plugin work unless you asked for one"
           }

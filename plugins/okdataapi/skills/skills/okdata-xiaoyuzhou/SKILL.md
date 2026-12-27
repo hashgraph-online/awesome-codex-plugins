@@ -1,6 +1,6 @@
 ---
 name: okdata-xiaoyuzhou
-description: "Public Xiaoyuzhou (小宇宙) data through okdata: episodes. 1 endpoints, $0.016 a call. Use when a task needs Xiaoyuzhou (小宇宙) data. 通过 okdata 取小宇宙公开数据：episodes。1 个接口，每次 $0.016。"
+description: "Public Xiaoyuzhou (小宇宙) data through okdata: episodes. 1 endpoints, $0.016 per started 10 minutes of audio. Use when a task needs Xiaoyuzhou (小宇宙) data. 通过 okdata 取小宇宙公开数据：episodes。1 个接口，每开始 10 分钟 $0.016。"
 license: MIT
 ---
 
@@ -8,13 +8,13 @@ license: MIT
 
 > China's podcast app: what is said in a free episode, transcribed with timestamps, with its title, show and length. (小宇宙：国内播客 App：免费单集的完整文字稿（带时间），以及单集标题、节目名和时长。)
 
-1 endpoints, $0.016 a call. Nothing here needs a Xiaoyuzhou (小宇宙) account, cookie or QR login.
+1 endpoints, $0.016 per started 10 minutes of audio. Nothing here needs a Xiaoyuzhou (小宇宙) account, cookie or QR login.
 
 ## Which endpoint answers which question
 
 | Question | Endpoint | Needs | Price |
 |---|---|---|---|
-| Xiaoyuzhou episode transcript (小宇宙单集转文字): What is said in a 小宇宙 podcast episode, by episode link or ID: the whole text and timed segments, transcribed from its audio by speech recognition, with the episode title (title), show name (show) and length in seconds (duration_seconds). Charged per started 10 minutes of audio. Free episodes up to 3 hours; paid or private episodes have no public audio and come back not found. Asking again for the same episode returns the transcript already made. | `xiaoyuzhou.episodes.transcript.get` | `id` or `url` | $0.016 per call |
+| Xiaoyuzhou episode transcript (小宇宙单集转文字): What is said in a 小宇宙 podcast episode, by episode link or ID: the whole text and timed segments, transcribed from its audio by speech recognition, with the episode title (title), show name (show) and length in seconds (duration_seconds). Charged per started 10 minutes of audio. Free episodes up to 3 hours; paid or private episodes have no public audio and come back not found. Asking again for the same episode returns the transcript already made. | `xiaoyuzhou.episodes.transcript.get` | `id` or `url` | $0.016 per started 10 minutes of audio · at most $0.288 per call |
 
 ## How to call it
 
@@ -27,7 +27,7 @@ license: MIT
 - `read_more` (free, needs the key): Read the rest of an answer that was cut at about 20 KB, or the same result in another view, for 24 hours.
 - `account` (free, no key): Balance and the key’s spending limits, a receipt for one call, usage by day or capability; which capabilities are up, even without a key.
 
-Use `describe` when unsure of a parameter. A `call` looks like this (`xiaoyuzhou.episodes.transcript.get`, $0.016 per call):
+Use `describe` when unsure of a parameter. A `call` looks like this (`xiaoyuzhou.episodes.transcript.get`, $0.016 per started 10 minutes of audio · at most $0.288 per call):
 
 ```json
 {
@@ -65,4 +65,4 @@ Not connected yet? Follow https://okdata.online/agents.md.
 
 Every Xiaoyuzhou (小宇宙) endpoint with its full contract: https://okdata.online/apis/xiaoyuzhou/?src=skill-okdata-xiaoyuzhou
 
-Generated from okdata catalog fdcca9fa405aa33c, price book 5197ac121284f070.
+Generated from okdata catalog 6311e58fc702b2d6, price book f6ec566496f6121a.

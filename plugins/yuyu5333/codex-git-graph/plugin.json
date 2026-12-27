@@ -1,0 +1,38 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "git-graph",
+  "version": "1.0.11",
+  "description": "Browse local Git history, merges and file diffs in a Codex desktop plugin panel.",
+  "keywords": [
+    "git",
+    "history",
+    "graph",
+    "diff"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Git Graph",
+        "shortDescription": "Browse local Git history and file diffs in Codex",
+        "longDescription": "Open a colorful commit graph for the current repository, browse branch history, select merge parents and inspect file diffs.",
+        "category": "Developer Tools",
+        "capabilities": [
+          "Interactive",
+          "Read"
+        ],
+        "defaultPrompt": [
+          "Open Git Graph"
+        ],
+        "brandColor": "#256B9D",
+        "composerIcon": "./assets/icon.svg",
+        "logo": "./assets/icon.svg"
+      }
+    }
+  },
+  "author": {
+    "name": "yuyu5333"
+  },
+  "homepage": "https://github.com/yuyu5333/codex-git-graph",
+  "repository": "https://github.com/yuyu5333/codex-git-graph",
+  "license": "MIT"
+}

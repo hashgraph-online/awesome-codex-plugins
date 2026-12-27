@@ -28,12 +28,12 @@ from emc_rules import (run_all_checks, filter_by_severity, generate_test_plan,
                        analyze_regulatory_coverage)
 from emc_formulas import STANDARDS, MARKET_STANDARDS
 from finding_schema import compute_trust_summary, show_decoded_names
-from kicad_core.fileio import atomic_write_text, json_load
+from kicad_core.fileio import atomic_write_text, json_load, json_output
 from kicad_core.render import summary_or_title
 from emc_envelope import EMCEnvelope
 from schema_codec import emit_schema
 from inputs_builder import build_inputs, build_upstream_artifact, build_compat
-from capability_mode import get_capability_mode_ref
+from capability_mode import get_capability_mode_ref, analysis_cache_dir
 from kicad_core.cli import (add_compact_arg, add_config_arg, add_only_deterministic_arg, add_output_arg,
                             add_schema_arg, add_stage_audience_args, add_text_arg, envelope_type_error,
                             utf8_text_stdout)
@@ -418,17 +418,17 @@ def main(argv: list[str] | None = None) -> int:
                   file=sys.stderr)
 
     # Load project config (for suppressions and defaults)
+    config_hash = None
     try:
-        from project_config import load_config_from_path, load_config, apply_suppressions
-        if args.config:
-            config = load_config_from_path(args.config)
-        elif args.schematic or args.pcb:
+        from project_config import resolve_config, apply_suppressions
+        if args.schematic or args.pcb:
             # Auto-discover from the actual input file's directory
             input_path = args.schematic or args.pcb
             search = os.path.dirname(os.path.abspath(input_path))
-            config = load_config(search)
         else:
-            config = load_config('.')
+            search = '.'
+        resolved_cfg = resolve_config(args.config, search)
+        config, config_hash = resolved_cfg.effective, resolved_cfg.config_hash
     except ImportError:
         config = {'version': 1, 'project': {}, 'suppressions': []}
 
@@ -463,10 +463,6 @@ def main(argv: list[str] | None = None) -> int:
         _pcb_path = _Path(args.pcb)
         _upstream_artifacts["pcb"] = build_upstream_artifact(_pcb_path, pcb)
         _source_files.append(_pcb_path)
-    _cfg_path = _Path(args.config) if args.config else None
-    if _cfg_path and not _cfg_path.is_file():
-        _cfg_path = None
-
     # Resolve the canonical analysis_dir once.
     if args.analysis_dir:
         _analysis_dir = _Path(args.analysis_dir)
@@ -476,12 +472,12 @@ def main(argv: list[str] | None = None) -> int:
         _analysis_dir = _Path(analysis_cfg.get('output_dir') or 'analysis')
 
     # Resolve capability_mode_ref before build_inputs.
-    _capability_mode_ref = get_capability_mode_ref(_analysis_dir)
+    _capability_mode_ref = get_capability_mode_ref(_analysis_dir, cache_dir=analysis_cache_dir(schematic, pcb))
 
     inputs = build_inputs(
         source_files=_source_files,
         upstream_artifacts=_upstream_artifacts,
-        config_path=_cfg_path,
+        config_hash=config_hash,
         run_id=_capability_mode_ref["run_id"],
     )
     compat = build_compat()
@@ -626,19 +622,19 @@ def main(argv: list[str] | None = None) -> int:
                           diff_threshold=analysis_cfg.get('diff_threshold', 'major'),
                           retention=int(analysis_cfg.get('retention', 0) or 0))
 
-    # Output
-    if args.output:
-        atomic_write_text(args.output, json.dumps(result, indent=2), follow_symlinks=False)
-        print(f'EMC analysis complete: {len(findings)} findings '
-              f'(score {risk_score}/100) → {args.output}', file=sys.stderr)
-    elif args.text:
+    # Output: --text prints the report; a JSON destination given with it is still written
+    if args.text:
         if args.audience:
             from output_filters import format_text
-            print(format_text(result.get('findings', []), args.audience, args.stage))
+            print(format_text(result.get('findings', []), args.audience, args.stage), flush=True)
         else:
-            print(format_text_report(result))
-    elif args.analysis_dir:
-        # Already cached above (one-line confirmation printed to stderr). Don't
+            print(format_text_report(result), flush=True)
+    if args.output:
+        atomic_write_text(args.output, json_output(result, 2), follow_symlinks=False)
+        print(f'EMC analysis complete: {len(findings)} findings '
+              f'(score {risk_score}/100) → {args.output}', file=sys.stderr)
+    elif args.text or args.analysis_dir:
+        # --analysis-dir was cached above (one-line confirmation printed to stderr). Don't
         # also dump the full JSON to stdout — match the core analyzers, whose
         # --analysis-dir mode is quiet.
         pass

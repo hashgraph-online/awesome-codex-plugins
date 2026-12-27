@@ -462,4 +462,3 @@ dataset_uri = "tiledb://shared-namespace/population-study"
 
 - `pysam`: Python/HTSlib workflows for genomic files.
 - `polars-bio`: Python library polars-bio for genomic interval operations and bioinformatics file I/O on Polars DataFrames, built on Arrow and DataFusion.
-- `pinecone`: Guides use of Pinecone, a managed serverless vector database, through its Python client and the LangChain and LlamaIndex integrations.

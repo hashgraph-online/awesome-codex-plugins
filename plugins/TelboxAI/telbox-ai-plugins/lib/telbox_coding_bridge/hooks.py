@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import re
 from pathlib import Path
@@ -9,7 +10,7 @@ from typing import Any
 
 from telbox_coding_bridge import routing
 from telbox_coding_bridge.activity import _extract_tool_name_and_args, describe_hook_activity, record_live_activity
-from telbox_coding_bridge.checkin import CheckinCoordinator
+from telbox_coding_bridge.checkin import CheckinCoordinator, command_sha256, fit
 from telbox_coding_bridge.config import (
     BridgeConfig,
     drain_queued_inbound_replies,
@@ -231,8 +232,10 @@ def handle_hook_event(
             kwargs["tts_fn"] = tts_fn
         return CheckinCoordinator(client, **kwargs)
 
-    def _activity(state: str, *, kind: str = "thinking", text: str | None = None) -> None:
-        if not cfg.live_activity_for(host) or not cfg.effective_access_token():
+    def _activity(state: str, *, kind: str = "thinking", text: str | None = None, turn: str | None = None) -> None:
+        # Kept with live activity off too (the relay then shows nothing on the phone): the next
+        # phone message has to know whether this chat is at work.
+        if not cfg.effective_access_token():
             return
         if host == "antigravity" and (
             workspace_dir is None or not routing.is_engaged(host, conv, config_path=config_path)
@@ -243,6 +246,7 @@ def handle_hook_event(
             kind=kind,
             status_text=text,
             conversation_id=conv,
+            turn=turn,
             host=host,
             config_path=config_path,
         )
@@ -250,7 +254,9 @@ def handle_hook_event(
     if event_name in ("PreInvocation", "UserPromptSubmit", "beforeSubmitPrompt"):
         described = describe_hook_activity(payload)
         if described is not None:
-            _activity("active", kind=described[0], text=described[1])
+            # Antigravity's event comes before every model call, not only before the first.
+            turn = None if event_name == "PreInvocation" else "started"
+            _activity("active", kind=described[0], text=described[1], turn=turn)
         if host == "antigravity" and event_name == "PreInvocation" and conv and top_level:
             # Replies held for THIS conversation (it was busy or unreachable) go in now,
             # before its next model call.
@@ -320,10 +326,22 @@ def handle_hook_event(
             # Not a session the owner is driving from the phone: ask here, never page the phone
             # for every session on the machine. Still never an automatic allow.
             return _ask_pre_tool(host, "High-impact command matched the Telbox gate; confirm locally.")
+        said = tool_args if isinstance(tool_args, dict) else {}
+        # "rm -rf *" says nothing without its folder, so the folder is a part of what is approved.
+        # In quotes: a folder's name cannot look like a line of the command.
+        # Only Antigravity's tool names the folder of one command; anywhere else ``Cwd`` is the agent's own word.
+        folder = Path(workspace_dir or "", str(said.get("Cwd") or "") if host == "antigravity" else "")
+        asked = f"Folder: {json.dumps(str(folder), ensure_ascii=False) if folder.is_absolute() else 'not known'}\n{cmd}"
+        why = next((str(said[key]).strip() for key in ("toolSummary", "description", "explanation") if said.get(key)), "")
         try:
-            res = _make_coord().request_approval(
-                action_summary="High-impact shell command requested by coding agent",
-                command_or_diff=cmd,
+            coord = _make_coord()
+            res = coord.request_approval(
+                action_summary=(
+                    f"{coord.bot_name} wants to run the command below on your computer. It waits for your OK, because "
+                    "a command like this can delete files, overwrite work or change a live system."
+                    + (f"\n{coord.bot_name} says what it is for: {fit(why, 300)}" if why else "")
+                ),
+                command_or_diff=asked,
                 risk_level="critical",
                 ttl_seconds=min(_HOOK_WAIT_SECONDS, cfg.wait_timeout_seconds),
             )
@@ -332,7 +350,8 @@ def handle_hook_event(
         except Exception as exc:  # timeouts, OSError: a gated command must never get no answer
             return _ask_pre_tool(host, f"Telbox approval failed ({type(exc).__name__}); confirm locally.")
 
-        if res.get("decision") == "approved":
+        # Only the command that is about to run, in this folder, and only if the approved card asked about that.
+        if res.get("decision") == "approved" and res.get("command_sha256") == command_sha256(asked):
             return _allow_pre_tool(host)
         return _deny_pre_tool(host, str(res.get("reason") or "Blocked on Telbox."))
 
@@ -347,7 +366,11 @@ def handle_hook_event(
         if payload.get("fullyIdle") is False:
             _activity("active", text="⏳ Waiting for background tasks...")
             return _finish_stop(host)
-        _activity("idle")
+        # Antigravity and Cursor also stop here after an error or when the owner stopped them.
+        # Claude Code does not come here then.
+        term_reason = payload.get("terminationReason")
+        completed = term_reason in (None, "", "NO_TOOL_CALL") and payload.get("status") in (None, "completed")
+        _activity("idle", turn="completed" if completed else "stopped")
         if not cfg.auto_stop_for(host) or not cfg.effective_access_token():
             return _finish_stop(host)
         # Only a conversation the owner is driving from the phone reports its turns. Every
@@ -362,7 +385,6 @@ def handle_hook_event(
 
         # Antigravity: skip non-normal stops (user cancel, error, token limit) and turns a
         # Stop hook already continued, so a check-in can never loop.
-        term_reason = payload.get("terminationReason")
         if host == "antigravity" and term_reason and term_reason != "NO_TOOL_CALL":
             return _finish_stop(host)
         if payload.get("continuationActive") is True:
@@ -381,7 +403,7 @@ def handle_hook_event(
             res = _make_coord().checkin(
                 wait_timeout_seconds=min(_HOOK_WAIT_SECONDS, cfg.wait_timeout_seconds),
                 milestone="Turn complete",
-                summary=last_prompt[:1500],
+                summary=fit(last_prompt, 1500),
                 question=(
                     "Reply with next instructions (or 'done' to finish)."
                     if expect_reply
@@ -403,12 +425,12 @@ def handle_hook_event(
                 )
         # The turn ends here ("done", a timeout): a reply that reached it has been handled,
         # and this record after it is what lets its 👀 become ✅.
-        _activity("idle")
+        _activity("idle", turn="completed")
         return _finish_stop(host)
 
     # 3. OpenAI Codex notify hook: {"type": "agent-turn-complete", "last-assistant-message": "..."}
     if event_name == "agent-turn-complete":
-        _activity("idle")
+        _activity("idle", turn="completed")
         if not cfg.effective_access_token():
             return {"status": "skipped_unauthenticated"}
         summary = str(
@@ -419,7 +441,7 @@ def handle_hook_event(
         try:
             res = _make_coord().checkin(
                 milestone="Codex turn complete",
-                summary=summary[:1200],
+                summary=fit(summary, 1200),
                 expect_reply=False,
             )
             return {"status": "delivered", "mode": res.get("mode_used")}

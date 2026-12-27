@@ -1,4 +1,4 @@
-// Purpose: v0.11 — what happens to each image of a request, whatever its format (docs/v0.11/plan.md 3.4). The rules
+// Purpose: v0.11 — what happens to each image of a request, whatever its format (docs/history/v0.11/plan.md 3.4). The rules
 // were the same in the Codex and the Claude rewrite and are kept as they were (rewrite.ts, claude-rewrite.ts before
 // v0.11): an unchecked image becomes a placeholder ("duplicate" when the same content is still sent), a copy the model
 // fetched in an earlier turn becomes a short note, and once anything is left out (v0.8: once feature lines are on)
@@ -29,7 +29,7 @@ export type PlanOptions<S extends Slot> = {
   // Copies the model fetched in an earlier turn (key → the id they copy): left out in either mode.
   copies?: Map<string, string>;
   // Automatic selection: the turn the request belongs to.
-  auto?: { currentTurn: number };
+  auto?: { currentTurn: number; numberedScreens?: boolean; sharedInstructions?: boolean; temporary?: ReadonlySet<string> };
   // v0.8: feature lines: the note before the first image's turn, and ids on this turn's new images too.
   features?: boolean;
   // A copy the model fetched in this turn, known as one (not counted as unknown).
@@ -46,6 +46,37 @@ export type Action = { slot: number; what: "placeholder" | "copy" | "label"; tex
 // feature line note). unknown: the images the index does not know.
 export type Plan = { report: RewriteReport; changed: boolean; actions: Action[]; plain: Array<{ slot: number; image: Described }>; first: number | null; unknown: number[] };
 
+// Preserve the first matching *sent occurrence*, whether it matched by
+// bytes or pixels. Scan each size bucket only as far as needed. A byte
+// match at its head needs no pixel work, even on a long history of pins.
+function sentCopies<S extends Slot>(slots: S[], lasting: number[], pixelHash: (slot: S) => string | null) {
+  const bytes = new Map<string, number>();
+  const sizes = new Map<string, { positions: number[]; cursor: number; pixels: Map<string, number> }>();
+  const size = (slot: S) => slot.width + "x" + slot.height;
+  for (const at of lasting) {
+    const slot = slots[at];
+    if (!bytes.has(slot.contentId)) bytes.set(slot.contentId, at);
+    const key = size(slot);
+    let group = sizes.get(key);
+    if (!group) sizes.set(key, group = { positions: [], cursor: 0, pixels: new Map() });
+    group.positions.push(at);
+  }
+  return (slot: S): number | undefined => {
+    const exact = bytes.get(slot.contentId);
+    const group = sizes.get(size(slot));
+    if (!group || group.positions[0] >= (exact ?? Infinity)) return exact;
+    const target = pixelHash(slot);
+    if (target === null) return exact;
+    while (!group.pixels.has(target) && group.cursor < group.positions.length && group.positions[group.cursor] < (exact ?? Infinity)) {
+      const at = group.positions[group.cursor++];
+      const key = pixelHash(slots[at]);
+      if (key !== null && !group.pixels.has(key)) group.pixels.set(key, at);
+    }
+    const match = group.pixels.get(target);
+    return match !== undefined && match < (exact ?? Infinity) ? match : exact;
+  };
+}
+
 export function planRewrite<S extends Slot>(
   slots: S[],
   describe: (slot: S) => Described | undefined,
@@ -55,49 +86,57 @@ export function planRewrite<S extends Slot>(
 ): Plan {
   const { lang = "zh", copies = new Map<string, string>(), auto, features = false, fetched = () => false, late = () => false } = options;
   const report: RewriteReport = { images: slots.length, replaced: [], locked: [], sentContentIds: [], copies: [] };
-  const copied = slots.filter((slot) => slot.key !== null && copies.has(slot.key) && slot.replaceable);
-  const drop = slots.filter((slot) => slot.key !== null && !copies.has(slot.key) && leaveOut.has(slot.key) && slot.replaceable && describe(slot));
-  for (const slot of slots) if (slot.key !== null && leaveOut.has(slot.key) && !slot.replaceable) report.locked.push(describe(slot)?.id ?? slot.key);
-  const sent = slots.filter((slot) => !drop.includes(slot) && !copied.includes(slot));
-  report.sentContentIds = sent.map((slot) => slot.contentId);
-  const unknown = slots.flatMap((slot, at) => (!copied.includes(slot) && !fetched(slot) && !describe(slot) ? [at] : []));
+  // One snapshot per occurrence for all protocols. Using positions avoids
+  // repeated includes/indexOf and preserves separately selected duplicates.
+  const copied: number[] = [], drop: number[] = [], sent: number[] = [], unknown: number[] = [];
+  const descriptions = slots.map(slot => describe(slot));
+  let first: number | null = null;
+  for (const [at, slot] of slots.entries()) {
+    const image = descriptions[at];
+    if (features && first === null && image) first = at;
+    const excluded = slot.key !== null && leaveOut.has(slot.key);
+    if (excluded && !slot.replaceable) report.locked.push(image?.id ?? slot.key!);
+    if (slot.replaceable && slot.key !== null && copies.has(slot.key)) { copied.push(at); continue; }
+    if (!image && !fetched(slot)) unknown.push(at);
+    if (excluded && slot.replaceable && image) drop.push(at);
+    else { sent.push(at); report.sentContentIds.push(slot.contentId); }
+  }
   if (unknown.length) report.unknown = unknown.length;
   const lateSlots = unknown.filter((at) => late(slots[at]));
   if (lateSlots.length) { report.late = lateSlots.length; report.lateContent = lateSlots.map((at) => slots[at].contentId); }
-  const firstSlot = features ? slots.find((slot) => describe(slot)) : undefined;
-  const first = firstSlot ? slots.indexOf(firstSlot) : null;
   const plan: Plan = { report, changed: false, actions: [], plain: [], first, unknown };
   if (!drop.length && !copied.length && first === null) return plan;
   plan.changed = true;
-  const earlier = (slot: S) => { const turn = describe(slot)?.turn; return auto !== undefined && turn !== null && turn !== undefined && turn < auto.currentTurn; };
-  const lasting = auto ? sent.filter(earlier) : sent;
-  const same = (a: S, b: S) => {
-    if (a.contentId === b.contentId) return true;
-    if (a.width !== b.width || a.height !== b.height) return false;
-    const pixels = pixelHash(a);
-    return pixels !== null && pixels === pixelHash(b);
-  };
-  for (const slot of drop) {
-    // v0.12: an image of this very turn says so (core/session.ts inTurnOut).
-    const own = describe(slot)!;
-    const image = auto && own.turn === auto.currentTurn ? { ...own, now: true } : own;
-    const copy = lasting.find((other) => same(other, slot));
-    const copyImage: Described | null = copy ? describe(copy) ?? { id: newImageWord(lang), name: copy.name, label: copy.label, kind: copy.kind, turn: null, width: copy.width, height: copy.height } : null;
-    const text = copyImage ? duplicatePlaceholder(image, copyImage, lang) : auto ? autoPlaceholder(image, lang) : plainPlaceholder(image, lang);
-    if (!copyImage) plan.plain.push({ slot: slots.indexOf(slot), image });
+  // A temporary original cannot become a duplicate target for an older
+  // placeholder. It may itself disappear on the next request.
+  const lasting = auto ? sent.filter(at => (descriptions[at]?.turn ?? Infinity) < auto.currentTurn &&
+    !auto.temporary?.has(slots[at].key!)) : sent;
+  const match = drop.length && lasting.length ? sentCopies(slots, lasting, pixelHash) : undefined;
+  for (const at of drop) {
+    const slot = slots[at];
+    // A verified screenshot turn can keep the same heading on the next replay.
+    const own = descriptions[at]!;
+    const image = auto && own.turn === auto.currentTurn && !(auto.numberedScreens && own.kind === "tool")
+      ? { ...own, now: true } : own;
+    const other = match?.(slot);
+    const copy = other === undefined ? undefined : slots[other];
+    const copyImage: Described | null = copy ? descriptions[other!] ?? { id: newImageWord(lang), name: copy.name, label: copy.label, kind: copy.kind, turn: null, width: copy.width, height: copy.height } : null;
+    const text = copyImage ? duplicatePlaceholder(image, copyImage, lang) : auto ? autoPlaceholder(image, lang, auto.sharedInstructions) : plainPlaceholder(image, lang);
+    if (!copyImage) plan.plain.push({ slot: at, image });
     report.replaced.push({ id: image.id, key: slot.key!, kind: image.kind, mode: copyImage ? "duplicate" : "plain", sameAs: copyImage?.id ?? null, base64Chars: slot.base64Chars });
-    plan.actions.push({ slot: slots.indexOf(slot), what: "placeholder", text });
+    plan.actions.push({ slot: at, what: "placeholder", text });
   }
-  for (const slot of copied) {
-    plan.actions.push({ slot: slots.indexOf(slot), what: "copy", text: copyNote(copies.get(slot.key!)!, lang) });
-    report.copies.push(copies.get(slot.key!)!);
+  for (const at of copied) {
+    const id = copies.get(slots[at].key!)!;
+    plan.actions.push({ slot: at, what: "copy", text: copyNote(id, lang) });
+    report.copies.push(id);
   }
   // v0.1-25: a checked image sits in its old place among placeholders, so every image still sent is marked with its id.
   // v0.8: with feature lines, this turn's new images too.
-  for (const slot of features ? sent : lasting) {
-    const image = slot.replaceable ? describe(slot) : undefined;
+  for (const at of features ? sent : lasting) {
+    const image = slots[at].replaceable ? descriptions[at] : undefined;
     if (!image) continue;
-    plan.actions.push({ slot: slots.indexOf(slot), what: "label", text: includedLabel(image, lang) });
+    plan.actions.push({ slot: at, what: "label", text: includedLabel(image, lang) });
     report.labeled = (report.labeled ?? 0) + 1;
   }
   return plan;

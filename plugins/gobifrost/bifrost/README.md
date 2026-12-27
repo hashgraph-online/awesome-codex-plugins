@@ -151,6 +151,10 @@ This starts:
 
 ### Upgrading
 
+For a planned full stop, use the [instance drain procedure](docs/runbooks/static-worker-handoff.md#full-stop-upgrades)
+once every API replica supports it. For compatible rolling upgrades, use
+[worker handoff](docs/runbooks/static-worker-handoff.md#bluegreen-handoff).
+
 Bifrost no longer uses RabbitMQ. If your `docker-compose.yml` predates this,
 leave its `rabbitmq` service and `BIFROST_RABBITMQ_URL` settings in place for the
 first start after upgrading: the API moves any runs an earlier release left

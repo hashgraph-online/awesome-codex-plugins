@@ -107,6 +107,9 @@ def period_report(args, start, end, zone):
                 "focus",
                 "health_warnings",
                 "ai_overlap",
+                "orca_attribution",
+                "orca_tasks",
+                "orca_workers",
             )
         }
         day["ledger"] = rows_for(report) if report["available"] else []
@@ -125,6 +128,40 @@ def period_report(args, start, end, zone):
             projects[Path(path).expanduser().resolve().name]["git_root_date"] = (
                 first_commit(path, start.tzinfo)
             )
+    worker_days = [d["orca_workers"] for d in days if d.get("orca_workers")]
+    ai_workers = None
+    if worker_days:
+        roll = {
+            "tasks": 0,
+            "completed": 0,
+            "failed": 0,
+            "open": 0,
+            "wall_seconds": 0.0,
+            "agents": {},
+            "projects": {},
+        }
+        for day in worker_days:
+            summary = day.get("summary") or {}
+            for key in ("tasks", "completed", "failed", "open", "wall_seconds"):
+                roll[key] += summary.get(key) or 0
+            for name, bucket in (summary.get("agents") or {}).items():
+                tgt = roll["agents"].setdefault(
+                    name, {"tasks": 0, "completed": 0, "failed": 0, "wall_seconds": 0.0}
+                )
+                for key in ("tasks", "completed", "failed", "wall_seconds"):
+                    tgt[key] += bucket.get(key) or 0
+            for label, bucket in (summary.get("projects") or {}).items():
+                tgt = roll["projects"].setdefault(
+                    label, {"tasks": 0, "completed": 0, "failed": 0, "wall_seconds": 0.0}
+                )
+                for key in ("tasks", "completed", "failed", "wall_seconds"):
+                    tgt[key] += bucket.get(key) or 0
+        roll["wall_seconds"] = round(roll["wall_seconds"], 3)
+        for bucket in list(roll["agents"].values()) + list(roll["projects"].values()):
+            bucket["wall_seconds"] = round(bucket["wall_seconds"], 3)
+        roll["agents"] = dict(sorted(roll["agents"].items(), key=lambda item: (-item[1]["tasks"], item[0])))
+        roll["projects"] = dict(sorted(roll["projects"].items(), key=lambda item: (-item[1]["wall_seconds"], item[0])))
+        ai_workers = roll
     known = [d for d in days if d["active_seconds"] is not None]
     comparable = [d for d in known if d["date"] != end.date().isoformat()]
     peak = max(comparable, key=lambda d: d["active_seconds"], default=None)
@@ -155,6 +192,7 @@ def period_report(args, start, end, zone):
         else None,
         "apps": dict(totals.most_common()),
         "projects": sorted(projects.values(), key=lambda p: -p["seconds"]),
+        "ai_workers": ai_workers,
     }
 
 
@@ -194,8 +232,24 @@ def render_period(data, fmt):
         if data["title_projects"]
         else "项目归因（标题匹配分钟）：未匹配"
     )
+    if data.get("ai_workers"):
+        roll = data["ai_workers"]
+        parts = "、".join(
+            f"{name} {bucket['tasks']} 次 {duration(bucket['wall_seconds'])}"
+            for name, bucket in (roll.get("agents") or {}).items()
+        )
+        head = f"AI 协作（Orca）：派活 {roll['tasks']} 次（成功 {roll['completed']} · 失败 {roll['failed']}"
+        if roll.get("open"):
+            head += f" · 进行中 {roll['open']}"
+        lines.append(head + "）" + (f"；{parts}" if parts else ""))
     lines.append(
-        "归因范围：非网页浏览行按标题匹配；网页浏览行「事项」命中项目名或关键词时计入对应项目，未命中不计。"
+        "归因范围：非网页浏览行按标题匹配；网页浏览行「事项」命中项目名或关键词时计入对应项目，未命中不计"
+        + (
+            "；Orca 行按本地 Orca 任务窗口匹配，看板/等待与未映射任务时间归 Orca（数字CEO）"
+            if any(day.get("orca_attribution") for day in data["days"])
+            else ""
+        )
+        + "。"
     )
     notes = []
     total_active = data["active_seconds"] or 0

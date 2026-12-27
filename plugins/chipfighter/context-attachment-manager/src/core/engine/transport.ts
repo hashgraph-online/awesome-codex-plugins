@@ -1,4 +1,4 @@
-// Purpose: the engine's way to the services, whatever the platform (v0.11: split from proxy.ts, docs/v0.11/plan.md):
+// Purpose: the engine's way to the services, whatever the platform (v0.11: split from proxy.ts, docs/history/v0.11/plan.md):
 // the outbound proxy (HTTPS_PROXY/HTTP_PROXY, else the system setting on Windows and macOS; NO_PROXY honoured per
 // upstream host), a TLS connection through it, request bodies decoded and encoded again (zstd, gzip, br), the guard
 // against integers JSON cannot carry, the log (metadata only), and whether a request comes from this machine's own
@@ -197,7 +197,7 @@ export function redactImages(value: unknown, key = ""): unknown {
     const inline = /^data:([^;,]+);base64,/.exec(value);
     // v0.4: an Anthropic image block keeps its base64 in source.data; a thinking block's signature is opaque too.
     const raw = inline ? value.slice(inline[0].length) : (key === "result" || key === "data" || key === "signature") && value.length > 256 ? value : null;
-    if (raw === null) return value;
+    if (raw === null) return value.replace(/CAM-AUDIO-[a-f0-9]{32}/g,"<audio reference>");
     const digest = createHash("sha256").update(raw).digest("hex").slice(0, 16);
     return `${inline ? `data:${inline[1]};base64,` : ""}<sha256:${digest} chars:${raw.length}>`;
   }

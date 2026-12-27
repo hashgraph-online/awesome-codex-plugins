@@ -8,7 +8,7 @@ Reconnect unreachable chapters with an approved incoming choice or follow this a
    --dry-run`.
 3. Dry-run the chapter: `story remove chapter <id> --path . --dry-run`.
    While the chapter still has scenes, this prints only that refusal.
-   It also refuses while a `died-in`, `since`, or `learned-in` field,
+   It also refuses while a `died-in`, `revived-in`, `since`, or `learned-in` field,
    or a progression's `from`, names the chapter, so search the project
    for the chapter id and list those references too: each needs another
    chapter before the removal can run.

@@ -1,6 +1,6 @@
 {
   "name": "computer-usage-summary-skill",
-  "version": "1.4.0",
+  "version": "1.9.1",
   "description": "Privacy-first local ActivityWatch computer-usage reviews: 11-column daily time ledger, weekly/monthly summaries, project attribution and optional Feishu sheet export.",
   "author": {
     "name": "liuyewang",

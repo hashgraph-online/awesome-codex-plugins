@@ -1,0 +1,8 @@
+{
+  "name": "tentek-publisher",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": {
+    "tentek-poster": "1.0.1"
+  }
+}

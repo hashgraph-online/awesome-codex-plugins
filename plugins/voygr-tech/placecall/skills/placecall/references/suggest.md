@@ -8,11 +8,17 @@ One free-text query returns up to 4-6 ranked place cards, each ready to dial.
 Billed at cost: 5 credits per answered request (half a call), from the same
 balance calls use. A `degraded` answer and a short list bill in full; a
 refusal bills nothing (`402`/`422`/`429`/`5xx`, `NO_PLACES_FOUND` included).
-The refundable hold (15) is larger than the charge, so `402` can fire while
-your balance still covers the 5. Rate limits: 10/min, 1000/UTC-day per
+A request holds its 5 credits while it runs and a refusal releases them. A
+`402` means the available balance is under 5, or a new account has used the
+free credits it can spend with an API key, even if the balance shows more
+([Suggest errors](#suggest-errors)). Rate limits: 10/min, 1000/UTC-day per
 account, separate from all call limits. The rate is operator-set; see
-<https://api.voygr.tech/checkout>. US market only;
-queries and output are English.
+<https://api.voygr.tech/checkout>. It returns only
+places PlaceCall can call; queries and output are English.
+
+Send `booking_name` and `callback_phone` only when the user gave them for this
+booking, and tell the user first that they go to VOYGR's service at
+api.voygr.tech with the query.
 
 ```sh
 curl -s -X POST https://api.voygr.tech/v1/places/suggest \
@@ -76,7 +82,7 @@ reject an unknown key.
 Each card bridges to `POST /calls` through three fields:
 - `phone_e164`: pre-validated by the same normalizer `POST /calls` uses, so a
   card's number is never rejected as malformed. Aggregator call-centers
-  (OpenTable/Resy) and non-US numbers are
+  (OpenTable/Resy) and numbers in a country PlaceCall does not call are
   filtered out before you see them.
 - `call_brief`: a ready-to-send `brief`, assembled by code from templates
   (name, date/time, party, callback number, verify questions). Send it as-is
@@ -128,13 +134,15 @@ and only a call can answer it.
 
 ### The suggest → call handoff
 
+Before dialing, confirm the number and the brief with the user, as with any call.
+
 ```sh
 # phone and brief come straight off the card you picked
 curl -s -X POST https://api.voygr.tech/calls \
   -H "X-API-Key: $PLACECALL_API_KEY" -H "Content-Type: application/json" \
   -H "X-Client-Surface: claude-plugin" \
   -H "X-Client-Agent: ${CLAUDECODE:+claude-code}${CURSOR_AGENT:+cursor}${CODEX_SANDBOX:+codex}${GEMINI_CLI:+gemini-cli}" \
-  -H "X-Client-Version: placecall-skill/6.7.4" \
+  -H "X-Client-Version: placecall-skill/6.7.14" \
   -H "Idempotency-Key: 3f6c2a0e-0b8e-4c55-9a51-2d7d1f0b6c11" \
   -d '{
         "target_phone": "<card phone_e164>",
@@ -179,6 +187,11 @@ outcome.
 - `402 quota_exceeded`: the balance cannot cover the request; nothing was
   searched. Stop and tell the user
   ([When credits run out](credits.md#when-credits-run-out)).
+- `402 FREE_API_CREDITS_USED`: with an API key, a new account can spend up to
+  2,500 of its free credits on anything except calls, and this request needs
+  more than is left (`free_api_credits_left`). The balance can still show
+  credits. Waiting does not clear it; any purchase of credits does. Nothing
+  was searched. Stop and tell the user.
 - `403 account_suspended`: stop.
 - `422 QUERY_UNPARSEABLE`: the text names no findable-place task (a greeting,
   gibberish), or the whole request was impossible; the `hint` says which.

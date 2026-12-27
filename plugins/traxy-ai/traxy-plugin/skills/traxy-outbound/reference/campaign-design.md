@@ -11,7 +11,7 @@ A campaign's audience is a filter view by default, so matching new leads join by
 - `leads`: how many leads it holds.
 - `canJoin`: how many would join a new campaign now.
 - `cannotJoin`: why the others would not, with counts (for example "Already in another campaign").
-- `usedByCampaign`: the campaign already running on this view. A second campaign runs on it only when the two share it: set `shareLeadsWith` to that campaign's id on the draft (and `splitWeight` 1-100, default even). traxy then splits the view's new leads between them, the same lead always to the same campaign; leads already started stay where they are. Share only when the person wants both campaigns on that view (for example two messages tested on one audience); otherwise pick another view. A launched campaign's split is changed by a person in traxy.
+- `usedByCampaign`: the campaign already running on this view. A second campaign runs on it only when the two share it: set `shareLeadsWith` to that campaign's id on the draft (and `splitWeight` 1-100, default even). traxy then splits the view's new leads between them, the same lead always to the same campaign; leads already started stay where they are. Share only when the person wants both campaigns on that view (for example two messages tested on one audience); otherwise pick another view. To change a launched campaign's split, on the person's yes, call `traxy_update_campaign_draft` with only `shareLeadsWith` and/or `splitWeight`; if it answers `PERSON_ONLY`, give its `reviewUrl`: a person changes it in traxy.
 
 How to choose:
 
@@ -74,7 +74,7 @@ Limits to plan with:
 - `HUMAN` (approval mode): each lead's messages wait as a draft until someone approves them. Always start here. Do not ask.
 - `AUTO`: messages go out as written, with nobody reading them first. Set it only when the person says, in their own words, to send without approval. Say clearly that you set it.
 
-On a launched campaign only a person can change the mode.
+On a launched campaign, change the mode only on the person's explicit yes, with `traxy_set_outbound_delivery_mode`. If it answers `PERSON_ONLY`, give the link: they change it in Traxy.
 
 ## Three ways to write messages
 
@@ -84,7 +84,7 @@ The default. You read each lead and write that lead's messages yourself, with Tr
 
 - Set it up: set the steps with `cadence` (`{}` for one message, `{"messageCount": 2}` for a follow-up), or for an email-only campaign `emailCadence` (`{"subject": "..."}` for one email, `"emailCount": 2` for a follow-up), and give no `personalization.prompts` and no `personalization.research`. The draft is saved with `personalization.writtenBy: "ASSISTANT"`. You may still set `personalization.goal` and `personalization.tone`. Traxy writes nothing and the draft needs no test; `traxy_test_campaign` answers `not_needed`.
 - Save how the campaign is written as `writingBrief` on the draft (angle, personas, an example message each, do's and don'ts; up to 10,000 characters). It stays with the campaign after launch and comes back with its leads, so any assistant writes the same way. See `reference/messages.md`.
-- Before launch nothing can be stored, so show the person what will go out: `traxy_list_campaign_leads` with the `draftId` returns sample leads of the audience. Look at 2 or 3 of them (`traxy_get_lead`, `traxy_list_lead_signals`), write their messages in the chat, each with the detail it is built on, and give `reviewUrl`. They launch.
+- Before launch nothing can be stored, so show the person what will go out: `traxy_list_campaign_leads` with the `draftId` returns sample leads of the audience. Look at 2 or 3 of them (`traxy_get_lead`, `traxy_list_lead_signals`), write their messages in the chat, each with the detail it is built on, and give `reviewUrl`. Launch on their yes (`reference/safety.md`).
 - After launch: `traxy_list_campaign_leads` returns the campaign's leads with what you need to write (role, company, the signal, their comment, the post text), each lead's `state` and `revision`, and `campaign.messageSteps`: the texts a lead needs, in order, each with its channel and `maxLength`. The connection request is never one of them.
 - Research each lead yourself before you write: `traxy_get_lead`, `traxy_list_lead_engagements`, `traxy_read_post` (the post they engaged with), and through `traxy_find_tools` when needed `traxy_list_lead_signals`, `traxy_get_lead_comments` (spends a LinkedIn request) and `traxy_probe_campaign_research`. Never hand the writing to `traxy_work_on_leads`: that is background research for leads outside a campaign.
 - `traxy_set_lead_messages` writes the messages of leads already in the campaign, up to 25 leads per call. `traxy_add_leads_to_campaign` puts chosen leads in, each with optional messages, whether or not the campaign's views hold them.

@@ -75,7 +75,10 @@ def evm_summary(w, scope, limit):
         "notes": ["PnL per window = sales minus buys in the window, plus what is held now, minus what was held at its start. "
                   "Transfers are neutral; stablecoins are left out of PnL."],
     }
-    if "pnl" not in res["totals"]:
+    via = [ch.get("name") for ch in d.get("chains") or [] if ch.get("tradesThroughContract")]
+    if via:
+        res["notes"].append(f"On {', '.join(via)} this wallet trades through a contract: Chord may see only part of its trades, so no PnL is told there, nor in the total.")
+    elif "pnl" not in res["totals"]:
         res["notes"].append("No total PnL: at least one chain could not be read (see status and reason). The per-chain numbers stand on their own.")
     return res
 
@@ -95,24 +98,28 @@ def evm_trades(w, scope, limit):
 
 def evm_positions(w, scope, limit):
     d = c.ok(c.api(f"/v1/portfolio/{w}/positions", scope), "positions")
+    # through a contract the index may see half of the trades: what is held there stays, its profit goes
+    via = {x.get("chain") for x in d.get("chains") or [] if x.get("tradesThroughContract")}
+    told = lambda p, k: None if p.get("chain") in via else p.get(k)  # noqa: E731
     op = sorted(d.get("open") or [], key=lambda p: -(p.get("valueUsd") or 0))
-    cl = sorted(d.get("closed") or [], key=lambda p: -abs(p.get("realizedUsd") or 0))
+    cl = sorted((p for p in d.get("closed") or [] if p.get("chain") not in via), key=lambda p: -abs(p.get("realizedUsd") or 0))
     t = d.get("totals") or {}
     return clean({
         "totals": clean({"openPnlUsd": r2(t.get("openPnlUsd")), "closedPnlUsd": r2(t.get("closedPnlUsd")), "investedUsd": r2(t.get("investedUsd")),
-                         "closedWon": t.get("won"), "closedLost": t.get("lost")}),
+                         "closedWon": None if via else t.get("won"), "closedLost": None if via else t.get("lost")}),
         "open": [clean({"chain": chain_label(p.get("chain")), "symbol": p.get("symbol"), "address": p.get("address"), "amount": p.get("amount"),
-                        "valueUsd": r2(p.get("valueUsd")), "avgBuyUsd": sig(p.get("avgBuyUsd")), "investedUsd": r2(p.get("investedUsd")),
-                        "pnlUsd": r2(p.get("pnlUsd")), "pnlPct": r2(p.get("pnlPct")), "realizedUsd": r2(p.get("realizedUsd")),
+                        "valueUsd": r2(p.get("valueUsd")), "avgBuyUsd": sig(told(p, "avgBuyUsd")), "investedUsd": r2(told(p, "investedUsd")),
+                        "pnlUsd": r2(told(p, "pnlUsd")), "pnlPct": r2(told(p, "pnlPct")), "realizedUsd": r2(told(p, "realizedUsd")),
                         "buys": p.get("buys"), "sells": p.get("sells"), "firstBuy": utc(p.get("firstBuyTs")), "lastTrade": utc(p.get("lastTradeTs"))})
                  for p in op[:limit]],
         "closed": [clean({"chain": chain_label(p.get("chain")), "symbol": p.get("symbol"), "address": p.get("address"),
                           "realizedUsd": r2(p.get("realizedUsd")), "realizedPct": r2(p.get("realizedPct")), "avgBuyUsd": sig(p.get("avgBuyUsd")),
                           "avgSellUsd": sig(p.get("avgSellUsd")), "firstBuy": utc(p.get("firstBuyTs")), "lastSell": utc(p.get("lastSellTs"))})
                    for p in cl[:limit]],
+        "tradesThroughContract": [chain_label(x) for x in via] or None,
         "chainStatus": [clean({"chain": chain_label(x.get("chain")), "status": x.get("status"), "reason": x.get("reason"), "historyFrom": utc(x.get("fromTs"))})
                         for x in d.get("chains") or [] if x.get("status") != "ok"] or None,
-        "note": "Average cost over all the swap history Chord holds for the wallet. A token that arrived by transfer has no swap cost.",
+        "note": "Average cost over all the swap history Chord holds for the wallet. A token that arrived by transfer counts from the last price on record before the hour it came; with none it has no cost.",
     })
 
 

@@ -2,20 +2,19 @@
 
 ## Goal
 
-Orchestrate multiple plans as an ordered, deduplicated execution queue. The agent first acts as a **product owner**: it reads the recent code state (latest merges/commits), the changelog, and every eligible plan, then synthesizes a proposed execution order with overlap/dependency annotations and consolidation suggestions. After the user approves the queue, the main window **dispatches one Task per plan**; each Task runs `/run-plan`'s tick contract. One active plan at a time; the queue persists so a resume in a fresh chat does not re-synthesize from scratch.
+Orchestrate multiple plans as an ordered, deduplicated execution queue. The agent first acts as a **product owner**: it reads the recent code state (latest merges/commits), the changelog, and every eligible plan, then synthesizes a proposed execution order with overlap/dependency annotations and consolidation suggestions. After the user approves the queue, the main window **dispatches one Task per to-do**; each Task runs one tick of `/run-plan`'s contract. One active plan at a time; the queue persists so a resume in a fresh chat does not re-synthesize from scratch.
 
 **Never** `/git-prod` from this command (remains separate HITL).
 
 ## When to Use
 
 - Multiple Gate-A backlog plans have accumulated, with overlapping scope, implicit ordering, or consolidation opportunities.
-- You want one command that orders, deduplicates, and runs plans end-to-end without manual activation per plan.
-- A workspace has been running `/run-plan` per plan individually and the operator wants batch throughput.
+- One command orders, deduplicates, and runs plans end-to-end.
 
 ## Precondition
 
 - A set of eligible plans exists in the pending-only index (`.cursor/context/plan-index.json`) plus HANDOFF  -  at least one with `pending` or `in_progress` to-dos. Do not glob `.cursor/plans/*.plan.md`.
-- The eligibility contract is defined by `.cursor/memory/decisions/2026-07-26_run-plan-all-queue-contract.md`:
+- The eligibility contract is defined by `.cursor/memory/decisions/2026-12-24_run-plan-all-contract.md`:
   - **Included by default:** active plan with implementable to-dos; backlog plans with pending to-dos and Gate A done (or no Gate pending).
   - **Excluded by default:** exhausted/all-completed, cancelled, closed plans; plans awaiting Gate B without opt-in.
   - **Opt-in:** Gate-B-awaiting plans may be included via the `Include Gate-B plans` option at confirm time.
@@ -23,9 +22,9 @@ Orchestrate multiple plans as an ordered, deduplicated execution queue. The agen
 
 ## Strategy
 
-This command runs in the **main window** as a **pure orchestrator**. It synthesizes, asks, applies user-approved consolidations, then **dispatches one Task subagent per queued plan**. Each subagent runs the existing `/run-plan` tick contract in its own context. The orchestrator does **not** implement to-dos, fork a second tick engine, fan out plans in parallel, or replace `/run-plan` behavior. See `.cursor/memory/decisions/2026-07-26_run-plan-all-pure-orchestration.md`.
+This command runs in the **main window** as a **pure orchestrator**. It synthesizes, asks, applies user-approved consolidations, then **dispatches one Task subagent per to-do**, one plan at a time. Each subagent runs one `/run-plan` tick in its own context and exits. The orchestrator does **not** implement to-dos, fork a second tick engine, or run Tasks in parallel. See `.cursor/memory/decisions/2026-12-24_run-plan-all-contract.md`.
 
-**Persona:** reuse `agentPersona.modes.run-plan` / night-shift (no new persona id required; documented in registry).
+**Persona:** reuse `agentPersona.modes.run-plan` / night-shift.
 
 ## PO Synthesis (read-only proposal step)
 
@@ -100,24 +99,24 @@ This step is delegated to a **Task(explore) subagent** using `.cursor/context/te
 
 When the operator runs `/run-plan-all` and HANDOFF already has `Mode: run-plan-all` plus a non-empty `- **Run queue:**`:
 
-1. Run the same Unprocessed / audit preflights as a fresh start (Confirm Queue preflight). **Queue owner lease** (ADR `2026-07-26_run-plan-all-queue-contract.md`, Amend 2026-11-16): the headless `agent-kit run-plan-all` holds `.cursor/context/run-plan-all.lock` (pids, session id, 30 s heartbeat), refuses to start (exit 1) while another dispatcher or its agent lives, and takes over a stale lease (both gone, or heartbeat older than 120 s with no live agent) with one HANDOFF bullet. Before writing `Run queue`, `Queue cursor`, `Queue status` or `Queue outcomes`, and before an interactive session dispatches, run `agent-kit queue lease`: output starting `Queue lease held:` (exit 1) means another live owner holds the queue, so stop and report that line (no write, no dispatch); `Queue lease: free`, `stale` or `held by this session` (`AGENT_KIT_QUEUE_LEASE_SESSION`) is exit 0. An engine without the subcommand prints the `queue` usage (also exit 1): skip the check.
+1. Run the same Unprocessed / audit preflights as a fresh start (Confirm Queue preflight). **Queue owner lease** (ADR `2026-12-24_run-plan-all-contract.md`, section 6): the headless `agent-kit run-plan-all` holds `.cursor/context/run-plan-all.lock` (pids, session id, 30 s heartbeat), refuses to start (exit 1) while another dispatcher or its agent lives, and takes over a stale lease (both gone, or heartbeat older than 120 s with no live agent) with one HANDOFF bullet. Before writing `Run queue`, `Queue cursor`, `Queue status` or `Queue outcomes`, and before an interactive session dispatches, run `agent-kit queue lease`: output starting `Queue lease held:` (exit 1) means another live owner holds the queue, so stop and report that line (no write, no dispatch); `Queue lease: free`, `stale` or `held by this session` (`AGENT_KIT_QUEUE_LEASE_SESSION`) is exit 0. An engine without the subcommand prints the `queue` usage (also exit 1): skip the check.
 2. Compare current Gate-A Backlog basenames to `- **Confirmed backlog:**` ([Adjustment-class hard drift](#adjustment-class-hard-drift-start-and-resume)). Missing Confirmed backlog on an older HANDOFF: treat current Backlog as unconfirmed and Ask (safe default).
-3. **No new Backlog since confirm** and queued files valid: resume the frozen queue. Re-probe `deferred-operator` rows first (gate open: re-dispatch that plan), then dispatch the next plan as a Task. Do not re-synthesize. Do not scramble the approved order. Do not auto-append Backlog into Run queue. A stable eligible-not-queued Backlog that was already listed at confirm is **not** drift.
+3. **No new Backlog since confirm** and queued files valid: resume the frozen queue. Re-probe `deferred-operator` rows first (gate open: its `blocked` to-do back to `pending`, resume that plan), then dispatch the next open to-do as a Task. Do not re-synthesize. Do not scramble the approved order. Do not auto-append Backlog into Run queue. A stable eligible-not-queued Backlog that was already listed at confirm is **not** drift.
 4. **New Backlog since confirm** (or invalid queued item): do not silently resume. **Ask questions** (one question; chat numbered-list fallback) with labels exactly:
 
 | Option | Behavior |
 |--------|----------|
-| `Resume frozen queue` | Keep stored Run queue, cursor, status, outcomes, and Confirmed backlog. Leave new-since-confirm Backlog off the queue. Dispatch the next queued Task only when Queue status still allows execution. A stored `blocked` on an operator gate converts to `deferred-operator` (agent-inferred, no operator unblock); dispatch the next non-deferred plan. |
+| `Resume frozen queue` | Keep stored Run queue, cursor, status, outcomes, and Confirmed backlog. Leave new-since-confirm Backlog off the queue. Dispatch the next Task only when Queue status still allows execution. A stored `blocked` on an operator gate converts to `deferred-operator` (agent-inferred), except `ship not done`; dispatch the next non-deferred plan. |
 | `Insert new backlog` | Revise the proposal to include new-since-confirm Backlog. Do not silent-append a default slot. Show the revised order, then continue into the queue confirm (rewrites Confirmed backlog). |
 | `Re-synthesize` | Ignore freeze. Run full PO synthesis and the queue confirm as a fresh queue. |
 
-Skipped or cancelled Ask means **stop**. No CLI `eligiblePlans` scanner. No silent auto-append. **Explore / PO workers:** `kind: resume` is **not** a supported worker contract.
+Skipped or cancelled Ask means **stop**. No CLI `eligiblePlans` scanner. **Explore / PO workers:** `kind: resume` is **not** a supported worker contract.
 
 This 3-way Ask is in addition to the queue confirm on a true fresh synthesis (no stored queue, or after `Re-synthesize`).
 
 ## Confirm Queue (Ask questions)
 
-**Unprocessed dogfood preflight (off the default path):** same mechanic as `/run-plan`'s tick contract (see [Unprocessed dogfood preflight](./run-plan-tick-contract.md#1-read-state)): skim `##`/`### Unprocessed Files`, opt-in inbox Ask (`Analyze inbox now` / `Enqueue Fix now` / `Not now`, numbered-list fallback path 1), never auto-analyze, never invent Field Reports, never refuse solely because the inbox is non-empty. Runs **once here, before start-vs-resume or the queue confirm** (not per to-do). The orchestrator owns this skim and any later inbox Ask for the whole batch: per-plan `/run-plan` workers must not re-recite the same inbox and must not Ask again. sessionStart tip remains complementary (ADRs `2026-08-11_dogfood-unprocessed-broad-intake-bucket.md`, `2026-08-14_main-command-dogfood-audit-routing.md`).
+**Unprocessed dogfood preflight (off the default path):** same mechanic as `/run-plan`'s tick contract (see [Unprocessed dogfood preflight](./run-plan-tick-contract.md#1-read-state)): skim `##`/`### Unprocessed Files`, opt-in inbox Ask (`Analyze inbox now` / `Enqueue Fix now` / `Not now`, numbered-list fallback path 1), never auto-analyze, never invent Field Reports, never refuse solely because the inbox is non-empty. Runs **once here, before start-vs-resume or the queue confirm** (not per to-do). The orchestrator owns this skim and any later inbox Ask for the whole batch: workers must not re-recite the same inbox and must not Ask again. sessionStart tip remains complementary (ADRs `2026-08-11_dogfood-unprocessed-broad-intake-bucket.md`, `2026-08-14_main-command-dogfood-audit-routing.md`).
 
 **Audit session-pile preflight (before the confirm Ask):** same check as `/run-plan`'s tick contract (see [Audit session-pile preflight](./run-plan-tick-contract.md#1-read-state)): count detached `agent-kit-audit-*` sessions via `.cursor/scripts/plan-external-review.sh --reap-audit-sessions --dry-run`; warn prints the dispose command (or offers `--reap-audit-sessions`) and continues; at cap, do not arm and surface the cap in the Ask/preflight body, not only launcher stderr. Attached sessions are operator work and are never counted. This orchestrator check runs **once, at queue confirm**; per-arm protection is the launcher's own session-cap refusal (exit 4), which the mid-batch and queue-end arms already honour, so no second orchestrator call site is wired.
 
@@ -175,34 +174,31 @@ Queue field shape aligns with `serializeRunPlanAllQueueFields` in `packages/cli/
 
 ## Execute the Queue
 
-After confirmation, the main window is a **pure orchestrator**. For each plan in the approved queue **in order** (one at a time; no parallel plan Tasks):
+For each plan in the approved queue **in order**, and each open to-do of that plan in frontmatter order (one at a time; no parallel Tasks):
 
 ### Orchestrator must not
 
-The orchestrator **must not** implement to-dos, edit product code, run tests, write changelogs, or edit plan files except **user-approved consolidation mutations** applied after the confirm Ask. The PO synthesis Task(explore) delegation (see [Delegation pattern](#delegation-pattern)) is a read-only analysis step and does **not** satisfy the execute-queue contract. Mandatory execution Task is **per queued plan** after confirmation.
+The orchestrator **must not** implement to-dos, edit product code, run tests, write changelogs, or edit plan files except **user-approved consolidation mutations** applied after the confirm Ask. The PO synthesis Task(explore) does **not** satisfy the execute-queue contract. Mandatory execution Task is **per to-do** after confirmation; `inline_first` does not apply here.
 
 ### Per-plan flow
 
 1. **Activate the plan**  -  update `.cursor/HANDOFF.md`: `Mode: run-plan-all`, active plan basename, full `Run queue`, `Queue cursor`, `Queue status: running`. HITL fields that assert a human decision (Queue status stopped, Parked, approved, deferred, confirmed) must record Ask id, operator reply, or `agent-inferred`. Do not write Parked / Queue status stopped as operator action unless an Ask id and operator reply exist.
-2. **Dispatch Task**  -  launch one Task subagent with a self-contained prompt (template below) that includes:
-   - Absolute path to the plan file under `.cursor/plans/`
-   - HANDOFF snapshot (active plan, cursor, outcomes so far, queue order)
-   - Instruction to run the `/run-plan` tick contract for that plan until exhausted or blocked
-   - Structured return contract (required)
-3. **Background wait**  -  prefer `run_in_background: true`. Wait for the **end-of-turn completion notification**. Do **not** poll the Task (no AwaitShell loops on subagent status). **No co-pack:** do not start the next plan Task, `/git-staging`, or other parallel heavy work in the same turn as an in-flight plan Task; sequential queue only (ADR `decisions/2026-07-27_auto-run-no-regression-invariants.md`).
+2. **Dispatch Task**  -  `agent-kit queue next-todo --plan <plan>` prints the next open to-do, its worker limit (`max_ticks`, default 2) and a `Before:` status snapshot. Launch one Task for **that to-do only** with the prompt template below. No Task tool: [run-plan-all-no-task.md](./run-plan-all-no-task.md) replaces steps 2-4 and 6.
+3. **Background wait**  -  prefer `run_in_background: true`. Wait for the **end-of-turn completion notification**. Do **not** poll the Task. **No co-pack:** do not start the next Task, `/git-staging`, or other parallel heavy work in the same turn as an in-flight Task; sequential queue only (ADR `decisions/2026-07-27_auto-run-no-regression-invariants.md`).
 4. **Validate the summary**  -  require a structured return of the form:
 
 ```text
 { outcome: "completed"|"blocked"|"partial", lastTodoId, filesTouched[], failures?[] }
 ```
 
-   Missing or malformed summary: **Ask the user** before advancing the cursor. Do not invent an outcome.
-5. **Record the outcome**  -  write HANDOFF `Queue outcomes` (plan basename, `outcome`, `lastTodoId`, optional notes from `failures`). When `outcome` is `completed`: Remove the plan basename from `- **Backlog plans:**` (empty -> none); file stays, no Ask.
-6. **Ship lane, then advance**  -  when outcome is `completed`, run the [ship lane](#ship-lane-after-each-completed-plan) before incrementing `Queue cursor`. Advance only on a benign skip (`plans_only`, `staging_not_ahead`, `no_product_diff`) or a Done ship. `blocked` / `partial` goes through `decideBlockedPlanDisposition`: an operator gate (and its PO-map `A blocks B` dependents) records `deferred-operator (gate: <what>)` agent-inferred, skips the ship lane, and advances with Queue status `running`; any other blocker hits [Stop conditions](#stop-conditions). Then repeat from step 1 until a stop condition.
+   Missing or malformed summary: **Ask the user** before advancing the cursor. Do not invent an outcome. Then check the plan file, not the claim (helpers: `todo-return-check.ts`): `agent-kit queue check-return --plan <plan> --todo <id> --before "<snapshot>" --dispatch <n> --agent <id>` (Claude Code: the agent id of the Task, for `agent-kit usage`). Exit 1 `Return rejected` (it completed, cancelled, blocked, removed or reopened another to-do) is a malformed summary. `Plan on hold` (its own to-do ended `cancelled` or `blocked`) never ships: a blocked one on an operator gate defers, else Ask `novel-failure`. An older CLI prints the `queue` usage: compare the statuses yourself.
+5. **Record the outcome**  -  one HANDOFF `Queue outcomes` row per plan. While to-dos are open: `<plan>: partial (<to-do id>, worker <n> of <limit>, staging <yes|no|no-diff>)`; a resumed session reads `<n>` there. A usage-limit abort is not counted. When the check says the plan is completed, the outcome is `completed`: Remove the plan basename from `- **Backlog plans:**` (empty -> none); file stays, no Ask.
+6. **Next to-do**  -  on `partial` with no failure and no gate the cursor stays and Queue status stays `running`: dispatch a clean worker for the to-do `check-return` names. That is the next one, or the same one when it is still open, up to its limit; `Dispatch limit reached` is the `novel-failure` Ask (`Retry recovery once` = one more worker).
+7. **Ship lane, then advance**  -  when the plan is `completed`, run the [ship lane](#ship-lane-after-each-completed-plan) before incrementing `Queue cursor`. Advance only on a benign skip (`plans_only`, `staging_not_ahead`, `no_product_diff`) or a Done ship. `blocked` / `partial` goes through `decideBlockedPlanDisposition`: an operator gate (and its PO-map `A blocks B` dependents) records `deferred-operator (gate: <what>)` agent-inferred, skips the ship lane, and advances with Queue status `running`; any other blocker hits [Stop conditions](#stop-conditions). Then repeat from step 1.
 
 ### Ship lane (after each completed plan)
 
-Main window only, after a valid `completed` summary, before the next plan Task. A stored queue with no `- **Ship auth:**` field is `plans-only`.
+Main window only, after a valid `completed` summary, before the next plan. The plan's `Staging ready` is that of its latest worker that had a diff (`foldStagingReady`): a last to-do with `no-diff` does not hide an earlier diff. A stored queue with no `- **Ship auth:**` field is `plans-only`.
 
 | State | Action |
 | --- | --- |
@@ -216,9 +212,9 @@ Main window only, after a valid `completed` summary, before the next plan Task. 
 | `BREAKING CHANGE` or a `type!:` subject | Stop. No automatic major. |
 | Any `feat` subject | One minor. Otherwise one patch. |
 
-Use `/kit-prod` when present, else `/git-prod` (no second prod Ask; queue confirm is the yes). One tag. Done = that command's Done. Before the promote, run the advisory `agent-kit promote rules --base main` and copy any advisory line into HANDOFF. A promote PR that waits for the operator merge uses `agent-kit promote wait --pr <N>` (bounded by `promoteMergeWaitMs`, default 60 min); exit 3 is the `promote-merge-wait` Ask ([promote-merge-wait.md](./promote-merge-wait.md)); exit 4 is a squash or rebase promote: the tag and verification still run, only the step 10 staging sync is skipped and that page's repair reported (not Done, cursor held). That Ask holds the cursor; it is not a red stop and not a license to merge. Subjects: `git log origin/main..origin/staging --format=%s%n%b`. Helpers: `run-plan-all-ship-lane.ts` + `consultAfterShipLane` in `run-plan-all-intake-runbook.ts` (known recoveries before Ask; novel Asks once with `Retry recovery once` / `Hold and document` / `Stop the queue`; red stays stop). After Done/skip, run the [context checkpoint](#context-checkpoint-plan-boundaries) before the next plan Task.
+Use `/kit-prod` when present, else `/git-prod` (no second prod Ask; queue confirm is the yes). One tag. Done = that command's Done. Before the promote, run the advisory `agent-kit promote rules --base main` and copy any advisory line into HANDOFF. A promote PR that waits for the operator merge uses `agent-kit promote wait --pr <N>` (bounded by `promoteMergeWaitMs`, default 60 min); exit 3 is the `promote-merge-wait` Ask ([promote-merge-wait.md](./promote-merge-wait.md)); exit 4 is a squash or rebase promote: the tag and verification still run, only the step 10 staging sync is skipped and that page's repair reported (not Done, cursor held); exit 5 is a required check that never reported on the PR head: row outcome `deferred-operator` (gate: the missing check and that page's recovery, in HANDOFF), no second wait; `per-plan-release` stops the queue (`decidePromoteCheckMissing`), else the deferred-operator rules below apply. The exit 3 Ask holds the cursor and is not a license to merge. Subjects: `git log origin/main..origin/staging --format=%s%n%b`. Helpers: `run-plan-all-ship-lane.ts` + `consultAfterShipLane` in `run-plan-all-intake-runbook.ts` (known recoveries before Ask; novel Asks once with `Retry recovery once` / `Hold and document` / `Stop the queue`; red stays stop). After Done/skip, run the [context checkpoint](#context-checkpoint-plan-boundaries) before the next plan.
 
-Subagent ownership (inside the Task): mark to-dos `in_progress` → implement → `completed`; plan-level HANDOFF updates; per-to-do risk gates (`max_ticks`, PII/secrets Ask, staging-on-diff); never `/git-prod`.
+Subagent ownership (inside the Task): mark its to-do `in_progress` → implement → `completed`; HANDOFF update; per-to-do risk gates (`max_ticks`, PII/secrets Ask, staging-on-diff); never `/git-prod`.
 
 ### Audits (mid-batch + queue end)
 
@@ -237,57 +233,52 @@ Never steal `/git-prod` confirmation. Chat never runs silent headless `--force` 
 
 **Exit 3 stays timeout-only across the queue.** A mid-queue or queue-end arm that returns `3` reviewed nothing: leave that plan Field Report **owed**, keep its path out of the queue-end triage list, and never narrate it as reviewed. **Same-session resume:** when leftover `waitTimeoutSeconds` remains in `.cursor/context/audit-wait/<slug>.json`, the same orchestrator session must keep polling (re-arm `--wait-monitor`) before advancing the cursor or skipping `/plan-review-triage`. A later session may poll leftover budget; that is fallback, not the default while this session is still open. Do not treat a first-slice exit `3` as "arm done, continue the queue." Monitors that show up later, including monitors written by a different arm or a later queue position, do **not** retroactively upgrade an earlier `3`  -  the `3` stays `3` even when a later genuine monitor exists. Exit `4` covers the launcher soft-fails: no usable reviewer (`backend: "auto"` tried Claude then Cursor; pinned `claude` still tips when Claude is missing), same-model refuse, background spawn unavailable, a **silent PTY** early abort (spawn succeeded but produced no scrollback in the grace window), and a **session-cap refusal** (detached `agent-kit-audit-*` pile at the cap, so nothing spawned). Advance the queue on exit 4 or on exit 3 with zero leftover budget, but record the target as owed, never as reviewed. **Leftover budget is `deadline` vs wall clock, never `status: "armed"` alone:** the launcher expires a wait-state file left `armed` past its `deadline` on contact (to `status: "timeout"`, `remainingBudgetSeconds: 0`), so a stale arm from an earlier queue run is never resumed as live budget; sweep all slugs with `.cursor/scripts/plan-external-review.sh --gc-wait-state [--dry-run]`. **Owed close (separate, later event, not an upgrade of the `3`):** once the wait-state for that slug is terminal-and-dead (`status: "timeout"`/`"soft-fail"`, or `"armed"` with `now >= deadline`) and a genuine post-hoc monitor for the slug exists, `/run-plan`'s owed-close HITL applies  -  `Adopt existing monitor` (into `/plan-review-triage`, closes as reviewed-by-adoption) or `Ack owed without review` (closes as acked/unreviewed); a duplicate re-arm against already-merged work is not the only route. Queue-end triage lists still exclude dead-timeout rows by default; adoption is operator-initiated per row. ADR: `2026-07-30_audits-pty-progress-gate-zombie-policy.md`; wait resume: `2026-08-13_audits-atomic-wait-reviewer-fallback.md`; owed-close: `.cursor/memory/errors/2026-08-14_audit-owed-ledger-no-close-path.md`.
 
-### External plan review (legacy heading)
-
-Same table as **Audits (mid-batch + queue end)** above. Keep Field Report owed rows (`buildOwedReviewItems`). Mid-batch: one arm+wait (or one batch wait_all) before advance; no unwatched multi-Terminal fan-out; triage via `/plan-review-triage` at queue-end with explicit path list. Queue-end chat path: wait then triage Ask.
-
 ### Subagent prompt template
 
 Self-contained; the subagent does **not** inherit the orchestrator transcript.
 
 ```text
-You are an Agent Kit worker running one queued plan for /run-plan-all. Execute the plan via the /run-plan tick contract and stop when the plan is exhausted or blocked.
+You are an Agent Kit worker for /run-plan-all. Execute ONLY the to-do below as one tick of the /run-plan contract, return the summary and stop.
 
 Repo: <absolute repo root>
 Plan: .cursor/plans/<plan-basename>.plan.md
-HANDOFF snapshot:
-- Mode: run-plan-all
-- Active plan: <plan-basename>.plan.md
-- Queue cursor: <N> (of <total>)
-- Run queue: [<ordered basenames>]
-- Queue outcomes so far: <list or none>
-- Instruction from HANDOFF: <1-3 sentences if present>
+To-do: <id> - <content> (worker <n> of <limit>)
+Budget fields (if any): <read_scope, worker_contract, worker_type>
 
 Rules:
-- Read `.cursor/HANDOFF.md` and the plan file first. Resume from the next pending/in_progress to-do.
+- Read the plan file and the output of `agent-kit queue worker-handoff --plan <plan> --todo <id>` first, not `.cursor/HANDOFF.md`. Something missing, or an older CLI without it: read the file and put `HANDOFF read whole: <why>` in the summary. Edit HANDOFF at the `L<n>` lines. If the to-do is `in_progress`, continue what an earlier worker left.
+- Send independent reads and searches in one turn.
+- Search first, then read the lines you need, not whole files.
+- Close only this to-do. Never start, complete, cancel, block or reopen another one, not even an empty `improvement-*`: the next worker does it. The parent checks the plan file and rejects the return.
+- Not finished: leave this to-do open and say why in the summary; never set it `cancelled` or `blocked`.
+- Claude Code: between steps, and again right before push, PR and CI wait, append `; agent-kit queue worker-context` to a Bash command you run anyway. On `Checkpoint:`, or at its call limit if unknown: no new work, write the state to the plan and HANDOFF, return `partial`.
+- Do the work in this Task. A subagent may explore or review, never close a to-do.
 - Follow `/run-plan` (`.cursor/commands/run-plan.md`): tick contract, risk gates, staging-on-diff when there is a diff.
-- Findings-only: review workers (`review-*` / findings contracts) return structured findings (severity, path, evidence) and must not auto-fix product code. After findings, the in-plan `/run-plan` orchestrator applies `externalPlanReview.autoRemediate` (default false): fix-agent Task (small) or residuals backlog plan (large). Do not silent-apply.
-- Unprocessed dogfood already skimmed by the orchestrator at queue-confirm  -  do not re-recite.
-- When this plan is exhausted (`outcome: completed`), **skip** chat exhaustion Ask/paste in the worker (parent orchestrator owns mid-batch + queue-end audits). Return the structured summary and stop.
+- Findings-only: review workers (`review-*` / findings contracts) return structured findings (severity, path, evidence) and must not auto-fix product code. The orchestrator then applies `externalPlanReview.autoRemediate` (default false): fix-agent Task (small) or residuals backlog plan (large).
+- Do not recite Unprocessed dogfood.
+- Skip chat exhaustion Ask/paste, also when this was the plan's last to-do (the parent owns the audits). Do not reschedule.
 - Never `/git-prod` (the parent owns the ship lane). Never ask the user for `/continue-plan` as the default path.
 - A refused command (permission classifier, never /git-prod class) is terminal in this worker: do not retry it.
 - Do not fabricate HITL: do not write Parked / Queue status stopped as operator action unless an Ask id and operator reply exist.
-- Do not start the next queued plan; this Task owns only this plan.
 - Pending operator ticket (`.cursor/context/gate-exit.json` has a pending entry): never Ask `ticket` in this Task and do not block; list the stamps in Notes as `Pending tickets: <stamp>, ...` ([pending-ticket.md](./pending-ticket.md)).
-- Prefer orchestrated /run-plan strategy inside this Task when Task nesting is available; otherwise in-session loop for this plan only.
-- Update plan frontmatter todo statuses and HANDOFF for this plan as you go.
-- Before "Staging ready: yes": run repository-appropriate formatter/linter on touched files.
-- `Staging ready: no-diff` when the plan completed and there is no versionable product diff. The parent skips the release and advances.
-- `Staging ready: no` only when a product diff exists and did not land on staging. The parent stops the queue.
+- Update this to-do's status in the plan file under Repo (not a worktree copy) and HANDOFF.
+- Before "Staging ready: yes": run the repo's formatter and linter on touched files.
+- `Staging ready: no-diff` when this to-do has no versionable product diff. `no` only when a product diff exists and did not land on staging: on a closed to-do the parent stops the queue.
+- outcome: `partial` = no blocker, to-dos remain (this one closed, or still open: name its branch in Notes); `completed` = no implementable to-do is left in the plan; `blocked` = a gate or blocker stopped you.
 
 Return ONLY a structured summary (no diff/log dump):
 ## Worker summary
 - outcome: completed | blocked | partial
 - lastTodoId: <id>
 - filesTouched: [<paths>]
-- failures: [<optional short notes>]
+- failures: [<what stopped you; [] when nothing did>]
 - Staging ready: yes | no | no-diff
 - Notes: <1-2 sentences>
 ```
 
 ### Stop conditions
 
-Do not dispatch the next plan when:
+Do not dispatch the next to-do or plan when (a `partial` with no failure or gate is not a stop):
 
 | Condition | Action |
 |-----------|--------|
@@ -295,24 +286,24 @@ Do not dispatch the next plan when:
 | Next plan depends on a prior plan's unfinished deliverable (not an operator gate) | HANDOFF with blocked status; stop. `/git-staging` only if there is a diff (orchestrator may stage queue-meta only; product staging belongs to the subagent tick) |
 | Next plan requires Gate B (was opted in) | HANDOFF + stop (Gate B not yet granted; manual `/start-project` or re-run with explicit opt-in) |
 | User asked to stop | Do not reschedule; HANDOFF with current queue position |
-| API / usage hit limit (quota, rate-limit signal, Task dispatch failure, auto model switch) or backend unavailable (local model shut down or out of memory; CLI `backend-unavailable: local`) | Hard stop (one rule: `context-guardian` quota-blocked sessions): revert to-do to `pending`; HANDOFF with stop reason (`STOPPED: API/usage limit` or `STOPPED: local model unavailable`) + cursor + queue position; operator message to wait for reset or switch off Auto to a named model (Claude Opus / Sonnet 4.6 / Composer 2.5 Fast), or to start the local model again; do not advance queue cursor; do not dispatch the next plan. Only a fallback the operator declared before the run may switch; a switch the orchestrator or a worker improvises stays a stop |
-| Prior HANDOFF still records an API/usage limit or local-model-unavailable hard stop and operator has not confirmed recovery | Refuse auto-reschedule and refuse next-plan Task dispatch until named-model switch and/or quota wait, or the local model running again; same pre-flight as `/run-plan` (HANDOFF stop-reason check only; no remaining-quota API) |
+| API / usage hit limit (quota, rate-limit signal, Task dispatch failure, auto model switch) or backend unavailable (local model shut down or out of memory; CLI `backend-unavailable: local`) | Hard stop (one rule: `context-guardian` quota-blocked sessions): revert to-do to `pending`; HANDOFF with stop reason (`STOPPED: API/usage limit` or `STOPPED: local model unavailable`) + cursor + queue position; operator message to wait for reset or switch off Auto to a named model (Claude Opus / Sonnet 4.6 / Composer 2.5 Fast), or to start the local model again; do not advance queue cursor; do not dispatch again. Only a fallback the operator declared before the run may switch; a switch the orchestrator or a worker improvises stays a stop |
+| Prior HANDOFF still records an API/usage limit or local-model-unavailable hard stop and operator has not confirmed recovery | Refuse auto-reschedule and refuse Task dispatch until named-model switch and/or quota wait, or the local model running again; same pre-flight as `/run-plan` (HANDOFF stop-reason check only; no remaining-quota API) |
 | Queue exhausted (all plans completed or deferred) | Final HANDOFF; with deferred rows Queue status is `exhausted (deferred: <plan> -> <gate>; ...)` (`formatQueueEndStatus`) and the report lists each gate, then the [Queue-end gates Ask](#queue-end-gates-ask) (last, after the audits and triage below); the next `/run-plan-all` re-probes those gates first; run `.cursor/scripts/field-report-cadence-bump.sh batch-complete`; queue-end audits arm (autonomous or paste per config; not a mid-queue paste Ask); `plans-only` suggests `/git-prod` if staging is ahead of `main` (separate HITL). `per-plan-release` does not ship again |
 | Subagent summary missing/malformed and user does not authorize advance | HANDOFF with blocked/partial marker; stop or re-dispatch after Ask |
 
 ### Queue-end gates Ask
 
-A queue that ends with `deferred-operator` rows does not end silently. After Final HANDOFF (so nothing is lost when nobody answers), after the queue-end audits / triage and the `plans-only` `/git-prod` suggestion, the orchestrator Asks once, id `queue-end-gates`, labels exactly `Resolve gates now` / `Print resolution prompt` / `Later`. The question lists one line per deferred plan: the gate, who owns it, and the exact step or command that unblocks it. Helpers: `decideQueueEndGatesAsk` and `formatQueueEndResolutionPrompt` in `run-plan-all-orchestrator.ts` (ADR `2026-09-28_run-plan-all-defer-operator-gates.md`, Amend 2026-10-26).
+A queue that ends with `deferred-operator` rows does not end silently. After Final HANDOFF (so nothing is lost when nobody answers), after the queue-end audits / triage and the `plans-only` `/git-prod` suggestion, the orchestrator Asks once, id `queue-end-gates`, labels exactly `Resolve gates now` / `Print resolution prompt` / `Later`. The question lists one line per deferred plan: the gate, who owns it, and the exact step or command that unblocks it. Helpers: `decideQueueEndGatesAsk` and `formatQueueEndResolutionPrompt` in `run-plan-all-orchestrator.ts` (ADR `2026-12-24_run-plan-all-contract.md`, section 5).
 
-`Resolve gates now`: in order, open each Ask the gates name (`asks`, one per message, labels as stored in the plan/ADR) and cite the reply as that Ask's provenance; for an operator action (merge, account step, dogfood) print the step and wait for the reply; then re-probe, one `/run-plan` Task per plan whose gate is now open, with the normal ship lane; plans still gated stay deferred and, when any remain, Ask `queue-end-gates` again. Never performs or skips the operator step. `Print resolution prompt`: print `formatQueueEndResolutionPrompt` (re-run command + one line per gate) for a fresh session or the driver client, then stop. `Later`, skip or cancel: stop; HANDOFF already holds the deferred rows and the next `/run-plan-all` re-probes them first. Headless runs relay this gate as `hitl_gate`; a backend with no relay ends at the gate with HANDOFF already final.
+`Resolve gates now`: in order, open each Ask the gates name (`asks`, one per message, labels as stored in the plan/ADR) and cite the reply as that Ask's provenance; for an operator action (merge, account step, dogfood) print the step and wait for the reply; then re-probe and resume each plan whose gate is now open, one Task per to-do, with the normal ship lane; plans still gated stay deferred and, when any remain, Ask `queue-end-gates` again. Never performs or skips the operator step. `Print resolution prompt`: print `formatQueueEndResolutionPrompt` (re-run command + one line per gate) for a fresh session or the driver client, then stop. `Later`, skip or cancel: stop; HANDOFF already holds the deferred rows and the next `/run-plan-all` re-probes them first. Headless runs relay this gate as `hitl_gate`; a backend with no relay ends at the gate with HANDOFF already final.
 
 ### Context checkpoint (plan boundaries)
 
-At each plan boundary (after ship lane Done/skip, before the next plan Task), if the orchestrator self-estimates about **50% or more** of its window is used: persist the queue, then **Ask questions** with labels exactly `Continue queue` / `Stop and prepare handoff` / `Change queue`. Claude Code has no `preCompact` signal; the orchestrator self-estimates (message count, tool calls, token heuristic). Helpers: `decideContextCheckpointAsk` in `run-plan-all-orchestrator.ts`.
+At each plan boundary (after ship lane Done/skip, before the next plan), if the orchestrator self-estimates about **50% or more** of its window is used: persist the queue, then **Ask questions** with labels exactly `Continue queue` / `Stop and prepare handoff` / `Change queue`. Claude Code has no `preCompact` signal; the orchestrator self-estimates (message count, tool calls, token heuristic). Helpers: `decideContextCheckpointAsk` in `run-plan-all-orchestrator.ts`.
 
 | Option | Behavior |
 |--------|----------|
-| `Continue queue` | Keep going; dispatch the next plan Task. |
+| `Continue queue` | Keep going; dispatch the next plan's first to-do. |
 | `Stop and prepare handoff` | Persist queue + outcomes; tell the operator to open a new conversation and paste `/run-plan-all`. |
 | `Change queue` | Stop execution; return to PO / confirm path (do not scramble the frozen order silently). |
 
@@ -326,40 +317,37 @@ Every queue mutation updates `.cursor/HANDOFF.md` with these fields:
 Mode: run-plan-all
 Run queue: [plan-a.plan.md, plan-b.plan.md, plan-c.plan.md]
 Queue cursor: 1 (current: plan-b.plan.md)
-Queue status: running | paused | blocked | exhausted | exhausted (deferred: plan-b.plan.md -> <gate>)
+Queue status: running | paused | blocked | stopped | exhausted | exhausted (deferred: plan-b.plan.md -> <gate>)
 Confirmed backlog: [plan-a.plan.md, plan-b.plan.md, plan-c.plan.md, eligible-not-queued.plan.md]
 Queue outcomes:
   plan-a.plan.md: completed (to-dos: id-1, id-2, id-3)
 ```
 
-HITL claims on these fields (especially `Queue status: stopped` or a Parked row as operator action) must record Ask id, operator reply, or `agent-inferred`. An inferred stop must not look identical to an operator stop.
+HITL claims on these fields (especially `Queue status: stopped` or a Parked row as operator action) must record Ask id, operator reply, or `agent-inferred`. An inferred stop must not look identical to an operator stop. `stopped` keeps the cursor for a later resume; until then a headless `run-plan` works the `Plan` field, not the cursor plan.
 
-`- **Confirmed backlog:**` is the Gate-A Backlog basename set at the last queue confirm. Resume compares current Backlog to this set. See ADR `2026-09-25_run-plan-all-three-hitl-points.md` and `2026-07-26_run-plan-all-queue-contract.md`.
+`- **Confirmed backlog:**` is the Gate-A Backlog basename set at the last queue confirm. Resume compares current Backlog to this set. See ADR `2026-12-24_run-plan-all-contract.md`, section 1.
 
 **Gaps voice:** keep `- **Gaps:**` short and operator-facing (exact `none` when only mid-batch / cadence / monitor plumbing changed; never `none. Residuals…` as an OK debit). Do not dump queue-outcome tables, mid-batch monitor paths, or `/git-prod` boilerplate into Gaps. Full say/avoid pattern: handoff template + ADR `2026-07-27_mc-flight-log-panel.md`.
 
 ## Guidance for long runs
 
-- **Cooldown between plans (`interTickCooldownMs`):** when `.cursor/context/config.json` has a value `> 0`, the orchestrator waits that many ms between queued plan Tasks. **Default remains `0`** so named-model / fast queues are not silently slowed. Set via Mission Control **Config** or `config.json` (see `config.example.json`).
-- **Auto continuous queues:** if the operator stays on **Auto**, strongly recommend a non-zero cooldown before starting (documented recommend: **15000** ms). After a quota hard stop, next successful resume should use cooldown ≥ that recommend (bounded adaptive backoff, prose only; no fake Cursor quota API).
-- **First-queue Auto surface (when cooldown is `0`):** before dispatching the first plan Task (or on resume after an API-limit stop), if `interTickCooldownMs` is missing or `0` and the operator appears to be on **Auto**, briefly surface the 15000 ms recommend. Do **not** change the global default. Named-model queues need no nag.
+- **Cooldown between workers (`interTickCooldownMs`):** when `.cursor/context/config.json` has a value `> 0`, the orchestrator waits that many ms between Tasks. **Default remains `0`** so named-model / fast queues are not silently slowed. Set in Mission Control **Config** or `config.json`.
+- **Auto continuous queues:** if the operator stays on **Auto**, strongly recommend a non-zero cooldown before starting (**15000** ms). After a quota hard stop, next successful resume should use cooldown ≥ that recommend.
+- **First-queue Auto surface (when cooldown is `0`):** before dispatching the first Task (or on resume after an API-limit stop), if `interTickCooldownMs` is missing or `0` and the operator appears to be on **Auto**, briefly surface the 15000 ms recommend. Do **not** change the global default. Named-model queues need no nag.
 - **Prefer a named model** (Claude Opus, Sonnet 4.6, or Composer 2.5 Fast) over **Auto** for long queues. Named models typically use a **separate quota bucket** from Auto and expose Ask questions for HITL. Auto fallback after a limit (e.g. to Grok 4.5) loses Ask questions and is not a successful tick.
-- **Do not** throttle Mission Control SSE/poll as a Cursor Agent quota fix (local-only; see enforcement audit).
-- **Parallel plan Tasks are not used.** The sequential orchestration (one Task per plan, one plan at a time) is already a mitigation against API hit-rate. This is locked by the pure-orchestration ADR.
+- **Do not** throttle Mission Control SSE/poll as a quota fix (local-only).
 
 ## Stop
 
-User: "stop" / "stop the run" → do not schedule the next plan; HANDOFF with current queue position (cursor index + outcomes so far).
+User: "stop" / "stop the run" → do not dispatch again; HANDOFF with current queue position (cursor index + outcomes so far).
 
 ## HITL (invariants)
 
 - Asks only at (1) queue confirm, (2) context checkpoint at plan boundaries when estimated window use is about 50%+, (3) novel error or expired wait. Labels: see command Ask table. Novel failure: `Retry recovery once` / `Hold and document` / `Stop the queue` (no fourth label)
-- Plan Tasks never `/git-prod`. The ship lane promotes only when `- **Ship auth:**` is `per-plan-release`
+- Workers never `/git-prod`. The ship lane promotes only when `- **Ship auth:**` is `per-plan-release`
 - The confirm queue Ask is a mandatory HITL gate (no silent default); write `- **Confirmed backlog:**` at confirm
 - Stored-queue start/resume uses the 3-way Ask only when a Backlog plan appeared after confirm (or a queued item is invalid); stable Backlog already present at confirm is not drift
-- After confirmation, each plan runs in a **Task** subagent; the orchestrator does not implement to-dos in-window
-- Missing/malformed Task summary requires an Ask before advancing the cursor
-- Risk gates (PII, secrets, ambiguous scope) remain per-plan within `/run-plan`'s own tick contract (inside the Task)
+- Risk gates (PII, secrets, ambiguous scope) remain within `/run-plan`'s own tick contract (inside the Task)
 - External plan review Ask/paste runs **once at queue end** only for HITL; mid-queue arms one wait per plan (or one `--batch` + wait_all) without triage Ask; queue-end waits then `/plan-review-triage` Ask with explicit paths; must not open a second prod Ask or cut another tag
 - Rejected consolidation proposals leave plan files untouched
 
@@ -374,10 +362,10 @@ Agent: [PO synthesis] Read merges (20), commits (10), CHANGELOG, 4 plans...
 User: [clicks Run as proposed]
 Agent: [Merges plan-d into plan-a, archives plan-d]
        HANDOFF: Mode run-plan-all, Ship auth per-plan-release, Run queue [plan-a, plan-b, plan-c], Queue cursor 0
-       [Activate plan-a → Task dispatch (run_in_background) with plan + HANDOFF + return contract]
-       [End-of-turn: Worker summary outcome=completed]
+       [Activate plan-a → Task for to-do a1 → outcome=partial, check-return ok]
+       [Clean Task for to-do a2 → outcome=completed, no open to-do left]
        [Ship lane: one release for plan-a, wait until Done, then Queue cursor 1]
-       [Activate plan-b → Task dispatch ...]
+       [Activate plan-b → Task for to-do b1 ...]
        ...
        [All plans exhausted → Final HANDOFF, queue-end audits arm; plans-only may suggest /git-prod]
 ```

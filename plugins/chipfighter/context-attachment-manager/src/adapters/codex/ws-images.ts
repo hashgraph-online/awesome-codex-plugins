@@ -1,25 +1,29 @@
 // Codex WS can compress successive same-size tool images against each
 // other. Keep originals intact, separate complete result groups, and never
 // try to split one output (or parallel results) into extra messages.
-import { featureNote } from "../../core/words.ts";
-import type { ImageRef } from "../protocols/openai-responses/images.ts";
+import { autoFeatureNote, featureNote } from "../../core/words.ts";
+import { knownImageDigest } from "../../core/images.ts";
+import { containsNativeVideo } from "./video-native.ts";
+import { toolOutputEnd, type ImageRef } from "../protocols/openai-responses/images.ts";
 
 type Json = Record<string, any>;
-const result = (item?: Json) => item?.type === "function_call_output" || item?.type === "custom_tool_call_output";
-const features = new Set([featureNote("en"), featureNote("zh")]);
+const features = new Set([featureNote("en"), featureNote("zh"), autoFeatureNote("en"), autoFeatureNote("zh")]);
 const hasNote = (item?: Json) => item?.type === "message" && item.role === "developer" &&
   item.content?.length === 1 && features.has(item.content[0]?.text);
 
 // No quality evidence for native files, audio/video or remote data on this
 // route. Let Codex replay the regular HTTP request before sending this frame.
 export function needsFullMedia(input: Json[]) {
+  if(containsNativeVideo(input))return true;
   for (const item of input) {
     if (item.type === "image_generation_call" || /(?:^|_)(?:audio|video|file|document)$/.test(item.type)) return true;
     for (const parts of [item.content, item.output]) {
       if (!Array.isArray(parts)) continue;
       for (const p of parts) {
         if (p?.type === "input_image" || p?.type === "output_image") {
-          if (p.file_id != null || typeof p.image_url !== "string" || !p.image_url.startsWith("data:image/")) return true;
+          if (p.file_id != null) return true;
+          if (knownImageDigest(p)?.mime?.startsWith("image/")) continue;
+          if (typeof p.image_url !== "string" || !p.image_url.startsWith("data:image/")) return true;
         } else if (/(?:^|_)(?:image|audio|video|file|document)(?:_|$)/.test(p?.type)) return true;
       }
     }
@@ -41,11 +45,9 @@ export function groupOriginals(input: Json[], refs: ImageRef[], transport: "ws" 
     if (!width || !height || ref.part === null || !ref.base64Chars) return { reason: "unknown image dimensions" };
     if (item > end) {
       seen.clear();
-      end = item;
-      if (result(input[item])) {
-        while (result(input[end+1])) end++;
-        if (!hasNote(input[end+1])) after.add(end);
-      }
+      const last = toolOutputEnd(input, item);
+      end = last ?? item;
+      if (last !== null && !hasNote(input[end+1])) after.add(end);
     }
     const geometry = width + "x" + height;
     const previous = seen.get(geometry);

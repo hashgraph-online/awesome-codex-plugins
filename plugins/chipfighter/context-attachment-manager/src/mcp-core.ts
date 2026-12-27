@@ -1,5 +1,5 @@
 // Purpose: v0.13+ — the lightweight MCP core shared by every host, and the complete runtime for core-only platforms
-// (docs/v0.11/plan.md 3.8): exposes only cam_view_image and engine supervision, without importing Codex, Claude, the
+// (docs/history/v0.11/plan.md 3.8): exposes only cam_view_image and engine supervision, without importing Codex, Claude, the
 // panel, SQLite, pixel hashing, or the auto-updater.
 // Input: MCP tool calls and arguments. Output: tool definitions, cam_view_image results, plugin-server.jsonl entries.
 
@@ -47,23 +47,26 @@ export function logMcp(entry: Json): void {
 }
 
 // The base fetch tool definition shared by Codex, Claude, and core-only platforms.
-export function fetchToolFor(lang: Lang): Json {
+export function fetchToolFor(lang: Lang, ids = fetchWords(lang).ids): Json {
   const words = fetchWords(lang);
   return {
     name: "cam_view_image",
     title: words.title,
     description: words.description,
-    inputSchema: { type: "object", properties: { ids: { type: "array", items: { type: "string" }, description: words.ids } }, required: ["ids"] },
+    inputSchema: { type: "object", properties: { ids: { type: "array", minItems: 1, items: { type: "string" }, description: ids } }, required: ["ids"] },
     annotations: { readOnlyHint: true },
   };
 }
 
 export const platformToolsFor = (lang: Lang) => {
-  const tool = fetchToolFor(lang);
-  return [{
-    ...tool,
-    description: `${tool.description} ${lang === "zh" ? "复制占位文字里的完整取图编号，包括末尾字符。" : "Copy the complete image reference from the placeholder, including its suffix."} ${CORE_FETCH_REF_MARKER}`,
-  }];
+  const tool = fetchToolFor(lang, lang === "zh"
+    ? '按顺序一次传入占位文字里的完整编号，保留后缀，例如 ["IMG-004-0123456789ABCDEF01234567"]。'
+    : 'Copy the full IDs from the placeholders, including each suffix, e.g. ["IMG-004-0123456789ABCDEF01234567"]. Send them together in order.');
+  const description = lang === "zh"
+    ? "仅在已有信息不足以回答时取回省略的图片。复制占位文字里的完整编号，包括后缀。取回的原图仅本轮可见。"
+    : "Fetch omitted images only when prior observations are insufficient. Copy the complete ID from each placeholder, including its suffix. Originals are attached for this turn only.";
+  tool.description = `${description} ${CORE_FETCH_REF_MARKER}`;
+  return [tool];
 };
 
 // The engine's references resolve without sharing session state across clients. Bare ids require trusted binding.
@@ -82,6 +85,7 @@ export function callPlatformTool(platform: string, name: string, args: Json, roo
   if (name !== "cam_view_image") throw new Error(`unknown tool ${name}`);
   const words = fetchWords(lang);
   const ids: string[] = Array.isArray(args.ids) ? args.ids.map(String) : typeof args.id === "string" ? [args.id] : [];
+  if (!ids.length) return { content: [{ type: "text", text: words.empty }], isError: true };
   const openCodeSession = platform === "opencode" ? meta?.["ai.opencode/sessionID"] : null;
   const hostClaim = typeof openCodeSession === "string" && openCodeSession ? namedRequestSession(platform, openCodeSession) : null;
   // OpenCode's identity only binds bare ids once it has also reached the provider request.
@@ -92,9 +96,15 @@ export function callPlatformTool(platform: string, name: string, args: Json, roo
   let found = 0;
   for (const asked of ids) {
     const [full, id, ref] = CORE_FETCH_ID.exec(asked.trim().toUpperCase()) ?? [];
+    if (id && !ref && !bound) {
+      const text = lang === "zh" ? `无法单凭 ${id} 定位图片。请从占位文字复制含后缀的完整编号。`
+        : `${id} alone cannot identify the image. Copy the full ID including its suffix from the placeholder.`;
+      content.push({ type: "text", text });
+      continue;
+    }
     const image = ref ? referencedImage(platform, id, ref, root, bound, hostClaim)
       : id && bound ? seenImage(index ??= openRequestIndex(platform, bound, root), id, root) : null;
-    if (!image) { content.push({ type: "text", text: words.missing(asked) }); continue; }
+    if (!full || !image) { content.push({ type: "text", text: words.missing(asked) }); continue; }
     if (!image.data) { content.push({ type: "text", text: words.unavailable(full) }); continue; }
     const { seen } = image;
     content.push({ type: "text", text: fetchedLabel({ id: full, name: null, label: null, kind: seen.kind, turn: seen.turn, width: seen.width, height: seen.height }, lang) }, { type: "image", data: image.data, mimeType: seen.mime ?? "image/png" });
@@ -102,7 +112,7 @@ export function callPlatformTool(platform: string, name: string, args: Json, roo
   }
   recordUsage({ fetched: found }, root);
   logMcp({ event: "fetch", host: platform, session: bound, asked: ids.length, found });
-  return { content, isError: ids.length > 0 && !found };
+  return { content, isError: !found };
 }
 
 export function createCoreHost(platform: string): McpHost {
