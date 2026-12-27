@@ -259,14 +259,21 @@ disable naming and refuse an explicit `--named`.
 Add `--no-gitignore` when `coop exec` should auto-initialize the project without changing `.gitignore`.
 
 Direct `coop exec` is low-level plumbing. When an operator deliberately
-uses it, provider flags follow `--`; dangerous bypass flags belong only on this
-operator-controlled path and are rejected from committed launch arguments:
+uses it, provider flags follow `--`; this is the direct operator-controlled
+path for dangerous bypass flags:
 
 ```bash
 amq coop exec claude -- --dangerously-skip-permissions
 amq coop exec codex -- --dangerously-bypass-approvals-and-sandbox
 amq coop exec grok
 ```
+
+An exact adapter-listed bypass flag in committed `.amq/launch.json` is admitted
+only through trust confirmation of the exact launch subject: an interactive
+terminal answer or a `trust_exact_subject` Apply decision. Any change to the
+bypass set changes the trust digest and asks again. Resume and seat replacement
+never confirm trust on their own. Unknown or suffixed bypass forms fail the
+adapter grammar.
 
 ### Standalone wake interrupt safety
 

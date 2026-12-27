@@ -9,7 +9,7 @@ URL_PATTERN = re.compile(
     r"(?:https?://|www\.|\b[\w.-]+\.(?:com|net|org|cn|io|app|dev)\b)", re.IGNORECASE
 )
 BROWSER_APP_PATTERN = re.compile(
-    r"(?:chrome|firefox|safari|edge|brave|arc|browser|浏览器)", re.IGNORECASE
+    r"(?:ego[ -]lite|chrome|firefox|safari|edge|brave|arc|browser|浏览器)", re.IGNORECASE
 )
 BROWSER_TITLE_SUFFIXES = (
     re.compile(r"\s+-\s+Google Chrome(?:\s+-\s+.+)?$", re.IGNORECASE),

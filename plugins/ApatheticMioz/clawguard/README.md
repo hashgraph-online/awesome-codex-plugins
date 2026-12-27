@@ -1,5 +1,7 @@
 # ClawGuard 🦞
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-apatheticmioz-clawguard-83b841c1/badge.svg)](https://www.tensorblock.co/mcp/servers/github-apatheticmioz-clawguard-83b841c1)
+
 ![MIT](https://img.shields.io/badge/license-MIT-blue)
 ![Node](https://img.shields.io/badge/node-%E2%89%A518-green)
 ![Dependencies](https://img.shields.io/badge/dependencies-0-brightgreen)

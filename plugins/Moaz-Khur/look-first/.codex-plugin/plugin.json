@@ -28,6 +28,7 @@
     ],
     "websiteURL": "https://github.com/Moaz-Khur/look-first",
     "composerIcon": "./assets/logo.svg",
+    "logo": "./.claude-plugin/icon.png",
     "defaultPrompt": [
       "Look first, then fix this bug",
       "Check this answer before you send it"

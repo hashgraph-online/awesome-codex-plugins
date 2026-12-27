@@ -143,7 +143,7 @@ Key module rules:
 
 Two patterns exist — know both:
 - **`versions.yml`** (shown above): a HEREDOC writes a YAML file emitted as `path "versions.yml", emit: versions`. This is what **most installed modules** use today and is the clearest to read.
-- **Topic channels + `eval()`** (what `nf-core modules create` now generates): the tool version is captured declaratively and routed to a `versions` topic, removing the HEREDOC:
+- **Topic channels + `eval()`** (what `nf-core modules create` now generates): the tool version is captured declaratively and routed to a `versions` topic, removing the HEREDOC. `eval()` runs its argument as a command in the task environment and captures stdout — it is a Nextflow channel operator, not Python's `eval`, and it is not a sandbox: never build the command string from untrusted input:
 
 ```nextflow
 output:

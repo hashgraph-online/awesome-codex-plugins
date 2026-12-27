@@ -1,23 +1,23 @@
 {
   "name": "yaptake",
-  "version": "0.1.4",
-  "description": "Edit video for every feed (9:16, 4:5, 1:1 or 16:9) in a native Mac app with a transcript, captions and timeline. Local tools let coding agents work on the same project.",
+  "version": "0.1.6",
+  "description": "Edit video by changing a transcript on your Mac. Cut a false start, reorder a take and add captions offline. An optional assistant can propose edits for you to review.",
   "author": {
     "name": "Hraness",
     "url": "https://hraness.com"
   },
-  "homepage": "https://yaptake.com/docs/agents",
+  "homepage": "https://vaporcut.com/docs/agents",
   "repository": "https://github.com/hraness/product-skills",
   "license": "MIT",
   "requires_local_executor": true,
   "interface": {
-    "displayName": "Yaptake",
-    "shortDescription": "Edit video by transcript on your Mac.",
-    "longDescription": "Edit video for every feed (9:16, 4:5, 1:1 or 16:9) in a native Mac app with a transcript, captions and timeline. Local tools let coding agents work on the same project.\n\nRequires the separately installed Yaptake app and its local command on Apple silicon with macOS 26.0 or later.",
+    "displayName": "VaporCut",
+    "shortDescription": "Edit video like text, offline on your Mac.",
+    "longDescription": "Edit video by changing a transcript on your Mac. Cut a false start, reorder a take and add captions offline. An optional assistant can propose edits for you to review.\n\nRequires the separately installed VaporCut app and its local command on Apple silicon with macOS 26.0 or later.",
     "developerName": "Hraness",
     "category": "Productivity",
     "capabilities": [],
-    "websiteURL": "https://yaptake.com",
+    "websiteURL": "https://vaporcut.com",
     "composerIcon": "./assets/icon.png",
     "logo": "./assets/icon.png"
   },

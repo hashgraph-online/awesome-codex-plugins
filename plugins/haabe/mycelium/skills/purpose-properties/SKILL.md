@@ -37,7 +37,7 @@ consequences and the user should not have to infer it:
 For every element of `why`, `how` and `what`, ask: **can I name a specific solution that would
 CONTRADICT this?**
 
-- **Yes** → candidate property. Record `property`, `verbatim` (their words, not yours), `source`, and
+- **Yes** → candidate property. Record `id` (`pp-001`, `pp-002`, …; stances refer to it), `property`, `verbatim` (their words, not yours), `source`, and
   the contradicting solution in `contradicted_by`.
 - **No** → **do not force one.** Quality adjectives — *secure, accessible, fast, simple, delightful,
   robust* — yield nothing checkable, because every candidate solution claims to satisfy them.
@@ -173,11 +173,13 @@ canvas can RECORD, not what the gate enforces.
 ## Step 5: Write, then say what changed downstream
 
 Write `purpose_properties` to `purpose.yml` (Read before Write, per the canonical rule). Set
-`derived_from_hash` by running:
+`derived_from_hash` to what this prints, and `hash_algorithm` to `intent-v1`:
 
 ```bash
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/check_purpose_stance.py" --canvas-dir .claude/canvas
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/check_purpose_stance.py" --canvas-dir .claude/canvas --new-hash
 ```
+
+Then run the same command without `--new-hash`: it reads the stances against the new properties.
 
 **On a re-derive, tell them what it invalidated**: every existing `purpose_stance` was reasoned under
 the old definition and now needs re-reading. Do not silently leave stale stances looking current.

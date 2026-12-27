@@ -1,6 +1,6 @@
 {
   "name": "sonnaru-human-help",
-  "version": "0.2.6",
+  "version": "0.2.7",
   "description": "Connects Codex to Sonnaru, a service for the parts of AI work that need a person in Korea: native Korean review of AI-generated text, human judgment, experience and checks in Korea. Read-only public MCP tools; no orders, payments or stored data.",
   "author": {
     "name": "Sonnaru (사람조합 / Saram Johap)",
@@ -37,8 +37,6 @@
       "Ask Sonnaru how to request a native Korean speaker review",
       "Check this Korean text with the Korean text self-check"
     ],
-    "brandColor": "#17584F",
-    "composerIcon": "./assets/logo.svg",
-    "logo": "./assets/logo-512.png"
+    "brandColor": "#17584F"
   }
 }

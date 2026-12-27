@@ -41,7 +41,7 @@ Field notes:
 - `notify`: optional (`wake` or `passive`). Missing or empty uses normal wake eligibility. Passive mail stays readable and drains normally, but never starts or extends a turn. Sends refuse urgent plus passive, and stored urgent messages remain eligible. A reply chooses its own intent. A follow-up or news notice carries the intent the sender chose with `--reminder-notify`.
 - `kind`: optional; one of the kinds below.
 - `labels`: optional list of tags for filtering.
-- `context`: optional JSON object for structured metadata.
+- `context`: optional JSON object for structured metadata. `context.pictures` is reserved for validated `--picture` admission and caller-supplied values are refused. Each generated entry has a queue-relative `ref`, `sha256`, `mime`, `width`, and `height`. The body has one `[image: agents/user/remote-files/<name>]` line per picture. Neither place contains source paths or picture bytes. New admission accepts only strict whole-line references, including native absolute drive, UNC, and mixed-separator paths. Retention and public rendering share a tolerant stored-reference parser for relative, absolute, historical inline, and native-separator forms. Public render boundaries replace path-like references with `[picture attached]` and omit `context.pictures`; ordinary captions and the literal `[image: <path>]` example remain text. Compact summaries replace an unterminated path fragment with the picture marker; stored evidence remains unchanged for compatible upgrade and downgrade reads.
 - `reply_by`: optional RFC 3339 UTC time, to the second, by which the sender expects a reply; advisory; set by a send or reply with `--follow-up`.
 - `news_by`: optional RFC 3339 UTC time, to the second, by which the sender expects the recipient's first reply about this request; advisory; set by a send or reply with `--news-within`.
 
@@ -88,9 +88,11 @@ passive notification. It preserves observation, not a new instruction or
 approval. Its body alone never promotes it to an instruction. A sender named
 `user` or an agent quotation alone also does not prove native owner input;
 use the recorded channel evidence and keep execution permission separate.
-Explicit promotion, resolution, and supersession are separate passive `event`
-messages with `context.instruction_lifecycle` and immutable `refs`. Their
-projected lifecycle is not an AMQ receipt or peer reply obligation. See
+Explicit promotion, resolution, acceptance, and supersession are separate
+passive `event` messages with `context.instruction_lifecycle` and immutable
+`refs`. An agent action commits its sender outbox before owner-inbox delivery;
+an owner action commits directly to the owner outbox. Their projected lifecycle
+is not an AMQ receipt or peer reply obligation. See
 [Owner instruction evidence](../../../docs/owner-instructions.md).
 
 A recipient reports a deviation with a direct `status` reply labelled `deviation`. Put the reason in the subject. The request stays open.

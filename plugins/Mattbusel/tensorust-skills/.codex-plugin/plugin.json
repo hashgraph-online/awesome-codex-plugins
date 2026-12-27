@@ -1,7 +1,7 @@
 {
   "name": "tensorust",
-  "version": "1.1.0",
-  "description": "Agent skills and hosted MCP servers from Tensorust: sanctions and restricted-party screening (OFAC, UN, EU, UK, DoD 1260H, Section 889, FCC Covered List, UFLPA, BIOSECURE) with 50% ownership paths, LLM bill audits, model routing and budget caps, live FAA TFR and airspace checks with Remote ID lookup, SBOM audits against the real build, US company and home ownership, BDC private credit marks, No Surprises Act IDR offers and dated LLM API prices.",
+  "version": "1.2.0",
+  "description": "Audit Shopify product images, Instagram Reels and LinkedIn pay ranges with Apify. Includes public-records screening, private credit research, model costs, airspace checks and SBOM audits.",
   "author": {
     "name": "Matthew Busel",
     "url": "https://github.com/Mattbusel"
@@ -28,7 +28,11 @@
     "drones",
     "faa",
     "remote-id",
-    "sbom"
+    "sbom",
+    "apify",
+    "shopify",
+    "instagram",
+    "salary-data"
   ],
   "skills": "./skills/",
   "mcpServers": "./mcp.json"

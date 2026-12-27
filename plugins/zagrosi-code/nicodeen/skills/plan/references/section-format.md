@@ -143,3 +143,6 @@ against the declaration, captures its outcome, and requires fresh evidence
 for every case before recording the section. `journey-status --planning-dir
 PLAN --section SECTION` lists current outcomes, `traceability` shows planned
 coverage, and the section record retains the digest of each passing receipt.
+Have the driver [report what happened](../../../docs/features.md#report-a-journey-observation)
+in a short, safe observation. On failure, include a cause only when supported
+by that observation. The exit code still determines the verdict.

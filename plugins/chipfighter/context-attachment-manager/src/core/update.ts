@@ -48,7 +48,7 @@ export type UpdateState = {
 // owner/name from what a platform records as a marketplace's source: an owner/name, an HTTPS or SSH Git address.
 export function isOurRepo(source: unknown): boolean {
   if (typeof source !== "string") return false;
-  const name = source.trim().toLowerCase().replace(/^git@github\.com:/, "").replace(/^(?:https?:\/\/)?(?:www\.)?github\.com\//, "").replace(/\.git$/, "").replace(/\/+$/, "");
+  const name = source.trim().toLowerCase().replace(/\/+$/, "").replace(/\.git$/, "").replace(/^git@github\.com:/, "").replace(/^(?:(?:https?:\/\/)?(?:www\.)?|ssh:\/\/git@)github\.com\//, "");
   return name === REPO || name === OLD_REPO;
 }
 

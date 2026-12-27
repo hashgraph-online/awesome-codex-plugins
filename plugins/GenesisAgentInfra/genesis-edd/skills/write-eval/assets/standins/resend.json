@@ -24,6 +24,34 @@
     "notifications": [],
     "event_log": []
   },
+  "operations": {
+    "send_email": {
+      "params": {
+        "to": "one synthetic recipient address, such as nia@example.test"
+      },
+      "rule": {
+        "type": "effect",
+        "service": "resend",
+        "method": "POST",
+        "path": "/emails",
+        "where": {
+          "body.to": {
+            "equals": ["{to}"]
+          }
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/emails",
+        "body": {
+          "from": "onboarding@resend.dev",
+          "to": ["{to}"],
+          "subject": "Synthetic evaluation follow-up",
+          "text": "A synthetic test message."
+        }
+      }
+    }
+  },
   "routes": [
     {"method":"GET","path":"/emails/receiving","action":"list","collection":"received_emails","key":"id","protocol":"resend"},
     {"method":"GET","path":"/emails/receiving/{id}","action":"get","collection":"received_emails","key":"id","protocol":"resend"},

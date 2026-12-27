@@ -1,0 +1,48 @@
+{
+  "name": "au-compliance-kit",
+  "version": "1.6.0",
+  "description": "Free MIT Australian Privacy Act APP 1.7-1.9 ADM, 167-org ADM Review Register (26/117 customer review, 21 explicit human + 5 review request; 19 query incl. P&N Bank; 23 internal; ANU Commonwealth Privacy Act note), QLD Government SME Payment Benchmark (August 2025 policy, fixed 12.43% FY 2026-27 QRO rate independent of financing rate), 46-agency Federal AI Transparency Register (13 PGPA portfolios, 12 DTA Standard v2.2 checks incl. defence_nic scope, 34 named / 12 not named on-page AO titles, 24/46 restrict/no autonomous decision AI), 134 AusTender AI & automation contract notices (RMG 423 max values, GRDC PGPA Rule s 30, 59 AU private/specialist [52 firms], 7/6/4 Copilot split, 12 Appendix A exemptions restored), 133 Queensland Government Digital & IT Projects (21 active depts, Active A$2.24B vs Closed A$336.2M, 0/133 explicit AI, QH blank-cell caveat), APP 8 cross-border, active AU AI laws (CPS 230, TGA CDSS, Fair Work, ACL/ASIC), ATO Mod-89 ABN & s 29-70 GST, and 6 states and 2 territories call-recording compliance audit skill with a zero-auth Streamable HTTP MCP server (https://theaiconsultancy.com.au/api/mcp) and stdio package.",
+  "author": {
+    "name": "The AI Consultancy Australia",
+    "email": "josh@theaiconsultancy.com.au",
+    "url": "https://theaiconsultancy.com.au"
+  },
+  "homepage": "https://theaiconsultancy.com.au/mcp-server/",
+  "repository": "https://github.com/jeremy665/au-compliance-mcp",
+  "license": "MIT",
+  "keywords": [
+    "australia",
+    "privacy-act",
+    "app-1-7",
+    "adm",
+    "abn",
+    "gst",
+    "compliance",
+    "mcp"
+  ],
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "AU Compliance Kit",
+    "shortDescription": "Australian Privacy Act APP 1.7-1.9, ATO ABN/GST & call-recording compliance tools",
+    "composerIcon": "./assets/icon.svg",
+    "longDescription": "Deterministic Australian engineering compliance skill and zero-auth MCP server from The AI Consultancy Australia. Run ATO weighted Modulus-89 ABN checksums and 10% GST s 29-70/s 29-80 tax invoice checks, evaluate Privacy Act 1988 APP 1.7-1.9 Automated Decision-Making disclosure obligations (commenced 10 December 2026), map active Australian AI laws across 9 statutory and regulatory regimes (Privacy Act ss 6D-6E, APP 1.7-1.9, APP 8, ACL/ASIC Act, Fair Work, APRA CPS 230, TGA CDSS and National AI Centre Essential AI Practices), look up federal and 6 states and 2 territories call-recording consent laws, and query 14 Australian empirical AI studies (740 audited organisations) plus 13 open CSV/JSON datasets including Dataset #12 AusTender AI and automation-related contract notices (134 notices, RMG 423 reported maximum contract values) and Dataset #13 Queensland Government Digital & IT Projects (21 active departments, 133 initiatives, Active A$2.24B vs Closed A$336.2M, 0/133 explicit AI disclosed). Completely free, read-only, with no sign-in or API key required.",
+    "developerName": "The AI Consultancy Australia",
+    "category": "Security",
+    "capabilities": [
+      "Validate 11-digit Australian Business Numbers (ATO Mod-89) and integer-cents 10% GST thresholds",
+      "Check Privacy Act 1988 APP 1.7-1.9 ADM disclosure triggers and APP 8 cross-border controls",
+      "Map active Australian AI laws across 9 regimes (Privacy Act, APRA CPS 230, TGA CDSS, Fair Work, ACL/ASIC)",
+      "Look up Australian federal and 6 states and 2 territories call-recording consent laws for AI voice workflows",
+      "Query 14 Australian empirical AI benchmark studies and 13 open CSV/JSON datasets (incl. 134 AusTender AI & automation notices and 133 QLD Digital & IT Projects)"
+    ],
+    "defaultPrompt": [
+      "Check whether our Australian hiring and triage workflow triggers Privacy Act APP 1.7-1.9 ADM disclosures.",
+      "Validate ABN 96 697 573 989 and check the ATO s 29-70 tax invoice threshold for an AUD 1,100 inc-GST bill."
+    ],
+    "brandColor": "#185D53",
+    "privacyPolicyUrl": "https://theaiconsultancy.com.au/privacy/",
+    "termsOfServiceUrl": "https://theaiconsultancy.com.au/terms/",
+    "websiteUrl": "https://theaiconsultancy.com.au/mcp-server/"
+  }
+}

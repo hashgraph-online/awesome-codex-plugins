@@ -33,6 +33,8 @@ call: it prints the brief and what changed in the checkout since.
 - They said "this branch" or "where I left off" here: plain `get` loads the
   brief the hooks save to (this checkout's `auto/<project>/<branch>` unless
   `LOOM_SESSION_BRIEF_KEY` names another).
+- A workstream: give the user `loom: work <name>` to type; that binds
+  the session and gives you its brief. `get work/<name>` only reads it.
 - Otherwise run `list` (or `list --all` for every project), show the
   numbered list, and ask which one. Do not guess between several.
 
