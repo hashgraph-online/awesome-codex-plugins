@@ -27,8 +27,8 @@ from kicad_core.diagnostics import merge, record
 from kicad_core.sexp import parse_file_checked
 from kicad_core.project import parse_input_problem
 from kicad_core.values import snap_to_mil_grid as _snap_mil
-from kicad_core.netnames import (_clean_hierarchical_name, negative_split_rails,
-                                  parse_voltage_from_net_name)
+from kicad_core.netnames import (_P_DECIMAL, _clean_hierarchical_name, is_vss_name, names_own_pin,
+                                  net_leaf, parse_voltage_from_net_name, split_rail_voltages)
 from kicad_core.netquery import (
     build_bridge_facts,
     build_ref_pins,
@@ -126,6 +126,7 @@ from signal_detectors import (
     detect_voltage_dividers,
     postfilter_vd_and_dedup,
     _merge_series_dividers,
+    drop_series_input_pairs,
 )
 from domain_detectors import (
     audit_connector_ground_distribution,
@@ -302,8 +303,14 @@ def _build_net_classifications(results: dict) -> dict[str, dict]:
     return classifications
 
 
-# The two voltage spellings parse_voltage_from_net_name reads: 3V3, and 3.3V / 5V.
-_VOLTAGE_TOKEN = re.compile(r"\d+V\d+|\d+(?:\.\d+)?V", re.IGNORECASE)
+# The voltage spellings parse_voltage_from_net_name reads: 3V3 and 3.3V / 3,3V / 5V, plus
+# P-notation (_P_DECIMAL: 1P8, V1P8).
+_VOLTAGE_TOKEN = re.compile(r"\d+V\d+|\d+(?:[.,]\d+)?V", re.IGNORECASE)
+
+
+def _voltage_token_count(name: str) -> int:
+    """How many voltages *name* spells; a P-notation voltage (1P8V) counts once."""
+    return len(_P_DECIMAL.findall(name)) + len(_VOLTAGE_TOKEN.findall(_P_DECIMAL.sub(" ", name)))
 
 
 def _sheet_stem_voltage(net: str) -> float | None:
@@ -315,9 +322,14 @@ def _sheet_stem_voltage(net: str) -> float | None:
     parts = net.split("/")
     if not net.startswith("/") or len(parts) < 3 or parse_voltage_from_net_name(net) is not None:
         return None
-    if len(_VOLTAGE_TOKEN.findall(parts[-2])) > 1:
+    if _voltage_token_count(parts[-2]) > 1:
         return None
     return parse_voltage_from_net_name(parts[-2])
+
+
+# How far a regulator estimate may sit from the voltage in its output net's name before the
+# name is taken as the rail's voltage (DO-DET reports a mismatch at the same 15 %).
+_NAME_VOLTAGE_TOLERANCE = 0.15
 
 
 def build_rail_map(ctx: AnalysisContext, power_regulators: list[dict]) -> dict[str, float]:
@@ -326,20 +338,33 @@ def build_rail_map(ctx: AnalysisContext, power_regulators: list[dict]) -> dict[s
     A pass fills only nets no earlier pass set: a regulator's estimated output on
     its output net (the last regulator on a net wins), then, for a regulator with
     no estimate, the voltage in the name of the sheet holding its output net (the
-    regulator records it as ``_output_rail_voltage_provenance``), then
-    the voltage in the name of a power or ground net (negative on the ``4V5_N`` half of a
-    split supply, ``negative_split_rails``) or of a regulator output (another
+    regulator records it as ``_output_rail_voltage_provenance``), then 0 V for every
+    net ``ctx.is_ground`` accepts (of the VSS family only ``VSS`` itself), then
+    the voltage in the name of a power or ground net (signed on a split supply named in
+    pairs, ``split_rail_voltages``) or of a regulator output (another
     net that is a supply only by its pins gets none from its name, and a VSS net a regulator drives, ``vss_supply_rails``,
     gets none from its name and no positive estimate). The project config has the
     last word: an ignored rail is dropped and an override is set on every net it names.
     """
     by_net: dict[str, float] = {}
+    split = split_rail_voltages(ctx.nets)
     for reg in power_regulators:
         out_rail = reg.get("output_rail")
         v_out = reg.get("estimated_vout")
         # A VSS-named supply sits below ground: a positive estimate (a part-number voltage
         # without its sign) is not its voltage.
         if out_rail and v_out is not None and not (out_rail in ctx.vss_supply_rails and v_out > 0):
+            # The output net's own voltage beats an estimate that differs in sign or by more
+            # than the tolerance DO-DET reports a mismatch at. A name that spells two voltages
+            # (12V_TO_5V) does not say which one is the output.
+            v_name = (None if _voltage_token_count(net_leaf(out_rail)) > 1
+                      else split[out_rail] if out_rail in split
+                      else parse_voltage_from_net_name(out_rail))
+            # A negative estimate stays when the name carries no sign (VEE_12V, 12V_NEG).
+            if (v_name and out_rail not in ctx.vss_supply_rails and not (v_out < 0 < v_name)
+                    and ((v_name < 0) != (v_out < 0)
+                         or abs(v_out - v_name) / abs(v_name) > _NAME_VOLTAGE_TOLERANCE)):
+                v_out = v_name
             by_net[out_rail] = v_out
     # A switch node or an input is never an output, and an IC's internal regulator
     # output (a core-voltage pin) has nothing to do with its sheet's name.
@@ -360,17 +385,21 @@ def build_rail_map(ctx: AnalysisContext, power_regulators: list[dict]) -> dict[s
         if reg.get("output_rail"):
             inverting_out[reg["output_rail"]] = (inverting_out.get(reg["output_rail"], False)
                                                  or bool(reg.get("inverting")))
-    split_negative = negative_split_rails(ctx.nets)
     for net_name in sorted(ctx.nets):
         if net_name in by_net or net_name in ctx.vss_supply_rails:
             continue
-        if ctx.is_power_net(net_name, by_pins=False) or ctx.is_ground(net_name):
-            v = _estimate_rail_voltage(net_name)
-            if v is not None and net_name in split_negative:
-                v = -abs(v)
-        elif net_name in inverting_out and not re.search(r"\d,\d", net_name):
-            # The name parser takes only a dot as the decimal point: 3,3V would read 3.0.
-            v = parse_voltage_from_net_name(net_name)
+        if ctx.is_ground(net_name) and not (is_vss_name(net_name)
+                                             and net_leaf(net_name).upper() != "VSS"):
+            # Every net the context reads as ground (a COM return, the SPICE ground 0), not
+            # only a ground name; AVSS and VSSA can name a negative supply, so only VSS is 0 V.
+            v = 0
+        elif names_own_pin(net_name, (ctx.nets[net_name] or {}).get("pins")):
+            # V2P3 carrying pin 3 of V2 (a valve circuit) is a pin's net, not 2.3 V
+            v = None
+        elif ctx.is_power_net(net_name, by_pins=False) or ctx.is_ground(net_name):
+            v = split[net_name] if net_name in split else _estimate_rail_voltage(net_name)
+        elif net_name in inverting_out:
+            v = split[net_name] if net_name in split else parse_voltage_from_net_name(net_name)
             if v is not None and (v < 0) != inverting_out[net_name]:
                 v = None
         else:
@@ -428,6 +457,7 @@ def detect_topologies(ctx: AnalysisContext) -> dict:
     # Pass crystal_circuits to exclude crystal R/C from RC filter detection
     # Pass opamp_circuits to exclude feedback R+C from RC filter detection
     rc_filters = detect_rc_filters(ctx, voltage_dividers, crystal_circuits, opamp_circuits)
+    voltage_dividers = drop_series_input_pairs(voltage_dividers)
     decoupling_analysis = detect_decoupling(ctx)
     current_sense = detect_current_sense(ctx)
     power_regulators = detect_power_regulators(ctx, voltage_dividers)
@@ -435,6 +465,9 @@ def detect_topologies(ctx: AnalysisContext) -> dict:
     power_regulators.extend(integrated_ldos)
 
     ctx.rail_by_net = build_rail_map(ctx, power_regulators)
+    ctx.regulator_refs = frozenset(
+        r["ref"] for r in power_regulators
+        if r.get("topology") not in ("integrated_ldo", "ic_with_internal_regulator"))
     rail_voltages = public_rail_voltages(ctx, power_regulators, ctx.rail_by_net)
 
     protection_devices = detect_protection_devices(ctx)
@@ -505,6 +538,8 @@ def run_domain_detectors(ctx: AnalysisContext, topo: dict) -> dict:
     rf_matching = detect_rf_matching(ctx)
     bms_systems = detect_bms_systems(ctx)
     battery_chargers = detect_battery_chargers(ctx)
+    ctx.charger_refs = frozenset(c["charger_reference"] for c in battery_chargers
+                                 if c.get("charger_reference"))
     motor_drivers = detect_motor_drivers(ctx)
     addressable_led_chains = detect_addressable_leds(ctx)
     debug_interfaces = detect_debug_interfaces(ctx)
@@ -526,8 +561,8 @@ def run_domain_detectors(ctx: AnalysisContext, topo: dict) -> dict:
     connector_ground_audit = audit_connector_ground_distribution(ctx)
 
     # Validation detectors (rich findings)
-    pullup_findings = validate_pullups(ctx)
-    voltage_level_findings = validate_voltage_levels(ctx, level_shifters)
+    pullup_findings = validate_pullups(ctx, topo["voltage_dividers"], power_regulators)
+    voltage_level_findings = validate_voltage_levels(ctx, level_shifters, protection_devices)
     i2c_findings = validate_i2c_bus(ctx)
     spi_findings = validate_spi_bus(ctx)
     can_findings = validate_can_bus(ctx)
@@ -559,7 +594,7 @@ def run_domain_detectors(ctx: AnalysisContext, topo: dict) -> dict:
     shorted_two_pin_components = detect_shorted_two_pin_components(ctx)
     rail_source_audit = audit_rail_sources(
         ctx, power_regulators=power_regulators, solder_jumpers=solder_jumpers,
-        bridge_facts=bridge_facts)
+        bridge_facts=bridge_facts, transistor_circuits=transistor_circuits)
     label_aliases = detect_label_aliases(ctx)
     power_pin_dc_paths = audit_power_pin_dc_paths(
         ctx, solder_jumpers=solder_jumpers, bridge_facts=bridge_facts,
@@ -735,6 +770,10 @@ def apply_capacitor_derating(results_dict, ctx: AnalysisContext | None = None):
     for rail_entry in results_dict.get("decoupling_analysis", []):
         rail_name = rail_entry.get("rail", "")
         v = rail_voltage.get(rail_name)
+        if not v and ctx is not None:
+            # No regulator output on the rail: take the rail map's voltage (its name, a config override)
+            rv = ctx.rail_voltage(rail_name)
+            v = abs(rv) if isinstance(rv, (int, float)) else None
         if not v:
             continue
         any_derated = False
@@ -1192,8 +1231,10 @@ class SchematicAnalyses:
     protocol_compliance: Any
 
 
-def run_analyses(ctx: AnalysisContext, parsed: dict, path: str, nets: dict) -> SchematicAnalyses:
-    """Project-level analyses, in their historical call order."""
+def run_analyses(ctx: AnalysisContext, parsed: dict, path: str, nets: dict,
+                 standalone_sheet: bool = False) -> SchematicAnalyses:
+    """Project-level analyses, in their historical call order. ``standalone_sheet``: the file
+    is a sub-sheet read without its root, so nets that leave it are only partly seen."""
     all_components = parsed["components"]
     all_wires = parsed["wires"]
     all_labels = parsed["labels"]
@@ -1229,7 +1270,9 @@ def run_analyses(ctx: AnalysisContext, parsed: dict, path: str, nets: dict) -> S
 
     annotation_issues = check_annotation_completeness(all_components)
     label_shape_warnings = validate_label_shapes(all_labels, nets)
-    pwr_flag_warnings = audit_pwr_flags(all_components, nets, known_power_rails)
+    pwr_flag_warnings = audit_pwr_flags(all_components, nets, known_power_rails,
+                                        standalone_sheet=standalone_sheet,
+                                        no_connects=parsed["no_connects"])
     fp_filter_warnings = validate_footprint_filters(all_components, all_lib_symbols)
     sourcing_audit = audit_sourcing_fields(all_components)
     datasheet_coverage_findings = audit_datasheet_coverage(
@@ -1253,7 +1296,8 @@ def run_analyses(ctx: AnalysisContext, parsed: dict, path: str, nets: dict) -> S
     # power_sequencing must run before sleep_current so the sleep
     # audit can consult real EN connectivity (en_source) instead of just
     # EN-pin-name presence.
-    power_sequencing = analyze_power_sequencing(ctx, signal_analysis)
+    power_sequencing = analyze_power_sequencing(ctx, signal_analysis,
+                                                standalone_sheet=standalone_sheet)
     sleep_current = analyze_sleep_current(ctx, signal_analysis, power_sequencing)
     voltage_derating = analyze_voltage_derating(ctx, signal_analysis,
                                                  project_dir=str(Path(path).parent))
@@ -1449,7 +1493,8 @@ def analyze_schematic(path: str, project_root: str | None = None,
         source=ANALYZER_SOURCE, cache_dir=_cache_dir, project_dir=str(Path(path).parent),
         power_rails_config=power_rails_config)
 
-    analyses = run_analyses(ctx, parsed, path, nets)
+    analyses = run_analyses(ctx, parsed, path, nets,
+                            standalone_sheet=hierarchy_warning is not None)
     result = assemble_result(ctx, parsed, nets, bom, analyses, path=path,
                              sheets_parsed=sheets_parsed,
                              hierarchy_warning=hierarchy_warning,

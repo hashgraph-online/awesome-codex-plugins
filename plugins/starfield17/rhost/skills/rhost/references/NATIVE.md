@@ -17,7 +17,9 @@ You normally never need to invoke `helper prepare` manually—the first `fs` or 
 2. Otherwise compile embedded C99 sources using an existing remote `cc`.
 3. On supported Linux targets, otherwise download the version-matched static musl Linux release binary and verify its HTTPS SHA-256 sidecar.
 
-FreeBSD amd64 uses the `freebsd-x86_64` ABI. Automatic preparation needs a verified cache or remote `cc`. There is no FreeBSD release download.
+FreeBSD amd64 uses the `freebsd-x86_64` ABI, and macOS (Darwin) uses `darwin-aarch64` or `darwin-x86_64`. Automatic preparation on FreeBSD and Darwin needs a verified cache or remote `cc` (e.g. Xcode Command Line Tools on macOS); there is no FreeBSD or Darwin release binary download (offline helper packs via `RHOST_HELPER_PACK_DIR` are supported).
+
+On both platforms, the helper refuses Linux-only network isolation, cgroup containment, ephemeral overlays and lazy workspaces before execution with `UNSUPPORTED`. See [Run options](RUNS.md).
 
 `rhost` never auto-installs compilers, SDKs, or remote packages. Bootstrap requires only SSH's shell plus basic POSIX tools (`sh`, `uname`, `id`, `stat`, `cat`, `chmod`, `mktemp`, `rm`).
 

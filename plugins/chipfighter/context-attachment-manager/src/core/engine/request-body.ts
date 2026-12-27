@@ -20,14 +20,15 @@ export class BodyTooLarge extends Error {
     this.limit = limit;
   }
 }
-type Reader = { write: (chunk: Buffer) => void; finish: () => Pick<ParsedBody, "text" | "json"> };
+type Reader = { write: (chunk: Buffer) => void; finish: () => Pick<ParsedBody, "text" | "json">;
+  readonly historyBytes?: number };
 type IncomingBody = { streamed: false; original: Buffer; decoded: Buffer | null; parsed: ParsedBody | null }
-  | { streamed: true; decodedBytes: number; parsed: ReturnType<Reader["finish"]> };
+  | { streamed: true; decodedBytes: number; parsed: ReturnType<Reader["finish"]>; historyRequired?: number };
 
 const join = (parts: Buffer[]) => parts.length === 1 ? parts[0] : Buffer.concat(parts);
 
 export async function readManagedBody(req: IncomingMessage, encoding: string | undefined, limit: number,
-  count: (bytes: number) => void, startReader?: () => Reader): Promise<IncomingBody> {
+  count: (bytes: number) => void, startReader?: () => Reader, historyLimit=0): Promise<IncomingBody> {
   const identity = !encoding || encoding === "identity";
   const decoder = encoding === "gzip" ? zlib.createGunzip() : encoding === "br" ? zlib.createBrotliDecompress()
     : encoding === "zstd" ? zlib.createZstdDecompress() : null;
@@ -40,9 +41,21 @@ export async function readManagedBody(req: IncomingMessage, encoding: string | u
   let size = 0;
   let invalid = false;
 
+  // Only completed, index-backed fields can provisionally extend the
+  // stream. The caller must prove actual omissions before serialization.
+  const extra = () => Math.min(historyLimit,reader?.historyBytes ?? 0);
   function accept(chunk: Buffer) {
+    if (size + chunk.length > limit + historyLimit) throw new BodyTooLarge();
+    while (size + chunk.length > limit + extra()) {
+      const remaining = limit + extra() - size;
+      if (remaining <= 0) throw new BodyTooLarge();
+      consume(chunk.subarray(0,remaining));
+      chunk = chunk.subarray(remaining);
+    }
+    if(chunk.length) consume(chunk);
+  }
+  function consume(chunk: Buffer) {
     size += chunk.length;
-    if (size > limit) throw new BodyTooLarge();
     // Keep small requests byte-for-byte for the usual pass-through and retry paths. Once
     // streaming starts, release both representations and forbid fallback to the raw request.
     if (!reader && startReader && size > STREAM_AFTER) {
@@ -93,11 +106,12 @@ export async function readManagedBody(req: IncomingMessage, encoding: string | u
     for await (const chunk of req.iterator({ destroyOnReturn: false })) {
       received += chunk.length;
       count(received);
-      if (received > wireLimit) throw new BodyTooLarge();
+      if (received > wireLimit + historyLimit) throw new BodyTooLarge();
       if (identity) accept(chunk);
       else {
-        if (!reader && !(startReader && invalid && received > STREAM_AFTER)) raw.push(chunk);
+        if (!reader && received <= wireLimit && !(startReader && invalid && received > STREAM_AFTER)) raw.push(chunk);
         await inflate(chunk);
+        if (received > wireLimit + extra()) throw new BodyTooLarge();
       }
     }
     await inflate();
@@ -107,7 +121,11 @@ export async function readManagedBody(req: IncomingMessage, encoding: string | u
     if (startReader && decoder && (reader || received > STREAM_AFTER) && (invalid || decoder.bytesWritten !== received)) {
       throw new Error("incomplete compressed request");
     }
-    if (reader) return { streamed: true, decodedBytes: size, parsed: reader.finish() };
+    if (reader) {
+      const required = Math.max(size-limit,received-wireLimit);
+      return { streamed: true, decodedBytes: size, parsed: reader.finish(),
+        ...(required>0 ? {historyRequired:required} : {}) };
+    }
     const original = join(identity ? decoded : raw);
     const result = invalid ? { decoded: null, parsed: null } : parseBody(identity ? original : join(decoded), undefined, limit);
     return { streamed: false, original, ...result };

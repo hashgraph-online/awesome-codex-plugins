@@ -99,16 +99,31 @@ Or install directly as a Kimi plugin inside the TUI (configured via [`.kimi-plug
 ```
 
 ### DeepSeek Harness (`dsh`)
-This repository includes [`.dsh/mcp.json`](./.dsh/mcp.json) in workspace MCP format, or you can configure the remote Streamable HTTP endpoint in **Settings -> MCP** (`Authenticate` for OAuth 2.1 DCR + PKCE) or in `cordis.patch.yml`:
+Install this bundle directly from GitHub (`dsh` 0.3+):
+```bash
+dsh plugin --profile web add github:PeacekeeperMCP/cyberstory-ai-mcp
+```
+This repository ships [`package.json`](./package.json) (`dsh.bundle.patch`) and [`cordis.patch.yml`](./cordis.patch.yml) registering the remote Streamable HTTP endpoint via `@deepseek-ai/dsh-mcp-manager/server`:
 ```yaml
 - insert:
-    - id: mcp-cyberstory-ai
-      name: '@deepseek-ai/dsh-mcp-client'
+    - id: mcp-server-cyberstory-ai
+      name: '@deepseek-ai/dsh-mcp-manager/server'
       config:
         serverName: cyberstory-ai
         transport: streamable-http
         url: https://cyberstory.ai/mcp
+        oauth:
+          credentialKey: mcp-client/cyberstory-ai
 ```
+OAuth 2.1 DCR + PKCE is configured via `oauth.credentialKey` (`mcp-client/cyberstory-ai`). Requires DeepSeek Harness `0.3+`.
+
+### Hermes Agent
+Install from the Hermes plugin catalog (requires Hermes `>=1.0.0`), then sign in with OAuth 2.1:
+```bash
+hermes plugins install cyberstory-ai
+hermes mcp login cyberstory-ai
+```
+This repository declares `extensions["com.nousresearch.hermes"].servers.cyberstory-ai.trust = "untrusted"` in [`plugin.json`](./plugin.json) so mutating calls prompt for approval and are refused in unattended runs. Read-only tools emit `readOnlyHint: true`.
 
 ### Kiro IDE / CLI
 Import this repository URL directly in Kiro (**Powers -> Add Custom Power -> Import from GitHub**) or install via the Kiro Powers Registry once listed.
@@ -152,16 +167,18 @@ Modern MCP clients support native Streamable HTTP + OAuth 2.1 directly and **do 
 
 ## Available Tools
 
+All **8 live MCP tools** (verified via `tools/list`, with explicit `readOnlyHint` annotations on every tool):
+
 | Tool | Mode | Description |
 |---|---|---|
-| `search_stories` | Read-only | Find published CyberStory stories by title, description, or genre and return book links. |
-| `list_my_stories` | Read-only | List your authored story titles, descriptions, and publishing status. |
-| `list_my_adventures` | Read-only | List your recent reading adventures and links to resume reading. |
-| `get_story_draft` | Read-only | Inspect a story draft and check whether submitting it for publishing is currently free. |
-| `create_story_draft` | Write | Draft a new interactive story from an idea (counts toward daily draft limit). |
-| `revise_story_draft` | Write | Regenerate an existing story draft from a new or refined idea. |
-| `set_story_image_style` | Write | Choose the cover and scene art style for a story draft. |
-| `submit_story_for_review` | Write (confirm) | Submit a draft to the CyberStory review queue for publishing (may spend usage credits unless free). |
+| `search_stories` | Read-only | Find published CyberStory stories by title, description, or genre and return book and free-opening links. |
+| `list_my_stories` | Read-only | List your own story titles, descriptions, and publishing status without revealing private generation instructions. |
+| `list_my_adventures` | Read-only | List your own recent adventures and links to resume reading in CyberStory. |
+| `get_story_draft` | Read-only | Show one of your story drafts and whether publishing it is currently free. |
+| `create_story_draft` | Write | Draft a new interactive story from an idea (free; counts toward the daily draft limit; not published until submitted). |
+| `revise_story_draft` | Write | Regenerate an existing draft from a new or refined idea (counts toward the daily draft limit). |
+| `set_story_image_style` | Write | Choose the art style used for a draft's cover and scene images. |
+| `submit_story_for_review` | Write (confirm) | Send a draft to the review queue for publishing (may spend Usage credits unless free; check `get_story_draft` first). |
 
 ---
 

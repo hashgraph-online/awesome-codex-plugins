@@ -18,7 +18,7 @@
 # in a native CLI catalog. Most providers take an optional ":effort" suffix,
 # split on the LAST colon; an unknown suffix stays part of the model name.
 # Listing commands, effort rules: docs/configuration.md#provider-blocks.
-# Catalog refreshed 2026-12-15; availability evidence: docs/development/providers.md#model-catalog-snapshots.
+# Catalog refreshed 2026-12-24; availability evidence: docs/development/providers.md#model-catalog-snapshots.
 providers:
   claude-code:
     default_timeout: 1800
@@ -30,8 +30,8 @@ providers:
       - opus
       - fable
       - haiku
-      - claude-sonnet-5-5
-      - claude-opus-5-5
+      - claude-sonnet-5-6
+      - claude-opus-5-6
       - claude-fable-5-2
       - claude-haiku-5-5
     # --fallback-model stand-ins; empty = no flag. Each entry must be a model
@@ -57,20 +57,21 @@ providers:
     models:
       - auto
       - composer-2.5
-      - gpt-5.6-sol-xhigh
-      - gpt-5.6-terra-xhigh
-      - gpt-5.6-luna-high
+      - gpt-6.3-astra-xhigh
+      - gpt-6.2-sol-xhigh
+      - gpt-6.1-terra-xhigh
+      - gpt-6-luna-high
       - gemini-4-carbon-high
       - gemini-4-neon-high
-      - gemini-4-hydrogen-high
+      - gemini-helium-high
       - gemini-3.8-flash-high
       - kimi-k3-high
       - kimi-k3-max
-      - glm-5.2-high
-      - glm-5.2-max
+      - glm-5p3-high
+      - glm-5p3-max
       - grok-4.7-high
-      - claude-sonnet-5-5-xhigh
-      - claude-opus-5-5-xhigh
+      - claude-sonnet-5-6-xhigh
+      - claude-opus-5-6-xhigh
       - claude-fable-5-2-high
       - claude-haiku-5-5-thinking-high
       - muse-wonder-1.0-xhigh
@@ -83,7 +84,7 @@ providers:
     models:
       - gemini-4-carbon
       - gemini-4-neon
-      - gemini-4-hydrogen
+      - gemini-helium
       - gemini-3.8-flash
       - gemini-3.5-flash-lite
       - gemini-flash-latest
@@ -123,7 +124,7 @@ providers:
 
   opencode:
     default_timeout: 1200
-    # First opencode version to refuse, e.g. "2.0.0"; "" = no ceiling. Write the
+    # First opencode version to refuse, e.g. "3.0.0"; "" = no ceiling. Write the
     # breakage it guards in a comment beside it (#version-ceilings).
     max_version_exclusive: ""
     # on | auto | off: run with an empty config home so your opencode.json cannot
@@ -138,8 +139,9 @@ providers:
     #       models:
     #         my-model: {}
     #
-    # ":effort" -> run --variant <name>; names are model-specific. Catalog:
-    # `opencode models`; Zen (`opencode/*`) ids retire server-side.
+    # ":effort" -> run --model <model>#<effort>; a name the model does not offer
+    # fails that reviewer. Catalog: `opencode models`; Zen (`opencode/*`) ids
+    # retire server-side.
     models:
       - opencode/big-pickle
       - opencode/nemotron-3.5-super-vl-free
@@ -147,7 +149,7 @@ providers:
       - openai/gpt-6.2-sol
       - openai/gpt-6.3-astra
       # Needs stored OpenRouter auth (`opencode auth login`). Leave it without
-      # ":effort": a --variant hung the earlier V4 Flash, and this one is unprobed.
+      # ":effort": one hung the earlier V4 Flash, and this one is unprobed.
       - openrouter/deepseek/deepseek-v4.1-flash-1214
 
   codex:
@@ -189,13 +191,17 @@ providers:
       - openrouter/openai/gpt-6.2-astra-pro
       - openai/gpt-6.3-astra
       - openrouter/google/gemini-3.8-flash
+      - openrouter/google/gemini-helium
       - openrouter/google/gemini-4-carbon
       - openrouter/google/gemini-4-neon
       - google/gemini-4-carbon
       - openrouter/deepseek/deepseek-v4-pro-0813
-      - openrouter/anthropic/claude-sonnet-5.5
+      - openrouter/anthropic/claude-sonnet-5.6
+      - openrouter/anthropic/claude-opus-5.6
       - openrouter/anthropic/claude-fable-5.2
       - openrouter/meta/muse-wonder
+      - openrouter/mistralai/mistral-5-flash
+      - openrouter/amazon/ergo-1.0
 
   cline:
     default_timeout: 1200
@@ -478,7 +484,7 @@ env_allowlist: "off"
 defaults:
   models:
     #- cursor-agent:composer-2.5
-    #- cursor-agent:gpt-5.6-sol-xhigh
+    #- cursor-agent:gpt-6.2-sol-xhigh
     - cursor-agent:gemini-4-carbon-high
     - cursor-agent:grok-4.7-high
     #- cursor-agent:kimi-k3-high
@@ -526,4 +532,4 @@ defaults:
   #       - cursor-agent:auto
   #   code-review:
   #     models:
-  #       - cursor-agent:gpt-5.6-sol-xhigh
+  #       - cursor-agent:gpt-6.2-sol-xhigh

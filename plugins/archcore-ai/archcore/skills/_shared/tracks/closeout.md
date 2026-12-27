@@ -47,8 +47,9 @@ record shape, state rules, and execution rules:
   available verification reports as evidence; a commit is not a prerequisite.
 - The executing skill MUST NOT stage files on this track.
 - The executing skill MUST NOT create commits on this track.
-- Status rule: this track transitions draft → accepted only, one
-  per-document confirmation each; a decline leaves the status unchanged.
+- Status rule: this track transitions draft → accepted only, on one
+  confirmation over a list that names every draft; a struck line leaves that
+  status unchanged.
   Rejection is not this track's verdict — an `rfc` resolves through
   `decision.resolve` (`skills/_shared/tracks/decision.md`), any other
   rejection stays a direct user edit. A draft that carries an `archcore:track`
@@ -65,11 +66,12 @@ record shape, state rules, and execution rules:
   `skills/_shared/actor-subject-compatibility.md` returned `yes`.
 - Each `budget` knob caps its gate inside the 5-question per-invocation
   ceiling of `skills/_shared/elicitation-contract.md`.
-  Per-document confirmations follow the `actualize.fix` model —
+  The `closeout.merge` confirmations and the `closeout.accept` list are
   confirmations, not budget questions [assumption]. WHEN both a merge update
   and a status transition apply to one document, the executing skill SHOULD
-  combine them into one confirmation exchange ("update and accept?"), so a
-  document costs at most one exchange per run. Writes proposed at
+  combine them into one confirmation exchange ("update and accept?") and leave
+  that document out of the `closeout.accept` list, so a document costs at most
+  one exchange per run. Writes proposed at
   `closeout.capture` take one batched preview question for the whole set,
   counted against the ceiling (`skills/_shared/durable-context-selection.md`).
 - Spend the remaining ceiling on `closeout.discharge` removal
@@ -166,16 +168,17 @@ not apply on this track.
   - `closeout.verify` recorded its verdicts, or was skipped with the
     diff-matched scope recorded.
 - Elicitation knobs:
-  - trigger: a draft document awaits its status confirmation.
+  - trigger: at least one draft document awaits its status confirmation.
   - taxonomy: Completion Signals from `skills/_shared/coverage-taxonomy.md`.
-  - budget: 1 question per draft document in scope [assumption] — the offer
-    names the document and its verify verdict; for a `scenario` the offer also
-    names that scenario's readiness result from `closeout.verify`.
+  - budget: 1 — one list for every draft document in scope, one strikable line
+    per document: filename, title, verify verdict, recommended answer "accept";
+    a `scenario` line also names that scenario's readiness result from
+    `closeout.verify`. A draft the exit checks below exclude gets no line.
 - Produces: none — the gate updates the status field via `update_document`;
   it creates no document.
 - Exit checks:
-  - blocking: every status transition was confirmed for that specific
-    document; a decline leaves the status unchanged.
+  - blocking: every status transition followed the list confirmation and
+    applies a line the user did not strike; a struck line is not asked again.
   - blocking: no status transition targets a document whose recorded verify
     verdict is unfulfilled.
   - blocking: no status transition targets a document that carries an

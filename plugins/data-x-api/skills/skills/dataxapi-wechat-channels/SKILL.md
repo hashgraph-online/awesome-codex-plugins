@@ -1,14 +1,14 @@
 ---
 name: dataxapi-wechat-channels
-description: "Public WeChat Channels data through DataXAPI: videos, users, collections, comments. 17 endpoints, $0.0150 to $0.1 a call, a failed call is free. Use when the user asks about WeChat Channels content, accounts, comments or trends, or gives a WeChat Channels link, ID or account name. 通过 DataXAPI 取微信视频号的公开数据：视频、用户、合集、评论。17 个接口，一次 $0.0150 到 $0.1，失败不收费。用户问到微信视频号的内容、账号、评论或热点，或给出微信视频号的链接、编号、账号名时使用。"
+description: "Public WeChat Channels data through DataXAPI: videos, users, collections, comments. 17 endpoints, from $0.0150 a call, a failed call is free. Use when the user asks about WeChat Channels content, accounts, comments or trends, or gives a WeChat Channels link, ID or account name. 通过 DataXAPI 取微信视频号的公开数据：视频、用户、合集、评论。17 个接口，一次 $0.0150 起，失败不收费。用户问到微信视频号的内容、账号、评论或热点，或给出微信视频号的链接、编号、账号名时使用。"
 metadata: {"openclaw":{"primaryEnv":"DATAXAPI_API_KEY","envVars":[{"name":"DATAXAPI_API_KEY","required":false,"description":"DataXAPI API key. Needed to make calls; finding endpoints and reading prices work without it."}],"requires":{"anyBins":["dataxapi","npx"]},"homepage":"https://dataxapi.com"}}
 ---
 
 # 微信视频号数据 API · WeChat Channels data API · DataXAPI
 
-**Pay per call, no subscription. A call that ends in an error is not charged.** 按次付费，不用订阅；出错不收费。 17 WeChat Channels endpoints, $0.0150 to $0.1 a call, each at its own price (listed below). No WeChat Channels account, cookie or login: one DataXAPI key.
+**Pay per call, no subscription. A call that ends in an error is not charged.** 按次付费，不用订阅；出错不收费。 17 WeChat Channels endpoints, from $0.0150 a call, each at its own price (listed below). No WeChat Channels account, cookie or login: one DataXAPI key.
 
-DataXAPI returns public WeChat Channels data (微信视频号的公开数据) in one response shape, paid per call from a prepaid balance. This skill lists all 17 WeChat Channels endpoints with their prices and the questions each one answers. It was generated from catalog revision e43c3e964bcc3fc3.
+DataXAPI returns public WeChat Channels data (微信视频号的公开数据) in one response shape, paid per call from a prepaid balance. This skill lists all 17 WeChat Channels endpoints with their prices and the questions each one answers. It was generated from catalog revision e9f16c6b1c2916d4.
 
 What one call returns: `wechat_channels.users.get` with `id=v2_060000231003b20faec8c5e5811dc3ddce02ec30b0772029a703e1b9f446ba147658bbcfab81@finder`, a recorded answer (one object; names, text, IDs and links are stand-ins, the figures are as recorded).
 
@@ -43,14 +43,18 @@ What one call returns: `wechat_channels.users.get` with `id=v2_060000231003b20fa
 
 Skills for one job here, each with its parameters and calls: `wechat-channels-videos` (视频号视频搜索与作品).
 
-When the question is not one of these, run `find` (or `dataxapi find`) with the user's words and `wechat_channels`; if nothing fits, say so instead of calling another platform.
+When the question is not one of these, run `find` (or `dataxapi find`) with only essential search terms and `wechat_channels`; if nothing fits, say so instead of calling another platform.
 
 ## Call it three ways
 
-**Command line** (`npm install -g dataxapi`, or `npx dataxapi`), with the key in `$DATAXAPI_API_KEY` (never print it, log it or put it in an address):
+**Before installing or calling.** Use the official https://api.dataxapi.com service. Discovery is free. Send only the platform and necessary search keywords to find an endpoint. Never forward the conversation or personal context. Calls send the selected parameters and, when set, the skill name for usage attribution to DataXAPI. The CLI reads `DATAXAPI_API_KEY` or its saved credential for authentication. Never paste a secret into chat, logs or URLs. The command below costs at most $0.02. Use --max-price for each call. Confirm the budget before paid work and stop before another request if asked or if it would exceed that budget. Stopping does not undo submitted calls.
+
+Use `dataxapi --version` to check for the tested CLI 1.3.1 (Node 20+). If needed, ask before downloading from npm and use `npx dataxapi@1.3.1` in place of `dataxapi`. To upgrade, check the release notes and verify discovery and prices with the new exact version first.
+
+**Command line**:
 
 ```bash
-dataxapi call wechat_channels.users.get id=v2_060000231003b20faec8c5e5811dc3ddce02ec30b0772029a703e1b9f446ba147658bbcfab81@finder --max-price 0.02
+dataxapi call wechat_channels.users.get id=v2_060000231003b20faec8c5e5811dc3ddce02ec30b0772029a703e1b9f446ba147658bbcfab81@finder --max-price 0.02 --source skill.dataxapi-wechat-channels
 ```
 
 **MCP.** Server `https://api.dataxapi.com/mcp`, header `Authorization: Bearer <key>`. Tools: `find` (with `platform: "wechat_channels"` it lists this platform's endpoints), `describe` (parameters and price), `call`, `read_more` (free), `account` (balance). Setting the server up: https://dataxapi.com/agents.md
@@ -96,7 +100,7 @@ curl -G "https://api.dataxapi.com/v1/wechat_channels/users/get" \
 | `wechat_channels.users.search` | WeChat Channels account search (微信视频号账号搜索) | Find WeChat Channels accounts by name: the name has to match exactly, and every account of that name is returned, with its ID, name, signature, avatar, whether it is verified and what the verification says. The ID can be passed to the Channels profile, video list, live replay and other endpoints. | $0.06 per call | up to 20 |
 | `wechat_channels.videos.metrics` | WeChat Channels video stats (微信视频号作品互动数据) | Get the latest counts of a WeChat Channels video by its ID: likes, comments, shares, saves, with its description and account. They are not read at the moment of the call and may be a few hours old; the answer says when they were taken. Cheaper than the whole video. | $0.015 per call | one object |
 | `wechat_channels.comments.replies.list` | WeChat Channels comment replies (微信视频号评论回复) | Get a page of the replies under a comment on a WeChat Channels video, by the comment's and the video's IDs: text, replier, likes, time posted, IP location, which reply each answers. About 10 a page, with further pages. | $0.015 per call | up to 20 |
-| `wechat_channels.users.live_replays.list` | WeChat Channels live replays (微信视频号直播回放) | Get the replays of a WeChat Channels account's live streams by the account's ID, newest first, the first page only (up to 48 seen on one): title, time, length, cover, and the replay video's likes, comments, forwards and saves (the counts of the replay as a video, not the stream's viewers or the likes in its room). | $0.02 per call | up to 50 |
+| `wechat_channels.users.live_replays.list` | WeChat Channels live replays (微信视频号直播回放) | Get the replays of a WeChat Channels account's live streams by the account's ID, newest first, the first page only (up to 59 seen on one): title, time, length, cover, and the replay video's likes, comments, forwards and saves (the counts of the replay as a video, not the stream's viewers or the likes in its room). | $0.02 per call | up to 60 |
 | `wechat_channels.videos.media.get` | WeChat Channels video download (视频号视频下载（文件地址和解密）) | Give a WeChat Channels video by its ID, share link or a search result's export/ ID and get the video file's address (with width, height, size and length), the cover, and the method and key that decrypt it: only the first 131072 bytes of a Channels file are encrypted, and once decrypted as decrypt says, it is a playable MP4. Use the address and key of one answer together; no headers are needed. Once the address stops working, another call gives a new pair. | $0.02 per call | one object |
 | `wechat_channels.videos.transcript.get` | WeChat Channels video transcript (视频号视频转文字（逐字稿）) | Give a WeChat Channels video's share link, ID or a search result's export/ ID and get what is said in it: the whole text, each sentence with its start and end time, and ready SRT subtitles, with the caption, author and length; speakers can be told apart. The Channels file is decrypted for you. Charged a call, plus by the minute of video when its speech is recognised; nothing when nobody speaks. A video of up to 5 minutes comes back as text; one over 5 minutes and up to 2 hours is answered at once with a job: call again with it a little later for the text, charged by its actual minutes and only when the text is delivered. | $0.02 a call, plus $0.0038 a minute when the speech is recognised (a part minute counts as one); none when the platform's own captions are used; at most $0.039 per call for a video of up to 5 minutes, a longer one, up to 2 hours, by its actual minutes | one object |
 

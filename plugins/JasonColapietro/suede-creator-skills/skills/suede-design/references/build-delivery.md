@@ -27,6 +27,9 @@ Assets, logo use, motion rules:
 Acceptance checks (desktop, mobile, accessibility, render evidence):
 ```
 
+When the project has no spacing, grid or breakpoint rules, fill that line from
+[layout systems](layout-systems.md): one lead guide and its numbers.
+
 For a narrow fix, compress to target, route, primary action, and done signal.
 Work is done when the done signal has been checked, or the remaining gap is
 named.

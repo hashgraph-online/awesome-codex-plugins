@@ -9,7 +9,7 @@
 // time is written once next to the selections (auto-default.json); a thread's own switch always wins, and the default
 // itself is never written down.
 // v0.11: the platform's own rules (a Codex fork or subagent, a resumed Claude session) are in its adapter's
-// selection.ts (docs/v0.11/plan.md).
+// selection.ts (docs/history/v0.11/plan.md).
 // Input/Output: <data dir>/selection/<thread id>.json, e.g. { "threadId": "…", "unchecked": { "<key>": { "id": "IMG-003", "at": "…" } } },
 // plus "auto", "autoAt", "autoSince" and "pinned" (same shape as "unchecked") once automatic selection has been used.
 
@@ -57,7 +57,7 @@ export function writeSelection(selection: Selection, dir = selectionDir): void {
 // v0.6: written by the engine and the plugin service when they start; the first one wins.
 const AUTO_DEFAULT = "auto-default.json";
 // v0.10: when this version first ran here. Before it, a Claude session resumed after a compaction was numbered from
-// its transcript's own start; claude-index.ts translates what was written then (docs/v0.10/plan.md).
+// its transcript's own start; claude-index.ts translates what was written then (docs/history/v0.10/plan.md).
 const STABLE_IDS = "stable-ids.json";
 const sinceOf = new Map<string, string>();
 function ensureSince(name: string, dir: string, now: Date): void {

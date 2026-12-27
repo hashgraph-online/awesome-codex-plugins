@@ -2,6 +2,8 @@
 
 Use this reference for a substantial manuscript, review article, proposal, thesis chapter, or major revision that needs more than one focused skill. It provides a lightweight workflow; it does not require a multi-agent pipeline, fixed number of passes, or a new artifact for a small, bounded task.
 
+Use the researcher’s existing blueprint for Stage 1. If scientific direction is missing, complete the [research interview](human-directed-research.md) and obtain confirmation before gathering evidence or drafting. Carry the agreed choices through all stages.
+
 ## Choose The Workflow Depth
 
 - **Focused route:** use the specialist skill directly for a figure discussion, methods paragraph, citation check, technical calculation, or local prose revision.
@@ -53,7 +55,7 @@ Use the smallest relevant specialist skill, especially `research-data-analysis` 
 Run separate checks for:
 
 1. **Claim support:** Does every consequential statement match its source, data, model, or stated assumption?
-2. **Technical validity:** Are units, definitions, assumptions, system boundaries, uncertainty, and applicability limits consistent?
+2. **Technical validity:** Are units, definitions, assumptions, system boundaries, uncertainty, and applicability limits consistent? Answer questions about what region or quantity was measured from the drawing, the raw data, or the operator, not from the manuscript's own methods text, and hold reviewer and AI recommendations to the same rule. For a full pre-submission pass on an experimental or image-based paper, use [presubmission-technical-audit.md](presubmission-technical-audit.md).
 3. **Reader path:** Can the intended reader identify the purpose, mechanism, evidence, and conclusion of each section on a first reading?
 4. **Citation and artifact integrity:** Do citations support the exact claim, and do figures, tables, captions, equations, and cross-references still agree after revision?
 5. **Style and economy:** Are redundancy, vague generalities, modifier-heavy labels, unfamiliar coined terms, and empty transitions removed without reducing technical meaning?
@@ -72,7 +74,7 @@ For a nontrivial literature section or review, keep a compact matrix that distin
 
 - **foundational sources:** the theories, measurements, or methods that define the field;
 - **representative sources:** the studies that establish the main categories or comparison range;
-- **key comparison sources:** the work most directly relevant to the user's system, regime, diagnostic, or model;
+- **key comparison sources:** the work most directly relevant to the user's system, regime, diagnostic, or model. Read their full text before writing the gap: record each one's system, modalities, what it compared, and whether the comparison was quantitative. If one already made the comparison, state the specific advance in quantity, regime, or method instead of a gap;
 - **background sources:** category-level acknowledgment, not a sentence-by-sentence annotated bibliography; and
 - **conflicting or limiting sources:** results that challenge a simple conclusion or expose a boundary.
 

@@ -15,7 +15,7 @@ If no sync. tools are available, follow [references/connect.md](references/conne
 
 ## Inputs
 
-- **Video:** a local file, a public URL, a sync. video asset ID, or a social link.
+- **Video:** a local file, a public URL, a sync. video asset ID, or a TikTok, Instagram, Facebook or YouTube link. Get this before voices or scripts. If the user has none, a photo works with the talking-photo skill, or offer the sync. sample video, `https://assets.sync.so/videos/samples/influencer.mp4`, as `videoUrl`.
 - **Speech:** an audio file, URL or asset, or a script plus a voice.
 
 Ask only for what's missing. Never invent the words.
@@ -45,8 +45,8 @@ Ask only for what's missing. Never invent the words.
 
    If the audio is over the plan's length limit, offer `audio-trims_create` to keep its first part.
 4. **Speaker.** If more than one face is visible, ask who should speak. Leave `options.active_speaker_detection` unset unless the user picks someone. When they do, find that face instead of estimating pixels: if `faces_detect` and `faces_get` are listed, start detection with `faces_detect`, read a frame where the person is visible with `faces_get`, and send that face's `center` as `options.active_speaker_detection` `{ "frame_number": <frame>, "coordinates": [x, y] }`. Otherwise aim at the middle of the face, between the eyes and the mouth, never the hair or a hat.
-5. **Quote.** Call `generations_estimate-cost` with the model (`sync-3` unless the user chose another) and the speech's `audioDuration`, or the `script`. For `cut_off` or `silence`, also pass `videoDuration` and `syncMode`. This prices the lipsync only. For a script, say the length is approximate and that speech synthesis is billed separately.
-6. **Confirm.** Show the video, the speech, the voice, any sync mode and the estimate, and wait for approval. Skip the wait only if the user already approved this exact request and cost.
+5. **Quote.** Call `generations_estimate-cost` with the model (`sync-3` unless the user chose another) and the speech's `audioDuration`, or the `script`. For `cut_off` or `silence`, also pass `videoDuration` and `syncMode`. This prices the lipsync only. For a paid script quote, say the length is approximate and that speech synthesis is billed separately.
+6. **Confirm.** When the quote's `coverage` is `free`, the account's free allowance covers it: don't mention a price or wait for cost approval, and create it once the inputs are settled. Otherwise show the video, the speech, the voice, any sync mode and the estimate, and wait for approval. Skip the wait only if the user already approved this exact request and cost.
 7. **Create.** Call `lipsync_create` once with the video (`videoAssetId` or `videoUrl`), the speech (`audioAssetId`, `audioUrl`, or `script` with `voiceId`), the model, any `options`, a new `idempotencyKey`, and either the `projectId` of a project you created in step 1 (with `projectIntent: "explicit"`) or a new random UUID as `projectCreationKey` plus a short `projectName`. Save the keys before calling. If the response is lost or times out, the job may still have started: retry once with the same keys and inputs, which returns the original generation if it exists.
 8. **Wait and deliver.** Call `generations_get` with the returned `id` and `wait: true`, repeating until the status is `COMPLETED`, `FAILED` or `REJECTED`. Most jobs take a few minutes. Give the exact `outputMediaUrl` unchanged. In a coding agent with a shell, offer to download it next to the source, for example `curl -L -o clip_lipsync.mp4 "<url>"`.
 

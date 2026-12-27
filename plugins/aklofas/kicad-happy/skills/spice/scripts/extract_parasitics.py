@@ -18,9 +18,12 @@ Requires: PCB analysis JSON generated with --full flag (for trace segments).
 import argparse
 import json
 import math
+import os
 import sys
 
-import _core_path  # noqa: F401
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+import _core_path  # noqa: F401, E402
 from kicad_core.fileio import atomic_write_text, json_load
 from kicad_core.cli import add_output_arg
 

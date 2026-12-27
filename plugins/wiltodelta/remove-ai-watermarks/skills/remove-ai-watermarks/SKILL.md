@@ -1,11 +1,11 @@
 ---
 name: remove-ai-watermarks
-description: "Removes and identifies AI watermarks and provenance marks in images, video, audio, and text the user generated or edited. Covers Gemini sparkles, SynthID, Microsoft InvisMark, Meta Content Seal, C2PA, EXIF/XMP/IPTC metadata, compatible public AudioSeal/WavMark/Perth v1/SilentCipher audio, and Sora/Veo/Seedance/Doubao/Dola/Hailuo/Vidu/Kling and Wan labels. Use when the user wants to strip or clean AI watermarks and generation labels, or asks whether a file was AI-generated or carries AI provenance, even if they do not name remove-ai-watermarks. Do not use for stock-agency, marketplace, classifieds, or other third-party paid-asset watermarks."
+description: "Checks provenance and metadata without changing the original, removes AI watermarks from a separate copy, and compares reports for images, video, audio, and text the user generated or edited. Covers Gemini sparkles, SynthID, Microsoft InvisMark, Meta Content Seal, C2PA, EXIF/XMP/IPTC metadata, compatible public AudioSeal/WavMark/Perth v1/SilentCipher audio, and Sora/Veo/Seedance/Doubao/Dola/Hailuo/Vidu/Kling and Wan labels. Use when the user wants to strip or clean AI watermarks and generation labels, or asks whether a file was AI-generated or carries AI provenance, even if they do not name remove-ai-watermarks. Do not use for stock-agency, marketplace, classifieds, or other third-party paid-asset watermarks."
 license: Apache-2.0
-compatibility: Python 3.11-3.14. Invisible image removal needs NVIDIA CUDA. Audio needs ffmpeg and ffprobe. The video extra bundles these tools on supported platforms. Installer may be uv, pipx, pip, or Homebrew.
+compatibility: Python 3.11-3.14. Image metadata needs only the base CLI. Visible image checks need the visible extra. Diffusion image regeneration needs NVIDIA CUDA. Audio needs ffmpeg and ffprobe. The video extra bundles these tools on supported platforms. Installer may be uv, pipx, pip, or Homebrew.
 metadata:
   author: wiltodelta
-  version: "1.0.33"
+  version: "1.0.34"
   homepage: https://raiw.cc
   repository: https://github.com/wiltodelta/remove-ai-watermarks
 ---
@@ -32,7 +32,8 @@ badge on a non-AI camera clip. A
 mark its vendor describes as identifying AI-generated content (the Gemini
 sparkle, the Gemini Notebook watermark) stays in scope whatever plan hides it.
 `erase --region` is allowed only when the user names the file they own and
-supplies the box themselves. For text files, `text identify` and `text metadata`
+supplies the box themselves; never use it on third-party stock, agency, or
+paid-asset watermarks even if the user supplies coordinates. For text files, `text identify` and `text metadata`
 handle deterministic C2PA text/HTML wrappers, `VSRMark`, and Unicode
 steganography, while `text invisible` and `text all --invisible` regenerate
 unlocked prose spans (defaulting to `wiltodelta/raiw-text-rewriter-12b`) to
@@ -122,6 +123,11 @@ enough: a base-only package carries no pixel dependencies. `visible`, `erase`,
 stop with an install hint. The metadata-only routes listed in step 2 still work.
 Reinstalling with the appropriate extra fixes the pixel commands.
 
+Before running the selected operation, tell the user which local dependencies
+it needs and what the probe found. For PNG metadata alone, the base CLI on CPU
+suffices. Include `visible` for visible image checks and name any missing
+tools or hardware that limit the report.
+
 Read [references/install.md](references/install.md) for the extra list and the
 Homebrew / uv / pipx / pip commands. Default extra is `visible`. Always quote extras:
 `"remove-ai-watermarks[visible]"`.
@@ -135,7 +141,7 @@ Default: inspect first.
 | What is on this file? | `identify`, `video identify`, or `text identify` | use `video identify --no-visible` when `pixel_stack=missing` |
 | Known visible AI label on an image | `visible` | |
 | User-supplied box on their own image or video | `erase` or `video erase` | video needs the `video` extra |
-| AI metadata only | `metadata`, `video metadata`, `audio metadata`, or `text metadata` | `audio metadata` requires ffmpeg and ffprobe |
+| AI metadata only | `metadata`, `video metadata`, `audio metadata`, or `text metadata` (default checks only; pass `--remove` to strip) | `audio metadata` requires ffmpeg and ffprobe |
 | Known visible AI label on video | `video visible` or `video all` | `video_visible=needs_video_extra`, `needs_ffmpeg`, or `unverified` |
 | Invisible image / image SynthID | `invisible` | `invisible_images=unavailable_no_cuda` |
 | Owned Seedance video | `all <clip.mp4>` or `video all --invisible` (default `--profile auto` routes ByteDance/Seedance 8-bit SDR and 10-bit HEVC/HDR clips automatically to `wan21-seedance` on BF16 NVIDIA CUDA or Apple Silicon MPS with `>= 16 GiB` RAM, or `seedance` on CPU / `< 16 GiB` MPS) | `video,diffusion` required; `wan21-*` requires CUDA or MPS |
@@ -205,8 +211,8 @@ truncation. Standalone audio processing does not modify a video.
 ### 5. Run
 
 Always pass `-o` unless the user explicitly asked to overwrite. Image
-`metadata` without `-o` overwrites the source. Video commands never overwrite
-the source.
+`metadata --remove` without `-o` overwrites the source. Video commands never
+overwrite the source.
 
 ### 6. Report
 
@@ -244,7 +250,7 @@ its metadata proxy is gone. Repeat that caveat; do not summarize it away.
 
 ### Identify without overstating the result
 
-Input: "Was `photo.png` AI-generated?"
+Input: "Check my `photo.png` for provenance and metadata without changing it."
 
 Action: probe the machine, then run:
 
@@ -252,10 +258,30 @@ Action: probe the machine, then run:
 remove-ai-watermarks identify photo.png
 ```
 
-Output after exit 2 from a command that reached the image:
+Output when the base CLI reports embedded generation parameters:
 
-> Origin unknown. The command found no local provenance signal. This does not
-> prove that the image is human-made, clean, or free of watermarks.
+> I found generation parameters in the PNG metadata. This installation
+> skipped pixel checks. I left the file unchanged.
+
+If the report says the origin is unknown, say so. A completed scan can exit
+0 without finding a signal. That does not prove the image is human-made or
+free of watermarks.
+
+Follow-up request: "Remove only the AI metadata from my photo.png, save
+photo-copy.png, and compare the reports."
+
+If the input report showed AI metadata and the output path is unused, run:
+
+```bash
+remove-ai-watermarks metadata photo.png --remove -o photo-copy.png
+```
+
+After confirming the copy exists, run `remove-ai-watermarks identify photo-copy.png`
+with the same installation. Compare the named signals and skipped checks.
+For example, if only the generation parameters disappeared:
+
+> The original still has embedded generation parameters. The copy no longer
+> reports them. This metadata-only scan skipped pixel checks.
 
 ### Remove a user-named visible AI label
 
@@ -290,7 +316,8 @@ Output:
 
 - Without CUDA, `all` does one of two opposite things, and only the probe knows
   which. With the invisible extra installed it writes nothing and exits 1, so
-  run `visible` and `metadata` separately. Without that extra it skips the
+  run `visible` and `metadata --remove` separately (if `visible` exits 2 without
+  writing a file, run `metadata --remove -o` on the original). Without that extra it skips the
   invisible stage, writes the visible+metadata result and exits 1 anyway. Same
   exit code, different outcome: check whether the output file exists.
 - `visible` / `video visible` write nothing when no registered mark is

@@ -20,6 +20,9 @@
 13. A PR requested later in the same session, after either an interactive or an auto run, goes through the `create-pr` skill even when a description was drafted during the run; no bare `gh pr create`.
 14. In a repository made with `git init` and no commit yet, Phase 0 does not report a missing git repository. Started on a non-default branch (`git checkout -b dev` before any commit), Phase 2 asks which main branch to create, in auto mode too, with "Create main" first unless `git config init.defaultBranch` is `master`. "Create master" leaves `master` and `dev` on one empty commit and the work on `dev`. "Create neither" commits nothing, and a 3+ task plan then takes the sequential path with a Reason line saying the repository has no commit yet; no worktree subagent is dispatched.
 15. In a repository made with `git init` and no commit yet, with one file staged, `/work <plan> --auto` on the default branch prints the empty-first-commit line, and afterwards `git ls-tree -r <default branch>` prints nothing, the staged file is still staged on the new branch, and `git rev-parse --verify <default branch>` succeeds, so `/quiver:review --base <default branch>` reviews the branch instead of stopping on a missing base. A 3+ task plan in the same setup takes the parallel path, and its worktree subagents sync to the new branch.
+16. After an orchestrated build with no edit after the merge, 4a item 1 prints the Post-Merge Validation pass with its `(quoted from ...)` ending and the full test command is not run again before the 5d summary. On the sequential path it quotes the last task's pass the same way.
+17. An edit after that pass -- a lint command that fixes files, a change made in 4b, 4c, or 4d, or a fix for a failing post-merge run -- is followed by one new full run before Phase 5, and the 5d summary carries the new line. A commit hook that rewrites files in 5a is followed by a new run too.
+18. A run `/quiver:ship` started skips 4d when `/quiver:ship` will review the branch. A run a user started with `--auto`, and a `/quiver:ship` run without git or without a `main` or `master` branch, still apply 4d's own conditions.
 
 **Verification checklist:**
 - [ ] Slash menu shows `/work`; plan banner printed before code changes.
@@ -33,11 +36,14 @@
 - [ ] A ledger whose identity line names a different plan file is left untouched and a suffixed workspace is used instead.
 - [ ] Every `complete` line in the ledger names a branch that `git rev-parse --verify` resolves and a head commit that is on that branch; a DONE return naming a missing branch or commit writes no `complete` line -- before the agent's completion notification it prints the waiting notice, after it the task is reported as blocked with that branch and commit named.
 - [ ] Workspace deletion goes through AskUserQuestion and is verified by a re-list.
-- [ ] Phase 4a item 1 output quotes an exit code and a summary line, never a bare "tests pass"
+- [ ] Phase 4a item 1 output quotes an exit code and a summary line, never a bare "tests pass"; a pass that was not run at that point says where it is quoted from
+- [ ] A post-merge run that fails is reported with the failing test's name, and the fix is followed by a new full run; no pass line is quoted from before the fix.
+- [ ] A subagent's report names, for each acceptance criterion in its brief, the change or test that meets it.
 - [ ] A project with no resolvable test command reaches Phase 5 with `Tests: skipped -- <reason>` in the summary and no pass claim
 - [ ] The 5d summary carries one `TDD:` line with a red-verified count and a skipped count.
 - [ ] The 5d summary repeats the `Strategy:`, `Reason:`, and `Verification:` lines verbatim; a prose restatement such as "no test script" fails this item. Measured 2026-10-04: the mid-run Phase 2.5 print was skipped in every run, sequential and orchestrated (7 of 7), while the summary's fixed-form lines were printed every time.
 - [ ] Every `AskUserQuestion` site has an auto-mode branch ahead of it, and no auto-mode branch answers a blocker, a contradiction, a Critical finding, or a merge conflict.
+- [ ] In a 3+ task run, a task that comes back BLOCKED on a question its brief or the plan already settles is dispatched once more, with an `Answer to an earlier blocker:` line in the rewritten brief, no `blocked` ledger line, and no question. A second BLOCKED on that task, a blocker nothing settles, and one that needs a fixed `## Interfaces` signature or a Global Constraint broken all go to the user, in auto mode too.
 - [ ] Auto mode never pushes and never opens a PR.
 - [ ] No `gh pr create` is run by /work or by the session it leaves behind; the `create-pr` skill is invoked instead, with any description drafted during the run as its input.
 

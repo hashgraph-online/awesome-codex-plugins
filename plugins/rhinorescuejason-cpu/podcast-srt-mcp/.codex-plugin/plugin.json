@@ -1,0 +1,48 @@
+{
+  "name": "podcast-srt-mcp",
+  "version": "0.1.2",
+  "description": "Zero-dependency local MIT MCP Server & CLI for podcast & subtitle post-production: clean SRT/VTT transcripts, rank viral Shorts hooks, shift subtitle sync, convert SRT to 9:16 safe-zone ASS captions, export YouTube chapters, and master -16/-14 LUFS podcast audio via FFmpeg.",
+  "author": {
+    "name": "ShortsCutAI",
+    "url": "https://shortscutai.com"
+  },
+  "homepage": "https://shortscutai.com/calculators/srt-subtitle-cleaner",
+  "repository": "https://github.com/rhinorescuejason-cpu/podcast-srt-mcp",
+  "license": "MIT",
+  "keywords": [
+    "codex",
+    "mcp",
+    "podcast",
+    "srt",
+    "vtt",
+    "ass-subtitles",
+    "youtube-chapters",
+    "lufs",
+    "ffmpeg"
+  ],
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "Podcast SRT MCP",
+    "shortDescription": "Local MCP server for SRT/VTT cleaning, hook ranking, 9:16 ASS captions, chapters & -16/-14 LUFS audio",
+    "longDescription": "Zero-dependency MIT local MCP server and CLI (Glama A, Official MCP Registry) with 6 tools: parse_clean_srt, find_short_hooks, shift_sync_subtitles, convert_srt_to_ass_safezone, export_youtube_chapters, and master_podcast_audio (-16/-14 LUFS).",
+    "developerName": "ShortsCutAI",
+    "category": "Developer Tools",
+    "capabilities": [
+      "SRT and VTT cleaning",
+      "Podcast Shorts hook ranking",
+      "9:16 safe-zone ASS subtitle conversion",
+      "YouTube chapters and -16/-14 LUFS mastering"
+    ],
+    "websiteURL": "https://shortscutai.com/calculators/srt-subtitle-cleaner",
+    "supportURL": "https://github.com/rhinorescuejason-cpu/podcast-srt-mcp/issues",
+    "privacyPolicyURL": "https://github.com/rhinorescuejason-cpu/podcast-srt-mcp/blob/main/SECURITY.md",
+    "termsOfServiceURL": "https://github.com/rhinorescuejason-cpu/podcast-srt-mcp/blob/main/LICENSE",
+    "defaultPrompt": [
+      "Clean filler words from this podcast .srt file and extract top 5 Shorts hook candidates.",
+      "Convert this .srt transcript into 1080x1920 safe-zone .ass captions cleared for YouTube Shorts and TikTok.",
+      "Generate timestamped YouTube chapters and master the podcast audio to -16 LUFS without overwriting the original file."
+    ],
+    "composerIcon": "./assets/icon.svg",
+    "logo": "./assets/icon.svg"
+  }
+}

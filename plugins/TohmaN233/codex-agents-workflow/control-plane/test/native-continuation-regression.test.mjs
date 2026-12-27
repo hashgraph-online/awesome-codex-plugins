@@ -286,6 +286,7 @@ test('native lock boundary cooperative joined receipts preserve the generic mana
   await assert.rejects(c.runtime.recordCooperativeNativeResults(f.run.run_id,{...c.binding,results}),{code:'NATIVE_JOURNAL_BINDING'});
   reads=0;await c.runtime.recordManagedNativeResults(f.run.run_id,{...c.binding,results});assert.equal(reads,1);
   const record=await original(f.run.run_id),resource=record.pins.resources[0];
+  await f.service.historyMaintenance.settle();
   await writeFile(join(c.runtime.runs.directory(f.run.run_id),'pins.json'),'{}');
   await assert.rejects(c.runtime.recordManagedNativeResults(f.run.run_id,{...c.binding,results}),{code:'RUN_PINS_CORRUPT'});
 });
@@ -345,6 +346,7 @@ test('native lock boundary pure executor journal state never rehashes resources 
   await c.runtime.recordNativeExecutorEvent(f.run.run_id,{...c.binding,event:{kind:'session_state',metadata:{status:'native_render_preflight'}}});
   assert.equal(reads,1,'journal event uses the unified fresh metadata read');
   const record=await original(f.run.run_id),resource=record.pins.resources[0];
+  await f.service.historyMaintenance.settle();
   await writeFile(join(c.runtime.runs.directory(f.run.run_id),'pins.json'),'{}');
   await assert.rejects(c.runtime.authorizedExecution(f.run.run_id,c.binding,()=>c.binding),{code:'RUN_PINS_CORRUPT'});
   await assert.rejects(c.runtime.completeNode(f.run.run_id,{...c.binding,completion:{status:'succeeded',summary:'neutral completion',
@@ -358,6 +360,7 @@ test('native lock boundary native proposal and usage journal commits require fre
   await c.runtime.recordNativeUsage(f.run.run_id,{...c.binding,request_id:c.attempt.dispatch.request_id,usage:{unknown:true}});
   assert.equal(reads,2,'proposal and usage each use a fresh metadata read');
   const record=await original(f.run.run_id),resource=record.pins.resources[0];
+  await f.service.historyMaintenance.settle();
   await writeFile(join(c.runtime.runs.directory(f.run.run_id),'pins.json'),'{}');
   await assert.rejects(c.runtime.authorizedExecution(f.run.run_id,c.binding,()=>c.binding),{code:'RUN_PINS_CORRUPT'});
 });
@@ -376,6 +379,8 @@ test('native lock boundary committed pins tampering across actual checker effect
     await writeFile(join(request.context.workspace,'rendered.txt'),request.input.output.summary);await writeFile(resourcePath,'{}');
     return {exit_code:0,output:{complete:true,diagnostic:''},diagnostic:'',effects:{observed:true,changed_paths:['rendered.txt'],outside_paths:[],artifacts:[]}};
   }}),c=await nativeCheckContext(f);
+  await f.service.historyMaintenance.settle();
+  // The startup history audit must see intact pins before the checker corrupts them.
   resourcePath=join(c.runtime.runs.directory(f.run.run_id),'pins.json');
   await assert.rejects(executeWorkerHostCheck({hostToolRunner:new HostToolRunner({registry:{'native-check':f.broker},env:{}})},
     {runtime:c.runtime,runId:f.run.run_id},c.binding,c.output,{item_index:0,native_observation:c.native_observation,

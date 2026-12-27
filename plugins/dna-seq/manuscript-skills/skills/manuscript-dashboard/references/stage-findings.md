@@ -7,7 +7,8 @@ refuses a finished stage without it. `scripts/collect.py` merges these into one 
 problem two skills found is counted once and nothing a skill recorded is dropped. The report stays the
 authors' document; this file is the same findings in a form a script can count. Six skills write none:
 manuscript-dashboard (it reads them), manuscript-improve (its findings are the dashboard's adjudicated
-inventory), manuscript-other-models (its seats report into the panel that ran them, whose `not_checked` lists
+inventory, save the outside reader's on the passages the run wrote, which `comprehension.py check --findings`
+writes to `RUN/manuscript-improve/findings.json` for collect to read), manuscript-other-models (its seats report into the panel that ran them, whose `not_checked` lists
 a seat that failed) manuscript-mark-people (it writes a people list) and manuscript-write (it writes a claim plan, before
 there is a draft to review) and manuscript-retro (it judges a run of the plugin, not the paper).
 
@@ -62,7 +63,9 @@ never write a generator of your own for this. Build the items file one finding a
 ITEMS.yaml --skill SKILL --paper PAPER.md --id ... --summary ... --detail ... --action ... --quote ... --severity ...
 --stage ...` (`--looked-in` for an absence, `--decision --option ...`, `--merge`, `--owner`, `--category`,
 `--section`): each finding is checked as it is added and refused on the spot, so a long list is many short commands.
-Several items files written whole (`items-1.yaml items-2.yaml ...`, read in order) work too. The report's other prose goes in the head
+Several items files written whole (`items-1.yaml items-2.yaml ...`, read in order) work too; `stage_findings.py
+check` with the same arguments runs every refusal on them (proposals, dismissed and unchecked items included) and
+writes nothing, so a file written whole is checked as often as needed before the one write. The report's other prose goes in the head
 and the tail. A finding about a supplement quotes the supplement: the run's text inputs are all quotable (`add` reads
 them with `--run RUN`, or name the file with `--supplement SUPP.md`), so `quote: null` is only for an absence. A
 proposal's evidence that cites `stage-report.md` cites the report this call writes, whichever attempt it is.
@@ -116,7 +119,8 @@ proposal's evidence that cites `stage-report.md` cites the report this call writ
   unanswered one in the run. "Left to the story stage" in a report's prose, with no `owner`, is a hand-off nobody
   receives. A stage still writing puts the answers in its items file (`answers:`); a stage already written answers
   with `stage_findings.py answer --run RUN --skill SKILL --id PE-3 --answer done --record ST-4` (or an items file's
-  `answers:`), which writes its next findings.json with the answers added and its findings as they stand.
+  `answers:`), which writes its next findings.json with the answers added and its findings as they stand. A
+  `--record` names the stage's finding or its proposal (`ST-C4`) that carries the answer.
 - `stage` follows [Order the work by when it can be done](../../manuscript-integrity-check/references/author-priorities.md#order-the-work-by-when-it-can-be-done):
   `now` (the science and the evidence), `writing`, `journal` (depends on the chosen journal), `final`
   (archives, declarations, versions: before submission only).
@@ -154,8 +158,11 @@ proposal's evidence that cites `stage-report.md` cites the report this call writ
   and the Methods give 6,138,868, so the Abstract now quotes the measured count"). The `summary` is a title;
   the dashboard shows `why` beside every edit, and an edit with neither `why` nor a linked finding says so.
   Its evidence quote is the report's sentence that gives the reason, not a heading.
-- A question the authors must answer about a proposal goes in its `comment` ("add the postal code"), and
-  the proposal reads complete without the answer. Never a placeholder in `after`: `[AUTHORS: ...]`, `[TODO]`,
+- A question the authors must answer about a proposal goes in its `question` (or a `comment` ending in a
+  question mark): `runs.py proposals` holds such a proposal for them, while a plain `comment` is a note that travels
+  with the edit. A proposal that depends on another (a figure's citation and its legend, a definition and its later
+  uses, a reference entry and its citation) names it in `needs: [FG-C2]`, and the two pass or are held together. The
+  proposal reads complete without the answer. Never a placeholder in `after`: `[AUTHORS: ...]`, `[TODO]`,
   `XX` or a stand-in value could reach a submission
   ([author priorities](../../manuscript-integrity-check/references/author-priorities.md#questions-for-the-authors-are-comments-never-text)).
 - Categories, in these words: References; Claims and evidence; Numbers and statistics; Methods and
