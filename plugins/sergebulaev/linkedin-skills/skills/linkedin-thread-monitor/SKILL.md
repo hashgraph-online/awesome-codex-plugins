@@ -1,6 +1,9 @@
 ---
 name: linkedin-thread-monitor
 description: "Track which of your LinkedIn comments earned author replies. Flags the 6-24h warm-reply window where thread momentum peaks, classifies threads as hot/warm/cool/dormant, and routes warm ones to linkedin-reply-handler for follow-up drafts. Powered by Apify, no LinkedIn login. Triggers on \"what threads need follow-up\", \"author replied\", \"monitor my comments\". Not for analyzing likers on a post (use linkedin-engager-analytics)."
+license: MIT
+metadata:
+  author: Sergey Bulaev
 ---
 
 # LinkedIn Thread Monitor
@@ -8,6 +11,17 @@ description: "Track which of your LinkedIn comments earned author replies. Flags
 Track which of your comments earned author replies. The author-reply signal is the highest-value inbound LinkedIn produces; this skill ensures you respond inside the window where momentum compounds.
 
 Needs a read credential: `APIFY_TOKEN`, or the Apify MCP connector (the only option on claude.ai). With neither, falls back to user-paste of recent comment URLs.
+
+## Before you start
+
+These files are part of this skill, not background. Read them before the
+first draft (paths are from this skill's folder; in a Claude Code plugin the
+bundle root is `${CLAUDE_PLUGIN_ROOT}`):
+
+- `../../references/voice-rules.md`: the voice rules every draft follows.
+- `../../references/operating-rules.md`: the approval flow, how to run the
+  bundle's code, known gotchas.
+- `../../references/precedence.md`: which rule wins when two disagree.
 
 ## When to use
 
@@ -54,7 +68,7 @@ Low-quality = skip: generic praise, template language ("I'd love to hop on a qui
 
 ## Hard rules
 
-Global voice rules: see root `SKILL.md` §Voice rules. Additional skill-specific rules:
+Global voice rules: `../../references/voice-rules.md`. Additional skill-specific rules:
 
 - Never reply to a reply later than 72h after the thread's last turn. Switch to DM.
 - Never chain 3+ replies under one comment (thread spam).

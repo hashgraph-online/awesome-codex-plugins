@@ -14,19 +14,19 @@ acknowledgment. **Not skippable** inside the pipeline.
 
 | # | Check | Severity |
 |---|-------|----------|
-| Q1 | `policies.ai_use_policy` is non-empty and states per-assignment-category rules (permitted / disclosed / prohibited, with reasons) | BLOCK |
+| Q1 | `policies.ai_use_policy` is non-empty and states per-assignment-category rules (EN: permitted/disclosed/prohibited or L1–L5; ZH: 允许/披露/禁止/分级) | BLOCK |
 | Q2 | Every assessment in the plan has `ai_resilience` set to `reviewed` or `redesigned` (the integrity audit actually ran) | BLOCK |
-| Q3 | Assessments worth ≥20% rely on at least one structurally AI-resilient component (in-class, oral, process evidence, personalized data, or staged drafts) OR carry an explicit professor-accepted-risk note | WARN |
-| Q4 | No assessment depends on AI-detection tools as its integrity mechanism | WARN |
+| Q3 | Assessments worth ≥20% (or `stakes: high`) rely on at least one structurally AI-resilient component (in-class, oral, process evidence, personalized data, or staged drafts) OR carry an explicit professor-accepted-risk note | WARN |
+| Q4 | No assessment artifact or syllabus relies on AI-detection tools (EN/ZH: Turnitin AI, GPTZero, AI检测, AIGC检测) as its integrity mechanism (explicit anti-detector statements such as "does not use AI detectors" are excluded from flagging) | WARN |
 
 ### T. Transparency (Pedagogy Foundations §6)
 
 | # | Check | Severity |
 |---|-------|----------|
-| T1 | Every project/paper brief has Purpose / Task / Criteria sections | BLOCK |
-| T2 | Every assessment ≥10% weight has a rubric or explicit grading scheme artifact | WARN |
+| T1 | Every project/paper brief has Purpose / Task / Criteria sections (or Chinese equivalents: 目的/目标 · 任务/要求 · 评分标准/评价标准) | BLOCK |
+| T2 | Every assessment ≥10% weight (or `stakes: high` in non-weighted grading models) has a rubric or explicit grading scheme artifact (`artifact_ref` exists on disk) | WARN |
 | T3 | Syllabus states grading scheme, late policy, and how to get help | WARN |
-| T4 | No artifact bound for students carries an unresolved `[NEEDS PROFESSOR INPUT]` or `[VERIFY]` marker — run `scripts/check_content_markers.py <passport> --strict`. Drafts may carry markers; student-facing finalization may not | WARN (BLOCK at Stage 5 finalize) |
+| T4 | No student-facing artifact carries an unresolved `[NEEDS PROFESSOR INPUT]` or `[VERIFY]` marker — run `ts/scripts/check_content_markers.py <passport> --strict`. Drafts may carry markers; student-facing finalization (Gate 3.5 closure / before Stage 4 release) may not | WARN (BLOCK at student-facing release) |
 
 ### U. Accessibility & UDL (Pedagogy Foundations §7)
 
@@ -53,7 +53,10 @@ acknowledgment. **Not skippable** inside the pipeline.
 
 Identical mechanics to the Alignment Gate: findings written to
 `gates.quality_gate.findings[]`; BLOCK → `fail` → return to the producing stage (max 3
-rounds); WARN dismissible with logged reason; professor acknowledgment closes the gate.
+rounds, after which a professor decision recorded via `resolved: <decision>` closes it);
+WARN dismissible with logged reason (`dismissed: <reason>`) plus numeric `snapshot` for
+course-level counts (e.g., T4 marker count — re-raises if new markers are introduced);
+professor acknowledgment closes the gate (`status: pass`, `round: 0`).
 
 ## Honesty rules
 
@@ -62,4 +65,5 @@ rounds); WARN dismissible with logged reason; professor acknowledgment closes th
 - U and I checks are advisory by design: they flag with file/line specificity and a
   suggested alternative, and they never block, because accessibility and tone decisions
   belong to the professor and the institution's actual policies.
-- A finding the professor dismissed in a previous run is not re-raised.
+- A finding the professor dismissed or resolved in a previous run is not re-raised unless
+  its tracked metric worsens (e.g., more unresolved markers added after T4 dismissal).

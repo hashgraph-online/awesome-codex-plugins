@@ -94,11 +94,14 @@ silently drops the capability — the user must confirm the reduced scope.
 A cargo-generate template exists:
 [vsql-extension-template-rust](https://github.com/villagesql/vsql-extension-template-rust).
 Prefer it — it generates `Cargo.toml`, `manifest.json`, a working
-passthrough function, and an MTR test skeleton from prompts:
+passthrough function, and an MTR test skeleton from prompts. It needs
+cargo-generate 0.18 or higher, as the "Prerequisites" section of its README
+describes. Generate from the reviewed commit, so that a later change to the
+template does not reach the user unreviewed:
 
 ```bash
-cargo install cargo-generate   # needs 0.18+
-cargo generate gh:villagesql/vsql-extension-template-rust --name vsql_<name>
+cargo generate --git https://github.com/villagesql/vsql-extension-template-rust \
+  --revision f6c5f6c0cef178ebac446e4edbfc1329399a3839 --name vsql_<name>
 ```
 
 If cargo-generate is unavailable, scaffold manually:

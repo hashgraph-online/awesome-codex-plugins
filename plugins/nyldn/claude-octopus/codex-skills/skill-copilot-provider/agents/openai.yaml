@@ -1,0 +1,5 @@
+interface:
+  display_name: "Copilot Provider"
+  short_description: "Use an available GitHub Copilot CLI as an external provider"
+policy:
+  allow_implicit_invocation: false

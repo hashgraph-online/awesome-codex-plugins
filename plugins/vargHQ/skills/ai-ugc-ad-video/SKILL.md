@@ -15,7 +15,7 @@ description: >-
 license: MIT
 metadata:
   author: vargHQ
-  version: "1.0.0"
+  version: "1.0.1"
   varg.cost.typical: "~120–600 credits per finished 15 s ad including retakes (estimate)"
   varg.cost.estimate_tool: "varg:estimate_cost"
   varg.runtime.typical: "20–45 min"
@@ -35,14 +35,14 @@ allowed-tools: Bash(curl:*) Bash(ffmpeg:*) Bash(ffprobe:*) Read Write Edit
 
 # Open-source alternative to Arcads: AI UGC ads
 
-An AI creator talks to camera about your product, holds it, uses it, and sounds like a person filming themselves. Generation runs on varg: the MCP (`call_tool`) or `POST https://api.varg.ai/v2/tools/{image|video|speech}/call`. Quote credits only, from `estimate_cost`, and wait for a yes before spending.
+An AI creator talks to camera about your product, holds it, uses it, and sounds like a person filming themselves. Generation runs on varg: the MCP (`call_tool`) or `POST https://api.varg.ai/v2/tools/{image|video|speech}/call`. Quote the price from `estimate_cost` in dollars first, credits in brackets ("$2.12 (212 credits)"), and wait for a yes before spending.
 
 **What the data says:** in one operator's $100K test (220 videos), human UGC had the higher CTR and AI the higher ROAS, because AI made more variants cheaply. AI works for cold traffic, low-trust products and finding the winning angle; it is weak for high-ticket offers and warm audiences. The script matters more than whether the face is real. Use AI to find the angle, then consider remaking the winner with a real creator.
 
 ## 0. Gates
 
 1. **Where does it run?** Meta ads and TikTok ads: OK, labelled. TikTok Shop video: stop and use `tiktok-shop-video` (AI voices as presenter and AI-made material are against Shop rules).
-2. **Claims:** the AI creator may **demo and state facts**. Never write "I used it for two weeks and…", before/after results, or "my skin cleared". The FTC bans fake testimonials, AI ones included (~$51,744 per violation); New York requires a synthetic-performer disclosure in ads. Real reviews may be quoted as reviews ("2,100 reviews say…").
+2. **Claims:** the AI creator may **demo and state facts**. Never write "I used it for two weeks and…", before/after results, or "my skin cleared". The FTC bans fake testimonials, AI ones included (up to $53,088 per violation); New York requires a synthetic-performer disclosure in ads. Real reviews may be quoted as reviews ("2,100 reviews say…").
 3. **Product photo:** clean, straight-on, label readable. "If the label isn't readable in the reference, the model invents its own text. That's where most people's ads die."
 4. **Cost:** quote the full batch with `estimate_cost` (assume ~3 takes per usable Seedance clip, ~1–2 for Kling 4).
 
@@ -66,7 +66,7 @@ An AI creator talks to camera about your product, holds it, uses it, and sounds 
 
 ## 3. Write the script into the prompt
 
-Every spoken line goes in the video prompt, with timings. Under ~85 words for 30 s. Open on the most embarrassing version of the problem, or mid-motion with a throwaway line ("Okay. Last thing, then bed."). Add written-in stumbles. End on one CTA.
+Every spoken line goes in the video prompt, with timings. 60–75 words for 30 s (about 2.5 a second), never over 85; size and check them with the `video-script` skill. Open on the most embarrassing version of the problem, or mid-motion with a throwaway line ("Okay. Last thing, then bed."). Add written-in stumbles. End on one CTA.
 
 ## 4. Generate shot by shot
 

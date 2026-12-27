@@ -27,6 +27,11 @@
       "$ref": "#/$defs/inputs",
       "description": "File-level copy of the inputs block; identical to every task's own inputs."
     },
+    "round_id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{16,64}$",
+      "description": "Validation task files of the review phases: the review round `.status.json` recorded when the file was materialized (utils/review_round.py), so a resume and review-code's partial-completion guard can tell this round's file from an earlier round's. Absent on a file written before round ids, or with no round on record."
+    },
     "context_plan_file": {
       "type": "string",
       "description": "Frozen context-plan snapshot, relative to the phase directory (absolute across drives). Its raw bytes must match inputs.context_plan_sha256 before dispatch."
@@ -97,6 +102,18 @@
         "items_sha256": {
           "type": "string",
           "description": "Content hash of the judged item set — human_decision_judge only."
+        },
+        "prior_rounds_sha256": {
+          "type": "string",
+          "description": "SHA-256 of the cascade stage's frozen validator ledger (ledger-validator.md) that every batch prompt embeds inline — validation/revalidation of a cascade stage whose ledger is not empty only; equal to that file's sha256 in the stage's manifest. Absent everywhere else."
+        },
+        "cascade_stage": {
+          "type": "string",
+          "description": "<cascade_id>:<stage> of the cascade stage whose items these judge tasks decide — human_decision_judge of a cascade stage only. A verdict file beside a task file that does not name the current stage (or its judge_ledger_sha256) is moved aside before any verdict is read. Absent everywhere else."
+        },
+        "judge_ledger_sha256": {
+          "type": "string",
+          "description": "SHA-256 of the cascade stage's frozen judge ledger (ledger-judge.md) the prompts embed — human_decision_judge of a cascade stage only, beside cascade_stage. Absent everywhere else."
         }
       }
     },
@@ -252,6 +269,32 @@
         "task_title": {
           "type": "string",
           "description": "WRITE kinds only. Human-readable label for logs, metrics and the implementation summary."
+        },
+        "scope": {
+          "type": "object",
+          "description": "Apply WRITE kinds under --scope-policy preserve only (utils/scope_apply.task_block). Absent means the task was materialized under expand (legacy tasks too). The executor's dispatch and native util write-prompt refuse a task whose policy, baseline or binding does not match the round's effective policy, and render the preserve writer guidance from it.",
+          "required": ["policy", "baseline_id", "binding", "items"],
+          "properties": {
+            "policy": {"enum": ["expand", "preserve"]},
+            "policy_source": {"type": "string"},
+            "baseline_id": {"type": ["string", "null"], "description": "The review round's host-computed scope baseline id."},
+            "binding": {"type": "string", "description": "sha256 over policy, baseline_id and items."},
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["id", "relation"],
+                "properties": {
+                  "id": {"type": "string", "description": "The member id, as in expected_ids."},
+                  "group_id": {"type": "string"},
+                  "relation": {"enum": ["in_scope", "scope_extension", "unclear"]},
+                  "reason": {"type": "string"},
+                  "proposal_digest": {"type": ["string", "null"], "description": "The validated proposal digest the verdict was bound to."},
+                  "selected_remedy": {"type": "string", "description": "The remedy validation selected; the item's instruction."}
+                }
+              }
+            }
+          }
         }
       },
       "allOf": [

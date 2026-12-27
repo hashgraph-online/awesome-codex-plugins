@@ -239,6 +239,7 @@ def get_new_readme_entries_from_diff(diff: str, base_readme: str, head_readme: s
     # Compare only with existing Community Plugins entries. A listing moved
     # here from another README section must still receive a centralized scan.
     base_entries: set[tuple[str, str, str]] = set()
+    base_local_lines: set[str] = set()
     base_section = ""
     for base_line in base_readme.splitlines():
         heading = re.match(r"^##\s+(.+?)\s*$", base_line)
@@ -247,6 +248,8 @@ def get_new_readme_entries_from_diff(diff: str, base_readme: str, head_readme: s
             continue
         if base_section != "Community Plugins":
             continue
+        if base_line.strip().startswith("- "):
+            base_local_lines.add(base_line.strip())
         base_match = README_ENTRY_RE.match(base_line.strip())
         if base_match:
             base_entries.add(
@@ -273,7 +276,12 @@ def get_new_readme_entries_from_diff(diff: str, base_readme: str, head_readme: s
             in_community_plugins = (
                 current_readme_section(readme_lines, added_line_number) == "Community Plugins"
             )
-            if in_community_plugins and content.strip().startswith("- ") and not match:
+            if (
+                in_community_plugins
+                and content.strip().startswith("- ")
+                and not match
+                and content.strip() not in base_local_lines
+            ):
                 invalid_entries.append(f"line {added_line_number}: {content.strip()}")
             if match and in_community_plugins:
                 url = normalize_url(match.group(2))
@@ -522,6 +530,10 @@ def list_open_pull_requests(repository: str, pull_request_number: int | None) ->
     for payload in payloads:
         if not isinstance(payload, dict):
             continue
+        # A manually dispatched number can name a closed or merged pull request;
+        # skip it so the gate never posts to a pull request that is no longer open.
+        if payload.get("state", "open") != "open":
+            continue
         number = payload.get("number")
         title = payload.get("title")
         head = payload.get("head")
@@ -669,7 +681,7 @@ def scan_open_pull_requests(
                 report_lines.append(f"  - `{contribution}`: **FAIL** — {error}")
                 continue
 
-            contribution_row = {"owner": entry.owner, "repo": entry.repo}
+            contribution_row = {"owner": entry.owner, "repo": entry.repo, "name": entry.display_name}
             if entry.source_ref:
                 contribution_row["ref"] = entry.source_ref
             scanner_contributions.append(contribution_row)
@@ -739,7 +751,7 @@ def write_matrix(path: Path, entries: list[Contribution]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     matrix = []
     for entry in entries:
-        contribution = {"owner": entry.owner, "repo": entry.repo}
+        contribution = {"owner": entry.owner, "repo": entry.repo, "name": entry.display_name}
         if entry.source_ref:
             contribution["ref"] = entry.source_ref
         matrix.append(contribution)

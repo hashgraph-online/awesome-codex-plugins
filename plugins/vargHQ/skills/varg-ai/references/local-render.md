@@ -1,5 +1,7 @@
 # Local Render Mode
 
+> **Deprecated.** TSX/JSX videos get no new features, and vargai 0.4.0-alpha125+ has no `render` command. This page pins `vargai@0.4.0-alpha124`, the last release that renders. For new videos, generate clips and edit them with the ffmpeg tool (see SKILL.md).
+
 Write a `.tsx` file and render locally via the varg CLI. Requires `bun` and `ffmpeg` + `ffprobe`.
 
 Local rendering is faster than cloud rendering, supports custom npm packages, Remotion components, and gives you full control over the output.
@@ -9,9 +11,9 @@ Local rendering is faster than cloud rendering, supports custom npm packages, Re
 Run through this before your first render in any project:
 
 1. **Check runtime**: `bun --version` (>= 1.0) and `ffmpeg -version` (>= 6.0)
-2. **Check API key**: `grep VARG_API_KEY .env` -- must be set. Get one at https://varg.ai
+2. **Check API key**: `grep VARG_API_KEY .env` -- must be set. Get one at https://varg.ai. After a browser sign-in (SKILL.md step 1a) there is no key in `.env`, and its token must stay out of it (it expires within the hour): start each `bun` / `bunx` command with `VARG_API_KEY=$(VARG_API_KEY= npx -y @vargai/mcp token) && export VARG_API_KEY &&` instead, so a failed sign-in stops before the render
 3. **Create directories**: `mkdir -p output .cache/ai`
-   **SDK version**: if the project has a `package.json`, pin a current SDK with `bun add vargai@alpha` (≥ 0.4.0-alpha124). The npm `latest` tag still points to an older build that talks to the legacy v1 API and has no `audio: "native"`. Always run the CLI as `bunx vargai@alpha`.
+   **SDK version**: if the project has a `package.json`, pin a current SDK with `bun add vargai@0.4.0-alpha124` (≥ 0.4.0-alpha124). The npm `latest` tag still points to an older build that talks to the legacy v1 API and has no `audio: "native"`. Always run the CLI as `bunx vargai@0.4.0-alpha124`.
 4. **JSX pragma**: First line of every `.tsx` file must be `/** @jsxImportSource vargai */`
 5. **Correct imports**:
    ```tsx
@@ -19,8 +21,8 @@ Run through this before your first render in any project:
    import { createVarg } from "vargai/ai";
    const varg = createVarg({ apiKey: process.env.VARG_API_KEY! });
    ```
-6. **Test structure first**: `bunx vargai@alpha render video.tsx --preview` validates composition for 0 credits
-7. **Then full render**: `bunx vargai@alpha render video.tsx -o output/video.mp4`
+6. **Test structure first**: `bunx vargai@0.4.0-alpha124 render video.tsx --preview` validates composition for 0 credits
+7. **Then full render**: `bunx vargai@0.4.0-alpha124 render video.tsx -o output/video.mp4`
 
 ## TSX Format
 
@@ -46,7 +48,7 @@ import { createVarg } from "vargai/ai"
 const varg = createVarg({ apiKey: process.env.VARG_API_KEY! })
 
 const img = Image({
-  model: varg.imageModel("nano_banana_2_1"),
+  model: varg.imageModel("nano_banana_3"),
   prompt: "a cozy cabin in mountains at sunset, warm golden light",
   aspectRatio: "16:9"
 })
@@ -68,7 +70,7 @@ import { createVarg } from "vargai/ai"
 const varg = createVarg({ apiKey: process.env.VARG_API_KEY! })
 
 const hero = Image({
-  model: varg.imageModel("nano_banana_2_1"),
+  model: varg.imageModel("nano_banana_3"),
   prompt: "cinematic portrait of a warrior princess, golden hour lighting",
   aspectRatio: "9:16"
 })
@@ -101,13 +103,13 @@ export default (
 
 ```bash
 # Preview with free placeholders (validate structure before paying)
-bunx vargai@alpha render video.tsx --preview
+bunx vargai@0.4.0-alpha124 render video.tsx --preview
 
 # Full render (costs credits)
-bunx vargai@alpha render video.tsx --verbose
+bunx vargai@0.4.0-alpha124 render video.tsx --verbose
 
 # Force regeneration (bypass cache -- use sparingly, costs $$$)
-bunx vargai@alpha render video.tsx --no-cache
+bunx vargai@0.4.0-alpha124 render video.tsx --no-cache
 
 # Open the result
 open output/video.mp4
@@ -118,7 +120,7 @@ open output/video.mp4
 Renders take 3-15+ minutes. Run in the background to avoid blocking:
 
 ```bash
-nohup bunx vargai@alpha render video.tsx --verbose > output/render.log 2>&1 &
+nohup bunx vargai@0.4.0-alpha124 render video.tsx --verbose > output/render.log 2>&1 &
 echo "PID: $!"
 
 # Check progress
@@ -145,5 +147,5 @@ bun scripts/setup.ts
 echo "VARG_API_KEY=varg_xxx" >> .env
 
 # 2. Quick smoke test
-bunx vargai@alpha hello
+bunx vargai@0.4.0-alpha124 hello
 ```

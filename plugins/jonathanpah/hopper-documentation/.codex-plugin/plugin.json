@@ -1,0 +1,41 @@
+{
+  "name": "hopper-documentation",
+  "version": "3.6.2",
+  "description": "Documents the conversation in 7 documents in the project's docs-by-hopper-documentation folder, in Claude Code, Codex, Grok Build and Antigravity.",
+  "author": {
+    "name": "Jonathan Honorio",
+    "url": "https://github.com/jonathanpah"
+  },
+  "homepage": "https://github.com/jonathanpah/hopper-documentation",
+  "repository": "https://github.com/jonathanpah/hopper-documentation",
+  "license": "MIT",
+  "keywords": [
+    "documentation",
+    "handoff",
+    "continuity",
+    "conversation"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "hopper-documentation",
+    "shortDescription": "Automatic session handoffs",
+    "longDescription": "Documents the conversation in 7 documents in the project's docs-by-hopper-documentation folder, in Claude Code, Codex, Grok Build and Antigravity.",
+    "developerName": "Jonathan Honorio",
+    "category": "Productivity",
+    "capabilities": [
+      "Read",
+      "Write"
+    ],
+    "defaultPrompt": [
+      "Use hopper-documentation to document this conversation."
+    ],
+    "websiteURL": "https://github.com/jonathanpah/hopper-documentation",
+    "privacyPolicyURL": "https://github.com/jonathanpah/hopper-documentation#privacy",
+    "termsOfServiceURL": "https://github.com/jonathanpah/hopper-documentation/blob/main/LICENSE",
+    "composerIcon": "./assets/icon.png",
+    "logo": "./assets/icon.png",
+    "screenshots": [
+      "./assets/screenshot.png"
+    ]
+  }
+}

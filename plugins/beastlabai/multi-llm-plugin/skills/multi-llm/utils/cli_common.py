@@ -49,7 +49,6 @@ import argparse
 import copy
 import json
 import os
-import re
 import shlex
 import sys
 from pathlib import Path
@@ -70,13 +69,10 @@ INTERNAL_FLAG_PREFIX = "--internal-"
 #: The marker every dispatcher invocation ends its stdout with.
 RESULT_MARKER = "MULTI_LLM_RESULT:"
 
-# `plain_line` and its control-character set live in `text_clip` (fix round
-# 22), beside the one rule for cutting a preview short; re-exported here, the
+# `plain_line` and its control-character set live in `text_clip`, beside the one rule
+# for cutting a preview short; re-exported here, the
 # name every caller has always imported.
-try:
-    from .text_clip import _CONTROL_CHARACTERS, clip, join_clauses, plain_line  # noqa: E402,F401
-except ImportError:  # pragma: no cover - direct script runs with utils/ on path
-    from text_clip import _CONTROL_CHARACTERS, clip, join_clauses, plain_line  # type: ignore # noqa: E402,F401
+from .text_clip import _CONTROL_CHARACTERS, clip, join_clauses, plain_line  # noqa: E402,F401
 
 #: Uniform exit codes across every mode. The dispatcher never remaps a target's
 #: code and invents one of its own only for an unknown mode or a rejected flag
@@ -95,7 +91,7 @@ _STATE_BY_EXIT = {
 
 #: The one override word on ``EXIT_NOTHING_TO_DO`` that is not "nothing to
 #: do": ``status`` reuses exit 2 for "come back later" as well as "already
-#: complete" / "no run recorded" (F11, 2026-09-16), and a poll loop's own
+#: complete" / "no run recorded", and a poll loop's own
 #: contract is the exit code, never the word — ``run_status.py``'s poll
 #: command and the opencode plugin's loop (``poll.code !== nothing_to_do``)
 #: both key off ``EXIT_NOTHING_TO_DO`` itself. So a live run gets this word
@@ -265,6 +261,14 @@ CONTINUATION_VERBS: FrozenSet[str] = frozenset({
     "--reaggregate", "--reaggregate-consolidation",
 })
 
+#: Explicit previews can finish before a mode's detach boundary. Package
+#: supervisors read this vocabulary from the generated CLI surface; a valid
+#: foreground result then needs no run id. A preview that does detach still
+#: follows the ordinary banner/poll contract.
+FOREGROUND_PREVIEW_FLAGS = (
+    "--dry-run", "--dry-run-subagents", "--consolidate-dry-run",
+)
+
 
 def retry_command(
     mode: str,
@@ -312,7 +316,7 @@ def retry_tokens(
     The same edits as that command (recorded verbs stripped, ``--fresh``
     dropped under ``--resume``, judge spellings folded) without the
     dispatcher prefix, so ``status`` can spell the same retry the way a
-    host's user types it (fix round 18).
+    host's user types it.
     """
     positionals: List[str] = []
     verbs: List[str] = []
@@ -384,12 +388,9 @@ def modes_table():
 
 
 def _modes():
-    """Import the top-level ``modes`` table, tolerating direct script runs."""
-    try:
-        import modes  # type: ignore
-    except ImportError:  # pragma: no cover - only when utils/ is sys.path[0]
-        sys.path.insert(0, str(skill_dir()))
-        import modes  # type: ignore
+    """The top-level ``modes`` table."""
+    # Imported here to keep doctor, which loads this module, light.
+    import modes  # type: ignore
     return modes
 
 
@@ -549,7 +550,9 @@ def build_parent_parser(
     )
     # D3l: the recommended first unattended run on a new host, and what CI uses to
     # assert a shim's write path is sane without touching a real repo. Deliberately
-    # NOT implied by anything: it changes a run into a preflight.
+    # NOT implied by anything: it changes a run into a preflight, and a review's
+    # fan-out into its reviewer plan, since a reviewer is a model turn too
+    # (docs/development/review-results.md#a-dry-runs-reviewer-plan).
     group.add_argument(
         "--dry-run-subagents",
         action="store_true",
@@ -557,7 +560,11 @@ def build_parent_parser(
              "runner, render the exact argv, check prompt transport and size, "
              "apply the invocation profile, the write-concurrency admission check "
              "and driver.write_paths — then write "
-             "{phase}/subagent_dry_run.json and exit 0 having changed nothing.",
+             "{phase}/subagent_dry_run.json and exit 0 having changed nothing. "
+             "A review calls no model either: it stops before its reviewers "
+             "and prints each slot as it would be dispatched (provider, model, "
+             "effort, sandbox, argv); an improve composite and full preview "
+             "only the first step that would run.",
     )
     # D6a: consent to run unattended is not consent to stale input, so this is a
     # separate flag and `--yes` never implies it. Defined here rather than per
@@ -591,11 +598,134 @@ def build_parent_parser(
 
 
 # ---------------------------------------------------------------------------
+# Retired flags: still parsed, warned about, otherwise ignored
+# ---------------------------------------------------------------------------
+
+#: Flags whose feature is gone but whose spelling still parses, so an old command
+#: line completes rather than stops. Each maps to the one stderr line printed
+#: when it is passed. The flag stores nothing on the namespace and
+#: :func:`replay_flags` drops it, so a run carrying one behaves exactly as a run
+#: without it. Both retired the in-process validation lane
+#: (docs/development/delegation.md).
+RETIRED_FLAGS: Dict[str, str] = {
+    INTERNAL_FLAG_PREFIX + "validation": (
+        "WARNING: --internal-validation is retired and ignored; validation runs "
+        "through the delegated subagent route."
+    ),
+    INTERNAL_FLAG_PREFIX + "revalidation": (
+        "WARNING: --internal-revalidation is retired and ignored; revalidation "
+        "runs through the delegated subagent route."
+    ),
+}
+
+
+class _RetiredFlagAction(argparse.Action):
+    """Prints the flag's :data:`RETIRED_FLAGS` notice once and stores nothing."""
+
+    def __init__(self, option_strings: Sequence[str], dest: str, **_kwargs: Any) -> None:
+        super().__init__(
+            option_strings, argparse.SUPPRESS, nargs=0,
+            default=argparse.SUPPRESS, help=argparse.SUPPRESS,
+        )
+        self._warned = False
+
+    def __call__(self, parser, namespace, values, option_string=None) -> None:
+        if not self._warned:
+            self._warned = True
+            print(RETIRED_FLAGS[self.option_strings[0]], file=sys.stderr)
+
+
+def add_retired_flag(parser: argparse.ArgumentParser, flag: str) -> None:
+    """Accept *flag*, a :data:`RETIRED_FLAGS` key, hidden from ``--help``."""
+    if flag not in RETIRED_FLAGS:  # pragma: no cover - guarded by the callers' literals
+        raise ValueError(f"{flag} is not a retired flag")
+    parser.add_argument(flag, action=_RetiredFlagAction)
+
+
+# ---------------------------------------------------------------------------
+# --scope-policy: declared once, for every mode that takes it
+# ---------------------------------------------------------------------------
+
+#: The modes whose parser takes ``--scope-policy``: the review and apply phases,
+#: the commit front doors (which forward it to the phase they front),
+#: generate-tasks and implement, the three improve composites and ``full``.
+#: ``ask``, ``status``, ``init``, ``doctor`` and the utilities take none.
+SCOPE_POLICY_MODES: Tuple[str, ...] = (
+    "review-plan", "apply-suggestions", "improve-plan", "generate-tasks",
+    "review-tasks", "apply-task-suggestions", "implement", "review-code",
+    "apply-code-fixes", "improve-code", "review-commits", "apply-commit-fixes",
+    "improve-commits", "full",
+)
+
+#: What the policy decides in each kind of parser, appended to the shared help.
+_SCOPE_POLICY_ROLES: Dict[str, str] = {
+    "review": "Here it sets what the reviewers are asked for and what "
+              "validation accepts; changing it for a review round already "
+              "under way needs a new round (--force).",
+    "apply": "Here it sets which validated findings may be applied; a value "
+             "typed here overrides the review's and is kept for later runs of "
+             "this apply.",
+    "generate-tasks": "Here preserve tells the model to add no task beyond "
+                      "what the plan asks for.",
+    "implement": "Here preserve tells each task's model to add no outcome "
+                 "beyond its task.",
+    "composite": "Here it is resolved once and passed to both steps.",
+    "full": "Here it is resolved once and passed to every phase.",
+}
+
+
+def scope_policy_help(role: str = "review") -> str:
+    """The ``--scope-policy`` help text: the shared contract plus *role*'s sentence."""
+    try:
+        extra = _SCOPE_POLICY_ROLES[role]
+    except KeyError:  # pragma: no cover - guarded by the callers' literals
+        raise ValueError(f"unknown --scope-policy role {role!r}") from None
+    return (
+        "expand (the default for a new run) keeps today's behaviour: warranted "
+        "scope extensions stay eligible and scope tags are informational. "
+        "preserve keeps the run to the agreed scope: reviewers propose "
+        "in-scope corrections only, validation rejects extensions and the "
+        "apply defers them. Omitted, a continuation keeps the policy on "
+        "record (a --resume or --reaggregate, the apply after its review, a "
+        f"re-run of a stopped composite or full workflow). {extra} Taken by "
+        "the review, apply and commit modes, generate-tasks, implement, the "
+        "improve-* composites and full; ask and status take none."
+    )
+
+
+def add_scope_policy_argument(parser: Any, *, role: str = "review") -> argparse.Action:
+    """Add ``--scope-policy {expand,preserve}`` to *parser* (or an argument group).
+
+    The one declaration every applicable parser uses (never a local copy):
+    ``dest`` is ``scope_policy`` and the default is ``None``, which means
+    *omitted*, not ``expand``: resolution (``utils/scope_policy.resolve_policy``)
+    tells a new run, which gets ``expand``, from a continuation, which keeps
+    the policy its review round or its run recorded. ``choices`` is argparse's
+    second layer; an empty or unknown value is exit 3 at parse time through
+    ``unattended.validate_decision_flags`` (D6 rows 15 and 16), never
+    argparse's exit 2.
+    """
+    # Imported here to keep doctor, which loads this module, light.
+    from .scope_policy import DEST, FLAG, POLICIES
+
+    action = parser.add_argument(
+        "--scope-policy",
+        dest="scope_policy",
+        choices=POLICIES,
+        default=None,
+        help=scope_policy_help(role),
+    )
+    if action.option_strings[0] != FLAG or action.dest != DEST:  # pragma: no cover
+        raise RuntimeError("--scope-policy drifted from utils/scope_policy.FLAG/DEST")
+    return action
+
+
+# ---------------------------------------------------------------------------
 # The MULTI_LLM_RESULT line
 # ---------------------------------------------------------------------------
 
 #: The result-line key naming the repository root a command typed in a
-#: subdirectory ran from (fix round 27). The tool servers read it off a
+#: subdirectory ran from. The tool servers read it off a
 #: launch's line to name a plan typed from that root for their polls, their
 #: abort and the resume lookup, instead of walking to a ``.git`` themselves
 #: (the walk named the root's plan where the dispatcher refused to move:
@@ -635,18 +765,17 @@ class ResultContext:
         #: implement's result line named no error and the host said so).
         self.error: Optional[str] = None
         #: The repository root a command typed in a subdirectory ran from
-        #: (``multi_llm._run_from_repository_root``, fix round 27), so a tool
+        #: (``multi_llm._run_from_repository_root``), so a tool
         #: server names the plan the way the dispatcher read it; ``None`` when
         #: the command ran where it was typed.
         self.ran_from_root: Optional[str] = None
         #: The commit range a commit front door acts on, as the tool routes
-        #: render the commit block from it (plans/review-commits.md §2.3,
-        #: "Relay"): ``{brief, base, head, commits, more, full_list, window,
+        #: render the commit block from it: ``{brief, base, head, commits, more, full_list, window,
         #: drifted, size}`` plus ``selected`` on a no-argument apply, built by
         #: ``commit_range.result_payload``. ``None`` on every other run.
         self.commit_range: Optional[Dict[str, Any]] = None
         #: The apply guard's decision as the ``[COMMIT_FIXES]`` block shows
-        #: it, read from the saved ``commit_range.guard`` (§2.3), so a
+        #: it, read from the saved ``commit_range.guard``, so a
         #: detached apply's terminal ``status`` poll carries it too. ``None``
         #: on every run that applied no commit review.
         self.commit_fixes: Optional[Dict[str, Any]] = None
@@ -695,7 +824,7 @@ class ResultContext:
         self.high_priority_groups = dict(data) if data else None
 
     def set_validation_context(self, obj: Optional[Dict[str, Any]]) -> None:
-        """Record the published ``validation_context`` object (§2.4), if any.
+        """Record the published ``validation_context`` object, if any.
 
         Mirrors ``set_consolidation_recommended``: the one writer,
         ``utils.validation.publish_validation_context``, puts the same object
@@ -706,7 +835,7 @@ class ResultContext:
         self.validation_context = dict(obj) if obj else None
 
     def set_validation_counts(self, counts: Optional[Dict[str, int]]) -> None:
-        """Record the per-verdict group counts (§6 T6.1), if validation ran.
+        """Record the per-verdict group counts, if validation ran.
 
         ``{valid, invalid, needs_human_decision, validation_failed}`` — one key
         per group ``validation_status``, snake_case. Mirrors
@@ -719,8 +848,7 @@ class ResultContext:
         self.validation_counts = dict(counts) if counts else None
 
     def set_answer_origins(self, origins: Optional[Dict[str, Any]]) -> None:
-        """Record an ask run's answer counts by origin (plans/ask-answer-
-        recovery-and-false-success.md D7.2), if this is one.
+        """Record an ask run's answer counts by origin, if this is one.
 
         ``{answered, file, stdout, fallback, accepted, unrecorded, kept,
         warn_all_fallback}`` — the numbers of the ask closing report's
@@ -746,8 +874,7 @@ class ResultContext:
         workflow view entirely, so a terminal run's real follow-up lived only
         in text nothing read: the model saw `next: null`, said "nothing
         further to run", then invented `--apply-task-suggestions` from general
-        knowledge instead of the notice already sitting in `--view all`
-        (F7, 2026-09-16).
+        knowledge instead of the notice already sitting in `--view all`.
         """
         self.notice = text or None
 
@@ -815,7 +942,7 @@ class ResultContext:
         ``{"phase", "command", "optional_before": [{"phase", "command",
         "why"}], "complete": false}`` (``optional_before`` omitted when empty),
         or exactly ``{"phase": null, "command": null, "complete": true}`` when
-        the workflow is complete (plans/next-phase-command.md §2.1).
+        the workflow is complete.
 
         Deliberately **not** ``next``: ``next`` is a follow-up for the *caller*,
         and a tool route (the opencode plugin, the codex MCP server)
@@ -837,8 +964,7 @@ class ResultContext:
         as a :func:`plain_line`: every host shows it, and it carries text a
         runner or a task file wrote."""
         # One line the hosts quote inside their message: bounded, so a long
-        # refusal cannot bury the message it decorates; cut at a word, marked
-        # (fix round 22).
+        # refusal cannot bury the message it decorates; cut at a word, marked.
         self.error = clip(text, ERROR_MAX_CHARS) or None
 
     def set_user_resume(self, obj: Optional[Dict[str, Any]]) -> None:
@@ -849,15 +975,13 @@ class ResultContext:
         carries after the plan; plus, when the phase's last stop named
         ``--human-task`` answers, ``answers`` (``[{command, flags, why}]``)
         and ``answers_text`` (them as one run of text), so a tool route offers
-        each as an option and names each in its message (fix round 14). Not
+        each as an option and names each in its message. Not
         ``user_next_step``, which
         names the *next* phase and is never set on a failed run, and never
         ``next``, which a tool route auto-follows: a needs-human stop is where a
         person decides, so this is for the user to type and nothing may run it.
         Set only by ``util next-command --blocked``, which the tool routes ask
-        after an exit 3 (2026-10-02: both routes ended a blocked ``implement``
-        with tool-call JSON or a raw ``uv run`` argv, and no command the user
-        could type). ``None`` leaves the line byte-for-byte what it was.
+        after an exit 3. ``None`` leaves the line byte-for-byte what it was.
         """
         self.user_resume = copy.deepcopy(obj) if obj is not None else None
 
@@ -866,8 +990,7 @@ class ResultContext:
 
         ``MULTI_LLM_RESULT`` is one JSON line a host parses, and a tool route
         has no agent reading the printed ``[COMMIT_RANGE]`` block, so its
-        server renders the block from this key instead
-        (plans/review-commits.md §2.3, "Relay"). The commit list is capped
+        server renders the block from this key instead. The commit list is capped
         as the block is (``commits`` holds the 20 newest, ``more`` counts the
         rest, ``full_list`` names where they are), so ``this branch`` over
         hundreds of commits stays one readable line. Stored as a copy;
@@ -881,7 +1004,7 @@ class ResultContext:
         Read from the saved guard decision rather than from the printed
         block, so a foreground apply, improve-commits' apply step and the
         terminal ``status`` poll of a detached apply all carry the same
-        object (plans/review-commits.md §2.3). Stored as a copy; ``None``
+        object. Stored as a copy; ``None``
         leaves every other run's line byte-for-byte what it was.
         """
         self.commit_fixes = copy.deepcopy(payload) if payload is not None else None
@@ -932,8 +1055,8 @@ class ResultContext:
             payload["user_next_step"] = copy.deepcopy(self.user_next_step)
         if self.user_resume is not None:
             payload["user_resume"] = copy.deepcopy(self.user_resume)
-        # The commit modes' two blocks, for the tool routes to render
-        # (plans/review-commits.md §2.3): present only when set, on any exit,
+        # The commit modes' two blocks, for the tool routes to render, present only
+        # when set, on any exit,
         # since a refusal after resolution still printed the commit block.
         if self.commit_range is not None:
             payload["commit_range"] = copy.deepcopy(self.commit_range)
@@ -943,7 +1066,7 @@ class ResultContext:
         # `status --exit-zero` the verdict's word stays (`keep_state_word`)
         # while the code is 0, and the stop's headline the poll relays as
         # "the last line it left" used to drop off exactly that line
-        # (reviewer repro, fix round 8).
+        # (reviewer repro).
         if self.error and payload["state"] in (
             _STATE_BY_EXIT[EXIT_ERROR], _STATE_BY_EXIT[EXIT_NEEDS_HUMAN],
         ):
@@ -1003,7 +1126,7 @@ def record_artifacts(paths: Iterable[Union[str, Path]]) -> None:
 
 
 def record_ran_from_root(root: str) -> None:
-    """The active result's :data:`RAN_FROM_ROOT_KEY` (fix round 27)."""
+    """The active result's :data:`RAN_FROM_ROOT_KEY`."""
     if _ACTIVE is not None:
         _ACTIVE.ran_from_root = root
 
@@ -1102,9 +1225,9 @@ def record_notice(text: Optional[str]) -> None:
 def add_notice(text: Optional[str]) -> None:
     """Append *text* to the notice already recorded (``; ``-joined), if any.
 
-    For a phase's own notes (fix round 14: a consistency warning, the items
+    For a phase's own notes (a consistency warning, the items
     a judge skipped), which must not replace a notice another site set.
-    Joined by ``text_clip.join_clauses`` (fix round 28), so the notice
+    Joined by ``text_clip.join_clauses``, so the notice
     before it gives up its closing stop to the separator.
     """
     if _ACTIVE is None or not text:
@@ -1136,8 +1259,8 @@ def record_user_next_step(obj: Optional[Dict[str, Any]]) -> None:
 
 
 #: How long the result line's ``error`` may be (:meth:`set_error`). A stop's
-#: headline is fitted to it by one rule (``write_batch_scheduler.
-#: fit_stop_headline``, fix round 19): the model's quoted words give way
+#: headline is fitted to it by one rule (``stop_answers.fit_stop_headline``): the
+#: model's quoted words give way
 #: first, then the not-run list and the task titles, never the remedy, the
 #: answers or the line saying nothing ran the repository's tests.
 ERROR_MAX_CHARS = 1200
@@ -1228,20 +1351,20 @@ def invocation_plan_arg() -> Optional[str]:
 def typed_plan_for(plan: Union[str, Path]) -> str:
     """*plan* as this invocation's user typed it, when that spelling names it.
 
-    What a native leg's printed hand-off names the plan with (fix round 14,
-    racing run 5, Claude Code 03): generate-tasks' "then continue with: …
-    generate-tasks /tmp/…/plans/racing-game.md --reaggregate" and its
-    ``MULTI_LLM_RESULT.next`` carried the absolute path although the user
-    typed ``plans/racing-game.md``, and the host ran and quoted it. The typed
+    What a native leg's printed hand-off names the plan with: generate-tasks' "then continue with: …
+    generate-tasks /tmp/…/ --reaggregate" and its
+    ``MULTI_LLM_RESULT.next`` would carry the absolute path although the user
+    typed a relative one, and the host would run and quote that spelling. The typed
     spelling (:func:`invocation_plan_arg`) is used only when
-    ``next_phase.recorded_plan_spelling`` passes it — it resolves from this
+    ``routes.recorded_plan_spelling`` passes it — it resolves from this
     cwd to the same existing file and holds no character a shell would act
     on — else *plan* as given. Session-scoped like every printed command:
     nothing durable stores it.
     """
     typed = invocation_plan_arg()
     if typed:
-        from .next_phase import recorded_plan_spelling
+        # Imported here to keep doctor, which loads this module, light.
+        from .routes import recorded_plan_spelling
 
         spelling = recorded_plan_spelling(typed, str(plan))
         if spelling is not None:
@@ -1302,7 +1425,7 @@ _REPLAY_YES = _option_table(("yes",))
 #: ``full`` hands it to them under ``--yes`` (``apply_flags``), and the
 #: review-then-apply composites give their apply step ``--agent-decide``
 #: always (``improve_workflow.step_flags``). The commit modes join under the
-#: same rules (plans/review-commits.md §2.8): ``apply-commit-fixes`` runs
+#: same rules: ``apply-commit-fixes`` runs
 #: apply-code-fixes, and ``improve-commits`` is a review-then-apply composite.
 YES_IMPLIES_JUDGE_MODES: FrozenSet[str] = frozenset({
     "apply-suggestions", "apply-task-suggestions", "apply-code-fixes", "full",
@@ -1318,7 +1441,7 @@ def drop_implied_judge_flag(mode: str, tokens: Iterable[str]) -> List[str]:
     same phase with ``--agent-decide`` as without it, and the decisions an
     earlier run recorded are replayed by ``--resume`` from ``state.json``,
     not by the flag. Kept, it made the two commands one needs-human result
-    hands back disagree (OpenCode racing run 4): ``status``'s ``resume with:``
+    hands back disagree: ``status``'s ``resume with:``
     line, offered as a tool call, read ``--agent-decide --resume`` while the
     result's ``resume_command`` read ``--resume``. Without ``--yes`` the flag is
     the caller's own choice and stays.
@@ -1348,18 +1471,30 @@ def drop_implied_judge_flag(mode: str, tokens: Iterable[str]) -> List[str]:
 #: ``POS_REVS`` becomes ``--revs "<joined words>"`` (or ``--plan-file`` for a
 #: commit brief's path), and a replay never carries the words as typed: a
 #: phrase such as ``last two days`` names another range tomorrow, so every
-#: record and command carries the pinned ``<base12>..<head12>`` instead
-#: (plans/review-commits.md §2.2, "Ranges are pinned once resolved"). The
+#: record and command carries the pinned ``<base12>..<head12>`` instead. The
 #: hidden ``--commit-stage <file>`` names one detached launch's staged brief
-#: header and ``commit_range``, which the worker applies once and deletes
-#: (§2.1, "Under ``--detach``"), so it is dropped the same way. Both take one
+#: header and ``commit_range``, which the worker applies once and deletes, so it is
+#: dropped the same way. Both take one
 #: value.
+#:
+#: So is review-plan's and review-code's hidden ``--cascade-stage-file
+#: <manifest>``: a cascade stage's frozen inputs, which only the composite's
+#: step writes. A printed retry runs without it and keeps the stage's
+#: provenance anyway: the review carries the round's recorded ``cascade``
+#: block over only to a fan-out that resumes the stage's round with exactly
+#: its one model (``review_lane.open_round``), and these replay flags may name
+#: no model at all (a review the composite ran in its own process replays
+#: none), so the review's ``--force`` retries name the stage's model through
+#: ``cascade_provenance.retry_flags``. Replayed, the hidden flag would make
+#: every later command built from those flags, a hand-started ``--rerun-all``
+#: included, claim that stage.
 _REPLAY_DROP_POSITIONAL: Dict[str, Tuple[Tuple[str, ...], bool]] = {
     "plan_file": (("--plan-file",), True),
     "question": (("--question",), True),
     "question_file": (("--question-file",), True),
     "revs": (("--revs",), True),
     "commit_stage": (("--commit-stage",), True),
+    "cascade_stage_file": (("--cascade-stage-file",), True),
 }
 
 
@@ -1368,8 +1503,8 @@ _REPLAY_DROP_POSITIONAL: Dict[str, Tuple[Tuple[str, ...], bool]] = {
 #: ``done``/``skip`` is recorded in ``state.json``'s ``human_task_decisions``
 #: and a plain ``--resume`` applies it again
 #: (``implement_orchestrator._applicable_task_decisions``), and a ``retry`` is
-#: one-shot. Replayed, the answer was both redundant and wrong (fix round 14,
-#: live run 5): ``status``'s ``resume with:`` line, offered as the tool
+#: one-shot. Replayed, the answer was both redundant and wrong: ``status``'s ``resume
+#: with:`` line, offered as the tool
 #: route's first option, read ``--human-task T002=done --human-task T005=skip
 #: --resume`` beside a ``resume_command`` of plain ``--resume`` — and run as
 #: printed it is refused, since T005 is ``skipped`` by then and an answer is
@@ -1403,7 +1538,7 @@ def drop_answer_flags(tokens: Iterable[str]) -> List[str]:
 #: printed for its user never carries: exactly the ones the tool routes
 #: reserve (``packaging/common/surface.py``'s ``reserved_flags``: ``exact``,
 #: the ``named_exception`` and the ``--internal-`` prefix; a test holds the two
-#: lists together). Fix round 18 (Codex racing run 7): ``status``'s
+#: lists together). ``status``'s
 #: ``resume with:`` line was the raw ``uv run … --host codex --detach
 #: --resume`` while every other next-step line was the host's spelling. A file
 #: route composes less (:func:`file_route_composed_flags`).
@@ -1424,13 +1559,14 @@ def file_route_composed_flags(
     not, and offers ``--yes`` and ``--interactive`` to the user),
     ``--exec-subagents`` (the *spawn subagents* verb of an ``executor`` host)
     and ``--detach`` (the *run detached* verb of a host that is not
-    ``native``: Claude Code never passes it). Fix round 19: the tool routes'
+    ``native``: Claude Code never passes it). The tool routes'
     reserved set was dropped on every route, so a Claude Code run the user
     started with ``--exec-subagents --yes`` printed a resume without them,
     which ran on the other leg, and the shims lost ``--interactive``, the one
     flag that replaces their baked ``--yes``. A test holds this to each
     host's template.
     """
+    # ``host_capabilities`` imports this module: a load-time cycle.
     from . import host_capabilities
 
     entry = host_capabilities.entry(host_id)
@@ -1506,9 +1642,12 @@ def replay_flags(mode: str, argv: Sequence[str]) -> List[str]:
 
     * the two re-entry flags (``--internal-run-id`` with its value), with
       ``--internal-worker`` replayed as the ``--detach`` it stands for;
+    * the :data:`RETIRED_FLAGS`, which change nothing and would otherwise make
+      :meth:`ResultContext.set_next` drop the whole command;
     * the positional-derived flags, which every replay re-emits from its own
       arguments (``--plan-file``, ``--question``, ``--question-file``, the
-      commit modes' ``--revs``), and the hidden ``--commit-stage``;
+      commit modes' ``--revs``), the hidden ``--commit-stage`` and the hidden
+      ``--cascade-stage-file``;
     * the dispatcher's own injections for this mode (``modes.injected_flags``
       and every alias's ``alias_flags``), which the replay's mode word
       re-derives;
@@ -1549,6 +1688,8 @@ def replay_flags(mode: str, argv: Sequence[str]) -> List[str]:
             index += 1
             continue
         takes_value = _matches_any(head, _REPLAY_DROP_ALWAYS)
+        if takes_value is None and any(_flag_matches(head, f) for f in RETIRED_FLAGS):
+            takes_value = False
         if takes_value is None:
             takes_value = _matches_any(head, _REPLAY_DROP_POSITIONAL)
         if takes_value is None:
@@ -1563,6 +1704,60 @@ def replay_flags(mode: str, argv: Sequence[str]) -> List[str]:
             continue
         index += 2 if (takes_value and "=" not in token) else 1
     return drop_implied_judge_flag(mode, fold_judge_flag(out))
+
+
+def refuse_unsupported_batch_size(parser: argparse.ArgumentParser, args: argparse.Namespace) -> None:
+    """Exit 2 (``parser.error``) on a ``--max-batch-size`` other than the phase's default.
+
+    The flag never took effect: both batchers read their module constants
+    (fixed 2026-11-18, ``SuggestionBatch.max_items``/``CodeFixBatch.max_items``),
+    so every batch held up to the default whatever was typed. Honouring it is
+    not safe yet. Resume evidence is keyed by the batch
+    (``write_resume.ResumeEvidence.task_fingerprint``), so a stopped run resumed
+    under another cap forms other batches from the same items, reads the landed
+    ones as never done, and applies them again (measured with ``--no-batch``:
+    tests/test_batch_layout_on_resume.py). Refused rather than ignored until a
+    resume can tell; the default is *parser*'s own, so apply-code-fixes' 3
+    holds there (and in the apply-commit-fixes front door, whose parser is
+    that one). Typing the default stays accepted. Here, below both, so the
+    front door can refuse before it writes anything.
+    """
+    default = parser.get_default("max_batch_size")
+    value = getattr(args, "max_batch_size", default)
+    if value != default:
+        parser.error(
+            f"--max-batch-size {value} is refused: this phase batches at most "
+            f"{default} items. The flag had no effect before (every batch held up "
+            f"to {default} whatever it was given), and another value is refused "
+            f"rather than ignored because a stopped run resumed under another "
+            f"batch size would apply its landed batches a second time. Drop the "
+            f"flag: the batches are the same as before."
+        )
+
+
+def _drop_batch_size(tokens: Sequence[Any]) -> List[Any]:
+    """*tokens* without ``--max-batch-size N`` / ``--max-batch-size=N``.
+
+    A run recorded before 2026-11-18 may carry a cap the apply phases ignored
+    then and refuse now (``apply_orchestrator_base.refuse_unsupported_batch_size``);
+    replayed, it would turn the run's resume into a refusal. Its batches were
+    the default ones, which a resume without the flag rebuilds.
+    """
+    out: List[Any] = []
+    skip = False
+    for token in tokens:
+        if skip:
+            skip = False
+            continue
+        text = str(token)
+        head, eq, _value = text.partition("=")
+        # An abbreviation argparse accepted (`--max-batch 2`) is the same flag;
+        # `--max-b` is the shortest no other apply option shares.
+        if head.startswith("--max-b") and _flag_matches(head, "--max-batch-size"):
+            skip = not eq
+            continue
+        out.append(token)
+    return out
 
 
 def current_replay_flags(
@@ -1584,7 +1779,7 @@ def current_replay_flags(
     if record and record.get("mode") and (mode is None or record["mode"] == mode):
         return replay_flags(str(record["mode"]), record.get("argv") or [])
     if isinstance(stored, (list, tuple)):
-        folded = fold_judge_flag(drop_answer_flags(stored))
+        folded = fold_judge_flag(drop_answer_flags(_drop_batch_size(stored)))
         # A list recorded before the judge flag was dropped from `--yes`
         # replays reads the same as one recorded after.
         return drop_implied_judge_flag(mode, folded) if mode else folded
@@ -1625,6 +1820,7 @@ def retry_shape(
     success count nor ``report.ok`` decides anything here: both are equally
     consistent with a dead model id and a rate limit.
     """
+    # Imported here to keep doctor, which loads this module, light.
     from .retry_ladder import FATAL_STATUSES
 
     if not artifacts_ok:
@@ -1664,6 +1860,7 @@ def repair_sentence(
     when the caller supplies it); otherwise the fatal statuses present are
     named, with their counts when known. Takes values, never paths.
     """
+    # Imported here to keep doctor, which loads this module, light.
     from .retry_ladder import FATAL_STATUSES
 
     if reason_code:
@@ -1749,7 +1946,7 @@ def parse_result_line(text: str) -> Optional[Dict[str, Any]]:
 #: parser argparse will really use: a name missing here just keeps the old
 #: over-reporting, which leaves a guard closed rather than open.
 _EXACT_OPTIONS: FrozenSet[str] = frozenset({
-    "--all", "--approve-all", "--consolidate", "--dry-run", "--files", "--force",
+    "--all", "--approve-all", "--cascade", "--consolidate", "--dry-run", "--files", "--force",
     "--host", "--mode", "--output", "--phase", "--project", "--question",
     "--reaggregate", "--revalidate", "--skip", "--summary", "--task",
 })

@@ -16,16 +16,11 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Sequence
 
-try:
-    from .plan_updater import get_tasks_file_path
-    from .prior_changes import entries as prior_changes_entries
-    from .prior_changes import entry_id, plain_entry_id, record_line, stable_key
-    from .subagent_tasks import subagent_type_for_role
-except ImportError:
-    from utils.plan_updater import get_tasks_file_path
-    from utils.prior_changes import entries as prior_changes_entries
-    from utils.prior_changes import entry_id, plain_entry_id, record_line, stable_key
-    from utils.subagent_tasks import subagent_type_for_role
+from . import importance as _importance
+from .plan_updater import get_tasks_file_path
+from .prior_changes import entries as prior_changes_entries
+from .prior_changes import entry_id, plain_entry_id, record_line, stable_key
+from .subagent_tasks import subagent_type_for_role
 
 
 # Configuration constants
@@ -79,6 +74,12 @@ class CodeFixBatch:
     executor_role: str = "agent"
     subagent_type: str = "general-purpose"
     total_chars: int = 0
+    #: The caps :meth:`is_full` and :meth:`can_add` hold this batch to: the
+    #: ``max_per_batch``/``max_chars`` of :func:`batch_code_fixes` (they read
+    #: the module constants until 2026-11-18, so both arguments had no
+    #: effect). Not serialized.
+    max_items: int = field(default=MAX_FIXES_PER_BATCH, repr=False, compare=False)
+    max_chars: int = field(default=MAX_DESCRIPTION_CHARS, repr=False, compare=False)
 
     @property
     def size(self) -> int:
@@ -91,7 +92,7 @@ class CodeFixBatch:
 
     @property
     def is_full(self) -> bool:
-        return self.size >= MAX_FIXES_PER_BATCH
+        return self.size >= self.max_items
 
     @property
     def priority_score(self) -> float:
@@ -104,14 +105,7 @@ class CodeFixBatch:
         safety (F5, 2026-09-16) — kept as-is here for JSON-output
         compatibility (``to_dict()``'s ``priority_score`` field).
         """
-        score = 0.0
-        importance_weights = {"HIGH": 3.0, "MEDIUM": 2.0, "LOW": 1.0}
-        for fix in self.fixes:
-            importance = fix.get("importance", "MEDIUM")
-            if isinstance(importance, str):
-                importance = importance.upper()
-            score += importance_weights.get(importance, 2.0)
-        return score
+        return float(sum(_importance.weight(fix.get("importance")) for fix in self.fixes))
 
     def can_add(self, fix: Dict[str, Any]) -> bool:
         """Check if a fix can be added to this batch."""
@@ -122,7 +116,7 @@ class CodeFixBatch:
             return False
 
         desc_len = len(fix.get("description", fix.get("desc", "")))
-        if self.total_chars + desc_len > MAX_DESCRIPTION_CHARS:
+        if self.total_chars + desc_len > self.max_chars:
             return False
 
         return True
@@ -220,20 +214,13 @@ def is_high_risk_fix(fix: Dict[str, Any]) -> bool:
     Security fixes and HIGH importance fixes should always be isolated.
     """
     fix_type = (fix.get("type") or "").lower()
-    importance = (fix.get("importance") or "").upper()
 
     # Security fixes are always isolated
     if fix_type == "security":
         return True
 
     # HIGH importance fixes are isolated
-    if importance == "HIGH":
-        return True
-
-    return False
-
-
-_IMPORTANCE_RANK = {"HIGH": 3, "MEDIUM": 2, "LOW": 1}
+    return _importance.is_high(fix.get("importance"))
 
 
 def batch_sort_key(batch: "CodeFixBatch"):
@@ -255,7 +242,7 @@ def batch_sort_key(batch: "CodeFixBatch"):
     is_isolated_high_risk = any(is_high_risk_fix(f) for f in batch.fixes)
     max_importance = max(
         (
-            _IMPORTANCE_RANK.get(str(f.get("importance", "MEDIUM")).upper(), 2)
+            _importance.weight(f.get("importance"))
             for f in batch.fixes
         ),
         default=0,
@@ -287,6 +274,10 @@ def batch_code_fixes(
     """
     if not fixes:
         return []
+    for name, value in (("max_per_batch", max_per_batch), ("max_chars", max_chars)):
+        if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+            raise ValueError(f"{name} must be a positive integer, not {value!r}")
+    caps = {"max_items": max_per_batch, "max_chars": max_chars}
 
     batches: List[CodeFixBatch] = []
 
@@ -296,7 +287,7 @@ def batch_code_fixes(
 
     # Process high-risk fixes first (each in its own batch for safety)
     for fix in high_risk:
-        batch = CodeFixBatch(file_key=fix.get("file", "unknown"))
+        batch = CodeFixBatch(file_key=fix.get("file", "unknown"), **caps)
         batch.executor_role = determine_executor_role(fix)
         batch.subagent_type = determine_subagent_type(fix)
         batch.add(fix)
@@ -318,7 +309,7 @@ def batch_code_fixes(
         # Sort by line number for logical ordering
         file_fixes.sort(key=get_line_start)
 
-        current_batch = CodeFixBatch(file_key=file_path)
+        current_batch = CodeFixBatch(file_key=file_path, **caps)
         current_batch.executor_role = determine_executor_role(file_fixes[0])
         current_batch.subagent_type = determine_subagent_type(file_fixes[0])
 
@@ -330,7 +321,7 @@ def batch_code_fixes(
                 # Batch is full or would exceed limits - start new batch
                 if current_batch.size > 0:
                     batches.append(current_batch)
-                current_batch = CodeFixBatch(file_key=file_path)
+                current_batch = CodeFixBatch(file_key=file_path, **caps)
                 current_batch.executor_role = determine_executor_role(fix)
                 current_batch.subagent_type = determine_subagent_type(fix)
                 current_batch.add(fix)
@@ -567,8 +558,8 @@ def without_protected_clause(prompt: str) -> str:
     """*prompt* with the protected-path clause of :func:`code_only_rule`
     taken out, or unchanged when it holds none.
 
-    The write executor's resume binding (``WriteBatchScheduler.
-    _task_fingerprint``, D2g) hashes a commit review's fix prompts through
+    The write executor's resume binding (``write_resume.ResumeEvidence.
+    task_fingerprint``, D2g) hashes a commit review's fix prompts through
     this. The clause lists the guard's protected set, and that set grows
     between a stopped apply and its ``--resume`` whenever the guard's re-check
     protects a file edited by hand since (plans/review-commits.md §2.7, §2.8).

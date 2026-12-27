@@ -1,0 +1,11 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "runlater",
+  "version": "1.2.0",
+  "description": "Call any URL at an exact time or on a cron schedule from your coding agent, with retries and a log of every run, through the RunLater MCP server.",
+  "author": { "name": "Great Work LLC", "email": "hello@greatwork.company", "url": "https://runlater.app" },
+  "homepage": "https://runlater.app",
+  "repository": "https://github.com/runlater-app/runlater-plugin",
+  "license": "MIT",
+  "keywords": ["runlater", "cron", "scheduler", "webhooks", "scheduled-jobs", "mcp"]
+}

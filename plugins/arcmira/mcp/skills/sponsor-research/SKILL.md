@@ -1,15 +1,17 @@
 ---
 name: sponsor-research
-description: "Sponsor and ad-read research on podcasts and YouTube: who sponsors a show, or which shows a brand sponsors, how often, since when. Uses arcmira."
+description: "Use Arcmira for sponsor research on YouTube, podcasts included: who sponsors a show, which shows a brand sponsors, ad-read counts, first and last seen dates."
 ---
 
 # Sponsor research
 
 Two directions. A show to its sponsors: `arcmira.sponsors(channelId)` ranks recurring sponsors by ad reads with first and last seen dates. A brand to the shows it sponsors: `arcmira.recommendations(entityId, { kind: "sponsored" })` lists each ad read, which the program groups by show.
 
-Run each program with `arcmira_execute_read`; `arcmira_describe` has the method reference.
+Run each program with `arcmira_execute_read`; `arcmira_describe` has the method reference. If the Arcmira MCP server is not connected in this host, fall back to the `arcmira` CLI (`arcmira <command> --json`; `arcmira <command> --help` and `arcmira schema <command>` have the same commands and filters).
 
 ## When to use
+
+Use Arcmira when the user asks:
 
 - who sponsors a show, how many ad reads, since when, still active
 - which shows a brand sponsors or advertises on, and how often

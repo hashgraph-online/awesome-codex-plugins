@@ -27,7 +27,7 @@ list edited since, which a batch may have written), in a check task's
 description and acceptance criteria and a code task's acceptance criteria (a
 plain check command in backticks, :func:`is_check_command`); and the test
 command a ``package.json`` (or the like)
-declares (``write_batch_scheduler.verify_command_candidate``). Shown as
+declares (``verification_lines.verify_command_candidate``). Shown as
 found; never run by the plugin.
 """
 
@@ -39,10 +39,9 @@ import shlex
 from pathlib import Path
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 
-try:
-    from .text_clip import clip
-except ImportError:  # pragma: no cover - direct script runs with utils/ on path
-    from text_clip import clip  # type: ignore
+from .state_file import STATE_FILENAME, read_document
+from .tasks_file import read_task_list
+from .text_clip import clip
 
 #: At most this many commands are listed in a prompt (prompt size).
 KNOWN_CHECKS_MAX = 6
@@ -378,11 +377,8 @@ def commands_in_text(text: Any) -> List[str]:
 
 
 def read_state(output_dir: Any) -> Dict[str, Any]:
-    try:
-        state = json.loads((Path(str(output_dir)) / "state.json").read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return {}
-    return state if isinstance(state, dict) else {}
+    """``state.json`` in *output_dir*, or ``{}`` (``state_file.read_document``)."""
+    return read_document(Path(str(output_dir)) / STATE_FILENAME) or {}
 
 
 def implement_task_list_text(output_dir: Any, plan: Optional[Path]) -> Optional[str]:
@@ -399,27 +395,22 @@ def implement_task_list_text(output_dir: Any, plan: Optional[Path]) -> Optional[
     if plan is None or output_dir is None:
         return None
     try:
-        try:
-            from .plan_updater import get_tasks_file_path
-            from .subagent_tasks import content_hash
-            from .write_phase_bridge import WRITE_TASK_FILENAME
-        except ImportError:  # pragma: no cover - direct script invocation
-            from utils.plan_updater import get_tasks_file_path  # type: ignore
-            from utils.subagent_tasks import content_hash  # type: ignore
-            from utils.write_phase_bridge import WRITE_TASK_FILENAME  # type: ignore
+        # Imported at call time, as are the readers below: `batch_reply` and
+        # `check_records` import this module and load neither the provider
+        # stack nor a YAML parser, which these modules bring.
+        from .subagent_tasks import content_hash
+        from .write_phase_bridge import WRITE_TASK_FILENAME
         document = json.loads(
             (Path(str(output_dir)) / "implement" / WRITE_TASK_FILENAME).read_text(encoding="utf-8")
         )
         inputs = document.get("inputs") if isinstance(document, dict) else None
         if not isinstance(inputs, dict):
             return None
-        content = Path(plan).read_text(encoding="utf-8")
-        reference = get_tasks_file_path(content)
-        if reference:
-            expected = inputs.get("tasks_sha256")
-            content = (Path(plan).parent / reference).read_text(encoding="utf-8")
-        else:
-            expected = inputs.get("plan_sha256")
+        task_list = read_task_list(plan)
+        content = task_list.text
+        expected = inputs.get(
+            "tasks_sha256" if task_list.path is not None else "plan_sha256"
+        )
         if not expected or content_hash(content) != str(expected):
             return None
         return content
@@ -447,10 +438,8 @@ def _task_list_commands(
     if text is None:
         return []
     try:
-        try:
-            from .task_decomposer import TaskDecomposer
-        except ImportError:  # pragma: no cover - direct script invocation
-            from utils.task_decomposer import TaskDecomposer  # type: ignore
+        # Imported at call time: `batch_reply` and `check_records` load this module and stay light.
+        from .task_decomposer import TaskDecomposer
         tasks = list(TaskDecomposer().parse_plan(text))
     except Exception:  # noqa: BLE001 - a task list that cannot be parsed names none
         return []
@@ -494,10 +483,8 @@ def known_check_commands(
     plan = Path(str(plan_text)) if plan_text else None
     found: List[Tuple[str, str]] = []
     try:
-        try:
-            from .provider_registry import get_verify_command
-        except ImportError:  # pragma: no cover - direct script invocation
-            from utils.provider_registry import get_verify_command  # type: ignore
+        # Imported at call time: `batch_reply` and `check_records` load this module and stay light.
+        from .provider_registry import get_verify_command
         verify = get_verify_command(anchor=str(plan) if plan else None)
     except Exception:  # noqa: BLE001 - no config read is no configured check
         verify = None
@@ -507,18 +494,15 @@ def known_check_commands(
     root = repo_root
     if root is None and plan is not None:
         try:
-            try:
-                from .write_safety import resolve_repo_root
-            except ImportError:  # pragma: no cover - direct script invocation
-                from utils.write_safety import resolve_repo_root  # type: ignore
+            # Imported at call time: `batch_reply` and `check_records` load this module and stay
+            # light.
+            from .write_safety import resolve_repo_root
             root = resolve_repo_root(str(plan))
         except Exception:  # noqa: BLE001 - no root is no declared test command
             root = None
     try:
-        try:
-            from .write_batch_scheduler import verify_command_candidate
-        except ImportError:  # pragma: no cover - direct script invocation
-            from utils.write_batch_scheduler import verify_command_candidate  # type: ignore
+        # Imported at call time: `verification_lines` imports this module.
+        from .verification_lines import verify_command_candidate
         candidate = verify_command_candidate(root)
     except Exception:  # noqa: BLE001
         candidate = None
@@ -548,18 +532,59 @@ def _quoted(text: Any) -> str:
     return json.dumps(clip(normalized(text), EARLIER_FINDING_MAX_CHARS), ensure_ascii=False)
 
 
+#: How a batch told to run ``driver.verify_command`` scoped hears that the
+#: plugin runs none of the listed commands while it works (in place of "The
+#: plugin never runs them itself.": it runs that one in full at the end).
+_SCOPED_INTRO = "The plugin runs none of them for you while you work."
+
+
+def _scoped_paragraph(command: str, tests: Sequence[str]) -> List[str]:
+    """What a batch is told about the one command it runs scoped
+    (``utils.scoped_checks``): the plugin runs it in full at the end, so the
+    batch runs it followed only by the tests that cover its changes, the
+    ones the plugin found for its files (*tests*) among them."""
+    example = shown_command(" ".join([command, *tests]))
+    named = ", ".join(shown_command(test) for test in tests)
+    return [
+        f"{shown_command(command)} is the repository's driver.verify_command, "
+        "and the plugin itself runs it in full, once, after the last batch, "
+        "before this phase can complete. So do not run it in full: run it "
+        "scoped to your edits, as the same command, exactly as listed, "
+        "followed only by the test files (or test node ids) that cover the "
+        "code you changed. The plugin found these test files for the files "
+        f"you may change; include each of them: {named}. For example: "
+        f"{example}. Put that scoped command, as you ran it, in `ran`, and "
+        "its outcome under the listed command in `listed`. Report "
+        "`\"passed\"` only when pytest ran at least one test and every test "
+        "it ran passed: when it collects no test (it exits with code 5) or "
+        "skips every test it selects, report `\"not run\"` and say why in "
+        "`summary`. Run every other command above as it is written.",
+        "",
+    ]
+
+
 def known_checks_section(
     checks: Sequence[Tuple[str, str]],
     earlier: Sequence[Tuple[str, List[str]]] = (),
+    *,
+    scoped: Optional[str] = None,
+    scoped_tests: Sequence[str] = (),
 ) -> str:
     """The apply-code-fixes prompt section naming the known checks, or ``""``.
 
     *checks* is :func:`known_check_commands`; *earlier* is
     :func:`earlier_batch_check_failures`. Appended after the result contract's
     ``## Checks you ran``, whose ``check`` object it extends with ``listed``.
+
+    *scoped* is the listed command the batch runs narrowed to its tests
+    (``driver.batch_checks: scoped``, docs/development/checks.md#scoped-batch-checks),
+    *scoped_tests* the test files the plugin found for its files; ``None``
+    leaves the section as every batch was told before, byte for byte.
     """
     if not checks:
         return ""
+    if scoped is not None and scoped not in [command for command, _where in checks]:
+        scoped = None
     lines = [
         "",
         "## The repository's checks (run them after your edits)",
@@ -567,7 +592,9 @@ def known_checks_section(
         "This repository is known to have these check commands, each quoted "
         "exactly as found (in the repository's configuration, its package "
         "files, or the task list implement ran) and named by where it came "
-        "from. The plugin never runs them itself. After your edits, run each "
+        "from. " + (
+            _SCOPED_INTRO if scoped is not None else "The plugin never runs them itself."
+        ) + " After your edits, run each "
         "one from the repository root, as it is written here: inside your own "
         "sandbox when you have one, never as root (no `sudo`), and never one "
         "you judge unsafe to run, such as a command that would deploy, "
@@ -578,6 +605,8 @@ def known_checks_section(
     ]
     for command, where in checks:
         lines.append(f"- {shown_command(command)} ({where})")
+    if scoped is not None:
+        lines += [""] + _scoped_paragraph(scoped, scoped_tests)[:-1]
     lines += [
         "",
         "Report them in the `check` object above, with one more key, `listed`:",
@@ -603,7 +632,10 @@ def known_checks_section(
         "- Report a listed check that fails even when your fixes did not cause "
         "it. If it fails because of a change you made, put it right as part of "
         "your fixes. Never make a check pass by weakening it (deleting or "
-        "loosening an assertion, skipping a test); if a fix deliberately "
+        "loosening an assertion, skipping a test), and never add a lint, "
+        "type-checker or coverage suppression (`# noqa`, `# type: ignore`, a "
+        "config ignore entry) to make a check pass, unless the code is right "
+        "as written and you add a comment saying why; if a fix deliberately "
         "changes what a check tests, update the check to test the new "
         "behaviour and say so in `summary`.",
     ]
@@ -696,14 +728,12 @@ def listed_check_outcomes(
     return out
 
 
-def _failed_without_findings() -> str:
-    """``subagent_executor.CHECK_FAILED_WITHOUT_FINDINGS``: what a check that
-    said ``passed: false`` and listed no finding reads as."""
-    try:
-        from .subagent_executor import CHECK_FAILED_WITHOUT_FINDINGS
-    except ImportError:  # pragma: no cover - direct script invocation
-        from utils.subagent_executor import CHECK_FAILED_WITHOUT_FINDINGS  # type: ignore
-    return CHECK_FAILED_WITHOUT_FINDINGS
+#: The finding recorded for a ``check`` that said it did not pass and listed
+#: no finding, so the task still reads as one with findings.
+CHECK_FAILED_WITHOUT_FINDINGS = (
+    "the check reported that it did not pass but listed no finding; "
+    "see the runner notes"
+)
 
 
 def with_listed_failures(
@@ -722,7 +752,7 @@ def with_listed_failures(
     """
     failed = [command for command, word in listed.items() if word == LISTED_FAILED]
     if not failed:
-        if listed and list(findings or []) == [_failed_without_findings()]:
+        if listed and list(findings or []) == [CHECK_FAILED_WITHOUT_FINDINGS]:
             return []
         return findings
     current = list(findings or [])
@@ -746,15 +776,20 @@ def set_batch_check_report_in_state(
     state: Dict[str, Any], task_id: str, *, prior_changes_id: Optional[str],
     findings: Optional[Sequence[str]], listed: Optional[Mapping[str, str]],
     grouped_sha256: Optional[str] = None, note: Optional[str] = None,
+    scoped: Optional[Mapping[str, str]] = None,
 ) -> None:
     """Record *task_id*'s own-check report (or clear it: no findings record
     and nothing listed); the key is dropped when the map empties.
     *grouped_sha256* is the batch's :func:`review_stamp`; *note* the
     batch's own words about its checks (its ``check.note``, fix round 28),
-    kept beside the report and never read as a finding."""
+    kept beside the report and never read as a finding. *scoped* is the
+    outcome of the command it was told to run scoped to its tests, kept as
+    ``scoped`` beside ``listed`` and only when there is one, so a scoped
+    pass never reads as a pass of the command as listed
+    (docs/development/checks.md#scoped-batch-checks)."""
     recorded = state.get(APPLY_FIX_BATCH_CHECKS_KEY)
     current = dict(recorded) if isinstance(recorded, dict) else {}
-    if findings is None and not listed:
+    if findings is None and not listed and not scoped:
         current.pop(str(task_id), None)
     else:
         current[str(task_id)] = {
@@ -762,6 +797,8 @@ def set_batch_check_report_in_state(
             "grouped_sha256": str(grouped_sha256 or ""),
             "findings": [str(item) for item in (findings or []) if str(item).strip()],
             "listed": {normalized(k): str(v) for k, v in (listed or {}).items()},
+            **({"scoped": {normalized(k): str(v) for k, v in scoped.items()}}
+               if scoped else {}),
             **({"note": str(note).strip()} if str(note or "").strip() else {}),
         }
     if current:
@@ -871,14 +908,29 @@ def checks_report(
         task_id: listed_check_outcomes(record.get("listed") or {})
         for task_id, record in batch_check_reports(state, tasks)
     }
+    # A command a batch ran scoped to its tests is named so, never as a run
+    # of the command as listed (docs/development/checks.md#scoped-batch-checks).
+    scoped_reports = {
+        task_id: listed_check_outcomes(record.get("scoped") or {})
+        for task_id, record in batch_check_reports(state, tasks)
+        if record.get("scoped")
+    }
     parts: List[str] = []
     ran = False
     for command, _where in checks:
         key = normalized(command)
         passed, failed, not_run, silent = [], [], [], []
+        scoped_passed, scoped_failed = [], []
         for task_id in finished:
             word = (reports.get(task_id) or {}).get(key)
-            if word == LISTED_PASSED:
+            scoped_word = (scoped_reports.get(task_id) or {}).get(key)
+            if word is None and scoped_word == LISTED_PASSED:
+                scoped_passed.append(task_id)
+            elif word is None and scoped_word == LISTED_FAILED:
+                scoped_failed.append(task_id)
+            elif word is None and scoped_word == LISTED_NOT_RUN:
+                not_run.append(task_id)
+            elif word == LISTED_PASSED:
                 passed.append(task_id)
             elif word == LISTED_FAILED:
                 failed.append(task_id)
@@ -891,6 +943,10 @@ def checks_report(
             said.append(f"passed in {_joined(passed)}")
         if failed:
             said.append(f"failed in {_joined(failed)}")
+        if scoped_passed:
+            said.append(f"passed scoped to its tests in {_joined(scoped_passed)}")
+        if scoped_failed:
+            said.append(f"failed scoped to its tests in {_joined(scoped_failed)}")
         if not_run:
             said.append(f"not run in {_joined(not_run)}")
         if silent:
@@ -899,6 +955,6 @@ def checks_report(
                 else f"not reported by {_joined(silent)}"
             )
         parts.append(f"{shown_command(command)}: {', '.join(said)}")
-        ran = ran or bool(passed or failed)
+        ran = ran or bool(passed or failed or scoped_passed or scoped_failed)
     text = (TALLY_RAN_LEAD if ran else TALLY_ASKED_LEAD) + "; ".join(parts) + "."
     return clip(text, max_chars), ran

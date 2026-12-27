@@ -1,6 +1,6 @@
 {
   "name": "roadmapsmith",
-  "version": "1.4.3",
+  "version": "1.5.0",
   "private": false,
   "description": "Self-contained skill for Claude Code, Codex, and any host that reads SKILL.md. Keeps ROADMAP.md coherent with real code.",
   "bin": "./install.js",
@@ -13,7 +13,8 @@
   "files": [
     "install.js",
     "plugins/roadmapsmith/skills/roadmap-init/SKILL.md",
-    "plugins/roadmapsmith/skills/roadmap-update/SKILL.md"
+    "plugins/roadmapsmith/skills/roadmap-update/SKILL.md",
+    "plugins/roadmapsmith/skills/roadmap-update/references/legacy.md"
   ],
   "author": "PapiScholz",
   "license": "MIT",

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="968" height="191" viewBox="0 0 968 191" role="img" aria-label="A Codex answer, and under it the line pennies adds: $0.023 this response, $0.023 session, 24K tokens in, 75% cached, 850 out">
+<rect width="968" height="191" rx="10" fill="#161616"/>
+<circle cx="22" cy="22" r="6" fill="#ff5f57"/>
+<circle cx="42" cy="22" r="6" fill="#febc2e"/>
+<circle cx="62" cy="22" r="6" fill="#28c840"/>
+<rect x="18" y="37" width="932" height="21" fill="#444444"/>
+<rect x="15" y="130" width="672" height="24" rx="5" fill="none" stroke="#B23A34" stroke-width="2"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Adwaita Mono', monospace" font-size="14" xml:space="preserve">
+<text x="22" y="52"><tspan fill="#949494" font-weight="bold">› </tspan><tspan fill="#eeeeee">How do I get the last item of an array in JavaScript?</tspan></text>
+<text x="22" y="94"><tspan fill="#949494">• </tspan><tspan fill="#d0d0d0">Use Array.prototype.at(-1) to read the last item of an array. It returns undefined for an empty array, so no</tspan></text>
+<text x="22" y="115"><tspan fill="#d0d0d0">  length check is needed: const last = items.at(-1);</tspan></text>
+<text x="22" y="147"><tspan fill="#949494">↳ Hook · </tspan><tspan fill="#d0d0d0">$0.023 this response · $0.023 session · 24K in (75% cached) · 850 out</tspan></text>
+<text x="22" y="168"><tspan fill="#949494">  Worked for 6s • 11:56 PM</tspan></text>
+</g>
+</svg>

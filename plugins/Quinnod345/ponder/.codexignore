@@ -1,0 +1,9 @@
+.git/
+.github/
+.ponder/
+docs/
+paper/
+test/
+node_modules/
+*.log
+studies/

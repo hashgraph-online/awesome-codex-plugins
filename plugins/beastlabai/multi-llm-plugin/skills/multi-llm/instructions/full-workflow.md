@@ -5,7 +5,7 @@ Runs all modes in sequence for complete automation.
 ## Usage
 
 ```bash
-/multi-llm:multi-llm --full <plan_path> [model1 model2 ...] [--quick] [--yes]
+/multi-llm:multi-llm --full <plan_path> [model1 model2 ...] [--quick] [--yes] [--scope-policy expand|preserve]
 ```
 
 ## Process
@@ -41,6 +41,17 @@ per-phase sections:
 - **A skipped phase is recorded skipped**, never left pending, so `status` and
   rerun logic never show an optional phase as perpetually outstanding.
 
+**`--dry-run-subagents` makes the run a preview of one phase.** Only the first
+phase that would run (the first one `state.json` does not record, past any it
+would record skipped) runs, with the flag: a review prints its reviewer plan and
+calls no model, an apply or implement renders its batches, a consolidation pass
+renders its batches without writing them. A phase that answers exit 2 (nothing
+to do, such as a review already completed) previews nothing, so the next phase
+is previewed instead, as a real run goes on past it. No later phase runs and
+nothing is recorded. When you drive the phases yourself, do the same: run that
+one phase's command with the flag in the foreground, report what it printed,
+and stop.
+
 ## Non-Interactive Mode (`--yes` / `--non-interactive`)
 
 By default, full mode still stops to ask you a few questions (model selection, `needs-human-decision` items, whether to review tasks). Passing **`--yes`** (alias **`--non-interactive`**) makes the entire workflow run **fully unattended — zero rendered questions** — by applying these effects to every phase:
@@ -59,6 +70,7 @@ By default, full mode still stops to ask you a few questions (model selection, `
 | Phase 4 human tasks | Asks which strategy, then pauses per task | Strategy resolves to `skip-dependents`; the per-task pause is unreachable (rows 8/9) |
 | Phase 6 Apply Code Fixes | Prompts on `needs-human-decision` + no-selection confirmation | Runs with `--agent-decide --no-confirm` |
 | A phase **fails** | Asks retry / run-manually / cancel | **exit 3** naming the failed phase and its `--resume` re-invocation (row 14) |
+| Scope policy (every phase) | Never asked | Never asked: the typed `--scope-policy` (or the one a stopped run of this workflow recorded), resolved once and passed to every phase; with none, each phase resolves its own — a new review round `expand`, an apply its review's — and one nobody typed is recorded as `[AUTO_RESOLVED] scope-policy: …` (row 16) |
 
 `--yes` is the umbrella switch; the narrower flags (`--quick`, `--agent-decide`, `--no-confirm`) keep their individual meanings and can still be passed on their own. Throughout the steps below, **"if `--yes` was specified"** means apply the row above for that phase. If `--yes` is NOT set, follow the interactive behavior as written.
 
@@ -95,9 +107,17 @@ uv run {UV_RUN_FLAGS} --project "{SKILL_DIR}" -- python "{SKILL_DIR}/multi_llm.p
 
 `<mode>` is the phase's mode word (`review-plan`, `apply-suggestions`,
 `review-tasks`, `apply-task-suggestions`, `implement`, `review-code`,
-`apply-code-fixes`). Reading `instructions/<mode>.md` out of the skill directory
-is the documented fallback, not the primary path: the served text is
-pre-substituted and the file on disk is not.
+`apply-code-fixes`). Never read `instructions/<mode>.md` out of the skill directory
+in its place: the served text is pre-substituted and the file on disk is not, and
+whatever stopped this command stops the phase's own dispatcher commands too.
+
+**A typed `--scope-policy` goes to every phase.** When the user typed
+`--scope-policy <value>`, add it, as typed, to every phase command you run below
+(each review launch its core builds, each apply command, generate-tasks and
+implement), as `full` forwards it to the phases it runs itself (row 16). Never add
+it when the user typed none: each phase then resolves its own. A phase that starts
+a run of its own (generate-tasks, review-tasks, implement, review-code) would
+otherwise run under `expand`.
 
 ---
 
@@ -134,12 +154,13 @@ After Phase 1 completes (including any validation and reaggregation), check the 
 2. Handle subagent batches using the same Strategy A/B logic from review-plan instructions:
    - `[CONSOLIDATION_PENDING]`: single batch — spawn one subagent
    - `[CONSOLIDATION_BATCHES_PENDING]`: multiple batches — Strategy A (≤ 4: parallel direct) or Strategy B (> 4: wave-based spawning in waves of 4, last wave absorbs remainder)
-   - Load `consolidation_tasks.json` from `{plan}/review-plan/`
+   - Load `consolidation_tasks.index.json` from `{plan}/review-plan/` (no index: `consolidation_tasks.json`)
    - Every task in that file already carries a complete `prompt` (the filled
      consolidation template plus that batch's group records), so there is no
      template to open and no prompt to assemble, and its `prompt_path` file
-     holds the same bytes: hand the subagent that file to read in full, or
-     `task.prompt` when the task has no `prompt_path` or the file is absent
+     holds the same bytes: hand the subagent that file to read in full, or the
+     task's `prompt` from `consolidation_tasks.json` when the task has no
+     `prompt_path` or the file is absent
    - Before step 3, confirm every task's `output_path` exists and is not empty,
      and re-dispatch any batch whose file is missing. Do not end your turn with a
      batch still outstanding: **you** write these files, and a host that runs one

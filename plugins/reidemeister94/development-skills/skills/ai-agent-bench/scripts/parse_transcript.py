@@ -2,6 +2,7 @@
 
 Supported agents:
   - claude   : Claude Code stream-json (newline-delimited)
+  - antigravity: agy --output-format stream-json
   - codex    : OpenAI Codex `exec --json` (newline-delimited)
 
 Modes:
@@ -18,8 +19,7 @@ Modes:
            eval-results/<task>/codex/run-1-*  \\
            --output comparison.json --render-report comparison.md
 
-The core is task-agnostic: it does not know about "plants", "VP logs", or any project-specific
-convention. The simplified harness records one `outer_check` before and one after the agent
+The harness records one `outer_check` before and one after the agent
 session, then computes the wall-time delta between those two checks.
 """
 
@@ -35,6 +35,11 @@ from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts"))
+import contextlib
+
+from antigravity_events import completed_steps, session_result
+
 # ---------------------------------------------------------------------------
 # Generic helpers
 # ---------------------------------------------------------------------------
@@ -45,8 +50,8 @@ def _iter_jsonl(path: Path) -> Iterable[dict]:
     if not path.exists():
         return
     with path.open() as f:
-        for line in f:
-            line = line.strip()
+        for raw in f:
+            line = raw.strip()
             if not line:
                 continue
             try:
@@ -99,6 +104,8 @@ def _extract_command_basenames(cmd: str | None) -> set[str]:
     if not cmd:
         return set()
     interpreters = {"python", "python3", "bash", "sh", "node"}
+    # Runner wrappers execute another program: `uv run [--flags] pytest …` runs pytest,
+    # and `uvx pytest …` behaves like `uv run` without the subcommand.
     run_wrappers = {"uv", "poetry", "pipenv"}
     separators = {"&&", "||", ";", "|"}
     # shlex.split honors quotes, so `echo "a && b"` does NOT split on the quoted &&.
@@ -116,7 +123,7 @@ def _extract_command_basenames(cmd: str | None) -> set[str]:
             segments[-1].append(tok)
 
     def next_command(tokens: list[str], start: int) -> int | None:
-        """Return the next token that can name a command."""
+        """Index of the next token that can be a command: skips flags and env assignments."""
         for i in range(start, len(tokens)):
             token = tokens[i]
             if token.startswith("-"):
@@ -129,6 +136,7 @@ def _extract_command_basenames(cmd: str | None) -> set[str]:
     basenames: set[str] = set()
     for tokens in segments:
         idx = next_command(tokens, 0)
+        # Unwrap runners so the observed command is the real target.
         while idx is not None:
             name = Path(tokens[idx]).name
             if name == "uvx":
@@ -164,8 +172,9 @@ def parse_claude_session(path: Path, harness_basenames: set[str] | None = None) 
 
     # Cumulative token tallies. Claude Opus 4.6+ splits cache_creation into 5m/1h TTL buckets
     # (different per-token prices: 5m = 1.25x input, 1h = 2.0x input).
-    # Count each main-chain usage snapshot once. Subagent totals arrive through
-    # task notifications and are tracked separately.
+    # The stream emits one `assistant` event per content block, each repeating the same
+    # usage snapshot for the same message id — count usage once per message id, and skip
+    # sidechain (subagent) events: their usage arrives via system/task_notification below.
     input_tokens = 0
     output_tokens = 0
     cache_read_tokens = 0
@@ -173,6 +182,10 @@ def parse_claude_session(path: Path, harness_basenames: set[str] | None = None) 
     cache_creation_5m = 0
     cache_creation_1h = 0
     seen_message_ids: set[str] = set()
+
+    # Subagent transcripts do not stream; each Task/Agent completion emits a
+    # system/task_notification with the subagent's cumulative total_tokens (last wins
+    # per task_id, since a resumed agent notifies again).
     subagent_tokens_by_task: dict[str, int] = {}
 
     # Thinking tokens: Claude stream-json exposes thinking blocks in message.content with
@@ -252,6 +265,8 @@ def parse_claude_session(path: Path, harness_basenames: set[str] | None = None) 
         cost_usd = result_block.get("total_cost_usd") or result_block.get("cost_usd")
         duration_ms = result_block.get("duration_ms")
         num_turns = result_block.get("num_turns")
+        # The result usage is the authoritative cumulative main-chain total: per-event
+        # usage is snapshotted at message start, so its output_tokens undercount badly.
         final_usage = result_block.get("usage") or {}
         input_tokens = int(final_usage.get("input_tokens") or input_tokens)
         output_tokens = int(final_usage.get("output_tokens") or output_tokens)
@@ -739,7 +754,53 @@ def _codex_trajectory(tool_calls: list[dict]) -> dict:
     }
 
 
+def parse_antigravity_session(path: Path, harness_basenames: set[str] | None = None) -> dict:
+    events = list(_iter_jsonl(path))
+    result = session_result(events)
+    if result.get("status") != "SUCCESS":
+        return {"agent": "antigravity", "error": result.get("error") or result.get("status")}
+    init = next((e["init"] for e in events if e.get("init")), {})
+    calls = [call for call, _ in completed_steps(events) if call]
+    usage = result.get("usage") or {}
+    trajectory = _claude_trajectory(calls)
+    trajectory.pop("skills_used")
+    duplicates = _detect_harness_duplications(calls, harness_basenames or set())
+    skills = Counter()
+    for call in calls:
+        if call["name"] == "Read":
+            target = Path(call["input"].get("file_path") or "")
+            if target.name == "SKILL.md":
+                skills[target.parent.name] += 1
+    return {
+        "agent": "antigravity",
+        "model": init.get("model") or result.get("model"),
+        "session_id": result.get("conversation_id"),
+        "raw_event_count": len(events),
+        "tokens": {
+            "input": usage.get("input_tokens"),
+            "output": usage.get("output_tokens"),
+            "cache_read": usage.get("cache_read_tokens"),
+            "reasoning": usage.get("thinking_tokens"),
+            "total": usage.get("total_tokens"),
+        },
+        "thinking": {"approx_tokens": usage.get("thinking_tokens")},
+        "cost_usd": None,
+        "duration_ms_self_reported": round(result.get("duration_seconds", 0) * 1000),
+        "num_turns": result.get("num_turns"),
+        "tool_calls": {"total": len(calls), "by_tool": dict(Counter(c["name"] for c in calls))},
+        "skills_used": dict(skills),
+        "subagents_used": trajectory.pop("subagents_used"),
+        "trajectory": {
+            "n_subagents": trajectory.pop("n_subagents_total"),
+            **trajectory,
+            "harness_duplications": duplicates,
+            "harness_duplications_count": len(duplicates),
+        },
+    }
+
+
 PARSERS = {
+    "antigravity": parse_antigravity_session,
     "claude": parse_claude_session,
     "codex": parse_codex_session,
 }
@@ -768,10 +829,10 @@ def estimate_cost_usd(model: str | None, tokens: dict, pricing: dict) -> float |
         return None
     p = pricing.get(model)
     if p is None:
-        for k, v in pricing.items():
-            if model.startswith(k):
-                p = v
-                break
+        # Longest prefix wins: a dated id resolves to its base model, never to a shorter sibling.
+        prefixes = [k for k in pricing if model.startswith(k)]
+        if prefixes:
+            p = pricing[max(prefixes, key=len)]
     if p is None:
         return None
 
@@ -923,7 +984,7 @@ def _merge_variant(variant_blocks: list[dict]) -> dict:
         if isinstance(v, dict):
             keys.update(v.keys())
     for key in keys:
-        values = [v.get(key) for v in variant_blocks if isinstance(v, dict) and key in v]
+        values = [v[key] for v in variant_blocks if isinstance(v, dict) and key in v]
         if all(isinstance(x, dict) for x in values):
             merged[key] = _merge_stat_blocks(values)
         elif key == "n_runs" and all(isinstance(x, (int, float)) for x in values):
@@ -938,7 +999,7 @@ def _merge_variant(variant_blocks: list[dict]) -> dict:
 def _merge_measure_runs(runs: list[dict]) -> dict:
     """Merge N measure_cmd outputs (from baseline_run{i}.json or post_run{i}.json).
 
-    Handles both shapes documented in `references/task_config_schema.md`:
+    Handles both supported result shapes:
       - multi-variant: `{"variants": {"name": {wall_s: {...}, cpu_s: {...}, n_runs: N}}}`
       - flat: `{"wall_s": {...}, "cpu_s": {...}, "n_runs": N}`
 
@@ -963,7 +1024,7 @@ def _merge_measure_runs(runs: list[dict]) -> dict:
         merged_variants: dict = {}
         for name in variant_names:
             blocks = [
-                (r.get("variants") or {}).get(name)
+                r["variants"][name]
                 for r in valid
                 if isinstance((r.get("variants") or {}).get(name), dict)
             ]
@@ -994,6 +1055,8 @@ def aggregate_run_dir(agent: str, run_dir: Path, pricing: dict) -> dict:
             out["config"] = cfg
         except json.JSONDecodeError, OSError:
             pass
+    # Basenames shared with inner_check are the agent's permitted fast loop, so only
+    # outer_check-specific commands count as protocol violations.
     outer_basenames = _extract_command_basenames(cfg.get("outer_check"))
     harness_basenames = outer_basenames - _extract_command_basenames(cfg.get("inner_check"))
     if outer_basenames:
@@ -1013,8 +1076,17 @@ def aggregate_run_dir(agent: str, run_dir: Path, pricing: dict) -> dict:
         out["session"] = parser(session_path, harness_basenames)
 
     # Cost estimate if not self-reported.
-    session = out["session"]
-    if isinstance(session, dict) and session.get("tokens") and not session.get("cost_usd"):
+    session: dict[str, Any] = out["session"]
+    if agent == "antigravity" and not session.get("model"):
+        args = cfg.get("agent_args", [])
+        if "--model" in args and args.index("--model") + 1 < len(args):
+            session["model"] = args[args.index("--model") + 1]
+    if (
+        agent != "antigravity"
+        and isinstance(session, dict)
+        and session.get("tokens")
+        and not session.get("cost_usd")
+    ):
         session["cost_usd_estimated"] = estimate_cost_usd(
             session.get("model"), session["tokens"], pricing
         )
@@ -1022,10 +1094,8 @@ def aggregate_run_dir(agent: str, run_dir: Path, pricing: dict) -> dict:
     # External agent wall time (captured by run_trial.py)
     aw = run_dir / "agent_wall_seconds.txt"
     if aw.exists():
-        try:
+        with contextlib.suppress(ValueError):
             out["agent_wall_seconds"] = int(aw.read_text().strip() or 0)
-        except ValueError:
-            pass
 
     # outer_check pre + post (each is {exit_code, wall_s, log})
     for label, fname in (("outer_pre", "outer_pre.json"), ("outer_post", "outer_post.json")):
@@ -1186,7 +1256,7 @@ def render_trial_report(metrics: dict) -> str:
     diff = metrics.get("diff") or {}
     gate = metrics.get("gate") or {}
 
-    def _fmt(v, dflt="-"):
+    def _fmt(v: Any, dflt: str = "-") -> str:
         if v is None:
             return dflt
         if isinstance(v, float):
@@ -1329,7 +1399,7 @@ def render_comparison(comparison: dict) -> str:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--agent", choices=["claude", "codex"])
+    parser.add_argument("--agent", choices=["claude", "codex", "antigravity"])
     parser.add_argument("--session", type=Path, help="path to session.jsonl (transcript-only mode)")
     parser.add_argument(
         "--run-dir", type=Path, help="aggregate all artifacts in a run_trial.py output directory"
@@ -1394,7 +1464,7 @@ def main() -> int:
     elif args.session:
         fn = PARSERS[args.agent]
         session = fn(args.session)
-        if session.get("tokens") and not session.get("cost_usd"):
+        if args.agent != "antigravity" and session.get("tokens") and not session.get("cost_usd"):
             session["cost_usd_estimated"] = estimate_cost_usd(
                 session.get("model"), session["tokens"], pricing
             )

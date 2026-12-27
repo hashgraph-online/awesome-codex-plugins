@@ -2,7 +2,7 @@
 
 # bkt pipeline
 
-Interact with Bitbucket Cloud Pipelines. Commands are no-ops for Data Center contexts.
+Interact with Bitbucket Cloud Pipelines. Commands fail with an error for Data Center contexts.
 
 ```
 bkt pipeline <command> [flags]
@@ -47,7 +47,7 @@ bkt pipeline list [flags]
 |---|---|---|
 | `--context` | `-c` | Active Bitbucket context name |
 | `--format` |  | Output format: json or yaml (alias for --json/--yaml) |
-| `--jq` |  | Apply a jq expression to JSON output (requires --json or --format json) |
+| `--jq` |  | Apply a jq expression (implies JSON when no output format flag is set) |
 | `--json` |  | Output in JSON format when supported |
 | `--template` |  | Render output using Go templates |
 | `--yaml` |  | Output in YAML format when supported |
@@ -94,7 +94,7 @@ bkt pipeline logs <id> [flags]
 |---|---|---|
 | `--context` | `-c` | Active Bitbucket context name |
 | `--format` |  | Output format: json or yaml (alias for --json/--yaml) |
-| `--jq` |  | Apply a jq expression to JSON output (requires --json or --format json) |
+| `--jq` |  | Apply a jq expression (implies JSON when no output format flag is set) |
 | `--json` |  | Output in JSON format when supported |
 | `--template` |  | Render output using Go templates |
 | `--yaml` |  | Output in YAML format when supported |
@@ -128,7 +128,7 @@ only.
 
 Use --wait to poll the triggered pipeline until it completes, with exponential
 backoff and jitter. Exit codes in --wait mode: 0 = pipeline succeeded,
-1 = pipeline completed unsuccessfully, 8 = timed out while still running.
+1 = pipeline completed unsuccessfully, 8 = timed out while still running, 130 = interrupted.
 
 ### Usage
 
@@ -157,7 +157,7 @@ bkt pipeline run [flags]
 |---|---|---|
 | `--context` | `-c` | Active Bitbucket context name |
 | `--format` |  | Output format: json or yaml (alias for --json/--yaml) |
-| `--jq` |  | Apply a jq expression to JSON output (requires --json or --format json) |
+| `--jq` |  | Apply a jq expression (implies JSON when no output format flag is set) |
 | `--json` |  | Output in JSON format when supported |
 | `--template` |  | Render output using Go templates |
 | `--yaml` |  | Output in YAML format when supported |
@@ -194,7 +194,7 @@ pipeline UUID. This command is available for Bitbucket Cloud contexts only.
 
 Use --wait to poll until the pipeline completes, with exponential backoff and
 jitter. Exit codes in --wait mode: 0 = pipeline succeeded, 1 = pipeline
-completed unsuccessfully, 8 = timed out while still running.
+completed unsuccessfully, 8 = timed out while still running, 130 = interrupted.
 
 ### Usage
 
@@ -219,7 +219,7 @@ bkt pipeline view <id> [flags]
 |---|---|---|
 | `--context` | `-c` | Active Bitbucket context name |
 | `--format` |  | Output format: json or yaml (alias for --json/--yaml) |
-| `--jq` |  | Apply a jq expression to JSON output (requires --json or --format json) |
+| `--jq` |  | Apply a jq expression (implies JSON when no output format flag is set) |
 | `--json` |  | Output in JSON format when supported |
 | `--template` |  | Render output using Go templates |
 | `--yaml` |  | Output in YAML format when supported |
@@ -239,4 +239,3 @@ bkt pipeline view <id> [flags]
   # Wait for a running pipeline to finish
   bkt pipeline view 42 --wait
 ```
-

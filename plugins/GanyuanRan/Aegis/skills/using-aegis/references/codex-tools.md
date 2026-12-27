@@ -45,10 +45,28 @@ When a skill says to dispatch a reviewer subagent:
 3. Fill any template placeholders (`{BASE_SHA}`, `{WHAT_WAS_IMPLEMENTED}`, etc.)
 4. Spawn a `worker` agent with the filled content as the `message`
 
-| Skill instruction | Codex equivalent |
+| Skill instruction | Codex equivalent (v1 `spawn_agent`) |
 |-------------------|------------------|
-| reviewer subagent with `requesting-code-review/code-reviewer.md` | `spawn_agent(agent_type="worker", message=...)` with the filled template |
-| `Task tool (general-purpose)` with inline prompt | `spawn_agent(message=...)` with the same prompt |
+| reviewer subagent with `requesting-code-review/code-reviewer.md` | `spawn_agent(agent_type="worker", message=...)` with the filled template, started fresh |
+| `Task tool (general-purpose)` with inline prompt | `spawn_agent(message=...)` with the same prompt, started fresh |
+
+Start reviewers and implementers with a fresh context, not a fork of this
+thread. The v1 tool starts fresh unless `fork_context=true`. MultiAgentV2
+`spawn_agent` forks the full thread history when `fork_turns` is omitted,
+requires `task_name` (lowercase letters, digits and underscores only), and
+rejects `fork_context`, so a V2 call looks like:
+
+```text
+spawn_agent(task_name="code_review", message=..., fork_turns="none")
+```
+
+Give each concurrently running child its own `task_name` (for example
+`code_review_1`, `code_review_2`): a name already in use under the same parent
+is rejected. Codex shows `agent_type` in the `spawn_agent` schema only when
+agent roles are configured; when the schema offers it, add
+`agent_type="worker"`, otherwise omit it.
+
+Fork only when a skill's packet explicitly needs the surrounding conversation.
 
 ### Message framing
 

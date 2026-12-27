@@ -12,7 +12,7 @@
 
 `bkt` is one command-line interface for Bitbucket Cloud **and** Bitbucket Data Center. It follows the ergonomics of `gh`, gives every command a stable JSON/YAML output contract, and ships an agent skill and an MCP server so coding agents can work with Bitbucket too.
 
-This project (`github.com/avivsinai/bitbucket-cli`, binary `bkt`) is unrelated to the Rust [`bkt`](https://github.com/dimo414/bkt) subprocess-caching tool, the [Bitbucket Enterprise CLI](https://github.com/swisscom/bitbucket-cli), and other packages named `bitbucket-cli`.
+[Install this Bitbucket CLI](#install) for the `bkt` command. The Rust [`bkt` subprocess cache](https://github.com/dimo414/bkt) and Swisscom’s [`bitbucket-cli`](https://github.com/swisscom/bitbucket-cli) are separate projects.
 
 <p align="center">
   <img src="docs/demo.gif" alt="Recorded terminal: brew install avivsinai/tap/bitbucket-cli, then bkt --help" width="860">
@@ -100,7 +100,7 @@ Create the Personal Access Token under **Profile picture → Manage account → 
 
 ### Credential storage
 
-Tokens live in the OS keychain: macOS Keychain, Windows Credential Manager, or Secret Service/KWallet on Linux. Host metadata lives in `$XDG_CONFIG_HOME/bkt/config.yml` and never contains a token.
+Tokens live in the OS keychain: macOS Keychain, Windows Credential Manager, or Secret Service/KWallet on Linux. Host metadata lives in `config.yml` in the bkt config directory (`~/Library/Application Support/bkt` on macOS, `%AppData%\bkt` on Windows, `$XDG_CONFIG_HOME/bkt` or `~/.config/bkt` on Linux) and never contains a token.
 
 - **No keychain** (containers, minimal Linux): pass `--allow-insecure-store` or set `BKT_ALLOW_INSECURE_STORE=1` to use an encrypted file instead.
 - **Slow unlock prompts:** raise `BKT_KEYRING_TIMEOUT`, for example `BKT_KEYRING_TIMEOUT=2m`.
@@ -125,6 +125,8 @@ export BKT_HOST=https://bitbucket.org BKT_TOKEN=<access-token> BKT_AUTH_METHOD=b
 bkt pr list
 ```
 
+When `BKT_HOST` is set, `BKT_TOKEN` is used for that host only. The pair wins over an active context that points at another host, and `bkt` refuses to send the token to a different host named with `--context` or `--host`.
+
 Resource access tokens belong to no user. Commands that need a user identity, such as `bkt pr list --mine` across repositories, still need a user API token or OAuth.
 
 In Bitbucket Pipelines, store `BKT_TOKEN` and `BKT_HOST` as secured [repository variables](https://support.atlassian.com/bitbucket-cloud/docs/variables-and-secrets/) and install a pinned release:
@@ -147,12 +149,13 @@ pipelines:
 | `BKT_USERNAME` | Username for basic auth. Required for Cloud user API tokens. |
 | `BKT_AUTH_METHOD` | `basic` or `bearer`. Data Center defaults to `bearer` without `BKT_USERNAME`; Cloud defaults to `basic`. |
 | `BKT_PROJECT` / `BKT_WORKSPACE` / `BKT_REPO` | Default Data Center project, Cloud workspace, and repository. |
-| `BKT_CONFIG_DIR` | Config directory (default `$XDG_CONFIG_HOME/bkt`). |
+| `BKT_CONFIG_DIR` | Config directory (default: the per-OS location above). |
 | `BKT_OAUTH_CLIENT_ID` / `BKT_OAUTH_CLIENT_SECRET` | Your own Bitbucket Cloud OAuth consumer for `--web`; set both. |
 | `BKT_ALLOW_INSECURE_STORE` | `1` allows the encrypted file store when no keychain exists. |
 | `BKT_KEYRING_TIMEOUT` | Keychain operation timeout, for example `2m`. |
 | `BKT_KEYRING_COLLECTION` | Secret Service collection (Linux). |
 | `BKT_HTTP_DEBUG` | `1` logs each request URL and response status. |
+| `BKT_EXTRA_HEADERS` | Headers added to every request, one `Name: value` per line, for a proxy in front of the server, for example `Cookie: session=...`. Sent only to the `BKT_HOST` server, so `BKT_HOST` is required. `Host` and `Authorization` are unsupported. |
 
 ## Use it
 
@@ -180,11 +183,44 @@ bkt repo downloads upload before.png after.png   # Cloud: host images for PR des
 ```bash
 bkt pr list --state OPEN --limit 10
 bkt pr create --title "feat: cache" --source feature/cache --target main --reviewer alice
+bkt pr create -T bugfix.md                     # start from a named template
 bkt pr checks 42 --wait --timeout 5m             # wait for builds, with backoff
+bkt pr mergeability 42 --json                    # Cloud: read-only merge checks
 bkt pr comments 42 --details                     # threads with file/line anchors
 bkt pr comments resolve 42 1001
+bkt pr comment 42 --text "Extract this" --file src/main.go --start-line 50 --to-line 55
+bkt pr task create 42 --text "Add a nil check here" --file src/main.go --to-line 55
 bkt pr merge 42 --message "merge: feature/cache"
 ```
+
+**Pull request templates.** In a terminal, `bkt pr create` offers a choice of
+committed Markdown templates or a blank description. It looks on the local
+source branch (the current branch by default), first in `.bitbucket/pull_request_template.md`,
+then in the repository root and `docs/` (also accepting `PULL_REQUEST_TEMPLATE.md`
+in each location), then in `.bitbucket/PULL_REQUEST_TEMPLATE/` and its lowercase
+equivalent. Both Cloud and Data Center use this local lookup.
+
+Use `-T` or `--pr-template` with a unique filename to skip the picker. If
+multiple files share a name, use a repository-relative path such as
+`.bitbucket/pull_request_template.md` or `./pull_request_template.md`.
+
+After resolving the branches and title, bkt opens the selected text in
+`VISUAL` or `EDITOR` (default `vi` or Windows Notepad). Arguments and quoted
+paths are supported, for example `EDITOR="code --wait"`. Clearing the text cancels
+creation. An explicit `--body` or `--description`, even if empty, skips discovery
+and cannot be combined with a template file.
+
+With redirected input or output, `CI` set, or structured output, the command
+skips the picker and editor. Only an explicitly selected template supplies
+the description, and its committed text is submitted unchanged.
+The global `--template` flag formats output independently. For example,
+`bkt pr create -T bugfix.md --template '{{.ID}}'` prints the new ID.
+
+`pr mergeability` reports `mergeable` (`MERGEABLE`, `CONFLICTING`, `UNKNOWN`),
+`mergeStateStatus` (`CLEAN`, `DIRTY`, `BLOCKED`, `UNKNOWN`), and the full Cloud
+checks with their blocking flags. API errors print `UNKNOWN` and exit nonzero.
+`CLEAN` reflects the available checks, which cannot guarantee an actual merge.
+Use `--json --jq '{mergeable, mergeStateStatus}'` to select just the summary.
 
 **Issues.** Atlassian removed Bitbucket Cloud Issues in August 2026, and Data Center never had them; track issues in Jira.
 
@@ -208,6 +244,8 @@ bkt api /repositories --param workspace=myteam --field pagelen=50  # Cloud
 ```
 
 **Output for scripts.** Commands accept `--json`, `--yaml`, `--jq <expr>`, and `--template <go-template>`.
+`--jq` implies JSON when no output format flag is set. If you pass an output
+format flag, select JSON with `--json` or `--format json`.
 
 **Extensions.** `bkt extension install <git-url>` adds a `bkt-<name>` command; `bkt extension exec <name>` runs it.
 

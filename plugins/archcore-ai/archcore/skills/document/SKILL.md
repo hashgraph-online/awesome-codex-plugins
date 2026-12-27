@@ -44,7 +44,7 @@ contract's naming rule still applies. When two slugs qualify, the
 first one wins.
 
 1. IF a document track produces the named type as its own product, THEN enter that track with the type settled: `adr`, `rfc` → decision; `spec`, `doc`, `guide`, `scenario` → describe; `research`, `rnd`, `evidence` → research.
-2. IF no document track produces it as its own product — `rule`, `journey`, `prd`, `idea`, `plan`, `cpat`, `task-type`, `mrd`, `brd`, `urd`, `brs`, `strs`, `syrs`, `srs` — THEN compose it directly per the steps below. A `rule` comes from the decision track only as a cascade member behind an `adr`; a named `rule` needs neither.
+2. IF no document track produces it as its own product — `rule`, `journey`, `prd`, `idea`, `plan`, `cpat`, `task-type`, `mrd`, `brd`, `urd`, `brs`, `strs`, `syrs`, `srs` — THEN compose it directly per the steps below. A `rule` comes from the decision track only as a cascade member behind an `adr`; a named `rule` needs neither. A legacy type is composed as named, and the closing report adds one line: the type is legacy, and `prd` (`syrs`, `srs`: `spec`) now holds that content.
 3. Apply the compatibility file for the type before the first MCP call that names it.
 4. Search `.archcore/` for a local document of that type on the topic; when one exists, offer to update it instead.
 5. Load `skills/_shared/<type>-contract.md` when that file exists, and `skills/_shared/precision-rules.md`.
@@ -132,17 +132,20 @@ resume it per the resume rules in `skills/_shared/gate-contract.md` instead of
 opening a new track; a block this command does not resume follows resume
 rules 8 and 9 there.
 
-If `.archcore/` does not exist, announce initialization in one line and call
-`mcp__archcore__init_project` without asking a question. If `.archcore/` exists
+If the session root holds no `.archcore/`, follow
+`skills/_shared/target-project.md`, section Projects without `.archcore/`: name
+the roots the session recap listed, ask which project to use or whether to
+initialize the session root, and do not call `mcp__archcore__init_project`
+before the answer. If `.archcore/` exists
 but contains no documents, proceed on outer-context grounding and report that
 zero documents were found.
 
 **Global sources.** If a `mcp__archcore__list_documents` /
-`mcp__archcore__search_documents` result has `global: true` / `read_only: true` /
-`source_kind: "global"`, load `skills/_shared/globals.md`. Also load it when a
+`mcp__archcore__search_documents` result has `source_kind: "global"`, load `skills/_shared/globals.md`. Also load it when a
 `search_documents` response's `coverage` names a source other than `"local"` —
 even when `results` is empty: the empty page is exactly where that file's retry
-ladder applies. Never modify a global document and never target one with
+ladder applies. Edit a global document only through its source project, per that
+file's write convention, and never join a local and a global document with
 `add_relation`. Absent any global match, proceed as usual.
 
 ### Step 2: Resolve context

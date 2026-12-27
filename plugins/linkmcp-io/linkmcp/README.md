@@ -4,7 +4,7 @@
 
 LinkMCP is a hosted MCP server for LinkedIn. You connect your LinkedIn account once in the web app. Then your AI assistant can research people and companies, search LinkedIn (also Sales Navigator, with your own seat), read and answer your LinkedIn messages, post, comment and react (as yourself or as a company page that you administer), manage invitations, and find work emails and mobile numbers. There is nothing to install and nothing to run.
 
-[![Start your free 7-day trial](https://img.shields.io/badge/Start%20your%20free%207--day%20trial-005ccc?style=for-the-badge)](https://app.linkmcp.io/?utm_source=github&utm_medium=readme&utm_content=cta-top)
+[![Start your free 7-day trial](https://img.shields.io/badge/Start%20your%20free%207--day%20trial-005ccc?style=for-the-badge)](https://linkmcp.io/?utm_source=github&utm_medium=readme&utm_content=cta-top)
 
 No card. Sign in with an email code or Google. Setup takes about a minute.
 
@@ -26,7 +26,7 @@ https://app.linkmcp.io/api/mcp?ref=github
 
 Transport: Streamable HTTP. Sign-in: OAuth in the browser. If your client cannot do OAuth, send an access key as `Authorization: Bearer <key>`. You create the key in the web app under **API Keys**.
 
-> **What works in the free trial:** profile and company lookups, the posts of people and companies, with their comments and reactions, and email and phone finding. To act as yourself on LinkedIn (people search, inbox, invitations, posting, company pages), subscribe and connect your LinkedIn account once in the web app.
+> **What works in the free trial:** profile and company lookups, the posts of people and companies, with their comments and reactions, keyword searches of LinkedIn posts, and email and phone finding (post search and phone finding are not available in ChatGPT). To act as yourself on LinkedIn (people search, inbox, invitations, posting, company pages), subscribe and connect your LinkedIn account once in the web app.
 
 ### Claude (web and desktop)
 
@@ -205,7 +205,7 @@ follow-ups. Show me each draft before you send anything.
 
 ### What the plugin does with your data
 
-The plugin contains only text, configuration files and a logo. It runs no code on your computer. When your AI uses a LinkMCP tool, your AI client sends the tool input to `https://app.linkmcp.io/api/mcp`, for example a profile URL, a job URL, a post URL, search words or the text of a message or invitation that you approved. LinkMCP gets the data or does the action, and sends back the result. Messages and other actions on LinkedIn use your connected LinkedIn account. Four skills only read data. Three skills can send a LinkedIn message or invitation from your account. Each one asks you to approve the exact text, for one person at a time, before it sends. Privacy policy: [app.linkmcp.io/legal/privacy](https://app.linkmcp.io/legal/privacy).
+The plugin contains only text, configuration files and a logo. It runs no code on your computer. When your AI uses a LinkMCP tool, your AI client sends the tool input to `https://app.linkmcp.io/api/mcp`, for example a profile URL, a job URL, a post URL, search words or the text of a message or invitation that you approved. LinkMCP gets the data or does the action, and sends back the result. Messages and other actions on LinkedIn use your connected LinkedIn account. Four skills only read data. Three skills can send a LinkedIn message or invitation from your account. Each one asks you to approve the exact text, for one person at a time, before it sends. Privacy policy: [linkmcp.io/legal/privacy](https://linkmcp.io/legal/privacy).
 
 If a skill says that the LinkMCP tools are missing, connect the LinkMCP server in your AI client and sign in.
 
@@ -266,14 +266,14 @@ List the LinkedIn company pages that I administer. Draft a post for our page abo
 
 ---
 
-## The 35 tools
+## The 36 tools
 
 Tools marked **trial** work in the free trial. All tools work on every paid plan.
 
 | Category | Tools |
 |---|---|
 | **Profiles and companies** | `linkedin_get_profile` (trial), `linkedin_get_company` (trial, by URL or ID), `linkedin_bulk_get_profiles` (trial), `linkedin_bulk_get_companies` (trial) |
-| **Search** | `linkedin_search_people`, `linkedin_search_sales_navigator`, `linkedin_search_jobs`, `linkedin_get_job` (trial) |
+| **Search** | `linkedin_search_people`, `linkedin_search_sales_navigator`, `linkedin_search_jobs`, `linkedin_get_job` (trial), `linkedin_search_posts` (trial) |
 | **Posts and engagement** | `linkedin_get_person_posts` (trial), `linkedin_get_company_posts` (trial), `linkedin_get_post_comments` (trial), `linkedin_get_nested_comments`, `linkedin_get_post_reactions` (trial) |
 | **Messaging** | `linkedin_list_conversations`, `linkedin_get_conversation_messages`, `linkedin_send_message` (also InMail), `linkedin_mark_conversation_read` |
 | **Connections** | `linkedin_get_connections`, `linkedin_get_shared_connections`, `linkedin_list_connection_requests`, `linkedin_manage_connection_request`, `linkedin_send_connection_request` |
@@ -283,7 +283,7 @@ Tools marked **trial** work in the free trial. All tools work on every paid plan
 | **Contact finding** | `find_email` (trial), `validate_email` (trial), `find_mobile` (trial) |
 | **Utility** | `send_feedback` |
 
-27 tools only read. 8 tools write: send a message, send a connection request, accept, decline or withdraw a connection request, create a post, comment, react, mark a conversation as read, and send feedback. Every tool has a title and a read-only or write annotation, so your client can ask you before a write. Full parameter documentation: [llms-full.txt](https://app.linkmcp.io/llms-full.txt).
+28 tools only read. 8 tools write: send a message, send a connection request, accept, decline or withdraw a connection request, create a post, comment, react, mark a conversation as read, and send feedback. Every tool has a title and a read-only or write annotation, so your client can ask you before a write. Full parameter documentation: [llms-full.txt](https://linkmcp.io/llms-full.txt).
 
 **Company pages:** your AI can post, comment and react as a LinkedIn company page that you administer. It must name the page with `as_page`. Without `as_page`, it acts as you. Actions as a page count toward the same daily limits as your own actions.
 
@@ -296,7 +296,7 @@ Tools marked **trial** work in the free trial. All tools work on every paid plan
 - **Pro:** $49 per month (2.5x the Starter usage). **Max:** $199 per month (25x the Starter usage).
 - Every paid plan includes every tool. Each plan has a monthly usage allowance and a hard cap, so a looping agent cannot run up a bill. Top-up packs cost $10.
 
-Current prices: [app.linkmcp.io/#pricing](https://app.linkmcp.io/#pricing)
+Current prices: [linkmcp.io/#pricing](https://linkmcp.io/#pricing)
 
 ---
 
@@ -307,7 +307,7 @@ How LinkMCP protects your LinkedIn account:
 - Server-side rate limits on every call, and a warm-up limit for connection requests on new or quiet accounts.
 - Your LinkedIn password is not stored. The LinkedIn session runs on dedicated session infrastructure, not in your browser.
 - No bulk scraping and no mass exports. No training on your data.
-- Read [Will my LinkedIn get banned?](https://app.linkmcp.io/guides/will-my-linkedin-get-banned) before you automate at volume.
+- Read [Will my LinkedIn get banned?](https://linkmcp.io/guides/will-my-linkedin-get-banned) before you automate at volume.
 
 As with any tool that acts on LinkedIn for you, a restriction cannot be ruled out completely; these limits keep the risk low.
 
@@ -334,7 +334,7 @@ As with any tool that acts on LinkedIn for you, a restriction cannot be ruled ou
 - [LinkMCP and other LinkedIn MCP options](docs/linkmcp-vs-alternatives.md)
 - [LinkedIn MCP vs Expandi and PhantomBuster](docs/linkedin-mcp-vs-expandi-phantombuster.md)
 - [Will my LinkedIn get banned?](docs/will-my-linkedin-get-banned.md)
-- More guides: [app.linkmcp.io/guides](https://app.linkmcp.io/guides). Docs for LLMs: [llms.txt](https://app.linkmcp.io/llms.txt)
+- More guides: [linkmcp.io/guides](https://linkmcp.io/guides). Docs for LLMs: [llms.txt](https://linkmcp.io/llms.txt)
 
 ## Support
 

@@ -12,7 +12,7 @@ Which composites exist, which of them takes a review scope and which step
 method runs each word are read off the mode table (each composite row's
 ``sequence``), never listed here, so a composite is added by adding its row.
 ``improve-commits`` is ``improve-code``'s sequence behind a commit front door
-(plans/review-commits.md §2.8): its front door resolves the range, writes the
+Its front door resolves the range, writes the
 commit brief that stands in for the plan, and hands :func:`entry_point`
 ``--plan-file <brief> --base-ref <base> --head-ref <head>``. Everything that
 differs for it keys on the row's range positional (:func:`pins_commit_range`)
@@ -21,8 +21,9 @@ or on the brief's ``commit_range`` record, never on its name.
 Every rule both legs follow lives here, once, as a function of the mode word,
 the parsed flags and :class:`Records`, the state read once before step 1:
 
-* :func:`skip_reason` decides whether a step runs (§2.3 of the plan);
-* :func:`step_flags` decides the flags it gets (§2.2);
+* :func:`skip_reason` decides whether a step runs;
+* :func:`step_flags` decides the flags it gets, the one
+  ``--scope-policy`` :func:`scope_policy_choice` resolved included;
 * :func:`continuation_flags` is the command a stop names (row 14);
 * :func:`plan_steps` is the per-step plan with its reasons, for the planner.
 
@@ -39,6 +40,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import copy
 import json
 import os
 import sys
@@ -52,17 +54,24 @@ import check_workflow_prerequisites as prereq
 import full_workflow_orchestrator as fwo
 import modes as mode_table
 
-from . import detach, process_control, status_file
+from . import detach, process_control, scope_policy, scope_policy_runs, status_file
+from . import scope_apply as _scope_apply
 from . import unattended as unattended_mod
 from .cli_common import (
     AGENT_DECIDE_FLAG,
     EXIT_ERROR,
     EXIT_NEEDS_HUMAN,
     EXIT_NOTHING_TO_DO,
+    EXIT_OK,
     LEGACY_AGENT_DECIDE_FLAGS,
+    active_result,
     add_notice,
+    add_scope_policy_argument,
     build_parent_parser,
     dispatcher_prefix,
+    dispatcher_command,
+    record_error,
+    record_next,
 )
 from .output_handler import (
     PHASE_DIRECTORIES,
@@ -70,7 +79,20 @@ from .output_handler import (
     output_dir_path,
     phase_dir_path,
 )
-from .state_manager import StateManager, _parse_completion_time
+from .state_manager import (
+    SCOPED_CHECK_PHASE, StateManager, _parse_completion_time, owed_scoped_check_in_state,
+    predates_review,
+)
+from . import commit_spelling
+from .commit_spelling import step_word
+from .subagent_tasks import WRITE_KIND_BY_PHASE
+from .git_utils import get_project_root
+from .review_diff import REVIEW_SCOPE_FILENAME, read_review_scope
+
+# ``review_orchestrator_base``, ``write_resume`` and ``batch_ledger`` load in
+# the functions that use them: ``status`` and ``util next-command`` import
+# this module to spell a stopped run's continuation and read none of them
+# (tests/test_utils_imports.py ``test_a_reader_path_loads_no_module_its_base_did_not``).
 
 #: The step word of review-plan's advisory consolidation pass. Not a mode and
 #: not in any ``sequence``: it is ``review-plan --consolidate``, run between the
@@ -149,6 +171,35 @@ RUN = "run"
 SKIP = "skip"
 AFTER_REVIEW = "after-review"
 
+#: The prefix of every line a dry run prints (``review_lane.DRY_RUN_PREFIX``).
+DRY_RUN_PREFIX = "[dry-run-subagents]"
+
+
+def dry_run_preview(args: argparse.Namespace) -> bool:
+    """Whether this composite only previews (``--dry-run-subagents``).
+
+    A preview runs the first step that would run, with the flag, and no step
+    after it: each later step needs the real output of the one before
+    (docs/development/workflows.md#a-dry-run-previews-one-step).
+    """
+    return bool(getattr(args, "dry_run_subagents", False))
+
+
+def dry_run_skip_reason(index: str) -> str:
+    """The reason a step after a dry run's previewed step *index* reads."""
+    return f"dry run: previews step {index} only"
+
+
+def dry_run_cascade_note() -> str:
+    """What a dry run says in place of planning a cascade, which it never does:
+    planning a stage records it."""
+    return (
+        f"NOTE: {DRY_RUN_PREFIX} a cascade is not planned by a dry run, since "
+        f"planning a stage records it; this previews one plain round instead, and "
+        f"under --cascade each of its reviewers reviews alone, as one stage, in "
+        f"the order listed."
+    )
+
 
 # ---------------------------------------------------------------------------
 # The row
@@ -177,20 +228,31 @@ def pins_commit_range(mode: str) -> bool:
     Read off the row: its positional is a range (``modes.POS_REVS``), not a
     plan, so its front door resolves the range, records ``commit_range`` in the
     brief's ``state.json`` and synthesises ``--plan-file``, ``--base-ref`` and
-    ``--head-ref`` on every call, a resume included (plans/review-commits.md
-    §2.1). Those three are therefore never the user's: no continuation
+    ``--head-ref`` on every call, a resume included. Those three are therefore never the
+    user's: no continuation
     carries them, and the user reads the steps as the commit modes
     (``commit_spelling.step_word`` keys on the same positional).
     """
     return tuple(_row(mode).positionals) == (mode_table.POS_REVS,)
 
 
+def takes_cascade(mode: str) -> bool:
+    """Whether *mode*'s parser takes ``--cascade``: every composite but a pinned-range one.
+
+    A cascade applies one stage's fixes before the next stage reviews; on a
+    composite whose range a commit front door pins (:func:`pins_commit_range`,
+    improve-commits) a fix commit moves the range's head, so a later stage
+    would review another range. Its parsers refuse the flag as unknown
+    (docs/development/workflows.md#improve-plan-and-improve-code).
+    """
+    return not pins_commit_range(mode)
+
+
 def _step_word(mode: str, word: str) -> str:
     """A sequence word as a line the user reads spells it: the commit mode on a
     composite whose range a front door pins (``review-code`` →
     ``review-commits``), else the word itself (``commit_spelling.step_word``,
-    the row-keyed mapping of plans/review-commits.md §2.8)."""
-    from .commit_spelling import step_word
+    the row-keyed mapping)."""
 
     return step_word(_row(mode).name, word)
 
@@ -220,8 +282,8 @@ def review_phase_for(apply_step: str) -> str:
     ``code-review``); this one lookup is how neither mistake is made. Kept here
     rather than in ``state_manager``, which ``write_batch_scheduler`` imports.
     """
-    from .subagent_tasks import WRITE_KIND_BY_PHASE
-    from .write_batch_scheduler import REVIEW_PHASE_BY_WRITE_KIND
+    # Imported here: `status` and `util next-command` import this module and need none of it.
+    from .write_resume import REVIEW_PHASE_BY_WRITE_KIND
 
     phase = mode_table.phase_for(apply_step)
     return REVIEW_PHASE_BY_WRITE_KIND[WRITE_KIND_BY_PHASE[phase]]
@@ -348,7 +410,8 @@ class Records:
         apply_word_at: That same record's stamp, as recorded.
         apply_predates_review: ``completion_predates(apply, review)``.
         apply_in_progress: ``apply_phase_in_progress``: progress of the review
-            on record, the inferred ``--resume``'s condition.
+            on record (an owed scoped check of that review included), the
+            inferred ``--resume``'s condition.
         requested_scope: The typed ``--files``/``--files-from`` scope, made
             repo-relative by the phase's own reader; ``None`` when no scope flag
             is typed, and for ``--files-from -``, which is never read here.
@@ -364,10 +427,26 @@ class Records:
             (:func:`pins_commit_range`) only: the brief's
             ``commit_range.header_sha256`` differs from the
             ``reviewed_header_sha256`` the review on record answered (a changed
-            ``--focus`` or context plan, plans/review-commits.md §2.4), so the
+            ``--focus`` or context plan), so the
             review starts a new round, as under ``--force``. ``False`` when no
             round has started yet (no ``reviewed_header_sha256``), and on every
             other composite.
+        scope_policy_run: The ``--scope-policy`` an earlier run of this
+            composite recorded and that is still live
+            (``scope_policy_runs.live_run_choice``: no completion or skip of
+            the apply after it), else ``None``.
+        scope_deferrals: How many scope deferrals the review round's
+            ``scope_policy`` record holds (``scope_policy.round_policies``);
+            a typed policy that differs from the one they were made under runs
+            the apply again to offer them (:func:`releases_deferrals`).
+        round_apply_policy: The policy the round's apply last ran under: its
+            recorded ``apply_policy``, else its ``review_policy``; ``None``
+            with no round record.
+        scoped_check_owed: The apply is apply-code-fixes and a full check its
+            scoped batches deferred is on record (``scoped_checks.owed``):
+            the apply runs to settle it, whatever its records say; with
+            ``--resume`` only when that debt is the review's on record now
+            (:attr:`apply_in_progress`).
     """
 
     mode: str
@@ -389,6 +468,11 @@ class Records:
     recorded_base_ref: Optional[str] = None
     consolidation_skip: Optional[str] = None
     header_changed: bool = False
+    scope_policy_run: Optional[str] = None
+    scope_deferrals: int = 0
+    round_apply_policy: Optional[str] = None
+    scope_blockers: int = 0
+    scoped_check_owed: bool = False
 
 
 def _header_changed(mode: str, document: Dict[str, Any]) -> bool:
@@ -459,9 +543,9 @@ def _requested_scope(
     files_from = getattr(args, "files_from", None)
     if not files and files_from is None:
         return None
+    # review-code's orchestrator imports this module (through the commit front
+    # door): a load-time cycle.
     import code_review_orchestrator as review_code
-
-    from .git_utils import get_project_root
 
     root = review_code.review_git_root(get_project_root(str(plan))) or os.getcwd()
     if files_from == "-":
@@ -477,7 +561,6 @@ def _recorded_base_ref(mode: str, plan: Path) -> Optional[str]:
     """The ref the code review on record diffed against, from its manifest."""
     if not _reviews_code(mode):
         return None
-    from .git_utils import REVIEW_SCOPE_FILENAME, read_review_scope
 
     review_dir = phase_dir_path(plan, _row(mode).sequence_phases[0])
     header = read_review_scope(review_dir / REVIEW_SCOPE_FILENAME)
@@ -487,7 +570,7 @@ def _recorded_base_ref(mode: str, plan: Path) -> Optional[str]:
 def _leftover_results(mode: str, review_dir: Path) -> bool:
     """:attr:`Records.leftover_results`: per-model files, no ``grouped.json``.
 
-    Fable review, finding 1 (2026-10-27): a fan-out stopped before grouping (on
+    Fable review, finding 1: a fan-out stopped before grouping (on
     Claude Code, at the background launch's time limit) leaves only per-model
     files. ``--resume`` handed the review step ``--yes`` alone, review-code's
     partial-completion guard refused it (exit 3, "Run: --reaggregate"), and the
@@ -496,6 +579,7 @@ def _leftover_results(mode: str, review_dir: Path) -> bool:
     """
     if not _reviews_code(mode) or (review_dir / "grouped.json").exists():
         return False
+    # Review-code's orchestrator: a load-time cycle, as in :func:`_requested_scope`.
     import code_review_orchestrator as review_code
 
     return bool(review_code.leftover_model_results(review_dir))
@@ -541,6 +625,7 @@ def read_records(
     apply_word, apply_word_at = _newer_apply_record(completed, skipped, apply_phase)
     recorded_scope = None
     if _reviews_code(row.name):
+        # Review-code's orchestrator: a load-time cycle, as in :func:`_requested_scope`.
         from code_review_orchestrator import REVIEW_SCOPE_FILES_KEY
 
         recorded = state.get(REVIEW_SCOPE_FILES_KEY)
@@ -565,6 +650,31 @@ def read_records(
         apply_in_progress=prereq.apply_phase_in_progress(state, apply_phase),
         recorded_scope=recorded_scope,
         header_changed=_header_changed(row.name, document),
+        scoped_check_owed=(
+            apply_phase == SCOPED_CHECK_PHASE
+            and owed_scoped_check_in_state(document) is not None
+        ),
+        **_scope_policy_records(row.name, document, review_phase, apply_phase),
+    )
+
+
+def _scope_policy_records(
+    mode: str, document: Dict[str, Any], review_phase: str, apply_phase: str,
+) -> Dict[str, Any]:
+    """The three scope-policy fields of :class:`Records`, from the raw document."""
+    record = scope_policy.round_record(document, review_phase)
+    round_policy = None
+    deferrals = 0
+    if record is not None:
+        policies = scope_policy.round_policies(document, review_phase)
+        round_policy = policies["apply_policy"] or policies["review_policy"]
+        deferrals = len(policies["deferrals"])
+    return dict(
+        scope_policy_run=scope_policy_runs.live_run_choice(
+            document, mode, ends_with=(apply_phase,)),
+        scope_deferrals=deferrals,
+        round_apply_policy=round_policy,
+        scope_blockers=len(_scope_apply.recorded_blockers(document, apply_phase)),
     )
 
 
@@ -621,9 +731,12 @@ def skip_reason(
 
     An apply runs when, in this order: its review runs (that review will be
     newer than any apply record, so neither leg reads ``state.json`` again
-    after step 1); it is started and not finished; it has neither record; or
-    every record of it predates the review. Otherwise it is passed over with
-    the word of its newer record.
+    after step 1); a full check its scoped batches deferred is owed
+    (:attr:`Records.scoped_check_owed`, docs/development/checks.md#scoped-batch-checks);
+    it is started and not finished; it has neither record; or
+    every record of it predates the review; or a typed ``--scope-policy``
+    releases the round's scope deferrals (:func:`releases_deferrals`).
+    Otherwise it is passed over with the word of its newer record.
     """
     review, apply = _row(mode).sequence
     if step == review:
@@ -635,9 +748,13 @@ def skip_reason(
     if step == apply:
         if skip_reason(mode, review, args, records) is None:
             return None
+        if records.scoped_check_owed:
+            return None
         if records.apply_started or records.apply_word is None:
             return None
         if records.apply_predates_review:
+            return None
+        if releases_deferrals(args, records):
             return None
         return records.apply_word
     raise ValueError(f"{step!r} is not a step of {mode}'s sequence")
@@ -659,6 +776,44 @@ def review_runs(mode: str, args: argparse.Namespace, records: Records) -> bool:
     return skip_reason(mode, _row(mode).sequence[0], args, records) is None
 
 
+def scope_policy_choice(
+    args: argparse.Namespace, records: Records
+) -> Optional[Tuple[str, str]]:
+    """``(policy, source)`` of the user's ``--scope-policy`` for this run, or ``None``.
+
+    The typed flag, else the live choice an earlier run of this composite
+    recorded (:attr:`Records.scope_policy_run`), but never on a new round
+    (:func:`new_round`), which is a new run. Resolved once, from the records
+    read before step 1, so both steps get the same value. ``None`` means the
+    user made no choice: no step is handed the flag, and each resolves from
+    its own review round's record (a new round's default ``expand``, the
+    apply's inherited review policy).
+    """
+    typed = scope_policy.normalize_policy(getattr(args, "scope_policy", None))
+    if typed is not None:
+        return typed, scope_policy.SOURCE_EXPLICIT
+    if records.scope_policy_run and not new_round(args, records):
+        return records.scope_policy_run, scope_policy.SOURCE_CONTINUATION
+    return None
+
+
+def releases_deferrals(args: argparse.Namespace, records: Records) -> bool:
+    """The user's ``expand`` over a completed apply with remaining scope work.
+
+    A completed bounded apply that still holds scope deferrals, or
+    stopped on a scope blocker, is offered them again, never "already
+    complete". The choice is :func:`scope_policy_choice`'s — the typed flag
+    or this composite's live recorded one — so the override survives a later
+    run that omits it. Deferrals and blockers only come from a ``preserve``
+    apply, so ``expand`` is the one policy that releases them
+    (``scope_apply.releases_deferrals`` is the same rule for ``full``).
+    """
+    if not (records.scope_deferrals or records.scope_blockers):
+        return False
+    choice = scope_policy_choice(args, records)
+    return bool(choice) and choice[0] == scope_policy.POLICY_EXPAND
+
+
 def step_flags(
     mode: str, step: str, args: argparse.Namespace, records: Records
 ) -> List[str]:
@@ -667,6 +822,10 @@ def step_flags(
     *step* is a word of ``sequence``, or :data:`CONSOLIDATE`. Never a flag of
     the cross-cutting tail (:func:`cross_cutting_flags`), never ``--detach``
     or an ``--internal-*`` token, and never ``--interactive``.
+
+    Every step gets ``--scope-policy <value>`` right after its ``--yes``
+    when :func:`scope_policy_choice` resolves one, the consolidation pass only
+    when this run's review writes its round; with no choice, no step gets it.
 
     review: ``--yes``; ``--models …``, else ``--quick``; ``--force
     --rerun-all`` on a new round (:func:`new_round`). review-code also gets
@@ -680,6 +839,10 @@ def step_flags(
     file a ``[SKIP]``); and, with no
     scope flag typed, the recorded ``review_scope_files`` when it resumes an
     unfinished review. A stale code review gets no force: it forces itself.
+    A cascade stage's namespace (``args.cascade_stage_file`` set, by
+    ``improve_cascade.derive_stage_args``) adds ``--cascade-stage-file
+    <manifest>`` last, on every review of the stage: the hidden flag that
+    binds the round to the stage (``utils/cascade_provenance.py``).
 
     consolidation: ``--consolidate --yes``.
 
@@ -690,16 +853,20 @@ def step_flags(
     when step 1 is passed over, the one the code review on record used. The
     improve-commits front door passes its pinned base (the empty-tree id on a
     root range) on every call, and ``util improve-steps`` sets the same from
-    ``commit_range``, so on that composite the first branch always answers
-    (plans/review-commits.md §2.8); the rule itself names no mode.
+    ``commit_range``, so on that composite the first branch always answers; the rule
+    itself names no mode.
     """
     row = _row(mode)
     review, apply = row.sequence
     fresh_round = new_round(args, records)
+    policy = scope_policy_runs.forwarded_flags(scope_policy_choice(args, records))
     if step == CONSOLIDATE and review in _CONSOLIDATING_REVIEWS:
-        return ["--consolidate", "--yes"]
+        # The pass belongs to the review round: it gets the policy only when
+        # this run's review writes that round, never over one it passed over.
+        return ["--consolidate", "--yes"] + (
+            policy if review_runs(mode, args, records) else [])
     if step == review:
-        flags = ["--yes"]
+        flags = ["--yes"] + policy
         if getattr(args, "models", None):
             flags += ["--models", *args.models]
         elif getattr(args, "quick", False):
@@ -707,7 +874,7 @@ def step_flags(
         if fresh_round:
             flags += ["--force", "--rerun-all"]
         if review != _SCOPED_REVIEW:
-            return flags
+            return flags + _cascade_stage_flags(args)
         if not fresh_round and (
             scope_changed(mode, args, records)
             or (records.leftover_validation and not records.review_on_record)
@@ -731,9 +898,9 @@ def step_flags(
             flags += ["--base-ref", args.base_ref]
         if getattr(args, "head_ref", None):
             flags += ["--head-ref", args.head_ref]
-        return flags
+        return flags + _cascade_stage_flags(args)
     if step == apply:
-        flags = ["--yes", AGENT_DECIDE_FLAG, "--no-confirm"]
+        flags = ["--yes", AGENT_DECIDE_FLAG, "--no-confirm"] + policy
         passed_over = not review_runs(mode, args, records)
         if passed_over and (getattr(args, "resume", False) or records.apply_in_progress):
             flags += ["--resume"]
@@ -744,6 +911,22 @@ def step_flags(
                 flags += ["--base-ref", records.recorded_base_ref]
         return flags
     raise ValueError(f"no step_flags for step {step!r} of {mode}")
+
+
+def _cascade_stage_flags(args: argparse.Namespace) -> List[str]:
+    """``--cascade-stage-file <manifest>`` for a cascade stage's review, else nothing.
+
+    Only a stage namespace carries ``cascade_stage_file`` (an absolute path:
+    the dispatcher moves the cwd to the repository root), so every flags line
+    outside a cascade is unchanged.
+    """
+    manifest = getattr(args, "cascade_stage_file", None)
+    if not manifest:
+        return []
+    # Imported here: `status` reads this module and never plans a cascade stage.
+    from .cascade_provenance import HIDDEN_FLAG
+
+    return [HIDDEN_FLAG, str(manifest)]
 
 
 def cross_cutting_flags(args: argparse.Namespace, *, include_host: bool = True) -> List[str]:
@@ -770,8 +953,9 @@ def cross_cutting_flags(args: argparse.Namespace, *, include_host: bool = True) 
 def continuation_flags(mode: str, args: argparse.Namespace) -> List[str]:
     """The flags after the plan in the command a stop names (D6 row 14).
 
-    The selectors the user typed (``--models``, ``--quick``, and for
-    improve-code ``--files``, ``--files-from``, ``--base-ref``), never
+    The selectors the user typed (``--models``, ``--quick``,
+    ``--scope-policy``, and for improve-code ``--files``, ``--files-from``,
+    ``--base-ref``), never
     ``--force``, which would start another round, then ``--resume`` once. No
     ``--yes`` (implied) and no cross-cutting flag (a route re-adds its own).
     The recorded ``review_scope_files`` is never carried: the resumed run reads
@@ -789,13 +973,21 @@ def continuation_flags(mode: str, args: argparse.Namespace) -> List[str]:
     one would fail), and are left out; the range itself is the command's
     positional, which :func:`continuation_args` spells as the pinned range.
     ``--focus`` and ``--context-plan`` never reach this parser: the brief
-    inherits them (plans/review-commits.md §2.8, "The continuation").
+    inherits them.
+
+    While a cascade is unfinished the callers pass the user's own namespace
+    with ``cascade`` true, and ``--cascade`` goes right before ``--resume``:
+    the command continues the cascade at its current stage. Never a stage's
+    derived ``--models`` or the frozen selectors, which the record keeps.
     """
     flags: List[str] = []
     if getattr(args, "models", None):
         flags += ["--models", *args.models]
     if getattr(args, "quick", False):
         flags += ["--quick"]
+    typed_policy = scope_policy.normalize_policy(getattr(args, "scope_policy", None))
+    if typed_policy is not None:
+        flags += [scope_policy.FLAG, typed_policy]
     if _reviews_code(mode):
         for path in getattr(args, "files", None) or []:
             flags += ["--files", path]
@@ -804,6 +996,8 @@ def continuation_flags(mode: str, args: argparse.Namespace) -> List[str]:
             flags += ["--files-from", files_from]
         if getattr(args, "base_ref", None) and not pins_commit_range(mode):
             flags += ["--base-ref", args.base_ref]
+    if getattr(args, "cascade", False):
+        flags.append("--cascade")
     flags.append("--resume")
     return flags
 
@@ -830,7 +1024,6 @@ def continuation_args(
     range, which the front door also takes. Every other composite comes back
     as ``(mode, [plan_arg, *flags])``, unchanged.
     """
-    from . import commit_spelling
 
     flags = continuation_flags(mode, args)
     shown = plan if plan_arg is None else plan_arg
@@ -849,7 +1042,6 @@ def continuation_command(
     base: Optional[Path] = None,
 ) -> str:
     """:func:`continuation_args` as the dispatcher command a stop names."""
-    from .cli_common import dispatcher_command
 
     word, rest = continuation_args(mode, plan, args)
     return dispatcher_command(word, *rest, base=base)
@@ -874,20 +1066,27 @@ class ContinuationError(ValueError):
     """A run record's ``replay_flags`` that the composite's parser rejects."""
 
 
-def recorded_continuation(mode: str, replay_flags: Optional[Sequence[str]]) -> List[str]:
+def recorded_continuation(
+    mode: str, replay_flags: Optional[Sequence[str]], *, cascade: bool = False,
+) -> List[str]:
     """:func:`continuation_flags` of a run record's ``replay_flags``.
 
     Parsed with the composite's own parser, so the continuation of a detached
     run is the row-14 command its worker printed. ``--resume`` alone when there
     is no record (a foreground run writes none). Raises
     :class:`ContinuationError` when the recorded flags do not parse, and prints
-    nothing.
+    nothing. With *cascade* (an unfinished cascade on record, which the
+    readers ask ``improve_cascade.cascade_status`` about) the namespace gets
+    ``cascade`` true, so the command carries ``--cascade`` as the run's own
+    continuation does, whether or not the recorded flags held it.
     """
-    if not replay_flags:
-        return ["--resume"]
-    args = build_parser(mode, raising=True).parse_args(
-        ["--plan-file", "-", *[str(flag) for flag in replay_flags]]
+    args = (
+        build_parser(mode, raising=True).parse_args(
+            ["--plan-file", "-", *[str(flag) for flag in replay_flags]])
+        if replay_flags else argparse.Namespace()
     )
+    if cascade:
+        args.cascade = True
     return continuation_flags(mode, args)
 
 
@@ -962,6 +1161,14 @@ def _apply_reason(mode: str, args: argparse.Namespace, records: Records) -> str:
         return "apply in progress for this review"
     if records.apply_word is None:
         return "review not applied yet"
+    if releases_deferrals(args, records):
+        parts = []
+        if records.scope_deferrals:
+            parts.append(f"{records.scope_deferrals} scope deferral(s)")
+        if records.scope_blockers:
+            parts.append(f"{records.scope_blockers} scope blocker(s)")
+        return (f"{' and '.join(parts)} to reconsider under "
+                f"{scope_policy.FLAG} {scope_policy.POLICY_EXPAND}")
     return "review newer than the last apply"
 
 
@@ -977,7 +1184,11 @@ def plan_steps(mode: str, args: argparse.Namespace, records: Records) -> List[St
     disk when step 1 is passed over, and reads ``after-review`` when it runs,
     because the files it would read are the previous round's until the review
     rewrites them. Under ``[ALREADY_COMPLETE]`` (every step passed over) there
-    is no ``1b``.
+    is no ``1b``. A cascade stage's namespace (``cascade_stage_file`` set)
+    plans ``1b`` as ``skip (cascade)``: the per-round table is the cascade's
+    summary, and the pass can still be run by hand on the live review. Under
+    ``--dry-run-subagents`` every step after the first ``run`` one reads
+    ``skip (dry run: previews step <i> only)`` (:func:`_dry_run_plan`).
     """
     row = _row(mode)
     review, apply = row.sequence
@@ -987,6 +1198,9 @@ def plan_steps(mode: str, args: argparse.Namespace, records: Records) -> List[St
         flags = tuple(step_flags(mode, word, args, records))
         if word == CONSOLIDATE:
             if finished:
+                continue
+            if getattr(args, "cascade_stage_file", None):
+                plans.append(StepPlan(index, word, SKIP, "cascade", False, flags))
                 continue
             if review_runs(mode, args, records):
                 plans.append(StepPlan(index, word, AFTER_REVIEW,
@@ -1020,7 +1234,29 @@ def plan_steps(mode: str, args: argparse.Namespace, records: Records) -> List[St
             else:
                 plans.append(StepPlan(index, word, RUN,
                                       _apply_reason(mode, args, records), False, flags))
+    if dry_run_preview(args):
+        return _dry_run_plan(plans)
     return plans
+
+
+def _dry_run_plan(plans: List[StepPlan]) -> List[StepPlan]:
+    """*plans* with every step after the first ``run`` one passed over.
+
+    A dry run previews one step, the first that runs: each later step (the
+    consolidation pass after a review, the apply after its review) needs the
+    real output of the one before, which a preview does not produce.
+    """
+    first = next((plan for plan in plans if plan.decision == RUN), None)
+    if first is None:
+        return plans
+    at = plans.index(first)
+    return plans[:at + 1] + [
+        plan if plan.decision == SKIP else StepPlan(
+            plan.index, plan.step, SKIP, dry_run_skip_reason(first.index),
+            False, plan.flags,
+        )
+        for plan in plans[at + 1:]
+    ]
 
 
 # ---------------------------------------------------------------------------
@@ -1086,6 +1322,7 @@ def scope_changed_line(mode: str, records: Records) -> str:
     """``[IMPROVE_SCOPE_CHANGED]``: the scope on record, and the one typed."""
     recorded = records.recorded_scope
     if recorded:
+        # Review-code's orchestrator: a load-time cycle, as in :func:`_requested_scope`.
         from code_review_orchestrator import REVIEW_SCOPE_FILES_KEY
 
         then = (
@@ -1129,6 +1366,7 @@ def scope_notices(mode: str, args: argparse.Namespace, records: Records) -> List
 
 def files_from_stdin_refusal() -> str:
     """The ``ERROR:`` line review-code prints for ``-`` under ``--detach``."""
+    # Review-code's orchestrator: a load-time cycle, as in :func:`_requested_scope`.
     from code_review_orchestrator import FILES_FROM_STDIN_DETACHED
 
     return f"ERROR: {FILES_FROM_STDIN_DETACHED}"
@@ -1138,6 +1376,7 @@ def is_scope_files_error(exc: BaseException) -> bool:
     """Whether *exc* is review-code's ``ScopeFilesError`` (imported only to ask)."""
     if not isinstance(exc, ValueError):
         return False
+    # Review-code's orchestrator: a load-time cycle, as in :func:`_requested_scope`.
     from code_review_orchestrator import ScopeFilesError
 
     return isinstance(exc, ScopeFilesError)
@@ -1158,7 +1397,7 @@ def state_read_error_line(mode: str, exc: StateReadError) -> str:
 
 
 # ---------------------------------------------------------------------------
-# A live run is refused, never joined (§2.5)
+# A live run is refused, never joined
 # ---------------------------------------------------------------------------
 
 @dataclass(frozen=True)
@@ -1201,8 +1440,7 @@ def _age_of(run: Dict[str, Any]) -> Optional[float]:
 #: Phase-dir locks this process already holds for the composite it runs, by
 #: lock path (:func:`_held_key`). Set only inside :func:`holding`: the
 #: improve-commits front door's code-review lock, which it holds through
-#: :func:`entry_point` (plans/review-commits.md §2.1, "It holds the lock
-#: through the fronted phase's main").
+#: :func:`entry_point`.
 _HELD_LOCKS: Dict[str, process_control.PhaseLock] = {}
 
 
@@ -1402,10 +1640,11 @@ def build_parser(mode: str, *, raising: bool = False) -> argparse.ArgumentParser
     A composite whose range a front door pins (:func:`pins_commit_range`,
     improve-commits) also takes ``--head-ref`` and the hidden
     ``--commit-stage``: only its front door passes them, with ``--plan-file``
-    and ``--base-ref`` (plans/review-commits.md §2.5, "Which parsers take
-    ``--head-ref``"). On improve-code ``--head-ref`` stays argparse's usage
+    and ``--base-ref``. On improve-code ``--head-ref`` stays argparse's usage
     error. ``--focus`` and ``--context-plan`` are the front door's and never
-    reach this parser. Its help names the steps as the commit modes.
+    reach this parser. Its help names the steps as the commit modes. Every
+    other composite takes ``--cascade`` (:func:`takes_cascade`); on the pinned
+    one it stays argparse's usage error.
     """
     row = _row(mode)
     review, apply = row.sequence
@@ -1422,6 +1661,7 @@ def build_parser(mode: str, *, raising: bool = False) -> argparse.ArgumentParser
             "    scope flags --files and --files-from; the range's --base-ref and",
             "    --head-ref come from the front door",
             f"  {shown_apply}: --yes --agent-decide --no-confirm, plus the range's base",
+            "  both: --scope-policy when one is typed (or kept from a stopped run)",
             "",
             "Re-running continues where the last run stopped; a finished run exits 2",
             "with [ALREADY_COMPLETE]. --force, or another --focus or --context-plan,",
@@ -1448,6 +1688,7 @@ def build_parser(mode: str, *, raising: bool = False) -> argparse.ArgumentParser
             f"  {apply}: --yes --agent-decide --no-confirm"
             + (", plus --base-ref" if scoped else "")
         )
+        lines.append("  both: --scope-policy when one is typed (or kept from a stopped run)")
         lines += [
             "",
             "Re-running continues where the last run stopped; a finished run exits 2",
@@ -1498,6 +1739,15 @@ def build_parser(mode: str, *, raising: bool = False) -> argparse.ArgumentParser
         help=f"Start a new review round: {review} again with every model "
              f"(--force --rerun-all), then {apply} of its findings.",
     )
+    if takes_cascade(row.name):
+        parser.add_argument(
+            "--cascade",
+            action="store_true",
+            help=f"One round per model, in the resolved model order (put the "
+                 f"cheapest first): {review} with that model alone, then {apply}, "
+                 f"before the next model reviews the result. Re-running continues "
+                 f"the cascade; --force --cascade starts a new one.",
+        )
     if scoped:
         parser.add_argument(
             "--files",
@@ -1532,6 +1782,7 @@ def build_parser(mode: str, *, raising: bool = False) -> argparse.ArgumentParser
             help="The range's head, which the front door passes on every call: "
                  "the commit the review reads (review-code --head-ref).",
         )
+    add_scope_policy_argument(parser, role="composite")
     parser.add_argument(
         AGENT_DECIDE_FLAG,
         *LEGACY_AGENT_DECIDE_FLAGS,
@@ -1546,7 +1797,7 @@ def build_parser(mode: str, *, raising: bool = False) -> argparse.ArgumentParser
         help="Accepted and implied: nothing is confirmed in an unattended run.",
     )
     if pinned:
-        # The front door's `--detach` stage (plans/review-commits.md §2.1),
+        # The front door's `--detach` stage,
         # applied by the composite's worker right after its run-dir lock.
         parser.add_argument("--commit-stage", dest="commit_stage", default=None,
                             help=argparse.SUPPRESS)
@@ -1574,6 +1825,85 @@ class _Finished:
 FINISHED = _Finished()
 
 
+@dataclass(frozen=True)
+class CascadeFinished:
+    """:func:`preflight`'s answer when a finished cascade's command is typed again.
+
+    The caller prints :attr:`line` (``[ALREADY_COMPLETE] cascade finished at
+    <time> (<n> stages); --force --cascade starts a new one``) on stdout,
+    records it as the result's notice, and exits :attr:`code` (2) before any
+    detach boundary, writing nothing, exactly as for :data:`FINISHED`.
+    """
+
+    line: str
+    code: int = EXIT_NOTHING_TO_DO
+
+
+def safety_checks(
+    mode: str,
+    plan_path: Union[str, Path],
+    records: Callable[[], Records],
+    *,
+    skip_own_run_dir: bool,
+) -> Optional[int]:
+    """The checks that come before any completion answer, cascade or not; ``None`` to go on.
+
+    A live owner first (exit 3): a live run's records are still moving, so no
+    answer read from them stands. Then *records* (a ``state.json`` that cannot
+    be read is exit 3, a scope that cannot be read exit 1). Each refusal
+    prints its own line and writes nothing.
+    """
+    owner = live_owner(mode, plan_path, skip_own_run_dir=skip_own_run_dir)
+    if owner is not None:
+        return unattended_mod.fail_closed(live_owner_refusal(mode, owner))
+    try:
+        records()
+    except StateReadError as exc:
+        return unattended_mod.fail_closed(state_read_error_line(mode, exc))
+    except ValueError as exc:
+        if not is_scope_files_error(exc):
+            raise
+        print(scope_error_line(exc), file=sys.stderr)
+        return EXIT_ERROR
+    return None
+
+
+def completion(
+    mode: str,
+    plan_path: Union[str, Path],
+    args: argparse.Namespace,
+    records: Callable[[], Records],
+) -> Union[None, int, _Finished, CascadeFinished]:
+    """Whether there is anything to do: ``None`` (go on), or the answer that ends the run.
+
+    Without a cascade it is :func:`nothing_to_do` → :data:`FINISHED`. When a
+    cascade decides the run (``--cascade`` typed, or an unfinished cascade on
+    record: ``improve_cascade.applies``), ``improve_cascade.peek`` answers
+    instead: a finished cascade's command typed again is
+    :class:`CascadeFinished`; stages to run, or a close-out owed, go on,
+    though the plain rules would read the files between two stages as
+    finished; a refusal (``[CASCADE_CONFLICT]``, ``--files-from -``, a
+    record that cannot be read) is printed and its exit code returned. A
+    ``peek`` that finds no cascade run (``--force`` alone over an unfinished
+    one) falls back to the plain rules. Read-only either way
+    (docs/development/workflows.md#improve-plan-and-improve-code).
+    """
+    if takes_cascade(mode):
+        # Imported here: the cascade module imports this one (a load-time cycle).
+        from . import improve_cascade
+
+        try:
+            if improve_cascade.applies(plan_path, mode, args):
+                peeked = improve_cascade.peek(plan_path, mode, args)
+                if peeked.kind == "complete":
+                    return CascadeFinished(peeked.lines[0])
+                if peeked.kind == "work":
+                    return None
+        except improve_cascade.CascadeRefusal as exc:
+            return improve_cascade.refusal_exit(exc)
+    return FINISHED if nothing_to_do(mode, args, records()) else None
+
+
 def preflight(
     mode: str,
     plan_path: Union[str, Path],
@@ -1582,37 +1912,86 @@ def preflight(
     *,
     skip_own_run_dir: bool,
     detached: bool,
-) -> Union[None, int, _Finished]:
+) -> Union[None, int, _Finished, CascadeFinished]:
     """The checks before any step, in the order both legs make them.
 
-    A live owner first (exit 3): a live run's records are still moving, so no
-    answer read from them stands. Then *records* (a ``state.json`` that cannot
-    be read is exit 3, a scope that cannot be read exit 1) and nothing to do
-    (:data:`FINISHED`). Then ``--files-from -`` for a review that runs and
-    cannot read the caller's stdin (exit 1). ``None`` to go on.
+    :func:`safety_checks` first (a live owner, then *records*), then
+    :func:`completion` (:data:`FINISHED`, or under a cascade
+    :class:`CascadeFinished` or a refusal's exit code), then ``--files-from
+    -`` for a review that runs and cannot read the caller's stdin (exit 1).
+    ``None`` to go on. Without a cascade the answers and their order are
+    the ones the composites always gave.
 
     The entry point asks it before its detach boundary and before it builds
     the workflow; a detached worker's :meth:`ImproveWorkflow.run` asks it again
-    as the backstop. Each refusal prints its own line and writes nothing.
+    as the backstop, and ``util improve-steps`` asks it too. Each refusal
+    prints its own line and writes nothing; a :class:`CascadeFinished` is the
+    caller's to print.
     """
-    owner = live_owner(mode, plan_path, skip_own_run_dir=skip_own_run_dir)
-    if owner is not None:
-        return unattended_mod.fail_closed(live_owner_refusal(mode, owner))
-    try:
-        finished = nothing_to_do(mode, args, records())
-    except StateReadError as exc:
-        return unattended_mod.fail_closed(state_read_error_line(mode, exc))
-    except ValueError as exc:
-        if not is_scope_files_error(exc):
-            raise
-        print(scope_error_line(exc), file=sys.stderr)
-        return EXIT_ERROR
-    if finished:
-        return FINISHED
+    refused = safety_checks(mode, plan_path, records, skip_own_run_dir=skip_own_run_dir)
+    if refused is not None:
+        return refused
+    answer = completion(mode, plan_path, args, records)
+    if answer is not None:
+        return answer
     if files_from_stdin_refused(args, review_runs(mode, args, records()), detached):
         print(files_from_stdin_refusal(), file=sys.stderr)
         return EXIT_ERROR
     return None
+
+
+#: The top-level views a cascade dir holds beside its stage dirs
+#: (``cascade_archive.render_summary`` writes both at every close-out).
+_CASCADE_LEDGER_VIEW = "ledger.md"
+
+#: The progress record's ``current_phase`` and ``failed_phase`` when the
+#: cascade itself refused to go on between two stages (no phase failed).
+_CASCADE_PROGRESS = "cascade"
+
+
+@dataclass
+class _CascadeView:
+    """What the executor's report and continuation need of the cascade it runs.
+
+    *stage* and *model* are the last stage this process ran (``None`` when it
+    ran none: a finished cascade's command typed again, or a run that only
+    closed out a stage an earlier run finished); *finished* is set once the
+    cascade is recorded finished, after which no continuation carries
+    ``--cascade``.
+    """
+
+    cascade_id: str
+    cascade_dir: Path
+    of: int
+    summary_path: Path
+    stage: Optional[int] = None
+    model: Optional[str] = None
+    finished: bool = False
+
+    def table(self) -> List[str]:
+        """``summary.md`` as written, without its ``#`` heading; empty when
+        no close-out has written it yet. Never recounted here: the table is
+        the archive's (``cascade_archive.render_summary``)."""
+        try:
+            lines = self.summary_path.read_text(encoding="utf-8").splitlines()
+        except (OSError, UnicodeDecodeError):
+            return []
+        if lines and lines[0].startswith("# "):
+            lines = lines[1:]
+        while lines and not lines[0].strip():
+            lines = lines[1:]
+        while lines and not lines[-1].strip():
+            lines = lines[:-1]
+        return lines
+
+    def files(self) -> List[Path]:
+        """``summary.md``, the top-level ``ledger.md`` and the stage dirs, in that order."""
+        # Imported here: the ledger module is the writer's, and a report reads one name of it.
+        from .cascade_ledger import stage_dir
+
+        return [self.summary_path, self.cascade_dir / _CASCADE_LEDGER_VIEW] + [
+            stage_dir(self.cascade_dir, index) for index in range(1, self.of + 1)
+        ]
 
 
 class ImproveWorkflow(fwo.FullWorkflow):
@@ -1625,6 +2004,12 @@ class ImproveWorkflow(fwo.FullWorkflow):
     :class:`Records` once per process, at the first question, and answers every
     later one from that read; *records* hands it a read the entry point already
     made, and *checked* says that read already passed :func:`preflight`.
+
+    Under ``--cascade`` (:meth:`run_cascade`) the same steps run once per
+    stage, each planned from the stage's derived namespace
+    (:attr:`args_for_stage`, ``improve_cascade.derive_stage_args``) and a
+    fresh :class:`Records` read; every read of the invocation's flags that
+    decides a step goes through :meth:`planning_args`.
     """
 
     def __init__(
@@ -1646,16 +2031,36 @@ class ImproveWorkflow(fwo.FullWorkflow):
         self._records: Optional[Records] = records
         self._checked = checked
         self._announced = False
+        #: The running cascade stage's namespace, or ``None`` outside a
+        #: cascade stage (:meth:`planning_args`).
+        self.args_for_stage: Optional[argparse.Namespace] = None
+        #: The cascade this run drives or reports, once one is known.
+        self._cascade: Optional[_CascadeView] = None
+        #: ``[CASCADE_STAGE_SKIPPED]`` lines this run printed, for the result
+        #: line's notice at the end (each stage starts its notice over).
+        self._cascade_notices: List[str] = []
+        #: The result line's artifacts before the first stage, which each
+        #: stage starts from again.
+        self._artifacts_before: List[str] = []
 
     # -- what both legs plan from -----------------------------------------
+    def planning_args(self) -> argparse.Namespace:
+        """The namespace every step decision reads: the running cascade
+        stage's (:attr:`args_for_stage`), else the invocation's own."""
+        return self.args_for_stage if self.args_for_stage is not None else self.args
+
     @property
     def records(self) -> Records:
         if self._records is None:
-            self._records = read_records(self.row.name, self.plan_path, self.args)
+            self._records = read_records(self.row.name, self.plan_path, self.planning_args())
         return self._records
 
     def review_runs(self) -> bool:
-        return review_runs(self.row.name, self.args, self.records)
+        return review_runs(self.row.name, self.planning_args(), self.records)
+
+    def _resolve_scope_policy(self) -> Optional[Tuple[str, str]]:
+        """:func:`scope_policy_choice` on the records both legs plan from."""
+        return scope_policy_choice(self.planning_args(), self.records)
 
     # -- the hooks -----------------------------------------------------------
     def steps(self) -> List[fwo.Step]:
@@ -1680,22 +2085,34 @@ class ImproveWorkflow(fwo.FullWorkflow):
         return steps
 
     def step_argv(self, step: str) -> List[str]:
-        return step_flags(self.row.name, step, self.args, self.records) + (
-            cross_cutting_flags(self.args)
+        args = self.planning_args()
+        return step_flags(self.row.name, step, args, self.records) + (
+            cross_cutting_flags(args)
         )
 
     def skip_reason(self, step: fwo.Step) -> Optional[str]:
         word = dict(zip(self.row.sequence_phases, self.row.sequence)).get(step.phase)
         if word is None:
             return None
-        return skip_reason(self.row.name, word, self.args, self.records)
+        return skip_reason(self.row.name, word, self.planning_args(), self.records)
 
     def nothing_to_do(self) -> bool:
-        return nothing_to_do(self.row.name, self.args, self.records)
+        return nothing_to_do(self.row.name, self.planning_args(), self.records)
+
+    def _continuation_args(self) -> argparse.Namespace:
+        """The namespace the row-14 command is spelled from: the user's own,
+        with ``cascade`` set while this run's cascade is unfinished, so the
+        command continues it. Never a stage's namespace: no stage ``--models``,
+        no frozen selector, and (as always) no ``--force``."""
+        if self._cascade is None or self._cascade.finished:
+            return self.args
+        args = copy.copy(self.args)
+        args.cascade = True
+        return args
 
     def resume_flags(self) -> List[str]:
         """:func:`continuation_flags`: never a flag the front door synthesised."""
-        return continuation_flags(self.row.name, self.args)
+        return continuation_flags(self.row.name, self._continuation_args())
 
     def resume_command(self) -> str:
         """The row-14 command in the composite's own spelling (:func:`continuation_command`).
@@ -1706,7 +2123,7 @@ class ImproveWorkflow(fwo.FullWorkflow):
         brief's ``commit_range`` (``--improve-commits <base12>..<head12>
         --resume``), never the brief path the front door handed this run.
         """
-        return continuation_command(self.row.name, self.plan_path, self.args)
+        return continuation_command(self.row.name, self.plan_path, self._continuation_args())
 
     def _phase_failed(self, step: fwo.Step, detail: str, code: Optional[int]) -> int:
         """``full``'s row-14 stop, then :func:`continuation_stdin_note` for a stop in the review.
@@ -1716,8 +2133,8 @@ class ImproveWorkflow(fwo.FullWorkflow):
         an improve-commits stop names ``apply-commit-fixes``; the command is
         built by ``FullWorkflow._phase_failed`` from :meth:`resume_flags`,
         which carries none of the front door's flags, and the commit spelling
-        of its plan argument is that method's hook (plans/review-commits.md
-        §2.8); :meth:`resume_command` is the command it must come to.
+        of its plan argument is that method's hook; :meth:`resume_command` is the
+        command it must come to.
         """
         exit_code = super()._phase_failed(step, detail, code)
         if step.phase == self.row.sequence_phases[0]:
@@ -1738,6 +2155,18 @@ class ImproveWorkflow(fwo.FullWorkflow):
         """
         code = self.run_mode("apply-code-fixes", self.step_argv("apply-code-fixes"))
         return self._verify("apply-code-fixes", code)
+
+    def step_consolidate(self) -> Tuple[str, str, Optional[int]]:
+        """``full``'s consolidation step, passed over in a cascade stage.
+
+        A cascade stage's namespace (``cascade_stage_file`` set) skips the
+        pass, as :func:`plan_steps` plans step 1b ``skip (cascade)``: the
+        per-round table is the cascade's summary, and the pass can still be
+        run by hand on the live review. Every other run is ``full``'s step.
+        """
+        if getattr(self.planning_args(), "cascade_stage_file", None):
+            return fwo.SKIPPED, "cascade", None
+        return super().step_consolidate()
 
     # -- the step lock ---------------------------------------------------------
     def _step_lock_payload(self, mode_word: str) -> Dict[str, Any]:
@@ -1815,7 +2244,7 @@ class ImproveWorkflow(fwo.FullWorkflow):
         if self._announced:
             return
         self._announced = True
-        for line in scope_notices(self.row.name, self.args, self.records):
+        for line in scope_notices(self.row.name, self.planning_args(), self.records):
             print(line)
 
     def already_complete(self) -> int:
@@ -1827,6 +2256,26 @@ class ImproveWorkflow(fwo.FullWorkflow):
         self.print_report()
         return EXIT_NOTHING_TO_DO
 
+    def cascade_finished(self, answer: CascadeFinished) -> int:
+        """A finished cascade's command typed again: its line, the summary
+        with the cascade's table, exit 2; nothing launched, nothing written."""
+        # Imported here: the cascade module imports this one (a load-time cycle).
+        from . import improve_cascade
+
+        try:
+            current = improve_cascade.load_current(self.plan_path, self.row.name)
+        except improve_cascade.CascadeRefusal:
+            current = None
+        if current is not None:
+            self._cascade = _CascadeView(
+                cascade_id=current.cascade_id, cascade_dir=current.cascade_dir,
+                of=current.of, summary_path=current.summary_path, finished=True,
+            )
+        print(answer.line)
+        add_notice(answer.line)
+        self.print_report()
+        return answer.code
+
     def run(self) -> int:
         """The backstops, then ``full``'s loop over this composite's steps.
 
@@ -1834,7 +2283,9 @@ class ImproveWorkflow(fwo.FullWorkflow):
         must claim its run dir first), and the state can have moved since the
         invoker made them: a standalone apply finished, or a newer implement
         left the code review stale. So it asks them here, skipping the run dir
-        it holds.
+        it holds. When a cascade decides the run (``--cascade`` typed, or an
+        unfinished one on record) the steps run once per stage
+        (:meth:`run_cascade`).
         """
         if not self._checked:
             worker = bool(getattr(self.args, "internal_worker", False))
@@ -1844,19 +2295,301 @@ class ImproveWorkflow(fwo.FullWorkflow):
             )
             if outcome is FINISHED:
                 return self.already_complete()
+            if isinstance(outcome, CascadeFinished):
+                return self.cascade_finished(outcome)
             if outcome is not None:
                 return outcome
             self._checked = True
+        if dry_run_preview(self.args):
+            return self.run_preview()
+        if takes_cascade(self.row.name):
+            # Imported here: the cascade module imports this one (a load-time cycle).
+            from . import improve_cascade
+
+            try:
+                cascade = improve_cascade.applies(self.plan_path, self.row.name, self.args)
+            except improve_cascade.CascadeRefusal as exc:
+                return improve_cascade.refusal_exit(exc)
+            if cascade:
+                return self.run_cascade()
         self.announce()
         return super().run()
 
+    # -- the dry run ----------------------------------------------------------------
+    def run_preview(self) -> int:
+        """``--dry-run-subagents``: preview the first step that would run, then stop.
+
+        The step is :func:`plan_steps`' first ``run`` one, the plan ``util
+        improve-steps`` prints on the native leg, run in this process with its
+        own flags, ``--dry-run-subagents`` among them, so it previews as that
+        phase run alone does: a review prints its reviewer plan and calls no
+        model, an apply renders its batches. No later step runs, since each
+        needs the real output of the one before; a cascade is never planned,
+        since planning a stage records it. Nothing is recorded: no progress,
+        no scope-policy choice, no row-14 stop. Exit 0 once the step
+        previewed, or the step's own exit when it refused
+        (docs/development/workflows.md#a-dry-run-previews-one-step).
+        """
+        mode = self.row.name
+        print(f"{DRY_RUN_PREFIX} {mode}: preview only. No model is called and "
+              f"nothing is recorded: the first step that would run previews its "
+              f"own dispatches, and no later step runs.")
+        if takes_cascade(mode):
+            # Imported here: the cascade module imports this one (a load-time cycle).
+            from . import improve_cascade
+
+            try:
+                cascading = improve_cascade.applies(self.plan_path, mode, self.args)
+            except improve_cascade.CascadeRefusal as exc:
+                return improve_cascade.refusal_exit(exc)
+            if cascading:
+                print(dry_run_cascade_note())
+        self.announce()
+        plans = plan_steps(mode, self.planning_args(), self.records)
+        for plan in plans:
+            name = "consolidation" if plan.step == CONSOLIDATE else _step_word(mode, plan.step)
+            said = f" ({plan.reason})" if plan.reason else ""
+            print(f"  Step {plan.index}: {name} {plan.decision}{said}")
+        first = next((plan for plan in plans if plan.decision == RUN), None)
+        if first is None:  # pragma: no cover - preflight answers a finished run first
+            return self.already_complete()
+        # The consolidation pass is review-plan's `--consolidate`, which
+        # previews its batches without writing them
+        # (`review_plan_orchestrator.consolidation_preview`).
+        word = self.row.sequence[0] if first.step == CONSOLIDATE else first.step
+        name = "consolidation" if first.step == CONSOLIDATE else _step_word(mode, word)
+        print(f"\n=== Step {first.index}: {name} (preview) ===")
+        code = self.run_mode(word, self.step_argv(first.step))
+        if code not in (EXIT_OK, EXIT_NOTHING_TO_DO):
+            print(f"{DRY_RUN_PREFIX} {mode}: step {first.index}'s preview stopped "
+                  f"with exit {code}; its own output above says why. Nothing was "
+                  f"recorded.", file=sys.stderr)
+            return code
+        line = (f"{DRY_RUN_PREFIX} {mode}: previewed step {first.index} "
+                f"({name}); no later step was previewed or run, "
+                f"and nothing was recorded. Run the same command without "
+                f"--dry-run-subagents to run it for real.")
+        print(f"\n{line}")
+        add_notice(f"{mode} previewed step {first.index} ({name}) "
+                   f"only; no later step ran.")
+        record_next(None)
+        return EXIT_OK
+
+    # -- the cascade --------------------------------------------------------------
+    def run_cascade(self) -> int:
+        """One pass of the composite's steps per cascade stage, then one report.
+
+        ``improve_cascade.advance`` is asked first with the user's flags (it
+        may start, continue or abandon a cascade), then after each stage,
+        bound to the cascade's id and to the stage it ran (``after_stage``:
+        a stage still open is ``StageNotFinished``, never the same stage
+        handed out again, so the loop cannot run one stage over and over),
+        to close the stage out and hand back the next; a refusal there stops
+        with the cascade's continuation (:meth:`_cascade_refused`). Each
+        stage plans from its own namespace and records
+        (:meth:`_begin_stage`) and runs :meth:`run_steps`; a step that fails
+        is reported once, at row 14 with a continuation carrying
+        ``--cascade`` (:meth:`_cascade_stopped`), except a middle stage's
+        review that produced no result, which the next ``advance`` records
+        skipped (:meth:`_skips_zero_result_stage`). ``--force`` without
+        ``--cascade`` over an unfinished cascade abandons it there
+        (``NotACascade``) and runs today's single round. The contract:
+        docs/development/workflows.md, "A cascade (``--cascade``)".
+        """
+        # Imported here: the cascade module imports this one (a load-time cycle).
+        from . import improve_cascade
+
+        mode = self.row.name
+        try:
+            plan = improve_cascade.advance(self.plan_path, mode, self.args, initial=True)
+        except improve_cascade.CascadeRefusal as exc:
+            return improve_cascade.refusal_exit(exc)
+        if isinstance(plan, improve_cascade.NotACascade):
+            for line in plan.notices:
+                print(line)
+            self.announce()
+            return super().run()
+        if isinstance(plan, improve_cascade.Complete):
+            finished = [line for line in plan.notices
+                        if line.startswith(improve_cascade.ALREADY_COMPLETE_MARKER)]
+            if finished:
+                # Finished between the check before the boundary and here.
+                return self.cascade_finished(CascadeFinished(finished[0]))
+        self._cascade = _CascadeView(cascade_id=plan.cascade_id, cascade_dir=plan.cascade_dir,
+                                     of=plan.of, summary_path=plan.summary_path)
+        ctx = active_result()
+        self._artifacts_before = list(ctx.artifacts) if ctx is not None else []
+        while isinstance(plan, improve_cascade.StagePlan):
+            self._print_cascade_notices(plan.notices)
+            self._begin_stage(plan)
+            failed = self.run_steps()
+            if failed is not None:
+                step, detail, code = failed
+                if not self._skips_zero_result_stage(plan, step):
+                    return self._cascade_stopped(step, detail, code)
+            try:
+                plan = improve_cascade.advance(self.plan_path, mode, self.args, initial=False,
+                                               cascade_id=plan.cascade_id,
+                                               after_stage=plan.stage)
+            except improve_cascade.CascadeRefusal as exc:
+                return self._cascade_refused(exc)
+        self._print_cascade_notices(plan.notices)
+        return self._cascade_complete()
+
+    def _print_cascade_notices(self, notices: Sequence[str]) -> None:
+        """Print ``advance``'s lines; a skipped stage's also joins the result's notice."""
+        # Imported here: the cascade module imports this one (a load-time cycle).
+        from .improve_cascade import SKIPPED_MARKER
+
+        for line in notices:
+            print(line)
+            if line.startswith(SKIPPED_MARKER):
+                self._cascade_notices.append(line)
+
+    def _begin_stage(self, plan: Any) -> None:
+        """Plan the stage from its own namespace, with nothing carried from the last.
+
+        The stage's namespace answers every step decision
+        (:meth:`planning_args`); :class:`Records` and the scope-policy choice
+        are read again for it; the per-review fields of the result line
+        (consolidation, high-priority groups, validation context and counts,
+        notice, artifacts) start over, so the line ends on the last stage's;
+        the steps' reports are stamped with the stage (:attr:`report_stage`).
+        Artifacts recorded before the first stage are kept.
+        A run dir with a checkpoint (a detached worker's) records the stage as
+        ``cascade_stage`` for ``status``.
+        """
+        assert self._cascade is not None
+        self.args_for_stage = plan.stage_args
+        self.report_stage = plan.stage
+        self._records = None
+        self._scope_choice = None
+        self._scope_resolved = False
+        self._announced = False
+        self._cascade.stage, self._cascade.model = plan.stage, plan.model
+        ctx = active_result()
+        if ctx is not None:
+            ctx.consolidation_recommended = None
+            ctx.high_priority_groups = None
+            ctx.validation_context = None
+            ctx.validation_counts = None
+            ctx.notice = None
+            ctx.artifacts = list(self._artifacts_before)
+        self._record_cascade_stage({"index": plan.stage, "of": plan.of, "model": plan.model})
+        self._record_scope_policy()
+        self.announce()
+
+    def _record_cascade_stage(self, stage: Optional[Dict[str, Any]]) -> None:
+        """``cascade_stage`` in the run dir's checkpoint, when one exists; ``None`` clears it."""
+        directory = str(self.run_dir)
+        if os.path.isfile(status_file.status_path(directory)):
+            status_file.update_status(directory, {"cascade_stage": stage})
+
+    def _skips_zero_result_stage(self, plan: Any, step: fwo.Step) -> bool:
+        """Whether *step*'s failure is a middle stage's review that produced no result.
+
+        Then the stage is not a stop: the next ``advance`` records it skipped
+        and goes on, so the needs-human mark and the error line the review's
+        exit 3 left are taken back (``unattended.clear_needs_human``). The
+        last stage's, and every other failure, is a stop.
+        """
+        # Imported here: the cascade module imports this one (a load-time cycle).
+        from . import improve_cascade
+
+        if step.phase != self.row.sequence_phases[0] or plan.stage >= plan.of:
+            return False
+        try:
+            if not improve_cascade.zero_result_stage(self.plan_path, self.row.name):
+                return False
+        except improve_cascade.CascadeRefusal:
+            return False
+        unattended_mod.clear_needs_human()
+        self._clear_error()
+        self._clear_next()
+        return True
+
+    def _add_cascade_notices(self) -> None:
+        for line in self._cascade_notices:
+            add_notice(line)
+
+    def _cascade_stopped(self, step: fwo.Step, detail: str, code: Optional[int]) -> int:
+        """Row 14, once, for a stage that stopped: the report, then the stop,
+        whose command continues the cascade (:meth:`_continuation_args`)."""
+        self._add_cascade_notices()
+        self.print_report()
+        return self._phase_failed(step, detail, code)
+
+    def _cascade_refused(self, exc: Any) -> int:
+        """``advance`` refused to go on after a stage ran: the report, its message, the way on.
+
+        Reached only from the call after a stage (``advance``'s first call
+        of the run refuses through ``refusal_exit`` alone: nothing ran, so
+        there is nothing to continue). An archive it cannot trust, a live
+        lock at close-out, close-outs that kept racing, a pointer that names
+        another cascade, or a stage still open (``StageNotFinished``) stops
+        the run as row 14 does: the progress record names the failure, and
+        the result line's ``next`` is the cascade's continuation
+        (:meth:`resume_command`, with ``--cascade``), never a follow-up a
+        phase printed before the refusal. The contract:
+        docs/development/workflows.md, "A cascade (``--cascade``)".
+        """
+        # Imported here: the cascade module imports this one (a load-time cycle).
+        from . import improve_cascade
+
+        self._add_cascade_notices()
+        self.print_report()
+        record_error(exc.message.splitlines()[0] if exc.message else None)
+        self._record_progress(current=_CASCADE_PROGRESS, failed=_CASCADE_PROGRESS)
+        resume = self.resume_command()
+        code = improve_cascade.refusal_exit(exc)
+        print("\n".join([
+            "       Once that is dealt with, continue the cascade:",
+            f"         {resume}",
+        ]), file=sys.stderr)
+        record_next(resume)
+        return code
+
+    def _cascade_complete(self) -> int:
+        """Every stage is closed: the one report, exit 0, nothing owed."""
+        assert self._cascade is not None
+        self._cascade.finished = True
+        self._record_progress(current="complete")
+        self._close_scope_policy()
+        self._record_cascade_stage(None)
+        self._add_cascade_notices()
+        self.print_report()
+        record_next(None)
+        return EXIT_OK
+
     # -- the report --------------------------------------------------------------
+    def report_head(self) -> List[str]:
+        """Under a cascade: ``### Cascade`` with ``summary.md``'s table as
+        written, then a heading for the last stage whose steps follow."""
+        if self._cascade is None:
+            return []
+        table = self._cascade.table() or [
+            f"No stage is closed yet; the per-round table is written to "
+            f"{self._cascade.summary_path} at the first close-out."
+        ]
+        lines = ["### Cascade", "", *table, ""]
+        if self._cascade.stage is not None:
+            lines += [f"### Stage {self._cascade.stage} of {self._cascade.of}: "
+                      f"{self._cascade.model}", ""]
+        return lines
+
+    def listed_reports(self) -> List[fwo.StepReport]:
+        """The last cascade stage's steps under a cascade; else every step."""
+        if self._cascade is None or self._cascade.stage is None:
+            return list(self.reports)
+        return [report for report in self.reports if report.stage == self._cascade.stage]
+
     def report_artifacts(self) -> List[str]:
         """The review's report, the apply's summary, and what the apply wrote.
 
         Only the files that exist. improve-plan's write target is the plan;
         improve-code's are the files the apply's own batches changed
-        (:meth:`_applied_paths`).
+        (:meth:`_applied_paths`). Under a cascade, then its ``summary.md``,
+        its top-level ``ledger.md`` and its stage dirs.
         """
         review_dir, apply_dir = (
             self.plan_dir / PHASE_DIRECTORIES.get(phase, phase)
@@ -1870,6 +2603,8 @@ class ImproveWorkflow(fwo.FullWorkflow):
             candidates += self._applied_paths(apply_dir)
         else:
             candidates.append(self.plan_path)
+        if self._cascade is not None:
+            candidates += self._cascade.files()
         seen: List[str] = []
         for path in candidates:
             if path.exists() and str(path) not in seen:
@@ -1881,7 +2616,7 @@ class ImproveWorkflow(fwo.FullWorkflow):
 
         The ``files_touched`` of every ``ok`` or partly applied row of the
         apply's ``write_batch_report.json``: the set the apply hands back as
-        its own ``touched_file_{n}`` (``ApplyOrchestratorBase._touched_files``),
+        its own ``touched_file_{n}`` (``ApplyPhaseReport.touched_files``),
         earlier runs of this review cycle's rows included. Never
         ``tracked_files``: that list also holds implement's entries (label
         ``implementation``), so the summary, and the artifacts on the result
@@ -1892,7 +2627,7 @@ class ImproveWorkflow(fwo.FullWorkflow):
 
         A report written before the review's latest completion is an earlier
         cycle's and names nothing, the scheduler's own rule
-        (``_earlier_report_rows``); a missing date on either side keeps it. A
+        (``ResumeEvidence.earlier_report_rows``); a missing date on either side keeps it. A
         missing or unreadable report names nothing, so an apply with nothing
         to fix lists no file it did not write.
 
@@ -1900,27 +2635,16 @@ class ImproveWorkflow(fwo.FullWorkflow):
         ``self.state``: its load writes the judge-name upgrade back (and
         takes ``.state.lock``) when an old run left a ``claude_*`` spelling,
         and this report is also what a finished run's exit 2 prints, which
-        writes nothing (§2.3, §2.4; Fable review 2026-10-09).
+        writes nothing.
         """
-        from .git_utils import get_project_root
-        from .retry_ladder import STATUS_OK
-        from .subagent_executor import WRITE_PARTIAL
-        from .write_batch_scheduler import WRITE_BATCH_REPORT_FILENAME
+        # Imported here: `status` and `util next-command` import this module and need none of it.
+        from .batch_ledger import BatchLedger, touched_files
 
-        report_path = apply_dir / WRITE_BATCH_REPORT_FILENAME
-        try:
-            report = json.loads(report_path.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
+        ledger = BatchLedger(apply_dir)
+        rows = ledger.rows()
+        if rows is None:
             return []
-        rows = report.get("tasks") if isinstance(report, dict) else None
-        if not isinstance(rows, list):
-            return []
-        written_at = _parse_completion_time(report.get("written_at"))
-        if written_at is None:
-            try:
-                written_at = datetime.fromtimestamp(report_path.stat().st_mtime)
-            except OSError:
-                written_at = None
+        written_at = ledger.written_at()
         try:
             completed = StateManager(self.plan_path, read_only=True).get(
                 "phases_completed")
@@ -1931,23 +2655,14 @@ class ImproveWorkflow(fwo.FullWorkflow):
                 completed.get(review_phase_for(self.row.sequence[1])))
             if isinstance(completed, dict) else None
         )
-        if written_at is not None and reviewed_at is not None \
-                and written_at < reviewed_at:
+        if predates_review(written_at, reviewed_at):
             return []
         root = Path(get_project_root(str(self.plan_path)) or os.getcwd())
         paths: List[Path] = []
-        for row in rows:
-            if not isinstance(row, dict) or not (
-                row.get("status") == STATUS_OK
-                or row.get("write_outcome") == WRITE_PARTIAL
-            ):
-                continue
-            touched = row.get("files_touched")
-            for name in touched if isinstance(touched, list) else []:
-                if isinstance(name, str) and name:
-                    path = root / name
-                    if path not in paths:
-                        paths.append(path)
+        for name in touched_files(rows, include_partial=True):
+            path = root / name
+            if path not in paths:
+                paths.append(path)
         return paths
 
 
@@ -1958,7 +2673,7 @@ class ImproveWorkflow(fwo.FullWorkflow):
 def entry_point(mode: str, argv: Optional[Sequence[str]] = None) -> int:
     """``improve_plan_orchestrator.main`` / ``improve_code_orchestrator.main``,
     and the fronted main of the improve-commits front door
-    (``utils/commit_review.py``), which calls it with ``--plan-file <brief>
+    (``utils/commit_front_door.py``), which calls it with ``--plan-file <brief>
     --base-ref <base> --head-ref <head>`` recorded as ``improve-commits``.
 
     In order: parse; refuse ``--interactive`` (before the workflow sets
@@ -1966,7 +2681,8 @@ def entry_point(mode: str, argv: Optional[Sequence[str]] = None) -> int:
     type); the plan exists; then, before the detach boundary, a live owner
     (exit 3), nothing to do (exit 2 with ``[ALREADY_COMPLETE]``, so a tool
     route's ``--detach`` re-run launches no worker whose only act is to exit
-    2), a ``state.json`` that cannot be read (exit 3), a scope that cannot be
+    2; a finished cascade's command typed again is the same exit 2, with the
+    cascade's table), a ``state.json`` that cannot be read (exit 3), a scope that cannot be
     read or ``--files-from -`` for a detached review (exit 1); then
     ``maybe_detach`` on the composite's run dir, as ``full`` does; then
     :meth:`ImproveWorkflow.run`. A worker skips the pre-boundary checks: it
@@ -2000,7 +2716,7 @@ def entry_point(mode: str, argv: Optional[Sequence[str]] = None) -> int:
         # Only a re-attach is `launch`'s to answer for the composite's own live
         # run. While every `--detach` skipped it, `--detach --force` reached
         # `launch`'s take-over of a worker still writing a step dir; `--force`
-        # and `--resume` change nothing here (§2.5, Fable review 2026-10-09).
+        # and `--resume` change nothing here.
         reattaching = detaching and bool(getattr(args, "if_not_running", False))
         outcome = preflight(
             mode, plan_path, args, records,
@@ -2008,6 +2724,8 @@ def entry_point(mode: str, argv: Optional[Sequence[str]] = None) -> int:
         )
         if outcome is FINISHED:
             return ImproveWorkflow(args, mode, records=records()).already_complete()
+        if isinstance(outcome, CascadeFinished):
+            return ImproveWorkflow(args, mode).cascade_finished(outcome)
         if outcome is not None:
             return outcome
         checked = True
@@ -2016,6 +2734,12 @@ def entry_point(mode: str, argv: Optional[Sequence[str]] = None) -> int:
         args, mode, records=read.get("records"), checked=checked
     )
 
+    # A preview calls no model and records nothing, so it runs here and never
+    # detaches (`cli_common.FOREGROUND_PREVIEW_FLAGS`).
+    if dry_run_preview(args):
+        return workflow.run()
+
+    # Imported here: `status` and `util next-command` import this module and need none of it.
     from .review_orchestrator_base import maybe_detach
 
     detached = maybe_detach(

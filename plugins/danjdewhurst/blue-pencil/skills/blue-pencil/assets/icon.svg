@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img" aria-label="Blue Pencil">
+  <title>Blue Pencil</title>
+  <defs>
+    <linearGradient id="bp-tile" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2E66E6"/>
+      <stop offset="1" stop-color="#173E9F"/>
+    </linearGradient>
+  </defs>
+  <rect width="256" height="256" rx="58.0" fill="url(#bp-tile)"/>
+  <path d="M52.0 92.0H204.0" stroke="#FFFFFF" stroke-opacity=".28" stroke-width="16.0" stroke-linecap="round"/>
+  <path d="M52.0 136.0H172.0" stroke="#FFFFFF" stroke-opacity=".28" stroke-width="16.0" stroke-linecap="round"/>
+  <path d="M46.0 138.0C90.0 132.0 140.0 141.0 186.0 133.0" fill="none" stroke="#F7F2E8" stroke-width="9.0" stroke-linecap="round"/>
+  <path d="M52.0 180.0H122.0" stroke="#FFFFFF" stroke-opacity=".28" stroke-width="16.0" stroke-linecap="round"/>
+  <g transform="rotate(-50 150.0 180.0)">
+    <rect x="91.0" y="168.2" width="20.060000000000002" height="23.6" rx="5.192" fill="#173E9F"/>
+    <rect x="103.98" y="168.2" width="80.24" height="23.6" fill="#F7F2E8"/>
+    <path d="M103.98 176.06666666666666H184.22M103.98 183.93333333333334H184.22" stroke="#C3D3F4" stroke-width="1.6520000000000004"/>
+    <path d="M184.22 168.2L209.0 180.0L184.22 191.8Z" fill="#EBC796"/>
+    <path d="M200.032 175.7295238095238L209.0 180.0L200.032 184.2704761904762Z" fill="#0F2563"/>
+  </g>
+</svg>

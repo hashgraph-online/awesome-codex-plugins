@@ -30,32 +30,24 @@ Nothing here dispatches: ``utils/write_batch_scheduler`` is the consumer.
 
 from __future__ import annotations
 
+import json
 import os
+import sys
+from datetime import datetime
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Sequence
 
-try:  # pragma: no cover - import shim mirrors the rest of utils/
-    from .code_fix_batcher import fix_member_ids
-    from .prior_changes import entry_id, stable_key
-    from .suggestion_batcher import suggestion_member_ids
-    from .subagent_tasks import (
-        PHASE_BY_WRITE_KIND,
-        build_inputs,
-        make_task_file,
-        make_write_task,
-        write_task_file,
-    )
-except ImportError:  # pragma: no cover - direct-script import shim
-    from utils.code_fix_batcher import fix_member_ids
-    from utils.prior_changes import entry_id, stable_key
-    from utils.suggestion_batcher import suggestion_member_ids
-    from utils.subagent_tasks import (
-        PHASE_BY_WRITE_KIND,
-        build_inputs,
-        make_task_file,
-        make_write_task,
-        write_task_file,
-    )
+from .code_fix_batcher import fix_member_ids
+from .prior_changes import entry_id, stable_key
+from .scope_apply import TASK_KEY, task_block
+from .suggestion_batcher import suggestion_member_ids
+from .subagent_tasks import (
+    PHASE_BY_WRITE_KIND,
+    build_inputs,
+    make_task_file,
+    make_write_task,
+    write_task_file,
+)
 
 
 __all__ = [
@@ -215,6 +207,8 @@ def materialize_write_tasks(
     plan_file: str,
     tasks_file: Optional[str] = None,
     grouped_file: Optional[str] = None,
+    scope: Any = None,
+    start_index: int = 0,
 ) -> List[Dict[str, Any]]:
     """Convert a phase's batch payload into materialized write tasks (D2g shape).
 
@@ -222,6 +216,14 @@ def materialize_write_tasks(
         batches: For the three apply kinds, the orchestrator's ``batches`` list
             (each carrying ``prompt``). For ``implement``, the ``batches`` list of
             ``{batch_index, can_parallelize, tasks: [...]}``.
+        scope: The apply phase's effective ``scope_apply.ApplyPolicy``. Under
+            ``preserve`` each apply task carries its ``scope`` block (policy,
+            baseline, binding, per-item relation/reason/selected remedy), which
+            the dispatch check and the writer prompt read; ``None`` or
+            ``expand`` adds nothing (plans/scope-policy-and-report-tags.md §5).
+        start_index: The first apply batch index. Non-zero only after a scope
+            policy change kept an earlier run's batches, so new work never
+            takes a completed batch's id or result name.
 
     Returns:
         The task list, validated against ``schemas/subagent_tasks.schema.json``.
@@ -262,8 +264,11 @@ def materialize_write_tasks(
                 ))
         return tasks
 
-    for index, batch in enumerate(batches):
+    for index, batch in enumerate(batches, start=int(start_index or 0)):
         fields = builder(batch, index, context)
+        block = task_block(batch, fields.get("expected_ids") or [], scope)
+        if block is not None:
+            fields["extra"] = {**(fields.get("extra") or {}), TASK_KEY: block}
         tasks.append(make_write_task(
             kind=kind, inputs=inputs, phase_dir=phase_dir, **fields
         ))
@@ -278,6 +283,12 @@ def materialize_write_tasks(
 #: counts the run's ``items`` and the records written since ``started_at``
 #: (``run_status._native_apply_not_applied``).
 NATIVE_RUN_KEY = "native_run"
+
+#: The key under :data:`NATIVE_RUN_KEY` naming the review round the batches'
+#: verdicts came from, ``{review, round_id}``, when they record one: ``util
+#: write-prompt`` refuses a batch once that review has started another round
+#: (``write_prompt.superseded_round_refusal``).
+REVIEW_ROUND_KEY = "review_round"
 
 
 def native_run_record(
@@ -298,7 +309,6 @@ def native_run_record(
     record existed) records ``started_at: None``, so every record of the
     review counts, as it did before. Any other emit — a first run, a bare
     re-run, ``--fresh`` — starts a run: ``started_at`` is *now*."""
-    from datetime import datetime
 
     now = now or datetime.now().isoformat()
     items: List[str] = []
@@ -310,8 +320,6 @@ def native_run_record(
         return {"started_at": now, "items": items, "emitted_at": now}
     previous: Any = None
     try:
-        import json
-
         with open(os.path.join(phase_dir, WRITE_TASK_FILENAME), encoding="utf-8") as handle:
             previous = json.load(handle)
     except (OSError, ValueError):
@@ -343,6 +351,7 @@ def write_task_file_for_phase(
     plan_file: str,
     grouped_file: Optional[str] = None,
     tasks_file: Optional[str] = None,
+    batching_enabled: Optional[bool] = None,
     native_host: Optional[str] = None,
     native_run: Optional[Dict[str, Any]] = None,
 ) -> str:
@@ -373,6 +382,8 @@ def write_task_file_for_phase(
         "phase": PHASE_BY_WRITE_KIND[kind],
         "phase_dir": str(phase_dir),
     }
+    if batching_enabled is not None:
+        extra["batch_layout"] = {"batching_enabled": batching_enabled}
     if native_host is not None:
         extra["leg"] = NATIVE_LEG
         extra["host"] = str(native_host)
@@ -391,3 +402,21 @@ def write_task_file_for_phase(
     path = os.path.join(phase_dir, WRITE_TASK_FILENAME)
     write_task_file(path, document)
     return path
+
+
+def batch_layout_refusal(phase_dir: Path, *, batching_enabled: bool, fresh: bool = False) -> Optional[str]:
+    """Refuse regrouping before any resume state or commit brief is changed."""
+    path = phase_dir / "write_tasks.json"
+    if fresh or not path.exists():
+        return None
+    try:
+        layout = json.loads(path.read_text(encoding="utf-8")).get("batch_layout")
+    except (OSError, ValueError, AttributeError) as exc:
+        return f"Cannot read recorded batch layout: {path}: {exc}"
+    if layout is None:
+        print("WARNING: Legacy write tasks have no recorded batch layout; "
+              "keep the original batching flags when resuming.", file=sys.stderr)
+    elif layout != {"batching_enabled": batching_enabled}:
+        return ("Batch layout differs from the recorded run. Resume with the original "
+                "--no-batch setting; to start over, restore the original target and use --fresh.")
+    return None

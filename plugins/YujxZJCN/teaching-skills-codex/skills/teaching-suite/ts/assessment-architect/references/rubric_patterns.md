@@ -1,6 +1,6 @@
 # Rubric Patterns
 
-Working reference for `rubric_designer_agent` and professors reviewing its drafts.
+Working reference for `assignment_rubric_agent` and professors reviewing its drafts.
 A rubric serves three audiences at once: students aiming before submission (Pedagogy
 Foundations §6), graders scoring consistently, and the professor defending a grade
 months later. A rubric failing any audience is a defect.

@@ -1,7 +1,7 @@
 # Diagnostic Design Guide
 
 Practical item craft for ungraded diagnostics and pre-lesson questionnaires — the
-working reference for `diagnostic_designer_agent` and the professor reviewing its
+working reference for `cohort_researcher_agent` and the professor reviewing its
 drafts. Everything here serves one test: *does this item inform a decision the
 professor will actually make?* Graded-instrument craft lives in assessment-architect's
 `item_writing_rules.md`; the universal stem/option rules there apply here too — what
@@ -19,7 +19,7 @@ item is drafted, the plan states **item → concept probed → decision it infor
 "See where students are" is not a decision — it is curiosity, and curiosity does not
 justify ten minutes of 60 students' time. An item that informs no decision is cut at
 the plan stage. The plan is also the analysis contract: when results arrive,
-`cohort_analyst_agent` computes exactly what the plan promised, which prevents
+`cohort_researcher_agent` computes exactly what the plan promised, which prevents
 post-hoc fishing.
 
 ## 2. Prerequisite probe patterns

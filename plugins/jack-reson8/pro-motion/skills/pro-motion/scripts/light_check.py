@@ -1,0 +1,1 @@
+../../pro-motion-aigc/scripts/light_check.py

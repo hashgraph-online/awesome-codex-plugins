@@ -1,32 +1,69 @@
-# Zcode Bridge
+# ZCode Bridge
 
-把开发任务从 Codex 交给本机 ZCode Agent，在 Codex 中跟进进度并审查实际改动。
+**Codex 规划与验收，ZCode 执行，Bridge 让任务持续推进。**
 
-## 使用前
+本地异步 Agent 协作插件。Codex 明确派发有边界的任务，独立 Executor 管理执行，官方 ZCode AppServer 完成模型调用与工具操作，Codex 独立验收。
 
-需要 Node.js 22.18+、Git、已安装并登录的 ZCode，以及支持插件 marketplace 的 Codex。
+本文描述 Stable 2.0.0 插件功能。
 
-添加本项目 GitHub marketplace 并安装 **Zcode Bridge**：在桌面应用中先用 CLI 注册 marketplace，再到 **Plugins Directory** 选择并安装；CLI 用户可直接按下方命令安装。之后开启新对话并检查、信任插件的 `SessionStart` hook。Windows 上 hook 会检查本机环境并报告配置问题。Marketplace 安装无需克隆源码或运行 `npm install`；Node.js 和 ZCode 需另行安装。
+## 安装与使用
 
-CLI 安装示例：
+环境：Windows x64、Node.js 24.16.0（已验证）、Git、支持插件的 Codex，以及已安装并登录的官方 ZCode Desktop。
+
+安装 Stable 2.0.0：
 
 ```sh
-codex plugin marketplace add https://github.com/Sandyzzx/codex-zcode-bridge.git --ref master
+codex plugin marketplace add https://github.com/Sandyzzx/codex-zcode-bridge.git --ref codex-zcode-bridge-v2.0.0
 codex plugin add codex-zcode-bridge@codex-zcode-bridge
 ```
 
-## 派发任务
+同一 Codex 安装只启用一份 Bridge。安装后开启新会话、审查 SessionStart Hook；配置失败时请让 Codex 运行 `zcode_doctor`。
 
-向 Codex 描述开发任务和验收条件。Codex 根据任务决定是否准备 worktree，并把任务交给 ZCode。未提供 worktree 时在项目目录执行；提供时在该 worktree 执行。完成后由 Codex 检查 diff 和验收结果。`completed` 不等于 Codex 已接受改动。
+示例：使用 ZCode Bridge，通过 Coding Plan 的当前可用模型修复指定测试，仅修改相关代码，由 Codex 审查结果，不提交或推送。
 
-遇到安装或启动问题时，可调用 MCP 工具 `zcode_doctor` 查看只读诊断；它不会启动 ZCode session。
+## 任务生命周期
 
-可按任务选择 provider/model，也可配置用户默认模型。执行模式默认是 `yolo`，它会放行普通工具操作并使用当前操作系统账户权限。需要审批时，将 `ZCODE_BRIDGE_MODE` 设为 `build`；记录版本上已完成单次 43,014-byte Write 的真实审批往返实测。超过单事件行上限的大审批请求会以显式标记的预览事件交付，并附私有完整记录的 `full_request` 引用（路径、字节数、SHA256，按 `JSON.stringify(params)` 紧凑序列化计量）；预览不是全文，批准前需要全文时读引用记录。审批 params 完整保存上限为 1 MiB，超过时会收到含 actual/limit 与拆分建议的明确拒绝。worktree 不是沙箱。
+- `zcode_task` 提交任务；回执可提供本地任务工作台链接。
+- `zcode_status`、`zcode_feedback`、`zcode_events`、`zcode_result` 查看状态与证据。
+- `zcode_continue` 用于验收返工、受控恢复或必要决定；不等同于必然恢复旧 ZCode Session。
+- `zcode_cancel` 与 `zcode_interaction_reply` 处理受支持的取消与交互。
+- `zcode_model_catalog` 实时读取官方运行时目录；`zcode_default_model`、`zcode_set_default_model`、`zcode_clear_default_model` 管理默认选择。
 
-可选浏览器宿主（ADR-007）：`ZCODE_BRIDGE_BROWSER_USE` 默认 `off`；设为 `headless` 后，任务内 ZCode 原生浏览器工具经 `interaction/browserList`/`interaction/browserExecute` 反向 RPC 使用 worker 托管的 headless Chromium/Edge（独立临时 profile，不下载浏览器、不连接用户窗口）。可选 `ZCODE_BRIDGE_BROWSER_EXECUTABLE` 指定系统浏览器绝对路径。插件包内 `worker/vendor/` 自带所需运行资源，不依赖 Codex 的 node_modules。真实模型链路验收与边界见 仓库中的 `../../docs/reports/2026-10-15-browser-and-transport-fixes.md`。
+Worker `completed` 不等于 Codex 验收通过。必须独立核对实际改动、测试与 Result。
 
-## 安全边界
+## 套餐、模型与费用
 
-ZCode 以当前操作系统用户权限运行。Git worktree 不是 OS 沙箱；`allowed_paths` 和 `forbidden_paths` 是任务指令，不能强制限制文件或命令访问。任务 prompt、日志、可见模型输出和结果会保存在本机 `.codex/codex-zcode-bridge/` 目录。派发前请检查任务可见的工作区内容。
+Coding Plan 使用授权的官方账户路径；稳定版发布准备期间已完成 GLM-5.4 / low 真实执行。Start Plan 技术适配及 `-StartPlan` 别名保留，当前账户真实执行尚未验证，且须遵守官方访问限制。
 
-Marketplace 用户配置自定义 ZCode 路径或默认模型的说明见[中文安装指南](https://github.com/Sandyzzx/codex-zcode-bridge/blob/master/README.zh-CN.md#安装)。
+显式套餐选择优先；仅指定模型时，两种套餐均提供同一型号才优先 Start Plan，仅一方提供时选择该方。不可用时明确失败，不静默降级。Bridge 不维护模型名单，不保证任何额外折扣或使用量。
+
+## 本地 Executor 与工作台
+
+任务执行由独立 Executor 管理，工作台通过同一控制通道访问 SQLite；不会建立第二份 Authority。任务回执提供实际可用的控制台链接（若不可用会报告原因）。浏览器关闭不取消已经受理的任务。
+
+在插件安装目录可使用：
+
+```powershell
+node dist/task-cli.mjs executor start
+node dist/task-cli.mjs executor status
+node dist/task-cli.mjs task list --limit 20
+node dist/task-cli.mjs task status <task_id>
+node dist/task-cli.mjs task console-url <task_id>
+node dist/task-cli.mjs executor stop
+```
+
+`executor stop` 只允许空闲安全关闭。已有 Executor 将被复用；异常任务的用户授权清理仅释放该任务逻辑占用，不证明操作系统进程已停止，也不会自动重派。请确认风险后再授权。
+
+安装并启用 2.x 插件即默认开启 Auto Wake，可能产生额外 Codex 用量；可在 Diagnostics 中关闭。Queue ACK 不等于实际新 Turn。工作台仅绑定本地回环地址，打开页面本身不调用模型；授权 Runtime 探针和成本检查需显式触发。
+
+## 数据与安全
+
+当前任务权威存储仅支持 SQLite v14；旧 Schema 非破坏性拒绝。升级前备份数据，勿手工修改数据库或删除锁。详见 [运行环境和升级指南](../../docs/ZCODE_RUNTIME.md)。
+
+Bridge 以当前用户权限运行，Worktree 及 `allowed_paths` / `forbidden_paths` 不是安全沙箱。Push、Merge、Tag、Release、范围外删除、凭据修改等仍需明确授权。不在提示词中放入凭据或私钥，不绕过官方访问限制。
+
+[中文主 README](../../README.zh-CN.md) · [English](../../README.md) · [安全说明](SECURITY.md) · [任务工作台](../../docs/WEB_CONSOLE.md)
+
+## 维护状态
+
+本项目仍保持开源，但不再保证及时维护或版本适配。详见[作者寄语](../../README.zh-CN.md#写在最后)。

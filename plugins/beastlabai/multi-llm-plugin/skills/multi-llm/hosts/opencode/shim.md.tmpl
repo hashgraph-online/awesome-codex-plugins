@@ -51,10 +51,10 @@ re-join an unquoted multi-word question, and never infer a plan path from the co
 ## 3. Load the mode's core instructions, then execute them step by step
 
 ```bash
-uv run {UV_RUN_FLAGS} --project "{SKILL_DIR}" -- python "{SKILL_DIR}/multi_llm.py" util instructions <mode>
+uv run {UV_RUN_FLAGS} --project "{SKILL_DIR}" -- python "{SKILL_DIR}/multi_llm.py" util instructions <mode> --to-file
 ```
 
-That prints the core with every skill-dir placeholder already substituted.
+That writes the core, placeholders substituted, to a file and prints `[CORE_FILE] <path> lines=<n> bytes=<n>`. Read that file in full, through line `<n>`, before your next command: a read that stops early names the offset to go on from. No such line means it printed the core instead; its first lines say how to check it. Load every core this way, including a phase's core that a core tells you to load with `util instructions <phase>`: add `--to-file` to that command and read the file it names by the same rule.
 
 ## 4. Capability verbs — how this host answers each one
 
@@ -78,7 +78,7 @@ Exit codes are uniform (`0` done, `1` error, `2` nothing to do / already complet
 `state`, `artifacts` and `next` from it rather than mining the transcript. When it carries a `notice` (a finished run's: what it left out or could not check, such as items it did not apply or that nothing ran this repository's tests), report what it says, every part of it, as plain text. Put it above the closing section, and repeat nothing that section says.
 {NEEDS_HUMAN_RULE} Run `next` as printed, never re-typed: its plan path as printed, no flag added or dropped. Never pipe a dispatcher command through `cut`, `head` or `grep`: they chop the result line. `user_next_step` is the phase after this one, for the user to type: never run it yourself; end your report with its `markdown`, copied as it is (its words and order, each command alone in its fenced block, each why and note plain text, the manual tasks it lists included, no caption of your own). Only that `markdown` says "Workflow complete.": never write those words yourself. Copy it word for word, never wrapped in a fenced block of your own (its commands are fenced already), and say none of it twice: its whys, notes, manual tasks and "Workflow complete." appear only in it, never above it.
 
-Every fan-out mode runs with `--detach` here, then polls the command the launcher printed — it carries
+Every fan-out mode, every apply mode and `implement` (whose write batches the executor runs inside the command) run with `--detach` here, then poll the command the launcher printed — it carries
 `--host`, `--run-id` on an `ask` run, and `--wait` with no `--timeout` — one call per turn: read the
 **exit code** (`0` finished, `2` still running, `3` needs a human, `1` unreadable), relay the view's
 `progress:` line verbatim, and never sleep inside one call, straight back into this host's cap. That wait is `progress.poll_s` (90 s), clamped off `--host`:

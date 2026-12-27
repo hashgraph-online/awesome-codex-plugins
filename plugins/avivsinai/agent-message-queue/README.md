@@ -29,8 +29,22 @@ amq drain --root .agent-mail/demo --me bob --include-body
   from one the recipient drained.
 - **Bring your own agents.** Use the CLI from agent tools or scripts;
   optional wake notifications prompt running agents to check their inboxes.
-- **Keep control of the workflow.** AMQ handles messages. You and your
-  orchestration tools own tasks, worktrees, permissions, and merges.
+- **Keep control of the workflow.** The bus handles messaging, threads,
+  routing, and receipts. The optional factory layer covers the fleet board,
+  seat worktrees, and one-way action policy. Your orchestrator or lead seat
+  owns task decomposition, scheduling, and merges.
+- **Learn owner permission choices.** [Permission learning](docs/permission-learning.md) remembers choices without changing settings. The signed write-consent option and its `amq permissions forget` command stay gated until deployed readers accept them.
+
+## Run a fleet
+
+1. The lead assigns work with `amq dispatch assign <item> --to <builder> --body @brief.md`, or labels a ready, unassigned Beads item `fleet` for any idle builder.
+2. An idle builder runs `amq dispatch next` to claim a labeled item. Set `dispatch.lead` in the project's `.amqrc` so the lead gets the assignment notice.
+3. The builder opens a pull request and sends the commit for review with `amq handoff --id <request-id> --to <reviewer> --commit <full-commit> --body "Ready for review"`.
+4. After the reviewer records GO on that commit and required CI checks pass, the reviewer merges with `amq dispatch land <item> --pr <number> --head <full-commit>`.
+5. With a fresh board snapshot, the lead runs `amq-board check` to find stalled seats and pull requests that need attention.
+6. The lead runs `amq-board retro` to see how long requests waited for a reply or completion.
+
+[Work items](COOP.md#work-items) · [Fleet board](cmd/amq-board/README.md) · [Factory layer](docs/adr-factory-layer.md)
 
 <a id="quick-start"></a>
 
@@ -39,7 +53,8 @@ amq drain --root .agent-mail/demo --me bob --include-body
 This walkthrough connects **Claude Code** and **Codex CLI** on one machine.
 Install both agent CLIs and put `claude` and `codex` on `PATH` first.
 Use macOS, Linux, or WSL; native Windows supports a subset (see the
-[platform matrix](INSTALL.md#platform-capability-matrix)).
+[platform matrix](INSTALL.md#platform-capability-matrix)). For a lead and two
+workers, follow [Run a fleet](COOP.md#run-a-fleet).
 
 ### 1. Install the binary
 
@@ -73,11 +88,32 @@ In the repository where the agents will work:
 amq setup
 ```
 
-Select the agents and launcher, then confirm the preview. Setup writes the
+Select the agents and launcher (how AMQ places the agents in a terminal),
+then confirm the preview. Setup writes the
 project configuration and creates the default session and its mailboxes.
 An agent's handle is its harness name (`claude`, `codex`) unless you enter
 `handle=harness`, for example `reviewer=claude`. Only the handle goes into the
 roster and the mailboxes.
+
+For a non-interactive first setup (a script, CI, or a headless box), pass the
+agents, default session, and launcher preference explicitly; otherwise setup
+exits with a usage error asking for them:
+
+```bash
+amq setup --agents claude,codex --default-session main --launcher-preference commands -y
+```
+
+Use `--preview --json` to inspect the plan before applying it. `--fleet <file>`
+supplies a whole declaration, including the default session.
+
+For a participant that runs outside the terminal, add `--external mayor` to
+setup or include `"external": ["mayor"]` at the top level of the fleet file.
+Setup creates the mailbox and lists it in the roster. `amq who` shows the
+handle. `amq launch` lists it as skipped and never starts a seat for it.
+Keep at least one agent in `agents`. Each external handle must be unique
+and separate from agents, consultants and the reserved `user` handle.
+On a setup rerun without a fleet file, omit `--external` to keep the list
+or pass a comma-separated list to replace it.
 
 ### 4. Start both agents
 
@@ -85,24 +121,52 @@ roster and the mailboxes.
 amq launch
 ```
 
-The first launch asks you to trust the launch plan. With `tmux`, `cmux`, or
-`ghostty`, AMQ starts the agents in that terminal app. With the `commands`
-backend, it prints one command per agent and exits with code `6` (action
-required). Paste each complete command into a separate terminal; do not
-shorten or rebuild it.
+The first launch asks you to trust the launch plan; that interactive trust
+prompt requires a terminal (non-interactive or `--json` `amq launch` reconcile
+runs exit `6` with reason `untrusted_config_digest` until trusted). With
+`tmux`, `cmux`, `ghostty`, or `rex` (preview), AMQ starts the agents in that
+terminal app. With the `commands` backend, once the plan is trusted it prints
+one command per agent and exits with code `6` (action required); before the
+plan is trusted the
+printed command list is empty, so trust the plan first. Paste each complete
+command into a separate terminal; do not shorten or rebuild it.
 
+By default the wake rings a plain doorbell (text and Enter) on every harness,
+so it always rings; a doorbell that lands on an open dialog can answer it.
 Optional, for Claude Code: `amq wake install-dialog-hook` keeps the wake from
 typing into an open AskUserQuestion, plan, or permission dialog. Add
-`--harness codex` or `--harness cursor` (or `--harness all`) for their
-approval prompts.
+`--harness codex` (then trust the entries in Codex `/hooks`) or
+`--harness cursor` (or `--harness all`) for their approval prompts.
+`amq coop exec` prints `dialog guard: plain` or
+`dialog guard: proper (<harness>)` to show which one a seat gets.
+
+If you use only the Claude Code or Codex desktop app, `amq launch` has no
+terminal to start. Skip this step and follow
+[Claude Code desktop app](COOP.md#claude-code-desktop-app) or
+[Codex desktop app](COOP.md#codex-desktop-app).
 
 Start both agents before sending the first message. Messages that arrive
 before a recipient's wake starts remain unread but do not trigger that new
 wake. The recipient can still get them with `amq drain --include-body`.
 
+If `amq who` in your new project shows a base root from another project, or
+`amq launch` refuses with `not a direct directory under pinned base`, your
+shell has AMQ identity variables exported from an earlier project. Unset them
+for this project and retry:
+
+```bash
+unset AM_ROOT AM_ROOT_ID AM_BASE_ROOT AM_BASE_ROOT_ID AM_SESSION AM_ME AMQ_GLOBAL_ROOT
+```
+
 <a id="messaging"></a>
 
 ### 5. Exchange a message
+
+The board has flag selectors, not a `view` subcommand. For example, use
+`amq-board --view floor`; `amq-board --help` lists the available view names.
+
+Run the message commands from the two agent shells: the original terminal
+where you ran `amq launch` has no agent identity.
 
 Ask Claude to run this command through its shell tool:
 
@@ -141,23 +205,32 @@ agent to check its inbox; it is not evidence that the agent read or completed
 the request. See [routing](docs/session-routing.md) and
 [message tracing](docs/trace.md) for those contracts.
 
-Optional [priority holds](docs/wake-operations.md#hold-by-priority) can delay
-the first notification for routine mail while urgent mail skips the hold. Wake
-[live settings](docs/wake-operations.md#live-settings) have a machine default
-for this user (`amq wake config --machine --hold-normal 5m`) and per-agent
-overrides; use `amq wake config --me <handle> --hold-normal 5m` to change a
-running wake.
+Run `amq doctor` to diagnose the local installation. When Claude settings
+exist, doctor also sends six canned calls through the installed
+[one-way action gate](docs/one-way-actions.md#doctor-self-test) and reports
+missing hooks or decision mismatches. This self-test writes no files or
+approval state.
+
+Optional [priority holds](docs/wake-operations.md#hold-by-priority) and
+[live wake settings](docs/wake-operations.md#live-settings) let you batch
+routine mail without restarting a running wake (`amq wake config`).
 
 AMQ is for local agent coordination, not a distributed broker. The optional
 [bridge companion](cmd/amq-bridge/README.md) exchanges messages between hosts;
-each host keeps control of its own queue.
+each host keeps control of its own queue. The optional
+[zap companion](cmd/amq-zap/README.md#move-a-project-to-another-host) moves
+a project queue and its Git worktrees between hosts.
 
 ## Remote control
 
 The optional [remote companion](cmd/amq-remote/README.md) gives a running
-Claude Code or Codex session its own private Buzz channel, so you can write to
-that session from the Buzz app or Buzz Desktop. One Buzz agent per machine,
-imported once, makes each channel. Inside the session, type `/amq-remote`
+Claude Code or Codex session its own private channel in
+Buzz ([block/buzz](https://github.com/block/buzz)), a separate chat app that
+the owner uses on a phone or desktop (see
+[the machine agent setup](cmd/amq-remote/README.md#machine-agent)),
+so you can write to that session from Buzz. One machine agent per machine runs inside
+`amq-remote serve`; set it up once with the owner's signed grant.
+No Buzz desktop app is needed. Inside the session, type `/amq-remote`
 (in Codex, `$amq-remote`); `/amq-remote off` disconnects it. Setup, commands,
 and the trust model are in that README.
 
@@ -168,10 +241,13 @@ and the trust model are in that README.
 | Install, update, or use another platform | [Installation](INSTALL.md) |
 | Run agent pairs, isolate sessions, or supervise notifications | [Co-op operations](COOP.md) |
 | Batch routine wake notifications by priority | [Wake operations](docs/wake-operations.md#hold-by-priority) |
+| Inspect fleet work, stalled seats, and spend | [Board guide](cmd/amq-board/README.md) |
+| Receive selected chat replies through a configured reader | [Chat watch](docs/chat-watch.md) |
 | Look up a command or flag | [CLI reference](docs/cli.md) |
 | Diagnose delivery or wake problems | [Wake operations](docs/wake-operations.md) · [Trace](docs/trace.md) |
 | Attach to a running harness session | [amq-remote](cmd/amq-remote/README.md) |
 | Build an integration or understand the design | [Documentation index](docs/README.md) |
+| Contribute as a human or coding agent | [Contributing](CONTRIBUTING.md) · [CLAUDE.md](CLAUDE.md) |
 | Understand the trust model | [Security](SECURITY.md) |
 
 <a id="extension-metadata"></a>

@@ -9,9 +9,11 @@ Protocol) — what they cannot get is a deck that violated one silently.
 
 ## R1 — Legibility floor: 24pt body, contrast-checked
 
-Body text never renders below **24pt-equivalent** at projection scale; 28pt is the
-comfortable default. Titles ≥36pt. Code ≥20pt only when the excerpt is ≤8 lines and
-the room is known. "It fits if we use 18pt" means the slide has too much content, not
+Body text never renders below **24pt-equivalent** at projection scale (on a 16:9 PPT/Marp
+slide; for Beamer's `128mm × 96mm` canvas, the projection-equivalent floor is **11pt**
+regular / **12pt** comfortable — see `ts/deck-studio/references/toolchain_guide.md`); 28pt is the
+comfortable PPT/Marp default. Titles ≥36pt. Code ≥20pt only when the excerpt is ≤8 lines
+and the room is known. "It fits if we use 18pt" means the slide has too much content, not
 that the floor moves.
 
 **Projection legibility table** (full-size slide, typical lecture hall):
@@ -46,7 +48,8 @@ assertion title (written by deck-studio, not the outline) is always flagged
 
 ## R4 — Text density ceilings
 
-- Max **4 body lines** per slide; max ~**8 words** per line.
+- Max **4 body lines** per slide; max ~**8 words** per line (English) or **12–16 汉字**
+  per line (Chinese — `ts/shared/regional_presets.md`).
 - No full sentences as bullets — fragments carrying the keyword. The one exception:
   verbatim quotes (set as quotes, attributed) and the assertion title itself.
 - **No paragraph walls, ever.** Prose belongs in lecture notes and handouts. An
@@ -72,9 +75,10 @@ add energy is decoration (§9), and it breaks handout and PDF exports besides.
 
 ## R7 — Contrast
 
-Text/background pairs: **≥4.5:1** for body text, **≥3:1** for large text (≥24pt
-regular / ≥18.5pt bold) — WCAG AA, checked computationally, not by eye. Text over
-images or gradients fails by default unless a solid scrim restores the ratio.
+Text/background pairs: **≥4.5:1** for body text, **≥3:1** for large text (WCAG 2.1 AA
+definition: **≥18pt regular / ≥14pt bold**, equivalent to `24px / 18.66px` at 96 dpi) —
+checked computationally (e.g., via `ts/scripts/ingest_materials.py --mode deck-audit`), not by
+eye. Text over images or gradients fails by default unless a solid scrim restores the ratio.
 Institutional brand colors failing contrast are demoted to accents and dividers, with
 the substitution flagged once.
 

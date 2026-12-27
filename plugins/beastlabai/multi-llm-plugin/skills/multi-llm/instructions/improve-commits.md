@@ -11,7 +11,7 @@ report them. The core ends with section 4.
 ## Usage
 
 ```bash
-/multi-llm:multi-llm --improve-commits [<range>] [--quick | --models provider:model ...] [--focus "<text>"] [--context-plan <path>] [--files <path> (repeatable) | --files-from <file>] [--force] [--resume]
+/multi-llm:multi-llm --improve-commits [<range>] [--quick | --models provider:model ...] [--focus "<text>"] [--context-plan <path>] [--files <path> (repeatable) | --files-from <file>] [--scope-policy expand|preserve] [--force] [--resume]
 ```
 
 The range is read as `--review-commits` reads it: optional (no range means `HEAD`,
@@ -29,6 +29,13 @@ never the range: `--context-plan <path>` adds one as read-only context, and
 | --- | --- | --- |
 | 1 | `review-code` | `--yes`, plus `--models …` or `--quick` and the scope flags (`--files`, `--files-from`) when the user typed them, and `--base-ref <base> --head-ref <head>`, the range's two commits as the brief records them; `--force --rerun-all` on a new round (`--force`, or a commit brief whose header changed since the review on record) |
 | 2 | `apply-code-fixes` | `--yes --agent-decide --no-confirm --base-ref <base>`, plus `--resume` when an interrupted apply continues |
+
+Both steps also get `--scope-policy <value>` right after `--yes` when the user
+typed one, or when a stopped run of this mode recorded one; with none, no step
+gets it. `expand` (typed, or this mode's recorded choice) over a completed
+apply that deferred items or stopped on a scope blocker runs step 2 again, to
+offer them (`run (N scope deferral(s) to reconsider under --scope-policy
+expand)`), instead of `[ALREADY_COMPLETE]`.
 
 Python decides every flag. Never compose one, add one or drop one: pass the tokens
 after each step's `[IMPROVE_STEP_FLAGS] <index>` exactly as printed, never the marker
@@ -66,6 +73,7 @@ and no question is ever rendered.
 | D6 row 11, no-selection confirmation | step 2 | `--no-confirm`: every valid fix is applied without asking |
 | D6 row 14, a step fails | section 3 | stop, report the stop, give `[IMPROVE_RERUN]` as the way to continue; never ask whether to go on |
 | D6 row 15, an empty or unrecognized decision flag (`--models ""`) | sections 0 and 1 | `util commit-brief` or `util improve-steps` exits 3 before any step runs |
+| D6 row 16, scope policy | steps 1 and 2 | never asked: the flags lines carry the typed `--scope-policy` (or the one a stopped run of this mode recorded); with none, each step resolves its own (a new review `expand`, the apply its review's), and one nobody typed is recorded as `[AUTO_RESOLVED] scope-policy: …` |
 
 `--interactive` (or `-i`) is no row: `util commit-brief` refuses it with exit 3 and
 names the two commit modes to run instead. Code review has no consolidation pass, so
@@ -180,6 +188,14 @@ Read its exit code here; section 3's rule covers only the phase steps:
   commands, for `state.json` the file to repair, for a scope the path to fix. There
   is no `[IMPROVE_RERUN]` to give, because nothing ran.
 
+**`--dry-run-subagents` in the flags lines makes the run a preview.** Section 1 then
+plans one `run` step, and every step after it reads `skip (dry run: previews step <i>
+only)`. Run that one step as its core words it, with its flags line as printed: the
+phase previews what it would dispatch, calls no model and records nothing (a review
+returns in its one foreground call with its reviewer plan). Then report what it
+printed and stop: no later step runs, and section 3's done check and section 4's file
+reads do not apply.
+
 ### 2. Run each `run` step, in order
 
 For step 1 and step 2, when its `[IMPROVE_STEP]` line reads `run`: load that phase's
@@ -205,8 +221,9 @@ While you run it:
   never holds. The phase core's own recovery steps (row 3's `--force` resume of the
   missing models) still run as that core words them.
 - **`[IMPROVE_STEP_FRESH] 1` means skip `review-code.md` step 4, Resume Detection,**
-  and nothing else. Its case (a) would read the previous round's `validation.json` as
-  "complete" and skip a review that must run. Whatever makes the phase start over is
+  and nothing else. Its answer describes the previous round (`report` on that round's
+  recorded completion, a re-run of its models over its files) and would skip or
+  reshape a review that must run. Whatever makes the phase start over is
   already in the flags line.
 - **The review's follow-ups run as printed.** On the brief, review-code prints its
   `--reaggregate` (its `next` after validation, `[REAGGREGATE_AFTER_SALVAGE]` after
@@ -241,11 +258,11 @@ While you run it:
 | Phase core | Run | Skip |
 | --- | --- | --- |
 | `review-code.md` | steps 1–7: model selection from the flags line, the range's two commits as the flags line gives them, Resume Detection (not on `[IMPROVE_STEP_FRESH] 1`), the detached launch, the roster call and the poll loop, salvage and its reaggregate, validation, `--reaggregate` and its `util metrics finish` | step 8 and the *Post-Fix Workflow*, which run only under `--apply-fixes`, a flag no flags line carries; that workflow's step 6 is the core's report, which section 4 gives instead |
-| `apply-code-fixes.md` | steps 1–10: the orchestrator with the flags line, the decision summary, the batch loop, the judge's decisions, step 7's verification, step 8's summary report at `{plan}/apply-fixes/summary.md`, its `**Plan**:` line written `**Commit brief**:`, with its `util metrics report` and `util report regenerate-decisions` calls, step 9's `## Code Fixes Applied` section, appended to the brief below its `<!-- /multi-llm:commit-brief -->` line (never above it: the header above that line is the plugin's), and step 10's `--mark-completed` once the loop reached its end | the *Then report to the user* paragraph after step 10 |
+| `apply-code-fixes.md` | steps 1–10: the orchestrator with the flags line, the decision summary, the batch loop, the judge's decisions, step 7's verification, step 8's summary report at `{plan}/apply-fixes/summary.md`, its `**Plan**:` line written `**Commit brief**:`, with its `util metrics report` and `util report regenerate-decisions` calls, step 9's `## Code Fixes Applied` section, appended to the brief below its `<!-- /multi-llm:commit-brief -->` line (never above it: the header above that line is the plugin's), and step 10's `--mark-completed` once the loop reached its end (after a `[SCOPED_CHECK_SETTLED]` line, neither step 7 nor step 10: that core says why) | the *Then report to the user* paragraph after step 10 |
 
 On a host that adds `--exec-subagents` the apply finishes in its one orchestrator
-call, writing `summary.md` and the decision badges itself, exactly as that core says;
-do not run its native loop a second time. A core that stops early under its own rules
+call, run detached as that core's step 2 says, writing `summary.md` and the decision
+badges itself; do not run its native loop a second time. A core that stops early under its own rules
 (a partial application, a protected write, a batch that failed, a failed
 verification, an interrupted run) stops there, and section 3 reports the stop.
 
@@ -258,8 +275,10 @@ whose text after the tag `apply-code-fixes.md` step 7 asks for word for word.
 
 A step is done when the last call of its phase's own mode exits `0` or `2`: the
 review's `--reaggregate` (or, with no validation owed, the run its poll loop ended
-on), and the apply's `--mark-completed` (or its one orchestrator call under
-`--exec-subagents`), never a `util` call after it.
+on), and the apply's `--mark-completed` (or, under `--exec-subagents`, the `status` poll
+that finds its detached orchestrator call finished), never a `util` call after it. After a
+`[SCOPED_CHECK_SETTLED]` line there is no `--mark-completed`: the apply's last call is the
+orchestrator call that printed it.
 
 For steps 1 and 2, on exit `1` or `3`, or when the phase core stopped under its own
 rules (row 14), a `[COMMIT_PROTECTED_WRITE]` refusal included:

@@ -1,0 +1,52 @@
+{
+  "name": "ru-marketplace-mcp",
+  "version": "3.1.0",
+  "description": "51 площадка РФ и Китая (маркетплейсы, ПК-железо, 12 продуктовых сетей, 6 DIY, 4 аптеки, 5 цифровых площадок, книги, косметика, объявления и Циан) — 123 MCP-инструмента, 6 промптов и 53 навыка без ключей API по умолчанию.",
+  "author": {
+    "name": "Vladimir-Human",
+    "url": "https://github.com/Vladimir-Human"
+  },
+  "homepage": "https://github.com/Vladimir-Human/ru-marketplace-mcp",
+  "repository": "https://github.com/Vladimir-Human/ru-marketplace-mcp",
+  "license": "MIT",
+  "keywords": [
+    "mcp",
+    "mcp-server",
+    "price-comparison",
+    "agent-skills",
+    "wildberries",
+    "ozon",
+    "yandex-market",
+    "avito",
+    "dns",
+    "cian",
+    "aliexpress",
+    "taobao",
+    "grocery",
+    "diy",
+    "pharmacy",
+    "russia"
+  ],
+  "skills": "./skills",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "ru-marketplace-mcp",
+    "shortDescription": "51 магазин РФ/Китая, 123 MCP-инструмента и 53 навыка без ключей API",
+    "longDescription": "Read-only MCP-серверы и сравнение цен по 51 площадке РФ и Китая: маркетплейсы, ПК-железо, 12 продуктовых сетей (₽/кг, ₽/л), 6 DIY, 4 аптеки, 5 цифровых площадок, книги, косметика, объявления и недвижимость Циана. Корзина, поиск по URL, расчёт пошлин РФ 2026/2027, история цен и watchlist.",
+    "developerName": "Vladimir-Human",
+    "category": "Productivity",
+    "capabilities": [
+      "Read"
+    ],
+    "websiteURL": "https://github.com/Vladimir-Human/ru-marketplace-mcp",
+    "privacyPolicyURL": "https://github.com/Vladimir-Human/ru-marketplace-mcp/blob/main/SECURITY.md",
+    "termsOfServiceURL": "https://github.com/Vladimir-Human/ru-marketplace-mcp/blob/main/LICENSE",
+    "composerIcon": "./.claude-plugin/icon.svg",
+    "logo": "./.claude-plugin/icon.png",
+    "brandColor": "#2D2A7A",
+    "screenshots": [],
+    "defaultPrompt": [
+      "Сравни цены на Ryzen 5 7500F OEM по магазинам @hardware и проверь наличие"
+    ]
+  }
+}

@@ -37,6 +37,22 @@ CENTRAL_SPEC.loader.exec_module(CENTRAL)
 
 
 class BranchQualifiedContributionTests(unittest.TestCase):
+    def test_manual_pull_request_number_skips_closed_pull_requests(self) -> None:
+        def payload(state: str) -> dict[str, object]:
+            return {
+                "number": 7,
+                "state": state,
+                "title": "Add example plugin",
+                "user": {"login": "octocat"},
+                "head": {"ref": "add-plugin", "sha": "a" * 40, "repo": {"full_name": "octocat/awesome-codex-plugins"}},
+                "base": {"ref": "main", "sha": "b" * 40},
+            }
+
+        for state, expected in (("open", [7]), ("closed", [])):
+            with patch.object(VALIDATOR, "github_json", return_value=payload(state)):
+                pull_requests = VALIDATOR.list_open_pull_requests("hashgraph-online/awesome-codex-plugins", 7)
+            self.assertEqual([pull.number for pull in pull_requests], expected)
+
     def parse_added_entry(self, url: str):
         base = "## Community Plugins\n"
         head = f"{base}\n- [WTFM]({url}) - Example plugin.\n"
@@ -149,6 +165,29 @@ class BranchQualifiedContributionTests(unittest.TestCase):
             "## Community Plugins\n"
             "- [Beta](https://github.com/example/beta) - Beta plugin.\n"
             "- [Alpha](https://github.com/example/alpha) - Alpha plugin.\n"
+        )
+        diff = "".join(
+            difflib.unified_diff(
+                base.splitlines(keepends=True),
+                head.splitlines(keepends=True),
+                fromfile="README.md",
+                tofile="README.md",
+                n=0,
+            )
+        )
+
+        self.assertEqual(VALIDATOR.get_new_readme_entries_from_diff(diff, base, head), [])
+
+    def test_existing_local_listing_can_be_reordered_without_parse_failure(self) -> None:
+        base = (
+            "## Community Plugins\n"
+            "- [Deps Doctor](./plugins/mturac/deps-doctor) - Existing local bundle.\n"
+            "- [Delx Recovery](https://github.com/davidmosiah/delx-plugins) - Existing source.\n"
+        )
+        head = (
+            "## Community Plugins\n"
+            "- [Delx Recovery](https://github.com/davidmosiah/delx-plugins) - Existing source.\n"
+            "- [Deps Doctor](./plugins/mturac/deps-doctor) - Existing local bundle.\n"
         )
         diff = "".join(
             difflib.unified_diff(
@@ -282,7 +321,7 @@ class BranchQualifiedContributionTests(unittest.TestCase):
             matrix = json.loads(matrix_path.read_text(encoding="utf-8"))
             self.assertEqual(
                 matrix,
-                [{"pr_number": 558, "owner": "SupportPages-io", "repo": "wtfm", "ref": "codex-plugin"}],
+                [{"pr_number": 558, "owner": "SupportPages-io", "repo": "wtfm", "name": "WTFM", "ref": "codex-plugin"}],
             )
             self.assertIn("centralized score scan", report_path.read_text(encoding="utf-8"))
 
@@ -299,8 +338,8 @@ class BranchQualifiedContributionTests(unittest.TestCase):
             self.assertEqual(
                 json.loads(matrix_path.read_text(encoding="utf-8")),
                 [
-                    {"owner": "SupportPages-io", "repo": "wtfm", "ref": "codex-plugin"},
-                    {"owner": "example", "repo": "default-plugin"},
+                    {"owner": "SupportPages-io", "repo": "wtfm", "name": "WTFM", "ref": "codex-plugin"},
+                    {"owner": "example", "repo": "default-plugin", "name": "WTFM"},
                 ],
             )
 
@@ -357,6 +396,7 @@ class BranchQualifiedContributionTests(unittest.TestCase):
                         "pr_number": 558,
                         "owner": "SupportPages-io",
                         "repo": "wtfm",
+                        "name": "WTFM",
                         "ref": "codex-plugin",
                     }
                 ],
