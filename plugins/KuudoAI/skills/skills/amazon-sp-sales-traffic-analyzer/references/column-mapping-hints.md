@@ -1,44 +1,21 @@
-# Column mapping hints — Sales & Traffic Report (non-authoritative)
+# Seller Central Business Reports
 
-Amazon Business Report column names vary by locale and report version. **Print headers and samples first.**
+Inspect the actual CSV/XLSX headers, sheets and a bounded sample. Match the full label and confirm date range, currency, locale and grouping before calculation. A parent identifier on a child row is normal. Separate parent summary rows from child detail to avoid double counting.
 
-## Date (for daily / trend analysis)
+## US English mapping examples reviewed 2026-12-20
 
-| Role | Example fragments |
-|------|-------------------|
-| Report date | `date`, `day`, `report date` |
+These are examples for Detail Page Sales and Traffic by Child Item based on a [published field crosswalk](https://knowledge.powermyanalytics.com/application/sources/find-your-amazon-seller-central-fields-in-pma/). Exports vary by version and locale.
 
-Parse timezones and format explicitly; watch for locale-specific date strings.
+| Header | Meaning |
+| --- | --- |
+| `(Child) ASIN`, `(Parent) ASIN` | Product and parent identifiers |
+| `Sessions - Total`, `Page Views - Total` | Counts, distinct from traffic share percentages |
+| `Featured Offer Percentage` | Buy Box share. Check for alternate Buy Box labels. |
+| `Unit Session Percentage` | Units per 100 sessions |
+| `Ordered Product Sales`, `Units Ordered` | Sales amount and units |
+| `Total Order Items` | Order items, distinct from units and unique orders |
+| `Ordered Product Sales - B2B`, `Units Ordered - B2B` | Amazon Business subset when comparable |
 
-## Traffic
+For daily exports verify the `Date` column, local calendar and period granularity. Confirm whether rows are per date or per product per date. Preserve SKU and ASIN keys as text.
 
-| Role | Example fragments (verify) |
-|------|----------------------------|
-| Sessions | `sessions`, `session` (exclude session % if different metric) |
-| Page views | `page views`, `pageviews` |
-| Buy Box | `buy box`, `buybox` |
-| Unit session % | `unit session percentage`, `unit session %` |
-
-## Sales (general)
-
-| Role | Example fragments |
-|------|-------------------|
-| Child ASIN | `asin`, `(child) asin` |
-| Parent | `parent asin` — confirm grain before aggregating |
-| Ordered product sales | `ordered product sales`, amount columns |
-| Units ordered | `units ordered` |
-| Total order items | sometimes used as orders proxy |
-
-## B2B (Amazon Business) — optional
-
-| Role | Example fragments |
-|------|-------------------|
-| B2B sales | `b2b`, `business`, `ordered product sales` + B2B qualifier |
-| B2B units | `b2b` + `units` / `ordered` |
-
-**Pitfall:** "Ordered product sales" may appear twice (total vs B2B) — read full header text. **Pitfall:** Some exports use separate rows or sheets — agent must confirm structure.
-
-## Numeric parsing
-
-- Currency symbols, commas, parentheses for negatives — normalize before math.
-- Collect currency codes or symbols across all monetary rows. Do not default an unknown currency or aggregate mixed currencies.
+Parse currency symbols, locale-specific thousands and decimal separators, percent signs and accounting negatives in parentheses. Confirm ambiguous symbols such as $ against the reporting currency. Keep blanks unknown. Split mixed currencies and marketplaces before summing.

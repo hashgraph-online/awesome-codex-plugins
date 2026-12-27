@@ -19,6 +19,7 @@
 - [ ] Non-existent file path prints error and stops.
 - [ ] Valid report path spawns agent and displays findings.
 - [ ] "Apply fixes" modifies the file and recalculates counts/verdict.
+- [ ] On a report whose finding carries `Verification: confirmed`, a REMOVE with no contradicting quote leaves the finding in place, adds one line under `## Quality Check Notes`, and is not counted as removed in the closing line. On a report with no `Verification:` lines, every REMOVE applies.
 - [ ] "Skip" leaves the report unchanged.
 - [ ] No `{placeholder}` text remains after applying fixes.
 

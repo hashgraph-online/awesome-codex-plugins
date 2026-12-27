@@ -283,12 +283,14 @@ the set-aside ones and the items by kind.
 handover: what a page listing every project's manuscripts needs, without the run folder being committed. A
 reader refuses a `schema_version` it does not know.
 
-- `schema_version` (1), `kind` ("manuscript-skills card"), `manuscript` (the file name, beside the card), `title`;
+- `schema_version` (1), `kind` ("manuscript-skills card"), `manuscript` (the file name, beside the card), `title`
+  (the title given to collect, else the manuscript's own);
 - `google_doc`: `{round, url}` of the latest co-author round's Doc of this manuscript, or null; `rounds.py
   record` and `push` refresh it when they record a new link;
 - `run` (the run folder, relative to the card), `plugin` (its version), `updated_at`;
 - `dashboard`, `corrected`: the handed-over file names, or null;
-- `counts`: `open`, `by_severity`, `by_category`, `decisions_open` (the run's decisions and decision findings
-  not yet marked in the To-do tab);
-- `findings`: each open problem of the adjudicated inventory (not dismissed, not addressed) as `{id, category,
+- `counts`: `open`, `open_rule` (how `open` was counted: after the newest re-check, as the dashboard counts, a
+  problem it found fixed is not open), `by_severity`, `by_category`, `decisions_open` (the run's decisions and
+  decision findings not yet marked in the To-do tab);
+- `findings`: each open problem of the adjudicated inventory (not dismissed, not addressed, not found fixed) as `{id, category,
   section, severity, summary, decision}`.

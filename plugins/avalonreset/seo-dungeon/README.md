@@ -9,7 +9,9 @@
 [![Version](https://img.shields.io/badge/version-2.2.7-blue)](CHANGELOG.md)
 [![Runtime](https://img.shields.io/badge/runtime-Codex%20%7C%20Claude%20%7C%20Gemini%20%7C%20Grok-2ea44f)](dungeon/)
 
-[Project Home](https://seodungeon.com) | [Source](https://github.com/avalonreset/legends-seo-dungeon) | [Releases](https://github.com/avalonreset/legends-seo-dungeon/releases) | [Release Readiness](docs/RELEASE-READINESS.md)
+[![cto-legends](https://img.shields.io/badge/cto--legends-ai%20readiness%20grader-ff0000?style=flat-square&labelColor=000000)](https://cto-legends.com/grade) **Free live AI visibility grader:** [cto-legends.com/grade](https://cto-legends.com/grade) | **Router spec:** [cto-legends.com/modules/cto-legends](https://cto-legends.com/modules/cto-legends) | **Audit guide:** [cto-legends.com/blog/ai-visibility-audit](https://cto-legends.com/blog/ai-visibility-audit)
+
+[cto-legends](https://cto-legends.com/) | [Source](https://github.com/avalonreset/legends-seo-dungeon) | [Releases](https://github.com/avalonreset/legends-seo-dungeon/releases) | [Release Readiness](docs/RELEASE-READINESS.md)
 
 Legends SEO Dungeon turns SEO audits into a 16-bit dungeon crawler. Enter a
 domain, inspect the issues as demons, and use a local AI CLI to analyze or fix

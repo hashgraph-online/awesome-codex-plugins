@@ -179,4 +179,5 @@ Read the specific reference before writing code — they contain detailed API pa
 
 ## Related skills
 
+- `modal`: Run Python and GPU workloads on Modal (serverless cloud) with the Modal SDK.
 - `dask`: Distributed computing for larger-than-RAM pandas/NumPy workflows.

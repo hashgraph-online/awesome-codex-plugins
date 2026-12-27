@@ -1,5 +1,5 @@
 // Purpose: v0.1-11 — pixel fingerprints of PNG images, so the same picture saved with different bytes counts as the same
-// content (v0.11: moved here from thread-index.ts, docs/v0.11/plan.md). The engine and the plugin services (Codex
+// content (v0.11: moved here from thread-index.ts, docs/history/v0.11/plan.md). The engine and the plugin services (Codex
 // starts one per task) share them through a folder in the data directory, so a new process does not decode every PNG
 // again. Only fingerprints are stored, never image content. Unset: memory only (tests). "-" marks a PNG our decoder
 // cannot read.

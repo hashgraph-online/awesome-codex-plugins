@@ -1,5 +1,5 @@
 // Purpose: v0.4 — the panel's data for a Claude Code session (v0.11: split from panel/panel-state.ts,
-// docs/v0.11/plan.md): from its transcript (claude-index.ts) and the selection and statistics kept for Claude sessions
+// docs/history/v0.11/plan.md): from its transcript (claude-index.ts) and the selection and statistics kept for Claude sessions
 // (paths.ts).
 // Input: session id, the tool's data directory. Output: PanelState; selection changes are written.
 

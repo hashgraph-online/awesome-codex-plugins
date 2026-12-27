@@ -21,7 +21,7 @@ Each section is the minimum viable version of one specialist's workflow.
 | [Visibility Grading Workflow](#visibility-grading-workflow) | `suede-visibility-grader` |
 | [Site Alchemy Workflow](#site-alchemy-workflow) | `suede-site-alchemy` |
 | [Code Review Workflow](#code-review-workflow) | `suede-code` |
-| [Agent Team Workflow](#agent-team-workflow) | `suede-agent-teams` |
+| [Agent Team Workflow](#agent-team-workflow) | multi-agent coordination |
 
 The Gate policy, Core Rule and Boundaries in SKILL.md govern everything here.
 Its general fix-loop cap applies to the other workflows. Interface validation

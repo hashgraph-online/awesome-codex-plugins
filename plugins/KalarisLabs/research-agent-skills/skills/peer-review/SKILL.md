@@ -1,6 +1,6 @@
 ---
 name: peer-review
-description: Prepare evidence-bounded, constructive peer-review drafts and structured manuscript assessments. Use for authorized review of scientific manuscripts, protocols, preprints, or research proposals; reporting-guideline selection; claim–evidence checks; methods, statistics, reproducibility, ethics, figure/table, and citation critique; or revision-response planning.
+description: 'Prepare evidence-bounded, constructive peer-review drafts and structured manuscript assessments. Use for authorized review of scientific manuscripts, protocols, preprints, or research proposals; reporting-guideline selection; claim–evidence checks; methods, statistics, reproducibility, ethics, figure/table, and citation critique; or revision-response planning. Also covers the former scholar-evaluation skill: qualitative developmental review of scholarly works and low-stakes rubric audits (never for ranking people).'
 license: MIT
 compatibility: Python 3.11+ standard library. Bundled CLIs are deterministic and local-only; they accept bounded JSON, CSV, or Markdown and make no network, model, image, or external-service calls.
 metadata:
@@ -288,6 +288,18 @@ Full schemas and exit codes: `references/tool_reference.md`.
 - `assets/review_scaffold_template.md` — private structured draft
 
 The source ledger is dated. Recheck live primary sources and the target venue policy for a later review, without exposing confidential manuscript text in search queries.
+
+## Folded skill: scholar-evaluation
+
+The former `scholar-evaluation` skill (qualitative-first, evidence-traceable developmental review of a scholarly work, and audit of low-stakes assessment rubrics) now lives in references. Use it when the user wants developmental feedback or a rubric audit, not a referee report. Never use it to rank people or for consequential decisions (hiring, promotion, funding).
+
+| Need | Read or run |
+|---|---|
+| Developmental review workflow, interpretation rules, hard safety boundary | `references/scholar-evaluation.md` |
+| Rubric, evidence manifest and ratings templates | `assets/scholar-evaluation/` |
+| Score arithmetic, process check, traceability check, report scaffold | `python scripts/scholar-evaluation/calculate_scores.py --help`, `check_process.py`, `check_traceability.py`, `generate_report_scaffold.py` |
+
+Compute scores only with `calculate_scores.py`; do not add rubric scores by hand.
 
 ## Agent operating procedure
 

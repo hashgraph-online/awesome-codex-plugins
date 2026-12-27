@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "jops-for-jenkins",
-  "version": "0.2.0-rc.6",
+  "version": "0.2.0-rc.7",
   "description": "Set up project CI/CD, automate builds and packaging, diagnose failures and verify delivery with Jenkins.",
   "author": {"name": "PerrinYong", "url": "https://github.com/PerrinYong"},
   "homepage": "https://github.com/PerrinYong/jops-for-jenkins",

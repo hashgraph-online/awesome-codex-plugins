@@ -65,6 +65,7 @@
 
 **Known gotchas:**
 - The 8 section headings are part of a SYNC contract with `hooks/scripts/pre-compact-handover.sh`. If headings here change, the hook's `PROMPT_PREFIX` must change in lockstep. `tests/hooks/test-handover-sync-contract.sh` is the gate on that.
+- The automatic handover is the compaction summary. Claude Code keeps the newest messages verbatim after that summary, so the message that triggered an automatic compaction is not in the saved file (measured 2026-12-22 on Claude Code 2.1.355). That is expected, not a hook failure.
 - Lexicographic prune ordering depends on the timestamp filename format; do not rename existing handovers. Clear Mode's newest-first sort in Step C1 depends on the same format, so `--clear` targets the wrong file if a filename ever drifts from `YYYY-MM-DD_HH-MM-SS.md`.
 - `--clear-all` contains `--clear` as a substring. A plain "contains `--clear`" test matches both flags and silently downgrades a purge to a single delete, which reads as success. Step 0.5's precedence rule is the only thing preventing that.
 - Clear Mode lists the directory with Glob, not with a `!` shell block. Every `!` block in this repo's skills runs `git`, which is pre-approved in the marketplace sandbox; lesson L1 in `.claude/rules/skill-rules.md` records non-git commands failing there when combined with `||`. The listing also has to happen after Step 0.5 resolves the flag, and `!` blocks run before any step logic.

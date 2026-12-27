@@ -1,4 +1,4 @@
 interface:
   display_name: "Find context"
-  short_description: "Find and reconcile workspace information"
+  short_description: "Find and reconcile information in Worktable"
   default_prompt: "Use $worktable-find-and-synthesize-context for this Worktable task."

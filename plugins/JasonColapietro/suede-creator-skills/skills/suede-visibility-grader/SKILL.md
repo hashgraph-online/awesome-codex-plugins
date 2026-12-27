@@ -51,7 +51,7 @@ is about to get? It reads the page; it does not audit the site.
   Perplexity, Claude, Copilot, or AI Overviews → `suede-ai-seo`.
 - Fixes are conversion-shaped (CTA, friction, offer, pricing) →
   `suede-site-alchemy`.
-- Grade passed and the page ships in a release → `suede-launch-packaging`.
+- Grade passed and the page ships in a release → release preparation.
 
 ## Source Truth
 

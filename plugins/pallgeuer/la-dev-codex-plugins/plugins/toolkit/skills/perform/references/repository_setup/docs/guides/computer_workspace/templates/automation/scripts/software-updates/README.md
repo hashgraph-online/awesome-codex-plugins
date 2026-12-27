@@ -21,7 +21,7 @@ The inventory's `items` maps stable IDs to the following fields:
 - `last_review` and `last_upgrade` are ISO dates or null. Advance the review date after a verified update or verified finding that no applicable update exists. Advance the upgrade date only after verifying an actual change. `record` links to the latest evidence for those dates. Keep earlier evidence in dated history.
 - `follow_up` is null or an object with `state`, `detail`, and `revisit_on`. Allowed states are `pending`, `transition`, `deferred`, `future`, and `unknown`. Only `deferred` takes a date, which reopens review when reached.
 
-A new scheduled item with no evidence needs a first review. A failed, declined, or blocked update does not advance its review date. Record an explicit revisit date for a deferral. Native installations and topic records remain authoritative for their actual versions, settings, approval boundaries, and recovery procedures.
+A new scheduled item with no evidence needs a first review. A failed, declined, or blocked update does not advance its review date. Record an explicit revisit date for a deferral. Verify actual versions and settings against native installations. Follow the owning topics and maintenance policy for approval and recovery constraints, and use the recovery procedures those topics link to.
 
 ## Optional APT completion marker
 

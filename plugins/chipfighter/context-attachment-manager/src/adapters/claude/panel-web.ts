@@ -1,5 +1,5 @@
 // Purpose: v0.4 — the panel of a Claude Code session, served by the engine (v0.11: split from proxy.ts,
-// docs/v0.11/plan.md): the page (the Codex panel with panel-web.js standing in for its host) and its local API.
+// docs/history/v0.11/plan.md): the page (the Codex panel with panel-web.js standing in for its host) and its local API.
 // v0.13: with the plugin's version and its automatic updates (core/update.ts), and the switch for them.
 // Input: requests to /__cam/panel and /__cam/claude/*. Output: the page, JSON answers.
 

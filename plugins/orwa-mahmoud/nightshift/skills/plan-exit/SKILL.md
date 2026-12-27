@@ -11,15 +11,17 @@ The owner typed this command to leave the plan room. Typing it is what closes th
 prompt hook removes the room's marker before this skill runs. This skill removes nothing. It reports
 whether the room is closed and what comes next.
 
-Resolve the installed plugin root to an absolute `$NIGHTSHIFT_PLUGIN_ROOT` — `${CLAUDE_PLUGIN_ROOT}`
-on Claude Code, `$PLUGIN_ROOT` on Codex when set, otherwise the absolute path this skill was
-attached from (`skills/plan-exit/SKILL.md`). Run every command below through
-`"$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns"` — native Windows: `& "$NIGHTSHIFT_PLUGIN_ROOT\runtime\windows\ns.ps1"`
-in the PowerShell tool, same verbs — which resolves the host and the workspace; `ns help` lists the
-verbs, and `ns bind` prints the six resolved facts (`TASK_ROOT`, `NIGHTSHIFT_WORKSPACE`, `NS`,
-`NIGHTSHIFT_PLUGIN_ROOT`, `HOST`, `SOURCE`); `$NS` below is that `NS`. Never a bare relative path: the working
-directory persists between calls. Each `$NS/...` path below is where the current layout keeps that file;
-`ns path <key>` prints where this workspace keeps it, and `ns path --list` names every key.
+Resolve `$NIGHTSHIFT_PLUGIN_ROOT` to the copy this host installed, as an absolute path:
+`${CLAUDE_PLUGIN_ROOT}` on Claude Code, `${CURSOR_PLUGIN_ROOT}` on Cursor, `$PLUGIN_ROOT` on Codex when
+set, otherwise the plugin folder this skill was loaded from, which holds `skills/plan-exit/SKILL.md`. A copy
+another host installed is the wrong runtime. Run every command below through
+`"$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns"`; on native Windows that is
+`& "$NIGHTSHIFT_PLUGIN_ROOT\runtime\windows\ns.ps1"` in the PowerShell tool, with the same verbs. It finds the
+host and the workspace. `ns help` lists the verbs, `ns <verb> --help` explains one, and `ns bind` prints
+the workspace and `$NS`, its `.nightshift/` folder. `$SHIFT` below is the folder of the shift in hand,
+`$NS/shifts/<name>/`. Set `NIGHTSHIFT_SHIFT=<name>` on a command to say which shift it means (native
+Windows: `$env:NIGHTSHIFT_SHIFT`), and `ns path <key>` prints where a file is (`ns path --list` names
+every key). The working directory persists between calls, so never use a bare relative path.
 
 ## 1. Check the room
 
@@ -38,14 +40,9 @@ directory persists between calls. Each `$NS/...` path below is where the current
 
 ## 2. Name the next step
 
-Read it off the same status output: the `Items:` line (`open=N`) and the `staged` fact
-(`drafts=N`). Do not count boxes yourself.
-
-- Drafts staged and no open items: the next step is Start — `/nightshift:start` on Claude Code
-  and Cursor, `$nightshift:start` on Codex. Start offers the staged items to promote and begins the
-  shift.
-- Drafts staged and open items already in the punch list: Start works those first. The owner can
-  move the planned items into the punch list themselves before starting.
-- No drafts staged: say so. The discussion stays in this conversation, and nothing was staged.
+- The plan has items: the next step is Start with its name — `/nightshift:start <plan>` on Claude Code
+  and Cursor, `$nightshift:start <plan>` on Codex. It becomes a shift of its own, beside any other.
+- The plan has no items yet: say so. Its discussion is kept in the plan's folder, and entering the plan
+  room again goes on from there.
 
 Begin no work in this skill. Building starts when the owner asks for it or starts a shift.

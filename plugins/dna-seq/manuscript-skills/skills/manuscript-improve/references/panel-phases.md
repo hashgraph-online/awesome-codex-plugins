@@ -41,7 +41,49 @@ is.
 
 ### Phase 2
 
-Every reader has answered. Check the outside reader's answer (`comprehension.py check`), put the panel's answers
-together, run the story tests, compare with other papers, edit the story and pass the three gates (Steps 2 to 5),
-then write the findings and report, check and finish the stage. Return: the stage's final message as the brief
-asks.
+Every reader has answered. Check the outside reader's answer (`comprehension.py check --owner none`, since the prose
+stage has run, and the stops are this stage's to fix), put the panel's answers together, run the story tests, compare
+with other papers, edit the story, fixing each stop, and pass the three gates (Steps 2 to 5), then write the findings
+and report, check and finish the stage. Return: the stage's final message as the brief asks.
+
+## manuscript-reference-check
+
+### Phase 1
+
+Do the reference scan, the claims file and the support check (the skill's steps up to the skeptic), and build the
+skeptic's workspace and brief with `skeptic.py build`. Run nothing as the skeptic, and do not finish the stage: it
+is not partial while its seat runs. Return: the skeptic's workspace and brief path, with `--expect` the answer file
+`skeptic.py build` names. The next phase is told: the skeptic ran, and where its record is.
+
+### Phase 2
+
+The skeptic has answered. Apply its answers with `skeptic.py apply`, write the findings and report, check and
+finish the stage. Return: the stage's final message as the brief asks.
+
+## manuscript-prose-edit
+
+### Phase 1
+
+Edit the text as the skill says (the pass, the claim guard and the smell check), and save a copy of the current text
+for the critic with its brief, as the skill's critic step says. Do not finish the stage. Return: the critic's
+workspace and brief path. The next phase is told: the critic ran, and where its answer is.
+
+### Phase 2
+
+The critic has answered. Fix what it found, as the skill says, and either return a new critic's workspace for the
+next round (the skill's stopping rule decides), the next phase told the same, or write the findings and report,
+check and finish the stage. Return: the critic's workspace, or the stage's final message as the brief asks.
+
+## manuscript-deslop
+
+### Phase 1
+
+Remove the patterns as the skill says, and save a copy of the current text for the critic with its brief. Do not
+finish the stage. Return: the critic's workspace and brief path. The next phase is told: the critic ran, and where
+its answer is.
+
+### Phase 2
+
+The critic has answered. Fix what it found, then either return a new critic's workspace for the next round, the next
+phase told the same, or write the findings and report, check and finish the stage. Return: the critic's workspace,
+or the stage's final message as the brief asks.

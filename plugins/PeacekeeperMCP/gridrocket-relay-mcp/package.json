@@ -1,0 +1,45 @@
+{
+  "name": "@peacekeepermcp/gridrocket-relay-mcp",
+  "version": "1.0.1",
+  "description": "Official remote MCP server for GridRocket Relay (Streamable HTTP + OAuth 2.1 or Bearer token). Connect AI coding assistants to paired local Windows Delphi and Free Pascal compilers.",
+  "license": "MIT",
+  "author": {
+    "name": "Peacekeeper Enterprises, LLC",
+    "email": "mcp@peacekeeper.com",
+    "url": "https://www.peacekeeper.com/"
+  },
+  "homepage": "https://gridrocket.dev/relay",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/PeacekeeperMCP/gridrocket-relay-mcp.git"
+  },
+  "bugs": {
+    "url": "https://github.com/PeacekeeperMCP/gridrocket-relay-mcp/issues"
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "mcp",
+    "remote-mcp",
+    "gridrocket-relay",
+    "delphi",
+    "free-pascal",
+    "remote-compiler"
+  ],
+  "engines": {
+    "dsh": ">=0.3.0-0 <0.5.0"
+  },
+  "files": [
+    "cordis.patch.yml",
+    "skills",
+    "assets",
+    "README.md",
+    "LICENSE"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

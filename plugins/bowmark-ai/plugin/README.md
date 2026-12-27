@@ -65,6 +65,19 @@ Other surfaces are unchanged and live elsewhere: skill-only via `npx skills add 
 
 In Kiro, open the **Powers** panel, choose **Add Custom Power**, then **Import power from GitHub**, and paste `https://github.com/bowmark-ai/plugin`. Kiro reads the root `plugin.json` and `mcp.json`, so you get the hosted Bowmark MCP server as a power.
 
+## Common jobs
+
+- [Call a website that has no public API](https://bowmark.ai/use-cases/websites-without-an-api)
+- [Turn websites into typed functions your agent can call](https://bowmark.ai/use-cases/websites-as-typed-functions)
+- [Let an agent log into websites on your behalf](https://bowmark.ai/use-cases/ai-agent-log-into-websites)
+- [Use websites without running a browser yourself](https://bowmark.ai/use-cases/ai-agent-use-websites-without-running-browser)
+- [Give an LLM live web data over MCP](https://bowmark.ai/use-cases/best-mcp-server-live-web-data)
+- [Search flights and hotels](https://bowmark.ai/use-cases/flights-and-hotels)
+- [Check prices and stock across shopping sites](https://bowmark.ai/use-cases/shopping-prices)
+- [Give a LangChain agent access to websites](https://bowmark.ai/use-cases/langchain-agent-website-access)
+- [Compare with Browserbase](https://bowmark.ai/use-cases/browserbase-alternatives-for-ai-agents)
+- [Compare with Firecrawl when the agent has to act on a page](https://bowmark.ai/use-cases/firecrawl-alternatives-for-actions)
+
 ## Privacy and support
 
 - Privacy policy: [bowmark.ai/privacy](https://bowmark.ai/privacy)

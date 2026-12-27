@@ -512,8 +512,8 @@ def _classify_failed_run(
     status stands (one transport retry), and ``spawn_failed`` is nothing.
 
     One more verdict is forwarded, and it is not a pattern verdict: an
-    adapter's ``classify_structural`` ``runner_error`` (opencode's turn ended
-    by an auto-rejected permission, §4.2 step 4), with the adapter's own reason
+    adapter's ``classify_structural`` ``runner_error`` (fx's turn ended by a
+    permission it could not ask for), with the adapter's own reason
     sentence. It is asked only when the pattern verdict is none of the above.
     Failing that, a non-zero exit whose stderr carries a bubblewrap line that
     is none of the measured refusals is ``runner_error`` too, one transport
@@ -582,8 +582,8 @@ def _classify_failed_run(
         STATUS_SANDBOX_UNAVAILABLE, STATUS_SPAWN_FAILED,
     ):
         # §4.2 step 4 (T4.3): a verdict the adapter reads off the stream's
-        # SHAPE, with its own reason — opencode's turn ended by an auto-rejected
-        # permission. It is consulted only here, after every forwarded pattern
+        # SHAPE, with its own reason — fx's turn ended by a permission it could not
+        # ask for. It is consulted only here, after every forwarded pattern
         # verdict above had its chance, so a genuine vendor 429 or auth error
         # in the same stream still wins; and ahead of everything else, so the
         # attempt is recorded `runner_error` with the permission sentence rather

@@ -477,7 +477,7 @@ async function ensureProcess(options: EngineOptions): Promise<{ state: EngineSta
         if (viaWmi && !started.bindFailure()) {
           wmiFailed = true;
           viaWmi = false;
-          lastWmiStart = { ms: lastWmiStart?.ms ?? 0, error: "the engine it started ended at once" };
+          lastWmiStart = { ms: note().wmiMs ?? 0, error: "the engine it started ended at once" };
           started.release();
           started = await startEngine(port, extraArgs, dir, root);
           continue;

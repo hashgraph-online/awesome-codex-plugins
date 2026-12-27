@@ -406,4 +406,4 @@ ship | ship-with-caveats | hold        Reason:
 - New copy rather than fixes: `suede-copy`.
 - Editorial gaps the audit exposes: `suede-content-strategy`.
 - Templated page systems: `suede-programmatic-seo`.
-- Audit passed and the page ships in a release: `suede-launch-packaging`.
+- Audit passed and the page ships in a release: release preparation.

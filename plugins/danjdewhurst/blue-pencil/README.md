@@ -144,7 +144,7 @@ Clusters (3+ different patterns in one paragraph):
 | --- | --- |
 | `scan FILE` | Artefacts such as leaked citations or unfilled placeholders, pattern IDs, clusters and rhythm notes. |
 | `scan FILE --guide MODE GENRE` | The same scan plus the mode rules and an optional genre card. For example, `scan input.md --guide light email` returns the email card, artefacts, filler and what to keep. |
-| `compare SOURCE EDIT` | Changes to numbers, dates, names, quotes, code and links. Check for shifts in voice too, such as lost hedges or fewer contractions. |
+| `compare SOURCE EDIT` | Changes to numbers, dates, names, quotes, code, links and email addresses. Check for shifts in voice too, such as lost hedges or fewer contractions. |
 | `profile FILE` | Sentence lengths, contractions, pronouns, hedges and punctuation in a sample of the writer’s work. |
 
 See [the skill](./skills/blue-pencil/SKILL.md#check) for mode and genre names. Use `chat` for PR replies and `pr` for descriptions. The `legal` card also covers medical, financial and policy text. If no card fits, use `none`, as in `scan speech.md --guide rewrite none`. For proofreading, use `scan FILE` alone. With `--guide proofread GENRE`, the script ignores the genre and returns the scan alone.
@@ -165,9 +165,17 @@ All three commands accept `--json`. When a scan returns a guide, the JSON includ
 
 Add `--context BRIEF` to `compare` if the edit draws on a second source.
 
+If “You qualify if you pay” becomes “You qualify unless you pay”, `compare` shows both clauses. It also flags “You qualify only if you pay” becoming “You qualify if you pay”. Dropping “only” removes the explicit requirement to pay. Both checks work in either direction. The second skips “not only if”. The rest of the clause must match. The check skips repeated matches and clauses with more than one “if” or “unless”. Check the full sentence because a comma can separate the condition from its result. JSON lists the pairs under `condition_warnings` with `before` and `after` fields. The exit code stays the same.
+
+If “Submit before 15 March” becomes “Submit after 15 March”, `compare` shows both clauses. It checks both directions when a date follows “before” or “after” directly and the rest of the clause matches. It skips repeated matches and clauses with more than one “before” or “after”. Check the context, as a clause can omit a condition. JSON lists these pairs under `deadline_warnings` with `before` and `after` fields. The exit code stays the same.
+
 If “You must notify us” becomes “You should notify us”, `compare` shows both clauses. It also flags the reverse change. JSON lists the pairs under `obligation_warnings` with `before` and `after` fields. The exit code stays the same.
 
 This check uses the clause boundaries below. It looks for one “must” or “should” with text after it. The rest of the clause must match, including any negation. It skips repeated matches and can miss paraphrases. Check the context to decide whether the edit changes a duty.
+
+If “The bug may cause data loss” becomes “The bug will cause data loss” or “The bug causes data loss”, `compare` shows both clauses. It checks “may”, “might” and “could”, and it also flags the reverse change. The rest of the clause must match. If an edit also adds or removes a negation, as in “It may fail” to “It won’t fail”, this check reports nothing. The check skips repeated matches, questions and clauses with more than one of these words or “will”. It can miss irregular or negative past forms, such as “may have broken” to “broke”, and verbs after an adverb. Check the context, because “You may cancel” gives permission and “She could see the harbour” can describe a past ability. JSON lists the pairs under `certainty_warnings` with `before` and `after` fields. The exit code stays the same.
+
+If “Sarah approved the budget” becomes “Tom approved the budget”, `compare` shows both sentences. A capital letter at the start of a sentence does not show whether a word is a name, so `compare` does not list such a word as a missing or new name. The rest of the sentence must match. The warning can also show a changed subject such as “Users” to “Admins”, or a reworded instruction. The check skips repeated matches, common opening words, common instructions such as “Restart Docker” and sentences whose second word is a pronoun or article, such as “Click the button”. If the rest of the sentence changes too, look for the name yourself. JSON lists the pairs under `subject_warnings` with `before` and `after` fields. The exit code stays the same.
 
 <details>
 <summary>How to read negation warnings</summary>
@@ -178,21 +186,21 @@ The check looks for an added or lost “not” after an auxiliary verb in otherw
 
 The check includes block quotes and recognises emphasis such as “**not**”. It ignores case and normalises whitespace. It skips “not only”, “not just”, “not merely” and “not even”. It can miss headings, repeated clauses, inline code, links and paraphrases. It misses “We can’t” to “We can” because no word follows the verb.
 
-For direct instructions, the check also catches “Do not share” or “Don’t share” becoming “Share”, and the reverse. The rest of the clause must match. It still misses “We don’t store logs” becoming “We store logs”.
+For direct instructions, the check also catches “Do not share” or “Don’t share” becoming “Share”, and the reverse. It also flags “We don’t store logs” changing to “We store logs” and the reverse. This second check matches “do not” or “don’t” immediately after “I”, “we”, “you” or “they” at the start of a clause. The rest of the clause must match. It misses “Users don’t pay” changing to “Users pay”.
 
 </details>
 
 <details>
 <summary>How to read quantity warnings</summary>
 
-`compare` also flags possible swaps such as "Team costs $20. Pro costs $50." becoming "Team costs $50. Pro costs $20." It looks for two otherwise unchanged clauses with one numeric value each. It also checks for different explicit limits on the same value, such as "up to 20" becoming "at least 20". When the surrounding clause matches, it can also flag a limit that disappeared. These warnings appear in `quantity_warnings` in JSON. They are advisory. It can miss paraphrases, subjects in separate clauses, number words, exchanges across three or more subjects, and table rows with multiple values. Repeated values can refer to different things. Check the meaning against the source.
+`compare` also flags possible swaps such as "Team costs $20. Pro costs $50." becoming "Team costs $50. Pro costs $20." It looks for two otherwise unchanged clauses with one numeric value each. It also checks for different explicit limits on the same value, such as "up to 20" becoming "at least 20". When the surrounding clause matches, it can also flag a limit that disappeared. It also flags a change in what a number counts, such as "7 days" becoming "7 business days" or "30 days" becoming "30 users", when the rest of the clause matches. These warnings appear in `quantity_warnings` in JSON. They are advisory. It can miss paraphrases, subjects in separate clauses, number words, exchanges across three or more subjects, and table rows with multiple values. Repeated values can refer to different things. Check the meaning against the source.
 
 </details>
 
 <details>
 <summary>CI, exit codes and Markdown exclusions</summary>
 
-`scan --fail-on artefacts` exits 1 when it finds an artefact. It exits 2 if it cannot read a file. Phrase patterns and most artefacts are skipped in code blocks, inline code, link URLs, and block quotes, so a README that quotes a bad example there does not fail. Link text is prose and is scanned. Hidden characters and chat-tool tracking parameters are found everywhere, quotes and code included, because they hide in pasted text and URLs.
+`scan --fail-on artefacts` exits 1 when it finds an artefact. It exits 2 if it cannot read a file. Phrase patterns and most artefacts are skipped in code blocks, inline code, link URLs, block quotes, front matter and HTML comments, so a README that quotes a bad example there does not fail. Link text is prose and is scanned. Hidden characters and chat-tool tracking parameters are found everywhere, quotes and code included, because they hide in pasted text and URLs.
 
 </details>
 

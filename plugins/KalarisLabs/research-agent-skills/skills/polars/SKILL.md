@@ -419,4 +419,4 @@ Load these references as needed when users require detailed information about sp
 
 - `dask`: Distributed computing for larger-than-RAM pandas/NumPy workflows.
 - `ray-data`: Scalable data processing for ML workloads.
-- `vaex`: Processes and analyzes tabular datasets too large for RAM using Vaex, a Python library for lazy, out-of-core DataFrames over memory-mapped…
+- `nnsight-remote-interpretability`: Provides guidance for interpreting and manipulating neural network internals using nnsight with optional NDIF remote execution.

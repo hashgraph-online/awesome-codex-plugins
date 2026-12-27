@@ -7,13 +7,14 @@ description: "Client-side audio integration, UX, and Remotion timing guide for S
 
 SFXMint (https://sfxmint.com) provides CC0 1.0 sound effects and seamless looping BGM (WAV, MP3, OGG, and silence-trimmed `?trim=1` cuts with measured acoustics/LUFS/SHA-256 metadata) plus optional AI generation for custom SFX, packs, voice/dialogue, looping ambience, instrumental BGM, and frame-synced video foley.
 
-## Live capabilities come from MCP or the API
+## Live capabilities come from MCP, thin CLI, or the API
 
 Do not rely on memorized tool names, set IDs, or pricing rules:
 
-- **With SFXMint Remote MCP connected** (`https://sfxmint.com/mcp`): follow the live MCP `tools/list` and server instructions directly — all new tools, sound sets, and limits update server-side automatically.
-- **Without MCP (REST / CLI)**: discover current options live via `GET https://sfxmint.com/api/v1/roles?via=skill`, `GET https://sfxmint.com/api/v1/sets?via=skill`, `GET https://sfxmint.com/api/v1/search?q={words}&response=structured&via=skill`, or read `https://sfxmint.com/llms.txt` for the latest endpoints.
-- Never invent a slug, set ID, or download URL. Use only URLs returned by MCP or the API, unchanged.
+- **With SFXMint Remote MCP connected** (`https://sfxmint.com/mcp`): follow the live MCP `tools/list` and server instructions directly; all new tools, sound sets, and limits update server-side automatically.
+- **Without MCP or to save context tokens (Thin Dynamic CLI)**: run `npx sfxmint tools` to list live remote + local tools on demand, `npx sfxmint help <tool>` for one tool's exact parameters, `npx sfxmint guide` for live server rules, and `npx sfxmint call <tool> '<json>'` (compact output by default; `--raw` for full JSON). Because the CLI forwards directly to `/mcp`, future tools and rules stay in sync automatically.
+- **Plain HTTP**: discover current options live via `GET https://sfxmint.com/api/v1/roles?via=skill`, `GET https://sfxmint.com/api/v1/sets?via=skill`, `GET https://sfxmint.com/api/v1/search?q={words}&response=structured&via=skill`, or read `https://sfxmint.com/llms.txt` for the latest endpoints.
+- Never invent a slug, set ID, or download URL. Use only URLs returned by MCP, the CLI, or the API, unchanged.
 
 ## Use this skill when
 
@@ -30,8 +31,8 @@ Do not rely on memorized tool names, set IDs, or pricing rules:
 
 1. **Pick the right lookup**: use a **role** for one named interaction (`button-click`, `purchase-success`, `error`, `jump`, `coin`), a **set** for a whole product or game, and **search** (or MCP batch search) for descriptions. Search by what the sound *is* (`card pop`), not the scene around it.
 2. **Retrieval is not listening acceptance**: text matches, scores, and file-QC metadata narrow candidates; they do not prove listening suitability. Do not promote `near_matches` into compliant candidates.
-3. **Let the user pick for multi-event projects**: before downloading cues for an app, game, or video, create one listening page (MCP `create_listen_page` or `POST https://sfxmint.com/api/v1/listen?via=skill`, ~3 candidates per event, your recommendation first), give the user the `listen_url`, wait for their picks, then download what they chose. Skip the listening page if the user says "you decide".
-4. **Ask before paid AI generation and never pay on the user's behalf**: when the library lacks a sound — or when custom voice, BGM, or video foley is needed — tell the user what is missing and ask before calling keyed generation tools. If an API/MCP response returns a `pay_url`, `buy_url`, or `429`/`402` message, relay that message and link to the user as-is and do not retry from another address. If the user declines, list gaps under a `Missing` heading in `SOUNDS.md` or use another permitted source.
+3. **Scale auditioning to project size**: for **1–3 events**, download your single best pick per event directly (never download multiple candidates for the same event) so the user hears them in context fast. For **4 or more events** (a whole app, game, or video), create one listening page (`create_listen_page` or `POST https://sfxmint.com/api/v1/listen?via=skill`, ~3 candidates per event, your pick first; zero credits spent while previewing) and tell the user they can pick on the page and press Done, or reply `"go ahead"` / `"use your picks"` in chat to download one recommended cue per event. Confirm the exact count first before spending 10+ paid download credits at once.
+4. **Ask before paid AI generation, lock character voices, and never pay on the user's behalf**: when the library lacks a sound, or when custom voice, BGM, or video foley is needed, tell the user what is missing and ask before calling keyed generation tools. When generating multiple dialogue lines for the same custom character, design the voice once (first line or voice pack) and reuse its `reference_order_id` on subsequent lines so the voice stays consistent and does not spend extra voice-design credits. If an API/MCP/CLI response returns a `pay_url`, `buy_url`, `connect_url`, or `429`/`402` message, relay that message and link to the user as-is and do not retry from another address. If the user declines, list gaps under a `Missing` heading in `SOUNDS.md` or use another permitted source.
 5. **Keep provenance clean**: when bundling files locally, keep downloaded originals, source `page_url`, license, and SHA-256 hashes in `SOUNDS.md` (record `page_url`, never temporary signed URLs containing `g=`). If you trim, filter, or level a file, keep the original, processing recipe, and output SHA-256 separately. For Steam or itch.io releases, note AI-generated audio disclosure in `SOUNDS.md` (see https://sfxmint.com/guides/steam-ai-disclosure-sound-effects).
 
 ## Audio UX rules (interactive apps & games)
@@ -41,7 +42,9 @@ Flag or fix these if the project breaks them (rendered videos are exempt from fi
 - **Unlock on first user gesture**: browsers block autoplay before a click/key/tap — call `audio.play().catch(() => {})` and never play on mount or page load.
 - **Ship a persisted mute toggle**: store state in `localStorage`. Keep default volume ≤ 0.6 and UI cues around 0.3–0.5.
 - **Keep UI cues crisp and sparse**: prefer `acoustics.onset_ms` < 50, `peak_ms` < 120, and duration ≤ 300 ms; one sound per event; no hover sounds on touch devices; never on every keystroke.
-- **Preload the top 3–5 cues** (`preload="auto"`). For seamless loops, check `loop_status` / seam evidence and prefer WAV (MP3 encoder padding can cause loop clicks).
+- **Mix across four volume tiers**: keep BGM (`0.25–0.35`) and ambience (`0.20–0.30`) underneath UI/footsteps (`0.35–0.50`) and impacts/pickups/voice (`0.70–0.90`) so foreground feedback stays clear instead of clipping or getting buried.
+- **Prevent rapid-fire audio fatigue**: for footsteps, coin streams, rapid hits, or gunfire, enforce a `50 ms` minimum cooldown per cue and vary pitch slightly (`playbackRate` `0.94–1.06`) or rotate 2–3 variants so repeated triggers do not sound robotic.
+- **Pick engine-ready formats**: preload the top 3–5 cues (`preload="auto"`). Prefer `?trim=1` WAV for tight hits and UI clicks (no MP3 encoder padding delay), and verified seamless loop WAV or OGG for BGM and ambience. For Roblox Studio projects, upload local audio with `npx sfxmint roblox-upload` (or MCP `upload_to_roblox`) to generate `SoundConfig.luau` with `rbxassetid://` IDs.
 - **Preview cues together in context**: sharing a set or style organizes files, not sonic coherence.
 
 ## Code-driven video rules (Remotion, Motion Canvas)

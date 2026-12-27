@@ -4,7 +4,7 @@ description: Create finished AI videos when Magic Hour is requested or configure
 license: MIT
 metadata:
   author: magichourhq
-  version: "1.2.1"
+  version: "1.2.2"
 ---
 
 # AI video generation with Magic Hour
@@ -24,6 +24,7 @@ Check the existing spending limit before a paid call. If none exists, ask for on
 | Approved image should move                                    | Image-to-Video                                          |
 | Person or composition needs work before motion                | AI Image Editor, inspect the still, then Image-to-Video |
 | New scene with flexible identity                              | Text-to-Video                                           |
+| Story, ad or explainer with several scenes, narration or music | `plan_film`, then the calls it returns                  |
 | Existing clip keeps its body and performance but changes face | Video Face Swap                                         |
 | Existing performance becomes a different whole character      | Character Replace                                       |
 | Portrait speaks supplied audio                                | Talking Photo                                           |
