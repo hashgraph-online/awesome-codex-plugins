@@ -33,13 +33,19 @@ and analytics.
 
 `{api}/llms.txt` is the full contract, where `{api}` is the `api` that
 `webly.mjs doctor` reports (`https://api.webly.ai` unless `WEBLY_API_URL` is
-set). Read it before building a framework (React) site, forms or domains, or
+set). It is over 200 KB: fetch `{api}/llms/index.txt`, which lists it by topic,
+then only the topics you need (`{api}/llms/framework-source.txt`, `forms.txt`,
+`domains.txt`, `server-code.txt`, `cms-items.txt`, `blog.txt`…). Read them
+before building a framework (React) site, forms or domains, or
 before changing a site that already uses the CMS or a managed blog, and before
 telling the person something is not supported. If this file and the live API disagree, trust the API.
 
 The helper that does every deterministic step is `scripts/webly.mjs` in this
-skill's folder (zero dependencies, Node 20+). Below, `webly` means
-`node <this skill's folder>/scripts/webly.mjs`.
+skill's folder (zero dependencies, Node 20+). Below, `webly` means that
+helper: `doctor` (run at every session start) puts a `webly` command in
+`~/.local/bin` and reports what to type as `command` (`webly`, or the full
+`node …/webly.mjs` path when that folder isn't on PATH). In zsh, don't keep
+`node …` in a variable (`$W deploy` doesn't word-split); type it out.
 
 ## Language
 
@@ -60,7 +66,9 @@ on disk and at the API. Rebuild it before doing anything:
    - `project`: the site(s) the project in the current folder is linked to
      (`.webly/project.json`, see **Linked folders**), or `error` if that file
      can't be read.
-   - `signedIn`: `true` if `webly login` saved a sign-in for this API.
+   - `signedIn`: `true` if `webly login` saved a sign-in for this API. It is
+     about this helper only: `false` beside working Webly MCP tools is normal,
+     and nothing to fix (see **Signing in**).
    - `pending`: a step an earlier session asked you to finish, e.g. `claim`.
    - `updatedFrom`: set on the first run after this skill was updated. Tell
      the person in one line which version they are now on.
@@ -84,7 +92,7 @@ on disk and at the API. Rebuild it before doing anything:
 
 | # | Token saved | Webly MCP tools loaded | Who this is | Do this |
 |---|---|---|---|---|
-| 1 | no | no | New to Webly, or tools not loaded | If `mcp` shows Webly configured or `signedIn` is `true`, they have an account: don't publish anonymously. With Webly MCP configured, ask them to start a new session (or type `/reload-plugins`) so the tools load. With only `signedIn` (no Webly MCP to load), don't wait for a reload: work as them through the helper: `webly api GET /websites` to find this project's site (or `webly api POST /websites --data '{"name":"…","kind":"static"}'` to make one), `webly link <websiteId>`, `webly api POST /websites/<websiteId>/deploy/tickets`, then `webly deploy <folder> --ticket <ticket>`. Exception: if the saved sign-in no longer works (`webly api` says it expired or was revoked), don't make them wait on it: **Publish without an account**, give the link, then offer to sign in and claim it into their account. Otherwise **Publish without an account** (below); don't set up MCP until they want to keep the site. |
+| 1 | no | no | New to Webly, or tools not loaded | If `mcp` shows Webly configured or `signedIn` is `true`, they have an account: don't publish anonymously. With Webly MCP configured, ask them to start a new session (or type `/reload-plugins`) so the tools load. With only `signedIn` (no Webly MCP to load), or when the person asked for the API or can't reload, don't wait: work as them through the helper (**The API route from start to finish**, under Working over MCP). `webly api GET /websites` finds this project's site; no project files here yet? `webly pull <websiteId> [folder]` downloads its source and links it. Exception: if the saved sign-in no longer works (`webly api` says it expired or was revoked), don't make them wait on it: **Publish without an account**, give the link, then offer to sign in and claim it into their account. Otherwise **Publish without an account** (below); don't set up MCP until they want to keep the site. |
 | 2 | yes | no | Published before; MCP was never set up or didn't load | Read `site.next`. While it lists `update`, keep publishing with `webly deploy`. If it lists only `claim`, or the person wants to keep the site, run **Keep the site**. |
 | 3 | no | yes | Signed in | Use **Working over MCP**. Anything they deployed anonymously was already claimed. |
 | 4 | yes | yes | Connected with a site still unclaimed | Call `list_websites` first. If the folder is linked to another site, or the account already has a site for this project (same name or folder), **don't claim**: tell the person, and work on that site; claim the anonymous copy only if they ask. Otherwise claim it: **Keep the site**, step 5. Never read `credentialFile` yourself. Continue with **Working over MCP** after claiming. |
@@ -112,6 +120,43 @@ asked for it before the restart. If
 `pending` is `claim` and the claim tool is unavailable, go to **Keep the
 site**, step 2.
 
+### Signing in: you run it, they approve it
+
+Never hand the person a command to type when you can run it. The one link they
+may need is the sign-in link: open it for them, and pass it on as well.
+
+- **Webly MCP tools loaded?** You are signed in. `begin_deploy` gives a ticket,
+  and `webly deploy` and `webly pull` take it with `--ticket`: no other sign-in.
+  Only `webly api` and `webly secret` need the helper's own.
+- **MCP set up but not signed in** (a tool answers 401, or only `authenticate`
+  is listed): start the sign-in yourself, in the background, and open the browser.
+  Claude Code: the server's `authenticate` tool returns the URL: open it
+  (`open`, `xdg-open` or `start`), and give it to the person as well. Codex:
+  `codex mcp login webly` opens it and prints the URL (not `--no-browser`: that
+  makes the person paste an address back). Whichever way, **send the
+  person the URL right away** in case no window opened, keep the command running
+  until they click Allow (its URL dies with it), then carry on with the task.
+- **The helper needs a sign-in:** tell the person first, in one or two lines: a
+  Webly page is about to open in their browser; they sign in, choose which
+  workspaces this computer may work in and the access level, and click Allow;
+  signing in publishes nothing. Then run the command you need, or `webly login`.
+  Either prints a short link (`http://127.0.0.1:…/`) at once, opens it in the
+  browser, waits up to 5 minutes, checks the sign-in and carries on. Run it in
+  the background, or with a 6-minute timeout if your host shows output as it
+  comes, and don't pipe or filter its output: **send the person that link right
+  away**, since a sandbox can stop the browser from opening without a word. The
+  link holds no secret and works on this computer while the command waits.
+  If they sign in through another terminal instead, the waiting command notices.
+  Afterwards carry on with the task without being asked.
+- **It didn't finish** (closed tab, timeout, "access denied"): say so and ask
+  whether to try again. Don't reopen the browser on your own. Trying again is
+  the same command: it prints a new link.
+- **No browser here** (cloud session, SSH, CI): the helper says what is missing
+  instead of opening one. Use a ticket, or ask the person to run it on their
+  own computer.
+
+Publishing without an account never needs a sign-in: don't open one for it.
+
 ## Publish without an account
 
 1. Put the site in a folder, e.g. `./site`, with `index.html` at its root.
@@ -126,10 +171,11 @@ site**, step 2.
    `summary_large_image`, plus a favicon (`<link rel="icon">`).
 2. Run `webly deploy ./site` (a single `.html` file works too). It creates the
    site on the first run and **updates the same site, same URL** after that. It
-   waits for the build and prints the site JSON. A project folder whose
-   `package.json` has a `build` script (Vite, Astro, CRA…) is built first and
-   its output folder (`dist`, `build`, `out`…) deployed, so `webly deploy .`
-   works. Building runs the project's code on this machine, so the helper asks
+   waits for the build and prints the site JSON. For a project whose
+   `package.json` has a `build` script (Vite, Astro, CRA…), don't build it
+   yourself: `webly deploy .` in its folder runs the build and deploys the
+   output (`dist`, `build`, `out`…).
+   Building runs the project's code on this machine, so the helper asks
    before a project's first build and refuses where it can't ask (your shell):
    pass `--yes` when it's the person's own project (one they're making with
    you), and ask them first for one somebody else wrote, such as a cloned
@@ -154,11 +200,16 @@ claim it); branches work on every plan once it's claimed and activated.
 ## Linked folders
 
 The first deploy from a project writes `.webly/project.json` at the project's
-root (the nearest folder with `package.json` or `.git`, never inside `dist/`):
+root (the nearest folder with `package.json`, `.git` or a link of its own, never
+inside `dist/`):
 
 ```json
-{ "sites": { "default": { "websiteId": "ws_…", "name": "…", "url": "https://….webly.site/" } } }
+{ "sites": { "default": { "websiteId": "ws_…" } } }
 ```
+
+(An anonymous site's entry also has its `name` and `url`.) For a site in an
+account the first deploy commits the link with the project source, so a
+`webly pull` starts clean and stays clean.
 
 It holds no secret (the token stays in `~/.webly`); tell the person to commit it
 so every clone deploys to the same site. Redeploying a linked folder is an
@@ -166,12 +217,17 @@ update of that site, never a new one. `webly deploy` stops, without publishing,
 and says why when:
 
 - **The linked site isn't this machine's anonymous site** (it was claimed, or
-  the link came from someone else). Update it with a deploy ticket: call
+  the link came from someone else). If `doctor` says `signedIn: true` (`webly
+  login`), run `webly deploy <folder> --message "<subject>" --body "<what
+  changed and why>"`: it gets its own deploy ticket. Otherwise call
   `begin_deploy` with the site's id, then `webly deploy <folder> --ticket
-  <ticket> --message "<subject>" --body "<what changed and why>"` (**Working
-  over MCP**). If `begin_deploy` is a 404 (a fork, another
+  <ticket> --message … --body …` (**Working over MCP**). If `begin_deploy` is a 404 (a fork, another
   account, a deleted site), ask the person whether to make a new site; never
   make one on your own.
+- **The link is in a folder above the one you're deploying**, so it may be
+  another project's. If the site it names is right, deploy again with `--site
+  <that id>`; that folder is then remembered. If not, pass `--site` with the
+  right site's id: this folder gets its own link and the other stays as it was.
 - **The folder isn't linked and this machine is connected to an account.**
   Call `list_websites`. If a site's name matches the project, ask "update
   *X*, or make a new site?" (default: update) and never pick between similar
@@ -183,10 +239,20 @@ and says why when:
   name the existing site and its URL, say that replacing takes it offline, and
   get the person's explicit yes. Asking for another anonymous site is not that
   yes.
-- **The site changed since this machine last deployed it** (someone edited it
-  in the dashboard or from another clone): the deploy still goes through, and
-  the result has `replaced` (from and to version). Tell the person their
-  earlier version was replaced and can be rolled back.
+
+When the site changed since this folder last deployed it (someone edited it in
+the dashboard or from another clone), what happens depends on the site:
+
+- **This machine's anonymous site:** the deploy goes through and the result has
+  `replaced` (from and to version). Tell the person the earlier version was
+  replaced and can be rolled back.
+- **A site in an account:** nothing is overwritten silently. `would_revert`,
+  `would_remove`, `source_commit_stale` or "can't tell which version of the site
+  this clone started from" all stop the deploy with the site unchanged: run
+  `webly pull --ticket <ticket>` (or `webly pull` when signed in) in the folder,
+  settle any conflicts, rebuild, deploy again. A deploy that goes through with
+  `replaced` followed a newer version made elsewhere without undoing its
+  changes (unless you passed `--force`): tell the person which version.
 
 A second site for the same project (staging, a client copy) is an extra entry:
 `create_website`, then `webly link <websiteId> --as staging`; `--to staging`
@@ -243,6 +309,19 @@ Managing shared files over MCP (the dashboard's Files page does the same):
 - `move_object` moves a file into another folder (or, with no folder, gives it
   a link of its own). **Its link changes and the old one stops working**: say
   so first, then share the new `url`.
+- `move_folder` moves a whole folder (or subfolder) up or down: `from`
+  `level-4/gym`, `to` `gym` takes it to the top; `to` `level-4/gym` puts a top
+  folder inside another. It runs in the background: poll `get_folder_move`
+  until `done`, then share its `url`. Old links redirect for 90 days, so
+  nothing breaks, but say the link changed. `toWebsiteId` moves it into
+  another Files project: any in this workspace (Free too), or one in another
+  workspace where your person can add files (Hobby and Pro both sides; ask
+  which project first). Never move a folder by moving
+  its files one by one.
+- **Counting files:** use `list_objects` with `folder` (page until no
+  `nextCursor`), never a crawl of the folder page. A folder of more than 500
+  files downloads as a zip in parts: `?zip` on it lists `?zip&part=1`…, 500
+  files each.
 - `delete_object` / `delete_folder` delete for good. Confirm first.
 - **Passwords (Hobby and Pro), only when the person asks.** `set_folder_password`
   (or `password` on `begin_object_upload`) protects a folder link, its files,
@@ -394,7 +473,8 @@ one. After `create_website` for a project on disk, run `webly link
 
 **Workspaces.** `whoami` → `workspaces: "all"` means this connection works in
 every workspace your person belongs to. `list_workspaces` names them with their
-role in each. A site id works in any workspace, so site tools need nothing more.
+role in each, and the invite-only `features` each one has (`whoami`'s
+`features` describe no single workspace when its `workspace` is null). A site id works in any workspace, so site tools need nothing more.
 Tools that act on a whole workspace (`create_website`, `get_billing`…) take its
 slug as `workspace`. On an all-workspaces connection, `list_websites` without
 it lists every workspace's sites: use that to find a site. If they have several, ask which
@@ -416,8 +496,25 @@ profile photo, which they change in the dashboard.
 **REST without MCP** (scripts, hosts with no MCP): `webly login` opens the
 browser to the same sign-in and workspace choice, then `webly api GET /websites
 --workspace <slug>` (or any `/v1` path, `--data` for a JSON body) calls the API
-as the person. The token stays in the helper; never ask for it or print it.
+as the person. To work on an existing site from an empty folder: `webly pull
+<websiteId>`, change, build, `webly deploy <build folder>`. The token stays in the helper; never ask for it or print it.
 `webly logout` revokes it.
+
+**The API route from start to finish** (no Webly MCP tools; each step needs only the one before):
+
+```bash
+webly login                                   # prints a link and opens it; waits for the person
+webly api GET /me                             # who: principal.name, access.role
+webly api GET /workspaces                     # slugs; features lists "server" where server code is on
+webly api POST /websites --workspace <slug> --data '{"name":"…","kind":"static"}'   # → id
+webly link <websiteId>                        # in the project folder
+webly deploy . --yes                          # builds and deploys a draft; no ticket needed
+webly api POST /websites/<websiteId>/publish --data '{"version":N}'   # only once the person approves
+```
+
+A tool name in these instructions or in an API answer is the same thing over REST:
+an answer's `next` ends with the request each tool it names stands for, and
+`https://api.webly.ai/openapi.json` lists them all.
 
 1. Framework sites (typed React, the default): `put_source_file` /
    `str_replace` (no lease needed). Static sites: `search_source` and
@@ -430,8 +527,10 @@ as the person. The token stays in the helper; never ask for it or print it.
    when the person asks. For a folder on disk (a build's `dist/`, anything with
    bundles or images), call `begin_deploy` with the site's id and straight away
    run `webly deploy <folder> --ticket <ticket> --message "<subject>" --body
-   "<what changed and why>"` (the ticket lasts 5 minutes and one deploy; never
-   echo it back to the person; a project folder with a build script needs
+   "<what changed and why>"` (signed in with `webly login`, drop `--ticket`
+   and pass `--site <websiteId>` if the folder isn't linked: no `begin_deploy`
+   needed. A ticket lasts 5 minutes, and a deploy that wrote nothing leaves it
+   usable; never echo it back to the person; a project folder with a build script needs
    `--yes` too, as above). Every write (deploy, `put_source_file`,
    `str_replace`, deletes) takes a message, written like a git commit message:
    a subject line of what changed, about 50 characters, imperative ("Show
@@ -453,12 +552,14 @@ as the person. The token stays in the helper; never ask for it or print it.
    means the site names files it doesn't have: add them or tell the person
    before publishing. If it stops with **`would_revert`**,
    the deploy would undo changes made to the site since this folder last
-   deployed it (the paths are listed): read them with `read_source_files`,
-   merge them into the local project, rebuild, and deploy again with a new
+   deployed or pulled it (the paths are listed): read them with
+   `read_source_files`, merge them into the local project (in a `webly pull`
+   clone or a git worktree of one, `webly pull --ticket <a new ticket>` brings them in), rebuild, and deploy again with a new
    ticket; or tell the person what would be undone and, only with their OK,
    deploy with a new ticket and `--force`. If it stops with **`would_remove`**,
-   the site has files the folder doesn't (listed): add them to the folder, or
-   only with the person's OK deploy with `--force`. A clone of the site's git
+   the site has files the folder doesn't (listed; old server build output never
+   counts): add them to the folder, or only with the person's OK deploy with
+   `--force`. A folder made by `webly pull` deploys without `--force`. A clone of the site's git
    mirror (`get_git_access`) deploys the same way: the helper keeps the images
    listed in `.webly/media.json` and takes its base from the git history; when
    it says the clone is behind, `git pull` first. If the result has `replaced`, tell
@@ -503,14 +604,20 @@ New content, including blog posts and repeating content (products, team, FAQs),
 goes in the site's source files; don't create collections or blog posts, the CMS
 is deprecated. A site that already reads collections or a managed blog keeps
 using those tools for that content until the owner asks to move it. Forms
-post with `formAction('name')`, never `mailto:`, and never ask for card
+post with `formAction('name')` in framework sites, or with
+`<form method="post" action="/_webly/forms/name">` in any other site (Astro, plain
+HTML), never `mailto:`, and never ask for card
 numbers, passwords, ID numbers or health details (submissions are plain text).
 If the owner wants an email per submission, turn it on with
 `set_form_notifications` (off by default). Emails go out on Hobby and Pro;
 on Free the choice is saved: give the owner `upgradeUrl`. Name the email
 field `email` so replying to an alert answers the visitor. An address in
 `optedOut` used the opt-out link in an alert: re-adding it sends nothing, and
-only that person can undo it. Each workspace takes
+only that person can undo it. These settings cover every form on the site;
+there is no per-form setting. A draft or branch preview answers a form
+(`202 {"ok":true,"id":null,"draft":true}`, or a redirect back for a plain HTML form) but saves
+nothing and sends nothing, so an empty `list_form_submissions` after testing on
+a preview is right: real submissions start on the published site. Each workspace takes
 1,000 submissions a month on Free (10,000 Hobby, 100,000 Pro); past that they're
 held: hidden, no alerts, and deleted at the monthly reset unless the owner
 upgrades. When `list_forms` shows `quota.held`, tell the owner and give them
@@ -552,9 +659,9 @@ the person wants to see before it reaches main, or when several agents work on
 one site at once (one branch each). `create_branch` (name: lowercase letters,
 digits, inner hyphens), then pass `branch: "<name>"` to every read and write
 (`put_source_file`, `str_replace`, `deploy_files`, `read_source_files`,
-`list_versions`…). A folder on disk: `begin_deploy` with `branch`, then
-`webly deploy <folder> --ticket <ticket> --branch <name>` (the same branch, or
-`ticket_branch_mismatch`). Give the person the
+`list_versions`…). A folder on disk: `webly deploy <folder> --branch <name>`
+when signed in (`webly login`), else `begin_deploy` with `branch`, then
+`webly deploy <folder> --ticket <ticket>` (the ticket names the branch). Give the person the
 branch's `url` to preview it.
 
 A site has up to Free 2, Hobby 8, Pro 20 open branches, plus main; merging or
@@ -574,8 +681,18 @@ yet: tell the person, and publish that version once it builds. Pass
 someone wrote to the branch since, so show them again). `diff_branch` shows what
 a merge brings. On `409 merge_conflict`: `update_branch` brings main's changes
 into the branch and keeps the branch's text in the files both changed, listing
-them in `conflicts`; fix those files on the branch, keeping what main changed,
-then merge again. `delete_branch` drops a branch without merging; ask
+them in `conflicts`; fix those files on the branch, keeping what main changed
+(unless the person wants the branch's text as it is), then merge again with
+`keepBranch: [paths]` and `expectedMergeBaseVersion`, as `next` says: that marks
+them settled (send both even if your copy of the tool list doesn't show them: it
+is old, and reconnecting refreshes it). `sides` says whose text each hunk's
+`theirs` and `ours` is: in a merge `theirs` is main, in an update `theirs` is the
+branch. A site built from a project merges its source too; `needsBuild:
+true` means the merge version still has main's old pages, all of them (none of
+the branch's new pages yet): `rebuild_website` makes a newer version with the
+merged ones. Preview and publish that one, and restore to
+that one later, not to the merge version. After `update_branch` the branch says
+`needsBuild` the same way: rebuild it with `branch`. `delete_branch` drops a branch without merging; ask
 first.
 
 ### Comments and @webly
@@ -634,25 +751,120 @@ new one.
 
 A static site in an invited workspace on Hobby or Pro can run server code: an
 Astro build with the `@astrojs/cloudflare` adapter, nothing else for now
-(`400 server_code_astro_only`). Without the invite you get `404 invite_only`:
+(`400 server_code_astro_only`). Pin `astro@6` and `@astrojs/cloudflare@13`
+(`npm i astro@6 @astrojs/cloudflare@13`, the versions Webly is tested with):
+adapter 15, today's default, builds into `.cloudflare/output/` instead of
+`dist/`, which Webly doesn't run yet, and the helper refuses it. Without the invite you get `404 invite_only`:
 tell your person server code is invite-only, and build it static instead.
 
 - **Project:** `astro.config.mjs` with `adapter: cloudflare()`. Pages and
   endpoints that run per request say `export const prerender = false`;
   everything else is prerendered and served as files. Don't use Astro sessions
-  (no `SESSION` store is provided).
-- **Deploy:** `npm run build`, then `begin_deploy` and `webly deploy dist
-  --ticket <ticket>`: `dist/client` becomes the site's files and `dist/server`
+  (no `SESSION` store is provided); the build's "Enabling sessions" line is
+  the adapter's own and harmless. Prerendering has no Node modules: a page that
+  imports `node:fs` logs an error and comes out empty though the build says
+  "Complete!". Read files in `astro.config.mjs` or a script instead.
+- **Deploy:** from the project root, `webly deploy . --yes --ticket <ticket>`
+  (from `begin_deploy`; signed in, no ticket) builds and deploys in one step.
+  Built it yourself already? `webly deploy dist` with the same flags sends that
+  build. Either way `dist/client` becomes the site's files and `dist/server`
   its server code. Files win; other paths and every POST, PUT or DELETE go to
-  the server code. Preview at `urls.draft`, publish as usual.
+  the server code. Preview at `urls.draft`, publish as usual. In a sandbox that
+  can't write outside the project, a build you run yourself needs
+  `WRANGLER_LOG_PATH` and `CLOUDFLARE_DEV_REGISTRY_PATH` set to a folder it can
+  write (`webly deploy .` sets both).
+- **Project source:** the helper commits the project's files (git's view, never
+  `.env*`, keys, `node_modules` or the build) to the site's git repository and
+  pushes them before it deploys the build (needs git; without it the build goes
+  alone, with a warning). Use `webly deploy <build folder>` for projects with assets.
+  The helper sends media (images, fonts, video, 3D models), binaries and files
+  of 10 MB or more (10,000,000 bytes) to R2. Git holds the smaller text files
+  and `.webly/source-media.json`. Project-only assets stay private. Reference
+  them in code by their original paths. Only build output is served.
+  The helper honors `.gitignore`, but records matching ignored copies from
+  `public/` and `static/` when the build includes them at the same path.
+  Hosted builds and `webly pull` restore assets, password-protected sites
+  included. A deploy that prints `secretWarnings` has files to check by hand
+  before sharing (`not_scanned`: too large to check). After a plain clone run
+  `webly media` before building. To delete a photo or other listed media on
+  purpose, take it out of the code and run `webly media --remove <path>`: it
+  removes the file and its entry in the list, which a deploy otherwise reports as
+  missing (deleting only the file looks the same as a clone that never
+  downloaded it). Earlier versions keep it.
+  **A branch in its own folder** (`git worktree`), from a `webly pull` clone:
+  `git worktree add --no-track -b <branch> ../<branch> origin/main`, then in it
+  `webly pull --ticket <the branch's ticket>` (signed in: `webly media --branch
+  <branch>`) for the media, and install the packages, before you build. A raw Git push that includes an asset, even
+  in an intermediate commit, is refused. Use the helper to deploy instead.
+  `--no-source` deploys just the output and skips private project assets. The source is
+  never served, and a key in it blocks publishing (`422 secret_in_source`). On
+  another machine, `webly pull <websiteId>` clones it (links the folder and
+  downloads its media, sha256-checked) to change, rebuild and deploy. A deploy
+  moves the clone up to the commit it made (joining your own commits with a
+  merge commit). Not signed in on this machine: add
+  `--ticket <ticket>` (from `begin_deploy`) to `webly pull`. Later, `webly pull` in the clone
+  merges what others deployed with your own commits; if it names files you
+  haven't committed, commit them and pull again. The folder you first deployed
+  the project from works too: `webly pull` there makes it a clone at what it
+  last deployed, your changes kept. In a
+  `get_git_access` clone, `webly media` fetches the files in `.webly/media.json`.
+  Both commands preserve local media edits and report conflicts. `webly pull` also
+  removes media the site no longer has, if you never changed your copy (`media.removed`). Use `--force`
+  only when you intend to discard those edits. It applies to all listed media.
+  Without the helper, download public media from the site's own URL (the
+  draft's `urls.draft` or the live address, plus its path) with `curl -fsSLo`.
+  Python's `urllib` with its default User-Agent gets `403` (`error code: 1010`):
+  send a User-Agent header, or use curl or `requests`. Don't fetch images or
+  video with `read_source_files`: binaries come back as base64 through your
+  context. Without a shell, read it over MCP (`read_source_files`, `list_source_files`
+  with prefix `/_webly/source/`). For git yourself, `get_git_write_access`
+  gives push commands with a 15-minute Webly token (`WEBLY_GIT_TOKEN=<token>
+  <command>`, never in a URL); each push makes a draft version that needs a
+  build. If a deploy says someone changed the source since, pull, rebuild and
+  deploy again.
+- **Webly builds** (server-code invite, Hobby or Pro): without a machine that
+  can build, `rebuild_website` builds the project source from the site's repo
+  on Webly (lockfile picks npm, pnpm, yarn or bun; site variables as env, never
+  secrets) and answers 202 with a build. Follow it with `get_source_build` every
+  ~15 s; `succeeded` gives `resultVersion`, a new draft: preview it, then publish
+  that version. `failed` gives `error.reason` and the log: fix the source
+  (`str_replace` on `/_webly/source/...` makes a commit), rebuild. Publishing a
+  version whose source changed since its build (`needsBuild`) starts the build
+  instead (202, `published: false`), and that build goes live by itself when it
+  succeeds (`build.publish.state`: `published`, or `skipped` when someone wrote a
+  newer version meanwhile, or when the build has `secretWarnings`; then it's a
+  draft). Check the files in `secretWarnings` for keys, tell your person, then
+  publish `resultVersion`. Building locally and deploying still works.
 - **Secrets** (API keys, database URLs) are read at runtime, never at build:
   `import { env } from "cloudflare:workers"; const url = await env.DATABASE_URL.get();`.
   Never put one in `.env`, `astro.config` or a `PUBLIC_` variable: it would be
   stored with the source, and a deploy carrying a known key shape is refused
-  (`400 server_code_key_in_bundle`, rotate that key). To set one, your person
-  signs this machine in once (`webly login`), then pipe the value so it never
-  passes through you: `<command that prints it> | webly secret put NAME --site <websiteId>`
-  (`--scope live|preview|both`, default both; `webly secret list`, `webly secret rm NAME`).
+  (`400 server_code_key_in_bundle`, rotate that key). To set one, pipe the value
+  so it never passes through you: `<command that prints it> | webly secret put NAME --site <websiteId>`.
+  It needs the helper's sign-in and opens it if missing (**Signing in**).
+  For a throwaway value to test with, generate it in the same pipe:
+  `openssl rand -hex 32 | webly secret put TEST_KEY --site <websiteId>`
+  (`--scope live|preview|both`, default both; `preview` is the draft and every
+  branch, `live` the published site; `webly secret list`, `webly secret rm NAME`).
+  A deploy warns when your source reads `env.NAME` and the site has no preview
+  secret or variable `NAME`. Locally (`astro dev`), secrets come from
+  `.dev.vars` (keep it gitignored; the helper never sends it) as plain strings
+  without `.get()`: read them with
+  `const v = typeof s === "string" ? s : await s.get()`.
+- **Try the database locally:** add a temporary `wrangler.jsonc`:
+  `{ "name": "local", "compatibility_date": "2026-04-15", "d1_databases":
+  [{ "binding": "DB", "database_name": "local", "database_id": "local",
+  "migrations_dir": "migrations" }] }`. Then `npx wrangler d1 migrations apply
+  DB --local`, `npm run build` and `npx astro preview`: `env.DB` is a local
+  SQLite file in `.wrangler/` (gitignore it). Before you deploy, delete
+  `wrangler.jsonc` and build again; Webly adds the real database itself. Build
+  one Astro project at a time: two at once can fail on port 9230
+  (`EADDRINUSE`).
+- **Caching an upstream API** (the usual reason for server code: hide a key):
+  keep a module-level cache (per isolate, a few seconds to minutes), or
+  `caches.default` for a shared one, and send `Cache-Control` on your answer.
+  Every request runs at most 50 ms CPU (waiting on `fetch` doesn't count) and
+  50 subrequests.
   Only if your person pastes a value to you, `set_secret` over MCP; don't repeat it.
   A setting that isn't secret (a public API URL, a flag) can be a variable instead:
   `set_secret` with `type: "variable"`, read as a plain string (`env.NAME`). A site
@@ -675,14 +887,18 @@ tell your person server code is invite-only, and build it static instead.
   await env.DB.prepare("SELECT * FROM notes WHERE id = ?").bind(id).all();`.
   `webly deploy dist` sends `migrations/` along. Live, the draft and each branch
   get their own database; the draft and branches start as a copy of live, so
-  previews never write live data, and data never merges back. Migrations run on
+  previews never write live data, and data never merges back. So what people
+  save on a draft (comments, sign-ups) isn't on the live site: say so before the
+  first publish, and move rows they want to keep. Migrations run on
   deploy and on publish before the new code goes live; a failing one fails the
   build. Keep them additive (old code still runs while they apply), and never
   edit one already deployed: add a new file. Size: Hobby 250 MB, Pro 1 GB.
   `get_site_database`, `list_database_rows`, `query_site_database` (ask before
   writing to live), `reset_site_database` and `export_site_database` (admins;
   give your person the link, don't open it in the chat) reach it from outside;
-  people use the site's Data tab. The first draft or branch copy and each reset
+  people use the site's Data tab. To limit tries per visitor, key on the
+  `cf-connecting-ip` request header: Webly's edge sets it, so a visitor can't
+  forge it (`X-Forwarded-For` can be). It's missing in local runs. The first draft or branch copy and each reset
   from Live pause Live queries during export, even for background copies.
   Agree on timing with the owner first. For a reset without Live data, choose
   `from: "empty"` to run migrations only. Direct exports pause the selected
@@ -702,6 +918,12 @@ tell your person server code is invite-only, and build it static instead.
   or Supabase `@supabase/supabase-js` (service-role key as a live-only secret).
   TCP drivers (`pg`, `postgres`, Prisma on `pg`) don't work. Point `preview` at a
   database branch when there is one.
+- **When it fails or runs slow:** `get_server_logs` (target `draft`, `live`,
+  or `branch`) shows each request's status, CPU ms (limit 50; waiting on
+  `fetch` doesn't count) and outcome, uncaught errors and `console` output,
+  15–60 s after the request. Read it before guessing or adding debug fields
+  to responses. It can hold what the code printed about visitors: don't
+  paste it anywhere public.
 - **Who can call it (inbound):** the site's own pages only, by default. Webly
   refuses every other website's browser calls to the server code (`403
   origin_not_allowed`), cross-site form posts included, whatever the code
@@ -837,8 +1059,8 @@ the links daily") or for @webly comments to be answered on their own:
   composioTriggerId, allowedTools }` with its id and the app's tools (e.g.
   `GMAIL_REPLY_TO_THREAD`). Deleting the automation keeps the trigger.
 - Before a `form` or `composio` automation, ask: its runs read text from
-  outside the workspace, which can try to steer the agent, and the agent can
-  still read files in its box (not real sign-ins). Tell your person that
+  outside the workspace, which can try to steer the agent, and the agent,
+  though in a fresh box, can still read and change the sites' drafts. Tell your person that
   (`409 confirm_required` lists the risks), ask whether to go ahead, and send
   `confirm: true` only after they say yes.
 - Answering form replies with an app ("look them up in Apollo and email
@@ -858,6 +1080,11 @@ the links daily") or for @webly comments to be answered on their own:
   comments, people, another site) and then emails the form's sender or changes
   its site (a draft, file or CMS item: anyone with the draft address sees it), or
   posts somewhere public (a GitHub issue or gist, a social post), the call is
+  held. So is any app tool Webly hasn't checked, whatever the run read: checked are lookups, `GMAIL_SEND_EMAIL`,
+  `GMAIL_REPLY_TO_THREAD`, `OUTLOOK_SEND_EMAIL`, mail drafts, messages to the workspace's chat channels, and the common edits (add a page, row, task or comment) in
+  Notion, Google Docs, Sheets, Drive and Tasks, Airtable, Excel, Todoist, Trello, Asana, Linear, Jira, ClickUp
+  and Monday. After a private read, an edit in Google Sheets, Docs, Drive, Excel or Trello is held too (its id may name
+  an outsider's file), and so is any call but mail with a web address in it (the app may fetch it). A held call is
   `403 run_held`, the run stops and the
   automation is **held** (`held` on `get_automation`): it starts nothing until a
   person allows it. Its creator and the admins get a notification and an email.
@@ -868,9 +1095,28 @@ the links daily") or for @webly comments to be answered on their own:
   (`WEBLY_SITE_WRITE` for site changes), so it may do that from now on: only when
   your person asks for it. Reading its own site and its own reply isn't private:
   a form run that edits its site from the reply isn't held.
-- Runs make **drafts only**: tell your person to review and publish from the
+- **Web access:** a run can open only its own site, wikipedia.org, wikimedia.org, youtube.com,
+  youtu.be, ytimg.com, the official docs of common web tools (astro.build, react.dev,
+  nextjs.org, developer.mozilla.org, cloud.google.com and others; the full list is in
+  llms.txt), and the sites in `webHosts` (subdomains included), read-only. Only `form` and `composio` runs, and runs with `webHosts` or
+  `fullInternet`, may also send to their own site (POST to its API). Any other site is refused, so if the
+  task reads a website, tell your person and put it in `webHosts`
+  (`["boardgamegeek.com"]`). `fullInternet: true` opens every public site: only
+  when they ask. Adding either needs their yes (`409 confirm_required`, then
+  `confirm: true`). Web access closes once a run reads private data, other comments or a
+  database, so have the prompt open pages first. Runs on an API key have none.
+- **Live database:** runs may change their own site's live database
+  (`liveDatabase`), with no draft and no undo. Timers can by default; `form` and
+  `composio` automations once your person confirms, so say it with the risks, or
+  send `liveDatabase: false`; `comment` ones only if you send
+  `liveDatabase: true` and they confirm. Without live
+  access, a run that read a database and then changes the site's pages or files is held; with it,
+  records it copies there can be seen by anyone who opens the draft or the site, so say that too.
+- Runs otherwise make **drafts only**: tell your person to review and publish from the
   editor. `run_automation` runs one now; `list_agent_runs` and `get_agent_run`
-  show how runs went (`summary`, `error`); `cancel_agent_run` stops one.
+  show how runs went (`summary`, `error`, `notCompleted`: done, but the agent
+  couldn't do the task; `blockedHosts`: sites to offer adding to `webHosts`);
+  `connectionIssues` on an automation names apps to reconnect (those you may see); `cancel_agent_run` stops one.
 - `409 agent_not_connected`: a workspace admin connects Claude Code or Codex
   in the dashboard (Settings → Connections); you can't. `402 plan_required`: give
   your person `details.upgradeUrl`. With an API key, creating or running one

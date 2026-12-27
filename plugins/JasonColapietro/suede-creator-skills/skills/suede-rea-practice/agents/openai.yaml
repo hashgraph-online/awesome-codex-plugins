@@ -1,0 +1,6 @@
+interface:
+  display_name: "Suede REA Practice Skills"
+  short_description: "See how local practices are set up to get booked"
+  default_prompt: "Use $suede-rea-practice to scan practices in my county, compare channels by practice type, and rank the gaps on my site."
+policy:
+  allow_implicit_invocation: true

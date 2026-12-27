@@ -4,7 +4,7 @@ Use this reference for acoustic emission (AE) measurements in thermal-fluid expe
 
 ## State The Physics First
 
-Name the source process before the signal features: bubble nucleation, growth, departure, collapse, coalescence, slug passage, cavitation, or flow noise. AE features are indirect. Pair them with a direct observation of the source, such as high-speed imaging, pressure, or wall temperature, before a feature is read as a physical quantity. Use *indicates* or *is consistent with* for a link between an AE feature and a bubble process unless the pairing is direct.
+Name the source process before the signal features: bubble nucleation, growth, departure, collapse, coalescence, slug passage, cavitation, or flow noise. AE features are indirect. Pair them with a direct observation of the source, such as high-speed imaging, pressure, or wall temperature, before a feature is read as a physical quantity. Use *indicates* or *is consistent with* for a link between an AE feature and a bubble process unless the pairing is direct. When AE features and bubble quantities all increase with heat flux, test a tracking claim against the heat flux itself; see [Evidence Checks During Compression](technical-writing-analysis.md#evidence-checks-during-compression).
 
 ## Hit-Based Features
 

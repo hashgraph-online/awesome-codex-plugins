@@ -235,7 +235,7 @@ has chosen a scale and its entry lock holds (`python3 "${CLAUDE_PLUGIN_ROOT}/scr
 
 - Torres (CDH): opportunities come from evidence, not from reading code. Anything
   extracted at L2 is a hypothesis awaiting a human source.
-- Gilad (Evidence-Guided): artifact-derived material sits at the bottom of the
-  confidence ladder; label it there and let it earn its way up.
+- Gilad (Evidence-Guided): artifact-derived material sits near the bottom of the
+  confidence ladder (`anecdotal`, one rung above `speculation`); label it there and let it earn its way up.
 - Christensen (JTBD): a codebase shows the solution, never the job. The gap
   between them is what this skill exists to make visible.

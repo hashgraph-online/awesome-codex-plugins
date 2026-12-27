@@ -10,9 +10,8 @@ from __future__ import annotations
 
 import argparse
 from pathlib import Path
-from typing import Any, Optional
+from typing import TYPE_CHECKING, Any, Optional
 
-import pysam
 from _common import (
     alignment_format,
     nonnegative_int,
@@ -20,8 +19,12 @@ from _common import (
     positive_int,
     reject_output_overwriting_input,
     require_local_file,
+    require_pysam,
     run_report_cli,
 )
+
+if TYPE_CHECKING:
+    import pysam
 
 
 CRAM_SUFFIX = ".cram"
@@ -167,6 +170,8 @@ def inspect_alignment(
     include_identifiers: bool,
 ) -> dict[str, Any]:
     """Handle inspect alignment."""
+    import pysam
+
     if path.name.lower().endswith(CRAM_SUFFIX) and reference is None:
         raise ValueError("CRAM inspection requires --reference")
 
@@ -251,6 +256,8 @@ def inspect_variant(
     include_identifiers: bool,
 ) -> dict[str, Any]:
     """Handle inspect variant."""
+    import pysam
+
     kwargs: dict[str, Any] = {"threads": threads}
     if index is not None:
         kwargs["index_filename"] = str(index)
@@ -305,6 +312,8 @@ def inspect_fasta(
     max_items: int,
 ) -> dict[str, Any]:
     """Handle inspect fasta."""
+    import pysam
+
     kwargs: dict[str, Any] = {}
     if index is not None:
         kwargs["filepath_index"] = str(index)
@@ -327,6 +336,8 @@ def inspect_fasta(
 
 def inspect_fastx(path: Path) -> dict[str, Any]:
     """Handle inspect fastx."""
+    import pysam
+
     with pysam.FastxFile(str(path), persist=False):
         return {
             "format": "FASTA/FASTQ",
@@ -347,6 +358,8 @@ def inspect_tabix(
     max_items: int,
 ) -> dict[str, Any]:
     """Handle inspect tabix."""
+    import pysam
+
     kwargs: dict[str, Any] = {"threads": threads}
     if index is not None:
         kwargs["index"] = str(index)
@@ -368,6 +381,8 @@ def inspect_tabix(
 
 def inspect_file(args: argparse.Namespace) -> dict[str, Any]:
     """Handle inspect file."""
+    import pysam
+
     path = require_local_file(args.input, "input")
     reference = optional_local_file(args.reference, "reference")
     index = optional_local_file(args.index, "index")
@@ -424,6 +439,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     """Run the command-line interface."""
     parser = build_parser()
     args = parser.parse_args(argv)
+    require_pysam("inspect_hts")
     reject_output_overwriting_input(parser, args)
     return run_report_cli("inspect_hts", args, inspect_file, args.output)
 

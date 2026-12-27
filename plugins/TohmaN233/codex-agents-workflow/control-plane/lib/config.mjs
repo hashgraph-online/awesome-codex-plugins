@@ -172,7 +172,47 @@ function validateNative(raw) {
   };
 }
 
-export function migrateBuiltinNativeAgentRoles(raw) {
+async function nativeModelCatalog() {
+  const home = process.env.CODEX_HOME || join(homedir(), '.codex');
+  try {
+    const catalog = JSON.parse(await readFile(join(home, 'models_cache.json'), 'utf8'));
+    return Array.isArray(catalog?.models) ? catalog.models : [];
+  } catch (error) {
+    if (error.code === 'ENOENT' || error instanceof SyntaxError) return [];
+    throw error;
+  }
+}
+
+function latestNativeModel(profile, saved, models) {
+  const family = profile.model.split('-').at(-1);
+  const version = id => {
+    const match = /^gpt-([0-9]+(?:[.][0-9]+)*)-(luna|sol|astra)$/.exec(id);
+    return match?.[2] === family ? match[1].split('.').map(Number) : null;
+  };
+  let best = profile.model;
+  function consider(id) {
+    if (typeof id !== 'string') return;
+    const next = version(id);
+    if (!next) return;
+    const current = version(best);
+    for (let i = 0; i < Math.max(next.length, current.length); i++) {
+      const delta = (next[i] ?? 0) - (current[i] ?? 0);
+      if (delta > 0) best = id;
+      if (delta) break;
+    }
+  }
+  // A missing or stale cache must not undo a previous upgrade.
+  consider(saved);
+  for (const model of models) {
+    if (model?.visibility !== 'list' || model.supported_in_api === false) continue;
+    const levels = model.supported_reasoning_levels;
+    if (Array.isArray(levels) && !levels.some(level => level?.effort === profile.reasoning_effort)) continue;
+    consider(model.slug);
+  }
+  return best;
+}
+
+export function migrateBuiltinNativeAgentRoles(raw, models = []) {
   assert(object(raw), 'config must be an object');
   const migrated = jsonClone(raw, 'native Provider role migration');
   const sourceProviders = Array.isArray(migrated.providers) ? migrated.providers : [];
@@ -226,6 +266,13 @@ export function migrateBuiltinNativeAgentRoles(raw) {
       provider.capabilities = { ...provider.capabilities, ...builtinTemplate.capabilities, read: true, write: true, background: false };
     }
     providers.push(provider);
+  }
+  for (const provider of providers) {
+    if (!Object.hasOwn(BUILTIN_NATIVE_AGENT_PROFILES, provider.id)) continue;
+    const saved = raw.providers?.find(item => item?.id === provider.id);
+    const model = latestNativeModel(provider.config, saved?.config?.model, models);
+    provider.config.model = model;
+    provider.name = provider.name.replace(/^GPT-[0-9.]+/, 'GPT-' + model.split('-')[1]);
   }
   migrated.providers = providers;
   if (migrated.strict_executor?.main_model === 'gpt-6-sol'
@@ -802,7 +849,7 @@ async function writeConfigAtomic(validated, configPath) {
 }
 
 async function finalizeLoadedConfig(candidate, configPath, forceWrite = false) {
-  const migrated = migrateBuiltinNativeAgentRoles(candidate);
+  const migrated = migrateBuiltinNativeAgentRoles(candidate, await nativeModelCatalog());
   const validated = validateConfig(migrated.config);
   if (forceWrite || migrated.changed) await writeConfigAtomic(validated, configPath);
   return validated;

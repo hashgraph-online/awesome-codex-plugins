@@ -17,7 +17,7 @@ After installing the plugin, run the host setup skill:
 /agent-guard:setup-agent-guard
 
 # Codex
-$setup-agent-guard
+$agent-guard:setup-agent-guard
 ```
 
 The guided flow diagnoses dependencies, runs `check` and `smoke-test`, and asks
@@ -52,9 +52,11 @@ plugin update or when a tool is wrapped by orchestration.
 also receive a direct post-write scan; patch envelopes do not reliably provide a
 target path. Git and CI remain the backstops for repository-wide coverage.
 
-Scanner infrastructure has an explicit policy: `open` warns and continues by
-default; `closed` refuses the action. Secret detections block. A degraded scan
-is never evidence of a clean result.
+A secret scan that could not run blocks by default. Other infrastructure
+failures warn and continue, unless you set
+`AGENT_GUARD_INFRA_FAILURE_MODE=closed`. The value `open`, which lets every
+failure continue, is deprecated and the next stable release removes it. Secret
+detections block. A degraded scan is never evidence of a clean result.
 
 Default processing is local and ephemeral. PII hook handling is off by default;
 endpoint-backed PII processing is opt-in. Read the packaged [privacy policy](PRIVACY.md)

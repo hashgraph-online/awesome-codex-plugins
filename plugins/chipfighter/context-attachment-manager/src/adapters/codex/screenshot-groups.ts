@@ -2,43 +2,7 @@
 // IDs, original bytes, selections and ratings remain per occurrence.
 import type { IndexedImage, ThreadIndex } from "./thread-index.ts";
 import { lineParts } from "../../core/notes.ts";
-
-type Item = Record<string, any>;
-
-// Accept one complete capture expression. Substrings in comments, mixed scripts,
-// frames from another tool and captures with unknown targets are not evidence.
-const capture = /^\s*image\(\s*await[ \t]+(tools\.(?:screenshot|capture_screen)\(\s*\{\s*\}\s*\)|browser\.screenshot\(\s*\))\s*\)\s*;?\s*$/;
-// Code mode also forwards each part of a single MCP response. Binding both
-// variables excludes images from a different call or a cached result.
-const forwarded = new RegExp([
-  String.raw`^\s*const\s+([a-zA-Z_]\w*)\s*=\s*await\s+tools\.mcp__browser__screenshot\(\s*\{\s*\}\s*\)\s*;\s*`,
-  String.raw`for\s*\(\s*const\s+([a-zA-Z_]\w*)\s+of\s+\1\.content\s*\)\s*`,
-  String.raw`if\s*\(\s*\2\.type\s*===\s*(?:'image'|"image")\s*\)\s*`,
-  String.raw`image\(\s*\2\s*\)\s*;\s*else\s+text\(\s*\2\.text\s*\)\s*;?\s*$`,
-].join(""));
-function source(call: Item | undefined, result: Item | undefined, counts: Map<string, number>): string | null {
-  if (!call || !result || counts.get(call.call_id) !== 2 || result.call_id !== call.call_id ||
-      (call.status != null && call.status !== "completed") || (result.status != null && result.status !== "completed") ||
-      result.isError || result.error || !Array.isArray(result.output)) return null;
-  const parts = result.output;
-  if (call.type === "custom_tool_call" && result.type === "custom_tool_call_output" &&
-      (call.namespace == null || call.namespace === "functions") && call.name === "exec" &&
-      typeof call.input === "string" && call.input.length <= 1024 && forwarded.test(call.input) &&
-      parts.filter(p => p?.type === "input_image").length === 1 &&
-      parts.every(p => p?.type === "input_image" || (p?.type === "input_text" && typeof p.text === "string"))) {
-    return "tools.mcp__browser__screenshot";
-  }
-  if (parts.at(-1)?.type !== "input_image") return null;
-  if (call.type === "function_call" && result.type === "function_call_output" && parts.length === 1 &&
-      !call.namespace && (call.name === "screenshot" || call.name === "capture_screen") &&
-      typeof call.arguments === "string" && /^\s*\{\s*\}\s*$/.test(call.arguments)) return call.name;
-  if (call.type !== "custom_tool_call" || result.type !== "custom_tool_call_output" ||
-      call.namespace !== "functions" || call.name !== "exec" || typeof call.input !== "string" || call.input.length > 1024) return null;
-  // Code mode can prepend its own timing line.
-  if (parts.length !== 1 && !(parts.length === 2 && parts[0]?.type === "input_text" &&
-      /^Script completed(?:\r?\nWall time [\d.]+ seconds?\r?\nOutput:)?\s*$/.test(parts[0].text))) return null;
-  return capture.exec(call.input)?.[1].split("(")[0] ?? null;
-}
+import { screenshotSource } from "../protocols/openai-responses/screenshot-runs.ts";
 
 export function screenshotGroups(index: ThreadIndex, allowed: ReadonlySet<string>, pinned: ReadonlySet<string> = new Set()): IndexedImage[][] {
   if (!index.items || index.requestAmbiguous || allowed.size < 2) return [];
@@ -60,7 +24,7 @@ export function screenshotGroups(index: ThreadIndex, allowed: ReadonlySet<string
         image.source !== "tool" || !image.replaceable || image.fetchedId || image.name || image.label ||
         image.turn === null || !image.width || !image.height || !image.base64Chars ||
         !image.pixelSha256 || pixels.get(image.pixelSha256) !== 1) return null;
-    const tool = source(items[image.item - 1], items[image.item], calls);
+    const tool = screenshotSource(items[image.item - 1], items[image.item], calls);
     if (!tool) return null;
     const note = (index.compaction?.notes ?? index.notes).get(image.id);
     if (note?.ratings.length || (note?.line && (!note.run || note.line.length > 320 ||

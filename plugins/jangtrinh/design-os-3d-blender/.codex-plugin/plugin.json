@@ -1,7 +1,7 @@
 {
   "name": "design-os-3d-blender",
   "description": "Parametric 3D mechanical parts generator, headless Blender Python (`bpy`) pipeline, and embedded Three.js CAD showcase engine.",
-  "version": "1.0.0",
+  "version": "0.2.0",
   "author": {
     "name": "Jang Trinh",
     "url": "https://github.com/jangtrinh"

@@ -1,5 +1,5 @@
 // Purpose: v0.11 — the OpenAI Chat Completions request format (WorkBuddy, and OpenAI-compatible providers of OpenCode,
-// pi, …; docs/v0.11/plan.md 3.8): where its images are, which turn each belongs to, and the core's plan put into the
+// pi, …; docs/history/v0.11/plan.md 3.8): where its images are, which turn each belongs to, and the core's plan put into the
 // messages. Images are `image_url` parts with a data URL (a link to elsewhere is left alone), in user messages and, for
 // clients that send them there, in tool messages. A turn starts with each user message that has text of its own. The
 // text for the model goes in as text parts of the messages that held the images: every Chat Completions server takes

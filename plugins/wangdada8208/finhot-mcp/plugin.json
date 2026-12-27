@@ -1,0 +1,21 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "finhot",
+  "version": "1.0.6",
+  "description": "Free, anonymous, read-only bilingual financial intelligence MCP server and REST API.",
+  "author": {
+    "name": "wangdada8208",
+    "url": "https://github.com/wangdada8208"
+  },
+  "homepage": "https://finhot.wangdada8208.xyz/en/agent",
+  "repository": "https://github.com/wangdada8208/finhot-mcp",
+  "license": "MIT",
+  "keywords": [
+    "finance",
+    "financial-intelligence",
+    "mcp",
+    "rest-api",
+    "market-data",
+    "china-markets"
+  ]
+}

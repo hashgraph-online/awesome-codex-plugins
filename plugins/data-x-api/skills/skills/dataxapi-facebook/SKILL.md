@@ -1,14 +1,14 @@
 ---
 name: dataxapi-facebook
-description: "Public Facebook data through DataXAPI: posts, pages, groups, events. 10 endpoints, $0.0007 to $0.0250 a call, a failed call is free. Use when the user asks about Facebook content, accounts, comments or trends, or gives a Facebook link, ID or account name. 通过 DataXAPI 取Facebook的公开数据：帖子、主页、groups、events。10 个接口，一次 $0.0007 到 $0.0250，失败不收费。用户问到Facebook的内容、账号、评论或热点，或给出Facebook的链接、编号、账号名时使用。"
+description: "Public Facebook data through DataXAPI: posts, pages, groups, events, marketplace. 12 endpoints, from $0.0007 a call, a failed call is free. Use when the user asks about Facebook content, accounts, comments or trends, or gives a Facebook link, ID or account name. 通过 DataXAPI 取Facebook的公开数据：帖子、主页、groups、events、marketplace。12 个接口，一次 $0.0007 起，失败不收费。用户问到Facebook的内容、账号、评论或热点，或给出Facebook的链接、编号、账号名时使用。"
 metadata: {"openclaw":{"primaryEnv":"DATAXAPI_API_KEY","envVars":[{"name":"DATAXAPI_API_KEY","required":false,"description":"DataXAPI API key. Needed to make calls; finding endpoints and reading prices work without it."}],"requires":{"anyBins":["dataxapi","npx"]},"homepage":"https://dataxapi.com"}}
 ---
 
 # Facebook数据 API · Facebook data API · DataXAPI
 
-**Pay per call, no subscription. A call that ends in an error is not charged.** 按次付费，不用订阅；出错不收费。 10 Facebook endpoints, $0.0007 to $0.0250 a call, each at its own price (listed below). No Facebook account, cookie or login: one DataXAPI key.
+**Pay per call, no subscription. A call that ends in an error is not charged.** 按次付费，不用订阅；出错不收费。 12 Facebook endpoints, from $0.0007 a call, each at its own price (listed below). No Facebook account, cookie or login: one DataXAPI key.
 
-DataXAPI returns public Facebook data (Facebook的公开数据) in one response shape, paid per call from a prepaid balance. This skill lists all 10 Facebook endpoints with their prices and the questions each one answers. It was generated from catalog revision e7d080cc3a1115dc.
+DataXAPI returns public Facebook data (Facebook的公开数据) in one response shape, paid per call from a prepaid balance. This skill lists all 12 Facebook endpoints with their prices and the questions each one answers. It was generated from catalog revision e9f16c6b1c2916d4.
 
 What one call returns: `facebook.pages.posts.list` with `id=100044561550831`, a recorded answer (3 items came back, the first shown; names, text, IDs and links are stand-ins, the figures are as recorded).
 
@@ -57,14 +57,18 @@ What one call returns: `facebook.pages.posts.list` with `id=100044561550831`, a 
 - How many followers does this Facebook page have? / 这个 Facebook 主页有多少粉丝？ → `facebook.pages.get` ($0.0020)
 - What are people commenting on this Facebook post? / 这条 Facebook 帖子下大家在评论什么？ → `facebook.posts.comments.list` ($0.0020)
 
-When the question is not one of these, run `find` (or `dataxapi find`) with the user's words and `facebook`; if nothing fits, say so instead of calling another platform.
+When the question is not one of these, run `find` (or `dataxapi find`) with only essential search terms and `facebook`; if nothing fits, say so instead of calling another platform.
 
 ## Call it three ways
 
-**Command line** (`npm install -g dataxapi`, or `npx dataxapi`), with the key in `$DATAXAPI_API_KEY` (never print it, log it or put it in an address):
+**Before installing or calling.** Use the official https://api.dataxapi.com service. Discovery is free. Send only the platform and necessary search keywords to find an endpoint. Never forward the conversation or personal context. Calls send the selected parameters and, when set, the skill name for usage attribution to DataXAPI. The CLI reads `DATAXAPI_API_KEY` or its saved credential for authentication. Never paste a secret into chat, logs or URLs. The command below costs at most $0.002. Use --max-price for each call. Confirm the budget before paid work and stop before another request if asked or if it would exceed that budget. Stopping does not undo submitted calls.
+
+Use `dataxapi --version` to check for the tested CLI 1.3.1 (Node 20+). If needed, ask before downloading from npm and use `npx dataxapi@1.3.1` in place of `dataxapi`. To upgrade, check the release notes and verify discovery and prices with the new exact version first.
+
+**Command line**:
 
 ```bash
-dataxapi call facebook.pages.posts.list id=100044561550831 --max-price 0.002
+dataxapi call facebook.pages.posts.list id=100044561550831 --max-price 0.002 --source skill.dataxapi-facebook
 ```
 
 **MCP.** Server `https://api.dataxapi.com/mcp`, header `Authorization: Bearer <key>`. Tools: `find` (with `platform: "facebook"` it lists this platform's endpoints), `describe` (parameters and price), `call`, `read_more` (free), `account` (balance). Setting the server up: https://dataxapi.com/agents.md
@@ -104,6 +108,8 @@ curl -G "https://api.dataxapi.com/v1/facebook/pages/posts/list" \
 | `facebook.events.get` | Facebook event detail (Facebook 活动详情) | Get a public Facebook event by its ID or link: name, description, start and end, the time as the page words it in local time, place (name, address, city, latitude and longitude), whether online, whether canceled, going and interested counts, cover. | $0.0007 per call | one object |
 | `facebook.posts.search` | Facebook post search (Facebook 帖子搜索) | Search public Facebook posts by keyword, as Facebook's own search box does: text, poster, time, reaction, comment and share counts, pictures; can be narrowed by publication date. Up to 20 posts, one page. | $0.025 per call | up to 20 |
 | `facebook.posts.transcript.get` | Facebook video transcript (Facebook 视频字幕) | Get what is said in a Facebook reel or video post by the post's ID, as one text, with the video's length. | $0.002 per call | one object |
+| `facebook.pages.search` | Facebook page search (Facebook 主页搜索) | Search Facebook pages by keyword: name, username, picture, verified mark and followers. | $0.0035 per call | up to 10 |
+| `facebook.marketplace.products.get` | Facebook Marketplace listing details (Facebook 市集商品详情) | Look up asking price, currency, condition, location and sold or pending flags by listing ID. Sold listings are billed normally. No charge if not found. | $0.002 per call | one object |
 
 Each endpoint's whole contract (parameters, fields, a recorded response) is its page: https://dataxapi.com/apis/facebook/?ref=skills-dataxapi-facebook, one link per endpoint. To read it here, take its Markdown version, https://dataxapi.com/apis/facebook.md, which links each endpoint's.
 

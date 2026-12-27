@@ -111,7 +111,7 @@ The most important Cynefin warning: when a system in Clear becomes **complacent*
 
 **Mycelium connection**: Theory gates and `/mycelium:feedback-review` prevent complacent drift by requiring evidence refresh and active sensing at every transition.
 
-*Source: Snowden (Cynefin evolution, cynefin.io, 2022+)*
+*Source: Snowden (Cynefin evolution, cynefin.io; liminal 2019, Confused 2020)*
 
 ## Decision Log (MANDATORY per G-P4)
 **APPEND** a `### Cynefin Classification` entry to `.claude/harness/decision-log.md` with: domain classified, key indicators, method routed to, confidence in classification.

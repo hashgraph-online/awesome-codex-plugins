@@ -56,7 +56,7 @@ current evidence supports them. Do not invent missing commands or values; make
 resolving a missing decisive fact the first step.
 
 For multi-lane work spanning more than one specialist, start expanded and
-granular prompts with `$suede-agent-teams` so the coordination lane owns the
+granular prompts with multi-agent coordination so the coordination lane owns the
 handoff. For a single-lane task, start with the specialist the recommendation
 names directly. Use exact absolute paths, URLs, handles, branch names, and
 verification commands when current evidence provides them.

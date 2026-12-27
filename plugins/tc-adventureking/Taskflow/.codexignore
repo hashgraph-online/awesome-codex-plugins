@@ -1,0 +1,7 @@
+.env
+.env.*
+*.log
+node_modules/
+__pycache__/
+work/
+outputs/

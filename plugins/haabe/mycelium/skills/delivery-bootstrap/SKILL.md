@@ -49,7 +49,7 @@ Just-in-Time tech stack detection and setup.
 3a. **Offer the feedback-loop tooling menu** (OFFER-MENU layer):
    - For the detected stack, present the best-practice menu from `${CLAUDE_PLUGIN_ROOT}/jit-tooling/security-scanning.md` (SAST, dep audit, secrets, test runner, linter), **ordered smallest-friction first** (typically: secrets scan → linter → SAST → dep audit → container scan).
    - Frame as: *"Best practice is to have tools help you shorten the feedback loop. For your detected stack ({lang}), the menu is: {list}. Want help finding and configuring any of these?"*
-   - **Never auto-install. Never pick rulesets on the user's behalf.** Adoption is per-tool, per-consent. The user owns the choice. See `feedback-jit-nudge-not-push` (founder principle, 2026-05-26).
+   - **Never auto-install. Never pick rulesets on the user's behalf.** Adoption is per-tool, per-consent. The user owns the choice. See `${CLAUDE_PLUGIN_ROOT}/jit-tooling/adoption-strategy.md`, *The Principle* (founder principle, 2026-05-26).
    - If user declines or defers, record the offer in `active-stack.yml` under `tooling_offers_declined` with timestamp — later shape-triggers (Step 3b) can re-surface the relevant subset.
 
 3b. **Risk-shape re-offer** (RISK-TRIGGERED layer):

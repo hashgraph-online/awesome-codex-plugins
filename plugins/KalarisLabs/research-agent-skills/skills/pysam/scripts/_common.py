@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Helpers shared by the pysam command-line scripts in this directory.
 
-This module never imports pysam so it can be imported (and tested) without it.
+Importing this module never imports pysam, so it can be used (and tested) without it.
 """
 
 from __future__ import annotations
@@ -20,6 +20,15 @@ REPORT_ERRORS: tuple[type[BaseException], ...] = (
     ValueError,
 )
 REGION_COORDINATE_SYSTEM = "1-based inclusive samtools string"
+
+
+def require_pysam(prog: str) -> None:
+    """Exit with an install message if pysam is missing. Call it after the arguments are parsed."""
+    try:
+        import pysam  # noqa: F401
+    except ImportError as error:
+        print(f"{prog}: {error}. Install pysam with: uv pip install pysam", file=sys.stderr)
+        raise SystemExit(2) from None
 
 
 def positive_int(value: str) -> int:

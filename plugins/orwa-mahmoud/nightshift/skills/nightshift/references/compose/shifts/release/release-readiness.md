@@ -9,12 +9,17 @@ install/upgrade smoke paths, version/changelog alignment, documentation claims, 
 security advisories, and existing bundle or performance budgets where the repository already tracks
 them.
 
-Supported on any repository with a named baseline artifact and candidate tree. Never select this entry in artifact mode. Do not `git init` a notes folder to make release evidence commitable.
+Supported on any repository with a named baseline artifact and candidate tree.
+
+## For the agent
 
 Write receipts from `$NIGHTSHIFT_PLUGIN_ROOT/skills/nightshift/references/receipts/cycle-specialist-evidence.md`.
 The model writes the receipt. Unparsed tool output is `unavailable`, never "no findings".
 Build comparison artifacts from owner-supplied manifests, CI outputs, package inventories, and
 audit results — then cite provenance on every dimension.
+
+Never select this entry in artifact mode. Do not `git init` a notes folder to make release evidence
+commitable.
 
 ## Public-claims mode
 

@@ -1,6 +1,6 @@
 # Python SDK Signatures (generated — do not edit)
 
-> Regenerate: `python api/scripts/skill-truth/generate.py`. CI enforces freshness.
+> Regenerate: `./test.sh generate`. CI enforces freshness.
 
 ### agents
 
@@ -120,7 +120,7 @@ Event publishing operations (async).
 
 **`files.exists(path: str, location: str = 'workspace', mode: Mode = 'cloud', scope: str | None = None) -> bool`**
 
-**`files.get_signed_url(path: str, method: Literal['PUT', 'GET'] = 'PUT', content_type: str = 'application/octet-stream', location: str = 'uploads', scope: str | None = None, expires_in: int = 600) -> dict`**
+**`files.get_signed_url(path: str, method: Literal['PUT', 'GET'] = 'PUT', content_type: str = 'application/octet-stream', location: str = 'uploads', scope: str | None = None, expires_in: int = 600, create_only: bool = False) -> dict`**
 
 **`files.list(directory: str = '', location: str = 'workspace', mode: Mode = 'cloud', scope: str | None = None) -> list[str]`**
 
@@ -138,7 +138,7 @@ Event publishing operations (async).
 
 **`files.stat(path: str, location: str = 'workspace', mode: Mode = 'cloud', scope: str | None = None) -> dict`**
 
-**`files.upload(path: str, source: bytes | AsyncIterable[bytes], size: int | None = None, content_type: str = 'application/octet-stream', location: str = 'workspace', scope: str | None = None, sha256: str | None = None) -> FileUploadResult`**
+**`files.upload(path: str, source: bytes | AsyncIterable[bytes], size: int | None = None, content_type: str = 'application/octet-stream', location: str = 'workspace', scope: str | None = None, sha256: str | None = None, create_only: bool = False) -> FileUploadResult`**
   Upload bytes or a known-length async stream to managed storage.
 
 **`files.write(path: str, content: str, location: str = 'workspace', mode: Mode = 'cloud', expected_version: str | None = None, create_only: bool = False, scope: str | None = None) -> None`**
@@ -256,6 +256,13 @@ On-demand organization-scoped reporting operations.
 **`roles.list_users(role_id: str) -> list[str]`**
 
 **`roles.update(role_id: str, updates: Any) -> Role`**
+
+### solutions
+
+Bind an installed Solution for lazy exported-function invocation.
+
+**`solutions.bind(slug: str, installation_id: str | None = None) -> BoundSolution`**
+  Return a lazy proxy for ``slug`` without making an HTTP request.
 
 ### tables
 

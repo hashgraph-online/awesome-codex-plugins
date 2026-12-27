@@ -2,6 +2,26 @@
 
 English | [简体中文](acceptance.zh-CN.md)
 
+## 2026-12-27 · Isolated logs for parallel failures
+
+On Windows x64, both disposable Jenkins 2.568.3 suites passed. The final run produced 605 schema-validated records. With 62 pinned plugins including Pipeline REST API 2.41, a worker ran a failing batch step in the `compiler` branch. A sibling then wrote more than 8 KiB. With `run diagnose --max-bytes 8192`, only the step log contained `MISSING_HEADER_123`. The console retained 8,171 bytes. A separate `error` step had no log, so the console kept its full budget. The core-only suite verified console fallback on a failed Freestyle job.
+
+A separate nested-stage run exposed the stage and step but no branch link. JOps omitted the branch. Multiple failures, permission errors and a slow stage endpoint were tested with simulated HTTP responses.
+
+## 2026-12-24 · Execution hosts
+
+The [six native jobs for d4bf8af](https://github.com/PerrinYong/jops-for-jenkins/actions/runs/51392067747) passed on Windows, macOS and Linux, each on x64 and ARM64. Each host ran the new packages through its launcher, checked installation and upgrade, and validated five synthetic HTTP task records. The CLI, Skill and plugin ZIPs reported the expected architecture. As a separate check, the binary pinned by the marketplace (`bf4e6a4`) passed `doctor --offline` on every host. That published tree predates the shell launcher.
+
+These tests cover the machine running JOps. Linux and macOS Jenkins workers still need separate validation.
+
+The [previous CI run](https://github.com/PerrinYong/jops-for-jenkins/actions/runs/51377589865) ran the pinned 0.2.0-rc.6 binary on Windows x64, macOS ARM64 and Linux x64. It predates the shell launcher.
+
+Local changes passed Go tests and vet on Windows x64 and Linux x64 (WSL2), checks of all 18 archives, isolated Codex installation and upgrade on Windows, and Linux source, CLI, Skill, plugin ZIP and GitHub tree checks. Linux exercised an empty PATH, profile routing, mismatched versions and platforms, missing binaries, and rendering a Windows node path from another directory. Both hosts passed the synthetic HTTP tasks (10 schema records combined). This run did not execute the new launcher on macOS or test a real Jenkins worker.
+
+## 2026-12-23 · Inbound worker registration
+
+On Windows x64, `tests/e2e/test-real-jenkins.ps1` with the disposable loopback Jenkins 2.568.3 fixture (without optional plugins) verified `node render`, official CLI WebSocket creation, HTTP readback and zero structural differences via `job diff` despite an XML 1.1 declaration. The test did not start the new worker or exercise a production proxy. The Windows CLI, Skill, Plugin, upgrade and desktop directory checks passed locally; no release was published.
+
 ## 2026-12-18 · Agent Skill discovery on Windows x64
 
 Public tool tree `fae4cf37` (0.2.0-rc.6), isolated projects and temporary settings. Claude Code 2.1.352 passed strict catalog validation, installed the pinned GitHub plugin via a local catalog, listed the namespaced command at initialization and reported up to date after refresh. The `skills` CLI 1.11.0 also installed the project Skill directly from GitHub. Claude Code listed the standalone command. OpenCode 1.17.9, GitHub Copilot CLI 1.0.128 and Pi 1.10.0 resolved the shared project Skill. The native Windows binaries from the plugin and shared Skill matched and passed offline checks, XML rendering and review.

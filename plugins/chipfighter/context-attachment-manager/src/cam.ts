@@ -9,7 +9,7 @@
 // v0.1-14: it speaks the system language (messages.ts); status shows the language the panel reported.
 // v0.11: connect <platform> [--base-url URL], for a platform using the core alone (ADAPTERS.md).
 // Input: install [--port N] | setup [--port N] | uninstall | status | connect <platform> [--base-url URL] |
-// list|uncheck|check|check-all <thread id> [IMG-…].
+// list|uncheck|check|check-all <thread id> [IMG-…] | (media|video) grant|status|revoke|clear <thread id>.
 // Output: config.toml (copied to <data dir>/config-backup/ before every change), ~/.codex/.env (never copied or
 // printed: it may hold credentials), the plugin cache (through Codex's command line), the selection files, and a
 // summary on stdout. Rollouts are only read.
@@ -219,6 +219,10 @@ async function main(): Promise<void> {
   const port = Number(process.argv.includes("--port") ? process.argv[process.argv.indexOf("--port") + 1] : process.env.CAM_ENGINE_PORT ?? DEFAULT_PORT);
 
   if (command === "stats") return stats(process.argv.slice(3));
+  if (command === "media" || command === "video") {
+    const { mediaControl } = await import("./adapters/codex/media-control.ts");
+    return mediaControl(process.argv.slice(3), codexHome(), dataDir(), lang, command);
+  }
   if (command === "doctor") {
     if (threadId !== undefined && (threadId !== "--port" || ids.length !== 1 || !/^\d+$/.test(ids[0]))) {
       console.error(t("cli.doctor.usage")); process.exitCode = 1; return;
@@ -459,7 +463,7 @@ async function main(): Promise<void> {
     console.log(`Antigravity (CAM): launched via ${record.routeUrl} (engine PID ${engine.health.pid}).`);
     return;
   }
-  if (!command || !threadId) throw new Error("usage: cam.ts install [--port N] | setup [--port N] | uninstall | status | stats [--days 1..30] [--json] | doctor [--port N] | detect | connect|disconnect <platform> [--apply] [--provider NAME] [--base-url URL] | launch antigravity [--port N] [--force] | list|uncheck|check|check-all <thread id> [IMG-…]");
+  if (!command || !threadId) throw new Error("usage: cam.ts install [--port N] | setup [--port N] | uninstall | status | stats [--days 1..30] [--json] | doctor [--port N] | detect | connect|disconnect <platform> [--apply] [--provider NAME] [--base-url URL] | launch antigravity [--port N] [--force] | list|uncheck|check|check-all <thread id> [IMG-…] | (media|video) grant|status|revoke|clear <thread id>");
   const options = { sessionsDir: join(codexHome(), "sessions") };
   if (command === "list") console.log(table(loadPanelState(threadId, options)));
   else if (command === "uncheck") console.log(table(applySelection(threadId, { uncheck: ids }, options)));

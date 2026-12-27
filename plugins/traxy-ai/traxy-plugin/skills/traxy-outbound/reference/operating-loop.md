@@ -32,7 +32,7 @@ When the person says how they want things done ("never mention price", "no messa
 
 ## Keep it running
 
-Right after the person launches a campaign, or when they say "keep it running", offer once to keep it running. If they say yes:
+Right after a campaign is launched, or when the person says "keep it running", offer once to keep it running. If they say yes:
 
 **If you can schedule tasks yourself** (a scheduler, recurring tasks, automations), create these three and tell the person what you created:
 
@@ -67,19 +67,19 @@ Use `checkAgainInMinutes` when you choose your own timing: shorter while replies
 - New leads come from the campaign's filter view by themselves and wait for your messages. Never search for leads to add; add leads by hand (`traxy_add_leads_to_campaign`) only when the person asked for specific people or for a number (a first batch of 5, 20 a day per sender): then take that many from the list with filter `ABOUT_TO_JOIN`, counting leads you already wrote for that ask.
 - `leadsWaitingForMessages` lists the campaigns and the first leads. For each campaign: `traxy_list_campaign_leads` with `filter: "WAITING_FOR_MESSAGES"`, write with `traxy_set_lead_messages`, by the campaign's writing brief (`campaign.writingBrief` in that result: its angle, personas and examples) and in the voice from the playbook. A campaign you write that has no brief: save what you know about how it is written with `traxy_update_campaign_brief`, then write.
 - When the playbook has `campaignRules` for the campaign, apply them to every new lead before writing: check each one (`traxy_get_lead_activity` for posts and followers), skip the ones that fail with `traxy_skip_campaign_leads` and a short reason, and store what you found as `customFields`. See `reference/smart-campaigns.md`.
-- A campaign running an A/B test (`campaign.abTest`): Traxy assigns each new lead its `variant`; write the variant the lead shows. After a person picks the winner, new leads show the winner.
-- In a campaign in approval (`HUMAN`) mode, approve only as the person's rule says. No rule about approving means the messages wait for the person. Then tell them how many wait. When the person wants the run to send without them, save that as a rule in their words with `traxy_update_playbook` (for example "approve what passes every check"), or tell them to switch the campaign to Auto in Traxy.
-- A campaign in `AUTO` mode is the person's go: they chose in Traxy that it sends without approval. Write every lead waiting there by the brief, the `rules` and its `campaignRules`, and save it with no yes per lead, in this scheduled run too; each lead goes out once written. Never hold the messages back to show the person first unless they told you to. Leave a lead you are unsure about unwritten and say why.
+- A campaign running an A/B test (`campaign.abTest`): Traxy assigns each new lead its `variant`; write the variant the lead shows. After the winner is picked, new leads show the winner.
+- In a campaign in approval (`HUMAN`) mode, approve only as the person's rule says. No rule about approving means the messages wait for the person. Then tell them how many wait. When the person wants the run to send without them, save that as a rule in their words with `traxy_update_playbook` (for example "approve what passes every check"), or, on their explicit yes, switch the campaign to Auto with `traxy_set_outbound_delivery_mode` (if it answers `PERSON_ONLY`, give the link: they switch it in Traxy).
+- A campaign in `AUTO` mode is the person's go: they chose that it sends without approval. Write every lead waiting there by the brief, the `rules` and its `campaignRules`, and save it with no yes per lead, in this scheduled run too; each lead goes out once written. Never hold the messages back to show the person first unless they told you to. Leave a lead you are unsure about unwritten and say why.
 
 ### Checkup (every week)
 
-- `traxy_get_outbound_performance` for each running campaign. Compare with last week's line in `learnings`. For an A/B test read `abTest`; once each variant has 30+ contacted leads and one is clearly ahead, call `traxy_pick_ab_winner` with `campaignId` and that `variant`. It answers `PERSON_ONLY` with `reviewUrl`. Give the link and your recommendation. A person picks.
+- `traxy_get_outbound_performance` for each running campaign. Compare with last week's line in `learnings`. For an A/B test read `abTest`; once each variant has 30+ contacted leads and one is clearly ahead, recommend that `variant` with the numbers. Pick it with `traxy_pick_ab_winner` (`campaignId` and that `variant`) only on the person's yes. If it answers `PERSON_ONLY` with `reviewUrl`, give the link: they pick it in Traxy.
 - Report: sent, accepted, replied, meetings, and one thing you would change. Short.
 - Append the learning with its date. When `learnings` is nearly full (2,000 characters per section), rewrite it shorter and keep what still matters.
 
 ## Campaigns needing attention
 
-`campaignsNeedingAttention` names what only a person can fix: a draft nobody launched (give `reviewUrl`), a campaign that is paused or not set up, a sender to reconnect, an audience nobody can join. Tell the person once per run, with the link and what to do. Do not try to fix it another way.
+`campaignsNeedingAttention` names what needs the person: a draft nobody launched (give `reviewUrl`), a campaign that is paused or not set up, a sender to reconnect, an audience nobody can join. Tell the person once per run, with the link and what to do. Launch or turn a campaign on only on their yes (`reference/safety.md`); a sender to reconnect is always theirs. Do not try to fix it another way.
 
 ## The person can see you
 
