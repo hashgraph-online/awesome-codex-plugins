@@ -811,7 +811,11 @@ a field, flag, or macro you need is not described here.
 - Build an orchestration plan with
   `transform build --target dev --verify --for-plan <plan-id>`. It runs through Dagster in `dev_build` mode, and
   `data.completion.orchestration` says what Dagster built. `orchestration_not_built`
-  or `orchestration_disagrees` under `unverified` is not done.
+  or `orchestration_disagrees` under `unverified` is not done. It builds only the
+  plan's models and reads their parents from dev: where a model fails because a
+  parent's relation does not exist, build dev first
+  (`transform build --target dev`) and build the plan again; the model's SQL is
+  not the defect.
 - `orchestration.vendor`, `orchestration.instance.url` and `transform
   orchestration eject` are the person's to choose. Offer them; never run them
   unasked.

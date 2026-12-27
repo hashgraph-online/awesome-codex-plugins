@@ -34,7 +34,7 @@ codex mcp login plori
 
 ## Make a narrated video
 
-1. Call `prepare_video` for the HTML scene guide and upload form.
+1. Call `prepare_video` for the HTML scene guide and upload URL.
 2. Generate narration with `speech_generate` and use the word timings for captions.
 3. Send the HTML scene to `render_video`.
 4. Pass the returned job ID to `get_media_result` to check progress and download the MP4.

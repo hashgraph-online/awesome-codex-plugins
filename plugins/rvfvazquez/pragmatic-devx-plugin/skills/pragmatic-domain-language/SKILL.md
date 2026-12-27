@@ -86,7 +86,7 @@ Write only what the caller's recap (or the Direct Edit confirmation) confirmed. 
 - **Existing term redefined** — edit it in place; never keep two definitions.
 - **Rename** — the old name moves into the new term's `_Avoid_`; if it was a real confusion, record it under `## Resolved Ambiguities`, linking the document where it was decided.
 - **Owns, Relationships, Translations** — edit the map rows to match what was confirmed. A renamed context renames its row and file; its Arch spec link follows.
-- **Other documents** — never edit another spec or arch spec from here. Search `docs/specs/` and `docs/arch/` for every old or avoided name and report each file that still uses it; it needs its own `pragmatic-spec-update` / `pragmatic-arch-spec-update`.
+- **Other documents** — never edit another spec or arch spec from here. Search `docs/specs/` and `docs/arch/` for every old or avoided name and report each file that still uses it; it needs its own `pragmatic-spec-update` / `pragmatic-arch-spec-update`. A feature spec with `Status: Delivered` is a record of a past change: list it as "historical, no action", because it is not edited (`../pragmatic-spec-create/references/delivered-specs.md`).
 
 Done when the glossary files reflect exactly what was confirmed and the list of documents still using old names is ready for the caller's summary.
 
@@ -105,7 +105,7 @@ Architecture checks — arch spec validators add:
 6. **Ownership consistent** — the map's Owns for this context agrees with the component boundaries, and does not contradict a Cross-Module Rule in the constitution.
 7. **Communication matches the map** — wherever the arch spec has two contexts communicating, the map's Relationships row for that pair records the same mechanism; a pair communicating with no row is a finding too.
 
-The fix for any of these is the matching update skill, which applies §3: `pragmatic-spec-update` or `pragmatic-arch-spec-update`.
+The fix for any of these is the matching update skill, which applies §3: `pragmatic-spec-update` or `pragmatic-arch-spec-update`. A `Delivered` feature spec is not fixed: report it as historical, no action.
 
 ## §5 Names in Code
 

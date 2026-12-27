@@ -155,11 +155,11 @@ person asks for that exact schedule.
 | `schedule`, `derived`, `written` | the file's path, whether Dex derived it, and whether the derivation was written into the plan (a file Dex cannot splice is reported, not written) |
 | `reference.kind` | what the file was compared with: `last_plan` (with `plan_id`), `tree_before_plan` or `no_file` |
 | `entries` rows | one per entry, changed first, each with `status`: `added`, `changed`, `unchanged`, `hand_edit_stands`, `hand_removal_stands`, plus `carried` (the declaration the entry carries), `notes` and `warnings`. A row's fields are what the declarations give: on a `hand_edit_stands` row the file still holds the person's text, so read what it holds from the file and the matching divergence, never from the row |
-| `jobs` | the scheduled check jobs, each with its `status` (`added`, `changed`, `unchanged`, `hand_edit_stands`, `hand_removal_stands`, `hand_added`, `left_behind`, `not_compared`) and its next ticks. `not_compared` is Dex's job in a schedule file the payload writes itself while `scheduled_checks_cron` names no day that exists: read as written, with no `settings`, and the setting's error in `notes` |
+| `jobs` | the scheduled check jobs, each with its `status` (`added`, `changed`, `unchanged`, `hand_edit_stands`, `hand_removal_stands`, `hand_added`, `left_behind`, `not_compared`) and its next ticks. `not_compared` is Dex's job in a schedule file the payload writes itself while `scheduled_checks_cron` names no day that exists: read as written, with no `settings`, and the setting's error in `notes`. `reached` names the other tests a job's dbt build runs beside its checks (dbt reads a check's name as a prefix, eagerly), as the component recorded them; the derived job's `price` counts them, and reads not `complete` with `price.reach.reason_code` where they were not read |
 | `divergences` | `edited`, `removed`, `added`, `not_derived`, and `outside_window` (a hand-kept `on_cron` whose ticks miss its own policy on some day of the coming year, with the `day` and `detail`) |
 | `orphans` | models no trigger reaches (`no_entry`, `trigger_none`, `no_scheduled_model_below`), each with the declaration that would schedule it |
 | `probe_cost` | the daily price of observing sources in production (below) |
-| `load`, `graph_check`, `graph_disagreements`, `held_out_check` | the code-location load (below) |
+| `load`, `graph_check`, `graph_disagreements`, `held_out_check`, `job_reach` | the code-location load (below) |
 
 ### The probe price
 
@@ -179,6 +179,11 @@ source partitioned on its `loaded_at_field`, and `scan` everywhere else, since
 the rung is never guessed cheaper than the catalog shows. Each source's `cost`
 is `estimated` (`per_tick`, `unit`) or `unknown` with a `reason`.
 `prod_unset` means `<connector>.prod` is not set.
+
+A source rename uses the planned relation for the probe and scheduled
+tests. If the new placement needs a fresh dbt parse, relay
+`placement_changed` and the incomplete total. The old table's size
+does not estimate the new scan.
 
 Relay `probe_cost.per_day`: its `estimate`, how many sources were `estimated`
 and `unknown`, and `complete`. An `unknown` is unknown, never zero.
@@ -201,6 +206,10 @@ with `dg check defs` in a throwaway copy before it is stored.
   Any other disagreement is a warning.
 - **`held_out_check`** says whether the plan makes a held-out test
   (`dex_scheduled`, or a monitor) collide with one that runs every build.
+- **`job_reach`** lists, per job, the other tests its dbt build runs beside its
+  checks (`noted`), or says it read none (`clean`), or why it could not read
+  them (`not_checked`). Renaming a test that shares a check's name is the
+  reviewer's call; the plan names it and the derived job's price counts it.
 - **A declared package not installed** refuses the plan; run `transform deps`.
 - **`--no-parse`** skips the load (`load.status: not_run`, `no_parse`) and says
   so. Relay that the location was not loaded.

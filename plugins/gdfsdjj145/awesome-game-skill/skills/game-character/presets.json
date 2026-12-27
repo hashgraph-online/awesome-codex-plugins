@@ -1,0 +1,77 @@
+{
+  "paper": {
+    "timing": {
+      "attackMs": 520,
+      "impactMs": 190,
+      "hurtMs": 340,
+      "deathMs": 720,
+      "breathMs": 2000,
+      "blendMs": 75
+    },
+    "motion": { "breath": 0.025, "lunge": 0.18, "recoil": 0.1, "elasticity": 1 }
+  },
+  "slime": {
+    "timing": {
+      "attackMs": 660,
+      "impactMs": 245,
+      "hurtMs": 450,
+      "deathMs": 600,
+      "breathMs": 1500,
+      "blendMs": 80
+    },
+    "motion": {
+      "breath": 0.066,
+      "lunge": 0.23,
+      "recoil": 0.16,
+      "elasticity": 1.45
+    }
+  },
+  "wuxia": {
+    "timing": {
+      "attackMs": 485,
+      "impactMs": 158,
+      "hurtMs": 325,
+      "deathMs": 850,
+      "breathMs": 2100,
+      "blendMs": 54
+    },
+    "motion": {
+      "breath": 0.023,
+      "lunge": 0.31,
+      "recoil": 0.125,
+      "elasticity": 1.1
+    }
+  },
+  "knight": {
+    "timing": {
+      "attackMs": 790,
+      "impactMs": 345,
+      "hurtMs": 490,
+      "deathMs": 940,
+      "breathMs": 2800,
+      "blendMs": 88
+    },
+    "motion": {
+      "breath": 0.017,
+      "lunge": 0.215,
+      "recoil": 0.074,
+      "elasticity": 0.75
+    }
+  },
+  "mage": {
+    "timing": {
+      "attackMs": 930,
+      "impactMs": 430,
+      "hurtMs": 430,
+      "deathMs": 1090,
+      "breathMs": 2350,
+      "blendMs": 145
+    },
+    "motion": {
+      "breath": 0.046,
+      "lunge": 0.125,
+      "recoil": 0.09,
+      "elasticity": 1.35
+    }
+  }
+}
