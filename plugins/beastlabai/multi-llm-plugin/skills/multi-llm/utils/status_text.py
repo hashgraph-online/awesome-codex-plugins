@@ -1277,8 +1277,8 @@ def _just_finished_text(view: Dict[str, Any]) -> str:
     so ``codex:gpt–5`` (en dash, out of a config file) and ``café`` went
     through, and a spec key carrying a newline put a second, unlabelled line
     into a renderer whose whole contract is one line — which on the OpenCode
-    package route, where ``toastMessage`` joins the supplied lines with a
-    newline, is a line forged in a display the user reads as the dispatcher's
+    package route, where the relayed update carries the supplied lines one per
+    line, is a line forged in a display the user reads as the dispatcher's
     own. The two renderers that feed ``progress_lines`` now scrub identically;
     that is the point of the shared helper, since a spec reaches both of them
     by the same route.
@@ -1439,8 +1439,8 @@ def _current_state_text(
 
     The third thing a reader with no agent in the loop needs, beside the roster
     ("what is this over") and the news ("what just moved"): **the state**, on
-    every poll, whether or not anything changed. Without it the plugin's toast
-    fell back to ``JSON.stringify(update)`` on any poll whose window contained
+    every poll, whether or not anything changed. Without it the plugin's relay
+    had only the raw update to show on any poll whose window contained
     no completion — measured 2026-09-21 on a 363 s run, a multi-KB blob, and
     that is the ordinary case rather than an edge one, since a 90 s window
     containing a completion is the exception.

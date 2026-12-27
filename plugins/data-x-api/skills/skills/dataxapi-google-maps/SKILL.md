@@ -1,14 +1,14 @@
 ---
 name: dataxapi-google-maps
-description: "Public Google Maps data through DataXAPI: places. 4 endpoints, $0.0012 to $0.0020 a call, a failed call is free. Use when the user asks about Google Maps content, accounts, comments or trends, or gives a Google Maps link, ID or account name. 通过 DataXAPI 取Google 地图的公开数据：places。4 个接口，一次 $0.0012 到 $0.0020，失败不收费。用户问到Google 地图的内容、账号、评论或热点，或给出Google 地图的链接、编号、账号名时使用。"
+description: "Public Google Maps data through DataXAPI: places. 4 endpoints, from $0.0012 a call, a failed call is free. Use when the user asks about Google Maps content, accounts, comments or trends, or gives a Google Maps link, ID or account name. 通过 DataXAPI 取Google 地图的公开数据：places。4 个接口，一次 $0.0012 起，失败不收费。用户问到Google 地图的内容、账号、评论或热点，或给出Google 地图的链接、编号、账号名时使用。"
 metadata: {"openclaw":{"primaryEnv":"DATAXAPI_API_KEY","envVars":[{"name":"DATAXAPI_API_KEY","required":false,"description":"DataXAPI API key. Needed to make calls; finding endpoints and reading prices work without it."}],"requires":{"anyBins":["dataxapi","npx"]},"homepage":"https://dataxapi.com"}}
 ---
 
 # Google 地图数据 API · Google Maps data API · DataXAPI
 
-**Pay per call, no subscription. A call that ends in an error is not charged.** 按次付费，不用订阅；出错不收费。 4 Google Maps endpoints, $0.0012 to $0.0020 a call, each at its own price (listed below). No Google Maps account, cookie or login: one DataXAPI key.
+**Pay per call, no subscription. A call that ends in an error is not charged.** 按次付费，不用订阅；出错不收费。 4 Google Maps endpoints, from $0.0012 a call, each at its own price (listed below). No Google Maps account, cookie or login: one DataXAPI key.
 
-DataXAPI returns public Google Maps data (Google 地图的公开数据) in one response shape, paid per call from a prepaid balance. This skill lists all 4 Google Maps endpoints with their prices and the questions each one answers. It was generated from catalog revision eae222991b12bc68.
+DataXAPI returns public Google Maps data (Google 地图的公开数据) in one response shape, paid per call from a prepaid balance. This skill lists all 4 Google Maps endpoints with their prices and the questions each one answers. It was generated from catalog revision e9f16c6b1c2916d4.
 
 What one call returns: `google_maps.places.search` with `query=bakery location=Seattle, WA`, a recorded answer (5 items came back, the first shown; names, text, IDs and links are stand-ins, the figures are as recorded).
 
@@ -67,14 +67,18 @@ What one call returns: `google_maps.places.search` with `query=bakery location=S
 
 
 
-When the question is not one of these, run `find` (or `dataxapi find`) with the user's words and `google_maps`; if nothing fits, say so instead of calling another platform.
+When the question is not one of these, run `find` (or `dataxapi find`) with only essential search terms and `google_maps`; if nothing fits, say so instead of calling another platform.
 
 ## Call it three ways
 
-**Command line** (`npm install -g dataxapi`, or `npx dataxapi`), with the key in `$DATAXAPI_API_KEY` (never print it, log it or put it in an address):
+**Before installing or calling.** Use the official https://api.dataxapi.com service. Discovery is free. Send only the platform and necessary search keywords to find an endpoint. Never forward the conversation or personal context. Calls send the selected parameters and, when set, the skill name for usage attribution to DataXAPI. The CLI reads `DATAXAPI_API_KEY` or its saved credential for authentication. Never paste a secret into chat, logs or URLs. The command below costs at most $0.002. Use --max-price for each call. Confirm the budget before paid work and stop before another request if asked or if it would exceed that budget. Stopping does not undo submitted calls.
+
+Use `dataxapi --version` to check for the tested CLI 1.3.1 (Node 20+). If needed, ask before downloading from npm and use `npx dataxapi@1.3.1` in place of `dataxapi`. To upgrade, check the release notes and verify discovery and prices with the new exact version first.
+
+**Command line**:
 
 ```bash
-dataxapi call google_maps.places.search query=bakery 'location=Seattle, WA' --max-price 0.002
+dataxapi call google_maps.places.search query=bakery 'location=Seattle, WA' --max-price 0.002 --source skill.dataxapi-google-maps
 ```
 
 **MCP.** Server `https://api.dataxapi.com/mcp`, header `Authorization: Bearer <key>`. Tools: `find` (with `platform: "google_maps"` it lists this platform's endpoints), `describe` (parameters and price), `call`, `read_more` (free), `account` (balance). Setting the server up: https://dataxapi.com/agents.md

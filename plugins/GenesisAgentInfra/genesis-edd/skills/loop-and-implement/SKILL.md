@@ -52,9 +52,11 @@ to the host. The host places the candidate in the orchestration checkout
 and runs the supplied `submit` command with `--repo <app>` (including the
 dispatched `--spec` and, when present, `--runtime` digests).
 This finishes A's first submission regardless of B's status.
-Once the candidate is runnable the host may separately request a local
-[runtime probe](../agent-spec/references/prepare.md#verify-an-existing-application-before-writing-the-first-package).
-Do not gate B's authoring on it or count it as the joined run.
+Once the candidate is runnable the host may separately request a
+[runtime probe](../agent-spec/references/prepare.md#verify-an-existing-application-before-writing-the-first-package)
+only when the selected environment permits it. For a Cloud-only project, do
+not run a local Docker/Harbor probe; use a separately approved Cloud probe.
+Do not gate B's authoring on a probe or count it as the joined run.
 Follow the dispatched interface and dependency bindings, including `PORT`
 and the readiness path for HTTP. If they must change, ask the coordinator
 to refresh the generated kit and redispatch; do not patch B's package.
@@ -79,10 +81,22 @@ For a baseline-based loop:
    `--max-cost`) needs `--by` and `--ref` too. What it refuses
    (`LOOP_INPUT_BLOCKED`) and what it fixes:
    [references/loop.md](references/loop.md#starting-a-loop).
+   Full-run attempts (`used.technical_runs`) and conclusive evaluations
+   (`used.effective_iterations`) are different. Default budgets still cap every
+   full run. With explicit user consent `--max-iterations 1 --max-technical-runs 2`
+   permits one conclusive evaluation within at most two total full launches.
+   Time and reported cost limits still apply to all work. Use `loop budget` with
+   `--by` and `--ref` to change these limits. A technical allowance is not upload
+   or model consent. For an interrupted job inspect `cloud_pause.issues`,
+   `run reconcile` and the resume plan first. A VM step identifies where
+   execution stopped, not a business failure or proof of zero charges.
 2. **Change the code.** Read the failing cases' evidence, classify each
    check that does not hold, and make the smallest change that meets the
-   requirement as written (Judgment, below). Try it locally first.
-3. **Run.** Reuse the change’s local or Cloud choice. If unset, show both options and wait. For inherited Cloud obtain fresh upload approval and add `--authorize-upload` for each run. Do not silently switch to Docker. `edd run start <change> --repo <app>` makes a full head run of
+   requirement as written (Judgment, below). A local source review or test that
+   does not launch the mock stack is fine. When the user selected Cloud-only,
+   do not start Docker or a local Harbor/mock run; use the authorized Cloud run
+   for end-to-end evidence.
+3. **Run.** Reuse the change’s local or Cloud choice. If unset, show both options and wait, unless the user already selected Cloud-only for this project; that instruction is the selection. For Cloud obtain fresh upload approval and add `--authorize-upload` for each run. Do not switch to Docker, including after a Cloud failure. `edd run start <change> --repo <app>` makes a full head run of
    the loop with the loop's plan. In the light tier each package runs once.
    With more than one attempt of a live package, each iteration's full run
    is a screen run, and once one passes on the code as it is, the next full
@@ -130,7 +144,7 @@ their own words:
 - `edd loop decline <change> --by <name> --ref <ref> [--reason <text>]`, as
   soon as the user says no to a passing run;
 - `edd loop end <change> --reason <text> [--by <name> --ref <ref>]`;
-- `edd loop budget <change> [--max-iterations N] [--max-minutes M]
+- `edd loop budget <change> [--max-iterations N] [--max-technical-runs T] [--max-minutes M]
   [--max-cost USD] --by <name> --ref <ref>`;
 - `edd change abandon <change> --by <name> --ref <ref> --reason <text>`.
 

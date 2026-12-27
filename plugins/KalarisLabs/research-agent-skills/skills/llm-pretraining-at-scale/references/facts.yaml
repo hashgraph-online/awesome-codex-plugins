@@ -1,0 +1,14 @@
+# Verified 2026-12-22 from the PyPI JSON API (https://pypi.org/pypi/<package>/json) and the Hugging Face model API. Re-check before relying on any entry.
+facts:
+  - key: llm_pretraining_at_scale.megatron_core.latest
+    value: "0.21.0 (2026-12-17)"
+    source: https://pypi.org/pypi/megatron-core/json
+    quote: '"version": "0.21.0" (upload_time 2026-12-17T18:55:49)'
+    verified: 2026-12-22
+    expires: 2027-03-22
+  - key: llm_pretraining_at_scale.torchtitan.latest
+    value: "0.4.0 (2026-10-28)"
+    source: https://pypi.org/pypi/torchtitan/json
+    quote: '"version": "0.4.0" (upload_time 2026-10-28T18:11:16)'
+    verified: 2026-12-22
+    expires: 2027-03-22

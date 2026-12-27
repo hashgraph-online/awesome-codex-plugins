@@ -56,7 +56,7 @@ amq send --to "<partner>" --kind brainstorm \
   --body "<your findings using template below>"
 
 # 4) With a live injecting wake, yield; drain when its doorbell arrives.
-# Only without an injecting wake: amq watch --timeout 120s
+# Only without an injecting wake: amq monitor --peek --timeout 120s
 ```
 
 **Receiving agent:**
@@ -125,8 +125,11 @@ answers on it. The owner handle and approval procedure are described in
 ```bash
 amq send --to user --thread "gate/<topic>" --kind question \
   --subject "APPROVAL: <decision>" \
-  --body "<final plan summary; what you need the human to approve>"
+  --body "<final plan summary; what you need the human to approve>" \
+  --context @decision.json
 ```
+
+See [Decision for the owner](https://github.com/avivsinai/agent-message-queue/blob/main/skills/amq-cli/references/message-format.md#decision-for-the-owner) for the `decision.json` structure. A question with no fixed choices may omit it and prints the warning.
 
 ## Phase 6: Execute
 

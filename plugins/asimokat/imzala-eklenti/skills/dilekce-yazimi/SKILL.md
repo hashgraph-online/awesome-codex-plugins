@@ -42,6 +42,16 @@ Bu biçimde numaralar ve daireler cümlenin içinden art arda geçer, anlatım o
 - Sade Türkçe hukuk dili kullanılır, süslü giriş yapılmaz.
 - Her paragraf tek fikir anlatır; olaylar tarih sırasıyla (kronolojik) kurulur.
 - "Yani", "kaldı ki", "takvim şudur" gibi konuşma dili ve doldurma bağlaçlar kullanılmaz.
+- Resmî metinde uzun tire kullanılmaz. Ara söz virgül ya da parantezle ayrılır, açıklama iki noktayla bağlanır, gerekirse cümle bölünür. Yerine orta tire ya da boşluklu kısa tire de konmaz. Tek istisna karar alıntısıdır: kararın kendi metnindeki uzun tire tırnak içinde aynen korunur.
+
+## Teslim Öncesi 3'lü Ön Kontrol (UYAP Öncesi Son Denetim)
+
+Avukat mevcut bir taslağı "kontrol et" veya "dilekçemi mahkemeden önce vur" diyerek verdiğinde ya da kapsamlı bir dava, cevap veya istinaf layihası tamamlandığında teslimden önce üç denetim katmanını çalıştır (alt-ajan destekleyen ortamlarda ilgili alt-ajanlara devrederek, diğer ortamlarda doğrudan MCP araçlarıyla):
+
+1. **Atıf ve Karşı Oy Kalkanı (`kunye-denetcisi` / `metinden_atif_denetle` + `alinti_dogrula`):** Uydurma künyeleri ve bağlayıcı olmayan karşı oy (`muhalefet şerhi`) alıntılarını yakala; karşı oy çıkarsa aynı yönde doğrulanmış çoğunluk gerekçesi öner.
+2. **Süre, Faiz ve Harç Doğrulaması (`hesap-ve-sure-denetcisi` / `sure_hesapla` + `hukuk_hesapla`):** `UETS +5 gün` ve tatil kaydırmalı kesin son günü, alacak kalemine uygun faiz türünü (ör. kıdem tazminatında en yüksek mevduat faizi, ticari işlerde avans faizi), temerrüt tarihini ve harç ile AAÜT tutarlarını doğrula.
+   - Her çağrıda `usuli_rejim` ya da `belge_turu` yaz: boş bırakılırsa araç altı usule göre hesaplar, en erken günü verir ve öbür usullerin günlerini ayrıca yazar; hangi usulün uygulandığını sen seç.
+3. **Karşı Taraf Gözüyle Çekişmeli Denetim (`karsi-taraf-vekili`):** Görev/yetki, husumet, dava şartı arabuluculuk, davanın açılış tarihine göre talep türü (31.07.2026'dan itibaren belirsiz alacak davası açılamaz, kısmi davada `HMK m. 109/4` uygulanır) ve zamanaşımı def'i, `HMK m. 200` senetle ispat açıkları ile aleyhe içtihadı kontrol et. Tespitleri 1. Bölmede raporla; 2. Bölmedeki temiz resmî dilekçe metnini bu açıkları kapatmış hâlde ve `md2udf.py` ile UYAP `.udf` dönüşümüne hazır teslim et.
 
 ## Zorunlu İki Bölmeli Çıktı Şablonu
 
@@ -72,27 +82,28 @@ Bu biçimde numaralar ve daireler cümlenin içinden art arda geçer, anlatım o
 
   Betiğe erişilemeyen bir sohbet ortamındaysan dönüştürücüyü aşağıdaki UDF biçimi tarifine göre (`re`, `zipfile`, ağsız) kendin de yazabilirsin; kod çalıştıramıyorsan metni Markdown olarak teslim et.
 - Art arda gelen satırlar tek paragraf sayılır. `DAVACI`, `VEKİLİ`, `KONU` gibi ayrı satırda kalması gereken her satırın arasına boş satır koy.
+- Dönüştürücü `UYARI` satırı yazarsa (uzun tire, simge, silinen karakter) metni düzelt ve yeniden çevir; uyarı varken UDF teslim edilmez.
 - Dönüştürme bitince paragraf ve karakter sayısını kullanıcıya bildir.
 - e-imzalı gelen UDF belgeler (arabuluculuk tutanağı, tensip zaptı) PDF'e çevrilmez, orijinal hâliyle ek yapılır.
 
 ### UDF biçimi tarifi
 
-UDF, içinde tek bir `içerik XML kaydı` bulunan ZIP dosyasıdır (uzantı UDF, sıkıştırma deflate). Dosyanın iskeleti:
+UDF, içinde yalnız `content.xml` girdisi bulunan ZIP dosyasıdır (uzantı `.udf`, sıkıştırma deflate; ZIP içinde klasör yoktur, dosya UTF-8 ve BOM'suz yazılır). Dosyanın iskeleti:
 
 - Kök yapı: İlk satırda UTF-8 XML bildirimi bulunur, ardından `template` kök etiketi (`format_id="1.8"`) açılır ve sırasıyla dört ana alt etiketi barındırır:
-  - `content`: Tüm düz metni tek bir `CDATA` bloğu içinde tutar.
+  - `content`: Tüm düz metni tek bir `CDATA` bloğu içinde tutar. CDATA açılışı ile ilk harf ve son satır sonu ile CDATA kapanışı arasına hiçbir karakter konmaz.
   - `properties`: İçinde `pageFormat` etiketi (`mediaSizeName="1"`, `leftMargin="70.0"`, `rightMargin="50.0"`, `topMargin="60.0"`, `bottomMargin="50.0"`, `paperOrientation="1"`, `headerFOffset="20.0"`, `footerFOffset="20.0"`) yer alır.
   - `elements` (`resolver="hvl-default"`): Her paragraf için bir `paragraph` etiketi (`Alignment="3"`, `LineSpacing="0.0"`, `SpaceAbove="2.0"`, `SpaceBelow="4.0"`, `RightIndent="0.0"`, `LeftIndent="0.0"`) ve içinde biçim parçası başına bir `content` etiketi (`family="Times New Roman"`, `size="12"`, `startOffset="0"`, `length="..."`) yer alır.
   - `styles`: İki sabit `style` etiketi içerir (`name="default" family="Dialog" size="12" description="Geçerli"` ve `name="hvl-default" family="Times New Roman" size="12" description="Gövde"`).
 
 Kurallar:
-- Bütün metin tek CDATA içinde durur. Her paragraf, Markdown işaretleri çıkarılmış hâliyle ve sonuna bir satır sonu (`\n`) eklenerek metne yazılır. Metinde `]]>` geçerse `] ]>` yapılır; `【` ve `】` karakterleri `[` ve `]` olur; tek başına duran " " seçeneği satırı atlanır.
-- `<elements>` içinde her paragraf bir `<paragraph>`, paragrafın her biçim parçası bir `<content>` öğesidir. `startOffset` ve `length`, CDATA metnindeki karakter indeksleridir (bayt değil). Paragrafın sondaki satır sonu karakteri son `<content>` öğesinin `length` değerine dahildir; boş paragrafta `length="1"` olan tek `<content>` bulunur.
+- Bütün metin tek CDATA içinde durur. Her paragraf, Markdown işaretleri çıkarılmış hâliyle ve sonuna bir satır sonu (`\n`) eklenerek metne yazılır. Metinde `]]>` geçerse `] ]>` yapılır; `【` ve `】` karakterleri `[` ve `]` olur; XML'de yasak denetim karakterleri silinir; yalnız `---` bulunan ayraç satırı atlanır. Bu temizliklerin hepsi konumlar hesaplanmadan önce yapılır.
+- `<elements>` içinde her paragraf bir `<paragraph>`, paragrafın her biçim parçası bir `<content>` öğesidir. `startOffset` ve `length`, CDATA metnindeki karakter indeksleridir (bayt değil, ilk karakter 0). Metne emoji koyma: UYAP tarafında iki karakter sayılır ve sonraki konumları kaydırır. Paragrafın sondaki satır sonu karakteri son `<content>` öğesinin `length` değerine dahildir; boş paragrafta `length="1"` olan tek `<content>` bulunur.
 - Hizalama: gövde, alıntı ve madde `Alignment="3"` (iki yana yaslı); `#` ve `##` başlık `Alignment="1"` (ortalı); `###` ve `####` başlık `Alignment="0"` (sol). Başlıklar `bold="true"` yazılır, başlık içindeki `*` işaretleri atılır.
 - Girinti: alıntı bloğu `LeftIndent="14.0"`; madde `LeftIndent="10.0"` ve metnin başına `– ` (kısa çizgi ve boşluk) konur. Diğer paragraflarda `LeftIndent="0.0"`.
 - `**kalın**` parçası `bold="true"`, `*italik*` parçası `italic="true"` olan ayrı bir `<content>` öğesi olur; işaretler metne yazılmaz, offsetler işaretsiz metne göre hesaplanır.
 - Her `<content>` öğesinde `family="Times New Roman" size="12"` bulunur; `pageFormat` ve `<styles>` yukarıdaki gibi sabittir.
-- Doğrulama: bir paragrafın `<content>` öğeleri birbirini boşluksuz izlemeli (`startOffset + length == sonraki startOffset`) ve bütün paragrafların toplamı CDATA metninin uzunluğuna eşit olmalı.
+- Doğrulama: üretilen ZIP yeniden açılır. `content.xml` XML olarak ayrışmalı; ilk `startOffset` 0 olmalı; `<elements>` içindeki öğeler baştan sona birbirini boşluksuz izlemeli (`startOffset + length == sonraki startOffset`); uzunlukların toplamı CDATA metninin uzunluğuna eşit olmalı; her paragrafın son karakteri satır sonu olmalı.
 
 ## Ekler
 
@@ -100,6 +111,6 @@ Dosya sistemine erişim varsa:
 - Dilekçeyle aynı yerde `ekler/` klasörü açılır.
 - Dosya adları `EK-01-...` biçimindedir; numaralar dilekçedekiyle birebir aynı ve boşluksuzdur.
 - Elde olmayan belge ek listesine yazılmaz; gerekiyorsa delil listesinde "celbi talep olunur" satırı olur.
-- Klasöre `ekler listesi notu` konur: hangi ek ne, hangisi eksik, nereden gelecek.
+- Klasöre `00-EKLER-LISTESI.md` konur: hangi ek ne, hangisi eksik, nereden gelecek.
 
 Dosya sistemi yoksa (yalnız sohbet ortamı) aynı ek listesi metnin sonunda verilir.

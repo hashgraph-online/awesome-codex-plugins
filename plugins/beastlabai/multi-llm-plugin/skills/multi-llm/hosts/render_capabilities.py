@@ -312,8 +312,7 @@ def _shell_dispatcher() -> str:
 _REGISTRY_FORMS: Dict[str, Dict[str, Any]] = {
     "npm": {
         "config": (
-            'Add it to the host config (`~/.config/{host}/{host}.json`) and '
-            "restart:"
+            'Add it to the host config (`~/.config/{host}/{host}.json`):'
         ),
         "fence": ['{{ "{config_key}": ["{spec}"] }}'],
         "language": "json",
@@ -323,18 +322,25 @@ _REGISTRY_FORMS: Dict[str, Dict[str, Any]] = {
             "plugin resolves its own location at every startup."
         ),
         "documented": (
-            "A second route on `{host}`, and the one this documentation "
-            "will recommend once it is published. **No published install has "
-            "been verified yet**, so a config entry naming this spec resolves "
-            "to nothing today — and on this host that failure is silent: the "
-            "plugin stays listed, the exit code is 0, and the debug log is "
-            "empty. Until then, use the `install-host` route above, or build "
-            "the package and name its **directory** — `npm pack`'s `.tgz` is "
-            "not an installable spec on this host: MEASURED 2026-09-19 against "
-            "opencode 1.18.31, a config entry naming a tarball resolves to the "
-            "archive's *containing directory* and never opens the archive, so "
-            "it loads nothing unless that directory happens to be an unpacked "
-            "package itself."
+            "A second route on `{host}`, and the one this documentation will "
+            "recommend once it works from npm. **No published install has been "
+            "verified on {host} {min_host_version} or newer yet**: a version "
+            "published for an older {host} is refused at load, so do not list "
+            "the package by its npm name. Until then use the `install-host` "
+            "route above, or build the package from this repository and list "
+            "its **directory**."
+        ),
+        "documented_heading": "no release for this {host} yet",
+        "documented_config": (
+            "To use a local build, run `make opencode-stage` in a checkout and "
+            "add the directory to the host config (`~/.config/{host}/{host}.json`):"
+        ),
+        "documented_fence": [
+            '{{ "{config_key}": ["<checkout>/packaging/opencode"] }}'
+        ],
+        "documented_update": (
+            "A local build is upgraded by building it again and running "
+            "`{host} service restart`"
         ),
         # The package's own copy of the provider config lives in the
         # spec-keyed npm cache, which a pin bump replaces, so the pointer is
@@ -342,7 +348,7 @@ _REGISTRY_FORMS: Dict[str, Dict[str, Any]] = {
         "configure": (
             "Then configure providers once per repository: `/multi-llm --init` "
             "writes `<git-root>/.multi-llm/providers.yaml`, outside the "
-            "package cache, where no upgrade touches it."
+            "package, where no upgrade touches it."
         ),
     },
     "codex-marketplace": {
@@ -413,10 +419,8 @@ _REGISTRY_FORMS: Dict[str, Dict[str, Any]] = {
 #: deleted out from under a later host that selects it.
 _UPDATE_FORMS: Dict[str, str] = {
     "pinned-spec": (
-        "Upgrading is bumping the pin and restarting: the cache key is the "
-        "literal spec string and the installer early-returns when the package "
-        "directory already exists, so an **unpinned** entry resolves once and "
-        "never again"
+        "Keep an exact version in the entry: it never changes by itself, and "
+        "upgrading is changing it"
     ),
     "reinstall": (
         "Upgrading re-installs the package through the host's own upgrade "
@@ -468,6 +472,7 @@ def _format_keywords(host_id: str, host: Dict[str, Any]) -> Dict[str, str]:
         spec = f"{spec}@{pinned}"
     return {
         "config_key": package["config_key"],
+        "min_host_version": package["min_host_version"],
         "spec": spec,
         "host": host_id,
         "host_upper": host_id.upper().replace("-", "_"),
@@ -488,13 +493,15 @@ def _package_section(host_id: str, host: Dict[str, Any]) -> List[str]:
     **Its wording is a function of the provenance row**, which is what keeps the
     pre- and post-publish documentation one generated paragraph rather than two
     hand-written ones. At ``documented`` it names the route and says plainly
-    that no published install has been verified; at ``verified`` the same
+    that no published install has been verified, with the row's
+    ``documented_*`` texts where it has them; at ``verified`` the same
     paragraph reads as the recommended install. Flipping it is a provenance edit
     (with ``public_version`` set in the same edit, which the schema requires)
     and a re-render, never a prose rewrite — and the two generated pages are
     byte-compared, so a hand edit is a CI failure. The pinned spec follows the
-    same row: the candidate ``version`` under the unpublished notice, the last
-    registry-checked ``public_version`` under the recommendation.
+    same row: npm's ``documented`` texts name a local directory and no version
+    at all, because a config entry for one the host cannot load is no install;
+    ``verified`` names the last registry-checked ``public_version``.
 
     **This function holds no registry-specific sentence.** Each one is a
     template in the registry's :data:`_REGISTRY_FORMS` row, so the npm prose
@@ -516,9 +523,16 @@ def _package_section(host_id: str, host: Dict[str, Any]) -> List[str]:
     keywords = _format_keywords(host_id, host)
 
     verified = provenance == "verified"
+    if not verified:
+        # The row's own texts for the state before a verified release.
+        form = {**form, **{
+            key[len("documented_"):]: value for key, value in form.items()
+            if key.startswith("documented_")
+        }}
+    heading = form.get("heading", "not yet published").format(**keywords)
     lines = [
         f"**`{host_id}` — install via {registry}"
-        + ("" if verified else " (not yet published)")
+        + ("" if verified else f" ({heading})")
         + f"** — {provenance}",
         "",
         form["verified" if verified else "documented"].format(**keywords),
@@ -536,7 +550,10 @@ def _package_section(host_id: str, host: Dict[str, Any]) -> List[str]:
     lines += [command.format(**keywords) for command in form["fence"]]
     lines += ["```", ""]
     # A registry row that spells its own upgrade renders no neutral sentence.
-    update = "" if "upgrade" in form else _UPDATE_FORMS[package["update"]] + ". "
+    update = "" if "upgrade" in form else (
+        form["update"].format(**keywords) if "update" in form
+        else _UPDATE_FORMS[package["update"]]
+    ) + ". "
     lines += [
         f"Needs {host_id} {package['min_host_version']} or newer. "
         + update
@@ -613,6 +630,11 @@ def _worked_examples(provides: Sequence[str]) -> List[str]:
 
 def _reload_sentence(host_id: str, host: Dict[str, Any]) -> str:
     value = str(host["reload"])
+    if value == "none" and host["installable"]:
+        return (
+            f"use it, with no reload step: {host_id} picks the file up by itself, "
+            "in an open session too"
+        )
     if value == "none":
         return (
             "no reload step — this shim ships with the plugin, so a plugin update "
@@ -773,12 +795,12 @@ def render_host_doc_section(base: Optional[str] = None) -> str:
             "Claude Code, so `--yes` is baked in.",
             "",
         ]
-        # Only where the obvious headless form is wrong in a way that fails
-        # confusingly rather than loudly — see the field's schema description.
+        # Only where the obvious headless form fails quietly — see the field's
+        # schema description.
         if host.get("headless_invocation"):
             lines += [
-                f"Headless, the argument list needs the host's own separator: "
-                f"`{host['headless_invocation']}`.",
+                "Headless, with no interactive session, the command is spelled "
+                f"differently: `{host['headless_invocation']}`",
                 "",
             ]
         # Worked examples moved from the README: the same arguments the Claude
@@ -836,8 +858,8 @@ def render_host_doc_section(base: Optional[str] = None) -> str:
         headless = hosts[host_id].get("headless_invocation")
         if headless:
             differ.append(
-                f"- **Headless `{host_id}` needs its own separator:** "
-                f"`{headless}`."
+                f"- **Headless `{host_id}` does not expand a slash command.** "
+                f"Use `{headless}`"
             )
     lines += differ + [
         "",

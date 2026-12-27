@@ -8,7 +8,8 @@
   Purpose: P4 — the context-material panel inside Codex Desktop's side panel (an MCP App); v0.4: the same page runs for
   a Claude Code session, served by the engine (panel-web.js stands in for the host). Nothing is sent to the model.
   Input: the MCP Apps bridge (postMessage) — Codex's call of cam_panel, and our own calls of cam_panel, cam_image and
-  cam_set_selection. Output: selection changes through cam_set_selection. Self-contained: no network, no storage.
+  cam_set_selection. An opted-in Codex host also provides cam_video_panel for local MP4s.
+  Output: selection changes through cam_set_selection. Self-contained: no network, no browser storage.
   v0.1-5 — 启用插件 / 停用插件 (cam_setup): point Codex at the engine, or back to a direct connection before uninstalling.
   The state is polled, and also re-read whenever the user moves to or touches the panel, or presses 刷新.
   v0.1-8 / v0.1-10 — a panel opened on a new chat follows the thread the user starts there (cam_bind); when several
@@ -21,7 +22,7 @@
   v0.3: the automatic selection switch at the end of the footer; with it on, an image the user keeps on is sent every
   turn (pinned), the others are left out unless the model fetches them.
   v0.4 / v0.5: under Claude Code, the notices about the thinking check; images from before a compaction are marked 压缩前.
-  v0.8 (user 2026-10-19, after a clickable prototype; docs/v0.8/plan.md §2): one screen. The request card (folded by
+  v0.8 (user 2026-10-19, after a clickable prototype; docs/history/v0.8/plan.md §2): one screen. The request card (folded by
   default: the estimate, the bar and the next message; unfolded: the last request, what the model fetched in the latest
   turn, the subagents' and side chats' savings); a search over the scene, the words the model noted and what was said in
   that turn; one filter at a time (全部, 上传, 生成, then the scenes); thumbnails by turn, newest first, with small marks
@@ -29,7 +30,7 @@
   click beside the image, with the image's checkbox (每轮都发 / 发送); a checkbox at the end of each turn's line, as in
   v0.7; in manual mode, a bar of the images the model asked for. An id button finds its thumbnail: scrolls it to the middle,
   flashes it twice and focuses it. The v0.2 source filter and the v0.7 switch for subagents and side chats are gone.
-  v0.12 (user 2026-11-22; docs/v0.12/plan.md §3): the filters become views: the categories the model's feature lines
+  v0.12 (user 2026-11-22; docs/history/v0.12/plan.md §3): the filters become views: the categories the model's feature lines
   name (角色, 场景, 界面, 文档, 其他: only those with images) and the timeline (the turns as before). A category shows one
   card per name, newest first; a card opens to its images: a character's design images, then where it appears; a
   screen's pages, a run of screenshots as one tile until opened; a document's pages in order. A search shows every
@@ -122,6 +123,60 @@
   .usage-note { font-size: 12px; line-height: 1.6; color: var(--text-2); margin: 0; }
   #usageMessage { margin: 20px 0 8px; color: var(--text-2); }
 
+  /* Local video versions use the same dialog shell and theme as usage. */
+  .video { width: min(100% - 20px, 780px); scrollbar-width: thin; }
+  .video .usage-content { display: grid; gap: 14px; grid-template-columns: 100%; }
+  .video p { margin: 0; }
+  .video button:disabled { opacity: .55; cursor: default; }
+  .video select, .video input:not([type=range]), .video-action {
+    font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--border-strong);
+    border-radius: 9px; min-width: 0; height: 34px; padding: 0 9px;
+  }
+  .video select { cursor: pointer; text-overflow: ellipsis; }
+  .video-row { display: flex; gap: 8px; align-items: center; }
+  .video-row > :first-child { flex: 1; min-width: 0; }
+  .video-row > :last-child { flex: none; }
+  .video-action { cursor: pointer; font-weight: 550; }
+  .video-action:not(:disabled):hover { background: var(--bg-soft); }
+  #videoSave { background: var(--accent); color: var(--accent-text); padding-inline: 14px; }
+  #videoSave:not(:disabled):hover { opacity: .85; }
+  #videoFrames { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0,1fr); gap: 12px; margin: 14px 0; }
+  .video-version { color: var(--text-2); font-size: 12px; overflow-wrap: anywhere; }
+  .video-version select { width: 100%; border: 0; background: var(--bg-soft); font-size: 13px; font-weight: 550; }
+  .video-frame { position: relative; overflow: hidden; width: 100%; aspect-ratio: 16 / 9; display: grid; place-items: center;
+    margin: 7px 0; padding: 0; background: #151617; color: white; border: none; border-radius: 10px; cursor: zoom-in; }
+  .video-frame img { position: absolute; width: 100%; height: 100%; object-fit: contain; }
+  .video-frame span { position: absolute; bottom: 6px; right: 6px; background: rgb(0 0 0 / 72%); border-radius: 5px; padding: 1px 5px; font-size: 11px; }
+  .video-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 3px 8px; margin-bottom: 3px; }
+  .video-meta b { color: var(--text); font-weight: 550; }
+  .video-meta button { margin-left: auto; display: flex; align-items: center; gap: 4px; font-size: 12px; height: 28px; }
+  .video-meta svg { width: 11px; height: 11px; }
+  .video-version summary { cursor: pointer; color: var(--text); }
+  .video-seek { display: flex; align-items: center; gap: 9px; font-size: 12px; }
+  #videoSecond { width: 80px; text-align: right; font-variant-numeric: tabular-nums; }
+  #videoRange { flex: 1; min-width: 0; margin: 0; cursor: pointer; height: 30px; accent-color: var(--text); }
+  #videoEnd, #videoSize { color: var(--text-2); font-size: 12px; }
+  #videoForm { border-top: 1px solid var(--border); padding-top: 14px; }
+  #videoForm label { display: block; font-weight: 550; margin-bottom: 6px; }
+  #videoMessage { color: var(--text-2); }
+  #videoMessage.error { padding: 9px 12px; background: var(--warn-bg); color: var(--text); border-radius: 9px; }
+  #videoGrant { background: var(--bg-soft); padding: 12px; border-radius: 10px; }
+  #videoGrant code { display: block; user-select: all; overflow-wrap: anywhere; margin: 8px 0; }
+  #videoPlayer { background: #101010; padding: 0; border: 0; border-radius: 12px; max-width: calc(100% - 12px); max-height: calc(100% - 12px); }
+  #videoPlayer::backdrop { background: rgb(0 0 0 / 74%); }
+  #videoPlayer .usage-top { position: static; color: white; background: inherit; padding: 6px 10px 6px 14px; }
+  #videoPlayer .icon-quiet { color: white; }
+  #videoPlayer img, #videoPlayer video { display: block; width: min(100vw - 12px, 1280px); max-height: calc(100vh - 60px); object-fit: contain; }
+  @media (max-width: 460px) {
+    .video { width: calc(100% - 10px); max-height: calc(100% - 10px); border-radius: 13px; }
+    .video .usage-content { padding-inline: 12px; }
+    .video .usage-top { padding-inline: 12px; }
+    .video .usage-range button { padding-inline: 7px; }
+    .video-meta button { margin-left: 0; }
+    #videoFrames { gap: 8px; }
+    #videoSize { display: block; }
+  }
+
   .plugin { display: flex; gap: 6px; }
   .plugin:empty { display: none; }
   .plugin button { height: 28px; padding: 0 12px; border-radius: 999px; font-size: 12.5px; font-weight: 600; cursor: pointer; white-space: nowrap; transition: background .15s, color .15s, border-color .15s, transform .1s; }
@@ -152,6 +207,14 @@
   .line { display: flex; align-items: center; gap: 10px; min-height: 26px; padding-top: 4px; }
   .line .k { flex: none; color: var(--text-3); white-space: nowrap; }
   .line .v { flex: 1; min-width: 0; text-align: right; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #nextValue, #lastValue { white-space: pre-line; text-wrap: balance; }
+  @media (max-width: 420px) {
+    .card.audio:not(:lang(zh)) #lastLine { flex-direction: column; align-items: stretch; gap: 2px; }
+  }
+  @media (max-width: 355px) {
+    .card.audio .card-head { display: grid; grid-template-columns: auto 1fr auto; }
+    .card.audio .card-full { grid-row: 2; grid-column: 1 / -1; }
+  }
   .line .v b { color: var(--text); font-weight: 600; }
   .line .ids { flex: 1; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
   /* An image id that finds its thumbnail. */
@@ -317,7 +380,9 @@
 </head>
 <body>
 <header>
-  <div class="title"><h1 id="title">上下文素材</h1><div class="actions"><button id="usageOpen" class="usage-open" type="button" aria-haspopup="dialog" aria-controls="usageDialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M12 20V4M20 20v-7"/></svg><span id="usageLabel"></span></button><button class="icon-quiet" id="refresh" type="button" title="刷新" aria-label="刷新"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg></button><span class="plugin" id="plugin"></span></div></div>
+  <div class="title"><h1 id="title">上下文素材</h1><div class="actions">
+    <button id="videoOpen" class="usage-open" type="button" aria-haspopup="dialog" aria-controls="videoDialog" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="4"/><path d="m10 9 5 3-5 3Z"/></svg><span id="videoLabel"></span></button>
+    <button id="usageOpen" class="usage-open" type="button" aria-haspopup="dialog" aria-controls="usageDialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M12 20V4M20 20v-7"/></svg><span id="usageLabel"></span></button><button class="icon-quiet" id="refresh" type="button" title="刷新" aria-label="刷新"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg></button><span class="plugin" id="plugin"></span></div></div>
   <div class="needs" id="needs" hidden></div>
   <label class="search" id="searchBox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="search" type="search" autocomplete="off" spellcheck="false"></label>
   <div class="chips" id="views" role="group"></div>
@@ -340,6 +405,60 @@
     <label class="switch" id="auto" hidden><span class="auto-label"></span><input type="checkbox" role="switch"><span class="sw"></span></label>
   </div>
 </footer>
+<dialog id="videoDialog" class="usage video" aria-labelledby="videoTitle">
+  <div class="usage-top">
+    <div><h2 id="videoTitle"></h2><span id="videoSize"></span></div>
+    <div class="actions">
+      <button type="button" class="icon-quiet" id="videoReload"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8M21 3v5h-5"/></svg></button>
+      <button type="button" class="icon-quiet" id="videoClose" autofocus><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+  </div>
+  <div class="usage-content">
+    <p id="videoMessage" role="status" hidden></p>
+    <div id="videoGrant" hidden>
+      <p id="videoInstructions"></p><code id="videoCommand"></code>
+      <button id="videoCopy" class="video-action" type="button"></button>
+    </div>
+    <section id="videoReview" hidden>
+      <div class="video-row">
+        <select id="videoFile"></select>
+        <div class="usage-range"><button id="videoSingle" type="button"></button><button id="videoCompare" type="button"></button></div>
+      </div>
+      <div id="videoFrames"></div>
+      <div class="video-seek">
+        <input type="number" min="0" step="0.001" id="videoSecond"><span id="videoUnit"></span>
+        <input type="range" min="0" step="0.001" id="videoRange">
+        <span id="videoEnd"></span>
+      </div>
+    </section>
+    <div id="videoForm" hidden>
+      <label for="videoPath" id="videoSource"></label>
+      <div class="video-row">
+        <input id="videoPath" type="text" required autocomplete="off" spellcheck="false" placeholder="clips/scene.mp4">
+        <button id="videoSave" class="video-action" type="button"></button>
+      </div>
+    </div>
+    <p class="usage-note" id="videoNote"></p>
+  </div>
+  <template id="videoVersion">
+    <div class="video-version">
+      <select></select>
+      <button type="button" class="video-frame" disabled></button>
+      <div class="video-meta">
+        <b></b>
+        <button type="button" class="video-action"><svg viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><path d="M2 1 11 6 2 11Z"/></svg></button>
+      </div>
+      <div class="video-info"></div>
+      <div class="video-audio"></div>
+    </div>
+  </template>
+</dialog>
+<dialog id="videoPlayer" aria-labelledby="videoCaption">
+  <div class="usage-top"><span id="videoCaption"></span>
+    <button type="button" class="icon-quiet" id="videoBack" autofocus><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  </div>
+  <div id="videoMedia"></div>
+</dialog>
 <dialog id="usageDialog" class="usage" aria-labelledby="usageTitle">
   <div class="usage-top">
     <h2 id="usageTitle"></h2>
@@ -382,6 +501,41 @@
 <script type="application/json" id="messages">
   {
     "zh": {
+      "video.label": "视频",
+      "video.title": "视频版本",
+      "video.close": "关闭视频版本",
+      "video.instructions": "在独立终端运行以下命令并核对项目目录。首次授权后请完全退出并重启 Codex，其他情况点刷新。",
+      "video.copy": "复制命令",
+      "video.file": "已保存的视频",
+      "video.single": "单版",
+      "video.compare": "对比",
+      "video.unit": "秒",
+      "video.time": "定位时间（秒）",
+      "video.source": "授权目录下的相对路径",
+      "video.save": "保存版本",
+      "video.saving": "正在保存版本…",
+      "video.saved": "已保存第 {revision} 版",
+      "video.same": "文件未变，已保留第 {revision} 版",
+      "video.note": "授权目录内的 MP4，仅本线程回看。预览和播放都在本机完成，不上传。",
+      "video.size": "项目总占用 {size}",
+      "video.noOverlap": "两版没有共同的画面时段，请切换到单版查看。",
+      "video.loading": "正在读取…",
+      "video.empty": "还没有版本。输入 MP4 路径，保存第一版。",
+      "video.version": "第 {revision} 版",
+      "video.zoom": "放大预览帧",
+      "video.frame": "实际帧 {time} 秒",
+      "video.frames": "{count} 帧",
+      "video.tracks": "{count} 条音轨",
+      "video.silent": "静音 · 无音轨",
+      "video.track": "{channels} 声道 · {rate} Hz · {start}–{end} 秒",
+      "video.play": "播放原片",
+      "video.playback": "当前面板无法播放这段视频，可继续查看静帧。",
+      "video.large": "原片超过 8 MiB，可继续查看静帧。",
+      "video.denied": "尚未授权或授权已失效。",
+      "video.unavailable": "无法读取视频。请检查路径和本地服务，然后刷新。",
+      "video.changed": "文件在读取时发生变化。请等写入完成后重试。",
+      "video.unsupported": "无法解析视频。请检查 MP4 格式及本机解码器。",
+      "video.limit": "已超过本地视频处理上限。请尝试更短或更小的 MP4。",
       "usage.label": "统计",
       "usage.title": "使用统计",
       "usage.scope": "本机 · 所有会话",
@@ -417,6 +571,9 @@
       "meter.images": "预计图片数据",
       "meter.atLeast": "{bytes} 起",
       "meter.autoNote": "模型这一轮要取回的图不算在内（事先不知道会取哪几张）",
+      "meter.audioNote": "音频按上次实际增减量估算，不含本轮按需取回的图片和音频。",
+      "meter.more": "比原请求多 {bytes}",
+      "meter.same": "与原请求相同",
       "meter.full": "全部发送 {full} · 省 {percent}%",
       "meter.none": "没有省略任何图",
       "next.label": "下一条消息",
@@ -432,6 +589,11 @@
       "last.noBaseline": "还没有经过代理的完整请求，先按图片大小估算",
       "last.skipped": "没能替换，原样发出 {bytes}",
       "last.replaced": "替换 {count} 张 · 少发 {saved}",
+      "last.images": "省略 {count} 张图、",
+      "last.audio": "{count} 段音频",
+      "last.sent": "发出 {bytes}",
+      "last.less": "少发 {bytes}",
+      "last.more": "多发 {bytes}",
       "last.none": "没有替换，发出 {bytes}",
       "last.resent": "补回压缩前的图 {resent} 张 · 替换 {count} 张",
       "fetched.label": "最近一轮模型取回",
@@ -487,6 +649,7 @@
       "mark.notSent": "不发送",
       "mark.requested": "模型需要",
       "mark.locked": "无法取消",
+      "mark.grouped": "随组发送",
       "mark.gone": "已不在上下文",
       "mark.compacted": "压缩前",
       "corner.pdf": "PDF 第 {page} 页",
@@ -514,6 +677,7 @@
       "preview.none": "这张图无法预览",
       "preview.sameAs": "与 {id} 相同",
       "preview.locked": "这张图无法取消，每轮都会发送",
+      "preview.grouped": "自动选图会保留整组音画。切换到手动模式可单独取消这张图。",
       "preview.gone": "这张图已不在上下文，不会再发送",
       "preview.compacted": "压缩前的图：打开后由插件补发",
       "empty.title": "这个任务里还没有图片",
@@ -551,6 +715,43 @@
       "error.call": "调用失败"
     },
     "en": {
+      "video.label": "Video",
+      "video.title": "Video versions",
+      "video.close": "Close video versions",
+      "video.instructions": "Run this command in a separate terminal and check the project folder. After the first grant, fully quit and restart Codex. Otherwise, refresh here.",
+      "video.copy": "Copy command",
+      "video.file": "Saved video",
+      "video.single": "Single",
+      "video.compare": "Compare",
+      "video.unit": "s",
+      "video.time": "Seek time in seconds",
+      "video.source": "Path relative to the authorized folder",
+      "video.save": "Save version",
+      "video.saving": "Saving version…",
+      "video.saved": "Saved version {revision}",
+      "video.same": "File unchanged. Kept version {revision}.",
+      "video.note": "MP4s in the authorized folder. Only this thread can review saved versions. Nothing is uploaded for preview or playback.",
+      "video.size": "Project storage · {size}",
+      "video.noOverlap": "No overlapping video. Use Single to review each version.",
+      "video.loading": "Loading…",
+      "video.empty": "Enter the path to an MP4 to save the first version.",
+      "video.version": "Version {revision}",
+      "video.zoom": "Enlarge frame",
+      "video.frame": "Frame at {time} s",
+      "video.frames": "{count} frames",
+      "video.frames_one": "{count} frame",
+      "video.tracks": "{count} audio tracks",
+      "video.tracks_one": "{count} audio track",
+      "video.silent": "Silent · no audio track",
+      "video.track": "{channels} ch · {rate} Hz · {start}–{end} s",
+      "video.play": "Play video",
+      "video.playback": "This panel cannot play the video. You can still preview frames.",
+      "video.large": "This video exceeds 8 MiB. You can still preview frames.",
+      "video.denied": "Access has not been granted or has expired.",
+      "video.unavailable": "Cannot read the video. Check the path and local service, then refresh.",
+      "video.changed": "The file changed while being read. Wait for it to finish writing, then retry.",
+      "video.unsupported": "Cannot decode the video. Check the MP4 format and local decoder.",
+      "video.limit": "Local video limit exceeded. Try a shorter or smaller MP4.",
       "usage.label": "Stats",
       "usage.title": "Usage",
       "usage.scope": "All sessions on this device",
@@ -586,7 +787,10 @@
       "meter.images": "Estimated image data",
       "meter.atLeast": "{bytes}+",
       "meter.autoNote": "Images the model fetches this turn are not counted (they are not known beforehand)",
-      "meter.full": "All images {full} · {percent}% saved",
+      "meter.audioNote": "Uses the last request’s net audio change. Excludes images and audio fetched on demand this turn.",
+      "meter.more": "{bytes} over original",
+      "meter.same": "Same as original",
+      "meter.full": "Original {full} · {percent}% saved",
       "meter.none": "Nothing left out",
       "next.label": "Next message",
       "next.auto": "{sent} sent every turn",
@@ -603,6 +807,13 @@
       "last.noBaseline": "No full request through the proxy yet; estimated from the image sizes",
       "last.skipped": "Not rewritten, sent as it was ({bytes})",
       "last.replaced": "{count} replaced · {saved} less",
+      "last.images": "Omitted {count} images and ",
+      "last.images_one": "Omitted {count} image and ",
+      "last.audio": "{count} audio clips",
+      "last.audio_one": "{count} audio clip",
+      "last.sent": "{bytes} sent",
+      "last.less": "{bytes} less",
+      "last.more": "{bytes} more",
       "last.none": "Nothing replaced, {bytes} sent",
       "last.resent": "{resent} sent again from before the compaction · {count} replaced",
       "fetched.label": "Fetched by the model last turn",
@@ -661,6 +872,7 @@
       "mark.notSent": "Not sent",
       "mark.requested": "Model needs it",
       "mark.locked": "Can't turn off",
+      "mark.grouped": "Grouped",
       "mark.gone": "Out of context",
       "mark.compacted": "Before compaction",
       "corner.pdf": "PDF p. {page}",
@@ -688,6 +900,7 @@
       "preview.none": "This image cannot be previewed",
       "preview.sameAs": "Same as {id}",
       "preview.locked": "This image can't be turned off; it is sent every turn",
+      "preview.grouped": "Auto selection keeps this media group together. Switch to manual mode to exclude this image.",
       "preview.gone": "This image is no longer in context and will not be sent again",
       "preview.compacted": "From before the compaction: turned on, the plugin sends it again",
       "empty.title": "No images in this task yet",
@@ -726,6 +939,41 @@
       "error.call": "The call failed"
     },
     "ja": {
+      "video.label": "動画",
+      "video.title": "動画のバージョン",
+      "video.close": "動画のバージョンを閉じる",
+      "video.instructions": "別のターミナルで次のコマンドを実行し、プロジェクトの場所を確認してください。初回の許可後は Codex を完全に終了して再起動し、次回以降はここで更新してください。",
+      "video.copy": "コマンドをコピー",
+      "video.file": "保存した動画",
+      "video.single": "単独",
+      "video.compare": "比較",
+      "video.unit": "秒",
+      "video.time": "表示位置（秒）",
+      "video.source": "許可したフォルダーからの相対パス",
+      "video.save": "版を保存",
+      "video.saving": "保存中…",
+      "video.saved": "バージョン {revision} を保存しました",
+      "video.same": "変更がないため、バージョン {revision} を維持しました",
+      "video.note": "許可したフォルダー内の MP4 が対象です。保存した動画はこのスレッドだけで確認できます。プレビューや再生時にアップロードは行いません。",
+      "video.size": "プロジェクト全体で {size}",
+      "video.noOverlap": "映像の時間帯が重なりません。単独で確認してください。",
+      "video.loading": "読み込み中…",
+      "video.empty": "MP4 のパスを入力して最初の版を保存してください。",
+      "video.version": "第 {revision} 版",
+      "video.zoom": "フレームを拡大",
+      "video.frame": "フレーム {time} 秒",
+      "video.frames": "{count} フレーム",
+      "video.tracks": "音声トラック {count} 本",
+      "video.silent": "無音・音声トラックなし",
+      "video.track": "{channels} ch · {rate} Hz · {start}–{end} 秒",
+      "video.play": "動画を再生",
+      "video.playback": "ここでは動画を再生できません。静止画は引き続き確認できます。",
+      "video.large": "動画が 8 MiB を超えています。静止画は引き続き確認できます。",
+      "video.denied": "アクセスが許可されていないか、許可が失効しています。",
+      "video.unavailable": "動画を読み込めません。パスとローカルサービスを確認して更新してください。",
+      "video.changed": "読み込み中にファイルが変更されました。書き込み後にもう一度お試しください。",
+      "video.unsupported": "動画を解析できません。MP4 の形式とローカルのデコーダーを確認してください。",
+      "video.limit": "ローカル処理の上限を超えました。短い動画や容量の小さい MP4 をお試しください。",
       "usage.label": "統計",
       "usage.title": "利用統計",
       "usage.scope": "この端末の全セッション",
@@ -761,7 +1009,10 @@
       "meter.images": "推定画像データ量",
       "meter.atLeast": "{bytes} 以上",
       "meter.autoNote": "このターンでモデルが取得する画像は含みません（事前には分からないため）",
-      "meter.full": "全画像 {full} · {percent}% 削減",
+      "meter.audioNote": "音声は前回の実際の増減量から推定します。今回必要に応じて取得する画像と音声は含みません。",
+      "meter.more": "元のサイズより {bytes} 増加",
+      "meter.same": "元のサイズと同じ",
+      "meter.full": "元のサイズ {full} · {percent}% 削減",
       "meter.none": "省略した画像はありません",
       "next.label": "次のメッセージ",
       "next.auto": "毎ターン送信 {sent} 枚",
@@ -776,6 +1027,11 @@
       "last.noBaseline": "プロキシを経由した完全なリクエストがないため、画像サイズから推定しています",
       "last.skipped": "置換できず、そのまま送信 {bytes}",
       "last.replaced": "{count} 枚を置換 · {saved} 削減",
+      "last.images": "画像 {count} 枚と",
+      "last.audio": "音声 {count} 件を省略",
+      "last.sent": "{bytes} 送信",
+      "last.less": "{bytes} 削減",
+      "last.more": "{bytes} 増加",
       "last.none": "置換なし、{bytes} を送信",
       "last.resent": "圧縮前から {resent} 枚を再送 · {count} 枚を置換",
       "fetched.label": "前のターンでモデルが取得",
@@ -831,6 +1087,7 @@
       "mark.notSent": "送信しない",
       "mark.requested": "モデルが要求",
       "mark.locked": "解除不可",
+      "mark.grouped": "一括送信",
       "mark.gone": "コンテキスト外",
       "mark.compacted": "圧縮前",
       "corner.pdf": "PDF {page} ページ",
@@ -858,6 +1115,7 @@
       "preview.none": "この画像はプレビューできません",
       "preview.sameAs": "{id} と同じ画像",
       "preview.locked": "この画像は解除できず、毎ターン送信されます",
+      "preview.grouped": "自動選択ではグループ全体を送信します。手動に切り替えるとこの画像だけを除外できます。",
       "preview.gone": "この画像はコンテキスト外のため、送信されません",
       "preview.compacted": "圧縮前の画像：選択するとプラグインが再送します",
       "empty.title": "このタスクにはまだ画像がありません",
@@ -936,6 +1194,7 @@
     document.documentElement.lang = lang === "zh" ? "zh-CN" : lang === "ja" ? "ja" : "en";
     document.title = t("page.title");
     usageText();
+    videoPanel?.translate();
     $("refresh").setAttribute("aria-label", t("refresh"));
     $("search").placeholder = t("search.placeholder");
     $("search").setAttribute("aria-label", t("search.label"));
@@ -969,8 +1228,10 @@
   // Every call says which language the panel shows, so the plugin answers in it; the panel's reads also say where the
   // language came from, and the plugin remembers it for the text it gives the model.
   async function callTool(name, args) {
-    const result = await request("tools/call", { name, arguments: { ...(args ?? {}), lang, ...(name === "cam_panel" ? { langSource } : {}) } });
-    if (result?.isError) throw new Error(textOf(result) || t("error.call"));
+    // The local video worker times out at 45 s. Let it finish before offering a retry.
+    const result = await request("tools/call", { name, arguments: { ...(args ?? {}), lang, ...(name === "cam_panel" ? { langSource } : {}) } },
+      name === "cam_video_panel" ? 50000 : undefined);
+    if (result?.isError) throw Object.assign(new Error(textOf(result) || t("error.call")), { reason: result._meta?.video?.reason });
     return result;
   }
   window.addEventListener("message", (event) => {
@@ -1068,6 +1329,8 @@
       S.unsaved.clear(); S.thumbs.clear(); thumbQueue.length = 0; thumbsInFlight.clear();
       S.preview = null; S.query = ""; S.view = null; S.card = null; S.expanded.clear(); $("search").value = "";
     }
+    if (state.videoPanel === true && !window.camHost) videoPanel ??= initVideoPanel();
+    videoPanel?.bind(state);
     S.threadId = state.threadId;
     S.data = state;
     S.error = null;
@@ -1298,7 +1561,7 @@
   const uploaded = (image) => ["upload", "pdf", "browser"].includes(sourceOf(image));
   const generated = (image) => sourceOf(image) === "generated";
   // An image switched off becomes a duplicate placeholder when a copy of the same content still goes out.
-  const sentCopyOf = (image) => image.sameAs.find((id) => { const other = byId(id); return other && other.inNextRequest && isOn(other); });
+  const sentCopyOf = (image) => image.sameAs.find((id) => { const other = byId(id); return other && !other.grouped && other.inNextRequest && isOn(other); });
   const changeable = (image) => image.replaceable && image.inNextRequest;
 
   // ---- v0.8: the search; what it finds, never what is sent ----
@@ -1322,7 +1585,7 @@
   const matches = (image) => words().every((word) => haystackOf(image).includes(word));
   const searching = () => words().length > 0;
 
-  // ---- v0.12: the categories and their cards (docs/v0.12/plan.md §3), from what the model noted ----
+  // ---- v0.12: the categories and their cards (docs/history/v0.12/plan.md §3), from what the model noted ----
   // A card per name: a character, a place, an app or site, a document, or what an "other" image is. Images without a
   // feature line yet sit under 其他 in a card of their own. Newest first everywhere: by the order images appeared in.
   const CATEGORIES = ["character", "place", "screen", "document", "other"];
@@ -1332,7 +1595,7 @@
   const newest = (a, b) => (order.get(b.id) ?? 0) - (order.get(a.id) ?? 0);
   const latestOf = (list) => Math.max(-1, ...list.map((image) => order.get(image.id) ?? 0));
   // Characters: each one's design images (its own feature lines), then the images that list it. A name only listed
-  // counts once two images list it, or a design image has it: a misread list does not make a card (docs/v0.12 §2).
+  // counts once two images list it, or a design image has it: a misread list does not make a card (docs/history/v0.12/plan.md §2).
   function characterCards() {
     const cards = new Map();
     const card = (name) => {
@@ -1384,17 +1647,25 @@
 
   // ---- the next message: what goes out, and the request size against sending everything (an estimate) ----
   const PLACEHOLDER_CHARS = 700;
-  function forecast() {
+  function forecast(auto = S.data?.auto) {
     const list = images();
     const counted = list.filter((image) => image.inNextRequest);
     const dropped = counted.filter((image) => image.replaceable && !isOn(image));
     const saved = dropped.reduce((sum, image) => sum + Math.max(0, image.base64Chars - PLACEHOLDER_CHARS), 0);
-    const baseline = S.data?.send?.baseline ?? null;
-    // With a recorded request: its size plus the images added since. Without one: the images alone.
-    const full = baseline
-      ? baseline.bytes + counted.filter((image) => image.inLastRequest === false).reduce((sum, image) => sum + image.base64Chars, 0)
-      : counted.reduce((sum, image) => sum + image.base64Chars, 0);
-    return { whole: !!baseline, full, after: Math.max(0, full - saved), sent: counted.length - dropped.length, dropped: dropped.length, duplicates: dropped.filter(sentCopyOf).length, gone: list.length - counted.length };
+    const send = S.data?.send;
+    const baseline = send?.baseline ?? (!list.length && send?.last?.nativeAudio ? { bytes: send.last.bytesBefore } : null);
+    // The original request still includes all audio. Only reuse the net audio change,
+    // since the last request's total reduction already includes its own image selection.
+    const audioSaved = auto && baseline ? send.last?.nativeAudio?.savedBytes ?? 0 : 0;
+    // Adjust the previous full input for both newly added and retired images.
+    let full = baseline?.bytes ?? 0;
+    for (const image of list) {
+      if (image.inNextRequest && (!baseline || image.inLastRequest === false)) full += image.base64Chars;
+      if (!image.inNextRequest && baseline && image.inLastRequest) full -= image.base64Chars;
+    }
+    full = Math.max(0, full);
+    return { whole: !!baseline, full, after: Math.max(0, full - saved - audioSaved), sent: counted.length - dropped.length, grouped: counted.some(image => image.grouped),
+      dropped: dropped.length, duplicates: dropped.filter(sentCopyOf).length, gone: list.length - counted.length };
   }
   function clockOf(at) {
     const date = new Date(at);
@@ -1416,7 +1687,10 @@
     const title = !S.data ? t("title.loading") : S.data.title ?? (S.data.started === false ? t("title.newTask") : t("title.unnamed"));
     $("title").textContent = title;
     $("title").title = title;
-    const loaded = !!S.data && list.length > 0;
+    const last = S.data?.send?.last;
+    const audio = last?.nativeAudio;
+    $("card").classList.toggle("audio", !!audio);
+    const loaded = !!S.data && (list.length > 0 || !!audio);
     // v0.12: one line until its head is clicked.
     const head = $("cardHead");
     head.disabled = !loaded;
@@ -1428,33 +1702,39 @@
       $("meterValue").textContent = ""; $("meterFull").textContent = "";
       return;
     }
-    const f = forecast();
     const auto = autoOn();
+    const f = forecast(auto);
     // v0.3: with automatic selection, what the model will fetch comes on top, and is not known beforehand.
     $("meterLabel").textContent = t(f.whole ? "meter.request" : "meter.images");
     $("meterValue").textContent = auto ? t("meter.atLeast", { bytes: formatBytes(f.after) }) : formatBytes(f.after);
-    $("card").title = auto ? t("meter.autoNote") : "";
+    $("card").title = auto ? t(audio ? "meter.audioNote" : "meter.autoNote") : "";
     const saving = f.after < f.full;
     const percent = (1 - f.after / f.full) * 100;
-    $("meterFull").textContent = saving ? t("meter.full", { full: formatBytes(f.full), percent: percent < 1 ? "<1" : Math.round(percent) }) : t("meter.none");
+    $("meterFull").textContent = saving ? t("meter.full", { full: formatBytes(f.full), percent: percent < 1 ? "<1" : Math.round(percent) })
+      : f.after > f.full ? t("meter.more", { bytes: formatBytes(f.after - f.full) })
+      : t(audio ? "meter.same" : "meter.none");
     $("meterFull").classList.toggle("saved", saving);
-    $("meterBar").style.width = `${f.full > 0 ? Math.max(2, Math.round((f.after / f.full) * 100)) : 100}%`;
+    $("meterBar").style.width = `${saving ? Math.max(2, Math.round((f.after / f.full) * 100)) : 100}%`;
+    $("nextLine").hidden = !list.length;
     $("nextLabel").textContent = t("next.label");
     $("nextValue").replaceChildren(
-      ...rich(auto ? "next.auto" : "next.manual", { sent: f.sent, count: f.sent }, "sent"),
+      ...rich(auto && !f.grouped ? "next.auto" : "next.manual", { sent: f.sent, count: f.sent }, "sent"),
       f.dropped ? t("next.dropped", { dropped: f.dropped, count: f.dropped }) + (f.duplicates ? t("next.duplicates", { duplicates: f.duplicates, count: f.duplicates }) : "") : "",
       f.gone ? t("next.gone", { gone: f.gone, count: f.gone }) : "",
     );
     // The last request through the engine.
-    const last = S.data.send?.last;
     $("lastLabel").textContent = last ? t("last.label", { time: timeOf(last.at) }) : t("last.labelNone");
+    const delta = last && last.bytesBefore - last.bytesAfter;
     $("lastValue").textContent = !last ? t("last.noBaseline")
       : last.skipped ? t("last.skipped", { bytes: formatBytes(last.bytesBefore) })
+      : audio ? t("last.images", { count: last.replaced }) + t("last.audio", { count: audio.omitted }) + "\n" +
+          t("last.sent", { bytes: formatBytes(last.bytesAfter) }) + " · " +
+          t(delta < 0 ? "last.more" : "last.less", { bytes: formatBytes(Math.abs(delta)) })
       : last.resent ? t("last.resent", { resent: last.resent, count: last.replaced })
-      : last.replaced ? t("last.replaced", { count: last.replaced, saved: formatBytes(last.bytesBefore - last.bytesAfter) })
+      : last.replaced ? t("last.replaced", { count: last.replaced, saved: formatBytes(delta) })
       : t("last.none", { bytes: formatBytes(last.bytesBefore) });
     $("lastValue").title = $("lastValue").textContent;
-    renderFetched(auto);
+    renderFetched(auto && list.length > 0);
     // v0.7: the subagents and side chats of a Codex task, as one line.
     const children = S.data.children ?? [];
     $("childrenLine").hidden = !children.length;
@@ -1563,6 +1843,7 @@
     const marks = [];
     let state = null;
     if (!image.inNextRequest) state = [t("mark.gone"), ""];
+    else if (image.grouped) state = [t("mark.grouped"), ""];
     else if (!image.replaceable) state = [t("mark.locked"), ""];
     else if (autoOn()) {
       if (isOn(image)) state = [t("mark.pinned"), "pin"];
@@ -1914,7 +2195,8 @@
     // v0.12: copies the id, for "use IMG-015" in the chat; says so for a moment.
     $("viewerCopy").textContent = t(S.copied === image.id ? "preview.copied" : "preview.copy");
     const where = sourceOf(image) === "pdf" && image.pdfPage ? t("corner.pdf", { page: image.pdfPage }) : sourceLabel(image);
-    const note = !image.inNextRequest ? t("preview.gone") : !image.replaceable ? t("preview.locked") : image.compacted ? t("preview.compacted") : image.sameAs.length ? t("preview.sameAs", { id: image.sameAs[0] }) : null;
+    const note = !image.inNextRequest ? t("preview.gone") : image.grouped ? t("preview.grouped") :
+      !image.replaceable ? t("preview.locked") : image.compacted ? t("preview.compacted") : image.sameAs.length ? t("preview.sameAs", { id: image.sameAs[0] }) : null;
     $("viewerMeta").textContent = [image.turn === null ? null : t("turn.n", { n: image.turn }), where, image.width && image.height ? `${image.width}×${image.height}` : null, formatBytes(image.bytes), note].filter(Boolean).join(" · ");
     const stage = $("viewerStage");
     const url = S.preview.url ?? S.thumbs.get(image.id) ?? null;
@@ -1927,7 +2209,7 @@
       img.style.transform = `scale(${S.preview.zoom})`;
     } else stage.replaceChildren(Object.assign(document.createElement("span"), { className: "none", textContent: t(S.preview.loading ? "preview.loading" : "preview.none") }));
     const control = $("viewerCheck");
-    const label = t(autoOn() ? "preview.pin" : "preview.send");
+    const label = t(image.grouped ? "mark.grouped" : autoOn() ? "preview.pin" : "preview.send");
     control.querySelector(".label").textContent = label;
     const input = control.querySelector("input");
     input.checked = image.inNextRequest && (!image.replaceable || isOn(image));
@@ -1970,12 +2252,12 @@
   $("viewer").addEventListener("click", (event) => { if (!event.target.closest("img, button, .check")) closePreview(); });
   $("viewerClose").addEventListener("click", closePreview);
   // The clipboard API may be closed to a frame (Codex's panel); the old way still works on a click.
-  async function copyText(text) {
+  async function copyText(text, container = document.body) {
     try { await navigator.clipboard.writeText(text); return true; } catch {}
     try {
       const area = Object.assign(document.createElement("textarea"), { value: text });
       area.style.position = "fixed"; area.style.opacity = "0";
-      document.body.append(area);
+      container.append(area);
       area.select();
       const done = document.execCommand("copy");
       area.remove();
@@ -2038,7 +2320,7 @@
     const auto = autoOn();
     $("status").textContent = images().length ? t(auto ? "footer.hintAuto" : "footer.hint") : "";
     const control = $("auto");
-    control.hidden = !images().length && !S.data?.auto;
+    control.hidden = !images().length && !S.data?.auto && !S.data?.send?.last?.nativeAudio;
     control.title = t("auto.title");
     control.querySelector(".auto-label").textContent = t("auto.label");
     const input = control.querySelector("input");
@@ -2069,6 +2351,268 @@
   });
   $("auto").querySelector("input").addEventListener("change", (event) => setAuto(event.target.checked));
   $("refresh").addEventListener("click", () => refresh(true));
+
+  // Only an opted-in Codex panel can open a local video library. No video data
+  // goes in image state, the selection tool, or a model-facing message.
+  let videoPanel;
+  function initVideoPanel() {
+    const el = id => $("video" + id), word = (key, vars) => t("video." + key, vars);
+    const dialog = el("Dialog"), player = el("Player"), file = el("File"), path = el("Path");
+    const frames = el("Frames"), range = el("Range"), second = el("Second");
+    let data, selected = [], generation = 0, playId = 0, seekTimer, pendingFrames, status = "";
+    const revisions = () => data.versions.filter(v => v.file === file.value).sort((a,b) => b.revision - a.revision);
+    const seconds = n => Number(n.toFixed(3)) + " " + word("unit");
+    const label = (node, text) => { node.title = text; node.setAttribute("aria-label", text); };
+    function translate() {
+      for (const id of ["Label", "Title", "Instructions", "Copy", "Single", "Compare", "Unit", "Source", "Save", "Note"]) {
+        el(id).textContent = word(id.toLowerCase());
+      }
+      label(el("Open"), word("title"));
+      label(el("Reload"), t("refresh"));
+      label(el("Close"), word("close"));
+      label(el("Back"), t("preview.close"));
+      label(file, word("file"));
+      label(second, word("time"));
+      label(range, word("time"));
+      if (dialog.open) {
+        message(status);
+        if (data && !el("Reload").disabled) draw();
+      }
+    }
+    function message(key, vars) {
+      status = key;
+      const node = el("Message");
+      node.hidden = !key;
+      node.classList.toggle("error", !["", "loading", "saving", "empty", "saved", "same"].includes(key));
+      node.textContent = key ? word(key, vars ?? selected.at(-1)) : "";
+    }
+    function clearMedia() {
+      player.close();
+      const video = el("Media").querySelector("video");
+      if (video) { video.pause(); video.removeAttribute("src"); video.load(); }
+      el("Media").replaceChildren();
+      el("Caption").textContent = "";
+    }
+    function cancel() {
+      generation++;
+      clearTimeout(seekTimer);
+      clearMedia();
+    }
+    function reset() {
+      cancel();
+      data = null;
+      selected = [];
+      file.replaceChildren();
+      frames.replaceChildren();
+      el("Size").textContent = el("Command").textContent = path.value = "";
+      range.value = second.value = 0;
+      el("Grant").hidden = el("Review").hidden = el("Form").hidden = true;
+      busy(false);
+      el("Copy").textContent = word("copy");
+      message("");
+    }
+    function fail(reason) {
+      if (reason === "denied") {
+        reset();
+        if (/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(S.threadId)) {
+          el("Grant").hidden = false;
+          el("Command").textContent = "cam video grant " + S.threadId;
+        }
+      }
+      message(["denied", "changed", "unsupported", "limit", "playback", "large"].includes(reason) ? reason : "unavailable");
+    }
+    const invoke = async args => (await callTool("cam_video_panel", args))._meta.video;
+    function busy(value) {
+      el("Reload").disabled = el("Save").disabled = path.disabled = el("Review").inert = value;
+    }
+    async function load(capture = false) {
+      const wanted = capture ? path.value.trim().replaceAll("\\", "/").replace(/^\.\//, "") : file.value;
+      const previous = data;
+      if (capture) cancel(); else reset();
+      const seq = generation;
+      busy(true);
+      message(capture ? "saving" : "loading");
+      let next;
+      try {
+        next = await invoke(capture ? { action: "capture", file: wanted } : { action: "list" });
+      } catch (err) {
+        if (seq !== generation) return;
+        busy(false);
+        fail(err.reason);
+        if (selected.length && !range.disabled && !frames.querySelector("img")) seek();
+        return;
+      }
+      if (seq !== generation) return;
+      busy(false);
+      if (!next?.active) { fail(next?.reason ?? "denied"); return; }
+      data = next;
+      const files = [...new Set(data.versions.map(v => v.file))];
+      file.replaceChildren(...files.map(name => new Option(name, name)));
+      if (files.includes(wanted)) file.value = wanted;
+      choose();
+      const latest = selected.at(-1);
+      if (capture && latest && status !== "noOverlap") {
+        message(previous.versions.some(v => v.id === latest.id) ? "same" : "saved", latest);
+      }
+    }
+    function choose() {
+      path.value = file.value;
+      selected = revisions().slice(0, 2).reverse();
+      message(selected.length ? "" : "empty");
+      draw();
+    }
+    function draw() {
+      cancel();
+      el("Size").textContent = word("size", { size: formatBytes(data.bytes) });
+      el("Form").hidden = false;
+      el("Review").hidden = !selected.length;
+      if (!selected.length) return;
+      const choices = revisions();
+      el("Single").setAttribute("aria-pressed", selected.length === 1);
+      el("Compare").setAttribute("aria-pressed", selected.length === 2);
+      el("Compare").disabled = choices.length < 2;
+      frames.replaceChildren(...selected.map((v, index) => {
+        const card = el("Version").content.firstElementChild.cloneNode(true);
+        const picker = card.querySelector("select");
+        label(picker, word("version", v) + " · " + timeOf(v.at));
+        picker.replaceChildren(...choices.map(o => {
+          const name = lang === "en" ? "V" + o.revision : word("version", o);
+          return new Option(name + " · " + timeOf(o.at), o.id);
+        }));
+        picker.value = v.id;
+        picker.onchange = () => {
+          const choice = choices.find(o => o.id === picker.value);
+          if (selected.includes(choice)) selected.reverse(); else selected[index] = choice;
+          message("");
+          draw();
+          frames.children[index].querySelector("select").focus();
+        };
+        const play = card.querySelector(".video-action");
+        play.append(word("play"));
+        play.onclick = () => playOriginal(v, play);
+        card.querySelector("b").textContent = seconds(v.duration) + " · " + formatBytes(v.bytes);
+        const info = card.querySelector(".video-info");
+        info.textContent = v.width + " × " + v.height + (v.rotation ? " · " + v.rotation + "°" : "") + " · " + word("frames", { count: v.frames });
+        if (v.videoStart || v.videoEnd < v.duration) info.append(" · " + seconds(v.videoStart) + " – " + seconds(v.videoEnd));
+        const audio = card.querySelector(".video-audio");
+        if (!v.tracks.length) audio.textContent = word("silent");
+        else {
+          const details = document.createElement("details");
+          details.append(Object.assign(document.createElement("summary"), { textContent: word("tracks", { count: v.tracks.length }) }));
+          for (const track of v.tracks) {
+            const end = track.start + track.samples / track.rate;
+            const text = word("track", { ...track, start: +track.start.toFixed(3), end: Number.isFinite(end) ? +end.toFixed(3) : "…" });
+            details.append(Object.assign(document.createElement("div"), { textContent: "#" + track.index + " · " + text }));
+          }
+          audio.append(details);
+        }
+        return card;
+      }));
+      // A single requested second for both cuts. The end is exclusive and
+      // the decoder reports each actual frame timestamp, including VFR.
+      const start = Math.max(...selected.map(v => v.videoStart ?? 0));
+      const end = Math.min(...selected.map(v => v.videoEnd ?? v.duration));
+      el("End").textContent = seconds(end);
+      range.min = second.min = Math.ceil(start * 1000) / 1000;
+      range.max = second.max = Math.max(0, Math.ceil(end * 1000) - 1) / 1000;
+      range.disabled = second.disabled = Number(range.min) > Number(range.max);
+      if (range.disabled) { message("noOverlap"); return; }
+      seek();
+    }
+    function seek(delay = 0) {
+      cancel();
+      const seq = generation, time = range.valueAsNumber;
+      second.value = range.value;
+      const buttons = [...frames.querySelectorAll(".video-frame")];
+      for (const button of buttons) {
+        button.disabled = true;
+        button.onclick = null;
+        button.textContent = word("loading");
+      }
+      seekTimer = setTimeout(async () => {
+        try {
+          // Scrubbing coalesces to the last position. Never enqueue another
+          // pair of decoders while the previous pair is still running.
+          await pendingFrames;
+          if (seq !== generation) return;
+          pendingFrames = Promise.allSettled(selected.map(v => invoke({ action: "preview", id: v.id, time })));
+          const replies = await pendingFrames;
+          pendingFrames = null;
+          if (seq !== generation) return;
+          const failure = replies.find(r => r.reason?.reason === "denied") ?? replies.find(r => r.status === "rejected");
+          if (failure) throw failure.reason;
+          const images = replies.map(({ value: { id, url, time } }, i) => {
+            if (id !== selected[i].id || !Number.isFinite(time) || !url?.startsWith("data:image/png;base64,")) throw Error();
+            return Object.assign(new Image(), { src: url, alt: word("frame", { time }) });
+          });
+          await Promise.all(images.map(img => img.decode()));
+          if (seq !== generation) return;
+          buttons.forEach((button, i) => {
+            const img = images[i], stamp = document.createElement("span");
+            stamp.textContent = seconds(replies[i].value.time);
+            button.replaceChildren(img, stamp);
+            button.disabled = false;
+            label(button, word("zoom") + " · " + img.alt);
+            button.onclick = () => showMedia(img.cloneNode(), word("version", selected[i]) + " · " + img.alt);
+          });
+        } catch (err) {
+          if (seq !== generation) return;
+          for (const button of buttons) button.textContent = "—";
+          fail(err.reason);
+        }
+      }, delay);
+    }
+    function showMedia(media, caption) {
+      playId++;
+      el("Caption").textContent = caption;
+      el("Media").replaceChildren(media);
+      player.showModal();
+    }
+    async function playOriginal(v, button) {
+      const seq = generation, requestId = ++playId;
+      if (v.bytes > 8 * 1024 * 1024) return fail("large");
+      button.disabled = true;
+      message("loading");
+      try {
+        const { id, url } = await invoke({ action: "play", id: v.id });
+        if (seq !== generation || requestId !== playId) return;
+        if (id !== v.id || !url?.startsWith("data:video/mp4;base64,")) throw Error();
+        message("");
+        const video = document.createElement("video");
+        video.controls = video.autoplay = video.playsInline = true;
+        video.onerror = () => { if (video.isConnected) { clearMedia(); fail("playback"); } };
+        showMedia(video, word("version", v));
+        video.src = url;
+      } catch (err) {
+        if (seq === generation && requestId === playId) fail(err.reason === "limit" ? "large" : err.reason);
+      } finally { button.disabled = false; }
+    }
+    el("Single").onclick = () => { selected = selected.slice(-1); message(""); draw(); };
+    el("Compare").onclick = () => {
+      if (selected.length === 1) selected.unshift(revisions().find(v => v !== selected[0]));
+      message("");
+      draw();
+    };
+    file.onchange = choose;
+    range.oninput = () => { message(""); seek(180); };
+    second.onchange = () => { range.value = second.value || "0"; message(""); seek(); };
+    el("Copy").onclick = async () => {
+      if (await copyText(el("Command").textContent, dialog)) el("Copy").textContent = t("preview.copied");
+    };
+    el("Save").onclick = () => { if (path.reportValidity()) load(true); };
+    path.onkeydown = event => { if (event.key === "Enter" && !event.isComposing) el("Save").click(); };
+    el("Open").onclick = () => { dialog.showModal(); load(); };
+    el("Reload").onclick = () => load();
+    el("Close").onclick = () => dialog.close();
+    el("Back").onclick = clearMedia;
+    player.onclose = () => { if (!player.open) clearMedia(); };
+    dialog.onclose = () => { if (!dialog.open) reset(); };
+    translate();
+    return { translate, bind(state) {
+      el("Open").hidden = state.videoPanel !== true;
+      if (el("Open").hidden || state.threadId !== S.threadId) { reset(); dialog.close(); }
+    } };
+  }
 
   // Usage is requested only by the user. It stays separate from the active task,
   // its refresh loop and the selection/preview state.
@@ -2181,7 +2725,7 @@
   // ---- start: handshake, then Codex sends its own cam_panel result; poll so new images show up ----
   if (window.matchMedia?.("(prefers-color-scheme: dark)").matches) document.documentElement.dataset.theme = "dark";
   applyLanguage();
-  request("ui/initialize", { protocolVersion: "2026-01-26", appInfo: { name: "codex-attachment-manager", version: "0.19.1" }, appCapabilities: {} })
+  request("ui/initialize", { protocolVersion: "2026-01-26", appInfo: { name: "codex-attachment-manager", version: "0.21.1" }, appCapabilities: {} })
     .then((init) => { applyHost(init?.hostContext); post({ method: "ui/notifications/initialized", params: {} }); reportFrame(); })
     .catch(() => {})
     .finally(() => setTimeout(() => { if (!S.data) refresh(); }, 1200));

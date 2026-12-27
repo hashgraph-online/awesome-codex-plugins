@@ -14,7 +14,8 @@ Task tool (general-purpose):
 
     ## SubagentContextPacket
 
-    [Paste the compact packet here: Task, Goal, Stop condition, Relevant baseline
+    [Paste the compact packet here: Task, Goal, Stop condition, Plan goal and
+    plan-level constraints (as text, not a file reference), Relevant baseline
     refs, Relevant files, Known facts, Unknowns, Non-goals, Expected output,
     Verification expected, recorded TDD Mode/Route/authority and selecting
     owner, Must-read excerpts, Unsafe assumptions.]

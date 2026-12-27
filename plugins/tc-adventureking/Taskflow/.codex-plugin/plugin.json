@@ -1,0 +1,45 @@
+{
+  "name": "taskflow",
+  "version": "1.1.5",
+  "description": "Task graphs with approvals, dependency scheduling, review and delivery for Windows x64. Requires Python 3.13+ with per-thread project binding.",
+  "author": {
+    "name": "tc-adventureking",
+    "url": "https://github.com/tc-adventureking/Taskflow"
+  },
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "TaskFlow 任务拓扑",
+    "shortDescription": "多 Agent 团队协作 · Plan parallel coding tasks",
+    "longDescription": "在当前会话规划分工、批准执行并核验交付。支持会话级项目目录绑定。Windows x64 需要 Python 3.13+。Plan, approve and review work in a bound workspace.",
+    "developerName": "tc-adventureking",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Read",
+      "Write"
+    ],
+    "defaultPrompt": [
+      "用 TaskFlow 规划并行开发与测试。列出文件分工、依赖和验收，等我确认。",
+      "Use TaskFlow to plan parallel work. Show file owners, dependencies and checks before execution.",
+      "使用 TaskFlow 打开当前会话的任务拓扑。"
+    ],
+    "composerIcon": "./assets/icon.svg",
+    "websiteURL": "https://github.com/tc-adventureking/Taskflow",
+    "logo": "./assets/icon.svg"
+  },
+  "repository": "https://github.com/tc-adventureking/Taskflow",
+  "license": "MIT",
+  "homepage": "https://github.com/tc-adventureking/Taskflow",
+  "keywords": [
+    "taskflow",
+    "codex-plugin",
+    "multi-agent",
+    "agent-orchestration",
+    "parallel-development",
+    "dag",
+    "ai-coding",
+    "task-graph",
+    "workflow-automation",
+    "mcp"
+  ]
+}

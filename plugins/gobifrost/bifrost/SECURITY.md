@@ -80,8 +80,17 @@ To keep patch SLAs short, Dependabot PRs auto-merge under these conditions:
 | Patch (`x.y.Z`) | Yes if CI green |
 | Minor (`x.Y.z`) | Yes if CI green |
 | Major (`X.y.z`) | No — human review |
-| Docker base image | No — human review |
+| Docker base image | No — independent review |
 | GitHub Actions (pinned to SHA) | Yes if CI green |
+
+A maintainer may delegate independent review and queueing of a routine,
+digest-pinned patch bump to a development or test-only Docker image. Verify the
+signed Dependabot commit, the complete diff and current head, the registry
+digest, compatibility with the consumer, and the applicable CI checks. Queue
+the reviewed head so the merge group exercises the image. A bot-applied
+`needs-review` label routes the PR out of unattended auto-merge and into this
+review path. Explicit maintainer holds, GitHub-required approvals, major
+updates, and production image changes still require their applicable review.
 
 Auto-merged PRs still go through the full CI suite (lint, typecheck,
 unit, e2e). If a green-CI auto-merge later breaks something, the

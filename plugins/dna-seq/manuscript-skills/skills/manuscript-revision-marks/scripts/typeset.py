@@ -97,6 +97,10 @@ RECORD_SUFFIX = ".typeset.json"
 BUNDLE_FAILURE_RE = re.compile(
     r"fullyjustified\.net|error sending request|dns error|failed to lookup address|could not resolve host|"
     r"failure requesting|(?:failed|unable) to (?:retrieve|open|fetch|download)[^\n]*bundle", re.IGNORECASE)
+# The binary itself would not start on this host (built against a newer C library, the wrong architecture): the
+# build could not run, which says nothing of the document.
+CANNOT_START_RE = re.compile(r"GLIBC_\d|GLIBCXX_\d|version `[^']*' not found|cannot execute binary file|"
+                             r"exec format error|error while loading shared libraries", re.IGNORECASE)
 INSTALL = {
     "pandoc": "conda install -c conda-forge pandoc (any platform), brew install pandoc (macOS, Linux), winget install"
               " --id JohnMacFarlane.Pandoc or choco install pandoc (Windows), or a release from"
@@ -119,7 +123,8 @@ class RenderFailed(Exception):
 
 
 class Unavailable(Exception):
-    """tectonic could not fetch its TeX bundle: the build could not run, which says nothing of the document."""
+    """tectonic could not fetch its TeX bundle, or could not start: the build could not run, which says nothing of
+    the document."""
 
 
 def say(message: str) -> None:
@@ -301,6 +306,11 @@ def to_pdf(tectonic: str, tex: Path, pdf: Path, log_path: Path) -> str:
             os.replace(log, log_path)
         if proc.returncode != 0 or not built.is_file():
             said = "\n".join(x for x in (proc.stderr, proc.stdout, text) if x)
+            if proc.returncode != 0 and CANNOT_START_RE.search(proc.stderr or ""):
+                raise Unavailable(f"not run: {tectonic} cannot start on this host (it needs a newer system library than"
+                                  f" the host has, or is built for another machine); page count not measured. Install"
+                                  f" one built for it, {INSTALL['tectonic']}, or `pixi global install tectonic`, and"
+                                  f" point TYPESET_TECTONIC at it\n{tail(proc.stderr)}")
             if proc.returncode != 0 and BUNDLE_FAILURE_RE.search(said):
                 raise Unavailable(f"not run: tectonic could not download its TeX bundle (no network, or the bundle"
                                   f" server unreachable); page count not measured. Connect and build again, or point"

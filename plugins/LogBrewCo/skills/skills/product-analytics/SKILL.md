@@ -1,7 +1,12 @@
 ---
 name: product-analytics
-description: Answers questions about how people use a product from the numbers the person gives, or straight from LogBrew product analytics when it is connected, with example sessions behind each number. Shows where users come from, where they drop off in a conversion funnel, which page they open next, and whether they come back. Use when someone asks about signups, conversion, funnels, drop-off, user journeys, retention, churn, returning users, traffic sources, UTM tags, referrers, or what users do on a page, or asks to read LogBrew analytics. Works from pasted visits, signups, and returns per traffic source, or with the LogBrew MCP server or the logbrew CLI. Not for general spreadsheets or non-product datasets. To debug a production error, use debug-production instead.
+description: Answers questions about how people use a product from the numbers the person gives, or straight from LogBrew product analytics when it is connected, with example sessions behind each number. Shows where users come from, where they drop off in a conversion funnel, which page they open next, and whether they come back. Use when someone asks about signups, conversion, funnels, drop-off, user journeys, retention, churn, returning users, product metrics, traffic sources, UTM tags, referrers, or what users do on a page, or asks to read LogBrew analytics. Works from pasted visits, signups, and returns per traffic source, or with the LogBrew MCP server or the logbrew CLI. Not for general spreadsheets or non-product datasets. To debug a production error, use debug-production instead.
 license: MIT
+compatibility: Works with any Agent Skills client; connects optionally to the hosted LogBrew MCP server (https://logbrew.co/mcp) or the logbrew CLI.
+metadata:
+  author: LogBrew
+  version: "0.3.24"
+  homepage: https://logbrew.co
 ---
 
 # Answer product questions

@@ -79,6 +79,12 @@ of the same pick on different products should rhyme, never match.
   at least 44px where touch is expected.
 - Accessible: semantic structure, keyboard operation, visible focus, useful labels/alt text,
   AA contrast, reduced-motion support, and no meaning encoded by color alone.
+- For authentication flows, allow password-manager autofill and paste for credentials and
+  one-time codes; check every sign-in and recovery step for a path that does not require
+  memory, puzzle solving, or transcription (WCAG 2.2 SC 3.3.8 AA).
+- For author-implemented drag actions, provide an equivalent click/tap path (such as move
+  up/down controls) unless dragging is essential; keyboard access alone does not meet
+  WCAG 2.2 SC 2.5.7 AA.
 - Content-real: test realistic long/short copy plus empty, error, loading, and disabled states
   when the interface has them.
 - Performance: avoid decorative weight that delays the main content; size images, subset or

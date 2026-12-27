@@ -171,4 +171,4 @@ Schema for `progress.md` and the resume decision tree: `references/methodology.m
 - `suede-offers` for offer design and for the behavioral mechanism behind an Activation or Revenue move.
 - `suede-onboarding`, `suede-emails`, `suede-referrals`, `suede-paywalls`, or `suede-pricing` for lifecycle and revenue execution.
 - `suede-ai-seo`, `suede-seo-audit`, `suede-programmatic-seo`, `suede-competitors`, `suede-ads`, or `suede-ad-creative` for acquisition execution.
-- `suede-launch-packaging` for the launch moment.
+- release preparation for the launch moment.

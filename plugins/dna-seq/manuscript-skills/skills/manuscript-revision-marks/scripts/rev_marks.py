@@ -102,6 +102,7 @@ import argparse
 import dataclasses
 import fnmatch
 import html
+import difflib
 import json
 import os
 import re
@@ -1326,6 +1327,11 @@ def apply_edits(text: str, edits: list[Edit], by: Entry, syntax: Syntax = Syntax
                 wide_hi = _marked(positions, c_hi, after_marks=True)
                 inside = {s.id for s in found.segments if wide_lo <= s.open.start and s.close.end <= wide_hi}
                 stray = [m for m in found.marks if m.start < wide_hi and m.end > wide_lo and m.id not in inside]
+                kept = [i for i in inside if _survives(text, found.segment(i), words, syntax)]
+                if kept:  # the edit keeps that segment's words: dropping its marks would lose who revised them
+                    raise EditRefused(index, f"it keeps most of segment {kept[0]}'s words while changing words "
+                                             f"beside it, so its marks would be lost; split it into one edit inside "
+                                             f"the segment and one outside: {edit.before[:80]!r}")
                 if inside and not stray:
                     break
             else:
@@ -1372,6 +1378,18 @@ def apply_edits(text: str, edits: list[Edit], by: Entry, syntax: Syntax = Syntax
         raise EditRefused(-1, "replaying the edits on the clean text does not give the clean text of the result")
     return Applied(text, tuple(places), tuple(sections), tuple(touched), tuple(opened), tuple(removed), tuple(placed),
                    tuple(spread))
+
+
+def _survives(text: str, segment: "Segment | None", words: str, syntax: Syntax) -> bool:
+    """Whether the replacement keeps most of a segment's own words in order: then the edit rewrites around the segment
+    rather than deleting or replacing it, and its marks must stay."""
+    if segment is None:
+        return False
+    own = parse(text[segment.open.end:segment.close.start], syntax).clean_text().lower().split()
+    if not own:
+        return False
+    matcher = difflib.SequenceMatcher(None, own, words.lower().split(), autojunk=False)
+    return sum(block.size for block in matcher.get_matching_blocks()) * 2 > len(own)
 
 
 def _emptied(text: str, segment_id: str, syntax: Syntax) -> bool:

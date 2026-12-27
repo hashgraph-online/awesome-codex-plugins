@@ -35,7 +35,7 @@ bkt pr list --mine
 bkt pr create --title "feat: cache" --source feature/cache --target main
 ```
 
-Inside a clone, `bkt` takes the workspace or project and the repository from the git remote when the remote points at the active context's host.
+Inside a clone, `bkt` takes the workspace or project and the repository from the first git remote that points at the active context's host: `origin`, then `upstream`, then the others by name.
 
 ## Install
 
@@ -48,6 +48,8 @@ Inside a clone, `bkt` takes the workspace or project and the repository from the
 | Nix (flakes) | `nix profile install github:avivsinai/bitbucket-cli` |
 | Debian / Ubuntu | `.deb` from the [latest release](https://github.com/avivsinai/bitbucket-cli/releases/latest) |
 | Any | Archive from the [latest release](https://github.com/avivsinai/bitbucket-cli/releases/latest) |
+
+See [Repology](https://repology.org/project/bitbucket-cli-avivsinai/versions) for packages of this project; packages named `bitbucket-cli` or `bkt` can belong to other projects.
 
 Every install method supports Bitbucket Cloud browser login with no extra setup.
 
@@ -104,6 +106,7 @@ Tokens live in the OS keychain: macOS Keychain, Windows Credential Manager, or S
 
 - **No keychain** (containers, minimal Linux): pass `--allow-insecure-store` or set `BKT_ALLOW_INSECURE_STORE=1` to use an encrypted file instead.
 - **Slow unlock prompts:** raise `BKT_KEYRING_TIMEOUT`, for example `BKT_KEYRING_TIMEOUT=2m`.
+- **A keychain that does not answer:** set `BKT_TOKEN`, or keep `KEYRING_BACKEND=file` and `BKT_ALLOW_INSECURE_STORE=1` set and log in again to use the encrypted file. `--allow-insecure-store` alone does not replace a keychain that exists.
 - **A passphrase prompt on every run (Linux):** some Secret Service providers, such as KWallet, create a separate wallet for bkt's `bkt` collection. Set `BKT_KEYRING_COLLECTION` to your provider's default collection (for example `kdewallet`) to share the wallet you already unlocked. Add credentials stored under the old collection again. Distributors can set the default at build time with `-ldflags -X github.com/avivsinai/bitbucket-cli/internal/secret.defaultKeyringCollection=<collection>`; the environment variable still wins.
 - **macOS Keychain prompts:** release binaries are signed with one Developer ID, so after you choose **Always Allow** once, upgrades keep access. `bkt auth doctor` explains prompts that persist; it never reads the stored secret.
 
@@ -125,7 +128,7 @@ export BKT_HOST=https://bitbucket.org BKT_TOKEN=<access-token> BKT_AUTH_METHOD=b
 bkt pr list
 ```
 
-When `BKT_HOST` is set, `BKT_TOKEN` is used for that host only. The pair wins over an active context that points at another host, and `bkt` refuses to send the token to a different host named with `--context` or `--host`.
+When `BKT_HOST` is set, `BKT_TOKEN` is used for that host only. The pair wins over an active context that points at another host, and `bkt` refuses to send the token to a different host named with `--context` or `--host`. Without `BKT_HOST`, `BKT_TOKEN` is used only for configured hosts and Bitbucket Cloud; a host that only a git remote, a repository URL, or `--host` names does not receive it.
 
 Resource access tokens belong to no user. Commands that need a user identity, such as `bkt pr list --mine` across repositories, still need a user API token or OAuth.
 
@@ -144,7 +147,7 @@ pipelines:
 
 | Variable | Purpose |
 |---|---|
-| `BKT_TOKEN` | Token for every request; bypasses the keychain. |
+| `BKT_TOKEN` | Token for the `BKT_HOST` server or, without `BKT_HOST`, for configured hosts and Bitbucket Cloud; bypasses the keychain. |
 | `BKT_HOST` | Base URL, for example `https://bitbucket.example.com`. `bitbucket.org` selects Cloud. |
 | `BKT_USERNAME` | Username for basic auth. Required for Cloud user API tokens. |
 | `BKT_AUTH_METHOD` | `basic` or `bearer`. Data Center defaults to `bearer` without `BKT_USERNAME`; Cloud defaults to `basic`. |

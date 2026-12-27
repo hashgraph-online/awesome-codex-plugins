@@ -1,6 +1,6 @@
 ---
 name: suede-newsroom
-description: "Suede Newsroom Skills. editorial pipeline with six role contracts, an inspectable campaign record, distinct distribution arguments, and performance feedback. Use when asked \"build an AI content team\" or to repair duplicated, generic, or unsourced agent content. NOT FOR: topics (suede-content-strategy), channel calendars (suede-social), scheduling (suede-marketing-loops), code lanes (suede-agent-teams), or flagship writing (suede-ship-copy)."
+description: "Suede Newsroom Skills. editorial pipeline with six role contracts, an inspectable campaign record, distinct distribution arguments, and performance feedback. Use when asked \"build an AI content team\" or to repair duplicated, generic, or unsourced agent content. NOT FOR: topics (suede-content-strategy), channel calendars (suede-social), scheduling (suede-marketing-loops), code lanes (multi-agent coordination), or flagship writing (suede-ship-copy)."
 metadata:
   display-name: "Suede Newsroom Skills"
   version: 1.2.0
@@ -314,6 +314,6 @@ naming the work that way produces the work. Say which argument each asset makes.
 - Measurement plumbing behind the performance log -> use `suede-analytics`.
 - Paid variants of these angles -> use `suede-ad-creative`.
 - Agents editing code in parallel with file ownership and rollback -> use
-  `suede-agent-teams`. This skill covers editorial lanes, not repository lanes.
+  multi-agent coordination. This skill covers editorial lanes, not repository lanes.
 - From `suede-content-strategy` and `suede-social`: route role contracts, the
   handoff record, and entryway assignment back here.

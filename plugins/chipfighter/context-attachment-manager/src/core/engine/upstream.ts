@@ -1,4 +1,4 @@
-// Purpose: v0.12 — how a request reaches its service, whatever the platform (docs/design.md section 4).
+// Purpose: v0.12 — how a request reaches its service, whatever the platform (docs/design.md#transport).
 // Over HTTP/2 when the service speaks it: connections stay open and the requests to one service share them, and each
 // connection sends a PING every 15 s. A proxy may end connections that carry nothing for a while: the user's ended
 // them after 60 s (2026-11-22, some routes after 20 s), and an image being generated sends nothing until it is done,
@@ -217,8 +217,7 @@ function onHttp1(socket: net.Socket, target: Target, out: Outgoing, signal: Abor
   });
 }
 
-// Tests: the open connections, and closing them all.
-export const openConnections = () => [...pools.values()].reduce((sum, pool) => sum + pool.filter(usable).length, 0);
+// Close pooled connections after an isolated transport run.
 export function closeConnections(): void {
   for (const pool of pools.values()) for (const pooled of pool) pooled.session.destroy();
   pools.clear();

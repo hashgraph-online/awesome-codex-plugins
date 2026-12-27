@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.3.0] - 2026-12-20
+
+### Added
+
+- Acquire catalog and query reports for one complete period, resume jobs and reconcile coverage.
+- Analyze the funnel and recurring phrases directly from counts before assessing listing changes.
+
+### Changed
+
+- Validate reported percentages against counts and preserve source nulls.
+- Ship adaptable code examples in the references. The existing Python rollup remains in the repository for offline use and regression tests.
+
 ## [2.2.0] - 2026-12-19
 
 ### Changed

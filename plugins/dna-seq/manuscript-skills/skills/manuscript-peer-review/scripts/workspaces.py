@@ -129,8 +129,12 @@ DEFENDER_FIELDS = ("location", "kind", "quote", "looked_in", "source", "concern"
 ORIGINAL_ID = re.compile(r"\b[A-Z]{2}[A-Z]?-\d+\b")
 # Words that would tell the defender whose finding it is; ordinary words that name a seat ("figures",
 # "reproducibility", "genomics") are left out, since concerns use them in their own sense.
-WHOSE = re.compile(r"\b(?:skeptic|champion|practitioner|reviewer 2|[a-z]+-(?:novelty|statistics|methods|editor|clinical|systems))\b",
-                   re.I)
+# A seat as the panel names it: its id (evidence-statistics, skeptic@codex), "the skeptic", "the skeptic referee",
+# "reviewer 2". A seat whose name is an ordinary noun, used as one ("a practitioner would ask", "practitioners",
+# "a champion of the method"), is not named by it.
+WHOSE = re.compile(r"\b(?:the\s+(?:skeptic|champion|practitioner)\b(?!s)|(?:skeptic|champion|practitioner)"
+                   r"(?:\s+(?:referee|seat|reviewer)\b|@\w+)|reviewer 2\b|"
+                   r"[a-z]+-(?:novelty|statistics|methods|editor|clinical|systems)\b)", re.I)
 
 
 class Refused(Exception):
@@ -1012,14 +1016,19 @@ def merge(
     replace: Annotated[bool, typer.Option("--replace", help="Write over an existing findings.merged.json")] = False,
 ) -> None:
     """The seats' findings.json files as one, WORK/findings.merged.json: each finding and strength with its `seat`,
-    each seat's `report` in `reports`, the seat named without a retry's attempt suffix or a model suffix (the folder
-    skeptic.2 or skeptic@codex is the seat skeptic). Ids are kept as written; one without its seat's prefix is listed, to renumber."""
+    each seat's `report` in `reports`. A retry's attempt suffix comes off (the folder skeptic.2 is the seat skeptic);
+    a model suffix stays, as manuscript-other-models asks: skeptic@codex's records name the seat skeptic@codex, and
+    its ids take the CLI's letter (C Claude Code, X Codex, G Gemini; another CLI its first letter), SK-1 becoming
+    SKX-1. An id an earlier seat in the list already used takes its prefix's next free number. Either way the record
+    keeps `original_id` and `from_workspace`, and that seat's own references to it are rewritten. One without its
+    seat's prefix is listed, to renumber."""
     out = work / "findings.merged.json"
     if out.exists() and not replace:
         refuse(f"{out} exists; pass --replace to write over it.")
         return
     merged: dict = {"findings": [], "strengths": [], "reports": []}
-    summary, unprefixed, missing = {}, [], []
+    summary, unprefixed, missing, renumbered = {}, [], [], []
+    taken: set[str] = set()
     for name in seats:
         path = work / "seats" / name / "findings.json"
         if not path.is_file():
@@ -1031,26 +1040,102 @@ def merge(
             refuse(f"{path} is not JSON: {json_trouble(path.read_text(encoding='utf-8', errors='replace'), exc)}")
             return
         data = {"findings": data} if isinstance(data, list) else data
-        seat = seat_of(name)
+        seat, model = seat_and_model(name)
+        moved = model_ids(data, model, name) if model else {}
+        renamed = free_ids(data, taken, name)
+        moved = {old: renamed.get(new, new) for old, new in moved.items()} | {
+            old: new for old, new in renamed.items() if old not in moved.values()}
+        renumbered += [{"workspace": name, "from": old, "to": new} for old, new in moved.items()]
+        named = (lambda given: f"{seat_of(given)}@{model}") if model else seat_of
         for f in data.get("findings") or []:
-            f["seat"] = seat_of(str(f.get("seat") or seat))
+            f["seat"] = named(str(f.get("seat") or seat))
             if not re.match(r"[A-Z]{2}[A-Z]?-\d+$", str(f.get("id") or "")):
                 unprefixed.append(f"{name}: {f.get('id')}")
             merged["findings"].append(f)
         for st in data.get("strengths") or []:
-            st["seat"] = seat_of(str(st.get("seat") or seat))
+            st["seat"] = named(str(st.get("seat") or seat))
             merged["strengths"].append(st)
         report = data.get("report")
         if report:
-            merged["reports"].append({**report, "seat": seat_of(str(report.get("seat") or seat))})
+            merged["reports"].append({**report, "seat": named(str(report.get("seat") or seat))})
         summary[name] = {"findings": len(data.get("findings") or []), "strengths": len(data.get("strengths") or []),
                          "report": bool(report)}
     if missing:
         refuse(f"No findings.json for: {', '.join(missing)} (looked in {work / 'seats'}).")
         return
     out.write_text(json.dumps(merged, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    typer.echo(json.dumps({"merged": str(out.resolve()), "seats": summary, "ids_without_prefix": unprefixed},
-                          indent=2, ensure_ascii=False))
+    typer.echo(json.dumps({"merged": str(out.resolve()), "seats": summary, "ids_without_prefix": unprefixed,
+                           "renumbered": renumbered}, indent=2, ensure_ascii=False))
+
+
+CLI_LETTER = {"claude": "C", "codex": "X", "gemini": "G"}
+ATTEMPT = re.compile(r"(?:\.\d+)+$")
+
+
+def seat_and_model(workspace: str) -> tuple[str, str]:
+    """A workspace's seat without its model or attempt, and the model it ran on ('' for the host):
+    skeptic@codex.2 gives ("skeptic", "codex")."""
+    bare = ATTEMPT.sub("", workspace.strip())
+    seat, _, model = bare.partition("@")
+    return seat_of(seat), model.lower()
+
+
+def model_ids(data: dict, model: str, workspace: str) -> dict[str, str]:
+    """Add the CLI's letter to each id of a seat run on another model, in place (SK-1 becomes SKX-1), rewriting the
+    seat's own references; returns old id to new id."""
+    letter = CLI_LETTER.get(model, model[:1].upper())
+    records = [r for key in ("findings", "strengths") for r in data.get(key) or [] if isinstance(r, dict)]
+    moved = {}
+    for r in records:
+        m = re.match(r"([A-Z]{2})-(\d+)$", str(r.get("id") or ""))
+        if m:
+            moved[m.group(0)] = f"{m.group(1)}{letter}-{m.group(2)}"
+    rewrite(data, records, moved, workspace)
+    return moved
+
+
+def rewrite(data: dict, records: list[dict], moved: dict[str, str], workspace: str) -> None:
+    """Rename ids as `moved` says in one seat's records and in every field that names one, its report's included."""
+    def swap(value: Any) -> Any:
+        if isinstance(value, str):
+            return moved.get(value, value)
+        if isinstance(value, list):
+            return [swap(v) for v in value]
+        if isinstance(value, dict):
+            return {k: swap(v) for k, v in value.items()}
+        return value
+    if moved and isinstance(data.get("report"), dict):
+        data["report"] = swap(data["report"])
+    for r in records:
+        old = str(r.get("id") or "")
+        for key, value in list(r.items()):
+            if key != "id":
+                r[key] = swap(value)
+        if old in moved:
+            r.update({"id": moved[old], "from_workspace": workspace})
+            r.setdefault("original_id", old)
+
+
+def free_ids(data: dict, taken: set[str], workspace: str) -> dict[str, str]:
+    """Give each finding or strength of one seat whose id an earlier seat took the next free number of its prefix,
+    in place, and rewrite the seat's own references to it (any field of its findings, strengths or report naming the
+    old id exactly). Adds the seat's ids to `taken`; returns old id to new id."""
+    records = [r for key in ("findings", "strengths") for r in data.get(key) or [] if isinstance(r, dict)]
+    own = {str(r.get("id")) for r in records if r.get("id")}
+    moved: dict[str, str] = {}
+    for r in records:
+        old = str(r.get("id") or "")
+        if not old or old not in taken or old in moved:
+            continue
+        m = re.match(r"(.*?)(\d+)$", old)
+        stem, n = (m.group(1), int(m.group(2))) if m else (old + "-", 1)
+        while f"{stem}{n}" in taken or f"{stem}{n}" in own:
+            n += 1
+        moved[old] = f"{stem}{n}"
+        taken.add(moved[old])
+    rewrite(data, records, moved, workspace)
+    taken.update(str(r.get("id")) for r in records if r.get("id"))
+    return moved
 
 
 CHECK_FINDINGS_PY = Path(__file__).resolve().parent / "check_findings.py"
@@ -1255,6 +1340,18 @@ def named_terms(text: str) -> list[str]:
     return out
 
 
+_STOP = {"the", "and", "that", "this", "with", "from", "which", "their", "there", "would", "should", "could", "about",
+         "into", "than", "then", "them", "they", "what", "when", "where", "whether", "also", "each", "only", "such",
+         "these", "those", "have", "been", "were", "will", "more", "most", "some", "other", "show", "shows", "please",
+         "authors", "paper", "manuscript"}
+
+
+def covered(ask: str, said: str) -> float:
+    """The share of an ask's content words (four letters or more, not common words) that the item's text holds."""
+    words = {w for w in re.findall(r"[a-z][a-z0-9-]{3,}", str(ask).lower()) if w not in _STOP}
+    return sum(1 for w in words if w in said) / len(words) if words else 1.0
+
+
 def asks_left_out(items: list[Any], findings: dict[str, dict]) -> list[str]:
     """Members whose own ask names a specific (a mode, a tool, a dataset, a table) that the item merging them never
     names, in its summary, detail or action: keep that ask under the item's action."""
@@ -1271,9 +1368,11 @@ def asks_left_out(items: list[Any], findings: dict[str, dict]) -> list[str]:
             ask = f.get("original_change_my_mind") or f.get("change_my_mind") or ""
             missing = [t for t in named_terms(ask) if not re.search(r"(?<![a-z0-9])" + re.escape(t.lower())
                                                                     + r"(?![a-z0-9])", said)]
-            if missing:
+            if missing and covered(ask, said) < 0.6:  # an ask whose content the item mostly says is not left out
+                action = " ".join(str(item.get("action") or "").split())[:160]
                 out.append(f"{fid} (item {item.get('id')}): its own ask names {', '.join(missing)}, which the item "
-                           f"does not: \"{' '.join(str(ask).split())[:160]}\"; keep it under the item's action")
+                           f"does not. Ask: \"{' '.join(str(ask).split())[:160]}\" Item's action: \"{action}\"; "
+                           "keep the ask under the action, or say why it is covered")
     return out
 
 

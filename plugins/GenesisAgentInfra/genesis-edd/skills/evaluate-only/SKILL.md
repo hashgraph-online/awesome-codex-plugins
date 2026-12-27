@@ -11,8 +11,11 @@ path. The application can adopt the EDD project files or call the standalone
 `genesis-edd-evaluate` entry from another integration.
 
 Run the entry with `--repo <app>` and the exported change name. The entry reads the
-change’s environment, defaulting to Cloud if unset. `--env cloud` and `--env instabox`
-preview the same target without saving or starting a job. Add `--authorize-upload` only after the user explicitly
+change’s environment, defaulting to Cloud if unset. An explicit Cloud-only
+project instruction also selects Cloud and overrides a stale local Docker
+preference: pass `--env instabox` for mock-backed work and never offer Docker
+as an equivalent. `--env cloud` and `--env instabox` preview the same target
+without saving or starting a job. Add `--authorize-upload` only after the user explicitly
 authorizes uploading the sealed request. Select `--env docker` explicitly when a local
 compatibility run is intended. The command never falls back from Cloud to
 local Docker.
