@@ -19,6 +19,7 @@ Pragmatic DevX is an AI-SDLC plugin for planning, specs and architecture, spec-d
 |---|---|
 | [`pragmatic-howto`](#pragmatic-howto) | Skill map and workflow guide — where to start |
 | [`pragmatic-triage`](#pragmatic-triage) | Route a work request: pick its path from `docs/ai-sdlc-factory.yaml`, locate the current step, list the gates ahead |
+| [`pragmatic-idea-assess`](#pragmatic-idea-assess) | Judge a raw idea (go / needs-clarification / kill) before any spec exists; `--product` adds a market lens |
 | [`pragmatic-factory-create`](#pragmatic-factory-create) | Declare or revise the project's AI-SDLC routes and gates in `docs/ai-sdlc-factory.yaml`, deriving gates from constitution guardrails |
 | [`pragmatic-initiative-create`](#pragmatic-initiative-create) | Chart a multi-feature breakdown for a problem too big for one spec |
 | [`pragmatic-initiative-deliver`](#pragmatic-initiative-deliver) | Walk an existing initiative's breakdown to delivery |
@@ -50,7 +51,7 @@ The standard Pragmatic DevX installation includes both skills. They work in proj
 
 Open a project session and ask in plain language or select a skill by name. PR review uses GitHub read access and the project's available checks and scanners. It prepares feedback in chat by default and publishes to GitHub only on explicit request.
 
-`pragmatic-spec-check` and `pragmatic-arch-spec-check` remain the entry points for checking implementation against a specific Pragmatic DevX document. A diagnosis can point to one of those documents or identify a decision to record with `pragmatic-spec-update` or `pragmatic-arch-spec-update`.
+`pragmatic-spec-check` and `pragmatic-arch-spec-check` remain the entry points for checking implementation against a specific Pragmatic DevX document. A diagnosis can point to one of those documents or identify a decision to record with `pragmatic-spec-update` (or in a change spec, when the spec is `Delivered`) or `pragmatic-arch-spec-update`.
 
 ## Installation
 
@@ -389,6 +390,18 @@ Triage never bypasses a gate, never sets a spec `Status`, and writes no files. T
 
 ---
 
+### `pragmatic-idea-assess`
+
+Judges a raw idea before anything is specified. It applies the premise-check signals to the repository and constitution, asks one mandatory value round (who feels the pain, how it is handled today, what happens if nothing is done), proposes alternatives (always do nothing, reuse or buy, and a smaller version), gathers feasibility facts, writes a short premortem, and recommends a verdict: `go`, `needs-clarification` or `kill`. The verdict is a recommendation with sources; you decide, and the next skill runs only after you confirm.
+
+**Use it when** the question is whether to build something at all, not how. Pass `--product` (or ask for a product or market evaluation) to add target users, success metrics and one `fact-finder` alternatives survey; the lens is off by default.
+
+**Output:** `docs/ideas/<slug>.md`, including `Leads to:` with the slug(s) of the spec, initiative or arch spec a `go` points to.
+
+If your project has its own `docs/ai-sdlc-factory.yaml`, it does not get the new `idea` route automatically: add it by hand (copy it from `skills/pragmatic-triage/references/ai-sdlc-factory-template.yaml`) or re-run `pragmatic-factory-create`.
+
+---
+
 ### `pragmatic-factory-create`
 
 Creates or revises `docs/ai-sdlc-factory.yaml`, the file `pragmatic-triage` reads. It starts from the default routes, reads the constitution's AI Behavior Guardrails, and proposes a gate for each guardrail a spec can show (schema, API contract, external integration, security control), each with a `source` pointing to the rule. You can also declare a gate of your own that no document states yet; its `source` names the decision, and the lifecycle skills read it from the file. Guardrails that only surface while coding, such as adding a library, stay in-session asks.
@@ -436,6 +449,8 @@ Claude will scan the codebase for existing patterns, then generate `docs/specs/u
 Updates an existing specification with new requirements, corrections, or decisions.
 
 Preserves existing content, increments the version, marks removed content as deprecated, and appends a changelog entry.
+
+It does not edit a `Delivered` spec. Once a spec's build passes `pragmatic-spec-check`, the spec is a record of that change. A later change to the feature is a new **change spec** from `pragmatic-spec-create`, with `- **Changes**: <slug>` in its Overview. If the delivering branch is not merged yet, a person may set `Status` back to `Approved` by hand. See [`delivered-specs.md`](skills/pragmatic-spec-create/references/delivered-specs.md).
 
 **Triggers when you say things like:**
 - "Update the auth spec — token expiry is now 24h instead of 1h"
@@ -643,7 +658,7 @@ Translates an approved technical specification into a working implementation —
 
 Before writing a single line of code, synthesizes all constraints: technology decisions from the spec, component boundaries and dependency rules from architecture docs, and naming conventions from project rules. Then implements each acceptance criterion as a tracked task, generating test stubs in Given/When/Then format alongside the implementation.
 
-The definition of done is explicit: `pragmatic-spec-check` returning PASS.
+The definition of done is explicit: `pragmatic-spec-check` returning PASS. On that PASS the skill sets the spec to `Status: Delivered`, in the same commit as the final Build Log, so the code and the status merge together. A `Delivered` spec is not built again.
 
 **Triggers when you say things like:**
 - "Implement the spec for the notifications module"
@@ -817,6 +832,10 @@ pragmatic-devx-plugin/
 │   │   ├── SKILL.md               # Routes a request through docs/ai-sdlc-factory.yaml
 │   │   └── references/
 │   │       └── ai-sdlc-factory-template.yaml  # Default routes and gates
+│   ├── pragmatic-idea-assess/
+│   │   ├── SKILL.md               # Judges a raw idea: go / needs-clarification / kill
+│   │   └── references/
+│   │       └── template.md        # Idea document template (docs/ideas/<slug>.md)
 │   ├── pragmatic-howto/
 │   │   ├── SKILL.md               # Bootstrap skill — maps all skills and lifecycle
 │   │   └── references/

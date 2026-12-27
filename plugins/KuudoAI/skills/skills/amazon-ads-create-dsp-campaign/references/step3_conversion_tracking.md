@@ -16,7 +16,7 @@ This POST is a write, covered by the user's Gate 1 yes: post exactly the ASINs, 
 | `campaignId` | path (top-level tool arg) | Step 2 | newly-created campaign ID |
 | `productTrackingList[]` | body (top-level tool arg) | INPUT | One entry per ASIN — see below |
 
-The hosted MCP wraps these as `pathParameters.campaignId` + `body.accessRequestedAccount.advertiserAccountId` + `body.productTrackingList`. This repo flattens all three to top-level tool arguments and uses the `Amazon-Ads-AccountId` header instead of a body field for account scoping.
+These examples assume the tool declares `Amazon-Ads-AccountId`. If it uses active account scope, restore the DSP advertiser in this block and omit that argument. Use only the flat fields exposed by the current schema.
 
 ## productTrackingList item shape
 

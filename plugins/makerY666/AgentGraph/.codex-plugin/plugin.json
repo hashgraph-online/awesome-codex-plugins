@@ -2,12 +2,12 @@
   "name": "agentgraph",
   "repository": "https://github.com/makerY666/AgentGraph",
   "license": "MIT",
-  "version": "1.5.5",
-  "description": "在 Codex 桌面端和 CLI 追踪交付、阻塞依赖和验收证据",
+  "version": "1.6.3",
+  "description": "跨对话追踪交付，展开任务分支、排查阻塞并核对变更影响",
   "interface": {
     "displayName": "AgentGraph",
-    "shortDescription": "在终端或侧面板查看交付进度、阻塞和下一步。",
-    "longDescription": "在 Codex 插件管理中启用或停用。停用时停止记录，保留任务树，再次启用后继续。进度卡和完整看板均可在右侧打开。",
+    "shortDescription": "展开任务树，追踪阻塞、验收证据与仓库变更。",
+    "longDescription": "在桌面端或 CLI 接续跨会话任务。核对提交与已记录的验收条件，逐条忽略无关活动。停用时停止记录，保留任务树。",
     "developerName": "AgentGraph",
     "category": "Productivity",
     "defaultPrompt": [

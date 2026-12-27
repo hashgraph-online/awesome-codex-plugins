@@ -1,0 +1,4 @@
+interface:
+  display_name: "Pitstop Brief"
+  short_description: "Review one Pitstop task or the latest Focus checkpoint"
+  default_prompt: "Use $pitstop-brief to show the current Pitstop task in this project without changing the queue."

@@ -4,6 +4,8 @@ from .models import BROWSER_APP_PATTERN
 
 CATEGORY_ORDER = (
     "development",
+    "ai_assistant",
+    "browsing",
     "communication",
     "research",
     "email",
@@ -22,6 +24,11 @@ def classify_activity(app, title):
     app_text = (app or "").casefold()
     title_text = (title or "").casefold()
     combined = f"{app_text} {title_text}"
+
+    if app_text.strip() in {"chatgpt", "豆包", "doubao", "codex"}:
+        return {"category": "ai_assistant", "confidence": "confirmed"}
+    if app_text.strip() in {"ego lite", "ego-lite"}:
+        return {"category": "browsing", "confidence": "confirmed"}
 
     if _contains(
         app_text,

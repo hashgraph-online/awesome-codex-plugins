@@ -1,0 +1,41 @@
+{
+  "description": "chill for Codex: heavy builds and test runs wait for their turn. (Codex runs PostToolUse after failed commands too.)",
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/bin/chill-hook\" session",
+            "timeout": 90
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/bin/chill-hook\" hook",
+            "timeout": 3600,
+            "statusMessage": "Waiting for a free build slot (chill)"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/bin/chill-hook\" done",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}

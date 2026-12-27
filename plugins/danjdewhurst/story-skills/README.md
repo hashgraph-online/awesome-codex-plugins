@@ -90,7 +90,7 @@ The sample has four errors and three warnings, including a payoff that comes bef
 $ story continuity examples/the-unraveled-thread
 Continuity check failed: 4 errors, 3 warnings, 0 dismissed
 Coverage: 4/4 drafted prose chapters with a known cast, 3 characters, 1 died-in record, 1 knowledge entry
-error: chapters/chapter-04.md lists edran-vale, who died in chapter-02; move posthumous appearances to mentions
+error: chapters/chapter-04.md lists edran-vale, who died in chapter-02; move posthumous appearances to mentions — chapters/chapter-04.md:9 (characters), characters/edran-vale.md:5 (died-in)
 error: continuity/promises/the-broken-compass.md pays off in chapter-02 before it is planted in chapter-03
 error: continuity/questions/who-burned-the-mill.md resolves in chapter-02 before it is introduced in chapter-03
 error: continuity/state.md knowledge-state[0] references missing chapter chapter-05

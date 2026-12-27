@@ -76,9 +76,9 @@ Not connected yet? Follow https://okdata.online/agents.md.
 
 ## Task skills that run here
 
-- `okdata-trends`: What is trending right now?
-- `okdata-products`: What sells, and what do buyers say about it?
+- `okdata-trending-topics`: What is trending right now?
+- `okdata-product-research`: What sells, and what do buyers say about it?
 
 Every Google endpoint with its full contract: https://okdata.online/apis/google/?src=skill-okdata-google
 
-Generated from okdata catalog 9e1b277a4a819228, price book 20a821bb92d49e54.
+Generated from okdata catalog fdcca9fa405aa33c, price book 5197ac121284f070.

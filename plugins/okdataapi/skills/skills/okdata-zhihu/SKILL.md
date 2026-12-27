@@ -79,11 +79,11 @@ Not connected yet? Follow https://okdata.online/agents.md.
 
 ## Task skills that run here
 
-- `okdata-mentions`: What are people saying about this brand or keyword on each platform?
-- `okdata-trends`: What is trending right now?
-- `okdata-viral`: Why did this post take off?
-- `okdata-creators`: Which accounts should we work with in this category?
+- `okdata-brand-mentions`: What are people saying about this brand or keyword on each platform?
+- `okdata-trending-topics`: What is trending right now?
+- `okdata-viral-post-breakdown`: Why did this post take off?
+- `okdata-influencer-search`: Which accounts should we work with in this category?
 
 Every Zhihu endpoint with its full contract: https://okdata.online/apis/zhihu/?src=skill-okdata-zhihu
 
-Generated from okdata catalog 9e1b277a4a819228, price book 20a821bb92d49e54.
+Generated from okdata catalog fdcca9fa405aa33c, price book 5197ac121284f070.

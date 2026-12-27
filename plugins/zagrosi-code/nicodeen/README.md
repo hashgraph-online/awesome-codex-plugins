@@ -2,6 +2,7 @@
 
 [![Release](https://img.shields.io/github/v/release/zagrosi-code/nicodeen)](docs/releases.md)
 [![Validate](https://github.com/zagrosi-code/nicodeen/actions/workflows/validate.yml/badge.svg)](https://github.com/zagrosi-code/nicodeen/actions/workflows/validate.yml)
+[![npm](https://img.shields.io/npm/v/nicodeen)](https://www.npmjs.com/package/nicodeen)
 [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 <p>
@@ -38,8 +39,8 @@ runs where it lost. Skip it for one-line fixes.
 ## Install
 
 Requires Python 3.11+; Windows uses `python` or `py -3` for `python3`.
-Install the plugin, then restart; skill-only installs like `npx skills add`
-lack the helper the skills run.
+Install the plugin, then restart. `npm install` only downloads it; skill-only
+installs like `npx skills add` lack the helper the skills run.
 
 On macOS, [enable automatic updates](docs/automatic-updates.md) with one prompt.
 
@@ -120,13 +121,13 @@ planning-only requests stop at the plan. [Review walkthrough](docs/change-review
 
 ## Multiple models
 
-For example, ask for independent reviews:
+Ask for independent reviews:
 
 ```text
 Implement this feature with independent Codex and Claude reviews. Keep one writer.
 ```
 
-Choose a native CLI, a hosted API or a local Ollama model. See [provider setup](skills/nicodeen/references/providers.md).
+Choose a native CLI, hosted API or local Ollama model. See [provider setup](skills/nicodeen/references/providers.md).
 
 ## Teams
 
@@ -144,9 +145,9 @@ stacked PRs and deployment; [`why`](docs/intent-blame.md) traces requirements.
 </picture>
 </p>
 
-Start at the phase you need:
+Start at any phase:
 
-- `project`: brief → specs (`project-manifest.md`, one `spec.md` each)
+- `project`: brief → specs (`project-manifest.md`, one `spec.md` each), [ledger](docs/project-ledger.md)
 - `plan`: spec → contract (`sections/index.md`, ordered tested sections)
 - `implement`: contract → code, tests, section records, [review map](skills/implement/references/review-map.md), [review packet](docs/review-packet.md)
 - `usertest` (standard and deep): task outcomes and findings

@@ -13,14 +13,15 @@ compatibility: Needs python3 and HTTPS to api.getchord.xyz. Set CHORD_API_KEY (f
 metadata:
   author: Chord (getchord.xyz)
   homepage: https://chordsi.xyz/s/charts
-  version: "1.0.0"
+  version: "1.0.1"
 ---
 
 # Charts
 
 Candles built from Chord's own index of every swap on the venues it reads, never a third-party feed. On the EVM chains
 1m, 5m and 15m come from a 1-minute rollup and 1h and above from the hourly rollup; history goes back to when Chord
-started indexing the chain. Solana candles are one pool, the token's main one, and go up to 1d.
+started indexing the chain. Candles are one pool, the token's main one (on the EVM chains the pool with the most
+volume over 24 hours), so their volume and trades are that pool's, not the token's total. Solana candles go up to 1d.
 
 ## Run it
 
@@ -47,7 +48,8 @@ Example: `python3 scripts/charts.py robinhood NVDA --tf 1d --limit 30 --csv nvda
 ## How to answer the user
 
 1. Name the token, its chain, the timeframe and the window in UTC.
-2. Lead with the close, the change in percent and the range (low to high), then the volume in dollars.
+2. Lead with the close, the change in percent and the range (low to high), then the volume in dollars, called the
+   main pool's volume: a token that trades in several pools (Robinhood Chain stock tokens) has more in total.
 3. Say if the last candle is still open. On Robinhood Chain, stock tokens trade around the clock, so they move while the
    US market is closed: say so when it matters.
 4. Describe what the candles show; never predict the next move or give investment advice.
