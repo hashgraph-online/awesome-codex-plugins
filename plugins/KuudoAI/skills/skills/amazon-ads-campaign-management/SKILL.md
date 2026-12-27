@@ -19,7 +19,7 @@ license: PolyForm-Shield-1.0.0 (see LICENSE.txt)
 compatibility: Requires an Amazon Ads MCP server exposing the unified v1 campaign-management tools (allv1_Query/Create/Update/Delete for campaigns, ad groups, ads, targets, and ad associations) plus their product-scoped sibling tools (spv1_/sbv1_/sdv1_/stv1_/dspv1_), which carry the authoritative schemas and are the write path for campaign budgets. FULL_FUNNEL has no product-scoped tools; it is read through allv1_* and only its campaign settings are edited. Offline v3-to-v1 translation needs no integration.
 metadata:
   display-name: "Amazon Ads Campaign Management"
-  version: "0.1.0"
+  version: "0.2.1"
 ---
 
 # Amazon Ads Campaign Management
@@ -67,12 +67,12 @@ Read [the v1 entity model](references/v1-entity-model.md) before the first call.
 - **Budget writes go through the product-scoped tool.** The merged budget item requires `monetaryBudget.currencyCode`, which no product contract accepts, and `recurrenceTimePeriod`, which Sponsored Display does not have. The MCP rejects the correct product-shaped budget before it reaches Amazon. For any campaign create or update that carries `budgets` (or DSP `flights`), call the product-scoped tool for the same endpoint (`spv1_SPUpdateCampaign`, `sdv1_SDCreateCampaign`, …) with the shape from its schema. Plan this from the start rather than trying `allv1_*` first. More generally, when the merged schema requires a field the product contract does not accept, the product-scoped tool is the path. `FULL_FUNNEL` has no product-scoped tool: mirror the read-back budget object (see its reference).
 - **One product per query.** Every campaign, ad group, ad, and target query requires `adProductFilter` with exactly one value. Omitting it is a 400, not an unfiltered list.
 - **Targets are the hub.** Keywords, negative keywords, campaign negatives, product and category targets, auto-targeting groups, themes, audiences, and DSP targeting all go through `allv1_*Target`. Level comes from the parent ID: `adGroupId` makes an ad-group target, `campaignId` alone makes a campaign target.
-- **Account scope is session state.** No request body carries an account or profile. It comes from the server's active identity, profile, or account selection. Confirm it before any write.
+- **Scope each HTTP block.** In every `execute` block, select the confirmed identity with `set_active_identity` if there are several. Then use `set_active_profile` for sponsored ads or `set_active_account` for the DSP advertiser, as the tool requires. Verify the target before writing. Restore the same scope for later reads, including verification after a write.
 - **Capabilities are uneven.** DSP and Sponsored TV have no campaign or ad group delete. DSP has no target update and its ads serve only through ad associations. SD and Sponsored TV target queries cannot filter by negative or target type. Full-Funnel ad groups, ads, and targets are Amazon-managed and read-only here. Check the product reference before promising an operation.
 
 ## Read workflow
 
-1. Resolve the account and confirm the active selection (`get_active_profile`, `get_active_account`). If none is set or it doesn't match the user's account, apply account-context recovery.
+1. Resolve the account. In each HTTP block, select the confirmed identity if several exist, then set the required profile or DSP account before checking it with `get_active_profile` or `get_active_account`. If scope is unclear or mismatched, apply account-context recovery.
 2. Identify the ad product. If the user didn't say and the account runs several, ask or query each product separately.
 3. Query with the narrowest filters the product supports, paging with `nextToken` up to the product's `maxResults`. Products lacking an ID filter (Sponsored TV campaigns, SD ads) need paging plus client-side filtering; say so.
 4. Report what was read: account, product, filters, row count, and whether paging finished. A query that returns no rows is an answer, not an error.

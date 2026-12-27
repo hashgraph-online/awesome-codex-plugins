@@ -37,6 +37,9 @@ npx skills add dealportrait/skills --skill audit-to-offer -g
 
 # CFO-ready SaaS business case & interactive ROI calculator
 npx skills add dealportrait/skills --skill saas-roi-business-case -g
+
+# End-to-end B2B proposal pipeline + buyer-signal follow-up autopilot (CLI or MCP)
+npx skills add dealportrait/skills --skill proposal-autopilot -g
 ```
 
 ### Claude Code Plugin Marketplace
@@ -49,6 +52,7 @@ npx skills add dealportrait/skills --skill saas-roi-business-case -g
 
 ```bash
 clawhub install b2b-sales-proposal
+clawhub install proposal-autopilot
 ```
 
 ## Included Skills
@@ -59,6 +63,7 @@ clawhub install b2b-sales-proposal
 | [`agency-retainer-pitch`](./skills/agency-retainer-pitch/SKILL.md) | Dev shops, design studios, AI consultancies, and fractional advisors | Dedicated squad & 90-day milestone framing, Good/Better/Best interactive scope tiers, team bios, and clean handover guarantees | [`retainer-scope-patterns.md`](./skills/agency-retainer-pitch/references/retainer-scope-patterns.md) |
 | [`audit-to-offer`](./skills/audit-to-offer/SKILL.md) | Agencies and specialists converting free or paid audits into retainers | Evidence-first scorecard, inline SVG architecture/diagnostic visuals, P0/P1/P2 remediation roadmap, and Phase 1 / Phase 2 commercial bridge | [`scorecard-and-svg-guide.md`](./skills/audit-to-offer/references/scorecard-and-svg-guide.md) |
 | [`saas-roi-business-case`](./skills/saas-roi-business-case/SKILL.md) | B2B SaaS AEs, solutions engineers, and Champions selling to CFOs | Grounded Cost-of-Inaction model, conservative/base/upside sensitivity table, transparent ROI formula sliders, and buying-committee role tabs | [`roi-assumptions-playbook.md`](./skills/saas-roi-business-case/references/roi-assumptions-playbook.md) |
+| [`proposal-autopilot`](./skills/proposal-autopilot/SKILL.md) | Agencies, consultancies, founders, and OpenClaw / Claude Code users running recurring outbound & follow-ups | Closed-loop pipeline: account research, 70/30 draft generation, lint + screenshot QA, privacy-redacted buyer-signal monitoring, and human-approved warm follow-up drafts (CLI or MCP) | [`signal-followup-playbook.md`](./skills/proposal-autopilot/references/signal-followup-playbook.md) |
 
 ## See Live Output (No Signup Required)
 
@@ -91,6 +96,17 @@ On first tool call, your client completes OAuth 2.1 + PKCE sign-in automatically
 
 For full MCP plugin manifests (`.mcp.json`, Cursor `.mdc` rules, slash commands, and `server.json`), see [dealportrait/dealportrait-mcp](https://github.com/dealportrait/dealportrait-mcp).
 
+## Optional: Pair with DealPortrait CLI (Local Shell Agents)
+
+For terminal and local agent runtimes (**OpenClaw**, **Claude Code**, **Codex CLI**, or CI) without configuring MCP JSON, use the official MIT-licensed CLI:
+
+```bash
+npm install -g dealportrait
+dealportrait login
+```
+
+See [dealportrait/cli](https://github.com/dealportrait/cli) and [CLI Documentation](https://dealportrait.com/docs/cli/).
+
 ## Why Skills + MCP Work Better Together
 
 | Layer | What It Provides |
@@ -101,6 +117,8 @@ For full MCP plugin manifests (`.mcp.json`, Cursor `.mdc` rules, slash commands,
 ## Links & Support
 
 - **Agent Skills Documentation:** https://dealportrait.com/docs/agent-skills/
+- **Official CLI (`npm install -g dealportrait`):** https://github.com/dealportrait/cli
+- **CLI Documentation:** https://dealportrait.com/docs/cli/
 - **MCP Server Documentation:** https://dealportrait.com/docs/mcp-server/
 - **MCP & Open Plugin Repository:** https://github.com/dealportrait/dealportrait-mcp
 - **Website:** https://dealportrait.com

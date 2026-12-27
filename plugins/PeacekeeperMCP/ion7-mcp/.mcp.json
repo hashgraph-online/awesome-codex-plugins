@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "ion7": {
+      "type": "http",
+      "url": "https://ion7.com/mcp"
+    }
+  }
+}

@@ -42,6 +42,8 @@ For a continuous hand-object interaction, frame the entire action path so the pa
 
 ## Duration and multiple shots
 
+- **Kling 4.5 Preview genre-tiered directing (16k tokens)**: keep `<=14s` single-beat or single-continuous-move product/brand showcases to a smooth `70–170` word (`~120–280` CJK) flow (macro material light -> real-use wide reveal without unnecessary hard cuts); for `15–45s` multi-beat drama, anime, MV, or documentary/explainer pieces, write structured `180–320` word (`~300–500` CJK) shot-by-shot blocks with explicit lighting/costume mood, 2–4s wide establishing beats when appropriate, shot-reverse-shot emotional close-ups, hand/prop inserts, and vocal-emotion arcs (for documentaries/explainers, cut into historical reconstructions, mechanisms, or process close-ups rather than static scenic B-roll). Pilot complex takes at `480p` and upscale via `draft_to_final_video` to `1080p`.
+
 - 5 seconds: one action and one camera movement.
 - 10 seconds: one action with setup and result, or two simple connected beats.
 - 15 seconds or longer: plan a compact multi-beat sequence only when the live model supports it.

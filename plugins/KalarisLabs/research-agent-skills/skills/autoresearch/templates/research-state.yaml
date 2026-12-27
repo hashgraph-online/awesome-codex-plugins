@@ -9,6 +9,34 @@ project:
   started: ""                     # ISO date
   domain: ""                      # e.g., "mechanistic interpretability", "RL training"
 
+autonomy:
+  # Agreed with the user at the start. Loop ticks and later sessions read this
+  # instead of re-deciding what they are allowed to do.
+  scope_confirmed: false           # true only after the user has explicitly opted in
+  confirmed_on: ""                 # ISO date of the agreement
+  unattended_allowed: []           # Reversible, in-workspace actions, e.g. ["read", "write", "run-experiment", "git-commit"]
+  requires_confirmation:           # Always ask, even mid-loop
+    - irreversible-changes         # deleting files, rewriting history
+    - spending-money               # paid APIs, cloud GPUs, shared quota
+    - external-messaging           # Telegram, WhatsApp, Slack, email
+    - uploads-and-publishing
+    - scheduled-jobs               # /loop, cron.add, system services
+    - dependency-installs
+    - sensitive-data
+  continuity_loop:
+    enabled: false                 # Opt-in; never created silently
+    interval_minutes: null
+    # Neither /loop nor cron.add enforces a run cap, so the bound is this counter.
+    # Increment ticks_used at the start of every tick, before doing research work.
+    # When ticks_used >= max_ticks: cancel the loop, write a closing report, stop.
+    # Only the user may raise max_ticks.
+    max_ticks: null
+    ticks_used: 0
+    stop_path: ""                  # How the user cancels it, told to them before it starts.
+                                   # Claude Code: ask Claude to cancel the named loop, or
+                                   # interrupt the session (Esc does not stop a /loop).
+                                   # OpenClaw: cron.remove with the job ID.
+
 literature:
   key_papers: []
   # - id: "liu2025superposition"

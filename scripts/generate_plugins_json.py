@@ -115,6 +115,7 @@ EXTRA_MIRROR_PATHS = {
         "plugin.json",
         "worker",
     ),
+    "yuyu5333/codex-git-graph": ("panel", "viewer"),
 }
 
 

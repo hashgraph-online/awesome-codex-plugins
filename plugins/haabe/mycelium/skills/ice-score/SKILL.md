@@ -1,6 +1,6 @@
 ---
 name: ice-score
-description: "Use to prioritize solutions or opportunities using ICE scoring with evidence-backed confidence."
+description: "Use to prioritize solutions using ICE scoring with evidence-backed confidence."
 metadata:
   instruction_budget: "35"
   framework_dependency: "mycelium"
@@ -66,8 +66,8 @@ differ by about 3.3 points out of 10, while under the product they differ by a f
 sixty. With the average, the evidence behind an idea would hardly move its rank.
 
 **What changed, and when.** Until 0.229.0 this skill multiplied three 1-10 ratings and cited the
-arithmetic to Ellis, who averages. From 0.229.0 to 0.318.x it averaged (`docs/errata.md` A1). Since
-0.319.0 it multiplies, with the meter (`docs/errata.md` A7). **A score written before 0.319.0 was
+arithmetic to Ellis, who averages. From 0.229.0 to 0.318.x it averaged ([errata](https://github.com/haabe/mycelium/blob/main/docs/errata.md) A1). Since
+0.319.0 it multiplies, with the meter (errata A7). **A score written before 0.319.0 was
 computed differently and cannot be ranked against a score from this skill**: it is an average (or,
 before 0.229.0, a product) of three 1-10 ratings, with a Confidence that did not come from the
 meter. Two cases:
@@ -382,7 +382,7 @@ Update `.claude/canvas/gist.yml` with idea ICE scores and confidence levels.
 - Gilad: *ICE Done Right* (ebook) — what the score is for (p. 4), parked ideas (p. 9), when to rescore (pp. 8, 15), the launch cutoff on Confidence (pp. 5, 14). It also allows averaging (p. 4).
 - Gilad: *"5 Ways You’re Misusing ICE Scoring"* (itamargilad.com/ice-antipatterns, 17 November 2026) — the total compares only ideas with a similar level of confidence (Step 3).
 - Gilad: The Confidence Meter, spreadsheet version (CC BY-SA 4.0) — the weights and caps in Step 2.
-- Ellis & Brown: *Hacking Growth* (2017), ch. 4 — Sean Ellis invented ICE, for a growth team's experiment backlog, and **averages** the three ratings. Mycelium used his arithmetic from 0.229.0 to 0.318.x; see `docs/errata.md` A1 and A7.
+- Ellis & Brown: *Hacking Growth* (2017), ch. 4 — Sean Ellis invented ICE, for a growth team's experiment backlog, and **averages** the three ratings. Mycelium used his arithmetic from 0.229.0 to 0.318.x; see [the errata](https://github.com/haabe/mycelium/blob/main/docs/errata.md) A1 and A7.
 - Torres: Continuous Discovery Habits (OST leaves as unit of evaluation)
 - Torres: Product Trio (three perspectives feeding risk assessment)
 - Cagan: Inspired (Four Risks as structured evaluation). Reading them before scoring is Mycelium's addition, not part of either author's ICE (Step 1).
