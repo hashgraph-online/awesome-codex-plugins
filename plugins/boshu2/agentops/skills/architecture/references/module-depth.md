@@ -6,26 +6,32 @@ skill root.
 
 ## Gathering evidence from history
 
-These reads are read-only. Pick a window that matches the pain (the last
-release, the last quarter) and report it with the result. Scope `<path>` to
-the area under suspicion when one is known.
+These reads are read-only. Pick a window that matches the pain and report it
+with the result: `<window>` is `--since='3 months ago'` for a period, or
+`<tag>..HEAD` for the last release (`--since` takes a date; given a tag it
+filters nothing). Scope `<path>` to the area under suspicion when one is known.
 
 ```bash
 # Churn: files changed most often in the window.
-git log --since=<window> --format= --name-only -- <path> | sort | uniq -c | sort -rn | head -20
+git log <window> --format= --name-only -- <path> | sort | uniq -c | sort -rn | head -20
 
 # Co-change: file pairs that land in the same commit (pairs seen 3+ times).
-git log --since=<window> --format='@%h' --name-only -- <path> \
-  | awk 'function flush(){for(i in f)for(j in f)if(i<j)p[i" "j]++; delete f}
-         /^@/{flush(); next} NF{f[$0]=1}
+# The pathspec selects commits; --full-diff keeps every file they touched,
+# so partners outside <path> show up. Commits touching more than cap files
+# (sweeps, mass renames) are skipped.
+git log <window> --full-diff --format='@%h' --name-only -- <path> \
+  | awk -v cap=30 'function flush(){if(n<=cap)for(i in f)for(j in f)if(i<j)p[i" "j]++; delete f; n=0}
+         /^@/{flush(); next} NF{f[$0]=1; n++}
          END{flush(); for(k in p)if(p[k]>2)print p[k], k}' | sort -rn | head -20
 
-# Fix clusters: files touched by commits whose subject says fix.
-git log --since=<window> -i --grep='^fix' --format= --name-only -- <path> | sort | uniq -c | sort -rn | head -20
+# Fix clusters: files touched by commits whose subject starts with fix.
+git log <window> --format='@%s' --name-only -- <path> \
+  | awk '/^@/{fix = tolower($0) ~ /^@fix/; next} fix && NF' | sort | uniq -c | sort -rn | head -20
 ```
 
-Read the numbers as leads. Generated files, lockfiles, changelogs and mass
-renames inflate churn and co-change; exclude them and say so. A pair that
+Read the numbers as leads, and report the co-change cap with the window.
+Generated files, lockfiles and changelogs inflate churn and co-change; drop
+them with `grep -v` before `sort` or `awk` and say so. A pair that
 co-changes because one is the test of the other is expected locality, not
 leakage. A commit subject is a weak label for a fix; open the commits before
 calling something a defect cluster.

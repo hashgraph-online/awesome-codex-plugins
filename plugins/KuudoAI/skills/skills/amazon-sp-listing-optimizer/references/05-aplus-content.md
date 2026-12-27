@@ -1,8 +1,8 @@
 # A+ Content & Brand Story Guide
 
-A+ Content (formerly Enhanced Brand Content / EBC) and Brand Story sit on the same detail page but are separate content surfaces with separate APIs and separate rules.
+A+ Content (formerly Enhanced Brand Content / EBC) and Brand Story sit on the same detail page but are separate content surfaces with separate rules. Both go through the same A+ Content API: a Brand Story is its own document, with `contentType` set to `BrandStory`.
 
-Load this whenever doing any A+ work — drafting, auditing, suggesting modules, fixing rejections, or planning a content strategy.
+Load this whenever doing any A+ work — drafting, auditing, suggesting modules, fixing rejections, or planning a content strategy. Before writing or editing a document body, also load `14-aplus-document-format.md` for the module identifiers, fields, limits, and the image and video upload steps.
 
 ---
 
@@ -22,9 +22,9 @@ If the seller isn't Brand Registry enrolled, A+ Content isn't available. Don't p
 |---|---|---|---|
 | **Basic A+ Content** | Rich text + images replacing the product description | Up to 5 modules per ASIN | Under "Product Description" |
 | **Premium A+ Content** | Larger footprint, supports video/hotspots/Q&A | Up to 7 modules per ASIN | Under "Product Description" |
-| **Brand Story** | Brand identity carousel, up to **19 pre-formatted cards** | Carousel-based, one module | Under "From the brand" — appears above A+ Content |
+| **Brand Story** | Brand identity carousel, up to **19 pre-formatted cards** | A carousel of cards. In the API each card is a module, and one hero card is required | Under "From the brand" — appears above A+ Content |
 
-Brand Story and A+ Content can coexist on the same ASIN — and combined they're more effective than either alone. Brand Story is **not supported for Books, Music, Video, or DVD** categories.
+Brand Story and A+ Content can coexist on the same ASIN — and combined they're more effective than either alone. They are two documents: one live A+ document (Basic or Premium) and one live Brand Story per ASIN. Brand Story is **not supported for Books, Music, Video, or DVD** categories.
 
 Both Basic and Premium are available **at no additional cost**, and there is **no additional eligibility criteria for sellers to access Premium A+**.
 
@@ -36,11 +36,13 @@ Both Basic and Premium are available **at no additional cost**, and there is **n
 | **Image size** | **970 × 300** | **1464 × 600** |
 | Comparison chart | Yes | Yes (enhanced/shoppable) |
 | **Modules allowed on detail page** | **5** | **7** |
-| **Module types to choose from** | **14** | **19** |
+| **Module types in the API** | **15** (`STANDARD_*`) | **19** (`PREMIUM_*`) |
 | Video and hotspots | No | Yes |
 | Navigation carousel | No | Yes |
 
-Image dimensions differ between tiers — a Basic-sized asset dropped into a Premium module renders soft. Check which tier the content targets before specifying image dimensions to the user.
+Image dimensions differ between tiers — a Basic-sized asset dropped into a Premium module renders soft. Check which tier the content targets before specifying image dimensions to the user. The sizes above are the full-width ones; each module has its own minimum (`14-aplus-document-format.md`).
+
+The module counts are Seller Central's. The API enforces the 7 on a Premium document and doesn't cap a Basic one, so 5 is guidance the API won't catch: plan 5 for Basic, and go higher only when the user asks. A document is all Basic modules or all Premium modules, never a mix.
 
 ---
 
@@ -123,16 +125,23 @@ Save work frequently as drafts — progress is lost otherwise. Keep copies of al
 
 | Tool | Purpose |
 |---|---|
-| `aplus_searchContentDocuments` | List all A+ documents on the account (paginated) |
-| `aplus_getContentDocument` | Get full body of a specific A+ doc |
+| `aplus_searchContentDocuments` | List all A+ documents in a marketplace, metadata only (paginated) |
+| `aplus_getContentDocument` | Get one document. `includedDataSet` is required: `CONTENTS`, `METADATA`, or both |
 | `aplus_createContentDocument` | Create a new A+ document |
-| `aplus_updateContentDocument` | Update an existing draft A+ document |
+| `aplus_updateContentDocument` | Update an existing A+ document |
 | `aplus_validateContentDocumentAsinRelations` | Validate a full `contentDocument` for a set of ASINs **without saving anything**. This is the A+ dry run |
 | `aplus_postContentDocumentAsinRelations` | Replace the full set of ASINs linked to an A+ document (add/remove) |
-| `aplus_listContentDocumentAsinRelations` | List ASINs linked to a doc |
+| `aplus_listContentDocumentAsinRelations` | List ASINs linked to a doc. With `includedDataSet: ["METADATA"]` it also shows whether each ASIN can take the content |
 | `aplus_postContentDocumentApprovalSubmission` | Submit a doc for review/approval/publishing |
 | `aplus_postContentDocumentSuspendSubmission` | Suspend visible A+ Content without deleting |
-| `aplus_searchContentPublishRecords` | Search publishing history |
+| `aplus_searchContentPublishRecords` | Show which document is live on an ASIN (takes `asin`) |
+| `uploads_createUploadDestinationForResource` | Get a signed upload URL and an `uploadDestinationId` for an image or video file |
+| `aplus_createMedia` | Register an uploaded video with its thumbnail, and get the media IDs a video module needs |
+| `aplus_getMedia` | Read a media asset's status |
+| `aplus_updateMedia` | Change a media asset's title or descriptions |
+
+The request shapes for the upload and media tools are in
+`14-aplus-document-format.md`.
 
 ### A+ writes have no preview mode
 
@@ -143,12 +152,26 @@ immediately:
 - `createContentDocument` and `updateContentDocument` save a **draft** on
   the seller's account. It's not public, but it's saved.
 - `postContentDocumentAsinRelations` **replaces the whole ASIN set**. Any
-  ASIN left out is unlinked.
+  ASIN left out is unlinked, and its content comes off that detail page.
 - `postContentDocumentApprovalSubmission` sends the document to Amazon's
   review (up to 7 business days). It publishes within 24 hours of approval
   and counts toward the 20-pending limit.
 - `postContentDocumentSuspendSubmission` takes visible A+ Content off the
   live detail pages of every linked ASIN. The document isn't deleted.
+- An upload (`uploads_createUploadDestinationForResource`, then the file
+  POST) stores a file in the seller's A+ media library. `aplus_createMedia`
+  and `aplus_updateMedia` register and change media assets there.
+
+Two side effects arrive without a warning, so say them before the write
+that causes them:
+
+- **Editing an approved document returns it to `DRAFT`.** Updating it or
+  re-posting its ASIN set resets the status. The approved version stays
+  live until the new one is approved, so the change needs a new submission
+  and a new review.
+- **A newly approved document replaces the live one.** Each ASIN shows one
+  A+ document (Basic or Premium) and one Brand Story. Approving another
+  document of the same kind on an ASIN takes that ASIN over.
 
 So run A+ writes like this. Each confirmation is an explicit yes in the
 user's next message, covers only the write it names, and can't come from
@@ -157,20 +180,30 @@ with anything changed needs a fresh yes:
 
 1. **Show the draft.** Present the full proposed document module by module,
    after the violation checklist.
-2. **Dry run.** Call `validateContentDocumentAsinRelations` with
+2. **Upload media, if the draft uses any.** List the image and video files
+   and say they will be stored in the seller's A+ media library. Wait for a
+   yes, then upload them (`14-aplus-document-format.md`). Registering a
+   video with `createMedia` is covered by that yes when the ask named it.
+3. **Dry run.** Call `validateContentDocumentAsinRelations` with
    `marketplaceId`, the full `contentDocument`, and the target `asinSet`.
    Nothing is saved. Show any errors and fix the draft until it passes.
-3. **Confirm the save.** Wait for explicit approval in the user's next
+4. **Confirm the save.** Wait for explicit approval in the user's next
    message, then `createContentDocument` (or `updateContentDocument`). Say
-   that this saves a draft, not a published page.
-4. **ASIN relations.** For an existing document, read the current set with
-   `listContentDocumentAsinRelations` first. Show exactly which ASINs are
-   added and which removed, then wait for an explicit yes before
+   that this saves a draft, not a published page, and for an approved
+   document, that it goes back to `DRAFT`.
+5. **ASIN relations.** For an existing document, read the current set with
+   `listContentDocumentAsinRelations` first. For each ASIN being added, read
+   `searchContentPublishRecords` and name any live document of the same
+   kind that this one will replace once approved. Show exactly which ASINs
+   are added and which removed, then wait for an explicit yes before
    `postContentDocumentAsinRelations`. Listing the ASINs isn't enough.
-5. **Confirm the submission separately.** Approval submission is what makes
+   Afterward, read the relations with `includedDataSet: ["METADATA"]`: the
+   write accepts any ASIN, and one the brand can't use shows up only there.
+6. **Confirm the submission separately.** Approval submission is what makes
    the content public, so it needs its own explicit confirmation, with the
-   review time stated. A confirmation for the save doesn't cover it.
-6. **Suspension gets its own ask.** Before
+   review time and any document it replaces stated. A confirmation for the
+   save doesn't cover it.
+7. **Suspension gets its own ask.** Before
    `postContentDocumentSuspendSubmission`, show the document name and
    `contentReferenceKey` and every ASIN whose live A+ Content comes down
    (from `listContentDocumentAsinRelations`), then wait for an explicit yes.
@@ -178,32 +211,23 @@ with anything changed needs a fresh yes:
 
 ---
 
-## A+ Module types (Basic)
+## A+ module types
 
-| Module | Purpose |
-|---|---|
-| Standard Single Image & Text | Hero feature with one image and a paragraph |
-| Standard Single Image & Highlights | Image + bulleted highlights |
-| Standard Image Header + Text | Banner image followed by paragraph |
-| Standard Multiple Image Module | 3 or 4 images with text |
-| Standard Image & Light Text Overlay | Image with light text overlay |
-| Standard Image & Dark Text Overlay | Image with dark text overlay |
-| Standard Three Images & Text | 3 images with corresponding text blocks |
-| Standard Comparison Chart | Compare other products in same brand |
-| Standard Technical Specifications | Spec table |
-| Standard Product Description Text | Long-form paragraph |
-| Standard Four Image & Text | 4 images with text quadrants |
-| Standard Header Text | Section header |
+The API defines 15 Basic (`STANDARD_*`), 19 Premium (`PREMIUM_*`), and 5
+Brand Story (`BRAND_STORY_*`) module types. Their identifiers, fields, and
+limits are in `14-aplus-document-format.md`; pick by the job the module does:
 
-## A+ Module types (Premium-only)
-
-| Module | Purpose |
-|---|---|
-| Video module | 720p video embed |
-| Interactive hotspots | Hover/tap hotspots on an image |
-| Navigation carousel | Scrollable/clickable slide series |
-| Q&A module | Address frequently asked questions |
-| Enhanced comparison chart | Shoppable comparison with "Add to Cart" |
+| Job | Basic | Premium |
+|---|---|---|
+| Hero and value proposition | `STANDARD_HEADER_IMAGE_TEXT`, `STANDARD_IMAGE_TEXT_OVERLAY` | `PREMIUM_FULL_BACKGROUND_TEXT`, `PREMIUM_FULL_BACKGROUND_IMAGE`, `PREMIUM_HERO_VIDEO` |
+| One feature, image beside text | `STANDARD_SINGLE_SIDE_IMAGE`, `STANDARD_SINGLE_IMAGE_HIGHLIGHTS`, `STANDARD_IMAGE_SIDEBAR` | `PREMIUM_IMAGE_TEXT`, `PREMIUM_VIDEO_TEXT` |
+| Several features | `STANDARD_THREE_IMAGE_TEXT`, `STANDARD_FOUR_IMAGE_TEXT`, `STANDARD_FOUR_IMAGE_TEXT_QUADRANT`, `STANDARD_MULTIPLE_IMAGE_TEXT` | `PREMIUM_FOUR_COLUMN_IMAGES`, `PREMIUM_DUAL_IMAGE_TEXT`, `PREMIUM_HOTSPOT_IMAGE`, `PREMIUM_HOTSPOT_IMAGE_TEXT` |
+| Use cases, steps, or scenes | none | `PREMIUM_IMAGE_CAROUSEL`, `PREMIUM_NAVIGATION_CAROUSEL`, `PREMIUM_REGIMEN_CAROUSEL`, `PREMIUM_VIDEO_IMAGE_CAROUSEL` |
+| Comparison within the brand | `STANDARD_COMPARISON_TABLE` | `PREMIUM_THREE_COLUMN_COMPARISON`, `PREMIUM_COMPARISON_CAROUSEL`, `PREMIUM_COMPARISON_SCROLLER` (can show Add to Cart, prices, and reviews) |
+| Specifications | `STANDARD_TECH_SPECS`, `STANDARD_SINGLE_IMAGE_SPECS_DETAIL` | `PREMIUM_TECH_SPECS` |
+| Common questions | none | `PREMIUM_FAQ` |
+| Long-form text | `STANDARD_TEXT`, `STANDARD_PRODUCT_DESCRIPTION` | `PREMIUM_TEXT` |
+| Brand mark | `STANDARD_COMPANY_LOGO` | none; use Brand Story |
 
 ---
 
@@ -316,7 +340,7 @@ A solid Basic A+ Content layout (5 modules):
 4. Tech specs table
 5. Brand promise / FAQ-style closer
 
-A solid Premium A+ Content layout (7 modules):
+A solid Premium A+ Content layout (7 modules, the most the API accepts):
 1. Hero video module
 2. Interactive hotspot showcase
 3. Multiple-image features
@@ -329,6 +353,12 @@ A solid Premium A+ Content layout (7 modules):
 
 The Brand Story section (under "From the brand") is its own creature:
 
+- **Its own document.** Brand Story cards can't share a document with A+
+  modules, so it is saved, linked, and submitted separately, with its own
+  confirmations. A comparison chart or spec table belongs in the A+ document.
+- **One hero card, then the cards you choose:** an about card with the logo,
+  a media card, a card of exactly four ASINs, and a card of exactly three
+  questions (`14-aplus-document-format.md`).
 - **Carousel-based** — multiple slides scrollable left/right.
 - **Cross-sell links** to other products and your Amazon Storefront permitted.
 - **Time-sensitive references allowed here** (the only place they're allowed) — seasonal campaigns, holidays.
@@ -341,8 +371,12 @@ The Brand Story section (under "From the brand") is its own creature:
 
 When auditing existing A+ Content for a brand:
 
-1. **List all A+ docs** — `aplus_searchContentDocuments`.
-2. **For each priority ASIN, pull the doc** — `aplus_getContentDocument`.
+1. **List all A+ docs** — `aplus_searchContentDocuments`. For one ASIN,
+   `aplus_searchContentPublishRecords` names the document that is live on it.
+2. **For each priority ASIN, pull the doc** — `aplus_getContentDocument`
+   with `includedDataSet: ["CONTENTS", "METADATA"]`. The tier is in
+   `badgeSet`, and each module's body sits under the key matching its type
+   (`14-aplus-document-format.md` § Reading documents).
 3. **Run the violation checklist:**
    - Any prohibited claims? (superlative, medical, environmental, awards >2 years)
    - Any competitor references?
@@ -377,8 +411,14 @@ When drafting new A+ Content:
    - Each module has its own purpose; don't repeat content.
    - One clear theme/message per module.
    - Pair text with image-aligned imagery.
+   - Name each module's API type and write to its limits
+     (`14-aplus-document-format.md`). When the user's content doesn't fit a
+     module (seven questions for a five-question FAQ, three products for a
+     four-product card), say so and offer the choices rather than cutting or
+     padding silently.
 5. **Run the violation checklist before submission.**
-6. **Show the draft** module by module, then **dry-run it** with
+6. **Show the draft** module by module. If it uses images or video, list the
+   files and **confirm, then upload** them. Then **dry-run it** with
    `aplus_validateContentDocumentAsinRelations` (full `contentDocument` plus
    the target ASINs; nothing is saved). Fix the draft until it passes.
 7. **Confirm, then save** with `aplus_createContentDocument`, which creates
@@ -386,13 +426,17 @@ When drafting new A+ Content:
 8. **Confirm, then link the ASINs** with
    `aplus_postContentDocumentAsinRelations`. It replaces the whole set, so
    show the ASINs being linked (and, for an existing document, any being
-   removed) and wait for an explicit yes before the call.
+   removed), name any live document this one will replace, and wait for an
+   explicit yes before the call.
 9. **Confirm separately, then submit** with
    `aplus_postContentDocumentApprovalSubmission`. Review takes up to 7
    business days, and the content publishes within 24 hours of approval.
 
 Updating an existing document follows the same steps, with
-`aplus_updateContentDocument` in step 7. Show the current ASIN set from
+`aplus_updateContentDocument` in step 7. Clean the document you read before
+sending it back (`14-aplus-document-format.md` § Editing a document you
+read), and say that an approved document returns to `DRAFT` until the new
+version is approved. Show the current ASIN set from
 `aplus_listContentDocumentAsinRelations` before changing it.
 
 ---
@@ -417,19 +461,22 @@ Updating an existing document follows the same steps, with
 ### Video modules
 - 720p MP4, 16:9 aspect ratio, 30 seconds to 2 minutes (ideally <60 seconds), 192kbps stereo audio.
 - 96.3% of customers say video helps in research; viewers convert 3.6x more.
+- Each video needs a thumbnail image and is registered before the document
+  can use it; processing can take up to 48 hours (`14-aplus-document-format.md` § Video).
 
 ### Hover hotspots
 - Add descriptive text over different areas of a product image.
-- Use 4–6 hotspots — beyond that, customers don't engage.
+- Use 4–6 hotspots. The module takes 2 to 6, placed at least 95 pixels apart.
 
 ### Navigation carousels
-- 3–5 slides typical.
+- 3–5 slides typical; the module takes 2 to 5.
 - Each slide should communicate fully without the next slide (some users only see slide 1).
 
 ### Q&A module
 - Mine the existing reviews and Q&A on the listing for repeating themes.
 - Address concerns about compatibility, usage, durability.
-- 4–8 Q&A pairs is the sweet spot.
+- The module (`PREMIUM_FAQ`) takes 2 to 5 pairs, with a question of up to 120
+  characters and an answer of up to 250. Pick the five that come up most.
 
 ---
 
@@ -444,7 +491,14 @@ Work the list in order before assuming a platform fault:
 3. Confirm the **language selection** is correct (content only shows on language-specific pages).
 4. Confirm **24 hours have passed** since approval.
 
+5. Read `aplus_searchContentPublishRecords` for the ASIN. If it names another document, a later approval of the same kind took the ASIN over.
+6. Read `aplus_listContentDocumentAsinRelations` with `includedDataSet: ["METADATA"]`. An ASIN the brand can't use carries an `ASIN_FAILED_VALIDATION` warning.
+
 Still not visible → the user contacts Selling Partner Support or uses Amazon's Seller Assistant. That's a user action, not one this skill performs.
+
+### An approved document shows as DRAFT
+
+Updating an approved document, or re-posting its ASIN set, returns it to `DRAFT` without a warning. The approved version stays on the detail page until the new one is submitted and approved.
 
 ### Content was rejected
 

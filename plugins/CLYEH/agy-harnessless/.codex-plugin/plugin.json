@@ -1,0 +1,46 @@
+{
+  "name": "agy",
+  "version": "0.3.0",
+  "description": "Break Antigravity CLI (agy) out of harness silos — zero-dependency bridge for Claude Code, Codex, and any SKILL.md harness (review, media, resume).",
+  "author": {
+    "name": "CLYEH",
+    "url": "https://github.com/CLYEH"
+  },
+  "homepage": "https://github.com/CLYEH/agy-harnessless",
+  "repository": "https://github.com/CLYEH/agy-harnessless",
+  "license": "Apache-2.0",
+  "keywords": [
+    "antigravity",
+    "agy",
+    "code-review",
+    "critique",
+    "delegate",
+    "multimodal",
+    "gemini",
+    "bridge"
+  ],
+  "skills": "./codex-skills/",
+  "interface": {
+    "displayName": "Antigravity CLI",
+    "shortDescription": "Review, critique & delegate",
+    "longDescription": "Shell out to the local Antigravity CLI (agy) for read-only code reviews, adversarial design critiques with structured JSON findings, background/foreground task delegation, multimodal media understanding, and plugin-owned run tracking.",
+    "developerName": "CLYEH",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Interactive",
+      "Read",
+      "Write"
+    ],
+    "websiteURL": "https://github.com/CLYEH/agy-harnessless",
+    "privacyPolicyURL": "https://github.com/CLYEH/agy-harnessless/blob/main/SECURITY.md",
+    "termsOfServiceURL": "https://github.com/CLYEH/agy-harnessless#terms-safety--disclosures",
+    "defaultPrompt": [
+      "Check whether the local Antigravity CLI (agy) is installed and ready",
+      "Run an Antigravity code review on my current changes",
+      "Ask Antigravity to critique the design and failure modes of this branch"
+    ],
+    "brandColor": "#4285F4",
+    "composerIcon": "./assets/agy-icon.svg",
+    "logo": "./assets/agy-icon.svg"
+  }
+}

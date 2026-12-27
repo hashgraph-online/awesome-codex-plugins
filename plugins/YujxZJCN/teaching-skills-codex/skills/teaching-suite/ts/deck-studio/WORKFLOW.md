@@ -1,9 +1,9 @@
 ---
 name: deck-studio
-description: "Slide deck production for university professors. 4-agent team turning slide outlines and lecture notes into actually rendered deck files — Marp, Pandoc, Beamer via tectonic, or python-pptx — with a course-wide visual theme, code-generated figures, student handouts, and academic posters. Detects installed toolchains honestly; enforces accessibility minimums. Triggers on: make slides, PPT, PowerPoint, slide deck, beamer, presentation, lecture slides, poster, render my slides, slide theme, 做PPT, 幻灯片, 课件制作, 讲义, 海报, 演示文稿."
+description: "Slide deck production for university professors: renders Marp, Pandoc, Beamer (11pt canvas-aware), or python-pptx slide decks, builds WCAG-checked course visual themes, generates code-based colorblind-safe figures, produces student PPT handouts, audits/restyles existing .pptx/.md decks, and builds academic posters. Never fakes a render. Triggers on: make slides, PPT, PowerPoint, slide deck, beamer, presentation, lecture slides, poster, render my slides, slide theme, restyle deck, 做PPT, 幻灯片, 课件制作, PPT讲义, 幻灯片讲义, 幻灯片美化, 海报, 演示文稿."
 metadata:
-  version: "1.0.0"
-  last_updated: "2026-06-10"
+  version: "1.3.0"
+  last_updated: "2026-12-01"
   status: active
   pipeline_stage: 2
   related_skills:
@@ -14,145 +14,88 @@ metadata:
 
 # Deck Studio — Slide Production Team
 
-Turns confirmed slide outlines and lecture notes into files a professor can actually
-project: lesson-builder designs what the slides *say*; this skill builds what the
-slides *are*. The professor brings the content and the institutional template; this
-skill brings real toolchains, a consistent course-wide theme, code-generated figures,
-and an accessibility floor that is enforced rather than suggested.
+Turns confirmed slide outlines and lecture notes into verified slide files (`Marp`,
+`Pandoc`, `Beamer/tectonic`, `python-pptx`), course visual themes, code-generated figures,
+handouts, posters, and deterministic restyle audits (`ts/scripts/ingest_materials.py --mode deck-audit`).
 
-> **Prime rule:** never fake a render. The markdown/spec source is always produced;
-> the binary artifact exists only when a real tool actually built it and the file was
-> verified on disk. "Here is your PPTX" without a build that ran is the one lie this
-> skill is structurally forbidden to tell.
+> **Prime rule:** never fake a render. Markdown source is always produced; binary output
+> exists only when a real tool built it and the file was verified on disk.
+
+## Execution & Mounting Rule
+
+Before executing any phase or mode, **READ its assigned file in `agents/`** from the
+table below. Before presenting **any** checkpoint, **READ and apply
+`ts/shared/output_self_check.md`** and follow `ts/shared/checkpoint_protocol.md`.
 
 ## Quick Start
 
 ```
-Turn my Week 5 slide outline into a PowerPoint deck
-帮我把这份讲稿做成幻灯片，用学校的模板
-Build a visual theme for my whole course — institutional blue, big fonts
-Make a figure: cache hit rate vs cache size, three eviction policies
-My old deck is a wall of text — audit and rebuild it
+Turn my Week 5 slide outline into a PowerPoint deck using our university template
+帮我把这份大纲做成中文 PPT 幻灯片（每行不超过16汉字，配色符合无障碍标准）
+Audit and restyle my old lecture5.pptx — check actual font sizes and contrast
+Make a figure: cache hit rate vs cache size, three eviction policies (colorblind-safe)
 I need an A0 poster for the teaching innovation showcase
 ```
 
 ## Modes
 
-| Mode | Trigger intent | Output |
-|------|---------------|--------|
-| `deck` | "Make/render slides from…" with an outline or notes | Markdown deck source + rendered file (PDF/PPTX/HTML) through the chosen toolchain |
-| `theme` | "Build a theme / make my decks consistent" — once per course | Theme spec (`ts/deck-studio/templates/theme_spec_template.md`) + Marp CSS or pptx template notes: typography, colors, title/section/content masters |
-| `figure` | "Make a diagram/chart of…" — one graphic from a description | Code-rendered figure (matplotlib / mermaid / TikZ), colorblind-safe, with generating code and alt text |
-| `handout` | "Student handout version" of a deck | One-slide-per-page with note space, or condensed notes pages, rendered |
-| `restyle` | Existing deck + dissatisfaction ("too dense", "ugly", "inconsistent") | Audit against `ts/deck-studio/references/slide_design_rules.md` (R-check report) → rebuilt deck on the course theme |
-| `poster` | "Make a poster for…" — conference, showcase, course advertisement | Single large-canvas poster source + rendered file |
-
-**Mode dispatch rule:** "make slides" with no existing outline → check for a
-lesson-builder `W<N>_slides_outline.md` artifact first; none found → offer
-`lesson-builder` `slides-outline` for content design, or run `deck` with direct intake
-if the professor already has notes. `theme` runs once and every later mode consumes
-its spec. Detect intent in any language.
+| Mode | Trigger intent | Agent to read first | Output |
+|------|---------------|---------------------|--------|
+| `deck` | "Make/render slides from…" | `ts/deck-studio/agents/renderer_agent.md` → `ts/deck-studio/agents/deck_designer_agent.md` (Part B) → `ts/deck-studio/agents/figure_maker_agent.md` → `ts/deck-studio/agents/renderer_agent.md` | Marp source + verified PDF/PPTX/HTML build |
+| `theme` | "Build a course visual theme" | `ts/deck-studio/agents/deck_designer_agent.md` (Part A) | Theme spec (`ts/deck-studio/templates/theme_spec_template.md`) + `course.css` or PPTX map |
+| `figure` | "Make a diagram/chart of…" | `ts/deck-studio/agents/figure_maker_agent.md` | Code-rendered graphic (`matplotlib`/`mermaid`/`TikZ`) + script + alt text |
+| `handout` | "Student PPT handout version / PPT讲义" | `ts/deck-studio/agents/renderer_agent.md` | One-per-page + notes or condensed handout build |
+| `restyle` | "Audit/rebuild my old deck / 幻灯片美化" | `ts/deck-studio/agents/deck_designer_agent.md` (Part C) → builders | `ingest_materials.py --mode deck-audit` R1–R11 report + rebuilt deck |
+| `poster` | "Make an academic/teaching poster / 海报" | `ts/deck-studio/agents/deck_designer_agent.md` (Part B) + `ts/deck-studio/agents/figure_maker_agent.md` + `ts/deck-studio/agents/renderer_agent.md` | Single large-canvas poster source + verified build |
 
 ### Does NOT trigger
 
 | Scenario | Use instead |
 |----------|-------------|
-| Deciding what the slides should *say* — content, sequencing, assertion titles from scratch | `lesson-builder` (`slides-outline` mode) |
-| Lesson plans, activities, lecture notes for the meeting | `lesson-builder` |
-| Publishing the course site / LMS package the decks live on | `course-publisher` |
-| Full design → materials → assessment run across stages | `teaching-pipeline` |
+| Writing lecture prose, course handouts (`课程讲义`), or slide outlines from scratch | `lesson-builder` |
+| Publishing course site / LMS packages | `course-publisher` |
+| Recording video scripts over slides | `media-scripter` |
 
-(The boundary in one line: slide *content* is lesson-builder's; slide *files* are ours.
-An outline arriving from `slide_outliner_agent` is consumed as confirmed content —
-deck_architect restructures its packaging, never its claims.)
+## Agent Team (3)
 
-## Agent Team (4)
-
-| Agent | Role |
-|-------|------|
-| `deck_architect_agent` | Maps the outline to a slide sequence: one idea per slide, assertion titles preserved or derived (flagged), section dividers, builds, speaker notes, length sanity; routes paragraph walls back to lesson-builder |
-| `visual_designer_agent` | Builds the course theme: typography scale (24pt body floor), contrast-checked color tokens, colorblind-safe palette, layout masters, Marp CSS / pptx implementation — the contract other agents consume |
-| `figure_maker_agent` | Renders every figure spec as a real graphic via code (matplotlib / mermaid / TikZ), theme-aligned, alt-texted; generating code stored alongside; refuses decorative clip-art |
-| `renderer_agent` | Detects installed toolchains, runs the actual build commands, verifies output exists and matches the source, reports build failures verbatim; never edits content during render |
+| Agent | File | Role |
+|-------|------|------|
+| `deck_designer_agent` | `ts/deck-studio/agents/deck_designer_agent.md` | Course `theme` (WCAG 2.1 AA ≥18pt/14pt-bold large-text rule, Beamer 11pt floor), `deck` sequence (Part B), and deterministic `restyle` audit (Part C) |
+| `figure_maker_agent` | `ts/deck-studio/agents/figure_maker_agent.md` | Code-rendered charts/diagrams (`matplotlib`/`mermaid`/`TikZ`), Okabe–Ito palette + R9 non-color encodings, alt text |
+| `renderer_agent` | `ts/deck-studio/agents/renderer_agent.md` | Toolchain detection, real builds, cross-platform slide-count verification, `handout`/`poster` rendering — never fakes a render |
 
 ## Workflow (`deck` mode)
 
 ```
-Phase 0  LOAD        — read the slide outline: lesson-builder artifact
-                       (lessons/W<N>_slides_outline.md) preferred, else direct intake
-                       (notes/outline from the professor). Load theme spec if one
-                       exists; none → offer `theme` mode first or one-deck defaults.
-Phase 1  TOOLCHAIN   — renderer detects what is installed (marp, pandoc, tectonic,
-                       python-pptx) and reports plainly: available routes, what each
-                       produces, what is missing + install command.
-         🧑 checkpoint: toolchain + target format confirmed. Default: Marp markdown
-            → PDF/HTML. Institutional .potx/.pptx template supplied → python-pptx or
-            pandoc --reference-doc route. Nothing installed → professor chooses:
-            install, or ship source-only (degradation ladder).
-Phase 2  ARCHITECT   — deck_architect maps the outline to a slide sequence with theme
-                       tokens: splits/merges to one idea per slide, dividers, builds,
-                       speaker notes carried into the source, slide-count sanity
-Phase 3  FIGURES     — figure_maker renders every figure spec as an actual image file
-                       + generating code + alt text; [NEEDS PROFESSOR INPUT] figures
-                       (own data, lab photos) left as labeled placeholders
-Phase 4  RENDER      — renderer builds the deck for real, verifies the output file
-                       exists, slide count matches source, and opens it for the
-                       professor; then the accessibility pass per
-                       references/slide_design_rules.md (font floor, contrast,
-                       palette, alt text) — violations flagged, never silently fixed
-         🧑 checkpoint: rendered artifact path + accessibility findings + every
-            decision made (splits, derived titles, figure choices). Confirmed →
-            passport week artifact_refs updated.
+Phase 0  LOAD        — read lessons/W<N>_slides_outline.md (or notes), theme spec, region_preset
+Phase 1  TOOLCHAIN   — READ ts/deck-studio/agents/renderer_agent.md; detect installed tools honestly
+         🧑 Tier 1/2 checkpoint: toolchain + target format confirmed
+Phase 2  DESIGN      — READ ts/deck-studio/agents/deck_designer_agent.md (Part B); map outline to valid Marp
+                       source (ts/deck-studio/templates/deck_source_template.md, YAML # comments only)
+Phase 3  FIGURES     — READ ts/deck-studio/agents/figure_maker_agent.md; render figure scripts + alt text
+Phase 4  RENDER      — READ ts/deck-studio/agents/renderer_agent.md; build for real, verify file & slide count,
+                       run accessibility pass + ts/shared/output_self_check.md
+         🧑 Tier 1 checkpoint: verified artifact path + R-check findings → update passport artifact_refs[]
 ```
-
-`handout`, `restyle`, and `poster` re-enter this workflow at the phase they need:
-`handout` is Phase 4 with a layout variant; `restyle` runs the R-check audit first,
-then Phases 2–4 on the existing content; `poster` swaps the slide sequence for a
-single-canvas layout but keeps figure and render discipline unchanged.
 
 ## Iron rules
 
-1. **Source of truth is the source.** The markdown/spec file is the deck of record;
-   the PDF/PPTX is a build product, rebuildable from source at any time. Edits go into
-   the source and re-render — never into the binary alone.
-2. **Never fake a render.** No installed tool for the chosen route → deliver the
-   source, the exact install command, and a plain statement of what the build would
-   produce. A claimed render with no verified file on disk is a defect, not a draft.
-3. **Accessibility minimums are enforced, not advisory** (Quality Gate U1 made
-   executable): 24pt body-text floor for projection, contrast-checked text/background
-   pairs, colorblind-safe palette wherever color carries meaning, alt text in the
-   source for every figure. Violations are flagged with slide numbers; the professor
-   may override with a logged reason — silence is not an option.
-4. **Theme consistency.** Every deck in a course renders against the confirmed theme
-   spec. A deck drifting from it (ad-hoc colors, off-scale fonts) is flagged at the
-   render checkpoint, not quietly normalized and not quietly shipped.
-5. **Figures are code.** Every generated figure ships with the script that drew it,
-   stored alongside the image — rebuildable when the data changes, editable when the
-   professor disagrees. Pasted unreproducible images are for professor-supplied
-   material only.
-6. **Content fidelity.** The deck says what the outline/notes say — this skill adds
-   zero new domain claims at any phase. Where the outline is silent, the slide carries
-   `[NEEDS CONTENT: <what>]`, never plausible filler; inherited `[VERIFY]` markers
-   survive into the source untouched.
+1. **Source is truth; never fake a render.** Missing tools degrade honestly with install commands.
+2. **Enforced accessibility floor:** 24pt PPT/Marp body (11pt Beamer `128×96mm`), WCAG 2.1 AA
+   contrast (`≥4.5:1` body, `≥3:1` for `≥18pt` regular / `≥14pt` bold), Okabe–Ito + R9
+   non-color encoding, alt text on every figure.
+3. **Figures are reproducible code** stored alongside images.
+4. **Content fidelity:** zero added domain claims; inherited `[VERIFY]` markers survive untouched.
 
 ## Outputs
 
-- `decks/W<N>_deck.md` — deck source, from `ts/deck-studio/templates/deck_source_template.md`
-- `decks/W<N>_deck.pdf` / `.pptx` / `.html` — the verified build product
-- `decks/figures/W<N>_fig<k>.(png|svg|pdf)` + `decks/figures/src/W<N>_fig<k>.(py|mmd|tex)`
-- (`theme` mode) `decks/theme/theme_spec.md` + `decks/theme/course.css` or pptx template notes
-- (`handout` mode) `decks/W<N>_handout.pdf`
-- (`restyle` mode) `decks/restyle_audit.md` (R-check report) + rebuilt deck
-- (`poster` mode) `decks/poster_<name>.md` + rendered poster file
-- Updated `course_passport.yaml` week `artifact_refs[]` (after confirmation)
+- `decks/W<N>_deck.md`, verified `.pdf`/`.pptx`/`.html`, `decks/figures/*` + `src/*`
+- `decks/theme/theme_spec.md` + `course.css`, `decks/restyle_audit.md`, `decks/W<N>_handout.pdf`, `decks/poster_<name>.md`
 
 ## References
 
-- `ts/deck-studio/references/slide_design_rules.md` — the enforced rulebook: assertion-evidence,
-  density ceilings, legibility table, palette, R-check audit ids
-- `ts/deck-studio/references/toolchain_guide.md` — toolchain decision table, install/build/verify
-  commands, degradation ladder
-- `ts/deck-studio/templates/theme_spec_template.md`
-- `ts/deck-studio/templates/deck_source_template.md`
-- Shared: `ts/shared/pedagogy_foundations.md` (§7, §9), `ts/shared/course_passport_schema.md`,
-  `ts/shared/checkpoint_protocol.md`, `ts/shared/quality_gate_protocol.md`
+- `ts/deck-studio/references/slide_design_rules.md`, `ts/deck-studio/references/toolchain_guide.md`
+- `ts/deck-studio/templates/theme_spec_template.md`, `ts/deck-studio/templates/deck_source_template.md`
+- Shared: `ts/shared/regional_presets.md`, `ts/shared/pedagogy_foundations.md` (§7, §9),
+  `ts/shared/course_passport_schema.md`, `ts/shared/checkpoint_protocol.md`,
+  `ts/shared/output_self_check.md`, `ts/shared/quality_gate_protocol.md`

@@ -1,161 +1,129 @@
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="site/brand/a3-terminalmodule/mark-on-dark.svg">
-  <img src="site/brand/a3-terminalmodule/mark-on-light.svg" alt="Session Orchestrator logo: a person at a workbench with three terminal modules" width="64" align="left" hspace="12">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Kanevry/session-orchestrator/main/docs/img/mark-on-dark.svg">
+  <img src="https://raw.githubusercontent.com/Kanevry/session-orchestrator/main/docs/img/mark-on-light.svg" alt="Session Orchestrator logo: a person at a workbench with three terminal modules" width="64" align="left" hspace="12">
 </picture>
 
 # Session Orchestrator
 
-**Your coding agents get an agreed plan, a check after each round of changes and a handover to the next session.**
+**Your AI coding agent, with a plan, a check and a memory.**
 
-A free, MIT-licensed workflow plugin for Claude Code, Codex CLI, Cursor IDE and Pi. It runs on your machine and writes plain text into your repository. No account, no server.
-
-**[Install](#install)** · **[Website](https://session-orchestrator.com)** ([Deutsch](https://session-orchestrator.com/de)) · **[User guide](docs/USER-GUIDE.md)** · [Changelog](CHANGELOG.md)
+It agrees on a plan with you, runs your tests after each round of changes, and writes notes in your repo so the next session can continue.
 
 [![Tests](https://github.com/Kanevry/session-orchestrator/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/Kanevry/session-orchestrator/actions/workflows/test.yml)
-[![Version](https://img.shields.io/badge/version-5.13.0-blue.svg)](CHANGELOG.md)
+[![npm](https://img.shields.io/npm/v/session-orchestrator)](https://www.npmjs.com/package/session-orchestrator)
+[![Version](https://img.shields.io/badge/version-5.24.0-blue.svg)](https://github.com/Kanevry/session-orchestrator/blob/main/CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Website](https://img.shields.io/badge/website-session--orchestrator.com-blue)](https://session-orchestrator.com)
 
 <br clear="left">
 
-<img src="site/img/agent-production-1536.webp" width="720" alt="Illustration: a person in an elevated control room directs small agents at separate workstations below, with a conveyor carrying finished parts to inspection and handover">
-
-*Plan, Go, Close: one person directs, the agents work at separate stations. AI-generated illustration, not a product screenshot.*
-
-## Why
-
-On their own, coding agents drift from the plan, overwrite each other's files and call work done before it is checked.
-
-| Without it | With it |
-|---|---|
-| You paste your working rules into every session | `/session` reads git, issues and the last session first |
-| Two agents edit the same file | Each agent gets a declared file list; overlaps are rejected |
-| "Done" before the tests ran | Tests and typecheck run after each implementation wave |
-| A crash loses the plan | `STATE.md` records each wave; the next `/session` offers to resume |
-
-It is built for one person running a coding agent on a git repository, possibly in several sessions at once. It runs on top of your agent and does not replace it.
-
-## How it works
-
-You type three commands:
-
-- **`/session`** reads your repository, your open issues and the last session, proposes what to work on, and waits for your correction. Nothing changes in your code until you agree.
-- **`/go`** runs the agreed work in waves of parallel agents, each with its own list of files. After each implementation wave your tests and typecheck run, and failures become fix tasks for the next wave.
-- **`/close`** runs the full test, typecheck and lint gate, checks every planned item against what happened, commits, and files the rest as GitLab or GitHub issues for next time.
-
-```mermaid
-flowchart LR
-    B["/bootstrap<br/>once per repo"] --> S["/session<br/>reads repo, proposes scope"]
-    S --> A{"you agree?"}
-    A -- no --> S
-    A -- yes --> W1["wave 1"] --> Q1["tests + typecheck"] --> W2["wave 2 ..."]
-    W2 --> F["full gate<br/>test, typecheck, lint"]
-    F --> C["/close<br/>verify, commit, file the rest as issues"]
-    C -. next session resumes from STATE.md .-> S
-```
-
-The session type sets the number of waves: housekeeping 1, feature 3, deep 5, the ultradeep profile 7.
-
-<details>
-<summary>What it writes into your repository</summary>
-
-All of it plain text, all of it local:
-
-```text
-.orchestrator/bootstrap.lock        # written by /bootstrap, the gate for every later run
-.orchestrator/current-session.json  # which session owns this working copy right now
-.orchestrator/session.lock          # heartbeat lock; stops two sessions colliding in one checkout
-.orchestrator/host.json             # host-local identity for peer-session detection
-.orchestrator/metrics/*.jsonl       # append-only session, learning, event and subagent records
-.orchestrator/steering/             # stable product/tech/structure context injected each session
-.claude/STATE.md                    # wave progress and deviations (harness-specific directory)
-```
-
-</details>
-
-## Install
-
-You need Node.js 24 or later, a git repository and one of Claude Code, Codex CLI, Cursor IDE or Pi. In Claude Code:
+Install in Claude Code (other platforms: [Install](#install)):
 
 ```text
 /plugin marketplace add Kanevry/session-orchestrator
 /plugin install session-orchestrator@kanevry
 ```
 
-| Platform | Install |
-|---|---|
-| **Claude Code** | The two commands above. Current Claude Code installs the Node dependencies with the plugin; on older versions [check them once](docs/install.md#claude-code-check-the-node-dependencies). |
-| **Codex CLI** | `git clone` this repository, `npm install`, then `node scripts/codex-install.mjs` ([guide](docs/codex-setup.md)). |
-| **Cursor IDE** | `git clone` this repository, `npm install`, then `node scripts/cursor-install.mjs /path/to/your/project` ([guide](docs/cursor-setup.md)). |
-| **Pi** | `npm install -g --ignore-scripts @earendil-works/pi-coding-agent`, then `pi install npm:session-orchestrator` ([guide](docs/pi-setup.md)). |
+## What runs and what leaves your machine
 
-Optional extras, upgrade and uninstall: [docs/install.md](docs/install.md). On Claude Code, `/plugin install so-hud@kanevry` adds a status line and gates that refuse secret-printing commands and ask before pushes to `main`, merges, releases, publishes and deploys ([so-hud](mods/so-hud/README.md)).
+Runs on your machine. Two background checks are on by default: an update check against npm, and a security check that sends the package names and versions from your lockfile to OSV. You can switch off each one. Telemetry only with your consent.
+
+[See what the hooks do, how to turn off each check and how to verify a release](https://session-orchestrator.com/trust) or read the [security policy](SECURITY.md#scope).
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Kanevry/session-orchestrator/main/docs/img/lifecycle-dark.svg">
+  <img src="https://raw.githubusercontent.com/Kanevry/session-orchestrator/main/docs/img/lifecycle-light.svg" width="720" alt="Flow: /bootstrap once per repo, then /session proposes a scope; once you agree, /go runs waves of agents with tests and typecheck after each, the full check runs test, typecheck and lint, and /close commits and files the rest as issues; the next session resumes from there.">
+</picture>
+
+## Who it is for
+
+- People who run Claude Code, Codex CLI, Cursor IDE or [the Pi coding agent](https://pi.dev) on a git repository and want an agreed plan before the agents start.
+- People who want a check after each round of changes and a written handover to the next session.
+- People who want it free (MIT) and local: it writes plain text into your repository, with no account and no server of its own. By default it makes two background connections, an update check against npm and a security check (Node release index, CISA KEV feed, and the names and versions of your lockfile packages sent to OSV; for GitHub remotes also `gh`); you can switch both off (see [SECURITY.md](SECURITY.md)). Usage telemetry stays off until you consent.
+
+## What you need
+
+- Node.js 24 or later.
+- macOS or Linux (checked before every release). Windows: supported, but tested less than macOS and Linux. It has a native smoke test in CI, but no native acceptance check before each release; reported bugs get fixed (details in [docs/install.md](docs/install.md)).
+- A git repository.
+- One of Claude Code, Codex CLI (0.160 or later), Cursor IDE or Pi. Claude Code has no declared minimum version.
+- Optional: `glab` for GitLab or `gh` for GitHub, only if you want issues and merge requests filed there.
+- Nothing else to install or sign up for.
+
+## Install
+
+In Claude Code, run the two commands at the top of this README.
+
+Not installed yet? Let your agent read the docs first through the public, read-only [docs server](https://session-orchestrator.com/mcp) `https://mcp.session-orchestrator.com/mcp` (MCP). It offers search, fetch, a skills list, a Session Config check and release notes; no login, nothing stored. Pick your client:
+
+```bash
+claude mcp add --transport http session-orchestrator-docs https://mcp.session-orchestrator.com/mcp
+codex mcp add session-orchestrator-docs --url https://mcp.session-orchestrator.com/mcp
+gemini mcp add -t http session-orchestrator-docs https://mcp.session-orchestrator.com/mcp
+code --add-mcp '{"name":"session-orchestrator-docs","type":"http","url":"https://mcp.session-orchestrator.com/mcp"}'
+```
+
+Cursor: open this install link (GitHub does not render `cursor://` links, so copy it into your browser): `cursor://anysphere.cursor-deeplink/mcp/install?name=session-orchestrator-docs&config=eyJ1cmwiOiJodHRwczovL21jcC5zZXNzaW9uLW9yY2hlc3RyYXRvci5jb20vbWNwIn0=`
+
+Codex CLI, Cursor IDE, Pi, upgrade and uninstall: [docs/install.md](docs/install.md). The guide also covers [installing the Lead add-on](docs/install.md#add-on-lead-session-orchestrator).
+
+The npm release check installs the tagged version in a clean Node.js 24 environment and exercises the shipped Bash guard. [Public check runs](https://github.com/Kanevry/session-orchestrator/actions/workflows/publish.yml)
+
+For releases published by the trusted workflow, the version's npm page links to the source commit and build workflow under Provenance. [npm package](https://www.npmjs.com/package/session-orchestrator)
+
+**[Website](https://session-orchestrator.com)** ([Deutsch](https://session-orchestrator.com/de)) · **[Commands](https://session-orchestrator.com/commands)** · **[User guide](docs/USER-GUIDE.md)** · [Changelog](https://github.com/Kanevry/session-orchestrator/blob/main/CHANGELOG.md)
+
+> **Beta:** 15 free seats in the agenticbuilders Pass for Session Orchestrator users. You learn to get real work done with Claude Code and agents. In return you tell me for 14 days what helped. Want a seat? [agenticbuilders.at/so](https://agenticbuilders.at/so?utm_source=session-orchestrator&utm_medium=readme#beta)
+
+## How it works
+
+- **`/session`** reads your repository, your open issues and the last session, proposes what to work on, and waits for your correction. Nothing changes in your code until you agree.
+- **`/go`** runs the agreed work in waves: rounds of parallel agents, each with its own list of files. Your tests and typecheck run after each wave; failures become fix tasks for the next one.
+- **`/close`** runs the full check (test, typecheck and lint), checks every planned item against what happened, commits, and files the rest as GitLab or GitHub issues.
+
+| Without it | With it |
+|---|---|
+| You paste your working rules into every session | `/session` reads git, issues and the last session first |
+| Two agents edit the same file | Each agent gets a declared file list; overlaps are rejected |
+| "Done" before the tests ran | Tests and typecheck run after each wave |
+| A crash loses the plan | Progress is written down after each wave; the next `/session` offers to resume |
 
 ## First session
 
-1. **Run `/bootstrap --fast --no-interview` once in your project.** It writes `.orchestrator/bootstrap.lock` and a Session Config into your instruction file (`CLAUDE.md` on Claude Code and Cursor, `AGENTS.md` on Codex CLI and Pi).
-2. **Set the three gate commands** in that Session Config to what your project actually uses:
+1. **Run `/bootstrap --fast --no-interview` once in your project.** It adds a short Session Config block to your instruction file (`CLAUDE.md` or `AGENTS.md`).
+2. **Set the three check commands** in that block to what your project uses, for example `test-command: npm test`, `typecheck-command: npm run typecheck`, `lint-command: npm run lint`. Every other key is optional ([reference](docs/session-config-reference.md)).
+3. **Run `/session feature`** and describe the task. Correct the proposed scope, then run **`/go`** and, when the work is done, **`/close`**.
 
-   ```yaml
-   test-command: npm test
-   typecheck-command: npm run typecheck
-   lint-command: npm run lint
-   ```
+On Codex and in headless Claude Code (`claude -p`) some command names differ: [Codex](docs/codex-setup.md#usage) · [headless](docs/install.md#headless-claude-code-claude--p-two-commands-need-the-namespaced-form).
 
-   Every other key is optional: [template](docs/session-config-template.md) · [reference](docs/session-config-reference.md).
-3. **Run `/session feature`** and describe the task. The agent reads the repository and presents a scope. Correct it, then run **`/go`** and, when the work is done, **`/close`**.
+## What do you want to do?
 
-On Codex the commands are `$session-orchestrator:bootstrap`, `$session-orchestrator:session feature`, `$session-orchestrator:go` and `$session-orchestrator:close` ([Codex usage](docs/codex-setup.md#usage)). In headless Claude Code (`claude -p`), use `/session-orchestrator:session` and `/session-orchestrator:plan`; the bare names are reserved there.
+| Situation | Type | You get |
+|---|---|---|
+| A new project idea | `/plan new` | Research, decisions, a PRD and issues (works out of the box; uses your [baseline](docs/USER-GUIDE.md#plan-mode) when configured) |
+| A feature that is not clear yet | `/plan feature` | A bounded plan with acceptance criteria |
+| A feature that is clear | `/session feature`, then `/go`, then `/close` | The agreed change, checked, committed, leftovers as issues |
+| A big or unclear change | `/session deep` | It looks first, then builds |
+| Tidy up | `/session housekeeping` | A short maintenance pass |
+| Issues an agent could not start from | `/backlog` | A check of your GitLab issues (labels, readiness, size, dependencies) and fixes you approve |
+| Look back on a phase | `/plan retro` | What worked, what to change |
+| The same mistakes keep coming back | `/evolve`, then `/reconcile` | Lessons you approve become rules |
 
-## What you get
+[All 34 commands by situation](https://session-orchestrator.com/commands)
 
-- **Know what to work on.** `/session` starts from git, open issues, recent commits and the last session record, and recommends one scope. `/plan`, `/brainstorm` and `/grill` help while an idea is still vague.
-- **Errors stop at the next check.** Each wave is checked with your tests and typecheck; lint and the full suite run before the commit. `/debug` looks for the root cause before a fix.
-- **Agents keep to their files.** Overlapping file lists are rejected before dispatch. A guard blocks 12 destructive command patterns (hard reset, `rm -rf`, force-push, `DROP TABLE`, …) and warns on 4.
-- **Pick up where you stopped.** A crash or a second session in the same folder does not cost you the work: `STATE.md` and a heartbeat lock keep the thread.
-- **It learns from your sessions, with your approval.** `/evolve` proposes learnings with a confidence score and `/reconcile` drafts rules from them; you approve or delete each one.
-- **Audit and test on demand.** `/test` drives web and macOS flows end to end, `/ux-grill` audits a running web app, `/repo-audit` and `/harness-audit` score a repository, `/test-audit` removes tests that catch nothing.
-- **Longer runs.** `/autopilot` chains sessions and stops on any of 10 kill-switches; `/dispatcher` and `/portfolio` work across repositories.
+The destructive-command guard has 18 rules. When its hook is active, 14 rules block a command and 4 issue a warning.
 
-Every skill, command, agent and hook: [docs/components.md](docs/components.md).
+## It learns, with your yes
 
-## Platform support
+`/evolve` suggests lessons from your own session records; `/reconcile` turns the ones you approve into rule files that later sessions load. It never trains a model and never changes itself without your approval ([how it works](docs/USER-GUIDE.md#17-cross-session-learning)).
 
-| | Claude Code | Codex CLI | Cursor IDE | Pi |
-|---|---|---|---|---|
-| Commands | Native slash commands | Skills (`$session-orchestrator:<name>`) | Native slash commands | Prompt templates |
-| Parallel agents | Yes | Yes | One after another | One after another |
-| Destructive-command guard | Hook | Hook | Bridge for supported commands | Bridge for supported commands |
-| File-scope guard | Hook (blocks in `strict`) | Instructions only | Bridge (blocks in `strict`) | Bridge (blocks in `strict`) |
-| Quality gates | Full | Full | Full | Full |
+## Next step
 
-All four share the same skills, commands and scripts; only the hooks differ, because each harness fires different events. Codex edits files through `apply_patch`, which the scope guard does not read ([why](docs/codex-setup.md#which-pretooluse-guards-run-on-codex--the-reason-corrected)). Event-coverage limits: [Cursor](docs/cursor-setup.md), [Pi](docs/pi-setup.md).
+- Plan your first session with the [free starter course for Session Orchestrator users](https://agenticbuilders.at/so?utm_source=session-orchestrator&utm_medium=readme).
+- Run several sessions with [lead-session-orchestrator](https://session-orchestrator.com/lead?utm_source=session-orchestrator&utm_medium=readme). This separate npm package puts the sessions in order and collects their questions in one queue for you.
 
-## Recent highlights (v5.13.0)
+---
 
-Highlights of the v5.13.0 line:
+[User guide](docs/USER-GUIDE.md) · [Install](docs/install.md) · [Components](docs/components.md) · [Telemetry](docs/telemetry.md) (off unless you turn it on) · [Contributing](https://github.com/Kanevry/session-orchestrator/blob/main/CONTRIBUTING.md) · [Security](SECURITY.md) · [Issues](https://github.com/Kanevry/session-orchestrator/issues) · [MIT](LICENSE) · [Privacy](https://session-orchestrator.com/datenschutz) · [npm](https://www.npmjs.com/package/session-orchestrator) · [All docs](docs/README.md)
 
-- **so-hud guards the session.** The optional mod refuses commands that would print a secret and asks before pushes to `main`, merges, releases, publishes and deploys.
-- **Every agent names its model and effort.** No agent inherits the session model any more. On Codex the agents use `gpt-6.1-sol`; change the `model` line in `.codex-plugin/agents/*.toml` if you have no access to it.
-- **Pre-push on a merge-request branch** runs a local partial gate when no remote host is free; main and tags keep the full gate.
-- **Learnings from a second host** go to a separate inbox file, so two machines no longer rewrite the same `learnings.jsonl`.
-
-Everything else: [CHANGELOG.md](CHANGELOG.md).
-
-## Documentation
-
-- [User guide](docs/USER-GUIDE.md): a walkthrough of one session, config, troubleshooting, FAQ
-- [Install, upgrade, uninstall](docs/install.md) · [Components and design choices](docs/components.md) · [Telemetry](docs/telemetry.md) (off unless you turn it on)
-- [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [All docs](docs/README.md)
-
-Running several sessions across repositories? The sibling project [lead-session-orchestrator](https://session-orchestrator.com/lead) coordinates them: who runs next, one queue for your decisions, one stop for everything.
-
-## Support
-
-Provided as-is: a community project with best-effort maintenance and no SLA. Questions, ideas and bugs go to [Issues](https://github.com/Kanevry/session-orchestrator/issues). Independent, and not affiliated with or endorsed by Anthropic, OpenAI or Cursor.
-
-The method behind it is taught at [agenticbuilders.at](https://agenticbuilders.at); the plugin is free and does not need the courses.
-
-## License
-
-[MIT](LICENSE) · [Privacy policy](https://session-orchestrator.com/datenschutz) · [npm](https://www.npmjs.com/package/session-orchestrator)
+Provided as-is: a community project maintained by one person, with no SLA. Independent, and not affiliated with or endorsed by Anthropic, OpenAI or Cursor. The method is taught at [agenticbuilders.at](https://agenticbuilders.at/?utm_source=session-orchestrator&utm_medium=readme); the plugin is free and does not need the courses.

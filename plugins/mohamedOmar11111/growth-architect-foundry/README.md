@@ -1,6 +1,8 @@
 # The Foundry
 ### The multi-agent growth kernel for agencies — now a Claude Code plugin
 
+**Website:** https://mohamedomar11111.github.io/growth-architect-foundry/ (English and Arabic)
+
 [![Kernel-Guard](https://github.com/mohamedOmar11111/growth-architect-foundry/actions/workflows/kernel-guard.yml/badge.svg)](https://github.com/mohamedOmar11111/growth-architect-foundry/actions/workflows/kernel-guard.yml)
 [![Code-Quality-Guard](https://github.com/mohamedOmar11111/growth-architect-foundry/actions/workflows/pylint.yml/badge.svg)](https://github.com/mohamedOmar11111/growth-architect-foundry/actions/workflows/pylint.yml)
 
@@ -39,7 +41,7 @@ Slash commands: `/foundry:init`, `doctor`, `audit`, `diagnose`, `report`, `live`
   <img src="./assets/readme/foundry-engine-vs-workspace.svg" width="100%"
        alt="Foundry layout: the read-only engine and tenant template on the left, replaced on plugin update; paths.py sends reports, logs and client folders to your own workspace on the right.">
 </p>
-The full 23+ command surface is available through the skill.
+The full 31-command surface is available through the skill.
 
 ### Works with any coding agent
 
@@ -54,6 +56,7 @@ follows those conventions.
 | Freebuff / Codebuff | same installer (they read `.agents/skills/`) |
 | Cursor, others reading `AGENTS.md` | same installer (adds a managed block to your `AGENTS.md`; Cursor also has `.cursor/rules/`) |
 | ChatGPT (web) | build the Custom GPT pack, see below |
+| claude.ai (web/desktop) | `python scripts/build_claude_web_pack.py`, then Customize, Plugins, Upload plugin (offline: no live ad accounts) |
 | Plain terminal / API key only | `python foundry.py account audit --client Aurora_Skincare`, or `python core/engine/agent_shim.py content-engine --task "..."` |
 
 `install_agent.py --scope user` installs the skill for every project. It copies files (no symlinks, works on
@@ -139,7 +142,7 @@ Never auto-approve `live pause` or `live budget`.
 
 ---
 
-## Commands (23)
+## Commands (31)
 
 ### Account
 | Command | Arabic trigger | Output |
@@ -155,9 +158,10 @@ Never auto-approve `live pause` or `live budget`.
 | `foundry economics cod --spend 20000 --orders 400 ...` | — | Real ROAS + profit verdict |
 | `foundry economics learning --cpa 120` | — | Budget to exit learning |
 | `foundry economics vat --budget 10000 --country SA` | — | VAT split by MENA country |
+| `foundry economics leadgen --deal-value ... --close-rate ...` | — | Break-even CPL and CPQL for lead-gen and WhatsApp funnels |
 
 ### Campaigns / Content / Tracking / Leads / Creative / Competitive / Seasonal / Forecast / Ops / Tenants
-14 more verbs covering campaign visibility, content pipeline, tracking readiness, lead scoring, creative hooks/angles, competitive positioning, MENA seasonal planning, budget forecasting, engine health, and multi-tenant management. See `skills/growth-architect-foundry/SKILL.md` for the full roster.
+23 more verbs covering campaign visibility (including `campaigns import` for CSV exports with no API access), live pull/optimize/pause/budget, setup, content pipeline, content pipeline, tracking readiness, lead scoring, creative hooks/angles, competitive positioning, MENA seasonal planning, budget forecasting, engine health, and multi-tenant management. See `skills/growth-architect-foundry/SKILL.md` for the full roster.
 
 ---
 
@@ -171,7 +175,7 @@ Never auto-approve `live pause` or `live budget`.
 - Runs all 31 commands against the demo tenant
 - Pins the calculator's money math to hand-computed values
 
-13+ checks, pass/fail per check, final tally. Same test CI runs on every push.
+12 checks, pass/fail per check, final tally. Same test CI runs on every push.
 
 ---
 
@@ -188,8 +192,8 @@ Never auto-approve `live pause` or `live budget`.
 
 ## Agents & Skills
 
-- **`01_Context_Vault/Agents/`** — 67 agent definitions across marketing, engineering, design, product, testing, and support. Full social media squad: Twitter/X, LinkedIn, Instagram, TikTok, Reddit.
-- **`01_Context_Vault/Skills/diagram-design/`** — 38 HTML/SVG diagram primitives.
+- **`01_Context_Vault/Agents/`** — 61 agent definitions across marketing, engineering, design, product, testing, and support. Full social media squad: Twitter/X, LinkedIn, Instagram, TikTok, Reddit.
+- **`01_Context_Vault/Skills/diagram-design/`** — 40 HTML/SVG diagram types.
 - **`01_Context_Vault/Protocols/*/SKILL.md`** — operating procedures, not just personas.
 
 ---

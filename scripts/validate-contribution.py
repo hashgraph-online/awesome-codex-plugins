@@ -228,15 +228,37 @@ def current_readme_section(readme_lines: list[str], line_number: int) -> str:
 
 
 def get_new_readme_entries_from_diff(diff: str, base_readme: str, head_readme: str) -> list[Contribution]:
-    """Find newly added Community Plugins entries in a README diff."""
+    """Find new or updated Community Plugins rows in a README diff."""
 
     if not diff:
         return []
 
-    base_urls = {
-        normalize_url(match.group(2))
-        for match in README_ENTRY_RE.finditer(base_readme)
-    }
+    # Scan new or revised listing rows, including version/description updates
+    # to an existing source URL. Identical lines merely moved in the README
+    # do not represent a new source revision and must not trigger a rescan.
+    # Compare only with existing Community Plugins entries. A listing moved
+    # here from another README section must still receive a centralized scan.
+    base_entries: set[tuple[str, str, str]] = set()
+    base_local_lines: set[str] = set()
+    base_section = ""
+    for base_line in base_readme.splitlines():
+        heading = re.match(r"^##\s+(.+?)\s*$", base_line)
+        if heading:
+            base_section = heading.group(1).strip()
+            continue
+        if base_section != "Community Plugins":
+            continue
+        if base_line.strip().startswith("- "):
+            base_local_lines.add(base_line.strip())
+        base_match = README_ENTRY_RE.match(base_line.strip())
+        if base_match:
+            base_entries.add(
+                (
+                    base_match.group(1).strip(),
+                    normalize_url(base_match.group(2)),
+                    base_match.group(6).strip(),
+                )
+            )
     readme_lines = head_readme.splitlines()
 
     entries: list[Contribution] = []
@@ -254,11 +276,17 @@ def get_new_readme_entries_from_diff(diff: str, base_readme: str, head_readme: s
             in_community_plugins = (
                 current_readme_section(readme_lines, added_line_number) == "Community Plugins"
             )
-            if in_community_plugins and content.strip().startswith("- ") and not match:
+            if (
+                in_community_plugins
+                and content.strip().startswith("- ")
+                and not match
+                and content.strip() not in base_local_lines
+            ):
                 invalid_entries.append(f"line {added_line_number}: {content.strip()}")
             if match and in_community_plugins:
                 url = normalize_url(match.group(2))
-                if url not in base_urls and url not in seen_urls:
+                entry_identity = (match.group(1).strip(), url, match.group(6).strip())
+                if entry_identity not in base_entries and url not in seen_urls:
                     seen_urls.add(url)
                     entries.append(
                         Contribution(
@@ -288,7 +316,7 @@ def get_new_readme_entries_from_diff(diff: str, base_readme: str, head_readme: s
 
 
 def get_new_readme_entries(base_ref: str) -> list[Contribution]:
-    """Find newly added Community Plugins entries in the local README diff."""
+    """Find new or updated Community Plugins rows in the local README diff."""
 
     diff = git("diff", base_ref, "--", "README.md")
     if not diff or not README_PATH.exists():
@@ -502,6 +530,10 @@ def list_open_pull_requests(repository: str, pull_request_number: int | None) ->
     for payload in payloads:
         if not isinstance(payload, dict):
             continue
+        # A manually dispatched number can name a closed or merged pull request;
+        # skip it so the gate never posts to a pull request that is no longer open.
+        if payload.get("state", "open") != "open":
+            continue
         number = payload.get("number")
         title = payload.get("title")
         head = payload.get("head")
@@ -544,7 +576,7 @@ def list_open_pull_requests(repository: str, pull_request_number: int | None) ->
 
 
 def entries_for_open_pull_request(repository: str, pull_request: OpenPullRequest) -> list[Contribution]:
-    """Extract new Community Plugin entries from a PR's exact base/head refs."""
+    """Extract new or updated Community Plugin rows from exact PR refs."""
 
     head_owner = pull_request.head_repository.split("/", maxsplit=1)[0]
     compare_ref = quote(
@@ -649,7 +681,7 @@ def scan_open_pull_requests(
                 report_lines.append(f"  - `{contribution}`: **FAIL** — {error}")
                 continue
 
-            contribution_row = {"owner": entry.owner, "repo": entry.repo}
+            contribution_row = {"owner": entry.owner, "repo": entry.repo, "name": entry.display_name}
             if entry.source_ref:
                 contribution_row["ref"] = entry.source_ref
             scanner_contributions.append(contribution_row)
@@ -719,7 +751,7 @@ def write_matrix(path: Path, entries: list[Contribution]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     matrix = []
     for entry in entries:
-        contribution = {"owner": entry.owner, "repo": entry.repo}
+        contribution = {"owner": entry.owner, "repo": entry.repo, "name": entry.display_name}
         if entry.source_ref:
             contribution["ref"] = entry.source_ref
         matrix.append(contribution)

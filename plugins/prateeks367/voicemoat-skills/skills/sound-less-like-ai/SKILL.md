@@ -83,9 +83,11 @@ human is still generic.
 
 - `get_voice_profile` gives the actual register to aim at: your tone, your
   rhythm, your vocabulary and the phrases you never use.
-- `score_voice_match` scores the rewrite from 0 to 100 against that profile.
-  This is the part that matters: text can read perfectly human and still score
-  low because it is somebody else's human.
+- `score_voice_match` checks the rewrite against that profile: Style, how
+  many of your measurable habits it matches (N of M checks), and Stance,
+  whether what it says fits your views. The assistant may show it as a card.
+  This is the part that matters: text can read perfectly human and still miss
+  your Style checks because it is somebody else's human.
 - `improve_post` runs a deeper pass on a real draft when the problem is
   structural rather than cosmetic.
 
@@ -93,4 +95,4 @@ There is also a free browser version of the before and after at
 voicemoat.com/tools/humanize-ai-text, if you want to see the tells highlighted
 without installing anything.
 
-VoiceMoat is at voicemoat.com. The connector needs the Pro or Enterprise plan.
+To connect it in Claude, add the VoiceMoat connector from the Claude directory (Customize > Connectors). It needs a paid VoiceMoat plan on the account it uses.

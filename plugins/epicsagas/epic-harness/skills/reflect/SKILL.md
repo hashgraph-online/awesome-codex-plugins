@@ -34,8 +34,8 @@ epic reflect --context 30 > /tmp/reflect_ctx.json
 
 Fallback if subcommand fails:
 ```bash
-echo "obs_files: $(ls "$HARNESS_DIR/obs/" | wc -l)"
-python3 -c "import json; m=json.load(open('$HARNESS_DIR/metrics.json')); print('total_sessions:', m.get('total_sessions',0))"
+echo "obs_files: $(ls "$EPIC_PROJECT_DIR/obs/" | wc -l)"
+python3 -c "import json; m=json.load(open('$EPIC_PROJECT_DIR/metrics.json')); print('total_sessions:', m.get('total_sessions',0))"
 ```
 
 Query memory (if active):
@@ -71,7 +71,7 @@ Scoring:
 Metrics:
 - `evolution_stats.pattern_frequency` — recurring patterns?
 - `evolution_stats.stagnation_count` — stagnant sessions
-- `evolution_stats.trend_last10` — improving/stable/declining distribution
+- `metrics_summary.score_trend_delta` — score trend (positive means improving); `evolution_stats.trend_last10` is null (no stored source)
 - Evolved skills count vs timespan
 
 Scoring:

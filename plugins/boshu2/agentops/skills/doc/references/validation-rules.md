@@ -18,15 +18,18 @@ coverage target, required section list or separate report.
 | Are configuration keys explained? | Compare the selected keys with source and the requested reference. | File presence is not key or entity coverage. |
 
 Use caller-supplied acceptance thresholds when they exist. Otherwise report
-observed checks and gaps without inventing a percentage target. For entity
-discovery and status handling, see [code/API guidance](default-mode.md).
+observed checks and gaps without inventing a percentage target. For each
+selected entity, distinguish verified documentation, a verified gap and unknown
+or unexamined status; a Python declaration line alone does not show its
+docstring, and doc-file presence is not an entity count.
 
 ## Informational documents
 
 Use an existing validator where available, or inspect the selected files
-directly. `skills/doc/scripts/audit-oss-docs.sh` checks doc-file presence for an
-OSS pack; its counts do not measure API entities, link validity or semantic
-accuracy. No standalone link/orphan validator ships with this skill.
+directly. This skill's `scripts/audit-oss-docs.sh`, run with the audited
+repository as the working directory (see [OSS pack](oss-pack.md#audit-and-project-type)),
+checks doc-file presence for an OSS pack; its counts do not measure API
+entities, link validity or semantic accuracy. No standalone link/orphan validator ships with this skill.
 
 For a requested broader audit, define its file set and check relevant items:
 
@@ -82,7 +85,7 @@ another owner's state.
 | A feature is deployed or running | Read authorized native deployment state; a declaration or template alone is insufficient. |
 | A configuration value is the default | Compare with the versioned configuration source. |
 | A status observation is current | State when and against which source it was observed; use an existing freshness requirement if one applies. |
-| A change landed, merged or is fixed | Read through an authorized interface whether the pull request merged with the default branch as its base, or check that the upstream default branch reaches the fix; where squash or rebase broke ancestry, compare content (see [Reality Check](../../reality-check/SKILL.md)). A local checkout may predate the merge. When neither is possible, date the claim and say it was not verified. |
+| A change landed, merged or is fixed | Read through an authorized interface whether the pull request merged with the default branch as its base, or check that the upstream default branch reaches the fix; where squash or rebase broke ancestry, compare content (see [Research's claimed-state audit](../../research/SKILL.md#claimed-state-audit)). A local checkout may predate the merge. When neither is possible, date the claim and say it was not verified. |
 
 For status prose, distinguish observed, planned and unverified facts. A date
 records an observation, not a universal validity period. There is no generic

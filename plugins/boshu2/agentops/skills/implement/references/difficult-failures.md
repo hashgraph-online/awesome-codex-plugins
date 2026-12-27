@@ -1,16 +1,35 @@
 # Difficult failures
 
-Use the matching experiment only when an unexplained symptom suggests varying
-conditions, leaked state or concurrent access, is a regression from a known-good
-state, crosses components or survives repeated disproved causes. These
-experiments support Implement's existing cause, prediction, discriminating
-check and original scenario loop; they add no phase or obligation to an
-ordinary known repair.
+Start an unexplained failure with the diagnosis loop. Add the matching
+experiment below only when the symptom suggests varying conditions, leaked
+state or concurrent access, is a regression from a known-good state, crosses
+components or survives repeated disproved causes. The experiments support that
+loop; they add no phase or obligation to an ordinary known repair.
+
+## Diagnosis loop
+
+First get one command that fails on the reported symptom: an existing failing
+test, a request or CLI call compared with its expected output, a replayed
+input or a throwaway harness. Build it before theorising about a cause; if it
+cannot be built, say so and leave the cause unproven. Then reduce the
+reproduction. Confirm the
+failing run executes the code you think: revision and local edits, a fresh build
+rather than a stale artifact or installed binary, the resolved runtime and
+dependency versions, and required environment values. Ground the leading cause
+in an observation, not in how the code reads, and name its strongest rival.
+State one causal prediction, test it with a check the two causes predict
+differently, and repair the cause supported by the result. Change one thing per
+probe; when a prediction fails, revert that change, name what ruled the cause
+out and form a different cause, not a variant of it. Rerun the original
+scenario. Do not keep collecting hypotheses after the cause is understood. This
+loop is informed by [Matt Pocock's engineering skills](https://github.com/mattpocock/skills).
 
 ## Preserve the reported failure
 
 Keep the observed trigger, wrong result and relevant conditions available.
 Reduce inputs or setup safely, retaining the same symptom and accepted behavior.
+Reduction is finished when removing any remaining element makes the failure
+disappear.
 A smaller case that fails for a different reason does not reproduce the report.
 Use isolated test data; reproduction does not authorize destructive operations
 or instrumentation in a live service.
@@ -94,6 +113,8 @@ suspected dependency and asserts the original promised result.
 When repetition is useful, state the conditions, sample count and observed
 failures for each comparison. Choose the observation effort for the uncertainty
 and actual remaining bounds, without imposing a universal repetition count.
+When a failure is too rare to test a prediction against, first change
+conditions until it fails more often.
 Preserve adverse observations rather than discarding them until a run passes.
 
 Example: a reservation sometimes remains active after its deadline. Control the

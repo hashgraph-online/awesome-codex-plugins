@@ -2,10 +2,10 @@
 
 # FXMacroData
 
-Official economic data, release calendars and currency research with source-linked charts and histories.
+Official economic data, release calendars and actual release times, with source-linked charts, release replays and FX backtests.
 
-Research macroeconomic releases in Claude using data from central banks,
-statistical agencies and other official publishers. Keep the observation period,
+Research macroeconomic releases in Claude for more than 60 currencies, using
+data from central banks, statistical agencies and other official publishers. Keep the observation period,
 unit, source and revision context beside each result.
 
 ## What you can do
@@ -13,14 +13,15 @@ unit, source and revision context beside each result.
 - **Prepare a macro brief.** Review inflation, interest rates, employment and growth with source references.
 - **Plan around releases.** Find confirmed economic release schedules in your timezone.
 - **Compare currency drivers.** Bring policy rates, FX reference data, positioning and commodities into a research question where your access permits.
+- **See when data really came out.** Actual publication times are kept separate from the schedule and from later revisions.
+- **Test an idea.** Replay how a pair moved after past releases, or run a historical spot FX backtest on rate-differential or momentum signals with costs included.
 - **Explore the evidence.** Use interactive charts in compatible Claude surfaces, with structured tables when a chart cannot render.
 
-The connection discovers the server's full tool set. It covers catalogue and
-coverage metadata; macro histories and revisions; current and historical release
-calendars; forecast coverage and predictions; official news; FX reference data,
-curves and differentials; market sessions; COT positioning; commodities;
-financial prices; official dataset families; seasonality; and research tasks.
-Protected tools follow your account's entitlements. See the complete
+The plugin covers catalogue and coverage metadata; macro histories and revisions;
+current and historical release calendars; release predictions; official news;
+FX rates, curves and differentials; market sessions; COT positioning; commodities;
+official datasets; organisation profiles; seasonality; and historical release
+replays and backtests. Protected tools follow your account's entitlements. See the
 [tool and workflow reference](CONNECTORS.md) for supported operations and
 transport limitations.
 
@@ -32,8 +33,8 @@ Connect the FXMacroData connector when prompted.
 Start with:
 
 - "What US economic releases are scheduled this week? Show them in Australia/Sydney time."
-- "Show recent US inflation observations with their units and official sources."
-- "Compare the latest available Australian and US inflation observations. Keep their reference periods clear."
+- "What was the latest US CPI reading, and when was it actually published?"
+- "Build a US macro briefing: rates, inflation, jobs and the releases due next."
 
 The public USD baseline works without an FXMacroData account or API key, within
 the current public history window and release delay. Other currencies, older
@@ -58,9 +59,13 @@ FXMacroData account through the host's OAuth flow when needed.
 
 ## Data and access
 
-The plugin connects to the hosted read-only MCP server at
-`https://mcp.fxmacrodata.com/mcp`. It cannot place trades or change accounts.
-Account credentials belong in the host's connection flow, never in a prompt.
+The plugin connects to the hosted MCP server at
+`https://mcp.fxmacrodata.com/mcp`. All documented plugin workflows are read-only
+macroeconomic and FX research tools. No tool places live orders, moves money or
+changes account settings. Account credentials belong in the host's connection flow,
+never in a prompt.
+
+Privacy policy: https://fxmacrodata.com/privacy
 
 Returned observations retain their units, periods and source references.
 Current histories can contain later revisions. Scheduled release times are
@@ -76,7 +81,7 @@ FX reference rates are reference data rather than executable trading quotes.
 - [Privacy policy](https://fxmacrodata.com/privacy?utm_source=github&utm_medium=referral&utm_campaign=claude_plugin&utm_content=readme_privacy)
 - [Terms of service](https://fxmacrodata.com/terms?utm_source=github&utm_medium=referral&utm_campaign=claude_plugin&utm_content=readme_terms)
 
-This repository also includes the existing Codex-compatible plugin manifest.
+This repository also includes a Codex-compatible plugin manifest.
 
 ## License
 

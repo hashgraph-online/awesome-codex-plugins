@@ -1,0 +1,20 @@
+{
+  "name": "ordewell",
+  "interface": {
+    "displayName": "Ordewell"
+  },
+  "plugins": [
+    {
+      "name": "ordewell",
+      "source": {
+        "source": "local",
+        "path": "./"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    }
+  ]
+}

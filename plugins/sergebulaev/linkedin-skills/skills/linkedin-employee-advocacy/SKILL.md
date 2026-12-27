@@ -1,11 +1,25 @@
 ---
 name: linkedin-employee-advocacy
 description: "Stand up and run a LinkedIn employee advocacy program for a marketing or sales team. Covers 14-day launch playbook, brand-guideline governance, per-post time budget, cadence benchmarks, and team ROI (reach, engagement, pipeline). Triggers on \"employee advocacy\", \"get the team posting\", \"scale LinkedIn across team\", \"advocacy ROI\". Not for planning one person's own calendar (use linkedin-content-planner)."
+license: MIT
+metadata:
+  author: Sergey Bulaev
 ---
 
 # LinkedIn Employee Advocacy
 
 Stand up a marketing-team LinkedIn advocacy program that scales without killing authenticity. Employee posts get **8x more engagement** than brand-page posts — this skill operationalizes that advantage.
+
+## Before you start
+
+These files are part of this skill, not background. Read them before the
+first draft (paths are from this skill's folder; in a Claude Code plugin the
+bundle root is `${CLAUDE_PLUGIN_ROOT}`):
+
+- `../../references/voice-rules.md`: the voice rules every draft follows.
+- `../../references/operating-rules.md`: the approval flow, how to run the
+  bundle's code, known gotchas.
+- `../../references/precedence.md`: which rule wins when two disagree.
 
 ## When to use
 
@@ -40,10 +54,9 @@ Stand up a marketing-team LinkedIn advocacy program that scales without killing 
 ## Benchmarks
 
 - **Launch target:** team posting within **14 days**
-- **Active team size benchmark:** 8-11 members
-- **Output benchmark:** 70+ posts/week (at 8 members) or 3-5 posts/member/week
+- **Output benchmark:** 3-5 posts/member/week for the active core
 - **Per-post time budget:** 5 minutes
-- **Team touchpoint math:** 11 people × 3 posts/week × 300 min impressions = **40,000 monthly touchpoints** baseline
+- **Team reach math (per week):** members × posts/week × each member's median impressions per post. Use the team's own medians after the first month, not another company's numbers
 - **Employee vs. brand page:** 8x more engagement, 6-8x more reach on personal posts
 
 ## 14-day launch playbook

@@ -14,7 +14,7 @@ you"}}**
 ## Part 1 — What you remember and what you can use
 
 {{Prerequisite probes: recall + near-transfer PAIRS, one concept per item, per
-references/diagnostic_design_guide.md §2. Repeat the pair block per concept.}}
+ts/cohort-analyst/references/diagnostic_design_guide.md §2. Repeat the pair block per concept.}}
 
 **{{item_number}}.** {{recall_probe — retrieve the fact/definition/procedure}}
 
@@ -86,8 +86,8 @@ empty decision cell does not ship.}}
 
 ### Open verifications
 
-{{[VERIFY] markers awaiting the professor: misconception sources, domain facts in
-stems — resolve before deployment, or "none"}}
+{{verification items awaiting the professor: misconception sources, domain facts in
+stems — resolve before deployment, or write "none"}}
 
 *🧑 This instrument is student-facing: professor confirms at a checkpoint before it
 goes out (`ts/shared/checkpoint_protocol.md`).*

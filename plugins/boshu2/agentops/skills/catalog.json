@@ -1,51 +1,7 @@
 {
   "schema_version": "3",
-  "skill_count": 32,
+  "skill_count": 28,
   "skills": [
-    {
-      "canonical_status": "canonical",
-      "capabilities": [
-        "role_dispatch",
-        "observe_workers",
-        "handoff",
-        "dispatch_once"
-      ],
-      "consumes": [
-        "explicit-role-packets"
-      ],
-      "context_rel": [
-        {
-          "kind": "customer-of",
-          "with": "codex-exec"
-        },
-        {
-          "kind": "customer-of",
-          "with": "claude-exec"
-        }
-      ],
-      "dependencies": [],
-      "description": "Dispatch independent tasks to parallel workers or subagents without write collisions. Use when: running or planning agents in parallel, even two; check scopes before any launch.",
-      "disposition": "keep_optional_adapter",
-      "effects": [
-        "manage_runtime_sessions",
-        "invoke_selected_executor"
-      ],
-      "graph_root": false,
-      "hexagonal_role": "supporting",
-      "name": "agent-native",
-      "practices": [
-        "team-topologies",
-        "design-by-contract"
-      ],
-      "produces": [
-        "runtime-evidence",
-        "worker-handoff",
-        "per-packet-results"
-      ],
-      "references_count": 6,
-      "tier": "meta",
-      "user_invocable": true
-    },
     {
       "canonical_status": "canonical",
       "capabilities": [
@@ -215,7 +171,7 @@
       ],
       "context_rel": [],
       "dependencies": [],
-      "description": "Compare independent opinions from several models or contexts without inflating agreement. Use when: wanting a second opinion or debate, or summarizing several reviewers' results.",
+      "description": "Compare independent opinions from models or contexts without inflating agreement. Use when: wanting several opinions or a debate, or summarizing several reviewers' results.",
       "disposition": "keep_strategy",
       "effects": [
         "write_advisory_council_report"
@@ -251,7 +207,7 @@
         }
       ],
       "dependencies": [],
-      "description": "Draft or lint a bounded long-running goal prompt with a finish line and hard limits. Use when: selected by name; one change goes to Plan.",
+      "description": "Draft or lint a bounded long-running goal prompt with a finish line and hard limits. Use when: asked to craft or lint a goal (a /goal prompt); one change goes to Plan.",
       "disposition": "keep_strategy",
       "effects": [],
       "graph_root": false,
@@ -281,7 +237,7 @@
       ],
       "context_rel": [],
       "dependencies": [],
-      "description": "Write source-checked docs, READMEs, change descriptions, handoffs and questionnaires. Use when: documenting a change, leaving or resuming a handoff, or drafting questions for someone other than the caller.",
+      "description": "Write source-checked docs, READMEs, change descriptions and handoffs. Use when: documenting a change, leaving or resuming a handoff, or drafting a questionnaire for someone else.",
       "disposition": "keep_specialist",
       "effects": [
         "write_documentation",
@@ -300,7 +256,7 @@
         "documentation",
         "session-handoff"
       ],
-      "references_count": 19,
+      "references_count": 10,
       "tier": "product",
       "user_invocable": true
     },
@@ -418,7 +374,7 @@
         "idea-portfolio.v1",
         "idea-challenge.v1"
       ],
-      "references_count": 3,
+      "references_count": 4,
       "tier": "execution",
       "user_invocable": true
     },
@@ -436,7 +392,7 @@
         }
       ],
       "dependencies": [],
-      "description": "Change or repair code, config or services without weakening tests; report what ran and what did not. Use when: implementing a change or fixing a defect.",
+      "description": "Make the code change a ticket or bug report asks for, then prove it with the repo's own checks. Use when: told to fix, change or build something, such as \"fix this bug\".",
       "disposition": "keep",
       "effects": [
         "modify_declared_subject",
@@ -453,7 +409,7 @@
       "produces": [
         "subject-manifest.v1"
       ],
-      "references_count": 5,
+      "references_count": 4,
       "tier": "execution",
       "user_invocable": true
     },
@@ -476,7 +432,7 @@
         }
       ],
       "dependencies": [],
-      "description": "Interview you one question at a time, each choice with a recommendation, to settle a big outcome before agents work alone. Use when: selected by name.",
+      "description": "Interview you one question at a time, each choice with a recommendation, to settle a big outcome before agents work alone. Use when: asked to interview you about a goal or plan.",
       "disposition": "keep_strategy",
       "effects": [
         "update_intent_source"
@@ -581,33 +537,55 @@
       "capabilities": [
         "coordinate_native_work",
         "recover_assignments",
-        "reconcile_feedback"
+        "reconcile_feedback",
+        "role_dispatch",
+        "observe_workers",
+        "dispatch_once"
       ],
       "consumes": [
         "accepted-intent",
         "native-work-state",
-        "candidate-evidence"
+        "candidate-evidence",
+        "explicit-role-packets"
       ],
-      "context_rel": [],
+      "context_rel": [
+        {
+          "kind": "customer-of",
+          "with": "codex-exec"
+        },
+        {
+          "kind": "customer-of",
+          "with": "claude-exec"
+        },
+        {
+          "kind": "customer-of",
+          "with": "agy-native"
+        }
+      ],
       "dependencies": [],
-      "description": "Coordinate several workers: what idle agents do next, which finished work gets checked first, how to recover a dead one. Use when: managing multiple agents.",
+      "description": "Dispatch parallel workers without write collisions and decide what idle or finished ones do next. Use when: managing agents, or running or planning agents in parallel, even two.",
       "disposition": "keep",
       "effects": [
         "dispatch_authorized_workers",
-        "update_native_handoffs"
+        "update_native_handoffs",
+        "manage_runtime_sessions",
+        "invoke_selected_executor"
       ],
       "graph_root": true,
       "hexagonal_role": "supporting",
       "name": "orchestrate",
       "practices": [
         "team-topologies",
-        "evidence-based-engineering"
+        "evidence-based-engineering",
+        "design-by-contract"
       ],
       "produces": [
         "native-handoffs",
-        "reconciled-feedback"
+        "reconciled-feedback",
+        "runtime-evidence",
+        "per-packet-results"
       ],
-      "references_count": 1,
+      "references_count": 6,
       "tier": "execution",
       "user_invocable": true
     },
@@ -636,7 +614,7 @@
         "ddd-bounded-context"
       ],
       "produces": [],
-      "references_count": 4,
+      "references_count": 3,
       "tier": "execution",
       "user_invocable": true
     },
@@ -648,10 +626,10 @@
       "consumes": [],
       "context_rel": [],
       "dependencies": [],
-      "description": "Explain why a change, incident or session went as it did, separating proven causes from coincidence. Use when: a postmortem or retro is selected by name.",
+      "description": "Explain why a change, incident or session went as it did, separating proven causes from coincidence. Use when: asked for a postmortem, retro or root-cause write-up.",
       "disposition": "keep_strategy",
       "effects": [
-        "write_postmortem_report"
+        "write_requested_postmortem_report"
       ],
       "graph_root": false,
       "hexagonal_role": "domain",
@@ -661,9 +639,9 @@
         "lean-startup"
       ],
       "produces": [
-        "postmortem-report.md"
+        "postmortem-analysis"
       ],
-      "references_count": 1,
+      "references_count": 0,
       "tier": "judgment",
       "user_invocable": true
     },
@@ -702,47 +680,6 @@
     {
       "canonical_status": "canonical",
       "capabilities": [
-        "compare_claim_to_evidence",
-        "measure_declared_goals",
-        "report_native_status"
-      ],
-      "consumes": [
-        "caller-question",
-        "native-source-evidence"
-      ],
-      "context_rel": [
-        {
-          "kind": "supplier-to",
-          "with": "plan"
-        }
-      ],
-      "dependencies": [],
-      "description": "Audit claims that work is done or shipped against the diff or repo. Use when: asked whether something really got done, even if it looks obvious.",
-      "disposition": "keep_strategy",
-      "effects": [
-        "write_advisory_gap_report",
-        "write_goal_snapshot",
-        "write_requested_rendered_spec"
-      ],
-      "graph_root": false,
-      "hexagonal_role": "domain",
-      "name": "reality-check",
-      "practices": [
-        "design-by-contract",
-        "evidence-based-engineering"
-      ],
-      "produces": [
-        "reality-check-report.v1",
-        "goal-measurement-report",
-        "native-status-snapshot"
-      ],
-      "references_count": 2,
-      "tier": "judgment",
-      "user_invocable": true
-    },
-    {
-      "canonical_status": "canonical",
-      "capabilities": [
         "refactor"
       ],
       "consumes": [
@@ -766,7 +703,7 @@
       "produces": [
         "code-changes"
       ],
-      "references_count": 2,
+      "references_count": 1,
       "tier": "execution",
       "user_invocable": true
     },
@@ -775,63 +712,49 @@
       "capabilities": [
         "research",
         "codebase_recon",
-        "pattern_mining"
+        "pattern_mining",
+        "compare_claim_to_evidence",
+        "measure_declared_goals",
+        "report_native_status"
       ],
       "consumes": [
-        "research-question"
+        "research-question",
+        "native-source-evidence"
       ],
-      "context_rel": [],
+      "context_rel": [
+        {
+          "kind": "supplier-to",
+          "with": "plan"
+        }
+      ],
       "dependencies": [],
-      "description": "Answer one cited question about code, history, claims or patterns. Use when: asked how it works, why it changed, whether a claim holds or a pattern warrants a rule.",
+      "description": "Answer one cited question on code, history, claims or patterns. Use when: asked how it works, why it changed, if a claim or done/shipped report holds, or a pattern warrants a rule.",
       "disposition": "keep_specialist",
       "effects": [
         "write_research_report",
         "write_recon_pack",
-        "write_pattern_evidence"
+        "write_pattern_evidence",
+        "write_advisory_gap_report",
+        "write_goal_snapshot",
+        "write_requested_rendered_spec"
       ],
       "graph_root": false,
       "hexagonal_role": "driving-adapter",
       "name": "research",
       "practices": [
         "pragmatic-programmer",
-        "ddd-bounded-context"
+        "ddd-bounded-context",
+        "evidence-based-engineering"
       ],
       "produces": [
         "research-report",
         "codebase-recon.v1",
-        "pattern-mining.v1"
+        "pattern-mining.v1",
+        "reality-check-report.v1",
+        "goal-measurement-report",
+        "native-status-snapshot"
       ],
-      "references_count": 4,
-      "tier": "execution",
-      "user_invocable": true
-    },
-    {
-      "canonical_status": "canonical",
-      "capabilities": [
-        "reverse_engineer"
-      ],
-      "consumes": [],
-      "context_rel": [],
-      "dependencies": [],
-      "description": "Tear down a competitor's repo or product into a feature inventory and adoption choices. Use when: comparing us to another tool or asking what to steal.",
-      "disposition": "keep_specialist",
-      "effects": [
-        "clone_upstream_repo",
-        "authorized_binary_execution",
-        "write_teardown_artifacts"
-      ],
-      "graph_root": false,
-      "hexagonal_role": "supporting",
-      "name": "reverse-engineer",
-      "practices": [
-        "legacy-code-seams",
-        "ddd-bounded-context",
-        "adr"
-      ],
-      "produces": [
-        ".agents/scratch/reverse-engineer/*/"
-      ],
-      "references_count": 3,
+      "references_count": 6,
       "tier": "execution",
       "user_invocable": true
     },
@@ -889,22 +812,19 @@
         "implement",
         "validate"
       ],
-      "description": "Drive one accepted change through implementation and checks to done, with one fresh review only where a mistake is costly. Use when: selected by name.",
+      "description": "Drive one accepted change through implementation and checks to done, with one fresh review only where a mistake is costly. Use when: asked to run or orchestrate work through RPI.",
       "disposition": "keep_strategy",
       "effects": [
-        "dispatch_core_phases"
+        "modify_authorized_subject",
+        "dispatch_conditional_validator"
       ],
       "graph_root": true,
       "hexagonal_role": "domain",
       "name": "rpi",
       "practices": [
-        "bdd-gherkin",
-        "tdd",
         "design-by-contract"
       ],
-      "produces": [
-        "rpi-report.v1"
-      ],
+      "produces": [],
       "references_count": 2,
       "tier": "meta",
       "user_invocable": true
@@ -942,7 +862,7 @@
         "suite-summary.json",
         "redteam-results.json"
       ],
-      "references_count": 7,
+      "references_count": 5,
       "tier": "product",
       "user_invocable": true
     },
@@ -980,16 +900,17 @@
         "converted-skill",
         "operationalization-proposal"
       ],
-      "references_count": 11,
+      "references_count": 10,
       "tier": "meta",
       "user_invocable": true
     },
     {
       "canonical_status": "canonical",
       "capabilities": [
-        "author_seeded_probe",
-        "run_probe_tier",
-        "evaluate_skill_decision"
+        "evaluate_skill_decision",
+        "select_skill_measurement",
+        "read_skill_ab_results",
+        "author_seeded_probe"
       ],
       "consumes": [
         "skill-source-package"
@@ -1005,7 +926,7 @@
       "disposition": "keep_specialist",
       "effects": [
         "write_probe_package",
-        "dispatch_probe_producer"
+        "dispatch_authorized_trials"
       ],
       "graph_root": false,
       "hexagonal_role": "supporting",
@@ -1015,8 +936,8 @@
         "ab-testing"
       ],
       "produces": [
-        "probe-package",
-        "probe-result.v1"
+        "skill-maintenance-recommendation",
+        "probe-package"
       ],
       "references_count": 4,
       "tier": "meta",
@@ -1051,7 +972,7 @@
       "produces": [
         "test-evidence"
       ],
-      "references_count": 12,
+      "references_count": 6,
       "tier": "execution",
       "user_invocable": true
     },
@@ -1075,7 +996,7 @@
         }
       ],
       "dependencies": [],
-      "description": "Turn incoming reports, external PRs and alerts into evidence-based decisions and agent-ready briefs. Use when: intake arrives. For accepted work, use Plan.",
+      "description": "Make the call on a new bug report, issue, outside PR or alert: take it, ask for more, or close as duplicate or already fixed, each with evidence. Use when: one lands on you.",
       "disposition": "keep_specialist",
       "effects": [
         "write_authorized_tracker_updates"
@@ -1092,44 +1013,6 @@
       "produces": [
         "triage-outcome",
         "agent-ready-brief"
-      ],
-      "references_count": 0,
-      "tier": "execution",
-      "user_invocable": true
-    },
-    {
-      "canonical_status": "canonical",
-      "capabilities": [
-        "dispatch_explicit_packet",
-        "observe_gc_runtime",
-        "inspect_pack_registries",
-        "drive_mayor_door"
-      ],
-      "consumes": [
-        "explicit-packets"
-      ],
-      "context_rel": [
-        {
-          "kind": "partnership",
-          "with": "agent-native"
-        }
-      ],
-      "dependencies": [],
-      "description": "Operate Gas City through its own doors: Mayor, doctor and native run state. Use when: Gas City is selected or a gc run looks stuck.",
-      "disposition": "keep_optional_adapter",
-      "effects": [
-        "operate_gas_city",
-        "configure_codex_trust"
-      ],
-      "graph_root": false,
-      "hexagonal_role": "driving-adapter",
-      "name": "using-gc",
-      "practices": [
-        "team-topologies",
-        "design-by-contract"
-      ],
-      "produces": [
-        "gas-city-runtime-evidence"
       ],
       "references_count": 1,
       "tier": "execution",
@@ -1175,7 +1058,7 @@
         "validation-result",
         "verdict.v2"
       ],
-      "references_count": 2,
+      "references_count": 4,
       "tier": "judgment",
       "user_invocable": true
     }

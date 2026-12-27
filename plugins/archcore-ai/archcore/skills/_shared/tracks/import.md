@@ -20,7 +20,7 @@ fit, composition, and the fidelity check:
   confirmed import plan. A source found during conversion waits as a `proposed`
   row for the end-of-wave confirm.
 - A created document carries no import mark. The source-to-target map lives only
-  in the import plan, and the plan is removed at `import.discharge`.
+  in the import plan, until the user confirms removal at `import.discharge`.
 - Import has no depth. The size tier and the waves balance the volume.
 - The init skill MUST change a `.archcore/` document only through
   `update_document`, including a correction the `verify` gate or the CLI hook
@@ -270,18 +270,24 @@ save finished rows as `done` and keep unresolved rows as `proposed` in its wave 
 
 ### gate: import.discharge
 
-- Purpose: Remove the import plan, so the corpus holds no record of the import.
+- Purpose: Offer to remove the completed import plan.
 - Entry conditions:
   - skip_when: no import plan exists — a tier `S` run.
   - Every row is `done` or `dropped`.
 - Elicitation knobs:
-  - trigger: none — the executing skill MUST NOT ask questions at this gate.
+  - trigger: before requesting removal, list the dropped rows and open
+    conflicts. Name the plan path and state whether Git preserves its current
+    content. Warn that removal loses the source-to-target map if Git does
+    not preserve it. Ask for explicit confirmation to remove this plan.
+    Approval of a wave or retirement of a source does not count.
   - taxonomy: none.
   - budget: 0
-- Produces: none — the gate removes the import plan with `remove_document`.
+- Produces: none — only on confirmation, call `remove_document` for the named
+  local plan. Otherwise keep the plan and report its path.
 - Exit checks:
-  - blocking: the closing report listed the `dropped` rows and the open
-    conflicts before the plan was removed.
-  - blocking: `list_documents` with the tag `import-plan` returns no local
-    document.
+  - blocking: every `remove_document` call followed the user's explicit
+    confirmation naming that specific import plan.
+  - blocking: after a removal, check every page of the local `list_documents`
+    query with the tag `import-plan`. If the path remains or the check fails,
+    report the unverified removal.
 - Next: exit.

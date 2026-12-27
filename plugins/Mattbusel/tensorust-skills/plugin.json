@@ -1,0 +1,55 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "tensorust",
+  "version": "1.2.0",
+  "description": "Audit Shopify product images, Instagram Reels and LinkedIn pay ranges with Apify. Includes public-records screening, private credit research, model costs, airspace checks and SBOM audits.",
+  "author": {
+    "name": "Matthew Busel",
+    "url": "https://github.com/Mattbusel"
+  },
+  "homepage": "https://github.com/Mattbusel/tensorust-skills",
+  "repository": "https://github.com/Mattbusel/tensorust-skills",
+  "license": "MIT",
+  "keywords": [
+    "mcp",
+    "public-records",
+    "kyb",
+    "vendor-screening",
+    "supply-chain-risk",
+    "beneficial-ownership",
+    "private-credit",
+    "bdc",
+    "no-surprises-act",
+    "idr",
+    "llm-pricing",
+    "sanctions",
+    "ofac",
+    "llm-costs",
+    "finops",
+    "drones",
+    "faa",
+    "remote-id",
+    "sbom",
+    "apify",
+    "shopify",
+    "instagram",
+    "salary-data"
+  ],
+  "extensions": {
+    "com.github.awesome-copilot": {
+      "skills": [
+        "./skills/counterparty-screen/",
+        "./skills/bdc-mark-crosscheck/",
+        "./skills/idr-offer/",
+        "./skills/llm-api-cost/",
+        "./skills/sanctions-screening/",
+        "./skills/llm-cost-optimization/",
+        "./skills/drone-airspace-check/",
+        "./skills/sbom-audit/",
+        "./skills/apify-salary-band-audit/",
+        "./skills/apify-catalog-image-preflight/",
+        "./skills/apify-reels-creative-audit/"
+      ]
+    }
+  }
+}

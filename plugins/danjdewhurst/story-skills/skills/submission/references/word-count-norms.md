@@ -1,5 +1,21 @@
 # Word-Count Norms
 
+## Readiness exceptions
+
+Check questions, promises and clues. Complete projects fail on open or planned/planted threads. Preserve undecided statuses. Only for confirmed sequel carryover (check `precedes`), keep status and log the exact finding in `continuity/exemptions.md`:
+
+```yaml
+---
+type: exemption-log
+exemptions:
+  - code: complete-with-open-promise
+    pattern: "continuity/promises/the-sealed-letter.md is still planted"
+    reason: "Pays off in book two."
+---
+```
+
+Rerun `story continuity .` and confirm the finding shows as `dismissed`.
+
 **English-language market only.** Do not apply these ranges to a book in
 another language (`language` in `story.md`): the same story runs to a
 different word count in each language, Chinese and Japanese publishing

@@ -1,0 +1,31 @@
+{
+  "name": "spellbook-skills",
+  "version": "0.10.0",
+  "description": "Personal skills library for daily workflows (worktrees + branch finishing, compile-only)",
+  "author": {
+    "name": "code4j",
+    "email": "code4j@code4j.site"
+  },
+  "homepage": "https://github.com/yyykf/spellbook-skills",
+  "repository": "https://github.com/yyykf/spellbook-skills",
+  "license": "MIT",
+  "type": "module",
+  "keywords": [
+    "pi-package",
+    "skills",
+    "worktrees",
+    "workflow",
+    "coding-agent"
+  ],
+  "pi": {
+    "skills": [
+      "./skills"
+    ],
+    "extensions": [
+      "./extensions/pi/project-context.ts"
+    ]
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "*"
+  }
+}

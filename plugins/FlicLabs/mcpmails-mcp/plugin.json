@@ -1,0 +1,27 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "mcpmails",
+  "version": "1.6.0",
+  "description": "Get free USPS quotes and proofs, pay to send mail, or manage email with an agent key.",
+  "author": {
+    "name": "MCPMails",
+    "email": "hello@mcpmails.com",
+    "url": "https://mcpmails.com"
+  },
+  "homepage": "https://mcpmails.com/physical",
+  "repository": "https://github.com/FlicLabs/mcpmails-mcp",
+  "license": "MIT",
+  "keywords": [
+    "mcp",
+    "physical-mail",
+    "usps",
+    "certified-mail",
+    "postcards",
+    "eddm",
+    "direct-mail",
+    "email",
+    "usdc",
+    "stripe",
+    "agentic-commerce"
+  ]
+}

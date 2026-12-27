@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>tagteam</title>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="3" refY="5" markerWidth="2.6" markerHeight="2.6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#2ec4b6"/></marker>
+    <marker id="b" viewBox="0 0 10 10" refX="3" refY="5" markerWidth="2.6" markerHeight="2.6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#ffb703"/></marker>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="#14213d"/>
+  <path d="M15 30A17 17 0 0 1 44 20" fill="none" stroke="#2ec4b6" stroke-width="5" stroke-linecap="round" marker-end="url(#a)"/>
+  <path d="M49 34A17 17 0 0 1 20 44" fill="none" stroke="#ffb703" stroke-width="5" stroke-linecap="round" marker-end="url(#b)"/>
+  <circle cx="32" cy="32" r="4.5" fill="#ffffff"/>
+</svg>

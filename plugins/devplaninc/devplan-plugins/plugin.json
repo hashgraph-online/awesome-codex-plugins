@@ -1,0 +1,67 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "devplan",
+  "version": "0.3.0",
+  "description": "Product intelligence for software teams, powered by your Devplan workspace. Four dashboards refreshed twice every weekday: a Daily Radar tailored to you, Execution Monitoring with slipped work and a searchable changelog, a Demand Report with customer promises, market moves and suggested projects, and Engineering Analytics. Plan cycles from your team's real pace, and write specs that are tracked in Devplan automatically. Requires a Devplan account; setup walks you through creating one.",
+  "author": {
+    "name": "Devplan",
+    "url": "https://devplan.com"
+  },
+  "homepage": "https://devplan.com",
+  "repository": "https://github.com/devplaninc/devplan-plugins",
+  "license": "MIT",
+  "keywords": [
+    "devplan",
+    "product-management",
+    "engineering-management",
+    "daily-standup",
+    "team-status",
+    "project-tracking",
+    "cycle-planning",
+    "sprint-planning",
+    "execution",
+    "customer-feedback",
+    "feature-requests",
+    "voice-of-customer",
+    "competitive-intelligence",
+    "prd",
+    "spec",
+    "technical-plan",
+    "estimates",
+    "engineering-metrics",
+    "cycle-time",
+    "changelog",
+    "release-notes",
+    "roadmap",
+    "github",
+    "linear",
+    "jira",
+    "slack"
+  ],
+  "extensions": {
+    "com.openai": {
+      "onboardingSkill": "./skills/devplan-setup/SKILL.md",
+      "interface": {
+        "displayName": "Devplan",
+        "shortDescription": "Product intelligence for teams",
+        "longDescription": "Devplan turns your customer asks, team decisions, and shipped work into pre-computed knowledge, so your agents complete work correctly the first time. It reads your code, tickets, Slack, docs, calls and support, and keeps a live map of your product: what exists, what's shipping, what customers ask for, and what was decided.\n\nThis plugin brings that map into ChatGPT and Codex. Setup builds four dashboards in one Devplan Site and refreshes them twice every weekday: Your daily radar, Execution Monitoring across Devplan, Linear and Jira with what slipped and a searchable changelog, a Demand Report with customer promises, market moves and suggested projects, and Engineering Analytics.\n\nPlan a cycle from your team's real pace, choosing between a few strategic directions. Write specs with a short discovery conversation, a technical plan and an estimate, and every spec is tracked in Devplan automatically. Ask any product or technical question, here or in Slack, and get answers that cite the PRs, tickets, calls and decisions behind them.\n\nRequires a Devplan account. Setup walks you through creating one and connecting your sources.",
+        "developerName": "Devplan",
+        "category": "Productivity",
+        "capabilities": [
+          "Read"
+        ],
+        "websiteURL": "https://devplan.com",
+        "privacyPolicyURL": "https://devplan.com/privacy",
+        "termsOfServiceURL": "https://devplan.com/terms",
+        "defaultPrompt": [
+          "Set up Devplan",
+          "Run my Daily Radar",
+          "What are customers asking for that we haven't planned?"
+        ],
+        "brandColor": "#1F3DFF",
+        "logo": "./assets/logo.png",
+        "composerIcon": "./assets/icon.png"
+      }
+    }
+  }
+}

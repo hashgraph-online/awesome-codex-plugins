@@ -1,0 +1,33 @@
+{
+  "name": "aymu",
+  "version": "1.0.0",
+  "description": "Search and install Astro website templates and sections from the Aymu library into your project.",
+  "author": {
+    "name": "Aymu",
+    "url": "https://aymu.dev"
+  },
+  "homepage": "https://aymu.dev/docs/mcp",
+  "repository": "https://github.com/aymu-dev/aymu-agent-kit",
+  "license": "MIT",
+  "keywords": [
+    "astro",
+    "tailwindcss",
+    "website-templates",
+    "sections",
+    "landing-page",
+    "mcp"
+  ],
+  "interface": {
+    "displayName": "Aymu",
+    "shortDescription": "Astro templates and sections",
+    "longDescription": "Ask in plain words for a hero, pricing table, FAQ or a whole site. Aymu searches a library of Astro + Tailwind CSS website templates and standalone sections, shows previews, and gives you one command that installs your pick into your project. Every release is signed and checksummed, and the installer never overwrites a file without your approval. Sign in with your Aymu account; designs marked Free install with a free account.",
+    "websiteURL": "https://aymu.dev",
+    "supportURL": "https://aymu.dev/contact",
+    "privacyPolicyURL": "https://aymu.dev/privacy",
+    "termsOfServiceURL": "https://aymu.dev/terms",
+    "logo": "./assets/logo-512.png",
+    "composerIcon": "./assets/logo-512.png"
+  },
+  "skills": "./skills/",
+  "mcpServers": "./mcp.json"
+}

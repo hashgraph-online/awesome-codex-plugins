@@ -86,4 +86,4 @@ supplies:
 - `get_voice_insights` shows the patterns in what you publish, which is what
   lets you compare your vocabulary against theirs in step 4.
 
-VoiceMoat is at voicemoat.com. The connector needs the Pro or Enterprise plan.
+To connect it in Claude, add the VoiceMoat connector from the Claude directory (Customize > Connectors). It needs a paid VoiceMoat plan on the account it uses.

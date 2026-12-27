@@ -1,4 +1,4 @@
-# BulkTranscripts MCP server
+# BulkTranscripts: YouTube transcript MCP server for Claude, ChatGPT and Cursor
 
 YouTube transcripts for AI agents — one video, a whole channel, or a playlist —
 plus YouTube search and free new-upload tracking, through one hosted
@@ -34,8 +34,12 @@ Claude opens the Google sign-in; credits then follow your account.
 
 ### ChatGPT
 
-Settings → Apps & Connectors → Developer mode → **Create** → URL
-`https://bulktranscripts.co/mcp`, authentication **OAuth**.
+Install [BulkTranscripts from ChatGPT's plugin directory](https://chatgpt.com/plugins/plugin_asdk_app_6ab1b88874dc819191d1faa6e9134321)
+and sign in with Google. It works on free ChatGPT plans too.
+
+If your workspace blocks plugins, enable Developer mode under Settings → Connectors →
+Advanced, then **Create** a connector with the URL `https://bulktranscripts.co/mcp` and
+authentication **OAuth**.
 
 ### Gemini CLI
 
@@ -69,7 +73,7 @@ the license key from a credit pack:
     "bulktranscripts": {
       "type": "http",
       "url": "https://bulktranscripts.co/mcp",
-      "headers": { "Authorization": "Bearer ${BULKTRANSCRIPTS_API_KEY}" }
+      "headers": { "Authorization": "Bearer YOUR_API_KEY" }
     }
   }
 }
@@ -129,7 +133,7 @@ Details at https://bulktranscripts.co/#pricing.
 | `.mcp.json` | Claude Code plugin config (hosted endpoint, OAuth) |
 | `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json` | Claude Code plugin marketplace |
 | `plugin.json`, `mcp.json` | Cursor / agent-plugins.org |
-| `.codex-plugin/plugin.json`, `.agents/plugins/marketplace.json`, `assets/icon.png` | Codex plugin |
+| `.codex-plugin/plugin.json`, `.agents/plugins/marketplace.json` | Codex plugin |
 | `skills/youtube-transcripts/` | Agent skill for the MCP tools (the REST API version is at [pratie/youtube-transcript-skill](https://github.com/pratie/youtube-transcript-skill)) |
 | `gemini-extension.json` | Gemini CLI extension (hosted endpoint, OAuth) |
 | `server.json` | Official MCP registry manifest |

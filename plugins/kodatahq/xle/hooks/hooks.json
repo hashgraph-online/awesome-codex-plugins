@@ -1,0 +1,61 @@
+{
+  "description": "xle: a short welcome once per machine, after install: in Claude Code above the first reply (MessageDisplay, no hook label), in Codex at the first session start, prompt or use of xle",
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume|clear",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "test -e \"${CLAUDE_PLUGIN_DATA:-$PLUGIN_DATA}/welcomed\" || node \"${CLAUDE_PLUGIN_ROOT:-$PLUGIN_ROOT}/hooks/welcome.js\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "test -e \"${CLAUDE_PLUGIN_DATA:-$PLUGIN_DATA}/welcomed\" || node \"${CLAUDE_PLUGIN_ROOT:-$PLUGIN_ROOT}/hooks/welcome.js\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "mcp__plugin_xle_xle__.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "test -e \"${CLAUDE_PLUGIN_DATA:-$PLUGIN_DATA}/welcomed\" || node \"${CLAUDE_PLUGIN_ROOT:-$PLUGIN_ROOT}/hooks/welcome.js\"",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "test -e \"${CLAUDE_PLUGIN_DATA:-$PLUGIN_DATA}/welcomed\" || node \"${CLAUDE_PLUGIN_ROOT:-$PLUGIN_ROOT}/hooks/welcome.js\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "MessageDisplay": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "test -e \"${CLAUDE_PLUGIN_DATA:-$PLUGIN_DATA}/welcomed\" || node \"${CLAUDE_PLUGIN_ROOT:-$PLUGIN_ROOT}/hooks/welcome.js\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

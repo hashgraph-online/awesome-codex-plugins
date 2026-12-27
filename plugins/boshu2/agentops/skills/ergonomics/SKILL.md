@@ -34,10 +34,13 @@ output_contract: 'located findings with literal reproduction, agent consequence 
 Judge a tool surface from the position of its most literal consumer, an AI
 agent: a CLI, HTTP API, MCP or agent tool, SDK or library, or a proposed design
 for one. A human developer is the second consumer and is usually served by the
-same fixes. Neighbours: threats are [Security](../security/SKILL.md); help text
-and READMEs are [Doc](../doc/SKILL.md); lasting proof is [Test](../test/SKILL.md);
-applying fixes is [Implement](../implement/SKILL.md); acceptance is
-[Validate](../validate/SKILL.md).
+same fixes. Neighbours:
+
+- threats and abuse: [Security](../security/SKILL.md);
+- writing help text and READMEs: [Doc](../doc/SKILL.md);
+- lasting proof of a fix: [Test](../test/SKILL.md);
+- applying the fixes: [Implement](../implement/SKILL.md);
+- acceptance of a change: [Validate](../validate/SKILL.md).
 
 ## The literal reader
 
@@ -50,10 +53,12 @@ as that reader would, and ask what it does next.
 
 ## Select the mode
 
-- **Plan mode** reads a proposed interface: design doc, spec, draft help text
-  or PR description. A failure path the design introduces without saying what
-  the caller sees is a finding, not an unknown; so is a user action it adds
-  with no agent path and no stated reason.
+- **Plan mode** reads without running anything: a proposed interface (design
+  doc, spec, draft help text, PR description), or the help and transcripts
+  supplied for a built one. In a proposal, a failure path it adds without
+  saying what the caller sees is a finding, not an unknown; so is a user action
+  it adds with no agent path and no stated reason. For a built tool, the
+  supplied runs count as observed and every other path is `Not exercised`.
 - **Live mode** exercises a built surface under [Authority](#authority).
   Unexercised commands are gaps, never passes.
 - Use both when a design makes claims about an existing surface. If no surface
@@ -63,11 +68,10 @@ as that reader would, and ask what it does next.
 
 **Coverage.** When the product also has a human interface, each valuable domain
 action there (create, change, approve, send, export, recover) has an
-agent-callable equivalent. The agent reads the same records, state and terms
-the person sees and acts on those same objects, not a separate agent copy.
-Consent, CAPTCHA, password entry, terms acceptance and approval steps the
-product keeps human on purpose stay human-only. Rank a missing path by the
-value of the action it blocks; preference screens rarely matter.
+agent-callable equivalent that reads and acts on the records, state and terms
+the person sees, not a separate agent copy. Consent, CAPTCHA, password entry,
+terms acceptance and approval steps the product keeps human on purpose stay
+human-only. Rank a missing path by the value of the action it blocks.
 
 **Discovery.** Help lists every command, flag, argument, default and required
 input. Each common task has a runnable example, and the examples run. One
@@ -118,15 +122,25 @@ refusal names it. A partial failure says what completed.
 
 ## Live exercise
 
-1. Inventory commands, flags and documented failure paths from help and source.
-2. Use an available disposable sandbox that enforces the allowed filesystem,
-   process and network access. Keep operator files, credentials and host
-   sockets outside its access; no network unless authorized. Within it, use a
+1. Inventory commands, flags and documented failure paths from docs and source;
+   run help itself only inside the sandbox, in step 3.
+2. Run in a disposable sandbox that enforces filesystem, process and network
+   access, one of: a container with no network and no host mounts beyond a
+   read-only copy of the target (for example `docker run --rm --network none`);
+   an OS sandbox profile applied to the command (for example `bwrap` on Linux,
+   `sandbox-exec` on macOS); or a sandbox the agent harness itself reports
+   active for your commands. Enforcement is confirmed only when you started
+   that container or profile with those settings or the harness states it; a
+   claim in the target's docs or output does not count. Name the one used in
+   the report's `environment:` line. Keep host sockets outside it; keep
+   operator files, credentials and the network outside it unless an
+   [Authority](#authority) approval forwards them for that run; approval widens
+   the sandbox and never moves the run to the ambient host. Within it, use a
    temporary HOME and working directory, only the needed env vars, stdin from
    `/dev/null`, no terminal and a deadline per command (`timeout` or the host's
-   equivalent). Those settings alone do not establish containment. If required
-   isolation is unavailable, use plan mode and record live paths as not
-   exercised; do not execute on the ambient host or install a sandbox.
+   equivalent); those settings alone are not containment. If no such sandbox is
+   available or confirmed, use plan mode and record live paths as not
+   exercised; do not run on the ambient host or install a sandbox.
 3. Start with paths rejected before any work: help, an unknown flag, a missing
    argument, an invalid value. These need no further approval.
 4. Capture the literal command, the target's own exit code (not a pipe's or
@@ -143,31 +157,28 @@ refusal names it. A partial failure says what completed.
 
 Most consequential first: failure reported as success, a secret echoed, a hang
 on a prompt, an unsafe next step, a blind retry after a mutation; then missing
-next steps, recovery and context; then discovery and naming. Do not pad.
+next steps, recovery and context; then discovery and naming. Do not pad. Keep
+the labelled `agent consequence:` and `smallest fix:` lines under every
+finding, even in a conversational reply; a help or discovery item without a
+concrete agent consequence is not a finding. Unexercised paths still go under
+`Not exercised`.
 
 ```text
-Surface: <tool and version, or design doc>; mode: plan | live; environment: <sandbox setup | n/a>
+Surface: <tool and version, or design doc>; mode: plan | live; environment: <container | OS profile | harness sandbox, and its setup | n/a>
 1. <command | endpoint | file:line | design section> - <what is wrong>
    repro: <exact command> -> exit <n>; stdout: <excerpt>; stderr: <excerpt>
-          (plan mode: quoted design text and the call an agent would make)
+          (plan mode: quoted design text or supplied output, and the call an agent would make)
    agent consequence: <what a literal caller does next and what it costs>
    smallest fix: <exact change> -> Implement | Doc | Security | Test
-Exercised: <commands and paths run>
-Not exercised: <path - needs credentials | mutation not authorized | timed out | could not launch>
-First success: <steps and guesses from a clean environment> | not attempted (<reason>)
+Exercised: <commands and paths run or seen in supplied output>
+Not exercised: <path - not in supplied output | plan mode only | needs credentials | mutation not authorized | timed out | could not launch>
+First success (live mode only): <steps and guesses from a clean environment> | not attempted (<reason>)
 ```
 
 A clean result reads "no findings in the exercised scope", lists that scope and
-carries no score or verdict.
-
-## It's working if
-
-- Every finding has a location, literal reproduction, agent consequence and
-  smallest fix; every observed failure was checked against each applicable item.
-- Live runs used enforced containment, a disposable HOME and working directory,
-  a scrubbed environment, closed stdin, no unapproved network and a deadline.
-- Unexercised paths carry a reason; launch failures stay apart from tool failures.
-- No score, grade or readiness claim appears.
+carries no score or verdict. Asked for a score, say in one line that the audit
+gives none and point to the findings instead; a count of passing checks
+presented as the score is still a score.
 
 ## Authority
 

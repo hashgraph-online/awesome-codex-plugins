@@ -4,7 +4,7 @@
 
 # AgentOps
 
-**DevOps discipline for AI coding agents.**
+**Software engineering practice, re-tested for AI agents.**
 
 [![Validate](https://github.com/boshu2/agentops/actions/workflows/validate.yml/badge.svg?branch=main)](https://github.com/boshu2/agentops/actions/workflows/validate.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
@@ -18,34 +18,35 @@
 
 </div>
 
-DevOps makes software delivery repeatable through shared practices, automated
-checks and feedback. AgentOps brings that discipline to agentic coding sessions:
-paved paths your agents can follow from intent to checked results, with memory
-to carry useful context into the next task.
+Fifty years of software engineering produced practices that work for human
+teams: state the behavior first, work in small slices, keep the checker separate
+from the author, isolate concurrent work. AgentOps runs those practices against
+AI coding agents and keeps the ones that hold up.
 
-Those paths combine [skills](docs/SKILL-ROUTER.md) with the [`ao` CLI](#optional-ao-cli)
-and your existing engineering tools. [Plan](skills/plan/SKILL.md) clarifies the
-expected behavior; [Test](skills/test/SKILL.md) helps check it;
-[Validate](skills/validate/SKILL.md) adds independent judgment where needed.
-Skills guide the agent's decisions; executable gates check specific contracts.
-[Beads](https://github.com/gastownhall/beads) preserves the work graph, decisions,
-results and project memories. [Memory](skills/memory/SKILL.md) curates supported
-findings into linked project knowledge, connecting lessons to the work and
-sources behind them. The next session can use that record instead of starting over.
+You get three things:
 
-The skills are a kit, and you are expected to change it. Each skill is one
-Markdown file of instructions. Keep the ones that fit how you work, rewrite the
-ones that almost fit, delete the rest, and add skills you write yourself or find
-in other libraries. What you end up with is your own operating model for agents,
-which is the reason this project exists. [Make it yours](#make-it-yours) shows
-how.
+- **[Skills](docs/SKILL-ROUTER.md).** Each one is a Markdown file that carries
+  one engineering practice into an agent session: [Plan](skills/plan/SKILL.md)
+  to state the expected behavior, [Implement](skills/implement/SKILL.md) to
+  change code without weakening its tests, [Validate](skills/validate/SKILL.md)
+  for an independent judgment where a mistake would be costly.
+- **[The practice ledger](docs/practice-ledger.md).** It says which practices
+  held, which changed shape, which did not survive, and which are still being
+  tested, with the evidence for each.
+- **[Eval cases](evals/plugin-eval/README.md).** Run them on your own model
+  before you trust a skill. Results change with the model and the harness.
 
-Use these paths with Claude Code, Codex, Cursor, OpenCode, Gemini CLI, Pi and
-other coding agents, or personal assistants such as OpenClaw and Grok Bot.
-Start with [one useful task](#try-it); follow the [operational loop](#the-operational-loop)
-for a change or the [goal workflow](#goals) for work across sessions. When you
-need a larger software factory, [extend the same practices](#beyond-agentops)
-with Gas City or tools from the Agentic Coding Flywheel.
+The skills are a kit, and you are expected to change it. Keep the ones that fit
+how you work, rewrite the ones that almost fit, delete the rest, and add skills
+you write yourself or find in other libraries. [Make it yours](#make-it-yours)
+shows how.
+
+Every measurement here was taken with Claude Code. The skills are plain
+Markdown and also install in Codex, Cursor, OpenCode, Gemini CLI and Pi, where
+they are untested. Start with [one useful task](#try-it); follow the
+[operational loop](#the-operational-loop) for a change or the
+[goal workflow](#goals) for work across sessions. The [`ao` CLI](#optional-ao-cli)
+and [Beads](https://github.com/gastownhall/beads) are optional.
 
 <a id="why-these-skills-exist"></a>
 
@@ -66,7 +67,10 @@ settle those expectations before the agent starts editing.
 
 | When you need to… | AgentOps adds |
 |---|---|
+| Decide what to do with an incoming report | [Triage](skills/triage/SKILL.md) reproduces a bug report, external PR or alert, checks for duplicates and earlier decisions, and recommends an outcome with the evidence behind it. Accepted work gets a brief an agent can act on without the original conversation. |
 | Get the agent to build what you meant | [Plan](skills/plan/SKILL.md) makes the expected behavior clear enough to implement and test. [Domain](skills/domain/SKILL.md) keeps the same names for concepts in the request, code and tests. |
+| Fix a design that makes every change expensive | [Architecture](skills/architecture/SKILL.md) finds where the structure makes change costly and compares at least two interface designs by the call sites they produce. [Refactor](skills/refactor/SKILL.md) then makes the chosen change without changing behavior. |
+| Build a tool that agents can use | [Ergonomics](skills/ergonomics/SKILL.md) checks whether an agent can find a CLI, API or MCP tool, read its output and recover from its errors, with the exact command and output behind each finding. |
 | Keep a project moving after the chat ends | [Interview](skills/interview/SKILL.md) settles a large goal with you. [Beads](https://github.com/gastownhall/beads) preserves its intent, decisions and results in a searchable work graph, with persistent project memories for later sessions. [Navigate](skills/navigate/SKILL.md) identifies ready work, blockers and gaps in the goal. |
 | Check whether the finished change meets the request | [Test](skills/test/SKILL.md) helps write checks for the intended behavior. Ordinary changes finish on checks and CI; [Validate](skills/validate/SKILL.md) adds one fresh review when requested, hard to undo, or uncovered by a deterministic check. |
 | Turn earlier work into useful context | [Research](skills/research/SKILL.md) traces the code and cites what it finds. [Memory](skills/memory/SKILL.md) can draw on Beads handoffs, Git changes and check results to explain a decision in a report, or curate supported lessons into reviewed project documents. Later agents can recall the lesson and follow its sources. |
@@ -203,8 +207,9 @@ needs Beads: `brew install beads`, then `bd init` in your repo):
    a recommended answer. You settle the outcome, its examples, domain terms,
    non-goals, authority and budget before agents go autonomous.
 2. **[Craft Goal](skills/craft-goal/SKILL.md).** Returns `SAFE_TO_CREATE` plus a
-   prompt to paste into `/goal` (Claude Code or Codex), `USE_RPI` (small enough
-   for `rpi`), or `UNSAFE_GOAL` plus what's undecided. It creates nothing itself.
+   prompt to paste into `/goal` (Claude Code or Codex), `USE_PLAN` (one change:
+   Plan or native execution), or `UNSAFE_GOAL` plus what's undecided. It creates
+   nothing itself.
 3. **[Navigate](skills/navigate/SKILL.md) each round.** Picks a few ready work
    items (beads); each gets one RPI, checks and CI, with one fresh Validate
    when requested, hard to undo, or uncovered by a deterministic check. The goal ends
@@ -340,11 +345,11 @@ catalog: **[docs/SKILL-ROUTER.md](docs/SKILL-ROUTER.md)**.
 | Operational loop | [`plan`](skills/plan/SKILL.md) [`implement`](skills/implement/SKILL.md) [`validate`](skills/validate/SKILL.md) | Shape and build a change; judge it where a mistake is costly |
 | Autonomous | [`rpi`](skills/rpi/SKILL.md) | One outcome, end to end |
 | Goals | [`interview`](skills/interview/SKILL.md) [`craft-goal`](skills/craft-goal/SKILL.md) [`navigate`](skills/navigate/SKILL.md) | Shape, write and walk a goal over the bead graph |
-| Coordination | [`orchestrate`](skills/orchestrate/SKILL.md) [`agent-native`](skills/agent-native/SKILL.md) | Fresh workers per bead, disjoint scopes, integration |
-| On demand | [`research`](skills/research/SKILL.md) [`domain`](skills/domain/SKILL.md) [`test`](skills/test/SKILL.md) [`refactor`](skills/refactor/SKILL.md) [`review`](skills/review/SKILL.md) [`security`](skills/security/SKILL.md) [`doc`](skills/doc/SKILL.md) [`reverse-engineer`](skills/reverse-engineer/SKILL.md) [`triage`](skills/triage/SKILL.md) [`architecture`](skills/architecture/SKILL.md) [`ergonomics`](skills/ergonomics/SKILL.md) | Reached for when a specific question comes up |
+| Coordination | [`orchestrate`](skills/orchestrate/SKILL.md) | Fresh workers per bead, disjoint scopes, integration |
+| On demand | [`research`](skills/research/SKILL.md) [`domain`](skills/domain/SKILL.md) [`test`](skills/test/SKILL.md) [`refactor`](skills/refactor/SKILL.md) [`review`](skills/review/SKILL.md) [`security`](skills/security/SKILL.md) [`doc`](skills/doc/SKILL.md) [`triage`](skills/triage/SKILL.md) [`architecture`](skills/architecture/SKILL.md) [`ergonomics`](skills/ergonomics/SKILL.md) | Reached for when a specific question comes up |
 | Learning | [`memory`](skills/memory/SKILL.md) | Curated `.context/` pages safe to commit |
-| Judgment strategies | [`council`](skills/council/SKILL.md) [`premortem`](skills/premortem/SKILL.md) [`postmortem`](skills/postmortem/SKILL.md) [`reality-check`](skills/reality-check/SKILL.md) [`idea-genie`](skills/idea-genie/SKILL.md) | Multi-model councils (debates, idea duels, interview panels), idea brainstorms, plan challenges, postmortems and claim audits |
-| Runtimes and factories | [`codex-exec`](skills/codex-exec/SKILL.md) [`claude-exec`](skills/claude-exec/SKILL.md) [`agy-native`](skills/agy-native/SKILL.md) [`using-gc`](skills/using-gc/SKILL.md) | Selected executors and Gas City integration |
+| Judgment strategies | [`council`](skills/council/SKILL.md) [`premortem`](skills/premortem/SKILL.md) [`postmortem`](skills/postmortem/SKILL.md) [`idea-genie`](skills/idea-genie/SKILL.md) | Multi-model councils (debates, idea duels, interview panels), idea brainstorms, plan challenges and postmortems |
+| Runtimes and factories | [`codex-exec`](skills/codex-exec/SKILL.md) [`claude-exec`](skills/claude-exec/SKILL.md) [`agy-native`](skills/agy-native/SKILL.md) | Selected executors |
 | Skill craft | [`skill-builder`](skills/skill-builder/SKILL.md) [`skill-eval`](skills/skill-eval/SKILL.md) | Author skills and measure whether they help |
 
 ## Make it yours
@@ -352,7 +357,7 @@ catalog: **[docs/SKILL-ROUTER.md](docs/SKILL-ROUTER.md)**.
 Every skill here is a folder with one `SKILL.md`: plain instructions an agent
 loads when a task calls for them. No skill depends on the full set, and coding
 with none of them still works. That makes the library easy to take apart, and
-you should. The 32 skills are a starting point for an operating model that fits
+you should. The 28 skills are a starting point for an operating model that fits
 your work.
 
 - **Start small.** Install two or three skills that match work you already do.
@@ -373,9 +378,7 @@ your work.
   library. `ao skills link` never replaces a skill it did not install.
 - **Change the workflows too.** The [operational loop](#the-operational-loop)
   and the [goal workflow](#goals) are defaults. Skip the steps your work does
-  not need, reorder them, or write your own. The Claude Code workflow scripts in
-  [`workflows/`](workflows/) link into a project with
-  [`ao workflows link`](docs/install-day2-ops.md#workflows-claude-code-only).
+  not need, reorder them, or write your own.
 - **Measure what you change.** `claude plugin eval` compares an agent with and
   without a plugin on the same request. To measure one edit, run the old and
   the new version as two plugins. [Skill Eval](skills/skill-eval/SKILL.md)
@@ -386,40 +389,50 @@ your work.
 
 A skill is a page of instructions, so the test is whether an agent does anything
 differently with it installed. AgentOps runs that test on Claude Code's own
-evaluator, `claude plugin eval`: one realistic request per skill, three runs
-with the plugin and three without, each answer graded against four or five
-criteria taken from the practice the skill teaches. For Test, one criterion is
-that a regression test is shown failing without the fix.
+evaluator, `claude plugin eval`: one realistic request per skill, graded against
+four or five criteria taken from the practice the skill teaches. For Test, one
+criterion is that a regression test is shown failing without the fix.
 
-On Claude Opus 5.5, measured 2026-10-05:
+On Claude Opus 5.5, measured 2026-11-11 on version 3.12.0, three runs per
+request. "By name" is the same request with the skill named, so its rules are
+in play whether or not the agent would have loaded it:
 
-| | No plugin | AgentOps 3.9.0 | AgentOps 3.10 |
+| | No plugin | AgentOps 3.12, request as typed | AgentOps 3.12, skill named |
 |---|---:|---:|---:|
-| Practice criteria met on 28 requests | 269 of 372 (72%) | 292 of 372 (78%) | 349 of 372 (94%) |
-| Matching skill loaded on a blind request | | 11 of 48 runs | 29 of 48 runs |
+| Practice criteria met on 42 requests | 372 of 573 (65%) | 511 of 573 (89%) | 551 of 573 (96%) |
+| On the 20 requests where the unaided agent meets 70% or less | 122 of 282 (43%) | 233 of 282 (83%) | 266 of 282 (94%) |
+| Matching skill loaded on its own request | | 65 of 114 runs | |
 
-Fourteen of the 29 skills moved their case by 0.15 or more. Craft Goal, Claude
-Exec, Plan, Memory and Skill Builder gained the most. The other 15 made no
-measurable difference, and for eight of those the agent already met every
-criterion with no plugin.
+Twenty-three of the 28 skills moved their cases by more than 0.15 when named.
+Architecture, Claude Exec, Memory, Craft Goal and Plan gained the most. On the
+other 22 requests the unaided agent already met more than 70% of the criteria.
+
+The same run found one regression in 3.12.0: a rewritten description stopped
+Orchestrate from loading, and Agy Native loaded less often with it. Version
+3.12.1 replaces that line with one from a measured trial; Orchestrate then
+loaded on 22 of 30 runs against 6 of 30. No other skill fell more than 0.15
+below its 3.11 score under the same judge on one of those 20 requests,
+except Implement when named, which a same-day re-run did not reproduce.
 
 Read the limits before you quote these numbers:
 
-- One request per skill, three runs, one model. A difference under 0.15 is
-  noise.
-- The 28 requests in the first row were also used to tune the 3.10
-  descriptions, which flatters 3.10. The blind requests in the second row were
-  written without sight of the descriptions.
+- One to four requests per skill, three runs per arm, one model. A difference
+  under 0.15 is noise.
 - The criteria come from each skill's own rules. A pass shows the rule landed on
   that request. It says nothing about the outcome of a real task, and an earlier
   [coding pilot](PRODUCT.md#evidence-and-claim-limits) found no end-to-end
   difference.
-- Loading is the weak point. Nine skills did not load on a request they had
-  never seen, and Implement does not load on a quick fix. Name the skill when
-  you want its rules applied.
+- Loading is the weak point. Doc, Navigate, Research, Review, Security and
+  Validate did not load on their unnamed routing request, and one skill's
+  description can change whether another loads. A
+  [trial](docs/evals/2026-10-31-description-trial-opus-5-5.md) rewrote two
+  descriptions, after which Triage loaded on 13 of 13 runs and Implement on 7
+  of 13. Name the skill when you want its rules applied.
 
-The [full report](docs/evals/2026-10-05-plugin-eval-opus-5-5.md) has every case,
-the method and what was rerun. The cases live in
+The [full report](docs/evals/2026-11-11-recheck-opus-5-5.md) has every case, the
+rules fixed before the runs and what was rerun. The
+[2026-10-22 report](docs/evals/2026-10-22-plugin-eval-opus-5-5.md) is the record
+for 3.11. The cases live in
 [`evals/plugin-eval/`](evals/plugin-eval/README.md): run them against your own
 changes, or copy the layout to test your own skills.
 
@@ -437,7 +450,7 @@ lineage; [how it works](docs/how-it-works.md) covers responsibilities.
 | [Compound Engineering](https://github.com/EveryInc/compound-engineering-plugin) | A connected development workflow and reusable solution records |
 | [Matt Pocock's skills](https://github.com/mattpocock/skills) | Composable practices for intent, domain modeling, TDD and review |
 | [Beads](https://github.com/gastownhall/beads) or your existing tracker | Owns work status, dependencies and handoffs |
-| Factories such as [Gas City](skills/using-gc/SKILL.md) | Own agent coordination and execution through their native control plane |
+| Factories such as [Gas City](https://github.com/gastownhall/gascity) | Own agent coordination and execution through their native control plane |
 
 Choose which workflow leads the task. Carry accepted behavior and evidence
 into checks, and into [independent judgment](skills/validate/SKILL.md) where a
@@ -469,34 +482,57 @@ With Go installed: `go install github.com/boshu2/agentops/cli/cmd/ao@latest`.
 ## Updating and advanced setup
 
 <details>
-<summary><strong>Upgrading to 3.10</strong></summary>
+<summary><strong>Upgrading to 3.13</strong></summary>
 
+<a id="upgrading-to-313"></a>
+<a id="upgrading-to-312"></a>
+<a id="upgrading-to-311"></a>
 <a id="upgrading-to-310"></a>
 <a id="upgrading-to-39"></a>
 <a id="upgrading-to-38"></a>
 <a id="upgrading-to-37"></a>
 
-Version 3.10 keeps every 3.9 command and skill name. It rewrites the skill
-descriptions so skills load on plain requests, adds
-[`claude-exec`](skills/claude-exec/SKILL.md) and lets Validate run without `ao`.
-Read the [3.10 release notes](docs/releases/2026-10-05-v3.10.0-notes.md). Use the
+Version 3.13.1 corrects four skills whose text had drifted from the tools they
+describe: Security's secret scan, Skill Builder's required fields, and the
+headless-run notes for Codex and AGY. Read the
+[3.13.1 release notes](docs/releases/2026-11-28-v3.13.1-notes.md). From 3.13.0,
+update and start a new session. Two cases need one more step, both in the
+notes: you copied the Security secret-scan commands into a script, or you rely
+on `--ignore-user-config` to keep Codex runs from starting MCP servers.
+
+Version 3.13 renames and removes nothing. `ao gate check` now names the
+uncommitted paths its routing left out, and Orchestrate's packet contract is a
+template. Read the [3.13.0 release notes](docs/releases/2026-11-26-v3.13.0-notes.md);
+from 3.12 there is nothing to do beyond updating, rebuilding `ao` in a source
+checkout and starting a new session.
+
+Version 3.12.1 changed one line: Orchestrate's description, which in 3.12.0
+kept Orchestrate and Agy Native from loading. Read the
+[3.12.1 release notes](docs/releases/2026-11-11-v3.12.1-notes.md).
+
+Version 3.12 removes four skill names. [`orchestrate`](skills/orchestrate/SKILL.md)
+now does what `agent-native` did, [`research`](skills/research/SKILL.md) carries
+`reality-check` and the adoption rules from `reverse-engineer`, and `using-gc`
+is gone. The other 28 skills keep their names; 24 of them changed in an audit that was
+[measured afterward](docs/evals/2026-11-11-recheck-opus-5-5.md).
+Read the [3.12 release notes](docs/releases/2026-11-10-v3.12.0-notes.md). Use the
 [plugin update instructions](docs/install-day2-ops.md#install-and-update-runtime-plugins)
 or, for npx installs, `npx skills@latest update` ([update notes](docs/install-day2-ops.md#update)).
 For Homebrew: `brew update && brew upgrade agentops`. In a source checkout, run
-`git pull --ff-only`, then rerun `ao skills link` with the selectors you used
-before, adding `--skill claude-exec` for the new skill; without selectors it
-links every skill. Start a new session afterward; new installs do not silently
-remove obsolete copies.
+`git pull --ff-only`, then rerun `ao skills link` with the same `--skill` and
+`--dest` flags you used before; without them it links every skill into every
+installed runtime. Start a new session afterward. New installs do not remove
+obsolete copies, so delete the four old skill directories from your agent's skills folder if they are still there.
 
 **Upgrading from 3.8 or earlier:** version 3.9 removed ten bundled external tool
 skills, retired three delivery workflows, deleted the old curl installers and
 changed the Codex plugin to read `skills/` directly. Read the
-[3.9 release notes](docs/releases/2026-10-03-v3.9.0-notes.md) first.
+[3.9 release notes](https://github.com/boshu2/agentops/releases/tag/v3.9.0) first.
 
 **Upgrading from 3.6 or earlier:** read the [migration guide](docs/MIGRATION.md).
 Version 3.7 removed commands and skill names, including `learn`, `codebase-recon`
-and `swarm`; their current owners are `memory`, `research` and `agent-native`.
-See the [3.7 removals](docs/releases/2026-09-13-v3.7.0-notes.md).
+and `swarm`; their current owners are `memory`, `research` and `orchestrate`.
+See the [3.7 release notes](https://github.com/boshu2/agentops/releases/tag/v3.7.0).
 
 </details>
 
@@ -513,11 +549,10 @@ Skill installation does not install tool dependencies:
 | `plan` | `ao`, conditional | runs `ao provenance snapshot-intent` with an explicit evidence root when the intent source is not durable |
 | `implement` | `ao`, conditional | at an integration boundary whose changed paths affect bound evidence, runs `ao provenance evidence-orphans` |
 | `validate` | `ao`, optional | with `ao`, derives exact subject identity from a content manifest and uses `ao provenance store-verdict` when persistence is requested; without it, names the commit and changed paths |
-| `reality-check` | `ao`, conditional | inspect selected goal measurements with `ao goals` or evidence-store facts with `ao status` |
-| `using-gc` | `ao` | rig prep runs `ao gc prepare` and `ao gc check` |
+| `council` | `ao`, optional | with `ao`, `subject_digest` is the `canonical_manifest_digest` from `ao provenance manifest`; without it, a sha256 over the subject's repo-relative files or its text |
+| `research` | `ao`, conditional | inspect selected goal measurements with `ao goals` or evidence-store facts with `ao status` |
 | `doc` | `ao`, optional | a requested continuity handoff may use `ao session handoff`/`rehydrate` |
-| `reverse-engineer` | `python3` | Phase 1's mechanical teardown runs `scripts/reverse_engineer.py` |
-| `skill-builder` | `ao` 3.9 or later outside a source checkout, Go inside one; `python3`, conditional | build, check, heal and audit run through `ao skills`; build (without `--init-only`) and heal's fix mode also run `scripts/generate-skill-mesh.py`, and `audit.sh --legacy` needs PyYAML |
+| `skill-builder` | `ao` 3.9 or later outside a source checkout, Go inside one; `python3`, conditional | build, check, heal and audit run through `ao skills`; build (any mode) and heal's fix mode refuse with exit 2 outside an AgentOps source checkout (no `scripts/generate-skill-mesh.py`, as in a plugin install); build without `--init-only` and heal's fix mode run that script, and `audit.sh --legacy` needs PyYAML |
 | `memory` | `python3`, conditional | a selected toil investigation can use the repository helper `scripts/toil-mining/recent_human.py` on cleared Codex sources |
 | `security` | `python3`, conditional | the composable suite and offline redteam surfaces run `security_suite.py` when that scan type is selected |
 
@@ -532,8 +567,9 @@ Skill installation does not install tool dependencies:
 filesystem tools; no `ao` or Beads is needed. See this repo's [context map](.context/README.md).
 
 Adding notes requires authorized sources and fresh review of factual support
-and disclosure before Git admission. Drafts and evidence stay in protected
-external storage. These procedures do not enforce access permissions or prove
+and disclosure before Git admission. Drafts and evidence stay inline in the
+reply or in storage outside Git that the caller names. These procedures do not
+enforce access permissions or prove
 that saved notes improve later work. See [Memory's storage rules](skills/memory/SKILL.md#access-storage-and-honest-limits).
 
 </details>
@@ -563,7 +599,7 @@ connects evidence while Git owns content, the tracker owns work and the coding
 runtime or selected factory owns execution. Your repository owns delivery.
 
 Native execution requires zero AgentOps skills. [RPI](skills/rpi/SKILL.md),
-[Gas City](skills/using-gc/SKILL.md) and [Agentic Coding Flywheel](https://agent-flywheel.com)
+[Gas City](https://github.com/gastownhall/gascity) and [Agentic Coding Flywheel](https://agent-flywheel.com)
 are optional; their completion reports do not replace required checks or judgment.
 
 On request, Validate can save `verdict.v2` with exact content, checked scope and
@@ -610,8 +646,8 @@ automatic knowledge compounding. See [product evidence and limits](PRODUCT.md).
 
 No. Start with one coding agent and a skill such as Research, Test or Refactor.
 Use checks and CI for ordinary changes. Obtain one fresh, author-distinct
-judgment when requested, hard to undo, or uncovered by a deterministic check. The Validate skill
-requires `ao`; native independent review does not.
+judgment when requested, hard to undo, or uncovered by a deterministic check. Validate works
+without `ao`; with it, the verdict is bound to a content manifest of the change.
 
 **Must the reviewer use another model provider?**
 
@@ -638,11 +674,10 @@ required independent judgment establish what the result proves.
 [Gas City](https://github.com/gastownhall/gascity), from the organization behind
 [Beads](https://github.com/gastownhall/beads), provides configurable building
 blocks for multi-agent software factories: runtime providers, work routing,
-workflow formulas, packs and supervision. AgentOps ships a
-[Gas City adapter](skills/using-gc/SKILL.md) and an
-[executor integration pack](packs/agentops-executor/pack.toml). Use the adapter
-to work through Gas City's native coordinator and observe its runs; workers can
-use AgentOps skills for implementation, tests and validation.
+workflow formulas, packs and supervision. AgentOps 3.12 no longer ships a Gas
+City adapter skill: operate a factory through its own coordinator and operator
+documentation. Workers inside it can still use AgentOps skills for
+implementation, tests and validation.
 
 ### Agentic Coding Flywheel
 
@@ -666,9 +701,8 @@ project context. If the method belongs in a repeatable path,
 [Skill Eval](skills/skill-eval/SKILL.md) can measure whether it helps later work.
 This connects session history to guidance you can inspect and improve.
 
-Gas City, the Flywheel and these tools are independent projects. AgentOps ships
-its own Gas City adapter and pack; install external tools and their skills from
-their authors. Follow their native workflows, integrations and distribution terms.
+Gas City, the Flywheel and these tools are independent projects. Install them
+and their skills from their authors. Follow their native workflows, integrations and distribution terms.
 
 ## Contributing
 
