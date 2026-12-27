@@ -15,6 +15,7 @@
   <a href="COVERAGE.md"><img src="https://img.shields.io/badge/scopes-6-blue" alt="6 detection scopes"></a>
   <a href="COVERAGE.md"><img src="https://img.shields.io/badge/surfaces-tools%20%C2%B7%20agents%20%C2%B7%20subagents%20%C2%B7%20skills%20%C2%B7%20plugins-blue" alt="Analyzed surfaces"></a>
   <a href="README.md#output-modes"><img src="https://img.shields.io/badge/output-human%20%7C%20JSON%20%7C%20SARIF-blue" alt="Output formats"></a>
+  <a href="https://nipunaranasinghe.github.io/awesome-ai-agents/#security-governance?q=Agent%20Reliability%20Analyzer"><img src="https://img.shields.io/badge/Featured_in-Awesome_AI_Agents-2ea44f" alt="Featured in Awesome AI Agents" /></a>
 </p>
 
 # Agent Reliability Analyzer — find and fix AI agent reliability gaps
@@ -26,7 +27,7 @@
 Deterministic static analysis for agent code, across nine SDKs and seven languages.
 It runs entirely on your machine: no cloud scanner, no account, no code upload, no LLM.
 
-Agent reliability coverage as of Dec 2026: 470+ rules · 9 SDKs · 7 languages · 6 scopes
+Agent reliability coverage as of Dec 2026: 490+ rules · 9 SDKs · 7 languages · 6 scopes
 
 Found this useful? A ⭐ helps it get discovered.
 
@@ -35,68 +36,88 @@ Found this useful? A ⭐ helps it get discovered.
 <a id="trustabl-partners"></a>
 <h2 align="center">Trustabl partners — install from the catalogue you already use</h2>
 <p align="center">
-  <sub>One agent reliability engine, twelve front doors.</sub>
+  <sub>One agent reliability engine, wherever you already work.</sub>
+</p>
+
+<p align="center">
+  <b>Start here:</b> <code>brew install trustabl/tap/trustabl</code> &nbsp;or&nbsp; <code>scoop install trustabl</code>, then <code>trustabl scan .</code>
 </p>
 
 <table align="center">
   <tr>
-    <td align="center" width="200">
-      <a href="https://registry.modelcontextprotocol.io/?q=trustabl"><b>MCP Registry</b></a> &middot;
-      <a href="https://glama.ai/mcp/servers/trustabl/agent-reliability-analyzer"><b>Glama</b></a> &middot;
-      <a href="https://mcprush.com/trustabl"><b>mcprush</b></a><br>
-      <sub>Scan from any<br>MCP-aware client</sub>
+    <td colspan="3"><sub><b>IN YOUR AI ASSISTANT</b></sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="230">
+      <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/partners/modelcontextprotocol-white.svg"><img src="docs/assets/partners/modelcontextprotocol.svg" height="26" alt="MCP"></picture><br>
+      <a href="https://registry.modelcontextprotocol.io/?q=trustabl"><b>MCP Registry</b></a> &middot; <a href="https://glama.ai/mcp/servers/trustabl/agent-reliability-analyzer"><b>Glama</b></a> &middot; <a href="https://mcprush.com/trustabl"><b>mcprush</b></a><br>
+      <sub>Scan from any MCP client</sub>
     </td>
-    <td align="center" width="200">
-      <a href="docs/claude-plugin.md"><b>Claude Directory</b></a><br>
-      <sub>Skills, agent and<br>scanner inside Claude</sub>
+    <td align="center" width="230">
+      <img src="docs/assets/partners/claude.svg" height="26" alt="Claude"><br>
+      <a href="docs/claude-plugin.md"><b>Claude Directory</b></a> &middot; <a href="https://claude.ai/customize/plugins/id/39785c27-70e3-4408-8d78-6ac74914ab6a%40anthropic-plugin-directory"><b>code execution</b></a><br>
+      <sub>Skills and scanner inside Claude</sub>
     </td>
-    <td align="center" width="200">
-      <a href="https://www.npmjs.com/package/@trustabl/ai-sdk"><b>npm</b></a> &middot;
-      <a href="https://pypi.org/project/pydantic-ai-trustabl/"><b>PyPI</b></a><br>
-      <sub>A tool your AI SDK or<br>Pydantic AI agent calls</sub>
+    <td align="center" width="230">
+      <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/partners/cursor-white.svg"><img src="docs/assets/partners/cursor.svg" height="26" alt="Cursor"></picture>&nbsp;&nbsp;<img src="docs/assets/partners/googlegemini.svg" height="26" alt="Gemini CLI"><br>
+      <a href="https://cursor.directory/plugins/trustabl"><b>Cursor</b></a> &middot; <a href="https://geminicli.com/extensions/?name=trustablagent-reliability-analyzer"><b>Gemini CLI</b></a><br>
+      <sub>Plugin or extension, same scan</sub>
     </td>
   </tr>
   <tr>
-    <td align="center">
-      <a href="https://marketplace.visualstudio.com/items?itemName=trustabl.trustabl"><b>VS Code</b></a><br>
-      <sub>Findings as you<br>write, in the editor</sub>
-    </td>
-    <td align="center">
-      <a href="https://cursor.directory/plugins/trustabl"><b>Cursor</b></a> &middot;
-      <a href="https://geminicli.com/extensions/?name=trustablagent-reliability-analyzer"><b>Gemini CLI</b></a><br>
-      <sub>Same scan, wired in as<br>an MCP server or extension</sub>
-    </td>
-    <td align="center">
+    <td colspan="3"><sub><b>ON YOUR MACHINE AND IN YOUR AGENT</b></sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="230">
+      <img src="docs/assets/partners/gnubash.svg" height="26" alt="CLI"><br>
       <a href="https://github.com/trustabl/agent-reliability-analyzer/releases"><b>CLI</b></a><br>
-      <sub>Homebrew, Scoop,<br>Docker or a binary</sub>
+      <sub>Homebrew, Scoop, Docker or binary</sub>
+    </td>
+    <td align="center" width="230">
+      <img src="docs/assets/partners/visualstudiocode.svg" height="26" alt="VS Code"><br>
+      <a href="https://marketplace.visualstudio.com/items?itemName=trustabl.trustabl"><b>VS Code</b></a><br>
+      <sub>Findings as you type</sub>
+    </td>
+    <td align="center" width="230">
+      <img src="docs/assets/partners/npm.svg" height="26" alt="npm">&nbsp;&nbsp;<img src="docs/assets/partners/pypi.svg" height="26" alt="PyPI"><br>
+      <a href="https://www.npmjs.com/package/@trustabl/ai-sdk"><b>npm</b></a> &middot; <a href="https://pypi.org/project/pydantic-ai-trustabl/"><b>PyPI</b></a> &middot; <a href="https://www.npmjs.com/package/@trustabl/code-execution-agent-reliability-analyzer"><b>code execution</b></a><br>
+      <sub>A tool your agent calls</sub>
     </td>
   </tr>
   <tr>
-    <td align="center">
+    <td colspan="3"><sub><b>IN YOUR CI</b></sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="230">
+      <img src="docs/assets/partners/githubactions.svg" height="26" alt="GitHub Actions"><br>
       <a href="https://github.com/marketplace/actions/trustabl-fix-agent-reliability-issues"><b>GitHub Actions</b></a><br>
-      <sub>Gate the build<br>on a severity threshold</sub>
+      <sub>Fail the build on severity</sub>
     </td>
-    <td align="center">
+    <td align="center" width="230">
+      <img src="docs/assets/partners/gitlab.svg" height="26" alt="GitLab"><br>
       <a href="https://gitlab.com/explore/catalog/trustabl-ai/components"><b>GitLab CI/CD</b></a><br>
-      <sub>Published component<br>in the catalogue</sub>
+      <sub>Component in the catalogue</sub>
     </td>
-    <td align="center">
+    <td align="center" width="230">
+      <img src="docs/assets/partners/bitbucket.svg" height="26" alt="Bitbucket"><br>
       <a href="https://bitbucket.org/hoolisoftware/trustabl-pipe"><b>Bitbucket</b></a><br>
-      <sub>Official pipe, no<br>install step needed</sub>
+      <sub>Official pipe, no install</sub>
     </td>
   </tr>
   <tr>
-    <td align="center">
+    <td align="center" width="230">
+      <img src="docs/assets/partners/azuredevops.svg" height="26" alt="Azure DevOps"><br>
       <a href="https://marketplace.visualstudio.com/items?itemName=Trustabl.trustabl-azure-devops-extension"><b>Azure DevOps</b></a><br>
-      <sub>Pipeline task with<br>a severity gate</sub>
+      <sub>Pipeline task with a gate</sub>
     </td>
-    <td align="center">
+    <td align="center" width="230">
+      <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/partners/amazonaws-white.svg"><img src="docs/assets/partners/amazonaws.svg" height="26" alt="AWS"></picture><br>
       <a href="https://github.com/trustabl/trustabl-aws"><b>AWS CodePipeline</b></a><br>
-      <sub>CodeBuild step for<br>CodePipeline and CodeCatalyst</sub>
+      <sub>CodeBuild and CodeCatalyst step</sub>
     </td>
-    <td align="center">
-      <a href="https://www.npmjs.com/package/@trustabl/code-execution-agent-reliability-analyzer"><b>Code execution</b></a><br>
-      <sub>Your agent writes and runs<br>code that calls the scanner</sub>
+    <td align="center" width="230">
+      <b>Any other CI</b><br>
+      <sub>Run <code>trustabl scan</code> in a shell step</sub>
     </td>
   </tr>
 </table>

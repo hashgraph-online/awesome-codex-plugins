@@ -1,6 +1,6 @@
 ---
 name: suede-code
-description: "Use when explicitly asked \"review this PR\" or to grade a diff, branch, or commit range. Suede returns evidence-backed P0-P3 findings, fix paths and an A-F ship grade; supports findings-only, grade-only and fix modes, seven review lanes, security checks, deploy safety and commit dirt. NOT FOR: automatic CI enforcement (use suede-ci-gate), agent evaluations (use suede-ai-eval), implementation-plan search (use suede-graph-flo-xr), or parallel fix coordination (use suede-agent-teams)."
+description: "Use when explicitly asked \"review this PR\" or to grade a diff, branch, or commit range. Suede returns evidence-backed P0-P3 findings, fix paths and an A-F ship grade; supports findings-only, grade-only and fix modes, seven review lanes, security checks, deploy safety and commit dirt. NOT FOR: automatic CI enforcement (use suede-ci-gate), agent evaluations (use suede-ai-eval), implementation-plan search (use suede-graph-flo-xr), or parallel fix coordination (use multi-agent coordination)."
 metadata:
   display-name: "Suede Code Skills"
 ---
@@ -369,7 +369,7 @@ Worked examples, read only when calibrating: `references/worked-example.md`
   **suede-ai-eval**
 - Several implementation plans need comparing before one multi-file change is
   built → **suede-graph-flo-xr**
-- Fixes span several coordinated lanes → **suede-agent-teams**
+- Fixes span several coordinated lanes → **multi-agent coordination**
 - The same value is stated on two surfaces that can drift →
   **suede-parity-contract**
 

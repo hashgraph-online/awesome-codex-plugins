@@ -280,7 +280,7 @@ Don't ask all four at once: lead with #1 and #2, then follow up as needed.
 - Need final copy from customer language -> use `suede-copy`.
 - Need competitor-only evidence -> use `suede-competitor-profiling`.
 - Need ICP or positioning synthesis -> use `suede-product-marketing`.
-- Need churn, outbound, paid, or content application -> use `suede-churn-prevention`, `suede-cold-email`, `suede-ads`, or `suede-content-strategy`.
+- Need churn, outbound, paid, or content application -> use retention planning, `suede-cold-email`, `suede-ads`, or `suede-content-strategy`.
 - From those skills, route interview design, review mining, and evidence synthesis back to `suede-customer-research`.
 
 ## Worked contract

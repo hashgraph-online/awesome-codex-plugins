@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="Video EDL NLE MCP">
+  <rect width="128" height="128" rx="26" fill="#0F172A"/>
+  <rect x="18" y="30" width="92" height="16" rx="5" fill="#1E293B"/>
+  <rect x="22" y="34" width="32" height="8" rx="3" fill="#38BDF8"/>
+  <rect x="58" y="34" width="44" height="8" rx="3" fill="#22C55E"/>
+  <rect x="18" y="56" width="92" height="16" rx="5" fill="#1E293B"/>
+  <rect x="22" y="60" width="52" height="8" rx="3" fill="#F59E0B"/>
+  <rect x="78" y="60" width="28" height="8" rx="3" fill="#38BDF8"/>
+  <rect x="18" y="82" width="92" height="16" rx="5" fill="#1E293B"/>
+  <rect x="22" y="86" width="84" height="8" rx="3" fill="#818CF8"/>
+  <line x1="56" y1="20" x2="56" y2="108" stroke="#F43F5E" stroke-width="3" stroke-linecap="round"/>
+  <polygon points="50,20 62,20 56,28" fill="#F43F5E"/>
+</svg>

@@ -1,0 +1,9 @@
+# Time-sensitive facts for this skill. Re-check each at its source before relying on it;
+# never state a version from memory. Generated from the PyPI JSON API on the `verified` date.
+facts:
+  - key: modal.latest_version
+    value: "1.7.1"
+    source: https://pypi.org/pypi/modal/json
+    quote: '"version": "1.7.1" (uploaded 2026-12-16)'
+    verified: 2026-12-18
+    expires: 2027-06-16

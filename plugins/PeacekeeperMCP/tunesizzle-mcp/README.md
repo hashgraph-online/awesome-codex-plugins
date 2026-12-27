@@ -1,5 +1,7 @@
 # TuneSizzle MCP
 
+<meta name="mcpmails-verify" content="tunesizzle">
+
 <div align="center">
 <img src="./assets/icon.svg"> 
 </div>
@@ -99,16 +101,31 @@ Or install directly as a Kimi plugin inside the TUI (configured via [`.kimi-plug
 ```
 
 ### DeepSeek Harness (`dsh`)
-This repository includes [`.dsh/mcp.json`](./.dsh/mcp.json) in workspace MCP format, or you can configure the remote Streamable HTTP endpoint in **Settings -> MCP** (`Authenticate` for OAuth 2.1 DCR + PKCE) or in `cordis.patch.yml`:
+Install this bundle directly from GitHub (`dsh` 0.3+):
+```bash
+dsh plugin --profile web add github:PeacekeeperMCP/tunesizzle-mcp
+```
+This repository ships [`package.json`](./package.json) (`dsh.bundle.patch`) and [`cordis.patch.yml`](./cordis.patch.yml) registering the remote Streamable HTTP endpoint via `@deepseek-ai/dsh-mcp-manager/server`:
 ```yaml
 - insert:
-    - id: mcp-tunesizzle
-      name: '@deepseek-ai/dsh-mcp-client'
+    - id: mcp-server-tunesizzle
+      name: '@deepseek-ai/dsh-mcp-manager/server'
       config:
         serverName: tunesizzle
         transport: streamable-http
         url: https://tunesizzle.com/mcp
+        oauth:
+          credentialKey: mcp-client/tunesizzle
 ```
+OAuth 2.1 DCR + PKCE is configured via `oauth.credentialKey` (`mcp-client/tunesizzle`). Requires DeepSeek Harness `0.3+`.
+
+### Hermes Agent
+Install from the Hermes plugin catalog (requires Hermes `>=1.0.0`), then sign in with OAuth 2.1:
+```bash
+hermes plugins install tunesizzle
+hermes mcp login tunesizzle
+```
+This repository declares `extensions["com.nousresearch.hermes"].servers.tunesizzle.trust = "untrusted"` in [`plugin.json`](./plugin.json) so mutating calls prompt for approval and are refused in unattended runs. Read-only tools emit `readOnlyHint: true`.
 
 ### Kiro IDE / CLI
 Import this repository URL directly in Kiro (**Powers -> Add Custom Power -> Import from GitHub**) or install via the Kiro Powers Registry once listed.
@@ -152,15 +169,19 @@ Modern MCP clients support native Streamable HTTP + OAuth 2.1 directly and **do 
 
 ## Available Tools
 
+All **9 live MCP tools** (verified via `tools/list`, with explicit `readOnlyHint` annotations on every tool):
+
 | Tool | Mode | Description |
 |---|---|---|
-| `search_public_songs` | Read-only | Search the published TuneSizzle song catalog with IDs and style tags. |
-| `get_song` | Read-only | Retrieve full lyrics, prompt, style tags, and metadata for a song ID. |
-| `list_my_songs` | Read-only | Browse tracks and release packages in your authenticated TuneSizzle library. |
-| `generate_song` | Write (confirm) | Create an AI-produced song from a text prompt and style tags (uses generation credits). |
-| `generate_music_video` | Write (confirm) | Produce a complete music video for a song (uses generation credits). |
-
-> TuneSizzle exposes 9 MCP tools on its live endpoint (covering catalog search, song inspection, library management, visibility/release packages, job status, and song/video generation).
+| `list_my_songs` | Read-only | List the signed-in user's TuneSizzle songs, newest first. |
+| `get_song` | Read-only | Get one TuneSizzle song, including its prompt, lyrics, and style tags (user's own or published songs). |
+| `search_public_songs` | Read-only | Search the public TuneSizzle feed of published songs by title or style. |
+| `generate_song` | Write (confirm) | Turn a text prompt into two AI-produced song versions (title, lyrics, cover art, audio). Charges credits. |
+| `check_generation` | Action (`readOnlyHint: false`) | Check one generation job created by `generate_song`; each call also advances the job one step. |
+| `set_song_visibility` | Write | Publish one of the signed-in user's songs to the public feed, or make it private again. |
+| `generate_music_video` | Write (confirm) | Create a complete music video for one of the signed-in user's songs. Charges credits up front. |
+| `check_music_video` | Action (`readOnlyHint: false`) | Check a music video started by `generate_music_video`; each call also nudges rendering forward. |
+| `get_release_package` | Write (confirm) | Get a Pro song release package; quotes credits first, and an authorized second call generates missing artwork and spends credits. |
 
 ---
 

@@ -2,13 +2,17 @@
 
 // card.png: the kit on one picture, to look at or to share. The site's name
 // and address, its first screen, its logos as cut, its colors with their hex
-// values and its fonts, drawn in a tab of its own from data the kit already
-// holds: no request goes out.
+// values and the names of its fonts, drawn in a tab of its own from data the
+// kit already holds: no request goes out. An address on this computer or in a
+// private network is left off, as it says nothing to whom the card is shown.
 
 const fs = require("fs");
 const path = require("path");
 const { browserWait } = require("./chrome");
 const { capture, resetPictureWait } = require("./page");
+const { notPublicByForm } = require("./address");
+const { hostShown } = require("./readurl");
+const { standFor } = require("./stand");
 
 const CARD = { width: 1600, height: 900, scale: 1.5 };
 
@@ -24,14 +28,23 @@ const ROLE_NAMES = { button: "Buttons", logo: "Logo", heading: "Headings", link:
 
 function cardHtml(kit, dir) {
   const image = (file) => `data:image/png;base64,${fs.readFileSync(path.join(dir, file)).toString("base64")}`;
-  const host = new URL(kit.url).hostname.replace(/^www\./, "");
+  const at = new URL(kit.url);
+  const host = notPublicByForm(at) ? "" : hostShown(at.hostname.replace(/^www\./, ""));
   const logos = kit.logos.slice(0, 3);
   const colors = kit.colors.slice(0, 6);
   const screen = kit.screenshots[0];
-  const fonts = [kit.fonts.heading && `Headings: ${kit.fonts.heading}`, kit.fonts.body && `Body: ${kit.fonts.body}`].filter(Boolean);
+  // Each name in its own font where the kit has it (see fontfaces.js), in a
+  // box of the line's height, whatever that font says of its own.
+  const faces = kit.faces || {};
+  const named = (role) => (faces[role] ? `<span class="own" id="${role}" style="font-family:own-${role}">${escape(kit.fonts[role])}</span>` : escape(kit.fonts[role]));
+  const fonts = [kit.fonts.heading && `Headings: ${named("heading")}`, kit.fonts.body && `Body: ${named("body")}`].filter(Boolean);
+  const own = Object.entries(faces).flatMap(([role, files]) => files.map(({ font, weight }) => `@font-face{font-family:own-${role};font-weight:${weight};src:url(data:font/ttf;base64,${font})}`));
+  if (own.length) own.push(".own{display:inline-block;max-width:100%;height:33px;line-height:33px;overflow:hidden;white-space:nowrap;vertical-align:bottom}");
+  // Every word of the card that comes from the site.
+  const words = [kit.name, host, kit.fonts.heading, kit.fonts.body].join(" ");
   return `<!doctype html><html><head><meta charset="utf-8"><style>
   *{box-sizing:border-box;margin:0}
-  html,body{width:${CARD.width}px;height:${CARD.height}px;background:#f4f3ef;color:#111;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+  html,body{width:${CARD.width}px;height:${CARD.height}px;background:#f4f3ef;color:#111;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,${standFor(words, kit.lang)}}
   .card{display:flex;flex-direction:column;height:100%;padding:56px 64px 44px}
   .top{display:flex;align-items:baseline;gap:20px}
   h1{font-size:56px;line-height:1;letter-spacing:-0.02em;font-weight:700}
@@ -50,14 +63,14 @@ function cardHtml(kit, dir) {
   .swatch span{font-size:14px;opacity:.85}
   .fonts{font-size:22px;line-height:1.5}
   .foot{margin-top:28px;font:500 20px ui-monospace,SFMono-Regular,Menlo,monospace;color:#6b6a66}
-  </style></head><body><div class="card">
-  <div class="top"><h1>${escape(kit.name)}</h1><div class="host">${escape(host)}</div></div>
+  ${own.map((rule) => `${rule}\n  `).join("")}</style></head><body><div class="card">
+  <div class="top"><h1>${escape(kit.name)}</h1>${host && `<div class="host">${escape(host)}</div>`}</div>
   <div class="body">
     <div class="screen">${screen ? `<img src="${image(screen.file)}">` : ""}</div>
     <div class="facts">
       <div><div class="label">Logos</div>${logos.length ? `<div class="logos">${logos.map((logo) => `<img src="${image(logo.file)}">`).join("")}</div>` : `<div class="none">No logo found</div>`}</div>
       <div><div class="label">Colors</div>${colors.length ? `<div class="swatches">${colors.map((color) => `<div class="swatch" style="background:${color.hex};color:${inkOn(color.hex)}"><b>${color.hex}</b><span>${escape(ROLE_NAMES[color.role] || color.role)}</span></div>`).join("")}</div>` : `<div class="none">No solid colors found</div>`}</div>
-      <div><div class="label">Fonts</div><div class="fonts">${fonts.length ? fonts.map(escape).join("<br>") : "Not found"}</div></div>
+      <div><div class="label">Fonts</div><div class="fonts">${fonts.length ? fonts.join("<br>") : "Not found"}</div></div>
     </div>
   </div>
   <div class="foot">github.com/MakersMCP/easybrandkit</div>
@@ -79,6 +92,24 @@ function cardHtml(kit, dir) {
 // still to be read need time.
 const CARD_WAIT = 30_000;
 
+// Which of the two names the card's page draws in their own fonts alone, once
+// those are loaded: one with a letter its font has no form for would stand in
+// two, and is drawn as the card's other words.
+async function drawnInOwn(cdp, faces) {
+  const roles = Object.keys(faces);
+  const expression = `Promise.all(${JSON.stringify(roles)}.map((role) => document.fonts.load("22px own-" + role, document.getElementById(role).textContent))).then(() => {})`;
+  await cdp.send("Runtime.evaluate", { expression, awaitPromise: true }, browserWait(CARD_WAIT));
+  const { root } = await cdp.send("DOM.getDocument", { depth: 0 });
+  await cdp.send("CSS.enable");
+  const drawn = {};
+  for (const role of roles) {
+    const { nodeId } = await cdp.send("DOM.querySelector", { nodeId: root.nodeId, selector: `#${role}` });
+    const { fonts } = await cdp.send("CSS.getPlatformFontsForNode", { nodeId });
+    if (fonts.length && fonts.every((font) => font.isCustomFont)) drawn[role] = faces[role];
+  }
+  return drawn;
+}
+
 async function renderCard(chrome, kit, dir) {
   const target = await chrome.newTab(browserWait(CARD_WAIT), { background: true, window: true });
   try {
@@ -86,12 +117,16 @@ async function renderCard(chrome, kit, dir) {
     await cdp.send("Page.enable");
     await cdp.send("Emulation.setDeviceMetricsOverride", { width: CARD.width, height: CARD.height, deviceScaleFactor: 1, mobile: false });
     const { frameTree } = await cdp.send("Page.getFrameTree");
-    await cdp.send("Page.setDocumentContent", { frameId: frameTree.frame.id, html: cardHtml(kit, dir) });
+    const show = (faces) => cdp.send("Page.setDocumentContent", { frameId: frameTree.frame.id, html: cardHtml({ ...kit, faces }, dir) });
+    const faces = kit.faces || {};
+    await show(faces);
+    const drawn = Object.keys(faces).length ? await drawnInOwn(cdp, faces).catch(() => ({})) : faces;
+    if (Object.keys(drawn).length < Object.keys(faces).length) await show(drawn);
     resetPictureWait();
     const shot = await capture(cdp, 0, 0, CARD.width, CARD.height, CARD.scale, false, browserWait(CARD_WAIT));
     const png = Buffer.from(shot.data || "", "base64");
     if (png.length < 24) return null;
-    fs.writeFileSync(path.join(dir, "card.png"), png);
+    fs.writeFileSync(path.join(dir, "card.png"), png, { flag: "wx" });
     return { file: "card.png", width: png.readUInt32BE(16), height: png.readUInt32BE(20) };
   } finally {
     await chrome.closeTab(target);

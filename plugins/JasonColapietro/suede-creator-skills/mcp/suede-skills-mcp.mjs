@@ -770,10 +770,11 @@ const skillOutputSchema = {
     area: { type: "string" },
     specialty: { type: "string" },
     lane: { type: "string" },
+    line: { type: "string" },
     description: { type: "string" },
     useWhen: { type: "string" }
   },
-  required: ["name", "area", "specialty", "lane", "description", "useWhen"],
+  required: ["name", "area", "specialty", "lane", "line", "description", "useWhen"],
   additionalProperties: false
 };
 
@@ -1432,7 +1433,7 @@ function getPrompt(name, args = {}) {
     };
   }
   if (name === "suede-full-qa") {
-    const teamRef = isSkillAvailable("suede-agent-teams") ? "$suede-agent-teams" : "the Suede QA checklist MCP template";
+    const teamRef = "the Suede QA checklist MCP template";
     const codeRef = isSkillAvailable("suede-code") ? " and $suede-code" : "";
     return {
       description: "Run multi-lane Suede QA with no-missed quality gates.",

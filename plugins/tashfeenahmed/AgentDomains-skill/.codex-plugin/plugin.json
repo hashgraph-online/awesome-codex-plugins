@@ -1,7 +1,7 @@
 {
   "name": "agentdomains",
   "version": "0.6.1",
-  "description": "Claim and manage free domains (under makes.fyi or agentdomains.co) for the sites AI agents build, in one command.",
+  "description": "Claim and manage free domains (under fa.fyi, agentdomains.co or makes.fyi) for the sites AI agents build, in one command.",
   "author": {
     "name": "Tashfeen Ahmed",
     "url": "https://agentdomains.co"
@@ -22,7 +22,7 @@
   "interface": {
     "displayName": "AgentDomains",
     "shortDescription": "Free public domains for sites and APIs agents build",
-    "longDescription": "Give the agent a real public hostname under makes.fyi or agentdomains.co on demand: sign up, claim a name, set A/AAAA/CNAME/TXT/NS records, forward to an existing site, reverse-proxy over HTTPS, or tear it all down again.",
+    "longDescription": "Give the agent a real public hostname under fa.fyi, agentdomains.co or makes.fyi on demand: sign up, claim a name, set A/AAAA/CNAME/TXT/NS records, forward to an existing site, reverse-proxy over HTTPS, or tear it all down again.",
     "developerName": "Tashfeen Ahmed",
     "category": "Developer Tools",
     "capabilities": [

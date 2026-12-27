@@ -15,9 +15,17 @@
     "gridrocket",
     "cloud-agents",
     "server-hosting",
-    "openclaw"
+    "openclaw",
+    "hermes"
   ],
   "extensions": {
+    "com.nousresearch.hermes": {
+      "servers": {
+        "gridrocket": {
+          "trust": "untrusted"
+        }
+      }
+    },
     "com.openai": {
       "interface": {
         "displayName": "GridRocket",

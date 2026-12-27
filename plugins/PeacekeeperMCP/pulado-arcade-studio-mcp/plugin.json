@@ -18,6 +18,13 @@
     "game-dev"
   ],
   "extensions": {
+    "com.nousresearch.hermes": {
+      "servers": {
+        "pulado-arcade-studio": {
+          "trust": "untrusted"
+        }
+      }
+    },
     "com.openai": {
       "interface": {
         "displayName": "Pulado Arcade Studio",

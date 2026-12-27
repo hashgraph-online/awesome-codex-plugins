@@ -79,7 +79,7 @@ Example: `python3 scripts/bsc_big_trades.py --min-usd 10000`
 ## Cost
 
 One call for the board, one per page of each token read and one for the ticker: 7 calls with the defaults (5 tokens,
-1 page), 32 at most. `billableCalls` says how many it used. 300 calls a month are free; then $0.006 a call from your
+1 page), 32 at most. `billableCalls` says how many it used. 10,000 calls a month are free; then $0.0003 a call from your
 ChordSI credit. If the script exits with code 4, show the person the message: their credit is empty or a limit was
 reached, and chordsi.xyz/me is where they top up.
 

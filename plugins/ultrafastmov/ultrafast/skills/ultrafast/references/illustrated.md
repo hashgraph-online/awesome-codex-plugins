@@ -80,8 +80,15 @@ bones, back to front, then its poses, then what it does.
 
 - Names `arm_near`, `arm_far` and `leg` on the thighs are how it finds its
   limbs. A hand's `tip` is its palm; `with` is its fist.
+- Drawn under the head (a collar or a hood lies on it), an arm that goes up
+  would pass behind that: draw it again after the head, on a bone with
+  `raised` (`{ "id": "arm_over", "parent": "arm_near", "pivot": [0, -252],
+  "source": "arm", "raised": "arm_near" }`); it shows only while the arm is up.
 - `drape: 1` on skirts, robes, cloaks; `hang` on swords and braids; `lag` on
-  tails and hair.
+  tails and hair. Give what hangs its `tip` (its end): sitting, crouching or
+  bowing, long cloth then lies on the ground and a sword (`hang: 1`) turns up.
+- A stick or staff in a hand: its own bone, its `tip` its foot, `stands: true`.
+  When its owner sits down it slides up through the hand, not into the ground.
 - Walk with `gait: "walk"` and `travel` in px, and leave `stride` out: it steps
   as fast as it goes, as people do (about two steps a second at a usual pace,
   slower and shorter steps slowly), its arms swing against its legs, its body
@@ -109,6 +116,7 @@ One line each. `at` is the moment that counts; the body gets there by then
 |---|---|---|
 | `{"do": "sit", "at": 2, "until": 6, "to": "stool.top"}` | touches the seat | the top of the seat, a thigh behind its feet (without `at`: sits from the start; `at: 0` sits down at 0, settling as it lands) |
 | `{"do": "pick_up", "at": 1.1, "what": "log.grip"}` | has it | where the thing lies |
+| `{"do": "bring", "at": 2, "until": 5, "to": "mouth"}` | it is there | a point, of itself or of another; `by` names the point of what it has that goes there (`"by": "tip"`), `turn` is how far it is turned there from upright (degrees; left out, as such a thing is used), `shift` keeps it px off, by a formula if it stirs or saws there (`{"expr": ["26 * cos(t * 6)", "6 * sin(t * 6)"]}`), `along` 0..1 is where on a line it goes (a table's top) |
 | `{"do": "put_down", "at": 4, "to": "table.top"}` | lets go | where the hand leaves it |
 | `{"do": "throw", "at": 3, "to": [1100, 560], "lands": 3.6}` | leaves the hand | where it lands; `how: "under"` tosses it |
 | `{"do": "startle", "at": 2, "to": [900, 800]}` | off the ground | what startles it; `size` 0.2 only flinches, 1 jumps back and stays there |
@@ -123,7 +131,46 @@ One line each. `at` is the moment that counts; the body gets there by then
 - A pack person takes these lines as `items` of its node.
 - Seated, its hands rest on its legs unless its arms are posed or told to do
   something (`pose_arms_up`, crossed arms, an arm turned or bent). On a seat
-  higher than its legs reach (a tall stool, a chair for a child) its feet hang.
+  higher than its legs reach (a tall stool, a chair for a child) its feet hang;
+  `dangle: 1` swings its legs there, `turn_shin_near` one of them.
+- A pose with `yields: true` (a hand made ready for a broom) gives way to what
+  else turns that arm; mark how it stands with `rest: true`, so that nothing
+  gives way to that. One with `idle: true` is only of a figure that has nothing
+  to do (a baby drawn sitting): with a `do` line it stands up as others do.
+- An arm that lies on a table the figure sits behind: draw the figure with
+  `layer: 1` (all but its near arm), the table, then the same figure with
+  `layer: 2` (that arm and what it has).
+
+### Things made to be held
+
+Let a component say how it is held, and every figure holds it right with no
+numbers: `"held"` is the word (`cup`, `bag`, `staff`, `page`, `tray`, `load`,
+`pen`, `tool`, `shield`), its point `grip` is where the hand has it, with the
+`angle` the thumb points along it as drawn (-90 is up), `grip_far` is for the
+second hand, and `mouth`, `lip`, `tip` and `foot` are what goes somewhere.
+
+```json
+"mug": { "held": "cup", "output": "art", "nodes": { "art": { "op": "path", "params": { "d": "..." } } },
+         "points": { "grip": { "at": [22, -30], "angle": -90 }, "mouth": [-14, -56], "foot": [0, 0] } }
+```
+
+- A cup, a tray, a page or a staff stays upright as the arm moves: the wrist
+  turns for it. `tilt_near` and `tilt_far` on the figure lean it. A tool turns
+  with the hand; a pen lies in the fingers.
+- Brought somewhere, it knows how: a cup tips at a mouth, a jug by its `lip`
+  over what it fills, a pen leans on the page, a spoon goes to its holder's
+  mouth from the front.
+- A staff stands on the ground beside its holder, walking or sitting down.
+- A bag that hangs lower than its hand is high has the elbow bend: its `foot`
+  is on the ground, not in it.
+- `"to": "man.hand_near"` in `snap` gives it to a hand. A figure that is a
+  component takes it better as an input, drawn in its own place under the
+  fingers: a bone `{ "id": "in_near", "slot": "hand_near", "source": "$holds" }`
+  just before the hand's. What is stuck to that point is drawn there too, not
+  in your layers. A shape you cut by, and what you blend, blur, tint or fade by
+  itself, stays in those.
+- The figure's setting called `cup_near` (`pen_near`, `tool_far`) is 1 while it
+  has such a thing: a `with` or a pose on it closes the fingers the right way.
 
 ## Things that touch
 
@@ -191,12 +238,13 @@ lines where fingers touch, nails that face the camera).
   `roll` all 0: the fingers point right and the back of the hand faces the
   camera; yaw turns it on the screen, pitch tips the fingers into the picture,
   roll 180 shows the palm. Try a few views in one `uf sheet` before you animate.
-- `position` puts its `point`: the wrist, or `palm`, `grip` or a fingertip.
+- `position` puts its `point`: the wrist, or `palm`, `grip`, `pen` or a
+  fingertip.
   A `snap` line holds it on a named point and takes it from one to the next:
   `{"what": "rh.position", "to": "machine.key_t", "from": 1.2}` with
   `"point": "index"` puts the index on that key.
-- Poses: rest, type, point, press, flat, grip, fist, pinch, hold, open. A
-  `pose` item reaches its pose by `at`. A finger's own param bends it further
+- Poses: rest, type, point, press, flat, grip, fist, pinch, write, hold, open.
+  A `pose` item reaches its pose by `at`. A finger's own param bends it further
   (`"index": 0.5`) or gives its angles.
 - Typing is a `touch` for each key: the hand moves so the finger, pressed,
   lands on the key at that moment. A careful typist strikes 3 or 4 keys a
@@ -206,11 +254,14 @@ lines where fingers touch, nails that face the camera).
 - A thing in the hand: two `hand` nodes alike but for `layer` (`behind`, then
   the thing, then `in_front`: the thumb by default).
 - Its points hold things as it moves: the names `point` takes (`wrist`,
-  `palm`, `grip`, a fingertip). `{"what": "marker", "to": "rh.grip", "turn":
-  true}` keeps a marker in the fist and turns it with the hand: drawn along
-  +x, its +x end comes out on the thumb's side. With `turn`, the wrist and palm
-  face along the hand, a fingertip the way its finger points. A person's
+  `palm`, `grip`, `pen`, a fingertip). `{"what": "marker", "to": "rh.grip",
+  "turn": true}` keeps a marker in the fist and turns it with the hand: drawn
+  along +x, its +x end comes out on the thumb's side. With `turn`, the wrist and
+  palm face along the hand, a fingertip the way its finger points. A person's
   forearm meets the hand at `rh.wrist`.
+- Writing is `"pose": "write"` with the pen stuck to `rh.pen` the same way: it
+  lies on the index's knuckle, its tip past the fingers. A right hand at a page
+  is `"yaw": 215` with `roll` 25 to 50; `"point": "pen"` moves it by the pen.
 - `sleeve` and `cuff` draw a plain sleeve that runs on past the elbow and out
   of the frame; draw your own (lace, buttons) in mm with the wrist at (0, 0)
   and the forearm toward -x, long enough to leave the frame, and give it as the

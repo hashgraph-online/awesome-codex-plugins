@@ -1,6 +1,6 @@
 ---
 name: llama-cpp
-description: Runs LLM inference on CPU, Apple Silicon, and consumer GPUs without NVIDIA hardware. Use for edge deployment, M1/M2/M3 Macs, AMD/Intel GPUs, or when CUDA is unavailable. Supports GGUF quantization (1.5-8 bit) for reduced memory and 4-10× speedup vs PyTorch on CPU.
+description: 'Runs LLM inference on CPU, Apple Silicon, and consumer GPUs without NVIDIA hardware. Use for edge deployment, M1/M2/M3 Macs, AMD/Intel GPUs, or when CUDA is unavailable. Supports GGUF quantization (1.5-8 bit) for reduced memory and 4-10× speedup vs PyTorch on CPU. Also covers the former gguf-quantization skill: GGUF conversion and 2-8 bit quantization types, convert/quantize workflows, llama-cpp-python usage.'
 license: MIT
 metadata:
   version: 1.0.0
@@ -257,6 +257,17 @@ cat prompts.txt | ./llama-cli \
 - **Models**: https://huggingface.co/models?library=gguf
 - **Discord**: https://discord.gg/llama-cpp
 
+## Folded skill: gguf-quantization
+
+The former `gguf-quantization` skill (GGUF format, conversion workflows, choosing a quantization type, Python usage, server mode) now lives in references.
+
+| Need | Read |
+|---|---|
+| Convert a model to GGUF, pick a quant type, hardware tuning, integrations | `references/gguf-quantization.md` |
+| Advanced options and troubleshooting | `references/gguf-quantization/advanced-usage.md`, `references/gguf-quantization/troubleshooting.md` |
+
+Quantized-model quality is unverified until you compare it with the full-precision model on the user's own task; report the comparison or say it was not done.
+
 ## Agent operating procedure
 
 1. **Check the environment.** Confirm hardware, framework and server versions, model format, and expected load.
@@ -281,6 +292,5 @@ cat prompts.txt | ./llama-cli \
 
 ## Related skills
 
-- `gguf-quantization`: GGUF format and llama.cpp quantization for efficient CPU/GPU inference.
-- `tensorrt-llm`: Optimizes LLM inference with NVIDIA TensorRT for maximum throughput and lowest latency.
-- `gptq`: Quantizes LLMs to 4-bit (also 3-bit) with GPTQ using group-wise quantization (group size 128 by default), via AutoGPTQ and transformers.
+- `llm-serving`: Serve LLMs for high-throughput batch or API inference with vLLM (default), SGLang or TensorRT-LLM. Use when deploying a model behind an Ope?
+- `llm-compression`: Post-training compression of LLMs so they fit and run on smaller GPUs, using bitsandbytes (8-bit/NF4, QLoRA), GPTQ, AWQ, HQQ quantization o?

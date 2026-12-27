@@ -25,10 +25,13 @@ Environment:
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
-from analysis_cache import reviewed_overlay
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+from analysis_cache import reviewed_overlay  # noqa: E402
 from kicad_core.fileio import atomic_write_text, json_load
 from kicad_core.project import extraction_project_dir
 from kicad_core.cli import add_only_deterministic_arg, add_output_arg

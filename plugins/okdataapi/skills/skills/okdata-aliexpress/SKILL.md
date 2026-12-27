@@ -1,6 +1,6 @@
 ---
 name: okdata-aliexpress
-description: "Public AliExpress data through okdata: products. 3 endpoints, $0.0025 a call. Use when a task needs AliExpress data. 通过 okdata 取速卖通公开数据：products。3 个接口，每次 $0.0025。"
+description: "Public AliExpress data through okdata: products. 2 endpoints, $0.0025 a call. Use when a task needs AliExpress data. 通过 okdata 取速卖通公开数据：products。2 个接口，每次 $0.0025。"
 license: MIT
 ---
 
@@ -8,14 +8,13 @@ license: MIT
 
 > Product search and buyer reviews, priced in US dollars. (速卖通：商品搜索和买家评价，价格以美元计。)
 
-3 endpoints, $0.0025 a call. Nothing here needs an AliExpress account, cookie or QR login.
+2 endpoints, $0.0025 a call. Nothing here needs an AliExpress account, cookie or QR login.
 
 ## Which endpoint answers which question
 
 | Question | Endpoint | Needs | Price |
 |---|---|---|---|
 | AliExpress product search (速卖通商品搜索): Search AliExpress by keyword: title, price in US dollars, units sold, star rating and image, in AliExpress's order or by sales or price. | `aliexpress.products.search` | `query` | $0.0025 per call · about 20 products per page |
-| Coming soon, not callable yet: AliExpress product details (速卖通商品详情): One AliExpress product by ID: title, price, units sold, rating, number of reviews, images and the store. | `aliexpress.products.get` | `id` | $0.0025 per call |
 | AliExpress product reviews (速卖通商品评价): Buyers' reviews of an AliExpress product: stars, text (with an English translation), date, the variant bought, photos and helpful votes. | `aliexpress.products.reviews.list` | `id` | $0.0025 per call · about 20 reviews per page |
 
 ## How to call it
@@ -67,4 +66,4 @@ Not connected yet? Follow https://okdata.online/agents.md.
 
 Every AliExpress endpoint with its full contract: https://okdata.online/apis/aliexpress/?src=skill-okdata-aliexpress
 
-Generated from okdata catalog fdcca9fa405aa33c, price book 5197ac121284f070.
+Generated from okdata catalog 6311e58fc702b2d6, price book f6ec566496f6121a.
