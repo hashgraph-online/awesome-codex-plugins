@@ -32,3 +32,7 @@ Read every claim against its source and compare any public comparison page for
 consistency. Check that an internal model is labeled with its inputs and that no
 modeled savings is described as a customer outcome. Confirm a rep can locate the
 buyer-specific question, proof, and likely objection without reading a deck.
+
+## Decision check
+
+Lock the audience, buying stage, proof and next decision before designing a deck or one-sheet. Hand approved claims and source references to the visual workflow; approval of an outline is not approval to publish or send it.

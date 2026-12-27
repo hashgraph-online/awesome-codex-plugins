@@ -95,6 +95,8 @@ provenance:
   evidence_type: speculation  # NOT anecdotal, NOT data-supported
   evidence_sources:
     - "mocked-persona-interview-2026-04-09"
+  source_classes:
+    - internal_simulated
   captured_at: "..."
   confidence: 0.2  # Or lower. Speculation is speculation.
 ```
@@ -231,6 +233,8 @@ provenance:
   evidence_type: speculation
   evidence_sources:
     - "mocked-persona-interview-YYYY-MM-DD"
+  source_classes:
+    - internal_simulated
   captured_at: "..."
   confidence: 0.2
 ```

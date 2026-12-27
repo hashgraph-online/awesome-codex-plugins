@@ -197,16 +197,6 @@ var __getOwnPropNames = Object.getOwnPropertyNames;
 var __getProtoOf = Object.getPrototypeOf;
 var __hasOwnProp = Object.prototype.hasOwnProperty;
 var __commonJSMin = (cb, mod) => () => (mod || cb((mod = { exports: {} }).exports, mod), mod.exports);
-var __exportAll = (all, symbols) => {
-	let target = {};
-	for (var name in all) {
-		__defProp(target, name, {
-			get: all[name],
-			enumerable: true
-		});
-	}
-	return target;
-};
 var __copyProps = (to, from, except, desc) => {
 	if (from && typeof from === "object" || typeof from === "function") {
 		for (var keys = __getOwnPropNames(from), i = 0, n = keys.length, key; i < n; i++) {
@@ -1367,7 +1357,7 @@ const uuid = (version) => {
     return new RegExp(`^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-${version}[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$`);
 };
 /** Practical email validation */
-const email$1 = /^(?:[A-Za-z0-9_'+\-]+\.)*[A-Za-z0-9_'+\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\-]*\.)+[A-Za-z]{2,}$/;
+const email = /^(?:[A-Za-z0-9_'+\-]+\.)*[A-Za-z0-9_'+\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\-]*\.)+[A-Za-z]{2,}$/;
 // from https://thekevinscott.com/emojis-in-javascript/#writing-a-regular-expression
 // Single character class, not an alternation: the two properties overlap (U+1F9B0-U+1F9B3), so `(A|B)+` backtracks exponentially on a failed match. The leading lookahead then demands one anchor - a pictograph, a regional indicator, or the enclosing keycap - because `\p{Emoji_Component}` on its own covers ASCII digits, `#`, `*`, ZWJ, variation selectors and skin tone modifiers, none of which is an emoji without a base.
 const _emoji$1 = `^(?=[\\s\\S]*[\\p{Extended_Pictographic}\\p{Regional_Indicator}\\u20E3])[\\p{Extended_Pictographic}\\p{Emoji_Component}]+$`;
@@ -1389,7 +1379,7 @@ const dateSource = `(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468
 function anchor(source) {
     return new RegExp(`^${source}$`);
 }
-const date$1 = /*@__PURE__*/ anchor(dateSource);
+const date = /*@__PURE__*/ anchor(dateSource);
 function timeSource(args) {
     const hhmm = `(?:[01]\\d|2[0-3]):[0-5]\\d`;
     const regex = typeof args.precision === "number"
@@ -1403,7 +1393,7 @@ function timeSource(args) {
             : `${hhmm}(?::[0-5]\\d(?:\\.\\d+)?)?`;
     return regex;
 }
-function time$1(args) {
+function time(args) {
     return new RegExp(`^${timeSource(args)}$`);
 }
 // Adapted from https://stackoverflow.com/a/3143231
@@ -1420,7 +1410,7 @@ function datetime$1(args) {
 // the unbounded form of `string()` as a literal, so every plain string shares one instance instead of building its own
 const anyString = /^[\s\S]{0,}$/;
 const integer = /^-?\d+$/;
-const number$2 = /^-?\d+(?:\.\d+)?$/;
+const number$1 = /^-?\d+(?:\.\d+)?$/;
 const boolean$1 = /^(?:true|false)$/i;
 const _null$2 = /^null$/i;
 const _undefined$2 = /^undefined$/i;
@@ -2015,7 +2005,7 @@ const $ZodUUID = /*@__PURE__*/ $constructor("$ZodUUID", (inst, def) => {
     $ZodStringFormat.init(inst, def);
 });
 const $ZodEmail = /*@__PURE__*/ $constructor("$ZodEmail", (inst, def) => {
-    def.pattern ?? (def.pattern = email$1);
+    def.pattern ?? (def.pattern = email);
     $ZodStringFormat.init(inst, def);
 });
 /** The `://` guard rejected the input before the URL constructor saw it. */
@@ -2180,11 +2170,11 @@ const $ZodISODateTime = /*@__PURE__*/ $constructor("$ZodISODateTime", (inst, def
     $ZodStringFormat.init(inst, def);
 });
 const $ZodISODate = /*@__PURE__*/ $constructor("$ZodISODate", (inst, def) => {
-    def.pattern ?? (def.pattern = date$1);
+    def.pattern ?? (def.pattern = date);
     $ZodStringFormat.init(inst, def);
 });
 const $ZodISOTime = /*@__PURE__*/ $constructor("$ZodISOTime", (inst, def) => {
-    def.pattern ?? (def.pattern = time$1(def));
+    def.pattern ?? (def.pattern = time(def));
     $ZodStringFormat.init(inst, def);
 });
 const $ZodISODuration = /*@__PURE__*/ $constructor("$ZodISODuration", (inst, def) => {
@@ -2353,7 +2343,7 @@ const $ZodJWT = /*@__PURE__*/ $constructor("$ZodJWT", (inst, def) => {
 });
 const $ZodNumber = /*@__PURE__*/ $constructor("$ZodNumber", (inst, def) => {
     $ZodType.init(inst, def);
-    inst._zod.pattern = number$2;
+    inst._zod.pattern = number$1;
     inst._zod.parse = (payload, _ctx) => {
         if (def.coerce)
             try {
@@ -3247,7 +3237,7 @@ const $ZodRecord = /*@__PURE__*/ $constructor("$ZodRecord", (inst, def) => {
                     throw new Error("Async schemas not supported in object keys currently");
                 }
                 // Numeric string fallback: if key is a numeric string and failed, retry with Number(key). This handles z.number(), z.literal([1, 2, 3]), and unions containing numeric literals
-                const checkNumericKey = typeof key === "string" && number$2.test(key) && keyResult.issues.length;
+                const checkNumericKey = typeof key === "string" && number$1.test(key) && keyResult.issues.length;
                 if (checkNumericKey) {
                     const retryResult = def.keyType._zod.run({ value: Number(key), issues: [] }, ctx);
                     if (retryResult instanceof Promise) {
@@ -5507,12 +5497,6 @@ const numberProcessor = (schema, ctx, _json, params) => {
 const booleanProcessor = (_schema, _ctx, json, _params) => {
     json.type = "boolean";
 };
-const bigintProcessor = (schema, ctx, json, params) => {
-    handleUnrepresentable(schema, ctx, json, params, "BigInt cannot be represented in JSON Schema");
-};
-const symbolProcessor = (schema, ctx, json, params) => {
-    handleUnrepresentable(schema, ctx, json, params, "Symbols cannot be represented in JSON Schema");
-};
 const nullProcessor = (_schema, ctx, json, _params) => {
     if (ctx.target === "openapi-3.0") {
         json.type = "string";
@@ -5526,9 +5510,6 @@ const nullProcessor = (_schema, ctx, json, _params) => {
 const undefinedProcessor = (schema, ctx, json, params) => {
     handleUnrepresentable(schema, ctx, json, params, "Undefined cannot be represented in JSON Schema");
 };
-const voidProcessor = (schema, ctx, json, params) => {
-    handleUnrepresentable(schema, ctx, json, params, "Void cannot be represented in JSON Schema");
-};
 const neverProcessor = (_schema, _ctx, json, _params) => {
     json.not = {};
 };
@@ -5537,9 +5518,6 @@ const anyProcessor = (_schema, _ctx, _json, _params) => {
 };
 const unknownProcessor = (_schema, _ctx, _json, _params) => {
     // empty schema accepts anything
-};
-const dateProcessor = (schema, ctx, json, params) => {
-    handleUnrepresentable(schema, ctx, json, params, "Date cannot be represented in JSON Schema");
 };
 const enumProcessor = (schema, _ctx, json, _params) => {
     const def = schema._zod.def;
@@ -5603,55 +5581,11 @@ const literalProcessor = (schema, ctx, json, params) => {
         json.enum = vals;
     }
 };
-const nanProcessor = (schema, ctx, json, params) => {
-    handleUnrepresentable(schema, ctx, json, params, "NaN cannot be represented in JSON Schema");
-};
-const templateLiteralProcessor = (schema, _ctx, json, _params) => {
-    const _json = json;
-    const pattern = schema._zod.pattern;
-    if (!pattern)
-        throw new Error("Pattern not found in template literal");
-    _json.type = "string";
-    _json.pattern = pattern.source;
-};
-const fileProcessor = (schema, _ctx, json, _params) => {
-    const _json = json;
-    _json.type = "string";
-    _json.format = "binary";
-    _json.contentEncoding = "binary";
-    const { minimum, maximum, mime } = aggregateChecks(schema);
-    if (minimum !== undefined)
-        _json.minLength = minimum;
-    if (maximum !== undefined)
-        _json.maxLength = maximum;
-    if (!mime)
-        return;
-    // an empty intersection means the mime checks share no value, so nothing passes at runtime; `anyOf` must be non-empty, so the false schema is `not: {}`
-    if (mime.length === 0)
-        _json.not = {};
-    else if (mime.length === 1)
-        _json.contentMediaType = mime[0];
-    // only contentMediaType differs, so the shared props stay at the root
-    else
-        _json.anyOf = mime.map((m) => ({ contentMediaType: m }));
-};
-const successProcessor = (_schema, _ctx, json, _params) => {
-    json.type = "boolean";
-};
 const customProcessor = (schema, ctx, json, params) => {
     handleUnrepresentable(schema, ctx, json, params, "Custom types cannot be represented in JSON Schema");
 };
-const functionProcessor = (schema, ctx, json, params) => {
-    handleUnrepresentable(schema, ctx, json, params, "Function types cannot be represented in JSON Schema");
-};
 const transformProcessor = (schema, ctx, json, params) => {
     handleUnrepresentable(schema, ctx, json, params, "Transforms cannot be represented in JSON Schema");
-};
-const mapProcessor = (schema, ctx, json, params) => {
-    handleUnrepresentable(schema, ctx, json, params, "Map cannot be represented in JSON Schema");
-};
-const setProcessor = (schema, ctx, json, params) => {
-    handleUnrepresentable(schema, ctx, json, params, "Set cannot be represented in JSON Schema");
 };
 // ==================== COMPOSITE TYPE PROCESSORS ====================
 const arrayProcessor = (schema, ctx, _json, params) => {
@@ -5764,77 +5698,6 @@ const intersectionProcessor = (schema, ctx, json, params) => {
     // Recorded innermost first, so a nested intersection has already folded by the time this one is considered. The array is the handle rather than the schema, because a wrapper that inherits this schema shares the same array; `finalize` folds every object holding it. See `foldIntersection`.
     ctx.intersections.push(allOf);
 };
-const tupleProcessor = (schema, ctx, _json, params) => {
-    const json = _json;
-    const def = schema._zod.def;
-    json.type = "array";
-    const prefixPath = ctx.target === "draft-2020-12" ? "prefixItems" : "items";
-    const restPath = ctx.target === "draft-2020-12" ? "items" : ctx.target === "openapi-3.0" ? "items" : "additionalItems";
-    const prefixItems = def.items.map((x, i) => processSchema(x, ctx, {
-        ...params,
-        path: [...params.path, prefixPath, i],
-    }));
-    const rest = def.rest
-        ? processSchema(def.rest, ctx, {
-            ...params,
-            path: [...params.path, restPath, ...(ctx.target === "openapi-3.0" ? [def.items.length] : [])],
-        })
-        : null;
-    let minItems = def.items.length;
-    while (minItems > 0) {
-        const item = def.items[minItems - 1];
-        const optional = ctx.io === "input" ? inputOptin(item) !== undefined : item._zod.optout === "optional";
-        if (!optional)
-            break;
-        minItems--;
-    }
-    const maxItems = def.items.length;
-    const isClosed = !def.rest;
-    if (ctx.target === "draft-2020-12") {
-        json.prefixItems = prefixItems;
-        if (isClosed) {
-            json.items = false;
-        }
-        else if (rest) {
-            json.items = rest;
-        }
-        if (minItems > 0)
-            json.minItems = minItems;
-        if (isClosed)
-            json.maxItems = maxItems;
-    }
-    else if (ctx.target === "openapi-3.0") {
-        json.items = {
-            anyOf: prefixItems,
-        };
-        if (rest) {
-            json.items.anyOf.push(rest);
-        }
-        if (minItems > 0)
-            json.minItems = minItems;
-        if (isClosed)
-            json.maxItems = maxItems;
-    }
-    else {
-        json.items = prefixItems;
-        if (isClosed) {
-            json.additionalItems = false;
-        }
-        else if (rest) {
-            json.additionalItems = rest;
-        }
-        if (minItems > 0)
-            json.minItems = minItems;
-        if (isClosed)
-            json.maxItems = maxItems;
-    }
-    // explicit user-defined length checks take precedence
-    const { minimum, maximum } = aggregateChecks(schema);
-    if (typeof minimum === "number")
-        json.minItems = minimum;
-    if (typeof maximum === "number")
-        json.maxItems = maximum;
-};
 /** JSON object keys are always strings, so a numeric record key schema is re-expressed over the
  * numeric-string form the record parser matches. Deferred to `finalize`, after the flatten: a key
  * behind a wrapper only carries its own `type` before then, and a union key only has its branches.
@@ -5883,7 +5746,7 @@ function stringifyKeyNames(bySchema, json, visited) {
         return rest;
     rest.type = "string";
     if (!values)
-        rest.pattern = (types.includes("number") ? number$2 : integer).source;
+        rest.pattern = (types.includes("number") ? number$1 : integer).source;
     return rest;
 }
 /** Every record of one conversion, so the carriers are found in a single pass rather than once per record. */
@@ -6050,12 +5913,6 @@ const readonlyProcessor = (schema, ctx, json, params) => {
     seen.ref = def.innerType;
     json.readOnly = true;
 };
-const promiseProcessor = (schema, ctx, _json, params) => {
-    const def = schema._zod.def;
-    processSchema(def.innerType, ctx, params);
-    const seen = ctx.seen.get(schema);
-    seen.ref = def.innerType;
-};
 const optionalProcessor = (schema, ctx, _json, params) => {
     const def = schema._zod.def;
     processSchema(def.innerType, ctx, params);
@@ -6067,88 +5924,7 @@ const lazyProcessor = (schema, ctx, _json, params) => {
     processSchema(innerType, ctx, params);
     const seen = ctx.seen.get(schema);
     seen.ref = innerType;
-};
-// ==================== ALL PROCESSORS ====================
-const allProcessors = {
-    string: stringProcessor,
-    number: numberProcessor,
-    boolean: booleanProcessor,
-    bigint: bigintProcessor,
-    symbol: symbolProcessor,
-    null: nullProcessor,
-    undefined: undefinedProcessor,
-    void: voidProcessor,
-    never: neverProcessor,
-    any: anyProcessor,
-    unknown: unknownProcessor,
-    date: dateProcessor,
-    enum: enumProcessor,
-    literal: literalProcessor,
-    nan: nanProcessor,
-    template_literal: templateLiteralProcessor,
-    file: fileProcessor,
-    success: successProcessor,
-    custom: customProcessor,
-    function: functionProcessor,
-    transform: transformProcessor,
-    map: mapProcessor,
-    set: setProcessor,
-    array: arrayProcessor,
-    object: objectProcessor,
-    union: unionProcessor,
-    intersection: intersectionProcessor,
-    tuple: tupleProcessor,
-    record: recordProcessor,
-    nullable: nullableProcessor,
-    nonoptional: nonoptionalProcessor,
-    default: defaultProcessor,
-    prefault: prefaultProcessor,
-    catch: catchProcessor,
-    pipe: pipeProcessor,
-    readonly: readonlyProcessor,
-    promise: promiseProcessor,
-    optional: optionalProcessor,
-    lazy: lazyProcessor,
-};
-function toJSONSchema(input, params) {
-    if ("_idmap" in input) {
-        // Registry case
-        const registry = input;
-        const ctx = initializeContext({ ...params, processors: allProcessors });
-        const defs = {};
-        // First pass: process all schemas to build the seen map
-        for (const entry of registry._idmap.entries()) {
-            const [_, schema] = entry;
-            processSchema(schema, ctx);
-        }
-        const schemas = {};
-        const external = {
-            registry,
-            uri: params?.uri,
-            defs,
-        };
-        // Update the context with external configuration
-        ctx.external = external;
-        // Second pass: emit each schema
-        for (const entry of registry._idmap.entries()) {
-            const [key, schema] = entry;
-            extractDefs(ctx, schema);
-            assignProp(schemas, key, finalize(ctx, schema));
-        }
-        if (Object.keys(defs).length > 0) {
-            const defsSegment = ctx.target === "draft-2020-12" ? "$defs" : "definitions";
-            schemas.__shared = {
-                [defsSegment]: defs,
-            };
-        }
-        return { schemas };
-    }
-    // Single schema case
-    const ctx = initializeContext({ ...params, processors: allProcessors });
-    processSchema(input, ctx);
-    extractDefs(ctx, input);
-    return finalize(ctx, input);
-}/* Prototypes that already carry the lazy helper methods. Seeded with the
+};/* Prototypes that already carry the lazy helper methods. Seeded with the
  * intrinsics so that `init` on a foreign object - it accepts any object -
  * can never install an accessor onto a prototype we do not own. */
 const _installedErrorProtos = /* @__PURE__ */ new WeakSet([Object.prototype, Error.prototype]);
@@ -6567,9 +6343,6 @@ const ZodEmail = /*@__PURE__*/ $constructor("ZodEmail", (inst, def) => {
     $ZodEmail.init(inst, def);
     ZodStringFormat.init(inst, def);
 });
-function email(params) {
-    return _email(ZodEmail, params);
-}
 const ZodGUID = /*@__PURE__*/ $constructor("ZodGUID", (inst, def) => {
     // ZodStringFormat.init(inst, def);
     $ZodGUID.init(inst, def);
@@ -6733,7 +6506,7 @@ const ZodNumber = /*@__PURE__*/ $constructor("ZodNumber", (inst, def) => {
         return this;
     },
 }));
-function number$1(params) {
+function number(params) {
     return _number(ZodNumber, params);
 }
 const ZodNumberFormat = /*@__PURE__*/ $constructor("ZodNumberFormat", (inst, def) => {
@@ -7217,17 +6990,8 @@ function preprocess(fn, schema) {
         in: transform(fn),
         out: schema,
     });
-}// Zod 3 compat layer
-/** @deprecated Use the raw string literal codes instead, e.g. "invalid_type". */
-const ZodIssueCode = {
-    custom: "custom",
-};function datetime(params) {
+}function datetime(params) {
     return _isoDateTime(ZodISODateTime, params);
-}
-function date(params) {
-    return _isoDate(ZodISODate, params);
-}function number(params) {
-    return _coercedNumber(ZodNumber, params);
 }//#region src/constants.ts
 const LATEST_PROTOCOL_VERSION = "2025-11-25";
 const SUPPORTED_PROTOCOL_VERSIONS = [
@@ -7294,30 +7058,56 @@ const SUBSCRIPTION_ID_META_KEY = "io.modelcontextprotocol/subscriptionId";
 * in the specification for at least twelve months.
 */
 const LOG_LEVEL_META_KEY = "io.modelcontextprotocol/logLevel";
+/**
+* `_meta` key carrying W3C Trace Context for distributed tracing (SEP-414).
+*
+* When present, the value MUST follow the W3C `traceparent` header format,
+* e.g. `00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01`.
+*
+* @see https://www.w3.org/TR/trace-context/#traceparent-header
+*/
+const TRACEPARENT_META_KEY = "traceparent";
+/**
+* `_meta` key carrying vendor-specific trace state for distributed tracing (SEP-414).
+*
+* When present, the value MUST follow the W3C `tracestate` header format,
+* e.g. `vendor1=value1,vendor2=value2`.
+*
+* @see https://www.w3.org/TR/trace-context/#tracestate-header
+*/
+const TRACESTATE_META_KEY = "tracestate";
+/**
+* `_meta` key carrying cross-cutting propagation values for distributed tracing (SEP-414).
+*
+* When present, the value MUST follow the W3C Baggage header format,
+* e.g. `userId=alice,serverRegion=us-east-1`.
+*
+* @see https://www.w3.org/TR/baggage/
+*/
+const BAGGAGE_META_KEY = "baggage";
 const JSONRPC_VERSION = "2.0";
 
 //#endregion
 //#region src/schemas.ts
 const JSONValueSchema = lazy(() => union([
 	string(),
-	number$1(),
+	number(),
 	boolean(),
 	_null(),
 	record(string(), JSONValueSchema),
 	array(JSONValueSchema)
 ]));
 const JSONObjectSchema = record(string(), JSONValueSchema);
-const JSONArraySchema = array(JSONValueSchema);
 /**
 * A progress token, used to associate progress notifications with the original request.
 */
-const ProgressTokenSchema = union([string(), number$1().int()]);
+const ProgressTokenSchema = union([string(), number().int()]);
 /**
 * An opaque token used to represent a cursor for pagination.
 */
 const CursorSchema = string();
 /** @deprecated 2025-11-25 wire vocabulary with no SDK runtime; kept importable for interoperability only. */
-const TaskMetadataSchema = object({ ttl: number$1().optional() });
+const TaskMetadataSchema = object({ ttl: number().optional() });
 /**
 * Metadata for associating messages with a task.
 * Include this in the `_meta` field under the key `io.modelcontextprotocol/related-task`.
@@ -7364,7 +7154,7 @@ const ResultSchema = looseObject({ _meta: ResultMetaObjectSchema.optional() });
 /**
 * A uniquely identifying ID for a request in JSON-RPC.
 */
-const RequestIdSchema = union([string(), number$1().int()]);
+const RequestIdSchema = union([string(), number().int()]);
 /**
 * A request that expects a response.
 */
@@ -7395,7 +7185,7 @@ const JSONRPCErrorResponseSchema = object({
 	jsonrpc: literal(JSONRPC_VERSION),
 	id: RequestIdSchema.optional(),
 	error: object({
-		code: number$1().int(),
+		code: number().int(),
 		message: string(),
 		data: unknown().optional()
 	})
@@ -7406,7 +7196,7 @@ const JSONRPCMessageSchema = union([
 	JSONRPCResultResponseSchema,
 	JSONRPCErrorResponseSchema
 ]);
-const JSONRPCResponseSchema = union([JSONRPCResultResponseSchema, JSONRPCErrorResponseSchema]);
+union([JSONRPCResultResponseSchema, JSONRPCErrorResponseSchema]);
 /**
 * A response that indicates success but carries no data.
 */
@@ -7574,8 +7364,8 @@ const PingRequestSchema = RequestSchema.extend({
 	params: BaseRequestParamsSchema.optional()
 });
 const ProgressSchema = object({
-	progress: number$1(),
-	total: optional(number$1()),
+	progress: number(),
+	total: optional(number()),
 	message: optional(string())
 });
 const ProgressNotificationParamsSchema = object({
@@ -7627,7 +7417,7 @@ const RoleSchema = _enum(["user", "assistant"]);
 */
 const AnnotationsSchema = object({
 	audience: array(RoleSchema).optional(),
-	priority: number$1().min(0).max(1).optional(),
+	priority: number().min(0).max(1).optional(),
 	lastModified: datetime({ offset: true }).optional()
 });
 /**
@@ -7639,7 +7429,7 @@ const ResourceSchema = object({
 	uri: string(),
 	description: optional(string()),
 	mimeType: optional(string()),
-	size: optional(number$1()),
+	size: optional(number()),
 	annotations: AnnotationsSchema.optional(),
 	_meta: optional(looseObject({}))
 });
@@ -7959,7 +7749,7 @@ const CallToolResultSchema = ResultSchema.extend({
 /**
 * {@linkcode CallToolResultSchema} extended with backwards compatibility to protocol version 2024-10-07.
 */
-const CompatibilityCallToolResultSchema = CallToolResultSchema.or(ResultSchema.extend({ toolResult: unknown() }));
+CallToolResultSchema.or(ResultSchema.extend({ toolResult: unknown() }));
 /**
 * Parameters for a `tools/call` request.
 */
@@ -7985,9 +7775,9 @@ const ToolListChangedNotificationSchema = NotificationSchema.extend({
 * Base schema for list changed subscription options (without callback).
 * Used internally for Zod validation of `autoRefresh` and `debounceMs`.
 */
-const ListChangedOptionsBaseSchema = object({
+object({
 	autoRefresh: boolean().default(true),
-	debounceMs: number$1().int().nonnegative().default(300)
+	debounceMs: number().int().nonnegative().default(300)
 });
 /**
 * The severity of a log message.
@@ -8065,9 +7855,9 @@ const ModelHintSchema = object({ name: string().optional() });
 */
 const ModelPreferencesSchema = object({
 	hints: array(ModelHintSchema).optional(),
-	costPriority: number$1().min(0).max(1).optional(),
-	speedPriority: number$1().min(0).max(1).optional(),
-	intelligencePriority: number$1().min(0).max(1).optional()
+	costPriority: number().min(0).max(1).optional(),
+	speedPriority: number().min(0).max(1).optional(),
+	intelligencePriority: number().min(0).max(1).optional()
 });
 /**
 * Controls tool usage behavior in sampling requests.
@@ -8153,8 +7943,8 @@ const CreateMessageRequestParamsSchema = TaskAugmentedRequestParamsSchema.extend
 		"thisServer",
 		"allServers"
 	]).optional(),
-	temperature: number$1().optional(),
-	maxTokens: number$1().int(),
+	temperature: number().optional(),
+	maxTokens: number().int(),
 	stopSequences: array(string()).optional(),
 	metadata: JSONObjectSchema.optional(),
 	tools: array(ToolSchema).optional(),
@@ -8225,8 +8015,8 @@ const StringSchemaSchema = object({
 	type: literal("string"),
 	title: string().optional(),
 	description: string().optional(),
-	minLength: number$1().optional(),
-	maxLength: number$1().optional(),
+	minLength: number().optional(),
+	maxLength: number().optional(),
 	format: _enum([
 		"email",
 		"uri",
@@ -8242,9 +8032,9 @@ const NumberSchemaSchema = object({
 	type: _enum(["number", "integer"]),
 	title: string().optional(),
 	description: string().optional(),
-	minimum: number$1().optional(),
-	maximum: number$1().optional(),
-	default: number$1().optional()
+	minimum: number().optional(),
+	maximum: number().optional(),
+	default: number().optional()
 });
 /**
 * Schema for single-selection enumeration without display titles for options.
@@ -8289,8 +8079,8 @@ const UntitledMultiSelectEnumSchemaSchema = object({
 	type: literal("array"),
 	title: string().optional(),
 	description: string().optional(),
-	minItems: number$1().optional(),
-	maxItems: number$1().optional(),
+	minItems: number().optional(),
+	maxItems: number().optional(),
 	items: object({
 		type: literal("string"),
 		enum: array(string())
@@ -8304,8 +8094,8 @@ const TitledMultiSelectEnumSchemaSchema = object({
 	type: literal("array"),
 	title: string().optional(),
 	description: string().optional(),
-	minItems: number$1().optional(),
-	maxItems: number$1().optional(),
+	minItems: number().optional(),
+	maxItems: number().optional(),
 	items: object({ anyOf: array(object({
 		const: string(),
 		title: string()
@@ -8401,7 +8191,7 @@ const ElicitResultSchema = ResultSchema.extend({
 	]),
 	content: preprocess((val) => val === null ? void 0 : val, record(string(), union([
 		string(),
-		number$1(),
+		number(),
 		boolean(),
 		array(string())
 	])).optional())
@@ -8443,7 +8233,7 @@ const CompleteRequestSchema = RequestSchema.extend({
 */
 const CompleteResultSchema = ResultSchema.extend({ completion: looseObject({
 	values: array(string()).max(100),
-	total: optional(number$1().int()),
+	total: optional(number().int()),
 	hasMore: optional(boolean())
 }) });
 /**
@@ -8493,9 +8283,9 @@ const RootsListChangedNotificationSchema = NotificationSchema.extend({
 *
 * @deprecated 2025-11-25 wire vocabulary with no SDK runtime; kept importable for interoperability only.
 */
-const TaskCreationParamsSchema = looseObject({
-	ttl: number$1().optional(),
-	pollInterval: number$1().optional()
+looseObject({
+	ttl: number().optional(),
+	pollInterval: number().optional()
 });
 /**
 * The status of a task.
@@ -8517,10 +8307,10 @@ const TaskStatusSchema = _enum([
 const TaskSchema = object({
 	taskId: string(),
 	status: TaskStatusSchema,
-	ttl: union([number$1(), _null()]),
+	ttl: union([number(), _null()]),
 	createdAt: string(),
 	lastUpdatedAt: string(),
-	pollInterval: optional(number$1()),
+	pollInterval: optional(number()),
 	statusMessage: optional(string())
 });
 /**
@@ -8528,7 +8318,7 @@ const TaskSchema = object({
 *
 * @deprecated 2025-11-25 wire vocabulary with no SDK runtime; kept importable for interoperability only.
 */
-const CreateTaskResultSchema = ResultSchema.extend({ task: TaskSchema });
+ResultSchema.extend({ task: TaskSchema });
 /**
 * Parameters for task status notification.
 *
@@ -8540,7 +8330,7 @@ const TaskStatusNotificationParamsSchema = NotificationsParamsSchema.merge(TaskS
 *
 * @deprecated 2025-11-25 wire vocabulary with no SDK runtime; kept importable for interoperability only.
 */
-const TaskStatusNotificationSchema = NotificationSchema.extend({
+NotificationSchema.extend({
 	method: literal("notifications/tasks/status"),
 	params: TaskStatusNotificationParamsSchema
 });
@@ -8549,7 +8339,7 @@ const TaskStatusNotificationSchema = NotificationSchema.extend({
 *
 * @deprecated 2025-11-25 wire vocabulary with no SDK runtime; kept importable for interoperability only.
 */
-const GetTaskRequestSchema = RequestSchema.extend({
+RequestSchema.extend({
 	method: literal("tasks/get"),
 	params: BaseRequestParamsSchema.extend({ taskId: string() })
 });
@@ -8558,13 +8348,13 @@ const GetTaskRequestSchema = RequestSchema.extend({
 *
 * @deprecated 2025-11-25 wire vocabulary with no SDK runtime; kept importable for interoperability only.
 */
-const GetTaskResultSchema = ResultSchema.merge(TaskSchema);
+ResultSchema.merge(TaskSchema);
 /**
 * A request to get the result of a specific task.
 *
 * @deprecated 2025-11-25 wire vocabulary with no SDK runtime; kept importable for interoperability only.
 */
-const GetTaskPayloadRequestSchema = RequestSchema.extend({
+RequestSchema.extend({
 	method: literal("tasks/result"),
 	params: BaseRequestParamsSchema.extend({ taskId: string() })
 });
@@ -8576,25 +8366,25 @@ const GetTaskPayloadRequestSchema = RequestSchema.extend({
 *
 * @deprecated 2025-11-25 wire vocabulary with no SDK runtime; kept importable for interoperability only.
 */
-const GetTaskPayloadResultSchema = ResultSchema.loose();
+ResultSchema.loose();
 /**
 * A request to list tasks.
 *
 * @deprecated 2025-11-25 wire vocabulary with no SDK runtime; kept importable for interoperability only.
 */
-const ListTasksRequestSchema = PaginatedRequestSchema.extend({ method: literal("tasks/list") });
+PaginatedRequestSchema.extend({ method: literal("tasks/list") });
 /**
 * The response to a {@linkcode ListTasksRequest | tasks/list} request.
 *
 * @deprecated 2025-11-25 wire vocabulary with no SDK runtime; kept importable for interoperability only.
 */
-const ListTasksResultSchema = PaginatedResultSchema.extend({ tasks: array(TaskSchema) });
+PaginatedResultSchema.extend({ tasks: array(TaskSchema) });
 /**
 * A request to cancel a specific task.
 *
 * @deprecated 2025-11-25 wire vocabulary with no SDK runtime; kept importable for interoperability only.
 */
-const CancelTaskRequestSchema = RequestSchema.extend({
+RequestSchema.extend({
 	method: literal("tasks/cancel"),
 	params: BaseRequestParamsSchema.extend({ taskId: string() })
 });
@@ -8603,8 +8393,8 @@ const CancelTaskRequestSchema = RequestSchema.extend({
 *
 * @deprecated 2025-11-25 wire vocabulary with no SDK runtime; kept importable for interoperability only.
 */
-const CancelTaskResultSchema = ResultSchema.merge(TaskSchema);
-const ClientRequestSchema = union([
+ResultSchema.merge(TaskSchema);
+union([
 	PingRequestSchema,
 	InitializeRequestSchema,
 	DiscoverRequestSchema,
@@ -8621,26 +8411,26 @@ const ClientRequestSchema = union([
 	CallToolRequestSchema,
 	ListToolsRequestSchema
 ]);
-const ClientNotificationSchema = union([
+union([
 	CancelledNotificationSchema,
 	ProgressNotificationSchema,
 	InitializedNotificationSchema,
 	RootsListChangedNotificationSchema
 ]);
-const ClientResultSchema = union([
+union([
 	EmptyResultSchema,
 	CreateMessageResultSchema,
 	CreateMessageResultWithToolsSchema,
 	ElicitResultSchema,
 	ListRootsResultSchema
 ]);
-const ServerRequestSchema = union([
+union([
 	PingRequestSchema,
 	CreateMessageRequestSchema,
 	ElicitRequestSchema,
 	ListRootsRequestSchema
 ]);
-const ServerNotificationSchema = union([
+union([
 	CancelledNotificationSchema,
 	ProgressNotificationSchema,
 	LoggingMessageNotificationSchema,
@@ -8651,7 +8441,7 @@ const ServerNotificationSchema = union([
 	SubscriptionsAcknowledgedNotificationSchema,
 	ElicitationCompleteNotificationSchema
 ]);
-const ServerResultSchema = union([
+union([
 	EmptyResultSchema,
 	InitializeResultSchema,
 	DiscoverResultSchema,
@@ -8664,209 +8454,7 @@ const ServerResultSchema = union([
 	CallToolResultSchema,
 	ListToolsResultSchema,
 	SubscriptionsListenResultSchema
-]);//#region src/auth.ts
-/**
-* Reusable URL validation that disallows `javascript:` scheme
-*/
-const SafeUrlSchema = url().superRefine((val, ctx) => {
-	if (!URL.canParse(val)) {
-		ctx.addIssue({
-			code: ZodIssueCode.custom,
-			message: "URL must be parseable",
-			fatal: true
-		});
-		return NEVER;
-	}
-}).refine((url) => {
-	const u = new URL(url);
-	return u.protocol !== "javascript:" && u.protocol !== "data:" && u.protocol !== "vbscript:";
-}, { message: "URL cannot use javascript:, data:, or vbscript: scheme" });
-/**
-* RFC 9728 OAuth Protected Resource Metadata
-*/
-const OAuthProtectedResourceMetadataSchema = looseObject({
-	resource: string().url(),
-	authorization_servers: array(SafeUrlSchema).optional(),
-	jwks_uri: string().url().optional(),
-	scopes_supported: array(string()).optional(),
-	bearer_methods_supported: array(string()).optional(),
-	resource_signing_alg_values_supported: array(string()).optional(),
-	resource_name: string().optional(),
-	resource_documentation: string().optional(),
-	resource_policy_uri: string().url().optional(),
-	resource_tos_uri: string().url().optional(),
-	tls_client_certificate_bound_access_tokens: boolean().optional(),
-	authorization_details_types_supported: array(string()).optional(),
-	dpop_signing_alg_values_supported: array(string()).optional(),
-	dpop_bound_access_tokens_required: boolean().optional()
-});
-/**
-* RFC 8414 OAuth 2.0 Authorization Server Metadata
-*/
-const OAuthMetadataSchema = looseObject({
-	issuer: string(),
-	authorization_endpoint: SafeUrlSchema,
-	token_endpoint: SafeUrlSchema,
-	registration_endpoint: SafeUrlSchema.optional(),
-	scopes_supported: array(string()).optional(),
-	response_types_supported: array(string()),
-	response_modes_supported: array(string()).optional(),
-	grant_types_supported: array(string()).optional(),
-	token_endpoint_auth_methods_supported: array(string()).optional(),
-	token_endpoint_auth_signing_alg_values_supported: array(string()).optional(),
-	service_documentation: SafeUrlSchema.optional(),
-	revocation_endpoint: SafeUrlSchema.optional(),
-	revocation_endpoint_auth_methods_supported: array(string()).optional(),
-	revocation_endpoint_auth_signing_alg_values_supported: array(string()).optional(),
-	introspection_endpoint: string().optional(),
-	introspection_endpoint_auth_methods_supported: array(string()).optional(),
-	introspection_endpoint_auth_signing_alg_values_supported: array(string()).optional(),
-	code_challenge_methods_supported: array(string()).optional(),
-	client_id_metadata_document_supported: boolean().optional(),
-	authorization_response_iss_parameter_supported: boolean().optional().catch(void 0),
-	dpop_signing_alg_values_supported: array(string()).optional()
-});
-/**
-* OpenID Connect Discovery 1.0 Provider Metadata
-*
-* @see https://openid.net/specs/openid-connect-discovery-1_0.html#ProviderMetadata
-*/
-const OpenIdProviderMetadataSchema = looseObject({
-	issuer: string(),
-	authorization_endpoint: SafeUrlSchema,
-	token_endpoint: SafeUrlSchema,
-	userinfo_endpoint: SafeUrlSchema.optional(),
-	jwks_uri: SafeUrlSchema,
-	registration_endpoint: SafeUrlSchema.optional(),
-	scopes_supported: array(string()).optional(),
-	response_types_supported: array(string()),
-	response_modes_supported: array(string()).optional(),
-	grant_types_supported: array(string()).optional(),
-	acr_values_supported: array(string()).optional(),
-	subject_types_supported: array(string()),
-	id_token_signing_alg_values_supported: array(string()),
-	id_token_encryption_alg_values_supported: array(string()).optional(),
-	id_token_encryption_enc_values_supported: array(string()).optional(),
-	userinfo_signing_alg_values_supported: array(string()).optional(),
-	userinfo_encryption_alg_values_supported: array(string()).optional(),
-	userinfo_encryption_enc_values_supported: array(string()).optional(),
-	request_object_signing_alg_values_supported: array(string()).optional(),
-	request_object_encryption_alg_values_supported: array(string()).optional(),
-	request_object_encryption_enc_values_supported: array(string()).optional(),
-	token_endpoint_auth_methods_supported: array(string()).optional(),
-	token_endpoint_auth_signing_alg_values_supported: array(string()).optional(),
-	display_values_supported: array(string()).optional(),
-	claim_types_supported: array(string()).optional(),
-	claims_supported: array(string()).optional(),
-	service_documentation: string().optional(),
-	claims_locales_supported: array(string()).optional(),
-	ui_locales_supported: array(string()).optional(),
-	claims_parameter_supported: boolean().optional(),
-	request_parameter_supported: boolean().optional(),
-	request_uri_parameter_supported: boolean().optional(),
-	require_request_uri_registration: boolean().optional(),
-	op_policy_uri: SafeUrlSchema.optional(),
-	op_tos_uri: SafeUrlSchema.optional(),
-	client_id_metadata_document_supported: boolean().optional(),
-	authorization_response_iss_parameter_supported: boolean().optional().catch(void 0)
-});
-/**
-* OpenID Connect Discovery metadata that may include OAuth 2.0 fields
-* This schema represents the real-world scenario where OIDC providers
-* return a mix of OpenID Connect and OAuth 2.0 metadata fields
-*/
-const OpenIdProviderDiscoveryMetadataSchema = object({
-	...OpenIdProviderMetadataSchema.shape,
-	...OAuthMetadataSchema.pick({ code_challenge_methods_supported: true }).shape
-});
-/**
-* OAuth 2.1 token response
-*/
-const OAuthTokensSchema = object({
-	access_token: string(),
-	id_token: string().optional(),
-	token_type: string(),
-	expires_in: number().optional(),
-	scope: string().optional(),
-	refresh_token: string().optional(),
-	issuer: string().optional().catch(void 0)
-}).strip();
-/**
-* RFC 8693 §2.2.1 Token Exchange response for ID-JAG tokens.
-*
-* `token_type` is intentionally optional: per RFC 8693 §2.2.1 it is informational when
-* the issued token is not an access token, and per RFC 6749 §5.1 it is case-insensitive,
-* so strict checking rejects conformant IdPs.
-*/
-const IdJagTokenExchangeResponseSchema = object({
-	issued_token_type: literal("urn:ietf:params:oauth:token-type:id-jag"),
-	access_token: string(),
-	token_type: string().optional(),
-	expires_in: number$1().optional(),
-	scope: string().optional()
-}).strip();
-/**
-* OAuth 2.1 error response
-*/
-const OAuthErrorResponseSchema = object({
-	error: string(),
-	error_description: string().optional(),
-	error_uri: string().optional()
-});
-/**
-* Optional version of {@linkcode SafeUrlSchema} that allows empty string for backward compatibility on `tos_uri` and `logo_uri`
-*/
-const OptionalSafeUrlSchema = SafeUrlSchema.optional().or(literal("").transform(() => void 0));
-/**
-* RFC 7591 OAuth 2.0 Dynamic Client Registration metadata
-*/
-const OAuthClientMetadataSchema = object({
-	redirect_uris: array(SafeUrlSchema),
-	token_endpoint_auth_method: string().optional(),
-	grant_types: array(string()).optional(),
-	response_types: array(string()).optional(),
-	application_type: string().optional(),
-	client_name: string().optional(),
-	client_uri: SafeUrlSchema.optional(),
-	logo_uri: OptionalSafeUrlSchema,
-	scope: string().optional(),
-	contacts: array(string()).optional(),
-	tos_uri: OptionalSafeUrlSchema,
-	policy_uri: string().optional(),
-	jwks_uri: SafeUrlSchema.optional(),
-	jwks: any().optional(),
-	software_id: string().optional(),
-	software_version: string().optional(),
-	software_statement: string().optional()
-}).strip();
-/**
-* RFC 7591 OAuth 2.0 Dynamic Client Registration client information
-*/
-const OAuthClientInformationSchema = object({
-	client_id: string(),
-	client_secret: string().optional(),
-	client_id_issued_at: number$1().optional(),
-	client_secret_expires_at: number$1().optional(),
-	issuer: string().optional().catch(void 0)
-}).strip();
-/**
-* RFC 7591 OAuth 2.0 Dynamic Client Registration full response (client information plus metadata)
-*/
-const OAuthClientInformationFullSchema = OAuthClientMetadataSchema.merge(OAuthClientInformationSchema);
-/**
-* RFC 7591 OAuth 2.0 Dynamic Client Registration error response
-*/
-const OAuthClientRegistrationErrorSchema = object({
-	error: string(),
-	error_description: string().optional()
-}).strip();
-/**
-* RFC 7009 OAuth 2.0 Token Revocation request
-*/
-const OAuthTokenRevocationRequestSchema = object({
-	token: string(),
-	token_type_hint: string().optional()
-}).strip();//#region ../core-internal/src/errors/crossBundleBrand.ts
+]);//#region ../core-internal/src/errors/crossBundleBrand.ts
 /**
 * Cross-bundle `instanceof` support for the SDK error classes.
 *
@@ -9115,37 +8703,16 @@ var SdkError = class extends Error {
 * are ISO dates, so lexicographic comparison orders them chronologically.
 */
 const FIRST_MODERN_PROTOCOL_VERSION = "2026-07-28";
+/**
+* Modern-era protocol revisions this SDK can negotiate via `server/discover`.
+* Deliberately separate from {@linkcode SUPPORTED_PROTOCOL_VERSIONS} (the legacy
+* `initialize` list), so adding a revision here can never leak a modern version
+* string into a 2025-era handshake. Internal - not part of the public API surface.
+*/
+const SUPPORTED_MODERN_PROTOCOL_VERSIONS = [FIRST_MODERN_PROTOCOL_VERSION];
 /** Whether the given protocol revision belongs to the modern (2026-07-28+) era. */
 function isModernProtocolVersion(version) {
 	return version >= FIRST_MODERN_PROTOCOL_VERSION;
-}
-
-//#endregion
-//#region ../core-internal/src/wire/textFallback.ts
-/**
-* SEP-2106 §4.3 TextContent auto-append, era-agnostic, called from BOTH
-* codecs' {@link WireCodec.projectCallToolResult}: when `structuredContent`
-* is a non-object value (array/primitive/`null`) and the handler authored no
-* `type:'text'` block, append `{type:'text', text: JSON.stringify(value)}`.
-* Object-shaped (or absent) `structuredContent` returns the same reference.
-*
-* Leaf module: imported by both era codec modules, so it must NOT import from
-* `./codec.js` (which value-imports the rev codecs at top level - that would
-* make a runtime cycle and a TDZ hazard for entries that evaluate a rev codec
-* module first).
-*/
-function appendTextFallbackForNonObject(result) {
-	const sc = result.structuredContent;
-	if (sc === void 0) return result;
-	if (!(typeof sc !== "object" || sc === null || Array.isArray(sc))) return result;
-	if (result.content?.some((c) => c.type === "text") ?? false) return result;
-	return {
-		...result,
-		content: [...result.content ?? [], {
-			type: "text",
-			text: JSON.stringify(sc)
-		}]
-	};
 }
 
 //#endregion
@@ -9205,7 +8772,7 @@ function normalizeContentlessToolResult(value) {
 function build$1() {
 	const JSONValueSchema$1 = lazy(() => union([
 		string(),
-		number$1(),
+		number(),
 		boolean(),
 		_null(),
 		record(string(), JSONValueSchema$1),
@@ -9215,13 +8782,13 @@ function build$1() {
 	/**
 	* A progress token, used to associate progress notifications with the original request.
 	*/
-	const ProgressTokenSchema$1 = union([string(), number$1().int()]);
+	const ProgressTokenSchema$1 = union([string(), number().int()]);
 	/**
 	* An opaque token used to represent a cursor for pagination.
 	*/
 	const CursorSchema$1 = string();
 	/** @deprecated 2025-11-25 wire vocabulary with no SDK runtime; kept importable for interoperability only. */
-	const TaskMetadataSchema$1 = object({ ttl: number$1().optional() });
+	const TaskMetadataSchema$1 = object({ ttl: number().optional() });
 	/**
 	* Metadata for associating messages with a task.
 	* Include this in the `_meta` field under the key `io.modelcontextprotocol/related-task`.
@@ -9256,7 +8823,7 @@ function build$1() {
 	/**
 	* A uniquely identifying ID for a request in JSON-RPC.
 	*/
-	const RequestIdSchema$1 = union([string(), number$1().int()]);
+	const RequestIdSchema$1 = union([string(), number().int()]);
 	/**
 	* A response that indicates success but carries no data.
 	*/
@@ -9406,8 +8973,8 @@ function build$1() {
 		params: BaseRequestParamsSchema$1.optional()
 	});
 	const ProgressSchema$1 = object({
-		progress: number$1(),
-		total: optional(number$1()),
+		progress: number(),
+		total: optional(number()),
 		message: optional(string())
 	});
 	const ProgressNotificationParamsSchema$1 = object({
@@ -9459,7 +9026,7 @@ function build$1() {
 	*/
 	const AnnotationsSchema$1 = object({
 		audience: array(RoleSchema$1).optional(),
-		priority: number$1().min(0).max(1).optional(),
+		priority: number().min(0).max(1).optional(),
 		lastModified: datetime({ offset: true }).optional()
 	});
 	/**
@@ -9471,7 +9038,7 @@ function build$1() {
 		uri: string(),
 		description: optional(string()),
 		mimeType: optional(string()),
-		size: optional(number$1()),
+		size: optional(number()),
 		annotations: AnnotationsSchema$1.optional(),
 		_meta: optional(looseObject({}))
 	});
@@ -9842,9 +9409,9 @@ function build$1() {
 	*/
 	const ModelPreferencesSchema$1 = object({
 		hints: array(ModelHintSchema$1).optional(),
-		costPriority: number$1().min(0).max(1).optional(),
-		speedPriority: number$1().min(0).max(1).optional(),
-		intelligencePriority: number$1().min(0).max(1).optional()
+		costPriority: number().min(0).max(1).optional(),
+		speedPriority: number().min(0).max(1).optional(),
+		intelligencePriority: number().min(0).max(1).optional()
 	});
 	/**
 	* Controls tool usage behavior in sampling requests.
@@ -9930,8 +9497,8 @@ function build$1() {
 			"thisServer",
 			"allServers"
 		]).optional(),
-		temperature: number$1().optional(),
-		maxTokens: number$1().int(),
+		temperature: number().optional(),
+		maxTokens: number().int(),
 		stopSequences: array(string()).optional(),
 		metadata: JSONObjectSchema$1.optional(),
 		tools: array(ToolSchema$1).optional(),
@@ -10002,8 +9569,8 @@ function build$1() {
 		type: literal("string"),
 		title: string().optional(),
 		description: string().optional(),
-		minLength: number$1().optional(),
-		maxLength: number$1().optional(),
+		minLength: number().optional(),
+		maxLength: number().optional(),
 		format: _enum([
 			"email",
 			"uri",
@@ -10019,9 +9586,9 @@ function build$1() {
 		type: _enum(["number", "integer"]),
 		title: string().optional(),
 		description: string().optional(),
-		minimum: number$1().optional(),
-		maximum: number$1().optional(),
-		default: number$1().optional()
+		minimum: number().optional(),
+		maximum: number().optional(),
+		default: number().optional()
 	});
 	/**
 	* Schema for single-selection enumeration without display titles for options.
@@ -10066,8 +9633,8 @@ function build$1() {
 		type: literal("array"),
 		title: string().optional(),
 		description: string().optional(),
-		minItems: number$1().optional(),
-		maxItems: number$1().optional(),
+		minItems: number().optional(),
+		maxItems: number().optional(),
 		items: object({
 			type: literal("string"),
 			enum: array(string())
@@ -10081,8 +9648,8 @@ function build$1() {
 		type: literal("array"),
 		title: string().optional(),
 		description: string().optional(),
-		minItems: number$1().optional(),
-		maxItems: number$1().optional(),
+		minItems: number().optional(),
+		maxItems: number().optional(),
 		items: object({ anyOf: array(object({
 			const: string(),
 			title: string()
@@ -10170,7 +9737,7 @@ function build$1() {
 		]),
 		content: preprocess((val) => val === null ? void 0 : val, record(string(), union([
 			string(),
-			number$1(),
+			number(),
 			boolean(),
 			array(string())
 		])).optional())
@@ -10212,7 +9779,7 @@ function build$1() {
 	*/
 	const CompleteResultSchema$1 = ResultSchema$1.extend({ completion: looseObject({
 		values: array(string()).max(100),
-		total: optional(number$1().int()),
+		total: optional(number().int()),
 		hasMore: optional(boolean())
 	}) });
 	/**
@@ -10263,8 +9830,8 @@ function build$1() {
 	* @deprecated 2025-11-25 wire vocabulary with no SDK runtime; kept importable for interoperability only.
 	*/
 	const TaskCreationParamsSchema$1 = looseObject({
-		ttl: number$1().optional(),
-		pollInterval: number$1().optional()
+		ttl: number().optional(),
+		pollInterval: number().optional()
 	});
 	/**
 	* The status of a task.
@@ -10286,10 +9853,10 @@ function build$1() {
 	const TaskSchema$1 = object({
 		taskId: string(),
 		status: TaskStatusSchema$1,
-		ttl: union([number$1(), _null()]),
+		ttl: union([number(), _null()]),
 		createdAt: string(),
 		lastUpdatedAt: string(),
-		pollInterval: optional(number$1()),
+		pollInterval: optional(number()),
 		statusMessage: optional(string())
 	});
 	/**
@@ -10604,6 +10171,34 @@ let memo$1;
 */
 function buildSchemas2025() {
 	return memo$1 ??= build$1();
+}
+
+//#endregion
+//#region ../core-internal/src/wire/textFallback.ts
+/**
+* SEP-2106 §4.3 TextContent auto-append, era-agnostic, called from BOTH
+* codecs' {@link WireCodec.projectCallToolResult}: when `structuredContent`
+* is a non-object value (array/primitive/`null`) and the handler authored no
+* `type:'text'` block, append `{type:'text', text: JSON.stringify(value)}`.
+* Object-shaped (or absent) `structuredContent` returns the same reference.
+*
+* Leaf module: imported by both era codec modules, so it must NOT import from
+* `./codec.js` (which value-imports the rev codecs at top level - that would
+* make a runtime cycle and a TDZ hazard for entries that evaluate a rev codec
+* module first).
+*/
+function appendTextFallbackForNonObject(result) {
+	const sc = result.structuredContent;
+	if (sc === void 0) return result;
+	if (!(typeof sc !== "object" || sc === null || Array.isArray(sc))) return result;
+	if (result.content?.some((c) => c.type === "text") ?? false) return result;
+	return {
+		...result,
+		content: [...result.content ?? [], {
+			type: "text",
+			text: JSON.stringify(sc)
+		}]
+	};
 }
 
 //#endregion
@@ -10989,7 +10584,7 @@ const rev2025Codec = {
 function build() {
 	const JSONValueSchema$1 = lazy(() => union([
 		string(),
-		number$1(),
+		number(),
 		boolean(),
 		_null(),
 		record(string(), JSONValueSchema$1),
@@ -10999,7 +10594,7 @@ function build() {
 	/**
 	* A progress token, used to associate progress notifications with the original request.
 	*/
-	const ProgressTokenSchema$1 = union([string(), number$1().int()]);
+	const ProgressTokenSchema$1 = union([string(), number().int()]);
 	/**
 	* An opaque token used to represent a cursor for pagination.
 	*/
@@ -11007,7 +10602,7 @@ function build() {
 	/**
 	* A uniquely identifying ID for a request in JSON-RPC.
 	*/
-	const RequestIdSchema$1 = union([string(), number$1().int()]);
+	const RequestIdSchema$1 = union([string(), number().int()]);
 	/**
 	* The sender or recipient of messages and data in a conversation.
 	*/
@@ -11039,7 +10634,7 @@ function build() {
 		}
 	}, { message: "Invalid Base64 string" });
 	/** @deprecated 2025-11-25 wire vocabulary with no SDK runtime; kept importable for interoperability only. */
-	const TaskMetadataSchema$1 = object({ ttl: number$1().optional() });
+	const TaskMetadataSchema$1 = object({ ttl: number().optional() });
 	/** @deprecated 2025-11-25 wire vocabulary with no SDK runtime; kept importable for interoperability only. */
 	const RelatedTaskMetadataSchema$1 = object({ taskId: string() });
 	const RequestMetaSchema$1 = looseObject({
@@ -11120,8 +10715,8 @@ function build() {
 		extensions: record(string(), JSONObjectSchema$1).optional()
 	});
 	const ProgressSchema$1 = object({
-		progress: number$1(),
-		total: optional(number$1()),
+		progress: number(),
+		total: optional(number()),
 		message: optional(string())
 	});
 	const ProgressNotificationParamsSchema$1 = object({
@@ -11151,7 +10746,7 @@ function build() {
 	const BlobResourceContentsSchema$1 = ResourceContentsSchema$1.extend({ blob: Base64Schema });
 	const AnnotationsSchema$1 = object({
 		audience: array(RoleSchema$1).optional(),
-		priority: number$1().min(0).max(1).optional(),
+		priority: number().min(0).max(1).optional(),
 		lastModified: datetime({ offset: true }).optional()
 	});
 	const ResourceSchema$1 = object({
@@ -11160,7 +10755,7 @@ function build() {
 		uri: string(),
 		description: optional(string()),
 		mimeType: optional(string()),
-		size: optional(number$1()),
+		size: optional(number()),
 		annotations: AnnotationsSchema$1.optional(),
 		_meta: optional(looseObject({}))
 	});
@@ -11257,9 +10852,9 @@ function build() {
 	const ModelHintSchema$1 = object({ name: string().optional() });
 	const ModelPreferencesSchema$1 = object({
 		hints: array(ModelHintSchema$1).optional(),
-		costPriority: number$1().min(0).max(1).optional(),
-		speedPriority: number$1().min(0).max(1).optional(),
-		intelligencePriority: number$1().min(0).max(1).optional()
+		costPriority: number().min(0).max(1).optional(),
+		speedPriority: number().min(0).max(1).optional(),
+		intelligencePriority: number().min(0).max(1).optional()
 	});
 	const ToolChoiceSchema$1 = object({ mode: _enum([
 		"auto",
@@ -11276,8 +10871,8 @@ function build() {
 		type: literal("string"),
 		title: string().optional(),
 		description: string().optional(),
-		minLength: number$1().optional(),
-		maxLength: number$1().optional(),
+		minLength: number().optional(),
+		maxLength: number().optional(),
 		format: _enum([
 			"email",
 			"uri",
@@ -11290,9 +10885,9 @@ function build() {
 		type: _enum(["number", "integer"]),
 		title: string().optional(),
 		description: string().optional(),
-		minimum: number$1().optional(),
-		maximum: number$1().optional(),
-		default: number$1().optional()
+		minimum: number().optional(),
+		maximum: number().optional(),
+		default: number().optional()
 	});
 	const UntitledSingleSelectEnumSchemaSchema$1 = object({
 		type: literal("string"),
@@ -11324,8 +10919,8 @@ function build() {
 		type: literal("array"),
 		title: string().optional(),
 		description: string().optional(),
-		minItems: number$1().optional(),
-		maxItems: number$1().optional(),
+		minItems: number().optional(),
+		maxItems: number().optional(),
 		items: object({
 			type: literal("string"),
 			enum: array(string())
@@ -11336,8 +10931,8 @@ function build() {
 		type: literal("array"),
 		title: string().optional(),
 		description: string().optional(),
-		minItems: number$1().optional(),
-		maxItems: number$1().optional(),
+		minItems: number().optional(),
+		maxItems: number().optional(),
 		items: object({ anyOf: array(object({
 			const: string(),
 			title: string()
@@ -11474,13 +11069,13 @@ function build() {
 		isError: boolean().optional()
 	});
 	const ListToolsResultSchema$1 = wireResult({
-		ttlMs: number$1().int().min(0),
+		ttlMs: number().int().min(0),
 		cacheScope: _enum(["public", "private"]),
 		tools: array(ToolSchema$1),
 		nextCursor: CursorSchema$1.optional()
 	});
 	const ListPromptsResultSchema$1 = wireResult({
-		ttlMs: number$1().int().min(0),
+		ttlMs: number().int().min(0),
 		cacheScope: _enum(["public", "private"]),
 		prompts: array(PromptSchema$1),
 		nextCursor: CursorSchema$1.optional()
@@ -11490,34 +11085,34 @@ function build() {
 		messages: array(PromptMessageSchema$1)
 	});
 	const ListResourcesResultSchema$1 = wireResult({
-		ttlMs: number$1().int().min(0),
+		ttlMs: number().int().min(0),
 		cacheScope: _enum(["public", "private"]),
 		resources: array(ResourceSchema$1),
 		nextCursor: CursorSchema$1.optional()
 	});
 	const ListResourceTemplatesResultSchema$1 = wireResult({
-		ttlMs: number$1().int().min(0),
+		ttlMs: number().int().min(0),
 		cacheScope: _enum(["public", "private"]),
 		resourceTemplates: array(ResourceTemplateSchema$1),
 		nextCursor: CursorSchema$1.optional()
 	});
 	const ReadResourceResultSchema$1 = wireResult({
-		ttlMs: number$1().int().min(0),
+		ttlMs: number().int().min(0),
 		cacheScope: _enum(["public", "private"]),
 		contents: array(union([TextResourceContentsSchema$1, BlobResourceContentsSchema$1]))
 	});
 	const CompleteResultSchema$1 = wireResult({ completion: object({
 		values: array(string()).max(100),
-		total: number$1().int().optional(),
+		total: number().int().optional(),
 		hasMore: boolean().optional()
 	}).loose() });
 	/** CacheableResult (SEP-2549): ttlMs and cacheScope REQUIRED per the anchor. */
 	const CacheableResultSchema = wireResult({
-		ttlMs: number$1().int().min(0),
+		ttlMs: number().int().min(0),
 		cacheScope: _enum(["public", "private"])
 	});
 	const DiscoverResultSchema$1 = wireResult({
-		ttlMs: number$1().int().min(0).catch(0),
+		ttlMs: number().int().min(0).catch(0),
 		cacheScope: _enum(["public", "private"]).catch("private"),
 		supportedVersions: array(string()),
 		capabilities: ServerCapabilities2026Schema,
@@ -11533,8 +11128,8 @@ function build() {
 			"thisServer",
 			"allServers"
 		]).optional(),
-		temperature: number$1().optional(),
-		maxTokens: number$1().int(),
+		temperature: number().optional(),
+		maxTokens: number().int(),
 		stopSequences: array(string()).optional(),
 		metadata: JSONObjectSchema$1.optional(),
 		tools: array(ToolSchema$1).optional(),
@@ -11571,7 +11166,7 @@ function build() {
 		]),
 		content: record(string(), union([
 			string(),
-			number$1(),
+			number(),
 			boolean(),
 			array(string())
 		])).optional()
@@ -11735,7 +11330,7 @@ function build() {
 			isError: boolean().optional()
 		}),
 		"tools/list": liftedResult({
-			ttlMs: number$1().int().min(0),
+			ttlMs: number().int().min(0),
 			cacheScope: _enum(["public", "private"]),
 			tools: array(ToolSchema$1),
 			nextCursor: CursorSchema$1.optional()
@@ -11745,35 +11340,35 @@ function build() {
 			messages: array(PromptMessageSchema$1)
 		}),
 		"prompts/list": liftedResult({
-			ttlMs: number$1().int().min(0),
+			ttlMs: number().int().min(0),
 			cacheScope: _enum(["public", "private"]),
 			prompts: array(PromptSchema$1),
 			nextCursor: CursorSchema$1.optional()
 		}),
 		"resources/list": liftedResult({
-			ttlMs: number$1().int().min(0),
+			ttlMs: number().int().min(0),
 			cacheScope: _enum(["public", "private"]),
 			resources: array(ResourceSchema$1),
 			nextCursor: CursorSchema$1.optional()
 		}),
 		"resources/templates/list": liftedResult({
-			ttlMs: number$1().int().min(0),
+			ttlMs: number().int().min(0),
 			cacheScope: _enum(["public", "private"]),
 			resourceTemplates: array(ResourceTemplateSchema$1),
 			nextCursor: CursorSchema$1.optional()
 		}),
 		"resources/read": liftedResult({
-			ttlMs: number$1().int().min(0),
+			ttlMs: number().int().min(0),
 			cacheScope: _enum(["public", "private"]),
 			contents: array(union([TextResourceContentsSchema$1, BlobResourceContentsSchema$1]))
 		}),
 		"completion/complete": liftedResult({ completion: object({
 			values: array(string()).max(100),
-			total: number$1().int().optional(),
+			total: number().int().optional(),
 			hasMore: boolean().optional()
 		}).loose() }),
 		"server/discover": liftedResult({
-			ttlMs: number$1().int().min(0).catch(0),
+			ttlMs: number().int().min(0).catch(0),
 			cacheScope: _enum(["public", "private"]).catch("private"),
 			supportedVersions: array(string()),
 			capabilities: ServerCapabilities2026Schema,
@@ -11825,7 +11420,7 @@ function build() {
 	};
 	const wireResultResponse = (result) => object({
 		jsonrpc: literal("2.0"),
-		id: union([string(), number$1().int()]),
+		id: union([string(), number().int()]),
 		result
 	}).strict();
 	return {
@@ -12701,175 +12296,12 @@ function isExtensionReusedRequestMethod(method) {
 const ALL_CODECS = [rev2025Codec, rev2026Codec];
 
 //#endregion
-//#region ../core-internal/src/types/schemas.ts
-var schemas_exports = /* @__PURE__ */ __exportAll({
-	AnnotationsSchema: () => AnnotationsSchema,
-	AudioContentSchema: () => AudioContentSchema,
-	BaseMetadataSchema: () => BaseMetadataSchema,
-	BaseRequestParamsSchema: () => BaseRequestParamsSchema,
-	BlobResourceContentsSchema: () => BlobResourceContentsSchema,
-	BooleanSchemaSchema: () => BooleanSchemaSchema,
-	CallToolRequestParamsSchema: () => CallToolRequestParamsSchema,
-	CallToolRequestSchema: () => CallToolRequestSchema,
-	CallToolResultSchema: () => CallToolResultSchema,
-	CancelTaskRequestSchema: () => CancelTaskRequestSchema,
-	CancelTaskResultSchema: () => CancelTaskResultSchema,
-	CancelledNotificationParamsSchema: () => CancelledNotificationParamsSchema,
-	CancelledNotificationSchema: () => CancelledNotificationSchema,
-	ClientCapabilitiesSchema: () => ClientCapabilitiesSchema,
-	ClientNotificationSchema: () => ClientNotificationSchema,
-	ClientRequestSchema: () => ClientRequestSchema,
-	ClientResultSchema: () => ClientResultSchema,
-	ClientTasksCapabilitySchema: () => ClientTasksCapabilitySchema,
-	CompatibilityCallToolResultSchema: () => CompatibilityCallToolResultSchema,
-	CompleteRequestParamsSchema: () => CompleteRequestParamsSchema,
-	CompleteRequestSchema: () => CompleteRequestSchema,
-	CompleteResultSchema: () => CompleteResultSchema,
-	ContentBlockSchema: () => ContentBlockSchema,
-	CreateMessageRequestParamsSchema: () => CreateMessageRequestParamsSchema,
-	CreateMessageRequestSchema: () => CreateMessageRequestSchema,
-	CreateMessageResultSchema: () => CreateMessageResultSchema,
-	CreateMessageResultWithToolsSchema: () => CreateMessageResultWithToolsSchema,
-	CreateTaskResultSchema: () => CreateTaskResultSchema,
-	CursorSchema: () => CursorSchema,
-	DiscoverRequestSchema: () => DiscoverRequestSchema,
-	DiscoverResultSchema: () => DiscoverResultSchema,
-	ElicitRequestFormParamsSchema: () => ElicitRequestFormParamsSchema,
-	ElicitRequestParamsSchema: () => ElicitRequestParamsSchema,
-	ElicitRequestSchema: () => ElicitRequestSchema,
-	ElicitRequestURLParamsSchema: () => ElicitRequestURLParamsSchema,
-	ElicitResultSchema: () => ElicitResultSchema,
-	ElicitationCompleteNotificationParamsSchema: () => ElicitationCompleteNotificationParamsSchema,
-	ElicitationCompleteNotificationSchema: () => ElicitationCompleteNotificationSchema,
-	EmbeddedResourceSchema: () => EmbeddedResourceSchema,
-	EmptyResultSchema: () => EmptyResultSchema,
-	EnumSchemaSchema: () => EnumSchemaSchema,
-	GetPromptRequestParamsSchema: () => GetPromptRequestParamsSchema,
-	GetPromptRequestSchema: () => GetPromptRequestSchema,
-	GetPromptResultSchema: () => GetPromptResultSchema,
-	GetTaskPayloadRequestSchema: () => GetTaskPayloadRequestSchema,
-	GetTaskPayloadResultSchema: () => GetTaskPayloadResultSchema,
-	GetTaskRequestSchema: () => GetTaskRequestSchema,
-	GetTaskResultSchema: () => GetTaskResultSchema,
-	IconSchema: () => IconSchema,
-	IconsSchema: () => IconsSchema,
-	ImageContentSchema: () => ImageContentSchema,
-	ImplementationSchema: () => ImplementationSchema,
-	InitializeRequestParamsSchema: () => InitializeRequestParamsSchema,
-	InitializeRequestSchema: () => InitializeRequestSchema,
-	InitializeResultSchema: () => InitializeResultSchema,
-	InitializedNotificationSchema: () => InitializedNotificationSchema,
-	JSONArraySchema: () => JSONArraySchema,
-	JSONObjectSchema: () => JSONObjectSchema,
-	JSONRPCErrorResponseSchema: () => JSONRPCErrorResponseSchema,
-	JSONRPCMessageSchema: () => JSONRPCMessageSchema,
-	JSONRPCNotificationSchema: () => JSONRPCNotificationSchema,
-	JSONRPCRequestSchema: () => JSONRPCRequestSchema,
-	JSONRPCResponseSchema: () => JSONRPCResponseSchema,
-	JSONRPCResultResponseSchema: () => JSONRPCResultResponseSchema,
-	JSONValueSchema: () => JSONValueSchema,
-	LegacyTitledEnumSchemaSchema: () => LegacyTitledEnumSchemaSchema,
-	ListChangedOptionsBaseSchema: () => ListChangedOptionsBaseSchema,
-	ListPromptsRequestSchema: () => ListPromptsRequestSchema,
-	ListPromptsResultSchema: () => ListPromptsResultSchema,
-	ListResourceTemplatesRequestSchema: () => ListResourceTemplatesRequestSchema,
-	ListResourceTemplatesResultSchema: () => ListResourceTemplatesResultSchema,
-	ListResourcesRequestSchema: () => ListResourcesRequestSchema,
-	ListResourcesResultSchema: () => ListResourcesResultSchema,
-	ListRootsRequestSchema: () => ListRootsRequestSchema,
-	ListRootsResultSchema: () => ListRootsResultSchema,
-	ListTasksRequestSchema: () => ListTasksRequestSchema,
-	ListTasksResultSchema: () => ListTasksResultSchema,
-	ListToolsRequestSchema: () => ListToolsRequestSchema,
-	ListToolsResultSchema: () => ListToolsResultSchema,
-	LoggingLevelSchema: () => LoggingLevelSchema,
-	LoggingMessageNotificationParamsSchema: () => LoggingMessageNotificationParamsSchema,
-	LoggingMessageNotificationSchema: () => LoggingMessageNotificationSchema,
-	ModelHintSchema: () => ModelHintSchema,
-	ModelPreferencesSchema: () => ModelPreferencesSchema,
-	MultiSelectEnumSchemaSchema: () => MultiSelectEnumSchemaSchema,
-	NotificationSchema: () => NotificationSchema,
-	NotificationsParamsSchema: () => NotificationsParamsSchema,
-	NumberSchemaSchema: () => NumberSchemaSchema,
-	PaginatedRequestParamsSchema: () => PaginatedRequestParamsSchema,
-	PaginatedRequestSchema: () => PaginatedRequestSchema,
-	PaginatedResultSchema: () => PaginatedResultSchema,
-	PingRequestSchema: () => PingRequestSchema,
-	PrimitiveSchemaDefinitionSchema: () => PrimitiveSchemaDefinitionSchema,
-	ProgressNotificationParamsSchema: () => ProgressNotificationParamsSchema,
-	ProgressNotificationSchema: () => ProgressNotificationSchema,
-	ProgressSchema: () => ProgressSchema,
-	ProgressTokenSchema: () => ProgressTokenSchema,
-	PromptArgumentSchema: () => PromptArgumentSchema,
-	PromptListChangedNotificationSchema: () => PromptListChangedNotificationSchema,
-	PromptMessageSchema: () => PromptMessageSchema,
-	PromptReferenceSchema: () => PromptReferenceSchema,
-	PromptSchema: () => PromptSchema,
-	ReadResourceRequestParamsSchema: () => ReadResourceRequestParamsSchema,
-	ReadResourceRequestSchema: () => ReadResourceRequestSchema,
-	ReadResourceResultSchema: () => ReadResourceResultSchema,
-	RelatedTaskMetadataSchema: () => RelatedTaskMetadataSchema,
-	RequestIdSchema: () => RequestIdSchema,
-	RequestMetaSchema: () => RequestMetaSchema,
-	RequestSchema: () => RequestSchema,
-	ResourceContentsSchema: () => ResourceContentsSchema,
-	ResourceLinkSchema: () => ResourceLinkSchema,
-	ResourceListChangedNotificationSchema: () => ResourceListChangedNotificationSchema,
-	ResourceRequestParamsSchema: () => ResourceRequestParamsSchema,
-	ResourceSchema: () => ResourceSchema,
-	ResourceTemplateReferenceSchema: () => ResourceTemplateReferenceSchema,
-	ResourceTemplateSchema: () => ResourceTemplateSchema,
-	ResourceUpdatedNotificationParamsSchema: () => ResourceUpdatedNotificationParamsSchema,
-	ResourceUpdatedNotificationSchema: () => ResourceUpdatedNotificationSchema,
-	ResultMetaObjectSchema: () => ResultMetaObjectSchema,
-	ResultSchema: () => ResultSchema,
-	RoleSchema: () => RoleSchema,
-	RootSchema: () => RootSchema,
-	RootsListChangedNotificationSchema: () => RootsListChangedNotificationSchema,
-	SamplingContentSchema: () => SamplingContentSchema,
-	SamplingMessageContentBlockSchema: () => SamplingMessageContentBlockSchema,
-	SamplingMessageSchema: () => SamplingMessageSchema,
-	ServerCapabilitiesSchema: () => ServerCapabilitiesSchema,
-	ServerNotificationSchema: () => ServerNotificationSchema,
-	ServerRequestSchema: () => ServerRequestSchema,
-	ServerResultSchema: () => ServerResultSchema,
-	ServerTasksCapabilitySchema: () => ServerTasksCapabilitySchema,
-	SetLevelRequestParamsSchema: () => SetLevelRequestParamsSchema,
-	SetLevelRequestSchema: () => SetLevelRequestSchema,
-	SingleSelectEnumSchemaSchema: () => SingleSelectEnumSchemaSchema,
-	StringSchemaSchema: () => StringSchemaSchema,
-	SubscribeRequestParamsSchema: () => SubscribeRequestParamsSchema,
-	SubscribeRequestSchema: () => SubscribeRequestSchema,
-	SubscriptionFilterSchema: () => SubscriptionFilterSchema,
-	SubscriptionsAcknowledgedNotificationParamsSchema: () => SubscriptionsAcknowledgedNotificationParamsSchema,
-	SubscriptionsAcknowledgedNotificationSchema: () => SubscriptionsAcknowledgedNotificationSchema,
-	SubscriptionsListenRequestParamsSchema: () => SubscriptionsListenRequestParamsSchema,
-	SubscriptionsListenRequestSchema: () => SubscriptionsListenRequestSchema,
-	SubscriptionsListenResultMetaSchema: () => SubscriptionsListenResultMetaSchema,
-	SubscriptionsListenResultSchema: () => SubscriptionsListenResultSchema,
-	TaskAugmentedRequestParamsSchema: () => TaskAugmentedRequestParamsSchema,
-	TaskCreationParamsSchema: () => TaskCreationParamsSchema,
-	TaskMetadataSchema: () => TaskMetadataSchema,
-	TaskSchema: () => TaskSchema,
-	TaskStatusNotificationParamsSchema: () => TaskStatusNotificationParamsSchema,
-	TaskStatusNotificationSchema: () => TaskStatusNotificationSchema,
-	TaskStatusSchema: () => TaskStatusSchema,
-	TextContentSchema: () => TextContentSchema,
-	TextResourceContentsSchema: () => TextResourceContentsSchema,
-	TitledMultiSelectEnumSchemaSchema: () => TitledMultiSelectEnumSchemaSchema,
-	TitledSingleSelectEnumSchemaSchema: () => TitledSingleSelectEnumSchemaSchema,
-	ToolAnnotationsSchema: () => ToolAnnotationsSchema,
-	ToolChoiceSchema: () => ToolChoiceSchema,
-	ToolExecutionSchema: () => ToolExecutionSchema,
-	ToolListChangedNotificationSchema: () => ToolListChangedNotificationSchema,
-	ToolResultContentSchema: () => ToolResultContentSchema,
-	ToolSchema: () => ToolSchema,
-	ToolUseContentSchema: () => ToolUseContentSchema,
-	UnsubscribeRequestParamsSchema: () => UnsubscribeRequestParamsSchema,
-	UnsubscribeRequestSchema: () => UnsubscribeRequestSchema,
-	UntitledMultiSelectEnumSchemaSchema: () => UntitledMultiSelectEnumSchemaSchema,
-	UntitledSingleSelectEnumSchemaSchema: () => UntitledSingleSelectEnumSchemaSchema
-});
+//#region ../core-internal/src/shared/extensions.ts
+const states = /* @__PURE__ */ new WeakMap();
+/** The extension state of `protocol`, when it installed any extensions. */
+function extensionStateOf(protocol) {
+	return states.get(protocol);
+}
 const isJSONRPCRequest = (value) => JSONRPCRequestSchema.safeParse(value).success;
 const isJSONRPCNotification = (value) => JSONRPCNotificationSchema.safeParse(value).success;
 /**
@@ -12886,112 +12318,6 @@ const isJSONRPCResultResponse = (value) => JSONRPCResultResponseSchema.safeParse
 * @returns True if the value is a valid {@linkcode JSONRPCErrorResponse}, false otherwise.
 */
 const isJSONRPCErrorResponse = (value) => JSONRPCErrorResponseSchema.safeParse(value).success;
-
-//#endregion
-//#region ../core-internal/src/shared/inboundClassification.ts
-/**
-* The error code emitted for header/body cross-check mismatches: the
-* `MCP-Protocol-Version` header disagreeing with the body's envelope claim (or
-* with the body's classification), and the `Mcp-Method` header disagreeing
-* with the body method.
-*
-* `-32020` is the draft schema's `HEADER_MISMATCH` constant (the SEP-2243
-* `HeaderMismatch` code; the spec requires HTTP 400 for it), as also asserted
-* by the published conformance suite for header-validation failures. It has no
-* {@linkcode ProtocolErrorCode} member because it is not part of the 2025-era
-* wire vocabulary; the validation ladder is its only emitter.
-*/
-const HEADER_MISMATCH_ERROR_CODE = -32020;
-/**
-* The inbound validation ladder, expressed as data rather than control flow.
-*
-* The edge rungs are evaluated by {@linkcode classifyInboundRequest}; the
-* dispatch rungs are evaluated by the protocol layer once the classified
-* message is injected into a per-request server instance (the era registry
-* gate, the envelope requiredness check, and per-method params validation).
-* The client-capability rung is evaluated by the HTTP entry itself,
-* pre-dispatch, on the validated envelope the classifier produced - see that
-* rung's rationale for the ordering caveat. The order is the precedence: a
-* request that fails several rungs is answered by the earliest one.
-*/
-[
-	{
-		rung: "http-method",
-		order: 1,
-		evaluatedAt: "edge",
-		codes: [-32e3],
-		conformance: [],
-		rationale: "The modern era is POST-only; GET/DELETE are body-less 2025-era session operations and are method-routed to legacy serving (405 when legacy serving is not configured), before any body is read."
-	},
-	{
-		rung: "jsonrpc-shape",
-		order: 2,
-		evaluatedAt: "edge",
-		codes: [ProtocolErrorCode.InvalidRequest],
-		conformance: ["server-stateless"],
-		rationale: "The body must be a JSON-RPC request or notification: posted responses and batch arrays containing a modern or invalid element are rejected before classification (element-wise batch rule); all-legacy arrays stay legacy traffic."
-	},
-	{
-		rung: "era-classification",
-		order: 3,
-		evaluatedAt: "edge",
-		codes: [HEADER_MISMATCH_ERROR_CODE, ProtocolErrorCode.UnsupportedProtocolVersion],
-		conformance: [
-			"server-stateless",
-			"http-header-validation",
-			"http-custom-header-server-validation"
-		],
-		rationale: "Body-primary era classification with the protocol-version header as a cross-check; a header/body disagreement is rejected with -32020 (HeaderMismatch), and an envelope-less request on a modern-only endpoint is answered with the unsupported-protocol-version error naming the supported revisions."
-	},
-	{
-		rung: "envelope",
-		order: 4,
-		evaluatedAt: "edge",
-		codes: [ProtocolErrorCode.InvalidParams],
-		conformance: ["server-stateless"],
-		rationale: "A present envelope claim with a malformed envelope - and a missing envelope on a request whose protocol-version header names a modern revision - is an invalid-params rejection naming the offending or missing key(s); never a silent fall back to legacy handling. This is the only place an invalid-params rejection maps to HTTP 400."
-	},
-	{
-		rung: "method-registry",
-		order: 5,
-		evaluatedAt: "dispatch",
-		codes: [ProtocolErrorCode.MethodNotFound],
-		conformance: ["server-stateless"],
-		rationale: "Method existence outranks parameter validity: a method absent from the negotiated revision’s registry (or with no handler installed) answers method-not-found before params or capabilities are looked at."
-	},
-	{
-		rung: "request-params",
-		order: 6,
-		evaluatedAt: "dispatch",
-		codes: [ProtocolErrorCode.InvalidParams],
-		conformance: [],
-		rationale: "Per-method params validation; emitted in-band by the dispatch layer (HTTP 200), never via the ladder status table."
-	},
-	{
-		rung: "standard-header-validation",
-		order: 7,
-		evaluatedAt: "pre-dispatch",
-		codes: [HEADER_MISMATCH_ERROR_CODE],
-		conformance: ["http-header-validation"],
-		rationale: "SEP-2243 standard `MCP-Protocol-Version` / `Mcp-Method` / `Mcp-Name` headers - presence, sentinel decoding, and `Mcp-Name` ↔ body cross-check - are validated by the HTTP entry on a modern-classified request after the supported-revision gate and before dispatch. The spec requires `MCP-Protocol-Version` and `Mcp-Method` on every modern *request* POST (`Mcp-Name` only for the methods that mirror `params.name` / `params.uri` / `params.taskId`, see `MCP_NAME_HEADER_SOURCE`) and names them in that order, so a request missing several is answered by the earliest. Notification POSTs are exempt: the presence half runs on requests only, so a modern-enveloped notification is dispatched even with no standard headers at all. The classifier’s own header-mismatch cells (protocol-version, `Mcp-Method` mismatch) stay on the edge `era-classification` rung; this rung carries the entry-layer presence/`Mcp-Name` half - including the missing `MCP-Protocol-Version` cell, which cannot live on the edge rung without breaking body-primary classification. Evaluated before the capability gate, the factory call, and the `Mcp-Param-*` rung so a request that fails several rungs is answered by the standard-header rung first. The documented order (after method-registry 5 and request-params 6) is NOT the observed precedence: serveModern evaluates this rung immediately after the supported-revision gate, so a request that also fails a dispatch rung is answered here before the dispatch rungs (5–6) are consulted."
-	},
-	{
-		rung: "client-capabilities",
-		order: 8,
-		evaluatedAt: "pre-dispatch",
-		codes: [ProtocolErrorCode.MissingRequiredClientCapability],
-		conformance: ["server-stateless"],
-		rationale: "The capability requirement is checked by the HTTP entry, pre-dispatch, against the validated envelope the classifier produced - pinning the spec-mandated HTTP 400 independently of how dispatch- and handler-produced errors are mapped. The documented order (after method resolution and params validation) is preserved observably only while the requirement table is empty: once a served method gains a requirement entry, a request that is missing the capability and would also fail a dispatch rung is answered by this gate first, so the entry must consult the method registry before the gate if the documented precedence is to stay observable."
-	},
-	{
-		rung: "param-header-validation",
-		order: 9,
-		evaluatedAt: "pre-dispatch",
-		codes: [HEADER_MISMATCH_ERROR_CODE],
-		conformance: ["http-custom-header-server-validation"],
-		rationale: "SEP-2243 `Mcp-Param-*` headers are validated against the named tool’s `x-mcp-header` declarations and the body `arguments` after the tool registry is known and before dispatch reaches the handler; a missing/disagreeing/malformed header is rejected 400 / -32020 with the same shape as the standard-header cross-checks. The documented order (after method resolution and params validation) is preserved observably only when the body `arguments` would otherwise validate: the check runs pre-dispatch, so a `tools/call` that fails BOTH this rung and a dispatch-time rung (e.g. order-6 `request-params`, -32602) is answered by this gate first with 400 / -32020, not by the earlier-ordered rung."
-	}
-];
 /**
 * HTTP status for ladder-originated JSON-RPC error codes.
 *
@@ -13016,103 +12342,13 @@ const HEADER_MISMATCH_ERROR_CODE = -32020;
 	[ProtocolErrorCode.MissingRequiredClientCapability]: 400});
 
 //#endregion
-//#region ../core-internal/src/util/schema.ts
-/**
-* Internal Zod schema utilities for protocol handling.
-* These are used internally by the SDK for protocol message validation.
-*/
-/**
-* Parses data against a Zod schema (synchronous).
-* Returns a discriminated union with success/error.
-*/
-function parseSchema(schema, data) {
-	return safeParse(schema, data);
-}
-/**
-* Union of the declared shape keys across several Zod object schemas.
-*/
-function shapeKeys(schemas) {
-	return new Set(schemas.flatMap((schema) => Object.keys(schema.shape)));
-}
-
-//#endregion
 //#region ../core-internal/src/util/standardSchema.ts
-/**
-* Standard Schema utilities for user-provided schemas.
-* Supports Zod v4, Valibot, ArkType, and other Standard Schema implementations.
-* @see https://standardschema.dev
-*/
 function isStandardSchema(schema) {
 	if (schema == null) return false;
 	const schemaType = typeof schema;
 	if (schemaType !== "object" && schemaType !== "function") return false;
 	if (!("~standard" in schema)) return false;
 	return typeof schema["~standard"]?.validate === "function";
-}
-let warnedZodFallback = false;
-/** JSON Schema draft targeted by every conversion; shared so pattern references above stay in lockstep. */
-const JSON_SCHEMA_CONVERSION_TARGET = "draft-2020-12";
-/**
-* Converts a StandardSchema to JSON Schema for use as an MCP tool/prompt schema.
-*
-* MCP requires `type: "object"` at the root of tool `inputSchema` and prompt
-* argument schemas; `outputSchema` may have any JSON Schema root (SEP-2106).
-* Zod's discriminated unions emit `{oneOf: [...]}` without a top-level `type`,
-* so for `io: 'input'` this function defaults `type` to `"object"` when absent
-* and throws on an explicit non-object `type` (e.g. `z.string()`). For
-* `io: 'output'` a non-object root is returned as-is; the `"object"` default is
-* applied only when the root is provably object-shaped.
-*/
-function standardSchemaToJsonSchema(schema, io = "input") {
-	const std = schema["~standard"];
-	let result;
-	if (std.jsonSchema) result = std.jsonSchema[io]({ target: JSON_SCHEMA_CONVERSION_TARGET });
-	else if (std.vendor === "zod") {
-		if (!("_zod" in schema)) throw new Error("Schema appears to be from zod 3, which the SDK cannot convert to JSON Schema. Upgrade to zod >=4.2.0, or wrap your JSON Schema with fromJsonSchema().");
-		if (!warnedZodFallback) {
-			warnedZodFallback = true;
-			console.warn("[mcp-sdk] Your zod version does not implement `~standard.jsonSchema` (added in zod 4.2.0). Falling back to z.toJSONSchema(). Upgrade to zod >=4.2.0 to silence this warning.");
-		}
-		result = toJSONSchema(schema, {
-			target: JSON_SCHEMA_CONVERSION_TARGET,
-			io
-		});
-	} else throw new Error(`Schema library "${std.vendor}" does not implement StandardJSONSchemaV1 (\`~standard.jsonSchema\`). Upgrade to a version that does, or wrap your JSON Schema with fromJsonSchema().`);
-	if (io === "output") {
-		if (result.type !== void 0) return result;
-		return isProvablyObjectShapedRoot(result) ? {
-			type: "object",
-			...result
-		} : result;
-	}
-	if (result.type !== void 0 && result.type !== "object") throw new Error(`MCP tool and prompt schemas must describe objects (got type: ${JSON.stringify(result.type)}). Wrap your schema in z.object({...}) or equivalent.`);
-	return {
-		type: "object",
-		...result
-	};
-}
-const LOCAL_DEFINITION_REF = /^#\/(\$defs|definitions)\/([^/~%]+)$/;
-/**
-* A typeless JSON Schema root is "provably object-shaped" when either it carries object keywords
-* directly (`properties`/`patternProperties`/`additionalProperties`/`required`), or it is a
-* composition (`oneOf`/`anyOf`/`allOf`) whose every member is itself `type:'object'` or recursively
-* provably object-shaped (e.g. a nested `discriminatedUnion`). A `$ref` is followed one hop, to an
-* entry of the root's `$defs`/`definitions` that is itself `type:'object'`. Used to
-* decide whether stamping `type:'object'` is safe (redundant-but-valid) versus self-contradictory.
-*/
-function isProvablyObjectShapedRoot(schema, root = schema) {
-	if ("properties" in schema || "patternProperties" in schema || "additionalProperties" in schema || "required" in schema) return true;
-	const ref = typeof schema.$ref === "string" && LOCAL_DEFINITION_REF.exec(schema.$ref);
-	if (ref && root[ref[1]]?.[ref[2]]?.type === "object") return true;
-	for (const key of [
-		"oneOf",
-		"anyOf",
-		"allOf"
-	]) {
-		const members = schema[key];
-		if (Array.isArray(members) && members.length > 0) return members.every((m) => m !== null && typeof m === "object" && (m.type === "object" || isProvablyObjectShapedRoot(m, "$id" in m ? {} : root)));
-	}
-	return false;
 }
 function formatIssue(issue) {
 	if (!issue.path?.length) return issue.message;
@@ -13129,480 +12365,6 @@ async function validateStandardSchema(schema, data) {
 		data: result.value
 	};
 }
-function zodEmittedPattern(schema) {
-	const jsonSchema = toJSONSchema(schema, {
-		target: JSON_SCHEMA_CONVERSION_TARGET,
-		io: "input"
-	});
-	return typeof jsonSchema.pattern === "string" ? jsonSchema.pattern : void 0;
-}
-const DATETIME_FRACTION_DIGITS = /\\\.\\d\{(\d+)\}/;
-function datetimeReferenceSchemas(pattern) {
-	const fractionDigits = DATETIME_FRACTION_DIGITS.exec(pattern);
-	const precisions = [
-		void 0,
-		-1,
-		0
-	];
-	if (fractionDigits) precisions.push(Number(fractionDigits[1]));
-	return [false, true].flatMap((local) => [false, true].flatMap((offset) => precisions.map((precision) => datetime({
-		local,
-		offset,
-		precision
-	}))));
-}
-function referencePatternsForFormat(format, pattern) {
-	let referenceSchemas;
-	switch (format) {
-		case "email":
-			referenceSchemas = [email()];
-			break;
-		case "uri":
-			referenceSchemas = [url()];
-			break;
-		case "date":
-			referenceSchemas = [date()];
-			break;
-		case "date-time":
-			referenceSchemas = datetimeReferenceSchemas(pattern);
-			break;
-	}
-	return new Set(referenceSchemas.map((schema) => zodEmittedPattern(schema)).filter((emitted) => emitted !== void 0));
-}
-/** Whether `pattern` is the library's own realization of `format` (droppable) rather than a user customization. */
-function isLibraryFormatPattern(format, pattern, vendor) {
-	if (vendor !== "zod") return true;
-	return referencePatternsForFormat(format, pattern).has(pattern);
-}
-
-//#endregion
-//#region ../core-internal/src/shared/elicitation.ts
-function isJsonObject(value) {
-	return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-function convertStandardElicitationSchema(schema) {
-	try {
-		return standardSchemaToJsonSchema(schema, "input");
-	} catch (error) {
-		const detail = error instanceof Error ? error.message : String(error);
-		throw new ProtocolError(ProtocolErrorCode.InvalidParams, `Elicitation requestedSchema must describe an object with flat primitive properties: ${detail}`);
-	}
-}
-const ANNOTATION_ONLY_JSON_SCHEMA_KEYWORDS = new Set([
-	"$comment",
-	"deprecated",
-	"description",
-	"examples",
-	"readOnly",
-	"title",
-	"writeOnly"
-]);
-function isAnnotationOnlyJsonSchemaKeyword(key) {
-	return ANNOTATION_ONLY_JSON_SCHEMA_KEYWORDS.has(key) || key.startsWith("x-");
-}
-const ROOT_KEYS = new Set(["$schema", ...Object.keys(ElicitRequestFormParamsSchema.shape.requestedSchema.shape)]);
-const PROPERTY_KEYS_BY_TYPE = {
-	string: shapeKeys([
-		StringSchemaSchema,
-		UntitledSingleSelectEnumSchemaSchema,
-		TitledSingleSelectEnumSchemaSchema,
-		LegacyTitledEnumSchemaSchema
-	]),
-	number: shapeKeys([NumberSchemaSchema]),
-	integer: shapeKeys([NumberSchemaSchema]),
-	boolean: shapeKeys([BooleanSchemaSchema]),
-	array: shapeKeys([UntitledMultiSelectEnumSchemaSchema, TitledMultiSelectEnumSchemaSchema])
-};
-const SUPPORTED_STRING_FORMATS = new Set(StringSchemaSchema.shape.format.unwrap().options);
-/** Walks one property node: keeps grammar keys, drops the library format pattern, rejects unknown constraints. */
-function walkProperty(node, path, vendor, unsupported) {
-	if (!isJsonObject(node)) return node;
-	const allowedKeys = typeof node.type === "string" && Object.hasOwn(PROPERTY_KEYS_BY_TYPE, node.type) ? PROPERTY_KEYS_BY_TYPE[node.type] : void 0;
-	if (allowedKeys === void 0) return node;
-	const pruned = {};
-	for (const [key, value] of Object.entries(node)) if (allowedKeys.has(key) || isAnnotationOnlyJsonSchemaKeyword(key)) pruned[key] = value;
-	else if (key === "pattern" && node.type === "string" && typeof node.format === "string") {
-		if (!SUPPORTED_STRING_FORMATS.has(node.format)) pruned[key] = value;
-		else if (typeof value !== "string" || !isLibraryFormatPattern(node.format, value, vendor)) unsupported.push(`${path}.${key}`);
-	} else unsupported.push(`${path}.${key}`);
-	return pruned;
-}
-/** Walks the schema root: keeps the spec root keys, drops annotations, rejects the rest. */
-function walkRequestedSchema(converted, vendor) {
-	const pruned = {};
-	const unsupported = [];
-	for (const [key, value] of Object.entries(converted)) if (key === "properties" && isJsonObject(value)) pruned[key] = Object.fromEntries(Object.entries(value).map(([name, node]) => [name, walkProperty(node, `properties.${name}`, vendor, unsupported)]));
-	else if (ROOT_KEYS.has(key)) pruned[key] = value;
-	else if (!isAnnotationOnlyJsonSchemaKeyword(key)) unsupported.push(key);
-	if (unsupported.length > 0) throw new ProtocolError(ProtocolErrorCode.InvalidParams, `Elicitation requestedSchema contains unsupported JSON Schema constraint(s) after Standard Schema conversion: ${unsupported.join(", ")}`);
-	return pruned;
-}
-/** Names the properties that fail value validation, instead of surfacing a raw union dump. */
-function describeUnsupportedProperties(pruned, fallback) {
-	if (!isJsonObject(pruned.properties)) return fallback;
-	const offenders = Object.entries(pruned.properties).filter(([, node]) => !parseSchema(PrimitiveSchemaDefinitionSchema, node).success).map(([name]) => `properties.${name}`);
-	return offenders.length > 0 ? offenders.join(", ") : fallback;
-}
-function findDroppedConstraintPaths(original, parsed, path = "") {
-	if (Array.isArray(original) && Array.isArray(parsed)) return original.flatMap((item, index) => findDroppedConstraintPaths(item, parsed[index], `${path}[${index}]`));
-	if (!isJsonObject(original) || !isJsonObject(parsed)) return [];
-	return Object.entries(original).flatMap(([key, value]) => {
-		const childPath = path ? `${path}.${key}` : key;
-		if (!Object.prototype.hasOwnProperty.call(parsed, key)) return isAnnotationOnlyJsonSchemaKeyword(key) ? [] : [childPath];
-		return findDroppedConstraintPaths(value, parsed[key], childPath);
-	});
-}
-/** Converts an authoring-friendly elicitation input into its wire-ready form. */
-function normalizeElicitInputParams(input) {
-	if (!isStandardSchema(input.requestedSchema)) return {
-		...input,
-		mode: "form",
-		requestedSchema: input.requestedSchema
-	};
-	const vendor = input.requestedSchema["~standard"].vendor;
-	const pruned = walkRequestedSchema(convertStandardElicitationSchema(input.requestedSchema), vendor);
-	const parsed = parseSchema(ElicitRequestFormParamsSchema.shape.requestedSchema, pruned);
-	if (!parsed.success) throw new ProtocolError(ProtocolErrorCode.InvalidParams, `Elicitation requestedSchema only supports flat primitive properties (string, number, integer, boolean, and string enums): ${describeUnsupportedProperties(pruned, parsed.error.message)}`);
-	const droppedConstraints = findDroppedConstraintPaths(pruned, parsed.data);
-	if (droppedConstraints.length > 0) throw new ProtocolError(ProtocolErrorCode.InvalidParams, `Elicitation requestedSchema contains unsupported JSON Schema constraint(s) after Standard Schema conversion: ${droppedConstraints.join(", ")}`);
-	const danglingRequired = (parsed.data.required ?? []).filter((key) => !Object.prototype.hasOwnProperty.call(parsed.data.properties, key));
-	if (danglingRequired.length > 0) throw new ProtocolError(ProtocolErrorCode.InvalidParams, `Elicitation requestedSchema lists required properties that are not defined in properties: ${danglingRequired.join(", ")}`);
-	return {
-		...input,
-		mode: "form",
-		requestedSchema: parsed.data
-	};
-}
-
-//#endregion
-//#region ../core-internal/src/shared/inputRequired.ts
-/**
-* Authoring helpers for multi-round-trip requests (protocol revision
-* 2026-07-28).
-*
-* A handler for one of the multi-round-trip methods (`tools/call`,
-* `prompts/get`, `resources/read`) requests additional client input by
-* returning an {@linkcode InputRequiredResult} instead of a final result. The
-* helpers here build that return value and its embedded requests as NEUTRAL
-* values; only the 2026-07-28 wire codec maps them to/from the wire. The
-* 2025-era codec has no input-required vocabulary - on a 2025-era request the
-* server's legacy shim (on by default) fulfils the embedded requests as real
-* server→client requests and re-enters the handler, so the same return shape
-* serves both eras; `ServerOptions.inputRequired.legacyShim: false` restores
-* the pre-shim loud failure.
-*
-* There is no nominal brand: `resultType: 'input_required'` is the
-* discriminator, and hand-built result literals are equally legal - the
-* server seam re-checks the at-least-one rule for them.
-*/
-function buildInputRequired(spec) {
-	const hasInputRequests = spec.inputRequests !== void 0 && Object.keys(spec.inputRequests).length > 0;
-	const hasRequestState = typeof spec.requestState === "string";
-	if (!hasInputRequests && !hasRequestState) throw new TypeError("inputRequired() requires at least one of inputRequests (with at least one entry) or requestState (spec: every InputRequiredResult MUST include at least one of the two)");
-	return {
-		resultType: "input_required",
-		...spec.inputRequests !== void 0 && { inputRequests: spec.inputRequests },
-		...spec.requestState !== void 0 && { requestState: spec.requestState }
-	};
-}
-/**
-* Builder for the input-required return value of multi-round-trip handlers,
-* with per-kind constructors for the embedded requests
-* (`inputRequired.elicit`, `inputRequired.elicitUrl`,
-* `inputRequired.createMessage`, `inputRequired.listRoots`).
-*
-* @example Write-once tool requesting confirmation
-* ```ts
-* server.registerTool('deploy', { inputSchema: z.object({ env: z.string() }) }, async ({ env }, ctx) => {
-*     const confirmationSchema = z.object({ confirm: z.boolean() });
-*     const confirmed = acceptedContent(ctx.mcpReq.inputResponses, 'confirm', confirmationSchema);
-*     if (confirmed?.confirm !== true) {
-*         return inputRequired({
-*             inputRequests: {
-*                 confirm: inputRequired.elicit({
-*                     message: `Deploy to ${env}?`,
-*                     requestedSchema: confirmationSchema
-*                 })
-*             }
-*         });
-*     }
-*     return { content: [{ type: 'text', text: `deployed to ${env}` }] };
-* });
-* ```
-*/
-Object.assign(buildInputRequired, {
-	elicit(params) {
-		try {
-			return {
-				method: "elicitation/create",
-				params: normalizeElicitInputParams(params)
-			};
-		} catch (error) {
-			throw error instanceof ProtocolError ? new TypeError(error.message, { cause: error }) : error;
-		}
-	},
-	elicitUrl(params) {
-		return {
-			method: "elicitation/create",
-			params: {
-				...params,
-				mode: "url"
-			}
-		};
-	},
-	createMessage(params) {
-		return {
-			method: "sampling/createMessage",
-			params
-		};
-	},
-	listRoots() {
-		return { method: "roots/list" };
-	}
-});
-
-//#endregion
-//#region ../core-internal/src/types/specTypeSchema.ts
-/**
-* Explicit allowlist of protocol Zod schemas that correspond to a public spec type in `types.ts`.
-*
-* This intentionally excludes internal helper schemas exported from `schemas.ts` that have no
-* matching public type (e.g. `ListChangedOptionsBaseSchema`, `BaseRequestParamsSchema`,
-* `NotificationsParamsSchema`, `ClientTasksCapabilitySchema`, `ServerTasksCapabilitySchema`).
-* Keeping the list explicit means new public spec types must be added here deliberately, and
-* internals never leak into `SpecTypeName`.
-*
-* `ResourceTemplateSchema` is included; its public type is exported as `ResourceTemplateType`
-* (the bare name collides with the server package's `ResourceTemplate` class), so
-* `SpecTypes['ResourceTemplate']` is structurally equal to `ResourceTemplateType` rather than to
-* a type literally named `ResourceTemplate`.
-*/
-const SPEC_SCHEMA_KEYS = [
-	"AnnotationsSchema",
-	"AudioContentSchema",
-	"BaseMetadataSchema",
-	"BlobResourceContentsSchema",
-	"BooleanSchemaSchema",
-	"CallToolRequestSchema",
-	"CallToolRequestParamsSchema",
-	"CallToolResultSchema",
-	"CancelledNotificationSchema",
-	"CancelledNotificationParamsSchema",
-	"CancelTaskRequestSchema",
-	"CancelTaskResultSchema",
-	"ClientCapabilitiesSchema",
-	"ClientNotificationSchema",
-	"ClientRequestSchema",
-	"ClientResultSchema",
-	"CompatibilityCallToolResultSchema",
-	"CompleteRequestSchema",
-	"CompleteRequestParamsSchema",
-	"CompleteResultSchema",
-	"ContentBlockSchema",
-	"CreateMessageRequestSchema",
-	"CreateMessageRequestParamsSchema",
-	"CreateMessageResultSchema",
-	"CreateMessageResultWithToolsSchema",
-	"CreateTaskResultSchema",
-	"CursorSchema",
-	"DiscoverRequestSchema",
-	"DiscoverResultSchema",
-	"ElicitationCompleteNotificationSchema",
-	"ElicitationCompleteNotificationParamsSchema",
-	"ElicitRequestSchema",
-	"ElicitRequestFormParamsSchema",
-	"ElicitRequestParamsSchema",
-	"ElicitRequestURLParamsSchema",
-	"ElicitResultSchema",
-	"EmbeddedResourceSchema",
-	"EmptyResultSchema",
-	"EnumSchemaSchema",
-	"GetPromptRequestSchema",
-	"GetPromptRequestParamsSchema",
-	"GetPromptResultSchema",
-	"GetTaskPayloadRequestSchema",
-	"GetTaskPayloadResultSchema",
-	"GetTaskRequestSchema",
-	"GetTaskResultSchema",
-	"IconSchema",
-	"IconsSchema",
-	"ImageContentSchema",
-	"ImplementationSchema",
-	"InitializedNotificationSchema",
-	"InitializeRequestSchema",
-	"InitializeRequestParamsSchema",
-	"InitializeResultSchema",
-	"JSONArraySchema",
-	"JSONObjectSchema",
-	"JSONRPCErrorResponseSchema",
-	"JSONRPCMessageSchema",
-	"JSONRPCNotificationSchema",
-	"JSONRPCRequestSchema",
-	"JSONRPCResponseSchema",
-	"JSONRPCResultResponseSchema",
-	"JSONValueSchema",
-	"LegacyTitledEnumSchemaSchema",
-	"ListPromptsRequestSchema",
-	"ListPromptsResultSchema",
-	"ListResourcesRequestSchema",
-	"ListResourcesResultSchema",
-	"ListResourceTemplatesRequestSchema",
-	"ListResourceTemplatesResultSchema",
-	"ListRootsRequestSchema",
-	"ListRootsResultSchema",
-	"ListTasksRequestSchema",
-	"ListTasksResultSchema",
-	"ListToolsRequestSchema",
-	"ListToolsResultSchema",
-	"LoggingLevelSchema",
-	"LoggingMessageNotificationSchema",
-	"LoggingMessageNotificationParamsSchema",
-	"ModelHintSchema",
-	"ModelPreferencesSchema",
-	"MultiSelectEnumSchemaSchema",
-	"NotificationSchema",
-	"NumberSchemaSchema",
-	"PaginatedRequestSchema",
-	"PaginatedRequestParamsSchema",
-	"PaginatedResultSchema",
-	"PingRequestSchema",
-	"PrimitiveSchemaDefinitionSchema",
-	"ProgressSchema",
-	"ProgressNotificationSchema",
-	"ProgressNotificationParamsSchema",
-	"ProgressTokenSchema",
-	"PromptSchema",
-	"PromptArgumentSchema",
-	"PromptListChangedNotificationSchema",
-	"PromptMessageSchema",
-	"PromptReferenceSchema",
-	"ReadResourceRequestSchema",
-	"ReadResourceRequestParamsSchema",
-	"ReadResourceResultSchema",
-	"RelatedTaskMetadataSchema",
-	"RequestSchema",
-	"RequestIdSchema",
-	"RequestMetaSchema",
-	"ResourceSchema",
-	"ResourceContentsSchema",
-	"ResourceLinkSchema",
-	"ResourceListChangedNotificationSchema",
-	"ResourceRequestParamsSchema",
-	"ResourceTemplateSchema",
-	"ResourceTemplateReferenceSchema",
-	"ResourceUpdatedNotificationSchema",
-	"ResourceUpdatedNotificationParamsSchema",
-	"ResultMetaObjectSchema",
-	"ResultSchema",
-	"RoleSchema",
-	"RootSchema",
-	"RootsListChangedNotificationSchema",
-	"SamplingContentSchema",
-	"SamplingMessageSchema",
-	"SamplingMessageContentBlockSchema",
-	"ServerCapabilitiesSchema",
-	"ServerNotificationSchema",
-	"ServerRequestSchema",
-	"ServerResultSchema",
-	"SetLevelRequestSchema",
-	"SetLevelRequestParamsSchema",
-	"SingleSelectEnumSchemaSchema",
-	"StringSchemaSchema",
-	"SubscribeRequestSchema",
-	"SubscribeRequestParamsSchema",
-	"SubscriptionFilterSchema",
-	"SubscriptionsAcknowledgedNotificationSchema",
-	"SubscriptionsAcknowledgedNotificationParamsSchema",
-	"SubscriptionsListenRequestSchema",
-	"SubscriptionsListenRequestParamsSchema",
-	"SubscriptionsListenResultSchema",
-	"SubscriptionsListenResultMetaSchema",
-	"TaskAugmentedRequestParamsSchema",
-	"TaskCreationParamsSchema",
-	"TaskMetadataSchema",
-	"TaskSchema",
-	"TaskStatusSchema",
-	"TaskStatusNotificationSchema",
-	"TaskStatusNotificationParamsSchema",
-	"TextContentSchema",
-	"TextResourceContentsSchema",
-	"TitledMultiSelectEnumSchemaSchema",
-	"TitledSingleSelectEnumSchemaSchema",
-	"ToolSchema",
-	"ToolAnnotationsSchema",
-	"ToolChoiceSchema",
-	"ToolExecutionSchema",
-	"ToolListChangedNotificationSchema",
-	"ToolResultContentSchema",
-	"ToolUseContentSchema",
-	"UnsubscribeRequestSchema",
-	"UnsubscribeRequestParamsSchema",
-	"UntitledMultiSelectEnumSchemaSchema",
-	"UntitledSingleSelectEnumSchemaSchema"
-];
-const authSchemas = {
-	IdJagTokenExchangeResponseSchema,
-	OAuthClientInformationFullSchema,
-	OAuthClientInformationSchema,
-	OAuthClientMetadataSchema,
-	OAuthClientRegistrationErrorSchema,
-	OAuthErrorResponseSchema,
-	OAuthMetadataSchema,
-	OAuthProtectedResourceMetadataSchema,
-	OAuthTokenRevocationRequestSchema,
-	OAuthTokensSchema,
-	OpenIdProviderDiscoveryMetadataSchema,
-	OpenIdProviderMetadataSchema
-};
-const _specTypeSchemas = {};
-const _isSpecType = {};
-function register(key, schema) {
-	const name = key.slice(0, -6);
-	_specTypeSchemas[name] = schema;
-	_isSpecType[name] = (v) => schema.safeParse(v).success;
-}
-for (const key of SPEC_SCHEMA_KEYS) register(key, schemas_exports[key]);
-for (const [key, schema] of Object.entries(authSchemas)) register(key, schema);
-/**
-* Runtime validators for every MCP spec type, keyed by type name.
-*
-* Use this when you need to validate a spec-defined shape at a boundary the SDK does not own, for
-* example an extension's custom-method payload that embeds a `CallToolResult`, or a value read from
-* storage that should be a `Tool`.
-*
-* Each entry implements the Standard Schema interface, so it composes with any
-* Standard-Schema-aware library. For a simple boolean check, use {@linkcode isSpecType} instead.
-*
-* @example
-* ```ts source="./specTypeSchema.examples.ts#specTypeSchemas_basicUsage"
-* const result = specTypeSchemas.CallToolResult['~standard'].validate(untrusted);
-* if (result.issues === undefined) {
-*     // result.value is CallToolResult
-* }
-* ```
-*/
-Object.freeze(_specTypeSchemas);
-/**
-* Type predicates for every MCP spec type, keyed by type name.
-*
-* Returns `true` if the value satisfies the schema's input type (`z.input<>`, before defaults and
-* transforms are applied), and narrows to that input type. For schemas with `.default()` or
-* `.preprocess()`, this may accept values that do not structurally match the named output type;
-* for example `isSpecType.CallToolResult({})` is `true` because `content` has a default. Use
-* `specTypeSchemas.X['~standard'].validate(value)` when you need the validated output value.
-*
-* Each guard is a standalone function, so it can be passed directly as a callback.
-*
-* @example
-* ```ts source="./specTypeSchema.examples.ts#isSpecType_basicUsage"
-* if (isSpecType.ContentBlock(value)) {
-*     // value is ContentBlock
-* }
-*
-* const blocks = mixed.filter(isSpecType.ContentBlock);
-* ```
-*/
-Object.freeze(_isSpecType);
 
 //#endregion
 //#region ../core-internal/src/wire/bootstrap.ts
@@ -13613,6 +12375,105 @@ function bootstrapOutboundCodec(method) {
 		case "server/discover": return codecForVersion(MODERN_WIRE_REVISION);
 		default: return;
 	}
+}
+
+//#endregion
+//#region ../core-internal/src/shared/instrumentation.ts
+const TRACE_CONTEXT_META_KEYS = [
+	TRACEPARENT_META_KEY,
+	TRACESTATE_META_KEY,
+	BAGGAGE_META_KEY
+];
+/** A carrier prefilled with the string trace-context keys found in `meta`. */
+function traceContextCarrier(meta) {
+	const carrier = {};
+	if (meta === null || typeof meta !== "object") return carrier;
+	for (const key of TRACE_CONTEXT_META_KEYS) {
+		const value = meta[key];
+		if (typeof value === "string") carrier[key] = value;
+	}
+	return carrier;
+}
+/** Calls `start` and guards the scope it returns; `report` receives anything the instrumentation throws. */
+function startScope(start, report) {
+	let scope;
+	try {
+		scope = start();
+	} catch (error) {
+		report(asInstrumentationError(error));
+		return;
+	}
+	return scope === void 0 ? void 0 : guardScope(scope, report);
+}
+/** Runs `fn` in `scope` when there is one. */
+function runInScope(scope, fn) {
+	return scope === void 0 ? fn() : scope.run(fn);
+}
+/** The outcome for an error that settled an outbound request. */
+function outcomeForError(error) {
+	if (error instanceof ProtocolError) return {
+		type: "error",
+		error: {
+			code: error.code,
+			message: error.message
+		},
+		cause: error
+	};
+	if (error instanceof SdkError) {
+		if (error.code === SdkErrorCode.ConnectionClosed) return { type: "closed" };
+		if (error.code === SdkErrorCode.RequestTimeout) return { type: "timeout" };
+	}
+	return {
+		type: "failed",
+		error
+	};
+}
+/** The outcome for an inbound request whose handler was aborted. */
+function outcomeForAbort(reason) {
+	return reason instanceof SdkError && reason.code === SdkErrorCode.ConnectionClosed ? { type: "closed" } : { type: "cancelled" };
+}
+function guardScope(scope, report) {
+	let settled = false;
+	return {
+		run(fn) {
+			let state = "pending";
+			let value;
+			let thrown;
+			let runError;
+			try {
+				scope.run(() => {
+					try {
+						value = fn();
+						state = "ok";
+						return value;
+					} catch (error) {
+						state = "threw";
+						thrown = error;
+						throw error;
+					}
+				});
+			} catch (error) {
+				if (state !== "threw") runError = error;
+			}
+			if (runError !== void 0) report(asInstrumentationError(runError));
+			if (state === "ok") return value;
+			if (state === "threw") throw thrown;
+			if (runError === void 0) report(/* @__PURE__ */ new Error("Instrumentation failed: scope.run() did not call fn"));
+			return fn();
+		},
+		end(outcome) {
+			if (settled) return;
+			settled = true;
+			try {
+				scope.end(outcome);
+			} catch (error) {
+				report(asInstrumentationError(error));
+			}
+		}
+	};
+}
+function asInstrumentationError(error) {
+	return new Error(`Instrumentation failed: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
 }
 
 //#endregion
@@ -13640,6 +12501,8 @@ const RESERVED_ENVELOPE_META_KEYS = [
 * (a vendor notification may legitimately use the same names).
 */
 const RETRY_PARAMS_KEYS = ["inputResponses", "requestState"];
+const noHandlerErrors = /* @__PURE__ */ new WeakSet();
+const noHandlerResponses = /* @__PURE__ */ new WeakSet();
 /**
 * Lift wire-only material out of an inbound message so handlers see exactly
 * the 2025-era shape, and surface it for the protocol layer (requests: via
@@ -13739,6 +12602,12 @@ var Protocol = class {
 	_requestHandlers = /* @__PURE__ */ new Map();
 	/** Methods registered with an explicit schema; the era gate in `_onrequest` reads it for the Tasks extension names. */
 	_customSchemaRequestMethods = /* @__PURE__ */ new Set();
+	/** Middleware installed by `use`, in registration order across every method (see `_resolveRequestHandler`). */
+	_requestMiddleware = [];
+	/** Middleware installed by extensions with `ctx.use`; it runs outside `_requestMiddleware`. */
+	_extensionMiddleware = [];
+	/** Extension result kinds accepted per method (see `acceptResultType`). */
+	_acceptedResultTypes = /* @__PURE__ */ new Map();
 	_requestHandlerAbortControllers = /* @__PURE__ */ new Map();
 	_notificationHandlers = /* @__PURE__ */ new Map();
 	_responseHandlers = /* @__PURE__ */ new Map();
@@ -13754,6 +12623,7 @@ var Protocol = class {
 	_negotiatedProtocolVersion;
 	static {
 	}
+	_instrumentation;
 	_supportedProtocolVersions;
 	/**
 	* Callback for when the connection is closed for any reason.
@@ -13867,7 +12737,8 @@ var Protocol = class {
 	* input request).
 	*/
 	_getRequestHandler(method) {
-		return this._requestHandlers.get(method);
+		const handler = this._requestHandlers.get(method);
+		return handler === void 0 ? void 0 : this._withMiddleware(method, handler);
 	}
 	async _oncancel(notification) {
 		if (notification.params.requestId === void 0) return;
@@ -13911,6 +12782,8 @@ var Protocol = class {
 	* The caller assumes ownership of the {@linkcode Transport}, replacing any callbacks that have already been set, and expects that it is the only user of the {@linkcode Transport} instance going forward.
 	*/
 	async connect(transport) {
+		const extensionsReady = extensionStateOf(this)?.ready;
+		if (extensionsReady !== void 0) await extensionsReady;
 		this._transport = transport;
 		const _onclose = this.transport?.onclose;
 		this._transport.onclose = () => {
@@ -13983,7 +12856,14 @@ var Protocol = class {
 		const handler = this._notificationHandlers.get(notification.method);
 		const fallback = this.fallbackNotificationHandler;
 		if (handler === void 0 && fallback === void 0) return;
-		Promise.resolve().then(() => handler === void 0 ? fallback(notification) : handler(notification, codec)).catch((error) => this._onerror(/* @__PURE__ */ new Error(`Uncaught error in notification handler: ${error}`)));
+		const scope = this._startInbound(rawNotification, this._notificationHandlers.has(notification.method) || isSpecNotificationMethod(notification.method), extra);
+		runInScope(scope, () => Promise.resolve().then(() => handler === void 0 ? fallback(notification) : handler(notification, codec))).then(() => scope?.end({ type: "delivered" }), (error) => {
+			scope?.end({
+				type: "failed",
+				error
+			});
+			this._onerror(/* @__PURE__ */ new Error(`Uncaught error in notification handler: ${error}`));
+		});
 	}
 	_onrequest(rawRequest, extra) {
 		const { message: request, lifted } = liftWireOnlyMaterial(rawRequest, "request");
@@ -13993,7 +12873,15 @@ var Protocol = class {
 			return;
 		}
 		const capturedTransport = this._transport;
+		const scope = this._startInbound(rawRequest, this._requestHandlers.has(request.method) || isSpecRequestMethod(request.method), extra);
 		const sendErrorResponse = (code, message, data) => {
+			scope?.end({
+				type: "error",
+				error: {
+					code,
+					message
+				}
+			});
 			const errorResponse = {
 				jsonrpc: "2.0",
 				id: request.id,
@@ -14021,7 +12909,7 @@ var Protocol = class {
 			sendErrorResponse(ProtocolErrorCode.MethodNotFound, "Method not found");
 			return;
 		}
-		const handler = this._requestHandlers.get(request.method) ?? this.fallbackRequestHandler;
+		const handler = this._resolveRequestHandler(request.method);
 		if (handler === void 0) {
 			sendErrorResponse(ProtocolErrorCode.MethodNotFound, "Method not found");
 			return;
@@ -14035,10 +12923,10 @@ var Protocol = class {
 			...options,
 			relatedRequestId: request.id
 		});
-		const sendRequest = (r, resultSchema, options) => this._requestWithSchemaViaCodec(this._resolveOutboundCodec(r.method), r, resultSchema, {
+		const sendRequest = (r, resultSchema, options, explicitSchema = false) => this._requestWithSchemaViaCodec(this._resolveOutboundCodec(r.method), r, resultSchema, {
 			...options,
 			relatedRequestId: request.id
-		});
+		}, explicitSchema);
 		const abortController = new AbortController();
 		this._requestHandlerAbortControllers.set(request.id, abortController);
 		const partitionedInputResponses = lifted.inputResponses === void 0 ? void 0 : partitionInputResponses(lifted.inputResponses);
@@ -14056,7 +12944,7 @@ var Protocol = class {
 				send: ((r, schemaOrOptions, maybeOptions) => {
 					const sendCodec = this._resolveOutboundCodec(r.method);
 					this._assertOutboundRequestInEra(sendCodec, r.method);
-					if (isStandardSchema(schemaOrOptions)) return sendRequest(r, schemaOrOptions, maybeOptions);
+					if (isStandardSchema(schemaOrOptions)) return sendRequest(r, schemaOrOptions, maybeOptions, true);
 					const validate = codecResultValidator(sendCodec, r.method);
 					if (validate === void 0) throw new TypeError(`'${r.method}' is not a spec method; pass a result schema as the second argument to ctx.mcpReq.send().`);
 					return sendRequest(r, validate, schemaOrOptions);
@@ -14066,7 +12954,8 @@ var Protocol = class {
 			http: extra?.authInfo ? { authInfo: extra.authInfo } : void 0
 		};
 		const ctx = this.buildContext(baseCtx, extra);
-		Promise.resolve().then(() => handler(request, ctx)).then(async (result) => {
+		if (scope !== void 0) abortController.signal.addEventListener("abort", () => scope.end(outcomeForAbort(abortController.signal.reason)), { once: true });
+		runInScope(scope, () => Promise.resolve().then(() => handler(request, ctx))).then(async (result) => {
 			if (abortController.signal.aborted) return;
 			let encoded;
 			try {
@@ -14076,6 +12965,10 @@ var Protocol = class {
 				sendErrorResponse(ProtocolErrorCode.InternalError, "Internal error");
 				return;
 			}
+			scope?.end({
+				type: "result",
+				result: encoded
+			});
 			const response = {
 				result: encoded,
 				jsonrpc: "2.0",
@@ -14094,6 +12987,15 @@ var Protocol = class {
 					...error["data"] !== void 0 && { data: error["data"] }
 				}
 			};
+			if (noHandlerErrors.has(error)) noHandlerResponses.add(errorResponse);
+			scope?.end({
+				type: "error",
+				error: {
+					code: errorResponse.error.code,
+					message: errorResponse.error.message
+				},
+				cause: error
+			});
 			await capturedTransport?.send(errorResponse);
 		}).catch((error) => this._onerror(/* @__PURE__ */ new Error(`Failed to send response: ${error}`))).finally(() => {
 			if (this._requestHandlerAbortControllers.get(request.id) === abortController) this._requestHandlerAbortControllers.delete(request.id);
@@ -14152,7 +13054,7 @@ var Protocol = class {
 		const codec = this._resolveOutboundCodec(request.method);
 		if (isStandardSchema(schemaOrOptions)) {
 			if (!isExtensionReusedRequestMethod(request.method)) this._assertOutboundRequestInEra(codec, request.method);
-			return this._requestWithSchemaViaCodec(codec, request, schemaOrOptions, maybeOptions);
+			return this._requestWithSchemaViaCodec(codec, request, schemaOrOptions, maybeOptions, true);
 		}
 		this._assertOutboundRequestInEra(codec, request.method);
 		const validate = codecResultValidator(codec, request.method);
@@ -14226,7 +13128,7 @@ var Protocol = class {
 	* owns result decoding (raw-first `resultType` discrimination - V-1 -
 	* and the era's lift posture) before the schema validation step.
 	*/
-	_requestWithSchemaViaCodec(codec, request, resultSchema, options) {
+	_requestWithSchemaViaCodec(codec, request, resultSchema, options, acceptExtensionResultTypes = false) {
 		const { relatedRequestId, resumptionToken, onresumptiontoken, headers } = options ?? {};
 		const flowStartedAt = Date.now();
 		let onAbort;
@@ -14267,13 +13169,14 @@ var Protocol = class {
 					}
 				};
 			}
-			const outbound = this._envelopeOutbound(jsonrpcRequest);
+			const { message: outbound, scope } = this._startOutbound(this._envelopeOutbound(jsonrpcRequest));
 			let responseReceived = false;
-			const cancel = (reason) => {
+			const cancel = (reason, outcome) => {
 				if (responseReceived) return;
 				this._progressHandlers.delete(messageId);
+				scope?.end({ type: outcome });
 				if (requestAbort === void 0) {
-					if (request.method !== "initialize") this._transport?.send(this._envelopeOutbound({
+					if (request.method !== "initialize") this._sendNotificationMessage(this._envelopeOutbound({
 						jsonrpc: "2.0",
 						method: "notifications/cancelled",
 						params: {
@@ -14291,15 +13194,48 @@ var Protocol = class {
 			this._responseHandlers.set(messageId, (response) => {
 				if (options?.signal?.aborted) return;
 				responseReceived = true;
-				if (response instanceof Error) return reject(response);
+				if (response instanceof Error) {
+					scope?.end(outcomeForError(response));
+					return reject(response);
+				}
+				if (this._isAcceptedResultType(request.method, response.result)) {
+					if (!acceptExtensionResultTypes) {
+						const resultType = response.result.resultType;
+						reject(new SdkError(SdkErrorCode.UnsupportedResultType, `Unsupported result type '${resultType}' for ${request.method}: pass a result schema to request() to receive it`, {
+							resultType,
+							method: request.method
+						}));
+						return;
+					}
+					validateStandardSchema(resultSchema, response.result).then((parseResult) => {
+						if (parseResult.success) resolve(parseResult.data);
+						else reject(new SdkError(SdkErrorCode.InvalidResult, `Invalid result for ${request.method}: ${parseResult.error}`));
+					}, reject);
+					return;
+				}
 				let decoded;
 				try {
 					decoded = codec.decodeResult(request.method, response.result);
 				} catch (error) {
-					return reject(error instanceof Error ? error : new Error(String(error)));
+					const decodeError = error instanceof Error ? error : new Error(String(error));
+					scope?.end({
+						type: "failed",
+						error: decodeError
+					});
+					return reject(decodeError);
 				}
-				if (decoded.kind === "invalid") return reject(decoded.error);
+				if (decoded.kind === "invalid") {
+					scope?.end({
+						type: "failed",
+						error: decoded.error
+					});
+					return reject(decoded.error);
+				}
 				if (decoded.kind === "input_required") {
+					scope?.end({
+						type: "result",
+						result: response.result
+					});
 					if (options?.allowInputRequired === true) return resolve(manualInputRequiredValue(decoded));
 					const flow = {
 						codec,
@@ -14310,29 +13246,53 @@ var Protocol = class {
 						retry: (params, legOptions) => this._requestWithSchemaViaCodec(codec, params === void 0 ? { method: request.method } : {
 							method: request.method,
 							params
-						}, resultSchema, legOptions)
+						}, resultSchema, legOptions, acceptExtensionResultTypes)
 					};
-					return resolve(this._resolveNonCompleteResult(decoded, flow));
+					const inputRequired = decoded;
+					return resolve(runInScope(scope, () => this._resolveNonCompleteResult(inputRequired, flow)));
 				}
 				const result = decoded.result;
 				validateStandardSchema(resultSchema, result).then((parseResult) => {
-					if (parseResult.success) resolve(parseResult.data);
-					else reject(new SdkError(SdkErrorCode.InvalidResult, `Invalid result for ${request.method}: ${parseResult.error}`));
-				}, reject);
+					if (parseResult.success) {
+						scope?.end({
+							type: "result",
+							result: response.result
+						});
+						resolve(parseResult.data);
+					} else {
+						const error = new SdkError(SdkErrorCode.InvalidResult, `Invalid result for ${request.method}: ${parseResult.error}`);
+						scope?.end({
+							type: "failed",
+							error
+						});
+						reject(error);
+					}
+				}, (error) => {
+					scope?.end({
+						type: "failed",
+						error
+					});
+					reject(error);
+				});
 			});
-			onAbort = () => cancel(options?.signal?.reason);
+			onAbort = () => cancel(options?.signal?.reason, "cancelled");
 			options?.signal?.addEventListener("abort", onAbort, { once: true });
 			const timeout = options?.timeout ?? DEFAULT_REQUEST_TIMEOUT_MSEC;
-			const timeoutHandler = () => cancel(new SdkError(SdkErrorCode.RequestTimeout, "Request timed out", { timeout }));
+			const timeoutHandler = () => cancel(new SdkError(SdkErrorCode.RequestTimeout, "Request timed out", { timeout }), "timeout");
 			this._setupTimeout(messageId, timeout, options?.maxTotalTimeout, timeoutHandler, options?.resetTimeoutOnProgress ?? false);
-			this._transport.send(outbound, {
+			const transport = this._transport;
+			runInScope(scope, () => transport.send(outbound, {
 				relatedRequestId,
 				resumptionToken,
 				onresumptiontoken,
 				headers,
 				requestSignal: requestAbort?.signal
-			}).catch((error) => {
+			})).catch((error) => {
 				this._progressHandlers.delete(messageId);
+				scope?.end({
+					type: "failed",
+					error
+				});
 				reject(error);
 			});
 		}).finally(() => {
@@ -14371,11 +13331,86 @@ var Protocol = class {
 			Promise.resolve().then(() => {
 				this._pendingDebouncedNotifications.delete(notification.method);
 				if (!this._transport) return;
-				this._transport?.send(jsonrpcNotification, options).catch((error) => this._onerror(error));
+				this._sendNotificationMessage(jsonrpcNotification, options).catch((error) => this._onerror(error));
 			});
 			return;
 		}
-		await this._transport.send(jsonrpcNotification, options);
+		await this._sendNotificationMessage(jsonrpcNotification, options);
+	}
+	/** Writes an outbound notification to the transport, observed by the instrumentation when one is configured. */
+	async _sendNotificationMessage(message, options) {
+		const transport = this._transport;
+		if (!transport) return;
+		const { message: outbound, scope } = this._startOutbound(message);
+		if (scope === void 0) return transport.send(outbound, options);
+		try {
+			await scope.run(() => transport.send(outbound, options));
+		} catch (error) {
+			scope.end({
+				type: "failed",
+				error
+			});
+			throw error;
+		}
+		scope.end({ type: "delivered" });
+	}
+	/** Starts the instrumentation scope for an outbound message and merges its trace-context carrier into `params._meta`. */
+	_startOutbound(message) {
+		const instrumentation = this._instrumentation;
+		if (instrumentation?.send === void 0) return {
+			message,
+			scope: void 0
+		};
+		const params = message.params;
+		const carrier = traceContextCarrier(params?._meta);
+		const scope = startScope(() => instrumentation.send?.({
+			method: message.method,
+			..."id" in message && { id: message.id },
+			...params !== void 0 && { params },
+			...this._operationSession(),
+			carrier
+		}), (error) => this._onerror(error));
+		if (Object.keys(carrier).length === 0) return {
+			message,
+			scope
+		};
+		return {
+			message: {
+				...message,
+				params: {
+					...params,
+					_meta: {
+						...params?._meta,
+						...carrier
+					}
+				}
+			},
+			scope
+		};
+	}
+	/** Starts the instrumentation scope for an inbound request or notification. */
+	_startInbound(message, knownMethod, extra) {
+		const instrumentation = this._instrumentation;
+		if (instrumentation?.receive === void 0) return void 0;
+		const params = message.params;
+		const meta = params?._meta;
+		return startScope(() => instrumentation.receive?.({
+			method: message.method,
+			..."id" in message && { id: message.id },
+			...params !== void 0 && { params },
+			...isPlainObject$1(meta) && { meta },
+			...this._operationSession(),
+			knownMethod,
+			...extra?.request !== void 0 && { httpRequest: extra.request }
+		}), (error) => this._onerror(error));
+	}
+	_operationSession() {
+		const sessionId = this._transport?.sessionId;
+		const protocolVersion = this._negotiatedProtocolVersion;
+		return {
+			...sessionId !== void 0 && { sessionId },
+			...protocolVersion !== void 0 && { protocolVersion }
+		};
 	}
 	setRequestHandler(method, schemasOrHandler, maybeHandler) {
 		this.assertRequestHandlerCapability(method);
@@ -14401,6 +13436,119 @@ var Protocol = class {
 		if (typeof schemasOrHandler === "function") this._customSchemaRequestMethods.delete(method);
 		else this._customSchemaRequestMethods.add(method);
 		this._requestHandlers.set(method, this._wrapHandler(method, stored));
+	}
+	/**
+	* Installs middleware on the request handler for `method`. The middleware
+	* receives the JSON-RPC request, the context, and `next` -
+	* the handler it wraps - and may answer itself, transform what `next`
+	* returns, or throw a `ProtocolError` that becomes the JSON-RPC error
+	* response. `setRequestHandler` is the route handler; this is the
+	* middleware around it, Koa-shaped: `await next(request, ctx)` yields the
+	* result and the middleware returns what goes on the wire.
+	*
+	* It wraps requests this side receives. A core notification,
+	* `subscriptions/listen` on a server (the HTTP and stdio entries answer
+	* it before any middleware) and a core request this side is never sent
+	* throw a `TypeError`.
+	*
+	* Middleware sits at the JSON-RPC level, before the handler's own
+	* steps: wire-only material (the reserved `_meta` envelope keys,
+	* `inputResponses`, `requestState`) is already lifted onto `ctx.mcpReq`,
+	* params are not validated yet, `ctx.mcpReq.requestState()` is
+	* the raw wire value (the server's `requestState.verify` hook has not run),
+	* and a result the middleware returns without calling `next` skips the
+	* handler's result validation.
+	*
+	* Middleware composes at dispatch time, so middleware installed before
+	* the underlying handler exists (e.g. `tools/call`, which `McpServer`
+	* registers on the first tool registration) still applies. With no
+	* underlying handler and no fallback, `next` throws `MethodNotFound`;
+	* passed through, it is answered as an unknown method (HTTP 404 on a
+	* per-request HTTP exchange), as a web framework answers 404 through route
+	* middleware. Middleware runs in registration order, the first installed
+	* outermost, and all of it inside middleware extensions add with
+	* `ctx.use`. Method names are exact - there is no wildcard; what an
+	* extension needs every peer to know belongs in its advertised
+	* capability, not in per-request middleware.
+	*
+	* Experimental: may change in a minor release while the extensions SEPs settle.
+	*
+	* @returns A function that removes the middleware.
+	* @experimental
+	*/
+	use(method, middleware) {
+		if (typeof middleware !== "function") throw new TypeError("use: middleware is required");
+		this.assertMiddlewareMethod(method);
+		const entry = {
+			method,
+			middleware
+		};
+		this._requestMiddleware.push(entry);
+		return () => {
+			const index = this._requestMiddleware.indexOf(entry);
+			if (index !== -1) this._requestMiddleware.splice(index, 1);
+		};
+	}
+	/**
+	* Declares that results of `method` may carry `resultType` - a kind an
+	* extension defines beyond the spec's `complete` / `input_required`
+	* vocabulary (the Tasks extension answers `tools/call` with
+	* `resultType: "task"`). A raw response with that discriminator skips the
+	* era codec's decode and is validated against the caller's explicit
+	* result schema as-is, discriminator included, on the explicit-schema
+	* `request(request, resultSchema)` path. Typed spec calls such as
+	* `callTool` reject it with `UnsupportedResultType` on either protocol
+	* version. Client extensions reach this through
+	* `ctx.acceptResultType` in their `setup`.
+	*
+	* Experimental: may change in a minor release while the extensions SEPs settle.
+	*
+	* @returns A function that withdraws the declaration.
+	* @experimental
+	*/
+	acceptResultType(method, resultType) {
+		const accepted = this._acceptedResultTypes.get(method) ?? /* @__PURE__ */ new Set();
+		accepted.add(resultType);
+		this._acceptedResultTypes.set(method, accepted);
+		return () => {
+			const current = this._acceptedResultTypes.get(method);
+			current?.delete(resultType);
+			if (current?.size === 0) this._acceptedResultTypes.delete(method);
+		};
+	}
+	_isAcceptedResultType(method, raw) {
+		const accepted = this._acceptedResultTypes.get(method);
+		if (accepted === void 0 || !isPlainObject$1(raw)) return false;
+		const resultType = raw["resultType"];
+		return typeof resultType === "string" && accepted.has(resultType);
+	}
+	/** The handler `_onrequest` dispatches `method` to, middleware included; `undefined` when there is none. */
+	_resolveRequestHandler(method) {
+		const base = this._requestHandlers.get(method) ?? this.fallbackRequestHandler;
+		if (this._middlewareFor(method).length === 0) return base;
+		return this._withMiddleware(method, base ?? (async () => {
+			const error = new ProtocolError(ProtocolErrorCode.MethodNotFound, "Method not found");
+			noHandlerErrors.add(error);
+			throw error;
+		}));
+	}
+	static {
+	}
+	/** Throws when middleware on `method` could never run on this side; `Client` and `Server` check. */
+	assertMiddlewareMethod(_method) {}
+	/** The middleware for `method`, outermost first: extension middleware (`ctx.use`), then `use()`. */
+	_middlewareFor(method) {
+		return [...this._extensionMiddleware, ...this._requestMiddleware].filter((entry) => entry.method === method).map((entry) => entry.middleware);
+	}
+	/** `handler` with the middleware for `method` composed around it, outermost first. */
+	_withMiddleware(method, handler) {
+		const stack = this._middlewareFor(method);
+		let composed = handler;
+		for (const middleware of stack.toReversed()) {
+			const next = composed;
+			composed = async (request, ctx) => middleware(request, ctx, next);
+		}
+		return composed;
 	}
 	/**
 	* Hook for subclasses to wrap a registered request handler with role-specific
@@ -14627,43 +13775,9 @@ var require_content_type = /* @__PURE__ */ __commonJSMin(((exports) => {
 
 //#endregion
 //#region ../core-internal/src/shared/mediaType.ts
-/* @__PURE__ */ __toESM(require_content_type());typeof self !== "undefined" && self.location && self.location.origin !== "null" ? new URL(self.location.origin + self.location.pathname + location.search) : new URL("https://github.com/cfworker");
-const TIME = /^(\d\d):(\d\d):(\d\d)(\.\d+)?(z|[+-]\d\d(?::?\d\d)?)?$/i;
-const HOSTNAME = /^(?=.{1,253}\.?$)[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[-0-9a-z]{0,61}[0-9a-z])?)*\.?$/i;
-const URIREF = /^(?:[a-z][a-z0-9+\-.]*:)?(?:\/?\/(?:(?:[a-z0-9\-._~!$&'()*+,;=:]|%[0-9a-f]{2})*@)?(?:\[(?:(?:(?:(?:[0-9a-f]{1,4}:){6}|::(?:[0-9a-f]{1,4}:){5}|(?:[0-9a-f]{1,4})?::(?:[0-9a-f]{1,4}:){4}|(?:(?:[0-9a-f]{1,4}:){0,1}[0-9a-f]{1,4})?::(?:[0-9a-f]{1,4}:){3}|(?:(?:[0-9a-f]{1,4}:){0,2}[0-9a-f]{1,4})?::(?:[0-9a-f]{1,4}:){2}|(?:(?:[0-9a-f]{1,4}:){0,3}[0-9a-f]{1,4})?::[0-9a-f]{1,4}:|(?:(?:[0-9a-f]{1,4}:){0,4}[0-9a-f]{1,4})?::)(?:[0-9a-f]{1,4}:[0-9a-f]{1,4}|(?:(?:25[0-5]|2[0-4]\d|[01]?\d\d?)\.){3}(?:25[0-5]|2[0-4]\d|[01]?\d\d?))|(?:(?:[0-9a-f]{1,4}:){0,5}[0-9a-f]{1,4})?::[0-9a-f]{1,4}|(?:(?:[0-9a-f]{1,4}:){0,6}[0-9a-f]{1,4})?::)|[Vv][0-9a-f]+\.[a-z0-9\-._~!$&'()*+,;=:]+)\]|(?:(?:25[0-5]|2[0-4]\d|[01]?\d\d?)\.){3}(?:25[0-5]|2[0-4]\d|[01]?\d\d?)|(?:[a-z0-9\-._~!$&'"()*+,;=]|%[0-9a-f]{2})*)(?::\d*)?(?:\/(?:[a-z0-9\-._~!$&'"()*+,;=:@]|%[0-9a-f]{2})*)*|\/(?:(?:[a-z0-9\-._~!$&'"()*+,;=:@]|%[0-9a-f]{2})+(?:\/(?:[a-z0-9\-._~!$&'"()*+,;=:@]|%[0-9a-f]{2})*)*)?|(?:[a-z0-9\-._~!$&'"()*+,;=:@]|%[0-9a-f]{2})+(?:\/(?:[a-z0-9\-._~!$&'"()*+,;=:@]|%[0-9a-f]{2})*)*)?(?:\?(?:[a-z0-9\-._~!$&'"()*+,;=:@/?]|%[0-9a-f]{2})*)?(?:#(?:[a-z0-9\-._~!$&'"()*+,;=:@/?]|%[0-9a-f]{2})*)?$/i;
-const URITEMPLATE = /^(?:(?:[^\x00-\x20"'<>%\\^`{|}]|%[0-9a-f]{2})|\{[+#./;?&=,!@|]?(?:[a-z0-9_]|%[0-9a-f]{2})+(?::[1-9][0-9]{0,3}|\*)?(?:,(?:[a-z0-9_]|%[0-9a-f]{2})+(?::[1-9][0-9]{0,3}|\*)?)*\})*$/i;
-const URL_ = /^(?:(?:https?|ftp):\/\/)(?:\S+(?::\S*)?@)?(?:(?!10(?:\.\d{1,3}){3})(?!127(?:\.\d{1,3}){3})(?!169\.254(?:\.\d{1,3}){2})(?!192\.168(?:\.\d{1,3}){2})(?!172\.(?:1[6-9]|2\d|3[0-1])(?:\.\d{1,3}){2})(?:[1-9]\d?|1\d\d|2[01]\d|22[0-3])(?:\.(?:1?\d{1,2}|2[0-4]\d|25[0-5])){2}(?:\.(?:[1-9]\d?|1\d\d|2[0-4]\d|25[0-4]))|(?:(?:[a-z\u{00a1}-\u{ffff}0-9]+-?)*[a-z\u{00a1}-\u{ffff}0-9]+)(?:\.(?:[a-z\u{00a1}-\u{ffff}0-9]+-?)*[a-z\u{00a1}-\u{ffff}0-9]+)*(?:\.(?:[a-z\u{00a1}-\u{ffff}]{2,})))(?::\d{2,5})?(?:\/[^\s]*)?$/iu;
-const UUID = /^(?:urn:uuid:)?[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
-const JSON_POINTER = /^(?:\/(?:[^~/]|~0|~1)*)*$/;
-const JSON_POINTER_URI_FRAGMENT = /^#(?:\/(?:[a-z0-9_\-.!$&'()*+,;:=@]|%[0-9a-f]{2}|~0|~1)*)*$/i;
-const RELATIVE_JSON_POINTER = /^(?:0|[1-9][0-9]*)(?:#|(?:\/(?:[^~/]|~0|~1)*)*)$/;
-const IPV4 = /^(?:(?:25[0-5]|2[0-4]\d|[01]?\d\d?)\.){3}(?:25[0-5]|2[0-4]\d|[01]?\d\d?)$/;
-const IPV6 = /^((([0-9a-f]{1,4}:){7}([0-9a-f]{1,4}|:))|(([0-9a-f]{1,4}:){6}(:[0-9a-f]{1,4}|((25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3})|:))|(([0-9a-f]{1,4}:){5}(((:[0-9a-f]{1,4}){1,2})|:((25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3})|:))|(([0-9a-f]{1,4}:){4}(((:[0-9a-f]{1,4}){1,3})|((:[0-9a-f]{1,4})?:((25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}))|:))|(([0-9a-f]{1,4}:){3}(((:[0-9a-f]{1,4}){1,4})|((:[0-9a-f]{1,4}){0,2}:((25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}))|:))|(([0-9a-f]{1,4}:){2}(((:[0-9a-f]{1,4}){1,5})|((:[0-9a-f]{1,4}){0,3}:((25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}))|:))|(([0-9a-f]{1,4}:){1}(((:[0-9a-f]{1,4}){1,6})|((:[0-9a-f]{1,4}){0,4}:((25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}))|:))|(:(((:[0-9a-f]{1,4}){1,7})|((:[0-9a-f]{1,4}){0,5}:((25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}))|:)))$/i;
-function bind(r) {
-	return r.test.bind(r);
-}
-({
-	time: time.bind(void 0, false),
-	"uri-reference": bind(URIREF),
-	"uri-template": bind(URITEMPLATE),
-	url: bind(URL_),
-	hostname: bind(HOSTNAME),
-	ipv4: bind(IPV4),
-	ipv6: bind(IPV6),
-	uuid: bind(UUID),
-	"json-pointer": bind(JSON_POINTER),
-	"json-pointer-uri-fragment": bind(JSON_POINTER_URI_FRAGMENT),
-	"relative-json-pointer": bind(RELATIVE_JSON_POINTER)
-});
-function time(full, str) {
-	const matches = str.match(TIME);
-	if (!matches) return false;
-	const hour = +matches[1];
-	const minute = +matches[2];
-	const second = +matches[3];
-	const timeZone = !!matches[5];
-	return (hour <= 23 && minute <= 59 && second <= 59 || hour == 23 && minute == 59 && second == 60) && (!full || timeZone);
-}class L{_eventSlots=new Map;setHandler(X,Y){let Z=this._ensureEventSlot(X);if(Z.onHandler&&Y)console.warn(`[MCP Apps] on${String(X)} handler replaced. Use addEventListener("${String(X)}", …) to add multiple listeners without replacing.`);Z.onHandler=Y;}getHandler(X){return this._eventSlots.get(X)?.onHandler}addEventListener(X,Y){this._ensureEventSlot(X).listeners.push(Y);}removeEventListener(X,Y){let Z=this._eventSlots.get(X);if(!Z)return;let $=Z.listeners.indexOf(Y);if($!==-1)Z.listeners.splice($,1);}dispatch(X,Y){let Z=this._eventSlots.get(X);if(!Z)return;Z.onHandler?.(Y);for(let $ of [...Z.listeners])$(Y);}_ensureEventSlot(X){let Y=this._eventSlots.get(X);if(!Y)Y={listeners:[]},this._eventSlots.set(X,Y);return Y}}class _{_methods=new Set;claim(X,Y){if(this._methods.has(X))throw Error(`Handler for "${X}" already registered (via ${Y}). Use addEventListener() to attach multiple listeners, or the on* setter for replace semantics.`);this._methods.add(X);}replace(X){this._methods.add(X);}release(X){this._methods.delete(X);}has(X){return this._methods.has(X)}}var f=new Set;function O(X,Y){let[Z,$]=Y,D=Z?.shape;if(typeof D?.method?.value!=="string")return;let K=D.method.value,W=X==="request"?"setRequestHandler":"setNotificationHandler";if(!f.has(W))f.add(W),console.warn(`[ext-apps] ${W}(Schema, handler) is deprecated; use ${W}("${K}", { params: Schema.shape.params }, handler).`);let G=$;return [K,{params:D.params},X==="request"?(J,N)=>G({method:K,params:J},a(N)):(J)=>G({method:K,params:J})]}function a(X){return {signal:X.mcpReq.signal,requestId:X.mcpReq.id,sessionId:X.sessionId,_meta:X.mcpReq._meta,sendRequest:X.mcpReq.send,sendNotification:X.mcpReq.notify,authInfo:X.http?.authInfo}}var E="2026-01-26",q="ui/notifications/tool-input-partial";class j{eventTarget;eventSource;messageListener;constructor(X=window.parent,Y){this.eventTarget=X;this.eventSource=Y;this.messageListener=(Z)=>{if(Y&&Z.source!==this.eventSource){console.debug("Ignoring message from unknown source",Z);return}let $=JSONRPCMessageSchema.safeParse(Z.data);if($.success)console.debug("Parsed message",$.data),this.onmessage?.($.data);else if(Z.data?.jsonrpc!=="2.0")console.debug("Ignoring non-JSON-RPC message",$.error.message,Z);else console.error("Failed to parse message",$.error.message,Z),this.onerror?.(Error("Invalid JSON-RPC message received: "+$.error.message));};}async start(){window.addEventListener("message",this.messageListener);}async send(X,Y){if(X.method!==q)console.debug("Sending message",X);this.eventTarget.postMessage(X,"*");}async close(){window.removeEventListener("message",this.messageListener),this.onclose?.();}onclose;onerror;onmessage;sessionId;setProtocolVersion}var d=union([literal("light"),literal("dark")]).describe("Color theme preference for the host environment."),V=union([literal("inline"),literal("fullscreen"),literal("pip")]).describe("Display mode for UI presentation."),EQ=union([literal("--color-background-primary"),literal("--color-background-secondary"),literal("--color-background-tertiary"),literal("--color-background-inverse"),literal("--color-background-ghost"),literal("--color-background-info"),literal("--color-background-danger"),literal("--color-background-success"),literal("--color-background-warning"),literal("--color-background-disabled"),literal("--color-text-primary"),literal("--color-text-secondary"),literal("--color-text-tertiary"),literal("--color-text-inverse"),literal("--color-text-ghost"),literal("--color-text-info"),literal("--color-text-danger"),literal("--color-text-success"),literal("--color-text-warning"),literal("--color-text-disabled"),literal("--color-border-primary"),literal("--color-border-secondary"),literal("--color-border-tertiary"),literal("--color-border-inverse"),literal("--color-border-ghost"),literal("--color-border-info"),literal("--color-border-danger"),literal("--color-border-success"),literal("--color-border-warning"),literal("--color-border-disabled"),literal("--color-ring-primary"),literal("--color-ring-secondary"),literal("--color-ring-inverse"),literal("--color-ring-info"),literal("--color-ring-danger"),literal("--color-ring-success"),literal("--color-ring-warning"),literal("--font-sans"),literal("--font-mono"),literal("--font-weight-normal"),literal("--font-weight-medium"),literal("--font-weight-semibold"),literal("--font-weight-bold"),literal("--font-text-xs-size"),literal("--font-text-sm-size"),literal("--font-text-md-size"),literal("--font-text-lg-size"),literal("--font-heading-xs-size"),literal("--font-heading-sm-size"),literal("--font-heading-md-size"),literal("--font-heading-lg-size"),literal("--font-heading-xl-size"),literal("--font-heading-2xl-size"),literal("--font-heading-3xl-size"),literal("--font-text-xs-line-height"),literal("--font-text-sm-line-height"),literal("--font-text-md-line-height"),literal("--font-text-lg-line-height"),literal("--font-heading-xs-line-height"),literal("--font-heading-sm-line-height"),literal("--font-heading-md-line-height"),literal("--font-heading-lg-line-height"),literal("--font-heading-xl-line-height"),literal("--font-heading-2xl-line-height"),literal("--font-heading-3xl-line-height"),literal("--border-radius-xs"),literal("--border-radius-sm"),literal("--border-radius-md"),literal("--border-radius-lg"),literal("--border-radius-xl"),literal("--border-radius-full"),literal("--border-width-regular"),literal("--shadow-hairline"),literal("--shadow-sm"),literal("--shadow-md"),literal("--shadow-lg")]).describe("CSS variable keys available to MCP apps for theming."),qQ=record(EQ.describe(`Style variables for theming MCP apps.
+/* @__PURE__ */ __toESM(require_content_type());
+/** Protocol versions a receiver may record before negotiation; anything else a client sends is unbounded. */
+new Set([...SUPPORTED_PROTOCOL_VERSIONS, ...SUPPORTED_MODERN_PROTOCOL_VERSIONS]);class L{_eventSlots=new Map;setHandler(X,Y){let Z=this._ensureEventSlot(X);if(Z.onHandler&&Y)console.warn(`[MCP Apps] on${String(X)} handler replaced. Use addEventListener("${String(X)}", …) to add multiple listeners without replacing.`);Z.onHandler=Y;}getHandler(X){return this._eventSlots.get(X)?.onHandler}addEventListener(X,Y){this._ensureEventSlot(X).listeners.push(Y);}removeEventListener(X,Y){let Z=this._eventSlots.get(X);if(!Z)return;let $=Z.listeners.indexOf(Y);if($!==-1)Z.listeners.splice($,1);}dispatch(X,Y){let Z=this._eventSlots.get(X);if(!Z)return;Z.onHandler?.(Y);for(let $ of [...Z.listeners])$(Y);}_ensureEventSlot(X){let Y=this._eventSlots.get(X);if(!Y)Y={listeners:[]},this._eventSlots.set(X,Y);return Y}}class _{_methods=new Set;claim(X,Y){if(this._methods.has(X))throw Error(`Handler for "${X}" already registered (via ${Y}). Use addEventListener() to attach multiple listeners, or the on* setter for replace semantics.`);this._methods.add(X);}replace(X){this._methods.add(X);}release(X){this._methods.delete(X);}has(X){return this._methods.has(X)}}var f=new Set;function O(X,Y){let[Z,$]=Y,D=Z?.shape;if(typeof D?.method?.value!=="string")return;let K=D.method.value,W=X==="request"?"setRequestHandler":"setNotificationHandler";if(!f.has(W))f.add(W),console.warn(`[ext-apps] ${W}(Schema, handler) is deprecated; use ${W}("${K}", { params: Schema.shape.params }, handler).`);let G=$;return [K,{params:D.params},X==="request"?(J,N)=>G({method:K,params:J},a(N)):(J)=>G({method:K,params:J})]}function a(X){return {signal:X.mcpReq.signal,requestId:X.mcpReq.id,sessionId:X.sessionId,_meta:X.mcpReq._meta,sendRequest:X.mcpReq.send,sendNotification:X.mcpReq.notify,authInfo:X.http?.authInfo}}var E="2026-01-26",q="ui/notifications/tool-input-partial";class j{eventTarget;eventSource;messageListener;constructor(X=window.parent,Y){this.eventTarget=X;this.eventSource=Y;this.messageListener=(Z)=>{if(Y&&Z.source!==this.eventSource){console.debug("Ignoring message from unknown source",Z);return}let $=JSONRPCMessageSchema.safeParse(Z.data);if($.success)console.debug("Parsed message",$.data),this.onmessage?.($.data);else if(Z.data?.jsonrpc!=="2.0")console.debug("Ignoring non-JSON-RPC message",$.error.message,Z);else console.error("Failed to parse message",$.error.message,Z),this.onerror?.(Error("Invalid JSON-RPC message received: "+$.error.message));};}async start(){window.addEventListener("message",this.messageListener);}async send(X,Y){if(X.method!==q)console.debug("Sending message",X);this.eventTarget.postMessage(X,"*");}async close(){window.removeEventListener("message",this.messageListener),this.onclose?.();}onclose;onerror;onmessage;sessionId;setProtocolVersion}var d=union([literal("light"),literal("dark")]).describe("Color theme preference for the host environment."),V=union([literal("inline"),literal("fullscreen"),literal("pip")]).describe("Display mode for UI presentation."),EQ=union([literal("--color-background-primary"),literal("--color-background-secondary"),literal("--color-background-tertiary"),literal("--color-background-inverse"),literal("--color-background-ghost"),literal("--color-background-info"),literal("--color-background-danger"),literal("--color-background-success"),literal("--color-background-warning"),literal("--color-background-disabled"),literal("--color-text-primary"),literal("--color-text-secondary"),literal("--color-text-tertiary"),literal("--color-text-inverse"),literal("--color-text-ghost"),literal("--color-text-info"),literal("--color-text-danger"),literal("--color-text-success"),literal("--color-text-warning"),literal("--color-text-disabled"),literal("--color-border-primary"),literal("--color-border-secondary"),literal("--color-border-tertiary"),literal("--color-border-inverse"),literal("--color-border-ghost"),literal("--color-border-info"),literal("--color-border-danger"),literal("--color-border-success"),literal("--color-border-warning"),literal("--color-border-disabled"),literal("--color-ring-primary"),literal("--color-ring-secondary"),literal("--color-ring-inverse"),literal("--color-ring-info"),literal("--color-ring-danger"),literal("--color-ring-success"),literal("--color-ring-warning"),literal("--font-sans"),literal("--font-mono"),literal("--font-weight-normal"),literal("--font-weight-medium"),literal("--font-weight-semibold"),literal("--font-weight-bold"),literal("--font-text-xs-size"),literal("--font-text-sm-size"),literal("--font-text-md-size"),literal("--font-text-lg-size"),literal("--font-heading-xs-size"),literal("--font-heading-sm-size"),literal("--font-heading-md-size"),literal("--font-heading-lg-size"),literal("--font-heading-xl-size"),literal("--font-heading-2xl-size"),literal("--font-heading-3xl-size"),literal("--font-text-xs-line-height"),literal("--font-text-sm-line-height"),literal("--font-text-md-line-height"),literal("--font-text-lg-line-height"),literal("--font-heading-xs-line-height"),literal("--font-heading-sm-line-height"),literal("--font-heading-md-line-height"),literal("--font-heading-lg-line-height"),literal("--font-heading-xl-line-height"),literal("--font-heading-2xl-line-height"),literal("--font-heading-3xl-line-height"),literal("--border-radius-xs"),literal("--border-radius-sm"),literal("--border-radius-md"),literal("--border-radius-lg"),literal("--border-radius-xl"),literal("--border-radius-full"),literal("--border-width-regular"),literal("--shadow-hairline"),literal("--shadow-sm"),literal("--shadow-md"),literal("--shadow-lg")]).describe("CSS variable keys available to MCP apps for theming."),qQ=record(EQ.describe(`Style variables for theming MCP apps.
 
 Individual style keys are optional - hosts may provide any subset of these values.
 Values are strings containing CSS values (colors, sizes, font stacks, etc.).
@@ -14684,7 +13798,7 @@ Note: This type uses \`Record<K, string | undefined>\` rather than \`Partial<Rec
 for compatibility with Zod schema generation. Both are functionally equivalent for validation.`);object({method:literal("ui/open-link"),params:object({url:string().describe("URL to open in the host's browser")})});var I=object({isError:boolean().optional().describe("True if the host failed to open the URL (e.g., due to security policy).")}).passthrough(),P=object({isError:boolean().optional().describe("True if the download failed (e.g., user cancelled or host denied).")}).passthrough(),R=object({isError:boolean().optional().describe("True if the host rejected or failed to deliver the message.")}).passthrough();object({method:literal("ui/notifications/sandbox-proxy-ready"),params:object({})});var z=object({connectDomains:array(string()).optional().describe(`Origins for network requests (fetch/XHR/WebSocket).
 
 - Maps to CSP \`connect-src\` directive
-- Empty or omitted → no network connections (secure default)`),resourceDomains:array(string()).optional().describe("Origins for static resources (images, scripts, stylesheets, fonts, media).\n\n- Maps to CSP `img-src`, `script-src`, `style-src`, `font-src`, `media-src` directives\n- Wildcard subdomains supported: `https://*.example.com`\n- Empty or omitted → no network resources (secure default)"),frameDomains:array(string()).optional().describe("Origins for nested iframes.\n\n- Maps to CSP `frame-src` directive\n- Empty or omitted → no nested iframes allowed (`frame-src 'none'`)"),baseUriDomains:array(string()).optional().describe("Allowed base URIs for the document.\n\n- Maps to CSP `base-uri` directive\n- Empty or omitted → only same origin allowed (`base-uri 'self'`)")}),B=object({camera:object({}).optional().describe("Request camera access.\n\nMaps to Permission Policy `camera` feature."),microphone:object({}).optional().describe("Request microphone access.\n\nMaps to Permission Policy `microphone` feature."),geolocation:object({}).optional().describe("Request geolocation access.\n\nMaps to Permission Policy `geolocation` feature."),clipboardWrite:object({}).optional().describe("Request clipboard write access.\n\nMaps to Permission Policy `clipboard-write` feature.")});object({method:literal("ui/notifications/size-changed"),params:object({width:number$1().optional().describe("New width in pixels."),height:number$1().optional().describe("New height in pixels.")})});var w=object({method:literal("ui/notifications/tool-input"),params:object({arguments:record(string(),unknown().describe("Complete tool call arguments as key-value pairs.")).optional().describe("Complete tool call arguments as key-value pairs.")})}),A=object({method:literal("ui/notifications/tool-input-partial"),params:object({arguments:record(string(),unknown().describe("Partial tool call arguments (incomplete, may change).")).optional().describe("Partial tool call arguments (incomplete, may change).")})}),H=object({method:literal("ui/notifications/tool-cancelled"),params:object({reason:string().optional().describe('Optional reason for the cancellation (e.g., "user action", "timeout").')})}),h=object({fonts:string().optional()}),m=object({variables:qQ.optional().describe("CSS variables for theming the app."),css:h.optional().describe("CSS blocks that apps can inject.")}),U=object({method:literal("ui/resource-teardown"),params:object({})}),T=record(string(),unknown()),F=object({text:object({}).optional().describe("Host supports text content blocks."),image:object({}).optional().describe("Host supports image content blocks."),audio:object({}).optional().describe("Host supports audio content blocks."),resource:object({}).optional().describe("Host supports resource content blocks."),resourceLink:object({}).optional().describe("Host supports resource link content blocks."),structuredContent:object({}).optional().describe("Host supports structured content.")});object({method:literal("ui/notifications/request-teardown"),params:object({}).optional()});var c=object({experimental:record(string(),record(string(),any()).describe("Experimental features keyed by identifier.")).optional().describe("Experimental features keyed by identifier."),openLinks:object({}).optional().describe("Host supports opening external URLs."),downloadFile:object({}).optional().describe("Host supports file downloads via ui/download-file."),serverTools:object({listChanged:boolean().optional().describe("Host supports tools/list_changed notifications.")}).optional().describe("Host can proxy tool calls to the MCP server."),serverResources:object({listChanged:boolean().optional().describe("Host supports resources/list_changed notifications.")}).optional().describe("Host can proxy resource reads to the MCP server."),logging:object({}).optional().describe("Host accepts log messages."),sandbox:object({permissions:B.optional().describe("Permissions granted by the host (camera, microphone, geolocation)."),csp:z.optional().describe("CSP domains approved by the host.")}).optional().describe("Sandbox configuration applied by the host."),updateModelContext:F.optional().describe("Host accepts context updates (ui/update-model-context) to be included in the model's context for future turns."),message:F.optional().describe("Host supports receiving content messages (ui/message) from the view."),sampling:object({tools:object({}).optional().describe("Host supports tool use via `tools` and `toolChoice` parameters.")}).optional().describe("Host supports LLM sampling (sampling/createMessage) from the view.\nMirrors the MCP `ClientCapabilities.sampling` shape so hosts can pass it through.")}),p=object({experimental:record(string(),record(string(),any()).describe("Experimental features keyed by identifier.")).optional().describe("Experimental features keyed by identifier."),tools:object({listChanged:boolean().optional().describe("App supports tools/list_changed notifications.")}).optional().describe("App exposes MCP-style tools that the host can call."),availableDisplayModes:array(V).optional().describe("Display modes the app supports.")});object({method:literal("ui/notifications/initialized"),params:object({}).optional()});object({csp:z.optional().describe("Content Security Policy configuration for UI resources."),permissions:B.optional().describe("Sandbox permissions requested by the UI resource."),domain:string().optional().describe(`Dedicated origin for view sandbox.
+- Empty or omitted → no network connections (secure default)`),resourceDomains:array(string()).optional().describe("Origins for static resources (images, scripts, stylesheets, fonts, media).\n\n- Maps to CSP `img-src`, `script-src`, `style-src`, `font-src`, `media-src` directives\n- Wildcard subdomains supported: `https://*.example.com`\n- Empty or omitted → no network resources (secure default)"),frameDomains:array(string()).optional().describe("Origins for nested iframes.\n\n- Maps to CSP `frame-src` directive\n- Empty or omitted → no nested iframes allowed (`frame-src 'none'`)"),baseUriDomains:array(string()).optional().describe("Allowed base URIs for the document.\n\n- Maps to CSP `base-uri` directive\n- Empty or omitted → only same origin allowed (`base-uri 'self'`)")}),B=object({camera:object({}).optional().describe("Request camera access.\n\nMaps to Permission Policy `camera` feature."),microphone:object({}).optional().describe("Request microphone access.\n\nMaps to Permission Policy `microphone` feature."),geolocation:object({}).optional().describe("Request geolocation access.\n\nMaps to Permission Policy `geolocation` feature."),clipboardWrite:object({}).optional().describe("Request clipboard write access.\n\nMaps to Permission Policy `clipboard-write` feature.")});object({method:literal("ui/notifications/size-changed"),params:object({width:number().optional().describe("New width in pixels."),height:number().optional().describe("New height in pixels.")})});var w=object({method:literal("ui/notifications/tool-input"),params:object({arguments:record(string(),unknown().describe("Complete tool call arguments as key-value pairs.")).optional().describe("Complete tool call arguments as key-value pairs.")})}),A=object({method:literal("ui/notifications/tool-input-partial"),params:object({arguments:record(string(),unknown().describe("Partial tool call arguments (incomplete, may change).")).optional().describe("Partial tool call arguments (incomplete, may change).")})}),H=object({method:literal("ui/notifications/tool-cancelled"),params:object({reason:string().optional().describe('Optional reason for the cancellation (e.g., "user action", "timeout").')})}),h=object({fonts:string().optional()}),m=object({variables:qQ.optional().describe("CSS variables for theming the app."),css:h.optional().describe("CSS blocks that apps can inject.")}),U=object({method:literal("ui/resource-teardown"),params:object({})}),T=record(string(),unknown()),F=object({text:object({}).optional().describe("Host supports text content blocks."),image:object({}).optional().describe("Host supports image content blocks."),audio:object({}).optional().describe("Host supports audio content blocks."),resource:object({}).optional().describe("Host supports resource content blocks."),resourceLink:object({}).optional().describe("Host supports resource link content blocks."),structuredContent:object({}).optional().describe("Host supports structured content.")});object({method:literal("ui/notifications/request-teardown"),params:object({}).optional()});var c=object({experimental:record(string(),record(string(),any()).describe("Experimental features keyed by identifier.")).optional().describe("Experimental features keyed by identifier."),openLinks:object({}).optional().describe("Host supports opening external URLs."),downloadFile:object({}).optional().describe("Host supports file downloads via ui/download-file."),serverTools:object({listChanged:boolean().optional().describe("Host supports tools/list_changed notifications.")}).optional().describe("Host can proxy tool calls to the MCP server."),serverResources:object({listChanged:boolean().optional().describe("Host supports resources/list_changed notifications.")}).optional().describe("Host can proxy resource reads to the MCP server."),logging:object({}).optional().describe("Host accepts log messages."),sandbox:object({permissions:B.optional().describe("Permissions granted by the host (camera, microphone, geolocation)."),csp:z.optional().describe("CSP domains approved by the host.")}).optional().describe("Sandbox configuration applied by the host."),updateModelContext:F.optional().describe("Host accepts context updates (ui/update-model-context) to be included in the model's context for future turns."),message:F.optional().describe("Host supports receiving content messages (ui/message) from the view."),sampling:object({tools:object({}).optional().describe("Host supports tool use via `tools` and `toolChoice` parameters.")}).optional().describe("Host supports LLM sampling (sampling/createMessage) from the view.\nMirrors the MCP `ClientCapabilities.sampling` shape so hosts can pass it through.")}),p=object({experimental:record(string(),record(string(),any()).describe("Experimental features keyed by identifier.")).optional().describe("Experimental features keyed by identifier."),tools:object({listChanged:boolean().optional().describe("App supports tools/list_changed notifications.")}).optional().describe("App exposes MCP-style tools that the host can call."),availableDisplayModes:array(V).optional().describe("Display modes the app supports.")});object({method:literal("ui/notifications/initialized"),params:object({}).optional()});object({csp:z.optional().describe("Content Security Policy configuration for UI resources."),permissions:B.optional().describe("Sandbox permissions requested by the UI resource."),domain:string().optional().describe(`Dedicated origin for view sandbox.
 
 Useful when views need stable, dedicated origins for OAuth callbacks, CORS policies, or API key allowlists.
 
@@ -14700,8 +13814,8 @@ Boolean requesting whether a visible border and background is provided by the ho
 - \`false\`: request no visible border + background
 - omitted: host decides border`)});object({method:literal("ui/request-display-mode"),params:object({mode:V.describe("The display mode being requested.")})});var C=object({mode:V.describe("The display mode that was actually set. May differ from requested if not supported.")}).passthrough(),i=union([literal("model"),literal("app")]).describe("Tool visibility scope - who can access the tool.");object({resourceUri:string().optional(),visibility:array(i).optional().describe(`Who can access this tool. Default: ["model", "app"]
 - "model": Tool visible to and callable by the agent
-- "app": Tool callable by the app from this server only`),csp:never().optional(),permissions:never().optional()});object({mimeTypes:array(string()).optional().describe('Array of supported MIME types for UI resources.\nMust include `"text/html;profile=mcp-app"` for MCP Apps support.')});object({method:literal("ui/download-file"),params:object({contents:array(union([EmbeddedResourceSchema,ResourceLinkSchema])).describe("Resource contents to download - embedded (inline data) or linked (host fetches). Uses standard MCP resource types.")})});object({method:literal("ui/message"),params:object({role:literal("user").describe('Message role, currently only "user" is supported.'),content:array(ContentBlockSchema).describe("Message content blocks (text, image, etc.).")})});object({method:literal("ui/notifications/sandbox-resource-ready"),params:object({html:string().describe("HTML content to load into the inner iframe."),sandbox:string().optional().describe("Optional override for the inner iframe's sandbox attribute."),csp:z.optional().describe("CSP configuration from resource metadata."),permissions:B.optional().describe("Sandbox permissions from resource metadata.")})});var M=object({method:literal("ui/notifications/tool-result"),params:CallToolResultSchema.describe("Standard MCP tool execution result.")}),k=object({toolInfo:object({id:RequestIdSchema.optional().describe("JSON-RPC id of the tools/call request."),tool:ToolSchema.describe("Tool definition including name, inputSchema, etc.")}).optional().describe("Metadata of the tool call that instantiated this App."),theme:d.optional().describe("Current color theme preference."),styles:m.optional().describe("Style configuration for theming the app."),displayMode:V.optional().describe("How the UI is currently displayed."),availableDisplayModes:array(V).optional().describe("Display modes the host supports."),containerDimensions:union([object({height:number$1().describe("Fixed container height in pixels.")}),object({maxHeight:union([number$1(),_undefined()]).optional().describe("Maximum container height in pixels.")})]).and(union([object({width:number$1().describe("Fixed container width in pixels.")}),object({maxWidth:union([number$1(),_undefined()]).optional().describe("Maximum container width in pixels.")})])).optional().describe(`Container dimensions. Represents the dimensions of the iframe or other
-container holding the app. Specify either width or maxWidth, and either height or maxHeight.`),locale:string().optional().describe("User's language and region preference in BCP 47 format."),timeZone:string().optional().describe("User's timezone in IANA format."),userAgent:string().optional().describe("Host application identifier."),platform:union([literal("web"),literal("desktop"),literal("mobile")]).optional().describe("Platform type for responsive design decisions."),deviceCapabilities:object({touch:boolean().optional().describe("Whether the device supports touch input."),hover:boolean().optional().describe("Whether the device supports hover interactions.")}).optional().describe("Device input capabilities."),safeAreaInsets:object({top:number$1().describe("Top safe area inset in pixels."),right:number$1().describe("Right safe area inset in pixels."),bottom:number$1().describe("Bottom safe area inset in pixels."),left:number$1().describe("Left safe area inset in pixels.")}).optional().describe("Mobile safe area boundaries in pixels.")}).passthrough(),b=object({method:literal("ui/notifications/host-context-changed"),params:k.describe("Partial context update containing only changed fields.")});object({method:literal("ui/update-model-context"),params:object({content:array(ContentBlockSchema).optional().describe("Context content blocks (text, image, etc.)."),structuredContent:record(string(),unknown().describe("Structured content for machine-readable context data.")).optional().describe("Structured content for machine-readable context data.")})});object({method:literal("ui/initialize"),params:object({appInfo:ImplementationSchema.describe("App identification (name and version)."),appCapabilities:p.describe("Features and capabilities this app provides."),protocolVersion:string().describe("Protocol version this app supports.")})});var S=object({protocolVersion:string().describe('Negotiated protocol version string (e.g., "2025-11-21").'),hostInfo:ImplementationSchema.describe("Host application identification and version."),hostCapabilities:c.describe("Features and capabilities provided by the host."),hostContext:k.describe("Rich context about the host environment.")}).passthrough();var SQ={target:"draft-2020-12"};async function y(X,Y){let Z=X["~standard"];if(Z.jsonSchema)return Z.jsonSchema[Y](SQ);throw Error(`Schema (vendor: ${Z.vendor}) does not implement Standard JSON Schema (~standard.jsonSchema). Use a library that does (zod v4, ArkType, Valibot) or wrap your schema accordingly.`)}async function x(X,Y,Z=""){let $=await X["~standard"].validate(Y);if($.issues){let D=$.issues.map((K)=>{let W=K.path?.map((G)=>typeof G==="object"?G.key:G).join(".");return W?`${W}: ${K.message}`:K.message}).join("; ");throw Error(Z+D)}return $.value}function xQ(X){let Y=document.documentElement;Y.setAttribute("data-theme",X),Y.style.colorScheme=X;}function uQ(X,Y=document.documentElement){for(let[Z,$]of Object.entries(X))if($!==void 0)Y.style.setProperty(Z,$);}function hQ(X,Y){let Z={...X,...Y};if(Y.experimental!==void 0)Z.experimental={...X.experimental,...Y.experimental};if(Y.tools!==void 0)Z.tools={...X.tools,...Y.tools};return Z}class l extends Protocol{_appInfo;_appCapabilities;options;_hostCapabilities;_hostInfo;_hostContext;_registeredTools={};_initializedSent=false;_registeredEvents=new Set;_events=new L;_methods=new _;setRequestHandler=(...X)=>{let[Y,...Z]=O("request",X)??X;this._methods.claim(Y,"setRequestHandler"),super.setRequestHandler.call(this,Y,...Z);};setNotificationHandler=(...X)=>{let[Y,...Z]=O("notification",X)??X;this._methods.claim(Y,"setNotificationHandler"),super.setNotificationHandler.call(this,Y,...Z);};removeRequestHandler=(X)=>{this._methods.release(X),super.removeRequestHandler(X);};removeNotificationHandler=(X)=>{this._methods.release(X),super.removeNotificationHandler(X);};replaceRequestHandler=(X,...Y)=>{this._methods.replace(X),super.setRequestHandler.call(this,X,...Y);};_assertInitialized(X){if(this._initializedSent)return;let Y=`[ext-apps] App.${X}() called before connect() completed the ui/initialize handshake. Await app.connect() before calling this method, or move data loading to an ontoolresult handler.`;if(this.options?.strict)throw Error(Y);console.warn(`${Y}. This will throw in a future release.`);}eventSchemas={toolinput:w,toolinputpartial:A,toolresult:M,toolcancelled:H,hostcontextchanged:b};static ONE_SHOT_EVENTS=new Set(["toolinput","toolinputpartial","toolresult","toolcancelled"]);_everHadListener=new Set;_assertHandlerTiming(X){if(!l.ONE_SHOT_EVENTS.has(X)||this._everHadListener.has(X))return;if(this._everHadListener.add(X),!this._initializedSent)return;let Y=`[ext-apps] "${String(X)}" handler registered after connect() completed the ui/initialize handshake. The host may have already sent this notification. Register handlers before calling app.connect().`;if(this.options?.strict)throw Error(Y);console.warn(Y);}setEventHandler(X,Y){if(Y)this._assertHandlerTiming(X);this._ensureEventSlot(X),this._events.setHandler(X,Y);}addEventListener(X,Y){this._assertHandlerTiming(X),this._ensureEventSlot(X),this._events.addEventListener(X,Y);}removeEventListener(X,Y){this._events.removeEventListener(X,Y);}_ensureEventSlot(X){if(this._registeredEvents.has(X))return;let Y=this.eventSchemas[X];if(!Y)throw Error(`Unknown event: ${String(X)}`);this.setNotificationHandler(Y.shape.method.value,{params:Y.shape.params},(Z)=>{let $=Z;if(X==="hostcontextchanged")this._hostContext={...this._hostContext,...$};this._events.dispatch(X,$);}),this._registeredEvents.add(X);}getEventHandler(X){return this._events.getHandler(X)}warnIfRequestHandlerReplaced(X,Y,Z){if(Y&&Z)console.warn(`[MCP Apps] ${X} handler replaced. Previous handler will no longer be called.`);}constructor(X,Y={},Z={autoResize:true}){super(Z);this._appInfo=X;this._appCapabilities=Y;this.options=Z;if(this._methods.replace("notifications/cancelled"),this._methods.replace("notifications/progress"),!Z.allowUnsafeEval)config({jitless:true});this.replaceRequestHandler("ping",($)=>{return console.log("Received ping:",$.params),{}}),this.setEventHandler("hostcontextchanged",void 0);}buildContext(X){return X}registerAppCapabilities(X){if(this.transport)throw Error("Cannot register capabilities after transport is established");this._appCapabilities=hQ(this._appCapabilities,X);}registerTool(X,Y,Z){if(this._registeredTools[X])throw Error(`Tool ${X} is already registered`);let $=this,D=()=>{if($._initializedSent&&$._appCapabilities.tools?.listChanged)$.sendToolListChanged();},K=Y.inputSchema!==void 0,W={title:Y.title,description:Y.description,inputSchema:Y.inputSchema,outputSchema:Y.outputSchema,annotations:Y.annotations,_meta:Y._meta,enabled:true,enable(){this.enabled=true,D();},disable(){this.enabled=false,D();},update(G){Object.assign(this,G),D();},remove(){if($._registeredTools[X]!==W)return;delete $._registeredTools[X],D();},handler:async(G,J)=>{if(!W.enabled)throw Error(`Tool ${X} is disabled`);let N;if(K){let u=W.inputSchema,r=u?await x(u,G??{},`Invalid input for tool ${X}: `):G??{};N=await Z(r,J);}else N=await Z(J);if(W.outputSchema&&!N.isError)N.structuredContent=await x(W.outputSchema,N.structuredContent,`Invalid output for tool ${X}: `);return N}};if(this._registeredTools[X]=W,!this._appCapabilities.tools&&!this.transport)this.registerAppCapabilities({tools:{listChanged:true}});return this.ensureToolHandlersInitialized(),D(),W}_toolHandlersInitialized=false;ensureToolHandlersInitialized(){if(this._toolHandlersInitialized)return;this._toolHandlersInitialized=true,this.oncalltool=async(X,Y)=>{let Z=this._registeredTools[X.name];if(!Z)throw Error(`Tool ${X.name} not found`);return Z.handler(X.arguments,Y)},this.onlisttools=async(X,Y)=>{return {tools:await Promise.all(Object.entries(this._registeredTools).filter(([$,D])=>D.enabled).map(async([$,D])=>{let K={name:$,title:D.title,description:D.description,inputSchema:D.inputSchema?await y(D.inputSchema,"input"):{type:"object",properties:{}}};if(D.outputSchema)K.outputSchema=await y(D.outputSchema,"output");if(D.annotations)K.annotations=D.annotations;if(D._meta)K._meta=D._meta;return K}))}};}async sendToolListChanged(X={}){this._assertInitialized("sendToolListChanged"),await this.notification({method:"notifications/tools/list_changed",params:X});}getHostCapabilities(){return this._hostCapabilities}getHostVersion(){return this._hostInfo}getHostContext(){return this._hostContext}get ontoolinput(){return this.getEventHandler("toolinput")}set ontoolinput(X){this.setEventHandler("toolinput",X);}get ontoolinputpartial(){return this.getEventHandler("toolinputpartial")}set ontoolinputpartial(X){this.setEventHandler("toolinputpartial",X);}get ontoolresult(){return this.getEventHandler("toolresult")}set ontoolresult(X){this.setEventHandler("toolresult",X);}get ontoolcancelled(){return this.getEventHandler("toolcancelled")}set ontoolcancelled(X){this.setEventHandler("toolcancelled",X);}get onhostcontextchanged(){return this.getEventHandler("hostcontextchanged")}set onhostcontextchanged(X){this.setEventHandler("hostcontextchanged",X);}_onteardown;get onteardown(){return this._onteardown}set onteardown(X){this.warnIfRequestHandlerReplaced("onteardown",this._onteardown,X),this._onteardown=X,this.replaceRequestHandler("ui/resource-teardown",{params:U.shape.params,result:T},(Y,Z)=>{if(!this._onteardown)throw Error("No onteardown handler set");return this._onteardown(Y,Z)});}_oncalltool;get oncalltool(){return this._oncalltool}set oncalltool(X){this.warnIfRequestHandlerReplaced("oncalltool",this._oncalltool,X),this._oncalltool=X,this.replaceRequestHandler("tools/call",(Y,Z)=>{if(!this._oncalltool)throw Error("No oncalltool handler set");return this._oncalltool(Y.params,Z)});}_onlisttools;get onlisttools(){return this._onlisttools}set onlisttools(X){this.warnIfRequestHandlerReplaced("onlisttools",this._onlisttools,X),this._onlisttools=X,this.replaceRequestHandler("tools/list",(Y,Z)=>{if(!this._onlisttools)throw Error("No onlisttools handler set");return this._onlisttools(Y.params,Z)});}assertCapabilityForMethod(X){switch(X){case "sampling/createMessage":if(!this._hostCapabilities?.sampling)throw Error(`Host does not support sampling (required for ${X})`);break}}assertRequestHandlerCapability(X){switch(X){case "tools/call":case "tools/list":if(!this._appCapabilities.tools)throw Error(`Client does not support tool capability (required for ${X})`);return;default:return}}assertNotificationCapability(X){}async callServerTool(X,Y){if(this._assertInitialized("callServerTool"),typeof X==="string")throw Error(`callServerTool() expects an object as its first argument, but received a string ("${X}"). Did you mean: callServerTool({ name: "${X}", arguments: { ... } })?`);return await this.request({method:"tools/call",params:X},{onprogress:()=>{},resetTimeoutOnProgress:true,...Y})}async readServerResource(X,Y){return this._assertInitialized("readServerResource"),await this.request({method:"resources/read",params:X},Y)}async listServerResources(X,Y){return this._assertInitialized("listServerResources"),await this.request({method:"resources/list",params:X},Y)}async createSamplingMessage(X,Y){return this._assertInitialized("createSamplingMessage"),await this.request({method:"sampling/createMessage",params:X},Y)}sendMessage(X,Y){return this._assertInitialized("sendMessage"),this.request({method:"ui/message",params:X},R,Y)}sendLog(X){return this.notification({method:"notifications/message",params:X})}updateModelContext(X,Y){return this._assertInitialized("updateModelContext"),this.request({method:"ui/update-model-context",params:X},EmptyResultSchema,Y)}openLink(X,Y){return this._assertInitialized("openLink"),this.request({method:"ui/open-link",params:X},I,Y)}sendOpenLink=this.openLink;downloadFile(X,Y){return this._assertInitialized("downloadFile"),this.request({method:"ui/download-file",params:X},P,Y)}requestTeardown(X={}){return this.notification({method:"ui/notifications/request-teardown",params:X})}requestDisplayMode(X,Y){return this._assertInitialized("requestDisplayMode"),this.request({method:"ui/request-display-mode",params:X},C,Y)}sendSizeChanged(X){return this.notification({method:"ui/notifications/size-changed",params:X})}setupSizeChangedNotifications(){let X=false,Y=0,Z=0,$=()=>{if(X)return;X=true,requestAnimationFrame(()=>{X=false;let K=document.documentElement,W=K.style.height;K.style.height="max-content";let G=Math.ceil(K.getBoundingClientRect().height);K.style.height=W;let J=Math.ceil(window.innerWidth);if(J!==Y||G!==Z)Y=J,Z=G,this.sendSizeChanged({width:J,height:G});});};$();let D=new ResizeObserver($);return D.observe(document.documentElement),D.observe(document.body),()=>D.disconnect()}async connect(X=new j(window.parent,window.parent),Y){if(this.transport)throw Error("App is already connected. Call close() before connecting again.");this._initializedSent=false;try{await super.connect(X);let Z=await this.request({method:"ui/initialize",params:{appCapabilities:this._appCapabilities,appInfo:this._appInfo,protocolVersion:E}},S,Y);if(Z===void 0)throw Error(`Server sent invalid initialize result: ${Z}`);if(this._hostCapabilities=Z.hostCapabilities,this._hostInfo=Z.hostInfo,this._hostContext=Z.hostContext,await this.notification({method:"ui/notifications/initialized"}),this._initializedSent=!0,this.options?.autoResize)this.setupSizeChangedNotifications();}catch(Z){throw this.close(),Z}}}function getDefaultExportFromCjs (x) {
+- "app": Tool callable by the app from this server only`),csp:never().optional(),permissions:never().optional()});object({mimeTypes:array(string()).optional().describe('Array of supported MIME types for UI resources.\nMust include `"text/html;profile=mcp-app"` for MCP Apps support.')});object({method:literal("ui/download-file"),params:object({contents:array(union([EmbeddedResourceSchema,ResourceLinkSchema])).describe("Resource contents to download - embedded (inline data) or linked (host fetches). Uses standard MCP resource types.")})});object({method:literal("ui/message"),params:object({role:literal("user").describe('Message role, currently only "user" is supported.'),content:array(ContentBlockSchema).describe("Message content blocks (text, image, etc.).")})});object({method:literal("ui/notifications/sandbox-resource-ready"),params:object({html:string().describe("HTML content to load into the inner iframe."),sandbox:string().optional().describe("Optional override for the inner iframe's sandbox attribute."),csp:z.optional().describe("CSP configuration from resource metadata."),permissions:B.optional().describe("Sandbox permissions from resource metadata.")})});var M=object({method:literal("ui/notifications/tool-result"),params:CallToolResultSchema.describe("Standard MCP tool execution result.")}),k=object({toolInfo:object({id:RequestIdSchema.optional().describe("JSON-RPC id of the tools/call request."),tool:ToolSchema.describe("Tool definition including name, inputSchema, etc.")}).optional().describe("Metadata of the tool call that instantiated this App."),theme:d.optional().describe("Current color theme preference."),styles:m.optional().describe("Style configuration for theming the app."),displayMode:V.optional().describe("How the UI is currently displayed."),availableDisplayModes:array(V).optional().describe("Display modes the host supports."),containerDimensions:union([object({height:number().describe("Fixed container height in pixels.")}),object({maxHeight:union([number(),_undefined()]).optional().describe("Maximum container height in pixels.")})]).and(union([object({width:number().describe("Fixed container width in pixels.")}),object({maxWidth:union([number(),_undefined()]).optional().describe("Maximum container width in pixels.")})])).optional().describe(`Container dimensions. Represents the dimensions of the iframe or other
+container holding the app. Specify either width or maxWidth, and either height or maxHeight.`),locale:string().optional().describe("User's language and region preference in BCP 47 format."),timeZone:string().optional().describe("User's timezone in IANA format."),userAgent:string().optional().describe("Host application identifier."),platform:union([literal("web"),literal("desktop"),literal("mobile")]).optional().describe("Platform type for responsive design decisions."),deviceCapabilities:object({touch:boolean().optional().describe("Whether the device supports touch input."),hover:boolean().optional().describe("Whether the device supports hover interactions.")}).optional().describe("Device input capabilities."),safeAreaInsets:object({top:number().describe("Top safe area inset in pixels."),right:number().describe("Right safe area inset in pixels."),bottom:number().describe("Bottom safe area inset in pixels."),left:number().describe("Left safe area inset in pixels.")}).optional().describe("Mobile safe area boundaries in pixels.")}).passthrough(),b=object({method:literal("ui/notifications/host-context-changed"),params:k.describe("Partial context update containing only changed fields.")});object({method:literal("ui/update-model-context"),params:object({content:array(ContentBlockSchema).optional().describe("Context content blocks (text, image, etc.)."),structuredContent:record(string(),unknown().describe("Structured content for machine-readable context data.")).optional().describe("Structured content for machine-readable context data.")})});object({method:literal("ui/initialize"),params:object({appInfo:ImplementationSchema.describe("App identification (name and version)."),appCapabilities:p.describe("Features and capabilities this app provides."),protocolVersion:string().describe("Protocol version this app supports.")})});var S=object({protocolVersion:string().describe('Negotiated protocol version string (e.g., "2025-11-21").'),hostInfo:ImplementationSchema.describe("Host application identification and version."),hostCapabilities:c.describe("Features and capabilities provided by the host."),hostContext:k.describe("Rich context about the host environment.")}).passthrough();var SQ={target:"draft-2020-12"};async function y(X,Y){let Z=X["~standard"];if(Z.jsonSchema)return Z.jsonSchema[Y](SQ);throw Error(`Schema (vendor: ${Z.vendor}) does not implement Standard JSON Schema (~standard.jsonSchema). Use a library that does (zod v4, ArkType, Valibot) or wrap your schema accordingly.`)}async function x(X,Y,Z=""){let $=await X["~standard"].validate(Y);if($.issues){let D=$.issues.map((K)=>{let W=K.path?.map((G)=>typeof G==="object"?G.key:G).join(".");return W?`${W}: ${K.message}`:K.message}).join("; ");throw Error(Z+D)}return $.value}function xQ(X){let Y=document.documentElement;Y.setAttribute("data-theme",X),Y.style.colorScheme=X;}function uQ(X,Y=document.documentElement){for(let[Z,$]of Object.entries(X))if($!==void 0)Y.style.setProperty(Z,$);}function hQ(X,Y){let Z={...X,...Y};if(Y.experimental!==void 0)Z.experimental={...X.experimental,...Y.experimental};if(Y.tools!==void 0)Z.tools={...X.tools,...Y.tools};return Z}class l extends Protocol{_appInfo;_appCapabilities;options;_hostCapabilities;_hostInfo;_hostContext;_registeredTools={};_initializedSent=false;_registeredEvents=new Set;_events=new L;_methods=new _;setRequestHandler=(...X)=>{let[Y,...Z]=O("request",X)??X;this._methods.claim(Y,"setRequestHandler"),super.setRequestHandler.call(this,Y,...Z);};setNotificationHandler=(...X)=>{let[Y,...Z]=O("notification",X)??X;this._methods.claim(Y,"setNotificationHandler"),super.setNotificationHandler.call(this,Y,...Z);};removeRequestHandler=(X)=>{this._methods.release(X),super.removeRequestHandler(X);};removeNotificationHandler=(X)=>{this._methods.release(X),super.removeNotificationHandler(X);};replaceRequestHandler=(X,...Y)=>{this._methods.replace(X),super.setRequestHandler.call(this,X,...Y);};_assertInitialized(X){if(this._initializedSent)return;let Y=`[ext-apps] App.${X}() called before connect() completed the ui/initialize handshake. Await app.connect() before calling this method, or move data loading to an ontoolresult handler.`;if(this.options?.strict)throw Error(Y);console.warn(`${Y}. This will throw in a future release.`);}eventSchemas={toolinput:w,toolinputpartial:A,toolresult:M,toolcancelled:H,hostcontextchanged:b};static ONE_SHOT_EVENTS=new Set(["toolinput","toolinputpartial","toolresult","toolcancelled"]);_everHadListener=new Set;_assertHandlerTiming(X){if(!l.ONE_SHOT_EVENTS.has(X)||this._everHadListener.has(X))return;if(this._everHadListener.add(X),!this._initializedSent)return;let Y=`[ext-apps] "${String(X)}" handler registered after connect() completed the ui/initialize handshake. The host may have already sent this notification. Register handlers before calling app.connect().`;if(this.options?.strict)throw Error(Y);console.warn(Y);}setEventHandler(X,Y){if(Y)this._assertHandlerTiming(X);this._ensureEventSlot(X),this._events.setHandler(X,Y);}addEventListener(X,Y){this._assertHandlerTiming(X),this._ensureEventSlot(X),this._events.addEventListener(X,Y);}removeEventListener(X,Y){this._events.removeEventListener(X,Y);}_ensureEventSlot(X){if(this._registeredEvents.has(X))return;let Y=this.eventSchemas[X];if(!Y)throw Error(`Unknown event: ${String(X)}`);this.setNotificationHandler(Y.shape.method.value,{params:Y.shape.params},(Z)=>{let $=Z;if(X==="hostcontextchanged")this._hostContext={...this._hostContext,...$};this._events.dispatch(X,$);}),this._registeredEvents.add(X);}getEventHandler(X){return this._events.getHandler(X)}warnIfRequestHandlerReplaced(X,Y,Z){if(Y&&Z)console.warn(`[MCP Apps] ${X} handler replaced. Previous handler will no longer be called.`);}constructor(X,Y={},Z={autoResize:true}){super(Z);this._appInfo=X;this._appCapabilities=Y;this.options=Z;if(this._methods.replace("notifications/cancelled"),this._methods.replace("notifications/progress"),!Z.allowUnsafeEval)config({jitless:true});this.replaceRequestHandler("ping",($)=>{return console.log("Received ping:",$.params),{}}),this.setEventHandler("hostcontextchanged",void 0);}buildContext(X){return X}registerAppCapabilities(X){if(this.transport)throw Error("Cannot register capabilities after transport is established");this._appCapabilities=hQ(this._appCapabilities,X);}registerTool(X,Y,Z){if(this._registeredTools[X])throw Error(`Tool ${X} is already registered`);let $=this,D=()=>{if($._initializedSent&&$._appCapabilities.tools?.listChanged)$.sendToolListChanged();},K=Y.inputSchema!==void 0,W={title:Y.title,description:Y.description,inputSchema:Y.inputSchema,outputSchema:Y.outputSchema,annotations:Y.annotations,_meta:Y._meta,enabled:true,enable(){this.enabled=true,D();},disable(){this.enabled=false,D();},update(G){Object.assign(this,G),D();},remove(){if($._registeredTools[X]!==W)return;delete $._registeredTools[X],D();},handler:async(G,J)=>{if(!W.enabled)throw Error(`Tool ${X} is disabled`);let N;if(K){let u=W.inputSchema,r=u?await x(u,G??{},`Invalid input for tool ${X}: `):G??{};N=await Z(r,J);}else N=await Z(J);if(W.outputSchema&&!N.isError)N.structuredContent=await x(W.outputSchema,N.structuredContent,`Invalid output for tool ${X}: `);return N}};if(this._registeredTools[X]=W,!this._appCapabilities.tools&&!this.transport)this.registerAppCapabilities({tools:{listChanged:true}});return this.ensureToolHandlersInitialized(),D(),W}_toolHandlersInitialized=false;ensureToolHandlersInitialized(){if(this._toolHandlersInitialized)return;this._toolHandlersInitialized=true,this.oncalltool=async(X,Y)=>{let Z=this._registeredTools[X.name];if(!Z)throw Error(`Tool ${X.name} not found`);return Z.handler(X.arguments,Y)},this.onlisttools=async(X,Y)=>{return {tools:await Promise.all(Object.entries(this._registeredTools).filter(([$,D])=>D.enabled).map(async([$,D])=>{let K={name:$,title:D.title,description:D.description,inputSchema:D.inputSchema?await y(D.inputSchema,"input"):{type:"object",properties:{}}};if(D.outputSchema)K.outputSchema=await y(D.outputSchema,"output");if(D.annotations)K.annotations=D.annotations;if(D._meta)K._meta=D._meta;return K}))}};}async sendToolListChanged(X={}){this._assertInitialized("sendToolListChanged"),await this.notification({method:"notifications/tools/list_changed",params:X});}getHostCapabilities(){return this._hostCapabilities}getHostVersion(){return this._hostInfo}getHostContext(){return this._hostContext}get ontoolinput(){return this.getEventHandler("toolinput")}set ontoolinput(X){this.setEventHandler("toolinput",X);}get ontoolinputpartial(){return this.getEventHandler("toolinputpartial")}set ontoolinputpartial(X){this.setEventHandler("toolinputpartial",X);}get ontoolresult(){return this.getEventHandler("toolresult")}set ontoolresult(X){this.setEventHandler("toolresult",X);}get ontoolcancelled(){return this.getEventHandler("toolcancelled")}set ontoolcancelled(X){this.setEventHandler("toolcancelled",X);}get onhostcontextchanged(){return this.getEventHandler("hostcontextchanged")}set onhostcontextchanged(X){this.setEventHandler("hostcontextchanged",X);}_onteardown;get onteardown(){return this._onteardown}set onteardown(X){this.warnIfRequestHandlerReplaced("onteardown",this._onteardown,X),this._onteardown=X,this.replaceRequestHandler("ui/resource-teardown",{params:U.shape.params,result:T},(Y,Z)=>{if(!this._onteardown)throw Error("No onteardown handler set");return this._onteardown(Y,Z)});}_oncalltool;get oncalltool(){return this._oncalltool}set oncalltool(X){this.warnIfRequestHandlerReplaced("oncalltool",this._oncalltool,X),this._oncalltool=X,this.replaceRequestHandler("tools/call",(Y,Z)=>{if(!this._oncalltool)throw Error("No oncalltool handler set");return this._oncalltool(Y.params,Z)});}_onlisttools;get onlisttools(){return this._onlisttools}set onlisttools(X){this.warnIfRequestHandlerReplaced("onlisttools",this._onlisttools,X),this._onlisttools=X,this.replaceRequestHandler("tools/list",(Y,Z)=>{if(!this._onlisttools)throw Error("No onlisttools handler set");return this._onlisttools(Y.params,Z)});}assertCapabilityForMethod(X){switch(X){case "sampling/createMessage":if(!this._hostCapabilities?.sampling)throw Error(`Host does not support sampling (required for ${X})`);break}}assertRequestHandlerCapability(X){switch(X){case "tools/call":case "tools/list":if(!this._appCapabilities.tools)throw Error(`Client does not support tool capability (required for ${X})`);return;default:return}}assertNotificationCapability(X){}async callServerTool(X,Y){if(this._assertInitialized("callServerTool"),typeof X==="string")throw Error(`callServerTool() expects an object as its first argument, but received a string ("${X}"). Did you mean: callServerTool({ name: "${X}", arguments: { ... } })?`);return await this.request({method:"tools/call",params:X},{onprogress:()=>{},resetTimeoutOnProgress:true,...Y})}async readServerResource(X,Y){return this._assertInitialized("readServerResource"),await this.request({method:"resources/read",params:X},Y)}async listServerResources(X,Y){return this._assertInitialized("listServerResources"),await this.request({method:"resources/list",params:X},Y)}async createSamplingMessage(X,Y){return this._assertInitialized("createSamplingMessage"),await this.request({method:"sampling/createMessage",params:X},Y)}sendMessage(X,Y){return this._assertInitialized("sendMessage"),this.request({method:"ui/message",params:X},R,Y)}sendLog(X){return this.notification({method:"notifications/message",params:X})}updateModelContext(X,Y){return this._assertInitialized("updateModelContext"),this.request({method:"ui/update-model-context",params:X},EmptyResultSchema,Y)}openLink(X,Y){return this._assertInitialized("openLink"),this.request({method:"ui/open-link",params:X},I,Y)}sendOpenLink=this.openLink;downloadFile(X,Y){return this._assertInitialized("downloadFile"),this.request({method:"ui/download-file",params:X},P,Y)}requestTeardown(X={}){return this.notification({method:"ui/notifications/request-teardown",params:X})}requestDisplayMode(X,Y){return this._assertInitialized("requestDisplayMode"),this.request({method:"ui/request-display-mode",params:X},C,Y)}sendSizeChanged(X){return this.notification({method:"ui/notifications/size-changed",params:X})}setupSizeChangedNotifications(){let X=false,Y=0,Z=0,$=()=>{if(X)return;X=true,requestAnimationFrame(()=>{X=false;let K=document.documentElement,W=K.style.height;K.style.height="max-content";let G=Math.ceil(K.getBoundingClientRect().height);K.style.height=W;let J=Math.ceil(window.innerWidth);if(J!==Y||G!==Z)Y=J,Z=G,this.sendSizeChanged({width:J,height:G});});};$();let D=new ResizeObserver($);return D.observe(document.documentElement),D.observe(document.body),()=>D.disconnect()}async connect(X=new j(window.parent,window.parent),Y){if(this.transport)throw Error("App is already connected. Call close() before connecting again.");this._initializedSent=false;try{await super.connect(X);let Z=await this.request({method:"ui/initialize",params:{appCapabilities:this._appCapabilities,appInfo:this._appInfo,protocolVersion:E}},S,Y);if(Z===void 0)throw Error(`Server sent invalid initialize result: ${Z}`);if(this._hostCapabilities=Z.hostCapabilities,this._hostInfo=Z.hostInfo,this._hostContext=Z.hostContext,await this.notification({method:"ui/notifications/initialized"}),this._initializedSent=!0,this.options?.autoResize)this.setupSizeChangedNotifications();}catch(Z){throw this.close(),Z}}}function getDefaultExportFromCjs (x) {
 	return x && x.__esModule && Object.prototype.hasOwnProperty.call(x, 'default') ? x['default'] : x;
 }var browser = {};var canPromise;
 var hasRequiredCanPromise;
@@ -17707,6 +16821,7 @@ let state = {
   status: null,
   deviceAuth: null,
   pendingApprovalClientId: null,
+  manualCopyUrl: null,
   flash: null,
   error: null,
 };
@@ -17784,6 +16899,7 @@ function applyStatusPayload(payload) {
     if (payload.authenticated) {
       state.deviceAuth = null;
       state.pendingApprovalClientId = null;
+      state.manualCopyUrl = null;
       stopPolling();
     } else if (payload.pending_approval_client_id) {
       state.pendingApprovalClientId = payload.pending_approval_client_id;
@@ -17792,6 +16908,7 @@ function applyStatusPayload(payload) {
   if (payload.device_auth && typeof payload.device_auth === "object") {
     state.deviceAuth = payload.device_auth;
     state.pendingApprovalClientId = null;
+    state.manualCopyUrl = null;
     schedulePoll(payload.device_auth.interval || 5);
   }
 }
@@ -17800,11 +16917,15 @@ function schedulePoll(intervalSec = 5) {
   stopPolling();
   const waitMs = Math.max(2500, Number(intervalSec || 5) * 1000);
   pollTimer = setTimeout(async () => {
-    if (!state.deviceAuth) return;
+    const request = state.deviceAuth;
+    if (!request) return;
     try {
-      const out = await invokeAction("telbox_app_poll_device_auth", {});
+      const argumentsForRequest = request.device_request_id ? { device_request_id: request.device_request_id } : {};
+      const out = await invokeAction("telbox_app_poll_device_auth", argumentsForRequest);
+      if (state.deviceAuth !== request) return;
       if (out.poll_status === "authenticated") {
         state.deviceAuth = null;
+        state.manualCopyUrl = null;
         if (out.status_report) state.status = out.status_report;
         state.flash = "Signed in to Telbox!";
         state.error = null;
@@ -17826,10 +16947,12 @@ function schedulePoll(intervalSec = 5) {
         return;
       }
       state.deviceAuth = null;
+      state.manualCopyUrl = null;
       state.error = out.message || "Sign-in code expired. Click Sign in with Telbox to start a fresh code.";
       stopPolling();
       render();
     } catch (err) {
+      if (state.deviceAuth !== request) return;
       state.error = err.message || "Polling failed.";
       stopPolling();
       render();
@@ -17887,7 +17010,7 @@ function renderDisconnected(s) {
   const botLabel = escapeHtml(s.bot_name || "Antigravity");
   if (state.deviceAuth) {
     const da = state.deviceAuth;
-    const openUrl = da.web_consent_url || da.verification_uri_complete || da.verification_uri;
+    const browserUrl = da.browser_consent_url || da.web_consent_url || da.verification_uri_complete || da.verification_uri;
     const isNativeAppQr = da.qr_mode === "telbox_app" || String(da.qr_payload || "").startsWith("telbox://link-web/");
     return `
       <div class="card connect-card">
@@ -17919,10 +17042,23 @@ function renderDisconnected(s) {
             `
             }
             <div class="btn-row">
-              <button class="btn-secondary" data-action="open-link" data-url="${escapeHtml(openUrl)}">
-                Or Sign In via Browser (Email / QR; Phone SMS Last Resort) &rarr;
+              <button class="btn-secondary" data-action="open-link" data-url="${escapeHtml(browserUrl)}">
+                Sign In via Browser (Email / QR) &rarr;
+              </button>
+              <button class="btn-secondary btn-sm" data-action="copy-browser-link" data-copy="${escapeHtml(browserUrl)}">
+                Copy Phone Browser Link
               </button>
             </div>
+            ${
+              state.manualCopyUrl
+                ? `
+            <div class="code-row">
+              <label class="tiny-meta" for="manual-browser-url">Open in phone browser:</label>
+              <input id="manual-browser-url" class="text-input" type="url" readonly value="${escapeHtml(state.manualCopyUrl)}" />
+            </div>
+            `
+                : ""
+            }
             <div class="code-row">
               <span class="tiny-meta">Browser code:</span>
               <code class="user-code">${escapeHtml(da.user_code)}</code>
@@ -18082,7 +17218,7 @@ function renderConnected(s) {
         <label class="toggle-row">
           <div>
             <div class="toggle-title">Live activity, receipts &amp; emoji reactions</div>
-            <div class="tiny-meta">Marks replies read, reacts with &#x1F440; / &#x2705;, and shows live thinking &amp; file-reading status</div>
+            <div class="tiny-meta">Marks replies read, reacts with &#x1F440; / &#x2705;, and shows live work status</div>
           </div>
           <input type="checkbox" data-toggle="live_activity_enabled" ${s.live_activity_enabled !== false ? "checked" : ""} />
         </label>
@@ -18106,7 +17242,7 @@ function renderConnected(s) {
         <label class="toggle-row">
           <div>
             <div class="toggle-title">Local walkie voice (${escapeHtml(s.local_tts_backend || "none")})</div>
-            <div class="tiny-meta">Synthesizes spoken updates on your Mac with zero server TTS cost</div>
+            <div class="tiny-meta">Synthesizes spoken updates on your computer with zero server TTS cost</div>
           </div>
           <input type="checkbox" data-toggle="tts_enabled" ${s.tts_enabled ? "checked" : ""} />
         </label>
@@ -18195,7 +17331,21 @@ document.addEventListener("click", async (ev) => {
   if (action === "cancel-device") {
     stopPolling();
     state.deviceAuth = null;
+    state.manualCopyUrl = null;
     render();
+    return;
+  }
+  if (action === "copy-browser-link") {
+    const val = btn.getAttribute("data-copy") || "";
+    try {
+      await navigator.clipboard.writeText(val);
+      state.manualCopyUrl = null;
+      state.flash = "Phone browser link copied.";
+      render();
+    } catch {
+      state.manualCopyUrl = val;
+      render();
+    }
     return;
   }
   if (action === "copy-text") {
@@ -18225,11 +17375,13 @@ document.addEventListener("click", async (ev) => {
     state.busy = true;
     state.error = null;
     state.flash = null;
+    state.manualCopyUrl = null;
     render();
     try {
       const out = await invokeAction("telbox_app_start_device_auth", { auto_open_browser: false });
       state.deviceAuth = out.device_auth;
       state.pendingApprovalClientId = null;
+      state.manualCopyUrl = null;
       if (out.status_report) state.status = out.status_report;
       schedulePoll(out.device_auth.interval || 5);
     } catch (err) {
@@ -18251,7 +17403,7 @@ document.addEventListener("click", async (ev) => {
     state.error = null;
     render();
     try {
-      const out = await invokeAction("telbox_app_set_preferences", { mode });
+      const out = await invokeAction("telbox_app_set_preferences", { mode, scope: "global" });
       state.status = out.status_report;
       state.flash = `Check-in style set to ${mode}.`;
     } catch (err) {
@@ -18353,7 +17505,7 @@ document.addEventListener("change", async (ev) => {
   state.busy = true;
   state.error = null;
   try {
-    const out = await invokeAction("telbox_app_set_preferences", { [field]: checked });
+    const out = await invokeAction("telbox_app_set_preferences", { [field]: checked, scope: "global" });
     state.status = out.status_report;
   } catch (err) {
     state.error = err.message;
@@ -18374,6 +17526,7 @@ document.addEventListener("submit", async (ev) => {
   state.busy = true;
   state.error = null;
   state.flash = null;
+  state.manualCopyUrl = null;
   render();
   try {
     const out = await invokeAction("telbox_app_start_device_auth", {
@@ -18382,6 +17535,7 @@ document.addEventListener("submit", async (ev) => {
     });
     state.deviceAuth = out.device_auth;
     state.pendingApprovalClientId = null;
+    state.manualCopyUrl = null;
     if (out.status_report) state.status = out.status_report;
     schedulePoll(out.device_auth.interval || 5);
   } catch (err) {

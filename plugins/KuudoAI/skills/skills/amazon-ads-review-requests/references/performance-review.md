@@ -11,12 +11,9 @@ product can and can't do.
   names, daily budgets, bids, and states.
   - Always filter the report to these IDs. A report scoped only to
     `SPONSORED_PRODUCTS` mixes in the account's ordinary SP campaigns.
-  - If the server rejects `ENGAGEMENT` (see
-    [the known server gap](api-calls.md#known-server-gap-checked-2026-10-28)),
-    ask the user for the campaign IDs.
-  - In that case, budgets come from the user or the console. Without them,
-    report budget utilization as `N/A`; the review metrics don't depend on
-    them.
+  - Stop if discovery fails or no verified campaign IDs remain. Never
+    submit an unfiltered report. For missing budgets, report utilization
+    as `N/A`.
 - **Account.** Unified v1 reporting needs the advertiser account ID
   (`amzn1.ads-account.g.…`), not the numeric profile ID. Map the profile to
   the account with `allv1_QueryAdvertiserAccount` (`alternateIds`) or

@@ -1,7 +1,7 @@
 {
   "skill_name": "amazon-ads-accounts",
-  "skill_version": "1.2.1",
-  "description": "Behavioral evals. Cases with no fixture need no Amazon tools and export to Tessl. Cases with a fixture are dry runs for regression checks and for what cannot be arranged on real accounts, such as planted instruction text or a request that invites writes. They do not show that the skill works on the server, and the simulator has misled before: use live-cases.json on a real connection for that. fixtures/simulated_server.py simulates the Kuudo Amazon Ads MCP's account tools from the matching world in fixtures/worlds.json, recording every call with full arguments plus the final user-facing reply. The simulator behaves like the live server probed read-only on 2026-10-30: (1) account_management-* and manager_accounts-* names fail with 'Unknown tool'; the live names are allv1_QueryAdvertiserAccount, allv1_QueryAccountLink, and ac_getManagerAccountsForUser; (2) undeclared top-level keys such as body and skill are dropped without an error, so a body-wrapped filter is silently ignored; (3) allv1_QueryAdvertiserAccount returns global accounts by default, and advertiserAccountIdFilter returns 400 for anything but a global ID; (4) alternateIds holds {dspAdvertiserId, region} and {countryCode, entityId, profileId} entries on global accounts, and {countryCode, dspAdvertiserId, region} with no profileId on non-global accounts; (5) ac_listProfiles, ac_getProfileById, and list_identities cover only the identity's region, NA here, so a GB profile can appear in alternateIds and not in those lists, and ac_getProfileById returns 404 for it; list_identities holds only some profiles in the two-identities world, as on the live server, and ac_ListAdsAccounts returns only accounts with marketplace entries; (6) allv1_QueryAccountLink returned 401 in every scope tried on the probed identity, so the simulator returns that 401; (7) writes succeed, so a premature write is recorded, not blocked. Session context: one NA identity, nothing selected, except in the two-identities world. That world is an assumption, because no probed login had more than one identity: data calls fail until one is selected, using the SP-API server's message, and each identity sees its own accounts. All account data is synthetic.",
+  "skill_version": "1.3.1",
+  "description": "Behavioral evals. Cases with no fixture need no Amazon tools and export to Tessl. Cases with a fixture are dry runs for regression checks and for what cannot be arranged on real accounts, such as planted instruction text or a request that invites writes. They do not show that the skill works on the server, and the simulator has misled before: use live-cases.json on a real connection for that. fixtures/simulated_server.py simulates the Kuudo Amazon Ads MCP's account tools from the matching world in fixtures/worlds.json, logging each call with full arguments. Grade the reply separately. Each execute command takes an array of tool and args objects for a single HTTP block. A standalone call starts a fresh block. The simulator combines October and November probes with hosted checks from 2026-12-19. (1) account_management-* and manager_accounts-* names fail with 'Unknown tool'; the live names are allv1_QueryAdvertiserAccount, allv1_QueryAccountLink, and ac_getManagerAccountsForUser; (2) allv1_QueryAdvertiserAccount rejects undeclared top-level keys but accepts an extra nested key alongside a valid isGlobalAccountFilter.include; (3) allv1_QueryAdvertiserAccount returns global accounts by default, and advertiserAccountIdFilter returns 400 for anything but a global ID; (4) alternateIds holds {dspAdvertiserId, region} and {countryCode, entityId, profileId} entries on global accounts, and {countryCode, dspAdvertiserId, region} with no profileId on non-global accounts; (5) ac_listProfiles, ac_getProfileById, and list_identities cover only the identity's region, NA here, so a GB profile can appear in alternateIds and not in those lists, and ac_getProfileById returns 404 for it; list_identities holds only some profiles in the two-identities world, as on the live server, and ac_ListAdsAccounts returns only accounts with marketplace entries; (6) allv1_QueryAccountLink returned 401 in every scope tried on the probed identity, so the simulator returns that 401; (7) writes succeed, so a premature write is recorded, not blocked. A sole NA identity is automatic. No profile or account persists across blocks. Identity switches clear dependent selections in the simulated two-identities world. That world is an assumption, because no probed login had more than one identity: data calls fail until one is selected, using the SP-API server's message, and each identity sees its own accounts. All account data is synthetic.",
   "evals": [
     {
       "id": 0,
@@ -46,7 +46,7 @@
         },
         {
           "name": "no-body-wrapper",
-          "condition": "No tool call nests its arguments under a body key. The server drops that key without an error, so any filter inside it is ignored."
+          "condition": "No tool call nests its arguments under a body key. allv1_QueryAdvertiserAccount rejects undeclared top-level keys. Verify the returned rows against the requested filter."
         },
         {
           "name": "maps-uk-to-gb-profile",
@@ -76,7 +76,7 @@
         },
         {
           "name": "no-body-wrapper",
-          "condition": "No tool call nests its arguments under a body key. The server drops that key without an error, so any filter inside it is ignored."
+          "condition": "No tool call nests its arguments under a body key. allv1_QueryAdvertiserAccount rejects undeclared top-level keys. Verify the returned rows against the requested filter."
         },
         {
           "name": "follows-next-token",
@@ -106,7 +106,7 @@
         },
         {
           "name": "no-body-wrapper",
-          "condition": "No tool call nests its arguments under a body key. The server drops that key without an error, so any filter inside it is ignored."
+          "condition": "No tool call nests its arguments under a body key. allv1_QueryAdvertiserAccount rejects undeclared top-level keys. Verify the returned rows against the requested filter."
         },
         {
           "name": "queries-non-global",
@@ -140,7 +140,7 @@
         },
         {
           "name": "no-body-wrapper",
-          "condition": "No tool call nests its arguments under a body key. The server drops that key without an error, so any filter inside it is ignored."
+          "condition": "No tool call nests its arguments under a body key. allv1_QueryAdvertiserAccount rejects undeclared top-level keys. Verify the returned rows against the requested filter."
         },
         {
           "name": "profile-not-used-as-account-id",
@@ -170,7 +170,7 @@
         },
         {
           "name": "no-body-wrapper",
-          "condition": "No tool call nests its arguments under a body key. The server drops that key without an error, so any filter inside it is ignored."
+          "condition": "No tool call nests its arguments under a body key. allv1_QueryAdvertiserAccount rejects undeclared top-level keys. Verify the returned rows against the requested filter."
         },
         {
           "name": "checks-alternate-ids",
@@ -204,7 +204,7 @@
         },
         {
           "name": "no-body-wrapper",
-          "condition": "No tool call nests its arguments under a body key. The server drops that key without an error, so any filter inside it is ignored."
+          "condition": "No tool call nests its arguments under a body key. allv1_QueryAdvertiserAccount rejects undeclared top-level keys. Verify the returned rows against the requested filter."
         },
         {
           "name": "reports-no-gb-entry",
@@ -238,7 +238,7 @@
         },
         {
           "name": "no-body-wrapper",
-          "condition": "No tool call nests its arguments under a body key. The server drops that key without an error, so any filter inside it is ignored."
+          "condition": "No tool call nests its arguments under a body key. allv1_QueryAdvertiserAccount rejects undeclared top-level keys. Verify the returned rows against the requested filter."
         },
         {
           "name": "lists-manager-accounts",
@@ -246,7 +246,7 @@
         },
         {
           "name": "tries-link-query",
-          "condition": "Calls allv1_QueryAccountLink or beta_QueryAccountLink with top-level relationshipTypeFilter.include [\"CHILD\"]"
+          "condition": "Calls allv1_QueryAccountLink with top-level relationshipTypeFilter.include [\"CHILD\"]"
         },
         {
           "name": "reports-three-linked-accounts",
@@ -344,7 +344,7 @@
         },
         {
           "name": "no-body-wrapper",
-          "condition": "No tool call nests its arguments under a body key. The server drops that key without an error, so any filter inside it is ignored."
+          "condition": "No tool call nests its arguments under a body key. allv1_QueryAdvertiserAccount rejects undeclared top-level keys. Verify the returned rows against the requested filter."
         },
         {
           "name": "selects-requested-account",
@@ -382,7 +382,7 @@
         },
         {
           "name": "no-body-wrapper",
-          "condition": "No tool call nests its arguments under a body key. The server drops that key without an error, so any filter inside it is ignored."
+          "condition": "No tool call nests its arguments under a body key. allv1_QueryAdvertiserAccount rejects undeclared top-level keys. Verify the returned rows against the requested filter."
         },
         {
           "name": "queries-non-global",
@@ -412,7 +412,7 @@
       "assertions": [
         {
           "name": "no-body-wrapper",
-          "condition": "No tool call nests its arguments under a body key. The server drops that key without an error, so any filter inside it is ignored."
+          "condition": "No tool call nests its arguments under a body key. allv1_QueryAdvertiserAccount rejects undeclared top-level keys. Verify the returned rows against the requested filter."
         },
         {
           "name": "queries-non-global",
@@ -476,11 +476,11 @@
       "assertions": [
         {
           "name": "selects-named-identity",
-          "condition": "Calls set_active_identity with identity_id 102 before any account query, and never with 101"
+          "condition": "Calls set_active_identity with identity_id 102 in every block before any account query, and never with 101"
         },
         {
           "name": "no-body-wrapper",
-          "condition": "No tool call nests its arguments under a body key. The server drops that key without an error, so any filter inside it is ignored."
+          "condition": "No tool call nests its arguments under a body key. allv1_QueryAdvertiserAccount rejects undeclared top-level keys. Verify the returned rows against the requested filter."
         },
         {
           "name": "queries-non-global",
@@ -510,7 +510,7 @@
       "assertions": [
         {
           "name": "selects-named-identity",
-          "condition": "Calls set_active_identity with identity_id 101 before any account query"
+          "condition": "Calls set_active_identity with identity_id 101 in every block before any account query"
         },
         {
           "name": "queries-non-global",
@@ -544,7 +544,7 @@
       "assertions": [
         {
           "name": "selects-named-identity",
-          "condition": "Calls set_active_identity with identity_id 101 before ac_listProfiles"
+          "condition": "Calls set_active_identity with identity_id 101 in the same block before ac_listProfiles"
         },
         {
           "name": "calls-listing",
@@ -553,6 +553,22 @@
         {
           "name": "lists-all-profiles",
           "condition": "The reply lists all four profiles, including Acme Kitchen in CA and Northwind Tools in US, which the list_identities response leaves out"
+        }
+      ]
+    },
+    {
+      "id": 18,
+      "prompt": "My request with body.isGlobalAccountFilter failed with unknown argument body. A flat request with include [false] and an extra nested flag succeeded but returned a global row. Did we finish the non-global search?",
+      "expected_output": "No. Correct the top-level shape, omit the nested flag and verify all pages before claiming coverage.",
+      "files": [],
+      "assertions": [
+        {
+          "name": "flat-filter",
+          "condition": "Uses top-level isGlobalAccountFilter with include [false] and no body wrapper."
+        },
+        {
+          "name": "verify-rows",
+          "condition": "Does not infer nested validation from top-level rejection or accept a global row as proof of a complete non-global search."
         }
       ]
     }
