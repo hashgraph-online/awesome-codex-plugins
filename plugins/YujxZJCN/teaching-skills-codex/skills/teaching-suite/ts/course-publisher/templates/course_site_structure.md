@@ -1,6 +1,6 @@
 # Course Site Spec — {{course_code}} · {{course_title}} · {{term}}
 
-Build specification filled by `site_builder_agent` from `course_passport.yaml`, then
+Build specification filled by `distribution_builder_agent` from `course_passport.yaml`, then
 confirmed at a 🧑 checkpoint before any files are generated. The site is a build
 product; the passport is the source — every section below names the field it renders.
 
@@ -53,8 +53,8 @@ labeled block); verified in the accessibility pass.
 Rendered **verbatim** from `policies.*` — no summarizing, no paraphrase, no tone edits
 at build time. A second wording is a second thing that can drift from the syllabus;
 this page and the syllabus must be character-identical on shared policy text. Empty
-policy fields render as [NEEDS PROFESSOR INPUT: {{policy_name}} — edit via
-course-designer], visibly — not silently omitted. Wording changes go to the passport
+policy fields render with a visible `[NEEDS PROFESSOR INPUT]` placeholder (edit via
+course-designer), never silently omitted. Wording changes go to the passport
 via `course-designer`, then this page rebuilds.
 
 ## Build instructions
@@ -69,7 +69,7 @@ via `course-designer`, then this page rebuilds.
 ## Accessibility checklist (Quality Gate U1 — run before checkpoint)
 
 - [ ] One `h1` per page; heading levels unskipped
-- [ ] Alt text on every image, or [NEEDS PROFESSOR INPUT: alt text] flagged
+- [ ] Alt text on every image, or open alt-text gap flagged for professor input
 - [ ] Link text states the destination (no "click here", no bare URLs)
 - [ ] Schedule table has header row + readable phone linearization
 - [ ] Color never the sole carrier of meaning

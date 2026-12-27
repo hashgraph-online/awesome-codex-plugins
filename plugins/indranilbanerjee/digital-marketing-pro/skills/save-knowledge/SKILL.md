@@ -1,6 +1,7 @@
 ---
 name: save-knowledge
 description: "Save one piece of brand knowledge to persistent memory with dedup and tags. \"store this competitor intel\""
+effort: low
 ---
 
 # /digital-marketing-pro:save-knowledge

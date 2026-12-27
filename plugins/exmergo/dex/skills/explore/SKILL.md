@@ -22,7 +22,7 @@ does not necessarily install a `dex` executable.
 Dex works in one loop: explore, transform, maintain. `dex <command>` below is
 the `dex` CLI; where it is not installed, run the same command through the
 skill's `scripts/run.py` wrapper. Each command prints one JSON envelope: read
-it and decide the next step from it. Step 1 only reads. Steps 2 to 5 change the
+it and decide the next step from it. Step 1 only reads. Steps 2 to 6 change the
 project, so take them only when the task asks for a change; a question about the
 data stops after step 1 and reports what it found. Explore and maintain report
 findings and hand repair work to transform; only the transform workflow performs
@@ -96,20 +96,75 @@ the project edits, migrations and dev builds described below.
    which rows may be `added` and `removed` (`"none"`, `"any"`, or
    `{"where": "<predicate over output columns>"}`, which may test a column
    with `IN (SELECT <column> FROM ref('<model>') WHERE ...)`), the
-   `changed_columns` a kept key may change, and that the key holds.
+   `changed_columns` a kept key may change, and `"key": "unchanged"` (or
+   `"any"` when the key may stop being unique). The same object can come from
+   a file with `--expect-file <f>`; a complete one:
+
+   ```json
+   {"added": {"where": "region = 'emea'"}, "removed": "none",
+    "changed_columns": ["amount"], "key": "unchanged"}
+   ```
+
    `as_expected` is the verdict to relay; `unexpected` is a defect, as
    `different` is: its `findings` and `unexpected_keys` name the rows the
    change reached beyond its statement.
-4. **Apply.** `dex transform apply <plan-id>` writes the plan as a reviewable
+4. **Schedule what has to be ready by a time.** "Ready by 7 in Rome" or "never
+   more than six hours old" is a declaration, not a schedule you write: state it
+   as `freshness` on the model's `role: time` column (`deadline`, `timezone` and
+   optional `days`, or `max_lag`, each with its `basis`; a deadline belongs on a
+   `capture` column, when the rows landed) and plan. Where `orchestration.vendor`
+   is set, `transform plan` derives `dex_schedule.yml` from the declarations in
+   the same plan and loads the code location before storing it, so never edit
+   `dex_schedule.yml` or a `defs.yaml` by hand to schedule a model; an entry a
+   person edited stands and is reported, never overwritten. Relay from
+   `data.orchestration` each changed entry and its `status` (a
+   `hand_edit_stands` row shows what the declarations give, not the person's
+   text the file keeps), the `orphans` no trigger reaches, the `divergences`
+   (`edited`, `removed`, `outside_window`), and always `probe_cost.per_day`:
+   the price production pays each day to observe sources, which the person
+   approves with the plan (`unknown` where it is, never free). A plan whose
+   code location does not load is refused with the reason: fix the declaration
+   or file it names and plan again. With `orchestration.vendor` unset nothing
+   is derived; setting it is a config change, which is the person's.
+5. **Apply.** `dex transform apply <plan-id>` writes the plan as a reviewable
    diff. A `needs_confirmation` here means a file changed since planning:
-   plan again against it. A commit carrying files Dex wrote ends with the
+   plan again against it. Apply refuses a plan whose `change_scope` holds an
+   `undeclared` population change, naming each under
+   `data.undeclared_population_changes`: record an assumption naming its
+   `column` (a re-driven model needs `request` or `contract` tier) and plan
+   again, or undo it. `--accept-population-change "<reason>"` applies it
+   anyway and records the reason on the plan; use it only where the request
+   settles the change. A commit carrying files Dex wrote ends with the
    `data.commit_trailer` line, after a blank line.
-5. **Build and verify on dev.**
+6. **Build and verify on dev.**
    `dex transform build --target dev --verify --for-plan <plan-id>`. Read
    `data.completion` first: it leads the payload and is bounded, so it survives
    a cut-off read, and `details` names where the rest is. A required deliverable
    that `failed`, was `skipped` or is `missing` is not done, whatever relation is
    left in dev from an earlier run; fix what `blockers` names and build again.
+   `outcome: built_unverified` means every deliverable built and part of the
+   change is still open: `data.completion.unverified` names each model and
+   reason (`comparison_not_run`, `comparison_contradicted`,
+   `undeclared_population_change`, `introduced_high_finding`,
+   `unattributed_high_finding`, `downstream_population_changed`,
+   `orchestration_disagrees`, `orchestration_not_built`). It is not done.
+   A plan that touched orchestration builds through Dagster in the component's
+   `dev_build` mode on the dev target: `data.completion.orchestration` holds
+   each selected model as Dagster and dbt ran it (`built`, `skipped`,
+   `failed`, `not_run`, `not_an_asset`, `disagrees`) with the blocking checks
+   that failed; a `skipped` child of a failed blocking check is not built.
+   `data.verification.introduced` lists the findings this plan introduced,
+   judged against the last `--verify` build before it was applied, and they
+   lead `findings`; an `existing` finding predates the plan, an `unattributed`
+   one could not be placed. Never dismiss an introduced finding as inherited.
+   `data.completion.impact` says what the plan did to the models it rewrote and
+   to every unedited model below them, measured against the tree before the
+   plan, largest change first: rows, keys removed and added, and on a mart the
+   columns that changed on kept keys. A model you did not edit whose rows or
+   keys moved (`downstream_population_changed`, naming the edit upstream) is
+   a defect in that edit unless the request asked for it; when it did, record
+   the new population on that model as an assumption naming its key `column`
+   at `request` or `contract` tier. An `unchecked` model was not measured.
    `build_only` means nothing checked those rows. Then read
    `data.verification.ran`, every finding and everything under
    `suppressed`. A green build says dbt ran, not that the rows are right: a
@@ -142,9 +197,25 @@ the project edits, migrations and dev builds described below.
    re-drive the model from the child table. A change of driving relation or
    parent is `redriven` in `data.change_scope`, settled only at `request` or
    `contract` tier.
-6. **Maintain.** `dex maintain verify` checks the project as it stands;
+7. **Maintain.** When a test fails or a model is wrong, run
+   `dex maintain incidents` first, then `dex maintain diagnose` for an open
+   incident's cause and `dex maintain verify` on the models whose tests they
+   name. Where its `data.sources` reports Elementary `missing` or `refused`,
+   the run history was not read, which is not a clean history: the source's
+   `reason_code` says why, and for a project without the package
+   `data.next_steps` names the install `dex init` offers, which starts it.
+   `dex maintain verify` checks the project as it stands;
    `dex maintain check` compares it with the last `dex maintain snapshot`;
    `dex maintain reconcile` proposes the fix as a plan for `transform apply`.
+   Where `orchestration.instance.url` names a Dagster instance, `maintain
+   incidents` reads its run history as a third source; `dagster: missing` or
+   `refused` is a history not read, never a clean one. With
+   `orchestration.vendor` set, `maintain verify` holds the schedule to the
+   project (`deadline_unreachable`, `root_untriggered`,
+   `schedule_entry_dangling`, `orchestration_unloadable`) and `maintain check`
+   adds `orchestration_stale` and `deadline_at_risk`. Their repairs, like a
+   diagnosis's schedule steps, are plans for the transform workflow
+   (`maintain reconcile orchestration`); Dex never starts a production run.
 
 **Decide, record, continue.** When a decision is ambiguous, do not stop to ask.
 Decide on the best evidence, record it as an `assumptions` entry with its
@@ -160,7 +231,7 @@ implementation detail. Weigh evidence in this order, and never present a
    settle.
 3. `precedent`: how sibling models decide the same thing
    (`dex transform references <model.column> --usage`).
-4. `data`: what profiling showed about the data (see step 5: counts never
+4. `data`: what profiling showed about the data (see step 6: counts never
    establish the intended population).
 5. `default`: the conventional analytics-engineering choice.
 
@@ -383,7 +454,9 @@ fetches the engine's dependencies from PyPI or your configured index.
   of seconds. Offer `run.py --warm` once at setup to pay that up front; do not run
   it before ordinary commands.
 - With no warehouse to point at, `demo` generates a seeded local DuckDB warehouse
-  and its `.dex/config.yml`, after which every command runs with no flags. Offer
+  and its `.dex/config.yml`, after which every command runs with no flags, beside
+  a small dbt project and a Dagster project that runs it (`dg dev`, run
+  exactly as its next steps print it, with no network). Offer
   it rather than assume it: a user who has a warehouse wants that one read. It
   only ever creates, and refuses rather than touch an existing file.
 - `config validate` checks `.dex/config.yml` and `config get [key]` shows what
@@ -429,15 +502,21 @@ fetches the engine's dependencies from PyPI or your configured index.
    none). **Never redraw or tidy it by hand.** The glyphs are claims derived from
    evidence, and a cardinality you supplied is exactly the overclaim this
    command exists to prevent. Read `notes` before presenting it.
-7. `explore query "<SELECT ...>" ["<SELECT ...>" ...]` answers questions the
+7. `explore lineage [--select <selector>] [--upstream|--downstream [N]]`
+   returns the dbt graph (sources, models, seeds, snapshots, semantic models,
+   metrics) from the manifest, free and connectionless. Add `--for-plan <id>` to
+   see which nodes a plan edited and reached and what checked each one. Relay
+   every `unchecked` node with its `reason_code`; never call it verified. Use
+   `diagram` for joins and `transform references` for code sites.
+8. `explore query "<SELECT ...>" ["<SELECT ...>" ...]` answers questions the
    fixed commands do not. Read `${CLAUDE_SKILL_DIR}/references/probe-playbook.md`
    before writing a probe, and follow the query rules below.
-8. `explore cluster <object> [--features a,b] [-k N]` finds segments. Run `map`
+9. `explore cluster <object> [--features a,b] [-k N]` finds segments. Run `map`
    first, so the inferred joins keep foreign keys out of the features. Read the
    notes before trusting a result: a cluster under 1% of the sample is an outlier
    pocket, so report it as outlier detection or re-run with `-k`, and when
    `sample_repeatable` is false, never compare one run with another.
-9. `explore semantic list|values|query` reads the semantic layer. Read
+10. `explore semantic list|values|query` reads the semantic layer. Read
    `${CLAUDE_SKILL_DIR}/references/semantic-playbook.md` before running a metric
    query, because a metric's `time_axis`, `filter`, and measures decide what the
    number is. Narrow `list` with `--metric` or `--for-dimension`; use `--search`
@@ -454,6 +533,26 @@ fetches the engine's dependencies from PyPI or your configured index.
    `semantic.cube.url`: members are `cube.member`, a time grouping is
    `--group-by orders.ordered_at__month`, `--where` is Cube's JSON filter, and a
    stale-renderer refusal means the Cube server needs a restart, not a new query.
+   `--api` has the Cube server execute instead (`execution: vendor`, no cost
+   guard, said on the result); under `semantic.deployment: cube_cloud` that is
+   the default and the catalog is Cube Cloud's, while `--local` keeps Dex
+   executing and holds the deployment to the reviewed files.
+   On a Snowflake Semantic View layer both run through Dex's own Snowflake
+   connector as a `SEMANTIC_VIEW()` clause: tokens are the catalog's
+   `view.table.member` (`view.metric` for a view-level metric), one view per
+   query, a time grouping is `--group-by sales.orders.order_date__month`, and
+   facts never sit beside metrics or dimensions. A refusal naming a different
+   expression means the deployed view no longer matches the repository's file:
+   relay it, since Dex never deploys and a person redeploys or updates the file.
+   `list --deployed` reads the account's copy. Under `semantic.deployment:
+   snowflake_account` the account is the only definition: nothing is held to a
+   file, and every result warns so; relay that warning with the answer. On a
+   Databricks Metric View layer both run through Dex's own Databricks connector
+   as `SELECT ... MEASURE(...)` over the deployed view, held to the repository's
+   file first, with tokens `view.field` and `view.measure`, one view per query.
+   Under `semantic.deployment: databricks_workspace` Unity Catalog is the only
+   definition: nothing is held to a file, and every result warns so; relay that
+   warning with the answer.
 
 Per-command fields, caps, and backend detail are in
 `${CLAUDE_SKILL_DIR}/references/commands.md`. Read it when a field or flag you

@@ -1,4 +1,4 @@
-# Worked contract: Suede AI Competitor Comparison Skills
+# Worked contract: Suede Competitor Comparison Skills
 
 This is an illustrative application, not a claim of measured customer results.
 
@@ -13,3 +13,7 @@ Lead with the best fit for that buyer, explain both billing units, and compare t
 ## Failure and validation
 
 If workspace seat limits are unknown, leave the scenario total unresolved and request that fact. Do not compare one vendor annual billing to the other monthly billing as if they were equivalent. Deliver draft copy, not a published page.
+
+## Decision check
+
+Verify each factual comparison against dated first-party evidence in the same plan, market and product edition. Leave an unsupported cell unknown rather than inferring that a feature is missing. Use a separate historical teardown when the question is how a competitor grew.

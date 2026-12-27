@@ -6,6 +6,8 @@ user-invocable: true
 allowed-tools: WebSearch, WebFetch, Read, Glob, Grep, Skill
 ---
 
+Run the research in a subagent at high effort when the client supports it. Otherwise research directly.
+In Antigravity, start the subagent as the [tool map](../using-development-skills/references/antigravity-tools.md) shows.
 Given a topic, you have to search online for the best, high quality, updated information about it, using critical thinking and reasoning by first principles.
 Save your searches result to a temporary file on the user system and if you are a subagent,
 tell to the main agent the path of those files so he can read them in detail.

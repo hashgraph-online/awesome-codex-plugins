@@ -73,6 +73,8 @@ EXTRA_MIRROR_PATHS = {
     ),
     # Multi-LLM's MCP configuration starts the bundled Python server.
     "beastlabai/multi-llm-plugin": ("mcp",),
+    # Telbox's MCP launcher in bin/ loads the bundled Python bridge in lib/.
+    "TelboxAI/telbox-ai-plugins": ("bin", "lib"),
     # Workflow MCP bootstrap loads the sibling control-plane runtime; its MCP
     # App also reads assets/sidebar-icon.svg and Skills reference helper scripts.
     "TohmaN233/codex-agents-workflow": ("control-plane", "scripts", "assets"),
@@ -85,6 +87,9 @@ EXTRA_MIRROR_PATHS = {
     # ./src/plugin-server.ts; the MCP server, engine and panel all live in src/.
     "chipfighter/codex-attachment-manager": ("scripts", "src"),
     "chipfighter/context-attachment-manager": ("scripts", "src"),
+    # Attachment Memory's .codex-plugin/mcp.json and hooks/hooks.json both start
+    # ./scripts/attachment-memory, which no manifest field references.
+    "hulagerushikesh/attachment-memory": ("hooks", "scripts"),
     # Cohesivity's .mcp.json starts its local stdio server from
     # ./mcp/project-bootstrap.mjs, which no manifest field references.
     "cohesivity-org/cohesivity-plugin": ("mcp",),
@@ -110,6 +115,7 @@ EXTRA_MIRROR_PATHS = {
         "plugin.json",
         "worker",
     ),
+    "yuyu5333/codex-git-graph": ("panel", "viewer"),
 }
 
 
@@ -444,14 +450,17 @@ def sanitize_metadata_only_manifest(manifest: dict[str, object], plugin: dict[st
     return sanitized
 
 
-def mirror_plugin_bundle(plugin: dict[str, str]) -> tuple[dict[str, object], str, str]:
+def mirror_plugin_bundle(
+    plugin: dict[str, str], *, archive: zipfile.ZipFile | None = None,
+) -> tuple[dict[str, object], str, str]:
     owner_repo = f"{plugin['owner']}/{plugin['repo']}"
-    try:
-        archive = fetch_repo_archive(
-            plugin["owner"], plugin["repo"], plugin.get("source_ref")
-        )
-    except Exception as e:
-        raise ValueError(f"Failed to fetch {owner_repo}: {e}") from e
+    if archive is None:
+        try:
+            archive = fetch_repo_archive(
+                plugin["owner"], plugin["repo"], plugin.get("source_ref")
+            )
+        except Exception as e:
+            raise ValueError(f"Failed to fetch {owner_repo}: {e}") from e
     names = {name for name in archive.namelist() if not name.endswith("/")}
     try:
         plugin_root = resolve_plugin_root(archive, names, plugin)

@@ -1,0 +1,32 @@
+{
+  "name": "rankbyai",
+  "interface": {
+    "displayName": "Rank By AI"
+  },
+  "plugins": [
+    {
+      "name": "rankbyai-skills",
+      "source": {
+        "source": "local",
+        "path": "./"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    },
+    {
+      "name": "rankbyai",
+      "source": {
+        "source": "local",
+        "path": "./plugins/rankbyai"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

@@ -34,6 +34,10 @@ Use publication-facing condition labels in figures and legends rather than unexp
 
 Represent uncertainty only when its statistical meaning and relation to the plotted data are clear. Do not add a generic corner error bar or a label such as "max, k=2 uncertainty" unless the author requests that convention and the caption defines the quantity, coverage factor, and applicability. Prefer point-specific bars, bands, or a clearly explained representative indicator.
 
+Pair each marker with the spread statistic of its own family: a mean with its standard deviation (SD), a median with its interquartile range (25th to 75th percentile). A mean drawn with percentile bars, or a median drawn with SD bars, mixes two descriptions of one distribution, and the marker can fall outside its own bar. Choose one pairing for the whole document when the author sets a convention, and apply it to every figure and table; otherwise use the median and interquartile range for strongly skewed quantities and the mean and SD for roughly symmetric ones. When a skewed quantity is plotted as mean and SD, check that no lower bar crosses a physical bound such as zero, and state in the caption how such a bar is drawn.
+
+State in every caption what the bar is, what was sampled (frames, particles, hits, fixed time intervals, specimens, repeat runs), and the number of samples. SD and the interquartile range describe spread; the standard error and confidence intervals describe how well a mean is known. The standard error over consecutive time intervals of one record overstates precision when the intervals are correlated (JCGM 100:2008, 4.2.7). Keep within-condition spread separate from measurement uncertainty and from run-to-run repeatability, and do not let one stand in for another (Cumming, Fidler and Vaux, J. Cell Biol. 177 (2007) 7-11; Krzywinski and Altman, Nat. Methods 10 (2013) 921-922; Weissgerber et al., PLoS Biol. 13 (2015) e1002128).
+
 ## Manuscript Integration
 
 - Cite and interpret every main figure and table.

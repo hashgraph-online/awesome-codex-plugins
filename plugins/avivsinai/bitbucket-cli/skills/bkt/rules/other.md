@@ -6,6 +6,9 @@
 
 Call Bitbucket REST APIs directly for endpoints that do not yet have first-class commands.
 
+BKT_EXTRA_HEADERS adds headers to requests sent to the endpoint selected by BKT_HOST.
+BKT_EXTRA_HEADERS rejects Host and Authorization.
+
 Examples:
   bkt api /rest/api/1.0/projects
   bkt api /repositories/my-team --param pagelen=50
@@ -33,8 +36,7 @@ bkt api <path> [flags]
 |---|---|---|
 | `--context` | `-c` | Active Bitbucket context name |
 | `--format` |  | Output format: json or yaml (alias for --json/--yaml) |
-| `--jq` |  | Apply a jq expression to JSON output (requires --json or --format json) |
+| `--jq` |  | Apply a jq expression (implies JSON when no output format flag is set) |
 | `--json` |  | Output in JSON format when supported |
 | `--template` |  | Render output using Go templates |
 | `--yaml` |  | Output in YAML format when supported |
-

@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "tunesizzle": {
+      "type": "http",
+      "url": "https://tunesizzle.com/mcp"
+    }
+  }
+}

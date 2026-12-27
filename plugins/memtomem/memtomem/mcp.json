@@ -8,14 +8,17 @@
         "--python",
         "3.12",
         "--from",
-        "memtomem[onnx]==0.7.9",
+        "memtomem[onnx]==0.8.0",
+        "--with",
+        "huggingface-hub>=1.20",
         "memtomem-server"
       ],
       "env": {
         "MEMTOMEM_TOOL_MODE": "core",
         "MEMTOMEM_EXTRA_TOOLS": "mem_update_coverage",
         "ORT_DISABLE_TELEMETRY": "1",
-        "PYTHON_DOTENV_DISABLED": "1"
+        "PYTHON_DOTENV_DISABLED": "1",
+        "HF_HUB_DISABLE_IMPLICIT_TOKEN": "1"
       }
     }
   }

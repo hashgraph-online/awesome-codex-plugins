@@ -1,6 +1,7 @@
 ---
 name: cohort-analysis
 description: "Run cohort analysis: retention matrix and LTV by cohort. Churn scoring → churn-risk. \"build a retention matrix\""
+effort: high
 ---
 
 # /digital-marketing-pro:cohort-analysis

@@ -1,6 +1,6 @@
 {
   "name": "cc-plugin-codex",
-  "version": "1.5.0",
+  "version": "2.1.0",
   "description": "Claude Code Plugin for Codex by Sendbird",
   "type": "module",
   "author": {
@@ -50,10 +50,11 @@
     "install:codex": "node scripts/installer-cli.mjs install",
     "prepack": "npm run check:version-sync && npm run check:changelog",
     "setup:git-hooks": "node scripts/setup-git-hooks.mjs",
-    "test": "node --test tests/*.test.mjs",
-    "test:cross-platform": "node --test tests/args.test.mjs tests/changelog.test.mjs tests/claude-cli.test.mjs tests/fs.test.mjs tests/prompts.test.mjs tests/render.test.mjs tests/sandbox-modes.test.mjs tests/skills-contracts.test.mjs tests/structured-output.test.mjs tests/version-sync.test.mjs",
-    "test:integration": "node --test tests/integration/*.test.mjs",
-    "test:e2e": "node --test tests/e2e/*.test.mjs",
+    "test": "node --import ./tests/support/no-system-git.mjs --import ./tests/support/isolated-codex-home.mjs --import ./tests/support/track-test-children.mjs --test tests/*.test.mjs",
+    "test:cross-platform": "node --import ./tests/support/no-system-git.mjs --import ./tests/support/isolated-codex-home.mjs --import ./tests/support/track-test-children.mjs --test tests/args.test.mjs tests/changelog.test.mjs tests/claude-cli.test.mjs tests/fs.test.mjs tests/process.test.mjs tests/prompts.test.mjs tests/render.test.mjs tests/sandbox-modes.test.mjs tests/skills-contracts.test.mjs tests/structured-output.test.mjs tests/version-sync.test.mjs tests/windows-hook-commands.test.mjs",
+    "test:integration": "node --import ./tests/support/no-system-git.mjs --import ./tests/support/track-test-children.mjs --test tests/integration/*.test.mjs",
+    "test:integration:windows": "node --import ./tests/support/no-system-git.mjs --import ./tests/support/track-test-children.mjs --test tests/integration/windows-fakes.test.mjs",
+    "test:e2e": "node --import ./tests/support/no-system-git.mjs --import ./tests/support/track-test-children.mjs --test tests/e2e/*.test.mjs",
     "uninstall:codex": "node scripts/installer-cli.mjs uninstall",
     "update:codex": "node scripts/installer-cli.mjs update",
     "version": "npm run sync:plugin-version && npm run check:version-sync && npm run check:changelog"

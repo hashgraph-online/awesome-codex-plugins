@@ -5,7 +5,7 @@ description: "Go phase. Reads the approved SPEC file, maps Requirements to tasks
 
 # Go — Build It
 
-**CRITICAL**: Run `HARNESS_DIR=$(epic-harness path)` first. NEVER use `.harness/` in the project directory.
+**CRITICAL**: Run `EPIC_PROJECT_DIR=$(epic-harness path)` first. NEVER use `.harness/` in the project directory.
 
 ## Execution Modes
 
@@ -25,7 +25,7 @@ Decompose the spec into an execution plan.
 
 1. **Load the spec:**
    ```bash
-   ls -t $HARNESS_DIR/specs/SPEC-*.md | head -1
+   ls -t $EPIC_PROJECT_DIR/specs/SPEC-*.md | head -1
    ```
    Read the file. Confirm frontmatter has `status: approved`. If not, invoke the **spec** skill first.
 

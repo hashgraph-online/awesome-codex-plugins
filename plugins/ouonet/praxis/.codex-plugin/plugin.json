@@ -1,7 +1,7 @@
 {
   "name": "praxis",
-  "version": "4.2.11",
-  "description": "Praxis triage, living docs, and disciplined workflows for AI coding agents",
+  "version": "4.4.0",
+  "description": "Token-lean discipline skills for coding agents.",
   "author": {
     "name": "ouonet"
   },

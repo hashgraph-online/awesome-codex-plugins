@@ -1,7 +1,8 @@
 ---
 name: translate-content
-description: "Translate marketing content using the brand glossary and do-not-translate terms, with quality scoring. \"translate this into Japanese\""
+description: "Translate any marketing copy, even one line, keeping brand glossary and do-not-translate names. \"translate this into Japanese\""
 argument-hint: "[target-language]"
+effort: medium
 ---
 
 # /digital-marketing-pro:translate-content

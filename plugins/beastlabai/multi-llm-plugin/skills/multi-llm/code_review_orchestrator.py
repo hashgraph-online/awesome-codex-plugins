@@ -82,6 +82,7 @@ from utils.output_handler import (
 from utils.detach import PhaseRun, record_output_files
 from utils.run_record import report_progress
 from utils.progress_tracker import FanoutProgress, PhaseProgress
+from utils import cascade_provenance as _cascade
 from utils import importance as _importance
 from utils import review_lane as _review_lane
 from utils import review_round as _review_round
@@ -107,6 +108,8 @@ from utils.review_orchestrator_base import (
     grouped_coverage_gap,
     maybe_detach,
     merge_validation_batches,
+    prior_rounds_block,
+    round_prior_rounds,
     record_high_priority_groups,
     record_validation_counts,
     reopen_phase_for_validation,
@@ -193,6 +196,7 @@ from utils.json_extractor import (
     sanitize_model_name,
 )
 from utils.llm_client import (
+    SALVAGE_TEXT_KEY,
     argv_prompt_bytes,
     describe_output_file,
     describe_usage,
@@ -432,6 +436,21 @@ def code_round_steps() -> "_review_lane.RoundSteps":
     )
 
 
+def _force_retry(plan_path: Path, phase_dir: Path) -> str:
+    """review-code's printed ``--force`` retry of the round in *phase_dir*.
+
+    In its commit mode, with this invocation's replay flags; a cascade
+    stage's round names the stage's one model instead of any model selector
+    (``cascade_provenance.retry_flags``), so the retry run as printed stays
+    the stage's round rather than fanning out to the default list.
+    """
+    return commit_spelling.spell_retry_command(
+        "review-code", plan_path, "--force",
+        flags=_cascade.retry_flags(
+            phase_dir, cli_common.current_replay_flags(mode="review-code")),
+    )
+
+
 class CodeLane:
     """review-code's :class:`~utils.review_lane.ReviewLane`.
 
@@ -455,10 +474,13 @@ class CodeLane:
         self.phase_dir = phase_dir
         self.prefix = prefix
 
-    def retry_command(self, *flags: str) -> str:
+    def retry_command(self, *flags: str, stage_file: Optional[str] = None) -> str:
+        # A cascade stage's round names its one model (cascade_provenance.retry_flags).
         return commit_spelling.spell_retry_command(
             self.mode, self.plan_path, *flags,
-            flags=cli_common.current_replay_flags(mode=self.mode),
+            flags=_cascade.retry_flags(
+                self.phase_dir, cli_common.current_replay_flags(mode=self.mode),
+                stage_file=stage_file),
         )
 
     def round_follow_up(
@@ -582,6 +604,13 @@ Examples:
     # (`utils/detach.RunHandle`). Hidden: only a front door writes it, and
     # replay drops it.
     parser.add_argument('--commit-stage', dest='commit_stage', default=None,
+                        help=argparse.SUPPRESS)
+
+    # A cascade stage's frozen inputs (`--improve-code --cascade`): the
+    # manifest this review verifies and records as its round's `cascade`
+    # block (utils/cascade_provenance.py, utils/review_lane.open_round).
+    # Hidden: only the composite writes it, and replay drops it.
+    parser.add_argument('--cascade-stage-file', dest='cascade_stage_file', default=None,
                         help=argparse.SUPPRESS)
 
     parser.add_argument(
@@ -3384,6 +3413,7 @@ async def run_single_review(
     run_model_specs: Optional[List[str]] = None,
     pinned: Optional[PinnedRange] = None,
     scope_policy: Optional[str] = None,
+    prior_rounds: str = "",
 ) -> Tuple[bool, Optional[List[Dict]], Optional[str]]:
     """
     Run a single model code review using agent exploration with file-based output.
@@ -3423,6 +3453,11 @@ async def run_single_review(
             ``{diff_access}`` block names ``<base7>..<head7>`` ending at the
             head commit, the drifted files and the pinned-head read rule, and
             ``{scope_source}`` names the range. ``None`` renders today's text.
+        prior_rounds: A cascade stage's frozen reviewer ledger, read once per
+            round after the opening checkpoint
+            (``review_orchestrator_base.round_prior_rounds``), rendered into
+            ``{prior_rounds}`` after the scope block. ``""`` renders today's
+            text.
         diff_dir: Absolute path of the ``diff/`` beside it.
         scope_id: That set's scope id. At attempt start a ``<stem>.json``
             the scope ledger ties to another id is retired to
@@ -3466,6 +3501,7 @@ async def run_single_review(
         scope_source=scope_source, task_ids=task_ids, scope_file=scope_file,
         diff_dir=diff_dir, scope_id=scope_id, diff_coverage=diff_coverage,
         run_model_specs=run_model_specs, pinned=pinned, scope_policy=scope_policy,
+        prior_rounds=prior_rounds,
     )
     return (await _review_lane.run_slot(slot, start_time=start_time)).as_review()
 
@@ -3524,6 +3560,7 @@ class CodeSlot:
         run_model_specs: Optional[List[str]],
         pinned: Optional[PinnedRange],
         scope_policy: Optional[str],
+        prior_rounds: str = "",
     ) -> None:
         self.model_spec = model_spec
         self.plan_path = plan_path
@@ -3545,6 +3582,7 @@ class CodeSlot:
         self.run_model_specs = run_model_specs
         self.pinned = pinned
         self.scope_policy = scope_policy
+        self.prior_rounds = prior_rounds
 
         # Detect project root so CLI providers (e.g. Claude Code) run in the
         # correct working directory and can access project files.
@@ -3568,6 +3606,35 @@ class CodeSlot:
         if self.tracker is not None:
             self.tracker.failed(self.model_spec, error=error, source=source)
         return _review_lane.SlotResult(self.model_spec, False, payload=None, error=error)
+
+    def _request_salvage(
+        self, raw_content: str, output_file: str, **extra: Any,
+    ) -> None:
+        """Write this slot's salvage request and its materialized task, and
+        print both markers: the one request shape every ending that salvages
+        writes (*extra* adds ``failure`` on a run a deadline ended)."""
+        phase_dir, sanitized_model = self.phase_dir, self.sanitized_model
+        salvage_request = {
+            "model": self.model_spec,
+            "phase": "code_review",
+            "raw_output": raw_content,
+            "expected_type": "array",
+            "expected_schema": {
+                "fields": salvage_issue_fields(self.commit_record),
+                "optional_fields": list(_sp.SCOPE_FIELDS),
+                "importance_values": list(_importance.MODEL_VALUES),
+                "type_values": ["bug", "missing", "improvement", "style", "scope"]
+            },
+            "output_path": str(phase_dir / f"{sanitized_model}.json"),
+            "output_json_path": output_file,
+            "timestamp": datetime.now().isoformat(),
+            **extra,
+        }
+        salvage_path = phase_dir / f"salvage_{sanitized_model}.json"
+        with open(salvage_path, 'w', encoding='utf-8') as f:
+            json.dump(salvage_request, f, indent=2)
+        print(f"[SALVAGE_NEEDED] {salvage_path}")
+        emit_salvage_task(salvage_request, salvage_path, phase_dir, self.plan_path)
 
     def refused(self, reason: str) -> "_review_lane.SlotResult":
         # The gate `run_single_model` applies to the other review lanes, asked
@@ -3745,6 +3812,10 @@ class CodeSlot:
                 self.scope_policy,
                 _scope_round.guidance_phase("code-review", commit_review=commit_record is not None),
             ),
+            # A cascade stage's earlier rounds, after the scope block; "" (and
+            # today's bytes) outside a cascade. `commit_review.txt` names no
+            # such placeholder, so a commit review ignores the key.
+            "prior_rounds": prior_rounds_block(self.prior_rounds),
         }
         if commit_record is not None:
             # The commit template's own slots. The block's pointer names
@@ -3850,9 +3921,8 @@ class CodeSlot:
     def outcome(
         self, run: Any, violated: Optional[str], duration: float,
     ) -> "_review_lane.SlotResult":
-        model_spec, plan_path, display_name = self.model_spec, self.plan_path, self.display_name
-        phase_dir, log_file, sanitized_model = self.phase_dir, self.log_file, self.sanitized_model
-        commit_record = self.commit_record
+        model_spec, display_name = self.model_spec, self.display_name
+        phase_dir, log_file = self.phase_dir, self.log_file
         tracker = self.tracker
         # The last returned attempt's; `{}` when the first dispatch raised.
         result = run.result or {}
@@ -3930,30 +4000,12 @@ class CodeSlot:
             if salvageable and _review_lane.salvage_refused(str(phase_dir), model_spec):
                 pass  # a recovered phase: said there, and the model stays failed
             elif salvageable:
-                salvage_request = {
-                    "model": model_spec,
-                    "phase": "code_review",
-                    "raw_output": raw_content,
-                    "expected_type": "array",
-                    "expected_schema": {
-                        "fields": salvage_issue_fields(commit_record),
-                        "optional_fields": list(_sp.SCOPE_FIELDS),
-                        "importance_values": list(_importance.MODEL_VALUES),
-                        "type_values": ["bug", "missing", "improvement", "style", "scope"]
-                    },
-                    "output_path": str(phase_dir / f"{sanitized_model}.json"),
-                    "output_json_path": output_file,
-                    "timestamp": datetime.now().isoformat(),
-                    # `"failure": "timeout"` on a run a deadline ended, so the
-                    # executor refuses a salvaged `[]` from it (D4.5): a reviewer
-                    # killed mid-review never reported an empty review.
-                    **salvage_failure_fields(result),
-                }
-                salvage_path = phase_dir / f"salvage_{sanitized_model}.json"
-                with open(salvage_path, 'w', encoding='utf-8') as f:
-                    json.dump(salvage_request, f, indent=2)
-                print(f"[SALVAGE_NEEDED] {salvage_path}")
-                emit_salvage_task(salvage_request, salvage_path, phase_dir, plan_path)
+                # `"failure": "timeout"` on a run a deadline ended, so the
+                # executor refuses a salvaged `[]` from it (D4.5): a reviewer
+                # killed mid-review never reported an empty review.
+                self._request_salvage(
+                    raw_content, output_file, **salvage_failure_fields(result),
+                )
             elif timed_out and not raw_content.strip():
                 # A deadline, and no answer text at all: the adapter read its whole
                 # stream and found none (a reviewer killed while a tool ran, or
@@ -3984,6 +4036,8 @@ class CodeSlot:
 
         if result.get("misnamed_from"):
             report_misnamed_result(model_spec, result, phase_dir)
+        if result.get("json_repairs"):
+            _result_files.report_json_repairs(model_spec, result["json_repairs"], phase_dir)
         print(f"[{display_name}] Completed in {duration:.1f}s (source: {source})")
 
         # Get the parsed data from result
@@ -4029,27 +4083,7 @@ class CodeSlot:
                     f"Could not extract JSON from response: {raw_preview}", source=source,
                 )
 
-            salvage_request = {
-                "model": model_spec,
-                "phase": "code_review",
-                "raw_output": raw_content,
-                "expected_type": "array",
-                "expected_schema": {
-                    "fields": salvage_issue_fields(commit_record),
-                    "optional_fields": list(_sp.SCOPE_FIELDS),
-                    "importance_values": list(_importance.MODEL_VALUES),
-                    "type_values": ["bug", "missing", "improvement", "style", "scope"]
-                },
-                "output_path": str(phase_dir / f"{sanitized_model}.json"),
-                "output_json_path": output_file,
-                "timestamp": datetime.now().isoformat()
-            }
-            salvage_path = phase_dir / f"salvage_{sanitized_model}.json"
-            with open(salvage_path, 'w', encoding='utf-8') as f:
-                json.dump(salvage_request, f, indent=2)
-
-            print(f"[SALVAGE_NEEDED] {salvage_path}")
-            emit_salvage_task(salvage_request, salvage_path, phase_dir, plan_path)
+            self._request_salvage(raw_content, output_file)
             # Failed *for now*: a salvage subagent may repair this model's result
             # file minutes from now, and `main()` moves it out of `failed_models`
             # when it does. The map is the fan-out's record of what the fan-out saw,
@@ -4058,9 +4092,33 @@ class CodeSlot:
             return self._failed(
                 f"Could not extract JSON from response: {raw_preview}", source=source,
             )
-        return self._failed(
-            f"Expected JSON array, got {type(output_data).__name__}", source=source,
+        error_msg = f"Expected JSON array, got {type(output_data).__name__}"
+        # A whole answer of another shape: an object wrapping the array, or one
+        # finding where an array was asked for. Salvage repackages it, as the
+        # review base's `save_model_result` requests salvage for a reply that is
+        # not an array; this ending used to fail the model with no request, so a
+        # single reviewer stopped the run (exit 3) even under `--exec-subagents`
+        # (measured 2026-11-18, codex `gpt-6-luna`). A piece of a broken
+        # document, a truncated one included, never arrives here:
+        # `invoke_with_file_output` mends it or fails the attempt with the whole
+        # reply attached (docs/development/review-results.md, "Malformed result
+        # entries"). The request is written over the reply's text, which that
+        # reader attaches to an answer of this shape (`salvage_text`), not over
+        # the object it served: a reply of two objects served only the second.
+        details = result.get("details", {}) or {}
+        reply_text = salvage_source(details) if SALVAGE_TEXT_KEY in details else ""
+        raw_content = reply_text or (
+            json.dumps(output_data, indent=2, ensure_ascii=False)
+            if isinstance(output_data, dict) else ""
         )
+        salvageable = bool(raw_content) and has_salvageable_json(raw_content)
+        if salvageable and _review_lane.salvage_refused(str(phase_dir), model_spec):
+            pass  # a recovered phase: said there, and the model stays failed
+        elif salvageable:
+            self._request_salvage(raw_content, output_file)
+        else:
+            print(f"[{display_name}] {error_msg} — nothing to salvage")
+        return self._failed(error_msg, source=source)
 
     def raised(self, exc: Exception) -> Optional["_review_lane.SlotResult"]:
         # Left to `run_all_reviews`' slot wrapper, which records it with its
@@ -4089,6 +4147,7 @@ async def run_all_reviews(
     diff_coverage: Optional[str] = None,
     pinned: Optional[PinnedRange] = None,
     scope_policy: Optional[str] = None,
+    prior_rounds: str = "",
 ) -> Dict[str, Tuple[bool, Optional[List[Dict]], Optional[str]]]:
     """
     Run code review across all models using agent exploration.
@@ -4123,6 +4182,8 @@ async def run_all_reviews(
         pinned: The two commits of a pinned review, forwarded to each
             :func:`run_single_review` (only when set, so a stand-in written for
             an unpinned run need not accept it).
+        prior_rounds: A cascade stage's reviewer ledger, forwarded the same
+            way and on the same condition (only when non-empty).
         served_models: Optional attribution collector, forwarded to each
             :func:`run_single_review` (see its docstring)
         usage: Optional per-slot usage collector, forwarded the same way
@@ -4162,6 +4223,7 @@ async def run_all_reviews(
     if tracker_out is not None:
         tracker_out.append(tracker)
     pinned_kwargs: Dict[str, Any] = {"pinned": pinned} if pinned is not None else {}
+    ledger_kwargs: Dict[str, Any] = {"prior_rounds": prior_rounds} if prior_rounds else {}
     # Only a non-default policy is handed down by keyword: the slot's own
     # default renders `expand`, so a default run calls it exactly as before.
     scope_kwargs: Dict[str, Any] = (
@@ -4234,6 +4296,7 @@ async def run_all_reviews(
                 run_model_specs=list(model_specs),
                 **pinned_kwargs,
                 **scope_kwargs,
+                **ledger_kwargs,
             )
         except Exception as exc:
             # An exception IS this slot's ending, recorded with its own text
@@ -4559,13 +4622,20 @@ def generate_review_report(
 
     # Each numbered issue's group scope entry: every member of a group shows
     # the group's one validated tag, as it shows the group's one verdict.
+    # A cascade stage's re-raise is the group's too, so it rides the same
+    # placement.
     issue_scope: Dict[int, Dict[str, Any]] = {}
+    issue_reraise: Dict[int, str] = {}
     if validated_groups:
         scope_placement = match_issues_to_suggestions(all_issues, validated_groups)
         for idx, issue in enumerate(all_issues, 1):
             location = scope_placement.get(idx)
             if location and 0 < location[0] <= len(group_scopes):
                 issue_scope[id(issue)] = group_scopes[location[0] - 1][1]
+            if location and 0 < location[0] <= len(validated_groups):
+                reraise = validated_groups[location[0] - 1].get("validation_reraise_of")
+                if reraise:
+                    issue_reraise[id(issue)] = reraise
 
     # Group by importance, read in either case; a value naming no level is
     # MEDIUM (`utils/importance.py`), so every counted issue lands in a section.
@@ -4598,6 +4668,7 @@ def generate_review_report(
                 group_model_count=issue_group_models.get(id(issue), 0),
                 introduced_by=issue_introduced.get(id(issue)),
                 group_scope=issue_scope.get(id(issue)),
+                reraise_of=issue_reraise.get(id(issue)),
             ))
     else:
         lines.append("_No high priority issues._")
@@ -4617,6 +4688,7 @@ def generate_review_report(
                 group_model_count=issue_group_models.get(id(issue), 0),
                 introduced_by=issue_introduced.get(id(issue)),
                 group_scope=issue_scope.get(id(issue)),
+                reraise_of=issue_reraise.get(id(issue)),
             ))
     else:
         lines.append("_No medium priority issues._")
@@ -4636,6 +4708,7 @@ def generate_review_report(
                 group_model_count=issue_group_models.get(id(issue), 0),
                 introduced_by=issue_introduced.get(id(issue)),
                 group_scope=issue_scope.get(id(issue)),
+                reraise_of=issue_reraise.get(id(issue)),
             ))
     else:
         lines.append("_No low priority issues._")
@@ -4763,6 +4836,7 @@ def _format_issue(
     group_model_count: int = 0,
     introduced_by: Optional[str] = None,
     group_scope: Optional[Dict[str, Any]] = None,
+    reraise_of: Optional[str] = None,
 ) -> List[str]:
     """Format a single issue for the report.
 
@@ -4793,6 +4867,10 @@ def _format_issue(
             is always shown. Both sit above the metadata line, so
             ``report_parser.parse_issue_descriptions`` reads the same
             description as before.
+        reraise_of: A cascade stage's re-raise on the issue's group (the
+            earlier-round entry its validator says it repeats), shown on the
+            metadata line as ``re-raises <id>``. ``None`` keeps the line as it
+            was.
     """
     # Both normalised on arrival (`normalize_issue_shapes`); a caller that
     # hands raw model output still gets a location, never an IndexError.
@@ -4809,8 +4887,13 @@ def _format_issue(
         "validation_failed": "? Validation Failed",
     }
     validation_str = validation_display.get(validation_status, "? Unknown") if validation_status else "? Unknown"
+    notes = []
     if siblings and validation_status:
-        validation_str += " (group verdict)"
+        notes.append("group verdict")
+    if reraise_of:
+        notes.append(f"re-raises {report_markdown.inline_text(reraise_of)}")
+    if notes:
+        validation_str += f" ({'; '.join(notes)})"
 
     # The header and the Skip box are one unit to `report_parser`: it reads the
     # checkbox off the line *immediately* after `### N.`. A title is model
@@ -5032,10 +5115,7 @@ async def reaggregate_from_existing_files(
     # file or validation.json of another round is refused before anything is
     # touched (utils/review_round.py, the check every orchestrator shares).
     claim = _review_round.continue_round(phase_dir)
-    _review_round.refuse_foreign_round(claim, commit_spelling.spell_retry_command(
-        "review-code", plan_path, "--force",
-        flags=cli_common.current_replay_flags(mode="review-code"),
-    ))
+    _review_round.refuse_foreign_round(claim, _force_retry(plan_path, phase_dir))
     lane = CodeLane(plan_path=plan_path, phase_dir=phase_dir, prefix=prefix)
     steps = lane.round_steps()
     # The result files a reaggregate reads, one rule for every review lane
@@ -5446,10 +5526,7 @@ def heal_unrecorded_completion(
               "not finished from a grouping that does not check out.")
         print("  Re-run with --force: it keeps each reusable model result "
               "([SKIP]), regroups and validates again:")
-        print("  " + commit_spelling.spell_retry_command(
-            "review-code", plan_path, "--force",
-            flags=cli_common.current_replay_flags(mode="review-code"),
-        ))
+        print("  " + _force_retry(plan_path, phase_dir))
         return EXIT_NEEDS_HUMAN
     groups: List[Dict[str, Any]] = sealed
     try:
@@ -5521,6 +5598,12 @@ async def _main(argv: Optional[List[str]], run: PhaseRun) -> int:
     args = parse_args(argv)
     plan_path, prefix, out_dir = _locate_plan(args)
 
+    # A cascade stage's hidden `--cascade-stage-file`: its manifest verified,
+    # and its round's block checked against the one on record, before
+    # anything is written, the phase dir included (utils/review_lane.py).
+    _review_lane.check_cascade_stage(
+        args, phase_dir=str(phase_dir_path(plan_path, 'code-review')))
+
     # Handle --reaggregate mode: skip model invocation, just re-process existing results
     if args.reaggregate:
         return await _reaggregate_entry(
@@ -5549,6 +5632,17 @@ async def _main(argv: Optional[List[str]], run: PhaseRun) -> int:
     scope_round_policy, plan_bytes = _resolve_round_policy_and_plan_bytes(
         args, state, plan_path=plan_path,
     )
+
+    # `--dry-run-subagents` calls no model: the reviewer plan, then exit 0,
+    # before the boundary and anything past it that writes
+    # (docs/development/review-results.md#a-dry-runs-reviewer-plan).
+    if _review_lane.fanout_dry_run(args):
+        return _review_lane.preview_fanout(
+            args, model_specs, steps=code_slot_steps(),
+            mode=spell_mode("review-code", commit_view(state.state)),
+            phase_dir=str(get_phase_dir(plan_path, 'code-review')),
+            anchor=str(plan_path), project_root=get_project_root(str(plan_path)),
+        )
 
     detach_phase_dir, claim, scope, plan_bytes = _cross_detach_boundary(
         args, state, scope, plan_path=plan_path, model_specs=model_specs,
@@ -5866,10 +5960,7 @@ def _reaggregate_preflight(
               "so its results judge an earlier state of the code; "
               "--reaggregate would only re-stamp them.")
         print("  Re-run the review instead: "
-              + commit_spelling.spell_retry_command(
-                  "review-code", plan_path, "--force",
-                  flags=cli_common.current_replay_flags(mode="review-code"),
-              ))
+              + _force_retry(plan_path, get_phase_dir(plan_path, 'code-review')))
         sys.exit(EXIT_NEEDS_HUMAN)
 
     # The round on record keeps its scope policy: a differing explicit
@@ -5883,10 +5974,7 @@ def _reaggregate_preflight(
     # (the worker checks again against the round it captures).
     _review_round.refuse_foreign_round(
         _review_round.continue_round(get_phase_dir(plan_path, 'code-review')),
-        commit_spelling.spell_retry_command(
-            "review-code", plan_path, "--force",
-            flags=cli_common.current_replay_flags(mode="review-code"),
-        ),
+        _force_retry(plan_path, get_phase_dir(plan_path, 'code-review')),
     )
     return reaggregate_pinned
 
@@ -5920,11 +6008,14 @@ def _guard_phase_state(args: argparse.Namespace, plan_path: Path) -> Optional[Pi
     # pre-flight and saves (review fix 3, A1).
     detach_launcher = bool(getattr(args, "detach", False)) and not getattr(
         args, "internal_worker", False)
+    # A dry run writes no state either: it stops before the fan-out
+    # (`_review_lane.preview_fanout`).
+    writes_deferred = detach_launcher or _review_lane.fanout_dry_run(args)
     # First run on this plan: materialize `state.json` now, for the same
     # reason `review_orchestrator_base` does (the instructions' `util metrics
     # start --state-file` runs before the phase completes, and a standalone
     # review-code on a fresh plan used to find no file).
-    if not state_guard.state_file.exists() and not detach_launcher:
+    if not state_guard.state_file.exists() and not writes_deferred:
         state_guard.save()
     if not args.force and state_guard.phase_completion_is_stale("code-review"):
         # Implement completed after this review did, so the review judged an
@@ -5944,9 +6035,13 @@ def _guard_phase_state(args: argparse.Namespace, plan_path: Path) -> Optional[Pi
             document=document_label(state_guard.state)))
     elif args.force and state_guard.is_phase_completed("code-review"):
         state_guard.state.get("phases_completed", {}).pop("code-review", None)
-        if not detach_launcher:
+        if not writes_deferred:
             state_guard.save()
-        print("NOTE: Cleared previous phase completion (--force mode)")
+        if _review_lane.fanout_dry_run(args):
+            print("NOTE: --force would clear the previous phase completion "
+                  "(dry run: nothing changed)")
+        else:
+            print("NOTE: Cleared previous phase completion (--force mode)")
 
     # Secondary guard: detect partial completion (validation_tasks.json, grouped.json, etc.)
     # Under the phase lock, so no other run can be writing the files it judges
@@ -6011,10 +6106,7 @@ def _guard_partial_completion(
                   "this, so they neither complete this phase nor resume it.")
             print("  Re-run with --force: it keeps each reusable model result "
                   "([SKIP]), regroups and validates again:")
-            print("  " + commit_spelling.spell_retry_command(
-                "review-code", plan_path, "--force",
-                flags=cli_common.current_replay_flags(mode="review-code"),
-            ))
+            print("  " + _force_retry(plan_path, phase_dir_check))
             sys.exit(EXIT_NEEDS_HUMAN)
         # The seal read once, with the validation.json bytes it hashed: the
         # heal takes its verdicts' grouping digest from those bytes, never
@@ -6038,6 +6130,12 @@ def _guard_partial_completion(
             # would have finished it: the HIGH groups recorded and the
             # `--fail-on-high` gate applied. The heal counts them from the
             # grouped.json that validation.json binds, or refuses (exit 3).
+            # A dry run records nothing, so it only says so.
+            if _review_lane.fanout_dry_run(args):
+                print(f"{_review_lane.DRY_RUN_PREFIX} this round's verdicts and "
+                      f"report are on disk: a real run records the completion "
+                      f"and calls no reviewer. Nothing was recorded.")
+                sys.exit(0)
             sys.exit(heal_unrecorded_completion(
                 phase_dir_check, state_guard, args, report_path=report_path_check,
                 plan_path=plan_path, validation_bytes=sealed_validation,
@@ -6559,6 +6657,11 @@ async def _run_reviews_and_save(
     # later `--reaggregate` would read them back into this run's report.
     retire_unselected_results(str(detach_phase_dir), model_specs)
 
+    # A cascade stage's reviewers see the earlier rounds' ledger, read once
+    # from the cascade block the opening checkpoint recorded; outside a
+    # cascade it is "" and nothing is handed down.
+    prior_rounds = round_prior_rounds(str(detach_phase_dir))
+
     # Run reviews - agents receive the resolved, ordered scope (labelled
     # with its source), the diff set, and the base ref
     results = await run_all_reviews(
@@ -6585,6 +6688,7 @@ async def _run_reviews_and_save(
             {"scope_policy": scope_round_policy.policy}
             if scope_round_policy.policy != _sp.DEFAULT_POLICY else {}
         ),
+        **({"prior_rounds": prior_rounds} if prior_rounds else {}),
     )
 
     # Get the phase directory for code review outputs

@@ -55,7 +55,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
       - name: HOL Plugin Scanner
-        uses: hashgraph-online/ai-plugin-scanner-action@caba2e96aa8ad2feb6cf6fca52442b52e22e779f # v1.2.635
+        uses: hashgraph-online/ai-plugin-scanner-action@03e3ce845dda231f2da28b0ce7e46ef660956d22 # v1.2.831
         with:
           plugin_dir: "."
           mode: scan
@@ -72,17 +72,17 @@ If you add source-repository scanner CI, keep the workflow run URL for local deb
 The release metadata below is synced automatically from the latest published HOL scanner release.
 
 ```bash
-pipx install --force "plugin-scanner==3.59.0"
+pipx install --force "plugin-scanner==3.63.0"
 plugin-scanner scan . --format text
 ```
 
-Expected reviewed wheel SHA256: `bac49f5f55f0f09f3a134c6fbc096b5216e07911b41be99a64f1dd73bb21fd53`
+Expected reviewed wheel SHA256: `cac457e2bcbe8536c12b3e046a7aa523f179e1cb581c0e77fa55668d32e65737`
 
 If you want to verify the exact wheel before install:
 
 ```bash
 rm -rf .hol-plugin-scanner-dist
-python3 -m pip download --only-binary=:all: --no-deps --dest .hol-plugin-scanner-dist "plugin-scanner==3.59.0"
+python3 -m pip download --only-binary=:all: --no-deps --dest .hol-plugin-scanner-dist "plugin-scanner==3.63.0"
 python3 -m pip hash .hol-plugin-scanner-dist/*.whl
 ```
 
@@ -170,7 +170,7 @@ The commands below stay pinned to the same reviewed scanner release used in the 
 
 ```bash
 # Install the current reviewed release
-pipx install --force "plugin-scanner==3.59.0"
+pipx install --force "plugin-scanner==3.63.0"
 
 # Scan your plugin
 plugin-scanner scan . --format text
@@ -182,7 +182,7 @@ plugin-scanner lint . --format text
 plugin-scanner verify . --format text
 ```
 
-Expected reviewed wheel SHA256: `bac49f5f55f0f09f3a134c6fbc096b5216e07911b41be99a64f1dd73bb21fd53`
+Expected reviewed wheel SHA256: `cac457e2bcbe8536c12b3e046a7aa523f179e1cb581c0e77fa55668d32e65737`
 
 ### Required in Your Plugin Repo
 
@@ -237,7 +237,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
 
       - name: HOL Plugin Scanner
-        uses: hashgraph-online/ai-plugin-scanner-action@caba2e96aa8ad2feb6cf6fca52442b52e22e779f # v1.2.635
+        uses: hashgraph-online/ai-plugin-scanner-action@03e3ce845dda231f2da28b0ce7e46ef660956d22 # v1.2.831
         with:
           plugin_dir: "."
           mode: scan
@@ -269,7 +269,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
 
       - name: HOL Plugin Scanner
-        uses: hashgraph-online/ai-plugin-scanner-action@caba2e96aa8ad2feb6cf6fca52442b52e22e779f # v1.2.635
+        uses: hashgraph-online/ai-plugin-scanner-action@03e3ce845dda231f2da28b0ce7e46ef660956d22 # v1.2.831
         with:
           plugin_dir: "."
           mode: scan
@@ -280,7 +280,7 @@ jobs:
 
       - name: Submit to Registry if Eligible
         if: github.ref == 'refs/heads/main'
-        uses: hashgraph-online/ai-plugin-scanner-action@caba2e96aa8ad2feb6cf6fca52442b52e22e779f # v1.2.635
+        uses: hashgraph-online/ai-plugin-scanner-action@03e3ce845dda231f2da28b0ce7e46ef660956d22 # v1.2.831
         with:
           plugin_dir: "."
           mode: submit
@@ -308,7 +308,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
 
       - name: HOL Plugin Linter
-        uses: hashgraph-online/ai-plugin-scanner-action@caba2e96aa8ad2feb6cf6fca52442b52e22e779f # v1.2.635
+        uses: hashgraph-online/ai-plugin-scanner-action@03e3ce845dda231f2da28b0ce7e46ef660956d22 # v1.2.831
         with:
           plugin_dir: "."
           mode: lint
@@ -396,12 +396,34 @@ Before submitting, verify:
 - [ ] PR description includes the public GitHub URL of your plugin repo
 - [ ] All links in the README entry are valid
 - [ ] **No manually-committed plugin bundles, `plugins.json`, or `marketplace.json`** — the generator handles these
+- [ ] I have starred [HOL Guard](https://github.com/hashgraph-online/hol-guard). New pull requests require a visible HOL Guard star before merge
 
 ## CI Checks
 
 All PRs to this repo are automatically validated. The contribution gate runs
 on the PR target event, so fork PRs do not wait for first-time workflow
 approval. It validates the catalog change and public source repository, then queues the source for the catalog-owned centralized scanner. Source-repository scanner CI is optional. The check is re-run on every push, reopen, and daily sweep.
+
+Every author of a pull request opened at or after the default-branch rollout
+commit recorded by `.github/hol-guard-star-gate-activation` must star
+[HOL Guard](https://github.com/hashgraph-online/hol-guard) before their pull
+request can merge. Pull requests opened before that rollout commit retain a
+legacy exemption. The star must be visible to GitHub's API.
+The trusted `.github/workflows/require-repo-star.yml` workflow publishes the
+`Repository Star Requirement` status on the pull request head; the status name
+is retained for ruleset compatibility. The workflow reads only pull request
+metadata and public HOL Guard star state. It does not execute fork code.
+Because GitHub does not send this repository an event when HOL Guard is
+starred, the status refreshes on pull request activity, every 15 minutes, and
+through manual workflow dispatch. If the status fails, star HOL Guard and wait
+for the automatic refresh. Removing the star returns the status to failure
+during the next reconciliation. Pull requests authored by GitHub automation
+accounts are exempt because those accounts cannot star repositories.
+
+The scheduled `.github/workflows/audit-catalog.yml` workflow rechecks existing
+Community Plugins listings. It validates committed bundles, checks source-only
+listings for reachability, and reports confirmed dead sources or invalid local
+manifests for focused removal or repair pull requests.
 
 The CI will check:
 

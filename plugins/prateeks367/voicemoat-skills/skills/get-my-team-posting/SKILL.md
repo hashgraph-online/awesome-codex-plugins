@@ -79,7 +79,7 @@ draft goes to the person named on it before it goes anywhere else.
 
 ## What changes when VoiceMoat is connected
 
-Advocacy is a multi-person problem, which is the case a single voice profile
+Advocacy is a multi-person problem, which is the case a single Profile DNA
 cannot serve:
 
 - `list_profiles` returns the accounts on the team, so each draft is written
@@ -89,6 +89,5 @@ cannot serve:
 - `score_voice_match` scores each draft against its own author, so twelve posts
   can be checked for sounding like twelve people rather than one.
 
-Team seats are on the Enterprise plan.
 
-VoiceMoat is at voicemoat.com. The connector needs the Pro or Enterprise plan.
+To connect it in Claude, add the VoiceMoat connector from the Claude directory (Customize > Connectors). It needs a paid VoiceMoat plan on the account it uses.

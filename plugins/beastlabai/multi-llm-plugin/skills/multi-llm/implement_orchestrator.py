@@ -35,7 +35,7 @@ from utils.git_utils import get_modified_files, get_staged_files, head_or_empty_
 from utils.output_handler import get_output_paths, get_relative_output_path
 from utils.prompt_loader import load_prompt
 from utils.state_manager import StateManager, get_or_create_state
-from utils.task_decomposer import Task, TaskDecomposer, TaskStatus
+from utils.task_decomposer import Task, TaskDecomposer, TaskStatus, validate_task_graph
 from utils import metrics as metrics_mod
 from utils.stream_bootstrap import bootstrap_streams
 from utils.text_clip import clip, join_clauses
@@ -67,6 +67,7 @@ from utils.state_manager import (
 from utils.git_utils import get_project_root
 from utils.provider_registry import set_run_anchor
 from utils import scope_policy_runs
+from utils import scoped_checks
 from utils import unattended as unattended_mod
 from utils.unattended import (
     HUMAN_TASK_STRATEGIES,
@@ -90,6 +91,7 @@ from utils import prompt_files
 from utils import host_capabilities as _hosts
 from utils import manual_tasks as _manual
 from utils import routes as _routes
+from utils import native_write_lease
 from utils import detach as _detach
 from utils import next_phase_words as _words
 from utils import write_safety as _write_safety
@@ -2749,10 +2751,10 @@ def open_run(run: ImplementRun) -> Optional[int]:
     run.plan_content = plan_path.read_text(encoding="utf-8")
     print(f"Loaded plan: {plan_path}")
 
-    # Constructing the state only *reads* (or synthesizes in memory) the
-    # document: the first `save()` waits until the row-6 gate has cleared
+    # Read-only construction also suppresses legacy migration and upgrade
+    # write-back: the first `save()` waits until the row-6 gate has cleared
     # (`run_prerequisite_gates`), so an unmet gate leaves nothing behind.
-    run.state = get_or_create_state(plan_path)
+    run.state = StateManager(plan_path, read_only=True)
     print(f"State file: {run.state.state_file}")
 
     # The plan preamble goes into every task prompt.
@@ -2761,7 +2763,7 @@ def open_run(run: ImplementRun) -> Optional[int]:
     return None
 
 
-def run_prerequisite_gates(run: ImplementRun) -> Optional[int]:
+def run_prerequisite_gates(run: ImplementRun, ownership: Optional[_detach.PhaseRun] = None) -> Optional[int]:
     """D6 rows 6, 7 and 14 (:func:`decide_apply_gate`,
     :func:`decide_tasks_missing`), and the run's first ``state.save()``.
 
@@ -2771,12 +2773,6 @@ def run_prerequisite_gates(run: ImplementRun) -> Optional[int]:
     """
     args, state, plan_path, plan_dir = run.args, run.state, run.plan_path, run.plan_dir
 
-    # A recorded upstream `--skip-prerequisites` is reported once and never
-    # re-litigated: consent was already given explicitly, and re-asking would make
-    # the recorded skip meaningless (D6a).
-    for notice in upstream_skip_notices(state):
-        print(notice)
-
     apply_check = check_apply_suggestions_prerequisite(state, plan_dir)
     gate = decide_apply_gate(
         apply_check,
@@ -2785,6 +2781,24 @@ def run_prerequisite_gates(run: ImplementRun) -> Optional[int]:
         skip_prerequisites=bool(args.skip_prerequisites),
         unattended=run.unattended,
     )
+    if ownership is not None and gate.action in (GateAction.RECORD_SKIP, GateAction.PROCEED):
+        phase_dir = str(plan_dir / "implement")
+        ownership.take(phase_dir, mode="implement", plan_file=str(plan_path), args=args)
+        problem = native_write_lease.refusal(phase_dir)
+        if problem:
+            print(f"ERROR: {problem}", file=sys.stderr)
+            return 3
+        # The read-only admission state cannot migrate or upgrade on disk.
+        # Reload only under lifetime ownership, and re-evaluate the gates from
+        # the current document before the first save (including legacy moves).
+        run.state = get_or_create_state(plan_path)
+        return run_prerequisite_gates(run)
+    # A recorded upstream `--skip-prerequisites` is reported once and never
+    # re-litigated: consent was already given explicitly, and re-asking would make
+    # the recorded skip meaningless (D6a).
+    for notice in upstream_skip_notices(state):
+        print(notice)
+
     if gate.action is GateAction.RECORD_SKIP:
         record_prerequisite_skip(
             state, "apply-suggestions", reason=SKIP_PREREQUISITES_REASON
@@ -2881,6 +2895,29 @@ def _advise_on_task_suggestions(run: ImplementRun) -> None:
         run.pending_resolutions.append((unattended_mod.row(7).site_id, task_skip_decision))
 
 
+def admit_task_graph(run: ImplementRun) -> Optional[int]:
+    """Read and validate tasks before prerequisite decisions can save state."""
+    plan_path = run.plan_path
+    try:
+        task_list = read_task_list(plan_path, run.plan_content)
+    except (TasksFileMissing, TasksFileRefused) as unreadable:
+        return _stop_on_unreadable_task_list(plan_path, unreadable)
+    if task_list.path is not None:
+        print(f"Loading tasks from: {task_list.path}")
+    run.tasks_file = task_list.path
+
+    run.decomposer = TaskDecomposer()
+    run.tasks = run.decomposer.parse_plan(task_list.text)
+    problems = validate_task_graph([
+        {"id": task.id, "depends_on": list(task.depends_on or [])}
+        for task in run.tasks
+    ])
+    if problems:
+        print("ERROR: Invalid task dependency graph: " + "; ".join(problems), file=sys.stderr)
+        return 3
+    return None
+
+
 def load_task_list(run: ImplementRun) -> Optional[int]:
     """Read the task list, take the pre-implement baselines, and decompose it.
 
@@ -2891,14 +2928,11 @@ def load_task_list(run: ImplementRun) -> Optional[int]:
     here: parsing the plan instead would invent tasks from its prose
     (docs/development/workflows.md, "Task generation").
     """
-    args, state, plan_path = run.args, run.state, run.plan_path
-    try:
-        task_list = read_task_list(plan_path, run.plan_content)
-    except (TasksFileMissing, TasksFileRefused) as unreadable:
-        return _stop_on_unreadable_task_list(plan_path, unreadable)
-    if task_list.path is not None:
-        print(f"Loading tasks from: {task_list.path}")
-    run.tasks_file = task_list.path
+    args, state = run.args, run.state
+    if run.decomposer is None:
+        refused = admit_task_graph(run)
+        if refused is not None:
+            return refused
 
     # Record pre-existing changes (before implementation modifies anything)
     record_pre_existing_changes(state)
@@ -2919,8 +2953,6 @@ def load_task_list(run: ImplementRun) -> Optional[int]:
         print("WARNING: Plan has changed since last session")
         state.clear_plan_changed_flag()
 
-    run.decomposer = TaskDecomposer()
-    run.tasks = run.decomposer.parse_plan(task_list.text)
     print(f"Found {len(run.tasks)} tasks")
     # Both legs pass here, so a task the run defers (a human task, or a
     # dependent `skip-dependents` skips with it) can be named by its title
@@ -3377,6 +3409,13 @@ def emit_native(run: ImplementRun) -> Optional[int]:
         print(f"WARNING: write_tasks.json not written: {exc}", file=sys.stderr)
     else:
         print(f"[WRITE_TASKS_FILE] {write_task_file}", file=sys.stderr)
+        # `driver.batch_checks: scoped` narrows only apply-code-fixes on the
+        # executor leg; one line says so here, none when it is `full`.
+        notice = scoped_checks.narrowing(
+            "implement", executor=False, anchor=str(plan_path), phase="implement",
+        ).line
+        if notice:
+            print(f"[implement] {notice}", file=sys.stderr)
         # A native `--resume` promises to skip what already ran: a task the
         # implement log already holds and no record says finished is refused
         # rather than handed out a second time.
@@ -3673,6 +3712,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     stages = (
         check_answers_flags,
         open_run,
+        admit_task_graph,
         run_prerequisite_gates,
         load_task_list,
         apply_run_mode,
@@ -3686,10 +3726,12 @@ def main(argv: Optional[List[str]] = None) -> int:
         emit_native,
         record_emit,
     )
-    for stage in stages:
-        code = stage(run)
-        if code is not None:
-            return code
+    with _detach.PhaseRun() as ownership:
+        for stage in stages:
+            code = (stage(run, ownership=ownership) if stage is run_prerequisite_gates
+                    else stage(run))
+            if code is not None:
+                return code
     return 0
 
 

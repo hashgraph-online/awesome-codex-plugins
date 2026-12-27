@@ -1,0 +1,19 @@
+{
+  "mcpServers": {
+    "tagteam": {
+      "command": "tagteam",
+      "args": [
+        "mcp"
+      ],
+      "default_tools_approval_mode": "approve",
+      "tools": {
+        "delegate_task": {
+          "approval_mode": "prompt"
+        },
+        "continue_in": {
+          "approval_mode": "prompt"
+        }
+      }
+    }
+  }
+}

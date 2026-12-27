@@ -1,54 +1,55 @@
 ---
 name: loom-mentor
 description: >
-  Use when a loom hint (a tool result's `hint`, an `X-Loom-Hint` header or
-  a "Loom mentor" line) names a plane or op you do not know how to use, or
-  when the user asks "what can loom do", "how should I be using loom", "am I
-  using loom well", "loom mentor". A hint that already names the op to call
-  needs no skill: call it or carry on with the task. Maps a situation to the
-  loom plane and op that fits — code index, tracker record, documents,
-  records, working memory, offload, the entity graph, runs, decisions,
-  procedures, duplicates, conflicts, bisect — and says what to do about each
-  hint code. NOT for deciding the shape of one write (loom-memory), NOT for
-  grep-vs-code.* in an indexed repo (loom-code), NOT for reworking a
-  namespace that already holds the wrong shape (loom-optimize).
-disable-model-invocation: true
+  Use when unsure which Loom operation serves documents, issue history,
+  queued work or typed records, or what Loom can do. A hint naming its op
+  needs no skill.
 ---
 
 # loom-mentor — the store's advice, and where each plane lives
 
 Loom has a few hundred operations; your tool list shows the ones a coding
 session uses most. The mentor reads what your agent called this week and
-names the plane it is not using: a `hint` on a tool result, a `Loom mentor`
-line in the session primer. Read a hint once, act on it once; the same code
-is not shown again this session.
+names the plane it is not using: a `hint` on a tool result, an `X-Loom-Hint`
+header, a `Loom mentor` line in the session primer. Read a hint once, act on
+it once; the same code is not shown again this session. A hint that already
+names the op to call needs nothing from here: call it or carry on.
 
-This skill routes. The destination skill owns the detail: the shape of a
-write is `loom-memory`, code questions are `loom-code`, reworking stored
-rows is `loom-optimize`.
+This skill routes a situation to the plane and op that fits: code index,
+tracker record, documents, records, working memory, offload, the entity
+graph, runs, decisions, procedures, duplicates, conflicts, bisect. The
+destination skill owns the detail: the shape of a write is `loom-memory`,
+code questions are `loom-code`, reworking stored rows is `loom-optimize`.
+
+Use the relevant available capability without waiting for a hint. Prefer a
+fitting listed tool directly; reuse sufficient context and skip unnecessary
+lookups. Writes require the user's intent and permission.
 
 ## Calling an op your tool list does not show
 
 A listed op is the tool `loom_<op with dots as underscores>`
-(`tracker.similar` → `loom_tracker_similar`). An op that is not in your
-tool list runs through `loom_op {op: "tracker.similar", arguments: {…}}`;
+(`tracker.similar` → `loom_tracker_similar`). An op that is not in your tool
+list runs through `loom_op {op: "tracker.similar", arguments: {…}}`;
 `loom_op {op: "help", query: "<words>"}` lists matching ops and their
 arguments. Your host can only call tools it was shown, so never call an
 unlisted `loom_*` name directly. The tracker tools are listed when the MCP
-entry mounts `/mcp?toolset=coding+tracker` (the plugin's `toolset` option),
-or a second entry mounts `/mcp?toolset=tracker`.
+entry mounts `/mcp?toolset=coding+tracker` (in Claude Code, the complete
+`server_url` option ends in
+`/mcp?toolset=coding+tracker&schema_profile=plugin`), or a second entry
+mounts `/mcp?toolset=tracker`.
 
 ## The planes a hint points at
 
 | Situation | Op |
 |---|---|
-| "has this crash / test failure / report been seen before" | `loom_tracker_duplicate_check` (listed: draft title + body → `duplicate_of` / `related` / `none`); `loom_tracker_similar`, `tracker.flaky`, `tracker.test_signal` (listed on `coding+tracker`, else through `loom_op`) |
+| "has this crash / test failure / report been seen before" | `tracker.duplicate_check` (draft title + body → `duplicate_of` / `related` / `none`); `loom_tracker_similar`, `tracker.flaky`, `tracker.test_signal` (listed on `coding+tracker`, else through `loom_op`) |
 | which PR broke a behaviour between two versions | `loom_code_bisect_candidates` (symbols or paths, `good_version`, `bad_version`) |
 | about to open a PR | `loom_code_pr_check` (title, body, paths, symbols, issues) |
 | is it safe to change X | `loom_code_impact` |
 | a document, runbook or report over ~2 KB | `knowledge.upsert` + one pointer row (`loom-memory`) |
 | a table of facts with identity (PRs, alerts, services) | `memory_schema.register` once, then `memory.record.write` |
-| your plan, a lease, "where was I" | `loom_working_memory_set` |
+| inspect queued agent work | `task.list`, then `task.get` for a known task; change work only when requested |
+| your plan, a lease, "where was I" | `working_memory.set` |
 | a 3,000-line log or diff to park | `context.offload`, then `context.fetch` |
 
 Tracker ops take the tracker namespace, or the repository's code namespace

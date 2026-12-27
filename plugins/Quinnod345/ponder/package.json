@@ -1,6 +1,6 @@
 {
   "name": "@quinnod345/ponder",
-  "version": "1.1.2",
+  "version": "1.2.0",
   "description": "Convergent deliberation loop for coding agents - multi-pass, coverage-gated, append-only ledger review and planning.",
   "type": "module",
   "license": "MIT",
@@ -18,17 +18,12 @@
   },
   "files": [
     "bin",
-    "lib",
-    "lenses",
-    "skill",
     "skills",
     "rules",
     "hooks",
-    "oca",
     ".claude-plugin",
     ".codex-plugin",
     ".cursor-plugin",
-    "claude-mod.json",
     "gemini-extension.json",
     "action.yml",
     "install.sh",
@@ -53,6 +48,6 @@
     "openclaw"
   ],
   "engines": {
-    "node": ">=18"
+    "node": ">=20"
   }
 }

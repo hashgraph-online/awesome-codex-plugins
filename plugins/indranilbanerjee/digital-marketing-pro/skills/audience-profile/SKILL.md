@@ -2,6 +2,7 @@
 name: audience-profile
 description: "Profile 2-4 buyer personas as narrative documents: drivers, objections, journey. \"create a buyer persona\""
 argument-hint: "[audience-segment]"
+effort: medium
 ---
 
 # /digital-marketing-pro:audience-profile

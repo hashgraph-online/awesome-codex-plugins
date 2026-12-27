@@ -1,0 +1,24 @@
+{
+  "name": "vomo",
+  "version": "0.1.0",
+  "description": "Search and read your VOMO meeting notes and original transcripts.",
+  "author": {
+    "name": "EverGrow Tech Inc.",
+    "email": "support@vomo.ai",
+    "url": "https://vomo.ai"
+  },
+  "homepage": "https://vomo.ai/cli",
+  "keywords": [
+    "meeting notes",
+    "transcripts",
+    "productivity"
+  ],
+  "repository": "https://github.com/Vomo-ai/vomo-connector",
+  "license": "MIT",
+  "interface": {
+    "displayName": "VOMO",
+    "shortDescription": "Search and read your VOMO meeting notes and transcripts.",
+    "composerIcon": "./assets/icon.png"
+  },
+  "mcpServers": "./mcp.json"
+}

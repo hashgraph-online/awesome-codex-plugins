@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="13 23 295 295" role="img" aria-labelledby="title">
+<title id="title">CocoMem coconut astronaut with a ringed planet and stars</title>
+<defs>
+  <linearGradient id="visor" x2=".85" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#d4f0e9"/><stop offset=".55" stop-color="#a9d6db"/><stop offset="1" stop-color="#7497ac"/></linearGradient>
+  <linearGradient id="husk" x1="0" y1="0" x2=".65" y2="1"><stop stop-color="#da803c"/><stop offset=".6" stop-color="#b95630"/><stop offset="1" stop-color="#803222"/></linearGradient>
+  <radialGradient id="face"><stop stop-color="#f1b573"/><stop offset="1" stop-color="#df9757"/></radialGradient>
+  <clipPath id="dome"><path d="M48 180C40 122 84 54 146 49c65-7 122 44 129 113l-3 23c-15 22-61 40-115 39-48 0-88-17-109-44Z"/></clipPath>
+</defs>
+<g stroke-linecap="round" stroke-linejoin="round">
+  <g fill="#ffd268" stroke="#eab759" stroke-width="1.5"><path d="m45 59 3.8 8 8.7 1.4-6.2 6.1 1.6 8.9-8-4.2-7.8 4 1.7-8.8-6.1-6.3 8.7-1.1Z"/><path d="m41 236 2.8 5.6 6.1.9-4.4 4.4 1 6.1-5.5-2.8-5.5 2.8 1.1-6.2-4.4-4.3 6-.9Z"/></g>
+  <g transform="rotate(18 274 65)" stroke="#34212c" stroke-width="2.8"><ellipse cx="274" cy="65" rx="26" ry="8" fill="#f3bb73"/><circle cx="274" cy="64" r="15" fill="#72c4d2"/><path d="M264 56q5-5 11-4" fill="none" stroke="#c9f0e8" stroke-width="3"/><path d="M249 63q15 12 50 5-9 10-29 6-16-3-21-11Z" fill="#fac681"/></g>
+  <circle cx="274" cy="269" r="15" fill="#fe9b6c" stroke="#32202a" stroke-width="3.4"/><path d="m264 268 7-4m4 9 7-3" stroke="#d76851" stroke-width="4.5"/>
+  <path d="m66 278 5 7-5 7-6-7Z" fill="#b9d9df"/><circle cx="77" cy="49" r="3" fill="#f4d28c"/>
+  <path d="M53 188c3 65 35 100 92 106 61 6 107-27 117-98Z" fill="url(#husk)" stroke="#2d1821" stroke-width="7"/>
+  <path d="M64 207c12 47 44 72 88 76 39 3 74-10 95-41-15 34-51 52-96 49-50-3-81-33-87-84Z" fill="#843823"/>
+  <path d="M95 222q8 35 31 46m23-41q-6 25 6 45m36-24-7 20m43-49-9 35" stroke="#833923" stroke-width="4.6" fill="none"/>
+  <g fill="#b6d1d0" stroke="#33212c" stroke-width="4.5"><path d="M50 133q-20 0-19 23t18 28Z"/><path d="M270 132q20-1 20 24t-18 27Z"/></g>
+  <g clip-path="url(#dome)"><path d="M38 39h245v193H38Z" fill="url(#visor)"/><path d="M190 51q72 42 74 132l17 6q7-106-91-138Z" fill="#7197ab" opacity=".72"/>
+  <path d="M50 202c9-62 39-101 90-108 61-10 106 23 126 105l-21 34H73Z" fill="#8d4a35" stroke="#372329" stroke-width="7"/>
+  <path d="M151 94q-19-17-10-23 10-9 24 21Z" fill="#765854" stroke="#3e2c35" stroke-width="5.8"/>
+  <path d="M71 152c9-29 44-54 79-55 40-3 72 15 91 47 15 29-6 58-34 69-33 13-77 10-104-4-23-12-38-33-32-57Z" fill="#ffeac1"/>
+  <path d="M83 152c11-26 37-45 69-48 35-3 66 12 81 40 13 23-4 46-28 57-26 12-66 11-92-1-22-11-35-29-30-48Z" fill="url(#face)"/>
+  <g fill="#f48275"><ellipse cx="108" cy="177" rx="13" ry="8"/><ellipse cx="211" cy="177" rx="13" ry="8"/></g>
+  <g fill="#3a1c24" stroke="#301922" stroke-width="1.7"><circle cx="120" cy="153" r="14.3"/><circle cx="199" cy="153" r="14.3"/></g>
+  <g fill="#fff6df"><circle cx="116" cy="148" r="4.7"/><circle cx="195" cy="148" r="4.7"/></g>
+  <path d="M149 162c3 10 15 12 21 0" fill="none" stroke="#391c21" stroke-width="5.4"/>
+  <g fill="#f9fffc"><ellipse cx="103" cy="86" rx="17" ry="6.5" transform="rotate(-39 103 86)"/><ellipse cx="81" cy="107" rx="5.4" ry="3.3" transform="rotate(-50 81 107)"/><circle cx="128" cy="71" r="4"/></g></g>
+  <path d="M48 180C40 122 84 54 146 49c65-7 122 44 129 113l-3 23c-15 22-61 40-115 39-48 0-88-17-109-44Z" fill="none" stroke="#2f1e28" stroke-width="5"/>
+  <path d="M48 178c32 34 73 44 114 43 49 0 88-14 111-41l-3 13c-25 27-63 40-112 41-49 0-85-15-107-40Z" fill="#a9b7c0" stroke="#301e27" stroke-width="4.6"/>
+</g></svg>

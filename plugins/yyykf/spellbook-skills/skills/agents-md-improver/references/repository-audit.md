@@ -6,10 +6,10 @@ Use this mode when the user asks whether AGENTS.md-style project instructions ar
 
 Scan only as deeply as needed to compare instruction files with repository truth. Prefer targeted reads over broad file dumps.
 
-- Instruction files: `AGENTS.md`, nested `AGENTS.md`, `CLAUDE.md`, `.claude.local.md`, and any file imported by an instruction wrapper.
+- Instruction files: `AGENTS.md`, nested `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.claude.local.md`, and any file imported by an instruction wrapper.
 - Repository manifests: `package.json`, `pyproject.toml`, `pom.xml`, `build.gradle`, `go.mod`, `Cargo.toml`, `.version-bump.json`, and similar files when present.
 - Build, test, and release entrypoints: `Makefile`, `justfile`, `scripts/`, CI workflows, package scripts, and documented release scripts.
-- Agent/plugin manifests: `.codex-plugin/`, `.claude-plugin/`, `.agents/plugins/`, root `agents/`, and plugin marketplace metadata.
+- Agent/plugin manifests: `.codex-plugin/`, `.claude-plugin/`, `.antigravity-plugin/`, `.agents/plugins/`, `package.json`, `rules/`, and plugin marketplace metadata.
 - User-facing docs: `README.md`, localized README files, and docs that describe install, usage, architecture, release, or workflow.
 - Git state: `git status -sb` and current diffs for instruction-relevant files.
 

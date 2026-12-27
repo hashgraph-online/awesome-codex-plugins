@@ -3,6 +3,7 @@ name: publish-blog
 description: "Publish a blog post to WordPress or Webflow with SEO metadata, approval-gated. \"publish this post to WordPress\""
 disable-model-invocation: true
 argument-hint: "[--platform=wordpress|webflow]"
+effort: medium
 ---
 
 # /digital-marketing-pro:publish-blog

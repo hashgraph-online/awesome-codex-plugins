@@ -15,11 +15,25 @@ nf-test is the standard test framework for Nextflow. nf-core requires nf-test co
 
 ## Setup
 
-```bash
-# install (one of)
-conda install -c bioconda nf-test
-curl -fsSL https://get.nf-test.com | bash
+conda/bioconda is the primary install path:
 
+```bash
+conda install -c bioconda nf-test
+```
+
+If conda is not available, download the installer and inspect it — never pipe the download directly
+into a shell. The agent must not execute the downloaded file itself; ask the user to review it and
+run it themselves:
+
+```bash
+curl -fsSL -o get-nf-test.sh https://get.nf-test.com
+sha256sum get-nf-test.sh   # Linux; on macOS use: shasum -a 256 get-nf-test.sh
+less get-nf-test.sh        # read it before running anything
+```
+
+Hand the reviewed file and its recorded hash to the user and ask them to run it themselves.
+
+```bash
 nf-test init        # creates nf-test.config + tests/ scaffolding in a project
 ```
 

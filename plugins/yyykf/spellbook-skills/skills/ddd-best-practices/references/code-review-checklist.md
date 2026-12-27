@@ -5,6 +5,7 @@
 - [ ] 当前模块数量与项目复杂度匹配，没有为了对齐参考项目而机械补 `application / api / querys`
 - [ ] `app` 只承载启动、配置、装配，不包含业务逻辑
 - [ ] 如果已引入 `application`，它负责用例编排，而不是承载技术实现细节
+- [ ] 核心 DDD 语义包（entity / valobj / aggregate / repository / port）有 `package-info.java` 说明职责与命名约定（模板见 project-structure.md）；保留的空骨架包写明“何时启用、由谁实现”
 
 ## 依赖方向
 
@@ -18,8 +19,9 @@
 
 - [ ] `domain` 层无 Spring 组件注解（`@Service/@Component/@Repository/@Configuration`）
 - [ ] `domain` 层无 MyBatis 注解（`@Mapper/@Select` 等）
-- [ ] `domain` 层无 Redis / MQ / HTTP 客户端直接调用代码
+- [ ] `domain` 层无 Redis / MQ / HTTP 客户端直接调用代码（纯 JDK 进程内缓存可豁免，分档见 boundary-smells.md §1）
 - [ ] 领域服务通过构造函数依赖仓储/Port 接口，而不是实现类
+- [ ] 领域代码中出现的框架类型属于“领域语言型”而非“技术设施型客户端”（判断标准见 project-structure.md「哪些框架可以进 domain」），且客户端的构造与装配仍在 app / infrastructure
 
 ## 领域模型设计
 
@@ -38,13 +40,21 @@
 - [ ] Port 接口返回领域对象或领域导向结果，而不是外部 DTO / SDK 对象
 - [ ] DTO / PO → 领域对象的转换在 Adapter / Repository 实现中完成
 - [ ] 简单同构映射可使用 MapStruct；复杂语义映射优先手写
+- [ ] 敏感字段（密码/密钥/PII）的加解密收敛在仓储实现的 `toPO / toEntity` 中，未散落到 service / trigger；有幂等判断防双重加密
 
 ## Trigger / Application 层
 
 - [ ] Controller / Listener / Job 只做参数接收、基础校验、对象转换、调用应用/领域服务、封装响应
-- [ ] Trigger 层没有直接注入 Repository / Mapper 的情况
+- [ ] Trigger 层没有直接注入 Repository / Mapper 的情况（显式声明并隔离的管理直通道除外，判据见 layering-decision-matrix.md「分级投入」）
 - [ ] 触发层没有直接操作 PO、缓存客户端、外部 HTTP 客户端
 - [ ] 若一个入口要协调多个领域动作，优先收敛到 `application` 或领域服务，而不是继续堆在 Trigger
+- [ ] SSE / 流式接口：业务异常转流内 `error` 事件、异步执行用装配好的线程池、断连联动取消（模板见 code-templates.md「SSE 流式 Controller」）
+
+## 事务边界
+
+- [ ] 跨多个 DAO / 表的写操作有明确事务包裹（多写方法无事务是 boundary-smells.md §10 级别的问题）
+- [ ] 事务注解位置与一致性单元匹配：单聚合多表写在仓储实现方法上，跨聚合编排在 `application` 用例方法上；`domain` 与 Controller 上不出现 `@Transactional`
+- [ ] 仓储写方法与上层用例事务没有双层嵌套自带事务；确需独立提交的用 `REQUIRES_NEW` 并注明理由
 
 ## 领域事件
 

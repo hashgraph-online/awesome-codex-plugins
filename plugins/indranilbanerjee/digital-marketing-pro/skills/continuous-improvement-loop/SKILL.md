@@ -3,8 +3,10 @@ name: continuous-improvement-loop
 description: "Run the Part 12 continuous improvement loop into a quarterly brief for leadership. \"produce the quarterly improvement brief\""
 user-invocable: true
 allowed-tools: Read Write Edit Glob Grep Bash(python "${CLAUDE_PLUGIN_ROOT}/scripts/recommendation-tracker.py" *) Bash(python3 "${CLAUDE_PLUGIN_ROOT}/scripts/recommendation-tracker.py" *)
-engagement-part: "12"
-view-preference: both
+metadata:
+  engagement-part: "12"
+  view-preference: both
+effort: high
 ---
 
 # /digital-marketing-pro:continuous-improvement-loop — Part 12 Continuous Loop

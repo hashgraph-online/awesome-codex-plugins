@@ -1,16 +1,16 @@
 # Hypercore Agent Skills
 
 <p align="center">
-  <img src="assets/readme/hypercore-agent-skills.webp" alt="Hypercore Agent Skills — Build once. Run anywhere." width="100%">
+  <img src="assets/readme/hypercore-agent-skills.webp" alt="코드베이스 분석부터 릴리스까지, 에이전트가 읽는 Hypercore 스킬 파일 묶음과 앞표지의 SKILL.md" width="100%">
 </p>
 
-> Claude Code · Codex · Cursor · Antigravity에서 그대로 쓰는 한국어 우선 AI 에이전트 스킬 모음.
+> 파일을 읽는 AI 에이전트에서 사용할 수 있는 한국어 우선 스킬 모음입니다.
 
-Hypercore는 코드베이스 분석부터 릴리스까지의 반복 작업을 한 번에 줄여주는 37개 스킬을 한 패키지로 제공합니다. 각 스킬은 트리거, 워크플로, 검증 게이트가 명시되어 있어 어떤 CLI에서 호출해도 같은 의도로 동작합니다.
+Hypercore는 코드베이스 분석부터 릴리스까지의 반복 작업을 한 번에 줄여주는 41개 스킬을 한 패키지로 제공합니다. 각 스킬은 트리거, 워크플로, 검증 게이트가 명시되어 있어 어떤 CLI에서 호출해도 같은 의도로 동작합니다.
 
-- **설치 경로 두 가지**: 모든 런타임은 `npx skills`, Claude Code는 마켓플레이스 플러그인으로도 설치합니다. 한 환경에는 한 경로만 씁니다([선택 기준](#claude-code-플러그인-마켓플레이스)).
-- **다중 CLI**: Claude Code, Codex, Cursor, Antigravity에서 동일하게 사용.
-- **한국어 우선**: 모든 스킬에 한국어 사양이 정렬되어 있으며 영어 원본도 함께 유지.
+- **설치 경로**: 설치 도구가 지원하는 에이전트는 `npx skills`로 설치합니다. Claude Code와 Cursor의 플러그인도 같은 스킬 폴더를 사용합니다.
+- **파일로 직접 실행**: 전용 스킬 명령이 없는 에이전트에는 사용할 스킬의 `SKILL.md` 경로를 알려줍니다.
+- **한국어 우선**: 스킬이 만드는 사용자용 결과물은 기본적으로 한국어이며, 스킬 자체는 영어 정본 한 벌로 유지합니다.
 - **검증 가능한 결과물**: 각 스킬은 evidence/validation/stop-condition 계약을 따라 결과를 남깁니다.
 
 [Vercel Skills](https://github.com/vercel-labs/skills) 구조 위에 만들어졌습니다.
@@ -23,18 +23,21 @@ omp, Horon, jcode는 `npx skills`의 agent 대상 표에 없어 `-a omp`처럼 �
 
 | 런타임 | 설치 예시 | 비고 |
 |---|---|---|
-| Claude Code | `npx skills add alpoxdev/hypercore -a claude-code -g` | `-g` 생략 시 프로젝트 설치. 스킬 이름은 `/hyper-git` |
+| Antigravity (`agy`) | `npx skills add alpoxdev/hypercore -a antigravity-cli -g` | 전역은 `~/.gemini/config/skills`, `-g` 생략 시 프로젝트 `.agents/skills`에 설치(`-a antigravity`도 같은 경로 사용, `skills@1.9.0` 실측 확인) |
+| Claude Code | `npx skills add alpoxdev/hypercore -a claude-code -g` | 전역은 `~/.claude/skills`, `-g` 생략 시 프로젝트 `.claude/skills`에 설치. 스킬 이름은 `/hyper-git` |
 | Claude Code (플러그인) | `claude plugin marketplace add alpoxdev/hypercore` → `claude plugin install hypercore@alpoxdev` | 위와 택일. 스킬 이름은 `/hypercore:hyper-git` |
 | Codex CLI | `npx skills add alpoxdev/hypercore -a codex -g` | project/global 모두 `.agents/skills` canonical 경로 사용 |
 | Cursor | `npx skills add alpoxdev/hypercore -a cursor -g` | `npx skills` 표준 대상 |
 | Cursor (플러그인) | 팀 marketplace: Dashboard → Plugins & MCPs → Add Marketplace → Import from Repo에 `https://github.com/alpoxdev/hypercore` 입력. 로컬 시험: 저장소를 `~/.cursor/plugins/local/hypercore`에 복사한 뒤 Developer: Reload Window | 위와 택일. 팀 marketplace는 Teams·Enterprise 요금제 전용. 로컬 폴더는 심링크가 아니라 복사본이어야 함(바깥을 가리키는 심링크는 건너뜀). Cursor Marketplace 공개 등록은 별도 심사 |
-| omp | `npx skills add alpoxdev/hypercore -a codex` | `npx skills` 대상 표에 없어 `-a omp`는 `Invalid agents: omp`로 실패합니다. 프로젝트 `.agents/skills`에 설치하면 omp가 읽습니다(2026-11-10 omp 1대에서 프로젝트 사본 로딩 확인) |
+| omp | `npx skills add alpoxdev/hypercore -a codex` | `npx skills` 대상 표에 없어 `-a omp`는 `Invalid agents: omp`로 실패합니다. 프로젝트 `.agents/skills`에 설치하면 omp가 읽고(2026-11-10 프로젝트 사본 로딩 확인), 사용자 전역 경로는 `~/.omp/agent/skills`입니다 |
 | Horon | `npx skills add alpoxdev/hypercore -a codex` | omp와 같은 이유로 `-a codex`를 씁니다. 프로젝트 `.agents/skills` 사본을 Horon이 읽는 것을 확인했습니다(2026-11-10) |
 | pi | `npx skills add alpoxdev/hypercore -a pi` | `npx skills` 표준 대상. 프로젝트 `.agents/skills`에 설치 |
 | jcode | `npx skills add alpoxdev/hypercore -a codex` | omp·Horon과 같은 프로젝트 `.agents/skills` 경로. jcode의 로딩은 이 기기에 없어 미확인(`not_run`) |
-| 기타 | `npx skills add alpoxdev/hypercore -g` | CLI가 지원하는 agent에 한함 |
+| 기타 | 설치 도구가 지원하면 `npx skills add alpoxdev/hypercore`, 그 밖에는 스킬 폴더의 `SKILL.md`를 직접 엽니다. | 파일로 실행할 때는 `rules/`, `references/`, `assets/` 등 스킬 폴더 전체가 필요합니다. 환경별 도구 대응표는 [`skills/hyper/references/runtime-tool-map.md`](skills/hyper/references/runtime-tool-map.md)를 참고합니다. |
 
 스킬별 실행 호환은 아래 [스킬 카탈로그](#스킬-카탈로그)의 **호환** 컬럼 또는 각 `SKILL.md`의 `compatibility` 필드에서 확인합니다.
+
+스킬을 자동으로 찾지 못하는 환경에서는 `skills/<이름>/SKILL.md`를 열고 본문이 지정하는 시점에 상대 링크를 따라갑니다. 스킬 폴더를 별도로 설치했다면 그 폴더의 `SKILL.md`에서 시작합니다. 예를 들어 `bash scripts/…`가 번들 스크립트를 가리키면 설치된 스킬 폴더에서 스크립트의 전체 경로를 구하고, 작업 대상 프로젝트에서 `bash "<스크립트 전체 경로>"`로 실행합니다. 브라우저나 독립 검토가 필요한 작업은 각 스킬의 `compatibility`와 검증 절차를 따릅니다.
 
 ## Claude Code 플러그인 (마켓플레이스)
 
@@ -43,7 +46,7 @@ omp, Horon, jcode는 `npx skills`의 agent 대상 표에 없어 `-a omp`처럼 �
 ```bash
 claude plugin marketplace add alpoxdev/hypercore
 claude plugin install hypercore@alpoxdev            # 기본 scope는 user. 프로젝트에 고정하려면 --scope project
-claude plugin details hypercore                     # Skills (37) 확인
+claude plugin details hypercore                     # Skills (41) 확인
 claude plugin update hypercore@alpoxdev
 claude plugin uninstall hypercore@alpoxdev
 claude plugin marketplace remove alpoxdev           # 마켓플레이스와 그 플러그인을 함께 제거
@@ -65,7 +68,7 @@ claude plugin marketplace remove alpoxdev           # 마켓플레이스와 그 
 |---|---|
 | Claude Code만 쓰고 버전 단위 업데이트·제거를 `claude plugin`으로 관리하고 싶다 | 플러그인 |
 | Codex, Cursor, Antigravity도 함께 쓰거나 같은 설치를 여러 agent에 맞추고 싶다 | `npx skills` |
-| 스킬 일부만 고르거나(`--skill hyper-git`) 프로젝트마다 다르게 설치하고 싶다 | `npx skills` (플러그인은 스킬 37개를 통째로 설치) |
+| 스킬 일부만 고르거나(`--skill hyper-git`) 프로젝트마다 다르게 설치하고 싶다 | `npx skills` (플러그인은 스킬 41개를 통째로 설치) |
 | 스킬을 `/hyper-git`처럼 접두어 없이 부르고 싶다 | `npx skills` |
 
 한 경로에서 다른 경로로 옮길 때는 먼저 기존 설치를 제거합니다. `npx skills`에서 플러그인으로 옮기려면 아래 [설치 및 수명주기](#설치-및-수명주기)의 `remove`로 hypercore 스킬을 지운 뒤 위 플러그인 명령을 실행합니다. 플러그인에서 `npx skills`로 옮기려면 `claude plugin uninstall hypercore@alpoxdev`를 실행한 뒤 아래 설치 절차를 따릅니다.
@@ -141,6 +144,7 @@ cp -R hypercore/skills/hyper-git your-project/.claude/skills/
 /hyper-documentation  # README·AGENTS.md·런북·규칙 팩·재사용 프롬프트 중 요청한 문서를 골라 생성/리팩터 (CLAUDE.md는 만들지 않음)
 /hyper "<작업>"         # 상황에 맞는 hyper 스킬 체인(리서치·아키텍처·계획·실행 등)을 골라 처음부터 끝까지 실행
 /hyper-research "<주제>"  # 출처가 있는 다중 소스 리서치 보고서
+/hyper-aso "<앱>"       # App Store·Google Play 등록정보 ASO 감사, 출시 전 셋업 계획, 점수 개선 루프(키워드·스크린샷·현지화·평점·정책 위험·웹-앱 연결)
 /hyper-plan "<작업>"    # 결정이 끝난 작업 계획을 쓰고 기본으로 hyper-execute까지 이어서 실행
 /hyper-debate "<작업>"  # 대립형 계획을 명시적으로 요청했을 때만 다섯 관점·세 라운드 토론 뒤 승인 한 번으로 계획 작성
 /hyper-execute <slug>  # .hyper/plans 계획을 웨이브별 worktree에서 검증하며 실행
@@ -151,6 +155,7 @@ cp -R hypercore/skills/hyper-git your-project/.claude/skills/
 /hyper-design "<작업>"   # AI 티 없는 화면 디자인·리디자인·연출 화면(mockup)과 generic 패턴 점검·정리를 정석 수치와 독립 검토로 검증
 /hyper-browsing "<대상>"  # 403·WAF·챌린지·JavaScript·사라진 페이지처럼 평범한 요청으로 안 열리는 페이지 내용을 단계 사다리로 가져오고 출처·종료 상태까지 기록
 /hyper-frontend "<작업>" # 웹 프런트엔드 구현·수정·레퍼런스 맞춤·브라우저 점검을 스크롤 소유권, 상태 매트릭스, 렌더링 증거 라벨로 검증
+/hyper-uiux-design "<화면>" # 앱·웹 화면을 코드 전에 시안 이미지로 먼저: 공개 UI 레퍼런스 패턴 요약→토큰 확정→완성 콘텐츠 작성→화면당 시안 1장 생성·검토·재생성 상한→승인 뒤 인계 메모
 /hyper-prd "<아이디어>"  # 웹·iOS·Android·데스크톱 PRD를 `prd.md` 한 파일로, 규모별 질문 상한과 테스트 가능한 요구사항까지
 /hyper-report "<대상>"  # 보고서를 Markdown 정본에서 HTML·PDF·쪽별 PNG/JPG·DOCX로 렌더하고 쪽 나눔·넘침·그림 잘림을 측정
 /hyper-deploy "<작업>"   # Railway·Cloudflare·Docker·Compose·VPS 배포 전 점검·첫 설정·배포·설정 변경·실패 진단과 수정을 플랫폼 최종 상태로 검증
@@ -164,11 +169,14 @@ cp -R hypercore/skills/hyper-git your-project/.claude/skills/
 /hyper-pdf "<작업>"     # PDF를 텍스트·표·이미지·양식 필드·메타데이터로 읽고, HTML이나 JSON 스펙에서 한국어 계약서·청구서·보고서를 만들고, 병합·분할·회전·워터마크·암호화·OCR·접근성 태그를 검사까지
 /hyper-loop "<목표들>"  # 서로 의존하는 여러 목표를 기준별 증거와 작업 트리 지문으로 묶어 끝까지 실행, 코드가 바뀌면 증거를 stale로 표시하고 최종 게이트로 마감
 /hyper-debug "<실패>"    # 스택 트레이스·실패하는 테스트·크래시·가끔 실패하는 테스트를 재현하고 토글로 원인을 증명, 요청하면 최소 수정까지
+/hyper-tdd "5만 원 이상 무료 배송을 테스트부터 구현해줘"  # 기존 검사가 놓치는 경계 동작을 실패로 확인한 뒤 구현
 /hyper-review "<대상>"  # 지정한 diff·브랜치·PR·작업 트리를 리뷰하고 통과·실패·판정 불가로 판정. 기본은 파일을 고치지 않고, 수정까지 요청할 때만 블로커를 고침
 /hyper-cleanup "<작업>"  # 동작을 바꾸지 않고 코드·테스트·주석의 군더더기를 분류해 삭제·재사용·플랫폼·제자리 단순화 사다리로 정리하고, 지운 테스트마다 복원한 변이로 증명
 ```
 
 자연어로도 트리거됩니다 — 예: "이 프로젝트 README 다시 써줘"·"이 저장소에 맞는 AGENTS.md 만들어줘" → `hyper-documentation`, "방금 변경 사항 커밋하고 푸시"·"이슈 42로 워크트리 만들어줘"·"dev, main에 머지하고 푸시" → `hyper-git`.
+
+요구사항 인터뷰는 `/hyper-interview "주문 내역 CSV 내보내기"`처럼 스킬을 직접 지정합니다. Codex에서는 `$hyper-interview`, Claude Code 플러그인에서는 `/hypercore:hyper-interview`, omp에서는 `/skill:hyper-interview`로 호출합니다. 구현까지 하려면 호출할 때 그 범위를 함께 요청합니다.
 
 ## hyper 사용법
 
@@ -235,10 +243,16 @@ flowchart LR
 
 | 스킬 | 설명 | 호환 |
 |------|------|------|
-| `hyper-skill` | 유지보수하기 쉬운 Codex/AI 에이전트 스킬 생성 및 리팩터링 | All |
-| `hyper-documentation` | 요청한 산출물에 맞춰 다섯 모드 중 하나로 작업: `readme`(코드베이스 기반 README), `agents-md`(영어 `AGENTS.md` + 한국어 `AGENTS.ko.md`, `CLAUDE.md`는 만들지 않음), `prompt`(재사용 프롬프트·템플릿/팩·eval 픽스처), `docs`(AI가 읽기 좋은 문서·런북·룰 팩), `memory`(에이전트 메모리 파일: 색인·주제 파일 구조, 크기 예산, 저장 금지 항목, 갱신·만료·삭제 규칙) | All |
+| `hyper-skill` | 재사용할 에이전트 스킬을 만들거나 기존 스킬의 지침, 예제, 검증 절차를 정리합니다. | All |
+| `hyper-documentation` | 요청한 산출물에 맞춰 다섯 모드 중 하나로 작업: `readme`(코드베이스 기반 README), `agents-md`(`AGENTS.md`, 번역 미러나 `CLAUDE.md`는 만들지 않음), `prompt`(재사용 프롬프트·템플릿/팩·eval 픽스처), `docs`(AI가 읽기 좋은 문서·런북·룰 팩), `memory`(에이전트 메모리 파일: 색인·주제 파일 구조, 크기 예산, 저장 금지 항목, 갱신·만료·삭제 규칙) | All |
 | `hyper-prd` | 웹·iOS·Android·데스크톱 PRD를 `prd.md` 한 파일로 작성·갱신·검토 — 규모별 질문 상한, EARS 테스트 가능한 요구사항, 인수 시나리오, 핸드오프 블록 | All |
 | `hyper-report` | 완성된 문서로서의 보고서(브리핑·업무·리서치·제안·상태·분석·1쪽 요약)를 Markdown 정본 하나에서 HTML·인쇄 PDF·쪽별 PNG/JPG·DOCX·Markdown으로 렌더. 대상·결정을 먼저 고정하고 모든 수치와 주장을 출처에 묶으며, 표·그림이 독자를 위해 쓰일 때만 넣고 쪽 나눔·넘침·그림 잘림을 측정해 확인 | bash 3.2+ & awk; Chromium 계열 헤드리스 브라우저(HTML·PDF·PNG), `sips` 또는 ImageMagick(JPG), `textutil`(DOCX) |
+
+### 요구사항 인터뷰
+
+| 스킬 | 설명 | 호환 |
+|------|------|------|
+| `hyper-interview` | 직접 호출하면 코드와 문서를 먼저 읽고, 사람만 결정할 수 있는 요구사항을 한 번에 하나씩 묻습니다. 범위·제약·검증 기준을 담은 요약을 확인하고, 구현까지 요청받은 경우 이어서 진행합니다. | 대화형 에이전트 |
 
 ### 아키텍처 가드
 
@@ -280,17 +294,20 @@ flowchart LR
 | `hyper-browsing` | 평범한 요청으로 안 열리는 페이지의 내용을 tier 0 공식 엔드포인트 → 1 헤드리스 요청 격자 → 2 아카이브 사본 → 3 자체 브라우저 → 4 연결 브라우저 순서로 가져오고, HTTP 200을 성공으로 보지 않는 네 증명 층과 출처 표시(`live`·`api`·`reader`·`snapshot`·`rendered`)로 검증해 `.hyper/browsing/` 보고서에 시도 기록과 다이제스트를 남김. 로그인 벽·유료 벽·CAPTCHA 풀이·쿠키 복사·프록시는 사용자가 요청해도 경계를 보고 | curl 셸; jq·curl_cffi·yt-dlp·브라우저 자동화는 선택(없으면 해당 tier `skipped`) |
 | `hyper-feedback` | 사용자·고객사·기획자의 변경 요청(피드백, 불만, 티켓, 회의 메모, 문구)을 원자 항목으로 나누고, 복제본·로케일·다른 채널·테스트·문서까지 9개 영향 위치 점검표로 수정할 곳을 모두 찾아 바로 반영·검증. 해석이 크게 갈리거나 되돌릴 수 없는 변경일 때만 묻고, 스키마·라우트·API 계약처럼 직접 수정 범위를 넘는 항목은 `.hyper/feedback/`에 브리프로 남김 | All |
 | `hyper-debug` | 스택 트레이스·실패하는 테스트·크래시·잘못된 출력·가끔 실패하는 테스트를 가장 작은 재현부터 잡고, 서로 다른 축의 가설 2개 이상을 구별하는 관찰로 좁혀 원인을 토글(넣으면 실패, 빼면 통과)로 증명. 요청하면 빨강→초록 순서로 최소 수정, 넣었던 계측은 모두 제거. 재시도 래퍼·sleep 늘리기·격리·테스트 삭제는 금지 수정으로 막고 `.hyper/debug/` 기록 저장 | All |
+| `hyper-tdd` | AI가 테스트를 작성하기 전에 기대값의 근거와 기존 검사가 놓칠 결함을 확인합니다. 기능은 실패→통과→정리 순서로 구현하고, 테스트만 요청하면 구현을 보존합니다. | 프로젝트 테스트 실행기 |
 | `hyper-review` | 이미 있는 변경(diff·커밋 범위·브랜치·PR·작업 트리)을 리뷰하고 판정함. 리더가 실제 표면에서 QA 매트릭스를 채우고 독립 읽기 전용 리뷰어 한 명이 여덟 항목 루브릭·테스트 품질 게이트·냄새 트리거를 적용하며, 판정을 내용 정체성(`HEAD`+diff·미추적 파일 SHA-256)에 묶어 이후 변경을 stale로 표시. 기본은 파일을 고치지 않고, 명시적으로 요청할 때만 확인된 블로커를 수정. `.hyper/review/` 보고서 저장 | All |
 | `hyper-cleanup` | 이미 동작하는 코드의 동작 보존 정리. 아홉 가지 슬롭 분류와 분류별 KEEP 예외로 후보를 이름 붙이고, 삭제·재사용·플랫폼·제자리 단순화 사다리에 배치하며, 첫 수정 전에 기준 명령으로 동작을 잠그고, 지운 테스트나 합친 테스트마다 소스 변이를 넣어 판정한 뒤 SHA-256으로 바이트 동일 복원을 확인. `.hyper/cleanup/` 보고서를 `Result:` 줄로 마감 | bash 3.2+ & jq; 변이 증명은 `shasum` |
 | `hyper-design` | 새 화면 디자인, 기존 UI 리디자인, 히어로·데모용 연출 화면(mockup), AI형 generic 패턴 점검·정리를 디자인 브리프·생동감 다이얼→정석 수치(WCAG 2.2·플랫폼·KRDS)와 대비 계산→정적 검출기→독립 검토→증거 기반 납품 게이트 순서로 처리하고 `.hyper/design/`에 브리프와 보고서 저장 | Bash 3.2+ & jq 1.6+; browser optional |
 | `hyper-pptx` | JSON spec 하나로 .pptx를 만들고 슬라이드 PNG를 직접 본 뒤 전달. 표·차트·이미지·발표자 노트가 실제 OOXML 파트로 들어가고, 글자 넘침·캔버스 이탈을 렌더링 단계에서 잡음. 남의 덱은 먼저 읽고 글자·글꼴·슬라이드만 골라 고쳐 레이아웃·마스터·이미지를 건드리지 않음 | bash 3.2+ & jq & zip; Chromium 계열 브라우저(Playwright headless shell 등)는 미리보기·PNG·PDF·배치 검사용 |
 | `hyper-frontend` | 웹 프런트엔드 구현·수정·스크린샷·라이브 페이지 맞춤·실제 브라우저 점검. 스크롤 소유권 이름 붙이기→상태 매트릭스→모션 목적 지도와 reduced-motion→캡처 매트릭스에서 `static`·`rendered`·`not verified` 증거 라벨 순서로 처리하고 `.hyper/frontend/`에 보고서 저장. 시각 방향·감사는 `hyper-design` | 브라우저 optional |
+| `hyper-uiux-design` | 앱·웹 화면(모바일·태블릿·웹, 라이트·다크)을 구현 전에 시안 이미지로 먼저 확인. 공개 UI 레퍼런스(UIBowl, Mobbin 공개 페이지)를 로그인·대량 수집 없이 읽어 패턴만 자신의 말로 요약→토큰 확정→화면의 완성 콘텐츠(금액·건수·날짜·이름 전부, 막대·자리표시자 금지) 작성→화면당 브리프 1개를 `hyper-imagegen`으로 렌더→브리프 충실도·가독성·시각 품질·생성 이미지 티·접근성·세트 일관성 검토→화면당 브리프 3개 상한 안에서 재생성→승인 뒤 `.hyper/uiux-design/`에 인계 메모 저장. 글자 자리에 막대를 둔 와이어프레임은 불합격이고, 밀도·위계·강조색 배분을 화면 유형별 기준으로 판정. 시안 속 글자·숫자·로고는 증거일 뿐 코드에서 교체. 시각 방향·감사는 `hyper-design`, 코드는 `hyper-frontend` | Markdown only; 이미지 도구·웹 읽기 optional |
 
 ### 콘텐츠 · SEO
 
 | 스킬 | 설명 | 호환 |
 |------|------|------|
 | `hyper-seo` | SEO / AEO / GEO / LLMO 통합 감사와 최적화 리포트, 점수 개선 루프, 새 홈페이지 출시 세팅 계획(검색·AI 크롤러 정책·등록·측정) | All |
+| `hyper-aso` | App Store·Google Play 앱 스토어 최적화(ASO) 감사와 개선 리포트, 출시 전 스토어 등록정보 셋업 계획, 점수 개선 루프. 메타데이터·키워드(한국어 바이트 계산 포함)·스크린샷·현지화·평점·맞춤 페이지와 실험·품질 신호·정책 위험·웹-앱 연결을 공식 한도와 증거 등급으로 평가 | jq 1.6+(results.json 검사) |
 | `hyper-google-analytics` | GA4 점검·탑재·속성 설정·Data API 분석·수집 진단을 코드·실제 `/g/collect` 요청·속성 read-back으로 검증하고, 영구적인 필터·보존 변경은 승인 뒤에 두며 `.hyper/google-analytics/` 보고서까지 저장 | bash 3.2+ & curl; Data·Admin API는 `analytics.readonly`/`analytics.edit` 자격 증명 |
 | `hyper-google-tagmanager` | Google Tag Manager를 웹사이트에 탑재(현재 공식 스니펫, Next.js·Nuxt·Astro·SvelteKit·Vite·WordPress 등 프레임워크별 위치, SPA page_view, CSP nonce, 동의 기본값 순서)하고, 저장소·서버 응답 페이지·컨테이너 내보내기 JSON을 번들 스크립트 3개로 점검하며, dataLayer·태그·트리거·변수·이커머스·Consent Mode v2 설정, Preview·네트워크 요청으로 발화 검증, 중복 집계·동의 순서·빈 컨테이너 같은 오류 진단, 컨테이너 상태와 GA4 수신 데이터 분석까지 처리. 컨테이너 게시·삭제·권한·라이브 동의 변경은 명시 승인 후에만 실행하고 `.hyper/gtm/` 보고서 저장 | bash 3.2+ & jq 1.6+ & curl; 렌더링 검증은 브라우저 자동화, 컨테이너 API는 사용자가 준 자격 증명 |
 | `hyper-imagegen` | 관찰된 이미지 기능으로 이미지를 생성하고, 미지원 환경에서는 실행 가능한 프롬프트를 안전하게 저장 | Capability-based |
@@ -308,7 +325,7 @@ flowchart LR
 | `hyper-pdf` | PDF를 읽고·만들고·고치고·검증. 텍스트·표·이미지·양식 필드·메타데이터를 추출하고, HTML 경로(Chromium, CSS 그대로·구조 트리)와 JSON 스펙 경로(브라우저 없이 결정적 배치)로 한국어 계약서·청구서·보고서를 만들며, 병합·분할·회전·워터마크·스탬프·암호화·복호화·양식 채우기·평탄화·OCR을 처리. 글꼴 임베딩·언어 태그·Type3 대체·구조 트리·스캔 쪽을 `check`가 코드로 보고하고, 렌더한 쪽과 추출 텍스트로 눈과 글자를 함께 확인 | macOS 11+(PDFKit·CoreGraphics·CoreText·Vision), bash 3.2+; HTML 경로만 Chromium 계열 브라우저 1개 필요 |
 | `hyper-decision` | 글 대신 타입 판단(예/아니오 확률, 선택, 점수, 이미지 상자)을 돌려주는 decision API(TypeSafe Jev, OpenAI Decisions, Perplexity, Liquid, Cloudflare Clef, Vercel AI SDK·AI Gateway, OpenRouter, 범용 LLM 에뮬레이션)용 적합성 판정, 방언별 질문, 호출 코드, 요청 템플릿, 평가 계획, 라벨 전용 LLM 호출 감사, 경로 설정. 경로를 네 층으로 나눠 확률을 돌려주는지 밝히고 방언별 오프라인 요청 검사기로 확인 | bash 3.2+ · jq (선택); 네트워크와 API 키는 승인된 실호출에만 |
 
-총 37개 스킬. 기획·마케팅·비즈니스용 스킬(blog-maker, instagram-card-maker, korean-writer, storyboard-maker, tone-manner-maker)은 [Hypercore Business](https://github.com/alpoxdev/hypercore-business)로 옮겼습니다. 새 스킬은 `skills/<이름>/` 디렉터리를 추가하기만 하면 됩니다 — 자세한 형태는 [스킬 만들기](#스킬-만들기) 참고.
+총 41개 스킬. 기획·마케팅·비즈니스용 스킬(blog-maker, instagram-card-maker, korean-writer, storyboard-maker, tone-manner-maker)은 [Hypercore Business](https://github.com/alpoxdev/hypercore-business)로 옮겼습니다. 새 스킬은 `skills/<이름>/` 디렉터리를 추가하기만 하면 됩니다 — 자세한 형태는 [스킬 만들기](#스킬-만들기) 참고.
 
 ## 시나리오 예시
 
@@ -354,7 +371,7 @@ hypercore/
 ├── assets/                # 플러그인 아이콘, README 이미지 등 저장소 수준 정적 asset
 ├── instructions/          # 프로젝트 LLM 작업 베이스 (context/harness/loop/graph/mcp/sourcing/validation 등)
 ├── scripts/               # source/lifecycle/plugin manifest 검증 및 보조 스크립트
-└── skills/                # 37개 스킬의 단일 원본 (각 폴더에 SKILL.md / SKILL.ko.md)
+└── skills/                # 41개 스킬의 단일 원본 (각 폴더에 SKILL.md 정본)
 ```
 
 스킬 한 개의 표준 구조:
@@ -362,7 +379,6 @@ hypercore/
 ```text
 skills/<name>/
 ├── SKILL.md               # 영어 정본 — 트리거, 워크플로, 검증
-├── SKILL.ko.md            # 한국어 번역
 ├── rules/                 # 재사용 가능한 정책/체크리스트 (옵션)
 ├── references/            # 외부 도큐먼트, 스키마, 깊은 디테일 (옵션)
 ├── scripts/               # 결정적 실행 헬퍼 (옵션)
@@ -374,7 +390,7 @@ skills/<name>/
 직접 스킬을 만들고 싶다면:
 
 1. `/hyper-skill "<설명>"` — 빈 폴더부터 lean한 `SKILL.md`까지 한 번에.
-2. 영어 정본(`SKILL.md`) 옆에 한국어 번역(`SKILL.ko.md`)을 함께 유지하세요.
+2. 영어 정본(`SKILL.md`)과 필요한 보조 Markdown만 작성하고, 번역 미러는 만들지 않습니다.
 3. PR이 반영되면 `npx skills add alpoxdev/hypercore --list`로 저장소의 `skills/` 원격 source에서 발견되는지 확인합니다.
 
 세부 설계 가이드는 [`skills/hyper-skill/SKILL.md`](skills/hyper-skill/SKILL.md)와 [`instructions/`](instructions/)를 참고하세요.
@@ -383,7 +399,7 @@ skills/<name>/
 
 `instructions/` 폴더에는 모든 스킬이 따르는 공통 작업 원칙이 정리되어 있습니다.
 
-문서는 `skills/`와 동일하게 **이중 언어 쌍**으로 관리합니다 — `X.md`가 영어, `X.ko.md`가 한국어입니다. 한쪽만 고치면 안 되며, 두 파일은 같은 계약을 담아야 합니다.
+`instructions/` 문서는 `skills/`와 달리 **이중 언어 쌍**으로 관리합니다 — `X.md`가 영어, `X.ko.md`가 한국어입니다. 한쪽만 고치면 안 되며, 두 파일은 같은 계약을 담아야 합니다.
 
 | 영역 | 위치 | 목적 |
 |---|---|---|
@@ -439,7 +455,7 @@ PR 환영합니다. 작업 흐름:
 
 1. 이슈를 열거나 기존 이슈에 의도를 적습니다 (한국어/영어 모두 환영).
 2. 새 브랜치에서 변경 후 `hyper-git`으로 Conventional Commits를 생성합니다.
-3. 스킬 변경은 `SKILL.md`(영어 정본)와 `SKILL.ko.md`(한국어 번역)을 함께 갱신합니다.
+3. 스킬 변경은 `SKILL.md` 및 필요한 보조 Markdown의 영어 정본만 갱신합니다.
 4. 가능하면 `bash scripts/verify.sh` 검증 결과를 PR 본문에 첨부해 주세요.
 5. 큰 구조 변경은 [AGENTS.md](AGENTS.md)의 작업 원칙(작은 변경, 요청 범위 준수, 전역 환경 비의존)을 따릅니다.
 

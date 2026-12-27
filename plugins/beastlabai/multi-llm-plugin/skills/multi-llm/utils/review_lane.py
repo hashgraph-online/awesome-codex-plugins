@@ -8,7 +8,11 @@ the other (docs/development/review-results.md, "The shared review lane"):
 
 * :class:`ReviewLane`, the hooks a lane supplies where the lanes differ;
 * :func:`select_review_models` and :func:`open_round`, a fan-out's model
-  selection and the opening checkpoint of its round;
+  selection and the opening checkpoint of its round, and
+  :func:`check_cascade_stage`, the pre-flight of a cascade stage's hidden
+  ``--cascade-stage-file`` (review-plan and review-code);
+* :func:`preview_fanout`, the reviewer plan a ``--dry-run-subagents`` fan-out
+  prints in place of calling its reviewers;
 * :class:`SlotResult`, one model slot's outcome, the shape :func:`run_slot`
   returns and both fan-outs close over;
 * :func:`close_fanout`, what follows a fan-out up to grouping: each slot's
@@ -50,14 +54,17 @@ from pathlib import Path
 from typing import Any, Callable, Dict, List, Mapping, Optional, Protocol, Sequence, Tuple
 
 from . import cli_common
+from . import cascade_provenance as _cascade_provenance
 from .atomic_io import read_back_text
 from . import detach as _detach
 from . import held_folder as _held_folder
+from . import host_capabilities
 from . import interactive as _interactive
 from . import result_files as _result_files
 from . import review_round as _review_round
 from . import run_record as _run_record
 from . import run_registry as _run_registry
+from . import runner_selection
 from . import scope_policy as _sp
 from . import scope_round as _scope_round
 from . import status_file as _status_file
@@ -66,7 +73,8 @@ from . import unattended as _unattended
 from .json_extractor import generate_output_path
 from .progress_tracker import DEADLINE_ERROR, PhaseProgress
 from .provider_outcome import SALVAGE_TEXT_KEY
-from .llm_client import SALVAGE_FAILURE_KEY
+from .providers.base import SANDBOX_RUNG_UNSANDBOXED
+from .llm_client import SALVAGE_FAILURE_KEY, preview_dispatch, resolve_dispatch_target
 from .schema_validator import drop_non_record_entries
 from .state_manager import CURRENT_FORMAT_VERSION, load_groups_payload, save_groups_payload
 from .subagent_tasks import TaskFileError
@@ -105,7 +113,10 @@ class ReviewLane(Protocol):
       run's.
     * ``retry_command(*flags)``: the follow-up command a refusal or a failed
       run names, in the lane's spelling (review-code spells a commit review's
-      command in its commit mode).
+      command in its commit mode); a cascade stage's round (on record, or
+      named by *stage_file*, the run's hidden flag) names the stage's one
+      model (``cascade_provenance.retry_flags``), so the retry keeps the
+      round's ``cascade`` block.
     * ``save_slot(slot)``: write one slot's ``{model}.json`` (or the salvage
       request of a losing slot); ``False`` when the slot is a failure.
     * ``adopt_salvaged(model_spec, path)``: the repaired ``{model}.json`` an
@@ -135,7 +146,7 @@ class ReviewLane(Protocol):
     orchestrator_script: str
     reuse_checks_inputs: bool
 
-    def retry_command(self, *flags: str) -> str: ...
+    def retry_command(self, *flags: str, stage_file: Optional[str] = None) -> str: ...
 
     def round_follow_up(
         self, document: Mapping[str, Any], *, typed: bool = False,
@@ -508,6 +519,279 @@ def select_review_models(args: Any, *, mode: str, anchor: str) -> Tuple[List[str
     return model_specs, unattended
 
 
+# ---------------------------------------------------------------------------
+# A dry run's reviewer plan (--dry-run-subagents on a fan-out)
+# ---------------------------------------------------------------------------
+
+#: The prefix of every line a dry run prints, on the read half, the write
+#: half and the fan-out alike.
+DRY_RUN_PREFIX = "[dry-run-subagents]"
+
+#: What a reviewer plan's argv shows in place of the prompt: the real one is
+#: rendered per slot at dispatch time, from the plan or the diff.
+REVIEWER_PROMPT_PLACEHOLDER = "<reviewer prompt>"
+
+#: The ``kind`` a fan-out's ``subagent_dry_run.json`` records: its tasks are
+#: the reviewers, never materialized subagent tasks.
+REVIEWER_PLAN_KIND = "review_fanout"
+
+
+def fanout_dry_run(args: Any) -> bool:
+    """Whether this fan-out only previews its reviewers (``--dry-run-subagents``).
+
+    A dry run calls no model: the reviewers are model turns, and the flag
+    promises none (docs/development/review-results.md#a-dry-runs-reviewer-plan).
+    """
+    return bool(getattr(args, "dry_run_subagents", False))
+
+
+def _sandbox_words(verdict: Any) -> str:
+    """The slot's sandbox in words, never a ``[SANDBOX_*]`` marker: those name
+    a slot that ran, and the closing summaries count them."""
+
+    if verdict.refused:
+        return f"would be refused before dispatch: {verdict.reason}"
+    if not verdict.rung:
+        return "the adapter's own (no fallback rung)"
+    if verdict.rung == SANDBOX_RUNG_UNSANDBOXED:
+        return f"fallback rung `{verdict.rung}`: no sandbox at all (uncontained)"
+    if verdict.incidental:
+        return f"fallback rung `{verdict.rung}`: the plugin's own Landlock jail"
+    return f"fallback rung `{verdict.rung}` (contained)"
+
+
+def plan_reviewer_slots(
+    model_specs: Sequence[str],
+    *,
+    steps: "SlotSteps",
+    anchor: str,
+    project_root: Optional[str],
+    timeout: Optional[int],
+) -> List[Dict[str, Any]]:
+    """Each reviewer slot as the fan-out would dispatch it, nothing spawned but probes.
+
+    Per spec, the slot's own steps in their order: the provider and model
+    (``llm_client.resolve_dispatch_target``, the spawn's head), the slot
+    guard's sandbox gate (``SlotGuard.gate``, from the lane's *steps*, which
+    may run the adapter's model-free sandbox self-test, as a subagent dry run's
+    preflight does), then the command (``llm_client.preview_dispatch``, the
+    spawn's own build with a placeholder prompt, on the rung the gate chose).
+    *timeout* is the run's ``--timeout``, ``None`` for the provider's own.
+    Returns one record per slot, in roster order, for ``subagent_dry_run.json``.
+    """
+    slots: List[Dict[str, Any]] = []
+    for spec in model_specs:
+        target = resolve_dispatch_target(spec, timeout=timeout, anchor=anchor)
+        # An unknown or missing CLI is refused before the gate, so it costs no probe.
+        verdict = (
+            None if isinstance(target, dict)
+            else steps.slot_guard.gate(target.provider_name, project_root)
+        )
+        rung = (
+            steps.sandbox_fallback_kwargs(verdict)
+            if verdict is not None and not verdict.refused else {}
+        )
+        preview = preview_dispatch(
+            REVIEWER_PROMPT_PLACEHOLDER, spec, timeout=timeout, cwd=project_root,
+            anchor=anchor, **rung,
+        )
+        if verdict is not None and verdict.refused:
+            preview = replace(preview, refusal=verdict.reason)
+        record: Dict[str, Any] = {
+            "spec": spec,
+            "provider": preview.provider_name,
+            "model": preview.base_model,
+            "effort": preview.effort,
+            "timeout_s": preview.timeout,
+            "transport": preview.transport,
+            "executable": preview.executable,
+            "sandbox": None if verdict is None else {
+                "verdict": verdict.verdict, "rung": verdict.rung,
+                "incidental": bool(verdict.incidental),
+                "words": _sandbox_words(verdict),
+            },
+            "argv": preview.argv,
+            "would_dispatch": preview.refusal is None,
+        }
+        if preview.refusal is not None:
+            record["reason"] = preview.refusal
+        slots.append(record)
+    return slots
+
+
+def _subagent_runner(anchor: str) -> Dict[str, str]:
+    """The runner the round's subagent tasks would take under
+    ``--exec-subagents``, and the key and layer that supplied it: the
+    executor's own resolution (``runner_selection.resolve_task_runner_source``)
+    for a ``full``-tier task that names no model, which is what every
+    validation and salvage task is."""
+
+    try:
+        spec, key = runner_selection.resolve_task_runner_source(
+            {"task_id": "", "model_hint": "auto", "capability_tier": "full"},
+            anchor=anchor,
+        )
+    except Exception as exc:  # noqa: BLE001 - a preview reports, never raises
+        return {"spec": "", "key": f"unresolved: {exc}"}
+    return {"spec": spec, "key": key}
+
+
+def preview_fanout(
+    args: Any,
+    model_specs: Sequence[str],
+    *,
+    steps: "SlotSteps",
+    mode: str,
+    phase_dir: str,
+    anchor: str,
+    project_root: Optional[str],
+) -> int:
+    """``--dry-run-subagents`` on a review fan-out: print the reviewer plan and stop.
+
+    Called in the foreground, after model selection and the read-only
+    pre-flight and before the detach boundary, so a ``--detach`` launch
+    previews too and nothing past the boundary runs. It prints each slot
+    (:func:`plan_reviewer_slots`), the runner the round's subagent tasks would
+    take, and what ran and what did not; writes the same as
+    ``{phase}/subagent_dry_run.json`` (kind :data:`REVIEWER_PLAN_KIND`); and
+    returns exit 0. *steps* is the lane's :class:`SlotSteps` (its slot's
+    gate and rung kwargs). No reviewer runs, so there are no findings: the
+    validation tasks a real round builds from them cannot be previewed here
+    (docs/development/review-results.md#a-dry-runs-reviewer-plan).
+    """
+
+    host_id = host_capabilities.resolve_host_id(explicit=getattr(args, "host", None))
+    slots = plan_reviewer_slots(
+        model_specs, steps=steps, anchor=anchor, project_root=project_root,
+        timeout=getattr(args, "timeout", None) or None,
+    )
+    runner = _subagent_runner(anchor)
+    print("")
+    print(f"{DRY_RUN_PREFIX} {mode}: reviewer plan, {len(slots)} slot(s); host: {host_id}; "
+          f"cwd: {project_root or os.getcwd()}")
+    for index, slot in enumerate(slots, 1):
+        print(f"  {index}. {slot['spec']}")
+        print(f"     provider: {slot['provider']}  model: {slot['model']}  "
+              f"effort: {slot['effort'] or '(none: the CLI default)'}"
+              + (f"  timeout: {slot['timeout_s']}s" if slot["timeout_s"] else ""))
+        if slot["executable"]:
+            print(f"     runner: {slot['executable']} (the provider CLI this process "
+                  f"spawns, `generate` profile; not a host subagent)")
+        if slot["sandbox"] is not None:
+            print(f"     sandbox: {slot['sandbox']['words']}")
+        if slot["would_dispatch"]:
+            print(f"     argv: {' '.join(slot['argv'] or [])}")
+        else:
+            print(f"     would not dispatch: {slot.get('reason')}")
+    print(f"{DRY_RUN_PREFIX} subagent stages (validation, salvage) run under "
+          f"--exec-subagents on {runner['spec'] or '?'} ({runner['key']}); "
+          f"without it, on the host's own subagents.")
+    print(f"{DRY_RUN_PREFIX} nothing ran: no reviewer was called and nothing was "
+          f"recorded. A real run calls each slot above (a resumed round skips a "
+          f"slot whose result it already holds); its validation tasks are built "
+          f"from their findings, so they cannot be previewed before a review "
+          f"exists (after a review that left validation pending, "
+          f"`--reaggregate --dry-run-subagents` previews them).")
+
+    path = os.path.join(phase_dir, "subagent_dry_run.json")
+    try:
+        os.makedirs(phase_dir, exist_ok=True)
+        failure_capture._atomic_write_json(path, {
+            "dry_run_version": 1,
+            "kind": REVIEWER_PLAN_KIND,
+            "phase": mode,
+            "host": host_id,
+            "cwd": project_root,
+            "reviewers": slots,
+            "subagent_runner": runner,
+            "tasks": [],
+        })
+    except OSError as exc:  # the printed plan stands without its copy
+        print(f"Warning: could not write {path}: {exc}", file=sys.stderr)
+    else:
+        print(f"{DRY_RUN_PREFIX} {path}")
+        cli_common.record_artifact(path)
+    cli_common.record_notice(
+        f"Dry run: {len(slots)} reviewer slot(s) previewed; no model was called "
+        f"and nothing was recorded."
+    )
+    cli_common.record_next(None)
+    return 0
+
+
+def _cascade_stage_path(args: Any) -> Optional[str]:
+    """The manifest the hidden ``--cascade-stage-file`` names, or ``None``.
+
+    Only review-plan's and review-code's parsers declare the flag; every other
+    lane's namespace (review-tasks) has no such attribute and reads as none.
+    """
+    value = getattr(args, _cascade_provenance.FLAG_DEST, None)
+    return str(value) if value else None
+
+
+def _round_cascade_block(
+    phase_dir: str, given: Optional[Dict[str, Any]], *, rerun_all: bool,
+    models: Sequence[str],
+) -> Optional[Dict[str, Any]]:
+    """The ``cascade`` block a fan-out's round records, from the one on record.
+
+    ``cascade_provenance.next_block``'s three rules: the flag's block is
+    recorded (refused over a different stage's when the fan-out keeps
+    results); without the flag, a fan-out that resumes the stage's round
+    (no ``--rerun-all``, and *models*, the specs it requested, exactly the
+    block's one model) carries the recorded block over, and any other drops
+    it. The block on record is read, and its shape checked, only when it can
+    matter: a ``--rerun-all`` keeps none of the round on record. Raises
+    ``CascadeProvenanceError`` for a malformed block or a conflict.
+    """
+    previous = None if rerun_all else _cascade_provenance.read_block(phase_dir)
+    return _cascade_provenance.next_block(
+        previous, given, rerun_all=rerun_all, models=models,
+        where=_status_file.status_path(phase_dir),
+    )
+
+
+def check_cascade_stage(args: Any, *, phase_dir: str) -> None:
+    """Refuse a cascade stage's review whose provenance cannot hold, before it writes.
+
+    A review given the hidden ``--cascade-stage-file <manifest>`` (the
+    composite's step under ``--cascade`` writes it, always absolute; one typed
+    relative is read from the cwd) verifies every hash the manifest lists, and
+    checks that its round could record the block (:func:`_round_cascade_block`:
+    no other stage's results kept). Either failure stops the run at exit 3,
+    ``needs-human``, before the phase lock, ``state.json`` or the checkpoint
+    is touched. :func:`open_round` does both again under the checkpoint mutex
+    and records the block; this pre-flight runs first so a refused stage
+    leaves nothing behind (and a ``--detach`` launcher refuses in the
+    foreground). A ``--reaggregate`` given the flag gets the same checks and
+    records nothing: it continues the round on record, block and all.
+    Nothing happens without the flag.
+
+    The handoff itself is checked too (``cascade_provenance.check_current``):
+    the composite's ``cascade-current.json`` must name the manifest's
+    cascade, that cascade must be running, and its stage must not be closed.
+    A command printed for a cascade superseded since (``--force --cascade``,
+    or a second planner that started its own) or abandoned, or for a stage
+    already closed out, would otherwise send a paid review no cascade binds.
+    """
+    path = _cascade_stage_path(args)
+    if path is None:
+        return
+    try:
+        given = _cascade_provenance.block_from_manifest(path)
+        _cascade_provenance.check_current(given, phase_dir)
+        # The models are not selected yet; with the flag given they do not
+        # decide anything (only the carry-over without it reads them).
+        _round_cascade_block(
+            phase_dir, given,
+            rerun_all=bool(getattr(args, "rerun_all", False))
+            and not bool(getattr(args, "reaggregate", False)),
+            models=(),
+        )
+    except _cascade_provenance.CascadeProvenanceError as exc:
+        sys.exit(_unattended.fail_closed(_cascade_provenance.error_line(exc)))
+
+
 @dataclass(frozen=True)
 class RoundOpening:
     """What the previous attempt of the phase recorded, read by
@@ -563,9 +847,36 @@ def open_round(
     the run stops there at exit 3, ``needs-human``, before anything is
     written or dispatched (docs/development/review-results.md, "Withheld slot
     answers").
+
+    A cascade stage's ``cascade`` block (``cascade_provenance.STATUS_KEY``)
+    is carried the same way, read under the same lock: the block the hidden
+    ``--cascade-stage-file`` names is verified again and recorded; without
+    the flag, a fan-out that resumes the stage's round (no ``--rerun-all``,
+    and *model_specs* exactly the block's one model: a ``--force`` resume of
+    the missing model, however the review words its retry) carries the
+    recorded block over, so a printed retry, which never replays the flag,
+    stays the stage's round; any other fan-out without it (``--rerun-all``,
+    other models, a second model beside the stage's) records none, since a
+    round started by hand is not the cascade's
+    (:func:`_round_cascade_block`). A changed input, a malformed block on
+    record or another stage's block under a results-keeping fan-out stops
+    the run at exit 3, ``needs-human``, before the write
+    (:func:`check_cascade_stage` refused the same earlier, before anything
+    was written). Every later write on the review path merges
+    (``update_status``), and a ``--reaggregate`` writes no opening, so the
+    block stays with its round.
     """
     prior_usage = steps.recorded_usage(phase_dir) or {}
     prior_served = steps.recorded_served_models(phase_dir) or {}
+    rerun_all = bool(getattr(args, "rerun_all", False))
+    stage_path = _cascade_stage_path(args)
+    given: Optional[Dict[str, Any]] = None
+    if stage_path is not None:
+        try:
+            given = _cascade_provenance.block_from_manifest(stage_path)
+        except _cascade_provenance.CascadeProvenanceError as exc:
+            sys.exit(_unattended.fail_closed(_cascade_provenance.error_line(exc)))
+    refusal: Optional[_cascade_provenance.CascadeProvenanceError] = None
     withheld: Optional[Dict[str, Dict[str, Any]]] = None
     with claim.opening():
         try:
@@ -578,18 +889,27 @@ def open_round(
             rejected = withheld[_result_files.REJECTED_MODELS_KEY]
             unchecked = withheld[_result_files.UNCHECKED_MODELS_KEY]
             recovery = withheld.get(_result_files.RECOVERED_KEY)
-            steps.write_status(phase_dir, {
-                "phase": phase_name,
-                "state": "models_running",
-                "started_at": datetime.now().isoformat(),
-                "models_requested": list(model_specs),
-                "error": None,
-                _review_round.ROUND_KEY: claim.round_id,
-                "progress": None,
-                **({_result_files.REJECTED_MODELS_KEY: rejected} if rejected else {}),
-                **({_result_files.UNCHECKED_MODELS_KEY: unchecked} if unchecked else {}),
-                **({_result_files.RECOVERED_KEY: recovery} if recovery is not None else {}),
-            })
+            try:
+                cascade = _round_cascade_block(
+                    phase_dir, given, rerun_all=rerun_all, models=model_specs)
+            except _cascade_provenance.CascadeProvenanceError as exc:
+                refusal = exc
+            else:
+                steps.write_status(phase_dir, {
+                    "phase": phase_name,
+                    "state": "models_running",
+                    "started_at": datetime.now().isoformat(),
+                    "models_requested": list(model_specs),
+                    "error": None,
+                    _review_round.ROUND_KEY: claim.round_id,
+                    "progress": None,
+                    **({_result_files.REJECTED_MODELS_KEY: rejected} if rejected else {}),
+                    **({_result_files.UNCHECKED_MODELS_KEY: unchecked} if unchecked else {}),
+                    **({_result_files.RECOVERED_KEY: recovery} if recovery is not None else {}),
+                    **({_cascade_provenance.STATUS_KEY: cascade} if cascade is not None else {}),
+                })
+    if refusal is not None:
+        sys.exit(_unattended.fail_closed(_cascade_provenance.error_line(refusal)))
     if withheld is None:
         sys.exit(_unattended.fail_closed(
             f"ERROR: {_status_file.status_path(phase_dir)} could not be read "
@@ -1458,7 +1778,8 @@ async def close_fanout(
             completed=completed_models,
             failed=list(failed_models),
             phase_dir=phase_dir,
-            retry_command=lane.retry_command("--force"),
+            retry_command=lane.retry_command(
+                "--force", stage_file=_cascade_stage_path(args)),
         ))
     _unattended.report_partial_results(
         completed=completed_models,

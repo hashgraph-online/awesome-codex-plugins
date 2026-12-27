@@ -32,7 +32,10 @@ handoff. A written implementation plan routes to
 
 Choose the live host's context inheritance mode deliberately. Give each child
 the minimum sufficient instructions and evidence; do not rely on accidental
-inheritance or assume that context must never be inherited.
+inheritance or assume that context must never be inherited. Some hosts fork the
+full parent conversation unless told otherwise, so state the mode explicitly
+on each dispatch; default to a fresh context when the packet carries what the
+child needs.
 
 Each task packet states:
 

@@ -1,6 +1,7 @@
 ---
 name: autopilot-status
 description: "Show autopilot status: health, auto-corrections, guardrails, escalations. \"what did the autopilot change\""
+effort: low
 ---
 
 # /digital-marketing-pro:autopilot-status

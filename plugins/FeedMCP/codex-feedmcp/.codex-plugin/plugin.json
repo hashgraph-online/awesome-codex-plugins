@@ -1,0 +1,59 @@
+{
+  "name": "feedmcp",
+  "version": "0.1.0",
+  "description": "Public social media, creator marketing, ad library and search trend data from Xiaohongshu (RedNote + PGY), Douyin (+ Xingtu & Ocean Engine Index), WeChat Official Accounts/Channels/Search, Weibo, Bilibili, Zhihu, Kuaishou, TikTok, YouTube, X, Instagram, Reddit and LinkedIn in Codex. Pay per call from $0.0003; failed calls are free.",
+  "author": {
+    "name": "FeedMCP",
+    "email": "support@feedmcp.com",
+    "url": "https://feedmcp.com/?utm_source=codex_plugin"
+  },
+  "homepage": "https://feedmcp.com/?utm_source=codex_plugin",
+  "repository": "https://github.com/FeedMCP/codex-feedmcp",
+  "license": "MIT",
+  "keywords": [
+    "feedmcp",
+    "xiaohongshu",
+    "rednote",
+    "douyin",
+    "wechat",
+    "weibo",
+    "bilibili",
+    "zhihu",
+    "kuaishou",
+    "tiktok",
+    "youtube",
+    "instagram",
+    "twitter",
+    "reddit",
+    "social-media",
+    "mcp",
+    "codex",
+    "小红书",
+    "抖音",
+    "公众号"
+  ],
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "FeedMCP",
+    "shortDescription": "小红书、抖音、公众号、TikTok 等 21 平台公开数据",
+    "longDescription": "在 Codex 中直接查询小红书（含蒲公英）、抖音（含星图与巨量算数）、微信公众号/视频号/搜一搜、微博、B站、知乎、快手以及 TikTok、YouTube、X、Instagram、Reddit、LinkedIn 等 21 个平台 193 个公开数据接口：搜内容、拉评论、查账号与达人报价、查广告库、拉热榜与视频字幕。先免费查接口和价格，再按次付费取数，失败不收费。",
+    "developerName": "FeedMCP",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Read"
+    ],
+    "websiteURL": "https://feedmcp.com/?utm_source=codex_plugin",
+    "supportURL": "https://github.com/FeedMCP/codex-feedmcp/issues",
+    "privacyPolicyURL": "https://feedmcp.com/privacy/",
+    "termsOfServiceURL": "https://feedmcp.com/terms/",
+    "defaultPrompt": [
+      "用 FeedMCP 搜一下小红书上最近讨论露营装备的热门笔记，取第一页并先告诉我预估费用",
+      "用 FeedMCP 看看这条抖音视频评论区大家最关注什么问题",
+      "用 FeedMCP 列出这个微信公众号最近的 10 篇文章标题与阅读互动数据"
+    ],
+    "brandColor": "#FF5A36",
+    "logo": "./assets/logo.png",
+    "composerIcon": "./assets/logo.png"
+  }
+}

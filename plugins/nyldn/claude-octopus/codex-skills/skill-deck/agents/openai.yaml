@@ -1,0 +1,5 @@
+interface:
+  display_name: "Deck"
+  short_description: "Turn a brief and supporting evidence into a slide deck"
+policy:
+  allow_implicit_invocation: false

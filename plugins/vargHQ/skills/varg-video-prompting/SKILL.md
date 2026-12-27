@@ -13,7 +13,7 @@ description: >-
 license: MIT
 metadata:
   author: vargHQ
-  version: "1.0.0"
+  version: "1.0.1"
   openclaw:
     requires:
       anyBins:
@@ -49,7 +49,7 @@ Copy-paste prompts: [references/prompt-templates.md](references/prompt-templates
 4. **Text, logos, UI and numbers are never generated.** End every image and video prompt with a no-text line and
    draw all type in code afterwards (HyperFrames or the title and caption skills).
 5. **Price first, one pilot, then the batch.** `estimate_cost` on one real request, run one clip of each kind,
-   show it, wait for a go. Quote credits only, never money.
+   show it, wait for a go. Quote dollars first, credits in brackets: "$2.12 (212 credits)".
 
 ## 1. The working loop
 

@@ -1,10 +1,10 @@
-# Course Passport (Schema 1)
+# Course Passport (Schema v1.1)
 
-> **Machine-checkable since v1.1.0:** `ts/shared/course_passport.schema.json` (structure)
-> + `ts/scripts/check_passport.py` (P1–P10 cross-reference invariants: id mirrors, weight
-> sums, referential integrity) + `ts/scripts/check_alignment_gate.py` (executable Gate
-> 1.5). This prose document remains the authoritative contract for meaning; the JSON
-> Schema and validators enforce the parts a machine can check, in CI and at runtime.
+> **Machine-checkable (v1.1, backward-compatible with v1.0):** `ts/shared/course_passport.schema.json`
+> (structure) + `ts/scripts/check_passport.py` (P1–P11 cross-reference invariants and PII guard)
+> + `ts/scripts/check_alignment_gate.py` (executable Gate 1.5) + `ts/scripts/check_quality_gate.py`
+> (executable Gate 3.5). This prose document remains the authoritative contract for meaning;
+> the JSON Schema and validators enforce the parts a machine can check, in CI and at runtime.
 
 The Course Passport is the single source of truth that travels through the entire teaching
 pipeline. Every skill reads it; every stage appends to it; no skill silently mutates what
@@ -18,12 +18,15 @@ auto-load it instead of re-asking the professor for context.
 ## Top-level structure
 
 ```yaml
-passport_version: "1.0"
+passport_version: "1.1"             # "1.0" passports remain fully valid
 course:
   code: "CS 201"                    # institutional course code
   title: "Data Structures"
+  term: "2026 Fall"                 # optional: active academic term
   discipline: "Computer Science"
   level: "undergraduate-2nd-year"   # free text: year/graduate/professional
+  region_preset: "US"               # US | CN | EU-UK | custom (ts/shared/regional_presets.md)
+  credit_system: "carnegie"         # carnegie | xue_shi | ects | custom
   credits: 3
   modality: "in-person"             # in-person | online-sync | online-async | hybrid | flipped
   class_size: 80
@@ -46,25 +49,33 @@ learner_profile:                    # who the students actually are — drives e
   motivation_context: ""            # required course vs elective; career goals
   known_difficulties: []            # common misconceptions, struggle points from past iterations
   accessibility_needs: "unknown"    # what accommodations are anticipated
-  cohort_evidence: null             # AGGREGATES ONLY from cohort-analyst — never individual rows.
-                                    # { instrument, date, n, response_rate, readiness: {concept: dist},
-                                    #   misconceptions: {name: prevalence}, source_note }
-                                    # Iron rule: no student-identifying data ever (see PII lint, check_passport.py P11)
+  cohort_evidence: []               # AGGREGATES ONLY from cohort-analyst — never individual rows.
+                                    # Array of diagnostic checkpoints (single object accepted for v1.0 compat):
+                                    # [{ instrument, date, n, enrolled, response_rate, key_aggregates,
+                                    #    heterogeneity, self_report_note }]
+                                    # Iron rule: no student-identifying data ever (check_passport.py P11)
 
 learning_outcomes:                  # the spine of constructive alignment
   - id: LO1
     statement: "Analyze the time and space complexity of fundamental data structures"
-    bloom_level: analyze            # remember | understand | apply | analyze | evaluate | create
+    domain: cognitive               # optional: cognitive (default) | affective | psychomotor (§14)
+    bloom_level: analyze            # required when domain=cognitive: remember|understand|apply|analyze|evaluate|create
+    domain_level: null              # for affective/psychomotor outcomes (e.g. valuing, precision)
     assessed_by: [A1, A3]           # assessment IDs — MUST be non-empty after Alignment Gate
     taught_in: [W2, W3, W4]         # week IDs — MUST be non-empty after Alignment Gate
 
 assessment_plan:
   - id: A1
-    type: exam                      # exam | quiz | project | paper | presentation | participation | portfolio | homework
+    type: exam                      # exam | quiz | project | paper | presentation | participation | portfolio | homework | lab | other
     title: "Midterm Exam"
-    weight: 25                      # percent of final grade; all weights sum to 100
+    weight: 25                      # percent of final grade (null allowed when grading_model != weighted)
+    count: null                     # optional: item count for series (e.g., 6 reading responses)
+    per_item_weight: null           # optional: weight per item in a series (used by Gate C3)
+    milestones: []                  # optional: [{name, week, weight}] for staged projects (used by Gate C3/D3)
+    stakes: null                    # optional: low | medium | high (used when weight is null)
     outcomes_assessed: [LO1, LO2]
     week: W8
+    ai_tier: P                      # P | D | O (or 5-level L1–L5) per ts/shared/ai_era_integrity.md
     ai_resilience: not_reviewed     # not_reviewed | reviewed | redesigned — set by integrity audit
     artifact_ref: null              # path to the produced exam/rubric/brief, once built
 
@@ -77,13 +88,15 @@ schedule:
     artifact_refs: []               # lesson plans, slides outlines, activity sheets
 
 policies:
+  grading_model: "weighted"         # weighted (default) | specs | mastery | contract | pass-fail
+                                    # Non-weighted models exempt P9/C1 weight-sum=100 checks (§13)
   grading_scheme: ""
   late_policy: ""
   ai_use_policy: ""                 # REQUIRED before syllabus finalization — see ai_era_integrity.md
   integrity_policy: ""
   attendance_policy: ""
 
-workload_audit:                     # computed by course-designer schedule_planner at the schedule
+workload_audit:                     # computed by course-designer blueprint_planner at the schedule
                                     # checkpoint; audited by the Alignment Gate (read-only — the gate
                                     # never writes this field, it reads and judges it via check D1/D2)
   estimated_hours_per_week: null
@@ -95,27 +108,40 @@ gates:
   alignment_gate:                   # Gate 1.5 — see alignment_gate_protocol.md
     status: not_run                 # not_run | pass | fail
     last_run: null
-    findings: []
+    round: 0                        # fix-and-rerun round counter (escalates at >3)
+    findings: []                    # [{check_id, severity, detail, affected_ids, dismissed?, resolved?, snapshot?}]
   quality_gate:                     # Gate 3.5 — see quality_gate_protocol.md
     status: not_run
     last_run: null
+    round: 0
     findings: []
 
-artifacts:                          # ledger of everything the pipeline produced
+artifacts:                          # ledger of COURSE-LEVEL artifacts only (NEVER per-student files)
   - path: "syllabus.md"
     type: syllabus
     produced_by: course-designer
     stage: 1
     confirmed_by_professor: true    # checkpoint record — nothing advances unconfirmed
 
+iteration_evidence:                 # STAGING LEDGER for standalone sub-skills (eval-analysis,
+                                    # item-analysis, grade-analysis, submission-auditor, midcourse).
+                                    # Sub-skills append AGGREGATE-ONLY evidence here; iteration_coach
+                                    # consumes it at Stage 6 to write iteration_history[].
+  - date: "2026-11-10"
+    term: "2026 Fall"
+    source_skill: "assessment-architect (item-analysis)"
+    summary: "Midterm Q7/Q12 showed low discrimination (D < 0.15); rewrite before next term."
+    evidence_ref: "item_analysis_report.md"
+
 iteration_history:                  # cross-semester improvement loop (Stage 6).
-                                    # SINGLE WRITER: only iteration_coach (teaching-pipeline
-                                    # Stage 6) appends a consolidated entry. Other skills that
-                                    # produce evidence (eval-analysis, item-analysis, cohort,
-                                    # submission patterns) hand it to iteration_coach rather than
-                                    # writing here directly — keeps the ledger one-voiced.
+                                    # SINGLE WRITER: ONLY iteration_coach_agent (teaching-pipeline
+                                    # Stage 6) appends consolidated entries here. Standalone skills
+                                    # stage evidence in iteration_evidence[] instead.
   - term: "2025 Fall"
-    changes: []                     # [{change, source_skill, evidence_ref}]
+    changes:                        # strings OR [{change, source_skill, evidence_ref}]
+      - change: "Split monolithic project into staged milestones W6/W10/W14"
+        source_skill: "teaching-reflector (eval-analysis)"
+        evidence_ref: "eval_analysis_report.md"
     evidence: ""                    # what evaluation/observation data motivated each change
                                     # (AGGREGATE only — never individual student data)
 ```
@@ -135,3 +161,8 @@ iteration_history:                  # cross-semester improvement loop (Stage 6).
    actually confirmed at a checkpoint. Agents never set it preemptively.
 5. **Graceful absence.** All skills work standalone without a passport — they simply ask
    for the context they need and offer to create a passport at the end.
+6. **Zero student PII anywhere in the passport.** No emails, student IDs, names, or
+   per-student report paths (`audit/<student-id>_report.md`, `recommendation_letter_draft.md`,
+   `feedback_report.md`, `integrity_case_record.md`) may enter any field, including
+   `learner_profile`, `artifacts[]`, `iteration_evidence[]`, or `iteration_history[]`
+   (enforced structurally by `ts/scripts/check_passport.py` P11).

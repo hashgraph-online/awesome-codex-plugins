@@ -2,6 +2,7 @@
 name: budget-optimizer
 description: "Optimize channel budget with diminishing-returns models. Pacing → budget-tracker. \"is our channel split right\""
 argument-hint: "[total-budget]"
+effort: high
 ---
 
 # /digital-marketing-pro:budget-optimizer

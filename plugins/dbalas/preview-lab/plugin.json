@@ -1,0 +1,38 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "brief-it",
+  "version": "0.1.0",
+  "description": "Short shareable HTML notes of what you built: where to open it, real screenshots, what changed, in the project's own look. A Claude artifact or one offline HTML file.",
+  "author": {
+    "name": "dbalas"
+  },
+  "homepage": "https://github.com/dbalas/skills/tree/main/plugins/brief-it",
+  "repository": "https://github.com/dbalas/skills",
+  "license": "MIT",
+  "keywords": [
+    "handoff",
+    "changelog",
+    "screenshots",
+    "artifacts",
+    "team-updates",
+    "agent-skills"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "brief-it",
+        "shortDescription": "Share what you built as one short page",
+        "developerName": "dbalas",
+        "category": "Productivity",
+        "capabilities": [
+          "Read",
+          "Write"
+        ],
+        "defaultPrompt": [
+          "/brief-it the audit screen we just built"
+        ],
+        "longDescription": "Turns what you just built into the note you'd send a teammate: where to open it, two to four real screenshots, what changed and its status, styled with the project's own colours, font and logo. Published as a Claude artifact when available, otherwise one self-contained HTML file. Needs Node 18 or newer."
+      }
+    }
+  }
+}

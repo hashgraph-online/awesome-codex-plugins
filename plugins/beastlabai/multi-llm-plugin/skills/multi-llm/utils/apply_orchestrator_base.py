@@ -20,6 +20,7 @@ import os
 import re
 import shutil
 import sys
+import time
 from datetime import datetime
 from pathlib import Path
 from typing import (
@@ -42,6 +43,7 @@ from .apply_output_helpers import (
     write_and_emit_output,
 )
 from .cli_common import (
+    EXIT_NEEDS_HUMAN,
     add_retired_flag,
     build_parent_parser,
     add_scope_policy_argument,
@@ -74,6 +76,7 @@ from .provider_registry import set_run_anchor
 from .report_parser import load_html_selections, merge_selections
 from .state_manager import (
     CURRENT_FORMAT_VERSION,
+    ScopedCheckOwedError,
     StateManager,
     _parse_completion_time,
     group_join_ids,
@@ -98,6 +101,8 @@ from .validation import (
 from .human_decisions import (
     apply_verdicts_to_work_set,
     build_judge_tasks,
+    cascade_judge,
+    CascadeJudge,
     group_id_of,
     ingest_verdicts,
     judge_labels,
@@ -106,12 +111,15 @@ from .human_decisions import (
     JUDGE_SKIPPED_STATUS,
     judge_item_from_group,
     record_verdicts,
+    retire_foreign_verdicts,
+    verdict_files,
     write_judge_tasks,
 )
 from .apply_report import ApplyPhaseReport, applied_to_label
 from . import scope_apply as _scope
 from . import scope_policy as _sp
 from . import unattended as _unattended
+from . import cascade_provenance as _cascade
 from .unattended import AGENT_DECIDE_FLAG, LEGACY_AGENT_DECIDE_FLAGS
 from . import detach as _detach
 from . import host_capabilities as _hosts
@@ -123,7 +131,11 @@ from . import review_orchestrator_base
 from . import review_round as _review_round
 from . import write_safety
 from . import write_batch_scheduler
+from . import native_write_lease
+from . import fresh_reset
+from . import process_control
 from . import write_phase_bridge
+from . import scoped_checks as _scoped_checks
 from .commit_paths import document_label, read_commit_range, is_commit_brief
 from .known_checks import APPLY_FIX_BATCH_CHECKS_KEY
 from .subagent_tasks import file_content_hash
@@ -361,7 +373,11 @@ def build_common_arg_parser(
         "--max-batch-size",
         type=int,
         default=4,
-        help="Maximum suggestions per batch (default: 4)",
+        help=(
+            "Items per batch. Only the phase's default is accepted for now (4; "
+            "3 for apply-code-fixes): any other value is refused, see "
+            "cli_common.refuse_unsupported_batch_size"
+        ),
     )
 
     # --- Bulk Approval Options ---
@@ -995,6 +1011,29 @@ class ApplyOrchestratorBase(Generic[TItem, TBatch]):
 
     def _run_lifecycle(self) -> int:
         """The five lifecycle phases, in order; see :meth:`run`."""
+        with _detach.PhaseRun() as ownership:
+            plan_path = os.path.abspath(self.args.plan_file)
+            if os.path.isfile(plan_path):
+                directory = find_output_dir(plan_path, guard_double_nesting=self.guard_double_nesting)
+                if not os.path.isdir(directory) and not (
+                    getattr(self.args, "mark_completed", False)
+                    or (self.supports_skip_flag and getattr(self.args, "skip", False))
+                ):
+                    self._stop_error = f"Output directory not found: {directory}"
+                    print(f"ERROR: {self._stop_error}", file=sys.stderr)
+                    return 1
+                phase_dir = os.path.join(directory, self.phase_name)
+                ownership.take(phase_dir, mode=self.confirmation_phase_name or self.phase_name,
+                               plan_file=plan_path, args=self.args)
+                problem = native_write_lease.refusal(phase_dir)
+                if problem:
+                    print(f"ERROR: {problem}", file=sys.stderr)
+                    self._stop_error = problem
+                    return 3
+            return self._run_owned_lifecycle()
+
+    def _run_owned_lifecycle(self) -> int:
+        """The apply stages while this process owns the phase."""
         try:
             self._setup()
             self._load_and_parse_inputs()
@@ -1051,6 +1090,13 @@ class ApplyOrchestratorBase(Generic[TItem, TBatch]):
         except SystemExit:
             # Allow sys.exit() calls to propagate (used by early-exit paths)
             raise
+        except ScopedCheckOwedError as e:
+            # The state writer refused a completion no gate settled
+            # (docs/development/checks.md#scoped-batch-checks): exit 3.
+            print(f"ERROR: {e.message}", file=sys.stderr)
+            record_error(e.message)
+            self._stop_error = e.message
+            return e.exit_code
         except Exception as e:
             self.logger.error(
                 "Unexpected error in %s: %s",
@@ -1158,6 +1204,17 @@ class ApplyOrchestratorBase(Generic[TItem, TBatch]):
         except Exception:  # noqa: BLE001 - advisory: the flags are named instead
             return {}
 
+    def _refuse_changed_batch_layout(self) -> None:
+        """Keep batch-bound resume evidence under the layout that produced it."""
+        if self.write_kind:
+            problem = write_phase_bridge.batch_layout_refusal(
+                Path(self.out_dir) / self.phase_name,
+                batching_enabled=not bool(getattr(self.args, "no_batch", False)),
+                fresh=self._fresh_start(),
+            )
+            if problem:
+                raise OrchestratorError(problem, exit_code=3)
+
     def _setup(self) -> None:
         """Phase 1: Environment and argument validation.
 
@@ -1209,6 +1266,8 @@ class ApplyOrchestratorBase(Generic[TItem, TBatch]):
         if getattr(self.args, "mark_completed", False):
             self._refuse_unusable_state()
             state = StateManager(Path(self.plan_path))
+            # A full check scoped batches deferred runs (or refuses) first.
+            self._settle_scoped_check(state)
             state.mark_phase_completed(
                 self.confirmation_phase_name or self.phase_name
             )
@@ -1284,6 +1343,8 @@ class ApplyOrchestratorBase(Generic[TItem, TBatch]):
         print(f"{self._document_title()}: {self.plan_path}", file=sys.stderr)
         print(f"Output directory: {self.out_dir}", file=sys.stderr)
         print(f"Prefix: {self.prefix}", file=sys.stderr)
+
+        self._refuse_changed_batch_layout()
 
         # Step 5: pre_validate_hook (subclass-specific setup)
         try:
@@ -1377,42 +1438,11 @@ class ApplyOrchestratorBase(Generic[TItem, TBatch]):
         # (docs/development/write-scheduler.md#scope-policy-at-the-write-seam).
         self._resolve_scope_policy()
 
-        if getattr(self.args, "fresh", False) and not getattr(
-            self.args, "resume", False
-        ):
-            # Before anything is cleared: a target still carrying the previous
-            # run's edits would take every batch a second time, and the clear
-            # below is what a plain re-run needs to skip them.
-            refusal = self._fresh_target_refusal()
-            if refusal:
-                print(refusal, file=sys.stderr)
-                raise OrchestratorError(
-                    "Phase _setup, step 10: --fresh refused, the target still "
-                    "carries the previous run's edits",
-                    exit_code=3,
-                )
-
-        if getattr(self.args, "fresh", False):
-            print(
-                "[orchestrator] Fresh start requested, clearing previous progress...",
-                file=sys.stderr,
-            )
-            self.state.clear_human_decisions(self.phase_name)
-            self.state.clear_processed_items(self.phase_name)
-            self.state.clear_processing_progress(self.phase_name)
-            if self.write_kind == "apply_code_fixes":
-                # What the void run's batches reported about
-                # their own checks is no earlier batch of this run.
-                self.state.clear_key(APPLY_FIX_BATCH_CHECKS_KEY)
-            self.state.save()
-            # Clear prior changes history for a fresh start
-            prior_changes_file = Path(self.out_dir) / "prior_changes.jsonl"
-            if prior_changes_file.exists():
-                prior_changes_file.unlink()
-                print(
-                    "[orchestrator] Cleared prior changes history.",
-                    file=sys.stderr,
-                )
+        if self._fresh_start():
+            # The entry hold protects the whole reset, including foreground
+            # runs. Keep the local assertion for direct stage callers too.
+            self._refuse_fresh_under_a_live_run()
+            self._fresh_reset()
 
         # Step 10c: this review's earlier materialization under another
         # policy (after `--fresh`, which clears the records it reads). Its
@@ -2505,12 +2535,15 @@ class ApplyOrchestratorBase(Generic[TItem, TBatch]):
         word = self._scope_phase_word()
         blockers: List[Dict[str, Any]] = []
         if not self._scope_dry() and self.state is not None:
+            self._settle_scoped_check(self.state)
             _scope.record_scope_deferrals(self.state, word, self.scope_gate.deferred)
             self.state.mark_phase_completed(word)
             blockers = self._scope_close(self.state)
             if self.edits_the_plan and getattr(self.args, "resume", False):
                 self.state.refresh_plan_hash()
             self.state.save()
+            if not blockers:
+                self._announce_scoped_check_settled()
             if self.resume_dropped_groups:
                 self.print_native_tests_not_run()
         phase_dir = os.path.join(self.out_dir, self.phase_name)
@@ -2606,10 +2639,25 @@ class ApplyOrchestratorBase(Generic[TItem, TBatch]):
         approved, never silently dropped. Under ``--yes`` those groups are
         skipped with a warning by the caller's normal unattended handling;
         interactively they fall back to the normal ask.
+
+        In a cascade stage (its review round carries a ``cascade`` block) the
+        stage's judge ledger is read, and its hash checked, before any
+        verdict file is (a ledger that fails stops at exit 3, whatever
+        verdicts lie on disk), and every verdict file the judge task file
+        does not bind to this stage and ledger is moved aside first
+        (``human_decisions.retire_foreign_verdicts``): a group id repeated
+        from an earlier stage is judged again, against this stage's
+        rejections. Outside a cascade nothing here changes.
         """
         scope = self.human_decision_scope()
         phase_dir = self.human_decision_phase_dir()
         expected_ids = [group_id_of(g) for g in scope]
+
+        cascade: Optional[CascadeJudge] = None
+        if scope or verdict_files(phase_dir):
+            cascade = self._cascade_judge()
+        if cascade is not None:
+            self._retire_foreign_verdicts(phase_dir, cascade)
 
         ingest, remaining = self._ingest_judge_verdicts(scope, phase_dir, expected_ids)
         if not remaining:
@@ -2639,6 +2687,12 @@ class ApplyOrchestratorBase(Generic[TItem, TBatch]):
         trust_note: Optional[str] = None
         if self._pinned is not None:
             trust_note = DATA_UNDER_REVIEW
+        # A cascade stage's judge gets the earlier rounds' rejections and the
+        # rule-6 sentence, read from its review round's cascade block before
+        # any verdict was (above, outside the guard below, which must not
+        # swallow a ledger that fails its hash: that stops the run at exit 3).
+        # Its tasks record the stage and the ledger's digest, which is what
+        # makes the verdicts written for them this stage's.
         try:
             document = build_judge_tasks(
                 items=items,
@@ -2646,6 +2700,8 @@ class ApplyOrchestratorBase(Generic[TItem, TBatch]):
                 plan_file=str(self.plan_path),
                 tasks_file=tasks_file,
                 **({"trust_note": trust_note} if trust_note else {}),
+                **({"cascade_rejected": cascade.ledger, "cascade_inputs": cascade.inputs()}
+                   if cascade is not None else {}),
             )
             tasks_path = write_judge_tasks(document, phase_dir)
         except Exception as exc:  # noqa: BLE001 - must not fail the apply run
@@ -2676,6 +2732,52 @@ class ApplyOrchestratorBase(Generic[TItem, TBatch]):
         )
         if remaining and getattr(self.args, "yes", False):
             self._skip_unjudged(remaining)
+
+    def _cascade_judge(self) -> Optional[CascadeJudge]:
+        """The judging of the cascade stage this apply's review round belongs to.
+
+        ``None`` when the review round's ``.status.json`` holds no ``cascade``
+        block, so the judge prompt and task file keep today's bytes; else the
+        stage's frozen ``ledger-judge.md`` (``""`` at the first stage) and the
+        stage and digest its verdicts are bound by
+        (``human_decisions.cascade_judge``). Read-only: the apply changes
+        nothing about the block. A block or ledger that cannot be trusted
+        stops the run at exit 3 before any verdict is read or judging task
+        written (docs/development/review-results.md#round-identity).
+        """
+        review_dir = os.path.join(self.out_dir, self.review_subdir)
+        try:
+            return cascade_judge(review_dir)
+        except _cascade.CascadeProvenanceError as exc:
+            sys.exit(_unattended.fail_closed(_cascade.error_line(exc)))
+
+    def _cascade_judge_ledger(self) -> Optional[str]:
+        """:meth:`_cascade_judge`'s ledger alone (``None`` outside a cascade)."""
+        judge = ApplyOrchestratorBase._cascade_judge(self)
+        return None if judge is None else judge.ledger
+
+    def _retire_foreign_verdicts(self, phase_dir: str, cascade: CascadeJudge) -> None:
+        """Move aside the verdict files that are not this cascade stage's, before any is read.
+
+        A verdict file that cannot be moved stops the run at exit 3: read, it
+        would decide its group without this stage's judge ledger.
+        """
+        try:
+            retired = retire_foreign_verdicts(phase_dir, cascade)
+        except OSError as exc:
+            sys.exit(_unattended.fail_closed(
+                "ERROR: could not move aside a judge verdict file of another cascade "
+                f"stage in {phase_dir} ({exc}); nothing was judged or applied. A "
+                "verdict decides its group only in the stage it was judged for: move "
+                "the human_decision_batch_*.json files out of the folder, then run "
+                "the command again."))
+        if retired:
+            print(
+                f"Note: moved aside {len(retired)} judge verdict file(s) from another "
+                "cascade stage or run; this stage judges its items again: "
+                + ", ".join(os.path.basename(path) for path in retired),
+                file=sys.stderr,
+            )
 
     def _host_id(self) -> Optional[str]:
         """The declared host (``--host``, else ``$MULTI_LLM_HOST``), never guessed."""
@@ -3014,6 +3116,14 @@ class ApplyOrchestratorBase(Generic[TItem, TBatch]):
         else:
             if task_file:
                 print(f"[WRITE_TASKS_FILE] {task_file}", file=sys.stderr)
+                # `driver.batch_checks: scoped` never narrows on this leg;
+                # one line says so, none when it is `full`.
+                notice = _scoped_checks.narrowing(
+                    self.write_kind, executor=False, anchor=self.plan_path,
+                    phase=self.confirmation_phase_name or self.phase_name,
+                ).line
+                if notice:
+                    print(f"[orchestrator] {notice}", file=sys.stderr)
                 # A native `--resume` promises to skip what already landed.
                 # A batch about to go out again whose `prior_changes_id` the
                 # log already holds for this phase, with no record
@@ -3028,6 +3138,7 @@ class ApplyOrchestratorBase(Generic[TItem, TBatch]):
                 output, output_path,
                 getattr(self, "_native_write_tasks", None) if task_file else None,
             )
+        self._announce_scoped_check_owed()
 
         # The native leg: the batches are now the host's to apply, so the phase
         # is recorded *started*, never completed — completion is the host's
@@ -3048,6 +3159,7 @@ class ApplyOrchestratorBase(Generic[TItem, TBatch]):
                 # same completion `--mark-completed` writes: a blocker a
                 # batch of this review declined (and `--resume` dropped)
                 # keeps the phase blocked, exit 3 below.
+                self._settle_scoped_check(self.state)
                 self.state.mark_phase_completed(word)
                 scope_blockers = self._scope_close(self.state)
                 # Under `--resume` the empty loop is what step 23 left after
@@ -3064,6 +3176,9 @@ class ApplyOrchestratorBase(Generic[TItem, TBatch]):
             else:
                 self.state.mark_phase_started(word)
             self.state.save()
+            if not scope_blockers:
+                # Set only when the empty branch above ran the owed check.
+                self._announce_scoped_check_settled()
 
         # Step 34: Print summary
         try:
@@ -3309,6 +3424,96 @@ class ApplyOrchestratorBase(Generic[TItem, TBatch]):
             exit_code=3,
         )
 
+    def _fresh_start(self) -> bool:
+        """Whether this run starts the phase over: ``--fresh`` without
+        ``--resume``, which wins over it everywhere (the clears, the backup
+        re-stamp and the scheduler's resume)."""
+        return bool(getattr(self.args, "fresh", False)) and not getattr(
+            self.args, "resume", False
+        )
+
+    def _cycle_cutoff(self) -> Optional[datetime]:
+        """The cutoff this phase's own evidence is dated against: the later of
+        the review's completion and the phase's last ``--fresh`` reset
+        (:func:`utils.fresh_reset.cycle_cutoff`)."""
+        return fresh_reset.cycle_cutoff(
+            self._review_completed_at(),
+            getattr(getattr(self, "state", None), "state", None),
+            getattr(self, "write_kind", ""),
+        )
+
+    def _fresh_reset(self) -> None:
+        """``--fresh``'s target refusal, reset and clears."""
+        # Before anything is cleared: a target still carrying the previous
+        # run's edits would take every batch a second time, and the clear
+        # below is what a plain re-run needs to skip them.
+        refusal = self._fresh_target_refusal()
+        if refusal:
+            print(refusal, file=sys.stderr)
+            raise OrchestratorError(
+                "Phase _setup, step 10: --fresh refused, the target still "
+                "carries the previous run's edits",
+                exit_code=3,
+            )
+        # `--resume` wins over `--fresh` here too (`_fresh_start`): clearing
+        # the processed records and the prior-changes log under a resume
+        # re-emitted a native run's recorded batches (2026-11-18).
+        print(
+            "[orchestrator] Fresh start requested, clearing previous progress...",
+            file=sys.stderr,
+        )
+        # The reset is stamped in the same save as the clears, so it happens
+        # whole or not at all (utils/fresh_reset.py): every result bound
+        # before it reads as made from other inputs, and the cycle cutoff
+        # moves to it.
+        fresh_reset.record_fresh_reset(self.state, self.write_kind or "")
+        self.state.clear_human_decisions(self.phase_name)
+        self.state.clear_processed_items(self.phase_name)
+        self.state.clear_processing_progress(self.phase_name)
+        if self.write_kind == "apply_code_fixes":
+            # What the void run's batches reported about
+            # their own checks is no earlier batch of this run.
+            self.state.clear_key(APPLY_FIX_BATCH_CHECKS_KEY)
+        self.state.save()
+        # Clear prior changes history for a fresh start
+        prior_changes_file = Path(self.out_dir) / "prior_changes.jsonl"
+        if prior_changes_file.exists():
+            prior_changes_file.unlink()
+            print(
+                "[orchestrator] Cleared prior changes history.",
+                file=sys.stderr,
+            )
+
+    def _refuse_fresh_under_a_live_run(self) -> None:
+        """Exit 3 when another live process holds this phase dir's lock.
+
+        Normal entry holds the phase lock for the whole operation. This probe
+        also protects direct setup callers from a currently held lock; it is
+        not a substitute for lifetime ownership (docs/development/runtime.md).
+        Reentrant composite holds and inherited worker descriptors are allowed.
+        """
+        phase_dir = os.path.join(self.out_dir, self.phase_name)
+        if _detach.holds_phase_lock(phase_dir):
+            return
+        path = _detach.lock_path(phase_dir)
+        if getattr(self.args, "internal_worker", False) and _detach.handed_lock_is(path):
+            return
+        for attempt in range(_detach.ENTRY_LOCK_ATTEMPTS):
+            if attempt:
+                time.sleep(_detach.ENTRY_LOCK_RETRY_S)
+            if process_control.lock_is_free(path):
+                return
+        holder = process_control.read_lock_holder(path) or {}
+        print(
+            _detach.phase_dir_busy_message(
+                phase_dir, holder, plan_file=self.plan_path, phase=self.phase_name),
+            file=sys.stderr,
+        )
+        raise OrchestratorError(
+            "Phase _setup, step 10: --fresh refused, another run holds the phase dir",
+            exit_code=3,
+        )
+
     def _fresh_target_refusal(self) -> Optional[str]:
         """Why ``--fresh`` must not run against the target as it is, or ``None``.
 
@@ -3446,7 +3651,7 @@ class ApplyOrchestratorBase(Generic[TItem, TBatch]):
         backup_path = os.path.join(phase_dir, target_backup_name(self.phase_name))
         if (
             os.path.exists(backup_path)
-            and not getattr(self.args, "fresh", False)
+            and not self._fresh_start()
             and self._phase_has_recorded_progress(phase_dir)
         ):
             print(
@@ -3464,7 +3669,7 @@ class ApplyOrchestratorBase(Generic[TItem, TBatch]):
         if kept:
             about = (
                 "the file --fresh is about to back up"
-                if getattr(self.args, "fresh", False)
+                if self._fresh_start()
                 else "the file this run is about to back up"
             )
             print(
@@ -3511,7 +3716,9 @@ class ApplyOrchestratorBase(Generic[TItem, TBatch]):
         if getattr(self.args, "resume", False):
             return True
 
-        reviewed_at = self._review_completed_at()
+        # The review's completion, or the phase's last `--fresh` reset when
+        # that is later: what a reset declared void is no progress.
+        reviewed_at = self._cycle_cutoff()
 
         def this_cycle(stamped: Optional[datetime]) -> bool:
             return not predates_review(stamped, reviewed_at)
@@ -3643,6 +3850,7 @@ class ApplyOrchestratorBase(Generic[TItem, TBatch]):
         )
         task_file = write_phase_bridge.write_task_file_for_phase(
             kind=self.write_kind, tasks=tasks, phase_dir=phase_dir,
+            batching_enabled=not bool(getattr(self.args, "no_batch", False)),
             plan_file=self.plan_path,
             tasks_file=tasks_file,
             grouped_file=grouped_file if os.path.exists(grouped_file) else None,
@@ -3673,9 +3881,7 @@ class ApplyOrchestratorBase(Generic[TItem, TBatch]):
         # well, so a user who reverted the target and asked to start over got
         # exit 0 with every batch "already complete". `--resume` wins over
         # `--fresh` (the retry builder drops `--fresh` beside it, too).
-        fresh = bool(getattr(self.args, "fresh", False)) and not getattr(
-            self.args, "resume", False
-        )
+        fresh = self._fresh_start()
         try:
             scheduler = write_batch_scheduler.WriteBatchScheduler(SchedulerOptions(
                 tasks=tasks,
@@ -3783,6 +3989,7 @@ class ApplyOrchestratorBase(Generic[TItem, TBatch]):
             }
         return write_phase_bridge.write_task_file_for_phase(
             kind=self.write_kind, tasks=tasks, phase_dir=phase_dir,
+            batching_enabled=not bool(getattr(self.args, "no_batch", False)),
             plan_file=self.plan_path, tasks_file=tasks_file, grouped_file=grouped,
             native_host=resolve_host_id(explicit=self._host_id()),
             native_run=run,
@@ -4565,6 +4772,68 @@ class ApplyOrchestratorBase(Generic[TItem, TBatch]):
                 self.plan_path,
             )
             return ""
+
+    def _settle_scoped_check(self, state: Any) -> None:
+        """Settle the full check apply-code-fixes batches deferred when they
+        ran the verify command scoped, before this orchestrator records the
+        phase completed itself (``scoped_checks.settle_owed_check``).
+
+        Nothing happens when none is owed, or for another phase. A pass drops
+        the record for the caller's save with the completion; anything else
+        prints why, puts its first line on the result line and exits 3 with
+        nothing recorded (docs/development/checks.md#scoped-batch-checks).
+        A dry run runs nothing: the state writer then refuses the completion.
+        """
+        if self.write_kind != "apply_code_fixes":
+            return
+        if getattr(self.args, "dry_run", False) or getattr(self.args, "dry_run_subagents", False):
+            return
+        settled = _scoped_checks.settle_owed_check(
+            state, plan_path=self.plan_path,
+            log=lambda line: print(line, file=sys.stderr),
+        )
+        if settled is None or settled.ok:
+            # A pass, for `_announce_scoped_check_settled` once it is saved.
+            self._scoped_settled = settled
+            return
+        for line in settled.lines:
+            print(line, file=sys.stderr)
+        record_error(settled.lines[0])
+        sys.exit(EXIT_NEEDS_HUMAN)
+
+    def _announce_scoped_check_settled(self) -> None:
+        """The ``[SCOPED_CHECK_SETTLED]`` line, on stderr, after an early
+        completion this orchestrator saved (the no-items exit, the
+        all-deferred exit, the native emit with no batch) settled an owed
+        full check by running it: that run is the phase's verification, so
+        the native host skips its step 7 and step 10
+        (``instructions/apply-code-fixes.md``). Nothing when none was owed,
+        and never from ``--mark-completed``, which is step 10 itself."""
+        settled = getattr(self, "_scoped_settled", None)
+        if settled is None or settled.verification is None:
+            return
+        print(f"[SCOPED_CHECK_SETTLED] "
+              f"{_scoped_checks.native_settled_line(settled.verification)}", file=sys.stderr)
+
+    def _announce_scoped_check_owed(self) -> None:
+        """The native emit's ``[SCOPED_CHECK_OWED]`` line, on stderr: an
+        earlier ``--exec-subagents`` run of apply-code-fixes left the full
+        run of the verify command owed (``scoped_checks``), so the host's
+        ``--mark-completed`` runs it and the host runs no verification of
+        its own after the loop (``instructions/apply-code-fixes.md``, steps
+        7 and 10). Also when the emit hands out no batch but leaves human
+        decisions to the host: the phase completes through the host's
+        ``--mark-completed`` then, so the host must not verify first. Nothing
+        when none is owed, for another phase, or when nothing at all is handed
+        out (that emit settles it itself)."""
+        if (self.write_kind != "apply_code_fixes" or self.state is None
+                or not (self.batches or self.needs_human)):
+            return
+        record = _scoped_checks.owed(self.state)
+        if record is None:
+            return
+        print(f"[SCOPED_CHECK_OWED] {_scoped_checks.native_owed_line(record, self.state)}",
+              file=sys.stderr)
 
     def print_native_tests_not_run(self) -> None:
         """``--mark-completed``'s ``[TESTS_NOT_RUN]`` line, for apply-code-fixes.

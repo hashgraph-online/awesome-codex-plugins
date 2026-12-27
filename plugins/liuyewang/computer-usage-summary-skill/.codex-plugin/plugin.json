@@ -1,7 +1,7 @@
 {
   "name": "computer-usage-summary-skill",
-  "version": "0.3.0",
-  "description": "Privacy-first local ActivityWatch reports with daily timelines, app usage, and foreground browser pages.",
+  "version": "1.4.0",
+  "description": "Privacy-first local ActivityWatch computer-usage reviews: 11-column daily time ledger, weekly/monthly summaries, project attribution and optional Feishu sheet export.",
   "author": {
     "name": "liuyewang",
     "url": "https://github.com/liuyewang"
@@ -19,8 +19,8 @@
   "skills": "./skills/",
   "interface": {
     "displayName": "Computer Usage Summary",
-    "shortDescription": "Private, table-first ActivityWatch reports",
-    "longDescription": "Summarize local application activity, foreground sessions, AFK time, daily timelines, and foreground browser pages without uploading usage data.",
+    "shortDescription": "Local daily, weekly and monthly activity reviews",
+    "longDescription": "Review app usage, switching patterns and project time with local ActivityWatch data. Optional Feishu daily exports require opt-in and approval of each preview.",
     "developerName": "liuyewang",
     "category": "Productivity",
     "composerIcon": "./assets/icon.svg",

@@ -4,8 +4,8 @@
 # on it, including the ComfyUI node package. The console script below carries
 # the same weight, since users have it on PATH.
 name = "remove-ai-watermarks"
-version = "0.61.0"
-description = "AI watermark remover for visible, invisible, and provenance marks in images and video"
+version = "0.94.4"
+description = "AI watermark remover for visible, invisible, and provenance marks in images, video, audio, and text"
 readme = "README.md"
 requires-python = ">=3.11,<3.15"
 license = {text = "Apache-2.0"}
@@ -60,10 +60,25 @@ dependencies = [
     # synthetic/partial blobs the validator rejects. Binary wheel (Rust), but the
     # import is light (no torch/numpy) so it fits the dependency-light identify
     # host. Prebuilt wheels cover the full CI matrix (linux/macos/windows).
-    "c2pa-python>=0.38.0",
+    # 0.39.0 (c2pa-rs 0.92) reports valid signatures as unknown and accepts a
+    # rejected signer, so stay on 0.38 until a release passes the C2PA suite.
+    "c2pa-python>=0.38.0,<0.39",
 ]
 
 [project.optional-dependencies]
+text = [
+    "torch>=2.0.0",
+    "transformers>=5,<6",
+    "tokenizers>=0.22,<0.24",
+    # Thresholds are evaluated against this packaged language model.
+    "py3langid==0.4.0",
+]
+text-api = ["py3langid==0.4.0"]
+# Optional Apple silicon text generation; the shared text guards also cover MLX.
+text-mlx = [
+    "mlx-lm>=0.32.2; platform_system == 'Darwin' and platform_machine == 'arm64'",
+    "py3langid==0.4.0; platform_system == 'Darwin' and platform_machine == 'arm64'",
+]
 pixels = [
     "numpy>=1.24.0; python_version < '3.13'",
     # NumPy 1.x has no CPython 3.13+ wheels. Requiring 2.x prevents installers
@@ -86,6 +101,52 @@ video = [
     "portable-ffmpeg-full==0.5.0",
     "filelock>=3.20",
 ]
+# Known-message decoding for the pinned public VideoSeal and PixelSeal models.
+video-detect = ["remove-ai-watermarks[video]", "torch>=2.6"]
+# Audio sample processing stays independent of OpenCV and the ML stack.
+audio = [
+    "numpy>=1.24.0; python_version < '3.13'",
+    "numpy>=2; python_version >= '3.13'",
+    "scipy>=1.13.0",
+]
+# The open AudioSeal model verifies compatible audio marks locally. This is
+# separate from proprietary provider audio-watermark verification.
+audio-detect = [
+    "remove-ai-watermarks[audio]",
+    "audioseal==0.2.1",
+    "huggingface-hub>=0.20.0,<3",
+]
+# Compatible public WavMark decoding, separate from production provider claims.
+audio-wavmark = [
+    "remove-ai-watermarks[audio]",
+    "wavmark==0.0.3",
+    "huggingface-hub>=0.20.0,<3",
+]
+# Public Perth v1; validated model modules load without the legacy package initializer.
+audio-perth = [
+    "remove-ai-watermarks[audio]",
+    "resemble-perth==1.0.1",
+    "torch>=2.0.0",
+    "librosa>=0.10",
+    "soundfile>=0.12.1",
+    "PyYAML>=6",
+    "torchaudio>=2.11",
+]
+# Pinned Sony decoder, without the obsolete SDK Torch upper bound.
+audio-silentcipher = [
+    "remove-ai-watermarks[audio]",
+    "torch>=2.6",
+    "librosa>=0.10",
+    "huggingface-hub>=0.20.0,<3",
+]
+# Optional neural codec resynthesis, separate from compatible watermark decoders.
+audio-codec = [
+    "remove-ai-watermarks[audio]",
+    "torch>=2.0.0",
+    "transformers>=5,<6",
+    "safetensors",
+    "huggingface-hub>=0.20.0,<3",
+]
 # Open DWT-DCT watermarks used by Stable Diffusion / SDXL / FLUX. The in-tree
 # decoder avoids the upstream invisible-watermark package's mandatory torch and
 # non-headless OpenCV dependencies.
@@ -95,25 +156,27 @@ detect = [
 ]
 diffusion = [
     "remove-ai-watermarks[pixels]",
+    # Preserve the historical text runtime installed through this extra.
+    "py3langid==0.4.0",
     # Image regeneration requires NVIDIA CUDA. Video VAE profiles also support
     # CPU and MPS when the selected Torch stack supports the host platform.
     "torch>=2.0.0",
     "diffusers>=0.38.0",
-    # diffusers 0.38's auto-pipeline registry imports ``Qwen3VLForConditional
+    # diffusers 0.38+ auto-pipeline registry imports ``Qwen3VLForConditional
     # Generation`` (its ``nucleusmoe_image`` pipeline), which only exists in
     # transformers 5.x -- so ``from diffusers import AutoPipelineForImage2Image``
-    # fails on transformers 4.x. The real SDXL-loading break was NOT transformers
-    # 5.x but the tokenizers *release candidate* (0.23.0rc0) that the global
-    # ``prerelease = "allow"`` drags in: its CLIP tokenizer raises
-    # ``RobertaProcessing.__new__() got an unexpected keyword argument 'cls'``.
-    # Cap tokenizers to the verified stable 0.22 line so the rc is excluded
-    # while SDXL still loads.
-    # Transformers 5.16+ requires tokenizers 0.23.1+, outside the verified
-    # stable tokenizer line below. Keep the published extras jointly resolvable.
-    "transformers>=5,<5.16",
-    "tokenizers>=0.22,<0.23",
+    # fails on transformers 4.x. Earlier 0.23.0rc0 tokenizers broke CLIP
+    # loading, while stable tokenizers 0.23.x resolves cleanly with
+    # transformers 5.16+. Keep major/minor upper bounds explicit across extras.
+    "transformers>=5,<6",
+    "tokenizers>=0.22,<0.24",
     "accelerate>=0.25.0",
     "safetensors",
+    # Wan 2.1 3D video diffusion uses UMT5 (SentencePiece) and ftfy normalization.
+    "sentencepiece>=0.2.2,<0.3",
+    "ftfy>=6.3.1",
+    # Video SynthID regeneration also cleans SynthID audio tracks via 44.1 kHz DAC.
+    "scipy>=1.13.0",
 ]
 # Full two-stage high-fidelity profile: Qwen-Image-2512 Lightning + DiffSynth
 # Canny ControlNet for the frame, then SAM-masked Z-Image Turbo face repair.
@@ -137,7 +200,7 @@ text-restoration = [
 # Draft-only OCR proposals for verified-text manifests. CPU, no torch:
 # PaddleOCR detection plus three script-chosen recognition engines. The models
 # download on first use and are cached by huggingface_hub; never bundled.
-# Keep every Hub extra below 2 so it remains composable with Diffusers (<2).
+# Keep every Hub extra below 3 so it remains composable with Diffusers (<3).
 # PaddleX, under PaddleOCR, pins opencv-contrib-python==4.10.0.84, which installs
 # into the same cv2 package as opencv-python-headless; mixed versions leave cv2
 # unimportable, so this extra holds headless at the same version.
@@ -145,7 +208,7 @@ text-draft = [
     "paddleocr>=3.3.3",
     "paddlepaddle>=3.0.0",
     "opencv-python-headless==4.10.0.84",
-    "huggingface-hub>=0.20.0,<2",
+    "huggingface-hub>=0.20.0,<3",
 ]
 # Adobe TrustMark decoder -- the open, keyless watermark behind Adobe Durable
 # Content Credentials (soft-binding alg ``com.adobe.trustmark.P``). Optional
@@ -156,27 +219,13 @@ trustmark = [
     # CPython 3.13+; its 13 detector tests pass on 3.13 with NumPy 2.5.3.
     "trustmark>=0.9.2",
 ]
-# Metadata-free photo classifier (Model 1 then gated Model 2). CPU torch is
-# enough. identify never imports this extra. Weights download on first use.
-classify = [
-    "remove-ai-watermarks[pixels]",
-    "torch>=2.0.0",
-    "transformers>=5,<5.16",
-    "tokenizers>=0.22,<0.23",
-    "huggingface-hub>=0.20.0,<2",
-]
-# Optional vision-only CPU runtime for the photo classifier. Keep it separate
-# because PyTorch remains the default and ONNX Runtime is needed only on opt-in.
-classify-onnx = [
-    "remove-ai-watermarks[classify]",
-    "onnxruntime>=1.24.0",
-]
-# Compact OpenAI/Google/unknown source-export classifier. This is intentionally
-# separate from the heavier photo AI-versus-camera classifier and is not a
-# SynthID detector. Weights download on first use.
+# Unified 10-provider source-pipeline + synthetic-image classifier (NumPy +
+# ONNX Runtime CPU, no torch). identify never imports this extra, and it is not
+# a SynthID detector. Weights download on first use.
 source-classify = [
     "remove-ai-watermarks[pixels]",
-    "huggingface-hub>=0.20.0,<2",
+    "huggingface-hub>=0.20.0,<3",
+    "onnxruntime>=1.24.0",
 ]
 # Universal region eraser backend -- big-LaMa via onnxruntime (Carve/LaMa-ONNX,
 # Apache-2.0). CPU, no torch. Model (~200 MB) is downloaded on first use and
@@ -185,7 +234,7 @@ source-classify = [
 lama = [
     "remove-ai-watermarks[visible]",
     "onnxruntime>=1.24.0",
-    "huggingface-hub>=0.20.0,<2",
+    "huggingface-hub>=0.20.0,<3",
 ]
 # Lightweight inpaint backend -- MI-GAN via onnxruntime (andraniksargsyan/migan,
 # MIT). CPU, no torch. Model (~28 MB) downloaded on first use and cached by
@@ -195,19 +244,20 @@ lama = [
 migan = [
     "remove-ai-watermarks[visible]",
     "onnxruntime>=1.24.0",
-    "huggingface-hub>=0.20.0,<2",
+    "huggingface-hub>=0.20.0,<3",
 ]
 dev = [
     "remove-ai-watermarks[video]",
     "remove-ai-watermarks[detect]",
+    # API transport tests exercise the actual packaged language checker.
+    "remove-ai-watermarks[text-api]",
     # Development-only OpenAI Content Provenance oracle. It is not exposed by
     # the installed CLI or the public Python API.
     "openai>=2.52.0",
-    # Development-only local AudioSeal audio watermark oracle for the
-    # scripts/audioseal_experiment.py provenance study. Not part of the
-    # installed CLI, the public Python API, or any runtime pipeline.
-    "audioseal>=0.2.0",
-    "huggingface-hub>=0.20.0,<2",
+    # Runtime detector and controlled AudioSeal fixture generation share the
+    # same pinned model seam. The generator remains a development helper.
+    "remove-ai-watermarks[audio-detect]",
+    "huggingface-hub>=0.20.0,<3",
     # Direct Microsoft Content Provenance API transport. The adapter uses an
     # Azure CLI Entra token and ignores process proxy settings.
     "httpx>=0.28,<1",
@@ -226,7 +276,7 @@ dev = [
 ]
 # ``qwen-zimage`` already pulls ``diffusion``; naming both would suggest diffusion is
 # independently sufficient for a removal, which it is not.
-all = ["remove-ai-watermarks[video,heif,detect,trustmark,text-restoration,migan,classify,source-classify]"]
+all = ["remove-ai-watermarks[video,video-detect,heif,detect,trustmark,text-restoration,migan,source-classify,audio-detect,audio-codec,audio-wavmark,audio-perth,audio-silentcipher,text,text-mlx]"]
 
 [project.scripts]
 remove-ai-watermarks = "remove_ai_watermarks.cli:main"

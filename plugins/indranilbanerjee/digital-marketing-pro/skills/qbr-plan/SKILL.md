@@ -1,6 +1,7 @@
 ---
 name: qbr-plan
 description: "Prepare a QBR package: goals vs actuals, wins, root causes, ROI, next-quarter plan. \"prepare the QBR\""
+effort: high
 ---
 
 # /digital-marketing-pro:qbr-plan

@@ -1,6 +1,7 @@
 ---
 name: search-knowledge
 description: "Search the brand's stored knowledge and memory, ranked with provenance. \"what are our brand voice guidelines\""
+effort: low
 ---
 
 # /digital-marketing-pro:search-knowledge

@@ -18,7 +18,8 @@ Two things, below every writer that needs them (layer L0: the stdlib,
   ``output_handler.output_dir_path``, or when a command handed the state file
   alone takes its lock: ``state_file.locked``) and the writes, renames and removals made
   through a folder held below one (:func:`write_in_plan_dir`,
-  :func:`rename_in_plan_dir`, :func:`remove_in_plan_dir`): ``state.json``,
+  :func:`rename_in_plan_dir`, :func:`remove_in_plan_dir`, and
+  :func:`utime_in_plan_dir` for the times a cascade's archive copies keep): ``state.json``,
   ``.status.json`` (and its archive when it is found damaged), the prompt
   sidecars and host views, the executor's JSON records (its results, its
   reports, the write scheduler's report) and the generate-tasks restore's
@@ -306,17 +307,39 @@ def anchor_plan_dir(directory: PathLike) -> str:
     return resolved
 
 
-def plan_dir_of(path: PathLike) -> Optional[str]:
-    """The plan directory, resolved, that *path* is a file below by its
-    spelling (absolute, not resolved): the deepest anchored one
-    (:func:`anchor_plan_dir`); ``None`` when *path* is below none."""
+def _plan_anchor(path: PathLike) -> Optional[Tuple[str, str]]:
+    """The deepest matching anchored spelling and its resolved directory."""
     spelled = _key(os.fspath(path))
     found: Optional[Tuple[str, str]] = None
     for key, resolved in list(_PLAN_DIRS.items()):
         if spelled.startswith(key.rstrip(os.sep) + os.sep) and (
                 found is None or len(key) > len(found[0])):
             found = (key, resolved)
+    return found
+
+
+def plan_dir_of(path: PathLike) -> Optional[str]:
+    """The plan directory, resolved, that *path* is a file below by its
+    spelling (absolute, not resolved): the deepest anchored one
+    (:func:`anchor_plan_dir`); ``None`` when *path* is below none."""
+    found = _plan_anchor(path)
     return found[1] if found else None
+
+
+def anchored_lock_target(path: PathLike) -> Optional[Tuple[str, Path]]:
+    """A lock's root and target with only its anchored prefix canonicalized.
+
+    Aliases above the anchor (including macOS's temporary folders) are supported, but
+    links below it must remain visible to the descriptor walk. Check the
+    current spelling first so a repointed alias cannot silently lock the old
+    directory. See docs/development/runtime.md#one-writer-per-phase-dir.
+    """
+    found = _plan_anchor(path)
+    if found is None:
+        return None
+    spelled, root = found
+    _checked(path, root, what="lock")
+    return root, Path(root) / Path(_key(os.fspath(path))).relative_to(spelled)
 
 
 def _checked(path: PathLike, root: str, *, what: str) -> Path:
@@ -421,6 +444,36 @@ def rename_in_plan_dir(path: PathLike, name: str) -> Path:
 
     _in_held_folder(root, target, _MOVED, rename, resolve_root=False)
     return renamed
+
+
+#: Whether a file's times can be set relative to its folder held, without
+#: following a link at its name (``utimensat``: Linux, macOS).
+_UTIME_HELD = bool(
+    _WRITES_HELD and os.utime in os.supports_dir_fd
+    and os.utime in os.supports_follow_symlinks
+)
+
+
+def utime_in_plan_dir(path: PathLike, ns: Tuple[int, int]) -> None:
+    """Set the access and modification times (*ns*, ``os.utime``'s) of the
+    file *path*, below the plan's directory, as :func:`write_in_plan_dir`
+    writes one: relative to its folder held there, which must still be the
+    one at its path, and never through a link at its name. Windows sets them
+    by the checked path. *path* below no anchored plan directory is set by
+    its path."""
+    root = plan_dir_of(path)
+    if root is None:
+        os.utime(path, ns=ns)
+        return
+    target = _checked(path, root, what="write")
+    if not _UTIME_HELD:
+        os.utime(target, ns=ns)
+        return
+
+    def touch(fd: int) -> None:
+        os.utime(target.name, ns=ns, dir_fd=fd, follow_symlinks=False)
+
+    _in_held_folder(root, target, _WRITTEN, touch, resolve_root=False)
 
 
 def remove_in_plan_dir(path: PathLike) -> None:

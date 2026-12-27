@@ -1,6 +1,6 @@
 {
   "name": "e2e",
-  "version": "0.23.1",
+  "version": "0.26.3",
   "description": "Write, run, and debug end-to-end tests for web and mobile apps with e2e, the open source agentic test runner.",
   "author": {
     "name": "e2e",
@@ -21,8 +21,6 @@
     "agentic-testing",
     "bug-bash"
   ],
-  "skills": "./skills/",
-  "mcpServers": "./.mcp.json",
   "interface": {
     "displayName": "e2e",
     "shortDescription": "Agentic tests for web & mobile",
@@ -36,7 +34,7 @@
     ],
     "websiteURL": "https://e2e.com",
     "privacyPolicyURL": "https://e2e.com/privacy",
-    "termsOfServiceURL": "https://tester.army/terms",
+    "termsOfServiceURL": "https://github.com/e2e-inc/e2e/blob/main/LICENSE",
     "supportURL": "https://e2e.com/contact",
     "defaultPrompt": [
       "Add e2e tests for the sign-up flow",
@@ -47,5 +45,7 @@
     "composerIcon": "./assets/icon.png",
     "logo": "./assets/logo.png",
     "logoDark": "./assets/logo-dark.png"
-  }
+  },
+  "skills": "./skills/",
+  "mcpServers": "./mcp.json"
 }

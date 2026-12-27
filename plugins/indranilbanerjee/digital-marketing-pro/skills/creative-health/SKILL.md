@@ -1,6 +1,7 @@
 ---
 name: creative-health
 description: "Score ad creative fatigue against baseline, predict days left, brief refreshes. \"are our ads fatiguing\""
+effort: medium
 ---
 
 # /digital-marketing-pro:creative-health

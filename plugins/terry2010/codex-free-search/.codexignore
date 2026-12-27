@@ -1,0 +1,7 @@
+# Local Codex scanner ignore list
+
+# Local scanner artifacts and caches
+.codex-scanner/
+scan-results/
+*.scan.json
+*.local

@@ -5,7 +5,7 @@
 // installed copy starts, and only then points Codex at the engine. uninstall goes the other way round. Either way
 // Codex is never left pointed at an engine that nothing would start.
 // v0.1-5: setup, run from the copy Codex installed (the install scripts do this after Codex's own command line added
-// the plugin), points Codex at the engine and starts it. The settings themselves are switched in setup.ts.
+// the plugin), starts the engine and then points Codex at it. The settings themselves are switched in setup.ts.
 // v0.1-14: it speaks the system language (messages.ts); status shows the language the panel reported.
 // v0.11: connect <platform> [--base-url URL], for a platform using the core alone (ADAPTERS.md).
 // Input: install [--port N] | setup [--port N] | uninstall | status | connect <platform> [--base-url URL] |
@@ -30,11 +30,26 @@ import { MARKETPLACE, PLUGIN, PLUGIN_ID, pluginStatus } from "./adapters/codex/i
 import { applySelection, loadPanelState } from "./adapters/codex/panel.ts";
 import type { PanelState } from "./panel/panel-state.ts";
 import { dataDir, selectionDirOf } from "./core/paths.ts";
+import { readUsage } from "./core/usage.ts";
+import { doctor } from "./doctor.ts";
+import { handoffEnabled, handoffStore, setHandoff } from "./core/handoff/store.ts";
 import { preservingPluginCache } from "./adapters/codex/plugin-cache.ts";
 import { backupConfig, connectDirectly, planEngine, readConfig, readEnv, useEngine } from "./adapters/codex/setup.ts";
-import { readRoute, registerRoute, routeBaseUrl, validateBaseUrl } from "./core/routes.ts";
+import { readRoute, registerRoute, routeBaseUrl, routingPort, validateBaseUrl } from "./core/routes.ts";
 import { applyEdits, undoEdits } from "./core/config-edit.ts";
 import { CORE_PLATFORMS, corePlatformOf, detectPlatform } from "./platforms.ts";
+import {
+  confirmAntigravityRelaunch,
+  detectAntigravityState,
+  focusAntigravity,
+  installAntigravityLauncher,
+  quitAntigravityGracefully,
+  readAntigravityLauncher,
+  removeAntigravityLauncher,
+  showLauncherError,
+  spawnAntigravityWithCam,
+  type AntigravityLauncherRecord,
+} from "./adapters/antigravity/launcher.ts";
 
 type Json = Record<string, any>;
 const lang = systemLang();
@@ -153,17 +168,86 @@ function migrateSelections(): number {
   return moved;
 }
 
+async function activateEngine(port: number, options: { dir?: string; force?: boolean } = {}) {
+  const secondPort = routingPort(port);
+  try { planEngine(port); } catch (error) { throw localized(error); }
+  const engine = await ensureEngine({ port, client: "codex", ...options });
+  if (!engine.health) {
+    const detail = engine.bindFailure
+      ? t("cli.engineBindFailed", engine.bindFailure)
+      : t("cli.engineNotReady", { port, secondPort });
+    console.error(t("cli.engineSetupFailed", { detail }));
+    process.exitCode = 1;
+    return null;
+  }
+  // Read the current settings again before applying the plan. Starting the engine can take several seconds.
+  try { return { engine, plan: useEngine(port) }; } catch (error) { throw localized(error); }
+}
+
+function stats(args: string[]) {
+  let json = false;
+  let days: number | undefined;
+  for (let i = 0; i < args.length; i++) {
+    if (args[i] === "--json" && !json) json = true;
+    else if (args[i] === "--days" && days === undefined && /^([1-9]|[12]\d|30)$/.test(args[i + 1] ?? "")) days = Number(args[++i]);
+    else { console.error(t("cli.stats.usage")); process.exitCode = 1; return; }
+  }
+  const result = readUsage(dataDir(), new Date(), days);
+  if (json) { console.log(JSON.stringify(result, null, 2)); return; }
+  const { totals: n, daily, partial } = result;
+  const locale = lang === "zh" ? "zh-CN" : "en-US";
+  const count = (v: number) => v.toLocaleString(locale);
+  const unit = Math.min(4, Math.floor(Math.log10(Math.max(1, Math.abs(n.bytesReduced))) / 3));
+  const bytes = (n.bytesReduced / 1000 ** unit).toLocaleString(locale, { maximumFractionDigits: 2 }) + " " + ["B", "KB", "MB", "GB", "TB"][unit];
+  const lines = [t("cli.stats.title", { days: daily.length }), daily[0].date + " – " + daily.at(-1)!.date, ""];
+  if (n.requests || n.fetched) {
+    const max = Math.max(1, ...daily.map(d => d.omitted));
+    const graph = daily.map(d => "·▁▂▃▄▅▆▇█"[Math.ceil(8 * d.omitted / max)]).join("");
+    for (const [key, value] of [
+      ["images", count(n.images)], ["omitted", count(n.omitted)], ["bytes", bytes],
+      ["fetched", count(n.fetched)], ["compacted", count(n.afterCompaction)], ["handoff", count(n.handoffImages)],
+    ] as const) lines.push(value.padStart(13) + "   " + t(`cli.stats.${key}`));
+    lines.push("", t("cli.stats.graph") + "  " + graph, t("cli.stats.local"));
+  } else if (!partial) lines.push(t("cli.stats.empty"));
+  if (partial) lines.push(t("cli.stats.partial"));
+  console.log(lines.join("\n"));
+}
+
 async function main(): Promise<void> {
-  migrateDataOnce(); // v0.1-15: Windows moved the data folder
   const [command, threadId, ...ids] = process.argv.slice(2);
   // The same port the plugin's MCP server uses: --port, else CAM_ENGINE_PORT, else the default.
   const port = Number(process.argv.includes("--port") ? process.argv[process.argv.indexOf("--port") + 1] : process.env.CAM_ENGINE_PORT ?? DEFAULT_PORT);
 
+  if (command === "stats") return stats(process.argv.slice(3));
+  if (command === "doctor") {
+    if (threadId !== undefined && (threadId !== "--port" || ids.length !== 1 || !/^\d+$/.test(ids[0]))) {
+      console.error(t("cli.doctor.usage")); process.exitCode = 1; return;
+    }
+    if (!Number.isInteger(port) || port < 1 || port > 65534) process.exitCode = 1;
+    console.log(await doctor(port, lang));
+    return;
+  }
+  migrateDataOnce(); // v0.1-15: Windows moved the data folder
+  if (command === "handoff") {
+    const action = threadId ?? "status";
+    if (!["status", "on", "off"].includes(action) || ids.length > 1 || (ids.length && ids[0] !== "--project"))
+      throw new Error(t("cli.handoff.usage"));
+    const project = ids.length ? process.cwd() : undefined;
+    const root = dataDir();
+    try {
+      if (action !== "status") setHandoff(root, action === "on", project);
+      const enabled = project ? !!handoffStore(root, project) : handoffEnabled(root);
+      console.log(JSON.stringify({ command, scope: project ? "project" : "all", enabled,
+        message: t(enabled ? "cli.handoff.enabled" : "cli.handoff.disabled") }, null, 2));
+    } catch { throw new Error(t("cli.handoff.unavailable")); }
+    return;
+  }
   if (command === "install") {
     if (!existsSync(join(repository, ".agents", "plugins", "marketplace.json"))) throw new Error(t("cli.runInRepo"));
     const cli = findCodexCli();
     if (!cli) throw new Error(t("cli.noCli"));
     // A conflict with the user's own settings stops everything before anything changes.
+    routingPort(port);
     try { planEngine(port); } catch (error) { throw localized(error); }
     backupConfig();
     const steps: string[] = [];
@@ -176,25 +260,27 @@ async function main(): Promise<void> {
       codex(cli, ["plugin", "add", PLUGIN_ID]);
     });
     steps.push(t("cli.step.install"));
+    if (handoffEnabled(dataDir())) steps.push(t("cli.handoff.enabled"));
     const installed = pluginCacheDir(pluginVersion());
     const test = await selfTest(installed);
     if (!test.ok) throw new Error(t("cli.selfTest.failed", { error: test.error ?? "" }));
     steps.push(t("cli.step.selfTest", { tools: test.tools.join(t("cli.list")) }));
-    const plan = useEngine(port);
-    const migrated = migrateSelections();
     // The installed copy runs the engine, as it will when Codex starts it; an engine of other code still running is
     // replaced (v0.4: also one of the same version, which a plugin service alone leaves running).
-    const engine = await ensureEngine({ port, dir: join(installed, "src"), force: true });
+    const activated = await activateEngine(port, { dir: join(installed, "src"), force: true });
+    if (!activated) return;
+    const { engine, plan } = activated;
+    const migrated = migrateSelections();
     console.log(JSON.stringify({ command, steps, configChanged: plan.configChanged, envChanged: plan.envChanged, notes: plan.notes, migratedSelections: migrated, dataDir: dataDir(), engine: engine.state, enginePid: engine.health?.pid ?? null, next: t("cli.next.install") }, null, 2));
     return;
   }
   if (command === "setup") {
     // Only once Codex has the plugin: otherwise nothing would start the engine after Codex restarts.
     if (!pluginStatus(readConfig()).installed || !existsSync(pluginCacheDir(pluginVersion()))) throw new Error(t("cli.notInstalled"));
-    let plan;
-    try { plan = useEngine(port); } catch (error) { throw localized(error); }
     // Started from this copy, which is the installed one when the install scripts run it.
-    const engine = await ensureEngine({ port });
+    const activated = await activateEngine(port);
+    if (!activated) return;
+    const { engine, plan } = activated;
     console.log(JSON.stringify({ command, configChanged: plan.configChanged, envChanged: plan.envChanged, notes: plan.notes, dataDir: dataDir(), engine: engine.state, enginePid: engine.health?.pid ?? null, next: t("cli.next.install") }, null, 2));
     return;
   }
@@ -218,6 +304,7 @@ async function main(): Promise<void> {
     console.log(JSON.stringify({
       command,
       proxy: proxyStatus(config),
+      handoffEnabled: handoffEnabled(dataDir()),
       plugin: { ...pluginStatus(config), version, cached: existsSync(pluginCacheDir(version)) },
       legacyMcpServer: config.split(/\r?\n/).some((line) => line.trim() === MCP_BEGIN),
       dotenv: noProxyStatus(readEnv() ?? ""),
@@ -238,6 +325,7 @@ async function main(): Promise<void> {
       : found.platform === "codex" ? "Follow the Codex section of INSTALL.md."
       : found.platform === "claude" ? "Follow the Claude Desktop section of INSTALL.md."
       : found.platform === "dsh" ? `dsh plugin --profile ${process.env.DSH_PROFILE || "<your profile>"} add "${join(import.meta.dirname, "adapters", "dsh")}"`
+      : found.platform === "hermes" ? `Copy "${join(import.meta.dirname, "adapters", "hermes")}" to "${join(process.env.HERMES_HOME || join(homedir(), ".hermes"), "plugins", "context-attachment-manager")}", then run: hermes plugins enable context-attachment-manager`
       : `node "${join(import.meta.dirname, "cam.ts")}" connect ${found.platform} --apply`;
     console.log(JSON.stringify({ command, platform: found.platform, matches: found.matches, next }, null, 2));
     return;
@@ -250,35 +338,128 @@ async function main(): Promise<void> {
     if (!platform) throw new Error(`usage: cam.ts ${command} <${CORE_PLATFORMS.map((one) => one.name).join("|")}> [--apply] [--provider NAME] [--base-url URL]`);
     if (command === "disconnect") {
       const undone = undoEdits(platform.name, dataDir());
-      console.log([`${platform.title}: settings put back in ${undone.files.length ? undone.files.join(", ") : "no file (nothing was applied)"}.`, ...undone.kept.map((setting) => `Left as you changed it: ${setting}`), `Restart ${platform.title}.`].join("\n"));
+      const removed = platform.name === "antigravity" ? removeAntigravityLauncher(dataDir()).removed : [];
+      console.log([
+        `${platform.title}: settings put back in ${undone.files.length ? undone.files.join(", ") : "no file (nothing was applied)"}.`,
+        ...removed.map((path) => t("cli.antigravity.launcherRemoved", { path })),
+        ...undone.kept.map((setting) => `Left as you changed it: ${setting}`),
+        `Restart ${platform.title}.`,
+      ].join("\n"));
       return;
     }
     const flag = (name: string) => (process.argv.includes(name) ? process.argv[process.argv.indexOf(name) + 1] ?? null : null);
     const apply = process.argv.includes("--apply");
+    const root = resolve(dataDir());
     const plan = apply || platform.setup ? platform.setup?.({ home: homedir(), env: process.env, provider: flag("--provider") }) ?? null : null;
     // Connected before: the address stays where that route goes.
     const ours = plan?.current ? /^http:\/\/(?:127\.0\.0\.1|localhost):\d+\/__cam\/routes\/([a-f0-9]{32})/.exec(plan.current) : null;
-    const baseUrl = flag("--base-url") ?? (ours ? readRoute(ours[1])?.baseUrl ?? null : plan?.current) ?? plan?.fallback ?? platform.upstream;
+    const baseUrl = flag("--base-url") ?? (ours ? readRoute(ours[1], root)?.baseUrl ?? null : plan?.current) ?? plan?.fallback ?? platform.upstream;
     if (!baseUrl) throw new Error(`${platform.title}: give the address its requests go to now, with --base-url (e.g. https://api.anthropic.com/v1)`);
-    try { validateBaseUrl(baseUrl, port); } catch (error) { throw localized(error); }
-    const route = registerRoute({ platform: platform.name, baseUrl });
-    const url = routeBaseUrl(port, route.id).replace("localhost", "127.0.0.1");
-    const mcp = { command: stableNode(), args: [join(import.meta.dirname, "plugin-server.ts")], env: { CAM_HOST: platform.name } };
+    let url: string;
+    try {
+      validateBaseUrl(baseUrl, port);
+      const route = registerRoute({ platform: platform.name, baseUrl }, root);
+      url = routeBaseUrl(port, route.id).replace("localhost", "127.0.0.1");
+    } catch (error) { throw localized(error); }
+    const env: Record<string, string> = { CAM_HOST: platform.name };
+    if (port !== DEFAULT_PORT) env.CAM_ENGINE_PORT = String(port);
+    if (process.env.CAM_DATA_DIR?.trim() || !samePath(root, dataDir({}))) env.CAM_DATA_DIR = root;
+    const mcp = { command: stableNode(), args: [join(import.meta.dirname, "plugin-server.ts")], env };
+    const info = { url, mcp, lang };
     if (apply && plan?.manual) {
-      console.log([`${platform.title}: ${plan.manual}.`, `${url} -> ${baseUrl}`, ...platform.connect({ url, mcp }).map((step, at) => `${at + 1}. ${step}`)].join("\n"));
+      console.log([`${platform.title}: ${plan.manual}.`, `${url} -> ${baseUrl}`, ...platform.connect(info).map((step, at) => `${at + 1}. ${step}`)].join("\n"));
       return;
     }
     if (apply) {
       if (!plan) throw new Error(`${platform.title}: its settings are not in a file this command writes; set them by hand: cam connect ${platform.name}`);
-      const files = applyEdits(platform.name, plan.edits({ url, mcp }), dataDir());
-      console.log([`${platform.title}: requests go through the engine to ${baseUrl}.`, `Changed: ${files.join(", ")}`, ...(plan.note ? [plan.note] : []), `Restart ${platform.title}. To undo: cam disconnect ${platform.name}`].join("\n"));
+      const noLauncher = process.argv.includes("--no-launcher");
+      const launcherDir = flag("--launcher-dir") ?? process.env.CAM_LAUNCHER_DIR?.trim() ?? undefined;
+      let launcher: AntigravityLauncherRecord | null = null;
+      if (platform.name === "antigravity") {
+        try {
+          launcher = installAntigravityLauncher({
+            dataDir: root,
+            port,
+            routeUrl: url,
+            node: mcp.command,
+            camScript: join(import.meta.dirname, "cam.ts"),
+            geminiHome: process.env.GEMINI_HOME?.trim() || undefined,
+            launcherDir: noLauncher ? null : launcherDir,
+          });
+        } catch (error) { throw localized(error); }
+      }
+      const files = applyEdits(platform.name, plan.edits(info), root);
+      const quote = (value: string) => `'${value.replaceAll("'", process.platform === "win32" ? "''" : "'\\''")}'`;
+      const launchPrefix = process.platform === "win32"
+        ? (env.CAM_DATA_DIR ? `$env:CAM_DATA_DIR = ${quote(env.CAM_DATA_DIR)}; & ` : "& ")
+        : (env.CAM_DATA_DIR ? `CAM_DATA_DIR=${quote(env.CAM_DATA_DIR)} ` : "");
+      const launchCmd = `${launchPrefix}${quote(mcp.command)} ${quote(join(import.meta.dirname, "cam.ts"))} launch antigravity${port !== DEFAULT_PORT ? ` --port ${port}` : ""}`;
+      const launcherLines = platform.name === "antigravity" ? [
+        ...(launcher?.path ? [t("cli.antigravity.launcherCreated", { path: launcher.path })] : []),
+        t("cli.antigravity.launchCmd", { shell: process.platform === "win32" ? "PowerShell" : "Terminal" }),
+        launchCmd,
+      ] : [];
+      const next = plan.launch?.(info) ?? [`Restart ${platform.title}. To undo: cam disconnect ${platform.name}`];
+      console.log([`${platform.title}: requests go through the engine to ${baseUrl}.`, `Changed: ${files.join(", ")}`, ...(plan.note ? [plan.note] : []), ...launcherLines, ...next].join("\n"));
       return;
     }
     // Plain lines, to copy from: inside JSON the paths' backslashes would be escaped twice.
-    console.log([`${platform.title}: ${url} -> ${baseUrl}`, ...platform.connect({ url, mcp }).map((step, at) => `${at + 1}. ${step}`)].join("\n"));
+    console.log([`${platform.title}: ${url} -> ${baseUrl}`, ...platform.connect(info).map((step, at) => `${at + 1}. ${step}`)].join("\n"));
     return;
   }
-  if (!command || !threadId) throw new Error("usage: cam.ts install [--port N] | setup [--port N] | uninstall | status | detect | connect|disconnect <platform> [--apply] [--provider NAME] [--base-url URL] | list|uncheck|check|check-all <thread id> [IMG-…]");
+  if (command === "launch") {
+    if (threadId !== "antigravity") throw new Error("usage: cam.ts launch antigravity [--port N] [--force] [--gui]");
+    const gui = process.argv.includes("--gui");
+    const force = process.argv.includes("--force");
+    const explicitPort = process.argv.includes("--port");
+    const root = resolve(dataDir());
+    const saved = readAntigravityLauncher(root);
+    const effectivePort = explicitPort ? port : (saved?.port ?? port);
+    const id = saved?.routeUrl.match(/^http:\/\/127\.0\.0\.1:\d+\/__cam\/routes\/([a-f0-9]{32})$/)?.[1];
+    if (!saved || !id || readRoute(id, root)?.platform !== "antigravity") {
+      const detail = t("cli.antigravity.notConnected");
+      if (gui) showLauncherError(lang, detail, true);
+      else console.error(detail);
+      process.exitCode = gui ? 2 : 1;
+      return;
+    }
+    const record = { ...saved, port: effectivePort, routeUrl: routeBaseUrl(effectivePort, id).replace("localhost", "127.0.0.1") };
+    const state = detectAntigravityState(record.routeUrl, record.dataDir);
+    if (state === "cam") {
+      focusAntigravity();
+      console.log(t("cli.antigravity.alreadyCam"));
+      return;
+    }
+    if (state === "direct") {
+      if (!force && !confirmAntigravityRelaunch(lang, gui)) {
+        console.log(t("cli.antigravity.relaunchCancelled"));
+        return;
+      }
+      const quitOk = await quitAntigravityGracefully(record.routeUrl, 10_000, record.dataDir);
+      if (!quitOk) {
+        const detail = t("cli.antigravity.quitTimeout");
+        if (gui) showLauncherError(lang, detail, true);
+        else console.error(detail);
+        process.exitCode = gui ? 2 : 1;
+        return;
+      }
+    }
+    const engine = await ensureEngine({ port: record.port, client: "antigravity" });
+    if (!engine.health) {
+      const secondPort = routingPort(record.port);
+      const detail = engine.bindFailure
+        ? t("cli.engineBindFailed", engine.bindFailure)
+        : t("cli.engineNotReady", { port: record.port, secondPort });
+      if (gui) showLauncherError(lang, detail, true);
+      else console.error(detail);
+      process.exitCode = gui ? 2 : 1;
+      return;
+    }
+    await spawnAntigravityWithCam(record);
+    console.log(`Antigravity (CAM): launched via ${record.routeUrl} (engine PID ${engine.health.pid}).`);
+    return;
+  }
+  if (!command || !threadId) throw new Error("usage: cam.ts install [--port N] | setup [--port N] | uninstall | status | stats [--days 1..30] [--json] | doctor [--port N] | detect | connect|disconnect <platform> [--apply] [--provider NAME] [--base-url URL] | launch antigravity [--port N] [--force] | list|uncheck|check|check-all <thread id> [IMG-…]");
   const options = { sessionsDir: join(codexHome(), "sessions") };
   if (command === "list") console.log(table(loadPanelState(threadId, options)));
   else if (command === "uncheck") console.log(table(applySelection(threadId, { uncheck: ids }, options)));

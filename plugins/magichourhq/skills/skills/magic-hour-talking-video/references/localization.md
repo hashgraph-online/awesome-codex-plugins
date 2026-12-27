@@ -2,6 +2,8 @@
 
 Use this when a customer needs recurring presenter clips, pronunciation-sensitive speech or several language versions. Each language needs its own reviewed speech and timing.
 
+When an existing video should speak another language using its original speaker's voice, use `translate_video`. Translation, voice preservation and lip sync are included in one job; separate voice cloning and Lip Sync are unnecessary for that dub. Use the component routes below for supplied replacement recordings, an exact approved target script or a different requested voice. Check the live schema and review the complete translated output.
+
 > Make English and Spanish versions of this approved presenter clip using my portrait and supplied scripts. Keep the full meaning, product names and final sentence. Check pronunciation and timing, caption each final cut and retain clean versions for later edits.
 
 ## Lock the words and performance
