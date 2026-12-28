@@ -1,6 +1,6 @@
 ---
 name: run-eval
-description: Run Genesis EDD eval packages with Harbor on managed InstaBox, local Docker or Daytona. Record baselines, run trials and comparisons, compare checks, and record the user's confirmation of the checks and run plan. Use when a change has eval packages to run before or after code changes, or when the user wants to confirm the checks.
+description: Verify a prepared Node, Python or Dockerfile-based CLI or HTTP JSON app before writing evals, or run Genesis EDD eval packages with Harbor on managed InstaBox, local Docker or Daytona. Record baselines, run trials and comparisons, compare checks, and record the user's confirmation of the checks and run plan.
 ---
 
 # Run Eval
@@ -13,11 +13,65 @@ for handoffs, background work and recovery after interruptions.
 On entry for development, read that contract and bind the task when host
 hook context is available. A standalone run does not need a task binding.
 
+## Verify before package authoring
+
+For a runtime proposal, follow [Prepare Runtime](../prepare/SKILL.md) for
+review, `--proposal FILE` and bounded repairs. Do not switch to `--input`
+after a failed proposal. For an already prepared declaration, use `--input`:
+
+With approval for the application files and synthetic input, use
+`edd run verify <change> --env instabox --authorize-upload --input FILE --repo <app>`.
+For approved local execution replace both Cloud flags with `--env docker`. This uses the
+Runner with one temporary technical task. Follow the [probe instructions](../agent-spec/references/prepare.md#verify-an-existing-application-before-writing-the-first-package)
+for consent, safe inputs, supported interfaces and deferral. No eval package
+or business assertion is needed. Report `verified`, `blocked` or `deferred`
+to the lead, never a business pass or failure. Do not substitute `eval check`
+or `run start --trial`. Reuse the selected backend, never the upload permission.
+Report each prepared service as `ready` (healthy, not exercised) or `observed`
+(received traffic). For `stage: services` return the specific technical gaps
+to the lead. Do not use real tokens or edit the pinned provider to pass.
+On Docker only, use `--allow-env NAME[,NAME]` with permission for the declared test inputs.
+An HTTP readiness check must be followed by a successful JSON exchange.
+For an explicit external JSON request without an EDD project, follow the
+[standalone intake instructions](../agent-spec/references/prepare.md#run-a-standalone-request).
+It does not replace a formal run or an acceptance decision.
+
 ## Start a configured run
 
-At the handoff from write-eval, offer **Run locally (Docker)** and **Run in the cloud (InstaBox)** in the user's language. Use the host's choice control when available, or ask in chat, and wait for the answer. Reuse an explicit selection already made for this run or comparison. Credentials, a running Docker daemon, a previous unrelated run or a generic “go ahead” do not select a backend. A missing cloud ticket does not authorize a switch to local.
+For prepared changes, a stale application runtime or a mismatched package
+binding is a technical blocker. Return it to the lead for preparation and
+kit review. Do not change a sealed package, run install commands on the host,
+or treat a resolved runtime contract as proof the application started.
 
-Once the user has selected the environment and requested the run, pass `--env docker` or `--env instabox` to `run start`. Start the requested run unless an existing host task for it is pending. After an interruption,
+If the author handed over only `design.json`, run `edd eval environment
+<change>` with the user's selected backend when known. Resolve reported
+prerequisites, then resume write-eval from this design for packaging,
+review and proof. A design cannot be confirmed or run by itself.
+For a result involving a dynamic choice, trace the observed subject through
+the approvals and effects. Use [receipt inspection](references/observed-subject.md)
+to diagnose a mismatch. Retain the original trial evidence and verdict.
+
+Only when this change has no selected environment, offer **Run locally (Docker)** and **Run in the cloud (InstaBox)** in the user's language. Use the host's choice control when available, or ask in chat, and wait for the answer. Reuse an explicit selection already made for this change. Credentials, a running Docker daemon, a previous unrelated run or a generic “go ahead” do not select a backend. If Cloud sign-in is missing, show `edd cloud login` as the next step; do not switch to local automatically.
+
+If the app needs a model, use the [model access handoff](references/runs.md#model-access).
+Confirm the provider, exact trusted API root, model, data transfer and scope of
+possible charges. Prefer **baseline only** (show cases and attempts per case),
+or offer the proposed loop (show full-run and minute limits) or custom scope.
+Do not require a dollar amount or assume a price per attempt. Explain that one
+attempt may make multiple model calls. Show and respect any existing spend
+limit. A hard cap requires provider enforcement. Do not extend a baseline
+approval to later runs. Reuse explicit approval only within its stated scope.
+
+For one-run access, **start and follow the run yourself** with
+`--env cloud --authorize-upload --model-provider openai|anthropic --model-source prompt`
+and the user's own `--approved-by` and `--ref` after approval. The user enters
+the key once in the local masked dialog. Do not ask them to export variables,
+paste commands in PowerShell or send secrets in chat. If unavailable or
+cancelled, stop. Use `environment`, `keychain` or `shared-keychain` only by
+explicit choice; never switch sources on failure. No saved keys for custom roots.
+For local runs keep the existing Docker host-variable approval flow.
+
+A saved choice is not consent to execute. With fresh approval, use `run start --authorize-upload` for inherited Cloud or `run start --env docker` for local execution. Start the requested run unless an existing host task for it is pending. After an interruption,
 inspect that task before starting another run; read a finished result instead
 of repeating it. Use the installed skill directory given at invocation.
 For a trial the user selected to run locally:
@@ -26,15 +80,32 @@ For a trial the user selected to run locally:
 node "<absolute skill directory>/scripts/run.mjs" run start <change> --trial --result --env docker --repo .
 ```
 
-For a requested cloud run use `--env instabox` on both `workflow status` and
-`run start`. Keep that selection for comparisons and retries. The hosted
+Explicit `run start --env instabox` itself authorizes that upload. Never add
+it just because status reports Cloud. Status `--env` is a read-only preview;
+comparisons and retries inherit the target but require their own approval. The hosted
 runner receives the selected task, its Python adapter and portable build
 inputs. It provisions one isolated VM per attempt and collects the actual
 service records before grading. Use [hosted setup](references/runs.md#instabox)
-and report the cleanup receipt. Users need a Genesis run ticket. Keep
+and report the cleanup receipt. Users sign in with `edd cloud login` before their first hosted run. Keep
 InstaBox and Railway credentials on the controller. Never fall back to a
 local run when a cloud run fails. Explicit `--env daytona` still selects
 [Harbor's Daytona adapter](references/runs.md#daytona). Without a selection, `run start` returns the two choices and starts nothing.
+
+For a [private browser](references/runs.md#private-browser-authorization),
+confirm the exact test site and recording permission for this run before
+adding `--browser-origin`. A saved session alone grants no run permission.
+The private browser supplies the single `desktop_recording` for each attempt.
+Keep a required live visit live. On `browser_login_required`, ask the owner
+before opening the private sign-in desktop with `browser connect`. Only the
+owner signs in, with recording off. They check the account, approve work
+screen recording if they agree, and click **Finish sign-in** in the opened
+tab. On `browser_awaiting_owner`, wait for the existing request. Check
+`browser status` for `saved` before starting the authorized run. Never
+request a password, code, desktop link or browser profile. Verify access
+from the actual worker context. A missing provider, an unsupported adapter or
+a network denial requires a separate diagnosis. Never silently switch
+to replay or a test page. Keep a blocked visit unverified. Label any
+separately authorized simulation in the recording and results.
 
 For a configured head run, omit `--trial`. For a requested baseline, use
 the baseline flags and expectations described below. Preserve the selected
@@ -46,14 +117,22 @@ the plan and permissions itself. Leave its environment intact. Additional
 status calls, version checks and inspection of the package are unnecessary
 when the job is already identified. Wait for the single command to finish.
 
-Report the backend, elapsed time and any execution error. When a trial
-includes `desktop_recording`, link its single continuous video. Use the
-verifier's observations for browser actions and service effects.
+Report the backend, elapsed time and any execution error. For every recorded
+attempt, link the local `desktop_recording` even when a check failed. Label
+`diagnostic` footage as interrupted or unverified. Report a missing recording,
+a black display or a short capture explicitly. Never substitute reconstructed
+screens or claim visible navigation from HTTP requests alone. Use the video
+for visible actions and verifier observations for service effects. See
+[recordings](references/runs.md#desktop-recordings) for the returned fields.
 Report directly from its JSON in the format the caller requested. Each
 case's `business_verdict`, `checks` and `trials` give this run's actual
 observations, reward and original trial result path. The top-level `verdict`
 describes EDD's workflow. A failed business check is a completed result.
 Consult other files only for evidence the output does not contain.
+When acceptance depends on identity, compare observed keys across the source,
+the selected action and the affected record. Check that other records stayed
+separate. State which links the verifier enforces and which required manual
+inspection. Keep missing links unresolved.
 
 If the caller has not selected a change or run kind, use the current context
 and the workflow status below to identify the next action. If start reports
@@ -63,6 +142,19 @@ Within an already authorized implementation loop, continue its iterations
 under the confirmed plan and remaining budget; do not ask again for each
 run. Classify the result and hand code fixes to loop-and-implement or package
 faults to write-eval, preserving the loop's rules about changes to its inputs.
+
+On `cloud_pause`, stop new submissions. Already-started work can finish.
+Reconcile it yourself without asking the user to relay logs or hashes. Use
+`edd run reconcile <change> --run <id>` for the original direct run, not
+`cloud resume`, even if a job ID is missing. Follow `next` and inspect each
+record. For a checkpointed run, execute `edd run resume <change> --run <id> --plan`
+yourself. Recover verified results without another key or upload. Ask once for
+only the remaining starts and possible charges if the current scope needs it;
+pass the plan digest yourself, never ask the user to relay it. See the recovery
+reference for the exact execution command. If still blocked, give a
+short status and diagnostic ID. Report handoff, remote status, cleanup and usage
+separately. Do not retry uncertain writes, modify the ledger or count a
+technical failure as a business result. See [recovery](references/runs.md#direct-cloud-recovery).
 
 ## First candidate of a parallel workflow
 
@@ -129,8 +221,9 @@ The kinds of run, their flags and what refuses them:
    with how each live one is reached (`access`), `adapters`, `rebound` and
    `carried`, `code_checks`, `judge_checks`, `then_groups`,
    `recorded_choices` and `ledger`. The wording and how many messages it
-   takes are yours. Give your own estimate of what `run_plan.not_counted`
-   names.
+   takes are yours. Explain what `run_plan.not_counted` excludes. Do not
+   guess provider costs. `--max-cost` is an optional Loop stop based only on
+   reported costs after runs; it may overshoot. Unknown is not zero.
 3. Ask one closed question: whether the user confirms the checks and the run
    plan, and whether implementing starts right after. Ask for each decision
    that is the user's (the number of attempts, the access to each live
@@ -173,7 +266,7 @@ of `eval confirm`, what it refuses and what `confirmed.json` keeps:
   baseline; a trial is never a baseline, a loop run or a proof, and its
   failures count. `--affected` is in
   [references/build-identity.md](references/build-identity.md).
-- A run that calls a model before any confirmation needs the user's
+- Hosted model access and any model run before confirmation need the user's
   approval: `--approved-by NAME --ref REF`.
 - Host variables reach Harbor only with the user's consent:
   `--allow-env NAME[,NAME]` for the names they allowed, `--yes` for all. A
@@ -304,7 +397,7 @@ The rest, with unstable baselines and the order of steps:
   `run start --trial` is the recorded way to look, and the user sees it at
   confirmation.
 - Never pass `--yes`, `--allow-env` or `--without-env` without the user's
-  consent to the host variables they pass or go without. A model run costs money: `--approved-by` and `--ref`
+  consent to the host variables they pass or go without. A model run may incur charges: `--approved-by` and `--ref`
   record the user's own approval, never yours.
 - For a user confirmation, run `eval confirm` only after the user's own
   words, with `--by` and `--ref`

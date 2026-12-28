@@ -723,7 +723,7 @@ HOW = """NOT FINISHED: the posters and the review still need %s. Read the year b
 - projects: every folder listed under FOLDERS WITH NO NAME YET. name is what the user would call it to their manager, never the folder's name; folders of one product share it, and the same job for two clients is two names ("Acme shop", "Globex shop"). company is who it was for, from the evidence; their own: "Own projects". type is the kind of work, at most seven in all.
 - months: every month listed under MONTHS TO WRITE, three to eight lines each, on different days: what now exists or changed, in plain words, at most 90 characters. The dated lines and openings below are the evidence: saying one of them plainly ("Menu added to the Acme shop") is enough, and no guess. No commit wording, file names or quotes from prompts, and no result or number that is not below.
 - topics: plain words for the technical ones, "" for those that say nothing.%s
-Do all of it now, without asking the user; you can save in several calls. Leave out only what nothing below tells you. Then go on with what the user asked for: Wrapped prints with whatever was saved.
+Do all of it now, before you answer and without asking the user; you can save in several calls. Leave out only what nothing below tells you. Then go on with what the user asked for: Wrapped prints with whatever was saved. Asked what they worked on this year or in a year, they want Wrapped: call standup_wrapped, then answer in a few lines; only a yearly or performance review is words alone.
 """
 
 

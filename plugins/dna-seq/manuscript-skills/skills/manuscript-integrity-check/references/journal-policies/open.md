@@ -511,7 +511,7 @@ They do not say editing is covered, so `ieee-access` should probably be `disclos
   > "Whilst such AI tools might be used to aid researchers and authors in doing their work, they cannot be listed as or serve as co-authors of a paper, and their use must be clearly described in the Materials and Methods section."
 - Differences and additions:
   - **Reviewer AI is allowed** (new field `reviewer_ai: allowed`). From https://reviewer.elifesciences.org/reviewer-guide/review-process: "While we do not prevent the use of generative artificial intelligence tools within the review process, editors and reviewers remain accountable for their contributions and the contents of their reviews. If generative AI tools are used by editors or reviewers, this must be disclosed."
-  - **Software article:** the entry says `software_article: false`, but eLife has a **Tools and Resources** type: "relevant code must conform to the Open Source Definition and be deposited in an appropriate public repository". Consider `true`.
+  - **Software article:** the entry says `software_article: false`, but eLife has a **Tools and Resources** type: "relevant code must conform to the Open Source Definition and be deposited in an appropriate public repository". Consider `true`. (Taken: `software_article: true` and the rule in `software`, 2026-12-13.)
   - **Writing help:** the AI text names no language-editing exemption. `disclose` is a fair reading, but `disclose_all` is defensible.
   - **Fee:** "The fee for publishing with eLife for submissions from July 1, 2026 is $3,750".
   - **Screening:** "Manuscripts selected by eLife for peer review may be screened for plagiarism using Crossref Similarity Check" (matches `plagiarism`).

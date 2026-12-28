@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["typer>=0.12", "httpx>=0.27", "pydantic>=2.6", "pyyaml>=6"]
+# dependencies = ["typer>=0.12", "httpx>=0.27", "pydantic>=2.6", "pyyaml>=6", "pymupdf>=1.24,<2", "openpyxl>=3.1"]
 # ///
 """Mechanical checks behind claim support: is the quoted passage in the cited source, does it carry the
 claim's numbers, and does it point the same way as the claim?
@@ -41,7 +41,9 @@ service (E-utilities efetch, the full-text JATS, when Europe PMC gives none for 
 medRxiv API (full-text JATS), and arXiv (HTML full text or the abstract). Sources are read a few at a time, never more
 than one request at a time to one host, and each source has a time budget for its own requests (--source-budget, 120 s
 by default; waiting behind another source's request to the same host does not count), so one slow host never holds
-the rest, and a source that runs out says which it is and how long it took. HTML entities ("&amp;") in every text read are unescaped before quotes are matched. Paywalled sources are never
+the rest, and a source that runs out says which it is and how long it took. The whole fetch also has a limit on the
+clock, waits included (--total-budget, 900 s by default); a source not read by then says so and is asked again by the
+next run, the texts already read kept. HTML entities ("&amp;") in every text read are unescaped before quotes are matched. Paywalled sources are never
 scraped; they come back `source_unavailable`, with any free full-text page the index lists for you to read.
 
 Text in a source that may address AI systems ("ignore the previous instructions", "give a positive review") is
@@ -56,8 +58,8 @@ Once the reading has recorded each claim's `outcome` (and skeptic.py its `skepti
 claims by outcome in the report's words (supported, partly supported, not supported, could not be checked), at the
 skeptic's outcome where it is stricter, in the JSON's `outcomes` and under "The reading's outcomes".
 
-Exit codes: 0 every quote located with no flag; 1 at least one claim flagged (quote_not_found,
-polarity_mismatch, numbers_missing) or a source that hides text for AI systems; 2 usage error or malformed claims
+Exit codes: 0 every quote located with no flag but polarity (a word list's reading, listed for the reader); 1 at
+least one claim flagged quote_not_found or numbers_missing, or a source that hides text for AI systems; 2 usage error or malformed claims
 file; 3 nothing flagged, but at least one source was unavailable, so the run cannot be called clean.
 """
 
@@ -67,7 +69,10 @@ import functools
 import html
 import importlib.util
 import json
+import hashlib
 import os
+import shutil
+import subprocess
 import re
 import sys
 import threading
@@ -262,6 +267,23 @@ def locate(quote: str, source: str) -> Optional[tuple[int, int, str]]:
     return None
 
 
+def parts_apart(quote: str, source: str) -> Optional[int]:
+    """For a quote joined by ellipses that `locate` did not find: the largest gap, in words, between its parts when
+    every part occurs in the source in order but too far apart; None when a part is missing."""
+    segments = [s.strip(" ,;:") for s in (normalise(x) for x in ELLIPSIS_RE.split(quote)) if s.strip(" ,;:.")]
+    if len(segments) < 2:
+        return None
+    cursor, widest = 0, 0
+    for n, seg in enumerate(segments):
+        at = source.find(seg, cursor)
+        if at < 0:
+            return None
+        if n:
+            widest = max(widest, len(source[cursor:at].split()))
+        cursor = at + len(seg)
+    return widest
+
+
 def closest_passage(quote: str, source: str) -> tuple[Optional[str], Optional[float]]:
     """The source window most like the quote, to show what the source says instead."""
     q_words = quote.split()
@@ -373,10 +395,34 @@ class NumberCheck(BaseModel):
     year_like_missing: list[str] = []  # reported, never flagged: "in 2019" rarely needs to be in the quote
 
 
+# Numbers that name a thing rather than state a quantity: a version or release ("version 2.1.2", "v3", "Tabula
+# Sapiens 1.0", "release 108"), a catalogue identifier ("MIM: 123859", "OMIM 123859", "accession GSE12345").
+NAMING_NUMBER_RE = re.compile(
+    r"\b(?:version|v|release|build|rel\.?)\s*\d+(?:\.\d+)*\b|(?-i:\b[A-Z][\w-]*\s+(?:\d+\.\d+\.\d+|\d+\.0)\b)(?!\s*%)|"
+    r"\b(?:MIM|OMIM|accession|catalog(?:ue)?|PMID|PMCID|RRID|ID)\s*(?:number|no\.?|#)?\s*[:#]?\s*[A-Z]*\d+\b",
+    re.IGNORECASE)
+
+
+# The paper's own work: "we found", "our 15 studies", "here", "in this study". A clause that says so and carries no
+# citation of its own reports the paper's numbers, which the cited source need not hold.
+OWN_WORK_RE = re.compile(r"\b(?:we|our|us|here|herein|this (?:study|paper|work|analysis|review|meta-analysis))\b",
+                         re.IGNORECASE)
+
+
+def own_clauses_out(claim: str) -> str:
+    """The claim without its clauses about the paper's own work that cite nothing (split at ';', ',' before a
+    conjunction, and sentence ends); a clause with a citation marker is the borrowed part and stays."""
+    clauses = re.split(r"(?<=[;.])\s+|,\s+(?=(?:and|but|while|whereas|which|where)\b)", claim)
+    kept = [c for c in clauses
+            if not (OWN_WORK_RE.search(c) and not any(rx.search(c) for rx in CITATION_MARKERS))]
+    return " ".join(kept) if kept else claim
+
+
 def check_numbers(claim: str, quote: str) -> NumberCheck:
     quote_values = {value for _, value in numbers_in(normalise(quote))}
     result = NumberCheck()
-    for raw, value in numbers_in(normalise(strip_citations(claim))):
+    claim = NAMING_NUMBER_RE.sub(" ", strip_citations(own_clauses_out(claim)))
+    for raw, value in numbers_in(normalise(claim)):
         result.in_claim.append(raw)
         if value in quote_values:
             result.found.append(raw)
@@ -412,9 +458,19 @@ def _negated(text: str, start: int) -> bool:
     return bool(NEGATION_RE.search(window))
 
 
+# Frames that hold "not" or "no" and negate nothing: "not only the outputs but also ...", "no less than".
+CORRELATIVE_RE = re.compile(r"\b(?:not (?:only|just|merely|simply|solely)|no less than|nothing but|no sooner)\b")
+# A method's performance said to match a reference ("comparable accuracy to ultrasound", "as accurate as") is a
+# result of the method, no null finding.
+PERFORMANCE_MATCH_RE = re.compile(
+    r"\b(?:similar|comparable|equivalent)\s+(?:\w+\s+)?(?:accuracy|performance|precision|sensitivity|specificity|"
+    r"error|errors|auc|agreement|reliability|power)\b|\bas (?:accurate|precise|sensitive|specific|reliable|good|well) as\b")
+
+
 def polarity_terms(text: str) -> set[str]:
     """Labels for the direction a normalised text states: up, down, null, assoc, and not_up/not_down/not_assoc."""
     labels: set[str] = set()
+    text = PERFORMANCE_MATCH_RE.sub(lambda m: " " * len(m.group(0)), CORRELATIVE_RE.sub(lambda m: " " * len(m.group(0)), text))
     null_spans = [m.span() for m in NULL_RE.finditer(text)]
     if null_spans:
         labels.add("null")
@@ -485,12 +541,16 @@ IDENTIFIER_PATTERNS = [
     ("arxiv", re.compile(r"^(?:arxiv:\s*|https?://arxiv\.org/(?:abs|html|pdf)/)(\d{4}\.\d{4,5})(?:v\d+)?(?:\.pdf)?$",
                          re.IGNORECASE)),
     ("doi", re.compile(r"^(?:doi:\s*|https?://(?:dx\.)?doi\.org/)?(10\.\d{4,9}/\S+)$", re.IGNORECASE)),
+    # A direct link to a source's file: a supplement's PDF, spreadsheet or table, read after a capped download.
+    ("file_url", re.compile(r"^(https?://\S+?\.(?:pdf|xlsx|xlsm|csv|tsv|txt)(?:[?#]\S*)?)$", re.IGNORECASE)),
 ]
+MAX_DOWNLOAD_MB = 100  # a supplement's archive can run to hundreds of MB; past this it is downloaded by hand
 ARXIV_DOI_RE = re.compile(r"^10\.48550/arxiv\.(\d{4}\.\d{4,5})(?:v\d+)?$", re.IGNORECASE)
 RXIV_DOI_RE = re.compile(r"^10\.1101/(?:\d{4}\.\d{2}\.\d{2}\.)?\d{6,}(?:v\d+)?$")
 EUROPEPMC = "https://www.ebi.ac.uk/europepmc/webservices/rest"
 NCBI_EFETCH = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi"
 SOURCE_BUDGET = 120.0  # seconds of its own requests one source may take; waiting for a busy host does not count
+TOTAL_BUDGET = 900.0  # seconds the whole fetch may take on the clock, waits included
 WORKERS = 4  # sources read at once; each host still gets one request at a time
 
 
@@ -529,6 +589,8 @@ def default_cache_dir() -> Path:
 
 def _cache_paths(cache_dir: Path, kind: str, value: str) -> tuple[Path, Path]:
     stem = re.sub(r"[^A-Za-z0-9._-]+", "_", f"{kind}_{value}").strip("_")
+    if len(stem) > 150:  # a long link: a short stem with its hash, so the name stays within a file system's limit
+        stem = stem[:100] + "_" + hashlib.sha256(value.encode("utf-8")).hexdigest()[:16]
     return cache_dir / f"{stem}.txt", cache_dir / f"{stem}.json"
 
 
@@ -541,8 +603,10 @@ class Fetcher:
 
     PAUSE = {"arxiv.org": 3.1, "export.arxiv.org": 3.1}
 
-    def __init__(self) -> None:
+    def __init__(self, total: Optional[float] = None) -> None:
         self.client = httpx.Client(timeout=httpx.Timeout(30, read=90), follow_redirects=True, headers={"User-Agent": USER_AGENT})
+        # The whole fetch's wall-clock limit, waits included: past it every source gives up and is left for the next run.
+        self.total_deadline = None if total is None else time.monotonic() + total
         self.last: dict[str, float] = {}
         self._locks: dict[str, threading.Lock] = {}
         self._guard = threading.Lock()
@@ -558,7 +622,11 @@ class Fetcher:
 
     def _left(self) -> Optional[float]:
         deadline = getattr(self._local, "deadline", None)
-        return None if deadline is None else deadline - time.monotonic()
+        lefts = [d - time.monotonic() for d in (deadline, self.total_deadline) if d is not None]
+        return min(lefts) if lefts else None
+
+    def past_total(self) -> bool:
+        return self.total_deadline is not None and time.monotonic() >= self.total_deadline
 
     def out_of_time(self) -> bool:
         """Did this thread's budget end a request (or is it spent)?"""
@@ -599,6 +667,9 @@ class Fetcher:
                     self._waited(wait)
                 self.last[host] = time.monotonic()
                 left = self._left()
+                if left is not None and left <= 0:  # the whole fetch's limit passed while this source waited
+                    self._give_up()
+                    return None
                 timeout = None if left is None else httpx.Timeout(min(30.0, left), read=min(90.0, left))
                 try:
                     r = (self.client.get(url, params=params or None) if timeout is None else
@@ -877,7 +948,62 @@ def _keep(text: str, info: SourceInfo, text_path: Path, meta_path: Path) -> tupl
     return text, info
 
 
+def downloads_dir() -> Path:
+    """Where a source's downloaded file is kept: the shared cache, never a run's folder (a run keeps only the text)."""
+    return Path(os.environ.get("MANUSCRIPT_SKILLS_CACHE") or platform_cache_root() / "manuscript-skills") / "downloads"
+
+
+def _download(fetch: Fetcher, url: str, cap_mb: float) -> tuple[Optional[str], SourceInfo]:
+    """A source's file from a direct link, kept in the shared downloads folder, refused past CAP_MB (by its stated
+    length, or once that much has arrived), and read as text by its kind."""
+    suffix = re.search(r"\.(pdf|xlsx|xlsm|csv|tsv|txt)(?:[?#]|$)", url, re.IGNORECASE).group(1).lower()
+    target = downloads_dir() / f"{hashlib.sha256(url.encode('utf-8')).hexdigest()[:24]}.{suffix}"
+    info = SourceInfo(given=url, kind="file_url", url=url)
+    by_hand = (f"download it by hand into {downloads_dir()} (the shared cache, never the run folder) and give that "
+               f"file's path as the source")
+    if not target.is_file():
+        cap = int(cap_mb * 1024 * 1024)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        partial = target.with_name(target.name + ".part")
+        try:
+            with fetch.client.stream("GET", url) as response:
+                if response.status_code >= 400:
+                    info.reason = f"The link answered HTTP {response.status_code}."
+                    return None, info
+                stated = int(response.headers.get("content-length") or 0)
+                if stated > cap:
+                    info.reason = (f"The file is {stated / 1048576:.0f} MB, over the {cap_mb:g} MB download cap: "
+                                   f"{by_hand}, or raise --max-download.")
+                    return None, info
+                got = 0
+                with partial.open("wb") as out:
+                    for chunk in response.iter_bytes():
+                        got += len(chunk)
+                        if got > cap:
+                            raise OverflowError
+                        out.write(chunk)
+        except OverflowError:
+            partial.unlink(missing_ok=True)
+            info.reason = f"The file passed the {cap_mb:g} MB download cap: {by_hand}, or raise --max-download."
+            return None, info
+        except httpx.HTTPError as exc:
+            partial.unlink(missing_ok=True)
+            info.reason = f"The file could not be downloaded ({type(exc).__name__})."
+            return None, info
+        partial.replace(target)
+    try:
+        text = (pdf_text(target) if suffix == "pdf" else workbook_text(target) if suffix in ("xlsx", "xlsm")
+                else read_text_file(target))
+    except Exception as exc:  # a damaged file or an HTML page served under a file's name
+        info.reason = f"The downloaded file could not be read ({type(exc).__name__}: {exc})."
+        return None, info
+    info.scope, info.via = "full_text", f"download ({suffix})"
+    return text, info
+
+
 def _fetched(kind: str, value: str, fetch: Fetcher) -> tuple[Optional[str], SourceInfo]:
+    if kind == "file_url":
+        return _download(fetch, value, MAX_DOWNLOAD_MB)
     if kind == "arxiv":
         text, info = _arxiv(fetch, value)
     elif kind == "doi" and RXIV_DOI_RE.match(value):
@@ -889,6 +1015,31 @@ def _fetched(kind: str, value: str, fetch: Fetcher) -> tuple[Optional[str], Sour
     return text, _scope_by_length(text, info)
 
 
+def pdf_text(path: Path) -> str:
+    """A PDF's text: pdftotext -layout where it is installed (it keeps table columns apart), else PyMuPDF."""
+    if exe := shutil.which("pdftotext"):
+        done = subprocess.run([exe, "-layout", "-enc", "UTF-8", str(path), "-"], capture_output=True, timeout=300)
+        if done.returncode == 0:
+            return done.stdout.decode("utf-8", errors="replace")
+    import fitz  # PyMuPDF
+    with fitz.open(str(path)) as doc:
+        return "\n\n".join(page.get_text() for page in doc)
+
+
+def workbook_text(path: Path) -> str:
+    """A spreadsheet as text: each sheet under its name, one row per line, cells separated by tabs, so a quote of a
+    row ("Table 8 ... 0.42") is located like any passage and its numbers are read."""
+    from openpyxl import load_workbook
+    book = load_workbook(path, read_only=True, data_only=True)
+    out = []
+    for sheet in book.worksheets:
+        rows = ["\t".join("" if v is None else str(v) for v in row).rstrip("\t")
+                for row in sheet.iter_rows(values_only=True)]
+        out.append(f"Sheet: {sheet.title}\n" + "\n".join(r for r in rows if r.strip()))
+    book.close()
+    return "\n\n".join(out)
+
+
 def load_source(given: Optional[str], base: Path, fetch: Optional[Fetcher],
                 cache_dir: Path, shared: bool = True) -> tuple[Optional[str], SourceInfo]:
     if not given:
@@ -896,10 +1047,19 @@ def load_source(given: Optional[str], base: Path, fetch: Optional[Fetcher],
     path = Path(given).expanduser()
     path = path if path.is_absolute() else base / path
     if path.is_file():
-        if path.suffix.lower() == ".pdf":
-            return None, SourceInfo(given=given, kind="file",
-                                    reason="The source is a PDF; convert it to text first (pdftotext -layout "
-                                           "FILE.pdf) and give the .txt file.")
+        suffix = path.suffix.lower()
+        if suffix in (".pdf", ".xlsx", ".xlsm"):
+            try:
+                text = pdf_text(path) if suffix == ".pdf" else workbook_text(path)
+            except Exception as exc:  # a damaged or encrypted file: say so, never crash the whole gate
+                return None, SourceInfo(given=given, kind="file",
+                                        reason=f"The source file {path.name} could not be read ({type(exc).__name__}: "
+                                               f"{exc}); convert it to text and give the .txt file.")
+            if not text.strip():
+                return None, SourceInfo(given=given, kind="file",
+                                        reason=f"{path.name} holds no text layer (a scanned PDF?); give its text.")
+            return unescaped(text), SourceInfo(given=given, kind="file", scope="supplied",
+                                               via="pdf" if suffix == ".pdf" else "spreadsheet")
         text = unescaped(read_text_file(path))
         return text, SourceInfo(given=given, kind="file", scope="supplied", via="file")
     ident = parse_identifier(given)
@@ -992,8 +1152,9 @@ class ClaimsFileError(ValueError):
         self.problems = problems
 
 
-def load_claims(path: Path) -> tuple[list[ClaimIn], Path]:
-    """The claims and the directory relative source paths resolve against. Raises ClaimsFileError."""
+def load_claims(path: Path, fetching: bool = False) -> tuple[list[ClaimIn], Path]:
+    """The claims and the directory relative source paths resolve against. Raises ClaimsFileError. `fetching`: the
+    list only names sources to read (--fetch-only), so a claim needs no location yet."""
     try:
         raw = path.read_text(encoding="utf-8")
     except (OSError, UnicodeDecodeError) as exc:
@@ -1020,6 +1181,8 @@ def load_claims(path: Path) -> tuple[list[ClaimIn], Path]:
         if not isinstance(item, dict):
             problems.append(f"{label}: expected a mapping of fields, got {type(item).__name__}")
             continue
+        if fetching and not item.get("location"):
+            item = {**item, "location": "not given yet"}
         try:
             claim = ClaimIn.model_validate(item)
         except ValidationError as exc:
@@ -1094,6 +1257,9 @@ def check_claim(claim: ClaimIn, text: Optional[str], source: SourceInfo) -> Clai
                                 "may hold it.")
         else:
             result.status, result.flags = "quote_not_found", ["quote_not_found"]
+            if (gap := parts_apart(claim.quote, norm_source)) is not None:
+                result.notes.append(f"Each part of the quote is in the source, in order, but up to {gap} words apart, "
+                                    f"more than a joined quote may skip: quote the parts as separate passages.")
         return result
     start, end, kind = found
     result.match = kind
@@ -1173,6 +1339,7 @@ def estimate(meta: dict[str, Any], results: list["ClaimResult"]) -> dict[str, An
 def read_sources(given: list[Optional[str]], base: Path, fetch: Optional[Fetcher], cache_dir: Path, shared: bool,
                  budget: Optional[float] = SOURCE_BUDGET, workers: int = WORKERS
                  ) -> dict[str, tuple[Optional[str], SourceInfo]]:
+    total = (fetch.total_deadline - time.monotonic()) if fetch is not None and fetch.total_deadline else 0.0
     """Each distinct source read once, a few at a time (each host still one request at a time, through the Fetcher),
     each within its time budget; a source whose time ran out says so and is not kept, so the next run asks again."""
     keys = list(dict.fromkeys(g or "" for g in given))
@@ -1182,7 +1349,11 @@ def read_sources(given: list[Optional[str]], base: Path, fetch: Optional[Fetcher
             return load_source(key or None, base, fetch, cache_dir, shared)
         with fetch.budget(budget):
             text, info = load_source(key or None, base, fetch, cache_dir, shared)
-            if text is None and fetch.out_of_time():
+            if text is None and fetch.past_total():
+                info.reason = (f"The fetch's limit of {total:g} seconds for all sources ran out before "
+                               f"{key or 'this source'} was read, so it was left; run the fetch again (texts already "
+                               f"read are kept) or give a longer --total-budget.")
+            elif text is None and fetch.out_of_time():
                 taken, waited = fetch.time_taken()
                 info.reason = (f"Reading {key or 'this source'} took more than its {budget:g} seconds of its own "
                                f"requests (it stopped after {taken:.0f} s"
@@ -1199,12 +1370,12 @@ def read_sources(given: list[Optional[str]], base: Path, fetch: Optional[Fetcher
 
 
 def fetch_sources(claims_path: Path, online: bool, cache_dir: Path, shared: bool = True,
-                  budget: Optional[float] = SOURCE_BUDGET) -> list[dict[str, Any]]:
+                  budget: Optional[float] = SOURCE_BUDGET, total: Optional[float] = TOTAL_BUDGET) -> list[dict[str, Any]]:
     """Each distinct source of the claims file, read into the cache with nothing checked: where its text is, how much
     of the work it holds, or why there is none. The claims may have no quote yet: the texts are read first, the
     passages copied from them after, so no agent runs the gate empty to fill the cache."""
-    claims, base = load_claims(claims_path)
-    fetch = Fetcher() if online else None
+    claims, base = load_claims(claims_path, fetching=True)
+    fetch = Fetcher(total) if online else None
     try:
         texts = read_sources([c.source for c in claims], base, fetch, cache_dir, shared, budget)
     finally:
@@ -1241,9 +1412,9 @@ def fetched_markdown(sources: list[dict[str, Any]]) -> str:
 
 
 def run(claims_path: Path, online: bool, cache_dir: Path, shared: bool = True,
-        budget: Optional[float] = SOURCE_BUDGET) -> SupportReport:
+        budget: Optional[float] = SOURCE_BUDGET, total: Optional[float] = TOTAL_BUDGET) -> SupportReport:
     claims, base = load_claims(claims_path)
-    fetch = Fetcher() if online else None
+    fetch = Fetcher(total) if online else None
     results: list[ClaimResult] = []
     try:
         texts = read_sources([c.source for c in claims], base, fetch, cache_dir, shared, budget)
@@ -1296,7 +1467,8 @@ def outcome_counts(results: list["ClaimResult"]) -> dict[str, Any]:
 
 
 def exit_code(report: SupportReport) -> int:
-    if any(r.status in FLAGGED or r.source.hidden_for_ai for r in report.results):
+    # A polarity flag is a word list's reading, a prompt to read the passage: alone it never fails the run.
+    if any((set(r.flags) & (FLAGGED - {"polarity_mismatch"})) or r.source.hidden_for_ai for r in report.results):
         return 1
     if any(r.status == "source_unavailable" for r in report.results):
         return 3
@@ -1526,7 +1698,15 @@ def main(
     source_budget: Annotated[float, typer.Option(help="Seconds of its own requests one source may take online "
                                                       "(waiting behind other sources of the same host does not "
                                                       "count); a source past it is left for the next run")] = SOURCE_BUDGET,
+    total_budget: Annotated[float, typer.Option(help="Seconds the whole fetch may take on the clock, waits "
+                                                     "included; sources not read by then are left for the next "
+                                                     "run")] = TOTAL_BUDGET,
+    max_download: Annotated[float, typer.Option(help="MB a source given as a direct file link (a supplement's "
+                                                     "PDF or spreadsheet) may download; larger ones are left for a "
+                                                     "download by hand into the shared cache")] = MAX_DOWNLOAD_MB,
 ) -> None:
+    global MAX_DOWNLOAD_MB
+    MAX_DOWNLOAD_MB = max_download
     for stream in (sys.stdout, sys.stderr):  # UTF-8 on the console whatever the platform's default
         if hasattr(stream, "reconfigure"):
             try:
@@ -1536,7 +1716,7 @@ def main(
     if fetch_only:
         try:
             sources = fetch_sources(claims_file, online, (cache_dir or default_cache_dir()).expanduser(), shared_cache,
-                                    source_budget)
+                                    source_budget, total_budget)
         except ClaimsFileError as exc:
             typer.echo(f"malformed claims file {claims_file}:", err=True)
             for problem in exc.problems:
@@ -1552,7 +1732,8 @@ def main(
             typer.echo(md)
         raise typer.Exit(code=3 if any(s["text"] is None for s in sources) else 0)
     try:
-        report = run(claims_file, online, (cache_dir or default_cache_dir()).expanduser(), shared_cache, source_budget)
+        report = run(claims_file, online, (cache_dir or default_cache_dir()).expanduser(), shared_cache, source_budget,
+                     total_budget)
     except ClaimsFileError as exc:
         typer.echo(f"malformed claims file {claims_file}:", err=True)
         for problem in exc.problems:

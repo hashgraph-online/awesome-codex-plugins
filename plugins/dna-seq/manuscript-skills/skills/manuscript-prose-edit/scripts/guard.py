@@ -175,7 +175,7 @@ LATEX_SIGNS = re.compile(r"\\(?:documentclass|usepackage|begin\{|(?:sub)*section
 # Protected patterns: a count change warrants review; it does not by itself prove semantic drift.
 PROTECTED: dict[str, re.Pattern[str]] = {
     "numbers": re.compile(
-        r"(?<![\w.])[-+−]?\d[\d,]*(?:\.\d+)?(?:\s?(?:%|×|-fold|fold|bp|kb|Mb|Gb|GB|MB|TB|ms|s|min|h|°C))?(?![\w])"),
+        r"(?<![\w.])[-+−]?\d(?:[\d,]*\d)?(?:\.\d+)?(?:\s?(?:%|×|-fold|fold|bp|kb|Mb|Gb|GB|MB|TB|ms|s|min|h|°C))?(?![\w])"),
     "citations": re.compile(
         r"\((?:[^()]*?\b(?:19|20)\d{2}[a-z]?\b[^()]*?)\)|\[\d+(?:\s*[-–,]\s*\d+)*\]|\\cite[pt]?\*?\{[^}]+\}|@[A-Za-z][\w:-]+"),
     "identifiers": re.compile(
@@ -216,6 +216,8 @@ def _prose(text: str, latex: bool | None = None) -> str:
 
 
 def _items(text: str, rx: re.Pattern[str]) -> Counter[str]:
+    if rx is PROTECTED["numbers"]:  # a ratio's mark is the ratio itself: "181-fold" and "a factor of 181"
+        return Counter(re.sub(r"(?:-?fold|×)$", "", " ".join(m.group(0).split())) for m in rx.finditer(text))
     return Counter(" ".join(m.group(0).split()) for m in rx.finditer(text))
 
 
@@ -720,11 +722,22 @@ def _not_a_device(text: str, start: int, end: int) -> bool:
     return not re.match(r"\s+(?:space|bays?|letters?|arrays?|failures?|capacity)\b", text[end:end + 20], re.IGNORECASE)
 
 
+# A proof word governed by a need, an aim or a future states what is not yet shown: "remains necessary to establish",
+# "is needed to confirm", "has yet to be established", "future work should prove".
+UNREALISED = re.compile(
+    r"\b(?:necessary|needed|required|essential|important|needs?|need(?:ed)?|aims?|aimed|seeks?|sought|hopes?|plans?|"
+    r"intends?|would|will|should|must|could|might|may|yet|remains?|remained|left)\s+(?:to\s+)?(?:be\s+)?"
+    r"(?:[\w-]+\s+){0,2}?$|\bwhether\s+(?:[\w-]+\s+){0,4}?$", re.IGNORECASE)
+
+
 def _asserted(text: str, start: int, end: int) -> bool:
-    """'they do not establish', 'it does not provide diagnoses or establish': a negated proof word states a limit."""
+    """'they do not establish', 'it does not provide diagnoses or establish': a negated proof word states a limit;
+    'remains necessary to establish', 'has yet to be confirmed': an unrealised one states what is still open."""
     clause = re.split(r"[.;:!?]", text[max(0, start - 80):start])[-1]
-    return not re.search(r"\b(?:not|never|cannot|nor|without)\s+(?:[\w-]+\s+){0,3}?(?:or\s+)?$|n['’]t\s+$", clause,
-                         re.IGNORECASE)
+    if re.search(r"\b(?:not|never|cannot|nor|without)\s+(?:[\w-]+\s+){0,3}?(?:or\s+)?$|n['’]t\s+$", clause,
+                 re.IGNORECASE):
+        return False
+    return not UNREALISED.search(clause)
 
 
 def _not_clearly_modifier(text: str, start: int, end: int) -> bool:
@@ -1069,7 +1082,10 @@ def _blank_spans(text: str, spans: list[tuple[int, int]]) -> str:
 
 
 def _norm_number(s: str) -> str:
+    """One value however it is set: thin and no-break spaces and thousands commas out, and a ratio's mark ("181-fold",
+    "181×") read as the ratio itself, which "a factor of 181" also states. Units that change the value stay."""
     s = s.replace("−", "-").replace("\u2009", "").replace("\u00a0", "").replace(" ", "")
+    s = re.sub(r"(?:-?fold|×)$", "", s)
     return re.sub(r"(?<=\d),(?=\d{3}(?!\d))", "", s).lower()
 
 
@@ -2344,6 +2360,10 @@ def summary_check(text: str) -> dict[str, object]:
             if kind in ("scope", "evidence_status"):
                 keys = _scope_keys if kind == "scope" else _status_keys
                 lost = {k for k, _ in keys(matches[0].text)} - {k for k, _ in keys(x.text)}
+                if kind == "scope":
+                    lost -= {"this-study"}  # the summary is of the same study: "in this paper" limits nothing there
+                    if not lost:
+                        continue
                 if kind == "evidence_status" and lost <= {"observed"}:
                     continue  # "measured" or "observed" describes the method; leaving it out widens nothing
                 if lost and lost <= {k for k, _ in keys(stated[(part, x.section)])}:
@@ -2420,6 +2440,21 @@ def compare(before_text: str, after_text: str, threshold: float = 0.5, *, revisi
             added[item] -= n
             if not added[item]:
                 del added[item]
+    # A term dropped where the paragraph's own other name for it came in ("GPU-hours" to "A100-hours", which the table
+    # beside it uses): a renaming for the authors to confirm, not a lost term to revert. Paired by a shared part.
+    renamed: list[dict[str, object]] = []
+    removed_terms = protected["terms"]["removed"]
+    for item, n in list((repeated.get("terms") or {}).items()):
+        parts = set(re.split(r"[-_./]", item.lower())) - {""}
+        lost = next((x for x in removed_terms if removed_terms[x] and x != item
+                     and parts & (set(re.split(r"[-_./]", x.lower())) - {""})), None)
+        if lost is None:
+            continue
+        k = min(n, removed_terms[lost])
+        renamed.append({"from": lost, "to": item, "count": k})
+        removed_terms[lost] -= k
+        if not removed_terms[lost]:
+            del removed_terms[lost]
     # A pointer to an item the paper or a file the text went to holds ("Supplementary Table S4") adds no content:
     # its number and its label are not counted as added. Only for an edit that moves text (--moved-to, --relocated).
     pointers: dict[str, dict[str, int]] = {}
@@ -2444,6 +2479,7 @@ def compare(before_text: str, after_text: str, threshold: float = 0.5, *, revisi
         "title": document_title(after_text) or document_title(before_text),
         "allow_strengthening": allow_strengthening,
         "protected": {k: v for k, v in protected.items() if v["removed"] or v["added"]},
+        "renamed": renamed,
         "watched": {k: v for k, v in watched.items() if v["removed"] or v["added"]},
         "moved_to": {"files": [name for name, _ in moved], "sentences": alignment["moved_to_other_file"],
                      "sentences_changed": alignment["moved_to_other_file_changed"],
@@ -2881,7 +2917,8 @@ def to_markdown(report: dict[str, object]) -> str:
              if rate > CHANGE_WARN else "")
     share = "Less than 1%" if 0 < rate < 0.005 else "None" if rate == 0 else f"About {round(100 * rate)}%"
     lines += ["", f"{share} of the original words changed ({report['words_before']} words before, "
-                  f"{report['words_after']} after).{level}", ""]
+                  f"{report['words_after']} after, counted in the prose compared: markup, code and "
+                  f"comments left out).{level}", ""]
     moved = report.get("moved_to")
     if moved:
         files = _listed([str(f) for f in moved["files"]])  # type: ignore[index]
@@ -2937,6 +2974,9 @@ def to_markdown(report: dict[str, object]) -> str:
         lines.append(f"- The {noun} {_count_items(items)} {'was' if len(items) == 1 else 'were'} added again in a "
                      f"paragraph that already had {'it' if len(items) == 1 else 'them'}, which is not counted as a "
                      "change of content.")
+    for r in report.get("renamed") or []:  # type: ignore[union-attr]
+        lines.append(f"- “{r['from']}” became “{r['to']}”, the name the same paragraph already uses: a renaming for "
+                     "the authors to confirm, not a lost term.")
     watched = _count_lines(report["watched"])  # type: ignore[arg-type]
     lines += ["", "Hedges, negations and claim words also change with ordinary editing, and these counts have no "
                   "location. The sections above list each sentence in which the checks saw a claim change; for a "

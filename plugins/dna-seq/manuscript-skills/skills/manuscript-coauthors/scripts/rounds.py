@@ -492,7 +492,7 @@ def push(name: str, go: Annotated[bool, typer.Option("--go", help="Build and upl
         titles = {d.title for d in docs}
         entry["docs"] = entry.get("docs", {}) | {t: link for t, link in gdocs(listing(project, name)).items() if t in titles}
     project.save()
-    say(plan | {"uploaded": drive != "connector", "recorded": entry})
+    say(plan | {"uploaded": drive != "connector", "recorded": entry} | ({"cards": cards} if (cards := refresh_cards(project)) else {}))
 
 
 def unsynced(project: Project, previous: str, name: str, drive: str) -> None:
@@ -521,6 +521,25 @@ def a_day(value: str | None) -> str:
         raise Refused(f"Not a date (YYYY-MM-DD): {value}.") from exc
 
 
+def refresh_cards(project: Project) -> list[str]:
+    """Each manuscript card (STEM.card.json, written beside a manuscript at a run's handover) in the project's folder
+    or a round's folder takes the latest round's Doc link, so the page that reads the cards shows the Doc the
+    co-authors comment on now. Returns the cards changed."""
+    changed = []
+    folders = {project.path.parent, project.root, *(project.folder(n) for n in project.rounds())}
+    for card in sorted({c for f in folders if f.is_dir() for c in f.glob("*.card.json")}):
+        try:
+            data = json.loads(card.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        doc = projects().doc_in_rounds(project.block, str(data.get("manuscript") or ""))
+        if doc and data.get("google_doc") != doc:
+            data["google_doc"] = doc
+            card.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="")
+            changed.append(card.name)
+    return changed
+
+
 @app.command()
 def record(name: str, doc: Annotated[list[str] | None, typer.Option("--doc", help="NAME=LINK of a Doc of this round; repeat")] = None,
            base: Annotated[str | None, typer.Option(help="The commit the round opened from (for a round opened by hand)")] = None,
@@ -547,7 +566,7 @@ def record(name: str, doc: Annotated[list[str] | None, typer.Option("--doc", hel
     if found:
         entry["docs"] = entry.get("docs", {}) | found
     project.save()
-    say({"round": name, **entry})
+    say({"round": name, **entry} | ({"cards": cards} if (cards := refresh_cards(project)) else {}))
 
 
 @app.command()

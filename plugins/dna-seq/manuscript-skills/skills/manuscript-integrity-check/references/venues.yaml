@@ -886,6 +886,7 @@ venues:
       limits: {source: "https://reviewer.elifesciences.org/author-guide/editorial-process", checked: 2026-11-15}
       required_sections: {source: "https://reviewer.elifesciences.org/author-guide/editorial-process", checked: 2026-11-15}
       section_order: {source: "https://reviewer.elifesciences.org/author-guide/editorial-process", checked: 2026-11-15}
+    software: ["Tools and Resources articles: relevant code conforms to the Open Source Definition (an OSI licence) and is deposited in an appropriate public repository"]
     software_article: true
     review_speed:
       - metric: submission-to-first-decision (desk-inclusive)

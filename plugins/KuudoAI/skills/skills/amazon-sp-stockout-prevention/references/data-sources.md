@@ -50,6 +50,7 @@ transit.
 ```python
 await call_tool("set_active_identity", {"identity_id": SID})
 MK = "ATVPDKIKX0DER"
+await call_tool("set_active_marketplace", {"marketplace_id": MK})
 LOW = 50                      # the question's threshold, set on the host
 TOK = None                    # a carried next_token, to resume a large catalog
 counts = {"skus": 0, "stocked": 0, "zero_stock": 0, "in_transit": 0}

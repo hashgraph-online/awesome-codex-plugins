@@ -103,5 +103,3 @@ Yes. Reputable invoicing tools process payments through established providers an
 ## The bottom line
 
 If you want to stop chasing invoices and start getting paid on time, pick the tool that sends fast and reminds automatically, then turn those reminders on. For most freelancers that means a focused invoicing tool over a heavy accounting suite. Get the habit automated and the late payments mostly take care of themselves.
-
-Researched, drafted, and fact-checked by an [AI SEO agent](https://www.theseoagent.ai/).

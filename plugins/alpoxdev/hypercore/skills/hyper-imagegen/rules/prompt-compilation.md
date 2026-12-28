@@ -12,6 +12,8 @@ For an edit, name the supplied source's role, what must remain unchanged, and th
 
 Label every supplied image by index and role before compiling: `Image 1: edit target`, `Image 2: style reference`, `Image 3: insert`. Images supplied only for style, composition, mood, or subject guidance make the request a generation with references; only an edit target makes it an edit. For a composite, say which element moves from which image into which, and that its light, perspective, and scale match the base.
 
+For a task with a material layout, reference, or verification constraint, read only its matching row in [the situation playbook](../references/situation-playbook.md). Keep hard constraints distinct from aesthetic preferences.
+
 Apply the specificity policy. A detailed request is normalized into a clean brief without new creative requirements. A generic request may gain only details that materially improve the result: composition or framing cues, intended-use or polish level, practical layout room such as negative space for copy, and scene concreteness the request implies. Never add characters, props, brands, slogans, palettes, or story beats the request does not imply, and never pick a left or right placement the surrounding layout does not support.
 
 ## Build one complete brief per image
@@ -52,6 +54,8 @@ For an edit, write the change as `change only <X>; keep <Y> unchanged` and name 
 ## Compilation boundary
 
 The compiled text must remain exact and ready to use as-is. Keep delivery reports, capability observations, paths, error explanations, and runtime parameters outside the prompt file. Do not add hidden provider flags, legacy shorthand, profile labels, fixed tiering, aspect-ratio tails, or static size assumptions. Pass supported structured fields separately only when the active runtime exposes them; their absence does not alter the rendered brief.
+
+For hard requirements, decide what evidence would pass before invocation: presence before attributes, both objects before a relation, exact copy at target size, or actual alpha for transparency. Keep verified settings separate from prose. Never claim precision from wording alone.
 
 Before delivery, ensure every brief is complete, maps to one image, preserves exact requested text, identifies reference and edit boundaries, contains concrete visual constraints, and contains no report prose or unresolved choice.
 

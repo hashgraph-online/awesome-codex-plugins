@@ -8,7 +8,9 @@ such as `scripts/runs.py` or `../manuscript-prose-edit/scripts/guard.py` is rela
 folder. Always run a script with `uv run --script PATH`. A PATH that does not exist makes uv look for a project in
 the plugin's folder and try to change its `.venv` (under Codex, installed read-only, it fails with "failed to remove
 directory .../.venv/lib"); that error means a wrong path, never something to fix in uv. `runs.py exec` refuses
-such a command before it runs and names the path meant. The scripts run the same
+such a command before it runs and names the path meant. Python of your own (a check, a count) runs the same way,
+as a script with its dependencies inline, or with uv's `--no-project`; plain `python` or `--with` through uv inside
+the authors' project first syncs that project's environment and can reinstall its packages. The scripts run the same
 on Linux, macOS and Windows (`uv run --script`, paths with either slash); shell lines in these skills are
 written for a POSIX shell, so in PowerShell write a variable as `$V = "..."` and a line continuation as a
 backtick.
@@ -140,7 +142,8 @@ one record per distinct problem with its verbatim passage, severity, stage and e
 dismissed and what could not be checked. `manuscript-dashboard` counts the run from these files and
 never infers that a skill without one found nothing. Register outputs, including files
 already written there (give `--name` a path inside the skill's folder, `figures/figure-3/view.png`, when
-several files share a name):
+several files share a name; it is a file's path with its extension, never a label, and `runs.py add` refuses one
+that drops the extension or would put a seat's file on the stage's own `findings.json` or `stage-report.md`):
 
 ```bash
 uv run --script scripts/runs.py add RUN --skill manuscript-story --file REPORT --role report --name stage-report.md
@@ -211,13 +214,16 @@ same five steps before `finish`:
    `../manuscript-dashboard/scripts/stage_check.py` and names each record the dashboard could not use; run
    the check first and fix what it lists in the next attempt (`findings.2.json`). Write each finding once, in
    an items file, and let `../manuscript-dashboard/scripts/stage_findings.py` write both the report's list of
-   findings and `findings.json` from it, so the report's prose and the records never disagree. Add each finding
-   with `stage_findings.py add ITEMS.yaml --skill SKILL --paper PAPER.md --id ... --summary ... --detail ...
-   --action ... --quote ... --severity ... --stage ...`, which checks it as it goes in; the write then runs
+   findings and `findings.json` from it, so the report's prose and the records never disagree. Write the items
+   file whole, or add a finding at a time with `stage_findings.py add ITEMS.yaml --skill SKILL --paper PAPER.md --id ... --summary ... --detail ...
+   --action ... --quote ... --severity ... --stage ...`, which checks it as it goes in; a file already written is
+   never re-added one by one, since the write checks every finding again anyway; the write then runs
    `stage_check.py`'s refusals on the drafted records before anything is written.
 4. **Every applied edit recorded**, best applied and recorded in one step with `runs.py apply RUN --skill SKILL
    --edits EDITS.json --by NAME [--document SUPPLEMENT]` (a list of clean before/after pairs, each with its reason;
-   it finds each in the clean text, marks it when the manuscript keeps revision marks, writes the record and
+   it finds each in the clean text, written on one line or wrapped as the file wraps it, since a before-text that
+   occurs once across the file's line breaks is placed there and listed under `across_line_breaks`, so no script of
+   your own is needed to match it; it marks it when the manuscript keeps revision marks, writes the record and
    refuses the whole list, changing nothing, when one edit cannot be placed), or with `runs.py change` for an
    edit made another way: one record per consequential edit, shown in the
    chat; routine edits may share one record per paragraph or section, whose before and after are the whole
@@ -254,6 +260,11 @@ whether files differ from it); when a stage finishes on another, `finish` record
 stage. Run a whole run from one installed or tagged copy of the plugin, and change the plugin in another
 checkout or a worktree: a commit to the checkout a run uses can change the record format under a stage that is
 still running.
+
+A run folder may be committed with the paper. Every `runs.py` write keeps `RUN/.gitignore` listing the run's files
+over 50 MB (a downloaded supplement, a source's archive), since a forge refuses files of about 100 MB; the record
+keeps each one's hash. Keep such a file in the shared source cache or outside the project, never in the paper's
+repository.
 
 ### Files a delegated agent cannot create
 
@@ -346,6 +357,12 @@ that cannot show them anything), record the change without `--shown-in-chat` and
 dashboard handed over at the end shows every recorded edit as a diff with its reason, and `validate --final`
 accepts such an edit when the newest rendered dashboard shows it unchanged, listing it under
 `shown_in_dashboard`. Say in the summary that these edits are in the dashboard, not in the chat.
+
+A length in a report or the summary (the paper's words, its body against a limit, how much an edit cut) comes
+from one counter: `uv run --script scripts/runs.py words PAPER` gives each count with its rule, the file as
+`wc -w` counts it, the running text as the run's length line counts it, and the body, abstract, captions and
+tables as a journal's limit counts them. Quote the count the sentence needs and name its rule ("the body, 4,812
+words as the journal counts it"), so two stages never give one file two lengths without saying why.
 
 Finish each skill with `runs.py finish RUN --skill SKILL --status completed`. Use `partial`, `blocked`,
 `not_run` or `reused` with `--reason` giving actual coverage, the obstacle or the reused source. Completed

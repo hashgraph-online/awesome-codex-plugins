@@ -151,8 +151,9 @@ toolbar popup, then choose **Share this tab** on the tab you should use. Call
 `connect(browser="firefox")` again once they have; you see only the tabs they
 share. While attached, only `navigate`, `scroll`, `find`, `click`, `type_text`,
 `press_key`, `select_option`, `check_checkbox`, `get_page_content`,
-`screenshot`, `tabs`, `set_response_mode` and `connect` work; for anything else
-(`act`, `verify`, devtools, emulation), ask before `connect(disconnect=True)`,
+`screenshot`, `tabs`, `wait_for`, `act`, `set_response_mode` and `connect` work
+(`act` without `hover` or `drag` steps); for anything else
+(`verify`, devtools, emulation), ask before `connect(disconnect=True)`,
 which returns to BrowserControl's own browser. Firefox keeps extensions out of
 `about:` pages, addons.mozilla.org, the PDF viewer, and reader view. A note that
 the page "did not visibly react" means the site ignored simulated input: tell

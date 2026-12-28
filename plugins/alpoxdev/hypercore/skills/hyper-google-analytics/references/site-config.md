@@ -2,8 +2,6 @@
 
 Read this reference for a CSP entry, a cross-domain question, an internal or developer traffic filter, an unwanted referral, or an enhanced measurement toggle. It owns the minimum CSP directives, the linker, the traffic filters, the referral list, and the enhanced measurement switches.
 
-> Korean version: [`site-config.ko.md`](site-config.ko.md)
-
 ## Contents
 
 - CSP minimum

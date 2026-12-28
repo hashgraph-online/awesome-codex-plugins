@@ -15,7 +15,7 @@
 <h1 align="center">The log <em>is</em> the memory.</h1>
 
 <p align="center">
-  <b>cocomem gives Claude Code, Codex, Gemini CLI, opencode and Cursor search over their own session history, fast and reliable. 2.4 - 4.7x answers right </b><br/>
+  <b>cocomem gives Claude Code, Codex, Gemini CLI, opencode, Cursor and Antigravity search over their own session history, fast and reliable. 2.4 - 4.7x answers right </b><br/>
   <sub>Nothing to curate &nbsp;·&nbsp; no model &nbsp;·&nbsp; runs on your machine</sub>
 </p>
 
@@ -137,6 +137,7 @@ cocomem init
 | Gemini CLI (`gemini-cli`) | `~/.gemini/tmp/*/chats` | An MCP server in `settings.json`, a section in `GEMINI.md` |
 | opencode (`opencode`) | `~/.local/share/opencode/opencode.db` | An MCP server and an instructions file in `~/.config/opencode` |
 | Cursor (`cursor`) | Cursor's `globalStorage/state.vscdb` | An MCP server in `~/.cursor/mcp.json`, a skill in `~/.cursor/skills` |
+| Antigravity (`antigravity`) | `~/.gemini/antigravity/brain/*/.system_generated/logs` | An MCP server in `~/.gemini/config/mcp_config.json`, a skill in `~/.gemini/config/skills`, a section in `GEMINI.md` |
 
 cocomem only reads these logs and databases. Sessions kept in a database (opencode, Cursor) are checked for changes every second. The benchmarks above were run with Claude Code.
 
@@ -233,7 +234,7 @@ Every hit has an address, `<session>:<seq>`, a kind, a time and the session titl
 ```bash
 cocomem status | doctor                  # background process, sources, index; check the setup
 cocomem sources list|add|remove|enable|disable
-cocomem install|uninstall <agent>        # claude-code, codex, gemini-cli, opencode, cursor
+cocomem install|uninstall <agent>        # claude-code, codex, gemini-cli, opencode, cursor, antigravity
 cocomem daemon status|stop|restart|install|uninstall
 ```
 

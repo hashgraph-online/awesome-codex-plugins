@@ -26,22 +26,9 @@ claude plugin marketplace add jeremy665/AI-SEO-Agent
 claude plugin install seo-aeo-audit@the-seo-agent
 ```
 
-### Run for $0 with OpenCode CLI (No Paid Claude)
+### Choose the right level of access
 
-Want to run `seo-overnight-loop` and `seo-aeo-audit` at **$0.00 token cost** with zero API keys and zero credit card? Install OpenCode CLI and pass `--agent opencode` with `--fallback-models`:
-
-```bash
-curl -fsSL https://opencode.ai/install | bash
-python3 skills/seo-overnight-loop/scripts/run_loop.py \
-  --agent opencode \
-  --model opencode/flint-40b-free \
-  --fallback-models opencode/tinsel-alpha-free,opencode/seaglass-alpha-free \
-  --repo . --dist ./dist --origin https://yoursite.com \
-  --build-cmd "npm run build" --verify-cmd "npm run check" \
-  --out ./seo-loop-free --rounds 20
-```
-
-See the full tested setup guide, starter [`opencode/opencode.json`](opencode/opencode.json), and 20-round `$0` vs Paid Claude head-to-head breakdown in [`docs/opencode-zero-dollar.md`](docs/opencode-zero-dollar.md).
+Most tasks start with a local report. Two skills include Python helpers. The audit reads the selected website and can save reports. The overnight editor can run project commands, send project context to a coding provider, and commit or discard local changes. Start with a static export. Reserve unattended edits for an isolated disposable copy after reviewing the [overnight workflow](skills/seo-overnight-loop/SKILL.md). Provider terms and costs depend on your setup.
 
 ### Other coding agents (Cursor, Codex, Antigravity, skills CLI)
 
@@ -90,11 +77,9 @@ python3 -I skills/seo-overnight-loop/scripts/tests/test_scripts.py
 
 Every skill is completely standalone. None of the free audit steps call our servers or require an API key.
 
-## What this repo does not do
+## Optional hosted MCP connector
 
-These skills run one careful snapshot locally on demand. They do not run weekly multi-engine schedules, monitor changes with history, write 30 source-checked SEO + AEO articles a month from live search data, or auto-publish to WordPress, Shopify, Webflow, Wix, Ghost, Framer, or webhooks.
-
-That automated workflow is what [The SEO Agent](https://www.theseoagent.ai/?utm_source=free-skill&utm_medium=github) builds for US$99/mo flat (new accounts can [Start for US$1](https://www.theseoagent.ai/onboarding?utm_source=free-skill&utm_medium=github) for 3 days and their first 3 articles, or install our **live official connector** in one click from the [Claude Directory](https://claude.ai/directory/connectors/the-seo-agent) / [Claude SEO Connector & MCP](https://www.theseoagent.ai/claude-seo-connector)). Each `seo-audit/report.md` includes a single clearly labeled note at the end from our team, and nothing in the free skill depends on a paid account.
+These skills run locally on demand with zero accounts and zero API keys. For teams that already have a workspace on [The SEO Agent](https://www.theseoagent.ai/), an optional hosted MCP server (`https://www.theseoagent.ai/mcp`) is documented in the [MCP setup guide](https://www.theseoagent.ai/connect/mcp) and listed in the [Claude Directory](https://claude.ai/directory/connectors/the-seo-agent). Nothing in these local skills requires an account or injects promotional notes into reports.
 
 ## Contributing
 

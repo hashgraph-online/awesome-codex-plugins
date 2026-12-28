@@ -1,6 +1,6 @@
 ---
 name: okdata-youku
-description: "Public Youku data through okdata: videos, accounts. 3 endpoints, $0.022 a call. Use when a task needs Youku data. 通过 okdata 取优酷公开数据：视频、账号。3 个接口，每次 $0.022。"
+description: "Public Youku data through okdata: videos, accounts. 3 endpoints, $0.035 a call. Use when a task needs Youku data. 通过 okdata 取优酷公开数据：视频、账号。3 个接口，每次 $0.035。"
 license: MIT
 ---
 
@@ -8,15 +8,15 @@ license: MIT
 
 > Video search, video details and creator accounts. (优酷：视频搜索、视频详情和创作者账号。)
 
-3 endpoints, $0.022 a call. Nothing here needs a Youku account, cookie or QR login.
+3 endpoints, $0.035 a call. Nothing here needs a Youku account, cookie or QR login.
 
 ## Which endpoint answers which question
 
 | Question | Endpoint | Needs | Price |
 |---|---|---|---|
-| Youku video search (优酷视频搜索): Search Youku videos by keyword: title, cover, duration, uploader and when it was posted (as Youku shows it, e.g. 3天前, kept in ext). | `youku.videos.search` | `query` | $0.022 per call · about 30 videos per page |
-| Youku video details (优酷视频详情): One Youku video by ID: title, description, cover, duration, views, likes and comments where shown, uploader and publish time. | `youku.videos.get` | `id` | $0.022 per call |
-| Youku creator account (优酷创作者账号): A Youku creator's public account by UID: name, avatar, bio, followers and video count. | `youku.users.get` | `id` | $0.022 per call |
+| Youku video search (优酷视频搜索): Search Youku videos by keyword: title, cover, duration, uploader and when it was posted (as Youku shows it, e.g. 3天前, kept in ext). | `youku.videos.search` | `query` | $0.035 per call · about 30 videos per page |
+| Youku video details (优酷视频详情): One Youku video by ID: title, description, cover, duration, views, likes and comments where shown, uploader and publish time. | `youku.videos.get` | `id` | $0.035 per call |
+| Youku creator account (优酷创作者账号): A Youku creator's public account by UID: name, avatar, bio, followers and video count. | `youku.users.get` | `id` | $0.035 per call |
 
 ## How to call it
 
@@ -24,11 +24,12 @@ license: MIT
 
 - `find` (free, no key): Describe the data you need in words; get up to five capabilities with what they need, the price and a ready call. It never offers another platform in place of the one asked for.
 - `describe` (free, no key): Read the full contract of one to five capabilities: parameters, links taken, price and the most a call can cost, paging, fields and an example item.
-- `call` (the capability’s price, needs the key): Fetch one page of data as text: the first lines say what it cost, the balance left and how to get the next page. max_price caps a call.
+- `call` (the capability’s price, needs the key): Fetch one page of data as text: the first lines say what it cost, the balance left and how to get the next page.
+- `collect_items` (each page at the capability’s price, needs the key): Page a list for you in one job: each item once, stopped at the number of items or the money you set; download the result as CSV or JSON lines.
 - `read_more` (free, needs the key): Read the rest of an answer that was cut at about 20 KB, or the same result in another view, for 24 hours.
 - `account` (free, no key): Balance and the key’s spending limits, a receipt for one call, usage by day or capability; which capabilities are up, even without a key.
 
-Use `describe` when unsure of a parameter. A `call` looks like this (`youku.videos.search`, $0.022 per call · about 30 videos per page):
+Use `describe` when unsure of a parameter. A `call` looks like this (`youku.videos.search`, $0.035 per call · about 30 videos per page):
 
 ```json
 {
@@ -62,9 +63,9 @@ Not connected yet? Follow https://okdata.online/agents.md.
 
 ## Task skills that run here
 
-- `okdata-mentions`: What are people saying about this brand or keyword on each platform?
-- `okdata-viral`: Why did this post take off?
+- `okdata-brand-mentions`: What are people saying about this brand or keyword on each platform?
+- `okdata-viral-post-breakdown`: Why did this post take off?
 
 Every Youku endpoint with its full contract: https://okdata.online/apis/youku/?src=skill-okdata-youku
 
-Generated from okdata catalog f5d16931041d51aa, price book e49cd4acc780f8c6.
+Generated from okdata catalog fdcca9fa405aa33c, price book 5197ac121284f070.

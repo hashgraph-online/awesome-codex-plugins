@@ -32,6 +32,7 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Sequence
@@ -350,6 +351,7 @@ def write_task_file_for_phase(
     plan_file: str,
     grouped_file: Optional[str] = None,
     tasks_file: Optional[str] = None,
+    batching_enabled: Optional[bool] = None,
     native_host: Optional[str] = None,
     native_run: Optional[Dict[str, Any]] = None,
 ) -> str:
@@ -380,6 +382,8 @@ def write_task_file_for_phase(
         "phase": PHASE_BY_WRITE_KIND[kind],
         "phase_dir": str(phase_dir),
     }
+    if batching_enabled is not None:
+        extra["batch_layout"] = {"batching_enabled": batching_enabled}
     if native_host is not None:
         extra["leg"] = NATIVE_LEG
         extra["host"] = str(native_host)
@@ -398,3 +402,21 @@ def write_task_file_for_phase(
     path = os.path.join(phase_dir, WRITE_TASK_FILENAME)
     write_task_file(path, document)
     return path
+
+
+def batch_layout_refusal(phase_dir: Path, *, batching_enabled: bool, fresh: bool = False) -> Optional[str]:
+    """Refuse regrouping before any resume state or commit brief is changed."""
+    path = phase_dir / "write_tasks.json"
+    if fresh or not path.exists():
+        return None
+    try:
+        layout = json.loads(path.read_text(encoding="utf-8")).get("batch_layout")
+    except (OSError, ValueError, AttributeError) as exc:
+        return f"Cannot read recorded batch layout: {path}: {exc}"
+    if layout is None:
+        print("WARNING: Legacy write tasks have no recorded batch layout; "
+              "keep the original batching flags when resuming.", file=sys.stderr)
+    elif layout != {"batching_enabled": batching_enabled}:
+        return ("Batch layout differs from the recorded run. Resume with the original "
+                "--no-batch setting; to start over, restore the original target and use --fresh.")
+    return None

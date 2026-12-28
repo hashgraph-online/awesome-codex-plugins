@@ -66,11 +66,12 @@ Use the weights in `<scoring>` in `SKILL.md` to compute the applicable denominat
 
 - Read [rules/seo-workflow.md](../rules/seo-workflow.md) at run start and [rules/validation.md](../rules/validation.md) before completion.
 - Read [references/seo-fundamentals.md](../references/seo-fundamentals.md) (E-E-A-T, CWV, schema), [references/aeo-geo-guide.md](../references/aeo-geo-guide.md) (AEO/GEO/LLMO, `llms.txt`), and [references/seo-checklist.md](../references/seo-checklist.md) during scanning; read [references/site-setup.md](../references/site-setup.md) only in `setup` mode.
-- Read [references/artifact-spec.md](../references/artifact-spec.md) before writing `.hyper/seo/[slug]/`, [assets/report.template.ko.md](../assets/report.template.ko.md) (or [assets/report.template.md](../assets/report.template.md) when English is requested), and [assets/dashboard-template.html](../assets/dashboard-template.html) when rendering the dashboard.
+- Read [references/artifact-spec.md](../references/artifact-spec.md) before writing `.hyper/seo/[slug]/`, [assets/report.template.md](../assets/report.template.md), and [assets/dashboard-template.html](../assets/dashboard-template.html) when rendering the dashboard.
+- Render report prose and headings in Korean by default unless another language is requested. Keep the table column order and artifact keys; translate human-facing labels consistently rather than mixing their display labels with raw JSON keys.
 
 1. This `SKILL.md` and `rules/seo-workflow.md`.
 2. `references/seo-fundamentals.md`, `references/aeo-geo-guide.md`, `references/seo-checklist.md` (or `references/site-setup.md` in `setup`).
-3. `references/artifact-spec.md`, `assets/report.template.ko.md`, `assets/dashboard-template.html`, and `rules/validation.md`.
+3. `references/artifact-spec.md`, `assets/report.template.md`, `assets/dashboard-template.html`, and `rules/validation.md`.
 
 ## Resume and commands
 

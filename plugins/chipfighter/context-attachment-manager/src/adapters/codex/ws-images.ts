@@ -1,0 +1,68 @@
+// Codex WS can compress successive same-size tool images against each
+// other. Keep originals intact, separate complete result groups, and never
+// try to split one output (or parallel results) into extra messages.
+import { featureNote } from "../../core/words.ts";
+import type { ImageRef } from "../protocols/openai-responses/images.ts";
+
+type Json = Record<string, any>;
+const result = (item?: Json) => item?.type === "function_call_output" || item?.type === "custom_tool_call_output";
+const features = new Set([featureNote("en"), featureNote("zh")]);
+const hasNote = (item?: Json) => item?.type === "message" && item.role === "developer" &&
+  item.content?.length === 1 && features.has(item.content[0]?.text);
+
+// No quality evidence for native files, audio/video or remote data on this
+// route. Let Codex replay the regular HTTP request before sending this frame.
+export function needsFullMedia(input: Json[]) {
+  for (const item of input) {
+    if (item.type === "image_generation_call" || /(?:^|_)(?:audio|video|file|document)$/.test(item.type)) return true;
+    for (const parts of [item.content, item.output]) {
+      if (!Array.isArray(parts)) continue;
+      for (const p of parts) {
+        if (p?.type === "input_image" || p?.type === "output_image") {
+          if (p.file_id != null || typeof p.image_url !== "string" || !p.image_url.startsWith("data:image/")) return true;
+        } else if (/(?:^|_)(?:image|audio|video|file|document)(?:_|$)/.test(p?.type)) return true;
+      }
+    }
+  }
+  return false;
+}
+
+// Run after normal selection, including restored pinned originals. Distinct
+// A/B/A' at the same geometry still collide even if B has a different size.
+// A full reconnect and the concatenated deltas produce the same boundaries.
+export const SAME_SIZE = "same-size images require HTTP";
+export function groupOriginals(input: Json[], refs: ImageRef[], transport: "ws" | "replay" = "ws"): { input: Json[] } | { reason: string } {
+  if (!refs.length) return { input };
+  const after = new Set<number>();
+  const seen = new Map<string,string>();
+  let end = -1;
+  for (const ref of refs) {
+    const { width, height, contentId, item } = ref;
+    if (!width || !height || ref.part === null || !ref.base64Chars) return { reason: "unknown image dimensions" };
+    if (item > end) {
+      seen.clear();
+      end = item;
+      if (result(input[item])) {
+        while (result(input[end+1])) end++;
+        if (!hasNote(input[end+1])) after.add(end);
+      }
+    }
+    const geometry = width + "x" + height;
+    const previous = seen.get(geometry);
+    if (previous && previous !== contentId) {
+      if (transport === "ws") return { reason: SAME_SIZE };
+      // HTTP replays only the boundaries already sent over WS. Leave
+      // the conflicting group and all later HTTP results intact.
+      after.delete(end);
+      break;
+    }
+    seen.set(geometry, contentId);
+  }
+  if (!after.size) return { input };
+  const next: Json[] = [];
+  for (const [i,item] of input.entries()) {
+    next.push(item);
+    if (after.has(i)) next.push({type:"message",role:"developer",content:[{type:"input_text",text:""}]});
+  }
+  return { input: next };
+}

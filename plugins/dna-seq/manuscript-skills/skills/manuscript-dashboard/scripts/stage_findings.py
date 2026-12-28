@@ -5,7 +5,7 @@
 """A stage's findings written once: its report's list of findings and its findings.json from one items file.
 
     uv run --script stage_findings.py ITEMS.yaml [MORE.yaml ...] --run RUN --skill SKILL --paper PAPER.md \\
-        [--head HEAD.md] [--tail TAIL.md] [--heading "## Part 2: what to fix, in order"]
+        [--head HEAD.md] [--tail TAIL.md] [--heading "## Part 2: what to fix, in order"] [--supplement SUPP.md ...]
     uv run --script stage_findings.py add ITEMS.yaml --skill SKILL --paper PAPER.md --id PR-1 --summary "..." \\
         --detail "..." --action "..." --quote "verbatim words" --severity major --stage now \\
         [--category ...] [--section ...] [--looked-in WHERE ...] [--decision --option A --option B] [--merge EV-1] \\
@@ -23,7 +23,8 @@ items file instead.
 
 `add` appends one finding to ITEMS.yaml (creating it) and checks that finding at once, before it is written: the
 id's prefix (the stage's, with --skill) and that it is new to the file, the summary, detail and action, severity
-and stage on their scales, the quote word for word in --paper (at least three words, no revision mark inside) or
+and stage on their scales, the quote word for word in --paper, a --supplement or, with --run, any of the run's text
+inputs (at least three words, no revision mark inside) or
 --looked-in for an absence, options only on a decision. A long list is many short commands, each refused on the
 spot, instead of one long file found wrong at the end. Exit 1 when the finding is refused (nothing written).
 
@@ -62,8 +63,10 @@ the findings by stage: the science and the evidence, then
 the writing, then what waits on the journal, then those another check takes, then what waits until submission; what
 was set aside and what was not checked; TAIL) and RUN/SKILL/findings.json, each record's evidence the report's line that
 states it. When either file exists the next attempt is written (stage-report.2.md with findings.2.json), never over
-a registered file. Before writing anything it refuses an id without the stage's prefix or twice, a quote not in
-the manuscript (revision marks stripped), options on no decision, a stage or severity outside the scale, and then
+a registered file. Evidence in the items file that cites the stage's report as stage-report.md (a proposal's
+reason, a finding's further evidence) cites the report this call writes, whichever attempt it is, and its quote is
+checked in that report as drafted. Before writing anything it refuses an id without the stage's prefix or twice, a quote not in
+the manuscript or a supplement (revision marks stripped), options on no decision, a stage or severity outside the scale, and then
 runs stage_check.py's own refusals on the drafted records and report (what `runs.py finish` would refuse: a quote
 under three words or not word for word in the run's inputs, a comprehension finding below minor, a finding handed to
 this stage with no answer, an owner that names no stage, ...), printing each problem.
@@ -76,6 +79,7 @@ from __future__ import annotations
 import argparse
 import importlib.util
 import json
+import re
 import sys
 from pathlib import Path
 from typing import Any
@@ -86,8 +90,8 @@ STAGE_CHECK = Path(__file__).resolve().parent / "stage_check.py"
 STAGES = {"now": "Fix now: the science and the evidence", "writing": "Then the writing",
           "journal": "Once you have chosen the journal", "final": "Before submission, once the code is final"}
 SEVERITY = {"blocker": "Blocker", "major": "Major", "minor": "Minor", "info": "Optional", "unknown": "Could not be checked"}
-RECORD_FIELDS = ("id", "category", "section", "quote", "looked_in", "summary", "detail", "action", "severity", "stage",
-                 "confidence", "decision", "options", "owner")
+RECORD_FIELDS = ("id", "category", "section", "quote", "quoted_in", "looked_in", "summary", "detail", "action",
+                 "severity", "stage", "confidence", "decision", "options", "owner")
 
 
 def stage_check() -> Any:
@@ -131,13 +135,31 @@ def problems_of(items: dict[str, Any], skill: str, paper_text: str) -> list[str]
         if quote is None:
             if not f.get("looked_in"):
                 out.append(f"{where}: an absence (quote: null) says in looked_in where the stage searched")
+        elif f.get("quoted_in"):
+            pass  # quoted from a text the run wrote; stage_check reads it there
         elif " ".join(str(quote).split()) not in " ".join(paper_text.split()):
-            out.append(f"{where}: the quote is not in the manuscript: “{str(quote)[:80]}”")
+            out.append(f"{where}: the quote is not in the manuscript or a supplement the run holds (--supplement "
+                       f"names another): “{str(quote)[:80]}”")
         if f.get("options") and not f.get("decision"):
             out.append(f"{where}: options belong only to a decision (decision: true)")
         if f.get("options") is not None and (not isinstance(f["options"], list) or not 2 <= len(f["options"]) <= 6):
             out.append(f"{where}: options are two to six alternatives")
     return out
+
+
+SEPARATOR = "\n\x00\n"  # no quote runs from one file into the next
+
+
+def quotable(paper: Path, raw: str, supplements: list[Path], inputs: list[dict] | None = None) -> str:
+    """The clean texts a finding may quote: the manuscript, each --supplement, and every text input of the run
+    (its supplements), as the run took it and as it is now."""
+    check = stage_check()
+    texts = [check.clean(raw, paper)]
+    for path in supplements:
+        texts.append(check.clean(path.read_text(encoding="utf-8"), path))
+    for item in inputs or []:
+        texts += [t for t in item.get("clean") or [] if isinstance(t, str)]
+    return SEPARATOR.join(texts)
 
 
 def paper_inputs(path: Path, raw: str) -> list[dict]:
@@ -171,8 +193,8 @@ def drafted_problems(items: dict[str, Any], skill: str, folder: Path, report_nam
     with tempfile.TemporaryDirectory() as tmp:
         drafted = Path(tmp) / report_name
         drafted.write_text(report_text, encoding="utf-8")
-        for record in doc["findings"]:
-            for item in record.get("evidence") or []:
+        for record in [*doc["findings"], *(doc.get("changes") or [])]:
+            for item in record.get("evidence") if isinstance(record, dict) and isinstance(record.get("evidence"), list) else []:
                 if isinstance(item, dict) and item.get("path") == report_name:
                     item["path"] = str(drafted)
         found = check.problems(doc, skill, folder, inputs)
@@ -193,8 +215,13 @@ def _where(f: dict[str, Any]) -> str:
     """The finding's passage as the manuscript has it, or for an absence where the stage looked, so the report
     quotes it and nobody types it twice."""
     quote = " ".join(str(f.get("quote") or "").split())
+    section = " ".join(str(f.get("section") or "").split())
+    at = f" ({section})" if section else ""
     if quote:
-        return f"The manuscript reads “{quote}”. "
+        stop = "" if quote[-1] in ".?!" and not at else "."
+        return f"The manuscript reads “{quote}”{at}{stop} "
+    if section and not f.get("looked_in"):
+        return f"In {section}. "
     looked = [str(x).strip() for x in f.get("looked_in") or [] if str(x).strip()]
     return f"Looked for in: {'; '.join(looked)}. " if looked else ""
 
@@ -256,6 +283,18 @@ def report(items: dict[str, Any], head: str, tail: str, heading: str) -> str:
     return "\n".join(out).rstrip("\n") + "\n"
 
 
+REPORT_FILE = re.compile(r"stage-report(?:\.\d+)?\.md")
+
+
+def _to_report(evidence: Any, report_name: str) -> Any:
+    """Evidence that cites the stage's report by its plain name (stage-report.md, as the briefs say) cites the
+    report this call writes, whichever attempt that is: the report does not exist until this call writes it."""
+    if not isinstance(evidence, list):
+        return evidence
+    return [{**item, "path": report_name} if isinstance(item, dict) and REPORT_FILE.fullmatch(str(item.get("path") or ""))
+            else item for item in evidence]
+
+
 def records(items: dict[str, Any], skill: str, report_name: str) -> dict[str, Any]:
     doc: dict[str, Any] = {"skill": skill, "findings": []}
     for f in items.get("findings") or []:
@@ -265,11 +304,14 @@ def records(items: dict[str, Any], skill: str, report_name: str) -> dict[str, An
         record.setdefault("confidence", "confirmed")
         record.setdefault("decision", False)
         record["detail"] = _detail(f)
-        record["evidence"] = [{"path": report_name, "quote": f["summary"].strip()}, *(f.get("evidence") or [])]
+        record["evidence"] = [{"path": report_name, "quote": f["summary"].strip()},
+                              *_to_report(f.get("evidence") or [], report_name)]
         doc["findings"].append(record)
     for key in ("changes", "dismissed", "not_checked", "answers"):
         if items.get(key) is not None:
             doc[key] = items[key]
+    doc["changes"] = [{**c, "evidence": _to_report(c["evidence"], report_name)}
+                      if isinstance(c, dict) and "evidence" in c else c for c in doc.get("changes") or []]
     doc.setdefault("changes", [])
     return doc
 
@@ -302,6 +344,9 @@ def add(argv: list[str]) -> int:
                                  "checked before it is written")
     ap.add_argument("items", type=Path)
     ap.add_argument("--paper", type=Path, required=True, help="The manuscript the quote comes from")
+    ap.add_argument("--supplement", type=Path, action="append", default=[],
+                    help="A supplement the quote may come from instead (repeatable)")
+    ap.add_argument("--run", type=Path, help="The run: its text inputs (the supplements) may be quoted too")
     ap.add_argument("--skill", help="The stage; its prefix is checked (default: any stage's prefix)")
     ap.add_argument("--id", required=True)
     ap.add_argument("--summary", required=True)
@@ -323,7 +368,10 @@ def add(argv: list[str]) -> int:
     try:
         items = (yaml.safe_load(args.items.read_text(encoding="utf-8")) or {}) if args.items.exists() else {}
         raw = args.paper.read_text(encoding="utf-8")
-    except (OSError, yaml.YAMLError) as exc:
+        inputs = run_inputs(args.run, args.paper, raw) if args.run else paper_inputs(args.paper, raw)
+        inputs += [i for path in args.supplement for i in paper_inputs(path, path.read_text(encoding="utf-8"))]
+        texts = quotable(args.paper, raw, [], inputs)
+    except (OSError, UnicodeDecodeError, yaml.YAMLError) as exc:
         print(exc, file=sys.stderr)
         return 2
     if not isinstance(items, dict) or not isinstance(items.setdefault("findings", []), list):
@@ -349,12 +397,12 @@ def add(argv: list[str]) -> int:
         problems.append(f"finding {args.id}: the file's findings start with {others[0].split('-', 1)[0]}-, another "
                         f"stage's prefix")
     if skill in check.PREFIX:
-        problems += problems_of({"findings": [finding]}, skill, check.clean(raw, args.paper))
+        problems += problems_of({"findings": [finding]}, skill, texts)
         if args.id in others:
             problems.append(f"finding {args.id}: the id is already in {args.items.name}")
         doc = {"findings": [{k: v for k, v in finding.items() if v is not None}]}  # its evidence is written later
         earlier = list(problems)
-        problems += [line for line in check.placement(doc, skill, args.items.parent, paper_inputs(args.paper, raw))
+        problems += [line for line in check.placement(doc, skill, args.items.parent, inputs)
                      + check.comprehension_problems(doc) + check.option_problems(doc)
                      if not (line.startswith(f"finding {args.id}: its quote is not word for word")
                              and any("quote" in e for e in earlier))]
@@ -368,6 +416,15 @@ def add(argv: list[str]) -> int:
     args.items.write_text(yaml.safe_dump(items, sort_keys=False, allow_unicode=True, width=120), encoding="utf-8")
     print(json.dumps({"items": str(args.items), "added": args.id, "findings": len(items["findings"])}, ensure_ascii=False))
     return 0
+
+
+def _reused(run: Path, skill: str) -> str | None:
+    """The reason (the reused source) the run records for a stage it marked reused, else None."""
+    try:
+        entry = json.loads((run / "run.json").read_text(encoding="utf-8")).get("skills", {}).get(skill) or {}
+    except (OSError, ValueError):
+        return None
+    return (entry.get("reason") or "reused from an earlier run") if entry.get("status") == "reused" else None
 
 
 def answer(argv: list[str]) -> int:
@@ -387,12 +444,16 @@ def answer(argv: list[str]) -> int:
     check = stage_check()
     folder = args.run / args.skill
     current = check.newest(folder) if folder.is_dir() else None
-    if current is None:
+    reused = _reused(args.run, args.skill)
+    if current is None and reused is None:
         print(f"{args.skill} has written no findings.json in {args.run}: put the answers in its items file "
               f"(`answers:`) when it writes them.", file=sys.stderr)
         return 2
     try:
-        doc = json.loads(current.read_text(encoding="utf-8"))
+        # A stage reused from an earlier run has no findings here: its answers go into a findings.json of its own
+        # in this run, with no findings, that names the reused source.
+        doc = (json.loads(current.read_text(encoding="utf-8")) if current is not None else
+               {"skill": args.skill, "findings": [], "reused_from": reused})
         given: list[Any] = []
         for path in args.items:
             loaded = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
@@ -444,12 +505,16 @@ def answer(argv: list[str]) -> int:
     if problems:
         print("\n".join(dict.fromkeys(problems)))
         return 1
-    m = check.FINDINGS_FILE.fullmatch(current.name)
-    target = folder / f"findings.{int(m.group(1) or 1) + 1}.json"
+    if current is None:
+        folder.mkdir(parents=True, exist_ok=True)
+        target = folder / "findings.json"
+    else:
+        m = check.FINDINGS_FILE.fullmatch(current.name)
+        target = folder / f"findings.{int(m.group(1) or 1) + 1}.json"
     target.write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     still = [f"{h['from']} handed {h['id']}" for h in handed
              if not any(a.get("id") == h["id"] and a.get("from") == h["from"] for a in answers)]
-    print(json.dumps({"findings": str(target), "from": current.name, "answers": len(answers), "not_answered": still,
+    print(json.dumps({"findings": str(target), "from": current.name if current else "reused stage", "answers": len(answers), "not_answered": still,
                       "check": f"uv run --script {STAGE_CHECK} {args.run} --skill {args.skill} --file {target}"},
                      indent=2, ensure_ascii=False))
     return 0
@@ -472,6 +537,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--head", type=Path, help="The report's text before the findings")
     ap.add_argument("--tail", type=Path, help="The report's text after them")
     ap.add_argument("--heading", default="## What to fix, in order")
+    ap.add_argument("--supplement", type=Path, action="append", default=[],
+                    help="A supplement findings may quote, when the run does not hold it as an input (repeatable)")
     args = ap.parse_args(argv)
     try:
         items = joined([yaml.safe_load(path.read_text(encoding="utf-8")) or {} for path in args.items])
@@ -482,8 +549,13 @@ def main(argv: list[str] | None = None) -> int:
         print(exc, file=sys.stderr)
         return 2
     raw = paper
-    paper = stage_check().clean(paper, args.paper)
-    found = problems_of(items, args.skill, paper)
+    try:
+        inputs = run_inputs(args.run, args.paper, raw)
+        texts = quotable(args.paper, raw, args.supplement, inputs)
+    except (OSError, UnicodeDecodeError) as exc:
+        print(exc, file=sys.stderr)
+        return 2
+    found = problems_of(items, args.skill, texts)
     folder = args.run / args.skill
     suffix = free_attempt(folder) if folder.is_dir() else ""
     report_path, findings_path = folder / f"stage-report{suffix}.md", folder / f"findings{suffix}.json"
@@ -492,8 +564,10 @@ def main(argv: list[str] | None = None) -> int:
         for f in items["findings"])
     if buildable:
         text = report(items, head, tail, args.heading)
-        found += drafted_problems(items, args.skill, folder, report_path.name, text,
-                                  run_inputs(args.run, args.paper, raw), found)
+        supplements = [i for path in args.supplement
+                       for i in paper_inputs(path, path.read_text(encoding="utf-8"))
+                       if not any(Path(x.get("original") or "").name == path.name for x in inputs)]
+        found += drafted_problems(items, args.skill, folder, report_path.name, text, [*inputs, *supplements], found)
     if found:
         print("\n".join(dict.fromkeys(found)))
         return 1

@@ -1,9 +1,14 @@
 # Build Remote Agent — desktop (`gbr-agent`)
 
+**OPEN SOURCE RELAY AND AGENTS**
+
 **Product brand:** Build Remote Agent  
-**Binary:** `gbr-agent` **v0.6.2**  
+**Binary:** `gbr-agent` **v1.0.0**  
+**Relay:** **v1.0.0**  
 **License:** **MIT** (open source)  
-**Org:** LinespottingOrg / Linespotting AB  
+**Org:** LineSpotting AB  
+
+Public source, without phone apps: [LinespottingPublic/gbr-agent](https://github.com/LinespottingPublic/gbr-agent) and [LinespottingPublic/gbr-relay](https://github.com/LinespottingPublic/gbr-relay).
 
 ### Docs (humans + AIs)
 
@@ -27,7 +32,7 @@
 
 Desktop agents for **Windows**, **macOS**, and **Linux**. They discover local terminal / **Grok Build** sessions, inject input, capture output, and exchange **protocol `gbr/1`** envelopes over HTTPS — your phone and PC never open ports to each other.
 
-This agent pairs with the paid **Build Remote Agent** mobile apps ($13 one-time). The mobile clients are **not** open source; this desktop agent **is**.
+This agent pairs with the **Build Remote Agent** mobile apps. The mobile clients are a separate product and are not in the public repos. The desktop agent and the relay are open source.
 
 | App | Link |
 |-----|------|

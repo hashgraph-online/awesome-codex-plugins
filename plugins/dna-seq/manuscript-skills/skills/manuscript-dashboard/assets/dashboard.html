@@ -1470,7 +1470,7 @@ __REVISION_HTML__
     add('Options', (f.options || []).length ? optionList(f.options) : null);
     add('In the skills\' own words', said(f.evidence));
     add('Kind, section and stage', `${f.category} · ${f.section} · ${STAGE_LABEL[f.stage]} · ${SEV_LABEL[f.severity]}`);
-    add('In the argument map', AM_NODE.has(f.id) && openMapNode ? link(`Node ${AM_NODE.get(f.id)} and its flags`, () => openMapNode(AM_NODE.get(f.id))) : null);
+    add('In the argument map', AM_NODE.has(f.id) && openMapNode ? link('Its node and flags', () => openMapNode(AM_NODE.get(f.id))) : null);
     add('Merged from', f.sources.map(s => h('span', {class: 'tag'}, `${skillName(s.skill)}: ${s.id}`)));
     add('Edits for it', editsFor(f.id).map(c => h('div', null, h('strong', null, c.id), ` (${c.status}) ${c.summary}`)));
     if (inv.reference) add('In the reference review', (refLinks.get(f.id) || []).map(r => {
@@ -2659,6 +2659,8 @@ __REVISION_HTML__
       'shallow': 'Shallow argument', 'uneven': 'Uneven support', 'absent-from-results': 'Headline item the Results never report',
       'arithmetic': 'Parts do not add up to the total'};
     const node = new Map(A.nodes.map(n => [n.id, n]));
+    // A node is shown by its kind and its own words, never by its id: readers remember no codes.
+    const short = (id, max = 48) => { const x = node.get(id), t = x ? String(x.text || x.quote) : id; return t.length > max ? t.slice(0, max).replace(/\s+\S*$/, '') + '…' : t; };
     const push = (m, k, v) => { if (!m.has(k)) m.set(k, []); if (!m.get(k).includes(v)) m.get(k).push(v); };
     const flagsOf = new Map();
     for (const f of A.flags) for (const id of f.nodes) push(flagsOf, id, f);
@@ -2786,7 +2788,7 @@ __REVISION_HTML__
     if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => { if (graph.clientWidth) centre(); }).observe(graph);
     const scopeButton = (key, text, title) => { const b = h('button', {class: 'chip', title, onclick: () => { scope = key; draw(); }}, text); b.amScope = key; return b; };
     const scopeBar = h('div', {class: 'am-scope', role: 'group', 'aria-label': 'Show one headline claim or the whole map'},
-      scopeButton(null, 'Whole map', `All ${A.nodes.length} nodes`), roots.map(r => scopeButton(r, r, `${node.get(r).quote} (${parts.get(r).size} nodes)`)));
+      scopeButton(null, 'Whole map', `All ${A.nodes.length} nodes`), roots.map(r => scopeButton(r, short(r, 32), `${node.get(r).quote} (${parts.get(r).size} nodes)`)));
 
     const detail = h('div', {class: 'card am-detail'}, h('p', {class: 'empty'}, 'Select a node to read its quote, its links and its flags.'));
     function draw() {
@@ -2814,20 +2816,20 @@ __REVISION_HTML__
         // With a node open, its own links stand out and the rest fade: a big map's bundles of lines hid them.
         const near = selected ? (shown(selected) === s || shown(selected) === t ? ' am-hot' : ' am-faint') : '';
         svg.append(sv('path', {class: `am-link am-${l.type}${near}`, d, 'marker-end': `url(#am-arrow-${l.type})`},
-          sv('title', null, `${l.source} ${l.type} ${l.target}${l.warrant ? ': ' + l.warrant : ''}`)));
+          sv('title', null, `${short(l.source)} ${l.type} ${short(l.target)}${l.warrant ? ': ' + l.warrant : ''}`)));
       }
       for (const [id, v] of pos) {
         const cluster = id.startsWith('+'), n = cluster ? null : node.get(id);
         const members = cluster ? [...clusterOf].filter(([, c]) => c === id).map(([m]) => m) : [];
         const flagged = cluster ? members.some(m => ringed.has(m)) : ringed.has(id);
-        const label = cluster ? [`${members.length} folded`, `under ${id.slice(1).split('@')[0]}: unfold`] : wrap(n.text || n.quote, [21 - id.length, 23]);
+        const label = cluster ? [`${members.length} folded: unfold`, short(id.slice(1).split('@')[0], 22)] : wrap(n.text || n.quote, [23, 23]);
         const g = sv('g', {class: `am-node am-${cluster ? 'cluster' : n.kind}${n && n.root ? ' am-root' : ''}${flagged ? ' am-flagged' : ''}${selected === id ? ' am-selected' : ''}`,
           transform: `translate(${v.x},${v.y})`, tabindex: 0, role: 'button', id: `am-node-${id}`,
-          'aria-label': cluster ? `${members.length} nodes folded under ${id.slice(1).split('@')[0]}; unfold` : `${KIND[n.kind]} ${id}${n.root ? ', root claim' : ''}${flagged ? `, ${plural(flagsOf.get(id).length, 'flag')}` : ''}: ${n.quote}`},
+          'aria-label': cluster ? `${members.length} nodes folded under ${short(id.slice(1).split('@')[0])}; unfold` : `${KIND[n.kind]}${n.root ? ', root claim' : ''}${flagged ? `, ${plural(flagsOf.get(id).length, 'flag')}` : ''}: ${n.quote}`},
           flagged ? sv('rect', {class: 'am-ring', x: -4, y: -4, width: W + 8, height: H + 8, rx: 8}) : null, shape(cluster ? 'cluster' : n.kind),
-          sv('text', {x: 8, y: 17, class: 'am-label'}, sv('tspan', {class: 'am-id'}, cluster ? '+' : id), ` ${label[0]}`),
+          sv('text', {x: 8, y: 17, class: 'am-label'}, cluster ? sv('tspan', {class: 'am-id'}, '+') : null, cluster ? ` ${label[0]}` : label[0]),
           sv('text', {x: 8, y: 33, class: 'am-label'}, label[1] || ''),
-          sv('title', null, cluster ? members.join(', ') : `${id} (${n.section || KIND[n.kind]}): ${n.quote}`));
+          sv('title', null, cluster ? members.map(m => short(m)).join('; ') : `${KIND[n.kind]}${n.section ? ` (${n.section})` : ''}: ${n.quote}`));
         const act = () => { if (cluster) { expanded.add(id.slice(1).split('@')[0]); draw(); } else select(id); };
         g.addEventListener('click', act);
         g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); act(); } });
@@ -2841,10 +2843,10 @@ __REVISION_HTML__
       if (graph.clientWidth) centre();
       for (const b of scopeBar.children) b.setAttribute('aria-pressed', String(b.amScope === scope));
     }
-    const nodeLink = id => link(id, () => openMapNode(id), `Show ${id} in the map`);
+    const nodeLink = id => link(short(id), () => openMapNode(id), `Show it in the map: ${node.has(id) ? node.get(id).quote : id}`);
     function flagLine(f) {
       return h('li', null, h('strong', null, FLAG[f.kind] || f.kind), ' · ', sevBadge(f.severity), ' ', f.why, ' ',
-        h('span', {class: 'note'}, 'Nodes: ', f.nodes.map(id => [nodeLink(id), ' '])),
+        h('span', {class: 'note'}, 'Nodes: ', f.nodes.map((id, i) => [i ? '; ' : '', nodeLink(id)]), ' '),
         f.finding_ids.length ? h('span', null, ' Finding: ', f.finding_ids.map(fid => [link(fid, () => openFinding(fid), `Open problem ${fid}`), ' '])) : null);
     }
     function select(id) {
@@ -2857,10 +2859,10 @@ __REVISION_HTML__
       add('Kind and section', [KIND[n.kind], n.root ? ' · root claim' : '', n.type ? ` · ${n.type}` : '', n.strength ? ` · ${n.strength}` : '', n.section ? ` · ${n.section}` : ''].join(''));
       add('Measured', [n.design, n.system, n.shown_in ? (n.shown_in.toLowerCase() === 'none' ? 'never shown' : `shown in ${n.shown_in}`) : ''].filter(Boolean).join(' · '));
       add('Rests on', A.links.filter(l => l.target === id).map(l => h('div', null, nodeLink(l.source), ` ${l.type} it`, l.warrant ? h('span', {class: 'note'}, ` · ${l.warrant}`) : null,
-        l.type === 'attacks' ? h('span', {class: 'note'}, l.answered_by.length ? [' · answered by ', l.answered_by.map(x => [nodeLink(x), ' '])] : ' · not answered') : null)));
+        l.type === 'attacks' ? h('span', {class: 'note'}, l.answered_by.length ? [' · answered by ', l.answered_by.map((x, i) => [i ? '; ' : '', nodeLink(x)])] : ' · not answered') : null)));
       add('Carries', A.links.filter(l => l.source === id).map(l => h('div', null, `${l.type} `, nodeLink(l.target))));
       add('Flags', (flagsOf.get(id) || []).length ? h('ul', {class: 'am-flags'}, flagsOf.get(id).map(flagLine)) : null);
-      detail.replaceChildren(h('h3', null, `${id}: ${KIND[n.kind]}`), dl);
+      detail.replaceChildren(h('h3', null, n.root ? `${KIND[n.kind]} · root claim` : KIND[n.kind]), dl);
       draw();
     }
     openMapNode = id => {

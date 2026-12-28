@@ -106,6 +106,7 @@ Every reference carries these fields; the list keeps the names of earlier releas
 | `line`, `text` | where the entry is (the `.bib` line for a BibTeX entry) and the entry as read |
 | `doi`, `pmid`, `arxiv` | the identifiers found in the entry |
 | `resolved_title`, `resolved_year`, `resolved_first_author` | the record's title, year and first author |
+| `resolved_dates` | the record's `print`, `online` and `issued` dates as precise as Crossref gives them (`2023-11-02`, `2024-01`): a paper's eligibility window or search date is checked against these |
 | `title_similarity` | the share of the record's title found in the entry (0 to 1); under 0.6 the identifier leads to a different work |
 | `first_author_found` | `true` or `false` when the record's first author was looked for in the entry; `null` when it was not compared (no record, or the entry names no author) |
 | `status` | `resolved`, `mismatch`, `unresolved` (the registry answered that the identifier does not exist), `retracted`, `concern`, `no_identifier`, `lookup_failed` (no registry answered), `not_checked` (offline) |

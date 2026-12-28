@@ -53,8 +53,8 @@ def stories(market, ticker, per_story):
             "title": s.get("title"), "summary": s.get("summary"), "tickers": s.get("tickers"),
             "assets": [{
                 "ticker": a.get("ticker"), "name": a.get("name"),
-                # Stored with the story: the price when it was written (writtenAt), not now.
-                "priceUsdAtWriting": num(a.get("priceUsd"), 6), "change24hPctAtWriting": num(a.get("change24hPct")),
+                # The figures now, not from when the story was written; null when there is no live price.
+                "priceUsd": num(a.get("priceUsd"), 6), "change24hPct": num(a.get("change24hPct")),
                 "onChord": {"chain": chain_label(a.get("chain")), "address": a.get("address"), "symbol": a.get("symbol")} if a.get("address") else None,
             } for a in s.get("assets") or []],
             "headlines": [{"source": h.get("source"), "title": h.get("title"), "url": h.get("url"), "timeUtc": iso(h.get("ts"))}

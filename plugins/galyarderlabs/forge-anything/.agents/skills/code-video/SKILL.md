@@ -10,6 +10,7 @@ description: "Build and edit video as React code with Remotion: B-roll, captions
 - **Evidence before completion.** A claim counts only with proof you can check: tests, builds, logs, screenshots, workflow runs, or citations.
 - **Smallest viable path.** Do the minimum that meets the goal. No speculative architecture.
 - **Durable handoff.** Useful work leaves a readable artifact: a report, a release note, a decision, a PR, an issue, a doc, or a reusable skill.
+- **Workdir layout.** The render project lives under `projects/` in the Forge workdir (`~/forge-anything/projects/<name>/`), never the workdir root or the user's home, and the rendered output stays inside the project (`out/video.mp4`). Logs go to `logs/`, helper scripts to `scripts/`.
 
 ---
 
@@ -138,7 +139,7 @@ Fix, re-render, re-extract, re-inspect. Only deliver after a clean pass. Then ru
 
 ## The Forge Mark
 
-This skill carries the Forge value in its substance: no AI slop, flow ideas to give back, everything evidence-based, output as changes. Ship means a shipped MP4 with its code project committed, not a render nobody inspected. Report by work: scenes built, frames inspected, fixes applied, render shipped. Use the related skills (`motion-video` when one story file is enough, `reel-edit` when the material is real footage, `product-demo` when the demo belongs on the landing page). Update the agent's memory with the theme, patterns, and fixes that worked so the next video starts from what is proven.
+This skill carries the Forge value in its substance: no AI slop, work flows intention > goal > shipped > earned > hopeback, everything evidence-based, output as changes. Ship means a shipped MP4 with its code project committed, not a render nobody inspected. Report by work: scenes built, frames inspected, fixes applied, render shipped. Use the related skills (`motion-video` when one story file is enough, `reel-edit` when the material is real footage, `product-demo` when the demo belongs on the landing page). Update the agent's memory with the theme, patterns, and fixes that worked so the next video starts from what is proven.
 
 ## Related Skills
 

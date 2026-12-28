@@ -239,7 +239,7 @@ Run qurl share once per reviewer: each link is separate, and a one-time link wor
 
 Only a named client should get it, and I’ll be offline. Does that work? 
 
-Yes, with an invitation: A named recipient. Only the invited address can get in: the person proves they control that mailbox and saves a passkey. Strangers cannot ask for access. A verified mailbox is not proof of legal identity. You approve nothing, so you can be away, but your computer and the file server must stay on.
+Yes, with an invitation: A named recipient. Only the invited address can get in: the person verifies their mailbox. They can continue with email or save a passkey for next time, unless the publisher requires a passkey. Strangers cannot ask for access. A verified mailbox is not proof of legal identity. You approve nothing, so you can be away, but your computer and the file server must stay on.
 
 ## Related Resources
 

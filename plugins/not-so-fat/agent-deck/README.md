@@ -89,6 +89,25 @@ The repo root is one plugin: one `skills/` folder (`agent-deck-session`, `agent-
 
 Skills are never copied by hand: the muse copies come from root `skills/` via `scripts/copy-muse-skills.mjs` at build time and `agent-deck setup --client muse` at install time.
 
+### Codex: upgrade and local recovery
+
+After a CLI upgrade, sync the plugin:
+
+```bash
+agent-deck setup --client codex   # registers a missing marketplace at the CLI tag; leaves a local registration intact
+agent-deck upgrade                # refreshes Git markets and reinstalls a stale plugin
+```
+
+Verify installed version and enabled state (scoped, local-only):
+
+```bash
+codex plugin list --marketplace agent-deck --json
+```
+
+- Git marketplaces refresh with `codex plugin marketplace upgrade agent-deck`, then `codex plugin remove agent-deck@agent-deck` and `codex plugin add agent-deck@agent-deck`.
+- Local marketplaces stay under your control: update the checkout at the reported root to the target tag first — reinstalling alone re-reads the same stale files — then remove/add. `marketplace upgrade` does not apply to local markets.
+- Optional: to switch a local market to the official release, run `codex plugin marketplace remove agent-deck`, `codex plugin marketplace add https://github.com/not-so-fat/agent-deck.git --ref v<CLI>` and `codex plugin add agent-deck@agent-deck`.
+
 ### Cursor: setup and a test task
 
 1. Install agent-deck and start it (Quick Start above): `npx @agent-deck/cli@latest install`, `agent-deck start --daemon`, then `agent-deck doctor`.

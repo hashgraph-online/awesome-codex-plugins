@@ -112,7 +112,14 @@ Follow [claim-support.md](references/claim-support.md). In short:
    the verbatim passage, the source's text file or identifier). To read the texts before the passages are
    written, list the claims with their sources and no `quote`, and run `support.py claims.yaml --online
    --cache-dir RUN/manuscript-reference-check/sources --fetch-only`: it reads each source into the run and says
-   which file holds its text (exit 3 when one has none); then copy each passage from that file.
+   which file holds its text (exit 3 when one has none). Then `uv run --script scripts/passages.py list
+   claims.yaml --cache-dir RUN/manuscript-reference-check/sources` gives, per claim, the source's sentences that
+   best match it with their index; read them, and `scripts/passages.py pick claims.yaml --cache-dir ... C1=12
+   C2=40,41` writes the chosen sentences into each claim's `quote` word for word (sentences far apart are refused:
+   quote them as separate claims). Where the ranking missed a value, `scripts/passages.py find claims.yaml C1
+   "Table 8" 0.42 --cache-dir ...` shows every sentence of that source holding each term, with its index; the
+   scan's `STEM.references.md` has one row per reference (what the check found, how closely the title matches the
+   record, a published version, retraction notices). Write no reader of your own.
 3. **Run the mechanical gate on every quoted passage:** `uv run --script scripts/support.py claims.yaml
    [--online] --cache-dir RUN/manuscript-reference-check/sources --json RUN/manuscript-reference-check/support.json
    --md RUN/manuscript-reference-check/support.md`, so the source texts the report rests on stay in the run. It
@@ -152,7 +159,8 @@ Follow [claim-support.md](references/claim-support.md). In short:
    --work RUN/manuscript-reference-check --cache-dir RUN/manuscript-reference-check/sources` (the confirmed and
    rejected claims, each source's text, the instructions from claim-support.md, the workspace's absolute path),
    start it with the command it prints, and read its answers back with `skeptic.py apply claims.yaml
-   WORKSPACE/skeptic.json`. Then run support.py again and quote its outcome counts in the report (`outcomes`:
+   WORKSPACE/skeptic.json` (into the file it names: the next attempt, claims.2.yaml, when claims.yaml is already
+   registered). Then run support.py again on that file and quote its outcome counts in the report (`outcomes`:
    supported, partly supported, not supported, could not be checked, the skeptic's stricter outcome counted);
    never count them by hand. A delegated stage that cannot start agents hands the skeptic's brief back to the
    coordinator, which starts it. Only where the host cannot start agents at all, do both readings in-context, record them as one

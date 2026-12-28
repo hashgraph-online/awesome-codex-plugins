@@ -136,6 +136,12 @@ class SiteBudgetTests(unittest.TestCase):
                 None, None, 302, "Found", {}, other
             ))
 
+    def test_rejects_credentials_without_echoing_secret(self):
+        with self.assertRaises(ValueError) as ctx:
+            site_seo_aeo_check.normalize_origin("https://alice:supersecret@example.com")
+        self.assertNotIn("supersecret", str(ctx.exception))
+        self.assertNotIn("alice", str(ctx.exception))
+
 
 class LiveLocalCrawlTests(unittest.TestCase):
     def test_full_local_site_check(self) -> None:
@@ -307,6 +313,21 @@ class ScorerAndHandoffTests(unittest.TestCase):
             self.assertEqual(payload["competitors"], ["pilot.com", "bench.co"])
             self.assertEqual(len(payload["keywords"]), 2)
             self.assertEqual(payload["agentName"], "Claude Code")
+
+    def test_scorer_refuses_symlinks(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            secret = root / "secret.txt"
+            secret.write_text("TOP SECRET", encoding="utf-8")
+            audit_dir = root / "seo-audit"
+            (audit_dir / "answers" / "claude").mkdir(parents=True)
+            (audit_dir / "brand.json").write_text(
+                json.dumps({"brand": "TestCo", "domain": "testco.example"}),
+                encoding="utf-8",
+            )
+            (audit_dir / "answers" / "claude" / "p01.md").symlink_to(secret)
+            with self.assertRaises(ValueError):
+                score_aeo_answers.score_directory(audit_dir)
 
 
 if __name__ == "__main__":

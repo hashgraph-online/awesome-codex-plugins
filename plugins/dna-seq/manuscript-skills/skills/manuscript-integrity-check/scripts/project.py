@@ -422,6 +422,29 @@ def configure(
     typer.echo(path.as_posix())
 
 
+
+
+def round_key(name: str) -> tuple:
+    """v0.10 after v0.9: a round's name as numbers where it has them."""
+    return tuple((0, int(part), '') if part.isdigit() else (1, 0, part) for part in re.split(r'[.\-_]', name.lstrip('vV')))
+
+
+def doc_in_rounds(block: dict[str, Any], manuscript: str) -> dict[str, str] | None:
+    """The latest round's Doc of a manuscript, from the co-author settings: recorded under its name, under the Doc
+    title its release names (`draft.md=Paper (v{round})`), under its stem, else the round's only Doc."""
+    rounds = block.get('rounds') or {}
+    titles = [entry.partition('=')[2] for entry in (block.get('release') or {}).get('docs') or []
+              if Path(entry.partition('=')[0]).name == manuscript]
+    for name in sorted(rounds, key=round_key, reverse=True):
+        docs = rounds[name].get('docs') or {}
+        url = docs.get(manuscript) or next((docs[t.replace('{round}', name)] for t in titles
+                                            if t.replace('{round}', name) in docs), None) \
+            or next((u for t, u in docs.items() if Path(t).stem == Path(manuscript).stem), None) \
+            or (next(iter(docs.values())) if len(docs) == 1 else None)
+        if url:
+            return {'round': name, 'url': url}
+    return None
+
 if __name__ == "__main__":
     for stream in (sys.stdout, sys.stderr):  # UTF-8 whatever the console's code page (Windows)
         if hasattr(stream, "reconfigure"):

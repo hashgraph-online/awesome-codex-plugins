@@ -72,7 +72,7 @@ Strategy and roadmap documents with evidence attached to every claim, plus the P
 
 ## The Forge Mark
 
-No AI slop: strategy is claims plus evidence, not confident adjectives. Flow ideas to give back: the lifecycle ends at launch or at a recorded retire decision, not at a document. Everything evidence-based: this is the whole method, not a garnish. Report by work: each phase reports what was decided, what evidence supported it, and what is still unknown. Use related skills: `prd-flow` for the develop phase, `market-research` for the determine phase, and `ubiquitous-language` for shared terms. Update the agent memory: record each strategy decision, its evidence, and its open assumptions in the product-manager memory.
+No AI slop: strategy is claims plus evidence, not confident adjectives. Work flows intention > goal > shipped > earned > hopeback: the lifecycle ends at launch or at a recorded retire decision, not at a document. Everything evidence-based: this is the whole method, not a garnish. Report by work: each phase reports what was decided, what evidence supported it, and what is still unknown. Use related skills: `prd-flow` for the develop phase, `market-research` for the determine phase, and `ubiquitous-language` for shared terms. Update the agent memory: record each strategy decision, its evidence, and its open assumptions in the product-manager memory.
 
 ## Related skills
 

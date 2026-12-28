@@ -32,7 +32,7 @@ coordinator reads them beside the referees' findings at adjudication, so the ref
    ```
 
    Exit 2 lists what makes the map not the paper's (a quote it lacks, an unknown node or link, a field outside its
-   values): fix the map and run it again. Exit 0 lists the flags with the map's shape (each root claim's depth and
+   values, an id that is a code such as C12 rather than words): fix the map and run it again. Exit 0 lists the flags with the map's shape (each root claim's depth and
    evidence).
 3. **Read the flags again, from the paper.** Most flags are noise; a second reading keeps the ones an author should
    see. Write the worksheet, then give it to a fresh agent (never the mapper) with the paper alone, no map:
@@ -43,7 +43,7 @@ coordinator reads them beside the referees' findings at adjudication, so the ref
 
    For each item the reader copies from the paper the precise claim at stake (`claim`), the passage that undermines
    it (`undermined_by`), any passage elsewhere that answers it (`answered`), and writes the change in one sentence
-   (`change`); all four stay empty when the flag names no real problem, and of two items on one problem at one place
+   (`change`; empty when the answer settles the point, so an answer beside a change is a partial one); all four stay empty when the flag names no real problem, and of two items on one problem at one place
    only one is filled.
 4. **Write the findings** for the run:
 

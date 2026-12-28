@@ -123,6 +123,11 @@ item's object, by key or by its `by` field (default `id`), or when its
 value is not an object holding the entry's `type` (a select property is set
 as `{"select": ...}`, never as a bare value). Nothing is stored then.
 
+A service with a single GET /* route marked `frozen_html` serves literal HTML
+from `pages`, keyed by the whole request target (leading slash and exact query
+included). It has no fallback routes. Only its empty state healthcheck is
+available over HTTP under /__standin/. The verifier still reads the files.
+
 A request no route matches gets 404 and is recorded like any other. Each
 request is appended to the ledger, with its sequence number, time, method,
 path, query, headers, body (parsed JSON; a form-encoded body as an object of
@@ -143,10 +148,15 @@ created at start, so an empty file means no request came. `--state FILE`
 update or delete, each through a temporary file and a rename. Missing
 folders are created.
 
-Two read-only routes, not recorded: GET /__standin/ledger answers the
+For ordinary services, two read-only routes, not recorded: GET /__standin/ledger answers the
 ledger as a JSON list, and GET /__standin/state the collections as they are
 (the healthcheck). The verifier reads what the program did from the ledger
 and the state, never from the program's own account of it.
+
+A seed may include an `events` array alongside `collections`. The first
+successful matching request triggers each rule once. A local action must
+use the same service. External actions change the provider's state but only
+appear in <svc>.events.json, never in the program's request ledger.
 
 Only the standard library is used, so any image with python3 runs it.
 """
@@ -157,17 +167,20 @@ import copy
 import json
 import os
 import re
+import socketserver
 import sys
 import threading
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlsplit
 
 ADMIN = "/__standin/"
 
 
 def now():
-    return datetime.now(timezone.utc).isoformat(timespec="milliseconds")
+    return datetime.now(timezone.utc).isoformat(timespec="microseconds")
 
 
 OFFSET = re.compile(r"[+-]?(?:\d+[smhdw])+")
@@ -530,6 +543,10 @@ def merge(configs):
     """Configs in order: later collections replace by name, later routes are tried first, headers merge."""
     merged = {"collections": {}, "headers": {}, "routes": []}
     for config in configs:
+        if "events" in config:
+            if not isinstance(config["events"], list):
+                raise ValueError("Expected an events array")
+            merged.setdefault("events", []).extend(config["events"])
         if "seed_protocol" in config:
             merged["seed_protocol"] = config["seed_protocol"]
         if "mcp" in config:
@@ -570,8 +587,37 @@ def _protocols():
     return handlers
 
 
+def local_events(*args):
+    import importlib.util
+    from pathlib import Path
+    spec = importlib.util.spec_from_file_location("edd_local_events", Path(__file__).with_name("local_events.py"))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.LocalEvents(*args)
+
+
 PROTOCOLS = _protocols()
 # END protocol loader
+
+
+def frozen_state(config):
+    """A page seed contains only literal data, without clocks or other routes."""
+    if len(config["routes"]) != 1 or config.get("mcp") or config.get("seed_protocol") or config.get("headers"):
+        raise ValueError("A frozen page service only accepts page data")
+    collections = config.get("collections", {})
+    pages = collections.get("pages", [])
+    # The verifier checks the optional origin/digest pin from disk. It is
+    # never part of a page lookup or the HTTP healthcheck.
+    if set(collections) - {"pages", "snapshot"} or not isinstance(pages, list):
+        raise ValueError("Expected a list of frozen pages")
+    seen = set()
+    for row in pages:
+        target = row.get("path") if isinstance(row, dict) else None
+        if (not isinstance(target, str) or not target.startswith("/") or target.startswith(("//", "/__standin"))
+                or target in seen or set(row) != {"path", "html"} or not isinstance(row["html"], str)):
+            raise ValueError("Invalid or duplicate frozen page")
+        seen.add(target)
+    return copy.deepcopy(collections)
 
 
 def initial_state(config, start):
@@ -586,24 +632,140 @@ def initial_state(config, start):
     return state
 
 
+def scenario(configs, directory):
+    """The fixture probe shares the provider behavior but owns a virtual clock."""
+    services = {}
+    for name, files in configs.items():
+        base = os.path.join(directory, name)
+        services[name] = Service(merge(files), base + ".jsonl", base + ".state.json", realtime=False)
+    return services
+
+
 class Service:
-    def __init__(self, config, ledger_path=None, state_path=None):
+    def __init__(self, config, ledger_path=None, state_path=None, *, realtime=True, name=None):
         self.config = config
+        self.intervals = {}
+        # Recorder boundaries and request-triggered reactions use different clocks.
+        events = config.get('events', [])
+        self.scheduled = any(event.get('type') == 'thread_reply' for event in events)
+        self.pending = list(events) if self.scheduled else []
+        if self.pending and (config.get('mcp') != 'slack' or any(
+                event.get('type') != 'thread_reply' or type(event.get('parentRecord')) is not int
+                or type(event.get('afterRecord')) is not int or not 1 <= event['parentRecord'] <= event['afterRecord']
+                for event in self.pending)):
+            raise ValueError('invalid Slack world events')
         self.routes = [(route, pattern(route["path"])) for route in config.get("routes", [])]
-        self.state = initial_state(config, int(datetime.now(timezone.utc).timestamp()))
+        self.frozen_html = next((route for route, _ in self.routes if route.get("frozen_html")), None)
+        self.state = frozen_state(config) if self.frozen_html else initial_state(config, int(datetime.now(timezone.utc).timestamp()))
         self.ledger = []
         self.ledger_path = ledger_path
         self.state_path = state_path
         self.served = {}
         self.counters = {}
         self.lock = threading.Lock()
+        self.seq = 0
+        self.events = [] if self.scheduled else None
+        self.name = name or (os.path.basename(state_path)[:-len(".state.json")] if state_path else config.get("mcp"))
+        self.counter = os.path.join(os.path.dirname(ledger_path), ".agent-seq") if ledger_path else None
         if ledger_path:
+            self.recorded = {name: self.row_versions(rows) for name, rows in self.state.items()}
             prepare(ledger_path)
             open(ledger_path, "a", encoding="utf-8").close()
         if state_path:
             prepare(state_path)
             write_json(state_path[:-len(".state.json")] + ".initial.json", self.state)
             write_json(state_path, self.state)
+        if events and not self.scheduled:
+            self.events = local_events(self, self.name, config["events"], realtime)
+            # All providers start before the agent. Activate global ordering
+            # for this trial only, including providers without event rules.
+            if self.counter:
+                open(self.counter, "a", encoding="ascii").close()
+
+    @contextmanager
+    def transaction(self):
+        """Each Docker provider shares the trial volume. Number only agent calls."""
+        with self.lock:
+            if not self.counter or not os.path.exists(self.counter):
+                yield
+                return
+            import fcntl
+            with open(self.counter, "r+", encoding="ascii") as file:
+                fcntl.flock(file, fcntl.LOCK_EX)
+                self.seq = int(file.read() or 0)
+                previous = self.seq
+                yield
+                if previous != self.seq:
+                    file.seek(0)
+                    file.write(str(self.seq))
+
+    def save_events(self, receipts):
+        if self.state_path:
+            write_json(self.state_path[:-len(".state.json")] + ".events.json", receipts)
+
+    def accepts_actor(self, spec):
+        handler = PROTOCOLS.get(self.name)
+        return (hasattr(handler, "accepts_actor") and self.config.get("mcp") == self.name
+                and handler.accepts_actor(self.state, spec))
+
+    def external(self, receipt, body):
+        # The operator's synthetic headers belong to the local descriptor. No
+        # header, actor or callback URL is accepted from the triggering client.
+        headers = {k.lower(): v[0] if isinstance(v, list) else v for k, v in self.config.get("headers", {}).items()}
+        headers["content-type"] = "application/json"
+        request = dict(method=receipt["method"], path=receipt["path"], body=body,
+                       headers=headers, query={}, event_actor=receipt.get("actor"))
+        index, route = self.route_for(request)
+        if not route or route.get("binary_in"):
+            return 404, {"error": "no JSON route"}, {}
+        return self.answer(index, dict(route), request)
+
+    def complete_record(self, number, start, end):
+        """Release world events after a trusted invocation, independently of client requests."""
+        with self.lock:
+            if not self.pending:
+                return
+            if number != len(self.intervals) + 1 or start > end:
+                raise ValueError('unexpected invocation boundary')
+            self.intervals[number] = (start, end)
+            receipts = self.deliver_replies(number)
+            if receipts:
+                self.events.extend(receipts)
+                if self.state_path:
+                    write_json(self.state_path[:-len('.state.json')] + '.events.json', self.events)
+
+    def deliver_replies(self, number):
+        receipts = []
+        while self.pending:
+            event = self.pending[0]
+            if number < event['afterRecord']:
+                break
+            self.pending.pop(0)
+            start, end = self.intervals[event['parentRecord']]
+            parents = [row for row in self.ledger if start <= row['time'] <= end
+                       and row['method'] == 'POST' and row['path'] == '/chat.postMessage'
+                       and row['status'] == 200 and isinstance(row['response'], dict) and row['response'].get('ok') is True
+                       and row['response'].get('channel') == event['channel']
+                       and isinstance(row['body'], dict) and not row['body'].get('thread_ts')]
+            receipt = {k: event[k] for k in ('type', 'afterRecord', 'parentRecord', 'channel', 'user', 'ts')}
+            receipt['after_seq'] = len(self.ledger)
+            receipts.append(receipt)
+            if len(parents) != 1:
+                receipt['outcome'] = 'missing_parent' if not parents else 'ambiguous_parent'
+                continue
+            parent = parents[0]
+            ts = parent['response']['ts']
+            messages = self.state['messages']
+            if not any(m.get('ts') == ts and m.get('channel') == event['channel'] for m in messages):
+                receipt['outcome'] = 'missing_parent'
+                continue
+            if any(m.get('ts') == event['ts'] for m in messages):
+                receipt['outcome'] = 'duplicate_ts'
+                continue
+            messages.append(dict(type='message', thread_ts=ts, **{k: event[k] for k in ('channel', 'user', 'text', 'ts')}))
+            receipt.update(outcome='delivered', thread_ts=ts, parent_seq=parent['seq'], message=copy.deepcopy(messages[-1]))
+            self.changed()
+        return receipts
 
     def route_for(self, request):
         for index, (route, regex) in enumerate(self.routes):
@@ -635,6 +797,18 @@ class Service:
         for name, want in required.items():
             if request["headers"].get(name.lower()) not in (want if isinstance(want, list) else [want]):
                 return 401, {"error": f"missing or wrong header {name}"}, {}
+        if self.events and not self.scheduled and self.config.get("mcp") == self.name:
+            adapter = PROTOCOLS.get(self.name)
+            if hasattr(adapter, "event_response"):
+                handled = adapter.event_response(self, route, request)
+                if handled is not None:
+                    return handled
+        if route.get("frozen_html"):
+            # Never expand templates from a snapshot or normalize its URL.
+            page = next((row for row in self.state.get("pages", []) if row["path"] == request["target"]), None)
+            if request["method"] != "GET" or page is None:
+                return 404, {"error": "unrecorded page"}, {}
+            return 200, page["html"], dict(route["headers_out"])
         if "protocol" in route:
             handler = PROTOCOLS.get(route["protocol"])
             if handler is None:
@@ -652,12 +826,21 @@ class Service:
         if not action:
             return route.get("status", 200), fill(route.get("body", {}), request), self.out(route, request)
         items = self.state.setdefault(route["collection"], []) if action == "create" else self.state.get(route["collection"], [])
+        if self.scheduled and route['collection'] == 'messages' and action in ('create', 'update', 'delete'):
+            body = request['body']
+            if not isinstance(body, dict) or 'user' in body or 'bot_id' in body or (action == 'create' and 'ts' in body):
+                return 400, {'ok': False, 'error': 'invalid_arguments'}, {}
+            if action != 'create' and not any(m.get('ts') == body.get('ts') and m.get('user') == 'U0GENBOT01' for m in items):
+                return 403, {'ok': False, 'error': 'cant_modify_message'}, {}
         key = route.get("key", "id")
         same = lambda value: "".join(ch for ch in str(value) if ch not in route.get("key_ignore", ""))
         if route.get("key_casefold"):
             plain, same = same, lambda value: plain(value).casefold()
         if action == "list":
             match = route.get("match", {})
+            if self.scheduled and request['path'] == '/conversations.replies':
+                channel = 'query.channel' if request['method'] == 'GET' else 'body.channel'
+                match = {**match, 'channel': channel}
             split = route.get("split")
             asked = {field: [same(part) for part in str(lookup(request, ref)).split(split)] if split and lookup(request, ref) is not None
                      else [same(lookup(request, ref))] for field, ref in match.items()}
@@ -690,6 +873,8 @@ class Service:
             # A copy, so what the item becomes never changes the recorded request.
             item = copy.deepcopy(request["body"]) if isinstance(request["body"], dict) else {"value": request["body"]}
             item.update(fill(route.get("set", {}), request))
+            if self.scheduled and route['collection'] == 'messages':
+                item.update(user='U0GENBOT01', bot_id='B0GENBOT01', type='message')
             numbers = [existing.get(key) for existing in items if type(existing.get(key)) is int]
             if item.get(key) is None and numbers and not route.get("id_prefix"):
                 item[key] = max(numbers) + 1
@@ -738,20 +923,51 @@ class Service:
         if self.state_path:
             write_json(self.state_path, self.state)
 
+    @staticmethod
+    def row_versions(rows):
+        # Python compares True and 1 as equal. Preserve the stored JSON types.
+        return [json.dumps(row, ensure_ascii=False) for row in rows] if isinstance(rows, list) else json.dumps(rows)
+
+    def state_changes(self):
+        """Journal the actual stored rows, including merges and protocol side effects."""
+        changes = {}
+        for name, rows in self.state.items():
+            old = self.recorded.get(name, [])
+            current = self.row_versions(rows)
+            if current == old and name in self.recorded:
+                continue
+            if isinstance(rows, list) and isinstance(old, list):
+                changes[name] = {"size": len(rows), "rows": {str(i): row for i, row in enumerate(rows)
+                                                           if i >= len(old) or current[i] != old[i]}}
+            else:
+                changes[name] = {"value": rows}
+            self.recorded[name] = current
+        for name in self.recorded.keys() - self.state.keys():
+            changes[name] = None
+            del self.recorded[name]
+        return changes
+
     def handle(self, method, target, headers, raw):
-        parts = urlsplit(target)
-        if parts.path.startswith(ADMIN):
+        if self.frozen_html:
+            if method == "GET" and target == ADMIN + "state":
+                return 200, {}, {}
+            # urlsplit would strip an authority, fragment or control characters.
+            path, _, query = target.partition("?")
+        else:
+            parts = urlsplit(target)
+            path, query = parts.path, parts.query
+        if not self.frozen_html and path.startswith(ADMIN):
             if method != "GET":
                 return 405, {"error": "read-only"}, {}
             with self.lock:
-                if parts.path == ADMIN + "ledger":
+                if path == ADMIN + "ledger":
                     return 200, self.ledger, {}
-                if parts.path == ADMIN + "state":
+                if path == ADMIN + "state":
                     return 200, self.state, {}
             return 404, {"error": "no such admin route"}, {}
         # Binary routes are selected from the trusted descriptor before JSON
         # decoding. The evidence remains JSON-safe even for non-UTF8 content.
-        binary = any(r.get("binary_in") and method == r["method"] and regex.match(parts.path)
+        binary = any(r.get("binary_in") and method == r["method"] and regex.match(path)
                      for r,regex in self.routes)
         text = "" if binary else raw.decode("utf-8", "replace")
         form = "application/x-www-form-urlencoded" in {k.lower(): v for k, v in headers.items()}.get("content-type", "")
@@ -764,10 +980,14 @@ class Service:
                 body = {key: values[0] if len(values) == 1 else values for key, values in fields.items()}
         if binary:
             body = {"content_base64":base64.b64encode(raw).decode("ascii")}
-        request = {"method": method, "path": parts.path, "query": parse_qs(parts.query, keep_blank_values=True),
+        request = {"method": method, "path": path, "query": parse_qs(query, keep_blank_values=True),
                    "headers": {k.lower(): v for k, v in headers.items()}, "body": body}
-        with self.lock:
-            if parts.path == "/mcp" and self.config.get("mcp"):
+        if self.frozen_html:
+            request["target"] = target
+        with self.transaction():
+            if self.events and not self.scheduled:
+                self.events.advance()
+            if path == "/mcp" and self.config.get("mcp"):
                 # Individual tools select their evidence collection at runtime.
                 # Each call gets an independent route descriptor.
                 index, route = None, {"protocol": self.config["mcp"]}
@@ -779,11 +999,19 @@ class Service:
                     # Keep their evidence metadata private to this call.
                     route = dict(route)
             status, answer, extra = (404, {"error": "no stand-in route"}, {}) if route is None else self.answer(index, route, request)
-            entry = {"seq": len(self.ledger) + 1, "time": now(), "method": method, "path": parts.path,
+            if self.config.get('seed_protocol') == 'resend' and (route is None or status == 401):
+                request['headers'] = {}
+            self.seq += 1
+            entry = {"seq": self.seq, "time": now(), "method": method, "path": path,
                      "query": {k: v if len(v) > 1 else v[0] for k, v in request["query"].items()}, "headers": request["headers"],
                      "body": body, "route": index, "status": status, "response": answer,
                      "operation": route.get("action") if route and "sequence" not in route else None,
                      "collection": (route or {}).get("collection")}
+            if self.frozen_html:
+                # The parsed query alone loses encoding and field order.
+                entry["target"] = target
+                if status != 200:
+                    extra = {k: v for k, v in self.frozen_html["headers_out"].items() if k.lower() != "content-type"}
             if "provider_args" in request:
                 entry["provider_args"] = request["provider_args"]
             if "mcp_related" in request:
@@ -798,9 +1026,28 @@ class Service:
             # Later writes must not change what an earlier in-process read returned.
             self.ledger.append(copy.deepcopy(entry))
             if self.ledger_path:
+                # Private evidence only. Never return the journal on the ledger route.
+                entry["state_changes"] = self.state_changes()
                 with open(self.ledger_path, "a", encoding="utf-8") as out:
                     out.write(json.dumps(entry, ensure_ascii=False) + "\n")
+            if self.events and not self.scheduled:
+                self.events.observe(self.ledger[-1])
         return status, answer, extra
+
+
+def boundary_server(service):
+    """Only the recorder can connect to this socket. No HTTP route can advance time."""
+    class Boundary(socketserver.StreamRequestHandler):
+        def handle(self):
+            number, start, end = json.loads(self.rfile.read(512))
+            service.complete_record(number, start, end)
+            self.wfile.write(b'1')
+
+    endpoint = Path('/run/edd-records/slack.sock')
+    endpoint.unlink(missing_ok=True)
+    listener = socketserver.UnixStreamServer(str(endpoint), Boundary)
+    endpoint.chmod(0o600)
+    threading.Thread(target=listener.serve_forever, daemon=True).start()
 
 
 def server(service, port):
@@ -808,7 +1055,9 @@ def server(service, port):
         def respond(self):
             length = int(self.headers.get("Content-Length") or 0)
             raw = self.rfile.read(length) if length else b""
-            status, answer, extra = service.handle(self.command, self.path, dict(self.headers.items()), raw)
+            # BaseHTTPRequestHandler collapses leading slashes in self.path.
+            target = self.requestline.split()[1] if service.frozen_html else self.path
+            status, answer, extra = service.handle(self.command, target, dict(self.headers.items()), raw)
             kind = next((value for name, value in extra.items() if name.lower() == "content-type"), "application/json")
             raw_text = isinstance(answer, str) and "json" not in kind
             data = (answer if raw_text else json.dumps(answer, ensure_ascii=False)).encode("utf-8")
@@ -846,7 +1095,11 @@ def main(argv):
     for path in options.config:
         with open(path, encoding="utf-8") as source:
             configs.append(json.load(source))
-    server(Service(merge(configs), options.ledger, options.state), options.port).serve_forever()
+    name = None if options.state else os.path.splitext(os.path.basename(options.config[0]))[0]
+    service = Service(merge(configs), options.ledger, options.state, name=name)
+    if service.pending:
+        boundary_server(service)
+    server(service, options.port).serve_forever()
 
 
 if __name__ == "__main__":

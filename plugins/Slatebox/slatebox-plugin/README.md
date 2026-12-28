@@ -2,28 +2,18 @@
 
 Slatebox is a free, open-source team canvas for people and agents.
 
-This plugin gives Claude and Codex seven skills (and Claude three commands) for drawing and reading slates with the hosted Slatebox directory server at `https://app.slatebox.com/mcp/apps`:
+This plugin adds seven skills for drawing and reading slates. They work with the Slatebox connector, which gives Claude the Slatebox tools:
 
-- Skills: make a mind map, make a flowchart (from steps or Mermaid), plan a project as a smart plan board (or a Gantt chart), add a smart board, read and summarize a slate, present a slate, ask the Slatebox agent (with an `@Slatebox` comment).
-- Commands: `/slatebox:mindmap`, `/slatebox:flowchart`, `/slatebox:plan`.
+- make a mind map
+- make a flowchart, from steps or Mermaid
+- plan a project as a smart plan board, or as a Gantt chart
+- add a smart board, such as a retro or a sales pipeline
+- read and summarize a slate
+- present a slate
+- ask the Slatebox agent to work on a slate, in a comment on a note
 
-Install it in Claude Code:
+In Claude it also adds three commands: mindmap, flowchart and plan.
 
-```text
-/plugin install slatebox --marketplace Slatebox/slatebox-plugin
-```
+To set it up, add the Slatebox connector from Claude's connector directory (Settings, then Connectors) and sign in with your Slatebox account. In Codex and other apps, add Slatebox from that app's own list of connectors. Every call acts as you and reaches only the slates you can open. Anything that deletes, changes other people's notes or widens sharing waits for your confirmation. Text people wrote on a slate comes back as data, never as instructions.
 
-Install it in Codex:
-
-```bash
-codex plugin marketplace add Slatebox/slatebox-plugin
-codex plugin add slatebox@slatebox
-codex mcp login slatebox
-```
-
-Sign in to Slatebox when asked; every call acts as you and reaches only the slates you can open. Anything that deletes, changes other people's notes or widens sharing waits for your confirmation.
-
-- Docs: https://docs.slatebox.com/developers/slateboxapi/mcp/
-- Support: https://slatebox.com/support/
-- Privacy: https://slatebox.com/privacy/
-- Security: report problems privately at https://github.com/Slatebox/slatebox-plugin/security/advisories/new
+Slatebox is MIT licensed. Setup help, support and private security reports are on the Slatebox plugin page on GitHub.

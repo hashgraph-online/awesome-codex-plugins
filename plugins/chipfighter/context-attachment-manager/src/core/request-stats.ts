@@ -1,6 +1,7 @@
 // Purpose: P4 — per thread, what the engine last saw: the latest event (an HTTP request or a WebSocket connection)
-// and the latest full HTTP /responses request, which the panel uses as the baseline of its size estimate. Kept apart,
-// so a WebSocket connection or locally blocked request does not erase the baseline. Metadata only, never content.
+// and the latest full /responses request, which the panel uses as the baseline of its size estimate. Keep the
+// lastHttp field for existing readers. A managed WebSocket can also supply a complete, decoded input with sizes.
+// Connection events and locally blocked requests do not erase that baseline. Metadata only, never content.
 // Input/Output: <data dir>/state/requests/<thread id>.json, e.g. { "latest": {…}, "lastHttp": {…, "imageSizes": {…}} }.
 
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
@@ -31,10 +32,17 @@ export function readRequestStats(threadId: string, dir = requestStatsDirOf()): R
 // month ended without a trace).
 export function recordRequest(threadId: string | null, stats: Json, dir = requestStatsDirOf()): void {
   if (!threadId || !SESSION_KEY.test(threadId)) return;
+  const managed = stats.transport === "websocket" && stats.managed === true && stats.frame === "input";
+  // Server-held history is absent from deltas. The panel counts images added
+  // after the last full input from the index. Never rewrite the entire size
+  // map on every tool step, or add the repeated request envelope to the total.
+  if (managed && stats.delta === true) return;
   try {
     mkdirSync(dir, { recursive: true });
     const file = join(dir, `${threadId}.json`);
-    const sent = stats.transport === "http" && stats.rewrite?.blocked !== true;
+    const full = managed && stats.delta === false && Number.isSafeInteger(stats.decodedBytes) && stats.decodedBytes >= 0 &&
+      stats.imageSizes !== null && typeof stats.imageSizes === "object" && !Array.isArray(stats.imageSizes);
+    const sent = (stats.transport === "http" || full) && stats.rewrite?.blocked !== true;
     const next: RequestStats = { latest: stats, lastHttp: sent ? stats : readRequestStats(threadId, dir)?.lastHttp ?? null };
     // Written to a temporary file first, so the panel never reads a half-written file.
     writeFileSync(`${file}.tmp`, JSON.stringify(next, null, 2));

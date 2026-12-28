@@ -254,7 +254,12 @@ For each comment it says whether its paragraph changed, moved (its paragraph is 
 is elsewhere), was removed or reads the same, and checks the ledger: `addressed`/`partly` need `now`, the
 new round's passage that answers it, copied verbatim; `declined`/`not-on-point` need `why`; `open`/`partly`
 need `next`. Its hints are where to look again: an open comment whose paragraph changed, an addressed comment
-whose paragraph did not. Fix every problem it prints; `--strict` exits 1 while any remains.
+whose paragraph did not. Fix every problem it prints; `--strict` exits 1 while any remains. A `now` the master
+no longer holds word for word (the passage was rewritten after the answer) is printed with what its paragraph
+reads now. Write the corrected fields as `{ID: {now: ..., why: ...}}` in a file and set them with
+`comments.py set v0.5/comments.yaml FIELDS.json --new v0.6/paper.md`, which checks each value first. A stage
+that may not edit the ledger adds `--out` and uses the copy; the FIELDS file then lists every difference for
+whoever owns the ledger.
 
 ## 4. The stage's findings and the dashboard
 
@@ -378,7 +383,8 @@ uv run --script scripts/rounds.py open 0.7                 # copy v0.6/ to v0.7/
 uv run --script scripts/rounds.py sync 0.6 --into 0.7      # what was changed in the v0.6 Docs: carry it first (step 3)
 uv run --script scripts/rounds.py push 0.7                 # what would be built and uploaded
 uv run --script scripts/rounds.py push 0.7 --go            # build the Docs and upload the release
-uv run --script scripts/rounds.py record 0.7               # the new Docs' links, read back (rclone), or --doc NAME=LINK
+uv run --script scripts/rounds.py record 0.7               # the new Docs' links, read back (rclone), or --doc NAME=LINK;
+                                                           # a manuscript card beside a master takes the new link
 uv run --script scripts/rounds.py circulated 0.7           # the round went to the co-authors again, as of HEAD
 ```
 

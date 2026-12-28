@@ -55,7 +55,7 @@ Route away when the project is web-only React/Vite, uses another desktop runtime
 | Tools | Use local inspection and focused project commands. Do not access credentials, perform native side effects, publish, release, deploy, or run destructive commands without explicit authority. |
 | Loop | Use at most two validate/fix passes against the same declared gates. Each pass needs command/test evidence or a concrete review rubric; never optimize indefinitely. |
 | Output | Give a Korean decision/review/change summary that states mode, applicable Official/Safety/Hypercore rules/tauri, changed files, validation evidence, risks, and deferred migration work. |
-| Verification | Check the relevant topic rules/tauri, source/build/test gates permitted by the request, direct support links when editing this skill, and bilingual structural alignment. |
+| Verification | Check the relevant topic rules/tauri, source/build/test gates permitted by the request, and direct support links when editing this skill. |
 | Stop condition | Stop when a supported mode is selected or routed away, all applicable blocking gates pass or are reported, requested work is complete, and the first passing validation pass is recorded. Stop and request authority for gated side effects. |
 
 </instruction_contract>
@@ -128,7 +128,7 @@ Do not infer file-based routing from a Query dependency. File-based routing belo
 
 <language_and_translation_default>
 
-Write decisions, reviews, and handoff notes in Korean. Keep identifiers, paths, command names, config keys, capability names, and the labels `Official`, `Safety`, and `Hypercore` in their source form so a finding maps onto `stacks/tauri/architecture-rules.md`. `stacks/tauri/core.ko.md` mirrors this file section by section; a rule changed here is changed there in the same edit.
+Write decisions, reviews, and handoff notes in Korean. Keep identifiers, paths, command names, config keys, capability names, and the labels `Official`, `Safety`, and `Hypercore` in their source form so a finding maps onto `stacks/tauri/architecture-rules.md`.
 
 </language_and_translation_default>
 
@@ -191,7 +191,7 @@ Phase rules:
 - The installed Tauri version is `2.11.6` or newer whenever a channel or large IPC response crosses the boundary, and any capability `deny` was re-tested after a `2.12` upgrade.
 - Every finding classified as `Official`, `Safety`, or `Hypercore` and labelled in the report.
 - Validation evidence from the permitted gates, with non-execution stated explicitly when a gate could not run.
-- Bilingual and support-link alignment when this skill folder changes.
+- Support-link integrity when this skill folder changes.
 
 </required>
 
@@ -217,6 +217,6 @@ Before declaring completion, confirm:
 - IPC/capability/permission/security rules/tauri cover every new privileged path and remote/browser data follows Router/Query rules;
 - only applicable brownfield issues are deferred and every touched safety issue is fixed or blocks completion;
 - the requested focused checks were run no more than twice against the same gates, or their non-execution is explicit; and
-- when editing this skill, all listed `@` support links resolve and English/Korean entrypoints and architecture rules/tauri remain structurally aligned.
+- when editing this skill, all listed `@` support links resolve and the canonical entrypoint stays aligned with the architecture rules.
 
 </validation>

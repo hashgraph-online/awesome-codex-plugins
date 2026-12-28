@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """sponsor-discovery: which brands most likely paid to sponsor YouTube videos.
 
-Sponsors are inferred from public evidence (the paid-promotion flag, the video
-description and the transcript), not read from an official YouTube field.
+Sponsors are inferred from YouTube's paid-promotion flag and the video
+description, not read from an official YouTube field.
 
 Standard library only. Needs FETCHPROOF_API_KEY. Data from https://api.fetchproof.com.
 
@@ -40,7 +40,7 @@ RESULT_URL = site_url("/", "result")
 TOOL_URL = site_url("/tools/sponsor-discovery", "result")
 SIGNUP_URL = "https://app.fetchproof.com/?" + urllib.parse.urlencode(dict(UTM, utm_content="result"))
 
-INFERRED_LINE = ("Sponsors are inferred from public evidence (paid-promotion flag, description, transcript), "
+INFERRED_LINE = ("Sponsors are inferred from YouTube's paid-promotion flag and the video description, "
                  "not official YouTube data.")
 
 DEFAULT_MAX_CREDITS = 8
@@ -470,13 +470,9 @@ def coverage_lines(run):
         return []
     with_s = sum(1 for r in recs if r["sponsors"])
     flagged = sum(1 for r in recs if r["paid_promotion"])
-    no_tr = sum(1 for r in recs if r["transcript_available"] is False)
     line = "%d of %d video%s showed sponsor evidence; %d carried the paid-promotion flag." % (
         with_s, len(recs), "" if len(recs) == 1 else "s", flagged)
     out = [line]
-    if no_tr:
-        out.append("%d video%s had no transcript, so only the flag and description were checked there." % (
-            no_tr, "" if no_tr == 1 else "s"))
     return out
 
 

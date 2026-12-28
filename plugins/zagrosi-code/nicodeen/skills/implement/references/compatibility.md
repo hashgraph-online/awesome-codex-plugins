@@ -4,6 +4,28 @@ For ordinary mutable workflows in either host, at every depth. The pinned
 detached protocol is unchanged. Depth changes investigated risks, not whether
 promised behavior receives real checks.
 
+## Find consumers before editing
+
+For a Python or TypeScript public name, inspect the current source and run
+`impact --target-dir "{target_dir}" --file packages/lib/src/model.ts --symbol User`
+with its repository-relative file and exported name. Repeat for other changed
+exports. Follow the reported imports, re-exports and tests to the actual use
+sites. Check uncertain matches against the project's import or build settings.
+Ask a peer with a matching reservation to check their consumer before changing
+shared behaviour. A reservation can be stale and grants no authority to edit.
+
+The helper reads a snapshot without running project code. Python imports, aliases,
+relative package imports, TypeScript type exports, workspace package metadata and
+simple path mappings can reveal consumers. Inspect computed imports, generated
+bindings, conditional exports, runtime resolution and external consumers yourself.
+An empty list establishes no compatibility guarantee.
+
+For example, removing a shared type may leave the library's own tests green.
+Include the UI's import through the library index in the baseline and run its
+type check on both revisions. Use the paths below to bind the confirmed callers,
+their fixtures and checks. Keep the intentional break separate from behavior
+that the baseline protects.
+
 ## Declare once
 
 Read the original request, source, callers and tests. In the existing section

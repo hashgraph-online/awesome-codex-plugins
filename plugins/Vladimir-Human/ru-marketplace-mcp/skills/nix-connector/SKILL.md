@@ -7,7 +7,8 @@ description: Use this skill when the operator needs prices, stock or technical s
 
 Read NIX (`https://www.nix.ru/`) via `nix_*` tools. No credentials, no browser:
 search uses NIX's public `FastSearch/goods` endpoint over anonymous HTTPS and
-product cards decode NIX's `windows-1251` HTML pages.
+product cards decode NIX's `windows-1251` HTML pages and hydrate live prices
+from the card's `goods.php?view=offers` block.
 
 NIX is one of Moscow's largest computer hardware supermarkets, known for exact
 OEM/BOX/RTL listings, detailed `#PriceTable` hardware specifications, and clear
@@ -72,6 +73,13 @@ usable price — treat it as missing data, never as a free item.
 resolves `/goods.php?good_id=<id>` via one same-host 301 to the canonical
 `/autocatalog/...` page; unknown or deleted ids redirect to `/price/index.html`
 and surface as `not_found`.
+
+**Live offers hydration.** Static `/autocatalog/` HTML pages can lag current
+pricing, so `nix_card` fetches the card's `goods.php?view=offers` block to
+overlay current retail, superprice, corporate, and stock fields. If that live
+offers fetch temporarily fails, `nix_card` keeps the static card prices, emits a
+`live_offers_unavailable` warning (`healthy=false`), and skips caching so the
+next call retries hydration.
 
 **Encoding.** NIX product cards are served in `windows-1251` (`cp1251`); the
 connector decodes them cleanly to UTF-8.

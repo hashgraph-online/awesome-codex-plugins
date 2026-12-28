@@ -41,7 +41,7 @@ Field notes:
 - `notify`: optional (`wake` or `passive`). Missing or empty uses normal wake eligibility. Passive mail stays readable and drains normally, but never starts or extends a turn. Sends refuse urgent plus passive, and stored urgent messages remain eligible. A reply chooses its own intent. A follow-up or news notice carries the intent the sender chose with `--reminder-notify`.
 - `kind`: optional; one of the kinds below.
 - `labels`: optional list of tags for filtering.
-- `context`: optional JSON object for structured metadata.
+- `context`: optional JSON object for structured metadata. `context.pictures` is reserved for validated `--picture` admission and caller-supplied values are refused. Each generated entry has a queue-relative `ref`, `sha256`, `mime`, `width`, and `height`. The body has one `[image: agents/user/remote-files/<name>]` line per picture. Neither place contains source paths or picture bytes. New admission accepts only strict whole-line references, including native absolute drive, UNC, and mixed-separator paths. Retention and public rendering share a tolerant stored-reference parser for relative, absolute, historical inline, and native-separator forms. Public render boundaries replace path-like references with `[picture attached]` and omit `context.pictures`; ordinary captions and the literal `[image: <path>]` example remain text. Compact summaries replace an unterminated path fragment with the picture marker; stored evidence remains unchanged for compatible upgrade and downgrade reads.
 - `reply_by`: optional RFC 3339 UTC time, to the second, by which the sender expects a reply; advisory; set by a send or reply with `--follow-up`.
 - `news_by`: optional RFC 3339 UTC time, to the second, by which the sender expects the recipient's first reply about this request; advisory; set by a send or reply with `--news-within`.
 
@@ -61,6 +61,7 @@ Notes:
 - `reply_to`, `reply_project`, and `from_project` are transport metadata stamped by the CLI.
 - Delivery outcomes are tracked separately in consumer-local receipt files. `drained` means the consumer ingested the message; `dlq` means ingest failed and the message moved to DLQ.
 - `amq drain --for-turn` writes the same `drained` receipt for a passive message it shows as a digest: the consumer ingested the original, which stays in `inbox/cur`, and received its compact representation. Neither the receipt nor the digest proves that the model read every byte of the body or did the work.
+- `amq send`, `amq reply`, `amq handoff`, and `amq dispatch` check outgoing bodies with the same shared secret patterns used for redaction. `amq thread settle` and `amq instruction resolve` apply the same check to reason text. A match warns on stderr with only the pattern kind and one-based line number, never the matched text; delivery continues and the text is not redacted. The scope is message bodies and these two reason flags, not subjects, notes, or context.
 
 ## Delivery results
 
@@ -83,17 +84,27 @@ Read these fields before sending again; `outbox.written` is `false`, no resend o
 | `todo` | `status` | normal | Assign work. |
 
 A raw native owner-terminal capture is `event` with `priority: low` and
-passive notification. Explicit promotion, resolution, and supersession are
-separate passive `event` messages with `context.instruction_lifecycle` and
-immutable `refs`. Their projected lifecycle is not an AMQ receipt or peer reply
-obligation. See [Owner instruction evidence](../../../docs/owner-instructions.md).
+passive notification. It preserves observation, not a new instruction or
+approval. Its body alone never promotes it to an instruction. A sender named
+`user` or an agent quotation alone also does not prove native owner input;
+use the recorded channel evidence and keep execution permission separate.
+Explicit promotion, resolution, acceptance, and supersession are separate
+passive `event` messages with `context.instruction_lifecycle` and immutable
+`refs`. An agent action commits its sender outbox before owner-inbox delivery;
+an owner action commits directly to the owner outbox. Their projected lifecycle
+is not an AMQ receipt or peer reply obligation. See
+[Owner instruction evidence](../../../docs/owner-instructions.md).
 
 A recipient reports a deviation with a direct `status` reply labelled `deviation`. Put the reason in the subject. The request stays open.
 
 The board reads a local `decision` from `user` labeled `standing-order`
 as an active standing order. A `decision` from the same owner labeled
 `standing-order-withdrawn` withdraws each order whose message ID appears
-in its `refs`. See [Standing orders](../../../cmd/amq-board/README.md#standing-orders).
+in its `refs`. A change has both that withdrawal and a replacement
+`standing-order` whose `refs` links the withdrawn ID. The board sends matching
+seats passive status notices. The coop SessionStart hook lists active records
+for each seat from only the base-root owner mailbox in the `standing-orders`
+thread. See [Standing orders](../../../cmd/amq-board/README.md#standing-orders).
 
 ## Follow-up and news clocks
 
@@ -229,16 +240,30 @@ command per option:
 ```
 
 Send it with `amq send --to user --kind question --subject "..." --body @file
---context @decision.json`. `send` and `reply` refuse, as a usage error that
+--context @decision.json`. Readers accept an optional `effect: "allow"` or
+`effect: "deny"` from this release. Writers do not emit it yet; a later
+change turns the writer on after deployed readers accept it. The board uses
+a received effect, not the visible label, to decide whether hiding the page
+may flush a held answer. An allow hold flushes once with `keepalive`; a
+deny, missing, or unknown effect cancels without a POST. One-way-door holds
+always cancel. Bare Enter requires a digit unless the received effect is
+`allow`. Readers without `effect` support refuse it as an unknown
+option field.
+
+`send` and `reply` refuse, as a usage error that
 names the field, a decision that is not an object with 2 to 6 options, an option that is
 not an object, or an option or decision field whose value does not have
-the contract's JSON type (including `null`); a
-label that is empty, longer than 40 characters, starts or ends with white
+the contract's JSON type (including `null`); an `effect` key on a new write;
+a label that is empty, longer than 40 characters, starts or ends with white
 space, starts with `-` or `@`, repeats another label by its simple lower-case key
 (no normalization: this is not case folding, σ and ς keys differ), or holds
 a control character (C0, DEL, C1, or the Unicode line and paragraph
-separators U+2028 and U+2029); a summary longer than 200 characters; more than 5 pros or 5 cons,
-or one longer than 120 characters; a `recommended` that is not one of the
+separators U+2028 and U+2029); a summary longer than 200 characters or, on a new write, holding a control character; more than 5 pros or 5 cons,
+or one longer than 120 characters. The sole summary-length exception is the permission-learning
+settings-consent option: a summary beginning `Remember and write this
+user-wide rule: ` may contain up to 2300 characters so its exact rule, final
+settings path, and scope remain intact. Every other summary stays at 200;
+a `recommended` that is not one of the
 labels; a `why` that is empty, blank, longer than 300 characters, holds a
 control character, or is given without a `recommended`; a `blocking` that is present and not `true` or `false`; an `if_later` longer than 200
 characters; a `door` that is not `two-way` or `one-way`, an empty string, or
@@ -251,21 +276,58 @@ Bidi_Control character (the marks, overrides, embeddings and isolates:
 U+061C, U+200E, U+200F, U+202A–U+202E, U+2066–U+2069); a key spelled twice, a case variant of a
 contract key (`door` and `Door`), or an unknown field. Every length limit
 counts Unicode code points, not bytes. A message with no `decision` key is
-not checked. The board reads the decision by the same rule and shows a
-message whose decision breaks it as a plain question.
+not checked. The board reads the decision by the read rule and shows a
+message whose decision breaks it as a plain question. An older summary with a
+control character stays readable; its phone post uses the plain-question form.
+
+When the queue's `meta/config.json` sets
+`owner_questions.require_guidance` to true, an owner-directed question also
+needs a decision, at least one non-empty pro and con for every option, a
+`recommended` option, and a non-empty `why`. `send` and `reply` refuse a
+question that lacks these before writing it. The default is off, questions
+to other recipients are unchanged, and the reader still accepts decisions
+without this guidance. Priority keeps its normal default and the existing
+`--priority` flag.
 
 A record (a message with `decided`) may carry `undo`: one line saying how
 the decision is reversed, which the board prints as `To undo: <undo>`. A
 question may not carry `undo`, and a record may not carry `if_later`.
 
-Preview: the members of `context.decision` and `context.task_ref` can
-change in a minor release.
+Preview: the members of `context.decision`, `context.task_ref` and
+`context.triage` can change in a minor release.
 
 A reader released before these fields shipped behaves differently, and
 this is what it does: 0.173.0 and 0.174.0 refuse the whole decision
 object when it holds a field they do not know, so they show a plain
 question with no options and it is not marked blocking; they keep working
 for a message that only has a top-level `task_ref`.
+
+### Triage facts
+
+A question may carry `context.triage` beside `context.decision` to help the
+owner sort it:
+
+```json
+{"triage": {
+  "look_for": "Is the price the first thing you read?",
+  "effort": "minutes",
+  "links": [{"label": "Preview", "url": "http://localhost:5173/product"}]
+}}
+```
+
+Every field is optional. `look_for` is one non-empty line of at most 120
+Unicode code points. `effort` is `glance` (about 1 min), `minutes` (about 5
+min) or `deep` (15 min or more). `links` has at most 3 entries; each needs a
+non-empty `label` of at most 40 code points and a `url` of at most 2048
+bytes. A URL uses HTTPS, or HTTP to loopback with the exact host
+`localhost`, `127.0.0.1` or `[::1]`. Link hosts must be ASCII. Use the
+punycode `xn--` form for an internationalized name; it is shown as-is.
+`look_for`, link labels and URLs reject control and bidi characters. URLs
+also reject user names and passwords. Unknown fields, case variants,
+incorrect JSON types and nulls are refused.
+`send` and `reply` report these failures as usage errors naming the field.
+Readers released before this block
+ignore it and keep showing the question and its options.
 
 ### Door, record, and the task the message is about
 

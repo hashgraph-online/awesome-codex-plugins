@@ -742,21 +742,31 @@ def _start_dist_server(dist_dir: Path) -> tuple[_ReusableTCPServer, str]:
     return server, f"http://127.0.0.1:{port}"
 
 
-def _run_verify_cmd(cmd: str, cwd: str | None = None) -> dict[str, Any]:
-    proc = subprocess.run(
-        cmd,
-        shell=True,
-        cwd=cwd,
-        capture_output=True,
-        text=True,
-    )
-    return {
-        "cmd": cmd,
-        "passed": proc.returncode == 0,
-        "returncode": proc.returncode,
-        "stdout_tail": "\n".join(proc.stdout.splitlines()[-20:]),
-        "stderr_tail": "\n".join(proc.stderr.splitlines()[-20:]),
-    }
+def _run_verify_cmd(cmd: str, cwd: str | None = None, timeout: int = 180) -> dict[str, Any]:
+    try:
+        proc = subprocess.run(
+            cmd,
+            shell=True,
+            cwd=cwd,
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+        )
+        return {
+            "cmd": cmd,
+            "passed": proc.returncode == 0,
+            "returncode": proc.returncode,
+            "stdout_tail": "\n".join(proc.stdout.splitlines()[-20:]),
+            "stderr_tail": "\n".join(proc.stderr.splitlines()[-20:]),
+        }
+    except subprocess.TimeoutExpired:
+        return {
+            "cmd": cmd,
+            "passed": False,
+            "returncode": 124,
+            "stdout_tail": "",
+            "stderr_tail": f"verify_cmd timed out after {timeout}s",
+        }
 
 
 def score_site(

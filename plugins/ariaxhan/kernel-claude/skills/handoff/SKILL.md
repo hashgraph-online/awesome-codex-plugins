@@ -79,7 +79,7 @@ Context section — the attention budget is the design center:
 - required: SELECTORS, not whole files, wherever a section suffices:
   `{path, heading: "## X"}` · `{path, lines: "A-B"}` · `{path, grep: "pat", context: N}`
   · `{git_diff: "revA..revB"}` — each with a reason
-- forbidden: globs the resume must NOT touch (sealed mode enforces via guard-context hook)
+- forbidden: globs the resume must NOT touch (sealed mode is agent-honored and checked by kernel-manifest, not hook-enforced)
 - budget: target_tokens (aim: boot + manifest + 2-12k selected history, per EXP-L21),
   max_tokens (hard stop)
 

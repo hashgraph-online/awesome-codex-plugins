@@ -1836,6 +1836,21 @@ NAMED_ARCHIVES: list[tuple[str, str, set[str], tuple[str, ...]]] = [  # pattern,
 ]
 
 
+ABSENT_BEFORE = re.compile(
+    r"(?:\b(?:not|never|no longer)\s+(?:yet\s+|been\s+|available\s+|released\s+|published\s+|deposited\s+|"
+    r"listed\s+|distributed\s+){0,3}(?:on|in|to|at|via|through|from)\s+(?:the\s+)?|\bno\s+|"
+    r"\bno\s+(?:[\w.-]+\s+){0,3}?(?:releases?|versions?|packages?|records?|entr(?:y|ies)|builds?|deposits?)\s+"
+    r"(?:on|in|at|from)\s+(?:the\s+)?)$", re.IGNORECASE)
+ABSENT_AFTER = re.compile(
+    r"^\s*(?:(?:has|had|holds?|held|lists?|listed|carries|contains?)\s+no\b|"
+    r"(?:does|did)\s*(?:not|n['’]t)\s+(?:have|hold|list|carry|contain|host)\b)", re.IGNORECASE)
+
+
+def _named_as_absent(line: str, start: int, end: int) -> bool:
+    """Whether an archive's name is said to lack the record: "PyPI has no 0.10.2 release", "is not on CRAN"."""
+    return bool(ABSENT_BEFORE.search(line[max(0, start - 60):start]) or ABSENT_AFTER.match(line[end:end + 40]))
+
+
 def _unidentified_archives(statements: list[Statement], lines: list[str], identifiers: list[Identifier],
                            sections: list[str], tables: list[bool]) -> list[Finding]:
     """A statement that names an archive or code host in prose but gives nothing the script can look up there."""
@@ -1847,6 +1862,9 @@ def _unidentified_archives(statements: list[Statement], lines: list[str], identi
             if where is None or kinds & archive_kinds or any(h in u.lower() for u in s.links for h in hosts):
                 continue
             m = re.search(pattern, lines[where - 1])
+            if any(_named_as_absent(lines[where - 1], a.start(), a.end())
+                   for a in re.finditer(pattern, lines[where - 1])):
+                continue  # "PyPI has no 0.10.2 release", "is not on CRAN": a statement of absence, not a deposit
             quote, span = _quote(lines, where - 1, m.start(), m.group(0), tables)
             out.append(Finding(check="archive-unidentified", severity=Severity.uncertain, stage=Stage.final,
                                line=where, excerpt=_excerpt(lines[where - 1], m.start()), section=sections[where - 1],

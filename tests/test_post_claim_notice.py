@@ -289,7 +289,7 @@ class NoticeEvidenceTests(unittest.TestCase):
         self.assertIn("verified badge", body)
         self.assertIn("One-click Verified README badge PR", body)
         self.assertIn("pipx install hol-guard", body)
-        self.assertIn("30-day free HOL Guard Pro contributor perk", body)
+        self.assertIn("7-day free HOL Guard Pro contributor perk", body)
         for forbidden in ("HOL Blue", "HOL Gold", "Priority Review"):
             self.assertNotIn(forbidden, body)
         links = re.findall(r"https://hol\.org/guard/plugins\?[^)]+", body)
@@ -312,7 +312,7 @@ class NoticeEvidenceTests(unittest.TestCase):
         self.assertIn("30-second GitHub ownership verification", body)
         self.assertIn("One-click Verified README badge PR", body)
         self.assertIn("pipx install hol-guard", body)
-        self.assertIn("30-day free HOL Guard Pro contributor perk", body)
+        self.assertIn("7-day free HOL Guard Pro contributor perk", body)
 
     def test_already_verified_notice_retains_dashboard_link(self):
         body = MODULE.build_comment_body("author")
@@ -320,7 +320,7 @@ class NoticeEvidenceTests(unittest.TestCase):
         self.assertIn("already verified", body)
         self.assertIn("Verified README badge PR", body)
         self.assertIn("pipx install hol-guard", body)
-        self.assertIn("30-day free HOL Guard Pro contributor perk", body)
+        self.assertIn("7-day free HOL Guard Pro contributor perk", body)
         self.assertNotIn("?claim=", body)
         for forbidden in ("HOL Blue", "HOL Gold", "Priority Review"):
             self.assertNotIn(forbidden, body)
@@ -425,6 +425,42 @@ class OwnerHandoffTests(unittest.TestCase):
         lookup.return_value = {"owner/plugin"}
         self.assertEqual(MODULE.main(), 0)
         agent.assert_not_called()
+
+
+class AnnouncementTests(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.path = Path(directory.name) / "announcement.json"
+        self.addCleanup(patch.stopall)
+        patch.object(MODULE, "ANNOUNCEMENT_PATH", self.path).start()
+        self.api = patch.object(MODULE, "api_request", return_value={}).start()
+
+    def sent(self):
+        return self.api.call_args.kwargs["data"]["body"]
+
+    def test_current_announcement_closes_new_and_replaced_notices(self):
+        self.path.write_text('{"until": "2999-01-01T00:00:00Z", "text": " **Event:** join us "}', encoding="utf-8")
+        plain = MODULE.build_comment_body("author", {"owner/plugin"})
+        self.assertTrue(MODULE.post_comment("author", {"owner/plugin"}))
+        self.assertEqual(self.sent(), f"{plain}\n\n**Event:** join us")
+        self.assertTrue(MODULE.update_comment(7, "author", {"owner/plugin"}))
+        self.assertEqual(self.sent(), f"{plain}\n\n**Event:** join us")
+
+    def test_announcement_stops_at_its_end(self):
+        self.path.write_text('{"until": "2027-01-13T19:00:00Z", "text": "Event"}', encoding="utf-8")
+        end = datetime(2027, 1, 13, 19, tzinfo=timezone.utc)
+        self.assertEqual(MODULE.announcement_text(end.replace(hour=18, minute=59)), "Event")
+        self.assertEqual(MODULE.announcement_text(end), "")
+
+    def test_missing_or_broken_announcement_keeps_the_claim_notice(self):
+        plain = MODULE.build_comment_body("author", {"owner/plugin"})
+        for content in (None, "", "[]", '{"text": "Event"}', '{"until": "soon", "text": "Event"}', '{"until": "2999-01-01T00:00:00Z", "text": 1}'):
+            with self.subTest(content=content):
+                if content is not None:
+                    self.path.write_text(content, encoding="utf-8")
+                self.assertTrue(MODULE.post_comment("author", {"owner/plugin"}))
+                self.assertEqual(self.sent(), plain)
 
 
 if __name__ == "__main__":

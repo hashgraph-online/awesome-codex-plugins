@@ -1,6 +1,6 @@
 # rhost CLI reference
 
-The installed binary's `--help` is the source of truth for commands and flags (request help without `--json`; `--help --json` is a `USAGE_ERROR`). All `--json` responses use schema v8 (`schema_version`, `operation`, `ok`, `data`, `error`). Branch on `error.code`, never English text—see [RECOVERY.md](RECOVERY.md). After upgrading or hitting a flag mismatch, check `rhost version --json` and `rhost <command> --help`, since a symlinked skill can drift from the binary.
+The installed binary's `--help` is the source of truth for commands and flags (request help without `--json`; `--help --json` is a `USAGE_ERROR`). All `--json` responses use schema v9 (`schema_version`, `operation`, `ok`, `data`, `error`). Branch on `error.code`, never English text—see [RECOVERY.md](RECOVERY.md). After upgrading or hitting a flag mismatch, check `rhost version --json` and `rhost <command> --help`, since a symlinked skill can drift from the binary.
 
 ## Host brief
 
@@ -30,7 +30,7 @@ How `exec` works:
 
 - **One program per call**: pass either `--command` (`-c`) or a regular local `--command-file` (<= 64 KiB; `-` and process substitution are not supported). Never leave `;`, pipes, or redirections outside the quoted `--command` string, or your local shell will eat them.
 - **Streams & budgets**: human mode forwards stdin and streams stdout/stderr. JSON mode captures both streams separately (1 MiB/stream default; `--max-output-bytes 0` lifts the cap); `--stream` mirrors live output to local stderr while keeping stdout a single JSON document. There is no default `exec` deadline.
-- **Remote shell environment**: bootstraps via `/bin/sh` into non-interactive `bash -lc` in a new session (`setsid` or Perl `POSIX::setsid`). `--fresh` opens a new SSH connection, not a clean `PATH`. `rhost` never guesses package names—probe with `command -V <tool>` and the host's package manager.
+- On Linux the bootstrap starts `bash -lc` via `setsid` or Perl. On FreeBSD it verifies the SSH session and process group and uses `/bin/sh -c` if Bash is absent. Use POSIX syntax there. `--fresh` opens a new SSH connection and retains the remote environment.
 - **Key JSON fields**:
   - `data.execution.status`: `completed`, `unknown`, or `not_started` (`exit_code` only when `completed`)
   - `data.output`: `kind == "streams"` with `stdout` and `stderr` (`content`, `bytes`, `truncated`; `bytes` counts all observed source bytes even when truncated)
@@ -60,7 +60,7 @@ jq -r '.data.output.stdout.content' result.json
 
 ### Privileged execution (`sudo`)
 
-Each `rhost exec` runs in its own non-TTY `bash -lc` session:
+Each `rhost exec` runs in its own non-TTY session.
 
 - **No `sudo` timestamp caching across calls** when the remote host uses `tty_tickets`.
 - **`secure_path` strips user `PATH`** (Homebrew, Conda, Cargo). Call privileged tools by full path (`sudo /usr/bin/apt-get update`) or via `sudo env PATH="$PATH" <tool>`.
@@ -103,7 +103,7 @@ Default operation budgets (when `--timeout` is omitted or `0`):
 
 ## Direct OpenSSH on a minimal host
 
-If a target lacks dependencies needed by `rhost` (e.g., no `bash`), fall back directly to local OpenSSH tools:
+If a target lacks dependencies needed by `rhost` (e.g., no `base64`), fall back directly to local OpenSSH tools:
 
 ```bash
 ssh user@example-host 'sh -c "uname -a"'
@@ -112,7 +112,7 @@ scp ./local-file user@example-host:/path/to/file
 scp user@example-host:/path/to/file ./local-file
 ```
 
-Direct `ssh`/`scp` gives raw terminal text (no schema-v8 JSON, no CAS editing, no durable `rhost session`, and a PTY is never a reliable byte-transfer channel). Inspect source/destination before mutations and check [SAFETY.md](SAFETY.md).
+Direct `ssh`/`scp` gives raw terminal text (no schema-v9 JSON, no CAS editing, no durable `rhost session`, and a PTY is never a reliable byte-transfer channel). Inspect source/destination before mutations and check [SAFETY.md](SAFETY.md).
 
 ## Sessions
 
@@ -187,3 +187,18 @@ rhost audit --json --limit 20 --host gpu
 - `--mode ssh` (default) uses a dedicated OpenSSH master (`destination_evidence: "unknown"`); `--mode helper` forwards `local`/`socks` over the RH02 helper channel and reports observed `destination_evidence` (`unknown`, `reachable`, or `refused`).
 - `master_alive` checks liveness; track `data.tunnel_id` (`data.tunnels[].tunnel_id` in `list`).
 - Local audit logging is bounded and fail-open (`RHOST_AUDIT=0` disables writes).
+
+## Observe and wait across boots
+
+```bash
+rhost observe gpu --json
+rhost wait gpu --after-boot "$boot_id" --expect-host-key "$fingerprint" --until helper --timeout 2m --json
+```
+
+Save `data.boot_id` and `data.host_key_fingerprint` from `connection.observe` before a planned reboot. Both operations use fresh strict OpenSSH sessions. An unknown boot returns `unknown` and a reason. A fingerprint pin adds a check to OpenSSH trust. A mismatch returns `HOST_KEY_FAILED` without updating known hosts.
+
+`connection.wait` defaults to two minutes and `shell`. Both `ssh` and `shell` require a different boot. The former runs the POSIX probe through the login shell. The latter also exercises `sh -s`. Only `helper` also checks the verified, already prepared helper on that boot. Use `rhost helper prepare gpu` before reboot if needed. Check `master_cleanup` for `absent`, `stopped`, `removed` or `unknown`.
+
+On FreeBSD, use the opaque ID from `kern.boot_id`. If it is unavailable,
+`observe` returns `unknown`. Neither a wall-clock timestamp nor a persistent
+host UUID provides reliable evidence of a new boot.

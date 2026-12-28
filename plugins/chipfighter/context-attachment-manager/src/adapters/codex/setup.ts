@@ -5,16 +5,18 @@
 // Input: ~/.codex/config.toml and ~/.codex/.env; the proxy variables Codex inherits; the plugin's folder in Codex's
 // cache. Output: the same two files, and a backup under <data dir>/config-backup/.
 
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { randomUUID } from "node:crypto";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { codexHome, persistedEnv, proxyStatus, routedThroughEngine } from "./codexconfig.ts";
+import { codexHome, persistedEnv, proxyStatus, routedThroughEngine, validateCodexConfig } from "./codexconfig.ts";
+import { currentText, type Replace, withConfigLock } from "./config-write.ts";
 import { MARKETPLACE, PLUGIN, planInstall, planUninstall, pluginStatus, type Plan, type UserProxyEnv } from "./install.ts";
 import { dataDir } from "../../core/paths.ts";
 import { registerRoute, routeBaseUrl, validateBaseUrl } from "../../core/routes.ts";
 
 export const codexFiles = () => ({ configFile: join(codexHome(), "config.toml"), envFile: join(codexHome(), ".env") });
-export const readConfig = (): string => (existsSync(codexFiles().configFile) ? readFileSync(codexFiles().configFile, "utf8") : "");
-export const readEnv = (): string | null => (existsSync(codexFiles().envFile) ? readFileSync(codexFiles().envFile, "utf8") : null);
+export const readConfig = (): string => currentText(codexFiles().configFile) ?? "";
+export const readEnv = (): string | null => currentText(codexFiles().envFile);
 
 // The proxy variables Codex will start with (the Windows registry; elsewhere the current environment).
 export const userProxyEnv = (): UserProxyEnv => ({ httpProxy: persistedEnv("HTTPS_PROXY") ?? persistedEnv("HTTP_PROXY") ?? persistedEnv("ALL_PROXY"), noProxy: persistedEnv("NO_PROXY") });
@@ -24,36 +26,43 @@ export function backupConfig(): void {
   if (!existsSync(configFile)) return;
   const backups = join(dataDir(), "config-backup");
   mkdirSync(backups, { recursive: true });
-  copyFileSync(configFile, join(backups, `config.toml.${new Date().toISOString().replaceAll(":", "-")}`));
+  copyFileSync(configFile, join(backups, `config.toml.${new Date().toISOString().replaceAll(":", "-")}.${randomUUID()}`));
 }
 
-export function replaceFile(file: string, text: string): void {
-  writeFileSync(`${file}.cam-tmp`, text, "utf8");
-  try {
-    renameSync(`${file}.cam-tmp`, file);
-  } catch {
-    // Windows refuses the rename while another program has the file open; write it in place then.
-    writeFileSync(file, text, "utf8");
-    rmSync(`${file}.cam-tmp`, { force: true });
-  }
+// Only called inside withConfigLock. The marketplace updater also uses this path for its ref.
+export function writeConfig(replace: Replace, before: string | null, after: string, checkEnv?: () => boolean): void {
+  validateCodexConfig(after);
+  backupConfig();
+  replace(codexFiles().configFile, before, after, checkEnv);
 }
 
-export function applyPlan(plan: Plan): void {
+function switchEngine(replace: Replace, config: string | null, port: number | null): Plan {
   const { configFile, envFile } = codexFiles();
-  if (plan.configChanged) {
-    backupConfig();
-    replaceFile(configFile, plan.configText);
-  }
+  const envText = readEnv();
+  const input = { configText: config ?? "", envText };
+  const plan = port === null ? planUninstall(input) : enginePlan(port, input, true);
+  if (plan.configChanged) writeConfig(replace, config, plan.configText, () => readEnv() === envText);
   if (plan.envChanged) {
-    if (plan.envText === null) rmSync(envFile, { force: true });
-    else replaceFile(envFile, plan.envText);
+    try {
+      replace(envFile, envText, plan.envText, () => currentText(configFile) === (plan.configChanged ? plan.configText : config));
+    } catch (error) {
+      // The second write failed. Undo only our first write, never a subsequent edit.
+      if (plan.configChanged) replace(configFile, plan.configText, config);
+      throw error;
+    }
   }
+  rememberWish(port !== null);
+  return plan;
 }
 
 // The install command validates before installing the plugin. A preview registers nothing and writes nothing.
-export function planEngine(port: number, persistRoutes = false): Plan {
+export function planEngine(port: number): Plan {
+  return enginePlan(port, { configText: readConfig(), envText: readEnv() }, false);
+}
+
+function enginePlan(port: number, input: { configText: string; envText: string | null }, persistRoutes: boolean): Plan {
   return planInstall({
-    configText: readConfig(), envText: readEnv(), env: userProxyEnv(), port,
+    ...input, env: userProxyEnv(), port,
     // Persist the upstream before any config references its local URL. Auth settings stay with the provider.
     routeBaseUrl: (baseUrl) => {
       validateBaseUrl(baseUrl, port);
@@ -75,18 +84,22 @@ function rememberWish(on: boolean): void {
 
 // Codex goes through the engine from its next start. Throws, changing nothing, when the user's own settings conflict.
 export function useEngine(port: number): Plan {
-  const plan = planEngine(port, true);
-  applyPlan(plan);
-  rememberWish(true);
-  return plan;
+  return withConfigLock((replace) => switchEngine(replace, currentText(codexFiles().configFile), port));
 }
 
 // Codex connects directly again from its next start; only what this tool wrote is removed.
 export function connectDirectly(): Plan {
-  const plan = planUninstall({ configText: readConfig(), envText: readEnv() });
-  applyPlan(plan);
-  rememberWish(false);
-  return plan;
+  return withConfigLock((replace) => switchEngine(replace, currentText(codexFiles().configFile), null));
+}
+
+// A plugin reinstalled between the engine's periodic check and lock acquisition must stay enabled.
+export function connectDirectlyIfGone(): boolean {
+  return withConfigLock((replace) => {
+    const current = readConfig();
+    if (!pluginGone(current) || !proxyStatus(current).enabled) return false;
+    switchEngine(replace, current, null);
+    return true;
+  }, () => false);
 }
 
 export const usesEngine = (): boolean => proxyStatus(readConfig()).enabled;
@@ -101,18 +114,29 @@ export function shouldReroute(state: { wants: boolean | null; gone: string | nul
   return state.recent.filter((at) => now - at < 10 * 60_000).length < 3;
 }
 export function keepRouted(port: number, recent: number[]): { rerouted: boolean; error?: string } {
-  // An install from before v0.11 has no wish written: one routed now counts as wanted.
-  if (wantsEngine() === null && usesEngine()) rememberWish(true);
-  if (!shouldReroute({ wants: wantsEngine(), gone: pluginGone(), routed: routedThroughEngine(readConfig()), recent })) return { rerouted: false };
-  recent.push(Date.now());
-  try { useEngine(port); return { rerouted: true }; } catch (error) { return { rerouted: false, error: String(error) }; }
+  const needed = (config: string, wants: boolean | null) => shouldReroute({ wants, gone: pluginGone(config), routed: routedThroughEngine(config), recent });
+  try {
+    // The normal periodic check stays read-only. Recheck the decision under the same lock as the write.
+    const config = readConfig();
+    const wants = wantsEngine();
+    if (!(wants === null && proxyStatus(config).enabled) && !needed(config, wants)) return { rerouted: false };
+    return withConfigLock((replace) => {
+      const current = currentText(codexFiles().configFile);
+      // An install from before v0.11 has no wish written: one routed now counts as wanted.
+      if (wantsEngine() === null && proxyStatus(current ?? "").enabled) rememberWish(true);
+      if (!needed(current ?? "", wantsEngine())) return { rerouted: false };
+      recent.push(Date.now());
+      switchEngine(replace, current, port);
+      return { rerouted: true };
+    }, () => ({ rerouted: false }));
+  } catch (error) { return { rerouted: false, error: String(error) }; }
 }
 
 // Whether Codex no longer runs the plugin, judged only from clear signs: its folder in Codex's cache is gone
 // (uninstalled), or config.toml turns it off. An entry Codex may some day write differently is not taken as a removal.
-export function pluginGone(): "removed" | "disabled" | null {
+export function pluginGone(config = readConfig()): "removed" | "disabled" | null {
   const root = join(codexHome(), "plugins", "cache", MARKETPLACE, PLUGIN);
   if (!existsSync(root) || !readdirSync(root).length) return "removed";
-  const status = pluginStatus(readConfig());
+  const status = pluginStatus(config);
   return status.installed && !status.enabled ? "disabled" : null;
 }

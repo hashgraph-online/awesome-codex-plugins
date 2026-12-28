@@ -98,7 +98,9 @@ and after text and offer to restore it or to record the new direction.
    Each says where on its path a real reader would close the paper, where attention only dipped, the
    one sentence they would tell a colleague, what they wanted and did not get, the terms that
    stopped them and the paragraphs whose topic they could not have predicted from the one before ("why is
-   this here"); a reader who left before what it came for cannot try or cite the work. Each reader is a fresh agent given only the manuscript, its figures as images and its seat
+   this here"); a reader who left before what it came for cannot try or cite the work. Each reader is a fresh agent given only the manuscript, its figures as images and its seat, all
+   written by `scripts/readers.py prepare PAPER --into RUN/manuscript-story/readers` (the reading copy, each seat's
+   folder and brief, `--seat` for the authors' readers, `--model` for each other model)
    ([independence is required](../manuscript-integrity-check/references/project-workflow.md#independent-readers-and-referees)).
 3. **Sentence by sentence, from outside the field.** The panel's fourth seat, the scientist from outside the field,
    reads the Methods- and Results-like sections every sentence and lists each one it could not restate (a term

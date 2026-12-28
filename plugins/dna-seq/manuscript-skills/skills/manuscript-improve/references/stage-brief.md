@@ -6,6 +6,12 @@ fields filled in and nothing in it paraphrased. A brief the coordinator writes i
 found only when the dashboard is assembled hours later. Add the
 paper-specific facts under "This paper" and the stage's own instructions under "This stage"; keep the rest.
 Panel seats (referees, readers, the defender, critics) never get this brief: theirs is their skill's template.
+Each field is filled once, with a value of its own kind: a path, a name, or prose. `{STAGE_NAME}` is the stage's
+short name inside file names (`prose-edit`, a few letters and hyphens, never a sentence); `{THIS_STAGE}` is the
+prose of the stage's own instructions under "This stage". `runs.py brief RUN --skill SKILL --paper ... --stage ...
+--readable ...` (manuscript-integrity-check) fills every field but those three from the run, the project settings
+and the plugin, and refuses a brief with a field left open. A panel stage is briefed once per phase with `--phase N`, which adds the
+phase's text from [panel-phases.md](panel-phases.md) under "This stage".
 
 ---
 
@@ -51,7 +57,9 @@ before the choice, the paper's stage of work}
    lists in the next attempt (`findings.2.json`); `finish` refuses the same problems. Never change a file
    after registering it.
 4. **Register** every output with `runs.py add` and capture commands with `runs.py exec`
-   (`{PLUGIN}/manuscript-integrity-check/scripts/runs.py`). A command waits up to a minute for another stage's
+   (`{PLUGIN}/manuscript-integrity-check/scripts/runs.py`). `--name` is the file's path inside your folder,
+   extension included (`seats/skeptic/findings.json`), never a label; a seat's files keep paths of their own, so
+   your own `findings.json` and `stage-report.md` stay free. A command waits up to a minute for another stage's
    write; on exit 3 after that, retry once the other stage is done.
 5. **File names.** Your report is `stage-report.md`. Claude Code refuses a delegated agent any Markdown file
    whose name starts with `report`, `summary`, `findings` or `analysis`; `findings.json` is not Markdown and
@@ -59,7 +67,8 @@ before the choice, the paper's stage of work}
    the coordinator saves it unchanged.
 6. **Panels.** You cannot start agents. Where your skill runs a referee, reader, defender, critic or
    sceptic, prepare its workspace and brief as the skill says, save them in your folder, and return what must
-   be started (seat, workspace, brief); never read as the seat yourself.
+   be started (seat, workspace, brief); never read as the seat yourself. When this brief gives a phase, do that
+   phase only and return what it says.
 7. **Independence.** Do not open other runs' folders, earlier dashboards or reviews of this paper, other
    stages' folders in this run, or the coordinator's notes. {READABLE: the files about the paper you may read}
 8. **Check the project before asking.** A number, version, default or behaviour that the code, the data or
@@ -72,15 +81,18 @@ before the choice, the paper's stage of work}
     "manuscript-story"`); saying "left to the story stage" in the report is not enough. Answer every finding
     handed to you in `answers` (done, proposed with the records, or declined with why); `stage_check` lists the
     ones you have not answered, and `finish` refuses them.
-12. **Read narrowly.** Use the paths above and in "This paper"; never search the filesystem for a file
+12. **Python of your own** runs as a script with its dependencies inline (uv's `--script`) or with uv's
+    `--no-project`, never as plain `python` or `--with` through uv inside the project's folder: uv first syncs that
+    project's environment, which can reinstall the authors' packages.
+13. **Read narrowly.** Use the paths above and in "This paper"; never search the filesystem for a file
     (`find /`, a recursive search of the home folder). Read a long reference or report by section, its
     headings first. Each file you read whole stays in your context for the rest of the stage.
 
 ## Editing stages also
 
 - Lint the marks before the first edit (`rev_marks.py lint`), and write clean copies of the working copies
-  before and after the pass (`rev_marks.py strip ... --out`): `{CLEAN_PREFIX}before-{STAGE}.md` and
-  `after-{STAGE}.md`, with `-supplementary` beside them.
+  before and after the pass (`rev_marks.py strip ... --out`): `{CLEAN_PREFIX}before-{STAGE_NAME}.md` and
+  `after-{STAGE_NAME}.md`, with `-supplementary` beside them.
 - Apply your edits with `runs.py apply {RUN} --skill {SKILL} --edits EDITS.json --by {AGENT}` (an edit to the
   supplement: a second list with `--document {SUPPLEMENT_NAME}`). EDITS.json is a list of
   `{"before": ..., "after": ..., "reason": ..., "comment": ...}`, clean text copied from the clean copy, one
@@ -103,7 +115,7 @@ AI was used, the venues being considered}
 
 ## This stage
 
-{STAGE: what this stage covers in this run, and anything the coordinator needs back}
+{THIS_STAGE: what this stage covers in this run, and anything the coordinator needs back}
 
 Your final message to the coordinator: under 250 words, with the status, the counts (confirmed, candidate,
 dismissed, proposals), the three most consequential findings in one line each, anything that must be

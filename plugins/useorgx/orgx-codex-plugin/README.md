@@ -85,21 +85,33 @@ workstream, and task hierarchy, writes the bounded result to
 `additionalContext` so the accepted state is available in the first model turn.
 
 When the server returns `data.sessionWorkContext`, the adapter forwards that
-exact object to the supported Wizard interface:
+exact object to Wizard. A native Codex session or thread ID scopes the
+activation to that session in the project directory.
 
 ```bash
-orgx-wizard sessions context set --file - --cwd "$PWD" --json
+orgx-wizard sessions context set --file - --cwd "$PWD" \
+  --source-client codex --session-id "$SESSION_ID" \
+  --context-sha256 "$CONTEXT_DIGEST" --json
 ```
 
-The Wizard validates the 4 KiB contract and binds it to the exact project
-directory. If Wizard is unavailable or rejects the object, the adapter keeps
+Wizard validates the 4 KiB contract. The hook verifies the acknowledgement
+against the directory, Codex session, and canonical context digest. It uses
+directory-only activation exclusively for hooks that omit a native ID.
+If Wizard is unavailable or rejects the object, the adapter keeps
 the unchanged context at
 `.codex/orgx-session-work-context.activation-pending.json`. Codex sees that the
 context is pending and must not treat it as activated authority. Both runtime
 files can contain private organizational context and must stay out of version
 control. A definitive response with no receipt-ready context clears any prior
-exact-directory activation so stale authority does not survive; an offline or
-timed-out request fails open without pretending the server answered.
+activation for the same scope. An offline or timed-out request fails open
+without pretending the server answered.
+
+Peer launches pass the assigned workspace, initiative, workstream, task,
+and run IDs to Codex. The worker does not inherit the peer's session or
+gateway credentials. Execution graph reporting remains opt-in through
+`ORGX_EMIT_EXECUTION_GRAPH=1`. To reconcile a multi-session outbox, select
+a single session with `ORGX_SESSION_ID`. The report includes the native
+conversation ID even when it also has an OrgX run ID.
 
 Project config at `.codex/orgx.local.json` may contain only scope identifiers.
 `ORGX_API_KEY` and an optional `ORGX_BASE_URL` must come from the process

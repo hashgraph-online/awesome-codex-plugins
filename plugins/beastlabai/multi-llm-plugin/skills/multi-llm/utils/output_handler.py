@@ -11,6 +11,7 @@ from typing import Optional
 
 from .held_folder import anchor_plan_dir
 from .tasks_marker import tasks_marker
+from .state_paths import state_home  # noqa: F401 - compatibility export
 
 
 # A phase's consolidation is current when ``consolidated.json`` was built from
@@ -65,13 +66,6 @@ def consolidation_is_current(phase_dir: str) -> bool:
         return False
     return stored == _compute_file_hash(str(Path(phase_dir) / "grouped.json"))
 
-
-def state_home() -> str:
-    """``$XDG_STATE_HOME/multi-llm`` (default ``~/.local/state/multi-llm``)."""
-    base = os.environ.get("XDG_STATE_HOME") or os.path.join(
-        os.path.expanduser("~"), ".local", "state"
-    )
-    return os.path.join(base, "multi-llm")
 
 # Phase-to-subdirectory mapping (kebab-case for on-disk directories)
 PHASE_DIRECTORIES = {

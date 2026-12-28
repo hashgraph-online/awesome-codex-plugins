@@ -94,7 +94,7 @@ def normalize_origin(raw: str) -> str:
         cleaned = "https://" + cleaned
     parsed = urllib.parse.urlsplit(cleaned)
     if not parsed.hostname or parsed.username is not None or parsed.password is not None:
-        raise ValueError(f"Invalid domain or URL: {raw}")
+        raise ValueError("Invalid domain or URL (must be a plain public http/https host without embedded credentials)")
     scheme = parsed.scheme.lower()
     if scheme not in ("http", "https"):
         raise ValueError(f"Unsupported scheme: {scheme}")
@@ -648,13 +648,16 @@ def run_site_check(
     pages: list[dict[str, Any]] = []
     crawled_set: set[str] = set()
     queue = list(seed_urls)
+    max_requests = max(1, crawl_limit)
+    attempted_fetches = 0
 
-    while queue and len(pages) < max(1, crawl_limit):
+    while queue and len(pages) < max_requests and attempted_fetches < max_requests:
         target = queue.pop(0)
         norm_target = normalize_page_url(target)
         if norm_target in crawled_set:
             continue
         crawled_set.add(norm_target)
+        attempted_fetches += 1
 
         resp = fetch_url(target, origin=origin, timeout=timeout, allow_local=allow_local)
         if norm_target in (normalize_page_url(f"{origin}/pricing"), normalize_page_url(f"{origin}/about"), normalize_page_url(f"{origin}/blog")):

@@ -50,8 +50,10 @@ bolt on a second pipeline.
    - [ ] Android targetSdk 36+ for new apps and updates (since 2026-08-31; Wear OS/Auto 35,
          TV/XR 34; existing apps keep 35+ to stay available to new users)
          ([Play target API](https://developer.android.com/google/play/requirements/target-sdk))
-   - [ ] Android 16 KB page-size support on 64-bit devices: inspect bundled native libraries
-         (including SDKs) and test in a 16 KB environment
+   - [ ] Android 16 KB page-size support on 64-bit devices (required for API 35+; starting
+         2027-02-01 Google Play blocks releasing updates without it): build native code with
+         AGP 8.5.1+ and NDK r28+, inspect bundled native libraries (including SDKs), and test
+         in a 16 KB environment
          ([Android guidance](https://developer.android.com/guide/practices/page-sizes))
    - [ ] Offline behavior: handles no-network gracefully
 6. **iOS submission** — `fastlane deliver`/`pilot`: TestFlight (internal → external) →

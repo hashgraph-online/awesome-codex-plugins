@@ -26,7 +26,9 @@ skeptic's instructions and the rule for a `rejected`), naming the workspace by i
 `models.py run` command that starts the seat.
 
 `apply` writes each answer's outcome into the claims file as `skeptic_outcome` (other fields and their order kept;
-YAML comments are not), so support.py counts the claims at the skeptic's stricter outcome and lists them.
+YAML comments are not), so support.py counts the claims at the skeptic's stricter outcome and lists them. A claims
+file the run has already registered is left as it is: the answers go into the next attempt beside it
+(claims.2.yaml), which the output names for support.py and for `runs.py add`.
 
 Exit codes: 0 done; 1 nothing to send (no claim confirmed or rejected yet), or an answer file that does not parse or
 names a claim the file lacks; 2 usage error or malformed claims file.
@@ -231,13 +233,43 @@ def apply(
     if problems:
         typer.echo("\n".join(problems), err=True)
         raise typer.Exit(1)
-    claims.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n" if claims.suffix.lower() == ".json"
+    target = next_attempt(claims) if registered(claims) else claims
+    target.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n" if claims.suffix.lower() == ".json"
                       else yaml.safe_dump(data, sort_keys=False, allow_unicode=True, width=110), encoding="utf-8")
     stricter = [x for x in applied if x["reading"] in mod.STRICTNESS and x["skeptic"] in mod.STRICTNESS
                 and mod.STRICTNESS[x["skeptic"]] > mod.STRICTNESS[x["reading"]]]
-    typer.echo(json.dumps({"applied": applied, "stricter": stricter,
-                           "next": "run support.py again: it counts these claims at the skeptic's stricter outcome"},
+    typer.echo(json.dumps({"claims": str(target), "applied": applied, "stricter": stricter,
+                           "next": f"run support.py again on {target.name}: it counts these claims at the skeptic's "
+                                   "stricter outcome" + (f"; register {target.name} with runs.py add (the registered "
+                                                         f"{claims.name} is left as it was)" if target != claims else "")},
                           indent=2, ensure_ascii=False))
+
+
+def registered(path: Path) -> bool:
+    """Whether a run (a run.json in a folder above PATH) has registered PATH as one of its files: a registered file
+    is never written over, or `runs.py finish` refuses the run."""
+    resolved = path.resolve()
+    for folder in list(resolved.parents)[:3]:
+        record = folder / "run.json"
+        if not record.is_file():
+            continue
+        try:
+            data = json.loads(record.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return False
+        return any(isinstance(item, dict) and (folder / str(item.get("path") or "")).resolve() == resolved
+                   for entry in (data.get("skills") or {}).values() if isinstance(entry, dict)
+                   for item in entry.get("artifacts") or [])
+    return False
+
+
+def next_attempt(path: Path) -> Path:
+    """claims.yaml -> claims.2.yaml (claims.3.yaml, ... while one exists)."""
+    stem = re.sub(r"\.\d+$", "", path.stem)
+    n = 2
+    while (candidate := path.with_name(f"{stem}.{n}{path.suffix}")).exists():
+        n += 1
+    return candidate
 
 
 if __name__ == "__main__":

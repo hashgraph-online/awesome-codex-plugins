@@ -34,6 +34,7 @@ not one of the plugin's skills or scripts, a quote its file does not hold, or a 
 from __future__ import annotations
 
 import json
+import getpass
 import re
 import sys
 from datetime import datetime
@@ -75,11 +76,28 @@ def _only_adds_answers(path: Path, m: re.Match) -> bool:
 HOME = re.compile(r"(?:/home|/Users)/[^/\s]+|[A-Za-z]:\\\\Users\\\\[^\\\\\s]+")
 
 
+# Mounts where a machine keeps people's own folders: the part after them names a person, a project or a host.
+MOUNTS = re.compile(r"(?<![~\w.<>-])/(?:mnt|scratch|work|storage|media|Volumes|srv|gpfs|lustre|nfs|projects?|groups?)/[^\s\"'`)\]]+"
+                    r"|/var/folders/[^\s\"'`)\]]+|/private/var/[^\s\"'`)\]]+")
+
+
+def _account() -> str:
+    try:
+        return getpass.getuser()
+    except Exception:  # no login name (a container): nothing to hide
+        return ""
+
+
 def private(text: str) -> str:
-    """No machine paths in what a signal quotes: home folders become ~, data folders <data>, temp folders <tmp>."""
+    """No machine paths in what a signal quotes: home folders become ~, data folders <data>, temp folders <tmp>,
+    other mounts of people's folders <path>, and the account's name <user> wherever it is left."""
     text = HOME.sub("~", str(text))
     text = re.sub(r"/data/[^/\s\"']+", "<data>", text)  # a cluster's per-account data folder names the account
-    return re.sub(r"/tmp/[^\s\"']+", "<tmp>", text)
+    text = re.sub(r"/tmp/[^\s\"']+", "<tmp>", text)
+    text = MOUNTS.sub("<path>", text)
+    if (user := _account()) and len(user) >= 3:
+        text = re.sub(rf"(?<![\w-]){re.escape(user)}(?![\w-])", "<user>", text)
+    return text
 
 
 def first_lines(text: str, n: int = 3, width: int = 240) -> str:
@@ -181,6 +199,10 @@ def _wrote_script(path: Path, target: str, how: str, written: set[str], out: Sig
         out.add("helper_script", f"{path.name}: {how}", f"the agent wrote {Path(target).name}", file=private(target))
 
 
+# runs.py's refusal as it prints it, at a line's start; the words inside source code or a search's output are not one.
+BUSY = re.compile(r"^(?:Error: )?Run is busy: .*$", re.M)
+
+
 def _codex_event(entry: dict, path: Path, state: dict, out: Signals) -> None:
     """One line of Codex's `exec --json` events, read for the signals a Claude transcript gives."""
     kind, item = entry.get("type"), entry.get("item") or {}
@@ -208,8 +230,8 @@ def _codex_event(entry: dict, path: Path, state: dict, out: Signals) -> None:
         _wrote_script(path, m.group(1), "shell", state["written"], out)
     text = str(item.get("aggregated_output") or "")
     shown = _last_step(command)
-    if "Run is busy" in text:
-        busy = next(l for l in text.splitlines() if "Run is busy" in l)
+    if BUSY.search(text):
+        busy = BUSY.search(text).group(0)
         out.add("busy", f"{path.name}: command", f"{shown} → {first_lines(busy, 1)}")
     elif item.get("status") == "failed" or str(item.get("exit_code") or 0) not in ("0", "None"):
         # A script's error comes last in the joined output, after whatever its earlier steps printed.
@@ -256,7 +278,7 @@ def from_transcript(path: Path, out: Signals) -> None:
                 text = str(text or "")
                 call = calls.get(b.get("tool_use_id", ""), {})
                 command = str((call.get("input") or {}).get("command") or (call.get("input") or {}).get("file_path") or "")
-                if "Run is busy" in text:
+                if BUSY.search(text):
                     out.add("busy", f"{path.name}: {call.get('name', 'tool')}", f"{command[:160]} → {first_lines(text, 1)}")
                 elif str(b.get("is_error")).lower() == "true":
                     out.add("tool_error", f"{path.name}: {call.get('name', 'tool')}",

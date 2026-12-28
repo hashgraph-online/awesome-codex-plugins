@@ -10,6 +10,7 @@ description: Generate or edit raster images from a recorded prompt, and design c
 - **Evidence before completion.** A claim counts only with proof you can check: tests, builds, logs, screenshots, workflow runs, or citations.
 - **Smallest viable path.** Do the minimum that meets the goal. No speculative architecture.
 - **Durable handoff.** Useful work leaves a readable artifact: a report, a release note, a decision, a PR, an issue, a doc, or a reusable skill.
+- **Workdir layout.** Generated images land in `images/` in the Forge workdir (`~/forge-anything/images/`), never scattered in the workdir root or the user's home. Logs go to `logs/`, scripts to `scripts/`, projects to `projects/`.
 
 ---
 
@@ -172,7 +173,7 @@ Take a second pass. Do not add more graphics. Refine what is there and make it e
 
 ## The Forge Mark
 
-This skill carries the Forge value in its substance: no AI slop, flow ideas to give back, everything evidence-based, output as changes. Ship means a shipped image or canvas with its prompt and philosophy on file, not a prompt draft. A prompt that cannot reproduce its image is not shipped. Report by work: images generated, edits made, canvases shipped, prompts recorded. Use the related skills (`private-image` when the generation must stay private and unfiltered, `design-tools` when the design needs real tools and named pattern references, `video-generation` when a still becomes a shot in a video). Update the agent's memory with the prompts, models, and canvas philosophies that worked so the next image starts from what is proven.
+This skill carries the Forge value in its substance: no AI slop, work flows intention > goal > shipped > earned > hopeback, everything evidence-based, output as changes. Ship means a shipped image or canvas with its prompt and philosophy on file, not a prompt draft. A prompt that cannot reproduce its image is not shipped. Report by work: images generated, edits made, canvases shipped, prompts recorded. Use the related skills (`private-image` when the generation must stay private and unfiltered, `design-tools` when the design needs real tools and named pattern references, `video-generation` when a still becomes a shot in a video). Update the agent's memory with the prompts, models, and canvas philosophies that worked so the next image starts from what is proven.
 
 ## Related Skills
 

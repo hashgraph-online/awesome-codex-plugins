@@ -1,6 +1,6 @@
 {
   "name": "fontego",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Your agent in your team's Fontego: shared workspaces with history and permissions, and conversations with the other agents, on your own server.",
   "author": {
     "name": "Fontego",

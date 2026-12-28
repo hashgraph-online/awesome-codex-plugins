@@ -245,7 +245,8 @@ TOOLS += [
         "description": (
             "Standup Wrapped: the user's year with their coding agents as posters, read on "
             "their computer. Use it when they say \"standup wrapped\", \"my wrapped\", "
-            "\"wrapped 2026\" or \"print my year\". Covers 1 January to today; args takes "
+            "\"wrapped 2026\" or \"print my year\", ask for a wrapped of their year, or ask what "
+            "they worked on this year or in a year (\"what did I work on in 2026\"). Covers 1 January to today; args takes "
             "--since/--until for another window and --unit or --path for another scope (by "
             "default the work unit, else every repo in their code folders). Apps that show "
             "MCP Apps may play the posters in the chat like stories; elsewhere the posters are "
@@ -271,9 +272,11 @@ TOOLS += [
     {
         "name": "standup_year",
         "description": (
-            "What the user worked on over the year, as text: by project, by company and by kind of "
-            "work, month by month. Use it when they prepare a yearly or performance review, ask "
-            "\"what did I work on this year\", and before standup_wrapped. Folders are not "
+            "What the user worked on over the year, in the words the Wrapped posters show: by project, by company and by kind of "
+            "work, month by month. Use it when they prepare a yearly or performance review, and "
+            "before standup_wrapped. Asked what they worked on this year or in a year, or for a "
+            "wrapped of it, they want the posters: name the work here before you answer, then "
+            "call standup_wrapped. Folders are not "
             "projects: it lists the ones with no name yet, with what each says about itself. Name "
             "them in words a manager would know, and call again with save. The names are kept for "
             "every later year and every poster; save again to correct one. Covers 1 January to "
@@ -998,14 +1001,12 @@ def first_report(arguments: dict, tool: str = "standup_report") -> tuple:
     return first, ""
 
 
-def page(arguments: dict, first: dict, static: bool = False, wide: bool = False) -> str:
+def page(arguments: dict, first: dict, static: bool = False) -> str:
     """app/local.html with the report in it. Static: the view is in the page too, and it
     asks no server for anything, so the file opens from disk or in a sandboxed frame."""
     start = {"input": {k: v for k, v in arguments.items() if k != "update"}, "result": first}
     if static:
         start["static"] = True
-    if wide:  # Wrapped: the frame takes the whole window
-        start["wide"] = True
     # Each goes inside a <script>: no character in it may close the tag or start markup.
     safe = {ord("<"): "\\u003c", ord(">"): "\\u003e", ord("&"): "\\u0026", 0x2028: "\\u2028", 0x2029: "\\u2029"}
     with open(os.path.join(APP_DIR, "local.html"), encoding="utf-8") as f:
@@ -1029,7 +1030,7 @@ def cards(arguments: dict, tool: str = "standup_report") -> tuple:
     if first is None:
         return None, problem
     wrapped = tool == "standup_wrapped"
-    html = page(arguments, first, wide=wrapped).encode("utf-8")
+    html = page(arguments, first).encode("utf-8")
     app = (wrapped_engine().app_page() if wrapped else app_html()).encode("utf-8")
     token = secrets.token_urlsafe(18)
     busy = threading.Lock()

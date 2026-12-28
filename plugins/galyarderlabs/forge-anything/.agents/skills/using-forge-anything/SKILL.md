@@ -5,15 +5,18 @@ description: Use when starting any conversation - establishes how to find and us
 ## Forge Anything operating protocols
 
 - **Human-directed.** You are the operator's tool, not a replacement. Public, external, financial, irreversible, or production-sensitive actions need the operator's approval.
-- **Ideas to Give Back.** Turn ideas into a goal, build it, check it against evidence, ship it, earn from it, and give back. The flow closes at give back, and the next cycle starts at Ideas.
+- **Intention to hopeback.** Intention > goal > shipped > earned > hopeback. The flow closes at hopeback, and the next cycle starts at intention.
 - **Tests before fixes.** Write the failing test first, then the fix. A test that never failed proves nothing.
 - **Evidence before completion.** A claim counts only with proof you can check: tests, builds, logs, screenshots, workflow runs, or citations.
 - **Smallest viable path.** Do the minimum that meets the goal. No speculative architecture.
 - **Durable handoff.** Useful work leaves a readable artifact: a report, a release note, a decision, a PR, an issue, a doc, or a reusable skill.
+- **Workdir layout, hard rule.** Files go in their folder under `~/forge-anything`, never scattered in the root or home: logs in `logs/`, scripts in `scripts/`, projects in `projects/` (output inside, `out/`), images in `images/`, videos in `videos/`, reports in `docs/reports/`.
 
 ## The Flow
 
-One flow, five stages. The goal-to-ship loop is stages 2-3: plan, build, verify, ship. The last stage feeds the first. Route by stage, then read the skills named there.
+> intention > goal > shipped > earned > hopeback
+
+One flow, five stages, executing that chain. The goal-to-ship loop is stages 2-3: plan, build, verify, ship. The last stage feeds the first. Route by stage, then read the skills named there.
 
 1. **Ideas.** Turn sparks into something worth building: `brainstorming`, `evidence-strategy`, `market-research`.
 2. **Goal.** Say what you want, in plain words, then plan it: `writing-plans`, `prd-flow`, `founder-context`.
@@ -53,10 +56,7 @@ Skills use Claude Code tool names. Other platforms: `references/copilot-tools.md
 
 ## Recommended MCP Stack
 
-Recommended MCP servers:
-- **RTK**: https://github.com/rtk-ai/rtk
-- **Stitch**: https://stitch.withgoogle.com/docs/mcp/setup
-- **BrowserOS**: https://docs.browseros.com/features/use-with-claude-code
+RTK, Stitch, BrowserOS.
 
 # Using Skills
 
@@ -131,14 +131,11 @@ The skill itself tells you which.
 
 ## Expansion Layers
 
-Some parts of Forge Anything are optional expansion paths, not mandatory base workflow.
+Optional paths, not base workflow: foundation (RTK, orchestration, verification, TDD, debugging, core roles) plus domain stacks only when the task is genuinely about that domain.
 
-- **Foundation layer**: RTK, orchestration discipline, verification, TDD, debugging, and the core engineering / growth / security roles.
-- **Expansion layer**: domain-specific stacks such as personal knowledge workflows or founder-facing capital workflows.
+## How Technical Output Reads
 
-When the task is explicitly about company-building rather than product-building, route into the founder expansion stack: `fundraising-operator`, `founder-context`, `pitch-deck`, `investor-research`, `fundraising-email`, `data-room`, `board-update`, `accelerator-application`, `market-research`, and `founder-thought-leadership`.
-
-Use it only when the task is genuinely about fundraising, investor communication, startup strategy, or founder-led distribution.
+Technical output at 80% ASD-STE100, the aircraft-manual controlled language: one idea per sentence, short sentences, active voice, named actor, steps as imperatives, same word for the same thing, plain words, identifiers exact, uncertainty kept. Covers explanations, docs, plans, reports, errors, skill text. Copy meant to sound like a person follows `anti-slop-constraint`, which owns the full rules and the boundary.
 
 ## User Instructions
 
@@ -146,7 +143,7 @@ Instructions say WHAT, not HOW. "Add X" or "Fix Y" doesn't mean skip workflows.
 
 ## The Forge Mark
 
-This skill carries the Forge value in its substance: no AI slop, flow ideas to give back, everything evidence-based, output as changes. Ship means a skill invoked before the response and work routed to the right stage, not a reply that skips the check. Update the forge-ceo memory with the skills used and the routing decisions that held so the next session starts from what is proven.
+This skill carries the Forge value in its substance: no AI slop, work flows intention > goal > shipped > earned > hopeback, everything evidence-based, output as changes. Ship means a skill invoked before the response and work routed to the right stage, not a reply that skips the check. Update the forge-ceo memory with the skills used and the routing decisions that held so the next session starts from what is proven.
 
 ---
  2026 Galyarder Labs. Forge Anything.

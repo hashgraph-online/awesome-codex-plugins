@@ -1385,7 +1385,9 @@ def _grim_table_row(unit: Unit, assume_integer: bool, grim: CheckSummary, grimme
 # Table arithmetic: column totals, and SEM against SD / sqrt(n)
 # --------------------------------------------------------------------------------------------------
 
-TOTAL_ROW = re.compile(r"^\W*(?:total|sum|overall|all)\b", re.IGNORECASE)
+# A total row's label is the total word alone ("Total", "Sum", "All", "Grand total", "Total (n)"); a longer name that
+# begins with it ("Total RNA-seq", "Total cholesterol", "All variants called") is a row of its own.
+TOTAL_ROW = re.compile(r"^\W*(?:grand\s+)?(?:totals?|sum|overall|all)\W*(?:\([^)]*\))?\W*$", re.IGNORECASE)
 CELL_NUMBER = re.compile(rf"^\s*(?P<num>{INT}(?:\.\d+)?)\s*(?P<pct>%)?\s*(?:[a-z][a-z ]{{0,24}})?$", re.IGNORECASE)
 EMPTY_CELL = re.compile(r"^\s*(?:[-–—]{1,2}|n/?a|\.|)\s*$", re.IGNORECASE)
 NOT_A_SUM = re.compile(r"mean|median|average|\bavg\b|\bsd\b|\bsem?\b|ratio|rate|%|percent|proportion|fraction|score|"
@@ -1896,6 +1898,46 @@ CONSTANT_REASON = re.compile(
     r"selected (?:on|by|to)|cross-validat", re.IGNORECASE)
 
 
+# A value reported as what an earlier version or a past setting held sets no rule of this paper.
+CONSTANT_HISTORY = re.compile(
+    r"\b(?:stored|previous(?:ly)?|earlier|former(?:ly)?|originally|used to|had (?:been )?(?:set|used|stored)|"
+    r"older|legacy|prior version)\b", re.IGNORECASE)
+# Elsewhere in the paper or its supplement: a sentence, a caption or a table row that varies the same value.
+SENSITIVITY = re.compile(r"sensitiv|robust|alternative (?:thresholds?|cut-?offs?|values?)|"
+                         r"\b(?:varied|varying|vary)\b|\bacross (?:thresholds?|cut-?offs?)", re.IGNORECASE)
+
+
+def _value_of(m: re.Match[str]) -> Optional[str]:
+    found = re.findall(r"\d+(?:\.\d+)?", m.group(0))
+    return found[-1] if found else None
+
+
+def _varied_elsewhere(doc: Document, value: str) -> bool:
+    """Whether a sentence or a table anywhere in the document varies this value: "Table S5 gives the audit at 5, 10
+    and 20 %" with "threshold sensitivity" in its caption, or a sensitivity analysis naming the value."""
+    token = re.compile(rf"(?<![\d.]){re.escape(value)}(?![\d]|\.\d)")
+    for unit in doc.units:
+        if not token.search(unit.text):
+            continue
+        if unit.kind != "prose" and SENSITIVITY.search(unit.text):
+            return True
+        if any(token.search(x) and SENSITIVITY.search(x) for _, x in sentences(unit)):
+            return True
+    varied = [u.table for u in doc.units if u.kind == "caption" and u.table is not None and SENSITIVITY.search(u.text)]
+    return any(u.kind == "row" and u.table is not None and any(u.table is t for t in varied) and token.search(u.text)
+               for u in doc.units)
+
+
+SCHEDULE_BEFORE = re.compile(r"\b(?:at|after|from|until|till|by|before|every|each|for the first|within the first|"
+                             r"resumed at|restarted at|forked at|evaluated at)\s+$", re.IGNORECASE)
+
+
+def schedule_point(sentence: str, m: re.Match[str]) -> bool:
+    """'after 40k steps', 'at 200 epochs', 'every 5,000 iterations': when a run was forked, restarted or evaluated, a
+    point in its schedule rather than a setting tuned for the result."""
+    return bool(re.match(r"\d", m.group(0))) and bool(SCHEDULE_BEFORE.search(sentence[max(0, m.start() - 40):m.start()]))
+
+
 def check_constants(doc: Document, summary: CheckSummary) -> list[Finding]:
     """Sentences that set a design constant (outside the Abstract, Introduction, Results and Discussion; a comparison
     such as "FSR > 20%" also where a Results, Discussion or legend sentence applies it as a rule) with no reason in
@@ -1908,7 +1950,7 @@ def check_constants(doc: Document, summary: CheckSummary) -> list[Finding]:
             continue
         said = sentences(unit)
         for n, (offset, sentence) in enumerate(said):
-            found = [] if framing else list(CONSTANT.finditer(sentence))
+            found = [] if framing else [m for m in CONSTANT.finditer(sentence) if not schedule_point(sentence, m)]
             spans = [m.span() for m in found]
             # A comparison is read in the design sections, and in the Results, Discussion and figure legends where
             # the sentence applies it as a rule ("we classified batches with a median FSR > 10% as gDNA-free").
@@ -1921,6 +1963,13 @@ def check_constants(doc: Document, summary: CheckSummary) -> list[Finding]:
             following = said[n + 1][1] if n + 1 < len(said) else ""
             if CONSTANT_REASON.search(sentence) or CONSTANT_REASON.search(following):
                 summary.consistent += 1
+                continue
+            if CONSTANT_HISTORY.search(sentence):
+                summary.consistent += 1  # a value an earlier version held, reported as history
+                continue
+            values = [v for v in (_value_of(m) for m in found) if v]
+            if values and all(_varied_elsewhere(doc, v) for v in values):
+                summary.consistent += 1  # a sensitivity analysis elsewhere varies it
                 continue
             summary.candidates += 1
             named = ", ".join(f"“{m.group().strip()}”" for m in found)

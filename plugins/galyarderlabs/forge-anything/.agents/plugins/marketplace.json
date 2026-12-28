@@ -7,8 +7,8 @@
         {
             "name": "forge-anything",
             "source": {
-                "source": "url",
-                "url": "./"
+                "source": "local",
+                "path": "./"
             },
             "policy": {
                 "installation": "AVAILABLE",

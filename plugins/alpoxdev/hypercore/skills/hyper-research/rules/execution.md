@@ -44,12 +44,12 @@ Negative / Boundary:
 - Read [rules/research-workflow.md](../rules/research-workflow.md) and [references/channel-selection.md](../references/channel-selection.md) at start; read [references/journal-format.md](../references/journal-format.md) before creating a journal directory.
 - Read [rules/parallel-research.md](../rules/parallel-research.md) before delegating subagent lanes; read [rules/expansion-and-convergence.md](../rules/expansion-and-convergence.md) after wave 1 returns.
 - Read [rules/claim-verification.md](../rules/claim-verification.md) before drafting high-risk or numeric claims.
-- Read [references/report-template.ko.md](../references/report-template.ko.md) (or [references/report-template.md](../references/report-template.md) if English requested); read [references/latex-report.ko.md](../references/latex-report.ko.md) or [references/latex-report.md](../references/latex-report.md) only when LaTeX/PDF is requested; read [rules/validation.md](../rules/validation.md) before closing.
+- Read [references/report-template.md](../references/report-template.md); read [references/latex-report.md](../references/latex-report.md) only when LaTeX/PDF is requested; read [rules/validation.md](../rules/validation.md) before closing.
 
 1. This `SKILL.md`, `rules/research-workflow.md`, and `references/channel-selection.md`.
 2. `references/journal-format.md` and optional `rules/parallel-research.md`.
 3. `rules/expansion-and-convergence.md` and `rules/claim-verification.md`.
-4. `references/report-template.ko.md`, `rules/validation.md`, `scripts/validate-report.sh`, and `scripts/report-state.sh`.
+4. `references/report-template.md`, `rules/validation.md`, `scripts/validate-report.sh`, and `scripts/report-state.sh`.
 
 ## Resume and commands
 

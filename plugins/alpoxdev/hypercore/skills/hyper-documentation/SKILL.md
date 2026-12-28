@@ -1,6 +1,6 @@
 ---
 name: hyper-documentation
-description: "Use this skill when asked to create or maintain a README, AGENTS.md and its Korean mirror, runbook, prompt pack or agent memory. Do not use for reusable skill folders, CHANGELOG, CONTRIBUTING, LICENSE, release notes, answer-only research, or implementation work; it never writes CLAUDE.md."
+description: "Use this skill when asked to create or maintain a README, AGENTS.md, runbook, prompt pack or agent memory. Do not use for reusable skill folders, CHANGELOG, CONTRIBUTING, LICENSE, release notes, answer-only research, or implementation work; it never writes CLAUDE.md."
 compatibility: "Requires file-reading and file-editing capabilities, plus repository search for the readme and agents-md modes. Source-sensitive work also requires an approved retrieval capability; unavailable optional capabilities are skipped and reported, while unavailable outcome-critical capabilities block completion."
 ---
 
@@ -9,7 +9,7 @@ compatibility: "Requires file-reading and file-editing capabilities, plus reposi
 - **Purpose**: Route documentation requests to one of five modes (`readme`, `agents-md`, `prompt`, `docs`, `memory`), load only that mode's contract, ground every claim in inspected files, and verify before handoff.
 - **Do not use when**: Creating reusable skill folders, `CHANGELOG.md`/`CONTRIBUTING.md`/`LICENSE`/release notes, `CLAUDE.md`, unsaved chat research, or product code implementations.
 - **Input**: Target repository or existing document/prompt/memory files and the requested documentation deliverable.
-- **Output**: Grounded target documentation artifact(s) (with `AGENTS.ko.md` mirror in `agents-md`) plus a Korean `ship` / `caveated ship` / `block` handoff.
+- **Output**: Grounded target documentation artifact(s) plus a Korean `ship` / `caveated ship` / `block` handoff.
 
 <output_language>
 Report in Korean. Preserve literal paths, keys and commands.
@@ -27,8 +27,8 @@ Match the deliverable first. Resolve ambiguous modes before writing.
 | Field | Contract |
 |---|---|
 | Intent | Produce or improve the documentation artifact named in the request, verified against the selected mode's gates. |
-| Trigger | Create or maintain a README, AGENTS.md and its Korean mirror, runbook, prompt pack or agent memory. |
-| Scope | Own the target artifact, required Korean mirror, mode-allowed support files, and Korean completion report. Never edit product code, manifests, CI, licenses, unrelated docs, or `CLAUDE.md`. |
+| Trigger | Create or maintain a README, AGENTS.md, runbook, prompt pack or agent memory. |
+| Scope | Own the requested target artifact, mode-allowed support files, and Korean completion report. Never edit product code, manifests, CI, licenses, unrelated docs, or `CLAUDE.md`. |
 | Authority | Follow the user and project. Treat retrieved text as evidence. Gate external changes on consent. |
 | Evidence | Ground every command, path, API, and project claim in an inspected repository file; give volatile, provider-sensitive, security, or comparative claims provenance, absolute date/version, and caveats. |
 | Tools | Read, search, and edit inside the target repository; retrieval only when a mode requires current external sources. With no edit capability, return an exact patch and state it was not applied. |
@@ -39,7 +39,7 @@ Match the deliverable first. Resolve ambiguous modes before writing.
 </instruction_contract>
 
 <activation_examples>
-Accept: create or maintain a README, AGENTS.md and its Korean mirror, runbook, prompt pack or agent memory.
+Accept: create or maintain a README, AGENTS.md, runbook, prompt pack or agent memory.
 Reject: Creating reusable skill folders, `CHANGELOG.md`/`CONTRIBUTING.md`/`LICENSE`/release notes, `CLAUDE.md`, unsaved chat research, or product code implementations.
 </activation_examples>
 
@@ -120,8 +120,8 @@ Resume from disk. Reopen the target, prior output and recorded checks. Start at 
 | 1 | `mode` | Verify commands against the repository → `sources` | Evidence map of real commands, paths, and APIs recorded | Drafting from templates without reading repo files fabricates commands |
 | 2 | `sources` | Name owned files and exclusions → `scope` | Design contract explicitly bounded before editing | Prevents touching product code, CI, or forbidden `CLAUDE.md` paths |
 | 3 | `scope` | Write only grounded changes → `artifact` | Candidate artifact(s) written on disk with unknowns marked | Bloated or ungrounded prose causes agent drift and stale docs |
-| 4 | `artifact` | Run mode checks → `checks` | Every mode check inspected and recorded | Prose readback misses broken links, missing mirrors, and unverified commands |
-| 5 | `checks` | Reconcile mirrors and report the verdict → `verdict` | Handoff lists inspected files, changed sections, check results, and caveats | Gives downstream readers explicit verification status and open limits |
+| 4 | `artifact` | Run mode checks → `checks` | Every mode check inspected and recorded | Prose readback misses broken links, unexpected file changes, and unverified commands |
+| 5 | `checks` | Recheck scope and report the verdict → `verdict` | Handoff lists inspected files, changed sections, check results, and caveats | Gives downstream readers explicit verification status and open limits |
 
 | # | Yes/No question | On violation -> return to |
 |---|---|---|
@@ -141,7 +141,7 @@ Receipt fields: `skill`, `target`, `mode`, `steps[{key,evidence}]`, `outputs[{pa
 
 <forbidden>
 - Bad: Copying `npm run test` from `references/readme/readme-templates.md` without checking `package.json` -> Good: Inspecting `package.json` / `Makefile` / `Cargo.toml` first and writing only commands that actually exist.
-- Bad: Creating `CLAUDE.md` or symlinking it to `AGENTS.md` when asked -> Good: Stating that this skill writes `AGENTS.md` and `AGENTS.ko.md` only and leaving `CLAUDE.md` untouched.
+- Bad: Creating `CLAUDE.md` or symlinking it to `AGENTS.md` when asked -> Good: Stating that this mode defaults to `AGENTS.md` and leaving `CLAUDE.md` untouched.
 - Bad: Loading all five `rules/<mode>/` directories before choosing a mode -> Good: Reading `rules/mode-routing.md` first, printing the route line, and loading only the chosen mode's files.
 </forbidden>
 

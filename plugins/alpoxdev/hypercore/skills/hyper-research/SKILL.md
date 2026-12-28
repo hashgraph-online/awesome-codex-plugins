@@ -72,9 +72,7 @@ By task
 
 - [parallel-research.md](rules/parallel-research.md)
 - [journal-format.md](references/journal-format.md)
-- [report-template.ko.md](references/report-template.ko.md)
 - [report-template.md](references/report-template.md)
-- [latex-report.ko.md](references/latex-report.ko.md)
 - [latex-report.md](references/latex-report.md)
 </reference_routing>
 

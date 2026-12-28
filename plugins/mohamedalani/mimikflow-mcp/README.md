@@ -37,6 +37,8 @@ Add the bare URL as a custom connector in any MCP client (Claude, ChatGPT, Curso
 
 MimikFlow keeps prospecting on schedule; the assistant surfaces what needs a human decision. It never widens permissions, plan access or sending limits.
 
+Every tool, grouped by what it can send, change or spend, with the access it needs and how access is authorized, reviewed and revoked: [TOOLS.md](TOOLS.md).
+
 ## Agent Skills
 
 Three skills in [`skills/`](skills/), in the [Agent Skills](https://agentskills.io) format (`SKILL.md` with `name` and `description`). All need the MimikFlow connector above.
@@ -171,6 +173,7 @@ A MimikFlow account: Pro, Pro Plus or Agence plan, or the 14-day free trial (no 
 | `.claude-plugin/` | Claude Code marketplace + plugin manifest (plugin root = repo root) |
 | `.codex-plugin/plugin.json`, `.agents/plugins/marketplace.json` | Codex plugin and marketplace |
 | `skills/` | Agent Skills |
+| `TOOLS.md` | Tool reference: access per tool group, authorization, revocation |
 | `.cursor-plugin/`, `plugins/mimikflow/` | Cursor plugin |
 | `gemini-extension.json` | Gemini CLI extension |
 | `assets/`, `logo*.png`, `logo.svg` | Logos |

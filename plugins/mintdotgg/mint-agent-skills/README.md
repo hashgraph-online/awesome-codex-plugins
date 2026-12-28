@@ -1,6 +1,18 @@
 # Mint Plugin
 
-Current Web interface: Modeler chat, Account, subscriptions, and Library. Non-Modeler `chatUrl` links open an owner-scoped results/status page without a Spatial transcript or composer. Keep existing chat IDs as machine lifecycle targets; Modeler conversation IDs are separate.
+Use Mint MCP to describe a model or share a reference image, revise the result and download a GLB for your scene. Generation uses Mint Credits.
+
+## Try Mint in Claude
+
+1. [Add Mint to Claude](https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=Mint&connectorUrl=https%3A%2F%2Fmcp.mint.gg%2Fmcp). Check that the server is `https://mcp.mint.gg/mcp` and confirm.
+2. [Open an example chat](https://claude.ai/new?q=Use%20Mint%20to%20check%20my%20Credits.%20I%20want%20a%20low-poly%20red%20desk%20lamp%20as%20a%20GLB.%20Tell%20me%20the%20cost%20and%20wait%20for%20my%20approval%20before%20generating.). Review the prompt below and send it. Choose **Connect** and sign in to Mint when prompted.
+3. Review the cost before approving the build. When the model is ready, ask for the GLB download link.
+
+> Use Mint to check my Credits. I want a low-poly red desk lamp as a GLB. Tell me the cost and wait for my approval before generating.
+
+[Claude setup help](https://mint.gg/guides/connect-mint-to-claude#claude-desktop-and-web) · [Install in a coding project](#install-in-your-project)
+
+## What the plugin includes
 
 The Mint MCP server lets AI agents use Mint as an asset pipeline layer: organize work in Projects, read account and asset state, start Modeler/world/model/asset-pack/material/Image/audio generation, edit generated Images, upload reference images, continue preview approval flows, run post-processing, fetch downloadable artifacts, and retrieve remote RAD runtime manifests for worlds.
 
@@ -13,6 +25,8 @@ This package bundles:
 - A portable Agent Plugins manifest for ChatGPT and Codex
 - Mint icons and five positive / three negative review scenarios
 - Compatibility metadata for Codex, Cursor, and Claude Code in the source package
+
+Current Web interface: Modeler chat, Account, subscriptions, and Library. Non-Modeler `chatUrl` links open an owner-scoped results/status page without a Spatial transcript or composer. Keep existing chat IDs as machine lifecycle targets; Modeler conversation IDs are separate.
 
 ## ChatGPT and Codex
 

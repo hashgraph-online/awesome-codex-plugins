@@ -9,7 +9,7 @@ costs trust. Every proposal here is triggered by a fact you can read.
 
 1. Read the account first
 2. The rules that make it work
-3. Moments and what to propose
+3. Moments and what to propose (A to G)
 4. How to say it
 5. What each plan and option brings
 
@@ -59,8 +59,8 @@ keep them. While setting up or improving a trial campaign, propose the one
 that fits, as a free move inside the trial (not as a sale):
 - a second offer or audience -> a second campaign (up to 3 active);
 - two first-message ideas they hesitate between -> the A/B test;
-- they research prospects by hand -> a connected agent does it before each
-  message;
+- they research prospects by hand -> a custom agent does it before each
+  message (`agents.md`);
 - they take calls -> the note-taker reads them and prepares the follow-up.
 
 ### B. The trial's last days (`trial_days_left` <= 4)
@@ -106,6 +106,29 @@ meeting is worth for their offer, never discount on your own.
 
 A tool refused, or `locked_sources` lists a source: say what is locked, which
 plan opens it (`next_plan.adds`), its price, and the plan page. Once, plainly.
+
+### G. A user who struggles
+
+Signs you can read: they say it ("c'est compliqué", "je n'y arrive pas", "je
+n'ai pas le temps", "ça ne marche pas"); the same settings rewritten many
+times; three to four weeks running without a meeting after a diagnosis was
+applied; conversations waiting days for them (`list_escalations`).
+
+First fix what the diagnosis finds (`diagnosis.md`): an upgrade never
+replaces a wrong target. Then, once, the proposal that takes the weight off:
+
+- They lack time or do not want to run it themselves -> Growth: a
+  consultant sets up and runs the prospecting, the campaigns and the posts
+  each week, with a monthly call; the MimikFlow plan is included
+  (`growth_page`). The strongest answer to "je galère".
+- The block is a feature their plan lacks: one audience per campaign and
+  every slot taken, no way to test two first messages (the A/B test), a wish
+  for research or value per prospect (a custom agent, `agents.md`) -> Pro
+  Plus, naming the one feature that unblocks them.
+- On Découverte and writing to few people -> Pro, for the volume.
+
+Say it as help, never as a sale: what changes for them this week. A no is
+final for the conversation.
 
 ### F. A happy user
 

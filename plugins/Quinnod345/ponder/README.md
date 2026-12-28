@@ -1,236 +1,159 @@
-<div align="center">
+# <img src="docs/assets/logo-1x1.svg" alt="" width="36" height="36" align="top"> Ponder
 
-<img src="docs/assets/hero-banner.png" alt="Ponder - AI that knows when to speak - and when to shut up." width="100%" />
+**Review code or work through a decision with your agent. Keep the evidence and decisions on disk so you can pick up where you left off.**
 
-<br />
+For Claude Code, Codex, and OpenClaw.
 
-### *AI that knows when to speak - and when to shut up.*
-
-`MIT LICENSE` · `0 NPM DEPENDENCIES` · `101/101 CONFORMANCE` · `NODE >= 18` · `CLAUDE CODE / CODEX / OPENCLAW`
-
-**Ponder is a coverage-gated, multi-pass deliberation loop for coding agents.** Four voices argue over a disk-backed finding set until it stops moving - then they shut up.
-
-```sh
-curl -fsSL https://raw.githubusercontent.com/Quinnod345/ponder/main/install.sh | sh
-```
-
-**60-second try-it** (full walkthrough below):
-
-```sh
-ponder start "the UI" --lens ui --max-passes 6 --min-passes 2
-ponder predict --churn 0.9 --claim "Pass 1 builds the finding set from nothing."
-ponder units --scan src/ --strict-scope   # or: --file units.json
-# grade → deliberate → delta → judge → decide … then:
-ponder report && ponder apply --dry-run
-```
-
-⭐ **If Ponder earns a quiet Pass 4 for you, [star the repo](https://github.com/Quinnod345/ponder)** - it is how the next person finds it.
-
-[**Why**](#why-ponder) · [**How It Works**](#four-perspectives-four-delta-operations) · [**Install**](#install) · [**60s Quickstart**](#60-second-quickstart) · [**Full Spec**](SPEC.md)
-
-</div>
-
-<div align="center">
-<img src="docs/assets/terminal-demo.svg" alt="Illustration of a Ponder session: the coverage gate blocks an incomplete stop (exit 2), then Pass 4 converges with 0 deltas" width="100%" />
-</div>
-
-> **Bug fixes reported while building Ponder and merged upstream:** [`addyosmani/agent-skills#766`](https://github.com/addyosmani/agent-skills/pull/766) · [`EveryInc/compound-engineering-plugin#1919`](https://github.com/EveryInc/compound-engineering-plugin/pull/1919) · [`steipete/CodexBar#4830`](https://github.com/steipete/CodexBar/pull/4830) · [`affaan-m/ECC#3822`](https://github.com/affaan-m/ECC/pull/3822)
-
----
-
-## Why Ponder
-
-Ask a model to review again and it may feel obliged to produce something. Three risks follow when an agent audits a codebase or plans a complex change, and Ponder is built around them:
-
-### 1. Asked to review a second time, an agent can manufacture noise
-A later pass can add speculative nitpicks (`React.memo` everywhere, class renaming) to justify its turn, or leave an earlier false positive standing because nothing asks it to retract one.
-- **Why Ponder knows when to shut up (`Epistemic Silence`):** Ponder separates **having a perspective** from **mutating state**. Every pass records `voices` (how many perspectives inspected the evidence and argued in `deliberation.json`) separately from `deltaVoices` (how many emitted a revision in `deltas.jsonl`). When a finding already holds, **silence is the desired output**. Two consecutive passes where at least three voices weigh in, no `must` finding is below 0.5 confidence, and almost nothing moves (`novelty < 0.05`, `churn < 0.10`) earn **`stop (converged)`**.
-
-| What a forced fourth pass can sound like (illustration) | Pass 4 in Ponder (`Epistemic Silence`) |
-|---|---|
-| *"You asked me to refine the review again, so here are 5 new items: wrap `DashboardScreen` in `React.memo`, adopt BEM class names, extract `$29` into a constants file, add OpenTelemetry spans..."*<br/><br/>**Risk:** real bugs get buried under churn. | **`skeptic`:** *"VOTE: DONE. Re-verified all open findings and file:line anchors on disk. Emitting 0 deltas."*<br/>**`builder` · `dreamer` · `empath`:** *"VOTE: DONE. Emitting 0 deltas."*<br/><br/>**Outcome:** `voices: 4` · `deltaVoices: 0` · `churn: 0.00` · `surprise: 0.00` → **`stop (converged)`**. |
-
-### 2. Agents deliver half a goal and silently forget the rest
-A long sweep decays. The first ten screens get real attention, the last thirty get a sentence each, and after a context compaction the agent no longer remembers there were forty.
-- **Why Ponder knows when to keep speaking (`The Coverage Gate`):** Ponder puts the inventory on disk (`units.json`) and gates the exit. While `coverage < 1.0`, `ponder judge` returns **`blocked`** and `ponder decide stop` exits `2`, naming every unit that was never graded. There is no `--force` flag. Deleting a unit you never graded does not raise coverage. The one way to shorten the list without grading is to declare a unit nonexistent ([the phantom rule](#the-phantom-rule)): the engine refuses that for a path that exists, and records a claim it cannot check, such as one about a unit with no path, as **unverified** in the report. The gate checks the record, not the reading: a grade is the agent's own statement, and Ponder cannot tell whether it opened the file first.
-
-### 3. Code-only review is blind to the human - and the emotion - on the other side of the screen
-Standard static review reads code from the compiler's point of view. It checks whether types match and handlers compile, but it never steps into the shoes and emotional state of the human using the software:
-- *How does a team member feel when the survey page promises their answers are only shown in aggregate after 3 responses, but the admin table prints their individual score next to their name at `N = 1`?*
-- *How does a first-time user feel when an onboarding wizard demands an "Internal schema version" and "Priority tier" before they have even seen the workspace?*
-- **What Ponder does about it:** Ponder's lenses ([`ui`](lenses/ui.md), [`product`](lenses/product.md), [`copy`](lenses/copy.md)) and the **Empath** voice ask the agent to step outside the codebase, take each person's point of view, and re-rank findings by trust and task survival rather than code proximity.
-
-> [!IMPORTANT]
-> **Ponder never edits your source code.** It deliberates until the finding set converges, verifies the append-only ledger against disk, and hands back an ordered, evidence-anchored plan (`ponder apply`).
-
----
+[Install](#install) · [Try it](#try-it) · [Benchmarks](#benchmarks) · [CLI reference](#commands)
 
 ## Install
 
-One-line install (clones to `~/code/ponder` or `$PONDER_CHECKOUT` and symlinks into your agent harnesses and `PATH`):
+Ponder needs Node.js 20 or later and nothing else: no npm packages, no database, no account. The engine ships inside the skill folder, so any way you install the skill gives you a working Ponder.
+
+**Claude Code** (2.1.275 or later). Run this inside a session:
+
+```text
+/plugin install ponder --marketplace Quinnod345/ponder
+```
+
+On older versions, run `/plugin marketplace add Quinnod345/ponder`, then `/plugin install ponder@ponder`. The plugin puts `ponder` on Claude's PATH.
+
+**claude.ai or Claude Desktop.** Download `ponder-skill.zip` from the [latest release](https://github.com/Quinnod345/ponder/releases/latest) and upload it under Settings > Capabilities > Skills. To build the zip yourself, run `cd skills && zip -r ../ponder-skill.zip ponder` from a clone. The skill runs in Claude's code-execution sandbox, which must provide Node.js 20 or later.
+
+**Any agent, from a terminal** (Claude Code, Codex, OpenClaw):
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/Quinnod345/ponder/main/install.sh | sh
 ```
 
-Or install from a registry or package manager. Registry copies are published by hand and can lag `main`. The skill-only routes (`npx skills`, ClawHub, Tessl, LobeHub) copy the instructions but not the `ponder` command, so install the CLI with npm, Homebrew or the script above as well.
+The script links the skill into `~/.claude/skills` and `~/.agents/skills` (which Codex reads), and puts `ponder` in `~/.local/bin`. It uses git when git is installed and a tarball download when it is not, and it skips the benchmark data, so the download is about 6 MB.
+
+Open a new agent session after installing, then ask it to ponder something. If your shell cannot find `ponder`, add `~/.local/bin` to your `PATH`. Run `ponder doctor` to check your setup.
+
+<details>
+<summary>Other installation options</summary>
+
+**Copy the folder.** `skills/ponder` is the whole skill, engine included. Copy it into any skills folder, such as `~/.claude/skills/ponder` or a project's `.claude/skills/ponder`, and run it with `node <folder>/lib/cli.js`.
+
+**From a local checkout**
 
 ```sh
-# npm / npx (Node >= 18, zero runtime dependencies)
+git clone --depth 1 https://github.com/Quinnod345/ponder.git
+./ponder/install.sh
+```
+
+The script links `bin/ponder` into `~/.local/bin` and the skill into the Claude and Agents skill directories. It also links into Codex when `~/.codex` exists. Re-running the script updates its symlinks and preserves existing real directories. Upgrading from a version that linked `skill/ponder`? Re-run the script once to point the links at `skills/ponder`.
+
+**Package managers and agent registries**
+
+```sh
+# npm
 npm install -g @quinnod345/ponder
-npx @quinnod345/ponder version      # or: npx ponder-cli version
+ponder install
 
-# Homebrew (macOS / Linux)
+# Homebrew (macOS and Linux)
 brew install quinnod345/tap/ponder
+ponder install
 
-# Claude Code plugin marketplace (Claude Code 2.1.275+)
-/plugin marketplace add Quinnod345/ponder
-/plugin install ponder --marketplace Quinnod345/ponder
-
-# Vercel Agent Skills CLI (Claude Code, Codex, Cursor, OpenClaw)
+# Vercel Agent Skills CLI
 npx skills add Quinnod345/ponder
 
-# ClawHub (OpenClaw official registry)
+# ClawHub
 clawhub install ponder
 
-# Tessl Registry
+# Tessl
 tessl install quinnod345/ponder
 
-# LobeHub Skills Marketplace (register this machine once first)
+# LobeHub (register the machine once)
 npx @lobehub/market-cli register --name "my-agent"
 npx @lobehub/market-cli skills install quinnod345-ponder
+```
 
-# Gemini CLI Extension
+Package manager and registry releases can lag GitHub `main`.
+
+**Gemini CLI extension**
+
+```sh
 gemini extensions install https://github.com/Quinnod345/ponder
 ```
 
-**Known issue:** in headless testing, Claude Opus 5.5 refused to run the Ponder loop (provider safeguard `reasoning_extraction`). The other Claude models tested ran it.
+</details>
 
-In CI, the GitHub Action checks a Ponder session committed under `.ponder/` against its ledger and writes a SARIF 2.1.0 file and a PR comment file from it. It does not run a model or post anything: upload or post those files in your own workflow steps.
+## Try it
 
-```yaml
-- uses: actions/checkout@v4
-- uses: Quinnod345/ponder@main
-```
+Paste one of these prompts into your agent after installing Ponder.
 
-Or from a local checkout:
+### Review a feature
 
-```sh
-git clone https://github.com/Quinnod345/ponder.git ~/code/ponder
-~/code/ponder/install.sh
-```
+Open a session in the project you want to review and name the scope.
 
-That symlinks:
+> Ponder the checkout UI. Inventory the screens and check their loading, empty, and error states. Cite the code behind each finding. Save a review report and a proposed fix list.
 
-| From | To | What it is |
-|---|---|---|
-| [`skill/ponder`](skill/ponder/SKILL.md) | `~/.claude/skills/ponder` | Claude Code skill (`/ponder`) |
-| [`skill/ponder`](skill/ponder/SKILL.md) | `~/.agents/skills/ponder` | OpenClaw / shared agents skill |
-| [`skill/ponder`](skill/ponder/SKILL.md) | `~/.codex/skills/ponder` | Codex skill (when `~/.codex` exists) |
-| [`bin/ponder`](bin/ponder) | `~/.local/bin/ponder` | CLI engine on `PATH` |
+[See a complete review session](docs/example-session/) or [inspect its report and ledger from the CLI](#60-second-quickstart).
 
-Re-running is safe: it replaces its own symlinks and refuses to clobber a real directory. Verify your environment anytime with `ponder doctor`.
+### Work through a decision
 
-**Requirements:** Node (`>= 18`) and, optionally, `psql`. **There are zero npm dependencies** - not a short list, zero. No `node_modules`, no lockfile, nothing to install. The conformance suite enforces it ([`SPEC 8.5`](SPEC.md)).
+Give the agent a decision, the constraints, and what success would look like.
+
+> Ponder three ways to help first-time visitors decide whether to queue at our volunteer repair desk. Keep the pilot walk-up and offline, within $135 and seven volunteer hours. Compare the tradeoffs, choose a pilot, and say what result would make you switch. Save a decision report.
+
+In the worked run, Claude chose a greeter, then switched to a door sign when the greeter became unavailable. The original tradeoffs and the reasons for the new choice stayed on disk. [Try the decision with the same brief](docs/ideation-example.md).
+
+After either prompt, ask your agent to show you the report. You can find the active session and its next step with `ponder status` from the same project.
+
+## Why Ponder
+
+- **See what is left to review.** Ponder tracks an inventory of files, screens, or other items and blocks a normal stop while required grades are missing. A grade records the agent's assessment. Evidence of file reads is separate.
+- **Give a second pass a purpose.** The Skeptic challenges weak claims, the Builder tests whether a fix is actionable, the Dreamer looks for missed options, and the Empath checks the impact on the person using it. A pass can confirm the current assessment without adding a new finding. [How the loop works](#the-loop).
+- **Resume from a saved record.** Findings, retractions, and revisions are saved in `.ponder/`. Use `ponder status` to see what's next, `ponder verify` to check the record against its history, and `ponder report` to export it. `ponder apply --dry-run` prints a proposed work plan. [Command reference](#commands).
+
+## Benchmarks
+
+Fresh Claude and OpenAI runs measured review and ideation separately. Ponder fell short of the predefined quality improvement thresholds in both studies. Its extra passes took more time and tokens than a strong single prompt.
+
+- **Review.** All three methods found every seeded high-priority defect on the two synthetic fixtures. In five of six interrupted Ponder handoffs, the next session picked up the same ledger. [Review results and version comparisons](studies/fresh-2026-12/REPORT.md).
+- **Ideation.** All 48 original picks and 16 amended picks met the fixture constraints. Every measured Ponder stage produced a verified ledger (40 of 40). [Ideation results and version comparisons](studies/ideation-2026-12/REPORT.md).
+
+The review report also documents the `reasoning_extraction` refusal observed with headless Claude Opus 5.5. [Model and harness details](studies/fresh-2026-12/REPORT.md#evidence-and-limits).
+
+<details>
+<summary>Merged upstream fixes reported during Ponder development</summary>
+
+- [addyosmani/agent-skills#766](https://github.com/addyosmani/agent-skills/pull/766)
+- [EveryInc/compound-engineering-plugin#1919](https://github.com/EveryInc/compound-engineering-plugin/pull/1919)
+- [steipete/CodexBar#4830](https://github.com/steipete/CodexBar/pull/4830)
+- [affaan-m/ECC#3822](https://github.com/affaan-m/ECC/pull/3822)
+
+</details>
 
 ---
 
 ## 60-Second Quickstart
 
-Drive it by hand once and the shape sticks. Every command ends with a `NEXT:` line naming the phase you now owe and the literal command that satisfies it - that line is the engine driving the agent, and it is what survives a context compaction.
+Inspect a saved four-pass UI review from the root of a Ponder clone. These commands show its final status, verify the ledger, and print the proposed work plan.
 
 ```sh
-mkdir -p .ponder/tmp
-
-# 1. open a session
-ponder start "the UI" --lens ui --max-passes 6 --min-passes 2
-
-# 2. say what this pass will find, before doing the work
-ponder predict --churn 0.9 --claim "Pass 1 builds the finding set from nothing."
-
-# 3. enumerate every unit - coverage is measured against this list
-#    (or let the CLI walk git/disk directly: ponder units --scan src/routes)
-cat > .ponder/tmp/units.json <<'JSON'
-{"version":1,"units":[
-  {"id":"screen.settings.billing","label":"Settings → Billing","path":"src/routes/settings/billing.tsx"}
-]}
-JSON
-ponder units --file .ponder/tmp/units.json --scan src/routes --strict-scope
-
-# 4. grade every unit against the lens rubric
-cat > .ponder/tmp/findings.json <<'JSON'
-{"version":1,"findings":[
-  {"unit":"screen.settings.billing","title":"Empty state is a bare 'No invoices' string",
-   "detail":"No illustration, no explanation of when invoices appear, no primary action.",
-   "dimension":"empty-states","score":2,"severity":"must","confidence":0.8,"effort":"s",
-   "evidence":["src/routes/settings/billing.tsx:88-94"],
-   "recommendation":"Add an empty state with cause, expectation and a primary action."}
-]}
-JSON
-ponder grade --file .ponder/tmp/findings.json
-
-# 5. let the four voices argue (or skip it, on the record)
-ponder deliberate --skip --why "Solo pass to demonstrate the loop."
-
-# 6. apply the revisions those arguments imply
-printf '%s\n' '{"op":"change","target":"f-0001","perspective":"empath","why":"Blocks first-run; outranks polish.","set":{"severity":"must","score":1}}' \
-  > .ponder/tmp/deltas.jsonl
-ponder delta --file .ponder/tmp/deltas.jsonl
-
-# 7. the engine advises; you commit
-ponder judge
-ponder decide continue --why "One pass is an opinion, not a pondering."
-
-# ...run more passes, then:
-ponder report
-ponder apply --dry-run
+ponder status --session mail-ui --dir docs/example-session
+ponder verify --session mail-ui --dir docs/example-session
+ponder apply --dry-run --session mail-ui --dir docs/example-session
 ```
 
-> [!TIP]
-> **Lost the thread mid-session?** Run `ponder status`. It names the pass, the phase you owe, and the literal next command. State lives in files, so nothing depends on context window memory.
->
-> **Want to read a complete session?** These are worked examples: the inputs were written to show the loop, and the engine computed everything else.
-> - [`docs/example-session/`](docs/example-session/) - 4 passes over a mail client's screens, with 3 phantom units: 2 checked missing on disk, 1 recorded as unverified.
-> - [`docs/example-session-ponder-docs/`](docs/example-session-ponder-docs/) - 4 passes over Ponder's own documentation, demonstrating thrash detection and retraction.
+The inputs were authored to demonstrate the workflow and replayed through the engine. For a recorded model run, see the [worked decision example](docs/ideation-example.md).
 
----
+[Read the saved UI report](docs/example-session/.ponder/mail-ui/report.md) · [Run the loop by hand](skills/ponder/references/protocol.md)
 
 ## The Loop
 
-Each phase borrows a layer from the [Oneiro Cognitive Architecture (`oneiro-oca`)](https://github.com/Quinnod345/oneiro-oca). Ponder is OCA's loop pointed at a software subject instead of at a machine's own existence.
+1. **Scope and grade.** Predict what the pass will find, enumerate the items in scope, and assess them against a [lens](#lenses).
+2. **Deliberate and revise.** The perspectives challenge the findings or options. Record any additions, changes, or retractions with the reason.
+3. **Judge and decide.** Ponder checks coverage and how much changed. The agent records its decision to continue, escalate, or stop.
+4. **Report.** Export the decisions, evidence, and unresolved items from the saved session.
 
-```
-                      ┌──────────────────────────────────────────────┐
-                      │                                              │
-                      ▼                                              │
-   ┌─────────┐   ┌─────────┐   ┌──────────┐   ┌────────────┐        │
-   │ predict │──▶│ survey  │──▶│ appraise │──▶│ deliberate │        │
-   │   L5    │   │   L1    │   │    L5    │   │     L8     │        │
-   └─────────┘   └─────────┘   └──────────┘   └────────────┘        │
-   what will      enumerate      grade each     four voices          │
-   this pass      the units      unit against   argue over the       │
-   find?          (pass 1)       the rubric     finding set          │
-                                                      │              │
-                      ┌───────────────────────────────┘              │
-                      ▼                                              │
-   ┌─────────┐   ┌──────────────┐   ┌───────┐   ┌────────┐          │
-   │ revise  │──▶│ metacognize  │──▶│ judge │──▶│ decide │──────────┘
-   │  L10    │   │      L7      │   │  L7   │   │  L10   │   next pass
-   └─────────┘   └──────────────┘   └───────┘   └────────┘
-   apply the      measure this       engine      agent commits,
-   deltas, each   pass against       advises     with a written
-   onto the       history                        reason
-   ledger
-                                                      │
-                                                      ▼
-                                              coverage == 1.0
-                                              and it stopped
-                                              changing? ──▶ stop
-```
+Each command prints the next step. The four perspectives are adapted from the deliberation layer of the [Oneiro Cognitive Architecture](https://github.com/Quinnod345/oneiro-oca). Ponder does not need OCA to run.
 
 ### Four perspectives, four delta operations
 
-This is the load-bearing idea, and it is not a CRUD list bolted onto a review tool. OCA runs four voices with different loss functions over every decision. Pointed at a set of findings, each one leans toward **one kind of revision**:
+Each perspective brings a different question to the same set of findings or options. These are the revisions each one typically makes.
 
 | Perspective | Loss function | Asks | Typically emits |
 |---|---|---|---|
@@ -283,7 +206,7 @@ The numerator for novelty and churn counts *revising* deltas only. The seed `add
 | 5 | `novelty < 0.05` and `churn < 0.10`, two passes running; both with at least 3 voices and no low-confidence `must` | **`stop` (`converged`, engine rule id `6`)** - checked before the fallback perseveration stop so two fully reviewed, confident quiet passes earn `converged`. |
 | 6 | `stall >= 2` and `coverage == 1.0` | `stop` (`perseveration`, engine rule id `4`) - nothing is moving and the two-pass convergence check did not match. A pass with no churn cannot contribute to `stall`. |
 | 7 | `pass >= maxPasses` | `stop` (`budget`) - reported as a budget stop, never as convergence. |
-| 8 | otherwise | `continue` (unless high-severity OCA metacognitive observations tip it into `escalate`) |
+| 8 | otherwise | `continue` (unless, with the optional OCA bridge on, high-severity metacognitive observations tip it into `escalate`) |
 
 The engine **advises**. `ponder decide` commits, and may override - except `blocked`, which a `stop` may never override. That is the whole point: the harness cannot silently quit, and the agent is never railroaded into a loop it can justify leaving.
 
@@ -416,28 +339,39 @@ predict → survey → appraise → deliberate → revise → judge → decide �
 
 ## Lenses
 
-A lens is the rubric pack that defines how to enumerate and how to grade. They live in [`lenses/`](lenses/) as markdown with YAML front matter, and their dimensions reach you at `start`, at `units` and in `status`.
+A lens is the rubric pack that defines how to enumerate and how to grade. They live in [`skills/ponder/lenses/`](skills/ponder/lenses/) as markdown with YAML front matter, and their dimensions reach you at `start`, at `units` and in `status`.
 
 | Lens | Unit | Dimensions | |
 |---|---|---:|---|
-| [`ui`](lenses/ui.md) | screen | 12 | information-hierarchy, empty-states, loading-states, error-states… |
-| [`architecture`](lenses/architecture.md) | module | 11 | coupling, cohesion, boundary-integrity, dependency-direction… |
-| [`product`](lenses/product.md) | journey | 11 | job-served, first-run, time-to-value, path-clarity… |
-| [`tests`](lenses/tests.md) | behaviour | 7 | behaviour-coverage, failure-mode-coverage, honesty, speed… |
-| [`copy`](lenses/copy.md) | string | 7 | clarity, voice-consistency, next-action, state-honesty… |
-| [`docs`](lenses/docs.md) | document | 6 | accuracy, completeness, audience-fit, discoverability… |
-| [`code`](lenses/code.md) | file | 6 | correctness, error-handling, boundary-conditions, state-and-concurrency… |
-| [`security`](lenses/security.md) | boundary | 6 | trust-boundaries, input-validation, auth-and-authz, path-and-command-safety, secret-hygiene, fail-closed-defaults |
+| [`ui`](skills/ponder/lenses/ui.md) | screen | 12 | information-hierarchy, empty-states, loading-states, error-states… |
+| [`architecture`](skills/ponder/lenses/architecture.md) | module | 11 | coupling, cohesion, boundary-integrity, dependency-direction… |
+| [`product`](skills/ponder/lenses/product.md) | journey | 11 | job-served, first-run, time-to-value, path-clarity… |
+| [`tests`](skills/ponder/lenses/tests.md) | behaviour | 7 | behaviour-coverage, failure-mode-coverage, honesty, speed… |
+| [`copy`](skills/ponder/lenses/copy.md) | string | 7 | clarity, voice-consistency, next-action, state-honesty… |
+| [`docs`](skills/ponder/lenses/docs.md) | document | 6 | accuracy, completeness, audience-fit, discoverability… |
+| [`code`](skills/ponder/lenses/code.md) | file | 6 | correctness, error-handling, boundary-conditions, state-and-concurrency… |
+| [`security`](skills/ponder/lenses/security.md) | boundary | 6 | trust-boundaries, input-validation, auth-and-authz, path-and-command-safety, secret-hygiene, fail-closed-defaults |
 
 Every pack scores 1-5 and defines each rung - for `ui`, *1 broken · 2 bad · 3 acceptable · 4 good · 5 exemplary*. The body covers what a unit is, how to enumerate exhaustively, what each dimension means with concrete 1 / 3 / 5 examples, what evidence looks like, and what each of the four perspectives should be hunting for.
 
-**Writing your own:** copy [`lenses/_custom-template.md`](lenses/_custom-template.md), keep the front-matter shape, and load it with `--lens custom --rubric <file>`. Files starting with `_` are templates, not installed lenses. `PONDER_LENS_DIR` overrides the directory.
+**Writing your own:** copy [`lenses/_custom-template.md`](skills/ponder/lenses/_custom-template.md), keep the front-matter shape, and load it with `--lens custom --rubric <file>`. Files starting with `_` are templates, not installed lenses. `PONDER_LENS_DIR` overrides the directory.
 
 ---
 
-## OCA Integration
+## GitHub Action
 
-Optional. Ponder writes each pass into the Oneiro Cognitive Architecture's Postgres, so the loop remembers having thought about a subject before.
+The action verifies a Ponder session committed under `.ponder/` and writes SARIF and a draft PR comment. Add workflow steps to upload or post those files when you need them.
+
+```yaml
+- uses: actions/checkout@v4
+- uses: Quinnod345/ponder@main
+```
+
+---
+
+## Optional: OCA Memory
+
+Off by default, and Ponder is complete without it. If you run the [Oneiro Cognitive Architecture](https://github.com/Quinnod345/oneiro-oca), set `PONDER_OCA=auto` and Ponder writes each pass into OCA's Postgres, so the loop remembers having thought about a subject before. It talks to Postgres through `psql` and adds no npm dependency.
 
 | When | Table | What lands |
 |---|---|---|
@@ -451,17 +385,17 @@ Optional. Ponder writes each pass into the Oneiro Cognitive Architecture's Postg
 
 It also reads backwards. `ponder start` queries prior episodes for a similar subject and prints them as **Prior pondering**, so a session begins where the last one left off rather than from zero. At `judge` it folds open metacognitive observations into the advice as a tie-breaker toward `escalate`.
 
-### Turning it off
+### Turning it on
 
 ```sh
-PONDER_OCA=off ponder judge          # one command
-export PONDER_OCA=off                # this shell
+export PONDER_OCA=auto               # this shell; put it in your profile to keep it
+PONDER_OCA=auto ponder start "the UI" --lens ui   # one command
 ```
 
 | Value | Behaviour |
 |---|---|
-| `auto` (default) | One 2-second reachability probe per process. Failure disables the bridge for that process and is **never** fatal. |
-| `off` | The bridge never runs. `psql` is never invoked. |
+| `off` (default) | The bridge never runs. `psql` is never invoked, and nothing about OCA appears in the output. |
+| `auto` | One 2-second reachability probe per process. Failure disables the bridge for that process and is **never** fatal. |
 | `on` | An unreachable OCA is a hard error - for CI and for deliberate coupling. |
 
 Under `on`, every command that would write an OCA row exits non-zero rather than dropping it silently: `start`, `deliberate`, `judge`, `decide stop`, and a committed `apply`. Commands that write no row keep working against a dead database - `status`, `report`, `list`, `predict`, `units`, `grade`, `delta`, `abort` and `apply --dry-run`.
@@ -474,7 +408,7 @@ Every variable the engine, the OCA bridge and `install.sh` read.
 
 | Variable | What it does |
 |---|---|
-| `PONDER_OCA` | `auto` (default) · `on` · `off` - see the table above |
+| `PONDER_OCA` | `off` (default) · `auto` · `on` - see the table above |
 | `PONDER_OCA_DSN` | the OCA connection string, default `postgres://localhost/oneiro` |
 | `PONDER_LENS_DIR` | override the directory lens packs are loaded from |
 | `NO_COLOR` | any non-empty value disables colour; it is off anyway when stdout is not a TTY |
@@ -484,13 +418,13 @@ Every variable the engine, the OCA bridge and `install.sh` read.
 | `PONDER_HOME` | replaces `~/.ponder` as the fallback session store |
 | `PONDER_PSQL` | path to the `psql` binary the OCA bridge runs |
 | `PONDER_DEBUG` | print stack traces for unexpected errors |
-| `PONDER_CHECKOUT` | `install.sh`: where to clone, default `~/code/ponder` |
+| `PONDER_CHECKOUT` | `install.sh`: where to keep the checkout. Default `~/.local/share/ponder`, or `~/code/ponder` if an earlier install put one there |
 | `PONDER_REPO` | `install.sh`: repository to clone |
 | `PONDER_REF` | `install.sh`: branch, tag or commit to check out |
 
-**With OCA down, nothing in the engine changes.** Every command runs, every file is written, every convergence signal is computed from the local ledger, every verdict rule still fires, and `coverage < 1.0` still blocks `stop`. What you lose is cross-session memory: prior pondering, the forecast chain, and the queryable record. Failures append one line to `.ponder/<slug>/oca.log` and the bridge returns `null` - **it may never throw into the engine.** The bridge shells out to `psql`; it adds no dependency.
+**With the bridge off, or OCA down, nothing in the engine changes.** Every command runs, every file is written, every convergence signal is computed from the local ledger, every verdict rule still fires, and `coverage < 1.0` still blocks `stop`. What you lose is cross-session memory: prior pondering, the forecast chain, and the queryable record. Failures append one line to `.ponder/<slug>/oca.log` and the bridge returns `null` - **it may never throw into the engine.** The bridge shells out to `psql`; it adds no dependency.
 
-See [`oca/README.md`](oca/README.md) for the full schema, SQL recipes for reading a session back out, and what exactly degrades.
+See [`skills/ponder/oca/README.md`](skills/ponder/oca/README.md) for the full schema, SQL recipes for reading a session back out, and what exactly degrades.
 
 ---
 
@@ -511,7 +445,7 @@ Sessions live in `<project>/.ponder/<slug>/`, falling back to `~/.ponder/<slug>/
     metrics.json      the eight convergence signals
     verdict.json      engine advice + agent decision + reason
   report.md           written by ponder report
-  oca.log             bridge failures, for debugging only
+  oca.log             OCA bridge failures, only when the bridge is on
 ```
 
 `ledger.jsonl` is written before any of the files that view it, every time, so an interrupted command can only leave the ledger ahead - the one shape `ponder verify --repair` can rebuild.
@@ -545,7 +479,7 @@ Nothing about this is silent. `ponder start` prints the root, the store and what
 2. Nothing is ever deleted from `findings.json` or `ledger.jsonl`.
 3. Every delta carries a `why`.
 4. The OCA bridge can never break the engine.
-5. Zero npm dependencies. Node's standard library and `psql` only.
+5. Zero npm dependencies. Node's standard library only; the optional OCA bridge adds `psql`.
 6. Every command ends with a `NEXT:` line.
 7. `ponder apply` never edits source. It produces a plan, and never out of an aborted session.
 8. There is one mode. Ponder deliberates and plans; `apply` is the separate explicit step.
@@ -565,12 +499,13 @@ Nothing about this is silent. `ponder start` prints the root, the store and what
 | [`CITATION.cff`](CITATION.cff) | Citation metadata for Ponder. |
 | [`SPEC.md`](SPEC.md) | The normative contract. Where an implementation and that document disagree, `SPEC.md` wins. |
 | [`studies/README.md`](studies/README.md) | Benchmarks of Ponder against plain review: method, results and how to rerun them. |
+| [Worked decision example](docs/ideation-example.md) | Compare three pilots, choose one, and revise the decision when constraints change. |
 | [`docs/example-session/`](docs/example-session/) | A worked four-pass example: blocked on pass 1, three phantom units (two checked against disk, one recorded as unverified), ending converged. Read `report.md` first. |
 | [`docs/example-session-ponder-docs/`](docs/example-session-ponder-docs/) | A second worked example, over ponder's own docs. Full coverage throughout, so it shows thrash and a retraction instead of the gate. |
-| [`skill/ponder/SKILL.md`](skill/ponder/SKILL.md) | What an agent reads. Loop protocol, fan-out, resumption, a worked example. |
-| [`skill/ponder/references/protocol.md`](skill/ponder/references/protocol.md) | The working reference: every command, every flag, every JSON shape, the verdict rules, reconciliation, exit codes. |
-| [`skill/ponder/references/perspectives.md`](skill/ponder/references/perspectives.md) | The four voices, with the OCA system prompts they are adapted from. |
-| [`oca/README.md`](oca/README.md) | The bridge: schema, safety, and reading a session back out of Postgres. |
+| [`skills/ponder/SKILL.md`](skills/ponder/SKILL.md) | What an agent reads. Loop protocol, fan-out, resumption, a worked example. |
+| [`skills/ponder/references/protocol.md`](skills/ponder/references/protocol.md) | The working reference: every command, every flag, every JSON shape, the verdict rules, reconciliation, exit codes. |
+| [`skills/ponder/references/perspectives.md`](skills/ponder/references/perspectives.md) | The four voices, with the OCA system prompts they are adapted from. |
+| [`skills/ponder/oca/README.md`](skills/ponder/oca/README.md) | The bridge: schema, safety, and reading a session back out of Postgres. |
 | [`test/README.md`](test/README.md) | The conformance suite - written against `SPEC.md`, not against the engine. |
 | [`LICENSE`](LICENSE) | MIT License. |
 
@@ -579,7 +514,7 @@ Nothing about this is silent. `ponder start` prints the root, the store and what
 ## Tests
 
 ```sh
-./test/conformance.sh              # all 101 conformance tests
+./test/conformance.sh              # all 104 conformance tests
 ./test/conformance.sh -f coverage  # only tests whose name contains "coverage"
 ./test/conformance.sh -v -k        # echo every invocation; keep the work directories
 node --test test/*.test.mjs        # unit tests for evidence-loop verdict rules & OCA bridge

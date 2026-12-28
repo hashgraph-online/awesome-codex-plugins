@@ -1,0 +1,41 @@
+{
+  "name": "pragmatic-devx-plugin",
+  "version": "0.23.0",
+  "description": "AI-SDLC workflows for planning, specs, implementation, pull request review, and software diagnosis.",
+  "author": {
+    "name": "rvfvazquez",
+    "url": "https://github.com/rvfvazquez"
+  },
+  "homepage": "https://github.com/rvfvazquez/pragmatic-devx-plugin",
+  "repository": "https://github.com/rvfvazquez/pragmatic-devx-plugin",
+  "license": "MIT",
+  "keywords": [
+    "specs",
+    "architecture",
+    "developer-experience",
+    "documentation",
+    "pragmatic"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Pragmatic DevX",
+    "shortDescription": "AI-SDLC workflows for engineering teams",
+    "longDescription": "Use Pragmatic DevX to plan and specify changes, implement approved specs, review GitHub pull requests, and diagnose software failures.",
+    "developerName": "rvfvazquez",
+    "category": "Coding",
+    "capabilities": [
+      "Interactive",
+      "Read",
+      "Write"
+    ],
+    "defaultPrompt": [
+      "Create a spec for this feature.",
+      "Document the architecture of this module.",
+      "Build this feature from the spec."
+    ],
+    "websiteURL": "https://github.com/rvfvazquez/pragmatic-devx-plugin",
+    "composerIcon": "./assets/icon-small.svg",
+    "logo": "./assets/logo.svg",
+    "screenshots": []
+  }
+}

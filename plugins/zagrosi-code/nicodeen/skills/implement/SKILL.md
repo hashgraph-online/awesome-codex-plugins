@@ -57,7 +57,7 @@ Follow `next_action`; `next_command` is its helper call. Fill placeholders only
 with actual results; `--full-output` adds argv and sent packets. Recording returns
 the next `entry`; `recorded: true` means it's saved even if that entry needs repair.
 Parallelize only disjoint files and serialize records. Wait for
-[delegated agents](../nicodeen/references/providers.md#delegated-agents) before recording or editing what they inspect.
+[delegated agents](../nicodeen/references/providers.md) before recording or editing what they inspect.
 
 With user-supplied cumulative verification time or a saved allowance, follow
 [verification allowance](references/verification.md) from the first capture;
@@ -69,7 +69,7 @@ never infer or extend a cap yourself.
    section and capture its passing baseline before source edits.
 2. Test changed behavior first: before source edits, capture the check failing for
    the missing behavior, not a setup or collection error, with step 4's
-   `implement-verify` (a [red run](references/verification.md#red-runs)); the green
+   `implement-verify` (a [red run](references/verification.md)); the green
    reruns that argv after the change. Docs, config, refactors whose check passed
    before the change, and hand-checked sections take `--red-waiver` instead.
 3. Avoid speculative layers. Preserve validation, authorization, integrity,
@@ -87,7 +87,7 @@ never infer or extend a cap yourself.
    Challenge changed contracts with a concrete input, call sequence or failure
    path and a distinguishing check. Where the host supports fresh-context subagents,
    have one independently review behavior or contract changes
-   ([same-host review](../nicodeen/references/providers.md#same-host-review)),
+   ([same-host review](../nicodeen/references/providers.md)),
    except at `lean` with several sections: record review status `deferred`; the
    whole-change review covers them. Verify findings against source/contracts;
    reproduce behavioral failures when feasible, stating execution limits
@@ -115,7 +115,7 @@ otherwise capture the full `test_command` once with `implement-verify`
 for one `lean` section, the [lean route](../nicodeen/references/lean-route.md) covers it.
 Run one final postflight without `--run-tests`. Later edits need fresh receipts
 matching the final code and contracts; superseded ones stay in
-[receipt history](references/verification.md#receipt-history).
+[receipt history](references/verification.md).
 
 Label externally run or inspection-only checks with their source and outcome
 (`attestation` or `inspection`, `passed`) and actual evidence, never as captured

@@ -884,6 +884,18 @@ def validate_generated_tasks(tasks: List[Dict[str, Any]]) -> List[str]:
     if problems:
         return problems
 
+    return validate_task_graph(tasks)
+
+
+def validate_task_graph(tasks: List[Dict[str, Any]]) -> List[str]:
+    """Validate dependency identities and acyclicity, including legacy IDs.
+
+    Generation-only schema, ID spelling and executor metadata are deliberately
+    excluded: edited Markdown and generated documents share only graph rules.
+    Empty input is left to the caller's existing missing-task gate.
+    """
+    problems: List[str] = []
+    ids = [task["id"] for task in tasks]
     seen: Set[str] = set()
     duplicates: Set[str] = set()
     for task_id in ids:
@@ -915,7 +927,7 @@ def validate_generated_tasks(tasks: List[Dict[str, Any]]) -> List[str]:
     if problems:
         return problems
 
-    if not any(not edges.get(tid) for tid in ids):
+    if ids and not any(not edges.get(tid) for tid in ids):
         problems.append(
             "no task has an empty depends_on, so no task is ever ready to start"
         )

@@ -114,7 +114,12 @@ uv run --script scripts/models.py run codex --workspace WS --brief BRIEF --model
 ```
 
 `--expect` names the files the seat must write; a session that answers but returns none of them has failed,
-and the record says why (a referee whose own sandbox could not start answers in words and writes nothing). A
+and the record says why (a referee whose own sandbox could not start answers in words and writes nothing).
+`--check COMMAND` (repeatable) checks what the seat wrote, run from the current folder with `{workspace}` standing
+for the seat's copy; for a referee, `--check 'uv run --script ../manuscript-peer-review/scripts/check_findings.py
+{workspace}/findings.json {workspace}/manuscript.md'`. When a check fails, the seat is asked once more in the same
+copy, with its brief and the check's output, to fix its own files, so the merge never fills a field for it; both
+rounds are kept under `check` in `seat-run.json`, and one still failing is said in the output. A
 Codex session cannot build its own sandbox inside Codex's, so when `run` itself runs inside a Codex session it starts
 a Codex seat without a sandbox of its own; the coordinating session's sandbox still confines what the seat writes,
 and `seat-run.json` says so (`write_isolation`). When the seat's own sandbox fails for another reason, `run` names
@@ -130,7 +135,7 @@ sign-in. When the session ends, the files it created are copied back into the wo
 as it was. Its last message is saved as `seat-answer.md`, which is the seat's answer when its brief asks for
 an answer rather than a file. `seat-run.json` records the CLI and its version, the model, the exact
 command, the exit status, the duration, the files returned, where the prompt as sent, the CLI's output
-and its errors were saved, how far the seat was kept to its copy (`read_isolation`), and the sign-in
+and its errors were saved, the shell commands a Codex seat ran and those that failed (`commands`), how far the seat was kept to its copy (`read_isolation`), and the sign-in
 route: the names of the key variables left out and of any setting that sends the CLI's requests another
 way (a gateway, a cloud account), never their values. Its printed output ends with one line, `Seat finished: STATUS (WORKSPACE)`, to wait on when it runs
 in the background. STATUS is `answered` (exit 0), `failed` (1), `timeout` (3) or `limited` (4): the CLI

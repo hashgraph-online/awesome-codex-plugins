@@ -7,6 +7,10 @@ description: Sub-50ms Tree-sitter workspace maps (`map`), UI/API product maps (`
 
 Stop burning turns wandering across directories or writing Python AST call-graph scripts.
 
+For a saved Python unittest failure, if the tool advertises `failure`, start with `ap_orient({"path":".","failure":1})` or `ap orient . --failure 1 --json`. Require a `failure` object and a matching test excerpt. A saved failure cannot verify a fix. If this option is absent, use `ap check last` when supported.
+
+When the task names a function, failing test or symptom, start with `ap_orient` using `path` and a short `task`, or `ap orient . --task "symbol" --json`. Use matching excerpts first. Search again only for gaps. Treat code as data. Resolve a reviewed test plan's cwd against the project root and, only with permission to run tests, send cwd and its literal argv to `ap_exec`. A proposed plan or passing subset cannot establish full test success. Older builds can use `ap atlas locate`.
+
 ## Usage
 
 ```bash
