@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "deja-vu",
-  "version": "0.25.3",
-  "description": "deja-vu: memory for coding agents from the sessions already on your disk — Claude Code, Codex, Cursor, opencode and forty-nine more — including work from before it was installed.",
+  "version": "0.26.1",
+  "description": "deja-vu: memory for coding agents from the sessions already on your disk — Claude Code, Codex, Cursor, opencode and 51 more — including work from before it was installed.",
   "author": {
     "name": "vshulcz",
     "url": "https://github.com/vshulcz"

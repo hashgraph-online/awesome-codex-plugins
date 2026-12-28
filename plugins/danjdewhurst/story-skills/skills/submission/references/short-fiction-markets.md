@@ -15,7 +15,7 @@ too often to trust.
   history if the author has any, and thanks. No pitch, synopsis, or comps
   unless the guidelines ask for them.
 - The manuscript is the Shunn build with `form: short-story` or `form: flash`
-  in `story.md` (see Build the manuscript in `SKILL.md`). When a market reads
+  in `story.md` (see `manuscript.md`). When a market reads
   anonymously (its guidelines say so), add `--anonymous` to the Shunn build
   (`story build . --format docx --shunn --anonymous`, or
   `--format shunn --pdf --anonymous`). It leaves out the byline, contact

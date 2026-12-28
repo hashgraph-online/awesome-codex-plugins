@@ -1,0 +1,6 @@
+interface:
+  display_name: "AgentGraph · 终端进度"
+  short_description: "Show delivery counts, blockers and next steps in Codex CLI"
+  default_prompt: "Use $agentgraph:progress to show the current project's recorded progress here."
+policy:
+  allow_implicit_invocation: false

@@ -88,16 +88,16 @@ Gather through plain-text conversational questions (no UI selectors):
    `references/rust-workflow.md` for Rust-specific steps in Phases 1–3
    and 6; all other phases and gates apply unchanged.
 
-   **If Rust — pre-flight check:** Before proceeding, run:
-   ```bash
-   cargo --version                  # must be 1.87 or higher
-   cargo install --force cargo-vsql # install or replace with the current release
-   ```
-   Always reinstall: `cargo-vsql` has no `--version`, so an old copy
-   cannot be detected.
-   If `cargo` is missing: "Install Rust via https://rustup.rs (stable
-   toolchain, 1.87+), then re-run."
-   Do not continue until both commands succeed.
+   **If Rust — pre-flight check:** Before proceeding, run
+   `cargo --version`; it must report 1.87 or higher. If `cargo` is
+   missing: "Install the stable Rust toolchain (1.87+) as https://rustup.rs
+   describes, then re-run."
+   Then install `cargo-vsql` 0.0.7:
+   `cargo install cargo-vsql --version =0.0.7 --locked --force`.
+   Cargo checks the download against the checksum that crates.io records
+   for that version. Keep `--force`: `cargo-vsql` has no `--version`, so
+   an old copy cannot be detected.
+   Do not continue until `cargo vsql --help` succeeds.
 
    **PostgreSQL port detection.** If the description references an
    existing PostgreSQL extension (e.g. "port pgcrypto", "like hstore",
@@ -270,13 +270,22 @@ server-side tracking issues happens in Phase 6.
    ```
    This creates the GitHub repo with a "Generated from" link to the
    template and clones it locally in one step. If `gh repo create` fails,
-   stop and report — do not scaffold manually.
-
-   For **local only**, clone the template directly:
+   stop and report — do not scaffold manually. Then check that the copy is
+   the reviewed template, commit `5dabc5ba4cc7390d8d89cdaefebeb864bffafa9e`:
    ```bash
-   git clone https://github.com/villagesql/vsql-extension-template <extension_name>
+   git -C <extension_name> rev-parse 'HEAD^{tree}'
    ```
-   Then remove the `.git` directory and run `git init` so the user starts
+   It must print `426e13538411f865f3373b838c69ca44b2408213`. If it prints
+   anything else, the template has changed since this skill was reviewed:
+   stop, tell the user, and do not run any file from the copy.
+
+   For **local only**, copy the template at that commit:
+   ```bash
+   git clone https://github.com/villagesql/vsql-extension-template.git <extension_name>
+   git -C <extension_name> checkout --detach 5dabc5ba4cc7390d8d89cdaefebeb864bffafa9e
+   ```
+   If the checkout fails, stop and tell the user. Then remove the `.git`
+   directory and run `git init` so the user starts
    with a clean local repo unattached to the template remote. Record
    `local_only: true` in `.claude/tracking/architecture.md` — Phase 6
    documentation steps that reference a GitHub repo URL should be skipped

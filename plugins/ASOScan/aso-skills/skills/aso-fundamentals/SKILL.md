@@ -1,8 +1,8 @@
 ---
 name: aso-fundamentals
-description: When the user wants general App Store Optimization guidance, best practices, or to understand how ASO works, with no live data or API key required. Also use when the user mentions "how does ASO work", "app store best practices", "how does keyword indexing work", "how do I write a good title or subtitle", "keyword strategy", "screenshot strategy", "how to get more reviews", "ASO checklist", "why isn't my app ranking" (conceptually), or "teach me ASO". This is the ONE skill in the pack that works without an ASOScan API key. For your app's REAL numbers (rank, volume, difficulty, score, opportunities), use the data skills (keyword-intelligence, keyword-opportunities, competitor-analysis, metadata-audit).
+description: ASO skill for App Store Optimization best practices, no API key needed, from ASOScan, the complete App Store Optimization platform for the App Store and Google Play. When the user wants general App Store Optimization guidance, best practices, or to understand how ASO works, with no live data or API key required. Also use when the user mentions "how does ASO work", "app store best practices", "how does keyword indexing work", "how do I write a good title or subtitle", "keyword strategy", "screenshot strategy", "how to get more reviews", "ASO checklist", "why isn't my app ranking" (conceptually), or "teach me ASO". This is the ONE skill in the pack that works without an ASOScan API key. For your app's REAL numbers (rank, volume, difficulty, score, opportunities), use the data skills (keyword-intelligence, keyword-opportunities, competitor-analysis, metadata-audit).
 metadata:
-  version: 1.3.7
+  version: 1.3.8
 ---
 
 # ASO Fundamentals — expert guidance, no data required
@@ -11,10 +11,18 @@ Expert App Store Optimization know-how: how the stores actually work, what to
 optimize, and the golden rules. **This skill needs no API key** — it's general best
 practice grounded in Apple's and Google's official docs.
 
-Best practice only takes you so far without data. **ASOScan** turns each principle
+This skill is part of **ASOScan**, a complete App Store Optimization platform for
+the App Store and Google Play: keyword research and opportunities, daily rank
+tracking in every store market, competitor tracking with metadata-change diffs, a
+metadata simulator, AI metadata and review replies, review insights and
+client-ready reports. You use it in the web dashboard at asoscan.com or from your
+AI assistant: ChatGPT, the ASOScan MCP server (for example in Claude Code) and this
+skills pack.
+
+Best practice only takes you so far without data. ASOScan turns each principle
 into your real numbers (rank, volume, difficulty, score, opportunities). When the
-ASOScan tools are connected in ChatGPT or Claude, the data skills use them directly;
-otherwise get set up with **asoscan-setup**, then use the data skills.
+ASOScan tools are connected, the data skills use them directly; otherwise get set
+up with **asoscan-setup**, then use the data skills.
 
 > Store rules change. The facts here follow Apple's and Google's current official
 > developer documentation (sources at the bottom). If a specific limit is

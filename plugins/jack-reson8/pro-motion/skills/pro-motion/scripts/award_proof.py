@@ -1,0 +1,1 @@
+../../pro-motion-web/scripts/award_proof.py

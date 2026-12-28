@@ -11,7 +11,7 @@ refusal bills nothing (`402`/`422`/`429`/`5xx`, `NO_PLACES_FOUND` included).
 The refundable hold (15) is larger than the charge, so `402` can fire while
 your balance still covers the 5. Rate limits: 10/min, 1000/UTC-day per
 account, separate from all call limits. The rate is operator-set; see
-<https://api.voygr.tech/checkout>. US market only, except IN, LA, MN, MT, NE;
+<https://api.voygr.tech/checkout>. US market only;
 queries and output are English.
 
 ```sh
@@ -61,8 +61,7 @@ reject an unknown key.
       "product_match": {"claim": "fresh peonies", "status": "unknown"},
       "verify_on_call": ["whether fresh peonies are in stock today"],
       "verify_items": [
-        {"question": "whether fresh peonies are in stock today", "state": "unknown"},
-        {"question": "Do you deliver?", "state": "answered"} ],
+        {"question": "whether fresh peonies are in stock today", "state": "unknown"} ],
       "call_needed": true,
       "online_route": "delivers",
       "fit_note": "in Logan Square, a few blocks northwest of Wicker Park",
@@ -77,7 +76,7 @@ reject an unknown key.
 Each card bridges to `POST /calls` through three fields:
 - `phone_e164`: pre-validated by the same normalizer `POST /calls` uses, so a
   card's number is never rejected as malformed. Aggregator call-centers
-  (OpenTable/Resy), non-US numbers, and places in IN, LA, MN, MT, NE are
+  (OpenTable/Resy) and non-US numbers are
   filtered out before you see them.
 - `call_brief`: a ready-to-send `brief`, assembled by code from templates
   (name, date/time, party, callback number, verify questions). Send it as-is
@@ -104,12 +103,17 @@ Plus context to choose with:
 
 Does this card need a call? These fields answer that (open vocabularies, so
 branch with a default):
-- `verify_items`: up to six `{question, state}`, with state `unknown` (nothing
-  published answers it), `verify_published` (the listing states it; the call
-  checks it) or `answered` (settled by the listing; nobody is asked).
-- `verify_on_call`: the spoken half, 0-3 questions (every item not
-  `answered`) in the order the call asks them. `[]` is a real answer.
-- `call_needed`: `true` when at least one item still needs a person. `false`
+- `verify_items`: up to four `{question, state}`, one per thing the request
+  asked, with state `unknown` (nothing published answers it) or
+  `verify_published` (the listing states it; the call checks it). `answered`
+  is not produced: the call asks every question on the card, but not how
+  far away the place is (the search and `address` answer that). A card
+  holds at most four questions and drops the rest, so check `verify_on_call`
+  against what the user asked and add anything missing to `call_brief`
+  before you place the call.
+- `verify_on_call`: the same questions, 0-4, in the order the call asks them.
+  `[]` is a real answer.
+- `call_needed`: `true` whenever the card has an item. `false`
   means "no question for you", not "do not call": the number and the brief
   are still there. Also `false` on a `rank_fallback` answer.
 - `online_route`: the non-phone route (`takes reservations`, `delivers`,
@@ -130,7 +134,7 @@ curl -s -X POST https://api.voygr.tech/calls \
   -H "X-API-Key: $PLACECALL_API_KEY" -H "Content-Type: application/json" \
   -H "X-Client-Surface: claude-plugin" \
   -H "X-Client-Agent: ${CLAUDECODE:+claude-code}${CURSOR_AGENT:+cursor}${CODEX_SANDBOX:+codex}${GEMINI_CLI:+gemini-cli}" \
-  -H "X-Client-Version: placecall-skill/6.7.1" \
+  -H "X-Client-Version: placecall-skill/6.7.4" \
   -H "Idempotency-Key: 3f6c2a0e-0b8e-4c55-9a51-2d7d1f0b6c11" \
   -d '{
         "target_phone": "<card phone_e164>",

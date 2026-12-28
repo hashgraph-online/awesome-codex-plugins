@@ -1,0 +1,12 @@
+interface:
+  display_name: "Enroll Android in DeviceView"
+  short_description: "Remote control for Android devices"
+policy:
+  allow_implicit_invocation: true
+dependencies:
+  tools:
+    - type: "mcp"
+      value: "deviceview"
+      description: "DeviceView public product tools and authorized customer tools"
+      transport: "streamable_http"
+      url: "https://api.deviceview.ai/mcp"

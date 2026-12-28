@@ -5,6 +5,10 @@ description: "Pro Motion · AIGC: make AI generated films, TVCs, shorts and trai
 
 # AI generated film（AI 生成的 TVC、短片、动画片）
 
+When resuming work from another model or session, use the [handoff example](../pro-motion/references/handoff.md) to preserve approved decisions and verify available evidence.
+
+For a new direction or a cross-media handoff, read the relevant row of [one brief across five media](core/references/studio-method.md). For a focused repair keep approved choices. Use `python3 core/scripts/doctor.py` to diagnose a partial install.
+
 Pro Motion 合集里的 AI 生成电影路线。代码渲染的 MG 片用 `pro-motion-mg`，Blender 真实 3D 用 `pro-motion-3d`。共用的脚本和知识在 `core/`。每一阶段产出文件，闸门读文件，不靠自觉。
 
 ```bash
@@ -23,6 +27,9 @@ python3 <this skill's base directory>/scripts/ai_film_gate.py <项目> --stage s
 **用户说“快点”“直接出”时：** 每一段做快，闸门一个都不省。最快的路是马上把缺的文件补齐，而不是跳过分镜和点头。
 
 ## 阶段
+
+生成下一镜之前，把上一镜通过的尾帧作为状态依据。沿用主体、道具所在手和视线；只改变本镜需要变化的属性。先检查一对帧，再生成整段。 多镜头项目参见[连续性检查](core/references/continuity.md)，已标注状态时可运行 `python3 core/scripts/continuity.py shots.json`。
+
 ### 0 工具 `docs/tools.md`
 开工前先选工具，读 `core/references/tool-scout.md`：出图、视频、配音、补帧、剪辑合成，每个需要至少 3 个候选，写明单价和限制（档位按用户说的）。`--stage board` 会检查它。
 
@@ -44,11 +51,13 @@ python3 <this skill's base directory>/scripts/ai_film_gate.py <项目> --stage s
 
 ### 2 镜头表 `docs/ai-film/shotlist.md`
 一镜一行，列必须齐全（闸门检查）：
-`shot | time | music event | size | angle | lens | move | action | screen dir | expression | link in`
-- 另加三列：`hero`、`others`、`world`，逐镜写主角、配角和群众、环境各在做什么，都不能写“静止”。用户：“人物永远是静态的……镜头在那动，看着很假。”
+`shot | time | music event | size | angle | lens | move | action | screen dir | expression | hero | others | world | link in`
+- 其中三列：`hero`、`others`、`world`，逐镜写主角、配角和群众、环境各在做什么，都不能写“静止”。用户：“人物永远是静态的……镜头在那动，看着很假。”
 - `link in` 写这一镜怎么接上一镜：动作匹配、视线匹配、声音桥、物体匹配、方向延续。这一列写不出，就是散片。
 - 景别要有设计：建立空间，再进人物，情绪顶点最近；不连续 3 镜同景别。
 - 一个镜头只做一种运镜，一条主要动作。多种运镜容易出错，要变化就切镜。
+
+双镜练习 [Kiln](assets/kiln.json) 展示水滴如何交给下一镜。用 `python3 scripts/shot_compiler.py assets/kiln.json` 和 `python3 core/scripts/continuity.py assets/kiln.json` 离线检查。实际交付另存成片到 out/final.mp4。分镜图用 PNG、JPEG 或 WebP，视频时长用 ffprobe 读取。
 
 ### 3 资产 `docs/ai-film/bible.md`
 - 先读 `references/film-system.md`：每镜写规格表，用 `scripts/shot_compiler.py` 编译提示词。
@@ -61,7 +70,7 @@ python3 <this skill's base directory>/scripts/ai_film_gate.py <项目> --stage s
 ### 4 分镜本 `docs/ai-film/boards/`，用户点头才往下
 - 分镜自己做，不用 AI 生成（用户：“不是什么都要 generate 的”）。用 three.js 方块搭机位和走位，一格一帧，同一份代码直接出动态分镜。
 - 每格旁边写：镜号、时间、景别、运镜、动作、音乐点。做成一页给用户看。
-- 用户认可后写 `docs/ai-film/APPROVED-board.md`：日期 + 用户原话。没有原话，不生成视频。
+- 用户认可后写 `docs/ai-film/APPROVED-board.md`：第一行 YYYY-MM-DD，第二行用「用户原话：」开头记录真实回复。核对的是用户对这一版的决定，脚本只检查格式。拒绝或未确认时不得视为同意。
 - 改分镜几乎不花钱，改视频很贵。
 
 ### 5 动态分镜 `out/animatic.mp4`
@@ -132,6 +141,6 @@ python3 <this skill's base directory>/scripts/ai_film_gate.py <项目> --stage s
 第一版就给，有瑕疵也给。同时列：看到的问题、花了多少次生成、哪些镜头连不上、下一版要改什么。不要反复打磨后才让用户看。
 
 
-## Hard Enforcement (PreToolUse Hook + Independent Critic)
-- **Physical Gate (`~/.claude/hooks/craft_gate_hook.py`)**: Enforced on `PreToolUse`; blocks shipping/commits when `ai_film_gate.py` or `docs/critic-review.md` (`VERDICT: PASS`) is missing (exit 2).
+## Production review
+The packaged Claude hook runs only when enabled by the host. Use the route checks directly on other hosts. For a production review, attach evidence and put the final verdict on its own line. Missing evidence stays pending. Code-only maintenance and research use the checks for their actual scope.
 - **Independent Critic Subagent**: Before final delivery, pass ONLY reference frames + generated frames + `core/references/aesthetic-checklist.md` to a fresh Critic subagent (no generation chat history) and log ≥3 continuity/lighting gaps + `VERDICT: PASS/FAIL` in `docs/critic-review.md`.

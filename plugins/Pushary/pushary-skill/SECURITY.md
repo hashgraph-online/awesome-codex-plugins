@@ -6,7 +6,7 @@ If you discover a security vulnerability in this project, please report it respo
 
 **Do not open a public GitHub issue for security vulnerabilities.**
 
-Instead, email us at **aadil@ralphnex.com** with:
+Instead, email us at **security@pushary.com** with:
 
 - A description of the vulnerability
 - Steps to reproduce it

@@ -68,7 +68,7 @@ Report the line for each scale with records, and each live L1's trigger set as t
 3. **Check theory gates for next transition**:
    - Reference ${CLAUDE_PLUGIN_ROOT}/engine/theory-gates.md for the current transition
    - Check `product_type` from `.claude/diamonds/active.yml` -- gates conditioned on product_type include:
-     - **Security Gate**: full OWASP for software/ai_tool; platform-only for content; infra-only for service
+     - **Security Gate**: scoped as `${CLAUDE_PLUGIN_ROOT}/engine/theory-gates.md` says. Product type is a hint to where the risk sits (software/ai_tool: OWASP; content: the platform; service: how client data is handled), never a reason to mark the gate N/A
      - **Delivery Metrics Gate**: routes to product-type-appropriate metrics canvas
      - **Service Quality Gate**: Downe applies to consumption experience for all product types; Nielsen only for digital interfaces
    - Evaluate each applicable gate: Pass / Fail / Insufficient Evidence / N/A (if gate doesn't apply to this product_type)
@@ -102,7 +102,7 @@ Report the line for each scale with records, and each live L1's trigger set as t
    relevant data back to L2"). `.claude/canvas/go-to-market.yml` is Lauchengco's L5 canvas, but
    two of its sections are inputs to earlier scales and were read by nothing before L5:
    - **L1 Strategy**: read `go-to-market.yml#channel_intelligence`. Whether the chosen segment is
-     REACHABLE, and by what posture, is a strategy fact; a strategy diamond that closes Define
+     REACHABLE, and by what posture, is a strategy fact; a strategy diamond that records `set_target`
      without a read of reachability is choosing a segment blind. State the newest dated entry
      read and what it says about the segment under assessment.
    - **L2 Opportunity**: read the same section for channel OUTCOMES that confirm or contradict an
@@ -179,7 +179,7 @@ Report the line for each scale with records, and each live L1's trigger set as t
    - If confidence is low: recommend evidence-gathering activities
    - If anti-patterns detected: recommend corrective actions
    - If the loop must iterate: recommend the decision to append (another `start_experiment`, a re-chosen front runner with another `commit_to_build`, DL-1373) and why; a recorded decision is never removed (DL-1374)
-   - A recommendation is not a ruling. This skill writes nothing to `.claude/diamonds/active.yml`, so a session-start item that says a diamond "has no ruling yet" or "was last ruled on" a date stays open after this assessment; it clears when `/mycelium:diamond-progress` records the decision, or when the person rules on the item itself. Say this when you recommend, so the person records the decision instead of running the assessment again.
+   - A recommendation is not a ruling. This skill records no decision and no `progression_ruling`. What it may write to `.claude/diamonds/active.yml` is what its own steps name (`project_type`, an entry in a Definition of Done's `log[]`, the `closes_on` path and a ruling on a fired one). So a session-start item that says a diamond "has no ruling yet" or "was last ruled on" a date stays open after this assessment; it clears when `/mycelium:diamond-progress` records the decision, or when the person rules on the item itself. Say this when you recommend, so the person records the decision instead of running the assessment again.
 
 11. **Play devil's advocate**: Before recommending progression, ask:
     - What are we most likely wrong about?
@@ -205,6 +205,10 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/derive_closing_path.py" --project-dir . -
 `--write` (v0.187.0) also STORES the derivation on the diamond as `closes_on`, stamps `reader` on the
 assumptions and `on_close` on the tasks it names, and reports when a named input has landed since the
 last store as a `CLOSING PATH FIRED` proposal; act on that proposal before the coaching check.
+Since v0.337.10 the two stamps have a reader at the moment they are about: after a Write or Edit to
+`human-tasks.yml` or `opportunities.yml`, `hooks/post-write-nudge.sh` names each stored watched input
+that has landed and is not under `fired` yet (`CLOSING PATH INPUT LANDED`), so the session that
+closes the task or writes the verdict re-derives and answers while it holds the finding.
 Since v0.322.1 it does not store over hand-written content: when the stored `closes_on` holds a key
 or an item the script never writes, the block is left as it is and a `CLOSING PATH NOT STORED` line
 names the diamond, the place and the keys such content can live under.
@@ -257,7 +261,7 @@ Three states, three different things to say:
   definition that no longer holds.** Report it as invalidated work, not as a lint finding.
 - **Otherwise** — report the findings as part of the assessment and move on.
 
-**The PMF read, at L5 only (v0.232.0).** Read the diamond's `pmf` block — it is L5's entry condition
+**The PMF read, at L5 only (v0.232.0).** Read the diamond's `pmf` block — it is what L5 works toward, not its entry condition (the entry lock reads the launch data)
 and nothing else consults it.
 
 - **ABSENT entirely** — say so once, and say which of two things it means, because they are opposite.
@@ -342,6 +346,7 @@ Render any **Fail** row so it pops (e.g. `**FAIL**` or a leading `Blocking:` lin
 1. What does "done" look like for this diamond?
 2. Given what we know now, what's the biggest obstacle?
 3. What's your next step -- and what do you expect will happen?
+4. When can we see what we learned from taking that step?
 4. When should we check what we learned?
 
 ## Recommended Next Step

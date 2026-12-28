@@ -2,7 +2,7 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "taplio",
   "description": "Run your LinkedIn from your AI agent: 27 skills plus the Taplio MCP server to write, schedule and analyze LinkedIn posts, search Taplio's lead database for prospects, find inspiration, comment, like and connect through your Taplio account.",
-  "version": "2.2.0",
+  "version": "2.2.1",
   "author": {
     "name": "Taplio",
     "url": "https://taplio.com"

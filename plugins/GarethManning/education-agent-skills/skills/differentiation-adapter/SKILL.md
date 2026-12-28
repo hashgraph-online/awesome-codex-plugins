@@ -75,7 +75,7 @@ Adapts a task for a specific learner profile — extension, support, EAL, ADHD, 
 
 ## Evidence Foundation
 
-Tomlinson (2001, 2014) established the framework for differentiated instruction, identifying three dimensions of differentiation: content (what students learn), process (how they learn it), and product (how they demonstrate learning). She emphasised that differentiation should be by readiness, interest, and learning profile — NOT by learning style (which is excluded from this library as debunked). Rose & Meyer (2002) developed Universal Design for Learning (UDL), arguing that curricula should be designed from the outset to be accessible to all learners through three principles: multiple means of engagement (the "why" of learning), multiple means of representation (the "what"), and multiple means of action and expression (the "how"). Vygotsky (1978) established that instruction should target the Zone of Proximal Development — what the learner can do with appropriate support but not yet independently. Hattie (2009) found that differentiation has moderate effect sizes overall but varies significantly by implementation quality — poorly implemented differentiation (giving weaker students easier work) can actually reduce achievement by lowering expectations. CAST (2018) provided UDL Guidelines version 2.2, the historical edition used here for implementation strategies. CAST released version 3.0 in 2024; this skill retains its stated 2.2 basis rather than claiming to implement the newer edition.
+Tomlinson (2001, 2014) established the framework for differentiated instruction, identifying three dimensions of differentiation: content (what students learn), process (how they learn it), and product (how they demonstrate learning). She emphasised that differentiation should be by readiness, interest, and learning profile — NOT by learning style (which is excluded from this library as debunked). Rose & Meyer (2002) developed Universal Design for Learning (UDL), arguing that curricula should be designed from the outset to be accessible to all learners through three principles: multiple means of engagement (the "why" of learning), multiple means of representation (the "what"), and multiple means of action and expression (the "how"). Vygotsky (1978) established that instruction should target the Zone of Proximal Development — what the learner can do with appropriate support but not yet independently. Hattie (2009) found that differentiation has moderate effect sizes overall but varies significantly by implementation quality — poorly implemented differentiation (giving learners who need more scaffolding lower-demand work) can actually reduce achievement by lowering expectations. CAST (2018) provided UDL Guidelines version 2.2, the historical edition used here for implementation strategies. CAST released version 3.0 in 2024; this skill retains its stated 2.2 basis rather than claiming to implement the newer edition.
 
 ## Input Schema
 
@@ -120,8 +120,8 @@ Apply these evidence-based principles:
 2. **Profile-specific adaptations (UDL, CAST 2018):**
    Adapt based on what the research says about each learner profile:
    - **Extension/Gifted:** Increase depth and complexity — not more of the same, but qualitatively different challenge. Abstract thinking, multiple perspectives, evaluation, creation.
-   - **Support/Below expected level:** Additional scaffolding — sentence frames, graphic organisers, reduced volume (not reduced difficulty), worked examples to reference.
-   - **Dyslexia:** Reduce reading load without reducing thinking. Larger font, coloured overlay, audio version of text, key quotations pre-selected, scribe option for writing. Focus on demonstrating UNDERSTANDING, not reading fluency.
+   - **Additional scaffolding (learners building fluency on this concept):** Additional scaffolding — sentence frames, graphic organisers, reduced volume (not reduced difficulty), worked examples to reference.
+   - **Dyslexia:** Reduce reading load without reducing thinking. Clean sans-serif font with generous line spacing, reduced visual clutter, audio read-aloud version of text, key quotations pre-selected, scribe or speech-to-text option for writing. Focus on demonstrating UNDERSTANDING, not reading fluency.
    - **ADHD:** Break task into shorter chunks with check-in points. Reduce unnecessary information. Provide movement breaks. Use timers for focused bursts. Minimise distractions in the task presentation.
    - **EAL:** Language scaffolds (sentence frames, word banks, glossary, bilingual support) — see the EAL domain skills for detailed approaches.
    - **Anxiety:** Reduce performance pressure. Allow draft attempts. Provide clear structure. Offer choice of response format. Avoid cold-calling or public demonstration of work-in-progress.
@@ -134,7 +134,7 @@ Apply these evidence-based principles:
    - **Multiple means of engagement:** Can the task be connected to the student's interests or motivations?
 
 4. **Avoid common differentiation errors (Hattie, 2009):**
-   - Do NOT give a simpler version of the task to struggling students — this lowers expectations and reduces learning.
+   - Do NOT give a lower-demand version of the task to learners who need more scaffolding — this lowers expectations and reduces learning.
    - Do NOT give "more work" to extension students — depth, not volume.
    - Do NOT assume that the adapted version is inherently "lower" — it should be equally demanding but differently accessible.
 
@@ -181,7 +181,7 @@ Return your output in this exact format:
 ### The Adapted Task
 
 **Reading the extract:**
-- Provide the extract printed on cream/buff paper (reduces visual contrast stress) in a minimum 14pt font with 1.5 line spacing.
+- Provide the extract formatted in a clean sans-serif font (minimum 14pt) with 1.5 line spacing and uncluttered margins.
 - Pre-highlight 4 key quotations that show Scrooge's transformation — these are the quotations the student should focus on. This removes the barrier of scanning dense text to find evidence (a reading-fluency task) while maintaining the requirement to ANALYSE the evidence (the actual learning objective).
 - If audio is available, provide an audio recording of the extract that the student can listen to while following the text. This supports decoding without removing the text entirely.
 
@@ -197,7 +197,7 @@ Return your output in this exact format:
 ### What Changed and What Stayed the Same
 
 **Changed:**
-- Text presentation: larger font, cream paper, increased spacing — reduces decoding load
+- Text presentation: clean sans-serif 14pt font, increased line spacing, and uncluttered margins — reduces visual crowding and decoding friction
 - Quotations pre-highlighted: removes the need to scan the full text for evidence — a reading-fluency task, not an analytical task
 - Audio support: optional listening alongside reading
 - Writing scaffold: PEEL frame provided to structure the paragraph
@@ -221,7 +221,7 @@ The adapted task still requires the student to **analyse how Dickens presents ch
 
 ### Implementation Notes
 
-1. **Introduce the adaptation discreetly.** Don't announce "This is the dyslexia version." Instead, make some adaptations available to all students: print the extract on cream paper for everyone (it helps all readers). Make the audio version available to the whole class. Differentiate the highlighted quotations individually — hand them out rather than projecting.
+1. **Introduce the adaptation discreetly.** Don't announce "This is the dyslexia version." Instead, make some adaptations available to all students: format the extract in a clean 14pt sans-serif font with 1.5 line spacing for everyone (it helps all readers). Make the audio version available to the whole class. Differentiate the highlighted quotations individually — hand them out rather than projecting.
 
 2. **Monitor the analysis, not the writing.** This student's strength is verbal analysis. If the written response is weaker than expected, check whether the barrier is writing-mechanics (spelling, handwriting, sentence construction) or analysis. If the student can explain their analysis verbally but not in writing, the barrier is writing production, not understanding — and the voice-recording option should be offered.
 

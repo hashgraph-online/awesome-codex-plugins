@@ -88,4 +88,4 @@ throwaway:
 - `get_post_ideas` turns a gap you found in someone else's post into your own
   post, which is usually the better use of it.
 
-VoiceMoat is at voicemoat.com. The connector needs the Pro or Enterprise plan.
+To connect it in Claude, add the VoiceMoat connector from the Claude directory (Customize > Connectors). It needs a paid VoiceMoat plan on the account it uses.

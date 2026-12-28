@@ -64,7 +64,21 @@ Check the saved fields in the write response instead of reading the note
 back. Update the same note as things change and resolve it when it is
 settled. Read an earlier note with `candor_get({"operation":"notes.get","reason":"Read the earlier note","args":{"note_id":"NOTE_ID"}})`.
 
-## Watches: let Candor check the records
+## Decision watches
+
+For a saved calculation, lead with the watch status in the opening's
+`measure_watches`. Only `met` confirms that a minimum was reached. If a plan depends on
+keeping that minimum, a `below` result means the plan needs another look. For `needs_review`, say the threshold is unconfirmed, even if the
+estimate is positive. Explain which records to check first. For `below` the
+threshold was missed. For `withheld` or `unavailable` explain the gap.
+
+Match `decision_id` in `decisions.list`. The original `measure_evidence.reading`
+stays unchanged. A watch uses today's records with the revision it names.
+Editing the saved calculation changes the planning estimate only. Never use
+that estimate to decide whether the watch triggered. See `reports.md` for
+replaying both versions.
+
+## Note watches
 
 When the follow-up is something the records will show, give the note a
 `watch` and Candor matches new transactions for you. The opening's `watches`

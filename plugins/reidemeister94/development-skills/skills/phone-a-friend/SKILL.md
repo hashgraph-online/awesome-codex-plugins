@@ -1,6 +1,6 @@
 ---
 name: phone-a-friend
-description: "Use when the user wants a second opinion on a plan or code change from the other CLI, Claude Code or Codex."
+description: "Use when the user wants a second opinion on a plan or code change from a different model family in Claude Code, Codex or Antigravity."
 argument-hint: "[plan path | review scope]"
 user-invocable: true
 disable-model-invocation: true
@@ -20,8 +20,11 @@ If `PHONE_A_FRIEND=1` is set, refuse: this session already is the partner.
 
 Detect the host and call the other family, without permission prompts (the partner runs unattended):
 
-- From Claude Code: `PHONE_A_FRIEND=1 codex exec -c model_reasoning_effort="xhigh" --sandbox read-only --cd <repo> --json --output-last-message <file> "<packet>"`, then the rebuttal with the same env guard and flags before the subcommand: `PHONE_A_FRIEND=1 codex exec -c model_reasoning_effort="xhigh" --sandbox read-only --cd <repo> resume <session-id> "<rebuttal>"` (session id from the `thread.started` JSON event; `resume` itself accepts no sandbox flag). `exec` never prompts; the read-only sandbox blocks writes instead of asking. Codex uses the model configured in `~/.codex/config.toml`; add `-m <model>` only when the user names one.
-- From Codex: `PHONE_A_FRIEND=1 claude -p --model opus --effort xhigh --dangerously-skip-permissions --output-format json "<packet>"` (the `opus` alias selects the latest Opus; the result JSON carries the `session_id`; plain text output does not), then the same flags with `--resume <session-id>` for the rebuttal.
+- From Antigravity, call the other family at high effort: choose a model from a different family using `agy models`.
+  Run `PHONE_A_FRIEND=1 agy --model <partner> --mode plan --sandbox --settings '{"toolPermission":"proceed-in-sandbox"}' --output-format json -p "<packet>"`.
+  Check `status`, read `response`, and pass `--conversation <conversation_id>` with the same flags for the rebuttal.
+- From Claude Code: `PHONE_A_FRIEND=1 codex exec -c model_reasoning_effort="high" --sandbox read-only --cd <repo> --json --output-last-message <file> "<packet>"`, then the rebuttal with the same env guard and flags before the subcommand: `PHONE_A_FRIEND=1 codex exec -c model_reasoning_effort="high" --sandbox read-only --cd <repo> resume <session-id> "<rebuttal>"` (session id from the `thread.started` JSON event; `resume` itself accepts no sandbox flag). `exec` never prompts; the read-only sandbox blocks writes instead of asking. Use the configured Codex model unless the user selects one.
+- From Codex: `PHONE_A_FRIEND=1 claude -p --model opus --effort high --allowedTools "Read,Grep,Glob" --permission-mode dontAsk --output-format json "<packet>"` (the result JSON carries the `session_id`; plain text output does not), then the same flags with `--resume <session-id>` for the rebuttal.
 
 The partner keeps its own MCP servers: the same read access to code, docs, and data as the host. If the partner CLI is missing or errors, report it and stop — a same-family review is not a second opinion.
 
@@ -47,7 +50,7 @@ Answer each finding once, as the author: accept (update the plan or fix list) ·
 
 ## Close and escalate
 
-Severity follows the [review categories](../../shared/review-categories.md), derived from impact and reversibility — never taken from a model's own label. A "critical" without location and evidence is a red flag, not a verdict. Accepted findings follow the normal loop's authority; withdrawn ones leave the report but stay in the record with the dissent verbatim.
+Severity follows the [severity scale](../../agents/staff-reviewer.md#severity-and-evidence), derived from impact and reversibility — never taken from a model's own label. A "critical" without location and evidence is a red flag, not a verdict. Accepted findings follow the normal loop's authority; withdrawn ones leave the report but stay in the record with the dissent verbatim.
 
 Escalate to the user through the development loop's platform input behavior every question the protocol could not settle — no more, no fewer — each carrying both positions, the evidence each side holds, and the cost of each choice:
 

@@ -24,7 +24,7 @@ Be specific about appearance, clothing, expression:
 - "A golden retriever puppy with floppy ears"
 - "A weathered lighthouse on a rocky cliff"
 
-For characters appearing in multiple scenes, generate a reference image first and pass it as a reference to `nano_banana_2_1` (`{ text, images: [ref] }`) to keep the character consistent (see SKILL.md character consistency section). To design a character people remember and lock it in a character sheet (archetypes, sheet prompts, which model, how to pass the sheet to each video model, moderation-safe wording), use the `varg-character-design` skill.
+For characters appearing in multiple scenes, generate a reference image first and pass it as a reference to `nano_banana_3` (`{ text, images: [ref] }`) to keep the character consistent (see SKILL.md character consistency section). To design a character people remember and lock it in a character sheet (archetypes, sheet prompts, which model, how to pass the sheet to each video model, moderation-safe wording), use the `varg-character-design` skill.
 
 ---
 

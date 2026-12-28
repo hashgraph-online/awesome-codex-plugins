@@ -182,7 +182,7 @@ if (!hasExample) {
 
   const modelPrefix = vargKey ? "varg" : "fal"
   // The direct fal provider has its own model ids; keep its known-good ones.
-  const imageModelId = vargKey ? "nano_banana_2_1" : "nano_banana_pro"
+  const imageModelId = vargKey ? "nano_banana_3" : "nano_banana_pro"
   const videoModelId = vargKey ? "seedance_2_5" : "kling_v3"
 
   const example = `/** @jsxImportSource vargai */

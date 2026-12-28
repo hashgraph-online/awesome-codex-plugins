@@ -70,7 +70,26 @@ List the charges in USD.
 
 With those assumptions, Standard is **$0**. The Infrequent Access tier has no free allowance, so the same month is **$10.06 before tax**, including $0.08 for storage, $9.00 for Class A operations, $0.90 for Class B operations and $0.08 for retrieval. That makes Standard the lower-cost choice for this example. Infrequent Access has a 30-day minimum charge per object. Check your account's available allowance and expected usage for your own decision. [Cloudflare R2 pricing, checked November 13, 2026](https://developers.cloudflare.com/r2/pricing/).
 
+### Repeat the check for a larger archive
+
+For a later workload or renewal, compare the same two classes with 3,010 GB-month of stored
+backups, 1 million Class A requests, 2 million Class B requests and 100 GB retrieved. Use the
+same Standard allowance and assume all objects meet the Infrequent Access storage minimum.
+
+| Storage class | Estimated monthly cost before tax |
+| --- | ---: |
+| Standard | $45 at $0.015 per billable GB-month, or $55.50 at $0.0185 |
+| Infrequent Access | $41.90, including $30.10 storage, $9 Class A, $1.80 Class B and $1 retrieval |
+
+Infrequent Access costs less for these assumptions. Use the Standard rate that applies to your
+account once Cloudflare's new pricing takes effect. If retrieval grows, recalculate before
+changing storage class. [Cloudflare R2 pricing and transition dates, checked December 13,
+2026](https://developers.cloudflare.com/r2/pricing/).
+
 Try the same comparison with one of your own tools. If it helped you choose or saved you money, [share a cost check result in a public GitHub issue](https://github.com/fainir/frugal/issues/new?title=Cost+check+result&body=Source%3A+README+cost+check%0A%0AExample+or+category%3A%0AOptions+compared%3A%0AChoice+and+monthly+cost+estimate%3A%0ADid+you+make+the+change%2C+and+what+did+you+actually+save%3F+%28optional%29%0A%0AShare+only+details+you+are+comfortable+making+public.) with the options, the choice and any actual savings you can confirm.
+
+For a second check on another day, add your new usage assumptions and choice to your first
+report. A cost estimate helps compare the options. Actual savings come from what you paid.
 
 ## The problem
 

@@ -1,6 +1,6 @@
 # Treza plugin
 
-Make AI videos from your coding agent. This plugin connects Cursor, Codex, Gemini CLI, Claude Code, and any client that supports [Agent Plugins](https://agent-plugins.org) or MCP to Treza, so your agent can make a clip from a description, finish media you already have, and build video pipelines that render and post to YouTube and TikTok on a schedule.
+Make AI videos from your coding agent. This plugin connects Cursor (now Grok Build), Codex, Gemini CLI, Claude Code, and any client that supports [Agent Plugins](https://agent-plugins.org) or MCP to Treza, so your agent can make a clip from a description, finish media you already have, and build video pipelines that render and post to YouTube and TikTok on a schedule.
 
 - Server: `https://www.trezalabs.com/api/mcp` (Streamable HTTP, OAuth with dynamic client registration)
 - Setup for each app: https://www.trezalabs.com/integrations
@@ -17,7 +17,7 @@ These clips were made with [Treza](https://www.trezalabs.com), and the [integrat
 
 The first connection signs you in to Treza with Google and creates your account. There is no key to paste.
 
-**Cursor.** [Add to Cursor](https://www.trezalabs.com/integrations/cursor), or put this in `~/.cursor/mcp.json` (or `.cursor/mcp.json` in a project) and restart Cursor:
+**Cursor and Grok Build.** [Add to Cursor](https://www.trezalabs.com/integrations/cursor), or put this in `~/.cursor/mcp.json` (or `.cursor/mcp.json` in a project) and restart the app. Cursor was renamed Grok Build on November 30, 2026, and Grok Build reads the same files ([steps](https://www.trezalabs.com/integrations/grok)):
 
 ```json
 {
@@ -100,6 +100,7 @@ claude mcp add --transport http --scope user treza https://www.trezalabs.com/api
 | File | Purpose |
 |---|---|
 | `plugin.json` | Agent Plugins manifest |
+| `.grok-plugin/plugin.json` | Grok Build plugin manifest: the same server and skill, with the logo |
 | `.cursor-plugin/plugin.json` | Cursor plugin manifest: the same server and skill, with the logo |
 | `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json` | Claude Code plugin and the one-plugin marketplace it installs from |
 | `mcp.json` | Declares the remote Treza MCP server for plugin-aware clients |

@@ -4,9 +4,8 @@
 
 ## Candor tools are missing
 
-If no Candor tools are available in this session, send the person (or
-yourself, if you can install things) to `https://candor.money/START.md`. It
-has the connection details and package for every supported agent.
+If no Candor tools are available in this session, direct the person to
+`https://candor.money/START.md` so they can connect Candor in their client.
 
 ## The opening asks for an account step
 

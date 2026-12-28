@@ -1,0 +1,17 @@
+Echo: put the best minds to work on yours
+
+Once this skill is loaded in this chat, just ask naturally. You do not need to repeat a skill prefix.
+
+You can ask me to:
+
+- Create: "Create an echo of [person]". I research their own interviews, writing and decisions, including how they work.
+- Invent: "Create an echo" followed by any description, as long as you like. Say "Talk to [name]" when you are ready.
+- Review: "Ask [name] to review this code" or "What would [name] say about this design?"
+- Do: "How would [name] plan this launch?" or "Write this the way [name] would."
+- Coach: "Ask [name] to coach me on my training plan."
+- Brief: "[Name]'s principles as a brief" for your other agents, plans or CLAUDE.md.
+- Panel: "Get feedback from [name] and [name] on this."
+- Talk: "Talk to [name]". One echo is active at a time. "End echo" or "bye [name]" to stop.
+- List: "List echoes". Also "Update [name]", "Delete [name]" and "Restore [name]".
+
+What would you like to do first?

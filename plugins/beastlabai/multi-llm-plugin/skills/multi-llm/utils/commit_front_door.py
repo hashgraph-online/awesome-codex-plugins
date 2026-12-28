@@ -1622,6 +1622,17 @@ def _prepare(mode: str, argv: List[str], *, util: bool, door: str) -> Prepared:
 
     stage: Optional[Path] = None
     try:
+        if mode == "apply-commit-fixes":
+            # The apply bridge is heavy; help and review-only entry keep it lazy.
+            from . import native_write_lease, write_phase_bridge
+
+            problem = native_write_lease.refusal(out / "apply-fixes")
+            problem = problem or write_phase_bridge.batch_layout_refusal(
+                out / "apply-fixes", batching_enabled=not bool(typed.flag("no_batch")),
+                fresh=bool(typed.flag("fresh")) and not bool(typed.flag("resume")),
+            )
+            if problem:
+                raise _stop(problem, _EXIT_NEEDS_HUMAN)
         # -- step 5: write (or stage) the brief ------------------------------
         dropped_line: Optional[str] = None
         for attempt in range(2):

@@ -1,0 +1,49 @@
+{
+  "name": "mylastwill",
+  "version": "1.1.0",
+  "description": "Zero-auth Streamable HTTP MCP server for MyLastWill.org (mylastwill v1.1.0, 15 live tools, operated by 501(c)(3) nonprofit Systemic Altruism Foundation): draft U.S. wills, codicils, and charitable bequest wording; look up IRS 501(c)(3) EINs; check 50-state will signing, intestacy, and probate thresholds; audit shadow-estate beneficiary conflicts; and model estate taxes and IRA charitable tax efficiency.",
+  "author": {
+    "name": "MyLastWill",
+    "email": "hello@mylastwill.org",
+    "url": "https://mylastwill.org"
+  },
+  "homepage": "https://mylastwill.org/agents/",
+  "repository": "https://github.com/FlicLabs/mylastwill-mcp",
+  "license": "MIT",
+  "keywords": [
+    "mcp",
+    "mcp-server",
+    "estate-planning",
+    "wills",
+    "nonprofit",
+    "charity",
+    "probate",
+    "legal-tech",
+    "tax",
+    "streamable-http"
+  ],
+  "interface": {
+    "displayName": "MyLastWill",
+    "shortDescription": "Free nonprofit U.S. wills, codicils, charity EIN & state rules",
+    "longDescription": "Zero-auth Streamable HTTP MCP server for MyLastWill.org (mylastwill v1.1.0, 15 live tools, operated by 501(c)(3) nonprofit Systemic Altruism Foundation): draft U.S. wills, codicils, and charitable bequest wording; look up IRS 501(c)(3) EINs; check 50-state will signing, intestacy, and probate thresholds; audit shadow-estate beneficiary conflicts; and model estate taxes and IRA charitable tax efficiency.",
+    "developerName": "MyLastWill",
+    "category": "Productivity",
+    "capabilities": [
+      "Interactive"
+    ],
+    "websiteURL": "https://mylastwill.org/agents/",
+    "supportURL": "https://mylastwill.org/agents/",
+    "privacyPolicyURL": "https://mylastwill.org/privacy",
+    "defaultPrompt": [
+      "Look up California witness, notarization, and self-proving affidavit requirements for a valid will.",
+      "Audit potential shadow-estate conflicts between a written will, joint accounts, and IRA beneficiaries.",
+      "Look up a U.S. 501(c)(3) charity's legal name and EIN and compare IRA vs. will charitable tax efficiency."
+    ],
+    "composerIcon": "./assets/icon.svg",
+    "logo": "./assets/icon.svg",
+    "screenshots": [],
+    "brandColor": "#1D4ED8"
+  },
+  "skills": "./skills/",
+  "mcpServers": "./mcp.json"
+}

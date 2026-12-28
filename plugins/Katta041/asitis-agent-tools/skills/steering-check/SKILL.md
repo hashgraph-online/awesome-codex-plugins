@@ -9,7 +9,7 @@ The `asitis` MCP server only reads. Pick the tool that answers the question, cal
 | The user asks | Call |
 | --- | --- |
 | Lint, review, or "is anything wrong" | `lint_steering` (pass `path` for one file, leave it out for the whole project) |
-| Why an agent ignores a file, or what loads in a folder | `load_plan` (pass `cwd` for a subfolder, `tool` for one agent: codex, claude-code, gemini-cli, cursor or copilot) |
+| Why an agent ignores a file, or what loads in a folder | `load_plan` (pass `cwd` for a subfolder, `tool` for one agent: codex, claude-code, gemini-cli, cursor, copilot or kiro) |
 | How many tokens the files cost | `context_budget` |
 | Fix the mechanical problems | `suggest_fixes`, then show the diff and ask before changing anything |
 

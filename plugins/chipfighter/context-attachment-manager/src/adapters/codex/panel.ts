@@ -10,6 +10,7 @@ import { readRequestStats, type RequestStats } from "../../core/request-stats.ts
 import { writeSelection } from "../../core/selection.ts";
 import { askedIn, changedSelection, imageUrl, joinTurns, offKeys, panelStateOf, piece, sendInfo, type ChildInfo, type PanelState, type SelectionChange } from "../../panel/panel-state.ts";
 import { readChildren } from "./children.ts";
+import { canonicalSelection } from "./recalled.ts";
 import { effectiveSelection } from "./selection.ts";
 import { buildIndex, imageData, readThreadHistory, sessionMetaOf, type ThreadIndex } from "./thread-index.ts";
 import { threadTitle } from "./thread-names.ts";
@@ -55,7 +56,8 @@ export function codexTurnTexts(history: Record_[]): Record<string, string> {
 
 // `unchecked`: the keys whose box is not ticked (v0.3: with automatic selection on, every image not pinned).
 export function panelState(threadId: string, history: Record_[], index: ThreadIndex, unchecked: Set<string>, stats: RequestStats | null, title: string | null = null, auto = false): PanelState {
-  return panelStateOf(threadId, index, unchecked, stats, title, auto, requestedIds(history), history.length > 0, codexTurnTexts(history));
+  const requested = new Set(requestedIds(history).map(id => index.aliases?.get(id)?.id ?? id));
+  return panelStateOf(threadId, index, unchecked, stats, title, auto, [...requested], history.length > 0, codexTurnTexts(history));
 }
 
 // v0.7: oldest first, as the engine first saw each one.
@@ -87,7 +89,7 @@ function load(threadId: string, options: PanelOptions) {
   const root = options.dataRoot ?? dataDir();
   const { history, missing } = historyOf(threadId, options.sessionsDir);
   const index = buildIndex(threadId, history);
-  const selection = effectiveSelection(threadId, options.sessionsDir, selectionDirOf(root));
+  const selection = canonicalSelection(index, effectiveSelection(threadId, options.sessionsDir, selectionDirOf(root)));
   const stats = readRequestStats(threadId, requestStatsDirOf(root));
   const title = threadTitle(options.sessionsDir, threadId, history);
   return { root, history, index, selection, stats, title, historyMissing: missing.length > 0 };
@@ -100,7 +102,10 @@ export function loadPanelState(threadId: string, options: PanelOptions): PanelSt
 
 export function applySelection(threadId: string, change: SelectionChange, options: PanelOptions): PanelState {
   const { root, history, index, selection, stats, title, historyMissing } = load(threadId, options);
-  const next = changedSelection(threadId, index, selection, change);
+  const canonical = (id: string) => index.aliases?.get(id)?.id ?? id;
+  const next = changedSelection(threadId, index, selection, {
+    ...change, check: change.check?.map(canonical), uncheck: change.uncheck?.map(canonical),
+  });
   writeSelection(next, selectionDirOf(root));
   return { ...panelState(threadId, history, index, offKeys(index, next), stats, title, !!next.auto), historyMissing, children: childrenOf(threadId, options) };
 }
@@ -108,7 +113,7 @@ export function applySelection(threadId: string, change: SelectionChange, option
 export function imageFor(threadId: string, id: string, maxSide: number, options: PanelOptions): { id: string; dataUrl: string | null } {
   const { history } = historyOf(threadId, options.sessionsDir);
   const index = buildIndex(threadId, history);
-  const image = index.images.find((candidate) => candidate.id === id);
+  const image = index.aliases?.get(id) ?? index.images.find((candidate) => candidate.id === id);
   if (!image) throw new Error(`${id} is not an image of this thread`);
   const items = history.filter((record) => record.type === "response_item").map((record) => record.payload);
   return { id, dataUrl: imageUrl(image, imageData(items, image), maxSide) };

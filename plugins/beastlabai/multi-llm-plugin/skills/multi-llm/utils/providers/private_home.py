@@ -55,6 +55,10 @@ def _token(value: object, default: str) -> str:
 #: The name field of an owner whose start time or PID namespace is unknown.
 _UNKNOWN = "unknown"
 
+# A daemon can outlive the owner: neither atexit nor an orphan sweep proves it stopped.
+_RETAINED = ".multi-llm-cleanup-unconfirmed"
+_DAEMON = ".multi-llm-daemon-may-run"
+
 #: The PID namespace field where the platform has none: every process shares
 #: one pid space. Only off Linux; there a missing namespace is :data:`_UNKNOWN`.
 _NO_NAMESPACES = "na"
@@ -187,6 +191,7 @@ class PrivateHomes:
         self.prefix = prefix
         self._lock = threading.Lock()
         self._dirs: List[str] = []
+        self._retained: set[str] = set()
         self._pid = os.getpid()
         self._atexit_registered = False
         self._swept_pid: Optional[int] = None
@@ -200,6 +205,7 @@ class PrivateHomes:
         starts with an empty list: its parent's directories are not its own."""
         if self._pid != os.getpid():
             self._dirs, self._pid = [], os.getpid()
+            self._retained.clear()
         return self._dirs
 
     def create(self) -> str:
@@ -237,6 +243,80 @@ class PrivateHomes:
         with self._lock:
             return tuple(self._owned())
 
+    def arm_daemon(self, path: str) -> None:
+        """Persist the cleanup obligation before a daemon-capable CLI can start."""
+        with self._lock:
+            if path not in self._owned():
+                raise ValueError("cannot arm an unowned private home")
+            fd = os.open(os.path.join(path, _DAEMON),
+                         os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+            try:
+                os.fsync(fd)
+            finally:
+                os.close(fd)
+
+    def retain(self, path: str, reason: str) -> None:
+        """Keep a daemon's recovery files until its adapter confirms cleanup.
+
+        The durable marker survives owner exit; orphan sweeping must not mistake
+        a dead client owner for a stopped independent daemon.
+        """
+        with self._lock:
+            if path not in self._owned():
+                raise ValueError("cannot retain an unowned private home")
+            self._retained.add(path)
+            marker = os.path.join(path, _RETAINED)
+            fd = os.open(marker, os.O_WRONLY | os.O_CREAT | os.O_TRUNC
+                         | getattr(os, "O_NOFOLLOW", 0), 0o600)
+            with os.fdopen(fd, "w", encoding="utf-8") as handle:
+                handle.write(reason + "\n")
+
+    def retained_dirs(self) -> Tuple[str, ...]:
+        """Marked daemon roots in this namespace, even while their client owner lives."""
+        base = tempfile.gettempdir()
+        with self._lock:
+            self._retained = {path for path in self._retained if os.path.lexists(path)}
+            found = set(self._retained)
+        for name in os.listdir(base):
+            match = self._name.fullmatch(name)
+            if not match:
+                continue
+            path = os.path.join(base, name)
+            try:
+                info = os.lstat(path)
+                if not stat.S_ISDIR(info.st_mode) or (os.name != "nt" and info.st_mode & 0o077):
+                    continue
+                if hasattr(os, "getuid") and info.st_uid != os.getuid():
+                    continue
+                marked = os.path.lexists(os.path.join(path, _RETAINED))
+                abandoned = (os.path.lexists(os.path.join(path, _DAEMON))
+                             and _owner_verdict(int(match.group(1)), match.group(2), match.group(3))
+                             == process_control.DEAD)
+                if not marked and not abandoned:
+                    continue
+                here = _namespace_token(process_control.pid_namespace())
+                if here == _UNKNOWN or match.group(3) != here:
+                    raise RuntimeError(f"retained daemon has another or unknown PID namespace: {path}")
+                found.add(path)
+            except OSError:
+                continue
+        return tuple(found)
+
+    def confirm_cleanup(self, path: str) -> None:
+        """Release a retained root after the adapter confirmed its daemon stopped."""
+        if path not in self.isolated_home_dirs() and path not in self.retained_dirs():
+            return
+        for marker in (_RETAINED, _DAEMON):
+            try:
+                os.unlink(os.path.join(path, marker))
+            except FileNotFoundError:
+                pass
+        with self._lock:
+            self._retained.discard(path)
+            if path not in self._owned():
+                self._owned().append(path)
+        self.release(path)
+
     def release(self, path: str) -> None:
         """Remove one root this process created, now. Never raises.
 
@@ -245,7 +325,8 @@ class PrivateHomes:
         """
         with self._lock:
             owned = self._owned()
-            if path not in owned:
+            if (path not in owned or path in self._retained
+                    or any(os.path.lexists(os.path.join(path, marker)) for marker in (_RETAINED, _DAEMON))):
                 return
             owned.remove(path)
         shutil.rmtree(path, ignore_errors=True)
@@ -262,9 +343,8 @@ class PrivateHomes:
         """
         with self._lock:
             paths = list(self._owned())
-            self._dirs = []
         for path in paths:
-            shutil.rmtree(path, ignore_errors=True)
+            self.release(path)
 
     def sweep_orphans(self, base: Optional[str] = None) -> List[str]:
         """Remove this adapter's roots under *base* whose owner is dead.
@@ -298,7 +378,8 @@ class PrivateHomes:
                 verdict = _owner_verdict(int(match.group(1)), match.group(2), match.group(3))
             except Exception:  # noqa: BLE001 - an unreadable owner keeps its root
                 continue
-            if verdict != process_control.DEAD:
+            if (verdict != process_control.DEAD
+                    or any(os.path.lexists(os.path.join(path, marker)) for marker in (_RETAINED, _DAEMON))):
                 continue
             shutil.rmtree(path, ignore_errors=True)
             if not os.path.lexists(path):
@@ -309,3 +390,4 @@ class PrivateHomes:
         """Forget the tracked roots without removing anything (tests)."""
         with self._lock:
             self._dirs = []
+            self._retained.clear()

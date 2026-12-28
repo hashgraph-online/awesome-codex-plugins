@@ -90,7 +90,10 @@ def _version_below(version: str, minimum: str) -> bool:
 
 #: How long one version or help probe may take, matching §2.1's probe
 #: containment. A gate that hangs is worse than a gate that declines.
-GATE_PROBE_TIMEOUT_S = 5
+# Windows npm shims may start cmd, node and another interpreter. Under load
+# their startup can consume the old five-second probe budget before help runs.
+# Keep the read bounded and fail closed; this does not retry an inference call.
+GATE_PROBE_TIMEOUT_S = 15 if sys.platform == "win32" else 5
 
 #: The gate's verdict words. ``VERSION_TOO_LOW`` is spelled from the availability
 #: vocabulary rather than re-typed, so the refusal, the report and cursor's
@@ -412,12 +415,25 @@ def read_help_tokens(
             text = f"{completed.stdout or ''}\n{completed.stderr or ''}"
             if text.strip():
                 tokens = frozenset(_FLAG_TOKEN_RE.findall(text))
-    except Exception:  # noqa: BLE001 - see the failure posture above
+    except Exception as exc:  # noqa: BLE001 - see the failure posture above
+        _warn_probe_failure(binary, help_argv, exc)
         tokens = frozenset()
 
     with _HELP_TOKENS_LOCK:
         _HELP_TOKENS.setdefault(key, tokens)
         return _HELP_TOKENS[key]
+
+
+def _warn_probe_failure(binary: str, argv: Tuple[str, ...], exc: Exception) -> None:
+    # Do not print exception text or captured output: a probe can echo config
+    # or credentials. Distinguish an unreadable probe from absent help flags.
+    reason = (f"timed out after {GATE_PROBE_TIMEOUT_S}s"
+              if isinstance(exc, subprocess.TimeoutExpired) else type(exc).__name__)
+    warn_gate_once(
+        ("probe-failed", binary, argv),
+        f"WARNING: CLI capability probe {binary!r} {argv!r} {reason}; "
+        "capabilities remain unconfirmed.",
+    )
 
 
 #: One version read per (resolved binary, version argv) per process, for a gate
@@ -466,7 +482,8 @@ def read_cli_version(
             parsed = parse(completed.stdout or "", completed.stderr or "")
             if parsed and parsed != "unknown":
                 version = str(parsed)
-    except Exception:  # noqa: BLE001 - see read_help_tokens' failure posture
+    except Exception as exc:  # noqa: BLE001 - see read_help_tokens' failure posture
+        _warn_probe_failure(binary, version_argv, exc)
         version = ""
 
     with _CLI_VERSIONS_LOCK:

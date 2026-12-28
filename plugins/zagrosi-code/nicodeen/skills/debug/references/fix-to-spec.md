@@ -44,8 +44,10 @@ none.
 
 1. Write a regression check that fails for this cause, and capture it failing:
    `debug-record --evidence "{what it shows}" -- {check}`. A symptom whose
-   reproduction is the check already holds its red run. When a section owns
-   the check, also save `implement-progress --stage red`.
+   reproduction is the check already holds its red run. When a section of an
+   ordinary plan owns the check, activate it with `implement-setup --section`,
+   then capture it failing with `implement-verify --section`; a state-first
+   plan saves `implement-progress --stage red`.
 2. Fix at the source.
 3. Unless the check is the reproduction, capture the reproduction again after
    the last change, so it runs on the tree the check will see:

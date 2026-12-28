@@ -1,20 +1,22 @@
 # Start on Codex
 
 Approvals are per launch, and unattended execution and sandbox scope are two separate choices. A
-shift runs unattended under `-a never`; a contract that does not commit needs only
-`-s workspace-write`, because ticks alone finish a night. Under Codex's `workspace-write` sandbox
-`.git` is protected, so a contract that commits cannot run under it and is started
-`codex -a never -s danger-full-access`. The guards remain the fence either way. For a scheduled
-start the same grant travels in the generator's agent string: `--agent 'codex exec -s danger-full-access'`
-on POSIX, `-Agent 'codex exec -s danger-full-access'` on native Windows.
+shift runs unattended under `-a never`. Codex's `workspace-write` sandbox protects `.git`, so a
+contract that commits runs under it with `--add-dir .git`, which makes the project's git folder
+writable too; anything outside the project, the network included, is refused. `-s
+danger-full-access` lifts the sandbox. The guards remain the fence either way. A scheduled start
+runs `codex exec -s workspace-write -c approval_policy=never --add-dir .git`, or
+`codex exec -s danger-full-access` with `schedule.codexAccess` set to `full` in rules.json or
+`ns schedule --access full`.
 
 A live conversation is handed back with `codex resume <id>`. Codex SessionEnd (reason `other`) is
 pause-recovery: closing, archiving, or an idle unload stands the watchman down and Start re-arms;
-the punch list stays. A crash that never fires SessionEnd still revives, but only when
-`$NS/run/.shift-session` holds a resumable session id — a UUID or a long hex token. ChatGPT
-thread/conversation handles, rollout paths and other non-resumable identities are refused: the
-watchman stands down rather than starting an unrelated conversation. A missing id still falls back
-to a fresh session whose handover is the punch list.
+the punch list stays. A crash that never fires SessionEnd still revives. A resumable id — a UUID
+or a long hex token — is passed to `codex exec resume`. A missing id, and a recorded identity that
+cannot be resumed (a ChatGPT thread handle, a rollout path, or anything else that is not that
+shape), starts a fresh session on the same punch list. The shift log says that session is new.
+The unusable id is never passed to `codex exec resume`, and a conversation that is still live is
+left alone.
 
 The plan room closes on the owner's typed `$nightshift:plan-exit` or `$nightshift:start` (the `/`
 spelling works too) as the first word of a message. Codex's `UserPromptSubmit` carries the prompt

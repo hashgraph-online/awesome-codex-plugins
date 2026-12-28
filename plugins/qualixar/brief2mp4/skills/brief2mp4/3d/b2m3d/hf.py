@@ -20,7 +20,7 @@ THREE_ADDONS = ["loaders/GLTFLoader.js", "loaders/HDRLoader.js", "libs/meshopt_d
 
 SHOT_KEYS = {"name", "duration", "fps", "width", "height", "physics", "models", "camera", "ground",
              "lights", "tonemapping", "exposure", "envIntensity", "envRotation", "hdri", "bloom",
-             "bounds", "background", "accent", "font", "titles"}
+             "msaa", "bounds", "background", "accent", "font", "titles"}
 MODEL_KEYS = {"src", "position", "rotation", "scale", "track", "trackStart", "spin", "spinOffset",
               "float", "reveal", "explode"}
 TITLE_KEYS = {"text", "kicker", "sub", "start", "duration", "size", "position"}

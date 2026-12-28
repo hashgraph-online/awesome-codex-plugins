@@ -61,7 +61,6 @@ bkt mcp serve [flags]
   # Serve a specific named context
   bkt mcp serve --context work-dc
 ```
-
 ## MCP tool registry
 
 The read-only v1 server registers eight Bitbucket read tools plus `bkt_get_context`.

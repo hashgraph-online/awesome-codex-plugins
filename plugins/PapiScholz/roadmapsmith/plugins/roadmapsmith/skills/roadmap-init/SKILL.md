@@ -1,17 +1,21 @@
 ---
 name: roadmap-init
-description: Create a fresh ROADMAP.md by scanning the repo and asking the user 3 minimal questions. Groups tasks by phase and code area. Never overwrites an existing ROADMAP.md.
+description: Use when the user asks to create or initialize a ROADMAP.md for a repo that does not have one ("/roadmap-init", "create a roadmap", "hazme un roadmap", "creá un roadmap para este repo"). Scans the repo, asks 5 short questions in one turn, groups tasks by phase and code area. Never overwrites an existing ROADMAP.md; if one exists, use roadmap-update instead.
 ---
 
 # roadmap-init
 
-**Trigger:** user types `/roadmap-init` or dice "hazme un roadmap", "create a roadmap", equivalente.
+**Trigger:** user types `/roadmap-init` or dice "hazme un roadmap", "create a roadmap", equivalente. Solo para repos sin ROADMAP.md.
 
 Este skill es hermano de `roadmap-update`. Ambos comparten las mismas invariantes al final.
 
 ## Procedimiento
 
-### 1. Pre-scan del repo
+### 1. Chequear si ya existe ROADMAP.md (ANTES de preguntar nada)
+
+Si ya existe `ROADMAP.md` en el root, decirle al user "ya hay un ROADMAP.md, usá `/roadmap-update`" y PARAR. No hacer preguntas ni scan.
+
+### 2. Pre-scan del repo
 
 Read (best-effort, no bloquear en missing files):
 - `README.md` (repo root) para contexto
@@ -36,24 +40,24 @@ Construir un mapa mental:
 - Áreas del código (de la estructura de directorios: auth/, api/, ui/, etc.)
 - Señales de pending work (TODOs, features parciales)
 
-### 2. Preguntar al user (UN SOLO TURNO, 3+2 preguntas)
+### 3. Preguntar al user (UN SOLO TURNO, 5 preguntas)
 
 Preguntar TODO en un solo mensaje. NO hacer preguntas de a una:
 
 ```
-Antes de generar el ROADMAP.md, tres cosas:
+Antes de generar el ROADMAP.md, cinco cosas. Tres sobre el proyecto:
 
 1. Nombre del proyecto (default: <name inferido>):
 2. Qué problema resuelve (una frase):
 3. Usuario primario (ej: "solo dev", "equipo interno", "usuarios finales"; default: "solo dev"):
 
-Y dos decisiones de formato:
+Y dos de formato:
 
 4. Metadata mode:
    - "rica" — cada task incluye owner + evidence + fecha inline en HTML comments
    - "lite" — solo `[ ] [P0] Task text`, sin metadata
 
-5. (v1.3, opcional) Project type — el auto-detect infirió "<type detectado>". Si es incorrecto, forzá el tipo:
+5. Project type (podés dejar "auto") — el auto-detect infirió "<type detectado>". Si es incorrecto, forzá el tipo:
    - "cli"           — Node.js / Python / Rust CLI tool
    - "skill-plugin"  — Claude Code / Codex skill o plugin (SKILL.md + plugin.json)
    - "web"           — Next.js / Vite / React / Vue frontend
@@ -61,23 +65,21 @@ Y dos decisiones de formato:
    - "monorepo"      — pnpm / npm workspaces
    - "auto"          — dejar que el skill infiera (default)
 
-Cuál preferís? (respondé con los 4-5 valores separados por líneas)
+Cuál preferís? (respondé con los 5 valores separados por líneas; en la 5 alcanza con "auto")
 ```
 
 Esperar respuesta. NO PROCEDER hasta que el user responda.
 
-Si el user responde algo distinto a "auto" en la pregunta 5, usar ese type en Step 4. El override humano gana sobre el auto-detect.
+Si el user responde algo distinto a "auto" en la pregunta 5, usar ese type en Step 5. El override humano gana sobre el auto-detect.
 
-### 3. Decidir ubicación del ROADMAP.md
+### 4. Decidir ubicación del ROADMAP.md
 
 Default: `./ROADMAP.md` (repo root).
 
 Si ya existe algún roadmap-like file (`docs/roadmap.md`, `TODO.md`), PREGUNTAR:
 "Detecté `<archivo existente>`. ¿Escribo un ROADMAP.md nuevo en el root, o rescribo `<archivo existente>`?"
 
-Si el user tenía un `ROADMAP.md` ya (contradice el trigger), redirigir a `/roadmap-update` y parar.
-
-### 4. Generar contenido
+### 5. Generar contenido
 
 Estructura (hybrid grouping: fases + áreas):
 
@@ -139,7 +141,7 @@ Estructura (hybrid grouping: fases + áreas):
 - P1: growth, features parciales, docs importantes
 - P2: polish, nice-to-have
 
-### 5. Escribir y reportar
+### 6. Escribir y reportar
 
 Write ROADMAP.md via Write tool.
 
@@ -165,8 +167,8 @@ NEXT:
 
 ## Invariantes (jamás violar)
 
-- **NUNCA** crear ROADMAP.md sin haber hecho las 3+2 preguntas al user primero.
-- **NUNCA** sobreescribir un ROADMAP.md existente. Si existe, redirigir a `/roadmap-update`.
+- **NUNCA** crear ROADMAP.md sin haber hecho las 5 preguntas al user primero.
+- **NUNCA** sobreescribir un ROADMAP.md existente. Si existe, redirigir a `/roadmap-update` (Step 1).
 - **NUNCA** inventar tasks que no tengan base clara en el repo scan o en las respuestas del user.
 - **NUNCA** exceder 15 tasks en la generación inicial. Menos es más — el user va a agregar más con `/roadmap-update` u otras interacciones.
 - **NUNCA** generar tasks genéricas por lenguaje ("Add automated test harness for Shell", "Document north star for JavaScript") — ese es el bug clásico del generator pre-v1.0. Si no hay signal específico del repo, no generar la task.

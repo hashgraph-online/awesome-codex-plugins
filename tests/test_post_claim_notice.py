@@ -277,26 +277,67 @@ class NoticeEvidenceTests(unittest.TestCase):
             with self.assertRaises(MODULE.GitHubCommentsFetchError):
                 MODULE.has_existing_claim_comment()
 
-    def test_notice_is_one_paragraph_after_the_marker_with_attributed_repository_links(self):
+    def test_notice_includes_marker_attributed_links_and_free_benefits(self):
         body = MODULE.build_comment_body("owner", ["owner/second", "owner/first"])
-        marker, notice = body.split("\n", 1)
+        marker, _notice = body.split("\n", 1)
         self.assertEqual(marker, MODULE.MARKER)
-        self.assertNotIn("\n", notice)
         self.assertNotIn("\\n", body)
         self.assertIn("@owner", body)
         self.assertIn("Claim your plugin", body)
         self.assertIn("Continue with GitHub", body)
-        links = re.findall(r"https://hol.org/guard/plugins\?[^)]+", body)
+        self.assertIn("30-second GitHub ownership verification", body)
+        self.assertIn("verified badge", body)
+        self.assertIn("One-click Verified README badge PR", body)
+        self.assertIn("pipx install hol-guard", body)
+        self.assertIn("7-day free HOL Guard Pro contributor perk", body)
+        for forbidden in ("HOL Blue", "HOL Gold", "Priority Review"):
+            self.assertNotIn(forbidden, body)
+        links = re.findall(r"https://hol\.org/guard/plugins\?[^)]+", body)
         queries = [parse_qs(urlparse(link).query) for link in links]
         self.assertEqual([q["claim"][0] for q in queries], ["owner/first", "owner/second"])
+        self.assertTrue(all(q["utm_source"] == ["github"] for q in queries))
+        self.assertTrue(all(q["utm_medium"] == ["pr_comment"] for q in queries))
         self.assertTrue(all(q["utm_campaign"] == ["plugin_claim"] for q in queries))
+        self.assertTrue(all(q["utm_content"] == ["codex_merge_notice"] for q in queries))
         self.assertNotIn("is now listed", body)
+
+    def test_single_repo_notice_embeds_url_encoded_claim_link(self):
+        body = MODULE.build_comment_body("acme", ["acme/my-plugin"])
+        expected_url = (
+            "https://hol.org/guard/plugins?"
+            "claim=acme%2Fmy-plugin&utm_source=github&utm_medium=pr_comment"
+            "&utm_campaign=plugin_claim&utm_content=codex_merge_notice"
+        )
+        self.assertIn(f"[Claim your plugin `acme/my-plugin`]({expected_url})", body)
+        self.assertIn("30-second GitHub ownership verification", body)
+        self.assertIn("One-click Verified README badge PR", body)
+        self.assertIn("pipx install hol-guard", body)
+        self.assertIn("7-day free HOL Guard Pro contributor perk", body)
 
     def test_already_verified_notice_retains_dashboard_link(self):
         body = MODULE.build_comment_body("author")
-        self.assertIn("[Open your plugin dashboard]", body)
+        self.assertIn("[Open your plugin dashboard](https://hol.org/guard/plugins)", body)
         self.assertIn("already verified", body)
+        self.assertIn("Verified README badge PR", body)
+        self.assertIn("pipx install hol-guard", body)
+        self.assertIn("7-day free HOL Guard Pro contributor perk", body)
         self.assertNotIn("?claim=", body)
+        for forbidden in ("HOL Blue", "HOL Gold", "Priority Review"):
+            self.assertNotIn(forbidden, body)
+
+    def test_claim_link_url_encodes_owner_and_repo(self):
+        url = MODULE.claim_link("Owner_Org/My.Plugin-1")
+        self.assertEqual(
+            url,
+            "https://hol.org/guard/plugins?"
+            "claim=Owner_Org%2FMy.Plugin-1&utm_source=github&utm_medium=pr_comment"
+            "&utm_campaign=plugin_claim&utm_content=codex_merge_notice",
+        )
+        self.assertIn("claim=Owner_Org%2FMy.Plugin-1", url)
+        self.assertNotIn("claim=Owner_Org/", url)
+
+    def test_registry_api_defaults_to_modern_hol_api(self):
+        self.assertEqual(MODULE.REGISTRY_API, "https://hol.org/api/v1")
 
     def test_diff_ignores_moved_listing_lines(self):
         diff = "\n".join(["+++ b/README.md",
@@ -305,6 +346,19 @@ class NoticeEvidenceTests(unittest.TestCase):
             "+- [New](https://github.com/owner/new) - New"])
         with patch.object(MODULE.subprocess, "run", return_value=CompletedProcess([], 0, stdout=diff)):
             self.assertEqual(MODULE.parse_pr_diff_for_repos(), {"owner/new"})
+
+    def test_diff_extracts_multiple_added_repos_and_skips_own_org(self):
+        diff = "\n".join([
+            "+++ b/README.md",
+            "+- [First](https://github.com/Alice/Plugin-One.git) - First",
+            "+- [Second](https://github.com/bob/plugin_two/) - Second",
+            "+- [Internal](https://github.com/hashgraph-online/internal-plugin) - Internal",
+        ])
+        with patch.object(MODULE.subprocess, "run", return_value=CompletedProcess([], 0, stdout=diff)):
+            self.assertEqual(
+                MODULE.parse_pr_diff_for_repos(),
+                {"alice/plugin-one", "bob/plugin_two"},
+            )
 
 
 class OwnerHandoffTests(unittest.TestCase):
@@ -338,10 +392,10 @@ class OwnerHandoffTests(unittest.TestCase):
         self.assertEqual(query["utm_campaign"], ["agent_handoff"])
         self.assertEqual(query["utm_content"], ["merge_agent"])
 
-    def test_plain_pull_request_keeps_merge_notice_attribution(self):
+    def test_plain_pull_request_keeps_codex_merge_notice_attribution(self):
         query = parse_qs(urlparse(MODULE.claim_link("owner/plugin")).query)
         self.assertEqual(query["utm_campaign"], ["plugin_claim"])
-        self.assertEqual(query["utm_content"], ["merge_notice"])
+        self.assertEqual(query["utm_content"], ["codex_merge_notice"])
 
     def test_agent_markers(self):
         marked = [
@@ -371,6 +425,42 @@ class OwnerHandoffTests(unittest.TestCase):
         lookup.return_value = {"owner/plugin"}
         self.assertEqual(MODULE.main(), 0)
         agent.assert_not_called()
+
+
+class AnnouncementTests(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.path = Path(directory.name) / "announcement.json"
+        self.addCleanup(patch.stopall)
+        patch.object(MODULE, "ANNOUNCEMENT_PATH", self.path).start()
+        self.api = patch.object(MODULE, "api_request", return_value={}).start()
+
+    def sent(self):
+        return self.api.call_args.kwargs["data"]["body"]
+
+    def test_current_announcement_closes_new_and_replaced_notices(self):
+        self.path.write_text('{"until": "2999-01-01T00:00:00Z", "text": " **Event:** join us "}', encoding="utf-8")
+        plain = MODULE.build_comment_body("author", {"owner/plugin"})
+        self.assertTrue(MODULE.post_comment("author", {"owner/plugin"}))
+        self.assertEqual(self.sent(), f"{plain}\n\n**Event:** join us")
+        self.assertTrue(MODULE.update_comment(7, "author", {"owner/plugin"}))
+        self.assertEqual(self.sent(), f"{plain}\n\n**Event:** join us")
+
+    def test_announcement_stops_at_its_end(self):
+        self.path.write_text('{"until": "2027-01-13T19:00:00Z", "text": "Event"}', encoding="utf-8")
+        end = datetime(2027, 1, 13, 19, tzinfo=timezone.utc)
+        self.assertEqual(MODULE.announcement_text(end.replace(hour=18, minute=59)), "Event")
+        self.assertEqual(MODULE.announcement_text(end), "")
+
+    def test_missing_or_broken_announcement_keeps_the_claim_notice(self):
+        plain = MODULE.build_comment_body("author", {"owner/plugin"})
+        for content in (None, "", "[]", '{"text": "Event"}', '{"until": "soon", "text": "Event"}', '{"until": "2999-01-01T00:00:00Z", "text": 1}'):
+            with self.subTest(content=content):
+                if content is not None:
+                    self.path.write_text(content, encoding="utf-8")
+                self.assertTrue(MODULE.post_comment("author", {"owner/plugin"}))
+                self.assertEqual(self.sent(), plain)
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
 ---
 name: okdata-baidu
-description: "Public Baidu data through okdata: trending board. 1 endpoints, $0.002 a call. Use when a task needs Baidu data. 通过 okdata 取百度公开数据：热榜。1 个接口，每次 $0.002。"
+description: "Public Baidu data through okdata: index, tieba, get, trending board. 4 endpoints, $0.0025–$0.075 a call. Use when a task needs Baidu data. 通过 okdata 取百度公开数据：index、tieba、get、热榜。4 个接口，每次 $0.0025–$0.075。"
 license: MIT
 ---
 
@@ -8,13 +8,16 @@ license: MIT
 
 > Baidu’s hot search: what China is searching for right now, with heat. (百度：百度热搜：全国网民当下在搜什么，带热度。)
 
-1 endpoints, $0.002 a call. Nothing here needs a Baidu account, cookie or QR login.
+4 endpoints, $0.0025–$0.075 a call. Nothing here needs a Baidu account, cookie or QR login.
 
 ## Which endpoint answers which question
 
 | Question | Endpoint | Needs | Price |
 |---|---|---|---|
-| Baidu hot search (百度热搜): Baidu hot search: the 50 searches rising most across China right now, with rank and heat. | `baidu.trends.list` | nothing | $0.002 per call · about 50 board entries per page |
+| Baidu Index: keyword search index (百度指数关键词搜索指数): A keyword's Baidu search index on one day (China time), for the whole country, a province or a city, and for PC, mobile or both. One day a call; call once per day for a series. An index is Baidu's score, not a count. | `baidu.index.keywords.history` | `keyword`, `date` | $0.075 per call |
+| Baidu Tieba hot list (百度贴吧热议榜): The Baidu Tieba hot discussion list: the forum topics talked about most right now, with rank, heat and link. | `baidu.tieba.trends.list` | nothing | $0.035 per call · about 30 board entries per page |
+| Baidu index count for a domain (百度收录量查询): How many pages of a domain Baidu has indexed (百度收录), as Baidu reports it now. For SEO checks on Chinese sites and competitors. | `baidu.get.site_index` | `domain` | $0.005 per call |
+| Baidu hot search (百度热搜): Baidu hot search: the 50 searches rising most across China right now, with rank and heat. | `baidu.trends.list` | nothing | $0.0025 per call · about 50 board entries per page |
 
 ## How to call it
 
@@ -22,17 +25,18 @@ license: MIT
 
 - `find` (free, no key): Describe the data you need in words; get up to five capabilities with what they need, the price and a ready call. It never offers another platform in place of the one asked for.
 - `describe` (free, no key): Read the full contract of one to five capabilities: parameters, links taken, price and the most a call can cost, paging, fields and an example item.
-- `call` (the capability’s price, needs the key): Fetch one page of data as text: the first lines say what it cost, the balance left and how to get the next page. max_price caps a call.
+- `call` (the capability’s price, needs the key): Fetch one page of data as text: the first lines say what it cost, the balance left and how to get the next page.
+- `collect_items` (each page at the capability’s price, needs the key): Page a list for you in one job: each item once, stopped at the number of items or the money you set; download the result as CSV or JSON lines.
 - `read_more` (free, needs the key): Read the rest of an answer that was cut at about 20 KB, or the same result in another view, for 24 hours.
 - `account` (free, no key): Balance and the key’s spending limits, a receipt for one call, usage by day or capability; which capabilities are up, even without a key.
 
-Use `describe` when unsure of a parameter. A `call` looks like this (`baidu.trends.list`, $0.002 per call · about 50 board entries per page):
+Use `describe` when unsure of a parameter. A `call` looks like this (`baidu.tieba.trends.list`, $0.035 per call · about 30 board entries per page):
 
 ```json
 {
   "name": "call",
   "arguments": {
-    "capability": "baidu.trends.list"
+    "capability": "baidu.tieba.trends.list"
   }
 }
 ```
@@ -40,7 +44,7 @@ Use `describe` when unsure of a parameter. A `call` looks like this (`baidu.tren
 **Over HTTP** (no MCP): the path is the endpoint id with dots as slashes under `https://api.okdata.online/v1`, parameters go in the query string and the key comes from `OKDATA_API_KEY`, never from the chat:
 
 ```bash
-curl "https://api.okdata.online/v1/baidu/trends/list" \
+curl "https://api.okdata.online/v1/baidu/tieba/trends/list" \
   -H "Authorization: Bearer $OKDATA_API_KEY"
 ```
 
@@ -58,8 +62,8 @@ Not connected yet? Follow https://okdata.online/agents.md.
 
 ## Task skills that run here
 
-- `okdata-trends`: What is trending right now?
+- `okdata-trending-topics`: What is trending right now?
 
 Every Baidu endpoint with its full contract: https://okdata.online/apis/baidu/?src=skill-okdata-baidu
 
-Generated from okdata catalog f5d16931041d51aa, price book e49cd4acc780f8c6.
+Generated from okdata catalog fdcca9fa405aa33c, price book 5197ac121284f070.

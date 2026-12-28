@@ -154,7 +154,7 @@ For each problem:
 
 ### Differentiation
 
-**Support:** [How to modify for students who struggle — which problems to prioritise, what scaffolds to add back]
+**Support:** [How to modify for learners needing more scaffolding — which problems to prioritise, what scaffolds to add back]
 **Extension:** [How to challenge students who finish quickly — which problems to add]
 
 ### Monitoring Guide
@@ -242,7 +242,7 @@ For each problem:
 
 ### Differentiation
 
-**Support (for students struggling with Problems 1–3):**
+**Support (for learners still building fluency on Problems 1–3):**
 - Provide a method card: "Step 1: Find the percentage. Step 2: Add (increase) or subtract (decrease)."
 - Reduce to Problems 1–5 only. Problems 6+ require secure forward application before attempting reverse problems.
 - Pair with a worked example for Problem 6 (reverse percentage) — chain with Worked Example Fading Designer.
@@ -265,6 +265,6 @@ For each problem:
 
 1. **The problem sequence assumes a single skill focus.** Real exam problems often combine multiple skills (percentage change + reading a graph + interpreting in context). This sequence builds fluency with the core skill; interleaving with other skills should happen in subsequent lessons, not within this initial practice set. Chain with Interleaving Unit Planner for mixed practice in later lessons.
 
-2. **Surface feature variation may confuse students who haven't mastered the basic procedure.** For very low-ability students, too much variation too early can feel overwhelming. For these students, begin with 4–5 near-transfer problems (varying only the numbers) before introducing context variation. The sequence can be compressed by skipping Problems 1–2 for higher-ability groups.
+2. **Surface feature variation may confuse students who haven't mastered the basic procedure.** For novice learners still building initial fluency with the procedure, too much variation too early can feel overwhelming. For these learners, begin with 4–5 near-transfer problems (varying only the numbers) before introducing context variation. The sequence can be compressed by skipping Problems 1–2 for learners who already demonstrate secure fluency.
 
 3. **The monitoring guide requires the teacher to circulate effectively.** Designing good problems is necessary but not sufficient — the teacher must actually observe students working, identify error patterns, and intervene at the right moment. The guide helps direct attention but cannot replace the teacher's professional judgment about when to let students struggle and when to step in.

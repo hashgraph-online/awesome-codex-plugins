@@ -23,7 +23,7 @@ $setup-agent-guard
 The guided flow diagnoses dependencies, runs `check` and `smoke-test`, and asks
 before downloading software. Lifecycle hooks never run an installation on their
 own. Setup proves local dependencies and deterministic behavior; finish the
-harmless live probes in the public [verification guide](https://github.com/JeongJaeSoon/agent-guard/blob/main/docs/verification.md)
+harmless live probes in the public [verification guide](https://github.com/94soon/agent-guard/blob/main/docs/verification.md)
 to establish that the current host route dispatches hooks.
 
 런타임에는 `sh`, `awk`, `git`, `jq`, gitleaks 8.30 이상과 함께 gitleaks 버전
@@ -62,10 +62,10 @@ before enabling it.
 
 ## Documentation and support
 
-- [Installation](https://github.com/JeongJaeSoon/agent-guard/blob/main/docs/installation.md)
-- [Integrations and known limits](https://github.com/JeongJaeSoon/agent-guard/blob/main/docs/integrations.md)
-- [Verification](https://github.com/JeongJaeSoon/agent-guard/blob/main/docs/verification.md)
-- [Configuration](https://github.com/JeongJaeSoon/agent-guard/blob/main/docs/configuration.md)
-- [Operations](https://github.com/JeongJaeSoon/agent-guard/blob/main/docs/operations.md)
+- [Installation](https://github.com/94soon/agent-guard/blob/main/docs/installation.md)
+- [Integrations and known limits](https://github.com/94soon/agent-guard/blob/main/docs/integrations.md)
+- [Verification](https://github.com/94soon/agent-guard/blob/main/docs/verification.md)
+- [Configuration](https://github.com/94soon/agent-guard/blob/main/docs/configuration.md)
+- [Operations](https://github.com/94soon/agent-guard/blob/main/docs/operations.md)
 - [Privacy](PRIVACY.md), [Security](SECURITY.md), [Support](SUPPORT.md), and
   [third-party notices](THIRD_PARTY_NOTICES.md)

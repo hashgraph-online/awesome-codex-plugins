@@ -1,0 +1,57 @@
+# LogBrew
+
+[LogBrew](https://logbrew.co) is an observability platform for developers and AI agents. It collects errors and issues, logs, traces, metrics, and product analytics in one place, with native OpenTelemetry OTLP/HTTP ingestion.
+
+This plugin connects the hosted LogBrew MCP server (`https://logbrew.co/mcp`) and adds 4 skills.
+
+## What this plugin includes
+
+| Skill | What it does | Example prompt |
+| --- | --- | --- |
+| [`debug-production`](skills/debug-production/SKILL.md) | Finds the failing issue, reads the stack trace and first-seen release, pulls related logs and traces, checks user impact, proposes a fix, and confirms that new events stop. | "Why did checkout break after the last deploy?" |
+| [`instrument-app`](skills/instrument-app/SKILL.md) | Detects your framework, installs the matching LogBrew SDK or configures OpenTelemetry OTLP/HTTP export, sets service, environment, and release, sends a test event, and reads it back. | "Add error tracking to this app." |
+| [`product-analytics`](skills/product-analytics/SKILL.md) | Finds traffic sources, measures conversion and drop-off, checks returning cohorts, and backs each number with example sessions, period comparison, and sample size. | "Which campaign brought the most signups?" |
+| [`verify-release`](skills/verify-release/SKILL.md) | Compares issues, error logs, and trace error rate for a new release against the previous release, then recommends go, rollback, or wait. | "Is the latest release safe to keep?" |
+
+## Install and sign in
+
+1. Install the plugin in Antigravity:
+
+```bash
+agy plugin install https://github.com/LogBrewCo/observability/tree/main/plugins/logbrew
+```
+
+2. Enter `/plugin` in Antigravity.
+3. Open `logbrew` under Installed.
+4. Select Sign in.
+5. Approve only the LogBrew projects that your agent needs.
+
+This plugin also works with other AI agents that support MCP (`https://logbrew.co/mcp`) and Agent Skills.
+
+In Claude Code:
+
+```text
+/plugin install logbrew --marketplace LogBrewCo/observability
+```
+
+In any other agent that reads skills:
+
+```bash
+npx skills add LogBrewCo/observability
+```
+
+See the [AI agents guide](https://docs.logbrew.co/guides/ai-agents) for setup steps across clients, the `logbrew` CLI, and OpenTelemetry OTLP/HTTP ingestion.
+
+## Pricing
+
+LogBrew starts with a generous free tier, no card needed: 100,000 errors, 50 GB of logs and actions, 50 GB of app metrics, and 50 million trace spans per month, with 30-day retention and unlimited team members and projects. Every plan includes errors, logs, traces, metrics, product analytics, and the hosted MCP server. See [LogBrew pricing](https://logbrew.co/en/pricing) for Pro, Business, and Enterprise volume tiers.
+
+## Privacy and support
+
+The skills send no telemetry on their own and ask before they make changes. The hosted MCP server reads only the projects that you approve during sign-in, and it changes data only when you grant the `write` scope.
+
+- [Documentation](https://docs.logbrew.co/guides/ai-agents)
+- [Privacy policy](https://logbrew.co/en/privacy-policy)
+- [Terms of service](https://logbrew.co/en/terms)
+- Support email: [support@logbrew.co](mailto:support@logbrew.co)
+- Issue tracker: [LogBrewCo/observability](https://github.com/LogBrewCo/observability/issues)

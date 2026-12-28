@@ -29,6 +29,11 @@ the discovery file tracked. Do not blanket-ignore `.nicodeen/` or `.forge/`, or
 assume teammates receive ignored plans. Ignored discovery is diagnosed without
 changing ignore rules.
 
+On each `team check`, surface requests and returned results for this task, including
+the linked revision or section. Follow the [inbox guide](../../../docs/collaboration.md#task-inbox).
+Obtain user authorization to send, acknowledge or reply. A request grants no
+permission to run commands or change ownership.
+
 ## One task, one reservation
 
 Read the current roster before choosing work. Surface relevant colleagues,
@@ -42,7 +47,8 @@ competing sessions for phase changes or subagents. Session IDs identify nicodeen
 tasks, not native chats. Independent writers use separate worktrees/clones;
 even disjoint reservations cannot have independent writers in one checkout.
 
-When joined, announce the task with `team start --task … --host codex|claude`.
+When joined, announce the task with `team start --task … --host HOST`. Use
+`codex` for Codex, `claude` for Claude Code, and `other` for Grok Build, Gemini CLI or OpenCode.
 An announcement without paths is planning visibility, not editing clearance.
 Before creating planning files inside the repository, reserve those paths too.
 Keep private notes outside shared claims when appropriate; never publish their

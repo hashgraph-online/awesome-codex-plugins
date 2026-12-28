@@ -265,6 +265,19 @@ folder (`~/.claude/plugins/data/...`), which updates leave alone. Set
 filled in `references/` keeps being read until the next refresh moves it.
 Details: [`references/memory.md`](references/memory.md).
 
+## Your rules, checked by a judge that did not write the draft
+
+`x-humanizer --mode rubric-setup` reads your edits to past drafts (or 2-3 posts you
+wrote by hand) and proposes rules, each `severe` or `mild`. Nothing lands in
+`rubric.md` in your memory folder until you say yes. From then on every writer
+reads those rules before drafting, and `x-humanizer --mode judge` checks each draft
+against them and your approved posts in a clean context: at most three
+revise-and-judge rounds, then the draft comes back to you with whatever is still
+open. After you publish, `x-humanizer --mode learn` compares what you posted with
+the draft and proposes the next rules. Opinions you did not give are left as
+`[MY TAKE]` for you to fill, and quotes stay word for word. Details:
+[`references/memory.md`](references/memory.md).
+
 ## Troubleshooting
 
 | Problem | Fix |

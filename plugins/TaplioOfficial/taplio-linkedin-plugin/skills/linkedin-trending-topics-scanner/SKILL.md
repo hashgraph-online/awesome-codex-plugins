@@ -59,7 +59,7 @@ PICK ONE
 
 Once connected, use these tools to ground this skill in real LinkedIn data instead of guessing.
 
-1. Call `get_me` first to read the user's niche, target audience, topics, keywords, language, and positioning from `ai_settings`. This anchors what counts as "their niche" and keeps every angle on-brand.
+1. Call `get_me` first to read the user's niche, target audience, topics, keywords, language, and positioning from the AI context. This anchors what counts as "their niche" and keeps every angle on-brand.
 2. See what is spiking THIS week with `search_inspiration(query="<niche keyword>", max_days_old=7, min_likes=500, lang="<user language>", limit=50)`. Run a FEW of these across the niche's sub-angles (one query per sub-topic from the keywords in step 1) so you catch more than one wave.
 3. Cluster the fresh high-engagement posts into distinct topics. For each topic, give a with-the-wave angle AND an against-the-wave angle, both tied to the user's positioning from step 1, then follow the output format.
 4. Limitation : the MCP has no native "engagement velocity" or "what's trending" ranking. You approximate the trend by filtering on `max_days_old=7` plus `min_likes`, so it reflects what is performing recently in the index, not a real-time velocity feed. If the user wants true breaking-news timing, ask which newsletters, podcasts, or communities they follow.

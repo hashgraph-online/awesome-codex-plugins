@@ -1,0 +1,15 @@
+{
+  "name": "rankbyai-skills",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Open skills for local businesses and AI answers: a citation index lookup, a site check, buyer questions and page drafts. No account, no key.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test",
+    "examples": "node tests/make-examples.mjs"
+  }
+}

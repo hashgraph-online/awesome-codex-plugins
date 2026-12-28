@@ -68,15 +68,9 @@ A key that reaches a single identity is the exception: its calls ran as
 that identity with nothing selected (2026-10-18, even right after
 `clear_selection`), so a call that works doesn't prove a selection.
 
-> **Selection lasts one `execute` block (checked 2026-10-18).** On HTTP the
-> server keeps the identity, marketplace, and region only for the block that
-> sets them; a marketplace set in one block was gone in the next. An earlier
-> build (observed 2026-09-24) shared the selection across sessions instead.
->
-> Either way, **call `set_active_identity` at the top of every `execute`
-> block that touches seller data**, including every write block. Never rely
-> on a selection carried over from an earlier call. Report it to the server
-> operator if you see data that doesn't match the requested seller.
+> **HTTP selections last one `execute` block.** A sole identity is automatic.
+> With several, select the confirmed identity before the marketplace in
+> each seller-data block. Stop if results disagree with the requested seller.
 
 1. `list_identities` takes no arguments. It returns
    `{"result": [{id, label, attributes}]}` in one of two shapes, told apart
@@ -118,8 +112,8 @@ that identity with nothing selected (2026-10-18, even right after
    - Ask which seller unless the user already said. Never pick one
      yourself.
    - For a status question that spans accounts, confirm the scope first.
-2. `set_active_identity({"identity_id": "<id>"})`. Repeat it at the top of
-   each seller-data `execute` block (see the caveat above).
+2. With several identities use `set_active_identity({"identity_id": "<id>"})` in
+   each seller-data `execute` block.
 3. Selecting an identity clears any marketplace or region chosen before it,
    and with none set the region is `na`. So after the identity, in the same
    block, call `set_active_marketplace({"marketplace_id": …})` for the
@@ -151,9 +145,9 @@ that identity with nothing selected (2026-10-18, even right after
    Apps) with the Amazon Fulfillment role, or to reconnect the account
    through the provider that manages their connection, then ask again.
 
-Don't pass `entityId`, a merchant ID, or tokens in operation params. They
-aren't in the schema, and the server may accept and silently ignore them, so
-their presence proves nothing. The active identity decides the seller.
+Use the active identity for the seller. Omit undeclared fields such as
+`entityId`, merchant IDs and tokens. The hosted marketplace participation
+tool rejected undeclared top-level keys on 2026-12-19.
 
 ## Efficient `execute` patterns
 
@@ -175,18 +169,19 @@ Sandbox limits:
 - Output over about 30 KB is truncated, so return summaries.
 - No `asyncio.sleep`, no network, no file I/O. No `dir` or `print` output,
   and `hasattr` answered `False` for an attribute that exists.
-- The stdlib is restricted. `json`, `re`, `math`, `datetime`,
-  `collections`, and `itertools` import; `time`, `statistics`, `csv`,
-  `io`, `gzip`, `base64`, `functools`, and `urllib` don't.
-- `datetime.now()` fails. Get today's date on the host and write it into
-  the code as a literal.
-- `%` formatting and `str.format()` fail; use f-strings. `next()` over a
-  generator expression fails; take `[0]` of a list comprehension.
+- Follow the connected server's `execute` instructions and tool descriptions.
+  In hosted Selling Partner checks on 2026-12-19, `%` formatting,
+  `str.format()`, dictionary union, `datetime.now()` and imports of `time`,
+  `csv`, `base64` and `functools` worked. Imports of `statistics`, `io`,
+  `gzip` and `urllib` failed, as did `next()` on a generator expression.
+  Use a loop for the first match. Resolve business dates in the marketplace's
+  time zone. Keep file access, downloads and waits on the client.
 
 **Write, check, read, and summarize in one block:**
 
 ```python
-await call_tool("set_active_identity", {"identity_id": SELLER_ID})  # every block
+await call_tool("set_active_identity", {"identity_id": IDENTITY_ID})  # when several
+await call_tool("set_active_marketplace", {"marketplace_id": MARKETPLACE_ID})
 P = "fba-inbound_"
 plan = "wf…"
 op = await call_tool(P + "generatePlacementOptions", {"inboundPlanId": plan})
@@ -222,7 +217,8 @@ has_tracking = bool((t.get("spdTrackingDetail") or {}).get("spdTrackingItems")) 
 **Page inside the block:**
 
 ```python
-await call_tool("set_active_identity", {"identity_id": SELLER_ID})
+await call_tool("set_active_identity", {"identity_id": IDENTITY_ID})  # when several
+await call_tool("set_active_marketplace", {"marketplace_id": MARKETPLACE_ID})
 out, token = [], None
 while True:
     args = {"inboundPlanId": plan, "placementOptionId": pl, "pageSize": 20}
@@ -272,7 +268,8 @@ plans takes 1 or 2.
 IDs only.
 
 ```python
-await call_tool("set_active_identity", {"identity_id": SID})
+await call_tool("set_active_identity", {"identity_id": IDENTITY_ID})  # when several
+await call_tool("set_active_marketplace", {"marketplace_id": MARKETPLACE_ID})
 P = "fba-inbound_"
 CUTOFF = "2026-07-26"          # 60 days back, computed on the host
 out = {"shipped_recent": 0, "active_recent_ids": [], "listed_at_least": {}}
@@ -300,7 +297,8 @@ return out
 block. Accumulate the totals on the host.
 
 ```python
-await call_tool("set_active_identity", {"identity_id": SID})
+await call_tool("set_active_identity", {"identity_id": IDENTITY_ID})  # when several
+await call_tool("set_active_marketplace", {"marketplace_id": MARKETPLACE_ID})
 P = "fba-inbound_"
 IDS = ["wf…", "wf…"]           # 20 or fewer per block
 buckets = {"ready_to_ship": 0, "awaiting_decision": 0, "draft": 0, "other": 0, "awd": 0}
@@ -339,7 +337,8 @@ buckets, and at most 25 rows. Say how many matched, and give the cutoff.
 Return units per SKU and a box summary, never raw box records.
 
 ```python
-await call_tool("set_active_identity", {"identity_id": SID})
+await call_tool("set_active_identity", {"identity_id": IDENTITY_ID})  # when several
+await call_tool("set_active_marketplace", {"marketplace_id": MARKETPLACE_ID})
 P = "fba-inbound_"
 PLAN = "wf…"
 SH = "sh…"
