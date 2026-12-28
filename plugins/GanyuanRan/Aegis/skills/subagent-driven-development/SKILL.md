@@ -11,7 +11,7 @@ description: "Use when executing a written implementation plan with independent 
   3. Review stage 1 (spec compliance) → fix gaps → re-review until ✅
   4. Review stage 2 (code quality) → fix issues → re-review until ✅
   5. Coordinator verifies, commits the coherent task, updates checkpoint/drift → next task
-→ All tasks done: final review → verification receipt; branch finishing only when needed.
+→ All tasks done: plan-level checks → final review → verification receipt; branch finishing only when needed.
 
 # Subagent-Driven Development
 
@@ -28,12 +28,14 @@ Use when you have a written implementation plan with mostly independent tasks an
 ## The Process
 
 1. Read plan, extract all tasks with full text, create TodoWrite
-2. Per task: dispatch implementer with task text + baseline refs + checkpoint + non-goals
+2. Per task: dispatch implementer with task text + plan goal and plan-level
+   constraints + baseline refs + checkpoint + non-goals
 3. Implementer completes → dispatch spec compliance reviewer → fix gaps → re-review until ✅
 4. Dispatch code quality reviewer → fix issues → re-review until ✅
 5. Coordinator runs fresh verification, stages only task-owned paths, commits the
    coherent task, reads back Git state, updates checkpoint/drift → next task
-6. All tasks done → final code reviewer → completion verification; use branch
+6. All tasks done → coordinator runs the plan's own Verification and acceptance
+   checks, read from the plan → final code reviewer → completion verification; use branch
    finishing only for a task-created branch/worktree or requested integration
 
 Before the first repo write, the coordinating agent records
@@ -50,6 +52,8 @@ passing full conversation history. Include:
 
 - task
 - goal and stop condition
+- plan goal and plan-level constraints (architecture, compatibility boundary,
+  TDD route, requirements stated outside this task), as text
 - relevant baseline refs and files
 - known facts and unknowns
 - non-goals

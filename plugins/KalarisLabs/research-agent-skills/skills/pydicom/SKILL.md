@@ -403,3 +403,7 @@ identifiers.
 - Outputs are decision support for qualified professionals, not medical advice; never present them as diagnoses or orders.
 - Treat version-specific details here as possibly outdated: confirm them against the official documentation for the installed version.
 - Ask before actions that cost money, consume shared GPUs or cloud quota, touch personal or patient data, or cannot be undone.
+
+## Related skills
+
+- `deidentification-anonymization`: De-identify research data before sharing or analysis - redact direct identifiers from free text (interview transcripts, clinical notes, ope…

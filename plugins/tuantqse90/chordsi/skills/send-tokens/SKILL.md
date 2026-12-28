@@ -70,7 +70,7 @@ Example: `python3 scripts/send_tokens.py base USDC 25 0x71660c4005BA85c37ccec55d
 
 Free to call: the fee dry run, the token lists and the chain directory never use your ChordSI credit. One case is
 billable: a token address that is on neither Chord's list nor its search costs one call to read its decimals from the
-chain index (300 calls a month are free, then $0.006). If the script exits with code 4, show the person the message:
+chain index (10,000 calls a month are free, then $0.0003). If the script exits with code 4, show the person the message:
 their credit is empty or a limit was reached, and chordsi.xyz/me is where they top up.
 
 ## Chord endpoints it calls

@@ -538,7 +538,7 @@ execution checks it again. Wait until `retry_at` or split oversized batches.
 If quota cannot be read, check login and runner compatibility. If a batch
 pauses, let the current wave finish and preview the remaining work again.
 After the user approves that plan replace `--plan-upload` with
-`--approved-plan <plan.digest> --authorize-upload`. Do not re-use consent for
+`--approved-plan <plan.digest> --authorize-upload`. By default do not re-use consent for
 an edited plan or an additional batch. Do not authorize actual model usage or
 formal runs this way. Leave transport recovery to the client.
 
@@ -553,3 +553,27 @@ from a missing ID or quota reset. Changed plans still require approval.
 Only for legacy unguarded inputs already confirmed never accepted by the
 operator, pass `--confirmed-unaccepted INPUT_SHA256` on preview and execution.
 Confirmed records are archived under `checks/.reconciled/` on execution.
+
+
+### Bounded seed repairs
+
+Before approval, fix `twin_seed_invalid` locally. Check Notion database/data-source
+links and an active Slack channel's explicit `members`, including the app and
+the external human actor. No `is_member` shortcut. Review the updated inputs.
+
+For **one** hosted package without custom services, optional `--seed-repairs 1`
+on both preview and execution includes one additional synthetic data revision
+(1–3 allowed). Ask for it explicitly, e.g. “Check uses two Cloud jobs. May I
+also fix Slack/Notion synthetic records once in the next hour, up to four jobs
+total? No model or production service.” Use the actual `seed_allowance` values.
+If declined, preview without this flag. A revision is not a second check of
+unchanged inputs, permission to add services, or an authorization for Run Eval.
+
+Only after a recorded failed proof, correct the allowed synthetic collections
+(max 64 KiB per seed), sync and review again. Do not include real data. Replace
+`--seed-repairs N` with `--repair-of ORIGINAL_PLAN_DIGEST` for the new preview.
+Proceed only when `plan.seed_revision` confirms coverage. Keep `--repair-of`,
+replace `--plan-upload` with `--approved-plan NEW_DIGEST --authorize-upload`.
+New code, events, rules, fixtures, app/kit, job limits, outstanding recovery,
+expired allowance or changed scope require a separate decision. Never retry
+unknown submissions. A slot is spent before execution, even on interruption.

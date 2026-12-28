@@ -22,7 +22,7 @@ Your assistant can also search the Wiro AI docs, and built-in guides tell it the
 
 The plugin also comes with ready [slash commands](#slash-commands) for images, image edits, video, speech, music, transcripts, 3D, the model catalog, workflows, agents and tasks. Each one picks a fitting model from the catalog, tells you the price before it runs and can save the results into your project.
 
-The plugin is free. Model runs are billed to your Wiro wallet at the model's listed price, workflow runs for their model steps, and chats with Studio or the Workflow Agent after each reply. An agent plan is paid from the same wallet when it starts and then every 30 days until you cancel it, and it includes its price as AI usage each month; after that, the agent's AI usage is paid from the wallet. A plan you paid by card earlier stays on the card until its period ends, then renews from the wallet. Deploying an agent or moving it to a higher plan shows the price and asks before charging; turning skills on or off is free, and so is connecting a connector.
+The plugin is free. Model runs are billed to your Wiro wallet at the model's listed price, less any discount on it, workflow runs for their model steps, and chats with Studio or the Workflow Agent after each reply. An agent plan is paid from the same wallet when it starts and then every 30 days until you cancel it, and it includes its price as AI usage each month; after that, the agent's AI usage is paid from the wallet. A plan you paid by card earlier stays on the card until its period ends, then renews from the wallet. Deploying an agent or moving it to a higher plan shows the price and asks before charging; turning skills on or off is free, and so is connecting a connector.
 
 ## Sign in
 
@@ -140,7 +140,7 @@ Type a command, then say what you want in plain words. Options are optional, and
 
 The media commands share their options: `--model owner/slug` picks the model, `--save` or `--save <path>` downloads the results into your project, and model settings such as `--ratio 16:9`, `--duration 5`, `--voice <name>` or `--count 3` go straight to the model. Without `--model`, the command picks a fitting model from the catalog and names one or two others with their prices.
 
-Before a paid run, every command tells you the model, the settings and the expected cost. It goes ahead when the run costs $1 or less, and asks first when it costs more, makes more than four files or is priced after the run. Searching the catalog, reading prices and checking tasks are free.
+Before a paid run, every command tells you the model, the settings and the expected cost, and waits for your yes. When a price is only known after the run, it says so. Searching the catalog, reading prices and checking tasks are free.
 
 How each assistant names them:
 

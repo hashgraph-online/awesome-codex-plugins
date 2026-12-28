@@ -1,0 +1,28 @@
+{
+  "name": "fusen",
+  "version": "0.1.5",
+  "description": "An agent-agnostic, collaborative comment layer on top of artifacts and HTML reports. Your team comments on the page with you, and your agent makes the fixes. Only you can ask the agent. Works with Claude Code, Codex, OpenCode, Pi and more. Needs the fusen program, which you install separately.",
+  "author": {
+    "name": "souvikinator",
+    "url": "https://github.com/souvikinator"
+  },
+  "homepage": "https://getfusen.dev/",
+  "repository": "https://github.com/souvikinator/fusen",
+  "license": "MIT",
+  "keywords": [
+    "html",
+    "review",
+    "comments",
+    "collaboration",
+    "artifacts",
+    "reports",
+    "mockups"
+  ],
+  "interface": {
+    "displayName": "fusen",
+    "shortDescription": "Agent-agnostic, collaborative comment layer for artifacts and HTML reports",
+    "composerIcon": "./.claude-plugin/icon.png"
+  },
+  "requires_local_executor": true,
+  "skills": "./skills/"
+}

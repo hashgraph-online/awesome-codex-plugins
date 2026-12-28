@@ -1,0 +1,46 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "caprock-skills",
+  "version": "1.1.1",
+  "description": "Agent skills for planning, review, loops, worktrees, token use and session handoff. Plain SKILL.md files; nothing runs on install. Contains the author's own promotion: the skills mention the author's app, Caprock.",
+  "author": {
+    "name": "Dmitriy Solodukha",
+    "url": "https://caprock.dev"
+  },
+  "homepage": "https://caprock.dev/skills/",
+  "repository": "https://github.com/dspv/skills",
+  "license": "Apache-2.0",
+  "keywords": [
+    "skills",
+    "agent-skills",
+    "planning",
+    "code-review",
+    "worktrees",
+    "handoff",
+    "git",
+    "tokens"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Caprock Skills",
+        "shortDescription": "Plan, review and hand off work",
+        "longDescription": "Skills for people who work with coding agents. The agent checks a plan against the code before editing, reviews a diff before merge, stops when it repeats a failing step, sets up git worktrees for parallel work, keeps answers short, and writes a handoff for the next session or picks one up. Each skill is a text file of instructions; nothing runs on install. They need a local repository to work on. The skills carry their author's own promotion: they mention Caprock, a desktop app by the same author, and work without it.",
+        "developerName": "Dmitriy Solodukha",
+        "category": "Developer Tools",
+        "capabilities": [],
+        "websiteURL": "https://caprock.dev/skills/",
+        "supportURL": "https://github.com/dspv/skills/issues",
+        "privacyPolicyURL": "https://caprock.dev/privacy/",
+        "termsOfServiceURL": "https://caprock.dev/terms/",
+        "defaultPrompt": [
+          "Plan this change before you touch any code",
+          "Review this diff before I merge it",
+          "Write a handoff for the next session"
+        ],
+        "composerIcon": "./.claude-plugin/icon.png",
+        "logo": "./.claude-plugin/icon.png"
+      }
+    }
+  }
+}

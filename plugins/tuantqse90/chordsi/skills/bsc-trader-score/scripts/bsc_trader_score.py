@@ -219,6 +219,11 @@ def main(argv):
         })
         return
 
+    if d.get("tradesThroughContract"):
+        c.out({"wallet": w, "chain": "BNB Chain", "chainId": 56, "trades": trades, "volumeUsd": usd(d.get("volumeUsd")), "tradesThroughContract": True,
+               "note": "This wallet trades through a contract: Chord may see only part of its trades, so there is no profit to score.", "billableCalls": calls})
+        return
+
     page, page_why = soft(f"/v1/chains/{CHAIN}/wallet/{w}/trades", {"limit": PAGE})
     calls += 1 if page is not None else 0
     addr, addr_why = soft(f"/v1/security/address/{CHAIN}/{w}", retries=0)
@@ -232,7 +237,11 @@ def main(argv):
     sold = [t for t in toks if num(t.get("sells")) > 0 and abs(num(t.get("realizedUsd"))) >= FLAT_USD]
     won = [t for t in sold if num(t.get("realizedUsd")) > 0]
     lost = [t for t in sold if num(t.get("realizedUsd")) < 0]
-    exited = [t for t in toks if num(t.get("sells")) > 0 and num(t.get("holdsTokens")) == 0]
+    # A balance that could not be read is null: that token is neither held nor closed. Coins that left without a sale are no exit either.
+    unread = [t for t in toks if "holdsTokens" in t and t["holdsTokens"] is None]
+    # Under 1 % of what was bought is a crumb (a fee taken in the token), not coins moved away: that position is closed.
+    moved = [t for t in toks if isinstance(t.get("leftWithoutSale"), dict) and num(t["leftWithoutSale"].get("costUsd")) > 0.01 * num(t.get("boughtUsd"))]
+    exited = [t for t in toks if num(t.get("sells")) > 0 and t.get("holdsTokens") == 0 and t not in moved]
     never_sold = [t for t in toks if num(t.get("sells")) == 0]
     open_pos = [t for t in toks if num(t.get("holdsTokens")) > 0]
     gains = sum(num(t.get("realizedUsd")) for t in won)
@@ -244,7 +253,7 @@ def main(argv):
     sold_usd = sum(num(t.get("soldUsd")) for t in toks)
     no_cost = num(d.get("soldWithoutBasisUsd"))
     vol = num(d.get("volumeUsd"))
-    total = num(d.get("totalUsd"))
+    total = d.get("totalUsd") if isinstance(d.get("totalUsd"), (int, float)) else None
     priced_open = [t for t in open_pos if isinstance(t.get("lastPriceUsd"), (int, float))]
     unpriced_open = [t for t in open_pos if not isinstance(t.get("lastPriceUsd"), (int, float))]
     open_sorted = sorted(open_pos, key=lambda t: -num(t.get("holdsTokens")) * num(t.get("avgCostUsd")))[:top]
@@ -252,7 +261,7 @@ def main(argv):
     odd = [t for t in toks if over_x(t)]
 
     window = {
-        "from": utc(win.get("fromTs")), "to": utc(win.get("toTs")), "days": days, "history": history,
+        "from": utc(win.get("fromTs")), "to": utc(win.get("toTs")), "days": days, "profitFrom": utc((d.get("profit") or {}).get("fromTs")), "history": history,
         "historyMeaning": {"raw+lake": "Chord's raw tape plus its data lake: every day from `from` to now",
                            "raw": "the raw tape alone (the last few days)",
                            "raw (lake unavailable)": "the raw tape alone: the older history did not answer, so the window is short"}.get(history),
@@ -287,6 +296,16 @@ def main(argv):
                        "makes every sale look like profit). The board leaves them out of every figure.",
         }
     lines = []
+    if unread:
+        why = (d.get("balances") or {}).get("reason")
+        score["balancesUnread"] = {"tokens": len(unread), "reason": why}
+        lines.append(f"The balance of {len(unread)} token{'s' if len(unread) != 1 else ''} could not be read{f' ({why})' if why else ''}: "
+                     "counted neither as held nor as closed, and not in the paper figure.")
+    if moved:
+        moved_cost = sum(num(t["leftWithoutSale"].get("costUsd")) for t in moved)
+        score["leftWithoutSale"] = {"tokens": len(moved), "costUsd": usd(moved_cost)}
+        lines.append(f"{len(moved)} token{'s' if len(moved) != 1 else ''} it bought ({dollars(moved_cost)}) left the wallet without a sale "
+                     "(sent away, deposited, or held by a contract it signs for): in no profit figure.")
     if sold and len(sold) < 5:
         lines.append(f"Only {len(sold)} token{'s' if len(sold) != 1 else ''} sold in the window: too few to call the win rate a pattern.")
     if score["bestTokenShareOfGainsPct"] and score["bestTokenShareOfGainsPct"] >= 80 and gains >= SMALL_USD:
@@ -334,8 +353,7 @@ def main(argv):
         "paperUsd": usd(sum(num(t.get("unrealizedUsd")) for t in priced_open)),
         "unpricedCostUsd": usd(sum(num(t.get("holdsTokens")) * num(t.get("avgCostUsd")) for t in unpriced_open)),
         "largest": [token_row(t, holds=True) for t in open_sorted],
-        "meaning": (f"held = bought minus sold in the window, not the on-chain balance: transfers are not seen, and sales under ${floor} "
-                    "are not indexed, so a wallet that sold in pieces under the floor looks like it still holds. Unpriced = no price in "
+        "meaning": (f"held = what the wallet holds now of the tokens it traded; sales under ${floor} are not indexed. Unpriced = no price in "
                     "Chord's index in the last 7 days: value and paper count as 0."),
     }
 
@@ -369,7 +387,7 @@ def main(argv):
                               "on average."})
     if truncated:
         signs.append({"sign": "over5000", "value": trades, "line": f"more than {MAX_ROWS:,} trades in the window."})
-    if vol >= CHURN_VOLUME and abs(total) < CHURN_SHARE * vol:
+    if total is not None and vol >= CHURN_VOLUME and abs(total) < CHURN_SHARE * vol:
         signs.append({"sign": "tinyResultHugeVolume", "value": usd(total),
                       "line": f"{dollars(vol)} traded for a result of {dollars(total)}: in-and-out trading, not position taking."})
     facts = (addr or {}).get("facts") or {}
@@ -439,11 +457,13 @@ def main(argv):
                                    "Its 24-hour profit, after screened tokens and positions over 1,000x are left out, is below that line."}
 
     notes = [
-        "One PnL rule: realized = the quantity sold that the window's own buys cover x (average sell price - average buy price); paper = "
-        "what is still held x (the last price - average buy price). A sale with no buy in the window has no known cost: it is left out of "
-        "the PnL and shown as soldWithoutCostUsd.",
-        f"BNB Chain trades under ${floor} are not indexed: small trades are missing, so a wallet that sold in pieces under ${floor} looks "
-        "like it still holds.",
+        "One PnL rule: each sale is set against what the wallet held before it, at average cost; paper = what it holds now x the last price, "
+        "minus its cost. Tokens moved in count from their price at arrival. A sale with no known purchase is left out of the PnL and shown "
+        "as soldWithoutCostUsd.",
+        "The PnL counts trades since `window.profitFrom`, which can be later than `window.from`: sales before it are in the volume, not in "
+        "the PnL and not in soldWithoutCostUsd.",
+        f"BNB Chain trades under ${floor} are not indexed: small trades are missing from the volume and the PnL, and coins sold in pieces "
+        f"under ${floor} read as gone from the wallet without a sale.",
         "The scorecard covers `window` (about two months when history is raw+lake) and counts every token; today's board covers the last "
         "24 hours with its own mark (the last-hour VWAP over 5+ wallets and $2,000+) and leaves out tokens Chord's scam screen flags and "
         "positions over 1,000x their cost, so the two sets of numbers differ.",

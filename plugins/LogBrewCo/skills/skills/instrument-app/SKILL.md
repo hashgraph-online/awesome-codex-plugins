@@ -1,7 +1,12 @@
 ---
 name: instrument-app
-description: Adds LogBrew error tracking, structured logging, and tracing to an app, picks the right SDK or OpenTelemetry OTLP setup for the framework, and reads the first event back from LogBrew to verify delivery. Use when someone asks to set up LogBrew, install a LogBrew SDK, add error tracking with LogBrew, add logging or tracing with LogBrew, export OpenTelemetry OTLP telemetry to LogBrew, instrument an app with LogBrew, or check that events arrive in LogBrew. Also gives structured logging rules for LogBrew events. Not for setting up other observability tools. To debug an existing production error, use debug-production instead.
+description: Adds LogBrew error tracking, structured logging, distributed traces, and metrics to an app, picks the right SDK or OpenTelemetry OTLP setup for the framework, and reads the first event back from LogBrew to verify delivery. Use when someone asks to set up LogBrew, install a LogBrew SDK, add error tracking with LogBrew, add logging or tracing with LogBrew, collect metrics with LogBrew, export OpenTelemetry OTLP telemetry to LogBrew, instrument an app with LogBrew, or check that events arrive in LogBrew. Also gives structured logging rules for LogBrew events. Not for setting up other observability tools. To debug an existing production error, use debug-production instead.
 license: MIT
+compatibility: Works with any Agent Skills client; connects optionally to the hosted LogBrew MCP server (https://logbrew.co/mcp) or the logbrew CLI.
+metadata:
+  author: LogBrew
+  version: "0.3.24"
+  homepage: https://logbrew.co
 ---
 
 # Instrument an app

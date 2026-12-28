@@ -404,7 +404,7 @@ Loops are grouped by function. Naming follows the "The X loop" convention.
 - **Check cadence**: Daily (or on-trigger)
 - **Acts when**: An account newly crosses a churn-risk threshold and isn't already in an intervention.
 - **Purpose**: Intervene inside the short window before an at-risk account leaves.
-- **Skills used**: `suede-churn-prevention`, `suede-analytics`, `suede-emails`
+- **Skills used**: retention planning, `suede-analytics`, `suede-emails`
 - **Loop body**:
   1. Score accounts on churn-risk signals (usage decline, seat drop, dunning, support escalations).
   2. Segment newly at-risk accounts.
@@ -460,10 +460,10 @@ Loops are grouped by function. Naming follows the "The X loop" convention.
 - **Check cadence**: Weekly
 - **Acts when**: New feedback (NPS, surveys, support tickets, reviews, calls) has arrived.
 - **Purpose**: Route feedback to the right action **and** mine it for marketing inputs.
-- **Skills used**: `suede-customer-research`, `suede-churn-prevention`, `suede-referrals`, `suede-copy`
+- **Skills used**: `suede-customer-research`, retention planning, `suede-referrals`, `suede-copy`
 - **Loop body**:
   1. Collect new feedback across sources.
-  2. Route: detractors/at-risk → save motion (`suede-churn-prevention`); promoters → referral/review ask (`suede-referrals`); recurring pain/desire → experiment + copy inputs.
+  2. Route: detractors/at-risk → save motion (retention planning); promoters → referral/review ask (`suede-referrals`); recurring pain/desire → experiment + copy inputs.
   3. Extract verbatim customer language for copy, FAQ, and objection-handling.
 - **Self-check**: Is a theme a real pattern or one loud voice? Require a minimum count before acting on it.
 - **State / idempotency**: Track processed feedback IDs; never double-route the same item.

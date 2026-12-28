@@ -35,6 +35,9 @@ tribute to the works that inspired this project.
 15. **Ozon — UX Writing Practices** (2021–present) — UX writing at scale: buttons, notifications, errors, product copy — [habr.com](https://habr.com)
 16. **ГОСТ Р 7.0.12-2011, ГОСТ 7.12-93** (Росстандарт) — official standards for bibliographic abbreviations in Russian — ГОСТ databases
 
+17. **Правила русской орфографии и пунктуации. Полный академический справочник** (под ред. В. В. Лопатина; одобрено Орфографической комиссией РАН; М.: Эксмо, 2006, 480 с.; ISBN 5-699-18553-4), в корпусе — «ПАС» — the academic reference on spelling and punctuation: dash and comma rules cited by section number — [orfo.ruslang.ru/docs/biblio/pravila_2006.pdf](https://orfo.ruslang.ru/docs/biblio/pravila_2006.pdf)
+18. **Грамота.ру** (справочно-информационный портал по русскому языку, [gramota.ru](https://gramota.ru)) — reference service and the answers of its help desk, cited by answer number — [gramota.ru](https://gramota.ru)
+
 ## Online Tools
 
 - **Главред** ([glvrd.ru](https://glvrd.ru)) — checks text for info-style quality, highlights filler and канцелярит, scores 0–10

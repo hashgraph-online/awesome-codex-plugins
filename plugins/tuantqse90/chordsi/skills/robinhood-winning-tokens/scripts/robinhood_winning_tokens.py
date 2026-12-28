@@ -279,6 +279,8 @@ def main(argv):
         "A token below that has marked: false and its holders count 0 paper.",
         "Robinhood Chain matches each swap to its wallet a few hours after it lands, and a trade with no wallet yet is in no figure: "
         "see walletCoverage. Robinhood Chain has no minimum trade size: every priced swap is counted.",
+        "Paper profit here is bought minus sold; coins a wallet moved elsewhere are still in it. Ask for the coin itself to get the "
+        "checked figure.",
         "Lead with realized dollars (cash taken out). Paper gains on thin meme tokens can be far larger than what selling would return.",
         "Several Robinhood Chain tokens share one symbol, including Robinhood's stock tickers (one list can hold two NVDA or two QI): "
         "name each by its full address and read stock.",

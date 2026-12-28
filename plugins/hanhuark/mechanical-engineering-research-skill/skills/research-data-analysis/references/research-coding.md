@@ -191,6 +191,8 @@ Save metadata with outputs so figures and tables can be traced back to the code 
 
 Preserve deterministic ordering of cases, features, labels, and parameters. Do not rely on filesystem enumeration, unordered mappings, or implicit column order for scientific meaning.
 
+Join per-frame and multimodal records on a composite key, such as case, run or state, and frame, and assert that the key is unique. Frame indices restart in each recording, so a join on the frame index alone matches the wrong rows without raising an error. Count the matched rows per state, and reproduce any data split from its documented sort key.
+
 ## Testing And Validation
 
 Use lightweight tests for critical functions:

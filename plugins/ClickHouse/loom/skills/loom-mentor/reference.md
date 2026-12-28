@@ -14,12 +14,12 @@ once per code per session — you do not have to look for the key.
 | Channel | Shape | When |
 |---|---|---|
 | `context.pack` section `mentor` | `Loom mentor — <code>: <sentence> · …` (≤ 3 hints) | session start, when a rule fires on your agent's ledger profile |
-| a successful tool result | `hint` + `hint_code` keys on the result (HTTP: `X-Loom-Hint` / `X-Loom-Hint-Code` headers) | one per call at most, each code once per session, six per session |
+| a successful tool result | `hint` + `hint_code` keys on the result (HTTP: `X-Loom-Hint` / `X-Loom-Hint-Code` headers) | at most one per call; in each namespace the session calls and for each user it names there, at most six by default, each code once |
 | `mentor.brief {org, namespace}` | usage by op, the planes this namespace offers, every hint with its evidence, `adoption` | on demand — call it when a hint arrives and you want the counts, or to answer "am I using loom well here?" |
 
 A hint is one sentence with a count behind it. Read it, act on it once, move
-on — the same code will not be shown again this session. Do not narrate the
-hint to the user unless it changes what you are about to do.
+on — the hook does not show the same code again this session. Do not narrate
+the hint to the user unless it changes what you are about to do.
 
 ## Situation → plane → op
 
@@ -43,11 +43,11 @@ hint to the user unless it changes what you are about to do.
 | follow a report you filed, or add what its maintainer asked for | `knowledge.reports.get` with the `report_id` (its `state`, the maintainer's `reason`); `knowledge.reports.list` with `filed_by_me: true` for all of yours; while the state is `needs_evidence`, `knowledge.reports.evidence` with references only (`run:<id>`, `gap:<id>`) — all through `loom_op` | filing the report again |
 | find a correction you opened, or end one you will not finish | `knowledge.corrections.list` (`interrupted: true`: open and gone idle), then `knowledge.corrections.cancel` with the `correction_id` and a `reason` (both through `loom_op`) | leaving it open |
 | an answer about a fact was wrong in a way a later change must not repeat | `knowledge.suites.add_draft` with the `memory_key` and a `case` in your own words (`kind`: `expect`, `decline` or `must_not_state`; `prompt`), through `loom_op`; a maintainer adds it to the suite or dismisses it; a 404 means no suite covers the key | a memory row that says to test it |
-| ask what memory held at an earlier time, or what changed since | `known_as_of` (record time: what Loom had recorded then) and `as_of` (world time: what held on that date) on `loom_search`, `memory.get`, `memory.list` and `memory.ask`; `knowledge.get` takes `known_as_of` or `revision`, `knowledge.search` `known_as_of`. `namespace.history_coverage` says first what a read at that time can answer for. `memory.changes` with `since` lists the keys that changed, with no values: read a text with `memory.get` and `version`. `memory.history` pages one key's versions (`since`, `until`, `cursor`). An answer with no `coverage` block is today's state | reading today's value as what was held then |
+| ask what memory held at an earlier time, or what changed since | `known_as_of` (record time: what Loom had recorded then) and `as_of` (world time: what held on that date) on `loom_search`, `memory.get`, `memory.list` and `memory.ask`; `knowledge.get` takes `known_as_of` or `revision`, `knowledge.search` `known_as_of`. `namespace.history_coverage` says first what a read at that time can answer for. `memory.changes` with `since` lists the keys that changed, with no values: read a text with `memory.get` and `version`. `memory.history` pages one key's versions (`since`, `until`, `cursor`). An answer with no `coverage` block naming a `clock` is today's state | reading today's value as what was held then |
 | correct what a fact said about a past period that is over | `memory.amend` with `memory_key`, `value`, `valid_from` and `valid_to` (through `loom_op`): the current text stays the newest version, and a read about a date inside the period answers `value` | rewriting the key, which changes what it says now |
 | follow what is connected to an entity | `facts.traverse` from a seed entity, `facts.path` between two names (via loom_op), `memory.related` for a row's neighbours | a chain of searches |
 | do a piece of work whose outcome should grade the memories it used | `run.begin` before, its `run_id` on writes (`memory.set`, `observe.record`; reads carry the session's run), `run.complete(memories_used=[…], outcome=…)` after — callable via `loom_op` | nothing; the store cannot tell which memories helped |
-| make a decision that a future session should be able to check | `decision.record` (scenario, options, choice), later `decision.outcome`; `decision.precedents` before a similar decision — callable via `loom_op` | a memory row that says "we decided X" |
+| make a decision that a future session should be able to check | `decision.record` (`category`, `scenario`, `reasoning`, `outcome`; `alternatives` for the options not chosen), later `decision.outcome`; `decision.precedents` before a similar decision — callable via `loom_op` | a memory row that says "we decided X" |
 | do again something that worked | `procedure.match` on the new situation; `procedure.add` when a way of doing it proved out; `procedure.record_run` after | rediscovering the steps |
 | finish a task | `namespace.validate` for the namespace you wrote to (the Stop hook runs it for your keys); `code.test_gate` in an indexed repo (`loom-code`) | "done" |
 | recall abstains on facts you know you wrote | `namespace.audit`, then the `loom-optimize` skill | writing them again |

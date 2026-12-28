@@ -20,6 +20,7 @@ story reindex .
 story wordcount . --write
 story check .
 story check . --strict
+story check . --since main
 story check . --format github
 story check . --format gitlab
 story validate .

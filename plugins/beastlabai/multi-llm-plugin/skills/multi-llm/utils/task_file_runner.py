@@ -223,11 +223,10 @@ def _preview_argv(
 
     * **The dispatch context's argv half first**
       (``llm_client.preview_dispatch_context``). An adapter that contains its
-      own config layering renders a flag that only means anything beside its
-      env redirect — opencode's ``--pure`` pairs with its ``XDG_CONFIG_HOME``
-      redirect and is emitted only inside a context — so rendering here with no
-      context would preview an argv no dispatch ever runs. The preview half
-      renders that flag and makes nothing: no config home, no codex trust
+      own config layering can refuse a slot there (opencode, for a provider its
+      redirected config could not rebuild), so rendering with no context would
+      preview an argv no dispatch ever runs. The preview half gives the same
+      refusal and makes nothing: no config home, no codex trust
       bookkeeping (whose close-out would rewrite ``$CODEX_HOME/config.toml``),
       since a dry run changes nothing of the user's. A refusal comes back as a *reason*, not
       an argv — the same refusal the real spawn would have taken on its spawn

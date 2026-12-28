@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "bump-tools": {
+      "type": "http",
+      "url": "https://tools.bump.fm/api/mcp"
+    }
+  }
+}
