@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 96" width="240" height="96" role="img" aria-labelledby="title desc">
+  <title id="title">ANS — Agent Name Service</title>
+  <desc id="desc">ANS logo and wordmark: a cube inside a hexagon beside the letters ANS and the words Agent Name Service</desc>
+  <style>
+    .logo-dark-mode { display: none; }
+    @media (prefers-color-scheme: dark) {
+      .logo-light-mode { display: none; }
+      .logo-dark-mode { display: inline; }
+    }
+    text { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif; }
+  </style>
+  <g class="logo-light-mode">
+    <g transform="translate(22,16) scale(2)" fill="none" stroke="#243041" stroke-width="1.7">
+      <path d="M16 2 29 9.5v13L16 30 3 22.5v-13L16 2Z" />
+      <path d="m3 9.5 13 7.5 13-7.5M16 17v13M9.5 13.25 16 9.5l6.5 3.75" />
+      <circle cx="16" cy="9.5" r="2.5" fill="#243041" stroke="none" />
+    </g>
+    <text x="92" y="53" font-size="40" font-weight="700" letter-spacing="-2" fill="#243041">ANS</text>
+    <text x="93" y="71" font-size="11.5" font-weight="500" letter-spacing="0.4" fill="#243041">Agent Name Service</text>
+  </g>
+  <g class="logo-dark-mode">
+    <g transform="translate(22,16) scale(2)" fill="none" stroke="#ffffff" stroke-width="1.7">
+      <path d="M16 2 29 9.5v13L16 30 3 22.5v-13L16 2Z" />
+      <path d="m3 9.5 13 7.5 13-7.5M16 17v13M9.5 13.25 16 9.5l6.5 3.75" />
+      <circle cx="16" cy="9.5" r="2.5" fill="#ffffff" stroke="none" />
+    </g>
+    <text x="92" y="53" font-size="40" font-weight="700" letter-spacing="-2" fill="#ffffff">ANS</text>
+    <text x="93" y="71" font-size="11.5" font-weight="500" letter-spacing="0.4" fill="#ffffff">Agent Name Service</text>
+  </g>
+</svg>
