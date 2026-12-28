@@ -88,7 +88,7 @@ Before running the migration, render this to the user:
 >
 > **Skill invocations change**: `/interview` becomes `/mycelium:interview`. Tab-completion (`/myc<Tab>`) expands the prefix; natural-language invocation ("run mycelium interview") also routes correctly. No alias mechanism in Anthropic's plugin spec.
 >
-> **Reversible**: `git reset --hard HEAD` before committing returns to pre-migration state.
+> **Reversible**: `git reset --hard HEAD` before committing returns the files git tracks to pre-migration state. Untracked or ignored files inside the deleted folders do not come back.
 >
 > Continue?
 
@@ -96,16 +96,16 @@ Wait for explicit "yes." Anything else aborts.
 
 ## Step 5: Run the migration script
 
-The legacy `.claude/scripts/upgrade.sh` shipped with the user's project (from their last legacy refresh) supports a `--migrate-to-plugin` flag. Invoke it:
+The legacy `.claude/scripts/upgrade.sh` in the user's project (from their last legacy refresh) may support a `--migrate-to-plugin` flag. Copies from v0.20.10 until upstream stopped shipping the legacy `.claude/` tree have it; the `upgrade.sh` the plugin ships today does not. Invoke it:
 
 ```bash
 cd "$CLAUDE_PROJECT_DIR"
 bash .claude/scripts/upgrade.sh --migrate-to-plugin
 ```
 
-If the user's `upgrade.sh` is older than v0.20.10 (predates the migration flag), it reads the flag as a version and stops with "Failed to pull upstream. Check version/tag exists: --migrate-to-plugin". Nothing has been deleted at that point. Refreshing the script no longer helps: upstream stopped shipping the legacy files. Say so, and point the user to the manual steps, which they run themselves: https://github.com/haabe/mycelium/blob/main/docs/migration.md#path-c-manual. Then go on with Step 6.
+If the user's `upgrade.sh` has no migration flag (a copy older than v0.20.10, or a copy of the script as the plugin ships it today), it reads the flag as a version and stops with "Failed to pull upstream. Check version/tag exists: --migrate-to-plugin". Nothing has been deleted at that point. Refreshing the script no longer helps: upstream stopped shipping the legacy files. Say so, and point the user to the manual steps, which they run themselves: https://github.com/haabe/mycelium/blob/main/docs/migration.md#path-c-manual. Then go on with Step 6. If the project has no `.claude/scripts/upgrade.sh` at all, nothing has run either: point the user to the same manual steps, then go on with Step 6.
 
-The script is interactive when run from a terminal — it asks for confirmation before deleting. When invoked from this skill in Claude Code's Bash tool, the script's `[ -t 0 ]` check fails (no TTY); it proceeds without prompting unless `MYCELIUM_MIGRATE_AUTO=cancel` is set. The user has already confirmed in Step 4, so non-interactive proceed is correct here.
+In the copies that have the flag, the script is interactive when run from a terminal — it asks for confirmation before deleting. When invoked from this skill in Claude Code's Bash tool, the script's `[ -t 0 ]` check fails (no TTY); it proceeds without prompting unless `MYCELIUM_MIGRATE_AUTO=cancel` is set. The user has already confirmed in Step 4, so non-interactive proceed is correct here.
 
 If the script exits with a non-zero status, surface the error to the user and stop. Do not attempt manual cleanup — the script's atomic-deletion approach is the safer path; partial cleanup leaves the project in an unknown state.
 
@@ -168,14 +168,14 @@ Then tell the user:
 
 ## Idempotency
 
-This skill is safe to re-invoke. Step 1's detection routes already-migrated projects to early-exit. Step 5's script also detects already-migrated state and exits cleanly without further changes.
+This skill is safe to re-invoke. Step 1's detection routes already-migrated projects to early-exit. Step 5's script, in the copies that have the flag, also detects already-migrated state and exits cleanly without further changes.
 
 ## What this skill does NOT do
 
 - Does NOT install the plugin for the user (Anthropic plugin install is a Claude Code surface, not callable from a skill).
 - Does NOT modify `.claude/settings.json` or `.claude/settings.local.json` (manual step in Step 7 — settings files may contain user-owned content).
 - Does NOT touch project root files (CLAUDE.md, README.md, etc.).
-- Does NOT migrate non-Mycelium content under `.claude/` — if the user has put their own files there, they survive.
+- Does NOT keep the user's own files inside the folders it removes whole: `.claude/skills/`, `.claude/engine/`, `.claude/hooks/`, `.claude/scripts/`, `.claude/schemas/`, `.claude/domains/`, `.claude/orchestration/`, `.claude/templates/`, `.claude/tests/` and `.claude/agents/` are deleted with everything in them, including skills, hooks, scripts or agents the user wrote. Their own files elsewhere under `.claude/` survive.
 - Does NOT roll back automatically on failure — the user can `git reset --hard HEAD`.
 
 ## Theory grounding

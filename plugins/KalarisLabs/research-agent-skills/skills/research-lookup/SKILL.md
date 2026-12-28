@@ -333,7 +333,7 @@ result envelope so a batch can continue.
 
 ## Related skills
 
-- `parallel-web` — advanced Search, Extract, Research, enrichment, FindAll, and
+- `web-research-apis` — advanced Search, Extract, Research, enrichment, FindAll, and
   monitoring options
 - `literature-review` — systematic review protocols, screening, and synthesis
 - `citation-management` — DOI/PMID validation and bibliography formatting

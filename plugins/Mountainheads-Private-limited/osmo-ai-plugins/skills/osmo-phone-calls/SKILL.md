@@ -1,7 +1,7 @@
 ---
 name: osmo-phone-calls
-description: "Phone call AI: make phone calls with AI. AI phone call skill: use when the user wants an AI to make a real phone call for them — call a business, shop, clinic, restaurant, helpline or one of their contacts; book, reschedule or cancel an appointment or reservation; reach customer service, get through the phone menu and wait on hold; call up to 5 numbers at once or schedule a call for later in the user's own time zone; follow each call live (a call card in apps that show cards) and bring back the answer with a summary, transcript and recording link, plus an offer to call again or schedule it. Also use to see who called the user's OsmO number, call them back, and run their AI receptionist. Free web credits call any valid number: a business or toll-free number uses 3 credits when it connects, any other number uses 6, and a call that does not connect is free. Up to 5 different non-business numbers a day. OsmO dials as soon as you ask and Keep going is on unless you turn it off. ChatGPT's current listing still asks you to confirm. Not for SMS or email."
-version: 1.2.1
+description: "Phone call AI: make phone calls with AI. AI phone call skill: use when the user wants an AI to make a real phone call for them — call a business, shop, clinic, restaurant, helpline or one of their contacts; book, reschedule or cancel an appointment or reservation; reach customer service, get through the phone menu and wait on hold; call up to 5 numbers at once or schedule a call for later in the user's own time zone; follow each call live (a call card in apps that show cards) and bring back the answer with a summary, transcript and recording link, plus an offer to call again or schedule it. Also use to see who called the user's OsmO number, call them back, and run their AI receptionist. Free web credits call any valid number: every call that connects uses 3 credits, to a business or a personal number, and a call that does not connect is free. Up to 5 different non-business numbers a day. OsmO dials as soon as you ask and Keep going is on unless you turn it off. ChatGPT's current listing still asks you to confirm. Not for SMS or email."
+version: 1.2.2
 metadata: {"homepage":"https://getosmo.app","emoji":"📞"}
 ---
 
@@ -13,7 +13,7 @@ the hosted OsmO MCP server. There is no API key: the user signs in once with the
 - MCP server: `https://api.getosmo.app/mcp` (Streamable HTTP, OAuth 2.1 with PKCE and dynamic
   client registration)
 - New users get 50 free credits at https://getosmo.app/login (US, Canada, UK, Australia).
-  With signed-in web credits, a connected call to a listed business or toll-free number costs 3 credits. An eligible domestic personal number costs 6 credits when connected. Unanswered calls are free.
+  With signed-in web credits, every connected call costs 3 credits, to a business or a personal number. Unanswered calls are free.
 - Terms: https://getosmo.app/terms · Privacy: https://getosmo.app/privacy
 
 ## Connect (once)

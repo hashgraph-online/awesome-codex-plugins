@@ -1,0 +1,2 @@
+claim_id,result_id,location,value,unit,denominator,population,aggregation,uncertainty,calibration,version
+c1,r1,Table 1 row 1,12.35,W/m2,heated area,run A,time mean,standard uncertainty,cal-A,v1

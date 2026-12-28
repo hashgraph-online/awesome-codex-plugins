@@ -40,9 +40,8 @@ Treat setup as three separate layers: daemon health, host transport, then deck b
 4. Check the default deck (`agent-deck default` with no args shows it). If none is set,
    tell the user to set one (`agent-deck default <deck>`, or the dashboard Decks panel),
    then reload or retry MCP. An existing folder pin stays valid and keeps precedence.
-5. For delegation (agents use the MCP `start_run` tool; the run executes on this host), the client CLI must also be installed and signed in on the host. Check `claude auth status`, `codex login status`, `cursor-agent status`, or `muse --version`; if missing, point the user to the official install docs ([Claude Code](https://docs.anthropic.com/en/docs/claude-code/setup), [Codex](https://developers.openai.com/codex/cli), [Cursor CLI](https://cursor.com/docs/cli/installation); muse per its distribution) and its sign-in (`claude`, `codex login`, `cursor-agent login`, `muse login`).
-6. If no deck exists (`agent-deck deck list`), the user creates one in the dashboard (`agent-deck open` → My Decks) or imports one: `agent-deck import <file>.agent-deck.json`.
-7. Once transport is healthy and a default deck is set, use the session skill and require
+5. If no deck exists (`agent-deck deck list`), the user creates one in the dashboard (`agent-deck open` → My Decks) or imports one: `agent-deck import <file>.agent-deck.json`.
+6. Once transport is healthy and a default deck is set, use the session skill and require
    `get_session_context`.
-8. Do not invent credentials, ports, or shell install pipelines. Keep guidance read-only;
+7. Do not invent credentials, ports, or shell install pipelines. Keep guidance read-only;
    the user executes install and setup commands.

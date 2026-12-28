@@ -8,6 +8,17 @@ against files that already exist here. The list is whatever a local pass reports
 Use when README, contrib, or skill docs disagree with the tree: a moved path, a renamed command, a
 version that only the docs still claim. Not a rewrite of positioning, voice, or product behaviour.
 
+Supported on any repository that keeps documentation in-tree (markdown, man pages, `--help` examples
+checked into the repo).
+
+## For the agent
+
+Write receipts from `$NIGHTSHIFT_PLUGIN_ROOT/skills/nightshift/references/receipts/cycle-specialist-evidence.md`.
+The model writes the receipt. Unparsed tool output is `unavailable`, never "no findings".
+
+Skip generated sites whose source of truth is elsewhere. Never select this entry in artifact mode.
+Do not `git init` a notes folder to make docs commitable.
+
 ## Content-architecture mode
 
 Select when the owner wants documentation structure and freshness reviewed under Documentation —
@@ -20,18 +31,11 @@ tradeoffs.
 
 Select when release or marketing surfaces must match shipped behavior: website pages, README,
 manifests, directory listings, examples, install commands, version strings, privacy/security copy,
-released package contents, and observed runtime behavior. Run
+released package contents, and observed runtime behavior.
 Extend the same claim matrix across those surfaces (in addition to
 the in-repo matrix below when local docs are in scope). Fix mechanical drift only; park
 positioning, legal, and brand decisions as decision files. Never publish or deploy from this shift.
 Route full baseline-vs-candidate release comparison to release-readiness.
-
-Write receipts from `$NIGHTSHIFT_PLUGIN_ROOT/skills/nightshift/references/receipts/cycle-specialist-evidence.md`.
-The model writes the receipt. Unparsed tool output is `unavailable`, never "no findings".
-
-Supported on any repository that keeps documentation in-tree (markdown, man pages, `--help`
-examples checked into the repo). Skip generated sites whose source of truth is elsewhere.
-Never select this entry in artifact mode. Do not `git init` a notes folder to make docs commitable.
 
 ## Item
 

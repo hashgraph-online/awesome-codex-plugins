@@ -18,6 +18,13 @@
     "music-video"
   ],
   "extensions": {
+    "com.nousresearch.hermes": {
+      "servers": {
+        "tunesizzle": {
+          "trust": "untrusted"
+        }
+      }
+    },
     "com.openai": {
       "interface": {
         "displayName": "TuneSizzle",

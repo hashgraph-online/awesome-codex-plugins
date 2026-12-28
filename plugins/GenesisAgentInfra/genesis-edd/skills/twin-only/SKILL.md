@@ -1,6 +1,6 @@
 ---
 name: twin-only
-description: Add Genesis Twin mock-service bindings to an existing Harbor task without replacing its verifier, Spec, or development workflow.
+description: Supply missing service data or mocks when existing tests cannot run. Connect an existing Harbor task to Genesis Twin and preserve the app, inputs and verifier. 已有测试缺少外部服务或模拟数据时，保留原用例和判定标准。
 ---
 
 # Genesis Twin Only
@@ -24,14 +24,34 @@ This is an incremental flow. Do not create or rewrite requirements, a verifier, 
    `node <EDD_ROOT>/bin/genesis-edd.js twin configure --repo <PROJECT> --task <TASK_DIR> --request <REQUEST.json>`
 
 4. After the user accepts the bindings, repeat with `--write` to save the sidecar.
-5. For a Harbor task already prepared with the EDD-compatible service definitions,
-   seed files and application bindings, create a JSON request mapping each service
-   to its configured loopback address, for example `{"services":{"slack":"127.0.0.2"}}`.
-   Use `edd cloud pack --mode check --task <TASK_DIR> --kit <KIT_DIR> --request <HOSTS.json> --twin-sidecar --repo <PROJECT>`.
-   `edd` is `node <absolute path of this skill>/scripts/run.mjs`. Pack reads the
-   existing bindings and seed files. Configure the application's environment in
-   the Harbor task before packing. Submit only with the user's approval of the
-   resulting archive digest.
+5. This path prepares a Cloud/InstaBox pack; do not run Harbor or Docker locally
+   to exercise its mock services. If Cloud packing or submission is blocked,
+   report the blocker and preserve the user's environment choice. For an
+   EDD-compatible Harbor task with its service definitions, bindings and seeds
+   in place, pack a temporary copy. `edd` means `node <absolute path of this skill>/scripts/run.mjs`.
+
+   ```sh
+   edd cloud pack --mode eval --task <TASK_DIR> --twin-sidecar --repo <PROJECT>
+   ```
+
+   Use `--mode check` for an environment check alone. The CLI can derive the
+   loopback hosts from the frozen services. Supply `--request <HOSTS.json>`
+   for reviewed addresses such as `{"services":{"slack":"127.0.0.2"}}`.
+   A root Dockerfile with one stage, `WORKDIR /app` and one exec-form
+   `ENTRYPOINT` or `CMD` can launch a recorder-backed CLI receiving one JSON
+   request per line. Review the launch command and instructions first. For
+   another protocol or an existing adapter supply `--kit DIR` and, for Eval,
+   `--agent module:Class`. Never guess an ambiguous launch.
+
+   Review `adaptations`. The temporary copy isolates service evidence and
+   prepares only explicitly named flat application ledger files. It preserves
+   nonempty `journey_case.input_bindings` and omits empty bindings on the wire.
+   Keep the original task, seeds, checks and verifier unchanged.
+6. Show the upload scope and `input_sha256`. After explicit approval, use
+   `edd cloud submit --repo <PROJECT> --state <state> --approve-sha256 <input_sha256>`
+   once. Recover a known job with `cloud resume --state <state>`. Report the
+   original verifier results separately from infrastructure completion. Flag
+   truncated evidence and avoid inferring missing counts.
 
 ## Trust boundaries
 

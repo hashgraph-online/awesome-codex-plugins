@@ -22,6 +22,7 @@ import { basename, dirname, join, relative, toNamespacedPath } from "node:path";
 import { zstdDecompressSync } from "node:zlib";
 import { sqliteHome } from "./codexconfig.ts";
 import { inferRecalled } from "./recalled.ts";
+import { nativeVideoImageKeys } from "./video-native.ts";
 import { findImages, type ImageRef } from "../protocols/openai-responses/images.ts";
 import { readLines, readRecord } from "../../core/jsonl.ts";
 import { imageDigest, rememberImageDigest } from "../../core/images.ts";
@@ -36,13 +37,25 @@ type Json = Record<string, any>;
 export type IndexedImage = ImageRef & SessionImage;
 // compaction (0.11.2): Codex's latest compaction: how many items of the history came before it, and the notes as they
 // stood then.
-type CodexCopy = FetchedCopy & { compacted?: boolean; alias?: string };
+type CodexCopy = FetchedCopy & { compacted?: boolean; item?: number; alias?: string };
 export type ThreadIndex = Omit<SessionIndex<IndexedImage>, "copies"> & {
   copies: Map<string, CodexCopy>;
+  // Legacy flat tool frames keep their original panel IDs and manual marks.
+  // They are not independently recoverable screenshots.
+  nativeVideoKeys?: ReadonlySet<string>;
   aliases?: Map<string, IndexedImage>;
-  compaction?: { before: number; notes: Map<string, Notes> };
+  compaction?: {
+    before: number; notes: Map<string, Notes>; marker?: Json; replacement?: Json[]; summaries?: Set<number>;
+    lastAction?: number; readerDisabled?: boolean;
+  };
   requestAmbiguous?: boolean;
-  requestTurn?: { start: number; disabled: string[] | null; compactions?: number[] };
+  // Only a matched MCP invocation has a known action and a trustworthy
+  // start for consecutive reads. The invocation itself stays out of items.
+  fetch?: { turn: string; start: number; item: Json };
+  requestTurn?: { start: number; disabled: string[] | null; compactions?: number[]; compactionThrough?: number };
+  // Original item positions of earlier turns still visible after the last
+  // compaction. Only used to reproduce the wording of earlier placeholders.
+  earlierTurns?: Map<number, { id: string; start: number; end: number }>;
 };
 export type Parsed = { offset: number; type: string; payload: Json; timestamp: string | null };
 type FileStamp = { ino: number; size: number; mtimeMs: number; ctimeMs: number };
@@ -65,11 +78,20 @@ function walk(directory: string): string[] {
 
 // Index media while its bytes are available. A later explicit fetch reads just the owning line of a plain rollout.
 const indexedPixels = new WeakMap<object, string | null>();
-// A verified fetch also rereads small inline images. Keep their source out of the
+// A verified fetch also rereads small inline media. Keep their source out of the
 // serialized item and record the offset in the decompressed byte stream.
-type Source = { file: string; offset: number; length: number };
+type Source = {
+  file: string; offset: number; length: number;
+  audioDigest?: string;
+  audioLoaders?: Map<number, () => string>;
+};
 const sources = new WeakMap<object, Source>();
 const deferredImageUrls = new WeakMap<object, () => string>();
+
+function audioParts(item: Json): Json[] | undefined {
+  if (Array.isArray(item.output)) return item.output;
+  if (item.type === "message" && item.role === "user" && Array.isArray(item.content)) return item.content;
+}
 
 // A single non-Latin character can make a JSON source containing many MB
 // of base64 a two-byte V8 string. Separate long, unescaped ASCII values
@@ -122,9 +144,10 @@ function parseRecord(line: Buffer, offset: number, file: string, cache: RowCache
     cache.firstInvalid ??= offset;
   }
   let retained = line.length;
+  let hasAudio = false;
+  const source: Source = { file, offset, length: line.length };
   if (compactAll && (!record.payload || typeof record.payload !== "object")) throw new Error("missing rollout payload");
   if ((compactAll || line.length >= 4096) && record.payload && typeof record.payload === "object") {
-    const length = line.length;
     const deferred: { path: string[]; digest?: ReturnType<typeof imageDigest>; pixels?: string | null }[] = [];
     function visit(value: Json, path: string[]): void {
       for (const [key, child] of Object.entries(value)) {
@@ -132,9 +155,11 @@ function parseRecord(line: Buffer, offset: number, file: string, cache: RowCache
         if (typeof child !== "string" || (!compactAll && child.length < 4096)) continue;
         const inline = key === "image_url" && (value.type === "input_image" || value.type === "output_image")
           ? /^data:([^;,]+);base64,/.exec(child) : null;
+        const audio = key === "audio_url" && value.type === "input_audio" && /^data:audio\//i.test(child);
         const generated = key === "result" && value.type === "image_generation_call";
         // Event messages can contain additional copies that aren't used to build the timeline.
-        if (!inline && !generated && !(record.type === "event_msg" && path.includes("images"))) continue;
+        if (!inline && !audio && !generated && !(record.type === "event_msg" && path.includes("images"))) continue;
+        if (audio) hasAudio = true;
         const data = inline ? child.slice(inline[0].length) : child;
         const digest = inline || generated ? imageDigest(value, data, inline?.[1] ?? "image/png") : undefined;
         deferred.push({ path: [...path, key], digest, pixels: digest ? pixelHashOfData(digest, data) : null });
@@ -150,14 +175,23 @@ function parseRecord(line: Buffer, offset: number, file: string, cache: RowCache
         let owner = record.payload;
         for (const step of path.slice(0, -1)) owner = owner[step];
         if (digest) { rememberImageDigest(owner, digest); indexedPixels.set(owner, pixels ?? null); }
-        const loader = loadField(file, offset, length, path, digest?.contentId);
+        const loader = loadField(source, path, digest?.contentId);
         if (path.at(-1) === "image_url") deferredImageUrls.set(owner, loader);
+        if (path.at(-1) === "audio_url" && path.length === 3 && record.type === "response_item" &&
+            (path[0] === "output" || path[0] === "content")) {
+          (source.audioLoaders ??= new Map()).set(Number(path[1]), loader);
+        }
         Object.defineProperty(owner, path.at(-1)!, { enumerable: true, get: loader });
       }
     }
   }
+  // Bind even small, non-deferred clips to the complete original line.
   if (record.type === "response_item" && record.payload && typeof record.payload === "object") {
-    sources.set(record.payload, { file, offset, length: line.length });
+    hasAudio ||= audioParts(record.payload)?.some(part => part?.type === "input_audio") ?? false;
+    sources.set(record.payload, source);
+  }
+  if (hasAudio && cache.firstInvalid === undefined) {
+    source.audioDigest = createHash("sha256").update(line).update("\n").digest("hex");
   }
   cache.weight += Math.max(128, retained) * 4;
   cache.records.push({ offset, type: record.type, payload: record.payload ?? {}, timestamp: record.timestamp ?? null });
@@ -194,12 +228,14 @@ function readAt(file: string, offset: number, length: number): Json {
     : readRecord(file, offset, length, parseLine);
 }
 
-function loadField(file: string, offset: number, length: number, path: string[], contentId?: string) {
+function loadField(source: Source, path: string[], contentId?: string) {
   return () => {
+    const { file, offset, length } = source;
     const plain = file.replace(/\.zst$/, "");
     const current = existing(plain);
     if (!current) throw missing(plain);
-    let value = readAt(current, offset, length).payload;
+    let value = (path.at(-1) === "audio_url" && source.audioDigest
+      ? checkedAudioRow(current, source) : readAt(current, offset, length)).payload;
     for (const step of path) value = value[step];
     if (contentId) {
       const data = path.at(-1) === "image_url" ? value.slice(value.indexOf(",") + 1) : value;
@@ -538,7 +574,7 @@ const available = new WeakMap<object, { key: string; contentId: string; digest: 
 // Hash the exact bytes of a previously verified row, including its terminator.
 // After an append the old bytes could also have changed. Check them directly
 // without rebuilding the large JSON string or decoding all of its image URLs.
-// No hashing is done by the ordinary cold index reader.
+// Native audio records also use this digest at first read.
 function checkedRow(file: string, { offset, length }: Source, hashOnly: boolean, batch: ReadBatch) {
   const hash = createHash("sha256");
   const size = length + 1;
@@ -564,8 +600,70 @@ function checkedRow(file: string, { offset, length }: Source, hashOnly: boolean,
   return { digest: hash.digest("hex"), raw: hashOnly ? undefined : parseLine(bytes) };
 }
 
+function checkedAudioRow(file: string, source: Source, batch: ReadBatch = {}): Json {
+  const row = checkedRow(file, source, false, batch);
+  if (row.digest !== source.audioDigest) throw new Error("rollout audio changed");
+  return row.raw!;
+}
+
+// Read the whole original once, even for a result containing many clips.
+// Replacement histories have lazy fields for serialization but no source here.
+export function verifiedAudioParts(item: Json, batch: ReadBatch = {}): Map<number, string> | undefined {
+  const source = sources.get(item);
+  if (!source?.audioDigest) return;
+  try {
+    const file = existing(source.file.replace(/\.zst$/, ""));
+    if (!file) return;
+    const row = checkedAudioRow(file, source, batch);
+    const actual = row.payload;
+    if (row.type !== "response_item" || actual?.type !== item.type || actual.id !== item.id ||
+        actual.call_id !== item.call_id || actual.role !== item.role ||
+        actual.internal_chat_message_metadata_passthrough?.turn_id !== item.internal_chat_message_metadata_passthrough?.turn_id) return;
+    const parts = audioParts(actual), indexed = audioParts(item);
+    if (!parts || !indexed || parts.length !== indexed.length) return;
+    const result = new Map<number, string>();
+    for (const [i, part] of parts.entries()) {
+      if (part?.type !== indexed[i]?.type) return;
+      if (part?.type !== "input_audio") continue;
+      const url = part.audio_url;
+      if (typeof url !== "string" || !url) return;
+      const field = Object.getOwnPropertyDescriptor(indexed[i], "audio_url");
+      if (!field || (field.get ? field.get !== source.audioLoaders?.get(i) : field.value !== url)) return;
+      result.set(i, url);
+    }
+    if (result.size) return result;
+  } catch { /* Changed or unavailable original. */ }
+}
+
+// Only a direct, text-only result can be paged back. No getters, file
+// arguments or embedded URLs from tool output are evaluated here.
+export function toolText(item: Json): string | undefined {
+  if (item.type !== "function_call_output" && item.type !== "custom_tool_call_output") return;
+  if (typeof item.output === "string") return item.output;
+  if (!Array.isArray(item.output) || item.output.length !== 1) return;
+  const part = item.output[0];
+  if (part?.type === "input_text" && typeof part.text === "string" &&
+      Object.keys(part).every(k => k === "type" || k === "text")) return part.text;
+}
+
+export function verifiedToolText(item: Json,batch:ReadBatch={}): string | undefined {
+  const source = sources.get(item);
+  if (!source) return;
+  try {
+    const file = existing(source.file.replace(/\.zst$/, ""));
+    if (!file) return;
+    const row = checkedRow(file, source, false, batch).raw;
+    const actual = row?.payload;
+    if (row?.type !== "response_item" || actual?.type !== item.type || actual.id !== item.id ||
+        actual.call_id !== item.call_id || actual.role !== item.role ||
+        actual.internal_chat_message_metadata_passthrough?.turn_id !== item.internal_chat_message_metadata_passthrough?.turn_id) return;
+    const text = toolText(actual);
+    if (text === toolText(item)) return text;
+  } catch { /* Changed or unavailable original. */ }
+}
+
 function occurrence(index: ThreadIndex, image: IndexedImage) {
-  if (index.byKey.get(image.key) !== image || !index.images.includes(image) ||
+  if (index.nativeVideoKeys?.has(image.key) || index.byKey.get(image.key) !== image || !index.images.includes(image) ||
     !image.mime?.startsWith("image/") || image.base64Chars <= 0) return null;
   const item = index.items?.[image.item];
   if (!item) return null;
@@ -632,21 +730,44 @@ export function pixelHashOf(items: Json[], ref: ImageRef): string | null {
   return value === null ? null : pixelHashOfData(ref, value);
 }
 
+// Local summarization can write its own assistant response just before
+// 'compacted'. It is not the next task step for the last batch of images.
+// Match the actual summary instead of depending on a localized preamble.
+function summaryReply(item: Json | undefined, message: unknown) {
+  if (typeof message !== "string" || !message || item?.type !== "message" ||
+      item.role !== "assistant" || !Array.isArray(item.content)) return false;
+  const parts = item.content.flatMap((part: Json) =>
+    part?.type === "output_text" && typeof part.text === "string" ? [part.text] : []);
+  const summary = message.trim();
+  return ["", "\n"].some(separator => {
+    const raw = parts.join(separator);
+    const text = raw.trim();
+    return text && (message.endsWith("\n" + raw) || summary === text || summary.endsWith("\n" + text));
+  });
+}
+
 export function buildIndex(threadId: string, history: Parsed[], options: { chronologicalNames?: boolean; strict?: boolean } = {}): ThreadIndex {
   const turnNumbers = new Map<string, number>();
   const items: Json[] = [];
   const activeTurn: Array<string | null> = [];
   const notes = new Map<string, Notes>();
   let current: string | null = null;
+  const summaries = new Set<number>();
+  let recentReply = -1;
+  const latest = history.findLast(record => record.type === "compacted" && Array.isArray(record.payload.replacement_history));
   // v0.10: the latest compaction of Codex: how many items came before it, and the images of the history it kept.
   let compaction: { before: number; kept: Set<string>; notes: Map<string, Notes> } | null = null;
   const interrupted = new Set<number>();
   for (const record of history) {
     if (record.type === "compacted" && Array.isArray(record.payload.replacement_history)) {
-      compaction = { before: items.length, kept: new Set(findImages(record.payload.replacement_history).map((ref) => ref.key)), notes: copyNotes(notes) };
+      if (recentReply >= 0 && summaryReply(items[recentReply], record.payload.message)) summaries.add(recentReply);
+      recentReply = -1;
+      if (record === latest)
+        compaction = { before: items.length, kept: new Set(findImages(record.payload.replacement_history).map((ref) => ref.key)), notes: copyNotes(notes) };
     }
     if (record.type === "event_msg" && record.payload.type === "task_started" && record.payload.turn_id) {
       current = record.payload.turn_id;
+      recentReply = -1;
       if (!turnNumbers.has(current!)) turnNumbers.set(current!, turnNumbers.size + 1);
     }
     if (record.type === "event_msg" && record.payload.type === "turn_aborted" && current) interrupted.add(turnNumbers.get(current)!);
@@ -656,6 +777,7 @@ export function buildIndex(threadId: string, history: Parsed[], options: { chron
     // v0.8: only the model's own replies.
     const { type, role, content } = record.payload;
     if (type === "message" && role === "assistant" && Array.isArray(content)) {
+      recentReply = items.length - 1;
       const turn = current ? turnNumbers.get(current) ?? null : null;
       for (const part of content) if (part?.type === "output_text" && typeof part.text === "string") addNotes(notes, part.text, turn, undefined, items.length - 1);
     }
@@ -665,6 +787,7 @@ export function buildIndex(threadId: string, history: Parsed[], options: { chron
   const copies = new Map<string, CodexCopy>();
   const aliases = new Map<string, IndexedImage>();
   const refs = findImages(items);
+  const nativeVideoKeys = nativeVideoImageKeys(items, refs);
   if (options.strict) {
     const occurrences = new Map<string, ImageRef>();
     for (const ref of refs) {
@@ -694,7 +817,7 @@ export function buildIndex(threadId: string, history: Parsed[], options: { chron
       if (alias) aliases.set(alias, original);
       copies.set(ref.key, { key: ref.key, of: original.id, turn,
         ...(alias ? { alias } : {}),
-        ...(compaction && ref.item < compaction.before ? { compacted: !compaction.kept.has(ref.key) } : {}) });
+        ...(compaction && ref.item < compaction.before ? { compacted: !compaction.kept.has(ref.key), item: ref.item } : {}) });
       continue;
     }
     const entry: IndexedImage = { ...ref, id: nextId(), turn, bytes: Math.floor((ref.base64Chars * 3) / 4), pixelSha256 };
@@ -716,7 +839,8 @@ export function buildIndex(threadId: string, history: Parsed[], options: { chron
   }
   if (compaction) for (const entry of images) if (entry.item < compaction.before && !compaction.kept.has(entry.key)) entry.compacted = true;
   return { threadId, images, byKey, turns: turnNumbers.size, turnNumbers, copies, notes, items, interrupted,
-    ...(aliases.size ? { aliases } : {}), ...(compaction ? { compaction: { before: compaction.before, notes: compaction.notes } } : {}) };
+    ...(nativeVideoKeys?.size ? { nativeVideoKeys } : {}),
+    ...(aliases.size ? { aliases } : {}), ...(compaction ? { compaction: { before: compaction.before, notes: compaction.notes, summaries } } : {}) };
 }
 
 // The first line alone (session_meta can be long), read in chunks without parsing the rest of the file.
@@ -851,7 +975,7 @@ export function sessionMetaOf(sessionsDir: string, threadId: string): Json | nul
 
 const noteTakers = new LruCache<boolean>();
 
-// v0.8: whether a thread's model writes feature lines (docs/v0.8/plan.md): the user's own tasks and their forks, not a
+// v0.8: whether a thread's model writes feature lines (docs/history/v0.8/plan.md): the user's own tasks and their forks, not a
 // subagent (started with history or without) or one of Codex's internal tasks. Without a first line yet, yes, and not
 // cached: a subagent's first request can come before its rollout is written (v0.7); a user's task's rarely does.
 export function writesNotes(sessionsDir: string, threadId: string): boolean {

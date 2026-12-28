@@ -3,7 +3,7 @@ name: ask
 description: >-
   Puts one market question to Chord's analyst (Ask) and returns its answer with the sources behind its numbers, the
   assets it is about, and the tables and charts it built. Ask reads live data when asked: Chord's own index of DEX
-  trades, tokens, holders and wallets on nine chains, US stock tokens, token safety, news, posts on X and market
+  trades, tokens, holders and wallets, US stock tokens, token safety, news, posts on X and market
   prices. It can explain a move, compare assets, read a wallet or write a short research note. Use when the user asks
   why something moved, wants research or a comparison in one answer, or asks a market question no other ChordSI skill
   answers directly. Not for placing trades (it describes, it does not act) or for advice on what to buy. Each question
@@ -65,6 +65,6 @@ Example: `python3 scripts/ask.py "Why did NVDA move today?" --speed quick`
 ## Cost
 
 5 questions a month are free; then $0.05 a question from your ChordSI credit. Needs CHORD_API_KEY. One question is one
-call to POST /v1/ask; `--status` and `--report` are ordinary calls (300 a month free, then $0.006 each). If the
+call to POST /v1/ask; `--status` and `--report` are ordinary calls (10,000 a month free, then $0.0003 each). If the
 script exits with code 4, show the person the message: their credit is empty or a limit was reached, and
 chordsi.xyz/me is where they top up.

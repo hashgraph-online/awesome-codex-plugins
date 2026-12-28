@@ -2,7 +2,7 @@
 
 `story prose .` counts; it never judges. Each check below says what is
 counted, when it becomes a warning, and when to keep the text anyway.
-Headings, HTML comments, and scene-break rules are ignored. Only the
+Headings, HTML comments, footnotes, and scene-break rules are ignored. Only the
 chapter prose is read: the text after `## Chapter Text`, or after the
 outline divider.
 

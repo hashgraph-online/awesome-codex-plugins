@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "wordstat": {
+      "type": "stdio",
+      "command": "npx",
+      "args": [
+        "-y",
+        "wordstat-bridge-mcp@1.0.3"
+      ]
+    }
+  }
+}

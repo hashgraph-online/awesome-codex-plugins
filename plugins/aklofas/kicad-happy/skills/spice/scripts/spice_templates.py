@@ -19,7 +19,8 @@ import re
 
 import _core_path  # noqa: F401
 from kicad_core.diagnostics import record
-from kicad_core.netnames import is_ground_name
+from kicad_core.netnames import (_clean_hierarchical_name, is_ground_name, negative_split_rails,
+                                 parse_voltage_from_net_name)
 from spice_results import crystal_load_legs
 from spice_models import (
     get_generic_models,
@@ -781,9 +782,9 @@ def _infer_opamp_rails(det, context, info=None):
     vcc_named = False
     vee_named = False
 
-    # a split rail named by suffix ('4V5_P' / '4V5_N'): the _N half is the negative
-    # rail only when its _P twin is in the design too (alone, '1V5_N' is just a name)
-    leaves = {n.rsplit("/", 1)[-1].upper().lstrip("+") for n in nets}
+    # a split rail named in pairs ('4V5_P' / '4V5_N', 'F+15V' / 'F-15V'): the negative half
+    # counts only when its positive twin is in the design too (alone, '1V5_N' is just a name)
+    split_negative = negative_split_rails(nets)
 
     for net_name, net_data in nets.items():
         pins = net_data.get("pins", [])
@@ -795,8 +796,7 @@ def _infer_opamp_rails(det, context, info=None):
         leaf = _PLUS_MINUS_SLASH.sub("\u00b1", net_name).rsplit("/", 1)[-1].replace("+-", "\u00b1")
         named_pos = _leaf_voltage(leaf.replace("\u00b1", "+"))
         named_neg = _leaf_voltage(leaf.replace("\u00b1", "-"))
-        split = re.fullmatch(r"\+?(\d+V\d+)_N", leaf.upper())
-        if split and named_neg and named_neg > 0 and f"{split.group(1)}_P" in leaves:
+        if net_name in split_negative and named_neg and named_neg > 0:
             named_neg = -named_neg
         for pin in pins:
             if pin.get("component") != ref:
@@ -805,7 +805,11 @@ def _infer_opamp_rails(det, context, info=None):
             ptype = (pin.get("pin_type") or "").lower()
             on_vee = pname in _VEE_PIN_NAMES
             named_v = named_neg if on_vee else named_pos
-            v = named_v if named_v is not None else _infer_voltage(net_name, default=None)
+            # a negative voltage anywhere in the name (VEE_-12V) keeps its sign; a negative
+            # rail named without one (-VCC) is left to the mirror below
+            signed = parse_voltage_from_net_name(net_name)
+            v = named_v if named_v is not None else (
+                signed if signed is not None and signed < 0 else _infer_voltage(net_name, default=None))
             # VCC/VDD/V+ pins
             if pname in ("VCC", "VDD", "V+", "VS+", "V_P", "VP", "AVDD", "DVDD") or \
                (ptype == "power_in" and not found_vcc and v is not None and v > 0):
@@ -897,10 +901,14 @@ def _rail_name_voltage(net_name):
     '-5V', 'USB2VBUS' -> None. Only the leaf's '_'/'-'-separated tokens that
     begin with the number count, so a number that is not a voltage is not
     read as one; a '-' right before the voltage at the start of the name or
-    after '_', '-' or a space ('-5V', 'ATX_-5V') is a negative rail -> None."""
+    after '_', '-' or a space ('-5V', 'ATX_-5V') is a negative rail -> None;
+    so is a name that starts with '-', 'NEG' or '(-)' ('-VCC_5V'). A letter run
+    glued to the '+' before the number ('F+15V') starts the voltage."""
     leaf = (net_name or "").rsplit("/", 1)[-1].upper().strip()
+    if re.match(r"-|NEG(?![A-Z])|\(-\)", leaf):
+        return None
     for tok_m in re.finditer(r"[^_\s-]+", leaf):
-        tok, at = tok_m.group(0), tok_m.start()
+        tok, at = re.sub(r"^[A-Z]+(?=\+\d)", "", tok_m.group(0)), tok_m.start()
         signed = at > 0 and leaf[at - 1] == "-" and (at == 1 or leaf[at - 2] in "_- \t")
         m = re.fullmatch(r"\+?(\d+)V(\d*)[A-Z]*", tok)
         v = float(f"{m.group(1)}.{m.group(2) or 0}") if m else None
@@ -937,6 +945,24 @@ def _infer_voltage(net_name, default=3.3):
     if name in ("VCC", "VDD", "+V"):
         return 3.3
     return default
+
+
+def _signed_supply_voltage(net_name, default=3.3):
+    """_infer_voltage, but a negative supply keeps its sign: '-12V' -> -12.0,
+    'NEG5V' -> -5.0, '-VCC' -> -3.3. A name that does not read negative gives
+    what _infer_voltage gives."""
+    if net_name is None:
+        return default
+    named = parse_voltage_from_net_name(net_name)
+    if named is not None and named < 0:
+        return named
+    leaf = net_name.rsplit("/", 1)[-1].strip()
+    m = re.match(r"(?:-|NEG_?|\(-\))(?=[A-Za-z])", leaf, re.IGNORECASE)
+    if m:
+        v = _infer_voltage(leaf[m.end():], default=None)
+        if v is not None:
+            return -v
+    return _infer_voltage(net_name, default=default)
 
 
 def generate_feedback_network(det, output_file, vin=3.3, context=None, parasitics=None):
@@ -1022,6 +1048,17 @@ def generate_transistor_circuit(det, output_file, context=None, parasitics=None)
     return None
 
 
+def _ground_rail(net, context):
+    """Whether *net* is a ground rail. A net only named like ground (GND_OUT1 on a fan's low
+    side) is not, unless the analysis lists it among its power rails."""
+    if not is_ground_name(net):
+        return False
+    if context is None:
+        return True
+    rails = {r.get("name") for r in (context.get("statistics") or {}).get("power_rails", [])}
+    return _clean_hierarchical_name(net) in rails
+
+
 def _generate_mosfet_testbench(det, output_file, context=None, parasitics=None):
     """Generate MOSFET switching testbench."""
     ref = det["reference"]
@@ -1038,8 +1075,8 @@ def _generate_mosfet_testbench(det, output_file, context=None, parasitics=None):
     # Skip complex topologies we can't reconstruct reliably
     if load_type in ("level_shifter",):
         return None  # Level shifters need both FETs modeled together
-    if source_is_pwr and drain_is_pwr:
-        return None  # Power switch between two rails — need full circuit context
+    if source_is_pwr and (drain_is_pwr or _ground_rail(det.get("drain_net"), context)):
+        return None  # Switch between two rails, or a rail and ground — need full circuit context
     if load_type == "high_side_switch":
         return None  # High-side switches need load context to simulate
 
@@ -1059,12 +1096,15 @@ def _generate_mosfet_testbench(det, output_file, context=None, parasitics=None):
     # Determine supply voltage
     if is_p:
         # P-channel: source is usually at VDD
-        vdd = _infer_voltage(det.get("source_net"), default=3.3)
+        vdd = _signed_supply_voltage(det.get("source_net"), default=3.3)
     else:
         # N-channel: drain load connects to VDD
-        vdd = _infer_voltage(det.get("drain_net"), default=3.3)
-        if drain_is_pwr:
-            vdd = _infer_voltage(det.get("drain_net"), default=3.3)
+        vdd = _signed_supply_voltage(det.get("drain_net"), default=3.3)
+    # a negative supply has no bench at the generic positive threshold
+    if vdd < 0:
+        supply = "source" if is_p else "drain"
+        net = det.get("source_net") if is_p else det.get("drain_net")
+        raise ValueError(f"{supply} supply {vdd} V from net '{net}' is negative")
     # a 0 V supply makes the gate sweep zero-span, which ngspice never completes
     if vdd <= 0:
         supply = "source" if is_p else "drain"
@@ -1172,7 +1212,12 @@ def _generate_bjt_testbench(det, output_file, context=None, parasitics=None):
         raise ValueError("collector on ground (load on ground): no switching bench")
     polarity = "PNP" if is_pnp else "NPN"
 
-    vcc = _infer_voltage(det.get("collector_net") if not is_pnp else det.get("emitter_net"), default=3.3)
+    supply_net = det.get("emitter_net") if is_pnp else det.get("collector_net")
+    vcc = _signed_supply_voltage(supply_net, default=3.3)
+    # a negative supply has no bench at the generic positive polarity
+    if vcc < 0:
+        raise ValueError(f"{'emitter' if is_pnp else 'collector'} supply {vcc} V "
+                         f"from net '{supply_net}' is negative")
     # the PNP emitter sits on the supply; a 0 V supply leaves the collector no headroom
     if is_pnp and vcc <= 0:
         raise ValueError(f"emitter supply {vcc} V from net '{det.get('emitter_net')}' leaves no base sweep")
@@ -1390,7 +1435,7 @@ def generate_decoupling(det, output_file, context=None, parasitics=None):
 
     # Build cap models: each cap is series R_esr + L_par + C
     cap_lines = []
-    using_pdn = False
+    from_pdn = 0
     for i, c in enumerate(valid_caps):
         ref = c["ref"]
         farads = c["farads"]
@@ -1401,7 +1446,7 @@ def generate_decoupling(det, output_file, context=None, parasitics=None):
         if pdn and pdn.get("esr_ohm") is not None:
             esr = pdn["esr_ohm"]
             l_par = pdn.get("esl_nH", 1.0) * 1e-9  # nH → H
-            using_pdn = True
+            from_pdn += 1
         else:
             # ESR estimate: ceramic <10µF → 10mΩ, ≥10µF → 5mΩ, elec ≥100µF → 100mΩ
             if farads >= 1e-4:
@@ -1425,7 +1470,13 @@ def generate_decoupling(det, output_file, context=None, parasitics=None):
 
     cap_netlist = "\n".join(cap_lines)
     n_caps = len(valid_caps)
-    model_note = "ESR/ESL from pdn_impedance (package-based)" if using_pdn else "estimated ESR + parasitic L from SRF"
+    if from_pdn == n_caps:
+        model_note = "ESR/ESL from pdn_impedance (package-based)"
+    elif from_pdn:
+        model_note = (f"ESR/ESL from pdn_impedance for {from_pdn} of {n_caps} capacitors, "
+                      "estimated ESR + parasitic L from SRF for the rest")
+    else:
+        model_note = "estimated ESR + parasitic L from SRF"
 
     circuit = f"""\
 * Auto-generated testbench for decoupling analysis: {spice_text(rail)} rail

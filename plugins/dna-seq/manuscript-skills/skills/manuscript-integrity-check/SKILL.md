@@ -394,7 +394,9 @@ uv run --script scripts/hygiene.py submission/ --md RUN/manuscript-integrity-che
 
 Run it on the files that will be uploaded (directory, archive or files) after the last edit, with `--final`. On a
 draft with no upload files yet, run it once on the current source and supplementary folder for the two findings
-that are urgent at any stage (below), and say it must run again on the final files. It finds LaTeX
+that are urgent at any stage (below), and say it must run again on the final files. A folder inside the inputs that
+will not be uploaded (third-party pages kept for a benchmark, downloaded sources) is left out with `--exclude
+FOLDER` (a folder or a glob, repeatable); the report lists it as not assessed. It finds LaTeX
 comments and commented-out blocks with content, hidden text and prompts aimed at AI reviewers (a blocker,
 whoever added it), secrets (masked), local paths, editable Google Docs links, EXIF GPS and author tags in
 figures, revision marks left in an upload file (the venue receives the clean copy, never the marked master), and

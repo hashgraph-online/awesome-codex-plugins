@@ -29,8 +29,10 @@ catalog, reporting reliability and safety weaknesses with an explanation, a
 suggested fix, and a confidence score. Run it as a self-audit at generation
 time, upstream of CI, so issues are caught and fixed before the commit.
 
-Trustabl is read-only: it detects and reports, and never writes to or modifies
-the scanned repo. You apply the fixes yourself, then re-scan to confirm.
+The scan itself is read-only: it detects and reports, and never writes to or
+modifies the scanned repo. Fixing is a separate step: the `trustabl-enrich` skill
+edits files, but only after showing the change and getting the user's OK. You
+can also apply the fixes yourself, then re-scan to confirm.
 
 ## When to use this
 

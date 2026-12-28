@@ -1,8 +1,25 @@
 // Codex may clean old cache contents even when Windows prevents removing the directory of a running plugin.
 // Preserve program files before installation; restore older runtimes and restore the target too on failure.
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+
+// Local development builds can change without a version bump. Check the
+// entire package, including HTML, launchers and manifests, before reusing it.
+export function matchesPluginCache(source: string, cached: string): boolean {
+  try {
+    if (!lstatSync(source).isDirectory() || !lstatSync(cached).isDirectory()) return false;
+    const files = readdirSync(source, { withFileTypes: true });
+    if (files.length !== readdirSync(cached).length) return false;
+    return files.every(entry => {
+      const a = join(source,entry.name), b = join(cached,entry.name);
+      if (entry.isDirectory()) return matchesPluginCache(a,b);
+      const copy = lstatSync(b);
+      return entry.isFile() && copy.isFile() && copy.size === lstatSync(a).size &&
+        readFileSync(a).equals(readFileSync(b));
+    });
+  } catch { return false; }
+}
 
 export function preservingPluginCache<T>(root: string, targetVersion: string, install: () => T): T {
   const kept = keep(root);

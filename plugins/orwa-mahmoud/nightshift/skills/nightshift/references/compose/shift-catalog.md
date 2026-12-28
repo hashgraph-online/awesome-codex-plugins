@@ -1,7 +1,7 @@
 # Shift catalog
 
 The ready shifts Hunt offers. Each entry is a punch-list item, complete with its own contract and
-Verify line — paste one into `## Items` by hand, or let Hunt assemble it for you.
+Verify line — paste one into a file of its own in `items/` by hand, or let Hunt assemble it for you.
 
 **Entries live one per file under [`shifts/`](shifts/), in group folders.** A folder's `README.md`
 names the group and is not an entry. This page never lists them. A catalog that enumerated its own

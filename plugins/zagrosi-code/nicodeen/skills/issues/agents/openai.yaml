@@ -1,0 +1,5 @@
+interface:
+  display_name: "nicodeen issues"
+  short_description: "Build, sort and file GitHub issues"
+  brand_color: "#E8551E"
+  default_prompt: "Use $nicodeen:issues to go through our open issues and show which are ready to build."
