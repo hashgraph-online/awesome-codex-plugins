@@ -1,0 +1,36 @@
+{
+  "name": "development-skills",
+  "version": "0.12.1",
+  "description": "Language-agnostic development workflows with optional planning, data modeling, focused checks and independent review.",
+  "repository": "https://github.com/reidemeister94/development-skills",
+  "homepage": "https://github.com/reidemeister94/development-skills",
+  "license": "MIT",
+  "keywords": [
+    "workflow",
+    "tdd",
+    "code-review",
+    "subagent",
+    "claude-code",
+    "codex"
+  ],
+  "skills": "./skills/",
+  "hooks": "./hooks/hooks.json",
+  "interface": {
+    "displayName": "Development Skills",
+    "shortDescription": "Disciplined development workflows for AI coding agents",
+    "longDescription": "Use project rules to design, implement and verify changes. Plan consequential changes, check data integrity and request independent review. Adjust the workflow with the harness skill.",
+    "developerName": "reidemeister",
+    "category": "Coding",
+    "capabilities": [
+      "Interactive",
+      "Read",
+      "Write"
+    ],
+    "defaultPrompt": [
+      "Use development-skills to implement this feature.",
+      "Use development-skills to debug this failure."
+    ],
+    "brandColor": "#2563EB",
+    "composerIcon": "./assets/icon.svg"
+  }
+}

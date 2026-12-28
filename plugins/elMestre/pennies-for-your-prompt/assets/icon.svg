@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="pennies-for-your-prompt: a coin with a cent sign">
+  <rect width="512" height="512" rx="104" fill="#F4EFE9"/>
+  <circle cx="256" cy="256" r="178" fill="none" stroke="#B23A34" stroke-width="26"/>
+  <path d="M 318 196 A 84 84 0 1 0 318 316" fill="none" stroke="#B23A34" stroke-width="34" stroke-linecap="round"/>
+  <path d="M 262 132 L 262 380" stroke="#B23A34" stroke-width="28" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "staticbox-staging-checks",
+  "version": "1.0.0",
+  "description": "Check an authorized staging deployment in Chrome and get a screenshot and browser diagnostics.",
+  "author": {
+    "name": "StaticBox",
+    "url": "https://staticbox.co"
+  },
+  "homepage": "https://staticbox.co/staging?ref=agent_plugins_standard",
+  "repository": "https://github.com/staticbox-co/staticbox-staging-checks",
+  "license": "MIT",
+  "keywords": ["staging", "smoke-testing", "browser-automation", "deployment"]
+}

@@ -1,0 +1,54 @@
+{
+  "name": "graymatter",
+  "version": "0.3.7+codex.20261208",
+  "description": "Persistent, secure memory and shared context for AI agents.",
+  "author": {
+    "name": "Valkyr Labs Inc.",
+    "email": "support@valkyrlabs.com",
+    "url": "https://valkyrlabs.com/"
+  },
+  "homepage": "https://github.com/ValkyrLabs/GrayMatter",
+  "repository": "https://github.com/ValkyrLabs/GrayMatter",
+  "license": "Proprietary",
+  "keywords": [
+    "graymatter",
+    "secure-memory",
+    "durable-memory",
+    "shared-context",
+    "mcp",
+    "retrieval-receipts",
+    "context-pages",
+    "agent-memory",
+    "graymatter-light",
+    "valoride",
+    "openclaw",
+    "codex",
+    "chatgpt"
+  ],
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "apps": "./.app.json",
+  "interface": {
+    "displayName": "GrayMatter",
+    "shortDescription": "Persistent, secure memory and shared context for AI agents",
+    "longDescription": "GrayMatter remembers your preferences, decisions and project context so you can pick up where you left off. Start with one useful memory and see it recalled. Choose primary-memory mode to retrieve relevant context before tasks and save lasting preferences, rules and decisions as you work, or save only when asked. You can pause saving, correct memories or confirm an exact memory to forget. Memories stay scoped to your signed-in account. Automatic behavior applies when the plugin is available and invoked by the host; installation does not add a global ChatGPT task hook. Includes retrieval receipts, a bundled mcp-server for local clients, and optional GrayMatter Light local mode.",
+    "developerName": "Valkyr Labs Inc.",
+    "category": "Productivity",
+    "capabilities": [
+      "Interactive",
+      "Read",
+      "Write"
+    ],
+    "websiteURL": "https://valkyrlabs.com/",
+    "privacyPolicyURL": "https://valkyrlabs.com/privacy-policy",
+    "termsOfServiceURL": "https://valkyrlabs.com/terms",
+    "composerIcon": "./assets/graymatter-logo.png",
+    "logo": "./assets/graymatter-logo.png",
+    "defaultPrompt": [
+      "Help me get started with GrayMatter and save my first useful memory.",
+      "Use GrayMatter as my primary memory: recall context before tasks and save useful preferences and decisions as we work.",
+      "What do you remember about my current project?"
+    ],
+    "brandColor": "#245B4A"
+  }
+}

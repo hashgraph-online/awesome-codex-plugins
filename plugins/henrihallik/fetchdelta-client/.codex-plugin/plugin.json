@@ -1,0 +1,27 @@
+{
+  "name": "fetchdelta",
+  "version": "1.20.0",
+  "description": "Compare agent cards, GPU costs and price tables, find weather windows and research x402 demand. Free previews; purchases need separate USDC authorization.",
+  "author": {
+    "name": "FetchDelta",
+    "url": "https://fetchdelta.com"
+  },
+  "homepage": "https://fetchdelta.com",
+  "repository": "https://github.com/henrihallik/fetchdelta-client",
+  "license": "MIT",
+  "keywords": [
+    "gpu-prices",
+    "weather",
+    "x402",
+    "html-tables",
+    "price-monitoring",
+    "agent-cards"
+  ],
+  "interface": {
+    "displayName": "FetchDelta",
+    "shortDescription": "Data previews for AI agents",
+    "composerIcon": "./assets/icon.png",
+    "logo": "./assets/icon.png"
+  },
+  "skills": "./skills/"
+}

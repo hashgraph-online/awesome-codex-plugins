@@ -1,0 +1,5 @@
+interface:
+  display_name: "nicodeen debug"
+  short_description: "Find the root cause, then fix it"
+  brand_color: "#E8551E"
+  default_prompt: "Use $nicodeen:debug to reproduce this failure, prove its root cause with evidence, and fix it with a regression test."

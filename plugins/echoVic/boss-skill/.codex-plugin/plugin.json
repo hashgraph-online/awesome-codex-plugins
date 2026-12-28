@@ -1,0 +1,47 @@
+{
+  "name": "boss",
+  "version": "5.1.0",
+  "description": "Expert-squad workflow for Codex: role agents from PM to DevOps, each held to a contract that an independent verifier checks.",
+  "author": {
+    "name": "echoVic",
+    "email": "137844255@qq.com",
+    "url": "https://github.com/echoVic"
+  },
+  "homepage": "https://github.com/echoVic/boss-skill",
+  "repository": "https://github.com/echoVic/boss-skill",
+  "license": "MIT",
+  "keywords": [
+    "bmad",
+    "pipeline",
+    "codex",
+    "agent-orchestration",
+    "automation"
+  ],
+  "skills": "./skill/",
+  "interface": {
+    "displayName": "Boss",
+    "shortDescription": "Auditable multi-agent engineering workflow for Codex.",
+    "longDescription": "Boss turns Codex into a structured engineering team. Each role writes an artifact to .boss/<feature>/ and is held to a hard-requirement contract, checked by a script and an independent verifier. Run a single stage on an existing codebase or the full pipeline from requirements to shipping.",
+    "developerName": "echoVic",
+    "category": "Productivity",
+    "capabilities": [
+      "Planning",
+      "Code Review",
+      "Testing"
+    ],
+    "websiteURL": "https://github.com/echoVic/boss-skill",
+    "privacyPolicyURL": "https://github.com/echoVic/boss-skill/blob/main/docs/PRIVACY.md",
+    "termsOfServiceURL": "https://github.com/echoVic/boss-skill/blob/main/docs/TERMS.md",
+    "composerIcon": "./assets/boss-composer-icon.svg",
+    "logo": "./assets/boss-logo.svg",
+    "screenshots": [
+      "./boss-skill-promo.png"
+    ],
+    "defaultPrompt": [
+      "Use Boss to review the current branch.",
+      "Run Boss QA on this project.",
+      "Use Boss to build this feature end to end."
+    ],
+    "brandColor": "#171717"
+  }
+}

@@ -1,0 +1,6 @@
+interface:
+  display_name: Boss
+  short_description: "Expert-squad engineering workflow with verified contracts."
+  icon: 🚀
+  brand_color: "#007AFF"
+  invocation_policy: manual

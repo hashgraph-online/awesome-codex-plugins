@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "screenhawk": {
+      "type": "http",
+      "url": "https://screenhawk.dev/mcp"
+    }
+  }
+}

@@ -1,0 +1,142 @@
+id	scope	url	takeaway	checked_kst	status
+O01	OpenAI primary	https://developers.openai.com/api/docs/guides/image-prompting	Structure prompts by use and scene; assign each reference a role and iterate one axis.	2026-12-16	opened_primary
+O02	OpenAI primary	https://developers.openai.com/api/docs/guides/image-generation	Mask is guidance on the first input; supported markup is a separate incompatible control.	2026-12-16	opened_primary
+O03	OpenAI primary	https://developers.openai.com/api/reference/resources/images/methods/generate	Size, quality, background and encodings belong to the named endpoint; inspect actual alpha.	2026-12-16	opened_primary
+O04	OpenAI primary	https://developers.openai.com/api/reference/resources/images/methods/edit	Separate source and masks from editing instructions; check endpoint-specific options.	2026-12-16	opened_primary
+O05	OpenAI primary	https://openai.com/index/introducing-4o-image-generation/	Historical in-context editing and text examples also show composition and precision limits.	2026-12-16	opened_primary
+O06	OpenAI primary	https://openai.com/index/dall-e-3/	Historical ChatGPT prompt expansion separates authored wording from effective prompt.	2026-12-16	opened_primary
+O07	OpenAI primary	https://openai.com/index/new-chatgpt-images-is-here/	GPT Image 1.5 preserving context is a product capability, not an exact preservation guarantee.	2026-12-16	opened_primary
+O08	OpenAI primary	https://openai.com/index/introducing-images-2-6/	Model-specific art direction and type examples, not evidence of tool availability in every host.	2026-12-16	opened_primary
+O09	OpenAI primary	https://help.openai.com/en/articles/11084440-images-in-chatgpt	UI selection is distinct from API masking; inspect the selection boundary.	2026-12-16	opened_primary
+O10	OpenAI primary	https://arxiv.org/abs/2204.06125	CLIP approaches show semantics and perceptual diversity differ from exact identity.	2026-12-16	opened_primary
+O11	OpenAI primary	https://arxiv.org/abs/2102.12092	Historical joint text/image modeling does not imply cross-provider weighting syntax.	2026-12-16	opened_primary
+O12	Original research evaluation	https://arxiv.org/abs/2310.11513	GenEval isolates object existence, count, color and position.	2026-12-16	opened_primary
+O13	Original research evaluation	https://arxiv.org/abs/2307.06350	T2I-CompBench++ tests object attributes, relations and numeracy separately.	2026-12-16	opened_primary
+O14	Original research evaluation	https://arxiv.org/abs/2303.11897	TIFA turns prompt clauses into visible questions.	2026-12-16	opened_primary
+O15	Original research evaluation	https://arxiv.org/abs/2310.18235	Davidsonian Scene Graph scores dependent requirements in order.	2026-12-16	opened_primary
+O16	Original research evaluation	https://arxiv.org/abs/2404.01291	VQAScore challenges global similarity for relational requirements.	2026-12-16	opened_primary
+O17	Original research evaluation	https://arxiv.org/abs/2406.13743	GenAI-Bench separates relations, comparison, logic and aesthetics.	2026-12-16	opened_primary
+O18	Original research evaluation	https://arxiv.org/abs/2506.02161	TIIF-Bench varies instruction granularity and difficulty.	2026-12-16	opened_primary
+O19	Original research evaluation	https://arxiv.org/abs/2505.24787	Draw ALL evaluates separate measurable components of dense instructions.	2026-12-16	opened_primary
+O20	Original research evaluation	https://arxiv.org/abs/2505.18985	STRICT separates exact spelling from lettering presence and legibility.	2026-12-16	opened_primary
+O21	Original research evaluation	https://arxiv.org/abs/2610.09823	UltraText Bench tests density and placement separately; language coverage does not establish Korean fidelity.	2026-12-16	opened_primary
+O22	Original research evaluation	https://arxiv.org/abs/2311.03054	AnyText uses glyph/layout/recognition controls specific to its model.	2026-12-16	opened_primary
+O23	Original research evaluation	https://arxiv.org/abs/2608.11002	LingT2I reports cross-language consistency gaps; validate the localized artifact.	2026-12-16	opened_primary
+O24	Original research evaluation	https://arxiv.org/abs/2505.20275	ImgEdit distinguishes insert, remove, replace and other edit operations.	2026-12-16	opened_primary
+O25	Original research evaluation	https://arxiv.org/abs/2212.06909	Imagen Editor / EditBench scores edit instruction and input consistency.	2026-12-16	opened_primary
+O26	Original research evaluation	https://arxiv.org/abs/2406.16855	DreamBench++ separates reference identity from prompt fulfillment.	2026-12-16	opened_primary
+O27	Original research evaluation	https://arxiv.org/abs/2305.01569	Pick-a-Pic supplies pairwise preference, not compliance evidence.	2026-12-16	opened_primary
+O28	Original research evaluation	https://arxiv.org/abs/2610.28195	Reward rankings can overweight facial attractiveness; judge identity and compliance separately.	2026-12-16	opened_primary
+G01	Google Vertex Imagen	https://docs.cloud.google.com/vertex-ai/generative-ai/docs/image/img-gen-prompt-guide	Subject, context and style; length tips scoped to Imagen generation and typography.	2026-12-16	opened_primary
+G02	Google Vertex Imagen	https://docs.cloud.google.com/vertex-ai/generative-ai/docs/image/edit-controlled	FaceMesh, Canny and scribble are dedicated controls, not prose syntax.	2026-12-16	opened_primary
+G03	Google Vertex Imagen	https://docs.cloud.google.com/vertex-ai/generative-ai/docs/image/use-prompt-rewriter	Track submitted and rewritten prompt separately when exposed.	2026-12-16	opened_primary
+G04	Google Vertex Imagen	https://docs.cloud.google.com/vertex-ai/generative-ai/docs/image/omit-content-using-a-negative-prompt	Negative prompt is legacy; not supported on Imagen 3 generate-002 and later.	2026-12-16	opened_primary
+G05	Google Vertex Imagen	https://docs.cloud.google.com/vertex-ai/generative-ai/docs/image/edit-outpainting	Padded original and target-size mask implement expansion.	2026-12-16	opened_primary
+G06	Google Vertex Imagen	https://docs.cloud.google.com/vertex-ai/generative-ai/docs/image/edit-images-overview	Route fill, removal, expansion, background, or Gemini multi-turn separately.	2026-12-16	opened_primary
+G07	Google Vertex Imagen	https://docs.cloud.google.com/vertex-ai/generative-ai/docs/image/generate-images	Parameters and output counts are distinct from scene description.	2026-12-16	opened_primary
+G08	Google Vertex Imagen	https://docs.cloud.google.com/vertex-ai/generative-ai/docs/image/edit-insert-objects	Use base, mask and explicit target insertion.	2026-12-16	opened_primary
+G09	Google Vertex Imagen	https://docs.cloud.google.com/vertex-ai/generative-ai/docs/image/edit-remove-objects	Use an explicit mask and desired surrounding continuation.	2026-12-16	opened_primary
+G10	Google Vertex Imagen	https://docs.cloud.google.com/vertex-ai/generative-ai/docs/image/replace-image-background	Product background workflow can use a segmentation input.	2026-12-16	opened_primary
+G11	Google Vertex Imagen	https://docs.cloud.google.com/vertex-ai/generative-ai/docs/image/configure-aspect-ratio	Set a supported canvas ratio through the endpoint; verify actual size.	2026-12-16	opened_primary
+G12	Google Vertex Imagen	https://docs.cloud.google.com/vertex-ai/generative-ai/docs/image/subject-customization	Reference supports variations, not exact copy.	2026-12-16	opened_primary
+G13	Google Vertex Imagen	https://docs.cloud.google.com/vertex-ai/generative-ai/docs/image/style-customization	Style conditioning changes look, not a general geometry control.	2026-12-16	opened_primary
+G14	Google Vertex Imagen	https://docs.cloud.google.com/vertex-ai/generative-ai/docs/image/upscale-image	Upscaling is a separate operation, not an adjective.	2026-12-16	opened_primary
+G15	Google Vertex Imagen	https://docs.cloud.google.com/vertex-ai/generative-ai/docs/image/set-text-prompt-language	Translation option pertains to prompt input, not literal displayed strings.	2026-12-16	opened_primary
+G16	Google Vertex Imagen	https://docs.cloud.google.com/vertex-ai/generative-ai/docs/image/instruct-customization	Numeric reference binding belongs to this specific endpoint.	2026-12-16	opened_primary
+G17	Google AI Studio	https://aistudio.google.com/docs/image-generation	Nano Banana task recipes and structured controls; do not assume output count or alpha.	2026-12-16	opened_primary
+G18	Google AI Studio	https://aistudio.google.com/docs/imagen	Migration state for Gemini API Imagen differs from Vertex documentation.	2026-12-16	opened_primary
+G19	Google AI Studio	https://aistudio.google.com/docs/models/gemini-nano-banana-3	Model-specific native alpha, layers and segmentation claims require runtime observation.	2026-12-16	opened_primary
+G20	Google AI Studio	https://aistudio.google.com/docs/models/gemini-3-pro-image	Model-specific complex instruction and text positioning guidance.	2026-12-16	opened_primary
+G21	Google AI Studio	https://aistudio.google.com/docs/models/gemini-nano-banana-2.1	Image reasoning does not imply Nano Banana 3 control parity.	2026-12-16	opened_primary
+G22	Google AI Studio	https://aistudio.google.com/docs/models/gemini-3.1-flash-lite-image	Model scope distinguishes fast local edits from complex reference tasks.	2026-12-16	opened_primary
+A01	Adobe Firefly web	https://helpx.adobe.com/firefly/web/work-with-images/generate-images/writing-effective-text-prompts.html	Choose explicit subject, action, setting and then targeted photography detail.	2026-12-16	opened_primary
+A02	Adobe Firefly web	https://helpx.adobe.com/firefly/web/work-with-images/generate-images/generate-images-from-text-descriptions.html	Prompt, model, ratio, resolution and references are independent inputs.	2026-12-16	opened_primary
+A03	Adobe Firefly web	https://helpx.adobe.com/firefly/web/work-with-images/generate-images/set-styles-for-image-generation.html	Style, color tone, lighting and intensity may use UI controls.	2026-12-16	opened_primary
+A04	Adobe Firefly web	https://helpx.adobe.com/firefly/web/work-with-images/generate-images/reference-images-for-styling.html	Keep brand treatment stable across subject changes by scoping the style reference.	2026-12-16	opened_primary
+A05	Adobe Firefly web	https://helpx.adobe.com/firefly/web/work-with-images/generate-images/enhance-prompts-to-generate-images.html	Firefly 4/Ultra enhancement is runtime and language scoped.	2026-12-16	opened_primary
+A06	Adobe Firefly web	https://helpx.adobe.com/firefly/web/work-with-images/generate-images/modify-generated-images.html	Reuse accepted settings/reference rather than silently restarting.	2026-12-16	opened_primary
+A07	Adobe Firefly API	https://developer.adobe.com/firefly-services/docs/firefly-api/guides/concepts/structure-image-reference/	Structure reference follows shapes and depth; strength is an endpoint field.	2026-12-16	opened_primary
+A08	Adobe Firefly API	https://developer.adobe.com/firefly-services/docs/firefly-api/guides/concepts/style-image-reference/	Style reference targets colors, mood and rendering; strength is separate.	2026-12-16	opened_primary
+A09	Adobe Firefly API	https://developer.adobe.com/firefly-services/docs/firefly-api/guides/concepts/seeds/	Compare one variable with fixed noise when possible, not across models.	2026-12-16	opened_primary
+A10	Adobe Firefly API	https://developer.adobe.com/firefly-services/docs/firefly-api/guides/concepts/masking/	Mask luminance and inversion are operation-specific; confirm polarity.	2026-12-16	opened_primary
+A11	Adobe Firefly API	https://developer.adobe.com/firefly-services/docs/firefly-api/guides/how-tos/cm-generate-image/feature-guide	Image 5 routes reference-based edits using endpoint inputs.	2026-12-16	opened_primary
+A12	Adobe Firefly API	https://developer.adobe.com/firefly-services/docs/firefly-api/guides/how-tos/cm-generate-image/breaking-changes	Image 5 migration changes controls; neighboring examples are not a portable schema.	2026-12-16	opened_primary
+A13	Adobe Firefly API	https://developer.adobe.com/firefly-services/docs/firefly-api/guides/how-tos/cm-generate-image/	Firefly Image 3 and 4 custom models do not expose legacy negative input.	2026-12-16	opened_primary
+A14	Adobe Firefly API	https://developer.adobe.com/firefly-services/docs/firefly-api/guides/how-tos/firefly-generate-image-api-tutorial	Locale and geography cues do not verify exact translated glyphs.	2026-12-16	opened_primary
+C01	Midjourney official	https://docs.midjourney.com/hc/en-us/articles/32023408776205	Prompt Basics: describe visible goals, specific nouns, counts; short can serve exploration.	2026-12-16	opened_primary
+C02	Midjourney official	https://docs.midjourney.com/hc/en-us/articles/32859204029709	Parameter List: options are version-specific controls, not portable prose.	2026-12-16	opened_primary
+C03	Midjourney official	https://docs.midjourney.com/hc/en-us/articles/32099348346765	Chaos increases diversity at possible cost to instruction adherence.	2026-12-16	opened_primary
+C04	Midjourney official	https://docs.midjourney.com/hc/en-us/articles/32658968492557	Multi-Prompt weights and separators belong to legacy versions, not V9.	2026-12-16	opened_primary
+C05	Midjourney official	https://docs.midjourney.com/hc/en-us/articles/32173351982093	No uses independent word processing; phrase the intended positive when useful.	2026-12-16	opened_primary
+C06	Midjourney official	https://docs.midjourney.com/hc/en-us/articles/32570788043405	Pan expands the canvas directionally; generated margin is a local edit.	2026-12-16	opened_primary
+C07	Midjourney official	https://docs.midjourney.com/hc/en-us/articles/32761322355597	Permutations isolate prompt variables; check batch budgets.	2026-12-16	opened_primary
+C08	Midjourney official	https://docs.midjourney.com/hc/en-us/articles/32176522101773	Quality settings depend on operation, model and available reference modes.	2026-12-16	opened_primary
+C09	Midjourney official	https://docs.midjourney.com/hc/en-us/articles/32634113811853	Raw reduces default styling; state the intended visual treatment.	2026-12-16	opened_primary
+C10	Midjourney official	https://docs.midjourney.com/hc/en-us/articles/32799074515213	Remix changes prompt/variant; changing ratio can stretch rather than expand.	2026-12-16	opened_primary
+C11	Midjourney official	https://docs.midjourney.com/hc/en-us/articles/32757107922061	Repeat is separate jobs rather than a multiple-brief canvas, with costs.	2026-12-16	opened_primary
+C12	Midjourney official	https://docs.midjourney.com/hc/en-us/articles/32604356340877	Seed is for controlled comparisons, not face or appearance locking.	2026-12-16	opened_primary
+C13	Midjourney official	https://docs.midjourney.com/hc/en-us/articles/32196176868109	Stylize separately changes interpretation/adherence tradeoff.	2026-12-16	opened_primary
+C14	Midjourney official	https://docs.midjourney.com/hc/en-us/articles/32502277092109	Text Generation uses quoted short literal copy; shorter Latin text can be more reliable.	2026-12-16	opened_primary
+C15	Midjourney official	https://docs.midjourney.com/hc/en-us/articles/32197978340109	Tile yields one tile; inspect repeating edges and corners.	2026-12-16	opened_primary
+C16	Midjourney official	https://docs.midjourney.com/hc/en-us/articles/32804058614669	Upscale selected output; verify actual dimensions afterwards.	2026-12-16	opened_primary
+C17	Midjourney official	https://docs.midjourney.com/hc/en-us/articles/32692978437005	Subtle and strong variations represent separate amounts of intended novelty.	2026-12-16	opened_primary
+C18	Midjourney official	https://docs.midjourney.com/hc/en-us/articles/32199405667853	Version table distinguishes current V9 and separate edit model/past parameter support.	2026-12-16	opened_primary
+C19	Midjourney official	https://docs.midjourney.com/hc/en-us/articles/32390120435085	Weird is experimental and has seed compatibility limitations.	2026-12-16	opened_primary
+C20	Midjourney official	https://docs.midjourney.com/hc/en-us/articles/32595476770957	Zoom Out reframes or expands, not a pixel-count increase by itself.	2026-12-16	opened_primary
+C21	Midjourney official	https://docs.midjourney.com/hc/en-us/articles/31894244298125	Aspect ratio is width versus height, not size.	2026-12-16	opened_primary
+C22	Midjourney official	https://docs.midjourney.com/hc/en-us/articles/48495453462797	Edit Model supports scoped edits and refs; check current compatibility.	2026-12-16	opened_primary
+C23	Midjourney official	https://docs.midjourney.com/hc/en-us/articles/32764383466893	Editor combines selection, pan, zoom and remix; model-specific reference incompatibilities apply.	2026-12-16	opened_primary
+C24	Midjourney official	https://docs.midjourney.com/hc/en-us/articles/36285124473997	Omni Reference is a V7 subject control, not the same as style conditioning.	2026-12-16	opened_primary
+C25	Midjourney official	https://docs.midjourney.com/hc/en-us/articles/32180011136653	Style Reference separates look controls from content and competing style words.	2026-12-16	opened_primary
+C26	Midjourney official	https://docs.midjourney.com/hc/en-us/articles/32040250122381	Inspiration references guide generation, not authorization to edit their source.	2026-12-16	opened_primary
+C27	Midjourney official	https://docs.midjourney.com/hc/en-us/articles/39193335040013	Moodboard broadly conditions aesthetic; not interchangeable with Style Reference controls.	2026-12-16	opened_primary
+C28	Midjourney official	https://docs.midjourney.com/hc/en-us/articles/35577175650957	Resolution is a production choice separate from aspect ratio.	2026-12-16	opened_primary
+C29	Midjourney official	https://docs.midjourney.com/hc/en-us/articles/32794723105549	Selected region editing is local steering, not checked pixel preservation.	2026-12-16	opened_primary
+C30	Midjourney official	https://docs.midjourney.com/hc/en-us/articles/33329329805581	Write a delta for edits, separate Select/Reframe/Add controls and compare results.	2026-12-16	opened_primary
+C31	Ideogram official	https://docs.ideogram.ai/prompting/prompting	Prompting Basics separates description from model, seed, ratio and rewriter.	2026-12-16	opened_primary
+C32	Ideogram official	https://docs.ideogram.ai/prompting/prompt-structure	Compose image type, subject, placement, action, setting, lighting and style only if needed.	2026-12-16	opened_primary
+C33	Ideogram official	https://docs.ideogram.ai/prompting/text-in-images	Use short exact qualified quotes and separate layers for controlled correction.	2026-12-16	opened_primary
+C34	Ideogram official	https://docs.ideogram.ai/prompting/json-prompting	Normalized element boxes steer certain versions; they do not guarantee exact placement.	2026-12-16	opened_primary
+C35	Ideogram official	https://docs.ideogram.ai/create/reference-images	Bind named refs to roles; availability can change with the model.	2026-12-16	opened_primary
+C36	Ideogram official	https://docs.ideogram.ai/create/style-reference	Style reference modes differ across versions; verify settings.	2026-12-16	opened_primary
+C37	Ideogram official	https://docs.ideogram.ai/edit/edit	Use precise edit, selection or layers depending on change boundary.	2026-12-16	opened_primary
+C38	Ideogram official	https://docs.ideogram.ai/edit/text-and-layers	Pixel letters are not editable text without layerization or overlay.	2026-12-16	opened_primary
+C39	Runway official	https://help.runwayml.com/hc/en-us/articles/35694045317139	Gen-4 Image: positive visible details, lighting and composition, no supported negative prompting.	2026-12-16	opened_primary
+C40	Runway official	https://help.runwayml.com/hc/en-us/articles/37053594806419	Image generation ratio, resolution, aesthetic range and reference restrictions are UI controls.	2026-12-16	opened_primary
+C41	Runway official	https://help.runwayml.com/hc/en-us/articles/40042718905875	Image References use roles, even-lit faces and sketch-based placement cues.	2026-12-16	opened_primary
+C42	Runway official	https://help.runwayml.com/hc/en-us/articles/37327109429011-Creating-with-Gen-4-Video	A first frame already conveys appearance; motion is a separate video brief.	2026-12-16	opened_primary
+C43	Runway official	https://help.runwayml.com/hc/en-us/articles/41170686463635-Advanced-References-Use-Cases	Sketch bounds plus style references; a compositing backdrop is not real alpha.	2026-12-16	opened_primary
+F01	BFL official	https://docs.bfl.ai/guides/prompting_guide_flux2	Subject/action/style/context; bind exact text, references and color to targets; no hosted negatives.	2026-12-16	opened_primary
+F02	BFL official	https://bfl.ai/blog/flux-2	FLUX.2 variants differ in multi-reference and editing scope.	2026-12-16	opened_primary
+F03	BFL official	https://bfl.ai/models/flux-kontext	Context-based edits support identity intent but not pixel-exact preservation.	2026-12-16	opened_primary
+F04	BFL official	https://github.com/black-forest-labs/skills/blob/master/skills/bfl-api/references/endpoints.md	Operational fields such as resolution, reference count and upsampling depend on endpoint.	2026-12-16	opened_primary
+F05	BFL official	https://huggingface.co/black-forest-labs/FLUX.2-dev	Macro product example combines material, frame, depth, short label and bound color cues.	2026-12-16	opened_primary
+F06	BFL official	https://huggingface.co/black-forest-labs/FLUX.2-klein-4B	Model card explicitly warns about distorted text and adherence uncertainty.	2026-12-16	opened_primary
+F07	BFL official	https://huggingface.co/black-forest-labs/FLUX.1-Fill-dev	Dedicated fill mode takes source and mask separate from positive replacement description.	2026-12-16	opened_primary
+F08	BFL official	https://huggingface.co/black-forest-labs/FLUX.1-Redux-dev	Image-conditioned variants are similarities, not exact identity.	2026-12-16	opened_primary
+F09	BFL official	https://huggingface.co/black-forest-labs/FLUX.1-Canny-dev	Edges constrain structural cues without locking pixels or palette.	2026-12-16	opened_primary
+F10	BFL official	https://huggingface.co/black-forest-labs/FLUX.1-Kontext-dev	A specific edit delta uses base image context rather than rebuilding the scene.	2026-12-16	opened_primary
+F11	Hugging Face Diffusers official	https://huggingface.co/docs/diffusers/using-diffusers/controlling_generation	Route semantics, style and geometry to separate compatible controls when needed.	2026-12-16	opened_primary
+F12	Hugging Face Diffusers official	https://huggingface.co/docs/diffusers/using-diffusers/ip_adapter	Adapter strength/scope varies; combine identity/style cues with separate structural controls.	2026-12-16	opened_primary
+F13	Hugging Face Diffusers official	https://huggingface.co/docs/diffusers/using-diffusers/controlnet	Edges, depth, pose and conditioning scale are structured inputs.	2026-12-16	opened_primary
+F14	Hugging Face Diffusers official	https://huggingface.co/docs/diffusers/using-diffusers/inpaint	Mask limits candidate area; reuse source via compositing for verified hard preservation.	2026-12-16	opened_primary
+F15	Hugging Face Diffusers official	https://huggingface.co/docs/diffusers/using-diffusers/img2img	Strength and guidance separate change magnitude from text adherence.	2026-12-16	opened_primary
+F16	Hugging Face Diffusers official	https://huggingface.co/docs/diffusers/using-diffusers/conditional_image_generation	Compare scale, resolution and seed independently and watch strong-guidance artifacts.	2026-12-16	opened_primary
+F17	Hugging Face Diffusers official	https://huggingface.co/docs/diffusers/using-diffusers/weighted_prompts	Embeddings and weight parsers are not universally supported prompt syntax.	2026-12-16	opened_primary
+F18	Hugging Face Diffusers official	https://huggingface.co/docs/diffusers/using-diffusers/reusing_seeds	Generator state mutates; fresh generators plus fixed runtime details are needed for comparison.	2026-12-16	opened_primary
+F19	Hugging Face Diffusers official	https://huggingface.co/docs/diffusers/using-diffusers/batched_inference	Track per-output generator seed and distinguish exploration from controlled comparison.	2026-12-16	opened_primary
+F20	Hugging Face Diffusers official	https://huggingface.co/docs/diffusers/main/en/using-diffusers/schedulers	Sampler timings and schedules are inputs outside visual prose.	2026-12-16	opened_primary
+F21	Hugging Face Diffusers official	https://huggingface.co/docs/diffusers/api/pipelines/flux	Model-specific text-encoder limits and guidance differences matter.	2026-12-16	opened_primary
+F22	Hugging Face Diffusers official	https://huggingface.co/docs/diffusers/api/pipelines/controlnet_flux	Control image, scale, interval and negative handling vary by pipeline.	2026-12-16	opened_primary
+F23	Original research controls	https://arxiv.org/abs/2302.05543	ControlNet experimentally separates structural conditions from prose.	2026-12-16	opened_primary
+F24	Original research controls	https://arxiv.org/abs/2308.06721	IP-Adapter separates image and text attention mechanisms.	2026-12-16	opened_primary
+F25	Original research controls	https://arxiv.org/abs/2302.08453	T2I-Adapter shows composable reversible structure and color cues.	2026-12-16	opened_primary
+F26	Original research controls	https://arxiv.org/abs/2211.09800	InstructPix2Pix uses the source and a delta instruction.	2026-12-16	opened_primary
+F27	Original research controls	https://arxiv.org/abs/2208.01626	Prompt-to-Prompt attention editing is model machinery, not a generic phrase guarantee.	2026-12-16	opened_primary
+F28	Original research controls	https://arxiv.org/abs/2301.07093	GLIGEN uses bounding boxes to ground placement and entities.	2026-12-16	opened_primary
+F29	BFL current official	https://docs.bfl.ml/guides/prompting_summary.md	FLUX 3 Image guide covers subject, setting, composition and positioned refs.	2026-12-16	opened_primary
+F30	BFL current official	https://docs.bfl.ml/guides/prompting_editing_overview.md	FLUX 3 Image edit receives reference images and deltas; boxes do not hard-lock pixels.	2026-12-16	opened_primary
+F31	BFL current official	https://docs.bfl.ml/guides/prompting_editing_multi_reference.md	Name numbered reference roles explicitly and reconcile lighting in composites.	2026-12-16	opened_primary
+F32	BFL current official	https://docs.bfl.ml/guides/prompting_unified_technical.md	FLUX 3 Image aspect auto follows first reference or square without it; positive appearance is portable.	2026-12-16	opened_primary
+F33	BFL current official	https://docs.bfl.ml/guides/prompting_unified_reference.md	Use camera framing and lighting vocabulary as appearance cues.	2026-12-16	opened_primary
+F34	BFL current official	https://docs.bfl.ml/guides/usecases_t2i_photorealistic.md	FLUX.2 photo examples ground surfaces, framing, light, and plausible wear.	2026-12-16	opened_primary

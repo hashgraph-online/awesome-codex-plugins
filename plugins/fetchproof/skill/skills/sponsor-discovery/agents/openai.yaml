@@ -1,0 +1,8 @@
+interface:
+  display_name: "Sponsor Discovery"
+  short_description: "Which brands most likely sponsored a YouTube channel, video, or niche, with the evidence."
+  default_prompt: "Find which brands most likely sponsored this YouTube creator's recent videos."
+  brand_color: "#111111"
+
+policy:
+  allow_implicit_invocation: true

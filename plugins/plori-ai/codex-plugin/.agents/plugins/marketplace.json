@@ -1,0 +1,22 @@
+{
+  "name": "plori",
+  "interface": {
+    "displayName": "plori"
+  },
+  "plugins": [
+    {
+      "name": "plori",
+      "displayName": "plori",
+      "source": {
+        "source": "local",
+        "path": "./"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity",
+      "description": "Search public X and Reddit posts, generate speech and images, render HTML scenes as videos and check Plori credits."
+    }
+  ]
+}

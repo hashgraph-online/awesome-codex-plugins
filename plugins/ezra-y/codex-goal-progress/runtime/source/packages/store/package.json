@@ -1,0 +1,7 @@
+{
+  "name": "@codex-goal-progress/store",
+  "version": "0.3.12",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts"
+}

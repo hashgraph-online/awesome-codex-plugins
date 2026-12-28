@@ -1,0 +1,30 @@
+{
+  "name": "bkt",
+  "version": "0.43.1",
+  "description": "Bitbucket CLI - manage repos, PRs, branches, webhooks, and pipelines for both Data Center and Cloud",
+  "author": {
+    "name": "Aviv Sinai",
+    "url": "https://github.com/avivsinai"
+  },
+  "repository": "https://github.com/avivsinai/bitbucket-cli",
+  "license": "MIT",
+  "skills": "./skills/",
+  "keywords": [
+    "bitbucket",
+    "git",
+    "pr",
+    "pull-request",
+    "ci",
+    "pipeline",
+    "devops",
+    "cli",
+    "datacenter",
+    "cloud"
+  ],
+  "interface": {
+    "displayName": "Bitbucket CLI",
+    "composerIcon": "./assets/bkt-icon.svg",
+    "shortDescription": "Manage Bitbucket repos, PRs, branches, webhooks, and pipelines",
+    "category": "Developer Tools"
+  }
+}

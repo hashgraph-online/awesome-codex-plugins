@@ -1,0 +1,45 @@
+{
+  "name": "pinnfeed",
+  "version": "1.0.0",
+  "description": "Pinnacle prematch and live odds with no-vig fair prices, recent price drops and closing odds, through PinnFeed's hosted MCP server. Read-only; needs a PinnFeed API key (free plan available).",
+  "author": {
+    "name": "PinnFeed",
+    "email": "support@pinnfeed.io",
+    "url": "https://pinnfeed.io"
+  },
+  "homepage": "https://pinnfeed.io/docs/mcp",
+  "repository": "https://github.com/pinnfeed/pinnfeed-mcp",
+  "license": "MIT",
+  "keywords": [
+    "pinnfeed",
+    "pinnacle",
+    "odds",
+    "sports-data",
+    "no-vig",
+    "closing-line-value",
+    "mcp",
+    "skills"
+  ],
+  "interface": {
+    "displayName": "PinnFeed",
+    "shortDescription": "Pinnacle odds, no-vig fair prices and closing lines",
+    "longDescription": "Read Pinnacle prematch and live odds from PinnFeed's hosted MCP server: decimal and American prices, the no-vig fair price and probability, margin and max stake on every outcome, the biggest recent price drops and closing odds per event. Markets: moneyline/1X2, handicaps and totals, including alternative lines and periods. Read-only. Needs PINNFEED_API_KEY; the Free plan is REST with a 30-second delay. PinnFeed is independent and not affiliated with Pinnacle.",
+    "developerName": "PinnFeed",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Read"
+    ],
+    "websiteURL": "https://pinnfeed.io",
+    "privacyPolicyURL": "https://pinnfeed.io/legal/privacy",
+    "termsOfServiceURL": "https://pinnfeed.io/legal/terms",
+    "defaultPrompt": [
+      "What is Pinnacle's no-vig fair price for tonight's Premier League games?",
+      "Which soccer prices dropped most on Pinnacle in the last 15 minutes?"
+    ],
+    "brandColor": "#070B14",
+    "composerIcon": "./assets/logo.png",
+    "logo": "./assets/logo.png"
+  },
+  "skills": "./skills/",
+  "mcpServers": "./mcp.json"
+}

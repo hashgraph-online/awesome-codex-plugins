@@ -1,0 +1,30 @@
+{
+  "name": "villagesql",
+  "version": "1.0.0",
+  "description": "Skills for VillageSQL, the drop-in MySQL replacement with extensions: install and verify a server, answer questions from the official docs, and build extensions in C++ or Rust, including ports of PostgreSQL extensions.",
+  "repository": "https://github.com/villagesql/villagesql-skills",
+  "license": "Apache-2.0",
+  "keywords": [
+    "villagesql",
+    "mysql",
+    "extensions",
+    "database",
+    "developer-tools"
+  ],
+  "interface": {
+    "displayName": "VillageSQL Skills",
+    "shortDescription": "Install VillageSQL, answer questions from its docs, and build extensions.",
+    "developerName": "VillageSQL",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Interactive",
+      "Read",
+      "Write"
+    ],
+    "websiteURL": "https://villagesql.com",
+    "brandColor": "#CC66FF",
+    "composerIcon": "./assets/icon.png",
+    "logo": "./assets/icon.png"
+  },
+  "skills": "./skills/"
+}

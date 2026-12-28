@@ -1,0 +1,97 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "d=\"$PWD\"; until [ -f \"$d/.codex/hooks.json\" ] && [ -f \"$d/scripts/bootstrap.mjs\" ] || [ \"$d\" = / ]; do d=$(dirname \"$d\"); done; [ -f \"$d/scripts/bootstrap.mjs\" ] || d=\"$(git rev-parse --show-toplevel)/plugins/armorcodex\"; node \"$d/scripts/bootstrap.mjs\" router",
+            "statusMessage": "Starting ArmorCodex"
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "d=\"$PWD\"; until [ -f \"$d/.codex/hooks.json\" ] && [ -f \"$d/scripts/bootstrap.mjs\" ] || [ \"$d\" = / ]; do d=$(dirname \"$d\"); done; [ -f \"$d/scripts/bootstrap.mjs\" ] || d=\"$(git rev-parse --show-toplevel)/plugins/armorcodex\"; node \"$d/scripts/bootstrap.mjs\" router",
+            "statusMessage": "Loading ArmorCodex intent policy"
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "d=\"$PWD\"; until [ -f \"$d/.codex/hooks.json\" ] && [ -f \"$d/scripts/bootstrap.mjs\" ] || [ \"$d\" = / ]; do d=$(dirname \"$d\"); done; [ -f \"$d/scripts/bootstrap.mjs\" ] || d=\"$(git rev-parse --show-toplevel)/plugins/armorcodex\"; node \"$d/scripts/bootstrap.mjs\" router",
+            "statusMessage": "Checking ArmorCodex policy"
+          }
+        ]
+      }
+    ],
+    "PermissionRequest": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "d=\"$PWD\"; until [ -f \"$d/.codex/hooks.json\" ] && [ -f \"$d/scripts/bootstrap.mjs\" ] || [ \"$d\" = / ]; do d=$(dirname \"$d\"); done; [ -f \"$d/scripts/bootstrap.mjs\" ] || d=\"$(git rev-parse --show-toplevel)/plugins/armorcodex\"; node \"$d/scripts/bootstrap.mjs\" router",
+            "statusMessage": "Checking ArmorCodex approval policy"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "d=\"$PWD\"; until [ -f \"$d/.codex/hooks.json\" ] && [ -f \"$d/scripts/bootstrap.mjs\" ] || [ \"$d\" = / ]; do d=$(dirname \"$d\"); done; [ -f \"$d/scripts/bootstrap.mjs\" ] || d=\"$(git rev-parse --show-toplevel)/plugins/armorcodex\"; node \"$d/scripts/bootstrap.mjs\" router",
+            "statusMessage": "Auditing ArmorCodex command"
+          }
+        ]
+      }
+    ],
+    "PostToolUseFailure": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "d=\"$PWD\"; until [ -f \"$d/.codex/hooks.json\" ] && [ -f \"$d/scripts/bootstrap.mjs\" ] || [ \"$d\" = / ]; do d=$(dirname \"$d\"); done; [ -f \"$d/scripts/bootstrap.mjs\" ] || d=\"$(git rev-parse --show-toplevel)/plugins/armorcodex\"; node \"$d/scripts/bootstrap.mjs\" router",
+            "statusMessage": "Auditing failed ArmorCodex command"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "d=\"$PWD\"; until [ -f \"$d/.codex/hooks.json\" ] && [ -f \"$d/scripts/bootstrap.mjs\" ] || [ \"$d\" = / ]; do d=$(dirname \"$d\"); done; [ -f \"$d/scripts/bootstrap.mjs\" ] || d=\"$(git rev-parse --show-toplevel)/plugins/armorcodex\"; node \"$d/scripts/bootstrap.mjs\" router",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "d=\"$PWD\"; until [ -f \"$d/.codex/hooks.json\" ] && [ -f \"$d/scripts/bootstrap.mjs\" ] || [ \"$d\" = / ]; do d=$(dirname \"$d\"); done; [ -f \"$d/scripts/bootstrap.mjs\" ] || d=\"$(git rev-parse --show-toplevel)/plugins/armorcodex\"; node \"$d/scripts/bootstrap.mjs\" router",
+            "timeout": 3
+          }
+        ]
+      }
+    ]
+  }
+}

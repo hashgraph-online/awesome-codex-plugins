@@ -1,0 +1,41 @@
+{
+  "name": "codex-honcho",
+  "version": "0.1.1",
+  "description": "Persistent, cross-session memory for OpenAI Codex, powered by Honcho from Plastic Labs. Lifecycle hooks capture each session and inject the relevant context back at session start, so Codex remembers your preferences, projects, and decisions across restarts and context resets.",
+  "author": {
+    "name": "Plastic Labs",
+    "url": "https://plasticlabs.ai"
+  },
+  "homepage": "https://honcho.dev",
+  "repository": "https://github.com/plastic-labs/codex-honcho",
+  "license": "MIT",
+  "keywords": [
+    "codex",
+    "openai",
+    "honcho",
+    "memory",
+    "context",
+    "ai",
+    "llm",
+    "mcp"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Codex Honcho",
+    "shortDescription": "Persistent memory for Codex",
+    "longDescription": "Remember project decisions across Codex chats. The local Honcho MCP server and hooks use the same project settings, including self-hosted servers. Check your session link and project settings with codex-honcho status. Run the installer from this checkout to register the hooks and server.",
+    "developerName": "Plastic Labs",
+    "category": "Productivity",
+    "capabilities": [
+      "Interactive",
+      "Read",
+      "Write"
+    ],
+    "websiteURL": "https://honcho.dev",
+    "composerIcon": "./assets/icon.svg",
+    "defaultPrompt": [
+      "What do you remember about me and what I'm working on?",
+      "Save this preference to memory so you remember it next session."
+    ]
+  }
+}

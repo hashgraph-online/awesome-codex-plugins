@@ -1,0 +1,29 @@
+{
+  "name": "aops",
+  "version": "0.15.1",
+  "description": "Route tasks across coding CLIs and carry saved progress between Codex and Claude Code profiles with an explicit task key.",
+  "author": {
+    "name": "Kapil Chauhan"
+  },
+  "homepage": "https://kapilnchauhan77.github.io/aops/",
+  "repository": "https://github.com/kapilnchauhan77/aops",
+  "license": "MIT",
+  "keywords": [
+    "checkpoints",
+    "account-switching",
+    "codex",
+    "code-review",
+    "orchestration"
+  ],
+  "skills": "./skills/",
+  "scripts": "./bin/",
+  "hooks": "./hooks/hooks.json",
+  "interface": {
+    "displayName": "aops",
+    "shortDescription": "Carry work between Codex and Claude Code accounts",
+    "composerIcon": "./assets/icon.svg",
+    "category": "Coding",
+    "developerName": "Kapil Chauhan",
+    "websiteURL": "https://kapilnchauhan77.github.io/aops/"
+  }
+}

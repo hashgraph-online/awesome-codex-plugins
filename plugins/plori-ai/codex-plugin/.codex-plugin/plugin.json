@@ -1,0 +1,43 @@
+{
+  "name": "plori",
+  "version": "0.3.24",
+  "description": "Search public X and Reddit posts, generate speech and images, render HTML scenes as videos and check Plori credits.",
+  "author": {
+    "name": "plori",
+    "email": "dev@plori.ai",
+    "url": "https://plori.ai"
+  },
+  "homepage": "https://plori.ai",
+  "repository": "https://github.com/plori-ai/codex-plugin",
+  "license": "MIT",
+  "keywords": [
+    "mcp",
+    "search",
+    "x",
+    "reddit",
+    "text-to-speech",
+    "image-generation",
+    "video-rendering"
+  ],
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "plori",
+    "shortDescription": "Search X and Reddit. Generate speech, images and videos.",
+    "longDescription": "Search public X and Reddit posts, generate speech and images, render HTML scenes as videos and check Plori credits. The bundled skill explains how to connect over MCP with OAuth 2.1 or a Plori API key.",
+    "developerName": "plori",
+    "category": "Productivity",
+    "capabilities": [
+      "Remote MCP",
+      "Public post search",
+      "Media generation"
+    ],
+    "defaultPrompt": [
+      "Show my Plori prepaid balance and available credit packs.",
+      "Find recent public Reddit posts about urban gardening."
+    ],
+    "websiteURL": "https://plori.ai",
+    "privacyPolicyURL": "https://plori.ai/privacy",
+    "termsOfServiceURL": "https://plori.ai/terms"
+  }
+}

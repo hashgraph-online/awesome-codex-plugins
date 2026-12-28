@@ -1,0 +1,32 @@
+{
+  "name": "amq-pi-bridge",
+  "private": true,
+  "description": "pi extension that makes a live pi session reachable by amq-remote target kind pi",
+  "license": "MIT",
+  "type": "module",
+  "keywords": [
+    "pi-package"
+  ],
+  "pi": {
+    "extensions": [
+      "./integrations/pi/amq-bridge.ts"
+    ]
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "*",
+    "@earendil-works/pi-tui": "*"
+  },
+  "peerDependenciesMeta": {
+    "@earendil-works/pi-tui": {
+      "optional": true
+    }
+  },
+  "scripts": {
+    "test": "npm run test:unit && npm run test:e2e",
+    "test:unit": "node --test integrations/pi/amq-bridge.test.ts",
+    "test:e2e": "node --test integrations/pi/amq-bridge-gate.e2e.test.ts"
+  },
+  "devDependencies": {
+    "@earendil-works/pi-tui": "1.5.2"
+  }
+}

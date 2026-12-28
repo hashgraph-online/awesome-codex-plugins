@@ -1,0 +1,5 @@
+interface:
+  display_name: "Doc Sync"
+  short_description: "Update project documentation to match completed changes"
+policy:
+  allow_implicit_invocation: false
