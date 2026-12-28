@@ -6,6 +6,9 @@
 
 ## Tried and rejected
 
+<!-- Each option: what was tried, the measured result and how it was measured, and why it was set aside.
+     When nothing was measured, say so. -->
+
 ## Verification
 
 ## Database changes

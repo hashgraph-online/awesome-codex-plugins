@@ -290,4 +290,3 @@ Matplotlib style files omit `#` in hex colors because `#` begins comments in `.m
 
 - `matplotlib`: Low-level plotting library for full customization.
 - `academic-plotting`: Generates publication-quality figures for ML papers from research context.
-- `seaborn`: Statistical visualization with pandas integration.

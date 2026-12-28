@@ -8,7 +8,7 @@ Please do not open a public GitHub issue for a security problem. We will tell yo
 
 ## Supported versions
 
-Only the latest version on the default branch gets fixes. The plugin starts the MCP server with `npx -y scrapingrabbit-mcp@latest`, so server fixes reach you without a plugin update. Server issues can also be reported in [scrapingrabbit-mcp](https://github.com/scrapingrabbit/scrapingrabbit-mcp/blob/main/SECURITY.md).
+Only the latest version on the default branch gets fixes. The plugin starts one exact version of the MCP server (`npx -y scrapingrabbit-mcp@<version>`), so a new server release cannot change what runs on your machine until you update the plugin. Server fixes reach you with a plugin update. Server issues can also be reported in [scrapingrabbit-mcp](https://github.com/scrapingrabbit/scrapingrabbit-mcp/blob/main/SECURITY.md).
 
 ## How the plugin handles your key
 

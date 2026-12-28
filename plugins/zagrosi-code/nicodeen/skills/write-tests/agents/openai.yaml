@@ -1,0 +1,5 @@
+interface:
+  display_name: "nicodeen write tests"
+  short_description: "Find what tests miss, and fill it"
+  brand_color: "#E8551E"
+  default_prompt: "Use $nicodeen:write-tests to find what no test here would catch, then write those tests and prove each one."

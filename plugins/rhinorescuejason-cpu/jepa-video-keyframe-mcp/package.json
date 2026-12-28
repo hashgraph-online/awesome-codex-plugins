@@ -1,0 +1,35 @@
+{
+  "name": "jepa-video-keyframe-mcp",
+  "version": "0.4.0",
+  "description": "Two-tier MIT MCP server & CLI: zero-dependency 0.2ms CPU Patch-EMA screencast gate + real Meta V-JEPA 2 (326M 3D-RoPE) video keyframe extractor, visual dead-air pacing analyzer & CMX 3600 EDL/YouTube chapter exporter (-80% to -95% VLM tokens).",
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "jepa-video-keyframe-mcp": "./bin/jepa-video-keyframe-mcp.mjs"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "keywords": [
+    "mcp",
+    "jepa",
+    "video-keyframes",
+    "vlm-token-optimization",
+    "ffmpeg",
+    "scene-detection",
+    "premiere-pro",
+    "davinci-resolve",
+    "youtube-chapters",
+    "edl",
+    "video-editing",
+    "ai-agents"
+  ],
+  "homepage": "https://shortscutai.com/compare/klap-pro-vs-local-vjepa-2-1-whisper-benchmark",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/rhinorescuejason-cpu/jepa-video-keyframe-mcp.git"
+  }
+}

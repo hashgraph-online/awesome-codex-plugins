@@ -1,6 +1,6 @@
 {
   "name": "plori",
-  "version": "0.3.24",
+  "version": "0.3.25",
   "description": "Search public X and Reddit posts, generate speech and images, render HTML scenes as videos and check Plori credits.",
   "author": {
     "name": "plori",

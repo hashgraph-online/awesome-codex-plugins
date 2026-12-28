@@ -95,9 +95,43 @@ uv run --script scripts/draft.py outline write/findings.yaml write/stories.yaml 
 ```
 
 It fails a missing section, a paragraph of two points, a Results paragraph with no claim, a claim no paragraph
-carries; it lists Results paragraphs with no figure and the paragraphs that must carry a gap, and locks the outline.
+carries, and a figure or table a paragraph names with no plan under `figures:` (what it `shows`, the results files
+it is drawn `from`); it lists Results paragraphs with no figure and the paragraphs that must carry a gap, and locks
+the outline.
 
-## 6. The draft
+## 6. The figures and tables
+
+Draw them now, before the text: the story often rests on a figure, and readers look at the figures first. For each
+plan, write a script in the authors' repository (`script:`, `uv run --script` with its own dependencies) that draws
+the figure from its `from` files alone, never from numbers typed in, at the venue's column width, and save the image
+or the table (CSV or Markdown) under `file:`. A figure the results cannot yet draw is drawn as far as they go, its
+caption ending `[Analysis needed: ...]`, never left out. Then:
+
+```bash
+uv run --script scripts/draft.py figures write/outline.yaml --root REPO
+```
+
+It exits 1 while a figure has no script or no file, and names a file older than the results it is drawn from. Where a
+published paper of the field compares methods in a figure, consider that figure redrawn from its published data
+with this paper's result placed on it (cited as adapted): readers see at once where the work stands.
+
+Then review them as printed, in rounds, before the text rests on them:
+
+```bash
+uv run --script scripts/figure_rounds.py start write/outline.yaml --root REPO --into write/figure-rounds
+uv run --script scripts/figure_rounds.py check write/outline.yaml --root REPO --into write/figure-rounds
+```
+
+`start` lays the planned figures and tables out on a sheet, renders and measures them with manuscript-figures'
+inventory at the venue's widths (pass its options after `--`: `-- --column-mm 89 --min-pt 7`), and writes the round's
+`review.yaml` and `brief.md`. A fresh reviewer, never the agent that drew them, fills the worksheet from the printed
+images: a verdict per figure, each problem with its severity and a fix concrete enough to make without asking, and
+from round 2 whether each earlier problem was fixed. `check` refuses an unfinished worksheet and a figure asked to
+change whose file did not change, then says done (exit 0), draw again (exit 1: fix the scripts, redraw, start the next
+round with a new reviewer) or stop (exit 2, after `--max-rounds`, default 3: what is left goes to the authors with the
+figures). Show each figure to the authors as an image before drafting around it.
+
+## 7. The draft
 
 Write `write/draft.md` paragraph by paragraph from the locked outline: numbers only from the findings, the headline
 number in the text and the rest in figures, tables or the supplement, a claim waiting on an analysis written as far
@@ -109,10 +143,10 @@ uv run --script scripts/draft.py trace write/draft.md write/findings.yaml --root
     --outline write/outline.yaml --stories write/stories.yaml --numbers write/NUMBERS.json
 ```
 
-It fails an untraced number, a missing gap marker, an outline paragraph missing from the draft, and an outline
-changed since it was locked (lock it again first). Methods numbers no file holds are listed to check by hand.
+It fails an untraced number, a missing gap marker, an outline paragraph missing from the draft, a figure or table the
+draft cites that is not drawn, and an outline changed since it was locked (lock it again first). Methods numbers no file holds are listed to check by hand.
 
-## 7. Hand over
+## 8. Hand over
 
 Tell the authors, in a few lines: the chosen story's title and its And-But-Therefore sentence, how many claims are
 supported, the gaps still marked (the analysis whose negative result would sink the story first), and where the

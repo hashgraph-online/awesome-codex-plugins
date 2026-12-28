@@ -6,6 +6,9 @@
 // CAM_HOST, CAM_SESSION_ID, CAM_AUTO_UPDATE=0 (no updates). Output: tool results; <data dir>/plugin-server.jsonl.
 
 import { createInterface } from "node:readline";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+import { dataDir } from "./core/paths.ts";
 import { isEntryPoint } from "./core/entry.ts";
 import { migrateDataOnce } from "./core/migrate-data.ts";
 import { DEFAULT_PORT, ensureEngine } from "./engine.ts";
@@ -18,12 +21,27 @@ export const HOST: string = corePlatformOf(process.env.CAM_HOST) ? process.env.C
 
 const SLOW_MS = 300;
 const enginePort = Number(process.env.CAM_ENGINE_PORT ?? DEFAULT_PORT);
+const projectHost = HOST === "codex" || HOST === "claude" || HOST === "antigravity" ? HOST : null;
+const projectsEnabled = () => !!projectHost && existsSync(join(dataDir(),"state","projects","v1"));
 
-async function loadHost(host: string): Promise<{ handler: McpHost<Json | Promise<Json>>; setEngineRunning?: (running: boolean) => void }> {
+// Node's loader and filesystem errors include absolute paths. Diagnostics need
+// only the failure category. Keep the host's ordinary validation messages.
+function failureCode(error: unknown): string {
+  const code = (error as NodeJS.ErrnoException | null)?.code;
+  if (typeof code === "string" && /^(?:ERR_[A-Z_]+|ENOENT|EPERM|EACCES|EISDIR|ENOTDIR|ENOSPC)$/.test(code)) return code;
+  return error instanceof TypeError ? "TypeError" : error instanceof SyntaxError ? "SyntaxError" : "Error";
+}
+
+function callError(error: unknown): string {
+  if (error instanceof Error && !("code" in error)) return error.message;
+  return `CAM request failed (${failureCode(error)}).`;
+}
+
+async function loadHost(host: string): Promise<{ handler: McpHost<Json | Promise<Json>>; setEngineRunning?: (running: boolean) => void; codexHome?: () => string }> {
   if (host === "codex") {
     const mod = await import("./mcp-codex.ts");
     const created = mod.createCodexHost(enginePort);
-    return { handler: created.host, setEngineRunning: created.setEngineRunning };
+    return { handler: created.host, setEngineRunning: created.setEngineRunning, codexHome: created.codexHome };
   }
   if (host === "claude") {
     const mod = await import("./mcp-claude.ts");
@@ -38,7 +56,7 @@ async function main(): Promise<void> {
   migrateDataOnce(); // v0.1-15: Windows moved the data folder
   const send = (message: Json) => process.stdout.write(`${JSON.stringify({ jsonrpc: "2.0", ...message })}\n`);
   logMcp({ event: "start", ppid: process.ppid, host: HOST });
-  const { handler, setEngineRunning } = await loadHost(HOST);
+  const { handler, setEngineRunning, codexHome } = await loadHost(HOST);
   let engineState = "";
   // v0.12: one check at a time: starting an engine can take longer than the 3 s between checks (a WMI start takes a
   // second, engine.ts), and a second check meanwhile would start another.
@@ -46,13 +64,22 @@ async function main(): Promise<void> {
   const supervise = async () => {
     if (process.env.CAM_NO_ENGINE === "1" || supervising) return;
     supervising = true;
-    try { await superviseOnce(); } finally { supervising = false; }
+    try {
+      await superviseOnce();
+    } catch (error) {
+      // Timer callbacks have no caller to handle a rejected probe. Retry on
+      // the next tick even when the current plugin cache has disappeared.
+      const code = failureCode(error);
+      if (engineState !== code) logMcp({ event: "engine", host: HOST, state: "failed", error: code });
+      engineState = code;
+      setEngineRunning?.(false);
+    } finally { supervising = false; }
   };
   const superviseOnce = async () => {
-    const result = await ensureEngine({ port: enginePort, client: HOST });
+    const result = await ensureEngine({ port: enginePort, client: HOST, codexHome });
     const replaced = result.replaced ? { replacedPid: result.replaced.pid, replacedBuild: result.replaced.build ?? null } : {};
     // v0.12: a busy engine (engine.ts, probeEngine) is noted once, not every round while it lasts.
-    const unchanged = (result.state === "running" || result.state === "busy") && result.state === engineState;
+    const unchanged = result.state === engineState && result.state !== "started" && result.state !== "replaced";
     // v0.12: with how it was started, when this service started it (engine.ts, StartNote).
     if (!unchanged) logMcp({ event: "engine", host: HOST, state: result.state, enginePid: result.health?.pid ?? null, build: result.health?.build ?? null, ...replaced, ...(result.start ? { start: result.start } : {}) });
     engineState = result.state;
@@ -63,15 +90,27 @@ async function main(): Promise<void> {
   // Short enough that a crashed engine is back within Codex's own retry window.
   setInterval(supervise, 3000);
   process.stdin.on("close", () => { logMcp({ event: "stdin-closed" }); process.exit(0); });
-  createInterface({ input: process.stdin, crlfDelay: Infinity }).on("line", async (line) => {
-    if (!line.trim()) return;
-    let message: Json;
-    try { message = JSON.parse(line); } catch { return; }
+  let projectFailure = "";
+  const dispatch = async (message: Json) => {
     const { id, method, params = {} } = message;
     if (method === "initialize") {
       send({ id, result: { protocolVersion: params.protocolVersion ?? "2025-06-18", capabilities: { tools: {}, resources: {} }, serverInfo: serverInfo(handler.lang()) } });
     } else if (method === "tools/list") {
-      send({ id, result: { tools: handler.tools() } });
+      const tools = handler.tools();
+      if (projectHost && projectsEnabled()) {
+        try {
+          const { projectTools } = await import("./project-tools.ts");
+          tools.push(...projectTools(projectHost, handler.lang()));
+          projectFailure = "";
+        } catch (error) {
+          // Projects can first be enabled after this process's cache was
+          // removed. The already loaded host tools remain usable.
+          const code = failureCode(error);
+          if (projectFailure !== code) logMcp({ event: "tools/list", host: HOST, component: "projects", error: code });
+          projectFailure = code;
+        }
+      }
+      send({ id, result: { tools } });
     } else if (method === "resources/list") {
       send({ id, result: { resources: handler.resources() } });
     } else if (method === "resources/templates/list") {
@@ -82,13 +121,15 @@ async function main(): Promise<void> {
         send({ id, result: handler.readResource(params.uri) });
         logMcp({ event: "resources/read" });
       } catch (error) {
-        send({ id, error: { code: -32002, message: error instanceof Error ? error.message : String(error) } });
+        send({ id, error: { code: -32002, message: callError(error) } });
       }
     } else if (method === "tools/call") {
       const started = performance.now();
       const fromModel = handler.fromModel?.(params._meta) ?? false;
       try {
-        const call = handler.callTool(params.name, params.arguments ?? {}, params._meta);
+        const call = projectHost && typeof params.name === "string" && params.name.startsWith("cam_project_") && projectsEnabled()
+          ? (await import("./project-tools.ts")).callProjectTool(enginePort,dataDir(),projectHost,params.name,params.arguments ?? {},params._meta)
+          : handler.callTool(params.name, params.arguments ?? {}, params._meta);
         const result = call instanceof Promise ? await call : call;
         const ms = Math.round(performance.now() - started);
         // The open panel reads its state every few seconds and loads each image once; only changes, and slow calls
@@ -97,14 +138,30 @@ async function main(): Promise<void> {
         else if (ms >= SLOW_MS) logMcp({ event: "slow", name: params.name, ms });
         send({ id, result });
       } catch (error) {
-        logMcp({ event: "tools/call", name: params.name, fromModel, error: String(error) });
-        send({ id, result: { isError: true, content: [{ type: "text", text: error instanceof Error ? error.message : String(error) }] } });
+        logMcp({ event: "tools/call", name: params.name, fromModel, error: failureCode(error) });
+        send({ id, result: { isError: true, content: [{ type: "text", text: callError(error) }] } });
       }
     } else if (method === "ping") {
       send({ id, result: {} });
     } else if (id !== undefined) {
       send({ id, error: { code: -32601, message: `unsupported: ${method}` } });
     }
+  };
+  createInterface({ input: process.stdin, crlfDelay: Infinity }).on("line", (line) => {
+    if (!line.trim()) return;
+    let message: Json;
+    try { message = JSON.parse(line); } catch { return; }
+    if (!message || typeof message !== "object" || Array.isArray(message)) return;
+    if (message.params !== undefined && (!message.params || typeof message.params !== "object")) {
+      if (message.id !== undefined) send({ id: message.id, error: { code: -32602, message: "Invalid params" } });
+      return;
+    }
+    // A rejected request must not end the stdio session or another in-flight call.
+    dispatch(message).catch((error) => {
+      const method = ["initialize", "tools/list", "tools/call", "resources/list", "resources/read"].includes(message.method) ? message.method : "other";
+      logMcp({ event: "request-error", host: HOST, method, error: failureCode(error) });
+      if (message.id !== undefined) send({ id: message.id, error: { code: -32603, message: "Internal error" } });
+    });
   });
   process.stdin.resume();
 }

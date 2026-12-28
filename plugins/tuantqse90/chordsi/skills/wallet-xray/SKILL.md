@@ -12,7 +12,7 @@ compatibility: Needs python3 and HTTPS to api.getchord.xyz. Set CHORD_API_KEY (f
 metadata:
   author: Chord (getchord.xyz)
   homepage: https://chordsi.xyz/s/wallet-xray
-  version: "1.0.0"
+  version: "1.0.1"
 ---
 
 # Wallet X-ray
@@ -55,6 +55,6 @@ Example: `python3 scripts/wallet_xray.py 0x89a1a6b184301948d7ae6885630a27a8eb54e
 
 ## Cost
 
-`summary`, `positions` and `trades` are one call each; `all` is three calls (two for a Solana address alone). 300 calls a
-month are free; then $0.006 a call from your ChordSI credit. If the script exits with code 4, show the person the message:
+`summary`, `positions` and `trades` are one call each; `all` is three calls (two for a Solana address alone). 10,000 calls a
+month are free; then $0.0003 a call from your ChordSI credit. If the script exits with code 4, show the person the message:
 their credit is empty or a limit was reached, and chordsi.xyz/me is where they top up.

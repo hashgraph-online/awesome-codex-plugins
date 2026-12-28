@@ -1,0 +1,43 @@
+{
+  "name": "pasteshield",
+  "version": "1.2.29",
+  "description": "Masks API keys, .env secrets and tokens in what the agent reads and restores them in the files it writes, with Copilot CLI and Codex hooks and a local MCP server. Reversible, zero dependencies.",
+  "author": {
+    "name": "CraftLeaf Studio",
+    "url": "https://github.com/963239327"
+  },
+  "homepage": "https://963239327.github.io/craftleaf-studio/extensions/pasteshield/",
+  "repository": "https://github.com/963239327/pasteshield-secret-sanitizer",
+  "license": "MIT",
+  "keywords": [
+    "secrets",
+    "redaction",
+    "dlp",
+    "mcp",
+    "privacy",
+    "api-keys",
+    "env"
+  ],
+  "hooks": "./com.openai/hooks/hooks.json",
+  "interface": {
+    "displayName": "PasteShield",
+    "shortDescription": "Mask API keys and .env secrets in what the agent reads; restore them in what it writes.",
+    "longDescription": "Masks API keys, .env secrets and tokens in what the agent reads and restores them in the files it writes, with Copilot CLI and Codex hooks and a local MCP server. Reversible, zero dependencies.",
+    "developerName": "CraftLeaf Studio",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Read",
+      "Write"
+    ],
+    "websiteURL": "https://963239327.github.io/craftleaf-studio/extensions/pasteshield/",
+    "privacyPolicyURL": "https://963239327.github.io/craftleaf-studio/extensions/pasteshield/privacy.html",
+    "termsOfServiceURL": "https://github.com/963239327/pasteshield-secret-sanitizer/blob/main/LICENSE",
+    "composerIcon": "./assets/icon.svg",
+    "logo": "./assets/icon-512.png",
+    "screenshots": [
+      "./assets/demo-sanitize-restore.png",
+      "./assets/screenshot_1_before_after.png"
+    ]
+  },
+  "mcpServers": "./mcp.json"
+}

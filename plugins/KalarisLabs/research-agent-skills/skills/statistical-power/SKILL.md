@@ -222,3 +222,9 @@ For simulation: also state the data-generating assumptions (baseline rate, resid
 - Label speculation as speculation; separate established evidence from new hypotheses.
 - Treat version-specific details here as possibly outdated: confirm them against the official documentation for the installed version.
 - Ask before actions that cost money, consume shared GPUs or cloud quota, touch personal or patient data, or cannot be undone.
+
+## Simulation-based power for cluster and multilevel designs
+
+Balanced cluster-randomised trial, Gaussian outcome: `python scripts/power_cluster_sim.py --effect 0.4 --icc 0.05 --cluster-size 20 --clusters-per-arm 15 20 --check-null --json`.
+Read `references/simulation-multilevel.md` first. It states when to use R `simr` or `DeclareDesign` instead and the reporting rules
+(ICC range, null check, Monte Carlo interval, design effect). Package versions are in `references/facts.yaml`.

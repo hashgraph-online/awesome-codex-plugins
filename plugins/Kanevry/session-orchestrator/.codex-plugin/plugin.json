@@ -1,6 +1,6 @@
 {
   "name": "session-orchestrator",
-  "version": "5.24.0+codex.20261216095134",
+  "version": "5.33.0+codex.20261227065453",
   "description": "Your AI coding agent, with a plan, a check and a memory. Free and open source (MIT license). For Claude Code, Codex CLI, Cursor and Pi.",
   "keywords": [
     "session",
@@ -18,7 +18,7 @@
   "interface": {
     "displayName": "Session Orchestrator",
     "shortDescription": "Plan, check and remember",
-    "longDescription": "It agrees on a plan with you, runs your tests after each round of changes, and writes notes in your repo so the next session can continue. Three commands: /session plans, /go runs, /close checks and hands over. Free and open source (MIT license). For Claude Code, Codex CLI, Cursor and Pi.",
+    "longDescription": "It agrees on a plan with you, runs your tests after each round of changes, and writes notes in your repo so the next session can continue. In Codex, plan with $session-orchestrator:session. After review, approve and run the plan with $session-orchestrator:go. Use $session-orchestrator:close to check the work and hand it over. Free and open source (MIT license). For Claude Code, Codex CLI, Cursor and Pi.",
     "developerName": "Bernhard Götzendorfer",
     "category": "Developer Tools",
     "capabilities": [

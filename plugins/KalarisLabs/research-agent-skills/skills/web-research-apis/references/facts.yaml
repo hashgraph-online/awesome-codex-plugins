@@ -1,0 +1,14 @@
+# Verified 2026-12-22 from the PyPI JSON API (https://pypi.org/pypi/<package>/json) and the Hugging Face model API. Re-check before relying on any entry.
+facts:
+  - key: web_research_apis.exa_py.latest
+    value: "2.31.0 (2026-12-18)"
+    source: https://pypi.org/pypi/exa-py/json
+    quote: '"version": "2.31.0" (upload_time 2026-12-18T23:10:28)'
+    verified: 2026-12-22
+    expires: 2027-03-22
+  - key: web_research_apis.parallel_web.latest
+    value: "1.10.0 (2026-12-18)"
+    source: https://pypi.org/pypi/parallel-web/json
+    quote: '"version": "1.10.0" (upload_time 2026-12-18T20:55:15)'
+    verified: 2026-12-22
+    expires: 2027-03-22

@@ -114,6 +114,12 @@ Ask which technology decisions apply to ALL modules — not just one:
   Options: none without justification / at most 1 / at most 2 / no limit
   ➡️ At most 1 — [state the Step 1 finding if `docs/arch/` already lists N infrastructure components; otherwise "no signal found — pragmatic default for a project with a single stack"]
 - Project-wide library standards (ORM, HTTP client, job queue, auth library)?
+- Logging — what format does every log line use, and which correlation field ties the lines of one request or job together?
+  ➡️ State the logging setup found in the code during Step 1 (library, format, the field it binds); otherwise "no signal found — recommending structured JSON lines with a correlation id per request or job, so a failure can be followed across modules"
+- Failure signals — what must every module emit when something fails that no caller sees (an exhausted retry, a dead-lettered message, a failed scheduled job)?
+  ➡️ "A counter or log event for each such failure, named in the feature spec's section 8 Observability item" — pragmatic default; state the metric or log naming convention found in Step 1 if there is one
+- Alerting — who is told when a failure signal fires, and on what?
+  ➡️ "Alert on what users feel (error rate, failed jobs, the age of the oldest queued item), not on causes; every alert names the team that owns it" — pragmatic default; if the user has no on-call, record who checks the signals and how often
 
 **Area 3 — Security Baseline** (`multiSelect: true`)
 
@@ -169,6 +175,7 @@ After the user answers Step 2, check whether any answer unlocks a **dependent de
 | Authentication model chosen (JWT / OIDC / session) | Token or session lifetime? Refresh / rotation policy? Where is it validated — gateway, each service, or both? |
 | Authorization model = RBAC / ABAC | Where are roles or attributes defined, and who is allowed to change them? |
 | Data classification includes PII / financial / health | Retention policy owner? Is that category ever allowed in application logs, or never? |
+| Logging with a correlation field chosen, and background jobs or messages exist | Does a job or message carry the correlation id of the request that created it, so one id follows the work across the async boundary? |
 
 If any dependent question applies, ask it now via `AskUserQuestion` — **with a recommended answer, following the same rule as Step 2** — instead of leaving it implicit. Only questions whose parent decision itself remained undecided should still become "none defined yet."
 
@@ -239,7 +246,12 @@ Non-negotiable technology decisions that apply to every module. No spec or imple
 | Language | <value> | <why> |
 | Database | <value> | <why> |
 | Complexity budget | Existing stack by default. At most <N> new infrastructure component(s) per feature, each justified in the spec's Rationale. | <why> |
+| Logging | <format; correlation field carried by every line> | <why> |
+| Failure signals | <what every module emits for a failure no caller sees> | <why> |
+| Alerting | <who is told, on which signals> | <why> |
 | <...> | <...> | <...> |
+
+Write the observability decisions as the rows labeled `Logging`, `Failure signals` and `Alerting`, after `Complexity budget`. They state what is observed and who is told, never a vendor tool unless the user chose one as a stack decision. If the user has no decision for one of them, write `— none defined yet —` as its value.
 
 Write the budget as the row labeled exactly `Complexity budget` — `pragmatic-spec-validate` looks it up by that label. A new infrastructure component is a datastore engine, queue or broker, cache, external service or SaaS, or deployable not already listed in this stack; a new table in a listed database, or a library, is not (libraries are covered by the AI guardrails). If the user chose "no limit", write `— none defined yet —` as the value.
 

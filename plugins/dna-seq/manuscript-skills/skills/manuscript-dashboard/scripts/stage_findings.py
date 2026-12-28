@@ -6,12 +6,17 @@
 
     uv run --script stage_findings.py ITEMS.yaml [MORE.yaml ...] --run RUN --skill SKILL --paper PAPER.md \\
         [--head HEAD.md] [--tail TAIL.md] [--heading "## Part 2: what to fix, in order"] [--supplement SUPP.md ...]
+    uv run --script stage_findings.py check ITEMS.yaml [MORE.yaml ...] --run RUN --skill SKILL --paper PAPER.md
     uv run --script stage_findings.py add ITEMS.yaml --skill SKILL --paper PAPER.md --id PR-1 --summary "..." \\
         --detail "..." --action "..." --quote "verbatim words" --severity major --stage now \\
         [--category ...] [--section ...] [--looked-in WHERE ...] [--decision --option A --option B] [--merge EV-1] \\
         [--owner manuscript-integrity-check] [--confidence ...]
     uv run --script stage_findings.py answer [ANSWERS.yaml] --run RUN --skill SKILL \
         [--id PR-8 --answer done|proposed|declined [--from manuscript-peer-review] [--record IC-2 ...] [--why "..."]]
+
+`check` runs every refusal the write runs (quotes, before-texts, proposals, dismissed and unchecked items, the
+report's evidence) on items files written whole, and writes nothing: exit 0 with the files it would write, or 1 with
+every problem at once.
 
 `answer` answers the findings other stages handed to SKILL (`owner: SKILL`) once SKILL has written its findings:
 it copies the stage's newest findings.json to the next one (findings.2.json, ...) with the answers added to its
@@ -56,6 +61,8 @@ ITEMS.yaml once, so no coordinator writes a generator of its own to keep the two
     not_checked: [{check: ..., why: ..., leaves_open: ...}]
     answers: [{id: PR-8, from: manuscript-peer-review, answer: done, records: [IC-2], why: ...}]  # hand-offs to it
     changes: []                          # proposals, as the contract writes them
+    story: {...}                         # a stage object the dashboard reads (story, figures, coauthors,
+                                         # argument_map), copied into findings.json as it is; or --object NAME=FILE
 
 Each finding's line in the report gives its summary, its severity, the quote as the manuscript reads it (or, for an
 absence, where the stage looked), the detail and the action. It writes RUN/SKILL/stage-report.md (HEAD, the heading,
@@ -90,6 +97,7 @@ STAGE_CHECK = Path(__file__).resolve().parent / "stage_check.py"
 STAGES = {"now": "Fix now: the science and the evidence", "writing": "Then the writing",
           "journal": "Once you have chosen the journal", "final": "Before submission, once the code is final"}
 SEVERITY = {"blocker": "Blocker", "major": "Major", "minor": "Minor", "info": "Optional", "unknown": "Could not be checked"}
+STAGE_OBJECTS = ("story", "figures", "coauthors", "argument_map")  # read by the dashboard beside the findings
 RECORD_FIELDS = ("id", "category", "section", "quote", "quoted_in", "looked_in", "summary", "detail", "action",
                  "severity", "stage", "confidence", "decision", "options", "owner")
 
@@ -227,12 +235,10 @@ def _where(f: dict[str, Any]) -> str:
 
 
 def _line(f: dict[str, Any], bullet: str) -> list[str]:
-    text = (f"{bullet} **{f['summary'].strip()}** ({SEVERITY[f['severity']]}) {_where(f)}{_detail(f)} "
-            f"{str(f['action']).strip()}")
+    text = (f"{bullet} **{f['summary'].strip()}** ({SEVERITY[f['severity']]}{'; your choice' if f.get('decision') else ''}) {_where(f)}{_detail(f)} "
+            f"{str(f.get('action') or '').strip()}")  # a missing action is refused with the rest, never a crash
     if f.get("owner"):
         text += f" ({f['owner']} takes it.)"
-    if f.get("decision"):
-        text += " This choice is yours."
     lines = [text]
     for k, option in enumerate(f.get("options") or [], 1):
         lines.append(f"   {k}. {option}")
@@ -307,7 +313,7 @@ def records(items: dict[str, Any], skill: str, report_name: str) -> dict[str, An
         record["evidence"] = [{"path": report_name, "quote": f["summary"].strip()},
                               *_to_report(f.get("evidence") or [], report_name)]
         doc["findings"].append(record)
-    for key in ("changes", "dismissed", "not_checked", "answers"):
+    for key in ("changes", "dismissed", "not_checked", "answers", *STAGE_OBJECTS):
         if items.get(key) is not None:
             doc[key] = items[key]
     doc["changes"] = [{**c, "evidence": _to_report(c["evidence"], report_name)}
@@ -471,7 +477,8 @@ def answer(argv: list[str]) -> int:
         print("No answer given: pass --id and --answer, or an items file with an `answers:` list.", file=sys.stderr)
         return 2
     handed = [h for h in check.handoffs(args.run) if h["owner"] == args.skill and h["from"] != args.skill]
-    own = {str(r.get("id")) for r in doc.get("findings") or [] if isinstance(r, dict)}
+    # an answer's records are this stage's findings or its proposals (RP-C1), whichever carries the answer
+    own = {str(r.get("id")) for key in ("findings", "changes") for r in doc.get(key) or [] if isinstance(r, dict)}
     problems: list[str] = []
     answers = [a for a in doc.get("answers") or [] if isinstance(a, dict)]
     for n, item in enumerate(given, 1):
@@ -495,7 +502,8 @@ def answer(argv: list[str]) -> int:
             continue
         for record in item.get("records") or []:
             if str(record) not in own:
-                problems.append(f"answer {fid}: {record} is no finding of {args.skill}'s {current.name}")
+                problems.append(f"answer {fid}: {record} is no finding or proposal of {args.skill}'s "
+                                f"{current.name if current else 'findings'}")
         ordered = {k: item[k] for k in ("id", "from", "answer", "records", "why") if k in item}
         ordered.update({k: v for k, v in item.items() if k not in ordered})
         answers = [a for a in answers if not (a.get("id") == fid and a.get("from", item["from"]) == item["from"])]
@@ -529,6 +537,9 @@ def main(argv: list[str] | None = None) -> int:
         return add(argv[1:])
     if argv and argv[0] == "answer":
         return answer(argv[1:])
+    dry = bool(argv) and argv[0] == "check"  # every refusal, nothing written
+    if dry:
+        argv = argv[1:]
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("items", type=Path, nargs="+")
     ap.add_argument("--run", type=Path, required=True)
@@ -539,9 +550,24 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--heading", default="## What to fix, in order")
     ap.add_argument("--supplement", type=Path, action="append", default=[],
                     help="A supplement findings may quote, when the run does not hold it as an input (repeatable)")
+    ap.add_argument("--object", action="append", default=[], metavar="NAME=FILE",
+                    help=f"A stage object the dashboard reads ({', '.join(STAGE_OBJECTS)}) from a JSON or YAML file, "
+                         "written into findings.json as it is (repeatable)")
     args = ap.parse_args(argv)
     try:
         items = joined([yaml.safe_load(path.read_text(encoding="utf-8")) or {} for path in args.items])
+        for given in args.object:
+            name, sep, file = given.partition("=")
+            if not sep or name not in STAGE_OBJECTS:
+                print(f"--object takes NAME=FILE, NAME one of {', '.join(STAGE_OBJECTS)}: {given!r}", file=sys.stderr)
+                return 2
+            if name in items:
+                print(f"{name} is given twice: in an items file and with --object", file=sys.stderr)
+                return 2
+            items[name] = yaml.safe_load(Path(file).read_text(encoding="utf-8"))  # YAML reads JSON too
+        if bad := [n for n in STAGE_OBJECTS if n in items and not isinstance(items[n], (dict, list))]:
+            print(f"{', '.join(bad)}: a stage object is a mapping or a list", file=sys.stderr)
+            return 2
         paper = args.paper.read_text(encoding="utf-8")
         head = args.head.read_text(encoding="utf-8") if args.head else ""
         tail = args.tail.read_text(encoding="utf-8") if args.tail else ""
@@ -556,6 +582,10 @@ def main(argv: list[str] | None = None) -> int:
         print(exc, file=sys.stderr)
         return 2
     found = problems_of(items, args.skill, texts)
+    held = "\n".join([texts, stage_check().quoted_elsewhere(args.run)]) if head or tail else ""
+    for given, part in ((args.head, head), (args.tail, tail)):  # a report's hand-written parts: listed, never refused
+        for line in stage_check().quotes_missing(part, held) if given else []:
+            print(f"{given.name}: {line}", file=sys.stderr)
     folder = args.run / args.skill
     suffix = free_attempt(folder) if folder.is_dir() else ""
     report_path, findings_path = folder / f"stage-report{suffix}.md", folder / f"findings{suffix}.json"
@@ -571,6 +601,11 @@ def main(argv: list[str] | None = None) -> int:
     if found:
         print("\n".join(dict.fromkeys(found)))
         return 1
+    if dry:
+        print(json.dumps({"checked": [str(p) for p in args.items], "problems": 0,
+                          "would_write": [str(report_path), str(findings_path)], "note": "nothing was written"},
+                         indent=2, ensure_ascii=False))
+        return 0
     folder.mkdir(parents=True, exist_ok=True)
     report_path.write_text(text, encoding="utf-8")
     doc = records(items, args.skill, report_path.name)

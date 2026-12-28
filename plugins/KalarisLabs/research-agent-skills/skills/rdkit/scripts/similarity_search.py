@@ -14,14 +14,6 @@ import argparse
 import sys
 from pathlib import Path
 
-try:
-    from rdkit import Chem
-    from rdkit.Chem import MACCSkeys, rdFingerprintGenerator
-    from rdkit import DataStructs
-except ImportError:
-    print("Error: RDKit not installed. Install with: uv pip install rdkit")
-    sys.exit(1)
-
 from _common import iter_molecules
 
 
@@ -36,6 +28,8 @@ FINGERPRINT_METHODS = {
 
 def generate_fingerprint(mol, method='morgan', radius=2, n_bits=2048):
     """Generate molecular fingerprint based on specified method."""
+    from rdkit.Chem import MACCSkeys, rdFingerprintGenerator
+
     if mol is None:
         return None
 
@@ -61,6 +55,8 @@ def generate_fingerprint(mol, method='morgan', radius=2, n_bits=2048):
 
 def load_molecules(file_path):
     """Load molecules from file."""
+    from rdkit import Chem
+
     molecules = []
 
     for idx, mol in iter_molecules(file_path):
@@ -95,6 +91,8 @@ def similarity_search(query_mol, database, method='morgan', threshold=0.7,
     Returns:
         List of hits with similarity scores
     """
+    from rdkit import DataStructs
+
     if query_mol is None:
         print("Error: Invalid query molecule")
         return []
@@ -227,6 +225,12 @@ Examples:
                        help='Maximum hits to display (default: 20)')
 
     args = parser.parse_args()
+
+    try:
+        from rdkit import Chem
+    except ImportError:
+        print("Error: RDKit not installed. Install with: uv pip install rdkit")
+        sys.exit(1)
 
     # Load query
     query_path = Path(args.query)
