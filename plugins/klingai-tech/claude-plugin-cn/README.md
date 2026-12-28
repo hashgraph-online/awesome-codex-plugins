@@ -2,7 +2,9 @@
 
 # 可灵 AI 国内版 Claude 插件（Kling AI CN）
 
-在 Claude 里用自然语言生成或编辑图片、生成视频、复用主体，并查询任务进度和灵感值。本插件使用 `klingai.com` 的国内版账号。若你的账号在 `kling.ai`，请选择 [国际版插件](https://github.com/klingai-tech/claude-plugin)。两区的账号、灵感值和任务各自独立。
+> **🔥 已全面支持可灵 4.5 Preview（会员与非会员均可用）** — 单次直出 **3–45 秒电影级完整叙事视频**，支持 **16,000 tokens 超长提示词精准遵循**、**原生音画同出**（多语种对白与口型同步、立体声配乐与环境音效）、**480p 样片模式一键升 1080p 正片**、**首帧/首尾帧控制**与**多图参考**（以账号实时 `who_am_i` 为准）；同时完整支持 **可灵图片 4.0**、**可灵 4.0 全能参考**、**可灵 Audio 1.0** 与**动作控制**。
+
+在 Claude 里用自然语言生成或编辑图片、生成视频、复用主体，并用可灵 Audio 1.0 生成和编辑音频，查询任务进度和灵感值。本插件使用 `klingai.com` 的国内版账号。若你的账号在 `kling.ai`，请选择 [国际版插件](https://github.com/klingai-tech/claude-plugin)。两区的账号、灵感值和任务各自独立。
 
 [可灵 MCP & CLI 官方使用指南（国内版）](https://klingai.com/app/mcp/guide)
 
@@ -12,6 +14,8 @@
 
 [![Kling AI (China) on mcp.tc](https://mcp.tc/i/kling-ai-china/badge.svg)](https://mcp.tc/i/kling-ai-china)
 [![可灵 AI 中国区连接器在 Glama 的评分](https://glama.ai/mcp/connectors/io.github.klingai-dev/kling-ai-cn/badges/score.svg)](https://glama.ai/mcp/connectors/io.github.klingai-dev/kling-ai-cn)
+[![可灵 AI 中国区连接器在 musedirectory.ai 的状态](https://musedirectory.ai/badge/kling-ai-china.svg)](https://musedirectory.ai/connector/kling-ai-china)
+[![EveryAI 上的可灵 AI 国内版插件](https://api.every-ai.com/badge/fha7spw14fsawjk50noakvk4pgcbewd6.svg?style=live)](https://every-ai.com/tool/kling-ai-china-plugin-fha7spw1/)
 
 ## 快速开始
 
@@ -48,19 +52,23 @@ qwen extensions install klingai-tech/claude-plugin-cn:kling-ai-cn
 
 ### Gemini CLI
 
-在终端安装国内版扩展：
+可灵国内版的 Gemini CLI 官方扩展由 [Antigravity 插件仓库](https://github.com/klingai-dev/antigravity-plugin/tree/cn)维护。在终端安装：
 
 ```bash
-gemini extensions install https://github.com/klingai-tech/claude-plugin-cn
+gemini extensions install https://github.com/klingai-dev/antigravity-plugin --ref cn
 ```
 
-在 Gemini CLI 中运行 `/mcp auth kling-ai-china-plugin`，用可灵国内版账号授权，再运行 `/mcp list` 查看连接状态。生成图片或视频会消耗该账号的灵感值。国际版账号请安装[国际版扩展](https://github.com/klingai-tech/claude-plugin)。
+在 Gemini CLI 中运行 `/mcp auth kling-ai-china-plugin`，用可灵国内版账号授权，再运行 `/mcp list` 查看连接状态。生成图片、视频或音频会消耗该账号的灵感值。国际版账号请安装 `main` 分支（`gemini extensions install https://github.com/klingai-dev/antigravity-plugin`）。本仓库暂保留 `gemini-extension.json` 以兼容已有安装与历史链接。
 
 ### 第一次使用
 
 - **检查连接** · “帮我查看当前可灵账号、可用模型和灵感值余额。”
-- **生成图片** · “用可灵生成一张午后咖啡馆的照片，窗边坐着一只柴犬，光线柔和。”
-- **图片转视频** · 附上一张图，发送“用可灵把这张图作为首帧，做成一段 5 秒短片，镜头缓慢推近。”
+- **可灵 4.5 Preview 文生视频** · “使用可灵 4.5 Preview 生成一条写实电影风的古埃及金字塔知识科普视频，同步生成旁白、背景乐和音效。”（会员默认 `1080p` + `30s`，非会员默认 `480p` + `10s`，均以当前账号实时 `who_am_i` 返回为准。）
+- **可灵 4.5 Preview 穿搭 UGC 视频** · “使用可灵 4.5 Preview 把我的穿搭图片生成一条自然逼真的电商 UGC 视频，女主在时尚现代的家里展示服装。”
+- **可灵 4.0 全能参考（视频复刻）** · “使用可灵 4.0 全能参考，参考我提供的视频复刻爆火的中式天宫美学大片，并保留原视频的 BGM。”
+- **可灵 4.0 全能参考（主体库 MV）** · “使用可灵 4.0 全能参考，调用我主体库里的两个角色制作一条日系双女主剧情 MV 视频，保持角色形象一致。”
+- **可灵图片 4.0 概念组图** · “使用可灵图片 4.0 生成 3 张爆火中式天宫美学概念组图：云海宫阙、仙雾长阶与金殿日出。”
+- **音频创作** · “用可灵 Audio 1.0 专业模式制作一段中文旁白，背景保留雨声和轻钢琴。先给我确认台词和音色。”实际支持的模式、编辑与下载格式以当前账号为准。
 - **HDR 视频** · 用可灵 4.0 生成一段 5 秒、1080p 的 HDR 视频。雨后的街道映着霓虹灯，镜头沿路面缓慢向前移动。
 
 查询账号和余额不会消耗灵感值。使用插件创作时，先核对 Claude 给出的模型、参数和参考素材，确认后才会提交生成任务。记下任务 ID，可以在同一会话追问“刚才的可灵任务完成了吗？给我结果链接。”结果链接有效期为 24 小时，拿到后请及时下载。
@@ -94,13 +102,14 @@ npx skills add https://github.com/klingai-tech/claude-plugin-cn --skill kling-ai
 
 ## 插件内容
 
-插件通过 OAuth 连接国内版可灵 MCP `https://klingai.com/mcp/plugin`，生成任务由可灵服务执行。插件内置三个 Skill。
+插件通过 OAuth 连接国内版可灵 MCP `https://klingai.com/mcp/plugin`，生成任务由可灵服务执行。插件内置四个 Skill。
 
 | Skill | 用途 |
 | --- | --- |
-| `kling-ai` | 请求分流、主体库、动作库浏览、素材上传、灵感值查询、任务进度和账号切换 |
+| `kling-ai` | 请求分流、音色库、主体库、动作库浏览、素材上传、灵感值查询、任务进度和账号切换 |
 | `kling-ai-generate-image` | 文生图、图生图、参考图处理、提示词和场景指导 |
-| `kling-ai-generate-video` | 文生视频、图生视频、全能参考、关键帧、受支持的音频输入、动作控制和分镜规划 |
+| `kling-ai-generate-video` | 文生视频、图生视频、可灵 4.5 Preview 与 480p 草稿转 1080p 正片（`draft_to_final_video`）、全能参考（含视频修改）、关键帧、受支持的音频输入、动作控制和分镜规划 |
+| `kling-ai-generate-audio` | 编写音频提示词、绑定音色、生成旁白与音乐、编辑专业作品、按需下载 MP3、WAV 或四轨 ZIP |
 
 创作请求先经过[统一流程路由](skills/kling-ai/references/workflow-routing.md)：明确要求跳过创作时保留原提示词与已确认设置；同一目标续做时沿用已选流程和版本；新目标在当前中国区连接提供创作目录时查询匹配。远端流程成功加载后接管创作规则，完整工具声明确认无目录，或目录成功查询后无匹配时，使用本地流程；搜索未命中、截断或声明不完整时暂停选路。查询或加载失败会保留进度并报告阻塞，不会自动换流程。授权、实时参数校验、额度检查和单次提交规则始终生效。流程来源、阶段和任务状态保存在当前会话中，不提供独立的跨会话存储。
 
@@ -139,17 +148,17 @@ native MCP OAuth flow. The client needs to support Streamable HTTP and OAuth.
 - **VS Code with Copilot**：[在 VS Code 中安装可灵中国区插件](https://vscode.dev/redirect?url=vscode%3A%2F%2Fchat-plugin%2Finstall%3Fsource%3Dklingai-tech%252Fclaude-plugin-cn%26plugin%3Dkling-ai-cn-plugin)。VS Code 会先请求确认；首次连接时使用中国区可灵账号完成 OAuth 授权。
 - 如果链接无法打开，请在 VS Code 命令面板运行 **Chat: Install Plugin from Source**，输入 `https://github.com/klingai-tech/claude-plugin-cn`。
 
-如果只需要 MCP 连接，可以[在 VS Code 中添加可灵国内版 MCP 服务](https://vscode.dev/redirect?url=vscode%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522kling-ai-china%2522%252C%2522type%2522%253A%2522http%2522%252C%2522url%2522%253A%2522https%253A%252F%252Fklingai.com%252Fmcp%252Fplugin%2522%257D)。在配置预览中核对端点 `https://klingai.com/mcp/plugin` 后安装，首次连接时用国内版账号授权。生成图片或视频会消耗该账号的灵感值。
+如果只需要 MCP 连接，可以[在 VS Code 中添加可灵国内版 MCP 服务](https://vscode.dev/redirect?url=vscode%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522kling-ai-china%2522%252C%2522type%2522%253A%2522http%2522%252C%2522url%2522%253A%2522https%253A%252F%252Fklingai.com%252Fmcp%252Fplugin%2522%257D)。在配置预览中核对端点 `https://klingai.com/mcp/plugin` 后安装，首次连接时用国内版账号授权。生成图片、视频或音频会消耗该账号的灵感值。
 
 ## Use
 
 Try one of these prompts in Claude.
 
-- Use Kling Image 4.0 to generate three separate, coherent 8K images in one request. Keep the same red panda, vintage spacesuit, and lighting throughout. In image 1, the red panda exits the space station. In image 2, it drifts past a porthole. In image 3, it turns to look at the blue Earth.
-- Use Kling 4.0 to generate a 20-second cinematic video. A mech warrior falls from high above and slams into the ground. A shockwave sends rubble and dust outward on impact as the camera rapidly pushes in on the mech.
-- Use Kling 4.0 Flash to generate a 20-second, 720p video with my sneaker product photo as the first frame. Slowly orbit the shoe, keeping its shape, color, and logo consistent, and end on a close-up of the upper.
-- Use Kling AI to browse the motion library and preview saved motions. After I select one, apply it to my subject image with an available motion-control model to generate a video.
-- Use Kling AI to save the front and side views of my character as my first reusable Element, named “Xiaobai”, to help keep the character consistent in later creations.
+- Use Kling 4.5 Preview to create a cinematic explainer on the ancient Egyptian pyramids with narration, music, and SFX.
+- Use Kling 4.5 Preview to turn my uploaded outfit photo into a natural, realistic UGC video in a modern home.
+- Use Kling 4.0 Omni-Ref with my reference video to recreate the viral Chinese Celestial Palace aesthetic and keep its BGM.
+- Use Kling 4.0 Omni-Ref with Girl A and Girl B from my Kling Elements to create a cohesive Japanese story music video.
+- Use Kling Image 4.0 to create 3 cinematic concept stills for a claymation explainer on Odysseus's journey.
 
 [中文推荐提示词](skills/kling-ai/references/prompt-examples.md#suggested-prompts-in-chinese) · [More examples](skills/kling-ai/references/prompt-examples.md#natural-language-requests)
 
@@ -159,12 +168,14 @@ Skill does not invent motion creation or deletion tools. Motion control needs
 a subject image and exactly one motion source. Available models, arguments,
 and resource limits always come from the live MCP tools.
 
-- **Kling Image 4.0** supports native 8K and up to 10 related images in one generation in Series Mode. The plugin checks the current account's MCP for the model and the requested combination of resolution, count, series mode, and references. When no model is specified, it prefers Kling Image 4.0 for image generation and editing if available and compatible, then a compatible live default or another compatible model. See the [official image guide](https://kling.ai/quickstart/kling-image-4-user-guide).
-- **Kling 4.0** supports text-to-video, image-to-video with first, last, or intermediate keyframes, and omni reference with images, videos, audio, and Elements. It supports 3–30 seconds at 720p, with 1080p and 4K available to eligible accounts. All three entry points offer optional HDR output at 1080p or 4K.
+- **Kling Image 4.0** supports Series Mode (up to 10 related images in one generation) at the resolutions declared by `who_am_i`. The plugin checks the current account's MCP for the model and the requested combination of resolution, count, series mode, and references, and asks before changing resolution if a requested value such as `4K` or `8K` is unsupported. When no model is specified, it prefers Kling Image 4.0 for image generation and editing if available and compatible, then a compatible live default or another compatible model.
+- **Kling 4.5 Preview (`kling-video-v4_5_preview`)** supports text-to-video, image-to-video with a required first frame (`first_image`, plus optional `tail_image`), and 480p-to-1080p draft upgrades via `draft_to_final_video` (`source_work` `workRef`, where supported). Output defaults and caps follow live `who_am_i`: members default to `1080p` and `30s` (`3`–`45`s in 1-second steps, optional `480p` draft with `sampleInfo` expiration metadata and `canUpscaleFinal`), while non-members default to `480p` and `10s`.
+- **Kling 4.0** supports text-to-video, image-to-video with first, last, or intermediate keyframes, and omni reference (including video modification from `works[].url` with short edge `>= 700px` and `3`–`30`s duration) with images, videos, audio, and Elements. Output duration, resolutions (such as 720p and 1080p, plus higher resolutions where declared), and optional HDR (such as 1080p or another live-declared HDR resolution) follow `who_am_i` for the connected account.
 - **Kling 4.0 Flash** supports text-to-video, image-to-video with a single first frame, and omni reference with images, videos, and Elements. It supports 3–20 seconds at 720p.
-- Both models support smart shot splitting in omni reference, with a choice between generating synchronized sound and retaining source-video audio. A separate audio reference requires a declared audio input slot, as offered by Kling 4.0 omni reference.
+- **Kling Audio 1.0** (rolling out gradually by account) supports fast mixed audio or professional four-track stems when available in live `tools/list` and `who_am_i`. Professional works marked editable can be used as the source for an audio edit. Ask for MP3 or WAV for a completed work.
+- Both Kling 4.0 and Kling 4.0 Flash support smart shot splitting in omni reference, with a choice between generating synchronized sound and retaining source-video audio. A separate audio reference requires a declared audio input slot, as offered by Kling 4.0 omni reference.
 
-Video discovery includes `omni_ref_video` when available, even for text-only requests. The plugin prefers an eligible Kling 4.0 model for standard delivery and Kling 4.0 Flash when speed or credit savings matter and its capabilities fit. Available models, settings, and reference limits come from the current account's live MCP response. When the user leaves the model open and no compatible 4.0 model is available, the plugin uses a compatible live default. If a named model is unavailable or incompatible, Claude reports the specific limitation.
+Video discovery includes `omni_ref_video` and `draft_to_final_video` when available. Visibility and availability of `kling-video-v4_5_preview` and `draft_to_final_video` are determined strictly by live `who_am_i.availableModels` (server authority)—the plugin never locally pre-blocks `kling-video-v4_5_preview` because `query_membership_and_credits` shows a non-member. When no remote `skill_catalog` workflow is active and the user leaves the model open, accounts whose live `who_am_i` includes `kling-video-v4_5_preview` (both members and non-members) default to Kling 4.5 Preview using that account's live `who_am_i` defaults (`1080p` + `30s` for members; `480p` + `10s` for non-members) on pure text-to-video and single-first-frame or first-and-tail-frame image-to-video (`first_image` required), and default to Kling 4.0 (`kling-video-v4_0`) for multi-image, video, audio/voice, or Element references, intermediate keyframes, HDR, or video modification (`480p` drafts upgrade via `draft_to_final_video` first). If `kling-video-v4_5_preview` is absent from live `who_am_i` and the model was left unspecified, the plugin automatically falls back to a compatible model in that account's live `who_am_i` (such as Kling 4.0 or Kling 4.0 Flash) and states the chosen model in the proposed settings. Only when a requested model or higher-tier setting is omitted from `who_am_i` or gated by the server (such as `kling-video-v4_5_preview` absent from `who_am_i`, or a non-member requesting `1080p`, `30s`/`31`–`45`s, or `draft_to_final_video` and hitting a live cap or `AUTH.MembershipNeed`), Claude does not silently switch models/settings—it explains the account-tier limit and presents two options: (1) upgrade to Kling Membership via the official website (preferring any dynamic official URL from MCP metadata, or `https://klingai.com/app/membership/membership-plan?r=26`) and continue in the same session, or (2) use the account's live-supported `kling-video-v4_5_preview` settings (such as `480p`/`10s`) or confirm a compatible model in live `who_am_i` (such as `kling-video-v4_0` up to `30s`/`1080p` or `kling-video-v4_0_flash` up to `20s`/`720p`). Kling 4.0 Flash is preferred when speed or credit savings matter and its capabilities fit.
 
 The Skills require explicit approval of the final settings before a
 credit-consuming generation and submit each approved intent at most once.
@@ -197,7 +208,7 @@ npm test
 
 `npm run test:routing` exercises the host against a local MCP fixture, including incomplete tool discovery, remote handoff and continuation. It does not create paid Kling tasks; working host model access is required.
 
-Check the frontmatter and bundled links for all three Skills. Run the
+Check the frontmatter and bundled links for all four Skills. Run the
 developer portal's directory check for the exact release commit. See the
 [official pre-submission checklist](https://claude.com/docs/plugins/pre-submission-checklist).
 
@@ -216,7 +227,7 @@ repository's validation covers the Claude Code package.
 [![Add to Kiro](https://kiro.dev/images/add-to-kiro.svg)](https://kiro.dev/launch/mcp/add?name=Kling+AI+China&config=%7B%22url%22%3A%22https%3A%2F%2Fklingai.com%2Fmcp%2Fplugin%22%2C%22disabled%22%3Afalse%2C%22autoApprove%22%3A%5B%5D%7D)
 
 This one-click link adds the China remote MCP server. Kiro handles OAuth
-for this endpoint. Image and video generation consumes credits in the signed-in
+for this endpoint. Image, video and audio generation consumes credits in the signed-in
 China Kling account.
 
 To install the full Agent Plugin with its bundled Skills, open **Powers** →
@@ -227,9 +238,15 @@ To install the full Agent Plugin with its bundled Skills, open **Powers** →
 
 ### Antigravity CLI
 
-**Direct GitHub install:** Install this existing Agent Plugin without a separate marketplace listing by running `agy plugin install https://github.com/klingai-tech/claude-plugin-cn`, then authorize with your China Kling account. The package includes the root `plugin.json`, `mcp.json`, and Skills; generation uses China Kling credits.
+可灵国内版的 Google Antigravity 官方插件由 [Antigravity 插件仓库 `cn` 分支](https://github.com/klingai-dev/antigravity-plugin/tree/cn)维护。推荐使用专用插件：
 
-Antigravity CLI can also import plugins from an existing Claude Code installation. Install Kling AI CN, then import it into Antigravity:
+```bash
+git clone --branch cn --single-branch https://github.com/klingai-dev/antigravity-plugin.git antigravity-plugin-cn
+cd antigravity-plugin-cn
+agy plugin install .
+```
+
+Antigravity CLI 也可以直接导入已安装的 Claude Code 插件：
 
 ```bash
 claude plugin marketplace add klingai-tech/claude-plugin-cn
@@ -238,7 +255,7 @@ agy plugin import claude
 agy plugin list
 ```
 
-If Kling AI CN is already installed in Claude Code, run `agy plugin import claude` and `agy plugin list`. Antigravity imports plugins from your Claude Code profile, so review the imported plugins. Complete OAuth in Antigravity with your China Kling account. Image and video generation uses China Kling credits.
+If Kling AI CN is already installed in Claude Code, run `agy plugin import claude` and `agy plugin list`. Antigravity imports plugins from your Claude Code profile, so review the imported plugins. Complete OAuth in Antigravity with your China Kling account. Image, video and audio generation uses China Kling credits.
 
 ## China service policies and data flow
 
@@ -247,4 +264,10 @@ If Kling AI CN is already installed in Claude Code, run `agy plugin import claud
 
 The plugin connects to the declared China MCP server at `https://klingai.com/mcp/plugin`. Prompts and reference media are sent to Kling AI for processing. When the server returns an upload ticket, the host sends the selected file and ticket directly to the provider-supplied upload URL; this is an additional HTTP upload step outside the MCP transport. Do not log the ticket or signed URL.
 
-Image and video generation consumes Kling AI credits. The bundled skills do not implement checkout, payment, or credit purchases. Refer to the China service policies for account, content storage, deletion, and paid-service terms. The privacy policy does not specify a fixed retention period for data received from Claude.
+Image, video and audio generation consumes Kling AI credits. The bundled skills do not implement checkout, payment, or credit purchases. Refer to the China service policies for account, content storage, deletion, and paid-service terms. The privacy policy does not specify a fixed retention period for data received from Claude.
+
+## 商标与许可范围
+
+Kling, KLING AI, 可灵 and related marks are trademarks of KLING AI Pte Ltd and
+its affiliates. This license covers the plugin source in this repository only,
+not the Kling AI service or its generated content.

@@ -1,6 +1,6 @@
 {
   "name": "clamshell",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Lets Codex keep an Apple Silicon MacBook awake with the lid closed (no external display, sudo or admin rights) by checking Clamshell's status, arming before a long local run or lid close, explaining refusals, and disarming when the work finishes. Requires the Clamshell for Mac app (paid, free 7-day trial) on macOS 14 or later.",
   "author": {
     "name": "Matyas Rathonyi",

@@ -1,40 +1,37 @@
 ---
 name: roadmap-update
-description: Update ROADMAP.md truthfully based on real code. Full-scan the repo, evaluate evidence per task, propose a diff for user approval. Never flips [x] without verifiable evidence in code.
-version: 1.4.0
+description: Use when the user asks to sync or update an existing ROADMAP.md with the real state of the code ("/roadmap-update", "update the roadmap", "actualizá el roadmap", "sincronizá el roadmap con el código", "qué tasks del roadmap ya están hechas"). Not for a simple manual edit of ROADMAP.md. Scans the repo, proposes a diff, waits for OK; never flips [x] without evidence in code.
 ---
 
 # roadmap-update
 
-**Trigger (manual):** user types `/roadmap-update`, or says "actualizá el roadmap", "update the roadmap", or equivalent.
-
-**Trigger (proactivo, experimental):** al terminar una tarea en la sesión actual que parezca coincidir con una task de ROADMAP.md, proponer el update antes de responder al user. NOTA v1.1: este trigger depende de que el agente se acuerde — sin enforcement mecánico se cae. Está siendo evaluado, ver ROADMAP del proyecto para la task de PostToolUse hook.
+**Trigger:** user types `/roadmap-update`, or asks to update/sync the roadmap against the code ("actualizá el roadmap", "update the roadmap", or equivalent). Si el pedido es una edición puntual de ROADMAP.md (agregar una línea, corregir un typo), hacela directo sin este procedimiento.
 
 Este skill es hermano de `roadmap-init`. Ambos comparten las mismas invariantes al final.
 
 ## Procedimiento
 
-### 0. Preflight — modo de scan (v1.1)
+### 0. Modo de scan
 
-**PREGUNTAR AL USER PRIMERO** (antes de cualquier otro paso):
+Hay dos modos; el report final siempre incluye `MODE:` (full-scan / short-circuit / short-circuit-fallback):
 
-```
-¿Modo de scan?
-  A. full-scan (default, determinístico, ~20-30 tool calls: Glob + Read package.json + git log + evidence eval por task)
-  B. short-circuit (más rápido, uso el contexto de la sesión si tengo suficiente; fallback a full-scan si no)
-```
+- **A. full-scan** (default): Glob + Read del manifest de versión + `git log` + evaluación de evidence por task. Releva todo el repo con los pesos explícitos del Step 3.
+- **B. short-circuit**: más rápido y menos exhaustivo; usa el contexto de la sesión en lugar de re-scannear cuando hay evidence reciente en la conversación (files leídos, git log ya visto). Si el contexto no alcanza, fallback a full-scan Y notificar "(short-circuit fallback: context insuficiente, ejecuté full-scan)".
 
-Esperar respuesta. Comportamiento:
-- `A` o `full` o silence → seguir con Step 1 completo.
-- `B` o `short` o `fast` → seguir con Step 1, pero en Step 2 usar session context en lugar de re-scannear si hay evidence reciente en la conversación (files leídos, git log ya visto, etc.). Si el context no alcanza, hacer fallback a full-scan Y notificar al user "(short-circuit fallback: context insuficiente, ejecuté full-scan)".
+Cómo elegir:
+- Si el user pidió explícitamente rápido / `short` / `fast` → B. Si pidió `full` → A.
+- Si no pidió nada: hacer Step 1 y el Glob del Step 2. Si el repo es **grande** (el ROADMAP.md tiene más de 60 tasks o hay más de 500 archivos de código), preguntar:
 
-En AMBOS modos, el report final debe incluir un campo `MODE:` explícito (full-scan / short-circuit / short-circuit-fallback).
+  ```
+  ¿Modo de scan? (repo grande)
+    A. full-scan (default, ~20-30 tool calls)
+    B. short-circuit (más rápido, usa el contexto de la sesión si alcanza)
+  ```
 
-**v1.3: Logging explícito por tool call en modo B.** Al ejecutar cada tool call bajo modo short-circuit, prefijar la línea de status con:
-- `[SC]` cuando la información viene de session context (ej: `[SC] usando package.json ya leído en turno 3`).
-- `[SC→FS]` cuando el context no alcanzó y se dispara fallback puntual (ej: `[SC→FS] no encontré git log en session context, ejecuté git log --oneline -20`).
+  Esperar respuesta (`A` / `full` / silencio → A; `B` / `short` / `fast` → B).
+- Si el repo no es grande: A directo, sin preguntar.
 
-Sin este logging, la ambigüedad entre "no scaneé porque tenía context" vs "no scaneé porque me olvidé" es invisible al user.
+En modo B, prefijar la línea de status de cada tool call con `[SC]` (la información viene de session context, ej: `[SC] usando package.json ya leído en turno 3`) o `[SC→FS]` (el context no alcanzó y se dispara un fallback puntual, ej: `[SC→FS] no encontré git log en session context, ejecuté git log --oneline -20`). Sin este logging, "no scaneé porque tenía context" y "no scaneé porque me olvidé" son indistinguibles para el user.
 
 ### 1. Locate ROADMAP.md
 
@@ -50,12 +47,12 @@ Si ninguno existe, decirle al user: "no encuentro ROADMAP.md. Corré `/roadmap-i
 
 - Read el ROADMAP.md completo. Extraer TODAS las líneas de task (`- [ ] ...` y `- [x] ...`), preservando `<!-- rs:task=... -->` markers si existen.
 - Glob code files: `**/*.{js,ts,jsx,tsx,py,go,rs,rb,java,kt,swift,cs,php}` excluyendo `node_modules .git dist build .next coverage __pycache__ .venv .worktrees`.
-- Detectar version source of truth con la **cascada v1.3** (Step 2a).
+- Detectar version source of truth con la cascada del Step 2a.
 - `git log --oneline -20` para commits recientes.
 
 En modo short-circuit: skipear las partes que ya tenés en session context, pero SIEMPRE hacer Read del ROADMAP.md y del archivo elegido por la cascada de versión (esos dos son mandatorios).
 
-### 2a. Version source of truth — cascada (v1.3)
+### 2a. Version source of truth — cascada
 
 Intentar en este orden, quedarse con el PRIMERO que resuelve una versión semver válida. Reportar cuál se usó en el WARNINGS del reporte final (para que el humano confirme que el skill eligió bien).
 
@@ -66,7 +63,7 @@ Intentar en este orden, quedarse con el PRIMERO que resuelve una versión semver
 5. `bin/**/*.js` — const `TOOL_VERSION` / `VERSION` / `PACKAGE_VERSION` (CLI zero-dep)
 6. `git describe --tags --abbrev=0` (último tag semver del repo)
 
-**Guard de placeholders (v1.4):** después de leer un candidato, si la versión matchea `/^0\.0\.[0-9]+$/`, o es literal `"unreleased"` / `"dev"` / `"TBD"`, o es `"0.1.0"` en un archivo con mtime <7 días (scaffold reciente sin release real) → **fall-through al siguiente item de la cascada**. No confiar en el criterio del modelo. Si ninguna resuelve un semver real, emitir automáticamente en WARNINGS: `"no real semver source detected (todos los candidatos eran placeholders)"`.
+**Guard de placeholders:** después de leer un candidato, si la versión matchea `/^0\.0\.[0-9]+$/`, o es literal `"unreleased"` / `"dev"` / `"TBD"`, o es `"0.1.0"` en un archivo con mtime <7 días (scaffold reciente sin release real) → **fall-through al siguiente item de la cascada**. No confiar en el criterio del modelo. Si ninguna resuelve un semver real, emitir automáticamente en WARNINGS: `"no real semver source detected (todos los candidatos eran placeholders)"`.
 
 Si NINGUNA resuelve, avisar al user en el turno 0 y pedir explícito:
 ```
@@ -76,7 +73,7 @@ No pude detectar un version source. ¿Cuál usás?
   - O escribí "skip" para omitir el check de prose stale en esta corrida.
 ```
 
-### 2b. Detectar prose stale (v1.1, ampliado v1.3)
+### 2b. Detectar prose stale
 
 Comparar la versión detectada en Step 2a con menciones de versión en el ROADMAP.md:
 
@@ -89,68 +86,30 @@ Comparar la versión detectada en Step 2a con menciones de versión en el ROADMA
 
 Este flag alimenta el diff en Step 5 con una sub-sección `PROSE UPDATE`.
 
-### 2c. Detectar managed block basura (v1.3)
+### 2c. Residuos del CLI pre-v1 (solo si aparecen)
 
-Si el ROADMAP.md tiene un `<!-- rs:managed:start -->` ... `<!-- rs:managed:end -->` (residuo del generator legacy pre-v1.0), evaluar heurística de "boilerplate genérico":
-
-Contar tasks del bloque que contengan alguna de estas frases (case-insensitive):
-- `"Stabilize <X> baseline"` / `"project baseline"`
-- `"Document measurable"` / `"north star metrics"`
-- `"Add automated test harness for <Language>"` (Shell, JavaScript, Python, etc.)
-- `"Document <X> public API"` / `"Add test coverage for <X>"` (sin nombre específico de módulo)
-
-**v1.4 — categoría "task vaga" (amplía cobertura más allá de las 4 frases):**
-También matchea cualquier bullet cuyo título sea *solo* un verbo genérico (`Add` / `Document` / `Improve` / `Stabilize` / `Setup` / `Configure`) + sustantivo global (`baseline` / `metrics` / `harness` / `tests` / `coverage` / `docs` / `pipeline`) SIN sujeto específico (nombre de archivo, módulo, función, comando).
-
-- Match: `- [ ] Improve test coverage`, `- [ ] Add automated pipeline`
-- No-match: `- [ ] Improve test coverage for parser/tokenizer.js`
-
-Si **>50%** de las tasks del bloque matchean, agregar WARNING al reporte:
-```
-MANAGED BLOCK STALE: el bloque <!-- rs:managed --> parece boilerplate legacy
-del generator pre-v1.0. Considerá:
-  (a) Borrar el bloque completo y dejar solo la parte human-authored, o
-  (b) Correr `npx roadmapsmith@0.14 generate` con project-type override si
-      querés regenerar (nota: el generator ya no se shippa en v1.0+).
-No modifico el managed block automáticamente.
-```
-
-**Cero acción automática** — el skill nunca borra el bloque. Solo avisa. El invariante "nunca modificar sin diff visible + OK" se mantiene.
+Si el ROADMAP.md contiene `<!-- rs:managed:start -->` o bullets con `⚠️ ... no implementation evidence found ... roadmapsmith update`, leer `references/legacy.md` (en la carpeta de este skill) y seguir sus instrucciones. Si no aparece ninguno, NO leer ese archivo ni mencionar el tema.
 
 ### 3. Evaluar evidence por task (multi-signal)
 
-Para cada task, combinar señales con **pesos explícitos (v1.4)**:
+Para cada task, combinar señales con **pesos explícitos**:
 
 | Señal | Peso | Notas |
 |-------|------|-------|
 | Git log commit específico que mencione la task | 2 | Persistente, versionado. Más fuerte. |
-| File+function match exacto (task nombra `src/x.js` o `foo()` y existe) | 2 | Estructural. |
+| File+function match exacto (task nombra `src/x.js` o `foo()` y existe) | 2 | Estructural. Por sí sola NO alcanza `strong`: que el archivo exista no prueba que la task esté hecha. |
 | Grep hit de 2-3 keywords significativos en code files | 1 | Menos específico. |
 | Session context (file leído/escrito en este mismo turno) | 0.5 | Efímero — no puede sostener [x] solo. |
 
 **Umbrales:**
-- **strong** = suma ≥ 3 con al menos 1 señal persistente (git / file / grep). Session context sola NUNCA es strong.
+- **strong** = suma ≥ 3 con al menos 1 señal persistente (git / file / grep). Ej: commit que la menciona + archivo existente, o archivo/función exacta + grep. Session context sola NUNCA es strong.
 - **weak** = suma entre 1 y 2.5
 - **none** = suma == 0
 - **ambiguous** = > 5 candidatos plausibles en grep, sin dominante
 
-**Output requerido:** al reportar evidence de cada task, listar las señales concretas y el peso resultante. Ej: `"evidence: git-log a1b2c3d + file:src/parser.js, weight=strong"` o `"evidence: session-only, weight=weak"`. Sin este detalle, un [x] es no-auditable.
+**Output requerido:** al reportar evidence de cada task, listar las señales concretas y el peso resultante. Ej: `"evidence: git-log a1b2c3d + file:src/parser.js, weight=strong"` o `"evidence: session-only, weight=weak"`. Sin este detalle, un [x] es no-auditable. El peso lo asigna el juicio del agente aplicando esta tabla: es auditable, no mecánico.
 
-### 3a. Detectar warnings legacy roadmapsmith CLI (v1.4)
-
-Al leer el ROADMAP.md, buscar líneas que matcheen `/⚠️.*no implementation evidence found.*roadmapsmith update/`. Cada match va a WARNINGS con acción:
-
-```
-Bullet legacy del CLI roadmapsmith pre-v1.0 detectado en línea NN.
-El skill v1.4 ya evalúa evidence en cada corrida — este bullet es ruido.
-Sugerido: (a) eliminar el bullet, (b) reemplazarlo por Evidence: line humana,
-o (c) marcarlo como task de evaluación explícita si el objetivo es rastrear
-algo que aún no tiene código.
-```
-
-El skill NUNCA borra estos bullets automático — solo warnea.
-
-### 3b. Detectar features shippeadas sin task (v1.3)
+### 3a. Detectar features shippeadas sin task
 
 Correr `git log --oneline --since="30 days ago"` (o el rango que el user prefiera). Para cada commit que empiece con `feat:`, `fix:`, `refactor:`, o similar patrón convencional:
 
@@ -164,7 +123,7 @@ NEW (features en git log sin task):
   - <commit subject> (<sha short>) — sugerido agregar como [x] retroactivo
 ```
 
-**Aclaración de invariante:** el invariante "no inventar tasks solo del chat" (Invariantes, línea inferior) **NO aplica acá**. Git log ES evidencia del repo (persistente, versionada). Chat es efímero; commits no.
+**Aclaración de invariante:** el invariante "no inventar tasks solo del chat" **NO aplica acá**. Git log ES evidencia del repo (persistente, versionada). Chat es efímero; commits no.
 
 El user decide en Step 6 si acepta los retroactivos (`ok`), los rechaza (`no`), o pide detalle por commit.
 
@@ -185,9 +144,9 @@ Reglas de transición por task:
 - `[x]` + `weak` → mantener `[x]`, notar "weak backing, agregá Evidence: line para consolidar"
 - Task obsoleta (files/features que ya no existen) → propose BORRAR con confirmación explícita
 - TODOs / partial features detectados en el repo que no están en el ROADMAP → propose AGREGAR nueva task
-- **v1.3: Task genérica con implementación real detectada** → propose RENAME+FLIP (ver abajo)
+- Task genérica con implementación real detectada → propose RENAME+FLIP (ver abajo)
 
-**v1.1: Prose updates.** Si Step 2b flageó prose stale, agregar sub-sección al diff:
+**Prose updates.** Si Step 2b flageó prose stale, agregar sub-sección al diff:
 
 ```
 PROSE UPDATE propuesto:
@@ -198,7 +157,9 @@ PROSE UPDATE propuesto:
 
 Cada cambio de prose se muestra explícitamente con before/after. El user aprueba o rechaza cada uno individualmente (o todos con `ok`, ninguno con `no`).
 
-**v1.3: RENAME+FLIP para tasks genéricas.** Si una task tiene texto vago (ej: "Add automated test harness for Shell", "Document project baseline") Y existe un archivo real que la implementa (grep del keyword principal → hit en un file específico), proponer rename+flip en el mismo diff:
+**RENAME+FLIP para tasks genéricas.** Una task es **vaga** si su título es *solo* un verbo genérico (`Add` / `Document` / `Improve` / `Stabilize` / `Setup` / `Configure`) + sustantivo global (`baseline` / `metrics` / `harness` / `tests` / `coverage` / `docs` / `pipeline`) o nombre de lenguaje, SIN sujeto específico (archivo, módulo, función, comando). Ej. vaga: `- [ ] Improve test coverage`, `- [ ] Add automated test harness for Shell`. No vaga: `- [ ] Improve test coverage for parser/tokenizer.js`.
+
+Si una task vaga tiene un archivo real que la implementa (grep del keyword principal → hit en un file específico), proponer rename+flip en el mismo diff:
 
 ```
 RENAME+FLIP propuesto:
@@ -208,9 +169,9 @@ RENAME+FLIP propuesto:
     ✅ evidence: bin/lib/diff-classify.self-test.js
 ```
 
-Regla estricta: solo proponer RENAME+FLIP si la task ORIGINAL era vaga (matchea el heurístico de Step 2c O contiene solo palabras genéricas: "Add", "Document", "Stabilize", "Improve" + nombre de lenguaje) Y la evidencia es `strong` (archivo específico existente). Si la task original era específica pero mal, es un rename normal (no flip).
+Regla estricta: solo proponer RENAME+FLIP si la task ORIGINAL era vaga Y la evidencia es `strong` (archivo específico existente). Si la task original era específica pero mal, es un rename normal (no flip).
 
-**v1.3: Convención de labels canónicos para prose.** Al proponer cambios de prose (Step 2b) o warnings sobre secciones, usar estos labels standard para que el ROADMAP quede consistente a lo largo de corridas:
+**Convención de labels canónicos para prose.** Al proponer cambios de prose (Step 2b) o warnings sobre secciones, usar estos labels standard para que el ROADMAP quede consistente a lo largo de corridas:
 
 - `[HISTÓRICO]` — texto correcto para su versión original, se mantiene por trazabilidad. Ej: bloque "Estado actual — v0.9.39" queda con `[HISTÓRICO]` al lado si el user quiere preservarlo.
 - `[STALE]` — texto que quedó viejo pero el user no decidió aún si reemplazar. Marcar hasta próxima corrida.
@@ -237,23 +198,19 @@ Aplicar los cambios aprobados a ROADMAP.md via Edit tool. Preservar formatting, 
 
 Emitir el reporte final estructurado confirmando lo que se escribió.
 
-## Nota sobre markers `rs:` y warnings legacy (v1.4)
-
-Los markers `<!-- rs:task=... -->` y el bloque `<!-- rs:managed:start -->` son residuos del CLI `roadmapsmith` (npm package pre-v1.0). El skill v1.4 los **preserva** por compatibilidad con ROADMAPs generados antes de la pivote a skills-only, pero **no los emite** en tasks nuevas. Si aparece un warning con `roadmapsmith update --task <id>` en un bullet, viene del generator viejo — el skill actual no lo produce (ver Step 3a).
-
 ## Invariantes (jamás violar)
 
 - **NUNCA** flipear `[x]` sin evidence verificable (nivel `strong`).
 - **NUNCA** modificar ROADMAP.md sin mostrar el diff completo y esperar OK del user.
 - **NUNCA** borrar una task sin confirmación explícita del user.
-- **NUNCA** inventar tasks basadas solo en el chat de la sesión. Solo agregar tasks si hay señal fuerte en el REPO (TODO comments, features parciales visibles en código, **commits en git log**). **Este invariante es estricto: la conversación es efímera, el ROADMAP es persistente. Git log SÍ cuenta como evidencia del repo** (v1.3).
+- **NUNCA** inventar tasks basadas solo en el chat de la sesión. Solo agregar tasks si hay señal fuerte en el REPO (TODO comments, features parciales visibles en código, **commits en git log**). **Este invariante es estricto: la conversación es efímera, el ROADMAP es persistente. Git log SÍ cuenta como evidencia del repo.**
 - **NUNCA** trabajar sin haber leído el ROADMAP.md actual primero.
-- **NUNCA** modificar el managed block (`<!-- rs:managed:start -->` ... `<!-- rs:managed:end -->`) automáticamente, ni siquiera cuando el heurístico de "basura" lo flaggea. Solo avisar (v1.3).
+- **NUNCA** modificar el managed block (`<!-- rs:managed:start -->` ... `<!-- rs:managed:end -->`) automáticamente. Solo avisar (ver `references/legacy.md`).
 - Si el ROADMAP existente es "plano" (sin markers ni metadata), respetarlo. No agregar HTML comments ni metadata rica sin permiso explícito del user.
 - Trabajar con TODO el ROADMAP en cada corrida (full scan). Nunca incremental sin decirle al user.
-- **v1.1: CUALQUIER cambio de prose (headers, versions, textos que no sean checkboxes ni evidence lines) DEBE aparecer en el diff visible ANTES del OK.** Cero cambios silentes ni "de paso" — el scope creep en un solo `ok` es una violación blanda de este invariante.
-- **v1.1: Al inicio SIEMPRE preguntar el modo de scan (full-scan / short-circuit).** No asumir. El humano elige el trade-off token vs determinismo.
-- **v1.3: En modo short-circuit, loggear explícito `[SC]` (usando context) o `[SC→FS]` (fallback puntual) por cada tool call.** Sin este loggeo, la diferencia entre "no scaneé porque tenía context" vs "no scaneé porque me olvidé" es invisible al user.
+- **CUALQUIER cambio de prose (headers, versions, textos que no sean checkboxes ni evidence lines) DEBE aparecer en el diff visible ANTES del OK.** Cero cambios silentes ni "de paso" — el scope creep en un solo `ok` es una violación blanda de este invariante.
+- **Modo de scan:** en repos grandes preguntar A/B antes de scannear; en el resto, full-scan sin preguntar. Nunca elegir short-circuit sin que el user lo haya pedido o aceptado.
+- **En modo short-circuit, loggear explícito `[SC]` (usando context) o `[SC→FS]` (fallback puntual) por cada tool call.**
 
 ## Template del reporte estructurado
 
@@ -263,7 +220,7 @@ Emitir SIEMPRE al final del update, incluso cuando cero cambios. Secciones vací
 ═══ roadmap-update report ═══
 
 MODE: full-scan | short-circuit | short-circuit-fallback
-VERSION SOURCE (v1.3): <archivo elegido por Step 2a> (ej: package.json / SKILL.md YAML / git tag)
+VERSION SOURCE: <archivo elegido por Step 2a> (ej: package.json / SKILL.md YAML / git tag)
 
 DONE (marcadas [x] esta corrida):
   - <task text>
@@ -271,10 +228,10 @@ DONE (marcadas [x] esta corrida):
 PENDING (siguen [ ]):
   - <task text> (weak evidence: <file>)
 
-PROSE CHANGES (v1.1):
+PROSE CHANGES:
   - Línea NN: "<before>" → "<after> [FIXED]" (motivo: version mismatch)
 
-RENAME+FLIP (v1.3):
+RENAME+FLIP:
   - Línea NN: "<task vaga>" → "<task específica> [x]" (evidence: <file>)
 
 WARNINGS:
@@ -282,7 +239,7 @@ WARNINGS:
   - Task [x] sin evidence: <task text> (sugerido revertir a [ ])
   - Task obsoleta: <task text> (propuesta borrar)
   - Prose stale detectada: <sección> menciona v<X.Y.Z>, versión actual v<A.B.C> [STALE]
-  - MANAGED BLOCK STALE (v1.3): bloque parece boilerplate legacy, ver Step 2c
+  - Residuos del CLI pre-v1 (solo si aparecen): ver references/legacy.md
 
 NEW (propuestas para agregar):
   - <task text> (motivo: <TODO en src/foo.js:42>)
@@ -291,7 +248,7 @@ NEW (propuestas para agregar):
 ═══ end report ═══
 ```
 
-**Regla terse (v1.4):** si `DONE=0` AND `PROSE=0` AND `RENAME=0` AND `NEW=0` AND `WARNINGS<=2`, emitir 1-liner en lugar del template completo:
+**Regla terse:** si `DONE=0` AND `PROSE=0` AND `RENAME=0` AND `NEW=0` AND `WARNINGS<=2`, emitir 1-liner en lugar del template completo:
 
 ```
 ✓ no drift · MODE:<x> · VERSION:<source> · <N> pending · <N> warnings

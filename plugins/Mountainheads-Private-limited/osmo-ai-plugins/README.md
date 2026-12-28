@@ -158,7 +158,8 @@ The "Guide" column links to OsmO's own step-by-step page for that app.
 
 | App | How to connect | Guide |
 |---|---|---|
-| **ChatGPT** | Plugins → search **OsmO** → Connect, or open the [OsmO listing](https://chatgpt.com/plugins/plugin_asdk_app_6ad0ed3277688191b90bd9dafe5d6cd9) | [guide](https://getosmo.app/ai-calls/chatgpt-phone-calls-setup) |
+| **ChatGPT · Phone Calls** | Plugins → search **OsmO** → Connect, or open the [OsmO Phone Calls listing](https://chatgpt.com/plugins/plugin_asdk_app_6ad0ed3277688191b90bd9dafe5d6cd9) | [guide](https://getosmo.app/ai-calls/chatgpt-phone-calls-setup) |
+| **ChatGPT · AI Receptionist** | Install [OsmO AI Receptionist](https://chatgpt.com/plugins/plugin_asdk_app_6b01e8fbe6108191b1ba093f6434c61f), connect your OsmO account, then ask “Which calls did I miss today?” | [Receptionist guide](https://getosmo.app/ai-receptionist/) |
 | **Claude** (web, desktop, mobile) | Customize → Connectors → **+ Add** → Add custom connector → URL `https://api.getosmo.app/mcp` | [guide](https://getosmo.app/ai-calls/claude-phone-calls-setup) |
 | **Claude Code** | `claude mcp add --transport http osmo https://api.getosmo.app/mcp`, then `/mcp` to sign in. Or the plugin (MCP + skill), [below](#claude-code-plugin) | [guide](https://getosmo.app/ai-calls/claude-phone-calls-setup) |
 | **Cursor** | Click **Install in Cursor** above, or add [`mcp.json`](mcp.json) to `.cursor/mcp.json` or `~/.cursor/mcp.json` | [guide](https://getosmo.app/ai-calls/cursor-phone-calls-setup) |

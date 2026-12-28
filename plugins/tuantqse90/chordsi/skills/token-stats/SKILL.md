@@ -13,7 +13,7 @@ compatibility: Needs python3 and HTTPS to api.getchord.xyz. Set CHORD_API_KEY (f
 metadata:
   author: Chord (getchord.xyz)
   homepage: https://chordsi.xyz/s/token-stats
-  version: "1.0.0"
+  version: "1.0.1"
 ---
 
 # Token Stats

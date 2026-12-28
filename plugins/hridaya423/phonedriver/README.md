@@ -18,7 +18,20 @@ codex plugin marketplace add hridaya423/phonedriver
 codex plugin add phonedriver@phonedriver
 ```
 
+Cursor, from a clone of this repository, then restart Cursor ([Cursor's local plugin guide](https://cursor.com/docs/plugins#test-plugins-locally)):
+
+```sh
+mkdir -p ~/.cursor/plugins/local
+cp -R packaging/plugin ~/.cursor/plugins/local/phonedriver
+```
+
 If you already added the server with `mcp add`, remove it first. If you keep both, the tools are listed twice.
+
+Then run this once. It downloads the binary the plugin starts and checks your devices; without it the download happens while your agent waits for the server to start.
+
+```sh
+npx -y phonedriver@0.2.1 doctor
+```
 
 ## What it needs
 

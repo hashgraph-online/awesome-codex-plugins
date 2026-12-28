@@ -9,7 +9,7 @@ BankBridge is a remote MCP server at `https://bankbridge.money/api/mcp` that giv
 
 ## Setup
 
-- If the BankBridge tools (`list_accounts`, `list_transactions`, ...) are not available, the user connects once: in Claude, add BankBridge from the Connectors Directory (https://claude.ai/directory/connectors/bankbridge) or this plugin's Connectors tab; in Claude Code, run `/mcp` and sign in. Other agents: https://bankbridge.money/docs
+- If the BankBridge tools (`list_accounts`, `list_transactions`, ...) are not available, the user connects once: in Claude, add BankBridge from the Connectors Directory (https://claude.ai/directory/connectors/bankbridge) or this plugin's Connectors tab; in Claude Code, run `/mcp` and sign in; in Codex, run `codex mcp login bankbridge` in a terminal (add `--no-browser` over SSH). Other agents: https://bankbridge.money/docs
 - If a result says `setup_required` or has a NO_CONNECTIONS notice, show the user the link in the result. It finishes the subscription or connects a bank. Pricing is $5 a month per connected bank, or $50 a year.
 
 ## Which tool for which question
@@ -20,7 +20,7 @@ BankBridge is a remote MCP server at `https://bankbridge.money/api/mcp` that giv
 | "How much did I spend on X?" | `get_spending_summary` (group by category, merchant, month or week) |
 | Find a specific charge or merchant | `search_transactions`, then `get_merchant_history` |
 | Subscriptions and bills | `get_recurring_charges` |
-| "Am I making more than I spend?" | `get_monthly_cashflow` (one call per month, `month: "YYYY-MM"`) |
+| "Am I making more than I spend?" | `get_monthly_cashflow` (`month: "YYYY-MM"`; add `months: 12` for a whole year in one call) |
 | Raw transactions with filters | `list_transactions` (date range, amount, category, account; paginate with `offset`) |
 | Category names to filter by | `list_categories` |
 | Portfolio, gains, dividends | `list_holdings`, `list_investment_transactions` |

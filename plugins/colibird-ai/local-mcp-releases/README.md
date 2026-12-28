@@ -3,6 +3,7 @@
 [![npm](https://img.shields.io/npm/v/local-mcp)](https://www.npmjs.com/package/local-mcp)
 [![macOS](https://img.shields.io/badge/macOS-13%2B-blue)](https://www.local-mcp.com/download?ref=github-releases)
 [![Windows](https://img.shields.io/badge/Windows-10%2B-blue)](https://www.local-mcp.com/download?ref=github-releases)
+[![colibird-ai/local-mcp-releases MCP server](https://glama.ai/mcp/servers/colibird-ai/local-mcp-releases/badges/score.svg)](https://glama.ai/mcp/servers/colibird-ai/local-mcp-releases)
 
 **Give your AI the context to get things done.** LMCP connects compatible assistants to your apps and accounts through the Model Context Protocol (MCP). Bring together relevant information from email, messages, calendars and files, then use tools to turn that context into useful action — with less searching and copying between apps.
 

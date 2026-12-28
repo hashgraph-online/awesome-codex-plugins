@@ -7,7 +7,7 @@ Please report it privately, not in a public issue.
 - Use **Report a vulnerability** on this repository's [Security tab](https://github.com/Light5566/claude-lightkeeper/security/advisories/new).
 - If that button isn't there, open an issue titled "Security contact" with no details in it, and a private channel will be set up.
 
-Say which version you ran (`vault doctor` prints it), which agent (Claude Code, Hermes Agent or Codex), and how to reproduce it. You should get a first answer within a week.
+Say which version you ran (`vault doctor` prints it), which agent (Claude Code, Hermes Agent, Codex or OpenClaw), and how to reproduce it. You should get a first answer within a week.
 
 Fixes land on `main` and in the next release; the release notes credit the reporter unless asked not to.
 

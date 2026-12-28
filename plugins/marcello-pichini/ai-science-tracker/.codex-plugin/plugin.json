@@ -8,7 +8,7 @@
   },
   "homepage": "https://aisciencetracker.org",
   "repository": "https://github.com/marcello-pichini/ai-science-tracker",
-  "license": "CC-BY-4.0",
+  "license": "MIT",
   "keywords": [
     "science",
     "research",
@@ -97,7 +97,7 @@
         "commerce_description": "This plugin does not sell products or process payments."
       },
       "publication": {
-        "release_notes": "Version 1.6.0: read-only search of AI-enabled discoveries, open research questions, AI attacks on open math problems and the global vulnerability dataset."
+        "release_notes": "Version 1.6.3: read-only search of AI-enabled discoveries, open research questions, AI attacks on open math problems and the global vulnerability dataset. The server now describes each tool in its instructions and counts tool outcomes per day without storing queries or replies."
       }
     }
   }

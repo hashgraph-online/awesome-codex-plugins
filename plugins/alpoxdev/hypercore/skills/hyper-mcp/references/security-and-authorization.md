@@ -2,8 +2,6 @@
 
 The threat model for MCP servers, clients, and the hosts that combine them, and the authorization rules a remote server must implement under `2026-07-28`. Read it before exposing a server over HTTP, installing a third-party server, or approving a tool that touches private data.
 
-> Korean version: [`security-and-authorization.ko.md`](security-and-authorization.ko.md)
-
 ## Contents
 
 - What the protocol can and cannot promise

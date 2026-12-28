@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- dh:revision -->
+  <title>시안 비교</title>
+  <style>
+    :root {
+      --dh-ink: #272725; --dh-sub: #5f5f5a; --dh-muted: #8a8a84;
+      --dh-surface: #fbfbf9; --dh-line: #e4e4de; --dh-hover: #efefea;
+      --dh-accent: #2f55d4; --dh-accent-tint: #e9eefc;
+    }
+    html { scroll-behavior: smooth; }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+    body { margin: 0; font-family: system-ui, sans-serif; color: var(--dh-ink); }
+    .dh-layout { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; }
+
+    /* 목차: 화면 높이까지 이어지는 사이드바. 접으면 머리글만 남는다. */
+    .dh-index {
+      position: sticky; top: 0; box-sizing: border-box; height: 100dvh; overflow-y: auto;
+      padding: 1rem .75rem 2rem; background: var(--dh-surface); border-inline-end: 1px solid var(--dh-line);
+      font-size: .8125rem; line-height: 1.45; word-break: keep-all; overflow-wrap: anywhere;
+    }
+    .dh-index[open] { width: 15rem; }
+    .dh-index summary {
+      display: flex; align-items: center; gap: .4rem; padding: .35rem .5rem; border-radius: 6px;
+      list-style: none; cursor: pointer; user-select: none;
+      font-size: .75rem; font-weight: 650; letter-spacing: .02em; color: var(--dh-muted);
+    }
+    .dh-index summary::-webkit-details-marker { display: none; }
+    .dh-index summary::before {
+      content: ""; width: .4rem; height: .4rem; flex: none; margin-inline: .1rem .15rem;
+      border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg);
+      transition: transform .15s;
+    }
+    .dh-index[open] summary::before { transform: rotate(45deg) translate(-1px, -1px); }
+    .dh-index summary:hover { background: var(--dh-hover); color: var(--dh-ink); }
+    .dh-index ol { margin: 0; padding: 0; list-style: none; }
+    .dh-index nav > ol { display: grid; gap: .15rem; margin-top: .5rem; }
+    .dh-index ol ol { margin: .15rem 0 .35rem .85rem; padding-inline-start: .5rem; border-inline-start: 1px solid var(--dh-line); }
+    .dh-index a {
+      display: block; padding: .35rem .5rem; border-radius: 6px;
+      color: var(--dh-sub); text-decoration: none;
+    }
+    .dh-index nav > ol > li > a { color: var(--dh-ink); font-weight: 600; }
+    .dh-index a:hover { background: var(--dh-hover); color: var(--dh-ink); }
+    .dh-index a[aria-current="location"] { background: var(--dh-accent-tint); color: var(--dh-accent); font-weight: 600; }
+    .dh-index a:focus-visible, .dh-index summary:focus-visible { outline: 2px solid var(--dh-accent); outline-offset: -2px; }
+
+    .dh-main { min-width: 0; padding: clamp(1rem, 2.5vw, 3rem); }
+    .dh-main [id] { scroll-margin-top: 1rem; }
+    .dh-turn + .dh-turn { margin-top: 3rem; border-top: 1px solid #ccccc5; }
+
+    /* 시안: 실제 화면 크기로 렌더링한 iframe을 칸 폭에 맞게 축소한다. */
+    .dh-variants { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 26rem), 1fr)); gap: 2rem; }
+    .dh-variant h4 { margin: 0 0 .6rem; font-size: 1rem; }
+    .dh-frame { position: relative; overflow: hidden; border: 1px solid var(--dh-line); background: #fff; }
+    .dh-frame iframe { position: absolute; inset: 0 auto auto 0; border: 0; transform-origin: 0 0; }
+    .dh-open { display: inline-block; margin-top: .4rem; font-size: .875rem; color: var(--dh-sub); }
+    .dh-variant dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .3rem .75rem; margin: .75rem 0 0; font-size: .875rem; }
+    .dh-variant dt { font-weight: 650; }
+    .dh-variant dd { margin: 0; }
+
+    .dh-pick { margin-block: 1.5rem; padding: .75rem 1rem; border-inline-start: 3px solid currentColor; }
+    .dh-pick h3, .dh-pick p { margin: 0; }
+    .dh-pick p { margin-top: .4rem; }
+
+    /* 좁은 화면: 목차를 본문 위로 올리고 처음에는 접어 둔다. */
+    @media (max-width: 44rem) {
+      .dh-layout { grid-template-columns: minmax(0, 1fr); }
+      .dh-index, .dh-index[open] {
+        width: auto; height: auto; max-height: 60dvh; padding: .5rem 1rem;
+        border-inline-end: 0; border-bottom: 1px solid var(--dh-line); z-index: 1;
+      }
+      .dh-main [id] { scroll-margin-top: 3.5rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="dh-layout">
+    <details class="dh-index" open>
+      <summary>목차</summary>
+      <nav aria-label="요청별 목차"><ol></ol></nav>
+    </details>
+    <main class="dh-main">
+      <h1>시안 비교</h1>
+      <section class="dh-turn" id="turn-1">
+        <h2>첫 요청 제목</h2>
+        <!-- 이곳에 같은 조건으로 비교할 시안들을 둔다. 항목이 여럿이면 id와 h3를 붙인 section으로 나눈다. -->
+        <div class="dh-variants">
+          <!-- 시안마다 article 하나. iframe은 이 폴더의 시안 파일(a.html, a.html?state=long)을 띄운다. -->
+          <article class="dh-variant">
+            <h4>A · 시안 이름</h4>
+            <div class="dh-frame" data-width="1440" data-height="900">
+              <iframe src="a.html" title="A · 시안 이름"></iframe>
+            </div>
+            <dl>
+              <dt>바꾼 점</dt><dd>현재안과 다른 설계 판단</dd>
+              <dt>유리한 상황</dt><dd>이 안이 돕는 사용자 행동</dd>
+              <dt>감수할 점</dt><dd>이 안에서 불편해지는 점</dd>
+            </dl>
+          </article>
+        </div>
+        <aside class="dh-pick">
+          <h3>추천안 · 시안 이름</h3>
+          <p>요청의 기준과 화면에서 확인할 수 있는 추천 이유를 적는다.</p>
+        </aside>
+      </section>
+      <!-- 후속 요청마다 이 위치에 새 dh-turn 섹션을 추가한다. -->
+    </main>
+  </div>
+  <script>
+    (() => {
+      const index = document.querySelector('.dh-index');
+      const narrow = matchMedia('(max-width: 44rem)');
+      if (narrow.matches) index.open = false;
+
+      // 요청(.dh-turn의 h2)을 1단계로, 그 안의 section[id] h3를 2단계로 만든다.
+      const entry = (target, heading) => {
+        const item = document.createElement('li');
+        const link = document.createElement('a');
+        link.href = '#' + target.id;
+        link.textContent = heading.textContent.trim();
+        item.append(link);
+        return { item, link, target };
+      };
+      const entries = [];
+      const list = index.querySelector('nav > ol');
+      for (const turn of document.querySelectorAll('.dh-main > .dh-turn[id]')) {
+        const heading = turn.querySelector(':scope > h2');
+        if (!heading) continue;
+        const top = entry(turn, heading);
+        entries.push(top);
+        const parts = [...turn.querySelectorAll(':scope > section[id]')]
+          .map(part => [part, part.querySelector(':scope > h3')])
+          .filter(([, h]) => h);
+        if (parts.length) {
+          const sub = document.createElement('ol');
+          for (const [part, h] of parts) {
+            const child = entry(part, h);
+            entries.push(child);
+            sub.append(child.item);
+          }
+          top.item.append(sub);
+        }
+        list.append(top.item);
+      }
+
+      // 좁은 화면에서는 항목을 고르면 목차를 접어 본문을 가리지 않는다.
+      index.addEventListener('click', event => {
+        if (event.target.closest('a') && narrow.matches) index.open = false;
+      });
+
+      // 화면 위쪽 30% 지점을 지난 마지막 항목을 현재 위치로 표시한다.
+      let current = null, pending = false;
+      const update = () => {
+        pending = false;
+        const line = innerHeight * .3;
+        let found = entries[0];
+        for (const e of entries) if (e.target.getBoundingClientRect().top <= line) found = e;
+        if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2) found = entries.at(-1);
+        if (!found || found === current) return;
+        current?.link.removeAttribute('aria-current');
+        found.link.setAttribute('aria-current', 'location');
+        current = found;
+        // 목차가 길면 현재 항목이 보이도록 목차 안쪽만 스크롤한다. 본문 스크롤은 건드리지 않는다.
+        if (!narrow.matches && index.open) {
+          const box = index.getBoundingClientRect(), at = found.link.getBoundingClientRect();
+          if (at.top < box.top + 40) index.scrollTop -= box.top + 40 - at.top;
+          else if (at.bottom > box.bottom - 16) index.scrollTop += at.bottom - box.bottom + 16;
+        }
+      };
+      const schedule = () => { if (!pending) { pending = true; requestAnimationFrame(update); } };
+      addEventListener('scroll', schedule, { passive: true });
+      addEventListener('resize', schedule);
+      update();
+
+      // 실제 화면 크기로 렌더링한 시안을 칸 폭에 맞게 축소하고, 실제 크기로 여는 링크를 붙인다.
+      const fit = new ResizeObserver(observed => {
+        for (const { target: frame } of observed) {
+          const width = Number(frame.dataset.width), height = Number(frame.dataset.height);
+          const scale = Math.min(1, frame.clientWidth / width);
+          const iframe = frame.querySelector('iframe');
+          iframe.style.width = width + 'px';
+          iframe.style.height = height + 'px';
+          iframe.style.transform = `scale(${scale})`;
+          frame.style.height = height * scale + 'px';
+        }
+        schedule();
+      });
+      for (const frame of document.querySelectorAll('.dh-frame')) {
+        frame.style.maxWidth = frame.dataset.width + 'px';
+        fit.observe(frame);
+        const open = document.createElement('a');
+        open.className = 'dh-open';
+        open.href = frame.querySelector('iframe').src;
+        open.target = '_blank';
+        open.rel = 'noopener';
+        open.textContent = '실제 크기로 열기';
+        frame.after(open);
+      }
+    })();
+  </script>
+</body>
+</html>

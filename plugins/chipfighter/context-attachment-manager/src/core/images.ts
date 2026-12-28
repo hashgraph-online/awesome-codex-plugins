@@ -16,6 +16,7 @@ export type ImageDigest = { contentId: string; mime: string | null; base64Chars:
 // language, so the image is known as a copy of that id. The rest of the line is the usual heading (words.ts).
 export const FETCHED_STATE = { zh: "取回的原图", en: "fetched original" } as const;
 const REF_HEX = "[0-9A-F]{24}";
+export const CAM_FETCH_NAME = /(?:^|[:/_.-])cam_view_image$/i;
 export const CORE_IMAGE_REF = new RegExp(`^${REF_HEX}$`);
 export const CORE_FETCH_ID = new RegExp(`^(IMG-\\d{3,})(?:-(${REF_HEX}))?$`);
 const fetchedLine = (suffix: string) => new RegExp(`^\\[(?:图片|Image) (IMG-\\d{3,}${suffix}) (?:${FETCHED_STATE.zh}|${FETCHED_STATE.en})(?:｜| \\|)`);

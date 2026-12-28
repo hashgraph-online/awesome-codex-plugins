@@ -5,7 +5,7 @@ license: PolyForm-Shield-1.0.0 (see LICENSE.txt)
 compatibility: Offline request generation needs no integration; live operations require access to an Amazon Ads API client with unified/v1 reporting capabilities.
 metadata:
   display-name: "Amazon Ads Reporting"
-  version: "0.4.4"
+  version: "0.5.0"
 ---
 
 # Amazon Ads Reporting
@@ -30,6 +30,7 @@ Use another workflow for AMC SQL, legacy v3 endpoint execution, current campaign
 
 Read [request and delivery workflow](references/workflow.md) before producing or submitting a request. Its invariants are mandatory:
 
+- For HTTP tools, start each `execute` block with the confirmed identity when several exist, then the required profile or account. Repeat for status checks using the saved report ID.
 - Resolve an `advertiserAccountId` for unified/v1 reporting. A numeric marketplace profile ID is a related identifier, not a substitute. Apply the account-context recovery guidance above when mapping is required.
 - Replace every account and date placeholder. Never submit `REPLACE_ME`, `START_DATE`, `END_DATE`, or prior-year placeholders.
 - Preserve each template’s `fields`, `format`, and `adProduct.value` filter unless the user asks to customize them.

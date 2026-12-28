@@ -155,7 +155,7 @@ Full reference: https://www.getclera.com/mcp/docs
 
 ## For a candidate
 
-1. Sign up at https://www.getclera.com/onboarding. Clera reads the profile and asks about preferences in a short chat.
+1. Searching needs no account. Connect the server as in Step 1 and skip the sign-in: `searchPublicJobs` searches open roles and `readJobListing` opens one in full. Applying, matches and interviews need a profile, so sign up at https://www.getclera.com/onboarding. Clera reads the profile and asks about preferences in a short chat.
 2. To look around first: https://www.getclera.com/jobs, or the Startup Map for one city, e.g. https://www.getclera.com/map/city/san-francisco. Full city inventory: https://www.getclera.com/map/llms.txt.
 3. Don't submit applications on their behalf.
 

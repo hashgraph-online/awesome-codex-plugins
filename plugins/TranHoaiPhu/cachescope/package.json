@@ -1,0 +1,115 @@
+{
+  "name": "cachescope",
+  "mcpName": "io.github.TranHoaiPhu/cachescope",
+  "version": "0.2.0",
+  "description": "Prompt cache analyzer, token waste debugger, and 5m vs 1h TTL ROI simulator for Claude Code, Pi, and OpenAI Codex CLI — CLI, Pi package, Claude Code plugin, and MCP server",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "bin": {
+    "cachescope": "./dist/cli.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./pi": "./dist/pi-extension.js",
+    "./opencode": "./.opencode/plugins/cachescope.js"
+  },
+  "pi": {
+    "image": "https://raw.githubusercontent.com/TranHoaiPhu/cachescope/main/assets/icon.png",
+    "extensions": [
+      "./dist/pi-extension.js"
+    ],
+    "skills": [
+      "./skills"
+    ],
+    "prompts": [
+      "./prompts"
+    ]
+  },
+  "files": [
+    "dist",
+    "skills",
+    "prompts",
+    "commands",
+    "rules",
+    "assets",
+    "plugin.json",
+    "gemini-extension.json",
+    "GEMINI.md",
+    "mcp.json",
+    "mcp_config.json",
+    ".claude-plugin",
+    ".codex-plugin",
+    ".cursor-plugin",
+    ".opencode",
+    ".agents",
+    ".mcp.json",
+    "server.json",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "clean": "node -e \"const fs=require('node:fs');fs.rmSync('dist',{recursive:true,force:true});fs.rmSync('.test-dist',{recursive:true,force:true})\"",
+    "build": "tsc -p tsconfig.json",
+    "prepare": "npm run build",
+    "check": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.test.json",
+    "test": "npm run build && tsc -p tsconfig.test.json && node --test .test-dist/test/*.test.js",
+    "prepublishOnly": "npm run clean && npm run build && npm test"
+  },
+  "keywords": [
+    "pi-package",
+    "claude-code",
+    "claude-code-plugin",
+    "codex",
+    "codex-plugin",
+    "cursor-plugin",
+    "gemini-cli",
+    "opencode",
+    "agent-skills",
+    "prompt-caching",
+    "prompt-cache",
+    "mcp-server",
+    "mcp",
+    "token-savings",
+    "llm-cost",
+    "ccusage",
+    "claude-max",
+    "anthropic",
+    "ai-coding-agent",
+    "cache-audit",
+    "developer-tools",
+    "cli"
+  ],
+  "author": "TranHoaiPhu <piotran06@gmail.com>",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/TranHoaiPhu/cachescope.git"
+  },
+  "bugs": {
+    "url": "https://github.com/TranHoaiPhu/cachescope/issues"
+  },
+  "homepage": "https://github.com/TranHoaiPhu/cachescope#readme",
+  "funding": {
+    "type": "github",
+    "url": "https://github.com/sponsors/TranHoaiPhu"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "*"
+  },
+  "peerDependenciesMeta": {
+    "@earendil-works/pi-coding-agent": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "typescript": "^5.8.3"
+  }
+}

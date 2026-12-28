@@ -1,0 +1,25 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "giftanalyzer",
+  "version": "1.1.1",
+  "description": "Find gifts from public profiles or shopping briefs. Preview up to five listings free.",
+  "author": {
+    "name": "GiftAnalyzer",
+    "email": "hello@giftanalyzer.com",
+    "url": "https://giftanalyzer.com"
+  },
+  "homepage": "https://giftanalyzer.com/mcp-server",
+  "repository": "https://github.com/theguysaccount/giftanalyzer-mcp",
+  "license": "MIT",
+  "keywords": [
+    "mcp",
+    "mcp-server",
+    "remote-mcp",
+    "gift-finder",
+    "ai-shopping",
+    "christmas",
+    "stripe",
+    "usdc",
+    "agent-skills"
+  ]
+}

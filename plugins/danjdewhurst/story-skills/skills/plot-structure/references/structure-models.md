@@ -2,7 +2,7 @@
 
 Common story structures with beat sheets. Use as starting points - adapt to fit the story.
 
-The names in each Beat column are the suggested values for a chapter's `beat` frontmatter field (`beat: Midpoint`). Any other label works too; see Recording Beats on Chapters in `../SKILL.md`.
+The names in each Beat column are the suggested values for a chapter's `beat` frontmatter field (`beat: Midpoint`). Any other label works too; see Recording Beats on Chapters in `chapter-plan.md`.
 
 ## Three-Act Structure
 

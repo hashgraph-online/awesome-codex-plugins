@@ -18,7 +18,7 @@ These examples show the complete cloud render workflow using `curl`. No bun or f
 # Write TSX code to a file first (for reference/iteration)
 cat > video.tsx << 'TEMPLATE'
 const img = Image({
-  model: varg.imageModel("nano_banana_2_1"),
+  model: varg.imageModel("nano_banana_3"),
   prompt: "a cozy cabin in the mountains at sunset, warm golden light, snow on peaks",
   aspectRatio: "16:9"
 });
@@ -113,7 +113,7 @@ Uses **veed_fabric_1_0** — the best and simplest model for talking heads. Take
 ```bash
 cat > talking-head.tsx << 'TEMPLATE'
 const character = Image({
-  model: varg.imageModel("nano_banana_2_1"),
+  model: varg.imageModel("nano_banana_3"),
   prompt: "friendly female tech host, professional studio background, warm smile, looking at camera",
   aspectRatio: "9:16"
 });
@@ -164,7 +164,7 @@ import { createVarg } from "vargai/ai"
 const varg = createVarg({ apiKey: process.env.VARG_API_KEY! })
 
 const img = Image({
-  model: varg.imageModel("nano_banana_2_1"),
+  model: varg.imageModel("nano_banana_3"),
   prompt: "a cozy cabin in the mountains at sunset, warm golden light, snow on peaks",
   aspectRatio: "16:9"
 })
@@ -199,7 +199,7 @@ const varg = createVarg({ apiKey: process.env.VARG_API_KEY! })
 
 // 1. Generate character portrait
 const character = Image({
-  model: varg.imageModel("nano_banana_2_1"),
+  model: varg.imageModel("nano_banana_3"),
   prompt: "friendly female tech host, professional studio background, warm smile, looking at camera",
   aspectRatio: "9:16"
 })
@@ -247,14 +247,14 @@ const BRAND = "AuraSound"
 
 // -- Character reference (for consistency) --
 const model_ref = Image({
-  model: varg.imageModel("nano_banana_2_1"),
+  model: varg.imageModel("nano_banana_3"),
   prompt: "young woman, casual streetwear, confident expression, neutral background",
   aspectRatio: "9:16"
 })
 
 // -- Scene 1: Hero product shot --
 const heroImg = Image({
-  model: varg.imageModel("nano_banana_2_1"),
+  model: varg.imageModel("nano_banana_3"),
   prompt: `${PRODUCT}, floating against dark gradient, dramatic studio lighting`,
   aspectRatio: "9:16"
 })
@@ -266,7 +266,7 @@ const heroVid = Video({
 
 // -- Scene 2: Lifestyle (character using product) --
 const lifestyleImg = Image({
-  model: varg.imageModel("nano_banana_2_1"),
+  model: varg.imageModel("nano_banana_3"),
   prompt: { text: "same woman wearing wireless earbuds, walking through city street, golden hour", images: [model_ref] },
   aspectRatio: "9:16"
 })
@@ -278,7 +278,7 @@ const lifestyleVid = Video({
 
 // -- Scene 3: Close-up detail --
 const detailImg = Image({
-  model: varg.imageModel("nano_banana_2_1"),
+  model: varg.imageModel("nano_banana_3"),
   prompt: `extreme close-up of ${PRODUCT}, touch controls glowing blue, soft bokeh`,
   aspectRatio: "9:16"
 })
@@ -338,7 +338,7 @@ const slides = [
 ]
 
 const images = slides.map(prompt =>
-  Image({ model: varg.imageModel("nano_banana_2_1"), prompt, aspectRatio: "16:9" })
+  Image({ model: varg.imageModel("nano_banana_3"), prompt, aspectRatio: "16:9" })
 )
 
 const totalDuration = slides.length * 3
@@ -371,7 +371,7 @@ import { createVarg } from "vargai/ai"
 const varg = createVarg({ apiKey: process.env.VARG_API_KEY! })
 
 const beforeImg = Image({
-  model: varg.imageModel("nano_banana_2_1"),
+  model: varg.imageModel("nano_banana_3"),
   prompt: "messy cluttered desk, papers everywhere, dim lighting",
   aspectRatio: "9:16"
 })
@@ -382,7 +382,7 @@ const beforeVid = Video({
 })
 
 const afterImg = Image({
-  model: varg.imageModel("nano_banana_2_1"),
+  model: varg.imageModel("nano_banana_3"),
   prompt: "perfectly organized minimalist desk, clean lines, bright natural light",
   aspectRatio: "9:16"
 })
@@ -422,7 +422,7 @@ const varg = createVarg({ apiKey: process.env.VARG_API_KEY! })
 
 // 1. Character reference
 const ref = Image({
-  model: varg.imageModel("nano_banana_2_1"),
+  model: varg.imageModel("nano_banana_3"),
   prompt: "a woman in her 30s, dark hair in a ponytail, wearing a leather jacket, determined expression",
   aspectRatio: "9:16"
 })
@@ -436,7 +436,7 @@ const scenes = [
 
 const sceneImages = scenes.map(s =>
   Image({
-    model: varg.imageModel("nano_banana_2_1"),
+    model: varg.imageModel("nano_banana_3"),
     prompt: { text: `same woman ${s.env}`, images: [ref] },
     aspectRatio: "9:16"
   })

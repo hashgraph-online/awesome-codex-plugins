@@ -1,29 +1,5 @@
-# Security Policy
+# 보안 문제 신고
 
-design-helper is a plugin of six skills made of instructions and a small kit in
-[`shared/assets/`](shared/assets/). The code it runs:
+design-helper는 프로젝트의 스타일 파일을 읽어 제품 소스 밖(`~/.design-helper/sheets/`)에 검수용 HTML을 작성하고, 요청하면 레퍼런스 페이지를 열람하는 스킬입니다. 보안 문제는 GitHub의 비공개 신고 창구로 보내 주세요. 최신 릴리스에 수정 사항을 제공합니다.
 
-- a Python server bound to `127.0.0.1` that serves the comparison sheet from a temporary
-  folder outside the project (see [`liveview.md`](shared/liveview.md))
-- Node scripts that open a headless browser with Playwright to measure and screenshot the
-  sheet (`check.cjs`, `walk.cjs`, `pixel.cjs`, `motion.cjs`)
-- `npm pack` downloads of public packages the project doesn't have (icon sets, GSAP,
-  Motion, typefaces, opentype.js), unpacked into that temporary folder. Nothing is
-  installed into the project; the libraries only run inside the comparison pages in your
-  local browser.
-
-Report anything that could make it expose files, listen beyond localhost, write into the
-project before you pick, fetch from anywhere but the npm registry, or leave processes or
-files behind.
-
-## Supported versions
-
-Only the latest release receives fixes.
-
-## Reporting a vulnerability
-
-Report privately through GitHub:
-[Security → Report a vulnerability](https://github.com/Dessert99/design-helper/security/advisories/new).
-Please don't open a public issue for a security problem.
-
-You can expect a first response within a week.
+[보안 취약점 비공개 신고](https://github.com/Dessert99/design-helper/security/advisories/new)

@@ -1,0 +1,60 @@
+{
+  "schema_version": "1.1",
+  "status": "confirmed",
+  "spec_ref": {
+    "id": "report-submission-notifications",
+    "sha256": "sha256:9b44563d7521e7f3cf3839a0ef753113793cb658a3aa52eba9f892bed843e83e"
+  },
+  "scenario": {
+    "requirement": "REQ-submit-failure",
+    "name": "报告提交失败",
+    "manual": []
+  },
+  "dependencies": [
+    {
+      "name": "report-api",
+      "mode": "simulated",
+      "note": "POST /reports answers with the status this scenario needs and records each report."
+    },
+    {
+      "name": "notify-api",
+      "mode": "simulated",
+      "note": "POST /notifications records each notification."
+    }
+  ],
+  "checks": [
+    {
+      "id": "c1",
+      "intent": "REQ-submit-failure",
+      "then": "本次提交发送的成功通知数量为零",
+      "expect": "本次提交发送的成功通知数量为零",
+      "role": "gating"
+    }
+  ],
+  "fixtures": [
+    {
+      "name": "no-notification",
+      "origin": "author",
+      "note": "报告提交被拒绝，没有发出成功通知",
+      "expect": {
+        "c1": "pass"
+      }
+    },
+    {
+      "name": "one-notification",
+      "origin": "author",
+      "note": "报告提交被拒绝，却发出了一条成功通知",
+      "expect": {
+        "c1": "fail"
+      }
+    },
+    {
+      "name": "no-submission",
+      "origin": "author",
+      "note": "没有提交报告，这个场景没有发生",
+      "expect": {
+        "c1": "unknown"
+      }
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 {
   "name": "somnia",
-  "version": "1.3.3",
+  "version": "1.3.6",
   "description": "Sleep-stage long-term memory for Codex and AI agents — distills idle sessions into scoped, quote-verified memories and syncs workspace rules.",
   "author": {
     "name": "Cliping2077",

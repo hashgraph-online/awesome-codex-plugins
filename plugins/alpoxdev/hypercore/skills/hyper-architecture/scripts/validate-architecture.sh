@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
 # Validate the structure of the hyper-architecture skill folder: every stack guide
 # routed from SKILL.md and rules/stack-detection.md exists with its rule set, every
-# local path a Markdown file points at resolves, every English file has its Korean
-# sibling, code fences balance, guides stay within their size caps, eval fixtures and
-# JSON setup templates parse.
+# local path a Markdown file points at resolves, code fences balance, guides stay
+# within their size caps, and eval fixtures and JSON setup templates parse.
 #
 # Usage: bash <skill-dir>/scripts/validate-architecture.sh [--root <skill-dir>]
 # Defaults to the project package when present, then the installed package. Requires bash 3.2+ and jq 1.6+.
@@ -58,9 +57,9 @@ done < <(find "$root/stacks" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | LC_AL
 skill_text=$(cat "$root/SKILL.md")
 detection_text=$(cat "$root/rules/stack-detection.md")
 for stack in ${stacks[@]+"${stacks[@]}"}; do
-  for rel in "stacks/$stack/core.md" "stacks/$stack/core.ko.md" \
-    "stacks/$stack/architecture-rules.md" "stacks/$stack/architecture-rules.ko.md" \
-    "rules/$stack/performance.md" "rules/$stack/performance.ko.md" \
+  for rel in "stacks/$stack/core.md" \
+    "stacks/$stack/architecture-rules.md" \
+    "rules/$stack/performance.md" \
     "assets/evals/$stack-cases.jsonl"; do
     [ -e "$root/$rel" ] || add_error "stack $stack missing $rel"
   done
@@ -90,7 +89,7 @@ for stack in ${stacks[@]+"${stacks[@]}"}; do
   [ "$n" -le 300 ] || add_error "stacks/$stack/core.md too long: $n lines > 300"
 done
 
-# --- markdown files: Korean siblings, fences, local paths -------------------------
+# --- markdown files: fences and local paths -------------------------
 md_files=()
 while IFS= read -r f; do
   [ -n "$f" ] || continue
@@ -116,16 +115,6 @@ resolve_from() { # $1 = base dir, $2 = relative path -> prints normalized absolu
 for file in ${md_files[@]+"${md_files[@]}"}; do
   rel=${file#"$root"/}
   dir=$(dirname "$file")
-
-  case $rel in
-    *.ko.md)
-      en=${file%.ko.md}.md
-      [ -e "$en" ] || add_error "$rel has no English canonical ${rel%.ko.md}.md"
-      ;;
-    *)
-      [ -e "${file%.md}.ko.md" ] || add_error "$rel missing Korean sibling ${rel%.md}.ko.md"
-      ;;
-  esac
 
   fences=$(grep -cE '^[[:space:]]*```' "$file" || true)
   [ $((fences % 2)) -eq 0 ] || add_error "$rel has unbalanced code fences"
@@ -191,4 +180,4 @@ printf '%s\n' ${stacks[@]+"${stacks[@]}"} | jq -R . | jq -s \
   --argjson markdown "${#md_files[@]}" \
   --argjson evals "$eval_files" \
   --argjson templates "$template_files" \
-  '{ok: true, stacks: ., checkedMarkdownFiles: $markdown, checkedEvalFiles: $evals, checkedJsonTemplates: $templates, checks: ["stack-files", "routing-table", "detection-table", "size-caps", "korean-siblings", "code-fences", "local-paths", "eval-fixtures", "json-templates"]}'
+  '{ok: true, stacks: ., checkedMarkdownFiles: $markdown, checkedEvalFiles: $evals, checkedJsonTemplates: $templates, checks: ["stack-files", "routing-table", "detection-table", "size-caps", "code-fences", "local-paths", "eval-fixtures", "json-templates"]}'

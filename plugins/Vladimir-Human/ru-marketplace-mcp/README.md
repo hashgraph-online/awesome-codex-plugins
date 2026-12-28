@@ -2,7 +2,7 @@
 
 <!-- mcp-name: io.github.Vladimir-Human/ru-marketplace-mcp -->
 
-**Русский** · [English](README.en.md) · [Для ИИ-агентов](llms-install.md) · [llms.txt](llms.txt) · [По площадкам](docs/TOOLS.ru.md)
+**Русский** · [English](README.en.md) · [Для ИИ-агентов](llms-install.md) · [llms.txt](llms.txt) · [По площадкам](docs/TOOLS.ru.md) · [Разборы на X](https://x.com/Vladimir_Human)
 
 [![Tests & CI](https://github.com/Vladimir-Human/ru-marketplace-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/Vladimir-Human/ru-marketplace-mcp/actions/workflows/ci.yml)
 [![PyPI](https://img.shields.io/pypi/v/ru-marketplace-mcp.svg)](https://pypi.org/project/ru-marketplace-mcp/)
@@ -11,7 +11,7 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Glama score](https://glama.ai/mcp/servers/Vladimir-Human/ru-marketplace-mcp/badges/score.svg)](https://glama.ai/mcp/servers/Vladimir-Human/ru-marketplace-mcp)
 
-Живые цены, остатки, рейтинги, отзывы и реквизиты продавцов с 51 площадки РФ и Китая через [Model Context Protocol (MCP)](https://modelcontextprotocol.io): маркетплейсы, электроника и ПК-железо, 12 продуктовых сетей с экспресс-доставкой, 6 строительных сетей (DIY), 4 аптечные сети, 5 цифровых и игровых площадок, книги, косметика, одежда, детские товары, объявления и недвижимость Циана. В поставке 53 MCP-сервера (54 консольных скрипта), 122 инструмента, 6 готовых MCP-промптов и 53 навыка агента в `skills/`.
+Живые цены, остатки, рейтинги, отзывы и реквизиты продавцов с 51 площадки РФ и Китая через [Model Context Protocol (MCP)](https://modelcontextprotocol.io): маркетплейсы, электроника и ПК-железо, 12 продуктовых сетей с экспресс-доставкой, 6 строительных сетей (DIY), 4 аптечные сети, 5 цифровых и игровых площадок, книги, косметика, одежда, детские товары, объявления и недвижимость Циана. В поставке 53 MCP-сервера (54 консольных скрипта), 123 инструмента, 6 готовых MCP-промптов и 53 навыка агента в `skills/`.
 
 Инструменты `compare_prices` и `compare_basket` считают реальную цену покупки: отсеивают аксессуары, уценку и чужие комплектации (`cheapest_comparable`), не выдают цену по WB Кошельку, Ozon Карте, Яндекс Пэй или карте магазина за обычную, пересчитывают вес и объём в `₽/кг` и `₽/л` (`sort_by="unit_price"`), добавляют таможенную пошлину РФ 2026/2027 (ФЗ № 363-ФЗ) для трансграничных заказов и проверяют «липовые» скидки. Серверы работают только на чтение, без ключей API и без решения капчи: 30 площадок отвечают по анонимному HTTP, 3 гибридно (HTTP и Chrome CDP), 18 через ваш локальный Chrome (16 без входа, вход нужен лишь в Taobao и Мегамаркет); для Wildberries, Ozon, Яндекс Маркета и Авито можно отдельно включить официальные read-only API ([docs/OFFICIAL_APIS.md](docs/OFFICIAL_APIS.md)).
 
@@ -51,7 +51,7 @@ uvx ru-marketplace-mcp setup
 | --- | --- | --- |
 | `compare` *(по умолч.)*<br>`compare-mcp` | 9 инстр. · ≈3.9k | Сравнение цен, корзина, поиск по URL, история цен, сигналы отзывов, watchlist и сверка карточки |
 | `decision`<br>`decision-mcp` | 10 инстр. · ≈4.2k | Всё из `compare` плюс `decision_inspect` для осмотра карточки и отзывов из шортлиста |
-| `full`<br>`marketplace-mcp` | 122 инстр. · ≈44.7k | Прямой поиск, отзывы, продавцы, категории и Циан по 51 площадке (сужается через `MARKETPLACE_SOURCES` и `@category`-пресеты) |
+| `full`<br>`marketplace-mcp` | 123 инстр. · ≈44.8k | Прямой поиск, отзывы, продавцы, категории и Циан по 51 площадке (сужается через `MARKETPLACE_SOURCES` и `@category`-пресеты) |
 | Одна площадка<br>`--per-source` | 2–8 инстр. · мин. | Нужен один магазин (`wb-mcp`, `ozon-mcp`, `vkusvill-mcp`, `cian-mcp`, …) |
 
 > Не включайте эти серверы в одну сессию агента с инструментами, которые читают личные данные и могут отправить их наружу без вашего подтверждения, и держите отдельный профиль Chrome без почты и банка ([SECURITY.md](SECURITY.md)).
@@ -137,7 +137,7 @@ uvx ru-marketplace-mcp serve --port 8765 --cors                 # HTTP + CORS
 
 | Категория (`@preset`) | Площадки и число инструментов | Доступ |
 | --- | --- | --- |
-| Универсальные (`@general`, 4) | Wildberries (`wb`, 8), Ozon (3), Яндекс Маркет (`ym`, 2), Мегамаркет (2) | WB (`HTTP`, CDP при 403), Ozon (`HTTP → Chrome`), ЯМ (`HTTP`), ММ (`Chrome + вход`); `opt-in API` (WB, Ozon, ЯМ) |
+| Универсальные (`@general`, 4) | Wildberries (`wb`, 8), Ozon (4), Яндекс Маркет (`ym`, 2), Мегамаркет (2) | WB (`HTTP`, CDP при отказе API), Ozon (`HTTP → Chrome`), ЯМ (`HTTP`), ММ (`Chrome + вход`); `opt-in API` (WB, Ozon, ЯМ) |
 | Железо, электроника, агрегатор (`@hardware` 9, `@electronics` 8, `@aggregator` 1) | DNS, Ситилинк, ОнлайнТрейд, Регард, CompDay, 28bit, KNS, НИКС, М.Видео, Эльдорадо, Price.ru (11 × 2) | `HTTP`: Регард, CompDay, 28bit, KNS, НИКС, М.Видео, Эльдорадо, Price.ru; `Chrome`: DNS, Ситилинк, ОнлайнТрейд |
 | Продукты и экспресс-доставка (`@grocery`, 12) | ВкусВилл, Глобус, Магнит, Ашан, METRO, Яндекс Лавка, Яндекс Еда, Лента, Пятёрочка, Перекрёсток, Азбука Вкуса, Дикси (12 × 2) | `HTTP`: ВкусВилл, Глобус, Магнит, Ашан, METRO, Лавка; `HTTP → Chrome`: Яндекс Еда; `Chrome`: Лента, Пятёрочка, Перекрёсток, Азбука Вкуса, Дикси |
 | Ремонт и DIY (`@diy`, 6) | DOM Лента (ex-OBI), Бауцентр, Максидом, Петрович, ВсеИнструменты *(также `@hardware`)*, Лемана ПРО (6 × 2) | `HTTP`: DOM Лента, Бауцентр, Максидом; `Chrome`: Петрович, ВсеИнструменты, Лемана ПРО |
@@ -146,9 +146,9 @@ uvx ru-marketplace-mcp serve --port 8765 --cors                 # HTTP + CORS
 | Книги, косметика, мода, дети (4) | Читай-город (`@books`, 2), Золотое Яблоко (`@beauty`, 2), Lamoda (`@fashion`, 2), Детский мир (`@kids`, 3) | `HTTP`: Читай-город, Детский мир (без текстового поиска); `HTTP → Chrome`: Lamoda; `Chrome`: Золотое Яблоко |
 | Трансграничные (`@cross_border`, 2) | AliExpress РФ (2), Taobao (2) | `Chrome`: AliExpress (с пошлиной РФ); `Chrome + вход`: Taobao (юани `cny`) |
 | Объявления и недвижимость (`@classifieds` 2, `@real_estate` 1) | Авито (3), Юла (2), Циан (2) | `HTTP`: Юла; `Chrome`: Авито (`opt-in API`), Циан (не входит в `compare_prices`) |
-| Движок сравнения (`compare`) | `compare-mcp` (9), `decision-mcp` (10), `marketplace-mcp` (+2 своих = 122) | по 49 поисковым (50 карточным) площадкам |
+| Движок сравнения (`compare`) | `compare-mcp` (9), `decision-mcp` (10), `marketplace-mcp` (+2 своих = 123) | по 49 поисковым (50 карточным) площадкам |
 
-Всего в релизе 51 площадка (49 с текстовым поиском в `compare_prices`, Детский мир — категории и карточки, Циан — недвижимость по фильтрам), 53 MCP-сервера в `server.json`, 54 консольных скрипта (включая `decision-mcp`), 122 инструмента в `marketplace-mcp`, 6 MCP-промптов и 53 Agent Skills. Состояние источников в вашей среде покажет `marketplace-mcp doctor`.
+Всего в релизе 51 площадка (49 с текстовым поиском в `compare_prices`, Детский мир — категории и карточки, Циан — недвижимость по фильтрам), 53 MCP-сервера в `server.json`, 54 консольных скрипта (включая `decision-mcp`), 123 инструмента в `marketplace-mcp`, 6 MCP-промптов и 53 Agent Skills. Состояние источников в вашей среде покажет `marketplace-mcp doctor`.
 
 Аналитика MPStats переехала на официальный MCP-сервер MPStats (`https://mcp.mpstats.io/mcp?token=<ваш токен MPStats>`) и в состав `ru-marketplace-mcp` не входит.
 
@@ -303,7 +303,7 @@ uvx ru-marketplace-mcp config --client cursor --profile compare --sources "@hard
 
 ### Сужение полного сервера: `MARKETPLACE_SOURCES` и `@category`-пресеты
 
-Объединённый `marketplace-mcp` монтирует 122 инструмента (≈44.7k токенов). Чтобы
+Объединённый `marketplace-mcp` монтирует 123 инструмента (≈44.8k токенов). Чтобы
 сэкономить контекст, передайте в `MARKETPLACE_SOURCES` нужные магазины, короткие
 псевдонимы (`wb`, `ym`, `detmir`, `ali`, `5ka`, `vv`, `obi`, `lemana`, `vi`, `ot`, …)
 или любой из 15 `@category`-пресетов (`@general`, `@hardware`, `@electronics`,
@@ -364,7 +364,7 @@ dsh plugin --profile web add github:Vladimir-Human/ru-marketplace-mcp#path:/dsh
 <!-- tools-cost:start -->
 Так сделано потому, что смонтированный сервер платится в каждом запросе:
 рекомендуемый режим сравнения цен стоит ≈3.9k токенов, режим с инспекцией
-карточки — ≈4.2k, полный набор — ≈44.7k (оценка по `tools/list`;
+карточки — ≈4.2k, полный набор — ≈44.8k (оценка по `tools/list`;
 подробности в [docs/TOOLS.md](docs/TOOLS.md)).
 <!-- tools-cost:end -->
 Включение и полный режим описаны в [dsh/README.md](dsh/README.md).
@@ -373,7 +373,7 @@ dsh plugin --profile web add github:Vladimir-Human/ru-marketplace-mcp#path:/dsh
 
 ## Инструменты и навыки
 
-- [docs/TOOLS.md](docs/TOOLS.md) — автосгенерированный справочник схем всех 122 инструментов, параметров, MCP-ресурсов (`guide://...`, `marketplace://errors`) и цены контекста.
+- [docs/TOOLS.md](docs/TOOLS.md) — автосгенерированный справочник схем всех 123 инструментов, параметров, MCP-ресурсов (`guide://...`, `marketplace://errors`) и цены контекста.
 - [docs/TOOLS.ru.md](docs/TOOLS.ru.md) — руководство по каждому из 51 магазина и инструментам `compare_*` ([English: docs/TOOLS.en.md](docs/TOOLS.en.md)).
 - 53 Agent Skills в `skills/` (по одному на 51 магазин, `compare-prices` и `marketplace`; побайтовая копия в `dsh/skills/`). Навык подсказывает агенту границы источника и поля, которые нужно перепроверить. Соответствие проверяют [test_skills_parity.py](packages/marketplace-connector/tests/test_skills_parity.py) и [test_dsh_bundle.py](packages/marketplace-connector/tests/test_dsh_bundle.py). В PyPI-колёсах каталога `skills/` нет — для загрузки навыков используйте плагины (`.claude-plugin`, `.cursor-plugin`, `.codex-plugin`, `dsh/`), Docker-образ (`/app/skills/`) или клон репозитория.
 
@@ -399,7 +399,7 @@ dsh plugin --profile web add github:Vladimir-Human/ru-marketplace-mcp#path:/dsh
 | --- | --- |
 | Транспорт и CORS (`MCP_`) | `MCP_TRANSPORT` (`stdio` по умолчанию, либо `http`/`streamable-http`/`sse`), `MCP_HTTP_HOST` (`127.0.0.1`), `MCP_HTTP_PORT` (`8000`), `MCP_HTTP_PATH` (`/mcp`), `MCP_HTTP_AUTH_TOKEN`, `MCP_HTTP_TENANT_ID`, `MCP_HTTP_CORS` (`0`), `MCP_HTTP_CORS_ORIGINS` (loopback по умолч.), `MCP_HTTP_CORS_PNA` (`1` при включённом CORS) |
 | Браузер Chrome CDP (`CHROME_`) | `CHROME_CDP_HOST` (`127.0.0.1`; в Docker `chrome` или `host.docker.internal`), `CHROME_CDP_PORT` (`9222` или `auto`), `CHROME_CDP_PORT_FALLBACK` (`1` — автоподбор свободного порта в `9223..9232` с сохранением в `.cdp-port.json`), `CHROME_CDP_PORT_RANGE`, `CHROME_SCRAPING_PROFILE`, `CHROME_BINARY`, `CHROME_HEADLESS`, `CHROME_STEALTH`, `CHROME_NAV_TIMEOUT_MS`, `CHROME_CHALLENGE_HANDOFF_S` |
-| По коннекторам (`<SOURCE>_`) | `TIMEOUT`, `MIN_GAP`, `CACHE_TTL` (`0` выключает кэш), `PROXY` (для HTTP-коннекторов перекрывает `HTTPS_PROXY`/`ALL_PROXY`), плюс специфичные: `WB_DEFAULT_DEST`, `WB_TRANSPORT` (`api`/`dom`), `WB_DOM_FALLBACK` (`1`), `DETMIR_REGION`, `OZON_CHROME_COMPAT` (`native`/`windows`), `AVITO_LOCATION_ID`, `AVITO_MAX_PHOTOS`, `MEGAMARKET_USE_PROFILE_ADDRESS` (`0`), `CIAN_REGION`, `ALI_TIMEOUT` (`45`) |
+| По коннекторам (`<SOURCE>_`) | `TIMEOUT`, `MIN_GAP`, `CACHE_TTL` (`0` выключает кэш), `PROXY` (для HTTP-коннекторов перекрывает `HTTPS_PROXY`/`ALL_PROXY`), плюс специфичные: `WB_DEFAULT_DEST`, `WB_TRANSPORT` (`api`/`dom`), `WB_DOM_FALLBACK` (`1`), `DETMIR_REGION`, `OZON_CHROME_COMPAT` (`native`/`windows`), `OZON_OPEN_CARD_SKU` (с `OZON_API_MODE=web`), `AVITO_LOCATION_ID`, `AVITO_MAX_PHOTOS`, `MEGAMARKET_USE_PROFILE_ADDRESS` (`0`), `CIAN_REGION`, `ALI_TIMEOUT` (`45`) |
 
 </details>
 

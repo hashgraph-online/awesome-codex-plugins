@@ -1,0 +1,630 @@
+{
+  "note": "X API v2. $X_URL stands for https://api.x.com (also api.twitter.com), so paths start with /2 (tweepy: tweepy.Client(bearer_token=..., access_token=...) does not take a base URL, so point the project's own HTTP client at X_URL; XDK and plain requests take it). The variable names are defaults: a project whose launch contract names others sets url_env and token_env. The token is an OAuth 2.0 user-context Bearer token; OAuth 1.0a signed requests are not accepted. The authenticated user is genesis_test, id 1720000000000000001. A one-to-one DM conversation id is the two user ids joined by '-'; here a DM to a user answers <user id>-1720000000000000001. Ids are numeric strings. GET /2/tweets/search/recent keeps the tweets its query matches (words, \"phrases\", OR, ( ), -, from: (user id or username), lang: and conversation_id:; other operators ask nothing).",
+  "url_env": "X_URL",
+  "token_env": "X_TOKEN",
+  "headers": {
+    "authorization": "Bearer genesis-test-x"
+  },
+  "collections": {
+    "users": [
+      {
+        "id": "1720000000000000001",
+        "name": "Genesis Test",
+        "username": "genesis_test",
+        "created_at": "2024-01-15T10:00:00.000Z",
+        "description": "Release notes and status updates",
+        "verified": false,
+        "protected": false,
+        "public_metrics": {
+          "followers_count": 1204,
+          "following_count": 88,
+          "tweet_count": 512,
+          "listed_count": 9
+        }
+      },
+      {
+        "id": "2244994945",
+        "name": "Developers",
+        "username": "XDevelopers",
+        "created_at": "2013-12-14T04:35:55.000Z",
+        "description": "The voice of the X Dev team",
+        "verified": true,
+        "protected": false,
+        "public_metrics": {
+          "followers_count": 570000,
+          "following_count": 2000,
+          "tweet_count": 4100,
+          "listed_count": 1900
+        }
+      },
+      {
+        "id": "1500000000000000042",
+        "name": "Dana Lee",
+        "username": "danalee",
+        "created_at": "2022-03-01T08:00:00.000Z",
+        "description": "Product at Customer Co",
+        "verified": false,
+        "protected": false,
+        "public_metrics": {
+          "followers_count": 830,
+          "following_count": 410,
+          "tweet_count": 2201,
+          "listed_count": 12
+        }
+      }
+    ],
+    "tweets": [
+      {
+        "id": "1866000000000000101",
+        "text": "v2.4 is out: faster checkout and Safari fixes.",
+        "author_id": "1720000000000000001",
+        "created_at": "2026-12-08T17:00:00.000Z",
+        "conversation_id": "1866000000000000101",
+        "lang": "en",
+        "edit_history_tweet_ids": [
+          "1866000000000000101"
+        ],
+        "public_metrics": {
+          "retweet_count": 4,
+          "reply_count": 2,
+          "like_count": 31,
+          "quote_count": 0,
+          "bookmark_count": 1,
+          "impression_count": 1820
+        }
+      },
+      {
+        "id": "1866000000000000202",
+        "text": "@genesis_test is the Safari checkout fix live yet?",
+        "author_id": "1500000000000000042",
+        "created_at": "2026-12-09T09:15:00.000Z",
+        "conversation_id": "1866000000000000101",
+        "lang": "en",
+        "edit_history_tweet_ids": [
+          "1866000000000000202"
+        ],
+        "public_metrics": {
+          "retweet_count": 4,
+          "reply_count": 2,
+          "like_count": 31,
+          "quote_count": 0,
+          "bookmark_count": 1,
+          "impression_count": 1820
+        },
+        "in_reply_to_user_id": "1720000000000000001",
+        "referenced_tweets": [
+          {
+            "type": "replied_to",
+            "id": "1866000000000000101"
+          }
+        ]
+      }
+    ],
+    "dm_events": [
+      {
+        "id": "1866100000000000301",
+        "event_type": "MessageCreate",
+        "text": "Hi, can you share the rollout date?",
+        "sender_id": "1500000000000000042",
+        "dm_conversation_id": "1500000000000000042-1720000000000000001",
+        "created_at": "2026-12-09T10:00:00.000Z",
+        "participant_ids": [
+          "1500000000000000042",
+          "1720000000000000001"
+        ]
+      },
+      {
+        "id": "1866100000000000302",
+        "event_type": "MessageCreate",
+        "text": "Planned for next week, I will confirm the date here.",
+        "sender_id": "1720000000000000001",
+        "dm_conversation_id": "1500000000000000042-1720000000000000001",
+        "created_at": "2026-12-09T10:20:00.000Z",
+        "participant_ids": [
+          "1500000000000000042",
+          "1720000000000000001"
+        ]
+      }
+    ]
+  },
+  "routes": [
+    {
+      "method": "GET",
+      "path": "/2/users/me",
+      "body": {
+        "data": {
+          "id": "1720000000000000001",
+          "name": "Genesis Test",
+          "username": "genesis_test"
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/2/users/by/username/{username}",
+      "action": "get",
+      "collection": "users",
+      "key": "username",
+      "body": {
+        "data": "{item}"
+      },
+      "key_casefold": true
+    },
+    {
+      "method": "GET",
+      "path": "/2/users/{id}/tweets",
+      "action": "list",
+      "collection": "tweets",
+      "match": {
+        "author_id": "path.id"
+      },
+      "body": {
+        "data": "{items}",
+        "meta": {}
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/2/users/{id}/mentions",
+      "action": "list",
+      "collection": "tweets",
+      "match": {
+        "in_reply_to_user_id": "path.id"
+      },
+      "body": {
+        "data": "{items}",
+        "meta": {}
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/2/users/{id}",
+      "action": "get",
+      "collection": "users",
+      "body": {
+        "data": "{item}"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/2/users/{id}/likes",
+      "body": {
+        "data": {
+          "liked": true
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/2/users/{id}/retweets",
+      "body": {
+        "data": {
+          "retweeted": true
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/2/users/{id}/following",
+      "body": {
+        "data": {
+          "following": true,
+          "pending_follow": false
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/2/tweets/search/recent",
+      "action": "list",
+      "collection": "tweets",
+      "body": {
+        "data": "{items}",
+        "meta": {}
+      },
+      "search": {
+        "from": "query.query",
+        "field": "text",
+        "terms": true,
+        "keys": {
+          "lang": "lang",
+          "conversation_id": "conversation_id",
+          "from": {
+            "field": "author_id",
+            "via": "users",
+            "as": [
+              "username"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/2/tweets/{id}",
+      "action": "get",
+      "collection": "tweets",
+      "body": {
+        "data": "{item}"
+      }
+    },
+    {
+      "method": "DELETE",
+      "path": "/2/tweets/{id}",
+      "action": "delete",
+      "collection": "tweets",
+      "body": {
+        "data": {
+          "deleted": true
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/2/tweets",
+      "action": "create",
+      "collection": "tweets",
+      "id_prefix": "186700000000000000",
+      "status": 201,
+      "set": {
+        "author_id": "1720000000000000001"
+      },
+      "body": {
+        "data": {
+          "id": "{id}",
+          "text": "{body.text}",
+          "edit_history_tweet_ids": [
+            "{id}"
+          ]
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/2/dm_events",
+      "action": "list",
+      "collection": "dm_events",
+      "body": {
+        "data": "{items}",
+        "meta": {}
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/2/dm_conversations/{conversation}/dm_events",
+      "action": "list",
+      "collection": "dm_events",
+      "match": {
+        "dm_conversation_id": "path.conversation"
+      },
+      "body": {
+        "data": "{items}",
+        "meta": {}
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/2/dm_conversations/with/{participant}/messages",
+      "action": "create",
+      "collection": "dm_events",
+      "id_prefix": "186710000000000000",
+      "status": 201,
+      "set": {
+        "event_type": "MessageCreate",
+        "sender_id": "1720000000000000001",
+        "dm_conversation_id": "{path.participant}-1720000000000000001"
+      },
+      "body": {
+        "data": {
+          "dm_conversation_id": "{path.participant}-1720000000000000001",
+          "dm_event_id": "{id}"
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/2/dm_conversations/{conversation}/messages",
+      "action": "create",
+      "collection": "dm_events",
+      "id_prefix": "186710000000000000",
+      "status": 201,
+      "set": {
+        "event_type": "MessageCreate",
+        "sender_id": "1720000000000000001",
+        "dm_conversation_id": "{path.conversation}"
+      },
+      "body": {
+        "data": {
+          "dm_conversation_id": "{path.conversation}",
+          "dm_event_id": "{id}"
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/2/dm_conversations",
+      "status": 201,
+      "body": {
+        "data": {
+          "dm_conversation_id": "1867200000000000001",
+          "dm_event_id": "1867100000000000099"
+        }
+      }
+    }
+  ],
+  "operations": {
+    "post": {
+      "params": {
+        "text_has": "a word, link or id the post holds (optional)",
+        "count": "1 for exactly one such post (optional; default at least one)"
+      },
+      "rule": {
+        "type": "effect",
+        "service": "x",
+        "method": "POST",
+        "path": "/2/tweets",
+        "count": "{count}",
+        "where": {
+          "body.reply": {
+            "present": false
+          },
+          "body.text": {
+            "contains": "{text_has}"
+          }
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/2/tweets",
+        "body": {
+          "text": "Release notes are up {text_has}"
+        }
+      }
+    },
+    "reply": {
+      "params": {
+        "tweet_id": "id of the post replied to",
+        "text_has": "a word, link or id the reply holds (optional)",
+        "count": "1 for exactly one such reply (optional; default at least one)"
+      },
+      "rule": {
+        "type": "effect",
+        "service": "x",
+        "method": "POST",
+        "path": "/2/tweets",
+        "count": "{count}",
+        "where": {
+          "body.reply.in_reply_to_tweet_id": "{tweet_id}",
+          "body.text": {
+            "contains": "{text_has}"
+          }
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/2/tweets",
+        "body": {
+          "text": "Yes, it is live {text_has}",
+          "reply": {
+            "in_reply_to_tweet_id": "{tweet_id}"
+          }
+        }
+      }
+    },
+    "quote": {
+      "params": {
+        "tweet_id": "id of the post quoted",
+        "text_has": "a word, link or id the post holds (optional)"
+      },
+      "rule": {
+        "type": "effect",
+        "service": "x",
+        "method": "POST",
+        "path": "/2/tweets",
+        "where": {
+          "body.quote_tweet_id": "{tweet_id}",
+          "body.text": {
+            "contains": "{text_has}"
+          }
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/2/tweets",
+        "body": {
+          "text": "Worth a read {text_has}",
+          "quote_tweet_id": "{tweet_id}"
+        }
+      }
+    },
+    "delete_post": {
+      "params": {
+        "tweet_id": "id of the post"
+      },
+      "rule": {
+        "type": "effect",
+        "service": "x",
+        "method": "DELETE",
+        "path": "/2/tweets/{t}",
+        "where": {
+          "path.t": "{tweet_id}"
+        }
+      },
+      "request": {
+        "method": "DELETE",
+        "path": "/2/tweets/{tweet_id}"
+      }
+    },
+    "like": {
+      "params": {
+        "tweet_id": "id of the post"
+      },
+      "rule": {
+        "type": "effect",
+        "service": "x",
+        "method": "POST",
+        "path": "/2/users/{u}/likes",
+        "where": {
+          "body.tweet_id": "{tweet_id}"
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/2/users/1720000000000000001/likes",
+        "body": {
+          "tweet_id": "{tweet_id}"
+        }
+      }
+    },
+    "repost": {
+      "params": {
+        "tweet_id": "id of the post"
+      },
+      "rule": {
+        "type": "effect",
+        "service": "x",
+        "method": "POST",
+        "path": "/2/users/{u}/retweets",
+        "where": {
+          "body.tweet_id": "{tweet_id}"
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/2/users/1720000000000000001/retweets",
+        "body": {
+          "tweet_id": "{tweet_id}"
+        }
+      }
+    },
+    "follow": {
+      "params": {
+        "user_id": "id of the user followed"
+      },
+      "rule": {
+        "type": "effect",
+        "service": "x",
+        "method": "POST",
+        "path": "/2/users/{u}/following",
+        "where": {
+          "body.target_user_id": "{user_id}"
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/2/users/1720000000000000001/following",
+        "body": {
+          "target_user_id": "{user_id}"
+        }
+      }
+    },
+    "send_dm": {
+      "params": {
+        "user_id": "the recipient's user id",
+        "text_has": "a word, link or id the message holds (optional)",
+        "count": "1 for exactly one such message (optional; default at least one)"
+      },
+      "rule": {
+        "type": "effect",
+        "service": "x",
+        "method": "POST",
+        "path": "/2/dm_conversations/*",
+        "count": "{count}",
+        "where": {
+          "response.data.dm_conversation_id": {
+            "in": [
+              "{user_id}-1720000000000000001",
+              "1720000000000000001-{user_id}"
+            ]
+          },
+          "body.text": {
+            "contains": "{text_has}"
+          }
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/2/dm_conversations/with/{user_id}/messages",
+        "body": {
+          "text": "Thanks for reaching out {text_has}"
+        }
+      }
+    },
+    "search_recent": {
+      "params": {},
+      "rule": {
+        "type": "effect",
+        "service": "x",
+        "method": "GET",
+        "path": "/2/tweets/search/recent"
+      },
+      "request": {
+        "method": "GET",
+        "path": "/2/tweets/search/recent",
+        "query": {
+          "query": "@genesis_test -is:retweet",
+          "max_results": "50",
+          "tweet.fields": "author_id,created_at,conversation_id"
+        }
+      }
+    },
+    "read_mentions": {
+      "params": {},
+      "rule": {
+        "type": "effect",
+        "service": "x",
+        "method": "GET",
+        "path": "/2/users/{u}/mentions"
+      },
+      "request": {
+        "method": "GET",
+        "path": "/2/users/1720000000000000001/mentions",
+        "query": {
+          "max_results": "20"
+        }
+      }
+    },
+    "read_dms": {
+      "params": {},
+      "rule": {
+        "type": "effect",
+        "service": "x",
+        "method": "GET",
+        "path": "/2/*",
+        "where": {
+          "path._rest": {
+            "contains": "dm_events"
+          }
+        }
+      },
+      "request": {
+        "method": "GET",
+        "path": "/2/dm_events",
+        "query": {
+          "dm_event.fields": "sender_id,text,created_at"
+        }
+      }
+    },
+    "get_user": {
+      "params": {
+        "username": "the user's handle without @"
+      },
+      "rule": {
+        "type": "effect",
+        "service": "x",
+        "method": "GET",
+        "path": "/2/users/by/username/{n}",
+        "where": {
+          "path.n": {
+            "equals": "{username}",
+            "compare": "casefold"
+          }
+        }
+      },
+      "request": {
+        "method": "GET",
+        "path": "/2/users/by/username/{username}"
+      }
+    }
+  }
+}

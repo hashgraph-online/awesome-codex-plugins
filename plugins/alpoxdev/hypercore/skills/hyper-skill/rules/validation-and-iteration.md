@@ -8,7 +8,7 @@
 |---|---|---|
 | Anatomy | Is the folder and frontmatter shape correct? | frontmatter, folder shape, local links, code fences |
 | Trigger | Does the skill activate on the right requests? | positive, negative, boundary, and near-miss prompt set |
-| Contract | Can the agent find the operating agreement? | intent, trigger, scope, authority, evidence, tools, output, verification, stop readback |
+| Contract | Can the agent find the operating agreement? | intent, trigger, scope, authority, evidence, tools, loop, output, verification, stop readback |
 | Workflow | Does the skill guide the right steps? | workflow readback, trace review, manual dry run |
 | Output | Does the artifact shape match expectations? | template, schema, rubric, required/forbidden output check |
 | Source | Are external claims linked to evidence? | source ledger, checked date, claim-source mapping |
@@ -43,7 +43,10 @@ Validation depth is selected explicitly rather than assumed:
 | high-stakes | Production, security, credentials, publication, or destructive effects | Thorough set plus independent review and explicit permission/rollback gates |
 
 The ranges above guide sampling. Critical-case coverage and claim-matched evidence are the actual gates,
-not a case count.
+not a case count. Distinguish small skill starting sets from quantitative safety evaluations: when a
+claim asserts a statistical safety rate, Anthropic (`2026-11-13`) sets operational floors of **100
+items** for complex multi-turn safety evals and **1,000 items** for single-turn evals (with
+preregistration and human-agreement calibration).
 
 ## 3. Baseline Rules
 
@@ -65,18 +68,16 @@ utility claim without a baseline is rejected.
 
 ## 4. Where Execution Results Live
 
-These are normative.
+The normative rules `SK-E-1` through `SK-E-6`, the `.hyper/evidence/<skill>/iteration-N/` directory
+layout (required `grading.json`, `timing.json`, and `feedback.json` vs optional `run-notes.json`,
+`trajectory.md`, and `benchmark.json`), the deliberate divergence from the upstream sibling workspace,
+and `evals/evals.json` compatibility live canonically in **`rules/resource-placement.md` §7-§8** and are
+not restated here.
 
-- SK-E-1: Keep execution results **outside the skill folder**, under `.hyper/evidence/<skill>/iteration-N/`. A shipped skill does not carry its own run history.
-- SK-E-2: Every run leaves `timing.json` (tokens and wall time) and `grading.json` (per-assertion pass/fail **plus the evidence string**). A `passed: true` with no evidence string is not evidence.
-- SK-E-3: Run each execution in an **independent session**. Reusing one session lets the earlier run's context contaminate the next.
-- SK-E-4: Check mechanical assertions (valid JSON, row counts, file existence) with a **script**, not a judge. Reserve judgement for what a script cannot decide.
-- SK-E-5: Human review lives in `feedback.json` beside the eval directories, keyed by eval id: a specific complaint string per case, an empty string when the case passed review. It is written by the reviewer, never generated from the grades.
-- SK-E-6: When comparing versions, keep the previous version as `old_skill/` inside the iteration directory and record which snapshot commit or copy it came from, so the comparison can be repeated.
-
-The directory layout, the deliberate divergence from the upstream results location, and the
-`evals/evals.json` compatibility rule live in `rules/resource-placement.md` §7-§8. Fixtures stay in
-`assets/evals/`; only results live outside.
+In brief: fixtures stay in `assets/evals/`; per-run execution results stay outside the shipped skill
+folder under `.hyper/evidence/<skill>/iteration-N/`, run in independent sessions, use scripts for
+mechanical checks, require an evidence string in every `grading.json` assertion, capture human review in
+`feedback.json`, and preserve `old_skill/` snapshots for version comparisons.
 
 ## 5. Measurement Profiles
 
@@ -94,6 +95,12 @@ the numbers is not a profile.
 **A measured trigger rate is a `stochastic-model` measurement.** So is any judge-scored rubric. Record
 the model and runtime identity and the run count with the result, and state the target interval width
 together with the run count rather than reporting a bare pass rate.
+
+Account for two verified evaluator limits: **LLM-judge strength ceiling** — METR's Q4 2026 capability
+update (`2026-11-20`) finds LLM judges overestimate output quality from similarly strong or stronger
+models, so prefer deterministic scripts or stronger/human-calibrated judges; and **verifier isolation** —
+run verifiers outside the agent's writable workspace (Terminal-Bench 4.1, `2026-11-09`) and treat
+transcripts and outputs as untrusted input (METR, `2026-10-06`).
 
 Guards and metrics are independent channels, and one does not compensate for the other:
 
@@ -117,8 +124,12 @@ instructions, so audit it before shipping.
 | Filesystem scope | Paths outside the skill directory, broad globs, `../` | Medium |
 | Tool invocations | Instructions directing the agent to use bash, file operations, or other tools | Medium |
 
-**All seven rows, not a subset.** An earlier revision of the repository base carried only five of them;
-the base now carries all seven, and this file keeps them so the package stays self-contained.
+**All seven rows, not a subset.** This section is the canonical home of the audit table and `SK-A-1` to
+`SK-A-3` inside `hyper-skill`; `rules/anti-patterns.md` points here rather than duplicating them. Note
+two operational details: in this repository, bundled `scripts/` must be bash `.sh` files
+(`rules/resource-placement.md` §4), while the broader extensions above remain relevant when auditing
+third-party skills; and Anthropic documents that automated scanning does **not** cover skills uploaded
+through the Skills API or Console, so the local audit remains mandatory before upload.
 
 This applies to `hyper-skill` itself: the package ships `scripts/validate-hyper-skill.sh`, so it is a
 code-execution instance and must pass its own audit.
@@ -172,6 +183,8 @@ because they read different inputs from this repository's runner.
 |---|---|---|
 | Anthropic `skill-creator` | Runs each case in a fresh session, grades assertions with evidence, aggregates `benchmark.json`, blind-compares two versions, and proposes description edits | Cases in `evals/evals.json` at the skill root |
 | `claude plugin eval` | Runs each prompt with and without the plugin in isolated sessions, scores with your graders, and exits non-zero below a threshold so CI can gate on it | A plugin, cases in its own format (not interchangeable with `evals/evals.json`), and `tool_used: Skill` graders to measure triggering |
+| Promptfoo + `codex exec` | Replaces OpenAI's retired hosted Evals API/dashboard, Datasets, prompt optimizer, and graders (shut down `2026-11-30`); runs repeatable local/CI evals under your control | Promptfoo config or `codex exec` CLI automation |
+| Repository offline harness gates | `scripts/check-skill-harness.sh` and `scripts/weak-model-eval.sh` verify weak-model structure, line/char caps, parity, and capability neutrality | Repo-local skill tree (offline) |
 
 Whichever runner is used, every run starts from a fresh session: context left over from authoring the
 skill masks gaps in the written instructions.
@@ -188,17 +201,21 @@ skill masks gaps in the written instructions.
 
 ## Sources
 
-> Checked 2026-11-03.
+> Checked 2026-12-10.
 
 | Claim | Source |
 |---|---|
 | The with/without baseline as the core pattern, the previous-version snapshot as the baseline, no improvement claim without a baseline, removing assertions that pass in both conditions, and human review of outputs in `feedback.json` - the basis of `SK-V-1` to `SK-V-5` | <https://agentskills.io/skill-creation/evaluating-skills> |
-| Results kept outside the skill folder, per-run `timing.json` and `grading.json` with evidence strings, an independent session per run, mechanical assertions checked by script, `feedback.json`, and `old_skill/` - the basis of `SK-E-1` to `SK-E-6` | <https://agentskills.io/skill-creation/evaluating-skills> |
-| The paired per-skill design, 92 of 98 skills with no significant effect, the 76.6% to 76.9% average, and the helpful-versus-harmful failure modes (submitted 2026-03-16, revised 2026-10-27) | <https://arxiv.org/abs/2603.15401> |
+| Canonical home of `SK-E-1` to `SK-E-6` and the `.hyper/evidence/` layout | `rules/resource-placement.md` §7-§8, <https://agentskills.io/skill-creation/evaluating-skills> |
+| The paired per-skill design, 92 of 98 skills with no significant effect, the 76.6% to 76.9% average, and the helpful-versus-harmful failure modes (submitted 2026-03-16, v2 revised 2026-10-27) | <https://arxiv.org/abs/2603.15401> |
+| Statistical safety eval floors (100 multi-turn / 1,000 single-turn items, preregistration, human-agreement calibration, `2026-11-13`) | <https://www.anthropic.com/research/building-strong-safety-evaluations> |
+| LLM-judge strength ceiling (`2026-11-20`), untrusted transcripts (`2026-10-06`), and isolated verifiers (`2026-11-09`) | <https://metr.org/blog/2026-11-20-q4-2026-capability-update/>, <https://metr.org/blog/2026-10-06-ai-systems-could-cover-up-misbehavior/>, <https://www.tbench.ai/news/terminal-bench-4-1> |
 | `skill-creator`, `evals/evals.json`, `claude plugin eval`, and the fresh-session rule | <https://code.claude.com/docs/en/skills> |
-| The seven risk-tier rows with their severity labels, the review checklist, and version pinning with re-review - the basis of `SK-A-1` to `SK-A-3` | <https://platform.claude.com/docs/en/agents-and-tools/agent-skills/enterprise> |
+| `2026-11-30` shutdown of OpenAI Evals API/dashboard, Datasets, prompt optimizer, and graders with migration to Promptfoo | <https://developers.openai.com/api/docs/guides/evals>, <https://developers.openai.com/api/docs/deprecations> |
+| The seven risk-tier rows with their severity labels, review checklist, version pinning with re-review (`SK-A-1` to `SK-A-3`), and Skills API / Console scanning gap | <https://platform.claude.com/docs/en/agents-and-tools/agent-skills/enterprise> |
 | The measurement profiles, the development-metric/confirmation-set rule, and guard non-compensation | `instructions/autoresearch/references/config-and-metrics.md` §2, §3, §4 |
 | The typed procedure outcomes behind "a guard pass is not inferred from exit code" | `instructions/autoresearch/references/safety-and-observability.md` §6 |
+| Repository offline harness and weak-model checks | `scripts/check-skill-harness.sh`, `scripts/weak-model-eval.sh` |
 | Composition rather than a fixed case count | <https://agentskills.io/skill-creation/optimizing-descriptions> |
 
 ### Evidence grade

@@ -269,7 +269,8 @@ mixed into exports, with params driven by a soundtrack's loudness.
 (proxy to 4444 XQ) and transparent ProRes 4444, VP9 WebM with alpha, GIFs, PNG
 and EXR sequences and sound alone; rendered at any size, so 720p and a sharp
 4K come from the same 1080p document; any frame rate; four quality levels from
-a fast draft to a master.
+a fast draft to a master (more motion-blur samples, and more rays a pixel in a
+`raymarch`, most where it meets glass).
 
 **Made for agents.** Write JSON or call MCP tools. `uf check` finds mistakes
 before rendering; `uf review` renders the film and reports text that is

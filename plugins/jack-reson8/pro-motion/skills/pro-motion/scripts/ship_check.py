@@ -12,22 +12,26 @@ Exit code 1 if any ✗. Needs ffmpeg + ffprobe on PATH and numpy.
 """
 import os, argparse, re, subprocess, sys
 import numpy as np
+from fractions import Fraction
+import math
 
 
 def run(cmd):
     p = subprocess.run(cmd, capture_output=True, text=True)
+    if p.returncode:
+        sys.exit(f"✗ {cmd[0]} failed: {p.stderr.strip()[-400:]}")
     return p.stdout + p.stderr
 
 
 def dur(path, stream):
     out = run(['ffprobe', '-v', 'error', '-select_streams', stream, '-show_entries', 'stream=duration',
-               '-of', 'csv=p=0', path]).strip().splitlines()
+               '-of', 'default=nw=1:nk=1', path]).strip().splitlines()
     return float(out[0]) if out and out[0] not in ('', 'N/A') else 0.0
 
 
 def pcm(path, sr=48000):
     raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', path, '-vn', '-ac', '2', '-ar', str(sr), '-f', 'f32le', '-'],
-                         capture_output=True).stdout
+                         capture_output=True, check=True).stdout
     return np.frombuffer(raw, np.float32).reshape(-1, 2), sr
 
 
@@ -60,8 +64,18 @@ def main():
     if ad < vd - 0.1:
         bad.append(f'audio ends {vd - ad:.2f}s before the picture')
 
-    fps = o.fps or eval(run(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries',
-                             'stream=r_frame_rate', '-of', 'csv=p=0', o.video]).strip() or '30')
+    if not (vd > 0 and ad > 0):
+        sys.exit("✗ Need decodable video and audio streams with known duration")
+    rate = run(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries',
+                'stream=avg_frame_rate', '-of', 'default=nw=1:nk=1', o.video]).strip()
+    try:
+        fps = float(Fraction(rate))
+    except (ValueError, ZeroDivisionError):
+        sys.exit(f"✗ Invalid frame rate: {rate}")
+    if fps <= 0 or not math.isfinite(o.fps) or not math.isfinite(o.target):
+        sys.exit("✗ Invalid fps or loudness target")
+    if o.fps and abs(o.fps - fps) > .05:
+        bad.append(f'expected {o.fps} fps, measured {fps:.3f}')
     shown = len(re.findall(r' n:\s*\d+ +pts:', run(['ffmpeg', '-hide_banner', '-i', o.video, '-an', '-vf',
                                              'mpdecimate=hi=64:lo=32:frac=0.1,showinfo', '-f', 'null', '-'])))
     expect = round(vd * fps)
@@ -71,14 +85,21 @@ def main():
 
     I, P = lufs(o.video)
     print(f'integrated {I:.1f} LUFS (target ≈ {o.target}) · true peak {P:.1f} dBFS')
+    if not math.isfinite(I) or not math.isfinite(P):
+        bad.append('no reliable loudness / peak reading')
     if abs(I - o.target) > 3:
         bad.append(f'integrated {I:.1f} LUFS is >3 dB from {o.target}')
     if P > 0.5:   # limiter is fixed at 0 dB sample peak; AAC adds a few tenths of inter-sample overshoot, which is fine
         bad.append(f'true peak {P:.1f} dBFS > +0.5 (more than AAC overshoot: something bypassed the limiter)')
 
     cuts = [0.0] + [float(c) for c in o.cuts.split(',') if c] + [min(vd, ad) or vd]
+    if not all(b > a for a, b in zip(cuts, cuts[1:])):
+        sys.exit("✗ Cuts must increase inside the common audio/video duration")
     x, sr = pcm(o.video)
     stems = {k: pcm(v)[0] for k, v in (('music', o.music), ('sfx', o.sfx)) if v}
+    for name, samples in stems.items():
+        if len(samples) / sr < min(vd, ad) - .1:
+            sys.exit(f"✗ {name} stem ends before the last section. Supply a timeline-aligned stem.")
     print('\nsection        LUFS   crest  ' + ('music  sfx   m-s' if len(stems) == 2 else ''))
     for a, b in zip(cuts, cuts[1:]):
         seg = x[int(a * sr):int(b * sr)]
@@ -96,6 +117,8 @@ def main():
         print(line)
 
     hits = [float(h) for h in o.hits.split(',') if h]
+    if not all(0 <= h < min(vd, ad) for h in hits):
+        sys.exit('✗ Hits must be inside the audio/video duration')
     if hits and 'music' in stems:
         from scipy.signal import stft
         m = stems['music'].mean(1); hop = .01
@@ -120,13 +143,17 @@ def main():
     for b in bad:
         print('✗', b)
     if not o.no_premium:                                   # picture floor: no flat fills, grain present (premium_check.py)
-        import subprocess
         r = subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'premium_check.py'), o.video, '--every', '1'], capture_output=True, text=True)
         print('\n' + r.stdout.strip())
-        if r.returncode: bad.append('picture looks cheap: flat fills or no grain (premium_check.py)')
+        if r.returncode:
+            print(r.stderr.strip() or '✗ picture check failed, inspect samples above')
+            bad.append('picture check failed')
     print('✓ ship it' if not bad else f'{len(bad)} problem(s)')
     sys.exit(1 if bad else 0)
 
 
 if __name__ == '__main__':
-    main()
+    try:
+        main()
+    except (OSError, ValueError, subprocess.CalledProcessError) as exc:
+        sys.exit(f'✗ Cannot complete media check: {exc}')

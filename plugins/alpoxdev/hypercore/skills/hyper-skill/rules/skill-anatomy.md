@@ -11,7 +11,6 @@ Recommended shape:
 ```text
 skill-name/
 ├── SKILL.md
-├── SKILL.ko.md
 ├── rules/
 ├── references/
 ├── scripts/
@@ -22,7 +21,6 @@ skill-name/
 | Element | Requirement | Responsibility |
 |---|---|---|
 | `SKILL.md` | Required | Metadata, trigger, core execution contract, workflow, validation |
-| `SKILL.ko.md` | Repo convention | Korean mirror for local/user-facing use |
 | `rules/` | Conditional | Reusable policy, decision criteria, validation checklists, anti-patterns |
 | `references/` | Conditional | Official summaries, detailed knowledge, schemas, edge cases, long examples |
 | `scripts/` | Conditional | Deterministic helpers, validators, formatters, data transforms |
@@ -93,7 +91,7 @@ Two notes that are easy to get wrong:
 
 Claude adds constraints on top of the specification. A skill that violates these is not portable to it:
 
-- `name` cannot contain XML tags and cannot contain the reserved words **"anthropic"** or **"claude"**.
+- `name` cannot contain XML tags and cannot contain the reserved words **"anthropic"** or **"claude"**. In Claude Code `v2.1.273+`, **`synced`** and **`anthropic-skills`** (including `anthropic-skills:*`) are also reserved for one-way `claude.ai` account sync into the `synced/` subdirectory of `~/.claude/skills/`.
 - `description` cannot contain XML tags.
 - Descriptions are written in **third person**. The field is injected into a system prompt, so a
   description that shifts point of view causes discovery problems.
@@ -102,8 +100,12 @@ Claude adds constraints on top of the specification. A skill that violates these
 
 Also worth carrying: on the claude.ai upload and Skills API path, only the six standard fields are
 allowed and an extra field is a **hard error**, not a silently ignored key. Claude Code itself ignores an
-unknown field without an error, so a skill can look fine locally and still fail to upload. A skill that
-relies on Claude Code extension fields is a Claude Code skill, not a portable one (SK-P-3).
+unknown field without an error, so a skill can look fine locally and still fail to upload. Likewise, for
+MCP-server-provided skills in Claude Code (`v2.1.331+`), local-only frontmatter (`allowed-tools`,
+`disallowed-tools`, `hooks`, `model`, `effort`, `context`, `agent`, `background`, `shell`, `paths`,
+`metadata`), `!` commands, `@` attachments, and `${CLAUDE_PROJECT_DIR}`/`${CLAUDE_SESSION_ID}` do not
+apply. A skill that relies on Claude Code extension fields is a Claude Code skill, not a portable one
+(SK-P-3).
 
 ## 5. What `allowed-tools` Actually Does
 
@@ -125,12 +127,13 @@ convenience grant, and side-effect gating must be stated in the skill's own cont
 file, `---` markers included, is treated as skill content, and the skill loses its discovery metadata
 silently while still being loadable by name.
 
-This is already enforced by both repository gates, so it needs stating rather than new tooling:
+This is already enforced by repository gates, so it needs stating rather than new tooling:
 
 - `validate-hyper-skill.sh` resolves frontmatter with an anchor that requires `---` at the start of the
   file, so a blank first line makes the block unfindable and the gate reports `FRONTMATTER_NAME`,
   `FRONTMATTER_DESCRIPTION`, and `FRONTMATTER_TRIGGER`.
-- `validate-skills-corpus.sh` reports `FRONTMATTER_MISSING`.
+- `validate-skills-corpus.sh` reports `FRONTMATTER_MISSING`, and `scripts/check-skill-frontmatter.sh`
+  plus `scripts/check-skill-harness.sh` validate strict YAML frontmatter and repository harness limits.
 
 The listing budgets that decide whether a description is seen at all are stated once, in
 `rules/trigger-design.md` §6.
@@ -140,8 +143,10 @@ Two discovery facts differ by runtime and change how a package is shipped:
 - Codex reads `.agents/skills` in every directory from the working directory up to the repository root,
   plus user, admin, and bundled locations; two skills with the same `name` are **not merged** and both
   can appear.
-- Claude Code keeps an invoked skill's body in context across later turns and does not re-read the
-  file, so an edit made mid-session is not seen until the skill is invoked again in a new session.
+- Claude Code watches `~/.claude/skills/`, `.claude/skills/`, and `--add-dir` live for disk changes
+  (`/reload-skills`), while an already-invoked skill's rendered body stays in the conversation message
+  across later turns without re-reading the file; after auto-compaction, invoked skills re-attach only
+  their first **5,000 tokens per skill** within a **25,000-token combined budget**.
 
 ## 7. Minimum Core Contract
 
@@ -159,7 +164,15 @@ A non-trivial `SKILL.md` should expose:
 - required and forbidden behavior
 - validation checklist
 
-The instruction contract should make these discoverable: intent, trigger, scope, authority, evidence, tools, output, verification, and stop condition.
+The instruction contract should make these discoverable: intent, trigger, scope, authority, evidence,
+tools, loop, output, verification, and stop condition.
+
+In this repository, `scripts/check-skill-harness.sh` and
+`instructions/harness-engineering/references/skill-common-rules.md` additionally enforce the weak-model
+harness layout on `skills/*/SKILL.{md,ko.md}`: a top 4-line summary (`Purpose`/`Do not use
+when`/`Input`/`Output`), a numbered workflow table with `Done when`/`Why not skip` plus `Resume` and
+3-7 binary `Yes/No` rollback checks, at least 3 `Bad -> Good` pairs in `<forbidden>`, EN/KO checkbox
+parity in `<validation>`, and zero host-specific tool names or URIs in core files or non-allowlisted rules.
 
 ## 8. What Belongs in `SKILL.md`
 
@@ -175,24 +188,16 @@ Keep these in the core skill:
 Do not turn the core skill into a full knowledge base. The budgets live in
 `rules/progressive-disclosure.md`, which is their canonical statement; this file does not restate them.
 
-## 9. Language and Mirror Pairing
+## 9. Authoring and Output Languages
 
-Write canonical skill markdown in English by default, but require generated user-facing artifacts to default to Korean.
-
-Whenever you create or materially update a markdown file inside a skill folder, maintain a Korean sibling translation:
-
-- `SKILL.md` pairs with `SKILL.ko.md`
-- `rules/name.md` pairs with `rules/name.ko.md`
-- `references/path/name.md` pairs with `references/path/name.ko.md`
-
-Keep headings, section order, links, and examples structurally aligned across the pair unless localization requires minor wording changes. Keep the `## Sources` heading in English in both files, because the parity gate matches that heading literally; translate `###` subheadings and field values freely.
+Write one canonical Markdown document per skill artifact, in English by default. Do not create translated sibling files as part of ordinary authoring. Keep user-facing generated deliverables Korean by default and retain multilingual behavioral evals where the skill serves multilingual requests. Existing translations outside the requested package are not part of a skill update.
 
 ## 10. Quality Gate
 
 - [ ] `SKILL.md` explains the skill without reading every support file.
 - [ ] Frontmatter supports discovery and trigger selection.
 - [ ] `name` matches the parent directory name exactly.
-- [ ] Contract fields are discoverable: intent, trigger, scope, authority, evidence, tools, output, verification, stop.
+- [ ] Contract fields are discoverable: intent, trigger, scope, authority, evidence, tools, loop, output, verification, stop.
 - [ ] Rules hold policy, not bloated reference detail.
 - [ ] References hold detail, not core trigger logic.
 - [ ] Scripts/assets exist only when justified and documented.
@@ -202,18 +207,18 @@ Keep headings, section order, links, and examples structurally aligned across th
 
 ## Sources
 
-> Checked 2026-11-03.
+> Checked 2026-12-10.
 
 | Claim | Source |
 |---|---|
 | The frontmatter field table and every constraint in it, and the required/optional split | <https://agentskills.io/specification> |
 | The XML-tag and reserved-word constraints on `name`, the XML-tag constraint on `description`, third-person descriptions, and the gerund naming convention | <https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices> |
-| The six standard fields, the Claude Code extension list, the hard error for non-spec fields on the upload/API path, Claude Code ignoring unknown fields, the first-line rule, and the in-context lifecycle of an invoked skill | <https://code.claude.com/docs/en/skills> |
+| The six standard fields, the Claude Code extension list, the hard error for non-spec fields on the upload/API path, Claude Code ignoring unknown fields, reserved `synced`/`anthropic-skills` names (`v2.1.273+`), MCP skills (`v2.1.331+`), the first-line rule, live watching (`/reload-skills`), in-context lifecycle, and post-compaction 5,000/25,000-token caps | <https://code.claude.com/docs/en/skills> |
 | `agents/openai.yaml`, the `.agents/skills` walk, and same-`name` non-merging | <https://learn.chatgpt.com/docs/build-skills> |
 | `allowed-tools` as a permissive grant for the invoking turn rather than a restrictive boundary | <https://code.claude.com/docs/en/skills> |
 | `allowed-tools` observed as parsed but not established as an enforceable permission boundary | <https://github.com/alpoxdev/hypercore/blob/01be78de5973eb75a616e5156058621a6fabbc97/instructions/cli/jcode/README.md> |
-| `SK-P-3` | `instructions/skill/SKILL_AUTHORING.md` |
-| The gate that already enforces the first-line rule | `skills/hyper-skill/scripts/validate-hyper-skill.sh` |
+| `SK-P-3` and the nine canonical contract fields (including `loop`) | `instructions/skill/SKILL_AUTHORING.md` |
+| Weak-model harness layout, strict frontmatter checks, and first-line enforcement | `instructions/harness-engineering/references/skill-common-rules.md`, `scripts/check-skill-harness.sh`, `scripts/check-skill-frontmatter.sh`, `skills/hyper-skill/scripts/validate-hyper-skill.sh` |
 
 ### Evidence grade
 

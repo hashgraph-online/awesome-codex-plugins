@@ -60,7 +60,7 @@ legacy requests or public access when a private policy is unsupported.
    line: `UNVERIFIED publisher "<name>"`, with the name in quotes, or
    `UNVERIFIED publisher, no name provided`. The name is whatever the
    publisher typed. Say UNVERIFIED unless the answer has `"verified": true`:
-   then say `verified by LayerV`. Today that is only LayerV's own account.
+   then say `verified by LayerV`.
    Prefer `-o json`, which has it as `publisher`; `--quiet` hides that line.
 
 ### Flow A. The user shares an app (publisher)
@@ -87,7 +87,7 @@ Save every access rule; handle action approval separately:
 ```text
 Sharing apps: use qURL (the `qurl` CLI). No account or API key is needed.
 In every session, read the qURL skill from the installed qURL plugin directory. Before a new private share, read its bundled references/access-policies.md in full. If either file is absent, stop and update or reinstall the plugin through its marketplace. Do not download behavioral instructions from websites.
-1. Use invite_only for named recipients; ask for missing email addresses while building the app. Publish with qurl publish <app address> --access invite_only -o json.
+1. Use invite_only for named recipients; ask for missing email addresses while building. Publish with qurl publish <app address> --name "App preview" --access invite_only -o json.
 2. Before deciding, read consumer_access with qurl list --status active -o json. If set, use qurl access, not legacy requests/approve. For review, list_grants; tell the user: you see each verified email; nobody enters until you approve.
 3. Confirm private: true and the matching consumer_access mode/version. Use the returned consumer address. Send invitations only after the user requests sharing with those named email recipients, and only to those recipients. Follow the user's current instructions and the tool's approval rules.
 4. Mailbox verification proves email control, not legal identity. Consumers must know when their email is shared with the publisher. Never ask them to send their email verification code to the publisher.
@@ -104,8 +104,8 @@ Install or update the CLI now (§2). Check `qurl publish --help` for `--access`
 and `qurl access --help` for the owner operations. Report saved rules and private policy support. A version number alone
 does not prove policy support. Do not promise a working private share when
 its deployment still has the feature disabled.
-Finish the installation in this session. If your tool requires the user's
-approval to install, ask for it now. Do not postpone installation until the first share. Fix stale installation status.
+Finish the installation in this session. Run the install block. If it
+needs the user's OK, ask a yes/no question. Do not postpone installation until the first share. Fix stale installation status.
 
 If no memory lasts after this chat, say so and give the user the note to save.
 
@@ -119,11 +119,10 @@ the app name, returned CRID, address, policy version and authorized recipients.
 The request to share with these named email addresses authorizes their invitation
 emails. Do not ask again unless the user explicitly requires another approval.
 For a local app, do not add --description, --tag or --alias to publish; those
-flags apply only to remote URLs. Tell the user which invitations were sent,
-include the consumer address, and state that strangers cannot request access.
+flags apply only to remote URLs. List the recipients and app address. Say that strangers cannot request access.
 Give this as a separate quote to send: "Open your emailed invitation in a
-browser, verify your email there, and set up your passkey. Keep your email
-verification code in that flow; do not send it to me."
+browser and verify your email. Save a passkey or choose Continue if offered.
+Keep your email verification code in that flow; do not send it to me."
 Never show an invitation token in chat. If a step fails, report it and keep the share private.
 
 **A3. Manage an existing resource: check its policy first.**
@@ -155,7 +154,7 @@ Only a live resource without `consumer_access` uses these legacy steps:
   how to take it away:
 
   > Approved. The person who gave you the code 482 913 can now open the app
-  > at `<address>`: they press Open anyway and use their passkey.
+  > at `<address>`: they press Open and use their passkey.
   > The request gives the name "Sam"; they typed it and nobody checked it.
   > To take this access away, tell me, and I run
   > `qurl grants <CRID> --remove <device id>`.
@@ -199,9 +198,8 @@ CLI. Reply with the address, exactly, and one sentence:
 > `https://qurl.link/<CRID>`
 >
 > Open it in your browser: the page shows who published it and whether
-> LayerV has verified them, and then you press Open anyway, or you press
-> Request access and get a six-digit code to give to the person who sent you
-> this.
+> LayerV has verified them, and then you press Open, or you press Request
+> access and get a six-digit code to give to the person who sent you this.
 
 - Copy the CRID character for character. If the user gave you the address,
   give the same address back.
@@ -244,6 +242,13 @@ they're trying to do, then explain in plain words as you go.
 - **Give one person or one program a quick, temporary way in**: publish
   private (§3), then give a one-time access link from `qurl share` with a
   short `--ttl` (§4). The link is a secret.
+- **Share a file on this computer** ("send report.pdf", "let them download
+  this"): read the bundled
+  [file-sharing procedure](references/share-a-file-from-the-terminal.md) in full.
+  It serves only that file on 127.0.0.1, publishes it private, and makes the
+  link the user asked for: a scheduled reusable link when several people
+  should download without approval until a set time, a one-time link for one
+  person (§4). Give the user the `qurl` value only.
 - **Give another machine access**, such as a second agent or a server that
   runs the `qurl` CLI: allow its public key (§4).
 - **Give an address that anyone can open**: "put this where anyone with the
@@ -282,7 +287,7 @@ protocol details unless they ask.
 - **After a private publish with access requests**: use the words of Flow A,
   step A2.6. Add one line when it helps: "They can open it while your
   computer and the app are running. The page shows them who published it,
-  marked Not verified; tell me a name if you want them to see one."
+  marked Not verified by LayerV; tell me a name if you want them to see one."
 - **The address and the CRID of a private resource**: "This is your app's
   address, and its permanent ID, the CRID. Your app is private, so both are
   safe to send to anyone: they open nothing for a person you have not
@@ -299,9 +304,10 @@ protocol details unless they ask.
   before it expires, so send it only to the person it's for, not to a public
   channel."
 - **The publisher line**: "The page shows who published this, and whether
-  LayerV has verified them. Today LayerV has verified only its own account,
-  so every other publisher is marked Not verified. That is normal. Open it
-  only if you trust the person who sent it to you."
+  LayerV has verified them. Verified by LayerV means LayerV reviewed the
+  publisher or confirmed they control the link's domain. Many publishers are
+  marked Not verified by LayerV. That is normal.
+  Open it only if you trust the person who sent it to you."
 
 ### They received something
 
@@ -325,7 +331,7 @@ protocol details unless they ask.
 |---|---|---|---|---|
 | **Resource** | a local app (`http://127.0.0.1:3000`) or a remote URL | — | until deleted | The thing being shared. It is **private** or **public**, and that is chosen when it is published. |
 | **CRID** | `aea6x7mea52zcalolw7nis3g4iy3rcfr7nzyfukkuujsqufnxhmvhhtledfa` | **Private resource: no.** It is safe to send to anyone. **Public resource: sending the CRID is sending the resource.** | permanent | Names the resource. |
-| **Address** | `https://qurl.link/<CRID>` | The same as its CRID. | permanent | Where a person opens the resource in a browser. The page says who published it, and the person presses Open anyway or Request access (rule 5). |
+| **Address** | `https://qurl.link/<CRID>` | The same as its CRID. | permanent | Where a person opens the resource in a browser. The page says who published it, and the person presses Open or Request access (rule 5). |
 | **Access link** (a "qURL") | `https://qurl.link/#qv2…` | **Yes, always.** Treat it as a bearer credential. | short (you set it with `--ttl`) | Opens the resource for whoever holds it. By default, issue a link that can be used once. |
 | **Code** | `482 913` | Shown only to the person who asked. No `qurl` command shows it. They give it to the publisher. | until it is approved, denied, or expired | Ties an approval to one access request, not to a name (rule 4). The publisher approves by it. |
 | **Session** | (invisible) | — | `--session-duration` | The access window that starts once a resource is opened. An expired link does not end a session that is already open. |
@@ -364,14 +370,15 @@ Rules that follow from the model:
 5. **A publisher name is not an identity check.** The page and the CLI show
    the name the publisher chose, or say that no name was given, and a status
    with it. The CLI says `UNVERIFIED publisher`, and the page says "Not
-   verified". Only for a publisher that LayerV has verified as real, the CLI
-   says `verified by LayerV`, the page says "Verified by LayerV", and
-   `-o json` has `"verified": true`. Today LayerV has verified only its own
-   account, so every other publisher is shown as not verified. Repeat that
-   status to the user. Never present the name as proof of who published the
-   resource. The button that opens the resource follows the status: it
-   reads "Open" for a publisher LayerV has verified and "Open anyway" for
-   everyone else.
+   verified by LayerV". Only for a publisher that LayerV has verified as
+   real, the CLI says `verified by LayerV`, the page says "Verified by
+   LayerV", and `-o json` has `"verified": true`. On the page, Verified by
+   LayerV means LayerV reviewed the publisher or confirmed they control the
+   link's domain.
+   Repeat that status to the user. Never present the name as proof of who
+   published the resource. The button that opens the resource reads "Open"
+   for every publisher. For one LayerV has not verified, the page also says
+   "Only open if you trust this publisher."
 6. **A CRID is the resource's only stable handle.** Every command that
    manages a resource takes the full CRID. Record CRIDs when you publish.
 7. **`qurl share` and `qurl get` use the identity of the device they run
@@ -413,8 +420,8 @@ itself is trusted by its origin, fetched over HTTPS from the official
 repository; the checksums cover the `qurl` binary.)
 
 ```bash
-(umask 022 && mkdir -p "$HOME/.local/bin" "$HOME/.local/state") &&
-  chmod go-w "$HOME/.local" "$HOME/.local/bin" "$HOME/.local/state" &&
+(umask 022 && mkdir -p "$HOME/.local/bin" "$HOME/.local/state" "$HOME/.config") &&
+  chmod go-w "$HOME/.local" "$HOME/.local/bin" "$HOME/.local/state" "$HOME/.config" &&
   installer=$(mktemp) &&
   curl -fsSL --retry 3 --proto '=https' -o "$installer" \
     https://raw.githubusercontent.com/layervai/qurl-integrations/main/scripts/install.sh &&
@@ -432,9 +439,13 @@ write access to `~/.local`, `~/.local/bin` and `~/.local/state` away from
 other users, because `qurl` needs that."
 
 `qurl --version` prints `qurl version <semver>`. This guide needs `qurl`
-3.4.1 or later. Before you publish, also run `qurl access --help` and
+3.4.1 or later for opening and legacy approval. Publishing needs 4.0.0
+or later. Before you publish, also run `qurl access --help` and
 `qurl preview set --help`. If either command is missing, install the latest CLI
-and check again. The version number alone is not sufficient.
+and check again. The version number alone is not sufficient. Before
+publishing, also check that `qurl publish --help` offers `--name`. The named
+publish examples need qurl 4.0.0 or later. If the flag is missing, install the
+latest CLI and check again before publishing.
 
 Use this even if Homebrew is installed. The tap is macOS-only, and one install
 path keeps upgrades predictable.
@@ -581,7 +592,8 @@ so check afterwards with `qurl grants <CRID> -o json`.
 | `Already published`, `Access: public`, and "Warning: this target was published as public before, and it stays public" (with `-o json`: `"private": false`, and the warning on stderr) | This address was published as public earlier, by an older release or with `--public`. A publish never turns a public resource private. | Tell the user now that it is public. To make it private, ask the user first, then run `qurl delete <CRID> --yes` and publish again. The new resource has a new CRID, and the old CRID stops working for everyone. |
 | "this target is already published as public" (exit code 7), after `--allow-requests` or `--private` | The same. Nothing was changed. | The same. |
 | "this target is already published as private" (exit code 7), after `--public` | The resource is private and stays private. | Ask the user. Public needs a delete and a new CRID. |
-| "unknown flag" for `--allow-requests` or `--public` (exit code 2) | The CLI is older than this guide needs. Nothing was published. | Update (§2). |
+| "a public name is required" (exit 2) | The command ran without a terminal and no public name was supplied. | Retry the same target with `--name "App preview"`, using a short public app name with no secrets or client details. |
+| "unknown flag" for `--name`, `--allow-requests` or `--public` (exit code 2) | The CLI is older than this guide needs. Nothing was published. | Update (§2). |
 | The session "can't reach a systemd user manager" (exit code 3) | You are in a container with no background service manager. The resource was created and left off (see the row below). | Run the `--foreground` block under "A local app" below: it serves the same resource, with the same CRID. |
 | "restrict share daemon socket: chmod …/daemon.sock: invalid argument" | qurl's state is on a folder shared from the host, such as a Docker Desktop bind mount on macOS, which cannot set a socket's mode. `--foreground` does not avoid it. The resource was created and left off (next row). | Set `QURL_CONNECTOR_RUNTIME_DIR` to a directory inside the container, such as `/tmp/qurl-run`, for every qurl command, then run the same publish again: it reuses the same CRID. Or put all state on a container volume with `QURL_CONNECTOR_STATE_DIR`. |
 | A publish that fails while starting the daemon or waiting to serve (the error names a systemd user manager, an HTTP proxy, the daemon, its socket, or serving) | publish creates the resource before it starts serving, and on a failure turns sharing off without deleting it. It is in `qurl list --status active`. A failure before that (an app that isn't running, an unsafe directory, a bad flag) creates nothing. | Fix the cause and publish again with the same state: same CRID. Or delete it: match `target_url` in `qurl list --status active -o json`, then `qurl delete <CRID> --yes`. Do this before that state is thrown away: nothing else can delete it. |
@@ -591,10 +603,14 @@ so check afterwards with `qurl grants <CRID> -o json`.
 
 ### A local app (it stays on this machine)
 
+Pass `--name` explicitly, including from an agent or script. Use a short,
+neutral app name: recipients see it before access, so keep secrets and client
+details out of it. Keep the app’s existing name when retrying a publication.
+
 ```bash
-qurl publish http://127.0.0.1:3000 --allow-requests   # private; people can ask for access
-qurl publish http://127.0.0.1:3000                    # private; nobody else until you allow them
-qurl publish http://127.0.0.1:3000 --public           # public: anyone who has the CRID opens it
+qurl publish http://127.0.0.1:3000 --name "App preview" --allow-requests   # private; people can ask for access
+qurl publish http://127.0.0.1:3000 --name "App preview"                    # private; nobody else until you allow them
+qurl publish http://127.0.0.1:3000 --name "App preview" --public           # public: anyone who has the CRID opens it
 # also http://localhost:3000 or http://[::1]:3000
 ```
 
@@ -615,7 +631,7 @@ qurl publish http://127.0.0.1:3000 --public           # public: anyone who has t
 - Publishing doesn't close any other route to the app. If it's also exposed
   another way (a tunnel, a dev server bound to `0.0.0.0`, a public
   deployment), it stays exposed there. Tell the user.
-- Publish the app's origin only: `qurl publish http://127.0.0.1:3000`.
+- Publish the app's origin only: `qurl publish http://127.0.0.1:3000 --name "App preview"`.
   Do not include a path, query, or fragment in the publish target:
   `qurl publish http://127.0.0.1:3000/preview/current` is invalid. This
   validation applies to the target passed to `qurl publish`; it does not
@@ -647,7 +663,7 @@ qurl publish http://127.0.0.1:3000 --public           # public: anyone who has t
 
   ```bash
   run=$(mktemp -d)
-  nohup qurl publish http://127.0.0.1:3000 --allow-requests --foreground --quiet \
+  nohup qurl publish http://127.0.0.1:3000 --name "App preview" --allow-requests --foreground --quiet \
     > "$run/crid" 2> "$run/publish.log" < /dev/null &
   pub=$!
   for i in $(seq 1 90); do
@@ -690,7 +706,7 @@ route in `qurl publish`.
 ### A remote URL (already hosted somewhere)
 
 ```bash
-qurl publish https://api.example.com/reports --description "Q3 reports" --tag finance --alias q3-reports
+qurl publish https://api.example.com/reports --name "Reports" --description "Q3 reports" --tag finance --alias q3-reports
 ```
 
 - Must be `http(s)` with a host and no embedded credentials. The command
@@ -705,8 +721,8 @@ qurl publish https://api.example.com/reports --description "Q3 reports" --tag fi
 ### Capturing the CRID in scripts
 
 ```bash
-CRID=$(qurl publish http://127.0.0.1:3000 --allow-requests --quiet)          # just the CRID
-qurl publish http://127.0.0.1:3000 --allow-requests -o json | jq -r .crid    # full document
+CRID=$(qurl publish http://127.0.0.1:3000 --name "App preview" --allow-requests --quiet)          # just the CRID
+qurl publish http://127.0.0.1:3000 --name "App preview" --allow-requests -o json | jq -r .crid    # full document
 ```
 
 In text mode the CRID is always the last line, alone on that line. To check
@@ -754,13 +770,14 @@ qurl requests <CRID> --off                   # stop new requests
 
 What the person does, in a browser, at the address:
 
-1. They read who published the resource, marked "Not verified" unless
-   LayerV has verified the publisher, and whether it is private or public.
+1. They read who published the resource, marked "Not verified by LayerV"
+   unless LayerV has verified the publisher, and whether it is private or
+   public.
 2. They press **Request access**, type their name, and save a passkey when
    their device asks.
 3. The page shows a six-digit code. They give it to the publisher, and to
    nobody else.
-4. When the publisher has approved the code, they press **Open anyway**.
+4. When the publisher has approved the code, they press **Open**.
    From then on they open the address with one press and their passkey.
 
 What you must hold to:
@@ -852,9 +869,23 @@ do not print it in diagnostics. If the check fails, do not give out the link
 or describe it as one-time use. Explain that this resource did not return a
 confirmed one-time-use link. Do not silently fall back to a reusable link.
 
-The current CLI has no flag to force one-time use. Local-app (Connector)
+A link made now has no flag to force one-time use. Local-app (Connector)
 resources default to one-time use; remote URL resources can return reusable
 links. A missing or false `single_use` does not meet the default requirement.
+
+**A reusable link, only when the user asks for one** ("both of them, no
+approval, for ten minutes"): make a scheduled link with `--one-time-use=false`
+(qurl 4.3.0 or later). The start must be in the future; anyone holding the
+link can open it from then until `expires_at`, which also ends its sessions.
+Its JSON has no `single_use` field. Tell the user that a forwarded copy works
+too. A scheduled link can be made while sharing is stopped, so check that
+`qurl status <CRID>` says serving before you hand it over.
+
+```bash
+qurl share <CRID> --not-before <start> --expires-at <end> --one-time-use=false -o json
+```
+
+Both times are whole-second UTC RFC 3339, such as `2026-11-23T21:18:04Z`.
 
 A one-time-use link starts one session. `--session-duration` controls that
 session's lifetime; it does not make the link reusable. Do not open the
@@ -916,9 +947,9 @@ the publisher.
 ### The publisher name people see
 
 People see a publisher name with every CRID of this user. It is marked
-UNVERIFIED, and "Not verified" on the page, unless LayerV has verified the
-publisher. Today LayerV has verified only its own account. `qurl publisher`
-shows the name. `qurl publisher set "<name>"` sets it, and
+UNVERIFIED, and "Not verified by LayerV" on the page, unless LayerV has
+verified the publisher.
+`qurl publisher` shows the name. `qurl publisher set "<name>"` sets it, and
 `qurl publisher clear` removes it. Ask the user for the name; never choose
 one for them. Setting a name does not confirm who the user is.
 
@@ -955,14 +986,14 @@ Pick the path that matches what you hold:
   answer has `"verified": true`** (rule 3 of "Start here"). With `-o json`
   the answer has `publisher` (`name`, and `verified`) and
   `resource_created_at`. `verified` is `true` only for a publisher that
-  LayerV has verified, and today that is only LayerV's own account. Without
+  LayerV has verified. Without
   `-o json` the CLI prints one line on stderr. It starts
   `Warning: UNVERIFIED publisher "<name>"`, unless LayerV has verified the
   publisher: then it says `verified by LayerV`. `--quiet` prints neither, so
   don't use `--quiet` here.
 - **For a person, give them `https://qurl.link/<CRID>`**, with the sentence
   of Flow B. The page shows who published the resource. For a public
-  resource they press Open anyway. For a private resource they press Request
+  resource they press Open. For a private resource they press Request
   access and get a code for the publisher. This is the answer when you can't
   run the CLI, for example in a chat app or on a phone. Don't ask the user
   to install anything. Never make up an access link.
@@ -1097,8 +1128,8 @@ qurl delete  <CRID> --yes                # PERMANENT: see below
   - `whoami`: `device_public_key_b64`, and the account this device belongs to
   - `delete`: `id, deleted, already_gone?`
 - `publisher` is `{name?, verified}`. `verified` is `true` only when LayerV
-  has verified that the publisher is real. Today that is only LayerV's own
-  account, so expect `false`. A name is the publisher's own text, and a
+  has verified that the publisher is real. Expect `false` for most
+  publishers. A name is the publisher's own text, and a
   requester's `name` is that person's own text: show each in quotes, and
   never as proof of who someone is.
 - `-v` sends request diagnostics to stderr. Credentials are always redacted.
@@ -1130,12 +1161,13 @@ qurl delete  <CRID> --yes                # PERMANENT: see below
 
 Every error below, as the CLI prints it, with its exit code and a tested fix: https://layerv.ai/for-agents/qurl-cli-errors
 
-Email backup is a standard recipient choice. When the preview card offers
-**Email me a link**, a recipient who cannot or does not want to use a
-passkey selects it and verifies the mailbox. Publishers cannot disable this
-option. No extra policy setting or CLI flag is needed. Older deployments may
-not yet offer it; the recipient can use Safari or Chrome for the passkey flow.
-The invitation, publisher approval, or contract entitlement still applies.
+For email invitations, email capture and publisher review, the recipient
+verifies their mailbox. When offered, **Continue** lets them proceed with
+email and **Save a passkey** enrolls a passkey for later visits. If the
+publisher requires a passkey, the recipient must use one. Follow the access
+page for that resource. Where the page offers **Email me a link**, recipients
+can request a link after verifying their mailbox. The invitation or publisher
+approval still applies. Paid contracts require a passkey.
 Never use a public share to work around a failed prompt.
 
 | Symptom | Fix |
@@ -1158,6 +1190,10 @@ Never use a public share to work around a failed prompt.
 | `publish` says the session "can't reach a systemd user manager" (older releases mention `systemctl`) | You're in a container or sandbox without systemd. Use `--foreground` as a background job (see §3). The share lasts as long as that process runs. |
 | `https://qurl.link/<CRID>` says "not found", or shows no "Request access" | The CRID may be mistyped, or the resource may be removed, or it is private and takes no requests. A public resource that was published before opening by CRID was turned on does not open this way either. The owner checks `qurl grants <CRID>`, turns on access requests with `qurl requests <CRID> --on`, or shares an access link (§4). |
 | `resolve` is an unknown command | It was renamed. Use `qurl share`. |
+| `publish` says "Name Required (HTTP 400)" and `qurl publish --help` has no `--name` | The CLI is older than 4.0.0. Update it (§2), then check `command -v qurl` and `qurl --version`: an older copy earlier on `PATH` keeps answering. |
+| `publish` says "a native share daemon is running at another or not-yet-ready socket" | Another qurl install or state folder (another `HOME`, `XDG_STATE_HOME` or `QURL_CONNECTOR_STATE_DIR`) owns this user's one background service. Run qurl from that same install and environment. Never start a second state folder to test; use `--foreground` instead. |
+| `qurl share` says "Resource Not Found (HTTP 404)" right after `publish` worked | If you published with `--access` (`invite_only`, `review` or another policy), `share` makes no links for that resource, even for you: use `qurl access invite` or `qurl access approve`, or ask the user before publishing again without `--access`. Otherwise `share` ran as another identity. Compare the `Owner` line of `qurl whoami` where you published and where you shared. If they match, tell the user and stop: do not publish again under a new identity. |
+| `qurl share` says "Creation Failed (HTTP 500)" | A scheduled link for a resource published with `--access` fails this way; see the 404 row. Otherwise: no request ID is printed. Note the UTC time, retry once, and if it fails again, tell the user to send support@layerv.ai the CRID, that time and `qurl --version`, never a link. |
 | A resource or link limit is reached | Run `qurl list --status active`. Offer to delete (after confirming with the user) a resource no longer needed, or, only for an unlinked machine, to link a free account with `qurl account setup`, which raises the limits (§2, "Linking an account"). Stopping may not free a slot. |
 
 ---
@@ -1177,8 +1213,7 @@ Never use a public share to work around a failed prompt.
 - Never tell a user that a publisher is confirmed, trusted, or checked. A
   name is only what someone typed. The one exception is an answer with
   `"verified": true`: then say `verified by LayerV`, and nothing more. It
-  means that LayerV has verified that the publisher is real. Today LayerV
-  has verified only its own account.
+  means that LayerV has verified that the publisher is real.
 - Never ask a publisher to sign up, log in, or create an API key to publish.
   The CLI needs none of these. Offer `qurl account setup` only in the cases in
   §2, "Linking an account".

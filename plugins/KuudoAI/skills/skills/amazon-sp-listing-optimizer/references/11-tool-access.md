@@ -35,11 +35,8 @@ schemas; everything else in this file still applies.
 | A+ Content | `aplus_searchContentDocuments`, `aplus_getContentDocument`, `aplus_createContentDocument`, `aplus_updateContentDocument`, `aplus_validateContentDocumentAsinRelations`, `aplus_postContentDocumentAsinRelations`, `aplus_listContentDocumentAsinRelations`, `aplus_postContentDocumentApprovalSubmission`, `aplus_postContentDocumentSuspendSubmission`, `aplus_searchContentPublishRecords` | A+ work. The writes take no `mode`; `aplus_validateContentDocumentAsinRelations` is the dry run. See `05-aplus-content.md` |
 | A+ media | `uploads_createUploadDestinationForResource`, `aplus_createMedia`, `aplus_getMedia`, `aplus_updateMedia` | Uploading A+ images and registering A+ video. All but `aplus_getMedia` are writes. The file POST itself runs outside `execute`. See `14-aplus-document-format.md` |
 
-**Use these, not the legacy duplicates.** A server can also expose older API
-versions under other prefixes (`listings-items-2020-09-01_*`,
-`catalog-items-2020-12-01_*`, `catalog-items-v0_*`), and those have
-different schemas. An unknown name fails with `Unknown tool: <name>`; there
-is no fuzzy matching.
+Use the exact operation names above. An unknown name fails with
+`Unknown tool: <name>`. There is no fuzzy matching.
 
 ## Seller and marketplace
 
@@ -68,18 +65,20 @@ that identity with nothing selected (2026-10-18, even right after
    An account can see many identities, so filter inside the sandbox and
    return only the match. If one seller maps to several identities (one per
    region), ask which marketplace.
-2. **`sellerId` is the merchant ID.** On a merchant-ID identity it's the
-   `label`. A managed-app identity doesn't carry one, and the Sellers API
-   doesn't return it, but Product Pricing does. Call `pricing_getPricing`
-   with `ItemType: "Sku"` and up to 20 of the seller's SKUs (from the user,
-   `fba-inventory_getInventorySummaries`, or `orders_getOrderItems`). Each
+2. **`sellerId` is the merchant ID.** Use `selling_partner_id` only when
+   the provider explicitly maps it to Listings `sellerId` for this seller.
+   A vendor identity does not establish seller scope. On a merchant-ID
+   identity, the merchant ID is the `label`. The managed-app seller
+   sampled on 2026-12-19 had no explicit ID mapping. In that case use
+   Product Pricing. Call `pricing_getPricing`
+   with `ItemType: "Sku"` and up to 20 of the seller's SKUs. Prefer SKUs
+   supplied by the seller or returned by `fba-inventory_getInventorySummaries`.
+   If an order from this seller and marketplace is already available, use
+   its embedded `orderItems[].product.sellerSku`. Each
    SKU with an active offer comes back with `status: "Success"` and the
    merchant ID in `Product.Identifiers.SKUIdentifier.SellerId`; a SKU
-   without one returns `ClientError`. If the Kuudo Amazon Ads MCP is also
-   connected, a seller profile's `accountInfo.id` from `ac_listProfiles` is
-   the same ID when its `accountInfo.name` matches the store, with no SKU
-   needed. It worked as `sellerId` in `listings_searchListingsItems` on
-   2026-11-02.
+   without one returns `ClientError`. Verify that successful rows agree on one
+   nonempty merchant ID. If they conflict, stop and confirm the seller.
 
    ```python
    await call_tool("set_active_identity", {"identity_id": IDENTITY_ID})
@@ -87,22 +86,28 @@ that identity with nothing selected (2026-10-18, even right after
    r = await call_tool("pricing_getPricing", {
        "MarketplaceId": MKT, "ItemType": "Sku", "Skus": SKUS[:20]})
    ids = [p["Product"]["Identifiers"]["SKUIdentifier"].get("SellerId")
-          for p in r.get("payload", []) if p.get("status") == "Success"]
+          for p in r.get("payload", []) if p.get("status") == "Success"
+          and p["Product"]["Identifiers"]["SKUIdentifier"].get("SellerId")]
    return {"seller_ids": sorted(set(ids)), "active_skus": len(ids)}
    ```
 
    On 2026-10-18 the ID it returned worked for `searchListingsItems`,
    `getListingsItem`, `getDefinitionsProductType`, and
-   `getListingsRestrictions`. If no SKU has an active offer, ask the user
+   `getListingsRestrictions`.
+
+   If Pricing yields no ID and Kuudo Ads is connected, use `ac_listProfiles`
+   under the confirmed Ads identity. Only use `accountInfo.id` from a unique
+   seller profile verified for the same store and marketplace. A name match
+   alone is insufficient. This worked as `sellerId` in
+   `listings_searchListingsItems` on 2026-11-02. Stop and ask if sources
+   conflict. If still unresolved, ask the user
    for their merchant token (Seller Central account settings). Never
    substitute an account ID, a store name, an identity `id`, or a guess;
    without `sellerId`, Amazon answers 400 `InvalidInput`.
-3. **Nothing carries to the next `execute`.** On HTTP a selection lasts only
-   for the block that makes it. Call
-   `set_active_identity({"identity_id": …})` at the top of every `execute`
-   block that touches seller data, and always in a write block. The
-   selection tools also answer as direct calls, but a selection made that
-   way doesn't reach a later block.
+3. **Nothing carries to the next HTTP `execute`.** A sole identity is
+   automatic. With several, call `set_active_identity({"identity_id": …})`
+   in every seller-data block, including writes and verification. Follow
+   with the marketplace selection in that same block.
 4. Confirm the marketplace: US `ATVPDKIKX0DER`, UK `A1F83G8C2ARO7P`, DE
    `A1PA6795UKMFR9`, JP `A1VC38T7YXB528`. It must be one the identity
    covers: a managed-app identity lists them in `attributes.marketplaces[]`,
@@ -125,8 +130,10 @@ that identity with nothing selected (2026-10-18, even right after
      `clear_selection` forgets the identity, marketplace, and region
      together.
 
-Don't pass `entityId` or tokens in operation params. Unknown keys are
-accepted silently, so their presence proves nothing.
+Use only declared arguments. Never send credentials in operation params.
+On 2026-12-19, `sellers_getMarketplaceParticipations` rejected unknown
+top-level keys including `entityId`. Check the specific tool's schema and
+verify results before drawing conclusions about nested filters.
 
 A 404 on `getListingsItem` for a SKU the user is sure exists usually means
 the wrong identity is active, or the SKU belongs to another seller on the
@@ -146,14 +153,13 @@ found`).
   the block returns nothing. An earlier build also stopped blocks at 30
   seconds; on 2026-10-18 a 45-call block ran about 75 seconds. Output over
   about **30 KB** is truncated.
-- `import json` (and `re`, `math`, `collections`, `itertools`) explicitly;
-  they aren't preloaded. `time`, `statistics`, `csv`, `io`, `gzip`,
-  `base64`, `functools`, and `urllib` aren't available, and
-  `datetime.now()` fails, so write today's date as a literal. There's no
-  `asyncio.sleep`, network, or file I/O.
-- These fail: `%` formatting, `str.format()`, dict union (`a | b`), and
-  `next()` over a generator expression. Use f-strings, `{**a, **b}` or
-  `d.update(...)`, and a list comprehension with `[0]`.
+- Follow the connected server's `execute` instructions and tool descriptions.
+  In hosted Selling Partner checks on 2026-12-19, `%` formatting,
+  `str.format()`, dictionary union, `datetime.now()` and imports of `time`,
+  `csv`, `base64` and `functools` worked. Imports of `statistics`, `io`,
+  `gzip` and `urllib` failed, as did `next()` on a generator expression.
+  Use a loop for the first match. Resolve business dates in the marketplace's
+  time zone. Keep file access, downloads and waits on the client.
 - Errors arrive as plain strings such as `Invalid params: Error calling tool
   'X': HTTP error 400: …`. Catch them and return Amazon's `errors[]`
   verbatim.
@@ -166,6 +172,7 @@ same block as reads the user hasn't seen.
 
 ```python
 await call_tool("set_active_identity", {"identity_id": IDENTITY_ID})
+await call_tool("set_active_marketplace", {"marketplace_id": MKT})
 r = await call_tool("listings_patchListingsItem", {
     "sellerId": MERCHANT_ID, "sku": SKU, "marketplaceIds": [MKT],
     "productType": PRODUCT_TYPE, "patches": PATCHES,
@@ -174,6 +181,7 @@ r = await call_tool("listings_patchListingsItem", {
 return {"status": r.get("status"), "issues": r.get("issues", [])}
 ```
 
-The live write is the same call without `mode`, in its own block. Hosts that
+After confirmation, restore the same identity and marketplace in a new
+block and repeat the approved call without `mode`. Hosts that
 use `confirm=false` / `confirm=true` and an idempotency key instead of
 `mode` follow the same preview, confirm, and submit rule.

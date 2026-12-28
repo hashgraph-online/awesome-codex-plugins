@@ -86,10 +86,12 @@ unavailable, skip the code-drift check and run cascade and temporal only.
    | `unresolved_path` | `ok` for a `plan`, `rfc`, `idea`, or `prd` naming a file to create, a line that says it is historical, or another repository's path; a moved path (`moved to`) is `spec-wrong` with the new path; `glob-matches-nothing` is `spec-wrong` with a glob that matches; otherwise `spec-wrong` |
    | `missing_identifier`, `missing_string` | `spec-wrong` when the line claims this project has, calls, or shows the thing — a platform or third-party API the project MUST call and never calls included; `ok` when it names a rejected alternative, sample data, or an API the line only compares against. With `historical: true` the line narrates a removal: a cut candidate, not drift |
    | `draft_cited_by_code` | a shipped-draft candidate; check 6 judges these documents first |
-   | `duplicate_text` | read both lines: values that disagree are a cross-document conflict, `spec-wrong` on the side the code contradicts; the same statement twice is a cut candidate in the document that does not own it |
+   | `duplicate_text` | read both lines: values that disagree are a cross-document conflict, `spec-wrong` on the side the code contradicts; the same statement twice is a cut candidate in the document that does not own it. When the finding supplies `owner`, read that document and its counterpart before proposing which copy to cut. |
    | `restated_code` | a cut candidate |
    | `dangling_code_citation`, `line_anchor` | observations |
    | `machine_path` | `spec-wrong` with a project-relative path or a visible placeholder; `ok` for a route or a path that is the same on every machine |
+   | `oversize` | a split candidate: the body passes its type's write size cap; propose moving a sub-surface or closed items into a document of their own, never cutting a live clause to fit |
+   | `journal` | a cut candidate per check 5: dated revision paragraphs are history; the Journal fix form batches them |
    | `finished_plan` | `shipped` per check 7: every task carries its proof and the plan is still `draft`; the closeout track removes the plan |
 
    6. Report every finding on an `accepted` document that is not
@@ -107,17 +109,9 @@ unavailable, skip the code-drift check and run cascade and temporal only.
    constraint no test or linter enforces, production knowledge, a contract
    clause no test covers, or a graded obligation a `rule` or `spec` states.
    Cut only the code-says part, never the whole document for one line.
-6. **Shipped draft.** For each `draft` `adr`, `spec`, `rule`, `doc`, or
-   `guide` in scope that the current branch did not create or change, verify
-   its sampled claims (Deep check 1 selection). Flag it `spec-wrong` when at
-   least one claim verified, none failed, no other check flagged the
-   document, and nothing supersedes it — no `supersedes` edge targets it and
-   its body does not say it is superseded, even in part. A `plan` belongs to the closeout track; an `idea`, `prd`, or
-   `rfc` records intent, not shipped state. A draft the branch created or
-   changed is not a finding: the closeout track offers its acceptance, and
-   the `review` skill names `/archcore:review close out <feature>` when no `plan`
-   matched. Age alone never flags it. A draft that carries an
-   `archcore:track` state block is unfinished work, never a shipped draft.
+6. **Shipped draft.** For each `draft` `adr`, `spec`, `rule`, `doc`, or `guide` in scope that the current branch did not create or change, verify its sampled claims (Deep check 1 selection). Judge every `draft_cited_by_code` document first, and put its promotion line first in the batch; the code citation ranks it but verifies no claim.
+   Flag it `spec-wrong` when at least one claim verified, none failed, no other check flagged the document, and nothing supersedes it — no `supersedes` edge targets it and its body does not say it is superseded, even in part. A `plan` belongs to the closeout track; an `idea`, `prd`, or `rfc` records intent, not shipped state.
+   A draft the branch created or changed is not a finding: the closeout track offers its acceptance, and the `review` skill names `/archcore:review close out <feature>` when no `plan` matched. Age alone never flags it. A draft that carries an `archcore:track` state block is unfinished work, never a shipped draft.
 7. **Hung plans.** A `plan` is a work order, not canon, and the closeout
    track removes only a plan the branch matched. For every other `plan` in
    scope, read it, take its last change from `git log -1 --format=%aI`, and
@@ -132,6 +126,7 @@ unavailable, skip the code-drift check and run cascade and temporal only.
    A plan with open tasks and recent activity on its paths, or one carrying
    an `archcore:track` state block, is `ok`. `git log` on the plan file only
    — never read every document to find plans.
+8. **Migration candidates.** List the documents in scope that the migration fix forms cover: a `spec` without `surface` when the version gate in `skills/_shared/spec-contract.md` returns `yes`, a document of a legacy type (`mrd`, `brd`, `urd`, `brs`, `strs`, `syrs`, `srs`), and an `idea` with no relation whose last change (`git log -1 --format=%aI`) is more than 60 days ago [assumption]. Each candidate is a migration line, not a drift finding; it carries no verdict. A migration line alone opens `actualize.fix`.
 
 **Deep checks.** WHEN the request asks for a full documentation audit ("audit
 all docs", "full audit", "deep review"), also run these, within one budget:
@@ -174,6 +169,8 @@ rest in proportion to the document count of each type.
 4. **Relation candidates.** Apply the body signals and the dense-`related`
    shape from `skills/_shared/relation-authoring.md`. Each candidate is an
    observation with its outcome.
+5. **Instruction-file drift.** Read the agent instruction files at the project root (`CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, `.github/copilot-instructions.md`, `.cursor/rules/`), each counted as one document of the budget. Skip the text between the `archcore:start` and `archcore:end` markers. Compare each remaining instruction with the `accepted` `rule`, `adr`, and `spec` documents on its subject.
+   Report each instruction that contradicts one, or restates one, with the file, the line, and the document. Each is an observation, report-only: the review never edits an instruction file, because only `import.retire` edits one (`skills/_shared/tracks/import.md`).
 
 WHEN the budget or the agent's turn limit stops a check, report how much of
 the scope it covered and stop; never extrapolate the rest.
@@ -183,10 +180,9 @@ check 1, and Deep check 2 — with
 exactly one verdict, `spec-wrong`, `code-wrong`, or `ok`, per the
 definitions in `skills/_shared/verdict-contract.md`. Track mapping: cascade
 and temporal findings that need a document change land on `spec-wrong`.
-[assumption] The source protocol scored severity (critical / cascade /
-temporal), not direction; the direction split is this track's mapping.
+[assumption] The source protocol scored severity (critical / cascade / temporal), not direction; the direction split is this track's mapping.
 Observations — line anchors, dangling code citations, the sampled claim
-counts, type fitness, and relation candidates — carry no verdict and do not
+counts, type fitness, relation candidates, and instruction-file drift — carry no verdict and do not
 enter the fix budget. A cut candidate that passes the cut test is a `cut`
 line in the fix batch. A relation candidate with the outcome `add` is an `add`
 line in the fix batch, whatever the verdict of its finding. Two conditions
@@ -220,14 +216,14 @@ draft. The forms per finding:
   resolve it instead of a status change; offer the removal of a long-stale
   draft as a line of the batch, and call `remove_document` after the batch
   confirmation.
-  [assumption] Removal derives from the source report's "consider accepting
-  or removing" guidance for long-stale drafts; the source fix flow itself
-  used only `update_document`.
+  [assumption] Removal derives from the source report's "consider accepting or removing" guidance for long-stale drafts; the source fix flow itself used only `update_document`.
 - Mechanical facts, `spec-wrong`: propose the new path or name when the check
   or one search finds it; otherwise propose rewriting the claim against the
   code that replaced it, or removing it.
 - Cut: remove the code-says part and keep the rest; replace a removed list
   with one `@path` when the reader needs the location.
+- Journal, cut candidate: run `"${CLAUDE_SKILL_DIR:-<absolute dir of the executing SKILL.md>}/../../bin/cli-gte" 0.16.1` once. IF it returns `no` or `__NO_CLI__`, THEN offer no journal line. IF it returns `yes`, THEN offer one strikable line per `journal` finding in the same batch: the document, `line`, the paragraph's first words, recommended answer "cut".
+  Before the line, read every dated paragraph the finding counts. IF a paragraph still states a current decision, requirement, or status provenance, THEN keep it or rewrite it as current prose without the date, and name that rewrite in the line. Cut only the paragraphs that hold obsolete history. IF no obsolete paragraph remains, THEN offer no cut line for that finding. Before asking, name the commit that still carries each document, or name an uncommitted document as unrecoverable.
 - Shipped draft, `spec-wrong`: propose `accepted`; apply it only after the
   user accepts that document by name.
 - Hung plans, `spec-wrong`: one line per plan in the same batch (filename,
@@ -237,6 +233,8 @@ draft. The forms per finding:
   asking. Residue a `shipped` plan still carries — an open decision, a
   repeated procedure — goes in its line as a note; the batch creates no
   document.
+- Spec without `surface` in scope: one line per spec in the same batch with the value that "Surface profiles" in `skills/_shared/spec-contract.md` selects, recommended answer "apply"; call `update_document` with `surface` only when its version gate returns `yes`.
+- Legacy-type document of check 8 in scope: one line per document in the same batch that proposes moving its content into a `prd` section or a `spec`, recommended answer "keep". `idea` of check 8 in scope: one line per idea in the same batch with three choices — "develop into a `prd` through `/archcore:plan <idea title>`", "reject" (status `rejected`), or "keep" — recommended answer "keep".
 - Cross-document conflict and failed claim, `spec-wrong`: propose the edit
   that matches the code.
 - `add` line: call `add_relation` for each `add` line the user keeps.
@@ -280,18 +278,18 @@ draft. The forms per finding:
   - blocking: every drift finding carries exactly one verdict: `spec-wrong`, `code-wrong`, or `ok`; observations carry none.
   - blocking: every `spec-wrong` and `code-wrong` finding cites its evidence — changed files, modification dates, or content markers.
   - advisory: the report groups findings by verdict and ends with a one-line count summary.
-- Next: `actualize.fix` when at least one finding is `spec-wrong` or `code-wrong`, or the fix batch holds a `cut` or `add` line; otherwise exit with "All documents appear current. No staleness detected."
+- Next: `actualize.fix` when at least one finding is `spec-wrong` or `code-wrong`, or the fix batch holds a `cut`, `add`, or migration line (check 8); otherwise exit with "All documents appear current. No staleness detected."
 
 ### gate: actualize.fix
 
-- Purpose: Apply the user-confirmed fix batch — `spec-wrong` fixes, cuts, `add` lines, hung-plan removals; report `code-wrong` findings without touching code.
+- Purpose: Apply the user-confirmed fix batch — `spec-wrong` fixes, cuts, `add` lines, hung-plan removals, migration lines; report `code-wrong` findings without touching code.
 - Entry conditions:
-  - skip_when: no finding is labeled `spec-wrong`, no cut passed the cut test, and no relation candidate became an `add` line — report the `code-wrong` and `ok` findings and exit the track.
+  - skip_when: no finding is labeled `spec-wrong`, no cut passed the cut test, no relation candidate became an `add` line, and check 8 listed no migration line — report the `code-wrong` and `ok` findings and exit the track.
   - `actualize.verdict` passed its blocking exit checks.
 - Elicitation knobs:
-  - trigger: a `spec-wrong` finding, a cut, or an `add` line awaits the batch confirmation.
+  - trigger: a `spec-wrong` finding, a cut, an `add` line, or a migration line awaits the batch confirmation.
   - taxonomy: Terminology & Consistency, Misc / Placeholders from `skills/_shared/coverage-taxonomy.md`. [assumption]
-  - budget: 1 — the whole fix batch, hung plans, cuts, and `add` lines included, is one confirmation; a fix the user strikes is declined, not asked again.
+  - budget: 1 — the whole fix batch, hung plans, cuts, `add` lines, and migration lines included, is one confirmation; a fix the user strikes is declined, not asked again.
 - Produces: none — the gate updates existing documents via `update_document` and adds relations via `add_relation`; it creates no document.
 - Exit checks:
   - blocking: every `update_document`, `remove_document`, and `add_relation` call followed the batch confirmation and applies a line the user did not strike.

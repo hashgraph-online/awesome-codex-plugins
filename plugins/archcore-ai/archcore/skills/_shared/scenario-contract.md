@@ -32,7 +32,7 @@ scenario step. Between the pair: a covering `spec` exists → `scenario`; none e
 - The intended path before any `spec` covers the interaction → `journey`
 - A wanted outcome or a metric → `prd`
 - A delivery task → `plan`
-- A stakeholder need on the Sources or ISO tracks → `urd` User Journeys, `strs` Operational Scenarios
+- A stakeholder need → `prd` Stakeholders or Operational Concept
 - An executable feature file → the test tree (`features/*.feature`), cited by `@path`, never copied into `.archcore/`
 
 ## Mandatory sections
@@ -86,7 +86,7 @@ evidence supports:
 1. Reference, do not reproduce — an `Anchors:` line cites files; an utterance,
    payload, or screen longer than one example row cites its fixture by `@path`.
 2. Route foreign content to its owner — a rule to the `spec`, a wanted outcome to the
-   `prd`, a delivery task to the `plan`, a stakeholder need to the `urd`.
+   `prd`, a delivery task to the `plan`, a stakeholder need to the `prd`.
 3. Split by the **actor**: Flows is already sectioned per actor, so the document
    becomes one scenario per actor (`filename=<subject-slug>-<actor-slug>`), each with
    its own Subject, and each still `depends_on` every `spec` it illustrates.

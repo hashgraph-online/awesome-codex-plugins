@@ -54,6 +54,8 @@ Direct arguments are visible to process inspection and may be recorded by launch
 
 ## Show and execute
 
+Notes are optional notices for the user as the selected action starts executing. Selection and input preparation are already complete at this point. They are useful only when the user needs extra information then that the prompt and Codex's execution do not already cover. They never guide Codex's selection or execution. When authoring actions, normally use empty notes; put selection advice in the gloss, input guidance in prompt-variable descriptions, and execution instructions in the prompt.
+
 Immediately before execution, show nonempty notes verbatim under `NOTES TO USER:`, then show `PERFORM: ACTION[LANGUAGE]` with the exact canonical selector being executed. Show `PROMPT:` followed by the exact final prompt as a Markdown blockquote immediately before starting work: prefix every nonempty prompt line with `> ` and every blank prompt line with `>`. Keep a blank line between each labeled section. The labels, selector line, and quote markers are display-only and never enter the prompt or Goal objective.
 
 For `goal`, create the goal with the exact final prompt as its sole objective, then execute it. If goal creation is unavailable, do not run outside Goal mode; show the relevant notes, explain the limitation, and provide `/goal ` followed by the exact prompt for manual submission.

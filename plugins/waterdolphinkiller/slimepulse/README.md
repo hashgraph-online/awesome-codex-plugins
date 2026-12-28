@@ -19,6 +19,8 @@ Your agent just announced *"All 48 tests pass! Everything is verified."*—right
 [![Listed in Awesome MCP Servers](https://sagargupta.online/awesome-mcp-servers/badge.svg)](https://github.com/Sagargupta16/awesome-mcp-servers)
 &nbsp;
 [![TensorBlock Awesome MCP Servers](https://img.shields.io/badge/Listed%20in-TensorBlock%20Awesome%20MCP%20Servers-10B981?style=flat-square&logo=github)](https://github.com/TensorBlock/awesome-mcp-servers)
+&nbsp;
+[![HOL Guard](https://img.shields.io/endpoint?url=https%3A%2F%2Fhol.org%2Fapi%2Fregistry%2Fbadges%2Fplugin%3Fslug%3Dwaterdolphinkiller%252Fslimepulse%26metric%3Drelease)](https://hol.org/registry/plugins/waterdolphinkiller%2Fslimepulse?utm_source=hol_marketplace&utm_medium=plugins_badge&utm_campaign=plugins&utm_content=waterdolphinkiller%2Fslimepulse)
 
 </div>
 
@@ -110,9 +112,9 @@ Open **Tray icon → Connect Agents...** (or right-click the slime → `🔌 Con
 | **Claude Code** | Live reactions, **4-Color Truth Core**, token spend (`~/.claude/projects`), **Cost Circuit-Breaker**, **In-Edit Secret & Vibe Firewall**, **`rm -rf` / `curl\|sh` Guard**, **14-Check Lie Detector** (Show or Block) | Reactions & tokens: zero deps · Guard & Lie Detector: Node.js 18+ |
 | **OpenAI Codex CLI** | Auto-watched token logs (`~/.codex/sessions`), **Truth Core**, plus 1-click **Guard**, **In-Edit Firewall**, **14-Check Lie Detector**, and Colony collision alerts | Logs: zero deps · Hooks: Node.js 18+ (approve with `/hooks`) |
 | **OpenCode** | Auto-watched token logs (`~/.local/share/opencode`) & Truth Core tracking | Zero deps |
-| **Cursor, Windsurf, Antigravity, Cline, Gemini CLI** | Bundled **5-tool stdio MCP server** (`slimepulse_record_evidence`, `slimepulse_verify_claim`, state, notify, usage) + Gemini `BeforeTool` Guard & events | Node.js 18+ |
+| **Cursor, Windsurf, Antigravity, Cline, Gemini CLI** | Bundled **5-tool stdio MCP server** (`slimepulse_record_evidence`, `slimepulse_verify_claim`, state, notify, usage) + [`skills/slimepulse/SKILL.md`](./skills/slimepulse/SKILL.md) + Gemini `BeforeTool` Guard & events | Node.js 18+ |
 
-> Power users can also run zero-clone CLI commands (`npx github:waterdolphinkiller/slimepulse audit | pr-receipt | install | doctor`) or clone the repo for `npm run sessions` and `npm run lazy-report` (see [FAQ](#faq)).
+> Power users can also install the Agent Skill (`npx skills add waterdolphinkiller/slimepulse`), run zero-clone CLI commands (`npx github:waterdolphinkiller/slimepulse audit | pr-receipt | install | doctor`), or clone the repo for `npm run sessions` and `npm run lazy-report` (see [FAQ](#faq)).
 
 ## 🫧 The story: 2:14 a.m. in four terminals
 

@@ -70,7 +70,7 @@ The user's own topic, or one from:
 - `publish_article` queues the article for the connected site, now or at
   `publish_at`. It needs two things, both from the user:
   1. They turned on "Let my AI assistant publish" for that site in Seonix
-     (Integrations page; off by default). Until then the tool answers
+     (AI agents & MCP page; off by default). Until then the tool answers
      `owner_setting_required` with the link: tell the user where to turn it
      on and stop. No tool can turn it on, and nothing was published.
   2. For each article, tell the user which article goes to which site and

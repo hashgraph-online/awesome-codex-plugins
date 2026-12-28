@@ -117,8 +117,9 @@ differently.
 |---|---|---|
 | Agent Skills spec | `description` 1-1024 characters | Not defined; the field is validated, not trimmed |
 | Codex | Initial list at 2% of the context window, or 8,000 characters when the window is unknown; `skills.max_context_tokens` raises it to at most 10,000 tokens | Descriptions are **shortened first**; for large skill sets some skills may then be **omitted from the initial list entirely**, with a warning |
-| Claude Code | 1% of the context window, with each entry's `description` + `when_to_use` truncated at **1,536 characters** | Descriptions are dropped starting with the **least-invoked** skills; every name survives |
-| Claude API | At most 20 skills per request | Consolidate skills or route requests to different skill sets |
+| Claude Code | 1% of the context window, with each entry's `description` + `when_to_use` truncated at **1,536 characters** | Descriptions are dropped starting with the **least-invoked** skills; every name survives. `skillOverrides` (`on`, `name-only`, `user-invocable-only`, `off`) controls visibility per skill without editing frontmatter |
+| Claude Skills API (GA) | At most 20 skills per request; 30 MB uncompressed upload limit (no beta header required) | Consolidate skills or route requests to different skill sets |
+| This repository (harness gate) | `MAX_DESC_CHARS=850` in `scripts/check-skill-harness.sh` (`skills/*/SKILL.{md,ko.md}`) | Harness validation fails until `description` is tightened to 850 characters or fewer |
 
 Consequences:
 
@@ -188,7 +189,7 @@ Examples:
 
 ## Sources
 
-> Checked 2026-11-03.
+> Checked 2026-12-10.
 
 | Claim | Source |
 |---|---|
@@ -196,10 +197,12 @@ Examples:
 | Trigger rate as the metric, 3 runs, the 0.5 default threshold, the train/validation split, "the best may not be the last", the 1024-character re-check, the structural-change fallback behind `SK-O-1` to `SK-O-4`, the ~20-query / five-iteration / 5-10 fresh-query bounds, and near-misses as the most valuable negatives | <https://agentskills.io/skill-creation/optimizing-descriptions> |
 | The 1024-character `description` limit, and `name` matching the parent directory | <https://agentskills.io/specification> |
 | The Codex 2% / 8,000-character listing budget, `skills.max_context_tokens` up to 10,000 tokens, shorten-then-omit, the omission warning, and `allow_implicit_invocation` | <https://learn.chatgpt.com/docs/build-skills> |
-| The Claude Code 1% listing budget, the 1,536-character per-entry cut, least-invoked-first dropping, and `disable-model-invocation` | <https://code.claude.com/docs/en/skills> |
+| The Claude Code 1% listing budget, the 1,536-character per-entry cut, least-invoked-first description dropping, `skillOverrides`, and `disable-model-invocation` | <https://code.claude.com/docs/en/skills> |
 | Coexistence as an evaluation dimension, the trigger-stealing failure, and the 20-skills-per-request API limit | <https://platform.claude.com/docs/en/agents-and-tools/agent-skills/enterprise> |
+| Skills API GA status (no beta header), 20-skills-per-request limit, and 30 MB uncompressed upload limit | <https://platform.claude.com/docs/en/build-with-claude/skills-guide> |
+| Repository harness gate `MAX_DESC_CHARS=850` on `skills/*/SKILL.{md,ko.md}` | `scripts/check-skill-harness.sh` |
 | The `stochastic-model` measurement contract for a measured rate | `instructions/autoresearch/references/config-and-metrics.md` §2 |
-| Repository measurement, 2026-11-09: 26 skills whose `description` fields total 15,932 characters (over the 8,000-character fallback); `refactor` appears in 4 descriptions and `create` in 3 | this repository |
+| Repository measurement, 2026-12-10: 41 skills whose `description` fields total 23,643 characters (over the 8,000-character fallback); `refactor` appears in 5 descriptions and `create` in 6 | this repository |
 
 ### Evidence grade
 

@@ -1,12 +1,36 @@
 #!/usr/bin/env bash
-# 收尾：暗角 → 提黑 → 颗粒 22 → grain 编码，出桌面母版和手机版（<30 MB）。2026-11-07《The New Phone》实测通过 premium_check。
-# usage: finish.sh <输入：视频或 frames/%04d.png> <音频> <输出前缀> [fps=30]
+# finish.sh <video or frames/%04d.png> <audio> <output prefix> [sequence fps]
+# Keep the full picture. Fit the phone copy to PHONE_MB decimal MB, including sound.
 set -euo pipefail
+if [ "$#" -lt 3 ]; then echo "usage: finish.sh <input> <audio> <prefix> [fps]" >&2; exit 2; fi
 IN="$1"; AUD="$2"; OUT="$3"; FPS="${4:-30}"
-FF="${FF:-ffmpeg}"
+FF="${FF:-ffmpeg}"; PROBE="${FFPROBE:-ffprobe}"; MB="${PHONE_MB:-30}"
+mkdir -p "$(dirname "$OUT")"
+TMP="$(mktemp -d "${OUT}.tmp.XXXXXX")"
+trap 'rm -rf "$TMP"' EXIT
 VF="format=gbrp,vignette=PI/6,lutrgb=r=val*0.96+9:g=val*0.96+8:b=val*0.96+10,format=yuv420p,noise=alls=22:allf=t+u"
 case "$IN" in *%*) SRC=(-framerate "$FPS" -i "$IN");; *) SRC=(-i "$IN");; esac
-"$FF" -y "${SRC[@]}" -i "$AUD" -map 0:v -map 1:a -vf "$VF" -c:v libx264 -crf 14 -tune grain -preset slow -profile:v high -pix_fmt yuv420p -c:a aac -b:a 256k -shortest -movflags +faststart "${OUT}-master.mp4"
-"$FF" -y -i "${OUT}-master.mp4" -c:v libx264 -b:v 13M -maxrate 15M -bufsize 26M -tune grain -preset slow -pix_fmt yuv420p -c:a copy -movflags +faststart "${OUT}-phone.mp4"
-ls -lh "${OUT}-master.mp4" "${OUT}-phone.mp4"
-echo "下一步：python3 $(cd "$(dirname "$0")/../core/scripts" && pwd)/premium_check.py ${OUT}-master.mp4"
+duration() {
+  "$PROBE" -v error -select_streams "$1" -show_entries stream=duration -of default=nw=1:nk=1 "$2"
+}
+"$FF" -nostdin -v error "${SRC[@]}" -i "$AUD" -map 0:v:0 -map 1:a:0 -vf "$VF" \
+  -c:v libx264 -crf 14 -tune grain -preset slow -profile:v high -pix_fmt yuv420p \
+  -c:a aac -b:a 256k -af apad -shortest -movflags +faststart "$TMP/master.mp4"
+D="$(duration v:0 "$TMP/master.mp4")"
+A="$(duration a:0 "$AUD")"
+awk -v d="$D" -v a="$A" 'BEGIN {if(d+0<=0)exit 1; if(a+0>0 && a<d-0.05)print "WARNING: short soundtrack padded with silence. Review the ending."}' >&2
+LIMIT="$(awk -v cap="$MB" 'BEGIN {if(cap+0<=0)exit 1; printf "%.0f", cap*1000000}')"
+RATE="$(awk -v d="$D" -v n="$LIMIT" 'BEGIN {r=int(n*8*0.94/1000/d-128); print (r>13000?13000:r)}')"
+for attempt in 1 2 3; do
+  if [ "$RATE" -lt 100 ];then echo "Phone size budget too small. Increase PHONE_MB." >&2; exit 1;fi
+  "$FF" -nostdin -v error -y -i "$TMP/master.mp4" -map 0:v:0 -map 0:a:0 \
+    -vf "scale='min(iw,1080)':'min(ih,1920)':force_original_aspect_ratio=decrease:force_divisible_by=2" \
+    -c:v libx264 -b:v "${RATE}k" -maxrate "${RATE}k" -bufsize "$((2*RATE))k" -tune grain \
+    -preset medium -pix_fmt yuv420p -c:a aac -b:a 128k -movflags +faststart "$TMP/phone.mp4"
+  SIZE="$(wc -c < "$TMP/phone.mp4")"
+  if [ "$SIZE" -lt "$LIMIT" ];then break;fi
+  RATE=$((RATE*LIMIT/SIZE*9/10))
+done
+if [ "$SIZE" -ge "$LIMIT" ];then echo "Phone size exceeds budget" >&2;exit 1;fi
+for kind in master phone;do mv "$TMP/$kind.mp4" "$OUT-$kind.mp4";done
+ls -lh "$OUT-master.mp4" "$OUT-phone.mp4"

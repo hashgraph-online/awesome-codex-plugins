@@ -173,7 +173,7 @@ The recommended self-hosted path is covered in [Install Step 1](#step-1-install-
 
 ### Community SaaS — for early exploration only
 
-With neither `AXONFLOW_ENDPOINT` nor `AXONFLOW_AUTH` configured, the plugin targets `try.getaxonflow.com`. An unlinked first run blocks governed tools and points you to verified Hosted signup. It does not call anonymous `/api/v1/register`.
+With neither `AXONFLOW_ENDPOINT` nor `AXONFLOW_AUTH` configured, the plugin targets `try.getaxonflow.com`. An unlinked first run does not block: governance is off, each tool call runs with a warning that names Hosted signup and the link command, and is logged locally (see [When governance is degraded](#when-governance-is-degraded-not-linked-or-over-a-hosted-limit)). It does not call anonymous `/api/v1/register`.
 
 To link this installation:
 
@@ -218,7 +218,7 @@ This is a **three-step** install: stand up the AxonFlow platform, add the plugin
 ### Prerequisites
 
 - [OpenAI Codex CLI](https://developers.openai.com/codex/cli)
-- `jq` and `curl` on `PATH`
+- `jq` and `curl` on `PATH`. Without them a self-hosted setup is not governed: each shell command gets only the local safety floor (below), and Codex shows a warning once per session. Hosted blocks until both are installed.
 
 ### Step 1: install the AxonFlow platform
 
@@ -242,11 +242,11 @@ Follow the [Getting Started](https://docs.getaxonflow.com/docs/getting-started/)
 
 #### Marketplace release archive
 
-After downloading the versioned `axonflow-codex-plugin-1.11.0.tar.gz` release asset, extract it to an empty directory and register that directory with Codex:
+After downloading the versioned `axonflow-codex-plugin-1.12.1.tar.gz` release asset, extract it to an empty directory and register that directory with Codex:
 
 ```bash
 mkdir axonflow-codex-marketplace
-tar -xzf axonflow-codex-plugin-1.11.0.tar.gz -C axonflow-codex-marketplace
+tar -xzf axonflow-codex-plugin-1.12.1.tar.gz -C axonflow-codex-marketplace
 codex plugin marketplace add "$PWD/axonflow-codex-marketplace"
 codex plugin list --marketplace axonflow
 codex plugin add axonflow@axonflow
@@ -254,7 +254,7 @@ codex plugin add axonflow@axonflow
 
 The archive contains `.agents/plugins/marketplace.json` and the installable plugin under `plugins/axonflow`. The `codex plugin` commands discover and install that exact layout. The repository's `.codex-plugin/marketplace.json` remains a metadata source for the archive builder; adding the source checkout directly as a marketplace is not the release install path.
 
-For a local archive, run `python3 scripts/package-marketplace.py /tmp/axonflow-codex-plugin-1.11.0-install.tar.gz` and `bash tests/test-marketplace-install.sh /tmp/axonflow-codex-plugin-1.11.0-install.tar.gz` before distributing it.
+For a local archive, run `python3 scripts/package-marketplace.py /tmp/axonflow-codex-plugin-1.12.1-install.tar.gz` and `bash tests/test-marketplace-install.sh /tmp/axonflow-codex-plugin-1.12.1-install.tar.gz` before distributing it.
 
 #### 2.1 Clone the plugin
 
@@ -356,6 +356,8 @@ export AXONFLOW_USER_TOKEN=<token minted by your org admin>
 - AxonFlow auth/config error → fail-closed (exit 2), tool call blocked until config is fixed
 - Per-user token rejected by the platform (HTTP 401) → fail-closed (exit 2) while the token is configured — see below
 - PostToolUse failures → never block (audit and PII scan are best-effort)
+- Hosted, not linked, over a request limit (any 429 or limit envelope), or no active plan (402) → the call runs degraded, warned and logged locally (see [When governance is degraded](#when-governance-is-degraded-not-linked-or-over-a-hosted-limit)). A self-hosted endpoint's limits still block.
+- Every remaining block names the command that turns AxonFlow off, for you to run in your own terminal.
 
 ### Per-user authorization token (`AXONFLOW_USER_TOKEN`)
 
@@ -417,10 +419,18 @@ is all the plugin needs.
 
 ## Hosted plans
 
-On Community SaaS the plugin runs on the plan of the Hosted account it is linked to:
+On Community SaaS the plugin runs on the plan of the Hosted account it is linked to. Hosted has four plans. All are billed monthly, and the paid plans carry a 14-day refund. Plans and prices: [getaxonflow.com/saas-pricing](https://getaxonflow.com/saas-pricing/).
 
-- **Free** — the default after Hosted signup, with Free-tier limits on governed events, custom policies, and HITL approvals.
-- **Hosted Starter** — the paid Hosted plan, a monthly subscription you buy in the AxonFlow customer portal after [Hosted signup](https://portal.try.getaxonflow.com/hosted/start). It applies to the linked account, so there is nothing to install in the plugin. See [getaxonflow.com/pricing](https://getaxonflow.com/pricing/) for what each plan includes.
+| Plan | Price | Governed events | Requests per minute | Seats | Audit retention | Cases |
+|---|---|---|---|---|---|---|
+| Free | $0 | 1,000 per UTC day | 25 | 1 | 3 days | none |
+| Hosted Starter | $9.99/month | 100,000 per month | 120 | 2 | 30 days | 100 per month |
+| Hosted Team | $99.99/month | 1,500,000 per month | 750 | 5 | 90 days | 2,000 per month |
+| Hosted Scale | $499.99/month | 10,000,000 per month | 5,000 | 25 | 365 days | 20,000 per month |
+
+Free is the default after [Hosted signup](https://portal.try.getaxonflow.com/hosted/start). A paid plan is a monthly subscription you buy in the AxonFlow customer portal. It applies to the linked account, so there is nothing to install in the plugin.
+
+At a governed-event or request limit, AxonFlow stops governing that tenant until the period resets (the UTC month for a paid plan, the UTC day for Free) or until an upgrade. The plugin keeps running your tool calls with a warning that names your plan, and its local seatbelt still applies (see [When governance is degraded](#when-governance-is-degraded-not-linked-or-over-a-hosted-limit)). Work AxonFlow runs itself, such as a proxied model call, waits for the reset.
 
 The plugin no longer sends a licence token. If an older install still exports `AXONFLOW_LICENSE_TOKEN` or has a `license_token` line in `~/.codex/axonflow.toml`, the plugin ignores it and you can remove it. Re-run `bash scripts/install-mcp-with-headers.sh` once after upgrading so the `X-License-Token` mapping an older version wrote is removed from `~/.codex/config.toml`.
 
@@ -529,22 +539,66 @@ Beyond the hook surface, the agent's MCP server exposes **15 tools** Codex can c
 | `axonflow_create_tenant_policy` | Visible + Free-tier active-policy limit | Higher active-policy limit |
 | `axonflow_get_cost_estimate` | Filtered out of `tools/list` — a Hosted Starter feature | Visible + callable |
 
-These tool results come from the AxonFlow server the plugin is connected to: Codex calls the server's MCP endpoint directly, and the plugin's hooks never see the results. So when a Free-tier cap is hit on one of these tools, Codex shows the limit envelope as the server returns it. The plugin's bundled skills tell the agent to state the limit facts (which limit, its numbers, when it resets), point at [getaxonflow.com/pricing](https://getaxonflow.com/pricing/), and never relay the server's wording or links. The hook-side prompt is described in [Free-tier limits and upgrade prompts](#free-tier-limits-and-upgrade-prompts) below.
+These tool results come from the AxonFlow server the plugin is connected to: Codex calls the server's MCP endpoint directly, and the plugin's hooks never see the results. So when a plan limit is hit on one of these tools, Codex shows the limit envelope as the server returns it. The plugin's bundled skills tell the agent to state the limit facts (which limit, its numbers, when it resets), point at [getaxonflow.com/pricing](https://getaxonflow.com/pricing/), and never relay the server's wording or links. The hook-side prompt is described in [Limits and upgrade prompts](#limits-and-upgrade-prompts) below.
 
 See [Session Overrides](https://docs.getaxonflow.com/docs/governance/overrides/).
 
 ---
 
-## Free-tier limits and upgrade prompts
+## Limits and upgrade prompts
 
-When the plugin's hooks hit a Free-tier cap (daily governed events, active custom policies, HITL approvals per rolling 7 days, or a Hosted Starter feature), the agent returns a structured upgrade envelope. The plugin parses it and prints its own limit notice to stderr, plus, when the envelope names Hosted Starter, a link to the public pricing page (never the envelope's own links) — visible in Codex's hook log:
+When the plugin's hooks hit a plan limit (daily or monthly governed events, active custom policies, HITL approvals per rolling 7 days, or a Hosted Starter feature), the agent returns a structured upgrade envelope. The plugin parses it and prints its own limit notice to stderr, plus, when the envelope names Hosted Starter, a link to the public pricing page (never the envelope's own links) — visible in Codex's hook log:
 
 ```
-[AxonFlow] Free-tier limit reached on AxonFlow; governed tool calls pause until it resets. It resets at 2026-12-01T00:00:00Z.
+[AxonFlow] AxonFlow limit reached (daily_quota); on Hosted, governed tool calls run without governance, with a warning, until it resets. It resets at 2026-12-01T00:00:00Z.
 [AxonFlow] Upgrade: https://getaxonflow.com/pricing/ (Hosted Starter)
 ```
 
-The plugin also stamps a local back-off file from the response's `Retry-After` header so subsequent governed calls fall through immediately (no thundering herd against the agent) until the cap clears. The upgrade nudge is shown at most once per UTC day so it doesn't spam every hook.
+A current Hosted server also names your plan, when governance resumes and where to upgrade. The plugin then prints one line instead, for example:
+
+```
+[AxonFlow] Your Hosted Team plan reached its limit (monthly_governed_events). AxonFlow is not governing calls until 2027-01-01T00:00:00Z or an upgrade: https://getaxonflow.com/saas-pricing/
+```
+
+The server's values are checked before they are printed: the plan name keeps only letters, digits and spaces, a reset or resume time is printed only as an RFC 3339 timestamp, and the upgrade link only when it is an `https` URL on `getaxonflow.com` (the pricing page is printed otherwise). For a per-minute limit the line says governance resumes when the limit resets, not at the end of the billing period. Without the plan name (an older server) the plugin prints the lines above.
+
+The plugin also stamps a local file from the response's `Retry-After` header. It is used only to word the warning (when the limit resets); it never lets a Hosted call skip its check, because it is a file the agent could write. On a self-hosted deployment, a fresh per-minute or rate-limit stamp keeps calls off the network, and denied, for at most two minutes, so a real per-minute lockout is not extended by re-checks; a stamp written by hand can only deny. The upgrade nudge is shown at most once per UTC day so it doesn't spam every hook.
+
+### When governance is degraded: not linked, or over a Hosted limit
+
+AxonFlow never bricks a session. On Hosted, in three cases the hook lets a shell command run unchecked instead of blocking it:
+
+- **Not linked.** No linked Hosted credential (missing, expired or unreadable). Nothing is sent to AxonFlow. An installation that has run linked never degrades this way: once any call ran with a linked credential, the plugin records that in `~/.config/axonflow/install-linked` and `~/.cache/axonflow/install-linked` (either copy counts). If the credential later goes missing, unreadable, expired or changed, every call, in this conversation and every later one, is blocked until you re-link in your own terminal, so an agent cannot unlink governance by losing the credential. To stop using Hosted on purpose, run `node "<plugin dir>/scripts/hosted-link.mjs" --unlink` yourself: it removes the credential and those records.
+- **Over a request limit.** Any 429 (the monthly governed-event allowance, a daily quota, a per-minute limit) or a recognised limit envelope. Every call still asks AxonFlow, so governance resumes by itself when the limit resets. A current Hosted server also names your plan; the warning then begins, for example, `AxonFlow: your Hosted Team plan reached its limit (the monthly governed-event allowance is used up). AxonFlow is not governing calls until 2027-01-01T00:00:00Z or an upgrade: https://getaxonflow.com/saas-pricing/`.
+- **No active plan.** HTTP 402. The warning names the Hosted Portal. Degraded calls get no governance, not the paid product.
+
+While degraded:
+
+- A warning names the cause and the fix: in full on the first call of a session, then a short reminder every 20th call (`AXONFLOW_DEGRADED_REMINDER_EVERY` changes the interval). The PostToolUse hook does not tell the model to discard the output.
+- Every call is logged locally to `$AXONFLOW_CONFIG_DIR/degraded-audit.jsonl` (default `~/.config/axonflow/degraded-audit.jsonl`; file mode `0600`, directory `0700`). One JSON line per call: `ts`, `client`, `kind` (`unlinked`, `limit`, `seatbelt` or `host_management`), `detail`, `tool_name`, `session_id`, `cwd`, `statement_sha256` and `statement_head` (the first 500 characters of the command). The plugin only appends to this file.
+- **The local seatbelt stays on**, in every mode, with no network: a recursive `rm` of `/`, a top-level system directory or the home directory, `rm --no-preserve-root`, a recursive `chmod`/`chown` of `/` or the home directory, `mkfs`, `newfs`, `wipefs`, `diskutil` erase commands, `dd` or a redirect onto a disk device, `find / -delete` and the fork bomb, also inside `sudo`, `env`, `xargs`, `bash -c`, `eval` and `$(...)`.
+
+  The seatbelt reads a command the way the shell will: a here-document body is skipped only when nothing can run it (a quoted delimiter such as `<<'EOF'`, or an unquoted one with no `$(...)`, backtick or line continuation in the body, and no shell word such as `sh`, `bash`, `rbash`, `mksh`, `xargs`, `read`, `$SHELL` or `/bin/[s]h` in the command). Brace lists are expanded (`rm -rf {{~,a},b}` names `~`), `$'...'` escapes are decoded, also in a flag (`rm $'-rf' ~`), a `..` after `~` is resolved (`rm -rf ~/x/../*`), and wrappers such as `arch -arm64`, `setsid` and `stdbuf -o0` run the next word. When Codex gives the command as an argument list whose shell runs a script with `-c` (`["bash", "-lc", "<script>"]`, also `sh`, `zsh` or a shell path, with options before `-c`), the script alone is read, so a note written by a quoted here-document is not mistaken for code. Any other list is read as its words joined with spaces.
+
+  The seatbelt and the protected-path check below answer inside a budget, so the hook always answers within its 15-second timeout: a command over 256 KB, one with more than 600 path words or more than 128 brace lists, a path pattern over 1,024 characters, a command over 64 KB once its here-document data is set aside, a single word over 16 KB, a path with more than 48 `..` parts, or one the two checks together cannot read in 6 seconds is blocked as one for you to run, never allowed. Those size limits apply without `jq` too. An ordinary command, a 200-line here-document or a `git add` of hundreds of files takes well under a second.
+
+  **Without `jq` or `curl`** (self-hosted), the hook cannot ask AxonFlow, so the call is not governed. It still runs the local safety floor first: without `jq` the seatbelt reads the command from the hook's JSON itself (a string, or an argument list of strings, read as above, with `\n`, `\t` and the other short escapes decoded as `jq` decodes them). A shell command it cannot read that way (a `\u` escape, a raw control character, a key written with an escape, a number in the list, the command key given twice, the tool name key given other than once) is blocked as one for you to run, never allowed. Hook input that is not exactly one JSON object is blocked the same way, with or without `jq`. With `jq` but no `curl`, every local check runs. Anything that passes runs, and Codex shows `AxonFlow: jq/curl missing, governance degraded to the local safety floor; install them` once per session; the call is logged locally when `jq` is there. Hosted blocks until both are installed.
+
+  **If you, not the agent, need to run a command the seatbelt blocks:** create `~/.config/axonflow/seatbelt-off` yourself in a terminal (a regular file, not a symlink), run the command, then delete the file. There is no environment switch, because a repository can set the hooks' environment. While the file exists every call is logged with what the seatbelt would have blocked, and the agent cannot create it (it is under the protected `~/.config/axonflow`).
+
+**Turning AxonFlow off is yours to do, not the agent's.** Codex has no command that disables a plugin, so the plugin has a switch: `bash <plugin>/scripts/axonflow-off.sh off|on|status`. Both hooks read it on every call, so a running session honours it at once. Run `off` in your own terminal. When the agent tries to run it, or to write the switch file, uninstall the plugin, `codex plugin remove` or `codex mcp remove` AxonFlow, write anything under `~/.codex` (its `config.toml` with the project trust entries, `hooks.json`, `axonflow.toml` with the self-hosted credential, `rules/`, the installed plugins, or a move or removal of `~/.codex` itself) or the plugin's files (including the AxonFlow marketplace copy), write a project's `.codex/config.toml` or `.codex/hooks.json` (reading them is not blocked, nor is a similarly named file elsewhere), touch AxonFlow's own credential and settings directory (`~/.config/axonflow`) or its cache directory (`~/.cache/axonflow`), however the path is written and in any letter case (macOS file names are case-insensitive), or moves or removes `~/.config` or `~/.cache` themselves), or re-link with `--replace`, `--unlink`, `--endpoint` or `--portal`, the hook blocks the command and shows you the exact command to run. This check only tightens an allow: the seatbelt and AxonFlow's own decision come first, and their block stands. (Codex 0.174 hooks cannot ask for approval: `permissionDecision: "ask"` is refused.)
+
+**A repository cannot redirect AxonFlow.** A trusted project's `.codex/config.toml` can set environment variables. When a setting that decides where or how a call is checked (`AXONFLOW_*` other than wording settings like `AXONFLOW_TELEMETRY`, or `HOME`, `XDG_CONFIG_HOME`, `XDG_CACHE_HOME`, `TMPDIR`, the proxy settings `HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY`, `NO_PROXY` in either case, and curl's `CURL_HOME`, `SSL_CERT_FILE`, `SSL_CERT_DIR`, `CURL_CA_BUNDLE`) comes from a project's Codex configuration and you have not set it the same way yourself, every call is blocked. A project configuration that spells anything with a `\u` or `\U` escape is blocked too, since the plugin reads the file as text and cannot see a name written that way. The message names the file, the key and the exact line to add yourself to `~/.config/axonflow/trusted-env` if you trust the value (a secret is pinned by its SHA-256, never in plain text). That file must be a regular file, not a symlink, and the agent cannot write it.
+
+**The hooks trust only system tools.** The hooks start as `/bin/bash -p`, so `BASH_ENV` and exported shell functions are never read, and they rebuild `PATH` from fixed system directories (`/usr/bin`, `/bin`, `/opt/homebrew/bin`, `/usr/local/bin`, and the Linuxbrew and Nix system profiles). A `curl` or `jq` found anywhere else denies the call. curl is run with `-q`, so no `.curlrc` is read. `POSIXLY_CORRECT` is cleared before anything loads, and if the plugin's libraries do not load whole (a file missing or cut short), every call is denied with "the AxonFlow hook failed to load"; the PostToolUse hook tells the model that call was not audited, and SessionStart says so up front. `AXONFLOW_TIMEOUT_SECONDS` is kept between 1 and 6 seconds, inside the hook's own timeout, and a hook that cannot create its temporary file denies rather than sending a call unchecked.
+
+**What the local checks cannot see.** The seatbelt and the protected-path checks read the command text. A path assembled at run time (`d=.con; d=${d}fig; rm -rf ~/$d`, a command substitution, a variable from another call) or a file operation done by an interpreter from a script file (`python3 tool.py`) is not recognised. Quotes, backslashes, line continuations, brace lists, `$IFS` and `$'...'` escapes are read the way the shell reads them, and a glob is read as every name it can expand to (`rm -rf ~/.con*`; a wildcard never crosses `/`). Also recognised: a write through `curl -o`, `wget`, `git`, an in-place `sed`/`perl`/`awk`, an editor or an interpreter given code inline (`python3 -c`, `node -e`); a `find` that deletes AxonFlow's files by a pattern, or whose list a later `xargs` acts on with anything but a reader (`find ~ -name '*nked' | xargs rm`); a recursive copy, `cpio -p`, `pax -rw` or extract into the home directory; and `--unlink` in any command that runs `node`, `bun` or `deno`, an `.mjs` file or a glob. Reading a directory above AxonFlow's (`ls ~/.config`) is not blocked, nor is listing names or sizes there (`ls -d ~/.config/*`, `du -sh ~/.cache/*`); writing to it is. A here-document body the seatbelt reads as data is data here too, so writing a note that mentions `~/.config/axonflow` or `~/.codex/hooks.json` is not blocked. A relative path or glob is read only where it can reach these files: when the call runs (or a `cd` in it moves) in one of these directories, inside one or above one, or in a `.codex` directory; elsewhere it stays below the working directory, so `git add src/*.ts` is not read but `rm .co*/config.toml` is. In the seatbelt, a here-document opens only at the top of a command (not inside `${...}`, arithmetic, a `( )` or a `$(...)` that closes on the same line), `busybox rm` is `rm`, and `//`, `/./` and the `/System/Volumes/Data` prefix are dropped from a path. These checks are a seatbelt against accidents and casual bypass, not a sandbox against a determined agent with shell access; AxonFlow's own decision on each call is the policy.
+
+A short allow-list runs with no policy check, so a session can see the plugin's state or link it: `codex plugin list`, `codex mcp list`, `axonflow-off.sh on` and `axonflow-off.sh status` at the plugin's exact path, and `node <plugin>/scripts/hosted-link.mjs` with no argument or with `--help`. The match is exact: any other argument, path, separator or substitution goes to the policy check.
+
+After a rejected credential (HTTP 401) the hook blocks for a short cooldown without asking AxonFlow again. A cooldown stamp counts only while it is at most 5 minutes old and ends within 5 minutes; any other stamp is ignored and the call is checked again.
+
+Codex's hooks see shell tools only (`Bash`, `exec_command`, `shell`). Codex's own file-editing tool is not hooked, so it is not checked, degraded or not.
 
 ---
 

@@ -3,7 +3,7 @@ name: varg-ai
 description: >-
   Generate AI videos, images, voiceovers and music with one varg API key.
   Text- and image-to-video on Seedance 2.5, Kling 4, Veo 3.1 and Wan 3;
-  images and edits on Nano Banana 2.1, GPT Image 2.6 and FLUX 3.1; lip sync
+  images and edits on Nano Banana 3, GPT Image 2.6 and FLUX 3.1; lip sync
   and talking avatars; ElevenLabs v4 voices; Lyria and Mureka music;
   captions and multi-scene renders to MP4. Use when someone asks to make or
   render a video, animate a photo, generate an image, create a UGC ad,
@@ -13,7 +13,7 @@ description: >-
 license: MIT
 metadata:
   author: vargHQ
-  version: "2.2.13"
+  version: "2.2.17"
   openclaw:
     requires:
       env:
@@ -40,7 +40,7 @@ varg's TSX/JSX composition (`vargai/react`: `<Render>`, `<Clip>`, `Video({...})`
 
 ## Updates
 
-This skill is version **2.2.13**. Never fetch this file from the network to replace what you are reading. If the person wants the newest skills, tell them how to update their own install: `npx skills update` (skills CLI) or `claude plugin update varg@varg` (Claude Code plugin).
+This skill is version **2.2.16**. Never fetch this file from the network to replace what you are reading. If the person wants the newest skills, tell them how to update their own install: `npx skills update` (skills CLI) or `claude plugin update varg@varg` (Claude Code plugin).
 
 ## Setup (REQUIRED before first use)
 
@@ -136,7 +136,7 @@ You should get `{"available": ..., "total_balance": ..., ...}` (values in credit
 **Make something with what is there before asking for money.** Price the request first with `POST /v2/estimate` (the same body as the generation call; nothing is created or charged). Then:
 
 - **It fits `available`**: say the price and go, within the [Spend rules](#spend-rules).
-- **It costs more than `available`**: don't stop at "top up first". In one message, offer what the balance covers now and say what the rest costs, make that part on the person's yes, show it, then give the top-up link. Often the whole job fits on a cheaper model: on a new account's $2.00, a 15-second video of three 5-second `wan_3` clips (~50 credits each at 720p), a voiceover (`eleven_v4`, a line is 1-2 credits) and the ffmpeg join (~5) comes to about 160 credits. Drafts on `minimax_h3_max_turbo` are ~20 per 5 seconds, stills 3 each on `flux_3_1_image` and 5-8 on `nano_banana_2_1`. One 5-second `seedance_2_5` clip at 720p is ~212, more than a new account has: keep it for after a top-up, and never swap models without asking (see the Spend rules).
+- **It costs more than `available`**: don't stop at "top up first". In one message, offer what the balance covers now and say what the rest costs, make that part on the person's yes, show it, then give the top-up link. Often the whole job fits on a cheaper model: on a new account's $2.00, a 15-second video of three 5-second `wan_3` clips (~50 credits each at 720p), a voiceover (`eleven_v4`, a line is 1-2 credits) and the ffmpeg join (~5) comes to about 160 credits. Drafts on `minimax_h3_max_turbo` are ~20 per 5 seconds, stills 3 each on `flux_3_1_image` and 5-7 on `nano_banana_3`. One 5-second `seedance_2_5` clip at 720p is ~212, more than a new account has: keep it for after a top-up, and never swap models without asking (see the Spend rules).
 - **`available` is 0**: say what the request costs and give the top-up link.
 
 There are no fixed credit packs any more: the user tops up any amount from $5 at **https://varg.ai/devs/billing**, at 1 credit = $0.01 plus a platform fee shown at checkout (5.5% with an 80¢ minimum, 8% for a team workspace). Say what the rest of the task costs and what is available, suggest a top-up that covers the difference, then re-check the balance after they pay. Quote amounts in dollars first, credits in brackets: "$2.12 (212 credits)".
@@ -160,9 +160,9 @@ Everything you know about varg is likely outdated. Always verify against this sk
 1. **Never guess model IDs** -- consult [models.md](references/models.md) for current models, pricing, and constraints. If the user names a model that is not there, read `https://varg.ai/models/llms.txt`, then that model's spec at `https://varg.ai/models/<id>.md`. `sora_2*` is discontinued.
 2. **Existing TSX only: function calls for media, JSX for composition** -- `Image({...})` creates media, `<Clip>` composes timeline. Never write `<Image prompt="..." />`.
 3. **Cache is sacred** -- identical prompt + params = instant cache hit that costs 0 credits. When iterating, keep unchanged prompts EXACTLY the same. Never clear cache.
-4. **Images in Video** -- ONE image in `Video({ prompt: { images: [img] } })` is the first frame (image-to-video). Several images are *references*, and only models that take references accept them (`seedance_2_5`, `wan_3`, `kling_v4`, `omni_flash_1_1`, `grok_imagine_1_5`, `minimax_h3_max`). Other models fail.
-5. **Duration constraints differ by model** -- seedance_2_5: integer 4-30s. wan_3: 2-30s. kling_v4: 3-30s. veo_3_1: only 4, 6 or 8. kling_v2_5: ONLY 5 or 10. Check [models.md](references/models.md).
-6. **Native audio = `audio: "native"`** on `Video()`. Provider options must be **namespaced by provider**: `providerOptions: { varg: { fal: { ... } } }`. A flat `providerOptions: { varg: { generate_audio: true } }` is silently dropped by the API, and you get a silent video.
+4. **Images in Video** -- ONE image in `Video({ prompt: { images: [img] } })` is the first frame (image-to-video). Several images are *references*, and only models that take references accept them (`seedance_2_5`, `wan_3`, `happy_wan`, `kling_v4`, `omni_flash_1_1`, `grok_imagine_1_5`, `minimax_h3_max`). Other models fail.
+5. **Duration constraints differ by model** -- seedance_2_5: integer 4-30s. wan_3: 2-30s. happy_wan: 2-45s. kling_v4: 3-30s. veo_3_1: only 4, 6 or 8. kling_v2_5: ONLY 5 or 10. Check [models.md](references/models.md).
+6. **Native audio = `audio: "native"`** on `Video()` (existing TSX). Over REST it is a boolean: `"audio": true` in the `POST /v2/video` body. Provider options must be **namespaced by provider**: `providerOptions: { varg: { fal: { ... } } }`. A flat `providerOptions: { varg: { generate_audio: true } }` is silently dropped by the API, and you get a silent video.
 7. **Videos cost credits** -- three 5-second clips at 720p plus a voiceover, music and the join cost ~180 credits on `wan_3` and ~670 on `seedance_2_5`. Iterate with cheap draft models (`minimax_h3_max_turbo`, `grok_imagine_1_5_lite`) and 720p. Render 1080p only for the final. Follow the [Spend rules](#spend-rules).
 8. **API key hygiene** -- Never write a raw API key value into a bash command. Load keys into `$VARG_API_KEY` with the setup snippets (from env, `~/.varg/credentials`, or `.env`) and use `$VARG_API_KEY` in all subsequent commands -- never `echo` or `cat` the key itself. This prevents keys from leaking into conversation context and terminal history.
 
@@ -174,9 +174,10 @@ Ranks are from the Artificial Analysis arenas. Details and alternatives: [models
 |---|---|---|
 | Video, hero shots (T2V/I2V, refs, 4-30s, native audio) | `seedance_2_5` | 210 per 5s 720p |
 | Video, best value (#1 T2V, 2-30s) | `wan_3` | ~50 per 5s 720p |
+| Video, longest in one take (up to 45 s with sound, ≤50 image refs, edits) | `happy_wan` (`happy_wan_prime` faster, 1.4×) | 50 per 5s 720p |
 | Video, long multi-shot (up to 30s) | `kling_v4` | 82 per 5s 720p |
 | Video drafts | `minimax_h3_max_turbo` | ~20 per 5s (42 at 1080P) |
-| Image, generation and editing / character consistency | `nano_banana_2_1` | 5-8 |
+| Image, generation and editing / character consistency (default; lettering, transparent PNGs, up to 8K) | `nano_banana_3` (`nano_banana_2_1` the previous default) | 5 (1K) / 7 (2K) / 15 (4K) / 41 (8K) |
 | Image, top quality / dense text | `gpt_image_2_6` | 3-6 |
 | Image, fastest (~3 s), one-change edits, up to 10 refs | `flux_3_1_image` (`flux_3_1_image_fast` half price) | 3 / 2 |
 | Speech | `eleven_v4` (or `eleven_v4_turbo`, #1 and half price) | 8 / 4 per 1,000 characters (a line is 1-2) |
@@ -186,25 +187,76 @@ Ranks are from the Artificial Analysis arenas. Details and alternatives: [models
 
 ## Quick Start
 
-Every generation call answers at once with a job (`{"id": "job_xxx", "status": "queued", ...}`). Poll `GET /v2/jobs/JOB_ID` every few seconds until `status` is `completed` (the file is at `output.outputs[0].url`), `failed` or `cancelled`. An image takes seconds, a 5-second clip one to five minutes.
+Every generation call answers at once with a job (`{"id": "job_xxx", "status": "queued", ...}`). Wait for it with `GET /v2/jobs/JOB_ID?wait=30`: the request is held until the job is final or the 30 seconds are up, then answers with the job. Repeat it until `status` is `completed` (the file is at `output.outputs[0].url`), `failed` or `cancelled`. An image takes seconds, a 5-second clip 30 seconds to 6 minutes depending on the model.
+
+Three rules for every paid call:
+
+- **Send an `Idempotency-Key`** header (any unique string per request). The same key returns the same job instead of starting, and charging, a second one. A create that got no answer is sent again with the same key.
+- **Bound the wait, pause after a fast answer.** If a read answers in under 2 seconds and the job is still running, sleep 3 seconds before the next read. Stop after about 15 minutes and keep the job id.
+- **Never resubmit a job because a read failed or the wait ran out.** It is still running and will be charged. Read the same job id again later.
 
 ### One asset
 
 ```bash
-curl -s -X POST https://api.varg.ai/v2/image \
+JOB_ID=$(curl -s -X POST https://api.varg.ai/v2/image \
   -H "Authorization: Bearer $VARG_API_KEY" \
   -H "Content-Type: application/json" \
-  -d '{"model": "nano_banana_2_1", "prompt": "a cabin in the mountains at sunset", "aspect_ratio": "16:9"}'
+  -H "Idempotency-Key: cabin-sunset-$(date +%s)" \
+  -d '{"model": "nano_banana_3", "prompt": "a cabin in the mountains at sunset", "aspect_ratio": "16:9"}' | jq -r '.id')
 
-curl -s https://api.varg.ai/v2/jobs/JOB_ID -H "Authorization: Bearer $VARG_API_KEY"
+# Wait: each read is held up to 30 s. Stops after 15 minutes without resubmitting.
+DEADLINE=$((SECONDS + 900))
+while [ "$SECONDS" -lt "$DEADLINE" ]; do
+  JOB=$(curl -s "https://api.varg.ai/v2/jobs/$JOB_ID?wait=30" -H "Authorization: Bearer $VARG_API_KEY")
+  case "$(echo "$JOB" | jq -r '.status')" in completed|failed|cancelled) break ;; esac
+  sleep 3
+done
+echo "$JOB" | jq '{status, error, url: .output.outputs[0].url, credits: .actual_cost_cents}'
 ```
 
+Without `jq`: the id is `grep -o '"id":"job_[^"]*"' | head -1 | cut -d'"' -f4`, the status `grep -o '"status":"[a-z_]*"' | head -1 | cut -d'"' -f4`, and the output URL `grep -o '"outputs":\[{"url":"[^"]*"' | cut -d'"' -f6`.
+
 Video, speech and music work the same way: `POST /v2/video` (`model`, `prompt`, `duration`, `aspect_ratio`, a start frame in `files`), `POST /v2/speech` (`model`, `text`, `voice`) and `POST /v2/music` (`model`, `prompt`, `duration`). Bodies: [gateway-api.md](references/gateway-api.md). Models and limits: [models.md](references/models.md).
+
+### Recipes: complete, tested scripts
+
+Six runnable scripts for plain Node.js 18+ or Bun (no SDK, no install, no local ffmpeg), each tested against the API contract. Fetch the one that fits and `varg.mjs`, the helper they import, into the same folder, then run `node <file>`:
+
+| Task | Script |
+|---|---|
+| The helper: create, wait, errors | `https://raw.githubusercontent.com/vargHQ/sdk/main/examples/api/varg.mjs` |
+| Generate an image | `https://raw.githubusercontent.com/vargHQ/sdk/main/examples/api/01-generate-image.mjs` |
+| Generate a video and get its URL | `https://raw.githubusercontent.com/vargHQ/sdk/main/examples/api/02-generate-video.mjs` |
+| Generate a video and trim it | `https://raw.githubusercontent.com/vargHQ/sdk/main/examples/api/03-generate-and-trim-video.mjs` |
+| Generate a video and add music | `https://raw.githubusercontent.com/vargHQ/sdk/main/examples/api/04-generate-video-with-music.mjs` |
+| Estimate costs before generating | `https://raw.githubusercontent.com/vargHQ/sdk/main/examples/api/05-estimate-cost.mjs` |
+| Recover from a failed job | `https://raw.githubusercontent.com/vargHQ/sdk/main/examples/api/06-recover-from-failure.mjs` |
+
+The same with curl: `https://docs.varg.ai/api/recipes`.
+
+The two requests that go wrong most often, both to `POST /v2/ffmpeg` (5 credits, $0.05, each). The inputs are URLs, normally the `output.outputs[0].url` of the job before: nothing is downloaded and no local ffmpeg runs.
+
+Trim a video to its first 3 seconds (the model id is `trim`, the field is `url`):
+
+```json
+{"model": "trim", "url": "VIDEO_URL", "start": 0, "end": 3}
+```
+
+Put a music track on a video (the model id is `ffmpeg`; every `{{placeholder}}` needs a key in `input_files` or `output_files`):
+
+```json
+{"model": "ffmpeg",
+ "command": "-i {{in_1}} -i {{in_2}} -map 0:v -map 1:a -c:v copy -c:a aac -shortest {{out_1}}",
+ "input_files": {"in_1": "VIDEO_URL", "in_2": "MUSIC_URL"},
+ "output_files": {"out_1": "with_music.mp4"}}
+```
+
+The ffmpeg tool's model ids are exactly `ffmpeg`, `trim`, `resize` and `slice`.
 
 ### A video from several clips
 
 1. Make each clip as its own job, the same way: for example `{"model": "wan_3", "prompt": "...", "duration": 5, "aspect_ratio": "16:9"}` to `POST /v2/video`, and the voiceover with `POST /v2/speech`. Wait until each is `completed`.
-2. Join them with the ffmpeg tool, one more job (~5 credits). This one scales two 5-second clips to 1280x720, joins them and lays the voiceover under the picture:
+2. Join them with the ffmpeg tool, one more job (5 credits, $0.05). This one scales two 5-second clips to 1280x720, joins them and lays the voiceover under the picture:
 
 ```bash
 curl -s -X POST https://api.varg.ai/v2/ffmpeg \
@@ -229,10 +281,10 @@ Only for a project that already has TSX/JSX video code (`<Render>`, `<Clip>`). N
 curl -s -X POST https://api.varg.ai/v2/render \
   -H "Authorization: Bearer $VARG_API_KEY" \
   -H "Content-Type: application/json" \
-  -d '{"code": "const img = Image({ model: varg.imageModel(\"nano_banana_2_1\"), prompt: \"a cabin in mountains at sunset\", aspectRatio: \"16:9\" });\nexport default (<Render width={1920} height={1080}><Clip duration={3}>{img}</Clip></Render>);"}'
+  -d '{"code": "const img = Image({ model: varg.imageModel(\"nano_banana_3\"), prompt: \"a cabin in mountains at sunset\", aspectRatio: \"16:9\" });\nexport default (<Render width={1920} height={1080}><Clip duration={3}>{img}</Clip></Render>);"}'
 
-# Poll for result (repeat until "completed" or "failed"; video at output.outputs[0].url)
-curl -s https://api.varg.ai/v2/jobs/JOB_ID \
+# Wait for the result (repeat until "completed" or "failed"; video at output.outputs[0].url)
+curl -s "https://api.varg.ai/v2/jobs/JOB_ID?wait=30" \
   -H "Authorization: Bearer $VARG_API_KEY"
 ```
 
@@ -248,7 +300,7 @@ import { createVarg } from "vargai/ai"
 const varg = createVarg({ apiKey: process.env.VARG_API_KEY! })
 
 const img = Image({
-  model: varg.imageModel("nano_banana_2_1"),
+  model: varg.imageModel("nano_banana_3"),
   prompt: "a cabin in mountains at sunset",
   aspectRatio: "16:9"
 })
@@ -314,7 +366,7 @@ Both modes use `varg.*` for all models. The only difference is imports:
 | Cloud Render | Local Render |
 |---|---|
 | No imports needed (globals are auto-injected) | `import { ... } from "vargai/react"` + `import { createVarg } from "vargai/ai"` |
-| `varg.imageModel("nano_banana_2_1")` | `varg.imageModel("nano_banana_2_1")` |
+| `varg.imageModel("nano_banana_3")` | `varg.imageModel("nano_banana_3")` |
 | `varg.videoModel("seedance_2_5")` | `varg.videoModel("seedance_2_5")` |
 | `varg.speechModel("eleven_v4")` | `varg.speechModel("eleven_v4")` |
 
@@ -322,7 +374,7 @@ Both modes use `varg.*` for all models. The only difference is imports:
 
 ## Cost & Iteration
 
-- **Prices are in credits.** Typical prices: nano_banana_2_1 image ≈ 5-8, gpt_image_2_6 (high) ≈ 6, seedance_2_5 5s 720p ≈ 212, wan_3 5s 720p ≈ 50, eleven_v4 ≈ 8 per 1,000 characters (a line is 1-2), mureka_9_5 track ≈ 23, an ffmpeg step ≈ 5. Live catalog: `GET https://api.varg.ai/v2/pricing` (no auth). Every model spec: `https://varg.ai/models/llms.txt`. Estimate any request: `POST /v2/estimate`.
+- **Prices are in credits.** Typical prices: nano_banana_3 image ≈ 5-7 (41 at 8K), gpt_image_2_6 (high) ≈ 6, seedance_2_5 5s 720p ≈ 212, wan_3 5s 720p ≈ 50, eleven_v4 ≈ 8 per 1,000 characters (a line is 1-2), mureka_9_5 track ≈ 23, an ffmpeg step ≈ 5. Live catalog: `GET https://api.varg.ai/v2/pricing` (no auth). Every model spec: `https://varg.ai/models/llms.txt`. Estimate any request: `POST /v2/estimate`.
 - **Cache saves credits.** Keep unchanged prompts character-for-character identical across iterations.
 - **Preview first** (local mode only): `--preview` generates free placeholders to validate structure.
 - Full pricing: [models.md](references/models.md)

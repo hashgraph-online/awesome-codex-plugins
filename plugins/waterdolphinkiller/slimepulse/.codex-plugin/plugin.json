@@ -5,6 +5,17 @@
   "repository": "https://github.com/waterdolphinkiller/slimepulse",
   "homepage": "https://waterdolphinkiller.github.io/slimepulse/",
   "license": "MIT",
+  "keywords": [
+    "codex-cli",
+    "claude-code",
+    "desktop-pet",
+    "truth-core",
+    "guardrails",
+    "secret-scanner",
+    "hooks",
+    "mcp",
+    "webgl2"
+  ],
   "interface": {
     "displayName": "SlimePulse",
     "shortDescription": "3D desktop pet & truth-core guard for AI coding agents",

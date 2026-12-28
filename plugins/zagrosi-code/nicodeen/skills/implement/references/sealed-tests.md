@@ -84,8 +84,15 @@ and the mutation gate, in that order; the review is not repeated.
    generator header (`@generated`, `Code generated ... DO NOT EDIT`) are listed
    as `generated`, not mutated; an edited file counts only if its base version
    had the header.
-   `--estimate` projects the time; run it in the background or with a longer
-   shell timeout. Leave source-byte checks, such as hash or manifest tests, out
+   Check `preflight.mutation_plan` before coding. Narrow the scope with
+   `mutation-plan --target-dir "{target_dir}" --file src/price.ts` (repeat
+   `--file` for more). For [TypeScript and Vitest](../../../docs/mutation.md)
+   the gate runs Stryker per affected package alongside any Python mutants.
+   Explain missing prerequisites up front. Only after explicit approval for a
+   temporary npm install, pass `--allow-download` before `--`. The test command
+   must also work in the copy. Review every package and any untested files.
+   `--estimate` projects Python-only time or previews the affected TypeScript
+   packages without running tools. Leave source-byte checks, such as hash or manifest tests, out
    of the command. The copy holds no virtual environment, so run Python through
    the target's interpreter (`.venv/bin/python -m pytest`), and drops variables
    named like secrets unless `--keep-env NAME` passes one.

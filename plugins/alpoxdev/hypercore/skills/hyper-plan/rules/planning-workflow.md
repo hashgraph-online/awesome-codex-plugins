@@ -114,7 +114,7 @@ Clearance check after each turn:
 
 Any "no" is the next question. All "yes" moves to Phase 5.
 
-## 7. Phase 5 - Durable Draft and Approval Gate
+## 7. Step 0 onward - Draft and approval
 
 The draft survives compaction and session gaps. Write it before the plan file and update it as decisions land.
 
@@ -129,7 +129,9 @@ approval: auto | user | pending
 status: exploring | planning | reviewing | delivered | stopped
 plan_path: .hyper/plans/<slug>.md
 round_id: <id of the current review round>
-plan_sha256: <shasum -a 256 of the plan file at review time>
+plan_sha256: <digest from verify-plan.sh --digest>
+open_decisions: <integer>
+blockers: <integer>
 ---
 ## Request
 ## Affected user and ideal state
@@ -152,13 +154,13 @@ plan_sha256: <shasum -a 256 of the plan file at review time>
 - The components ledger holds the topology lock with one row per component.
 - `question_form` and `question_form_source` hold the form the run uses and whether the user declared it (`declared`) or it was read from replies (`observed`); `rules/stance-calibration.md` §4 sets both.
 - `review` holds the round count, each verdict, accepted blockers, and open notes.
-- `round_id` and `plan_sha256` hold the current round's digest binding. Update `plan_sha256` after every plan edit; the edit returns an approved round to `pending`.
+- Bind the review to the bytes above `## Handoff`. Recompute after edits there. Set `open_decisions` and `blockers` to actual counts. Mark `status: delivered` only after review, before the final check.
 - On any later turn, read the draft first and resume from its fields. Never reroute from memory. When the scope changed, update the draft and re-run only the affected phases.
 - A slug is lowercase ASCII kebab-case matching `^[a-z0-9]+(-[a-z0-9]+)*$`, at most 48 characters. Reject `..`, `/`, and absolute paths.
 
 Approval is a recorded step, not a passphrase hunt:
 
-- `approval: auto` when the plan is delivered under the default auto-continue and the brief is announced rather than awaited.
+- Use `approval: auto` for ordinary delivery and plan-only delivery. A plan-only request always sets `Plan-only requested: yes` and prevents execution.
 - `approval: user` when the user asked to be interviewed, asked to approve the plan first, or an owner-decision is still open.
 - `approval: pending` before the plan file exists.
 
@@ -166,7 +168,7 @@ An approval hold stops the run after the plan without ending the work. "승인�
 
 Announce the brief once: affected user, the `IS-` and `GAP-` rows, the findings with paths, each fork resolved against the ideal state, each open owner-decision with a recommendation, and the approach. Approval authorizes writing the plan only, never implementation.
 
-## 8. Phase 6 - Write the Plan
+## 8. Step 5 - Write the plan
 
 1. Create the file from `assets/plan-template.md` at `.hyper/plans/<slug>.md`. Keep the headers exactly as written and in order.
 2. Fill `## Scope`, `## Verification strategy`, `## Execution strategy`, `## Todos`, `## Final verification wave`, `## Commit strategy`, and `## Success criteria`.
@@ -183,7 +185,7 @@ Decision-complete rules:
 
 Sizing rules:
 
-- Target five to eight todos per wave. Fewer than three in a non-final wave means under-splitting.
+- Aim for five to eight independent items when available. Keep a smaller wave for cohesive work.
 - Implementation and its test are one todo.
 - `Tier: low` is the default for mechanical and single-file work, `medium` for standard multi-file work, and `high` for one cohesive hard problem. Never force-split a high tier to look parallel.
 - Todos in the same wave either have disjoint write scopes or run serialized.
@@ -203,7 +205,7 @@ Sizing rules:
 
 ## Sources
 
-> Checked 2026-11-03.
+> Checked 2026-12-12.
 
 | Claim | Source |
 |---|---|
