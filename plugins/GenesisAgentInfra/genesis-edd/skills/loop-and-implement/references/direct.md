@@ -29,9 +29,12 @@ edd loop start <change> --direct --by <name> --ref <where they said so> \
 ```
 
 It needs the user's consent (`--by`, `--ref`), usually the same reply that
-confirmed the rules, with the same ref; a Git repository with a commit; a
-current export; no live eval loop (`eval_loop_live`); and no live direct
-loop (`direct_loop_live`). The budget is 20 test runs unless `--budget-runs`
+confirmed the rules, with the same ref. It also needs a readable Git work
+tree and a current export. In a new folder, ask about local `git init` with
+the Direct plan. Run it only with permission and outside any other Git work
+tree. No staging or initial commit is needed. Preserve existing staged work.
+A live eval loop (`eval_loop_live`) or direct loop (`direct_loop_live`)
+prevents another start. The budget is 20 test runs unless `--budget-runs`
 says otherwise.
 
 The consent to start is also the go-ahead to implement. Once the loop

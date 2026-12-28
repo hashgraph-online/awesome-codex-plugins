@@ -153,6 +153,20 @@ def notify_sse_clients():
 
 class Handler(BaseHTTPRequestHandler):
 
+    def parse_request(self):
+        # Any web page can send requests to a localhost port. A foreign Host is
+        # a site whose name was pointed at this machine. The port is not
+        # compared because a tunnel may use another one.
+        if not super().parse_request():
+            return False
+        host = self.headers.get('Host', '').lower()
+        own_origin = 'http://' + host
+        if (host.split(':')[0] not in ('localhost', '127.0.0.1')
+                or self.headers.get('Origin', own_origin).lower() != own_origin):
+            self.send_error(403, explain='This page only opens at a localhost address')
+            return False
+        return True
+
     def log_message(self, format, *args):
         if verbose:
             super().log_message(format, *args)
@@ -164,8 +178,9 @@ class Handler(BaseHTTPRequestHandler):
         # requests as activity makes the idle timeout effectively unreachable
         # while a browser tab is open -- a server was found alive 29 days after
         # start because of this. Real user/agent activity (HTML GET, POST
-        # /event, DELETE /events) still resets the timer below.
-        if self.path != '/sse':
+        # /event, DELETE /events) still resets the timer below. A refused request
+        # is not activity either.
+        if self.path != '/sse' and code != 403:
             last_request_time = time.time()
 
     def do_GET(self):

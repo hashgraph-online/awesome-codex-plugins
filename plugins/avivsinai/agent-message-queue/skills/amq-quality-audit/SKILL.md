@@ -1,6 +1,6 @@
 ---
 name: amq-quality-audit
-version: 0.287.0 # x-release-please-version
+version: 0.303.0 # x-release-please-version
 description: "Audit delivered task diffs against lead verdicts when the AMQ model-quality audit gate is due. Use only when a host explicitly invokes this opt-in audit workflow."
 metadata:
   short-description: Independent model-quality audit
@@ -155,4 +155,4 @@ Miss types:
 
 For each lead, divide agreeing audited tasks by all tasks with a boolean `agrees_with_lead`. Report the sample size, unavailable count, findings, and per-lead agreement to the host.
 
-Send one owner question through `amq send --to user --kind question --labels quality-loop` only when a lead's agreement is below 80%. Include the lead, rate, denominator, task IDs, and concise path-and-reason discrepancies, following the same privacy ban on diff text and repository paths. Do not send an owner question at or above 80%, and do not count null agreements.
+Send one owner question through `amq send --to user --kind question --labels quality-loop --context @decision.json` only when a lead's agreement is below 80%. Include the lead, rate, denominator, task IDs, and concise path-and-reason discrepancies, following the same privacy ban on diff text and repository paths. See [Decision for the owner](https://github.com/avivsinai/agent-message-queue/blob/main/skills/amq-cli/references/message-format.md#decision-for-the-owner) for the `decision.json` structure. A question with no fixed choices may omit it and prints the warning. Do not send an owner question at or above 80%, and do not count null agreements.

@@ -6,7 +6,7 @@ It runs in Claude Code (and in Cowork sessions on your own computer), because th
 
 | Part | What it does |
 |---|---|
-| MCP server `asitis` | Seven read-only tools: `read_markdown`, `outline`, `lint_steering`, `context_budget`, `load_plan`, `find_steering_files`, `suggest_fixes`. See [`@asitis/mcp`](https://github.com/Katta041/asitis-agent-tools/blob/main/packages/mcp/README.md). |
+| MCP server `asitis` | Eight read-only tools: `read_markdown`, `outline`, `lint_steering`, `context_budget`, `load_plan`, `find_steering_files`, `sends`, `suggest_fixes`. See [`@asitis/mcp`](https://github.com/Katta041/asitis-agent-tools/blob/main/packages/mcp/README.md). |
 | Skill `steering-check` | Picks the right tool when you ask in plain words: why an agent ignores a file, what loads in a folder, what the files cost, or whether anything hides text. |
 | Skill `markdown-byte-clean` | Teaches Claude to edit minimal ranges, never rewrite whole markdown files, and keep frontmatter, line endings, BOM and trailing spaces exactly as they are. |
 | `/asitis:md-lint [path] [skills] [config]` | Lints steering files: frontmatter on line 1, YAML, required fields, limits, broken links and `@imports`, invisible characters, hidden instructions, and drift between AGENTS.md, CLAUDE.md and the other agents' files. Add `skills` to also scan the scripts in skill folders, and `config` to audit `.claude/settings.json` and the MCP config files. |
@@ -43,14 +43,14 @@ The same folder installs as a Codex plugin: `codex plugin marketplace add Katta0
 |---|---|
 | `asitis-mcp: AsItIs needs Node 22.13 or later; you have 20.18.0. ...` | Install a current Node from [nodejs.org](https://nodejs.org) and restart Claude Code. (Run without the plugin's launcher, older Node prints only `node: bad option: --permission`.) |
 | `asitis-mcp: Refusing your home folder ...` | Start Claude Code in a project folder, not in your home folder. |
-| `Linted 0 files` or `No steering files found` | The project is the folder Claude Code was started in. Start it at the repository root, or the CLAUDE.md and AGENTS.md files above that folder won't be found. |
+| `No steering files found` | The project is the folder Claude Code was started in. Start it at the repository root, or the CLAUDE.md and AGENTS.md files above that folder won't be found. |
 | `asitis-mcp: Node's permission model will not let the server read the root folder ...` | Only when you run the server by hand: list the project folder in `--allow-fs-read` and drop any folder inside it. The plugin does this for you. |
 
 ## Privacy
 
 - No network. The server and the hook make no connections, collect nothing and send nothing.
 - No writes. The server has no write tool and no write code; the hook only reads the file it is asked about. `/asitis:md-fix` edits a file only after you accept the fix, through Claude's own Edit tool.
-- Markdown only, unless you ask. `/asitis:md-lint` reads steering files, `.asitisrc.json` and the patterns in `.gitignore` files (so `stale-path` skips ignored local files). With `skills` it also reads the scripts in skill folders; with `config` it reads `.claude/settings.json`, `.mcp.json`, `.cursor/mcp.json`, `.cursor/cli.json`, `.vscode/mcp.json` and `.gemini/settings.json`, files named `.gitignore`, the first 4 KB of `<uuid>.jsonl` files (to spot committed transcripts), and `package.json` and Makefile files for the script and target names `dead-command` checks. `.claude/settings.local.json` needs `config-local`, and `~/.claude.json` is never read. A repo's `.asitisrc.json` cannot turn these scans on for you.
+- Markdown only, unless you ask. `/asitis:md-lint` reads steering files, `.asitisrc.json` and the patterns in `.gitignore` files (so `stale-path` skips ignored local files). With `skills` it also reads the scripts in skill folders; with `config` it reads `.claude/settings.json`, `.mcp.json`, `.cursor/mcp.json`, `.grok/config.toml`, `.vscode/mcp.json`, `.gemini/settings.json` and `.copilot/mcp-config.json`, files named `.gitignore`, the first 4 KB of `<uuid>.jsonl` files (to spot committed transcripts), and `package.json` and Makefile files for the script and target names `dead-command` checks. `.claude/settings.local.json` needs `config-local`, and `~/.claude.json` is never read. A repo's `.asitisrc.json` cannot turn these scans on for you.
 - The server runs under Node's permission model: `node --permission` with read access to this plugin and your project folder only, and no write or child-process rights. Node enforces that, not just our code. Node blocks network access too from version 25; on Node 22.13 to 24 the no-network guarantee rests on the code, which contains no network calls. A small launcher (`server/launch.mjs`, about 150 lines, no dependencies) checks the Node version, takes the project folder from `CLAUDE_PROJECT_DIR` (which Claude Code sets), and starts the server with those flags; it reads no files and makes no connections.
 - Tool results go into Claude's context and so reach Anthropic like the rest of your session. That is Claude Code's traffic, not ours.
 

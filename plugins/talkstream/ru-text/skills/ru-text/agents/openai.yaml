@@ -1,6 +1,6 @@
 interface:
   display_name: "ru-text"
-  short_description: "Russian text quality — typography, info-style, editorial, UX writing, business correspondence, and AI-text cleanup"
+  short_description: "Russian text quality, when you ask: typography, bureaucratic register, tells of machine-written text, information style, UX writing, business correspondence"
 
 policy:
   allow_implicit_invocation: true

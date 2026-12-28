@@ -1,0 +1,33 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "ignav-flight-tools",
+  "version": "1.0.0",
+  "description": "Interpret Ignav flight results and migrate Amadeus Self-Service searches to the Ignav API.",
+  "author": {
+    "name": "Ignav",
+    "url": "https://ignav.com"
+  },
+  "homepage": "https://ignav.com/docs",
+  "repository": "https://github.com/gusgordon/ignav-skill",
+  "license": "MIT",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Ignav Flight Tools",
+        "shortDescription": "Work with flight search data",
+        "longDescription": "Compare supplied Ignav itineraries, identify separate purchases and explain which flights travelers need to select. Developers can map Amadeus Self-Service flight searches to Ignav and test the migration with local examples. This skills-only package has no live connection and cannot book tickets.",
+        "developerName": "Ignav",
+        "category": "Developer Tools",
+        "websiteURL": "https://ignav.com",
+        "privacyPolicyURL": "https://ignav.com/privacy",
+        "termsOfServiceURL": "https://ignav.com/terms",
+        "defaultPrompt": [
+          "Which flights need separate purchases in this Ignav response?",
+          "Help me migrate this Amadeus Self-Service search to Ignav and test it offline."
+        ],
+        "composerIcon": "./assets/logo-plate.svg",
+        "logo": "./assets/logo-plate.svg"
+      }
+    }
+  }
+}

@@ -1,1 +1,24 @@
-{"mcpServers":{"shellway":{"type":"http","url":"https://mcp.getshellway.com/mcp"}}}
+{
+  "mcpServers": {
+    "shellway": {
+      "type": "http",
+      "url": "https://mcp.getshellway.com/mcp",
+      "extensions": {
+        "com.openai": {
+          "auth": {
+            "type": "oauth",
+            "authorizationUrl": "https://mcp.getshellway.com/authorize",
+            "tokenUrl": "https://mcp.getshellway.com/token",
+            "registrationUrl": "https://mcp.getshellway.com/register",
+            "baseScopes": [
+              "mcp"
+            ],
+            "client": {
+              "mode": "dcr"
+            }
+          }
+        }
+      }
+    }
+  }
+}

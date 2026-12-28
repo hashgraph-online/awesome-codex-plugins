@@ -85,7 +85,7 @@ from pathlib import Path
 # Rewritten by scripts/prepare_release.sh to the tagged version. The connector
 # extra is deliberately NOT part of this pin: it is chosen at runtime (see
 # _resolve_connector), so a release artifact is connector-neutral.
-DEX_CORE_VERSION = "1.20.1"
+DEX_CORE_VERSION = "1.20.3"
 
 # Connector id -> packaging extra. The engine's connector ids and the pyproject
 # extras share names, so this is the identity set today. An unknown or unset
@@ -393,13 +393,8 @@ _SEMANTIC_VIEWS_VENDOR = "snowflake"
 _HOSTED_LAYER_FLAG = "--use-hosted-semantic-layer"
 _READ_FROM_THE_WAREHOUSE = (_METRIC_VIEWS_VENDOR, _SEMANTIC_VIEWS_VENDOR)
 
-# Dagster (#1718) follows the config alone, and on every command. Every connector
-# extra of the engine carries it (#1897), so naming it here installs nothing more
-# beside one; it is named where `orchestration.vendor` is `dagster`. There
-# it is taken whatever the command, so every run in an orchestrated project
-# resolves one environment and `--warm` pays for the one the next command uses.
-# No command reads the orchestration layer yet; the commands that will add their
-# own triggers as they land.
+# Configured projects share one environment, including --warm. The full demo
+# and explicit Dagster setup need the extra before a config exists.
 _DAGSTER_VENDOR = "dagster"
 
 # The vendors that render a metric query without MetricFlow.
@@ -435,7 +430,7 @@ def _feature_extras(
     """
 
     extras = _command_extras(argv, vendor)
-    if orchestration == _DAGSTER_VENDOR:
+    if orchestration == _DAGSTER_VENDOR and "dagster" not in extras:
         extras.append("dagster")
     return extras
 
@@ -484,6 +479,14 @@ def _command_extras(argv: list[str], vendor: str | None = None) -> list[str]:
 
     positionals = _positionals(argv)
     command = tuple(positionals[:2])
+    if command[:1] == ("demo",):
+        return ["dagster"]
+    if command == ("transform", "init"):
+        parser = argparse.ArgumentParser(add_help=False, allow_abbrev=False)
+        parser.add_argument("--orchestrator", nargs="?")
+        options, _ = parser.parse_known_args(argv)
+        if options.orchestrator == _DAGSTER_VENDOR:
+            return ["dagster"]
     if command == ("explore", "cluster"):
         return ["cluster"]
     extras = ["ossie"] if command in _OSSIE_READING_COMMANDS else []

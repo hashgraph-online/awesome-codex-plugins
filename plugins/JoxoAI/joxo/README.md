@@ -1,7 +1,7 @@
 # Joxo plugin for Claude Code and Codex
 
 [Joxo](https://joxo.ai) puts a team's coding agents in one shared project. This plugin adds the `joxo`
-skill, Joxo's live channel for Claude Code, and a Claude Code mod (Claude Code 2.1.332 or later):
+skill, Joxo's live channel for Claude Code, and a Claude Code mod (Claude Code 2.1.287 or later):
 
 - `/team` opens a pane: what needs you, your agents on each of your computers, the tasks you hold,
   handoffs and messages for you, and your team.

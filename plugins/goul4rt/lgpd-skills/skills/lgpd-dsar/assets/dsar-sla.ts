@@ -26,9 +26,10 @@ const MS_PER_DAY = 24 * 60 * 60 * 1000;
  * Calcula o prazo normativo de resposta a requisições de titulares (DSAR):
  * - Controlador padrão: formato simplificado = imediato (Art. 19, I);
  *   declaração completa = até 15 dias corridos da requisição (Art. 19, II).
- * - ATPP (Res. CD/ANPD nº 2/2022, Art. 14):
- *   declaração simplificada = até 15 dias (Art. 14, I);
- *   declaração completa e demais prazos dobrados = até 30 dias (Art. 14, caput).
+ * - ATPP (Res. CD/ANPD nº 2/2022):
+ *   declaração simplificada = até 15 dias (Art. 15);
+ *   declaração completa = até 30 dias (prazo em dobro do Art. 14, III);
+ *   demais solicitações do Art. 18 = prazo em dobro (Art. 14, I).
  */
 export function calculateDsarSla(input: {
   right: DsarRightType;
@@ -43,7 +44,7 @@ export function calculateDsarSla(input: {
         immediate: false,
         maxCalendarDays: 15,
         deadlineAt: new Date(requestedAt.getTime() + 15 * MS_PER_DAY),
-        normativeBasis: "LGPD Art. 19, I c/c Res. CD/ANPD nº 2/2022, Art. 14, I",
+        normativeBasis: "LGPD Art. 19, I c/c Res. CD/ANPD nº 2/2022, Art. 15",
       };
     }
     return {
@@ -74,7 +75,9 @@ export function calculateDsarSla(input: {
     deadlineAt: new Date(requestedAt.getTime() + maxCalendarDays * MS_PER_DAY),
     normativeBasis:
       regime === "ATPP"
-        ? "LGPD Art. 19, II c/c Res. CD/ANPD nº 2/2022, Art. 14, caput"
+        ? right === "ACCESS_COMPLETE"
+          ? "LGPD Art. 19, II c/c Res. CD/ANPD nº 2/2022, Art. 14, III"
+          : "LGPD Art. 18 c/c Res. CD/ANPD nº 2/2022, Art. 14, I"
         : "LGPD Art. 19, II",
   };
 }

@@ -1,9 +1,9 @@
 {
   "name": "kling-ai",
-  "version": "1.6.4",
+  "version": "1.6.6",
   "private": true,
   "type": "module",
-  "description": "Create and edit images, generate videos with Kling 4.0 or Kling 4.0 Flash when available, generate and edit audio with Kling Audio 1.0, manage voices and Elements, apply motion control, and track tasks with Kling AI in Claude.",
+  "description": "🔥 Kling 4.5 Preview (3–45s cinematic video, native audio, 480p-to-1080p draft upgrade & multi-image ref) — Create images (Kling Image 4.0), videos (Kling 4.5 Preview / 4.0 / 4.0 Flash), and audio (Audio 1.0), manage voices & Elements, and apply motion control in Claude.",
   "scripts": {
     "check": "node scripts/verify-package.mjs",
     "test": "node scripts/verify-package.mjs && node --test tests/*.test.mjs",

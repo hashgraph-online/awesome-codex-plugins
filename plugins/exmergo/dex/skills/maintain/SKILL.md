@@ -173,9 +173,11 @@ the project edits, migrations and dev builds described below.
    column that came back all NULL, a parent that vanished, or rows that
    multiplied is a defect to fix, not a data issue to report. Each record in
    `join_coverage`, `parent_population` and `temporal_contracts` is `satisfied`,
-   `contradicted` (a finding to fix), `not_applicable` (nothing to judge, such as
-   an empty input, which is not full coverage) or `unchecked` (its `reason_code`
-   says why, and it is not clean). The same holds for
+   `contradicted` (a finding to fix), `acknowledged` (a join finding a person
+   accepted in `.dex/config.yml`; adding one is never your decision),
+   `not_applicable` (nothing to judge, such as an empty input, which is not full
+   coverage) or `unchecked` (its `reason_code` says why, and it is not clean). The
+   same holds for
    `data.completion.obligations`: a `comparison` entry that is not `satisfied`
    (a rewrite applied uncompared, or compared without an `as_expected` or
    `equivalent` verdict) and an `incremental_replay` entry that is not
@@ -482,9 +484,17 @@ fetches the engine's dependencies from PyPI or your configured index.
 4. **Reconcile.** `maintain reconcile [<class>]` stores the proposed edits as a
    plan and prints a `plan_id`. Read each proposal's `kind` (rules below), then
    apply with `transform apply <plan-id>`. A human edit made since detection
-   comes back as a conflict, never an overwrite.
+   comes back as a conflict, never an overwrite. To repair one finding or table
+   and leave the rest, add `--finding <finding_id>` or `--relation <name>`, and
+   relay `data.selection`: what the plan also answers, and which files the
+   findings left out still need. When the person confirms a `possible_rename`,
+   pass it back with `--rename <relation>.<old>=<new>`.
 5. **Re-baseline** once the result is known-good: `explore map`, then
-   `maintain snapshot`.
+   `maintain snapshot`. It accepts all drift from the baseline; a finding about the
+   state itself (`dangling_reference`, `fully_null_column`) still needs a repair.
+   After a selected repair, accept only that one: `maintain snapshot --finding <finding_id>` or
+   `--relation <name>`, then relay `data.advance` (`accepted_findings`,
+   `still_reported`, and the relations carried forward with open findings).
 
 For a question about the tests rather than the data ("which models have no
 tests", "would our tests catch a bug", "did they pass"), run `maintain coverage`.
@@ -559,6 +569,14 @@ is not described here.
   against one reference. See the README's "What to commit in `.dex/`" for
   what else in `.dex/` is safe to commit and what must stay out on a
   private-data repo.
+- Commit the project before you snapshot, then commit the snapshot. The baseline
+  records the commit it was taken at and names the project files that commit does
+  not hold (`data.baseline.revision`); relay `uncommitted_changes: true`.
+- When a drift command reports `data.baseline.configuration.status: different`,
+  say so before any finding: the source allowlist, the target or the project
+  settings changed since the baseline, so tables or definitions can read as added
+  or dropped that nobody touched. `not_recorded` and `unchecked` are not a match.
+  A `different` `revision` alone is normal.
 - Never snapshot a state that is already drifted: `check` would then mask the
   very drift that matters. To accept a change as the new normal, re-run
   `explore map` first, then `maintain snapshot`.
@@ -570,6 +588,10 @@ is not described here.
   `maintain snapshot --project-only`. It opens no connection and carries the
   warehouse evidence forward unchanged, reporting `data.baseline.carried_forward: true`,
   so it never launders a stale warehouse into a fresh one.
+- While other drift is open, advance only the settled part with `--finding` or
+  `--relation`. A refusal names findings on the same table that would be accepted
+  too: relay them, and never add them or switch to `--relation` just to get past it.
+  Accepting drift is the user's decision.
 - When a scheduled job checks a different warehouse than the one the committed
   snapshot measured (production, a data branch), keep two baselines. The committed
   `.dex/snapshot.json` holds the reviewed project definitions; the job keeps its
@@ -647,9 +669,19 @@ is not described here.
 - On `maintain verify`, read `data.suppressed` before reading an empty
   `data.findings` as a clean bill. A project that does not compile suppresses
   every other check. A `unit`, `additivity` or `population` suppression means
-  that declaration was not checked, not that it held. Row population is conservative by design, so a quiet answer
+  that declaration was not checked, not that it held. An `unchecked` record under
+  `data.metric_limits` is the same for a metric's declared limit. Row population is conservative by design, so a quiet answer
   is weaker evidence than a finding, and `warnings` names the models that could
   not be lined up.
+- **`data.acknowledged` holds findings a person accepted as intended.** Relay how
+  many there are and why, and do not treat them as open. An entry under
+  `data.acknowledgements_not_applied` no longer covers its finding: relay the
+  warning, since `moved` means the data changed.
+- Never acknowledge a finding on your own decision, to quiet a report or to make a
+  build read `validated`. Where a finding looks intended, say why, show the entry
+  (`finding_id`, `code`, `identifier`, `reason`, `measured`) and run
+  `dex config set maintain.acknowledged_findings '<list>'` without `--confirm`. The
+  person confirms the diff. The list is set whole, so include the entries it holds.
 - For a change you just made, use `transform build --verify` (same sweep, scoped
   to that build). Use `maintain verify` for the whole project, or when somebody
   else ran the build.
@@ -672,12 +704,24 @@ is not described here.
   staging model and into the YAML that already declares it, or into a
   declaration, and leaves every other line alone. Still a reviewable diff. A
   dropped column that hand-written logic reads comes back advisory naming the
-  use, readers further downstream are named in `warnings`, and drift the project
-  already reflects is advisory with a `maintain snapshot` hint.
-- **`advisory`** (grain, volume, semantic): a decision for the user, at most
-  backed by a test edit that makes the break visible in builds. Dex cannot dedup
-  a warehouse or decide whether a new `'refunded'` status belongs in a metric, so
-  relay the decision rather than make it.
+  use, and readers further downstream are named in `warnings`.
+- **`covered`** (on an advisory): the project already reflects this drift, so there
+  is no edit. Relay the model and each finding's `plan_id`, the applied plan that
+  made the change (null where none is shown to have). `maintain snapshot` clears it
+  by re-pinning the whole baseline, so settle any other finding first, then run
+  `maintain check` again: the stored report still holds the old drift until then.
+- **`advisory`**: no repair is written, and `needs` says why. `decision` (grain,
+  volume, semantic) is the user's, at most backed by a test edit that makes the
+  break visible in builds: Dex cannot dedup a warehouse or decide whether a new
+  `'refunded'` status belongs in a metric, so relay the decision rather than make
+  it. `edit` is a change Dex could not place, so relay what stopped it. `nothing`
+  owes no edit. `reason_code` names the exact reason.
+- **A possible rename is the person's to confirm.** Ask; never infer it from the
+  names. Until then it is planned as a drop and an add, so do not apply that plan
+  first. Confirmed with `--rename`, the plan renames the column everywhere it goes,
+  marts included: relay the warning that names the final models whose output
+  column changes. An advisory with `rename_not_placed` wrote nothing; relay its
+  reason and do not fall back to the drop and the add.
 - **A type change is advisory on every format.** The proposal names both
   spellings, and the edit is the user's. On ClickHouse nullability is part of the
   type, so a column that starts accepting nulls is reported as a retype.

@@ -1,0 +1,49 @@
+facts:
+  - key: statcheck.behaviour
+    value: "statcheck recalculates p from the reported statistic and df, accounts for rounding of the statistic, optionally one-tailed"
+    source: https://github.com/MicheleNuijten/statcheck
+    quote: "statcheck takes into account correct rounding of the test statistic, and has the option to take into account one-tailed testing."
+    verified: 2026-12-22
+    expires: 2027-06-22
+  - key: statcheck.cran_version
+    value: "1.6.1"
+    source: https://cran.r-project.org/package=statcheck
+    quote: "Version: 1.6.1 ... Published: 2026-10-26"
+    verified: 2026-12-22
+    expires: 2027-06-22
+  - key: statcheck.apa_format
+    value: "statcheck searches for NHST results in APA style, e.g. t(28) = 2.2, p < .05"
+    source: https://github.com/MicheleNuijten/statcheck
+    quote: "statcheck searches for null-hypothesis significance test (NHST) in APA style (e.g., t(28) = 2.2, p < .05). It recalculates the p-value using the reported test statistic and degrees of freedom."
+    verified: 2026-12-22
+    expires: 2027-06-22
+  - key: grim.definition
+    value: "The mean of n integers is a whole number divided by n; if no such value rounds to the reported mean, mean and n are GRIM-inconsistent"
+    source: https://cran.r-project.org/web/packages/scrutiny/vignettes/grim.html
+    quote: "The mean of n integers is a whole number divided by n, so only certain values can occur. If none of these values would have been reported as the reported mean, given its number of decimal places, the mean and the sample size are GRIM-inconsistent."
+    verified: 2026-12-22
+    expires: 2028-12-22
+  - key: grim.reference_case
+    value: "grim(x = 5.27, n = 43, digits_x = 2) is FALSE"
+    source: https://cran.r-project.org/web/packages/scrutiny/vignettes/grim.html
+    quote: "To test whether a mean of 5.27 is consistent with a sample size of 43: grim(x = 5.27, n = 43, digits_x = 2, items_averaged = 1, data_type = \"integer\") #> [1] FALSE"
+    verified: 2026-12-22
+    expires: 2028-12-22
+  - key: grimmer.reference_case
+    value: "grimmer(x = 7.3, sd = 2.51, n = 12, digits_x = 1, digits_sd = 2) is FALSE; sample SD (n - 1)"
+    source: https://cran.r-project.org/web/packages/scrutiny/vignettes/grimmer.html
+    quote: "To test whether a mean of 7.3 and an SD of 2.51 are consistent with a sample size of 12: grimmer(...) #> [1] FALSE"
+    verified: 2026-12-22
+    expires: 2028-12-22
+  - key: scrutiny.cran_version
+    value: "1.0.0"
+    source: https://cran.r-project.org/package=scrutiny
+    quote: "Version: 1.0.0 ... Published: 2026-11-11"
+    verified: 2026-12-22
+    expires: 2027-06-22
+  - key: grim.applicability
+    value: "GRIM only applies to whole-number data"
+    source: https://cran.r-project.org/web/packages/scrutiny/vignettes/grim.html
+    quote: "GRIM only applies to whole numbers"
+    verified: 2026-12-22
+    expires: 2028-12-22

@@ -32,15 +32,6 @@ import re
 import sys
 import time
 import argparse
-from bioservices import UniProt, KEGG, NCBIblast, QuickGO
-
-try:
-    # PSICQUIC is not shipped by every bioservices release (it is absent from
-    # 1.16.0). Importing it unconditionally would take the whole workflow down
-    # over one optional step, so degrade instead.
-    from bioservices import PSICQUIC
-except ImportError:  # pragma: no cover - depends on the installed release
-    PSICQUIC = None
 
 _EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
@@ -55,6 +46,8 @@ def resolve_ncbi_email(cli_email=None):
 
 def search_protein(query):
     """Search UniProt for protein and retrieve basic information."""
+    from bioservices import UniProt
+
     print(f"\n{'='*70}")
     print("STEP 1: UniProt Search")
     print(f"{'='*70}")
@@ -142,6 +135,8 @@ def retrieve_sequence(uniprot, uniprot_id):
 
 def run_blast(sequence, email, skip=False):
     """Run BLAST similarity search."""
+    from bioservices import NCBIblast
+
     print(f"\n{'='*70}")
     print("STEP 3: BLAST Similarity Search")
     print(f"{'='*70}")
@@ -273,7 +268,12 @@ def find_interactions(protein_query):
     print("STEP 5: Protein-Protein Interactions")
     print(f"{'='*70}")
 
-    if PSICQUIC is None:
+    try:
+        # PSICQUIC is not shipped by every bioservices release (it is absent from
+        # 1.16.0). Importing it unconditionally would take the whole workflow down
+        # over one optional step, so degrade instead.
+        from bioservices import PSICQUIC
+    except ImportError:  # pragma: no cover - depends on the installed release
         print("⊘ Skipped (this bioservices release does not ship PSICQUIC)")
         return []
 
@@ -319,6 +319,8 @@ def find_interactions(protein_query):
 
 def get_go_annotations(uniprot_id):
     """Retrieve GO annotations."""
+    from bioservices import QuickGO
+
     print(f"\n{'='*70}")
     print("STEP 6: Gene Ontology Annotations")
     print(f"{'='*70}")
@@ -397,6 +399,12 @@ Examples:
                        help="Skip BLAST search (faster)")
 
     args = parser.parse_args()
+
+    try:
+        from bioservices import UniProt, KEGG, NCBIblast, QuickGO  # noqa: F401
+    except ImportError as e:
+        print(f"Error: {e}. Install bioservices with: uv pip install bioservices==1.16.1", file=sys.stderr)
+        sys.exit(1)
 
     print("=" * 70)
     print("BIOSERVICES: Complete Protein Analysis Workflow")
