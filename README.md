@@ -57,8 +57,8 @@
 <!-- hol-sponsors:end -->
 
 <p align="center">
-<strong>Free online event, January 13, 2027, 12–2 PM ET:</strong> <a href="https://luma.com/6jvq9h3z?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=ans_kickoff&amp;utm_content=awesome-codex-plugins">ANS Community Kickoff</a><br>
-<sub>Verifiable identity and trust for AI agents, hosted by the Agent Name Service (ANS) Technical Steering Committee and HOL.</sub>
+<a href="https://luma.com/6jvq9h3z?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=ans_kickoff&amp;utm_content=awesome-codex-plugins"><img src="assets/ans-community-kickoff.png" alt="ANS Community Kickoff, a free online event on January 13, 2027, 12–2 PM ET. RSVP on Luma." width="720"></a><br>
+<sub>Hosted by the Agent Name Service (ANS) Technical Steering Committee and HOL.</sub>
 </p>
 
 <sub>Thank you to our sponsors for supporting this list. Some sponsor links are referral links.<br>Sponsorship does not change any plugin's trust score or ranking.</sub>
