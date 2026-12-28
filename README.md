@@ -57,7 +57,7 @@
 <!-- hol-sponsors:end -->
 
 <p align="center">
-<a href="https://luma.com/6jvq9h3z?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=ans_kickoff&amp;utm_content=awesome-codex-plugins"><img src="assets/ans-community-kickoff.png" alt="ANS Community Kickoff, a free online event on January 13, 2027, 12–2 PM ET. RSVP on Luma." width="720"></a><br>
+<a href="https://hol.org/ans/kickoff?from=awesome-codex-plugins&amp;at=readme"><img src="assets/ans-community-kickoff.png" alt="ANS Community Kickoff, a free online event on January 13, 2027, 12–2 PM ET. RSVP on Luma." width="720"></a><br>
 <sub>Hosted by the Agent Name Service (ANS) Technical Steering Committee and HOL.</sub>
 </p>
 
