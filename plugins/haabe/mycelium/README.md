@@ -56,7 +56,7 @@ Mycelium's author runs none of these services and gets no copy of what is sent t
 - No agents, no MCP servers, no binaries.
 
 It does not edit your project's own files (CLAUDE.md, README.md, LICENSE). It writes its own files
-to a `.claude/` folder in your project, which the hooks create on first use. `/mycelium:setup` offers an
+to a `.claude/` folder in your project, which `/mycelium:start` or `/mycelium:setup` creates. `/mycelium:setup` offers an
 `AGENTS.md` at your project root. Everything it runs, reads, writes and connects to is stated in
 [`PRIVACY.md`](https://github.com/haabe/mycelium/blob/main/PRIVACY.md).
 

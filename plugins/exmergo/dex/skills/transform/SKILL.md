@@ -172,9 +172,11 @@ the project edits, migrations and dev builds described below.
    column that came back all NULL, a parent that vanished, or rows that
    multiplied is a defect to fix, not a data issue to report. Each record in
    `join_coverage`, `parent_population` and `temporal_contracts` is `satisfied`,
-   `contradicted` (a finding to fix), `not_applicable` (nothing to judge, such as
-   an empty input, which is not full coverage) or `unchecked` (its `reason_code`
-   says why, and it is not clean). The same holds for
+   `contradicted` (a finding to fix), `acknowledged` (a join finding a person
+   accepted in `.dex/config.yml`; adding one is never your decision),
+   `not_applicable` (nothing to judge, such as an empty input, which is not full
+   coverage) or `unchecked` (its `reason_code` says why, and it is not clean). The
+   same holds for
    `data.completion.obligations`: a `comparison` entry that is not `satisfied`
    (a rewrite applied uncompared, or compared without an `as_expected` or
    `equivalent` verdict) and an `incremental_replay` entry that is not

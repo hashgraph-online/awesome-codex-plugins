@@ -68,7 +68,7 @@ test('built-in native Providers contain one selectable entry per real model and 
   for (const [id, model, effort] of [
     ['native-luna', 'gpt-6-luna', 'max'],
     ['native-sol', 'gpt-6.2-sol', 'high'],
-    ['native-astra', 'gpt-6.2-astra', 'medium'],
+    ['native-astra', 'gpt-6.3-astra', 'medium'],
   ]) assert.deepEqual([providers[id].config.model, providers[id].config.reasoning_effort], [model, effort]);
   for (const id of ['native-luna', 'native-sol', 'native-astra']) {
     assert.equal(providers[id].config.agent_type, 'default', id);
@@ -98,7 +98,7 @@ test('existing built-in native Providers migrate to truthful model-only identiti
   const migrated = await loadConfig({ configPath, defaultConfigPath: DEFAULT_CONFIG_PATH });
   for (const provider of migrated.providers.filter((provider) => expected.has(provider.id))) {
     assert.equal(provider.config.agent_type, expected.get(provider.id), provider.id);
-    assert.match(provider.name, /^GPT-6(?:\.2)? (Luna|Sol|Astra) \/ (Max|High|Medium)$/, provider.id);
+    assert.match(provider.name, /^GPT-6(?:\.[23])? (Luna|Sol|Astra) \/ (Max|High|Medium)$/, provider.id);
   }
   const persisted = JSON.parse(await readFile(configPath, 'utf8'));
   for (const provider of persisted.providers.filter((provider) => expected.has(provider.id))) {
@@ -143,7 +143,7 @@ test('version-7 active config collapses retired purpose aliases into three model
   assert.deepEqual([providers['native-luna'].config.model, providers['native-luna'].config.reasoning_effort, providers['native-luna'].config.fresh_context],
     ['gpt-6-luna', 'max', true]);
   assert.deepEqual([providers['native-sol'].config.model, providers['native-sol'].config.reasoning_effort], ['gpt-6.2-sol', 'high']);
-  assert.deepEqual([providers['native-astra'].config.model, providers['native-astra'].config.reasoning_effort], ['gpt-6.2-astra', 'medium']);
+  assert.deepEqual([providers['native-astra'].config.model, providers['native-astra'].config.reasoning_effort], ['gpt-6.3-astra', 'medium']);
   assert.equal(providers['native-sol'].name, 'GPT-6.2 Sol / High');
   assert.equal(migrated.strict_executor.main_model, '');
   assert.equal(migrated.strict_executor.main_reasoning_effort, '');
@@ -967,4 +967,21 @@ test('caught bootstrap failure never cleans a replacement store identity', async
   assert.deepEqual((await fsPromises.readdir(moved)).sort(), ['.pending', '.trash']);
   mocked.mock.restore();
   await assert.rejects(loadConfig({ configPath, defaultConfigPath: DEFAULT_CONFIG_PATH }), { code: 'EEXIST' });
+});
+
+test('builtin upgrades compare numeric versions within a family and survive stale catalogs', async () => {
+  const { migrateBuiltinNativeAgentRoles } = await import('../lib/config.mjs');
+  const models = ['gpt-6.9-astra', 'gpt-6.10-astra', 'gpt-7-sol', 'gpt-7-luna-healthcare',
+    'gpt-6.1-luna'].map(slug => ({ slug, visibility: 'list' }));
+  models.push({ slug: 'gpt-9-sol', visibility: 'hide' },
+    { slug: 'gpt-9-luna', visibility: 'list', supported_reasoning_levels: [{ effort: 'low' }] });
+  const custom = { id: 'custom', kind: 'native_agent', config: { model: 'gpt-6-sol', agent_type: 'default' } };
+  const { config } = migrateBuiltinNativeAgentRoles({ providers: [custom] }, models);
+  const byId = Object.fromEntries(config.providers.map(p => [p.id, p]));
+  assert.equal(byId['native-astra'].config.model, 'gpt-6.10-astra');
+  assert.equal(byId['native-astra'].name, 'GPT-6.10 Astra / Medium');
+  assert.equal(byId['native-sol'].config.model, 'gpt-7-sol');
+  assert.equal(byId['native-luna'].config.model, 'gpt-6.1-luna');
+  assert.deepEqual(byId.custom, custom);
+  assert.equal(migrateBuiltinNativeAgentRoles(config).changed, false);
 });

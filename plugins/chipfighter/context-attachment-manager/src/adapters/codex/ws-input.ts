@@ -3,7 +3,9 @@
 // input, tool text or inline image data between requests.
 import { createHash } from "node:crypto";
 import { hasUnsafeInteger } from "../../core/engine/transport.ts";
-import { inTurnOut } from "../../core/session.ts";
+import { knownImageDigest } from "../../core/images.ts";
+import type { CheckOmissions } from "./request-reader.ts";
+import { inTurnOut, KEEP_IN_TURN } from "../../core/session.ts";
 import type { Selection } from "../../core/selection.ts";
 import { findImages, type ImageRef } from "../protocols/openai-responses/images.ts";
 import { rewriteItems } from "../protocols/openai-responses/rewrite.ts";
@@ -19,15 +21,35 @@ import { buildIndex, readVerifiedThreadHistory, sessionMetaOf, type Parsed, type
 type Json = Record<string, any>;
 export type WsContext = {
   threadId: string; turnId: string; sessionsDir: string; dir: string;
+  // A conflicting socket or frame identity disables only the audio reader.
+  native?: boolean;
   calls?: readonly string[];
   featureAfterTools?: boolean;
+  // Supplied by the bridge, never by a client frame. Decoded bytes.
+  replayLimit?: number;
+  // Decoded full replay budget supplied by the host, independent of the raw decoder.
+  fullLimit?: number;
+  stageReplay?: (confirm: () => void) => void;
+  confirmedOnly?: boolean;
+  checkOmissions?: CheckOmissions;
+  // In-memory transport experiment only. Never take policy from JSON.
+  deferBatch?: (info:{replayBytes:number; active:number; retiring:number})=>boolean;
   // Only an isolated embedding can request a list of eligible wire parts.
   // Object identity survives insertion of labels. Never store it in WsPrefix.
   generated?: WeakSet<object>;
 };
 export type WsPrefix = {
-  threadId: string; turnId: string; selection: string; features: boolean;
+  threadId: string; turnId: string; selection: string; features: boolean; sharedInstructions: boolean;
   through: number; attemptedImage: boolean; screenshots: string[][]; retired: number; imageChain: string;
+  replayBytes: number; fixedBytes: number;
+  // Current-turn screenshots already replaced in a confirmed full replay.
+  // Independent of the normal 15/25/... schedule and its retry fingerprint.
+  omitted?: ReadonlySet<string>;
+  // Only when this prefix relies on a reader for newly archived images.
+  readerTools?: string;
+  // Only a completed, unmodified text response on this very socket can
+  // fill in answer. No transcript or response ID is kept in this proof.
+  text?: { settings:string; request:string; answer?:string };
   pages: { at: number; record: WeakRef<Parsed> }[];
 };
 export type WsResult = { ok: true; text: string; report: Json; prefix: WsPrefix } | { ok: false; reason: string };
@@ -68,28 +90,76 @@ function imageCount(input: Json[]) {
   return count;
 }
 
+// Lower bound for rebuilding the raw client history, before CAM can shrink
+// anything. Count required fields only. No JSON copy or scan of Base64 data.
+// Model actions missing from deltas and the request envelope are extra.
+function replayFloor(input: Json[]) {
+  let bytes=0;
+  for (const item of input) {
+    const parts = item.type === "message" ? item.content : item.output;
+    if (typeof parts === "string") bytes += Buffer.byteLength(parts);
+    if (!Array.isArray(parts)) continue;
+    bytes += '{"type":"","output":[]}'.length + item.type.length;
+    for (const p of parts) {
+      if (typeof p?.text === "string") bytes += Buffer.byteLength(p.text);
+      if (p?.type === "input_image" || p?.type === "output_image") {
+        const digest = knownImageDigest(p);
+        const chars = digest?.mime && digest.base64Chars ? 13 + digest.mime.length + digest.base64Chars :
+          typeof p.image_url === "string" ? p.image_url.length : 0;
+        if (chars) bytes += '{"type":"","image_url":""}'.length + p.type.length + chars;
+      }
+    }
+  }
+  return bytes;
+}
+
+// Textual results and non-retirable images can rule out a proactive full
+// replay. Estimates only defer an optional reconnect. Never use these
+// numbers to authorize sending, omitting or crediting an image.
+function toolFloor(input: Json[]) {
+  let size = 0;
+  for (const item of input) {
+    if (!output(item)) continue;
+    if (typeof item.output === "string") size += Buffer.byteLength(JSON.stringify(item.output));
+    if (Array.isArray(item.output)) for (const p of item.output)
+      if (typeof p?.text === "string") size += Buffer.byteLength(JSON.stringify(p.text));
+  }
+  return size;
+}
+
 // Track the same groups as HTTP, including parallel results. A cached prefix
 // cannot be edited when the next batch of screenshots is due for omission.
-function screens(index: ThreadIndex, input: Json[], pinned: Record<string, unknown>, prior?: WsPrefix) {
+function screens(index: ThreadIndex, input: Json[], pinned: Record<string, unknown>, refs:ImageRef[], prior?: WsPrefix) {
   const screenshots = prior?.screenshots.slice() ?? [];
   let imageChain = prior?.imageChain ?? "";
+  const replayBytes = (prior?.replayBytes ?? 0) + replayFloor(input);
+  let fixedBytes = (prior?.fixedBytes ?? 0) + toolFloor(input);
   let group: string[] = [], from = 0;
-  for (const ref of findImages(input)) {
+  for (const ref of refs) {
     // Hash each occurrence before filtering. Pinned and non-screenshot
     // companions must match too, regardless of how the client split frames.
     imageChain = fingerprint([imageChain, ref.key, ref.contentId, ref.mime, ref.fetchedId]);
     const image = index.byKey.get(ref.key);
-    if (image?.kind !== "tool" || image.turn !== index.turns || !image.replaceable || pinned[ref.key]) continue;
+    if (image?.kind !== "tool" || image.turn !== index.turns || !image.replaceable || pinned[ref.key]) {
+      if (prior || pinned[ref.key] || image?.turn === index.turns || index.copies.get(ref.key)?.turn === index.turns)
+        fixedBytes += ref.base64Chars;
+      continue;
+    }
     while (from <= ref.item) if (action(input[from++])) group = [];
     if (!group.length) screenshots.push(group);
     group.push(ref.key);
   }
   const retired = inTurnOut(index, index.turns, pinned, () => ({
     request: { actions: screenshots.map(() => true), images: screenshots.flatMap((keys, item) => keys.map(key => ({ key, item }))) },
-    compacted: index.compaction && { actions: index.items!.slice(0, index.compaction.before).map(action),
+    compacted: index.compaction && { actions: index.items!.slice(0, index.compaction.before)
+      .map((item, i) => !index.compaction?.summaries?.has(i) && action(item)),
       images: index.images.filter(image => image.compacted) },
-  })).length;
-  return { screenshots, retired, imageChain };
+  }));
+  // The schedule includes compacted groups, while screenshots contains
+  // only live groups. Never use a schedule offset to slice that list.
+  const covered=!!prior?.omitted?.size && retired.length>prior.retired &&
+    retired.slice(prior.retired).every(key=>prior.omitted!.has(key));
+  return { batch:{screenshots,retired:retired.length,imageChain,replayBytes,fixedBytes},covered };
 }
 
 // The request index ends at the last message or call. Codex may also send a
@@ -111,6 +181,18 @@ function deferredNotice(item: Json, turnId: string): boolean {
   const meta = item.internal_chat_message_metadata_passthrough;
   const kinds = meta?.content_item_kinds;
   return meta?.turn_id === turnId && Array.isArray(kinds) && kinds.length === 1 && kinds[0] === "tools.deferred_namespaces";
+}
+
+// Missing tools inherit the verified declaration. A changed tool list or
+// namespace notice needs a full request to establish reader access again.
+function readerChanged(prior: WsPrefix, json: Json, end: number, extension: Parsed[]) {
+  if (!prior.readerTools) return false;
+  if (json.tool_choice != null && json.tool_choice !== "auto") return true;
+  if ("tools" in json && (!Array.isArray(json.tools) || fingerprint([json.tools]) !== prior.readerTools)) return true;
+  if (end !== json.input.length) return true;
+  return extension.some(({ type, payload }) => type === "turn_context" &&
+    (payload.turn_id ?? prior.turnId) === prior.turnId && Array.isArray(payload.disabled_plugin_ids) &&
+    payload.disabled_plugin_ids.some((id: unknown) => typeof id === "string" && id.split("@")[0] === "codex-attachment-manager"));
 }
 
 function suffixEnd(history: Parsed[], through: number, input: Json[], start: number, turnId: string): number {
@@ -226,6 +308,76 @@ function pagesThrough(history: Parsed[], through: number, prior?: WsPrefix) {
   return pages;
 }
 
+// The CLI may supply tool declarations at the head of a full transcript.
+// An invocation, attachment or non-message result ends the text-only path.
+function plainMessage(item: Json) {
+  const type = item.role === "assistant" ? "output_text" : "input_text";
+  return item.type === "message" && ["user","developer","assistant"].includes(item.role) &&
+    Array.isArray(item.content) && item.content.length > 0 &&
+    item.content.every((p:Json) => p?.type === type && typeof p.text === "string");
+}
+
+export function textAnswer(item: Json | undefined) {
+  if (!item || !plainMessage(item) || item.role !== "assistant" || item.content.length !== 1 ||
+      (item.status != null && item.status !== "completed") || (item.phase != null && item.phase !== "final_answer") ||
+      !item.content[0].text || item.content[0].text.length > 16384) return;
+  return fingerprint([item.id,item.content[0].text]);
+}
+
+function textSettings(row:Json, turnId:string) {
+  const {turn_id,root_turn_id,...settings}=row;
+  if (turn_id !== turnId || (root_turn_id != null && root_turn_id !== turnId) ||
+      !Array.isArray(settings.disabled_plugin_ids) || settings.disabled_plugin_ids.some((id:unknown) =>
+        typeof id !== "string" || id.split("@")[0] === "codex-attachment-manager")) return;
+  return fingerprint([settings]);
+}
+
+function textRequest(json:Json, turnId:string, user:Json) {
+  const {client_metadata:meta,previous_response_id,input,...request}=json;
+  const kinds=user.internal_chat_message_metadata_passthrough?.content_item_kinds;
+  if (!meta || typeof request.model !== "string" || !request.model || !user || !plainMessage(user) ||
+      user.role !== "user" || user.content.length !== 1 || !user.content[0].text.trim() ||
+      (kinds!=null && (!Array.isArray(kinds) || kinds.length!==1 || kinds[0]!=="user.text")) ||
+      user.content[0].text.length > 4096 || meta.turn_id !== turnId ||
+      (meta.root_turn_id != null && meta.root_turn_id !== turnId)) return;
+  const turn=JSON.parse(meta["x-codex-turn-metadata"] ?? "{}");
+  if ([turn.turn_id,turn.root_turn_id,user.internal_chat_message_metadata_passthrough?.turn_id]
+      .some(id=>id!=null && id!==turnId)) return;
+  const stable=(obj:Json,ignore:string[])=>Object.keys(obj).sort().filter(k=>!ignore.includes(k)).map(k=>[k,obj[k]]);
+  const ids=["turn_id","root_turn_id"];
+  return fingerprint([stable(request,[]),stable(meta,[...ids,"x-codex-turn-metadata","x-codex-ws-stream-request-start-ms"]),
+    stable(turn,[...ids,"turn_started_at_unix_ms"])]);
+}
+
+// Require the precise committed answer, end, next start, unchanged turn
+// settings and the single user message, in that order. Never skip a result
+// to find a later matching prompt, even if its contents are identical.
+function nextText(history:Parsed[], prior:WsPrefix, turnId:string, json:Json) {
+  const proof=prior.text!;
+  if (json.input.length!==1 || textRequest(json,turnId,json.input[0])!==proof.request) return -1;
+  for (let i=0;i<prior.through;i++) {
+    const r=history[i];
+    if (r.type==="event_msg" && r.payload.type==="task_started" && r.payload.turn_id===turnId) return -1;
+  }
+  let stage=0, through=0;
+  for (let i=prior.through;i<history.length;i++) {
+    const {type,payload:p}=history[i];
+    if (type==="event_msg" && ["item_completed","token_count","thread_settings_applied"].includes(p.type)) continue;
+    if ((stage===0 && type==="response_item" && textAnswer(p)===proof.answer &&
+          (p.internal_chat_message_metadata_passthrough?.turn_id ?? prior.turnId)===prior.turnId) ||
+        (stage===1 && type==="event_msg" && p.type==="task_complete" && p.turn_id===prior.turnId) ||
+        (stage===2 && type==="event_msg" && p.type==="task_started" && p.turn_id===turnId) ||
+        (stage===3 && type==="turn_context" && textSettings(p,turnId)===proof.settings)) { stage++; continue; }
+    if (stage===4 && type==="response_item" && JSON.stringify(p)===JSON.stringify(json.input[0])) {
+      stage++;
+      through=i+1;
+      continue;
+    }
+    return -1;
+  }
+  return through;
+}
+
 // A failure carries no payload. The caller can briefly retry "rollout pending"
 // before closing the connection and requesting a complete HTTP replay.
 export function rewriteWsInput(text: string, ctx: WsContext, previous?: WsPrefix): WsResult {
@@ -245,7 +397,8 @@ export function rewriteWsPayload(json: Json, ctx: WsContext, previous?: WsPrefix
     json.input.some((v: Json) => !v || typeof v.type !== "string")) return reject("unsupported request");
   const input: Json[] = json.input;
   const delta = json.previous_response_id != null;
-  if (!threadId || !turnId || (delta && (!previous || previous.threadId !== threadId || previous.turnId !== turnId ||
+  if (!threadId || !turnId || (delta && (!previous || previous.threadId !== threadId ||
+    (previous.turnId !== turnId && (!previous.text?.answer || ctx.calls?.length !== 0)) ||
     typeof json.previous_response_id !== "string" || !json.previous_response_id))) return reject("unverified prefix");
   try {
     const main = managedThread(sessionsDir, threadId);
@@ -261,60 +414,122 @@ export function rewriteWsPayload(json: Json, ctx: WsContext, previous?: WsPrefix
       const index = requestIndex(threadId, history, input, turnId);
       if (!index.requestTurn || index.requestAmbiguous) return pending();
       const last = index.items!.at(-1);
-      const anchor = history.findLastIndex(r => r.type === "response_item" && r.payload === last) + 1;
+      // A full request may end at the compaction itself. Only advance past
+      // the exact marker matched in this request, never a later compaction.
+      const anchor = Math.max(history.findLastIndex(r => r.type === "response_item" && r.payload === last) + 1,
+        index.requestTurn.compactionThrough ?? 0);
       let end = input.length;
       while (end && (input[end - 1].type === "configuration_update" || toolNotice(input[end - 1]))) end--;
       const through = suffixEnd(history, anchor, input, end, turnId);
       if (through < 0) return reject("unverified request suffix");
       if (!through || index.turnNumbers.get(turnId) !== index.turns) return pending();
       const next = { ...json };
-      const { changed, report } = rewriteIndexedInput(next, index, saved, sessionsDir, turnId, null, { featureAfterTools: ctx.featureAfterTools });
+      const { changed, report } = rewriteIndexedInput(next, index, saved, sessionsDir, turnId, null, {
+        nativeDir: ctx.native === false ? undefined : dir, readerDir: dir,
+        featureAfterTools: ctx.featureAfterTools, checkOmissions: ctx.checkOmissions, budget: ctx.fullLimit && ctx.stageReplay
+          ? { dir, limit: ctx.fullLimit, group: "ws", stage: ctx.stageReplay, confirmedOnly: ctx.confirmedOnly } : undefined });
+      if (report.skipped === "full replay exceeds limit") return reject(report.skipped);
       if (report.skipped || report.historyUnavailable || !report.auto) return reject("full rewrite failed");
       if (report.images !== imageCount(input)) return reject("unsupported image");
       if (report.unknown) return pending();
       const pinned = canonicalSelection(index, saved).pinned ?? {};
-      const batch = screens(index, input, pinned);
+      const refs=findImages(input);
+      const {batch} = screens(index, input, pinned, refs);
+      let omitted: Set<string> | undefined;
+      if (report.replayOmitted || report.compacted) {
+        const ids = new Set(report.replaced.map((r: Json) => r.id));
+        if (report.compacted) {
+          // A manifest can cover a future batch even without replay
+          // pressure. Resent originals still occupy the prefix.
+          const present = new Set(refs.map(r => r.key));
+          for (const im of index.images) if (im.compacted && !present.has(im.key)) ids.add(im.id);
+          for (const id of report.compacted.resent) ids.delete(id);
+        }
+        omitted = new Set(index.images.filter(im => im.turn === index.turns && im.kind === "tool" && ids.has(im.id))
+          .map(im => im.key));
+      }
       if (ctx.generated && report.images && previewEnabled(history, through, turnId))
         markGenerated(ctx.generated, index, input, pinned, false);
       const attemptedImage = index.items!.slice(index.requestTurn.start).some(mayDisplayImage);
+      let text:WsPrefix["text"];
+      const initial=(v:Json,i:number)=>plainMessage(v) || (i===0 && v.type==="additional_tools" && v.role==="developer");
+      if (!changed && !report.images && !index.compaction && !index.images.length && !index.copies.size &&
+          !saved.inheritedFrom && index.turns===1 && through<=128 && end>0 &&
+          input.slice(0,end).every(initial) && index.items!.every(initial)) {
+        const context=history.slice(0,through).findLast(r=>r.type==="turn_context");
+        const settings=context && textSettings(context.payload,turnId), request=textRequest(json,turnId,input[end-1]);
+        if (settings && request && JSON.stringify(input[end-1])===JSON.stringify(last)) text={settings,request};
+      }
       return { ok: true, changed, json: next, report,
-        prefix: { ...prefix, through, attemptedImage, features: report.featureAt !== undefined, pages: pagesThrough(history, through), ...batch } };
+        prefix: { ...prefix, through, attemptedImage, features: report.featureAt !== undefined, ...(text?{text}:{}),
+          ...(report.archivedImages > 0 ? { readerTools: fingerprint([json.tools]) } : {}),
+          sharedInstructions: !index.requestTurn.disabled?.some(id => id.split("@")[0] === "codex-attachment-manager"),
+          pages: pagesThrough(history, through), ...(omitted?.size ? { omitted } : {}), ...batch } };
     }
     const prior = previous!;
     if (history.length < prior.through || prior.pages.some(({ at, record }) => record.deref() !== history[at])) {
       return reject("history changed");
     }
+    if (prior.turnId!==turnId) {
+      const through=nextText(history,prior,turnId,json);
+      if (!through) return pending();
+      if (through<0) return reject("unverified text turn");
+      return {ok:true,changed:false,json,report:{auto:true,images:0,replaced:[],locked:[],sentImageHashes:[]},
+        prefix:{...prior,turnId,through,pages:pagesThrough(history,through,prior),text:{...prior.text!,answer:undefined},
+          replayBytes:prior.replayBytes+replayFloor(input)}};
+    }
+    if (prior.text?.answer) return reject("completed text turn");
     let end = input.length;
     while (end && toolNotice(input[end - 1])) end--;
     const group = end === input.length ? input : input.slice(0, end);
     const through = suffixEnd(history, deltaEnd(history, prior.through, group, ctx.calls), input, end, turnId);
     if (!through) return pending();
     if (through < 0) return reject("unverified tool group");
+    const extension = history.slice(prior.through, through);
+    if (readerChanged(prior, json, end, extension)) return reject("image reader changed");
     const pages = pagesThrough(history, through, prior);
     const refs = findImages(input);
-    const results = history.slice(prior.through, through).flatMap(r => r.type === "response_item" && output(r.payload) ? [r.payload] : []);
+    const results = extension.flatMap(r => r.type === "response_item" && output(r.payload) ? [r.payload] : []);
     const recorded = findImages(results);
     if (recorded.length !== refs.length || refs.length !== imageCount(input) ||
       refs.some((ref, i) => ref.item !== recorded[i].item || !same(ref, recorded[i]))) return reject("image mismatch");
     if (!refs.length) return { ok: true, changed: false, json, report: { auto: true, images: 0, replaced: [], locked: [], sentImageHashes: [] },
-      prefix: { ...prior, through, pages } };
+      prefix: { ...prior, through, pages, replayBytes: prior.replayBytes + replayFloor(input),
+        fixedBytes: prior.fixedBytes + toolFloor(input) } };
     const index = buildIndex(threadId, history.slice(0, through), { strict: true, chronologicalNames: true });
     if (index.turnNumbers.get(turnId) !== index.turns) return reject("turn changed");
     const pinned = canonicalSelection(index, saved).pinned ?? {};
     if (refs.some(ref => (index.byKey.get(ref.key) ?? index.copies.get(ref.key))?.turn !== index.turns)) return reject("image mismatch");
-    const batch = screens(index, input, pinned, prior);
-    if (batch.retired !== prior.retired) {
+    const {batch,covered:satisfied} = screens(index, input, pinned, refs, prior);
+    // Never break a usable delta just to ask for a full frame that cannot
+    // pass our own decoder. This does not authorize any new original. A
+    // subsequent full request independently runs the usual selection.
+    const due = batch.retired - prior.retired;
+    const tooLarge = batch.replayBytes >= (ctx.replayLimit ?? Infinity);
+    const cannotFit = batch.retired > prior.retired && ctx.fullLimit !== undefined &&
+      batch.screenshots.slice(-KEEP_IN_TURN).flat().reduce((size,key) =>
+        size + (prior.omitted?.has(key) ? 0 : index.byKey.get(key)?.base64Chars ?? 0), batch.fixedBytes) >= ctx.fullLimit;
+    const defer = !satisfied && due > 0 && (tooLarge || cannotFit || !!ctx.deferBatch?.({
+      replayBytes: batch.replayBytes,
+      active: batch.screenshots.reduce((n, group)=>n+group.length,0)-prior.retired,
+      retiring: batch.retired-prior.retired,
+    }));
+    if (defer) batch.retired = prior.retired;
+    else if (!satisfied && batch.retired !== prior.retired) {
       return { ...reject("screenshot batch due"), batch: batchFingerprint({ ...prefix, through, ...batch }) };
     }
     if (ctx.generated && previewEnabled(history, through, turnId)) markGenerated(ctx.generated, index, input, pinned, true);
     const { items, report } = rewriteItems(input, ref => index.byKey.get(ref.key) ?? currentAlias(index, ref, index.turns),
-      new Set(), () => null, { features: true, featureAfterTools: true, lang: currentLang(), auto: { currentTurn: index.turns } });
+      new Set(), () => null, { features: true, featureAfterTools: true, lang: currentLang(), auto: { currentTurn: index.turns, sharedInstructions: prior.sharedInstructions } },refs);
     const at = report.featureAt;
     if (at !== undefined && prior.features) items.splice(at, 1);
     const featureAt = prior.features ? undefined : at;
     const summary = { auto: true, images: report.images, replaced: [], locked: [], labeled: report.labeled ?? 0,
+      ...(satisfied ? { rolloverCovered: due } : {}),
+      ...(defer ? { rolloverDeferred: tooLarge ? "replay exceeds decoder" :
+        cannotFit ? "required replay exceeds target" : "transport trial" } : {}),
       sentImageHashes: report.sentContentIds.map(id => id.slice(0, 16)), ...(featureAt !== undefined ? { featureAt } : {}) };
     return { ok: true, changed: at !== undefined, json: at === undefined ? json : { ...json, input: items }, report: summary,
-      prefix: { ...prefix, through, pages, attemptedImage: prior.attemptedImage, features: prior.features || at !== undefined, ...batch } };
+      prefix: { ...prior, through, pages, features: prior.features || at !== undefined, ...batch } };
   } catch { return reject("history unavailable"); }
 }

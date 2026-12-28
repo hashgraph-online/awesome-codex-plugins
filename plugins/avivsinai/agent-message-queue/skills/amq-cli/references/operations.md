@@ -149,7 +149,7 @@ amq setup --apply "$setup_digest" "${setup_args[@]}"
 amq launch
 amq session create feature-x   # once, before the first named-session launch
 amq launch --session feature-x
-amq session resume feature-x
+amq launch --session feature-x --resume-only
 ```
 
 `setup --preview` performs zero writes. On a fresh non-interactive setup,
@@ -158,6 +158,27 @@ amq session resume feature-x
 `--apply` recomputes the preview and exits `6` without writes unless the
 approved `sha256:<hex>` digest matches. It is mutually exclusive with `-y`;
 `--preview` is also mutually exclusive with `-y`.
+If the project's `.amqrc` names no `root`, setup and its preview exit `6` without
+writes and give the text that corrects the file. Setup does not add it itself.
+Without `--root` the text names `.agent-mail`: if the project already uses another
+queue folder, write that folder instead, or its mail is hidden.
+Setup removes each agent from the roster that `.amq/launch.json` does not
+declare. Read the `removes <handles>` part of an entry in `.preview.changes`
+before you apply, and declare an agent that must stay, for example with the
+complete `--external` list (with `--fleet`, in the `external` list of the fleet
+file). That list replaces the declared one.
+An agent that registers while setup runs stays. For a roster change that setup
+cannot merge, for example to `send_peers`, it exits `6` without writes. It does
+the same when another setup or an edit changes what `.amq/launch.json` declares
+while setup runs, unless the file then declares what this setup writes, and when
+`.amqrc` changes, for example because another first setup chose a different
+`--root`. Run the same command again with `--preview` in place of `-y` or
+`--apply <digest>` to see which agents it would remove now. If `.amqrc` now
+selects another root, omit `--root` in that command, or give that root. If the
+refusal says to correct the file first, do that; `--preview` fails until then.
+Setups with the same `HOME` wait for each other while they write one project. If
+setup warns on stderr that it continues without its lock below `~/.amq`, for
+example in a sandbox, do not run another setup of that project at the same time.
 
 `--agents` takes adapter names (`claude,codex`) or `handle=adapter` pairs
 (`reviewer=claude,codex`). The handle names the agent and its mailbox; the
@@ -230,7 +251,7 @@ trusted (structured `--apply ... --json` callers supply an explicit
 `.amq/launch.json` (first declared seat full width on top, followers below in
 declaration order—one lower row on tmux or up to two lower rows on Ghostty;
 `cmux` falls back to `columns` with a warning). An unknown
-`session resume` name exits `3` and writes nothing. Registered launchers are
+`--session` name exits `3` and writes nothing. Registered launchers are
 `commands`, `tmux`, `cmux`, `ghostty`, and `rex`. `launcher_preference` lives in local
 `.amq/launch.local.json`, not in `.amq/launch.json`; `--launcher auto` walks
 that local preference, and an explicit `--launcher <name>` wins. Inside cmux (`CMUX_SURFACE_ID`) is preferred over
@@ -368,6 +389,8 @@ amq receipts list --me codex --msg-id "<msg_id>"
 amq receipts wait --me codex --msg-id "<msg_id>" --stage drained --timeout 60s
 ```
 
+A wait timeout or lost command output does not prove that delivery failed. Check `amq thread --id <thread> --include-body` before you send again; AMQ does not deduplicate sends by thread.
+
 `amq read`, `amq drain`, and `amq monitor` all apply the same strict header validation. Messages in `inbox/new` that are corrupt or have malformed headers are moved to DLQ and produce a `dlq` receipt.
 
 DLQ retries use four durable states: `ready`, `pending`, `delivered`, and
@@ -403,11 +426,11 @@ quiescent boundary, preserving PID, terminal ownership, and unread messages.
 Use `wake check --json --json-schema=2` to inspect `self_upgrade`; a failed
 upgrade candidate is attempted at most once per candidate within one wake
 generation, bounded to the 8 most recent distinct candidates, and a new
-generation resets that refusal memory. `--no-self-upgrade` and `AMQ_WAKE_NO_SELF_UPGRADE=1` disable
+generation resets that refusal memory. `--no-self-upgrade`, `AMQ_NO_SELF_UPGRADE=1`, and legacy `AMQ_WAKE_NO_SELF_UPGRADE=1` disable
 this only for the launched wake. Ownerless, keepalive, repair, destructive
 interrupt, arbitrary-inject, and pinned-path wakes remain manual.
 
-Those consuming commands, `watch`, and all DLQ commands refuse a raw
+Those consuming commands and all DLQ commands refuse a raw
 target that conflicts with a complete `AM_BASE_ROOT`/`AM_SESSION` pin before
 touching mailbox state. `send` and `reply` apply the same check to their source
 context. Use `--session <name>` for deliberate sibling access. The raw-root
@@ -446,19 +469,11 @@ in `.amqrc`. Change one dimension at a time. Peer setup, addressing, reply
 routing, same-handle messages, thread names, and decision threads are in
 [cross-project routing](cross-project.md).
 
-## Registered-machine execution
-
-When Grok Bot runs the Mac's `amq` through a registered-machine shell, it is an
-ordinary local participant on that Mac; follow
-[registered-machine execution](registered-machine.md).
-
 ## Two-host fleets
 
 A queue on a different machine is a different AMQ host, not a `--project` and not a
 foreign `--root`. Each host has its own handles; `claude` on the cloud host is not `claude`
-on the Mac. Exchange between those host queues is companion `amq-bridge`
-only. A registered-machine shell executing AMQ on the destination Mac is the
-lane in [registered-machine execution](registered-machine.md); it does not transfer a cloud Maildir.
+on the Mac. Exchange between those host queues is companion `amq-bridge` only.
 
 - Address receiver-owned aliases `<host>/<agent>` with `amq send --to <host>/<agent>`. Reply normally to an inbound host-qualified sender; both queue a signed record for the next exchange.
 - Host-qualified routes refuse `--project`, `--session`, `--wait-for`, `--follow-up`, and `--news-within`: delivery, receipts, and reminder clocks are not synchronous across hosts.
@@ -469,7 +484,7 @@ lane in [registered-machine execution](registered-machine.md); it does not trans
   uses pinned `amq-bridge enqueue`, `sync`, and `listen`) or manual
   `amq-bridge apply-file`. AMQ does not ship a hosted relay; do not
   remote-drain or copy Maildirs.
-- Agents never run `amq peer pair`, `amq-bridge peer add`, or
+- Agents never run `amq-bridge peer pair`, `amq-bridge peer add`, or
   `amq-bridge peer remove`. Pin writes are operator-only after a
   fingerprint compare.
 
@@ -516,7 +531,7 @@ amq drain --include-body --limit 20               # Continue with another bounde
 amq drain --include-body --limit 0                # All pending mail, only for a manageable batch
 amq drain --session auth --include-body           # Deliberate sibling-session receive
 amq reply --id "<msg_id>" --body "Response"          # Reply in thread
-amq watch --timeout 60s                           # Block until message arrives (only when no wake or wait hook rings for you)
+amq monitor --peek --timeout 60s                  # Block until message arrives without draining (only when no wake or wait hook rings for you)
 amq list --new                                    # Peek without side effects
 amq send --to grok --body "hello"                 # Grok is a normal peer handle, like codex or claude
 ```
@@ -590,13 +605,18 @@ Use a stable `gate/<topic>` thread so a gate and its resolution stay together:
 # Approval / choice / manual test a human must perform
 amq send --to user --thread "gate/<topic>" --kind question \
   --subject "APPROVAL: <decision>" \
-  --body "<what you need a human to approve or run, and why>"
+  --body "<what you need a human to approve or run, and why>" \
+  --context @decision.json
 
 # Human closeout of a completed goal (sign-off that the goal is done)
 amq send --to user --thread "gate/<topic>" --kind decision \
   --subject "DONE: <goal>" \
   --body "<what was completed; what the human should confirm or close>"
 ```
+
+See [Decision for the owner](message-format.md#decision-for-the-owner) for the
+`decision.json` structure. A question with no fixed choices may omit it and
+prints the warning.
 
 In the owner's terminal or client, select the original session and the exact
 question from `amq drain --include-body`. Set `question_id` to that ID and

@@ -12,6 +12,7 @@ export type NativeSession = {
   owner?: { user: string; account: string };
   turns: {
     id: string; promptId?: string; prompt: string; complete: boolean; uploads: Upload[]; cam?: boolean;
+    at?: number; reply?: string;
     calls?: { id: string; callId: string; name: string }[];
     receipts?: { marker: string; ids: string[] }[];
   }[];

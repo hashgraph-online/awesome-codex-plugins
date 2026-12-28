@@ -75,6 +75,15 @@ Requires [uv](https://docs.astral.sh/uv/getting-started/installation/) (for `uvx
 
 Get credentials from [Langfuse Cloud](https://cloud.langfuse.com) → Settings → API Keys. If self-hosted, use your instance URL for `LANGFUSE_HOST`.
 
+Supported servers:
+
+| Server | What to install |
+|--------|-----------------|
+| Langfuse Cloud, and self-hosted servers with Observations API v2 | `uvx langfuse-mcp` |
+| Self-hosted Langfuse 3.35.0 or newer 3.x | `uvx --with 'langfuse<5' langfuse-mcp`. Langfuse Python SDK 5 cannot read traces, sessions and observations from these servers. |
+
+Langfuse 2.x and 3.0 to 3.34 are not supported: they do not send all the fields that the Langfuse SDK requires. These limits come from the Langfuse source code; CI does not test against a Langfuse 3 server. If you can, use 3.159 or newer. On 3.143 to 3.158, each read takes about 3 seconds more, because the SDK repeats the request for Observations API v2 before `langfuse-mcp` uses the v1 routes. On 3.133 to 3.142, the server offers Observations API v2 but can lack its table, so reads can fail.
+
 ```bash
 # Claude Code (project-scoped, shared via .mcp.json)
 claude mcp add \
@@ -169,7 +178,7 @@ query_metrics(
 )
 ```
 
-High-cardinality fields (`id`, `traceId`, `userId`, `sessionId`) must be used in `filters`, not `dimensions`. The v2 metrics endpoint is Langfuse Cloud-only; self-hosted instances may return 404.
+High-cardinality fields (`id`, `traceId`, `userId`, `sessionId`) must be used in `filters`, not `dimensions`. The v2 metrics endpoint is Langfuse Cloud-only; self-hosted instances may return 404 or 501, and then `query_metrics` uses the legacy endpoint if the SDK has it.
 
 ## Selective Tool Loading
 

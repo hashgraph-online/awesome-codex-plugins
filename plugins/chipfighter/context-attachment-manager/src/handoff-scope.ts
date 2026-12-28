@@ -6,6 +6,7 @@ import type { IncomingHttpHeaders } from "node:http";
 import { isAbsolute, join, relative } from "node:path";
 import { CLAUDE_HOST, claudeIdentity } from "./adapters/claude/engine.ts";
 import { CODEX_BASE, UPSTREAM_HOST, requestIdentity } from "./adapters/codex/engine.ts";
+import { nativeOwner } from "./adapters/codex/native-boundary.ts";
 import { claudeSelectionDirOf, dataDir, selectionDirOf } from "./core/paths.ts";
 import { THREAD_ID, autoDefaultSince, readSelection, withAutoDefault } from "./core/selection.ts";
 import { seal, type Host, type Pair } from "./core/handoff/store.ts";
@@ -17,6 +18,16 @@ export type { Peer };
 const valid = (s: unknown): s is string => typeof s === "string" && /^[a-zA-Z0-9_-]{1,180}$/.test(s);
 
 export function handoffPeer(route: ForwardRoute, headers: IncomingHttpHeaders, ws = false): Peer | null {
+  return providerPeer(route,headers,ws,false);
+}
+
+// Project tools can run on a resumed main thread. The automatic visual
+// handoff still requires observing the initial user prompt.
+export function projectPeer(route: ForwardRoute, headers: IncomingHttpHeaders, ws = false): Peer | null {
+  return providerPeer(route,headers,ws,true);
+}
+
+function providerPeer(route: ForwardRoute, headers: IncomingHttpHeaders, ws: boolean, project: boolean): Peer | null {
   if (route.protocol && route.protocol !== "https:" || route.port && route.port !== 443 ||
       headers["x-api-key"] || headers.origin || typeof headers.authorization !== "string" ||
       !headers.authorization.startsWith("Bearer ")) return null;
@@ -25,14 +36,15 @@ export function handoffPeer(route: ForwardRoute, headers: IncomingHttpHeaders, w
     const { threadId, turnId, forkedFrom, parentThreadId, subagentKind, turnTrigger } = requestIdentity(headers);
     const account = headers["chatgpt-account-id"];
     if (!threadId || !THREAD_ID.test(threadId) || (!ws && (!turnId || !THREAD_ID.test(turnId))) ||
-        !valid(account) || forkedFrom || parentThreadId || subagentKind || turnTrigger) return null;
+        !valid(account) || forkedFrom || parentThreadId || subagentKind || (!project && turnTrigger)) return null;
     try {
       const meta = JSON.parse(String(headers["x-codex-turn-metadata"]));
       if ([meta.thread_id, meta.session_id, headers["thread-id"]].some(id => id != null && id !== threadId)) return null;
+      if (project && (headers["x-openai-subagent"] != null || !nativeOwner(threadId,meta,turnId ?? undefined))) return null;
     } catch { return null; }
     return { host: "codex", session: threadId, account, turn: turnId ?? undefined };
   }
-  if (!ws && route.host === CLAUDE_HOST && route.platform === "claude" && /^Bearer sk-ant-oat[0-9]+-/.test(headers.authorization)
+  if (!project && !ws && route.host === CLAUDE_HOST && route.platform === "claude" && /^Bearer sk-ant-oat[0-9]+-/.test(headers.authorization)
       && /^\/v1\/messages(?:\?beta=true)?$/.test(route.url)) {
     const { sessionId, agentId } = claudeIdentity(headers);
     if (sessionId && THREAD_ID.test(sessionId) && !agentId && headers["x-claude-code-session-id"] === sessionId)
@@ -69,7 +81,7 @@ export function profileStamp(homes: Homes, pair: Pair = "claude", root?: string)
   });
 }
 
-export function actorFor(peer: Peer, session: NativeSession, key: Buffer, json: Record<string, any>) {
+export function actorFor(peer: Peer, session: Pick<NativeSession,"owner"|"step">, key: Buffer, json: Record<string, any>) {
   const owner = session.owner;
   if (json.tool_choice != null && json.tool_choice !== "auto" && json.tool_choice?.type !== "auto") return null;
   if (peer.host === "codex") {

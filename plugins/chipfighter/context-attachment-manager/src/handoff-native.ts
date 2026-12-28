@@ -2,14 +2,16 @@
 // damaged row or follow a fork. A cross-host reference must do neither.
 import { isUtf8 } from "node:buffer";
 import { createHash } from "node:crypto";
-import { closeSync, lstatSync, openSync, readdirSync, readSync, realpathSync } from "node:fs";
-import { isAbsolute, join, relative, resolve } from "node:path";
+import { closeSync, lstatSync, openSync, readSync } from "node:fs";
+import { isAbsolute } from "node:path";
+import { locateNativeSession as locate } from "./core/handoff/location.ts";
 import { nativeReadBudget, validPng, type NativeSession, type NativeTurn } from "./core/handoff/native.ts";
 import type { Upload } from "./core/handoff/registry.ts";
-import { buildClaudeIndex, compactRecord, isPrompt, type ClaudeRecord } from "./adapters/claude/claude-index.ts";
+import { buildClaudeIndex, compactRecord, isPrompt, type ClaudeImage, type ClaudeRecord } from "./adapters/claude/claude-index.ts";
 import { isUserThread } from "./adapters/codex/binding.ts";
 import { buildIndex, compactRolloutRecord, type Parsed } from "./adapters/codex/thread-index.ts";
 import { hostMarkup, imageTag } from "./adapters/protocols/handoff.ts";
+import { unambiguousJson } from "./adapters/protocols/json-fields.ts";
 import { fetchedIdIn } from "./core/images.ts";
 import { readLines } from "./core/jsonl.ts";
 import { LruCache } from "./core/memory.ts";
@@ -21,78 +23,10 @@ type Json = Record<string, any>;
 export { nativeReadBudget, type NativeSession, type NativeTurn };
 type Budget = ReturnType<typeof nativeReadBudget>;
 
-const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const token = (s: unknown): s is string => typeof s === "string" && /^[\w.:@-]{1,256}$/.test(s);
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 function check(ok: unknown): asserts ok {
   if (!ok) throw new Error("unverified native session");
-}
-
-// Cache directory entries under their directory identity and change time.
-// Recheck each folder, including archives, so a second file disables the first.
-type Listing = { key: string; folders: string[]; byId: Map<string, string[]>; weight: number };
-const listings = new LruCache<Listing>(2048, listing => listing.weight);
-function listing(dir: string) {
-  const stat = lstatSync(dir, { bigint: true });
-  check(stat.isDirectory());
-  const key = [stat.dev, stat.ino, stat.mtimeNs, stat.ctimeNs].join(":");
-  const cached = listings.get(dir);
-  // Rapid Windows writes can share timestamps. Do not reuse a listing while
-  // it is still within a filesystem timestamp tick of a possible change.
-  if (cached?.key === key && Date.now() - Number(stat.mtimeMs) > 2_000) return cached;
-  const result: Listing = { key, folders: [], byId: new Map(), weight: 512 };
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    const name = entry.name;
-    check(!entry.isSymbolicLink());
-    if (entry.isDirectory()) result.folders.push(name);
-    else if (/^rollout-.*\.jsonl(?:\.zst)?$/i.test(name)) {
-      const ids = name.toLowerCase().match(/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}/g);
-      for (const id of ids ?? []) {
-        const names = result.byId.get(id) ?? [];
-        names.push(name);
-        result.byId.set(id, names);
-      }
-    } else continue;
-    result.weight += name.length * 2 + 512;
-  }
-  listings.set(dir, result);
-  return result;
-}
-
-function locate(host: Host, session: string, home: string) {
-  check(UUID.test(session) && isAbsolute(home) && relative(resolve(home), realpathSync.native(home)) === "");
-  let file = "";
-  let visited = 0;
-  function scan(dir: string, depth: number, archived = false) {
-    check(++visited <= 8192);
-    const { folders, byId } = listing(dir);
-    if (host === "codex") for (const name of byId.get(session) ?? []) {
-      check(!archived && !file && name.endsWith("-" + session + ".jsonl") &&
-        /^rollout-[\dT:-]+-[a-f\d-]{36}\.jsonl$/.test(name));
-      file = join(dir, name);
-    }
-    if (!depth) return;
-    for (const name of folders) {
-      const path = join(dir, name);
-      if (host === "claude") {
-        const candidate = join(path, session + ".jsonl");
-        if (lstatSync(candidate, { throwIfNoEntry: false })) {
-          check(!file);
-          file = candidate;
-        }
-      } else scan(path, depth - 1, archived);
-    }
-  }
-  if (host === "codex") {
-    const archive = join(home, "archived_sessions");
-    if (lstatSync(archive, { throwIfNoEntry: false })) scan(archive, 3, true);
-    scan(join(home, "sessions"), 3);
-  } else {
-    check(host === "claude");
-    scan(join(home, "projects"), 1);
-  }
-  check(file && relative(file, realpathSync.native(file)) === "");
-  return file;
 }
 
 function status(file: string) {
@@ -114,10 +48,11 @@ function prefix(file: string, end: number) {
     return hash;
   } finally { closeSync(fd); }
 }
-type Position = { offset: number; length: number; png?: Set<number>; hash?: string };
+type Position = { offset: number; length: number; png?: Set<number>; results?: Set<string>; hash?: string };
 type Snapshot = {
   key: string; size: number; digest: string; weight: number;
   rows: (Parsed | ClaudeRecord)[];
+  ambiguous?: boolean;
 };
 const positions = new WeakMap<object, Position>();
 const snapshots = new LruCache<Snapshot>(32, snapshot => snapshot.weight);
@@ -159,7 +94,8 @@ function snapshot(host: Host, file: string, budget: Budget) {
   const end = readLines(file, start, size, (line, offset) => {
     check(line.length <= 64 * 1024 ** 2 && next.rows.length < 100_000 && isUtf8(line));
     running.update(line).update("\n");
-    const raw = JSON.parse(line.toString("utf8"));
+    const text = line.toString("utf8");
+    const raw = JSON.parse(text);
     check(token(raw?.type));
     const message = host === "codex" ? raw.payload : raw.message;
     const position: Position = { offset, length: line.length };
@@ -167,6 +103,12 @@ function snapshot(host: Host, file: string, budget: Budget) {
       message.content.forEach((block: Json, part: number) => {
         const data = pngData(host, block);
         if (data && validPng(data)) (position.png ??= new Set()).add(part);
+        if (host === "claude" && block?.type === "tool_result" && Array.isArray(block.content)) {
+          block.content.forEach((inner: Json, sub: number) => {
+            const data = pngData(host, inner);
+            if (data && validPng(data)) (position.results ??= new Set()).add(part + ":" + sub);
+          });
+        }
       });
       if (position.png) position.hash = createHash("sha256").update(line).update("\n").digest("hex");
     }
@@ -184,6 +126,7 @@ function snapshot(host: Host, file: string, budget: Budget) {
         next.weight += JSON.stringify(row).length * 4;
       } else next.weight += weight;
     } else {
+      if (!unambiguousJson(text, raw)) next.ambiguous = true;
       // SDK request caches can contain additional base64 copies. The
       // conversation and its parent links live in separate records.
       if (raw.type === "api-request-blob" || raw.type === "api-request") return;
@@ -445,6 +388,9 @@ function codex(origin: Origin, rows: Parsed[], stamp: string): NativeSession {
   for (const image of index.images) {
     const hit = direct.get(image.item);
     if (!hit || image.source !== "upload" || image.part === null) continue;
+    // A flat desktop video result can resemble an ordinary PNG upload.
+    // Never authorize individual frames via the visual handoff grant.
+    check(!index.nativeVideoKeys?.has(image.key));
     const content = hit.row.payload.content;
     check(content[image.part].type === "input_image");
     if (!fetchedIdIn(content[(image.openTag ?? image.part) - 1]?.text ?? "", true))
@@ -456,7 +402,7 @@ function codex(origin: Origin, rows: Parsed[], stamp: string): NativeSession {
   return finish(session, replies);
 }
 
-function claude(origin: Origin, rows: ClaudeRecord[], stamp: string): NativeSession {
+function claude(origin: Origin, rows: ClaudeRecord[], stamp: string) {
   const session: NativeSession = { project: "", stamp, turns: [] };
   const seen = new Set<string>();
   for (const row of rows) {
@@ -536,17 +482,37 @@ function claude(origin: Origin, rows: ClaudeRecord[], stamp: string): NativeSess
   for (const [row, turn] of direct) if (Array.isArray(row.message.content)) {
     check(turn.uploads.length === row.message.content.filter((p: Json) => p.type === "image").length);
   }
-  return finish(session, replies);
+  return { view: finish(session, replies), index };
+}
+
+function source(host: Host, session: string, home: string, budget: Budget) {
+  const file = locate(host, session, home);
+  const { key, size, digest, rows, ambiguous } = snapshot(host, file, budget);
+  const origin = { host, session, home, file, key, size, digest, fresh: true };
+  queueMicrotask(() => { origin.fresh = false; });
+  const stamp = sha(JSON.stringify([host, session, file, key, digest]));
+  return { origin, rows, stamp, ambiguous };
+}
+
+// Review can re-open a specific indexed PNG even without a feature note.
+// Keep its access separate from the original handoff's labelled batch grant.
+export function claudeEvidence(home: string, session: string, budget: Budget) {
+  const { origin, rows, stamp, ambiguous } = source("claude", session, home, budget);
+  check(!ambiguous);
+  const evidence = claude(origin, rows as ClaudeRecord[], stamp);
+  const { file, key, size, digest } = origin;
+  check(status(file).key === key);
+  const current = () => locate("claude", session, home) === file && status(file).key === key &&
+    prefix(file, size).digest("hex") === digest && status(file).key === key;
+  const resultPng = (image: ClaudeImage) =>
+    !!positions.get(evidence.index.chain[image.item])?.results?.has(image.part + ":" + image.sub);
+  return { ...evidence, current, resultPng };
 }
 
 export function nativeSession(host: Host, session: string, home: string, budget = nativeReadBudget()): NativeSession | null {
   try {
-    const file = locate(host, session, home);
-    const { key, size, digest, rows } = snapshot(host, file, budget);
-    const origin = { host, session, home, file, key, size, digest, fresh: true };
-    queueMicrotask(() => { origin.fresh = false; });
-    const stamp = sha(JSON.stringify([host, session, file, key, digest]));
-    const result = host === "codex" ? codex(origin, rows as Parsed[], stamp) : claude(origin, rows as ClaudeRecord[], stamp);
-    return status(file).key === key ? result : null;
+    const { origin, rows, stamp } = source(host, session, home, budget);
+    const result = host === "codex" ? codex(origin, rows as Parsed[], stamp) : claude(origin, rows as ClaudeRecord[], stamp).view;
+    return status(origin.file).key === origin.key ? result : null;
   } catch { return null; }
 }

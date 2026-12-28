@@ -31,54 +31,70 @@ Automated documentation synchronization for the Deliver phase. After code is com
 
 ## Step 1: Discover Docs
 
-Find all `.md` files in the project root (max depth 2), skipping `node_modules/` and `.git/`.
+Find regular Markdown files in the project root and one level of subdirectories.
+Skip the dependency, Git and Claude Code directories at the project root.
 
 ```bash
-# Discover all markdown files (max depth 2, skip noise directories)
-DOC_FILES=$(find . -maxdepth 2 -name '*.md' \
-  -not -path './node_modules/*' \
-  -not -path './.git/*' \
-  -not -path './vendor/*' \
-  -not -path './.claude/*' \
-  2>/dev/null | head -30)
+python3 -I - <<'PY_DISCOVER' || exit 1
+from itertools import islice
+import json
+import os
 
-DOC_COUNT=$(echo "$DOC_FILES" | wc -l | tr -d ' ')
-echo "Found $DOC_COUNT doc files to scan (cap: 30)"
+excluded = {".git", ".claude", "node_modules", "vendor"}
+limit = 30
 
-if [[ "$DOC_COUNT" -ge 30 ]]; then
-  echo "WARNING: Doc file cap reached (30). Some files may be skipped."
-fi
+
+def documents(directory, scan_children):
+    with os.scandir(directory) as entries:
+        ordered = sorted(entries, key=lambda entry: entry.name)
+    for entry in ordered:
+        if entry.name.endswith(".md") and entry.is_file(follow_symlinks=False):
+            yield entry.path
+        elif scan_children and entry.name not in excluded and entry.is_dir(follow_symlinks=False):
+            yield from documents(entry.path, scan_children=False)
+
+
+paths = list(islice(documents(".", scan_children=True), limit + 1))
+print(f"Found {min(len(paths), limit)} doc files to scan (cap: {limit})")
+if len(paths) > limit:
+    print(f"WARNING: Doc file cap reached ({limit}). Some files were skipped.")
+for path in paths[:limit]:
+    print(json.dumps(path))
+PY_DISCOVER
 ```
 
-Read each discovered doc file so you have their current content in context.
+Read the listed paths as JSON strings so filenames containing whitespace or
+newlines stay intact. If discovery fails, report the error and stop before
+editing documentation.
 
 
 ## Step 2: Cross-Reference Diff
 
-Compare with the previous commit on `main` or `master`. On a feature
-branch, use a merge base with a local or fetched default branch. If the
-comparison fails, stop before editing documentation.
+Compare the current commit with its parent on `main` or `master`. On a
+feature branch, compare it with a merge base from a local or fetched default
+branch. Both comparisons use committed content. If the comparison fails,
+stop before editing documentation.
 
 ```bash
 BRANCH=$(git rev-parse --abbrev-ref HEAD) || exit 1
+head_commit=$(git rev-parse --verify HEAD^{commit}) || exit 1
 if [[ "$BRANCH" == "main" || "$BRANCH" == "master" ]]; then
-  comparison=HEAD~1
+  base_commit=$(git rev-parse --verify "${head_commit}^") || exit 1
 else
-  comparison=
+  base_commit=
   for base_ref in refs/heads/main refs/heads/master refs/remotes/origin/HEAD \
                   refs/remotes/origin/main refs/remotes/origin/master; do
-    if base_commit=$(git merge-base HEAD "$base_ref" 2>/dev/null); then
-      comparison="$base_commit..HEAD"
+    if base_commit=$(git merge-base "$head_commit" "$base_ref" 2>/dev/null); then
       break
     fi
   done
-  if [[ -z "$comparison" ]]; then
+  if [[ -z "$base_commit" ]]; then
     printf '%s\n' 'Doc Sync could not find a comparison base. Fetch the default branch and retry.' >&2
     exit 1
   fi
 fi
-DIFF_STAT=$(git diff --stat "$comparison" --) || exit 1
-DIFF_FULL=$(git diff "$comparison" --) || exit 1
+DIFF_STAT=$(git diff --stat "$base_commit" "$head_commit" --) || exit 1
+DIFF_FULL=$(git diff "$base_commit" "$head_commit" --) || exit 1
 printf '%s\n' "$DIFF_STAT"
 ```
 
@@ -227,7 +243,23 @@ set --
 if [ "$#" -eq 0 ]; then
   printf '%s\n' 'No documentation changes needed.'
 else
-  git --literal-pathspecs add -- "$@" || exit 1
+  doc_stage_paths=()
+  for doc_path in "$@"; do
+    if [[ ! -e "$doc_path" && ! -L "$doc_path" ]]; then
+      deletion_status=0
+      git --literal-pathspecs diff --cached --no-renames --diff-filter=D --quiet -- "$doc_path" ||
+        deletion_status=$?
+      case "$deletion_status" in
+        0) ;;
+        1) continue ;; # Git already recorded the deletion, including the old side of a rename.
+        *) exit "$deletion_status" ;;
+      esac
+    fi
+    doc_stage_paths+=("$doc_path")
+  done
+  if [[ -n "${doc_stage_paths[0]+set}" ]]; then
+    git --literal-pathspecs add -- "${doc_stage_paths[@]}" || exit 1
+  fi
   git --literal-pathspecs commit --only -m "docs: post-ship documentation sync" -- "$@" || exit 1
   printf '%s\n' 'Documentation sync committed.'
 fi

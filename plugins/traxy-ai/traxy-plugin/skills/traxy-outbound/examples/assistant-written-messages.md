@@ -30,7 +30,7 @@ No prompts and no research, so the draft is saved with `personalization.writtenB
 
 ## 3. Show sample messages before launch
 
-Nothing can be stored before a person launches. `traxy_list_campaign_leads` with `{ "draftId": "…" }` returns sample leads of the audience (state `ABOUT_TO_JOIN`). Read two or three of them (section 4), write their messages (section 5) and show them:
+Nothing can be stored before launch. `traxy_list_campaign_leads` with `{ "draftId": "…" }` returns sample leads of the audience (state `ABOUT_TO_JOIN`). Read two or three of them (section 4), write their messages (section 5) and show them:
 
 > Draft is ready: 21 of the 23 people who commented on your hiring post (2 are already in another campaign), from Sam's LinkedIn. Connection requests go without a note, which gets accepted more often. Say so if you want one.
 >
@@ -44,7 +44,7 @@ Nothing can be stored before a person launches. `traxy_list_campaign_leads` with
 > Review and launch here: https://app.traxy.ai/campaigns/drafts/…
 > Open it, press Launch campaign, then press Launch campaign again in Saved. Launch the campaign now? Save draft only keeps it for later. Once it is live I write everyone's message and they wait for your approval.
 
-Stop here. Do not call a launch tool.
+Stop here and wait. Call `traxy_launch_campaign` only when the person says to launch (`reference/safety.md`).
 
 ## 4. Read each lead before writing
 
@@ -76,9 +76,9 @@ Do not reuse the opener. Twenty messages that all start with a quoted comment re
 
 A lead with nothing to build on (a bare like, an empty profile): leave them out, and say so in the report. Do not invent a reason.
 
-## 6. After the person launched: save every lead's messages
+## 6. After launch: save every lead's messages
 
-1. The person pressed Launch. Leads join and wait for you.
+1. The campaign is live: the person pressed Launch, or you launched it on their yes. Leads join and wait for you.
 
 2. `traxy_list_campaign_leads` with `{ "draftId": "…", "filter": "WAITING_FOR_MESSAGES" }`:
 
@@ -147,7 +147,7 @@ If the person told you beforehand to send by yourself, approve the ones that pas
 ## On a connection without these tools: rewrite the drafts that wait
 
 1. Create the draft in approval mode with a plain, honest base message as fixed text (`cadence` or `sequence`), for example: `{{first_name}}, saw you in the thread on first sales hires. we place those for seed-stage teams. open to a quick chat?`
-2. Test: `traxy_test_campaign` answers `not_needed` with the text filled in for sample leads. Show three and give `reviewUrl`. The person launches.
+2. Test: `traxy_test_campaign` answers `not_needed` with the text filled in for sample leads. Show three and give `reviewUrl`. Launch on the person's yes.
 3. Each lead's draft now waits. `traxy_list_campaign_approvals` with the `campaignId`:
 
 ```json

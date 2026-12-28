@@ -131,7 +131,7 @@ The **data** skills need a connection or a key. **aso-fundamentals** and **asosc
 
 **ChatGPT:** add **ASOScan** from the [ChatGPT plugin directory](https://chatgpt.com/plugins/plugin_asdk_app_6ac31e16fb6881919510d9cb1ea39463), then sign in to ASOScan when ChatGPT asks.
 
-**Claude, claude.ai / desktop / Cowork (coming soon):** add **ASOScan** from the directory, then sign in.
+**Claude, claude.ai / desktop / Cowork:** add **ASOScan** from [Claude's connector directory](https://claude.ai/directory/connectors/asoscan), then sign in.
 
 **Claude Code:**
 
@@ -140,7 +140,7 @@ claude plugin marketplace add ASOScan/aso-skills
 claude plugin install asoscan@asoscan
 ```
 
-The plugin brings the skills and the ASOScan connector (`https://asoscan.com/mcp`); Claude Code asks you to sign in on first use.
+The plugin brings the skills and the ASOScan connector (`https://asoscan.com/mcp`); Claude Code asks you to sign in on first use. The plugin needs no API key: it installs the `claude-plugin/` folder, where the skills use only the connector.
 
 **Any coding agent (skills only, API key):**
 
@@ -190,12 +190,18 @@ Full walkthrough: [`reference/onboarding.md`](reference/onboarding.md).
 ## What this plugin sends
 
 - With the connector: requests go to `https://asoscan.com/mcp` after you sign in with OAuth. You can disconnect any time in ASOScan under Settings → Connected AI apps.
-- With an API key: the skills read `ASOSCAN_API_KEY` from your environment and send it only to `https://asoscan.com/api/public/v1` in the `Authorization` header. They never print it.
+- With an API key (skills installed without the plugin, for example with `npx skills add`): the skills read `ASOSCAN_API_KEY` from your environment and send it only to `https://asoscan.com/api/public/v1` in the `Authorization` header. They never print it.
+- The Claude plugin never reads an API key. It uses only the connector.
 - Nothing else is sent anywhere. No package contains a credential.
+
+## What's new in 1.4.0
+
+- The Claude plugin moved to its own folder, `claude-plugin/`, with only Markdown, JSON and images. It signs in through the connector and never reads an API key. `python scripts/plugin-package.py sync` writes it from `skills/`, so the skill text has one source.
+- The install commands stay the same.
 
 ## What's new in 1.3.0
 
-- ChatGPT plugin (`plugin.json`, `mcp.json`) and Claude plugin and marketplace (`.claude-plugin/`, `.mcp.json`) from this one repo.
+- ChatGPT plugin (`plugin.json`, `mcp.json`) and Claude plugin and marketplace (`.claude-plugin/`, since 1.4.0 with the plugin in `claude-plugin/`) from this one repo.
 - Every data skill works with the ASOScan tools when they are connected, or with an API key when they are not.
 - New: add an app, ASOScan recommendations, review reply drafts and posting (only after you approve the exact text), and listing drafts for other languages.
 

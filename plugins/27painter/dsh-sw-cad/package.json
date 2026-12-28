@@ -1,7 +1,7 @@
 {
   "name": "dsh-sw-cad",
-  "version": "3.3.4",
-  "description": "Drives the installed AutoCAD and SolidWorks desktop apps from dsh or Codex: two on-demand skills plus two MCP servers, both using their upstream's own tool discovery (2 and 3 entry tools instead of 242 and 66).",
+  "version": "3.6.0",
+  "description": "Drives the installed AutoCAD and SolidWorks desktop apps from dsh or Codex: two on-demand skills plus two MCP servers, both using their upstream's own tool discovery (6 and 3 entry tools instead of 260 and 72).",
   "type": "module",
   "license": "MIT",
   "author": "27painter",

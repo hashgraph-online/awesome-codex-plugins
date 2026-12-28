@@ -47,7 +47,7 @@ java -jar jenkins-cli.jar -s "$JENKINS_URL" -auth @/private/auth-file help reloa
 java -jar jenkins-cli.jar -s "$JENKINS_URL" -auth @/private/auth-file reload-jcasc-configuration
 ```
 
-Without JCasC, consult the instance CLI's `help get-node`, `help create-node` and `help update-node`. Use private XML files or stdin. Export, review, confirm, update and read back. Avoid assuming `computer/.../config.xml` is a stable write API. Serialize writes because the official CLI lacks the SHA drift checks in JOps.
+Without JCasC, see [node registration](node-registration.md) for the UI, offline XML rendering, official CLI, readback and transport failures.
 
 On the node, get `jnlpJars/agent.jar` from the same controller and start it under the service account. [Official Remoting instructions](https://github.com/jenkinsci/remoting/blob/master/docs/inbound-agent.md) support reading the connection secret from a file.
 

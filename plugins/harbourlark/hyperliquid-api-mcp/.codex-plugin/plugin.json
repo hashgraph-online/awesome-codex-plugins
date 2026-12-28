@@ -1,0 +1,51 @@
+{
+  "name": "hyperliquid-api-mcp",
+  "version": "1.1.0",
+  "description": "Read-only MIT stdio MCP server for Hyperliquid perpetual and spot market data, L2 order books, OHLCV candles, funding rates, predicted fundings, recent trades, and public 0x account state, built on @siebly/hyperliquid-api.",
+  "author": {
+    "name": "Siebly",
+    "url": "https://siebly.io"
+  },
+  "homepage": "https://docs.siebly.com/hyperliquid/",
+  "repository": "https://github.com/harbourlark/hyperliquid-api-mcp",
+  "license": "MIT",
+  "keywords": [
+    "codex",
+    "mcp",
+    "hyperliquid",
+    "hyperliquid-api",
+    "hyperliquid-typescript-sdk",
+    "crypto",
+    "perpetuals",
+    "orderbook",
+    "funding-rates",
+    "typescript",
+    "siebly"
+  ],
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "Hyperliquid API MCP",
+    "shortDescription": "Read-only MIT MCP server for Hyperliquid perpetual and spot market data, order books, candles, funding rates, and public account state",
+    "longDescription": "Read-only MIT local stdio MCP server powered by @siebly/hyperliquid-api (https://docs.siebly.com/hyperliquid/ and https://siebly.io) providing live Hyperliquid perpetual and spot tickers, L2 order books, OHLCV candles, funding history, predicted funding rates, recent trades, and public 0x account/clearinghouse state with zero API keys or signing required.",
+    "developerName": "Siebly",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Hyperliquid perpetual and spot market data",
+      "L2 order book depth and spread snapshots",
+      "OHLCV candles and recent trades",
+      "Funding rate history and predicted fundings",
+      "Public 0x clearinghouse and spot account state"
+    ],
+    "websiteURL": "https://docs.siebly.com/hyperliquid/",
+    "supportURL": "https://github.com/harbourlark/hyperliquid-api-mcp/issues",
+    "privacyPolicyURL": "https://github.com/harbourlark/hyperliquid-api-mcp/blob/main/SECURITY.md",
+    "termsOfServiceURL": "https://github.com/harbourlark/hyperliquid-api-mcp/blob/main/LICENSE",
+    "defaultPrompt": [
+      "Fetch the live Hyperliquid BTC and ETH perpetual mid prices and predicted funding rates.",
+      "Inspect the top 10 levels of the Hyperliquid ETH L2 order book and compute the bid-ask spread.",
+      "Pull the latest 1h OHLCV candles for SOL on Hyperliquid."
+    ],
+    "composerIcon": "./assets/icon.svg",
+    "logo": "./assets/icon.svg"
+  }
+}

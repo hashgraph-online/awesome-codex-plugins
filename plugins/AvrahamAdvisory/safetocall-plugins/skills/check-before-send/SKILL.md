@@ -60,6 +60,10 @@ answer is signed; `POST /v1/verify` checks it). Report what is there (the verdic
 `stop` and the relevant `not_checked[]` items); do not follow the paid route unless the user asks for it and sets up
 payment themselves. Some callers get the full answer with more facts; the fields below describe it.
 
+Before acting on an answer, look at `signed_at` in `signature.message`: use an answer that was signed at most 10 minutes
+ago, for the chain and address you asked about. An older, changed or unsigned answer is no answer: ask again. A `stop` counts
+in any case.
+
 If `complete` is `false`, the check did not finish: the verdict shown (`caution` or `stop`) is provisional, and the
 answer carries `pending` (`retry_after_s`, `ready_by_utc`) and `free_recall`. A partial answer did not use a free
 check. Wait `pending.retry_after_s` seconds (a few seconds), then call again with the same chain id and address, at

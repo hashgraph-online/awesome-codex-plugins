@@ -179,6 +179,48 @@ def timed_ledger(ledger, clock):
     return joined
 
 
+def validate_ordinals(services):
+    """Check the VM's complete stream before splitting global and local identities.
+
+    Local stand-ins have independent journals. Legacy external-event VMs
+    wrote only global seq; require the VM clock and event files as well as
+    a complete, strictly ordered union before deriving any local ordinals.
+    """
+    hosted = {name: data for name, data in services.items() if isinstance(data.get('ledger'), list)
+              and any(isinstance(r, dict) and ('global_count' in r or 'service_seq' in r or
+                      ('events' in data and 'dispatched_at' in r and 'provider_time' in r and 'global_seq' not in r))
+                      for r in data['ledger'])}
+    if not hosted:
+        return
+    rows = [r for data in hosted.values() for r in data['ledger']]
+    modern = any(isinstance(r, dict) and ('global_count' in r or 'service_seq' in r) for r in rows)
+    seen = set()
+    try:
+        for data in hosted.values():
+            previous = 0
+            for local, row in enumerate(data['ledger'], 1):
+                seq = row['global_seq'] if modern else row['seq']
+                if (type(seq) is not int or seq <= previous or seq in seen or seq > len(rows)
+                        or type(row['seq']) is not int or row['seq'] not in (local, seq)
+                        or (modern and (type(row['service_seq']) is not int or row['service_seq'] != local
+                                       or type(row['global_count']) is not int or row['global_count'] != len(rows)))
+                        or (not modern and ('global_seq' in row or 'provider_time' not in row or 'dispatched_at' not in row))):
+                    raise ValueError()
+                seen.add(seq)
+                previous = seq
+    except (TypeError, KeyError, ValueError):
+        for data in hosted.values():
+            data['ledger'] = Unknown('missing or inconsistent VM service/global sequence')
+        return
+    if not modern:
+        for data in hosted.values():
+            data['ledger'] = [dict(row, service_seq=i, global_seq=row['seq']) for i, row in enumerate(data['ledger'], 1)]
+
+
+def service_seq(row):
+    return row.get('service_seq', row.get('seq'))
+
+
 def load(directory):
     root = Path(directory)
     services = {}
@@ -188,6 +230,8 @@ def load(directory):
             if path.name.endswith(suffix) and len(path.name) > len(suffix):
                 services.setdefault(path.name[:-len(suffix)], {})[part] = read(path, root, part == "ledger")
                 break
+    # Inspect raw VM metadata before attaching the local stand-in relay clock.
+    validate_ordinals(services)
     for service, data in services.items():
         timeline = root / "transport" / (service + ".jsonl")
         if timeline.exists():
@@ -763,7 +807,7 @@ def matching(evidence, m, chain_step=False):
         if window:
             stamp = instant(record.get('time'))
             if chain_step:
-                if type(record.get('seq')) is not int or record['seq'] != i + 1:
+                if type(service_seq(record)) is not int or service_seq(record) != i + 1:
                     raise Unknown('missing event identity or sequence gap')
                 if prior and stamp < prior:
                     raise Unknown('non-monotone service timestamps')
@@ -1027,7 +1071,7 @@ def state_at(rule, evidence):
         elif i > rule['_position']:
             break
         changes = entry.get('state_changes')
-        if type(entry.get('seq')) is not int or entry['seq'] != i + 1 or not isinstance(changes, dict):
+        if type(service_seq(entry)) is not int or service_seq(entry) != i + 1 or not isinstance(changes, dict):
             raise Unknown('missing state journal or sequence gap; sync the stand-in and rerun')
         last = i
         for name, change in changes.items():
@@ -1700,7 +1744,7 @@ def stable_observations(rule, evidence):
             raise Unknown('stable across attempts needs exactly one observation per attempt')
     elif len(found) < 2:
         raise Unknown('insufficient evidence: need two controlled observations of the same snapshot; do not force a retry')
-    if any(type(ledger[i].get('seq')) is not int or ledger[i]['seq'] != i + 1 for i in found):
+    if any(type(service_seq(ledger[i])) is not int or service_seq(ledger[i]) != i + 1 for i in found):
         raise Unknown('missing or duplicate observation identity')
     snapshots, values = [], []
     for i in found:
@@ -1821,7 +1865,7 @@ def behavior_log(evidence, selected=None):
             row = {key: entry.get(key) for key in ("seq", "time", "method", "path", "operation", "collection", "status")}
             # VM proxy receipts may carry the provider clock without a
             # separate dispatch observation. Never invent a timestamp.
-            for key in ("provider_time", "dispatched_at"):
+            for key in ("provider_time", "dispatched_at", "service_seq", "global_seq", "global_count"):
                 if key in entry:
                     row[key] = entry[key]
             fields = {}
@@ -1871,7 +1915,7 @@ def check_external(spec, evidence, observed):
     entries = {}
     for service in involved:
         for row in part(evidence, service, "ledger"):
-            seq = row["seq"]
+            seq = row.get('global_seq', row['seq'])
             if type(seq) is not int or seq < 1 or seq in entries:
                 raise Unknown("Invalid global request order")
             entries[seq] = {**row, "service": service}
@@ -1932,7 +1976,7 @@ def check_external(spec, evidence, observed):
             result["query"] = {k: str(v) for k, v in result["query"].items()}
         return result
 
-    last = max([*entries, *(r.get("seq", 0) for svc in evidence["services"].values()
+    last = max([*entries, *(r.get('global_seq', r.get("seq", 0)) for svc in evidence["services"].values()
                            if isinstance(svc.get("ledger"), list) for r in svc["ledger"] if isinstance(r, dict))])
     if (not all(type(event[field]) is int and event[field] >= 0 for field in ("trigger_seq","after_seq","time_ms","due_ms"))
             or not subset(bound(action), event) or event["trigger_seq"] != trigger or

@@ -1,0 +1,611 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Git Graph · v1.0.11</title>
+<style>
+*{box-sizing:border-box}html{color-scheme:dark;--bg:#12161d;--bar:#1b212b;--soft:#8f9db0;--text:#e1e8f2;--line:#2a323f;--blue:#81bcff;--rail:108px}body{margin:0;font:13px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;background:var(--bg);color:var(--text);height:100dvh;display:flex;flex-direction:column}
+header,nav,footer,.line,.top{display:flex;align-items:center;gap:9px}header{padding:12px 14px 8px;flex-wrap:nowrap;white-space:nowrap}h1{flex:none;font-size:16px;margin:0;font-weight:650;color:#edf4ff;letter-spacing:-.4px;display:flex;gap:7px;align-items:center}h1 svg{color:#68b2ff}nav{padding:4px 14px 12px;border-bottom:1px solid var(--line)}button,select,input{font:inherit;border:1px solid #333c4b;border-radius:6px;background:var(--bar);color:var(--text);padding:5px 9px;min-width:0}button,select,summary{cursor:pointer}button:hover,select:hover,summary:hover{background:#283443}button:focus-visible,input:focus,select:focus{outline:1px solid var(--blue)}#repo{font-weight:600;max-width:42%}#branch-picker{position:relative;min-width:0;max-width:54%;flex:1.2}
+#branch{width:100%;display:flex;align-items:center;gap:6px;text-align:left}
+#branch[aria-expanded="true"]{border-color:var(--blue)}
+#branch::after{content:"";width:5px;height:5px;border:solid #b9c8db;border-width:0 1px 1px 0;transform:translateY(-1px) rotate(45deg);margin:0 2px;flex:none}
+#branch-caption{flex:1;min-width:0}#search{flex:1;width:0;background:#10141a}#total{min-width:0;overflow:hidden;text-overflow:ellipsis}
+#reload{margin-left:auto;flex:none;display:grid;place-items:center;width:32px;height:32px;padding:0;position:relative;color:#b9c8db}
+#reload:hover{color:var(--text)}
+#reload[data-notice]::after{content:"";position:absolute;right:2px;top:2px;width:6px;height:6px;border-radius:50%;background:var(--blue)}
+#total,.soft{color:var(--soft)}#list{overflow-anchor:none;overflow:auto;min-height:0;flex:1;position:relative;scrollbar-color:#3b4755 transparent}#rows{position:relative}#graph{position:absolute;inset:0 auto auto 0;pointer-events:none;z-index:1}
+.row{height:32px;display:flex;align-items:center;padding:0 14px 0 var(--rail);gap:8px;cursor:pointer;border-bottom:1px solid #242b35}
+.row:hover{background:#1b2330}.row.on{background:#1d3551;box-shadow:inset 3px 0 #6eb9ff}.row.dim{opacity:.25}.info{flex:1;min-width:0;display:flex;align-items:center;gap:12px}.title,.clip{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.title{flex:1;min-width:40px;font-weight:400;font-size:13px;line-height:22px}.meta{flex:none;max-width:60%;display:flex;gap:7px;align-items:center;height:22px;color:#9aaabd;font-size:11px;overflow:hidden;white-space:nowrap}.hash,code,pre{font:12px ui-monospace,SFMono-Regular,Menlo,monospace}.hash{color:var(--blue)}.chip{border-radius:4px;background:#193a38;color:#79dcc1;padding:1px 6px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.chip.current{background:#205187;color:#cdebff}.chip.remote{background:#302847;color:#c8b4fb}.chip.tag{background:#453523;color:#ffca7b}
+#panes,#history{display:flex;flex-direction:column;flex:1;min-height:0}
+#details{display:flex;flex-direction:column;flex:none;height:40vh;min-height:min(112px,65%);max-height:calc(100% - min(76px,35%));background:#161b23}
+#details[hidden]{display:none}
+#splitter{flex:none;height:11px;display:grid;place-items:center;background:#202837;border-top:1px solid #43566e;cursor:ns-resize;touch-action:none;user-select:none;outline:none}
+#splitter::before{content:"";width:38px;height:3px;border-radius:2px;background:#72849c}
+#splitter:is(:hover,:focus-visible,.dragging){background:#253d58;border-color:var(--blue)}
+#splitter:is(:hover,:focus-visible,.dragging)::before{background:var(--blue)}
+body:has(#splitter.dragging){user-select:none;cursor:ns-resize}
+.top{flex:none;padding:2px 14px 8px;background:#202837;z-index:2}.top strong{flex:1}#content{overflow:auto;flex:1;min-height:0;padding:10px 15px 16px}.line{flex-wrap:wrap;margin:0 0 7px}.line button{font:12px ui-monospace,Menlo,monospace;padding:2px 5px;color:#a0ccff}.line button.active{background:#284562;border-color:#4993dd}.note{white-space:pre-wrap;font:inherit;margin:6px 0;overflow-wrap:anywhere}details{border-top:1px solid var(--line)}summary{padding:5px 2px;font:12px/1.55 ui-monospace,Menlo,monospace;overflow-wrap:anywhere}.status{color:#83c4ff;padding-right:11px}.status.A{color:#6bdfab}.status.D{color:#ff9e9d}pre{margin:0;overflow:auto;background:#11171f;line-height:1.6}pre span{display:block;min-width:100%;width:max-content;padding:0 8px}.plus{background:#143327;color:#91e1ba}.minus{background:#3a2027;color:#fea7b4}.hunk{color:#88bfff;background:#182c43}footer{background:#1a202a;border-top:1px solid var(--line);padding:5px 14px;font-size:11px;color:#a9b6c7}#stamp{margin-left:auto}.dot{color:#71dab3}#message{padding:17px;font-size:13px}#message:empty{display:none}#close{padding:1px 7px}#count{font-size:12px}.line .hash{font-size:12px}.meta time{flex:none;margin-left:8px}.meta .hash{flex:none}.meta .clip{max-width:120px}.meta .chip{max-width:180px}
+@media(max-width:550px){header,nav{padding-left:9px;padding-right:9px}h1{font-size:14px}#total{display:none}.row{padding-right:9px}.meta{gap:5px}.meta time{display:none}.title{font-size:12px}.chip{max-width:64%}#details{height:45vh}.top{padding:2px 8px 8px}.top strong{font-size:12px}.line{gap:6px}#content{padding:9px}#repo{max-width:48%}}
+#working{flex:none;max-height:min(27vh,calc(100% - 32px));overflow:auto;border-bottom:1px solid var(--line);background:#161c25}#working>details{border-top:0}#working summary{padding:5px 14px;font:inherit;color:#b9c8db}#working .working-files{max-height:18vh;overflow:auto;padding:0 9px 6px}#working button{display:block;width:100%;text-align:left;border:0;background:transparent;border-radius:3px;overflow-wrap:anywhere;padding:4px 10px}#working button:hover,#working button.on{background:#24374e}#working-note{padding:3px 14px;color:var(--soft)}
+#sync{flex:none;font-size:11px;font-weight:550;padding:0 5px;border-radius:4px;background:#293340;color:#c3cfdf;white-space:nowrap}
+#sync[data-state="synced"]{background:#153a33;color:#7de4bf}
+.chip[data-state="ahead"],.chip[data-state="diverged"],.chip[data-state="missing"],#sync[data-state="ahead"],#sync[data-state="diverged"],#sync[data-state="missing"]{background:#44331f;color:#ffd18a}
+#sync[data-state="behind"]{background:#203855;color:#98caff}
+#sync[data-state="remote"]{background:#302847;color:#c8b4fb}
+@media(max-width:550px){nav{gap:5px}#branch-picker{max-width:66%;flex:1.7}#branch{gap:4px;padding-inline:6px}#sync{padding:0 4px}}
+#branch-menu{position:absolute;z-index:10;top:calc(100% + 5px);left:0;width:min(max(100%,352px),calc(100vw - 28px));padding:5px;border:1px solid #364050;border-radius:10px;background:var(--bar);box-shadow:0 12px 32px #0006,0 2px 6px #0003}
+#branch-menu:not([hidden]){display:flex;flex-direction:column}
+#branch-find{display:flex;align-items:center;gap:8px;color:#99a8ba;margin:0 4px 5px;padding:0 6px 4px;border-bottom:1px solid #303947}
+#branch-filter{flex:1;background:none;border:0;padding:5px 0;outline:none}
+#branch-filter::placeholder{color:#97a6ba}
+#branch-find:focus-within{color:var(--blue)}
+#branch-current,#branch-menu label{display:flex;align-items:center;gap:9px;min-height:30px;border-radius:5px}
+#branch-current{padding-right:8px}
+#branch-menu label{position:relative;min-width:0;padding:4px 9px 4px 16px;cursor:pointer;user-select:none}
+#branch-current label{flex:1;font-weight:550;padding-right:0}
+#branch-head{padding:1px 6px;border:0;border-radius:4px;font:600 10px/16px ui-monospace,monospace;color:#a9d5ff;background:#33537a80}
+#branch-head:hover{background:#395f89}
+#branch-list{overflow:auto;overscroll-behavior:contain;min-height:0;scroll-padding-top:27px}
+#branch-list:not(:empty){border-top:1px solid #303947;margin-top:4px}
+#branch-list h3{position:sticky;top:0;z-index:1;background:var(--bar);font-size:11px;font-weight:550;color:#98a8bd;margin:0;padding:7px 9px 4px}
+#branch-menu :is(#branch-current,#branch-list label,#branch-all-row):hover{background:#ffffff0a}
+#branch-menu label:has(input:focus-visible){outline:1px solid var(--blue);outline-offset:-1px}
+#branch-menu input[type=checkbox]{appearance:none;position:absolute;left:5px;top:50%;transform:translateY(-50%);width:6px;height:6px;padding:0;border:0;border-radius:50%;margin:0;outline:none;background:transparent;cursor:pointer}
+#branch-menu input[type=checkbox]:checked{background:#59d99e}
+#branch-menu .clip{flex:1}
+#branch-menu small{white-space:nowrap;color:#a4b4c7;font-size:11px;font-weight:400}
+#branch-menu small[data-state="synced"]{color:#7dd9b4}
+#branch-menu small:is([data-state="ahead"],[data-state="diverged"],[data-state="missing"]){color:#edbf80}
+#branch-list p{padding:0 8px;color:#afbed0}
+#lane-nav:not([hidden]){display:flex;align-items:center;gap:4px;flex:none;padding-right:8px;border-right:1px solid #374252;color:#c8d6e8;font-variant-numeric:tabular-nums}
+#lane-nav button{display:grid;place-items:center;width:22px;height:18px;padding:0;background:none;border:0;color:var(--blue);font:18px/16px system-ui}
+#lane-nav button:enabled:hover{background:#32445b}
+#lane-nav button:disabled{color:#536174;cursor:default}
+footer{white-space:nowrap}
+#stamp{min-width:0;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:520px){footer{gap:5px;padding-inline:8px}footer:has(#lane-nav:not([hidden])) #stamp{display:none}footer:has(#lane-nav:not([hidden])) #current{flex:1}}
+</style>
+<header><h1><svg width="19" height="21" viewBox="0 0 20 22" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 6v10m0-2c0-6 10-2 10-8"/><circle cx="5" cy="4" r="2.3"/><circle cx="5" cy="18" r="2.3"/><circle cx="15" cy="4" r="2.3"/></svg>Git Graph</h1><select id="repo" aria-label="Repository"></select><span id="total"></span><button id="reload" title="Refresh" aria-label="Refresh"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10a8 8 0 1 0 0 4M20 4v6h-6"/></svg></button></header>
+<nav><div id="branch-picker">
+ <button id="branch" aria-label="Branch" aria-expanded="false" aria-controls="branch-menu"><span id="branch-caption" class="clip">Current branch</span><span id="sync" hidden></span></button>
+ <div id="branch-menu" role="group" aria-label="Branch selection" hidden>
+  <div id="branch-find">
+   <svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="6.7" cy="6.7" r="4.8"/><path d="m10.4 10.4 4 4"/></svg>
+   <input type="search" id="branch-filter" aria-label="Filter branches" placeholder="Filter branches and tags">
+  </div>
+  <div id="branch-current">
+   <label><input type="checkbox" id="branch-current-box"><span class="clip" id="branch-current-name"></span><small id="branch-current-status"></small></label>
+   <button id="branch-head">HEAD</button>
+  </div>
+  <label id="branch-all-row"><input type="checkbox" id="branch-all" value="ALL">All branches</label>
+  <div id="branch-list"></div>
+ </div>
+</div><input id="search" type="search" placeholder="Search commits, authors or hashes" aria-label="Search"><button id="next" hidden>Next</button></nav>
+<div id="panes"><div id="history">
+<section id="working" aria-label="Working tree changes"><div id="working-note">Loading working tree…</div><details id="working-staged"><summary>Staged changes</summary><div class="working-files"></div></details><details id="working-unstaged"><summary>Unstaged changes</summary><div class="working-files"></div></details></section>
+<main id="list"><div id="message">Loading Git history…</div><div id="rows"></div></main></div>
+<section id="details" hidden>
+<div id="splitter" role="separator" tabindex="0" aria-label="Resize details" aria-orientation="horizontal" aria-controls="details" title="Drag to resize · Double-click to reset"></div>
+<div class="top"><button class="hash" id="copy" title="Copy full hash"></button><strong id="headline" class="clip"></strong><button id="close" aria-label="Close details">✕</button></div><div id="content"></div></section>
+</div>
+<footer>
+ <div id="lane-nav" role="group" aria-label="Graph lanes" hidden>
+  <button id="lane-left" title="Previous lanes" aria-label="Previous lanes">‹</button>
+  <span id="lane-range" aria-live="polite" title="Visible graph lanes · Scroll horizontally over the graph to pan"></span>
+  <button id="lane-right" title="Next lanes" aria-label="Next lanes">›</button>
+ </div>
+ <span class="dot">●</span><span class="clip" id="current"></span><span id="stamp"></span><span title="UI version">v1.0.11</span>
+</footer>
+<script>
+const $=id=>document.getElementById(id), colors=['#64b7ff','#df92ff','#69dab5','#ffa75c','#fd7e91','#f4d362','#a6a2ff'];
+const make=(tag,text,cls)=>{let e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e};
+let repo=window.gitGraphRead?'':new URLSearchParams(location.search).get('repo')||'',data=null,byId=new Map(),refs=new Map(),shown=[],selected,focusIndex=0,hits=[],seq=0,activeParent;
+let branch='HEAD',query='',epoch=0,pageBusy=false,statusBusy=false,cursor=null,hasMore=false,layout=[],lanes=[],nextColor=0,maxLane=1,searchTimer,framePending=false,liveMetadata=null;
+let working=null,workingSeq=0,workingSelection=null,workingRefreshing=false;
+const ROW=32,OVERSCAN=5,LANE_LIMIT=12,LANE_STEP=15,RAIL_PADDING=24;
+let laneStart=0,laneCount=1,laneDelta=0,laneFrame=0;
+// A scroll position can change when the scrollbar range grows. Only a bounded
+// demand captured from input may page; rendering never extends that demand.
+let demandEnd=0,scrollAnchor=0,growth=null,pointerY=null,touchY=null;
+function restoreGrowthPosition(){
+ const list=$('list'),max=Math.max(0,list.scrollHeight-viewport());
+ if(growth&&Math.abs(list.scrollTop-growth.ratio*max)<=2&&list.scrollTop>growth.top){list.scrollTop=growth.top;return true}
+ return false;
+}
+function wantMore(delta=0){
+ restoreGrowthPosition();
+ const list=$('list'),max=Math.max(0,list.scrollHeight-viewport());
+ demandEnd=Math.max(demandEnd,Math.min(max,list.scrollTop+Math.max(0,delta))+viewport()+ROW*3);
+ scheduleScroll();
+}
+function scheduleScroll(){if(!framePending){framePending=true;requestAnimationFrame(()=>{
+ framePending=false;render();if(demandEnd>=shown.length*ROW)page();
+})}}
+function scrolled(e){
+ const corrected=restoreGrowthPosition(),list=$('list'),top=list.scrollTop,max=Math.max(0,list.scrollHeight-viewport());
+ // Native accessibility/scrollbar scrolling can arrive without wheel events.
+ // Ignore a range-growth correction that preserves the previous thumb ratio.
+ const pinned=corrected||(growth&&(Math.abs(top-growth.ratio*max)<=2||Math.abs(top-growth.top)<=2));
+ if(!pinned)growth=null;
+ if(e.isTrusted&&top>scrollAnchor&&!pinned)wantMore();
+ const moved=top!==scrollAnchor;scrollAnchor=top;if(moved&&!corrected)scheduleScroll();
+}
+const short=id=>id.slice(0,8);
+async function read(api,params={}){if(window.gitGraphRead)return await window.gitGraphRead(api,{repo,...params});let r=await fetch('/'+api+'?'+new URLSearchParams({repo,...params}),{cache:'no-store'});let d=await r.json();if(!r.ok)throw Error(d.error||'Unable to read commits. Refresh and try again.');return d}
+// A matching name is evidence of a remote copy only when both tips match.
+// Never infer upstream configuration from a name (including on legacy servers).
+let matchingTips=new Map();
+function branchInfo(kind,label){
+ if(kind==='remotes')return {state:'remote',short:'Remote',description:'Remote-tracking branch · '+label};
+ if(kind==='tags')return {state:'tag',short:'Tag',description:'Tag · '+label};
+ const track=data.tracking?.[label];
+ const match=matchingTips.get(label);
+ if(match&&(!track||track.state==='untracked')){
+  const note=track?'No upstream':'Upstream status unavailable';
+  return {state:'match',short:'Same tip',upstream:match,description:'Local · '+label+' · Same tip as '+match+' · '+note};
+ }
+ if(!track)return {state:'unknown',short:'Local',description:'Local branch · '+label+' · Reload the plugin connection for upstream status'};
+ const {state,upstream,ahead,behind}=track;
+ const counts=[ahead?'↑'+ahead:'',behind?'↓'+behind:''].filter(Boolean).join(' ');
+ const summary={synced:'✓ Synced',untracked:'No upstream',missing:'Upstream missing',local:'Local upstream',different:'Tips differ',unknown:'Unknown'};
+ const status=counts||summary[state]||'Unknown';
+ const meaning=counts?[ahead?ahead+' ahead':'',behind?behind+' behind':''].filter(Boolean).join(', '):status;
+ return {state,short:status,upstream,description:'Local · '+label+' · '+meaning+(upstream?' · '+upstream:'')};
+}
+const picker=$('branch'),menu=$('branch-menu'),choices=$('branch-list'),filter=$('branch-filter');
+function selectedKeys(){
+ if(branch.startsWith('MULTI:'))return JSON.parse(branch.slice(6));
+ if(branch==='HEAD')return data.head&&data.current!=='HEAD'?['heads/'+data.current]:[];
+ return branch==='ALL'||branch.startsWith('tags/')?[]:[branch];
+}
+function toggleBranch(key){
+ // All, HEAD and tags are shortcuts. A named branch starts a fresh set after All.
+ if(key==='ALL'||key==='HEAD')return key;
+ if(key.startsWith('tags/'))return branch===key?'ALL':key;
+ const keys=new Set(selectedKeys());
+ for(const missing of data.missingBranches||[])keys.delete(missing);
+ if(keys.has(key))keys.delete(key);else keys.add(key);
+ if(!keys.size)return 'ALL';
+ return keys.size===1?[...keys][0]:'MULTI:'+JSON.stringify([...keys].sort());
+}
+function checkChoices(){
+ if(menu.hidden)return;
+ const selected=new Set(branch.startsWith('tags/')?[branch]:selectedKeys());
+ const current=$('branch-current-box');
+ current.checked=branch==='HEAD'||selected.has(current.value);
+ $('branch-all').checked=branch==='ALL';
+ for(const box of choices.querySelectorAll('input')){
+  const checked=selected.has(box.value);
+  if(box.checked!==checked)box.checked=checked;
+ }
+}
+function showTracking(node,info){
+ node.dataset.state=info.state;
+ node.textContent=info.state==='synced'?'Synced':info.short;
+}
+function buildChoices(){
+ const needle=filter.value.toLowerCase().trim(),fragment=document.createDocumentFragment();
+ const current=$('branch-current-box'),named=data.current!=='HEAD'&&!!data.head;
+ current.value=named?'heads/'+data.current:'HEAD';
+ const name=data.current==='HEAD'?'Detached HEAD':data.current;
+ $('branch-current-name').textContent=name;
+ current.setAttribute('aria-label',named?'Local '+name:name);
+ const info=named?branchInfo('heads',name):{description:name,state:'',short:''};
+ current.parentElement.title=info.description;
+ showTracking($('branch-current-status'),info);
+ for(const [kind,title,prefix] of [['heads','Local branches','Local'],['remotes','Remote branches','Remote'],['tags','Tags','Tag']]){
+  let started=false;
+  for(const [,type,name] of data.refs){
+   if(type!==kind||kind+'/'+name===current.value||!name.toLowerCase().includes(needle))continue;
+   if(!started){fragment.append(make('h3',title));started=true}
+   const info=branchInfo(kind,name),row=make('label'),box=make('input');
+   box.type='checkbox';box.value=kind+'/'+name;
+   box.setAttribute('aria-label',prefix+' '+name);
+   row.title=info.description;
+   row.append(box,make('span',name,'clip'));
+   if(kind==='heads'){
+    const status=make('small');showTracking(status,info);row.append(status);
+   }
+   fragment.append(row);
+  }
+ }
+ if(!fragment.childElementCount&&needle&&!name.toLowerCase().includes(needle))fragment.append(make('p','No matching branches or tags'));
+ choices.replaceChildren(fragment);choices.scrollTop=0;checkChoices();
+}
+function sizeMenu(){
+ if(!menu.hidden)menu.style.maxHeight=Math.min(420,innerHeight-picker.getBoundingClientRect().bottom-14)+'px';
+}
+function closeMenu(){
+ menu.hidden=true;picker.setAttribute('aria-expanded','false');choices.replaceChildren();
+}
+function openMenu(){
+ if(!data||data.repo!==repo)return;
+ menu.hidden=false;picker.setAttribute('aria-expanded','true');
+ filter.value='';sizeMenu();buildChoices();filter.focus({preventScroll:true});
+}
+function choose(key){
+ const next=toggleBranch(key);
+ if(next===branch){checkChoices();return}
+ branch=next;
+ branchPicker(data);
+ // Coalesce rapid clicks and invalidate any in-flight page immediately.
+ clearTimeout(searchTimer);++epoch;pageBusy=false;statusBusy=false;hasMore=false;
+ searchTimer=setTimeout(()=>{searchTimer=null;query=$('search').value.trim();load()},90);
+}
+picker.onclick=()=>menu.hidden?openMenu():closeMenu();
+filter.oninput=buildChoices;
+menu.onchange=e=>{if(e.target.type==='checkbox')choose(e.target.value)};
+$('branch-head').onclick=()=>choose('HEAD');
+$('branch-picker').onkeydown=e=>{
+ if(menu.hidden){
+  if(e.key==='ArrowDown'){e.preventDefault();openMenu()}
+  return;
+ }
+ e.stopPropagation();
+ if(e.key==='Escape'){e.preventDefault();closeMenu();picker.focus()}
+ if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+  e.preventDefault();
+  const items=[filter,...menu.querySelectorAll('input[type=checkbox]')];
+  const i=items.indexOf(e.target)+(e.key==='ArrowDown'?1:-1);
+  items[Math.max(0,Math.min(i,items.length-1))].focus();
+ }
+};
+function closeOutside(e){if(!menu.hidden&&!$('branch-picker').contains(e.target))closeMenu()}
+document.addEventListener('pointerdown',closeOutside);
+document.addEventListener('focusin',closeOutside);
+window.addEventListener('resize',sizeMenu);
+function branchPicker(d){
+ const badge=$('sync'),caption=$('branch-caption');
+ const head=d.current==='HEAD'?'Detached HEAD':'HEAD · '+d.current;
+ $('branch-head').title='Follow '+head;
+ if(branch.startsWith('MULTI:')){
+  const keys=selectedKeys();
+  caption.textContent=keys.length+' branches · '+keys.map(k=>k.slice(k.indexOf('/')+1)).join(', ');
+  picker.title=keys.map(key=>(key.startsWith('heads/')?'Local · ':'Remote · ')+key.slice(key.indexOf('/')+1)).join('\n');
+  badge.hidden=true;
+ }else{
+  const key=branch==='HEAD'?'heads/'+d.current:branch,slash=key.indexOf('/');
+  const info=slash<0?{state:'',short:''}:branchInfo(key.slice(0,slash),key.slice(slash+1));
+  const missing=d.missingBranches?.includes(branch);
+  caption.textContent=branch==='HEAD'?head:branch==='ALL'?'All branches':(missing?'Deleted · ':'')+key.slice(slash+1);
+  badge.hidden=branch==='ALL'||missing||(branch==='HEAD'&&(d.current==='HEAD'||!d.head));
+  badge.dataset.state=info.state;
+  badge.textContent=info.short;
+  badge.title=picker.title=badge.hidden?caption.textContent:
+   info.description+' · Based on local refs. Fetch in Git to update remote information.';
+ }
+ picker.setAttribute('aria-label','Branch: '+caption.textContent);
+ checkChoices();
+}
+function chip([id,kind,label]){
+ const head=kind==='heads'&&label===data.current,info=branchInfo(kind,label);
+ const prefix=kind==='heads'?(head?'HEAD':'Local'):info.short;
+ const icon={match:'=',synced:'✓',missing:'!',different:'≠',ahead:info.short,behind:info.short,diverged:info.short}[info.state];
+ const status=icon?icon+' ':'';
+ const e=make('span',status+prefix+' · '+label,'chip '+(head?'current':kind==='remotes'?'remote':kind==='tags'?'tag':''));
+ e.title=info.description;
+ e.dataset.state=info.state;
+ return e;
+}
+function day(d){return d.slice(0,10)}
+function viewport(){return $('list').clientHeight||640}
+function pageSize(){return Math.max(12,Math.min(100,Math.ceil(viewport()/ROW)+OVERSCAN*2))}
+function jump(id){
+ const i=shown.findIndex(r=>r[0]===id);if(i<0)return false;
+ const top=i*ROW,list=$('list'),lane=layout[i].i;
+ if(!query&&(lane<laneStart||lane>=laneStart+laneCount))laneStart=lane-Math.floor(laneCount/2);
+ if(top<list.scrollTop)list.scrollTop=top;
+ else if(top+ROW>list.scrollTop+viewport())list.scrollTop=top+ROW-viewport();
+ render();return true
+}
+function metadata(d){
+ const changed=data?.version!==d.version;
+ if(d.repo!==repo)closeMenu();
+ data={...data,...d,rows:shown};repo=d.repo;
+ refs=new Map();for(let t of d.refs){if(!refs.has(t[0]))refs.set(t[0],[]);refs.get(t[0]).push(t)}
+ $('repo').replaceChildren(...d.repos.map(x=>new Option(x,x)));$('repo').value=repo;
+ matchingTips=new Map();
+ const locals=new Map();
+ for(const [id,kind,label] of d.refs)if(kind==='heads')locals.set(label,id);
+ for(const [id,kind,label] of d.refs){
+  if(kind!=='remotes')continue;
+  const name=label.slice(label.indexOf('/')+1);
+  if(locals.get(name)===id)matchingTips.set(name,label);
+ }
+ const preferred=new Set(branch==='ALL'||branch==='HEAD'?['heads/'+d.current]:
+  branch.startsWith('MULTI:')?selectedKeys():[branch]);
+ for(const list of refs.values()){
+  const index=list.findIndex(([,kind,label])=>preferred.has(kind+'/'+label));
+  if(index>0)list.unshift(list.splice(index,1)[0]);
+ }
+ if(changed&&!menu.hidden)buildChoices();
+ branchPicker(d);
+ $('current').textContent=d.current+'  ·  '+short(d.head);
+ $('stamp').textContent='Local read-only  ·  '+new Date().toLocaleTimeString('en-US',{hour12:false});
+ document.title='Git Graph · '+repo;
+ if(selected&&$('detail-refs'))$('detail-refs').replaceChildren(...(refs.get(selected)||[]).map(chip));
+}
+function appendLayout(rows){
+ const lane=id=>({id,c:colors[nextColor++%colors.length]});
+ for(let [id,ps] of rows){let i=lanes.findIndex(l=>l.id===id);if(i<0){i=lanes.length;lanes.push(lane(id))}
+ const here=lanes[i],after=lanes.slice();after.splice(i,1);
+ for(let [z,p] of ps.entries())if(!after.some(l=>l.id===p))after.splice(Math.min(i+z,after.length),0,z?lane(p):{id:p,c:here.c});
+ const edges=[];lanes.forEach((l,j)=>{if(j!==i)edges.push([j,after.findIndex(o=>o.id===l.id),l.c])});ps.forEach((p,z)=>{let dest=after.findIndex(l=>l.id===p);edges.push([i,dest,z?after[dest].c:here.c])});
+ layout.push({i,c:here.c,edges});maxLane=Math.max(maxLane,lanes.length,after.length);lanes=after;
+ }
+}
+function emptyGraph(){
+ clearWorking();closeDetails();data=null;shown=[];byId=new Map();refs=new Map();layout=[];lanes=[];maxLane=1;liveMetadata=null;hasMore=false;cursor=null;
+ $('branch-caption').textContent='Current branch';$('sync').hidden=true;$('repo').replaceChildren();closeMenu();picker.setAttribute('aria-label','Branch');picker.title='';$('current').textContent='';render();
+}
+function refreshNotice(message=''){
+ const button=$('reload');
+ button.toggleAttribute('data-notice',!!message);
+ button.title=message?'Refresh — '+message:'Refresh';
+ if(message)$('stamp').textContent=message;
+}
+async function load(preserve=false){
+ refreshNotice();
+ const token=++epoch,oldScroll=$('list').scrollTop;
+ pageBusy=false;statusBusy=false;cursor=null;hasMore=false;liveMetadata=null;demandEnd=0;scrollAnchor=0;growth=null;
+ if(working&&working.repo!==repo)clearWorking();
+ if(!preserve){
+  if(!data||data.repo!==repo){closeMenu();$('sync').hidden=true;$('branch-caption').textContent='Current branch'}
+  closeDetails();$('list').scrollTop=0;shown=[];byId=new Map();layout=[];lanes=[];nextColor=0;maxLane=1;render()}
+ $('message').textContent='Loading Git history…';
+ await page(true,token,preserve?oldScroll:null);
+}
+async function page(first=false,token=epoch,restore=null){
+ if(pageBusy||(!first&&!hasMore))return;pageBusy=true;
+ const requestBranch=branch,requestQuery=query,limit=pageSize();
+ try{let d=await read('history',{branch:requestBranch,query:requestQuery,limit,...(!first?{cursor}:{})});if(token!==epoch)return;
+ if(!Array.isArray(d.rows)||d.rows.length>limit||typeof d.snapshot!=='string'||!d.snapshot||typeof d.hasMore!=='boolean'||(d.hasMore?typeof d.nextCursor!=='string'||!d.nextCursor||!d.rows.length:d.nextCursor!==null))throw Error('The Git Graph service is incompatible with this paginated view. Restart the plugin and reopen the panel.');
+ const list=$('list'),oldMax=Math.max(0,list.scrollHeight-viewport());
+ growth={ratio:oldMax?list.scrollTop/oldMax:0,top:list.scrollTop};
+ if(!first&&d.snapshot!==data.snapshot)throw Error('History snapshot expired');
+ if(first){if(data&&d.repo!==data.repo)closeDetails();branch=d.branch||branch;query=d.query??query;shown=[];byId=new Map();layout=[];lanes=[];nextColor=0;maxLane=1}
+ appendLayout(d.rows);shown.push(...d.rows);for(let r of d.rows)byId.set(r[0],r);
+ metadata(!first&&liveMetadata?{...d,...liveMetadata,selectionVersion:data.selectionVersion}:d);cursor=d.nextCursor;hasMore=d.hasMore;
+ $('message').textContent=shown.length?'':query?'No matches in the selected history.':'This branch has no commits yet.';
+ render();if(first&&(!working||working.repo!==repo||restore!==null))void refreshWorking(token);
+ if(restore!==null){$('list').scrollTop=Math.min(restore,Math.max(0,shown.length*ROW-viewport()));render()}
+ }catch(e){if(token===epoch){$('message').textContent=e.message+'. Click Refresh to reload.';if(!first){hasMore=false;refreshNotice('Snapshot expired')}
+ else if(data&&data.repo===repo&&branch!=='HEAD'&&branch!=='ALL'){
+  refreshNotice('Edit the selected branches');branchPicker(data);
+ }else emptyGraph()}}
+ finally{if(token===epoch)pageBusy=false}
+}
+async function poll(){
+ if(!menu.hidden||statusBusy||pageBusy||searchTimer)return;const token=epoch;statusBusy=true;
+ try{let d=await read('status',{branch:data?branch:'HEAD'});if(token!==epoch)return;liveMetadata=d;
+ if(data&&d.repo===repo&&d.workingVersion!==working?.workingVersion)await refreshWorking(token);if(token!==epoch)return;
+ if(!data||d.repo!==repo){repo=d.repo;branch=d.branch||'HEAD';query='';$('search').value='';closeDetails();await load()}else if(d.selectionMissing){let frozen=data.selectionVersion;metadata(d);data.selectionVersion=frozen;refreshNotice(branch.startsWith('MULTI:')?'Branch unavailable · Edit selection':'Branch deleted · Select another branch');render()}else if(d.selectionVersion!==data.selectionVersion){if($('list').scrollTop>0||selected){let frozen=data.selectionVersion;metadata(d);data.selectionVersion=frozen;refreshNotice('Branch updated');render()}else await load(true)}else if(d.version!==data.version){metadata(d);render()}
+ }catch(e){if(token===epoch){
+ if(/No Git repository found|No repository configured|not.*repository|repository root|directory does not exist/i.test(e.message)){emptyGraph();$('message').textContent=e.message;}
+ else if(/Selected branch or tag/.test(e.message)){refreshNotice('Branch unavailable · Select another branch');}
+ else {$('stamp').textContent='Update failed · '+e.message;if(!data)$('message').textContent=e.message;}
+ }}
+ finally{if(token===epoch)statusBusy=false}
+}
+// Keep lane indices in the complete graph. Only the drawing window moves.
+function laneWindow(list){
+ const capacity=Math.floor(((list.clientWidth||innerWidth)*.35-RAIL_PADDING)/LANE_STEP);
+ laneCount=Math.min(maxLane,LANE_LIMIT,Math.max(1,capacity));
+ laneStart=query?0:Math.max(0,Math.min(laneStart,maxLane-laneCount));
+ const end=laneStart+laneCount,overflow=!query&&maxLane>laneCount;
+ $('lane-nav').hidden=!overflow;
+ if(overflow){
+  const range=(laneStart+1)+'–'+end+' / '+maxLane;
+  if($('lane-range').textContent!==range)$('lane-range').textContent=range;
+  $('lane-left').disabled=laneStart===0;
+  $('lane-right').disabled=end===maxLane;
+ }else laneDelta=0;
+ const width=query?18:RAIL_PADDING+laneCount*LANE_STEP;
+ document.documentElement.style.setProperty('--rail',width+'px');
+ return width;
+}
+function panLanes(delta){
+ const next=Math.max(0,Math.min(maxLane-laneCount,laneStart+delta));
+ if(next===laneStart)return;
+ laneStart=next;
+ if(!laneFrame)laneFrame=requestAnimationFrame(()=>{laneFrame=0;render()});
+}
+$('lane-left').onclick=()=>panLanes(-laneCount);
+$('lane-right').onclick=()=>panLanes(laneCount);
+function render(){
+ const list=$('list'),first=Math.max(0,Math.floor(list.scrollTop/ROW)-OVERSCAN),last=Math.min(shown.length,Math.ceil((list.scrollTop+viewport())/ROW)+OVERSCAN);
+ $('rows').style.height=shown.length*ROW+'px';
+ const total=$('total'),count=shown.length;
+ total.textContent=count+(hasMore?'+':'')+' '+(query?(count===1&&!hasMore?'match':'matches'):(count===1&&!hasMore?'commit':'commits'));
+ total.title=hasMore?'Scroll to load more':'';
+ $('next').hidden=true;
+ const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.id='graph';svg.style.top=Math.max(0,first-1)*ROW+'px';
+ let paths='',circles='',fragment=document.createDocumentFragment(),origin=Math.max(0,first-1)*ROW;
+ const w=laneWindow(list),end=laneStart+laneCount;
+ const x=i=>18+(i-laneStart)*LANE_STEP;
+ if(!query)for(let n=Math.max(0,first-1);n<last;n++){
+ let [id,ps]=shown[n],l=layout[n],y=n*ROW+ROW/2-origin;
+ for(let [a,b,c] of l.edges){
+  if((a<laneStart&&b<laneStart)||(a>=end&&b>=end))continue;
+  paths+='<path fill="none" d="M'+x(a)+' '+y+' C'+x(a)+' '+(y+ROW/2)+' '+x(b)+' '+(y+ROW/2)+' '+x(b)+' '+(y+ROW)+'" stroke="'+c+'" stroke-width="2.1"/>';
+ }
+ if(l.i<laneStart||l.i>=end){
+  const left=l.i<laneStart,tip=left?2:w-5,base=tip+(left?6:-6);
+  circles+='<path d="M'+base+' '+(y-4)+' L'+tip+' '+y+' L'+base+' '+(y+4)+' Z" fill="'+l.c+'"><title>Lane '+(l.i+1)+'</title></path>';
+  continue;
+ }
+ circles+='<circle cx="'+x(l.i)+'" cy="'+y+'" r="'+(id===data.head?6:ps.length>1?5:4)+'" fill="'+(ps.length>1?'#111822':l.c)+'" stroke="'+l.c+'" stroke-width="2.1"/>';
+ }
+ for(let n=first;n<last;n++){
+ let [id,ps,author,date,title]=shown[n];let row=make('div',undefined,'row'+(selected===id?' on':''));row.id='r'+id;row.style.cssText='position:absolute;left:0;right:0;top:'+n*ROW+'px';row.tabIndex=0;row.setAttribute('role','button');row.onclick=()=>toggleCommit(id);row.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggleCommit(id)}};
+ let box=make('div',undefined,'info'),label=make('div',title||'(Untitled)','title'),meta=make('div',undefined,'meta');label.title=title;meta.append(make('span',short(id),'hash'));
+ const tags=refs.get(id)||[];
+ if(tags.length){
+  const [,kind,name]=tags[0],tracking=kind==='heads'&&data.tracking?.[name];
+  meta.append(chip(tags[0]));
+  // The tick already represents the matching upstream. Details still list both refs.
+  const extra=tags.slice(1).filter(([,k,l])=>!(tracking?.state==='synced'&&k==='remotes'&&l===tracking.upstream));
+  if(extra.length){
+   const more=make('span','+'+extra.length);
+   more.title=extra.map(([,k,l])=>branchInfo(k,l).description).join('\n');meta.append(more);
+  }
+ }
+ meta.append(make('span',author,'clip'),make('time',day(date)));box.append(label,meta);row.append(box);fragment.append(row)
+ }
+ const height=(last-Math.max(0,first-1))*ROW+ROW;
+ svg.setAttribute('width',w);svg.setAttribute('height',height);
+ // Clip crossing curves before the margins reserved for off-screen nodes.
+ svg.innerHTML=paths?'<svg x="10" width="'+(LANE_STEP*laneCount+1)+'" height="'+height+'" overflow="hidden"><g transform="translate(-10 0)">'+paths+'</g></svg>'+circles:circles;
+ const focused=document.activeElement?.id;$('rows').replaceChildren(svg,fragment);if(focused?.startsWith('r'))$(focused)?.focus({preventScroll:true});scrollAnchor=list.scrollTop;
+}
+async function locateParent(id){
+ if(jump(id)){details(id);return}
+ let note=$('parent-location');if(!note){note=make('div',undefined,'soft');note.id='parent-location';$('content').append(note)}
+ if(query){note.textContent='The parent commit is outside the search results. Clear the search to locate it.';return}
+ if(!hasMore){note.textContent='The parent commit is outside the selected history.';return}
+ note.textContent='Loading the next page to locate the parent commit…';await page();
+ if(jump(id)){details(id);return}note.textContent=hasMore?'The parent commit is not loaded yet. Click Locate again to load the next page.':'The parent commit is outside the selected history.';
+}
+// Keep the split across file selections without persisting any workspace data.
+const splitter=$('splitter'),panel=$('details'),panes=$('panes');
+let drag=null;
+function bounds(){
+ const height=panes.clientHeight||1;
+ return {height,min:Math.min(112,height*.65),max:height-Math.min(76,height*.35)};
+}
+function describeSplit(){
+ if(panel.hidden)return;
+ const {height,min,max}=bounds();
+ for(const [key,value] of [['min',min],['max',max],['now',panel.getBoundingClientRect().height]])
+  splitter.setAttribute('aria-value'+key,Math.round(100*value/height));
+}
+function sizeDetails(px){
+ const {height,min,max}=bounds();
+ panel.style.height=100*Math.max(min,Math.min(max,px))/height+'%';
+ describeSplit();
+}
+function endResize(event){
+ if(!drag||(event&&event.pointerId!==drag.id))return;
+ const id=drag.id;
+ drag=null;
+ splitter.classList.remove('dragging');
+ if(splitter.hasPointerCapture(id))splitter.releasePointerCapture(id);
+}
+splitter.addEventListener('pointerdown',e=>{
+ if(e.button!==0||!e.isPrimary||drag)return;
+ e.preventDefault();
+ splitter.focus({preventScroll:true});
+ splitter.setPointerCapture(e.pointerId);
+ drag={id:e.pointerId,y:e.clientY,start:panel.getBoundingClientRect().height};
+ splitter.classList.add('dragging');
+});
+splitter.addEventListener('pointermove',e=>{
+ if(drag&&drag.id===e.pointerId)sizeDetails(drag.start+drag.y-e.clientY);
+});
+for(const type of ['pointerup','pointercancel','lostpointercapture'])splitter.addEventListener(type,endResize);
+window.addEventListener('blur',()=>endResize());
+function resetSplit(){panel.style.height='';describeSplit()}
+splitter.ondblclick=resetSplit;
+splitter.onkeydown=e=>{
+ const {min,max}=bounds(),current=panel.getBoundingClientRect().height;
+ const targets={ArrowUp:current+24,ArrowDown:current-24,Home:max,End:min};
+ if(e.key==='Enter')resetSplit();
+ else if(Object.hasOwn(targets,e.key))sizeDetails(targets[e.key]);
+ else return;
+ e.preventDefault();e.stopPropagation();
+};
+// Resize only the rendered rows. Changing the split must not request more history.
+if(window.ResizeObserver){
+ const observer=new ResizeObserver(entries=>{
+  describeSplit();
+  if(data&&entries.some(entry=>entry.target===$('list')))render();
+ });
+ observer.observe($('list'));observer.observe(panel);
+}
+function toggleCommit(id){if(selected===id&&!$('details').hidden)closeDetails();else details(id)}
+function closeDetails(){endResize();seq++;workingSelection=null;document.querySelectorAll('#working button.on').forEach(e=>e.classList.remove('on'));if(selected)$('r'+selected)?.classList.remove('on');selected=null;$('details').hidden=true}
+async function details(id,parent){
+ let r=byId.get(id);if(!r)return;const request=++seq;
+ workingSelection=null;document.querySelectorAll('#working button.on').forEach(e=>e.classList.remove('on'));
+ if(selected)$('r'+selected)?.classList.remove('on');selected=id;
+ $('r'+id)?.classList.add('on');$('details').hidden=false;let body=$('content');body.replaceChildren();$('content').scrollTop=0;
+ $('headline').textContent=r[4];$('headline').title=r[4];$('copy').textContent=short(id);$('copy').onclick=async()=>{await navigator.clipboard.writeText(id);$('copy').textContent='Copied';setTimeout(()=>{if(selected===id)$('copy').textContent=short(id)},1100)};
+ body.append(make('div',r[4],'note'),make('div',r[2]+' · '+r[3].replace('T',' ').slice(0,19),'soft'));
+ let labels=make('div',undefined,'line');labels.id='detail-refs';for(let t of refs.get(id)||[])labels.append(chip(t));body.append(labels);
+ let base=parent||r[1][0]||'';activeParent=base;
+ if(r[1].length){let line=make('div',undefined,'line');line.append(make('span','Compare parent','soft'));for(let p of r[1]){let btn=make('button',short(p),p===base?'active':'');btn.title=byId.get(p)?.[4]||p;btn.onclick=()=>details(id,p);line.append(btn)}let go=make('button','Locate ↗');go.onclick=()=>locateParent(base);line.append(go);body.append(line)}
+ jump(id);let progress=make('div','Loading changes…','soft');body.append(progress);
+ try{let res=await read('files',{id,parent:base});if(request!==seq)return;progress.remove();
+ if(res.body)body.append(make('div',res.body,'note'));
+ body.append(make('p',res.files.length+' changed files','soft'));
+ res.files.forEach(([status,...paths],index)=>{let file=make('details'),summary=make('summary');summary.append(make('span',status,'status '+status[0]),document.createTextNode(paths.join(' → ')));file.append(summary);
+ file.ontoggle=async()=>{if(!file.open||file.children.length>1)return;let pre=make('pre','Loading…');file.append(pre);try{let d=await read('patch',{id,parent:base,file:index});if(request!==seq)return;pre.replaceChildren();for(let l of d.patch.split('\n'))pre.append(make('span',l||' ',l.startsWith('+')?'plus':l.startsWith('-')?'minus':l.startsWith('@@')?'hunk':''));if(d.truncated)pre.append(make('span','Content truncated','soft'))}catch(e){if(request===seq)pre.textContent=e.message}};
+ body.append(file)})
+ }catch(e){if(request===seq)progress.textContent=e.message}
+}
+
+const workingLabels={staged:'Staged changes',unstaged:'Unstaged changes'};
+function clearWorking(){workingSeq++;working=null;workingRefreshing=false;if(workingSelection)closeDetails();for(let group of ['staged','unstaged']){let el=$('working-'+group);el.open=false;el.querySelector('summary').textContent=workingLabels[group];el.querySelector('.working-files').replaceChildren()}$('working-note').textContent='Loading working tree…'}
+function renderWorkingGroup(group){
+ const el=$('working-'+group),files=working?.[group]||[];
+ el.querySelector('summary').textContent=workingLabels[group]+' · '+files.length+' files';
+ const body=el.querySelector('.working-files');body.replaceChildren();if(!el.open)return;
+ if(!files.length){body.append(make('div','No changes','soft'));return}
+ for(let f of files){let button=make('button');button.dataset.group=group;button.dataset.file=f.id;button.classList.toggle('on',workingSelection?.group===group&&workingSelection?.file===f.id);button.append(make('span',f.status,'status '+f.status[0]),document.createTextNode(f.paths.join(' → ')+(f.untracked?' · Untracked':'')));button.onclick=()=>{if(workingSelection?.group===group&&workingSelection?.file===f.id&&!$('details').hidden)closeDetails();else workingDetails(group,f.id)};body.append(button)}
+}
+async function refreshWorking(token=epoch){
+ if(working&&working.repo!==repo)clearWorking();
+ const request=++workingSeq,requestRepo=repo;workingRefreshing=true;document.querySelectorAll('#working button').forEach(e=>e.disabled=true);
+ // Invalidate an open patch immediately; the previous bytes no longer describe
+ // the current index/worktree. Keep the selected path visible for manual reload.
+ if(workingSelection){seq++;$('content').replaceChildren(make('div','Working tree changed. Click the file again to read the latest diff.','soft'));workingSelection=null;document.querySelectorAll('#working button.on').forEach(e=>e.classList.remove('on'))}
+ try{const d=await read('working');if(request!==workingSeq||requestRepo!==repo)return;
+ if(!d||!Array.isArray(d.staged)||!Array.isArray(d.unstaged)||typeof d.workingVersion!=='string')throw Error('Working tree API unavailable. Restart the plugin.');
+ if(d.repo!==repo)throw Error('Repository changed. Refresh to reload.');working=d;workingRefreshing=false;$('working-note').textContent='Local read-only · Includes untracked files';for(let group of ['staged','unstaged'])renderWorkingGroup(group);
+ }catch(e){if(request===workingSeq&&requestRepo===repo){workingRefreshing=false;$('working-note').textContent='Unable to read working tree · '+e.message;for(let group of ['staged','unstaged'])renderWorkingGroup(group)}}
+}
+async function workingDetails(group,file){
+ const f=working?.[group]?.find(x=>x.id===file);if(!f||workingRefreshing)return;closeDetails();const request=++seq,requestRepo=repo,version=working.workingVersion;
+ workingSelection={group,file};selected=null;for(let g of ['staged','unstaged'])renderWorkingGroup(g);
+ $('details').hidden=false;$('content').scrollTop=0;$('headline').textContent=f.paths.join(' → ');$('headline').title=$('headline').textContent;$('copy').textContent=workingLabels[group];$('copy').onclick=null;
+ const body=$('content'),comparison=group==='staged'?'HEAD → Index':'Index → Working tree';body.replaceChildren(make('div',comparison+' · '+(f.untracked?'Untracked file (compared with an empty file)':f.paths.join(' → ')),'soft'));const pre=make('pre','Loading…');body.append(pre);
+ try{const d=await read('working_patch',{group,file,workingVersion:version});if(request!==seq||requestRepo!==repo||version!==working?.workingVersion)return;
+ if(d.workingVersion!==version)throw Error('Working tree changed. Click the file again to read the latest diff');
+ pre.replaceChildren();for(let l of d.patch.split('\n'))pre.append(make('span',l||' ',l.startsWith('+')?'plus':l.startsWith('-')?'minus':l.startsWith('@@')?'hunk':''));if(d.binary)pre.append(make('span','Binary file','soft'));if(d.truncated)pre.append(make('span','Content truncated','soft'));if(!d.patch&&!d.binary)pre.append(make('span','No text diff','soft'));
+ }catch(e){if(request===seq&&requestRepo===repo){pre.textContent=e.message+'. Click the file again to read the latest diff.';workingSelection=null}}
+}
+for(let group of ['staged','unstaged'])$('working-'+group).ontoggle=()=>renderWorkingGroup(group);
+
+$('repo').onchange=()=>{clearTimeout(searchTimer);searchTimer=null;repo=$('repo').value;branch='HEAD';query='';$('search').value='';if(!window.gitGraphRead)history.replaceState(null,'','/?repo='+encodeURIComponent(repo));load()};
+$('reload').onclick=()=>{clearTimeout(searchTimer);searchTimer=null;query=$('search').value.trim();load(true)};$('close').onclick=closeDetails;
+$('search').oninput=()=>{clearTimeout(searchTimer);++epoch;pageBusy=false;statusBusy=false;hasMore=false;searchTimer=setTimeout(()=>{searchTimer=null;query=$('search').value.trim();load()},250)};
+$('search').placeholder='Search selected history';
+$('list').onscroll=scrolled;
+$('list').addEventListener('wheel',e=>{
+ const unit=e.deltaMode===1?20:e.deltaMode===2?viewport():1;
+ const horizontal=e.shiftKey&&!e.deltaX?e.deltaY:e.deltaX;
+ if(!$('lane-nav').hidden&&horizontal&&(e.shiftKey||Math.abs(horizontal)>Math.abs(e.deltaY))){
+  const box=$('list').getBoundingClientRect();
+  if(e.clientX-box.left<RAIL_PADDING+laneCount*LANE_STEP){
+   e.preventDefault();
+   laneDelta+=horizontal*unit;
+   const steps=Math.trunc(laneDelta/LANE_STEP);
+   laneDelta-=steps*LANE_STEP;
+   if(steps)panLanes(steps);
+   return;
+  }
+ }
+ if(e.deltaY>0&&!e.shiftKey)wantMore(e.deltaY*unit);
+},{passive:false});
+$('list').addEventListener('pointerdown',e=>{const box=$('list').getBoundingClientRect();pointerY=e.clientX>=box.right-20?e.clientY:null},{passive:true});
+window.addEventListener('pointermove',e=>{if(pointerY===null)return;const delta=e.clientY-pointerY;pointerY=e.clientY;if(delta>0)wantMore(delta*Math.max(1,$('list').scrollHeight/viewport()))},{passive:true});
+window.addEventListener('pointerup',()=>{pointerY=null});
+$('list').addEventListener('touchstart',e=>{touchY=e.touches[0]?.clientY??null},{passive:true});
+$('list').addEventListener('touchmove',e=>{let y=e.touches[0]?.clientY;if(touchY!==null&&y<touchY)wantMore(touchY-y);touchY=y??null},{passive:true});
+$('list').addEventListener('touchend',()=>{touchY=null});
+$('list').addEventListener('keydown',e=>{if(['PageDown','End',' '].includes(e.key))wantMore(viewport())});
+window.addEventListener('resize',render);
+document.onkeydown=e=>{if(e.key==='Escape')closeDetails();if(e.target===$('search')){if(e.key==='Enter'){clearTimeout(searchTimer);searchTimer=null;query=$('search').value.trim();load()}return}if(e.key==='/'){e.preventDefault();$('search').focus()}if(e.key==='ArrowDown'||e.key==='ArrowUp'){if(['SELECT','INPUT','BUTTON','SUMMARY'].includes(e.target.tagName))return;e.preventDefault();let active=document.activeElement?.id?.slice(1),i=shown.findIndex(r=>r[0]===(active||selected));i=Math.max(0,Math.min(shown.length-1,i+(e.key==='ArrowDown'?1:-1)));if(shown[i]){jump(shown[i][0]);$('r'+shown[i][0])?.focus({preventScroll:true})}if(i>=shown.length-2)page()}};
+load();
+setInterval(()=>{if(!document.hidden)poll()},5000);
+window.addEventListener('focus',()=>poll());
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});
+</script></html>

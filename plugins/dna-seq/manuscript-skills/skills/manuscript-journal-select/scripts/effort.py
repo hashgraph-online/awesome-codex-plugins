@@ -419,12 +419,13 @@ def estimate(m: dict[str, Any], v: dict[str, Any], entry: dict[str, Any], design
             placed = [(x, place(x)) for x in structure]
             missing = [x for x, at in placed if at is None]
             places = [at for _, at in placed if at is not None]
-            limit = ", ".join(structure)
+            flexible = v.get("section_order") == "flexible"  # the venue names its sections, in any order
+            limit = ", ".join(structure) + (" (in any order)" if flexible else "")
             if missing:
                 add("structure", "Body sections", paper, limit,
                     f"regroup the sections under {limit}; nothing reads as {venues._and(missing)} now", "medium",
                     "required_sections")
-            elif places != sorted(places):
+            elif places != sorted(places) and not flexible:
                 add("structure", "Body sections", paper, limit, f"reorder the sections as {limit}", "medium",
                     "required_sections")
             else:

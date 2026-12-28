@@ -1,10 +1,10 @@
 # Rank By AI skills
 
-Four free skills for getting a local business named in AI answers and found in local search. They run in your own agent (Claude Code, Codex, Cursor, or any agent that can read a `SKILL.md`), need no account and no key, and are MIT licensed.
+Six free skills for the work of getting a local business named in AI answers and found in local search. They run in your own agent (Claude Code, Codex, Cursor, or any agent that can read a `SKILL.md`), need no account and no key, and are MIT licensed.
 
 [Nederlands](README.nl.md)
 
-## The four skills
+## The six skills
 
 | Skill | You give it | What it does | You get |
 |---|---|---|---|
@@ -12,14 +12,16 @@ Four free skills for getting a local business named in AI answers and found in l
 | [`citation-index-lookup`](skills/citation-index-lookup/SKILL.md) | a trade, a place, a country | Which directories, review sites and lead platforms came back in the Google searches for that trade in that place, and in how many places across the country. | A table per source, with the date the index was counted |
 | [`buyer-questions`](skills/buyer-questions/SKILL.md) | a trade, a place, a language | The questions buyers ask AI assistants, in the words of the trade and in the words of the problem, in two groups. | A list of questions to ask in ChatGPT and Google yourself |
 | [`local-business-page`](skills/local-business-page/SKILL.md) | the code of a site | Writes drafts: a title and main heading that name the trade and the place, service pages that name the trade, the place, the customer and the situation, and an FAQ. | Drafts in a folder. A branch with the changes after an explicit yes, never a push |
+| [`ai-visibility-weekly-system`](skills/ai-visibility-weekly-system/SKILL.md) | a business, its trade and place | Writes up to 50 buyer questions, which you ask yourself in ChatGPT, Claude, Gemini and Perplexity. Counts how often you are named and sorts the cited sites into own pages, press and lists, directories and community. | A sheet per week, the count as “named in 3 of 40 answers”, and three steps for this week |
+| [`social-corroboration-check`](skills/social-corroboration-check/SKILL.md) | a website | Finds the profile links on the home page and in `sameAs`, asks each profile once, and looks for a link back. The method and figures come from a published study, named with its link. | A table per profile: exists, links back, or not checked, and what to repair |
 
-Sample output of each, made from real index pages and two fictional sites, is in [`examples/`](examples/).
+Sample output of the four that write their report with the script, made from real index pages and two fictional sites, is in [`examples/`](examples/). The other two have an example in their `SKILL.md`.
 
 The skills answer in the user’s language. The script writes English and Dutch; for Dutch owners it says “ChatGPT en Google”, not the jargon.
 
 ## What the skills read
 
-The skills share one helper script, [`scripts/rankbyai.mjs`](scripts/rankbyai.mjs): Node 18 or later, the standard library, nothing to install. It sends GET requests to these pages and refuses any other address before sending:
+Five skills share one helper script, [`scripts/rankbyai.mjs`](scripts/rankbyai.mjs): Node 18 or later, the standard library, nothing to install. It sends GET requests to these pages and refuses any other address before sending:
 
 - `https://rankbyai.live/ai-index/{country}/{trade}` and `https://rankbyai.live/ai-index/{country}`, with `Accept: text/markdown`: the public citation index. A trade or country it does not hold answers `404` with `# Not found`; the skill then says so, guesses nothing, and does the site check alone.
 - `https://rankbyai.live/ai-prompt-generator?trade=…&place=…&lang=nl|en`: the public question generator. It fills templates; it asks no AI and stores nothing.
@@ -27,9 +29,11 @@ The skills share one helper script, [`scripts/rankbyai.mjs`](scripts/rankbyai.mj
 
 The address of the index can be changed with `--base <url>` or the `RANKBYAI_BASE` variable. `local-business-page` also reads the site’s code from the user’s disk.
 
+`social-corroboration-check` does not use the script. The agent reads the home page with `curl`, then asks each profile address it finds there once (YouTube, LinkedIn, X, Facebook, Instagram, TikTok, GitHub, G2, Yelp, Pinterest, Reddit and Substack), and GitHub’s public API for a GitHub profile.
+
 ## What the skills do not do
 
-- They do not measure AI answers. Nothing is sent to ChatGPT, Gemini, Perplexity or any other model, and no paid API is called.
+- They do not ask AI assistants anything. Nothing is sent to ChatGPT, Gemini, Perplexity or any other model, and no paid API is called. In `ai-visibility-weekly-system` you ask the questions yourself, in your own accounts, and paste the answers back.
 - They ask for no account and no key, and hold none.
 - They publish nothing, push nothing and pay for nothing. `local-business-page` writes drafts into a folder; changing the site’s files on a branch happens after the user says yes.
 - They make no promise of a place in an AI answer or a search result. AI answers vary from one time to the next: every number is a count from a date, never a percentage as a headline.
@@ -38,11 +42,11 @@ The address of the index can be changed with `--base <url>` or the `RANKBYAI_BAS
 
 ## Free and paid
 
-**Free, in these skills:** one snapshot from the index per trade and place, the site check, the buyer questions and the drafts. No step is held back to sell something.
+**Free, in these skills:** one snapshot from the index per trade and place, the site check, the buyer questions, the drafts, the weekly routine by hand and the check of the social profiles. No step is held back to sell something.
 
 **Paid, at [Rank By AI](https://rankbyai.live):** measuring in the AI answers themselves (ChatGPT, Gemini, Perplexity, Google) on a schedule, with the history; the work itself; and the reports for agencies.
 
-Each report ends with one short note from Rank By AI, the maker of the skills, that says where that line is, with a link that carries `?ref=skill`. The note is labelled, and Rank By AI is promoted nowhere else in a report. It may be named as the data source.
+Each report of the script ends with one short note from Rank By AI, the maker of the skills, that says where that line is, with a link that carries `?ref=skill`. The note is labelled, and Rank By AI is promoted nowhere else in a report. It may be named as the data source. The two skills without a script report end with one line, “Live data and automation: Rank By AI MCP”. Links in the skills of version 1.1.0 and later carry a campaign number (`utm_campaign`), so we can count which skill a visit came from; the count holds nothing about the visitor.
 
 ## Install
 
@@ -70,6 +74,20 @@ Or enter `/plugins` in Codex and install Rank By AI skills from the `rankbyai` m
 
 The repository carries `.cursor-plugin/plugin.json` and `.cursor-plugin/marketplace.json`. On a plan with team marketplaces, an admin imports the repository under Dashboard, Plugins & MCPs, Team marketplaces, New marketplace, Import from a repository; developers then install the plugin from Customize. Otherwise, clone the repository and copy the folders under `skills/` into `.cursor/skills/` in your project; tell the agent where the clone is, so it can run `scripts/rankbyai.mjs`.
 
+### Gemini CLI
+
+```sh
+gemini extensions install https://github.com/meestierolff/rankbyai-skills
+```
+
+The extension holds the six free skills (Gemini reads the folder `skills/`) and the address of the Rank By AI server, which asks for a sign-in when you use it. The ten skills of the connector are added one by one:
+
+```sh
+gemini skills install https://github.com/meestierolff/rankbyai-skills.git --path plugins/rankbyai/skills/weekly-prompt-panel
+```
+
+Or clone the repository and link them all in a session: `/skills link ./rankbyai-skills/plugins/rankbyai/skills`. These commands come from Gemini CLI’s documentation of 24 December 2026; we have not run them ourselves yet.
+
 ### Any other agent
 
 Clone the repository and ask your agent to follow `skills/<name>/SKILL.md`. From the shell:
@@ -85,7 +103,20 @@ Options everywhere: `--lang en|nl` (the report’s language), `--audience owner|
 
 ## The Rank By AI connector
 
-[`plugins/rankbyai`](plugins/rankbyai) is the Rank By AI MCP connector with its five skills, for people with a Rank By AI account: it measures the answers, works the sources, writes the pages and the monthly report. It is listed in the same marketplace as `rankbyai@rankbyai` and is separate from the four free skills, which start no server and need no sign-in. See [its README](plugins/rankbyai/README.md).
+[`plugins/rankbyai`](plugins/rankbyai) is the Rank By AI MCP connector with its ten skills, for people with a Rank By AI account. It is listed in the same marketplace as `rankbyai@rankbyai` and is separate from the six free skills, which start no server and need no sign-in. See [its README](plugins/rankbyai/README.md).
+
+| Skill | What it does |
+|---|---|
+| [`rankbyai-setup`](plugins/rankbyai/skills/rankbyai-setup/SKILL.md) | Adds a business with its profile and buyer questions, and gets the starting work list |
+| [`ai-visibility-audit`](plugins/rankbyai/skills/ai-visibility-audit/SKILL.md) | Where the business is named and where it is not, why, and the few changes most likely to help |
+| [`weekly-prompt-panel`](plugins/rankbyai/skills/weekly-prompt-panel/SKILL.md) | The same questions in four assistants every week, on your own keys, and the cited sites without you as a to-do list |
+| [`ai-boost-loop`](plugins/rankbyai/skills/ai-boost-loop/SKILL.md) | Count, find the gaps, repair, and count again |
+| [`verify-ai-visibility`](plugins/rankbyai/skills/verify-ai-visibility/SKILL.md) | After a change to your site: reads it again as the AI crawlers, sets the counts beside the ones from before, and reports PASS, FAIL or NOT MEASURED per check |
+| [`local-sources`](plugins/rankbyai/skills/local-sources/SKILL.md) | Gets you onto the directories, lists, review sites and forums the answers cite, and records the proof |
+| [`daily-article`](plugins/rankbyai/skills/daily-article/SKILL.md) | The day’s page for a search the site nearly wins, as a draft in your own website system |
+| [`study-cascade`](plugins/rankbyai/skills/study-cascade/SKILL.md) | One study as six drafts: blog, docs page, YouTube script, LinkedIn, Facebook and X |
+| [`rankbyai-operator-playbook`](plugins/rankbyai/skills/rankbyai-operator-playbook/SKILL.md) | How Rank By AI works a site, step by step, with a risk level per tactic and the tool that does the work |
+| [`monthly-report`](plugins/rankbyai/skills/monthly-report/SKILL.md) | The month’s report from stored counts and the work done |
 
 ## Layout
 
@@ -94,10 +125,12 @@ Options everywhere: `--lang en|nl` (the report’s language), `--audience owner|
 .codex-plugin/         plugin.json for Codex
 .agents/plugins/       marketplace.json for Codex
 .cursor-plugin/        plugin.json and marketplace.json for Cursor
-skills/                the four free skills, one SKILL.md each
+skills/                the six free skills, one SKILL.md each
+gemini-extension.json  the extension for Gemini CLI
+server.json            the connector as the MCP Registry describes it (rankbyai.live/api/mcp)
 scripts/rankbyai.mjs   the helper script; scripts/lib/ holds its parts
 plugins/rankbyai/      the Rank By AI connector (account needed)
-examples/              sample output of each skill
+examples/              sample output of the four skills that report with the script
 tests/                 node --test; fixtures/ holds the index pages and two fictional sites
 ```
 
@@ -112,7 +145,7 @@ The tests stub `fetch` and DNS: they make no network call. They check the parsin
 
 ## Acceptance criteria
 
-The criteria of the spec, each with its proof and its state on 12 December 2026.
+The criteria of the spec for the four skills of version 1.0.0, each with its proof and its state on 12 December 2026. `ai-visibility-weekly-system` and `social-corroboration-check` came with version 1.1.0; `tests/manifests.test.mjs` and `tests/rules.test.mjs` hold their checks.
 
 | Criterion | Proof | State |
 |---|---|---|
