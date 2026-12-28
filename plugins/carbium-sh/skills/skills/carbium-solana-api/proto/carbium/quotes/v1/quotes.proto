@@ -1,0 +1,183 @@
+syntax = "proto3";
+
+// Carbon Quotes: quote, swap, prices and health over gRPC, with the same key, limits and answers as the JSON-RPC methods of those
+// names. Send the key as metadata: x-api-key, x-token or authorization ("Bearer <key>").
+// Token amounts are whole base units, mints and accounts base58. A quote_id is good on both: quote over JSON-RPC, swap over gRPC, or
+// the other way round.
+// A refusal is a gRPC status whose details hold a google.rpc.Status with a QuoteError, and a google.rpc.RetryInfo when JSON-RPC sends
+// Retry-After. ABORTED means: ask for a new quote (after that wait, if there is one), never send the same quote_id again.
+// FAILED_PRECONDITION means: a new quote does not help either.
+package carbium.quotes.v1;
+
+service CarbonQuotes {
+  // A route and its amounts. With usd = true it carries the dollar values too.
+  rpc Quote(QuoteRequest) returns (QuoteResponse);
+  // The unsigned transaction of a quote served in the last 30 seconds.
+  rpc Swap(SwapRequest) returns (SwapResponse);
+  // Dollar prices of the tokens the router can sell.
+  rpc Prices(PricesRequest) returns (PricesResponse);
+  // Whether quote and swap are served now.
+  rpc Health(HealthRequest) returns (HealthResponse);
+}
+
+// A parameter newer than this file, sent on as it is given. One with nothing set is not sent.
+message Param {
+  oneof value {
+    string text = 1;
+    bool flag = 2;
+    int64 whole = 3;
+    double fraction = 4;
+  }
+}
+
+message QuoteRequest {
+  string src_mint = 1;
+  string dst_mint = 2;
+  uint64 amount_in = 3;
+  optional uint32 slippage_bps = 4;  // 0 to 5000. Required: unset is refused, never read as 0
+  repeated string dex = 5;           // venue families to route over; empty: every venue
+  optional uint32 tx_version = 6;    // 0 or 1; unset: 0
+  optional uint32 swap_tag = 7;      // 0 or 1; unset: 0
+  optional uint64 max_accounts = 8;
+  optional uint32 integrator_fee_bps = 9;       // 0 to 5000, together with integrator_fee_account
+  optional string integrator_fee_account = 10;
+  optional string user_pubkey = 11;
+  bool usd = 12;
+  optional uint32 xmm = 13;          // 0 or 1
+  map<string, Param> more = 100;     // at most 8, each under its JSON-RPC name
+}
+
+message QuoteResponse {
+  uint64 src_amount_in = 1;
+  uint64 dest_amount_out = 2;
+  uint64 min_amount_out = 3;
+  uint32 slippage_bps = 4;
+  string swap_mode = 5;
+  string input_mint = 6;
+  string output_mint = 7;
+  repeated Leg route_plan = 8;
+  optional string quote_id = 9;             // what Swap takes
+  bool partial = 10;                        // the pool can pay for a part only: src_amount_in is what sells
+  optional uint64 requested_amount_in = 11; // on a partial quote, the amount asked
+  PlatformFee platform_fee = 12;
+  IntegratorFee integrator_fee = 13;
+  optional string fee_skipped = 14;
+  optional uint32 tx_version = 15;
+  optional uint32 swap_tag = 16;
+  // On a usd ask. Unset while usd_unavailable is false: that side has no market price.
+  optional double src_amount_usd = 17;
+  optional double dst_amount_usd = 18;
+  bool usd_unavailable = 19;                // on a usd ask, no dollar value could be read
+}
+
+message Leg {
+  uint32 hop = 1;
+  string percent = 2;
+  SwapInfo swap_info = 3;
+}
+
+message SwapInfo {
+  string amm_key = 1;
+  string label = 2;
+  string input_mint = 3;
+  string output_mint = 4;
+  uint64 in_amount = 5;
+  uint64 out_amount = 6;
+}
+
+message PlatformFee {
+  uint64 amount = 1;
+  uint32 fee_bps = 2;
+  string mint = 3;
+}
+
+message IntegratorFee {
+  uint64 amount = 1;
+  uint32 fee_bps = 2;
+  string mint = 3;
+  string account = 4;
+}
+
+message SwapRequest {
+  string quote_id = 1;
+  string user_pubkey = 2;
+  optional uint64 compute_unit_price_micro_lamports = 3; // 0 to 300000, and 0 is a price; unset: the network's
+  optional string fee_payer = 4;
+  map<string, Param> more = 100;                         // at most 8, each under its JSON-RPC name
+}
+
+message SwapResponse {
+  bytes transaction = 1;             // unsigned, as it goes on the wire: sign it and send it
+  string blockhash = 2;
+  uint64 last_valid_block_height = 3;
+  uint64 min_amount_out = 4;
+  uint32 compute_unit_limit = 5;
+  uint64 priority_fee_lamports = 6;
+  optional uint64 rent_lamports = 7; // at most this much; unset: not known
+  uint32 ata_creates = 8;
+  optional uint32 tx_version = 9;
+  RouteRerouted route_rerouted = 10;
+  optional uint32 swap_tag = 11;
+  optional string fee_payer = 12;
+  optional uint64 gasless_advance_lamports = 13;
+  optional uint64 gasless_reimburse_lamports = 14;
+  optional string fee_skipped = 15;
+}
+
+// The route changed between the quote and the swap; the floor is still the quote's.
+message RouteRerouted {
+  string why = 1;
+  optional string dead_pool = 2;
+  uint64 quoted_out = 3;
+  uint64 rerouted_out = 4;
+  uint64 floor = 5;
+}
+
+message PricesRequest {
+  repeated string mints = 1; // at most 64; empty: the whole table
+}
+
+message PricesResponse {
+  double sol_usd = 1;
+  uint64 built_unix = 2;
+  uint64 priced = 3;
+  uint64 stale = 4;
+  uint64 noroute = 5;
+  uint64 total = 6;
+  repeated PriceRow rows = 7;
+}
+
+message PriceRow {
+  string mint = 1;
+  optional double price_usd = 2; // unset: no price
+  double tvl_usd = 3;
+  string quote_mint = 4;
+}
+
+message HealthRequest {}
+
+message HealthResponse {
+  bool ok = 1;
+  bool quote_upstream = 2;
+  bool can_build = 3;
+  repeated string families = 4;
+  bool pool_store = 5;
+  bool chain_rpc = 6;
+  uint64 priced = 7;
+  uint64 total = 8;
+  uint64 stale = 9;
+  uint64 table_age_secs = 10;
+  double quote_refusal_ratio = 11;
+}
+
+message QuoteError {
+  int32 code = 1;                      // JSON-RPC's error.code
+  uint32 http_status = 2;              // the HTTP status a JSON-RPC caller gets
+  string message = 3;                  // error.message
+  string reason = 4;                   // error.data.reason, else error.data.code
+  string why = 5;                      // error.data.why where it is text
+  optional bool retryable = 6;         // error.data.retryable
+  optional uint64 retry_after_ms = 7;  // the wait JSON-RPC sends as Retry-After
+  string data_json = 8;                // error.data as JSON text; empty when there is none
+  bool data_cut = 9;                   // error.data was too large for a trailer and is left out
+}

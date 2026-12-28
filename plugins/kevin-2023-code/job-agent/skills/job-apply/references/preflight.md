@@ -6,8 +6,10 @@ Run before you prepare any answers. It takes a minute, and it saves the candidat
 
 When `form.source` is `employer_form`, `prepare_application` read the employer's own live form, and a gone posting comes back as `go_no_go` `no_go`: nothing to ask. Otherwise, if you have a tool that reads web pages, you may read the employer's posting (reading is fine, the form stays theirs); if not, carry on, and the candidate tells you if the page says it is closed.
 
-- **Open:** the title, the job text and an Apply path are all there.
-- **Closed:** "no longer accepting applications", a 404, or a redirect to the general careers page. Tell the candidate. If it was tracked, offer a `note` on the row.
+- **Open:** the title, the job text and an Apply path are all there. Apply inside a frame or a pop-up counts: a page that looks empty may hold the posting in its frame.
+- **Moved:** it leads to another address. Look at the page there: the same role at the same company is open (a re-posted role gets a new number), and another role leaves this one unclear.
+- **Closed:** the page says so about this posting ("no longer accepting applications"), a 404 or 410, or a redirect to the general careers or search page. Tell the candidate. If it was tracked, offer a `note` on the row.
+- **Behind a wall:** a sign-in, "join to view", "access denied" or a check for robots is not the posting, and doesn't say whether it is open. Ask for the posting's text or the employer's own link. When you hold both already, the wall is only the application's sign-in: go on, and that step is the candidate's.
 - **Unclear:** say what you saw and ask. Don't draft against a page nobody has confirmed.
 
 A `get_job` row can be up to a few hours stale. The employer's page is the answer.

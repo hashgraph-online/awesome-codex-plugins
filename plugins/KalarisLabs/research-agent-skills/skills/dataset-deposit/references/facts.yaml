@@ -1,0 +1,56 @@
+# Time-sensitive facts for dataset-deposit. Re-check each at its source before quoting it.
+facts:
+  - key: datacite.mandatory_properties
+    value: "Mandatory: Identifier, Creator, Title, Publisher, PublicationYear, ResourceType"
+    source: https://datacite-metadata-schema.readthedocs.io/en/latest/properties/overview/
+    quote: "Table 1: DataCite Mandatory Properties ID Property Obligation 1 Identifier M 2 Creator M 3 Title M 4 Publisher M 5 PublicationYear M 10 ResourceType M"
+    verified: 2026-12-22
+    expires: 2027-06-22
+  - key: datacite.schema_version_docs
+    value: "The DataCite documentation site describes Metadata Schema version 4.7"
+    source: https://datacite-metadata-schema.readthedocs.io/en/latest/
+    quote: "DataCite Metadata Schema for the Publication and Citation of Research Data and Other Research Outputs. Version 4.7."
+    verified: 2026-12-22
+    expires: 2027-06-22
+  - key: datacite.resource_type_general
+    value: "resourceTypeGeneral values in the DataCite JSON schema file (kernel-4.3): Audiovisual, Collection, DataPaper, Dataset, Event, Image, InteractiveResource, Model, PhysicalObject, Service, Software, Sound, Text, Workflow, Other. Newer schema versions may add values."
+    source: https://github.com/datacite/schema/blob/master/source/json/kernel-4.3/datacite_4.3_schema.json
+    quote: "enum: Audiovisual, Collection, DataPaper, Dataset, Event, Image, InteractiveResource, Model, PhysicalObject, Service, Software, Sound, Text, Workflow, Other"
+    verified: 2026-12-22
+    expires: 2027-03-22
+  - key: zenodo.sandbox
+    value: "Sandbox at https://sandbox.zenodo.org; separate registration and token; may be cleaned at any time; issues test DOIs with prefix 10.5072"
+    source: https://developers.zenodo.org/
+    quote: "The sandbox environment can be cleaned at anytime. The sandbox environment requires a separate registration and separate access token from the ones used on https://zenodo.org. The sandbox environment will issue test DOIs using the 10.5072 prefix instead of Zenodo's normal prefix (10.5281)."
+    verified: 2026-12-22
+    expires: 2027-03-22
+  - key: zenodo.files_api_limits
+    value: "New files API: up to 50 GB total in the record and per file, up to 100 files per record (older files API: 100 MB per file)"
+    source: https://developers.zenodo.org/
+    quote: "the new one has a limit of 50GB total in the record (and any given file), and up to 100 files in the record."
+    verified: 2026-12-22
+    expires: 2027-03-22
+  - key: zenodo.required_metadata
+    value: "Required deposit metadata: upload_type, title, creators, description, access_right; license when access_right is open or embargoed"
+    source: https://developers.zenodo.org/
+    quote: "title string Yes ... creators array of objects Yes ... description string (allows HTML) Yes ... access_right string Yes ... license string Yes, if access_right is \"open\" or \"embargoed\"."
+    verified: 2026-12-22
+    expires: 2027-03-22
+  - key: zenodo.publish_is_irreversible
+    value: "Publishing a deposition cannot be undone by deleting it"
+    source: https://developers.zenodo.org/
+    quote: "Publish a deposition. Note, once a deposition is published, you can no longer delete it."
+    verified: 2026-12-22
+    expires: 2027-06-22
+  - key: zenodo.auth_and_user_agent
+    value: "All API access needs an access token sent as a Bearer header; docs recommend a User-Agent identifying the client on every request"
+    source: https://developers.zenodo.org/
+    quote: "All API access requires an access token ... we recommend doing on every request (see Rate Limiting and User-Agent)"
+    verified: 2026-12-22
+    expires: 2027-06-22
+  - key: zenodo.file_upload_bucket
+    value: "Upload files with PUT to {bucket_url}/{filename}; bucket_url is links.bucket of the deposition"
+    source: https://developers.zenodo.org/
+    quote: "To use the new files API we will do a PUT request to the bucket link. ... The target URL is a combination of the bucket link with the desired filename separated by a slash."
+    verified: 2026-12-22
+    expires: 2027-06-22

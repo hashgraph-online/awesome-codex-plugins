@@ -17,7 +17,7 @@ An item with an `Evidence:` line also gets an `## Evidence` section after Verifi
 `$NIGHTSHIFT_PLUGIN_ROOT/skills/nightshift/references/evidence/receipt-evidence.md` when you start such an item.
 
 An item that changes a database also gets a `## Database changes` section after Verification, with
-its diagram, and redraws the shift's `receipts/database.svg`; read
+its diagram; read
 `$NIGHTSHIFT_PLUGIN_ROOT/skills/nightshift/references/evidence/database-changes.md` when you start such an item.
 When the owner's template names its own sections, the template decides.
 
@@ -31,14 +31,21 @@ a usage or duration figure, and keep that section as the runtime wrote it**: you
 own token counts from inside the conversation, and a number you infer would be a guess wearing a
 measurement's clothes.
 
-The runtime also keeps a What ran section at the receipt's foot: the commands the host reported for
-the item, grouped, with how each ended. Leave it as the runtime wrote it, and write Verification in
-your own words as before: name a command in backticks with the result you saw, since a line that
-says a command passed when it was last seen failing is shown to the owner as a contradiction.
+With `receipts.evidence.commands` on, the runtime also lists the commands the host reported for the item
+on `commands.md` in its evidence folder, and links it at the receipt's foot. Leave both as the runtime
+wrote them. Either way, write Verification in your own words as before: name a command in backticks with
+the result you saw, since a line that says a command passed when it was last seen failing is shown to
+the owner as a contradiction.
 
 The item being charged is the open item whose receipt you wrote last. Setting an item aside for
 another is therefore just writing the other item's receipt when you start on it, and writing this
 one's again when you come back; nothing else to announce.
+
+An item whose receipt you write only when its work is over keeps that work too: a receipt finished
+from its first writing takes the stretch it was written in, once the item is ticked. The stretch
+stays with an item still open, or one that was worked in it as well, when the records cannot tell the
+two apart. The other item's receipt then says which item it is counted with, in place of a figure. So
+finish an item's receipt, and tick it, before you start on the next one, and each keeps its own.
 
 ## Other kinds, baselines and cited research
 

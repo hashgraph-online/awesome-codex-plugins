@@ -138,7 +138,7 @@ Great insights from @{urn:li:person:4986615|Serge Bulaev} at @{urn:li:organizati
 
 **Important:** The display name must exactly match the LinkedIn profile name (case-sensitive), including company suffixes like "Inc", "LLC", etc.
 
-**Do not hand-write member ids.** The `linkedin_list_mentionables` MCP tool resolves a name to the correct URN; see the `linkedin-analytics` skill.
+**Do not hand-write member ids.** The `linkedin_list_mentionables` MCP tool resolves a name to the correct URN, and `linkedin_person_lookup` turns a public profile link into a ready mention token; see the `linkedin-analytics` skill.
 
 ## Important API Restrictions
 

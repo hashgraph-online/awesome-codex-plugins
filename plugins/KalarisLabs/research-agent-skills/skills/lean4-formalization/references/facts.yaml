@@ -1,0 +1,67 @@
+facts:
+  - key: lean.standard_axioms
+    value: "propext, Classical.choice, Quot.sound are the accepted standard axioms; sorryAx is not a finished-proof axiom"
+    source: https://lean-lang.org/doc/reference/latest/Axioms/
+    quote: "The axiom sorryAx is used as part of the implementation of the sorry tactic and sorry term. Uses of this axiom are not intended to occur in finished proofs, as it can be used to prove anything"
+    verified: 2026-12-22
+    expires: 2027-06-22
+  - key: lean.print_axioms
+    value: "`#print axioms NAME` lists every axiom a declaration depends on, transitively"
+    source: https://lean-lang.org/doc/reference/latest/Axioms/
+    quote: "'nextOdd' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    verified: 2026-12-22
+    expires: 2027-06-22
+  - key: lean.native_decide
+    value: "native_decide adds a bespoke axiom (…_native.native_decide.ax_N) and is rejected unless trustEvalAsAxioms is set; lake check fails on it"
+    source: https://lean-lang.org/doc/reference/latest/Axioms/
+    quote: "`#print axioms` lists the axiom `bigSum._native.native_decide.ax_1` for this declaration and every declaration depending on it, and `lake comparator` and `lake check` fail on them."
+    verified: 2026-12-22
+    expires: 2027-06-22
+  - key: lean.sorry_warning
+    value: "A declaration containing sorry compiles with a warning, so `lake build` can exit 0 while the proof is incomplete"
+    source: https://lean-lang.org/doc/reference/latest/Axioms/
+    quote: "warning: declaration uses 'sorry'"
+    verified: 2026-12-22
+    expires: 2027-06-22
+  - key: elan.install
+    value: "Install the toolchain manager elan by following its README (download the installer script, read it, then run it); do not pipe it into a shell"
+    source: https://github.com/leanprover/elan
+    quote: "Alternatively, on **any supported platform**: Grab the [latest release](https://github.com/leanprover/elan/releases/latest) for your platform, unpack it, and run the contained installation program."
+    verified: 2026-12-22
+    expires: 2027-06-22
+  - key: elan.lean_toolchain
+    value: "lean and lake binaries select the version named in the project's lean-toolchain file"
+    source: https://github.com/leanprover/elan
+    quote: "automatically select and, if necessary, download the Lean version described in your project's `lean-toolchain` file"
+    verified: 2026-12-22
+    expires: 2027-06-22
+  - key: mathlib.new_project
+    value: "lake +leanprover-community/mathlib4:lean-toolchain new NAME math (elan >= 2.0.0)"
+    source: https://github.com/leanprover-community/mathlib4/wiki/Using-mathlib4-as-a-dependency
+    quote: "lake +leanprover-community/mathlib4:lean-toolchain new <your_project_name> math"
+    verified: 2026-12-22
+    expires: 2027-06-22
+  - key: mathlib.cache
+    value: "Run `lake exe cache get` before building to download compiled Mathlib; otherwise the first build is very slow"
+    source: https://github.com/leanprover-community/mathlib4
+    quote: "To obtain precompiled `olean` files, run `lake exe cache get`. (Skipping this step means the next step will be very slow.)"
+    verified: 2026-12-22
+    expires: 2027-06-22
+  - key: mathlib.require
+    value: "lakefile.toml requires mathlib with name=mathlib, scope=leanprover-community; match lean-toolchain to Mathlib's"
+    source: https://github.com/leanprover-community/mathlib4/wiki/Using-mathlib4-as-a-dependency
+    quote: "[[require]]\nname = \"mathlib\"\nscope = \"leanprover-community\""
+    verified: 2026-12-22
+    expires: 2027-06-22
+  - key: mathlib.breakage
+    value: "Mathlib moves quickly; declarations get renamed or moved, often with @[deprecated]"
+    source: https://github.com/leanprover-community/mathlib4/wiki/Using-mathlib4-as-a-dependency
+    quote: "Mathlib moves quickly, and declarations get moved or renamed."
+    verified: 2026-12-22
+    expires: 2027-06-22
+  - key: loogle.usage
+    value: "Loogle searches Lean and Mathlib by constant, name substring, subexpression or conclusion; served by the Lean FRO"
+    source: https://loogle.lean-lang.org/
+    quote: "Loogle searches Lean and Mathlib definitions and theorems."
+    verified: 2026-12-22
+    expires: 2027-06-22

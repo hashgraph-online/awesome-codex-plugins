@@ -8,7 +8,7 @@ import os
 import re
 from pathlib import Path
 
-from kicad_core.sexp import find_all, parse_file
+from kicad_core.sexp import find_all, net_name_escape, parse_file
 from kicad_core.coords import to_iu
 from kicad_core.values import _MIL_MM, snap_to_mil_grid as _snap_mil
 from kicad_core.classify import classify_component
@@ -1061,7 +1061,8 @@ def _parse_legacy_single_sheet(path: str) -> tuple:
                         pass
                 i += 1
             for pin_name, px, py in sheet_pins:
-                labels.append({"name": pin_name, "type": "hierarchical_label",
+                # A '/' in the pin name is part of the net's name, as in a label (below)
+                labels.append({"name": net_name_escape(pin_name), "type": "hierarchical_label",
                                "x": _snap_mil(px * MIL_TO_MM), "y": _snap_mil(py * MIL_TO_MM),
                                "angle": 0, "_sheet_uuid": sheet_ts})
             if sheet_file:
@@ -1100,7 +1101,9 @@ def _parse_legacy_single_sheet(path: str) -> tuple:
                     "y": _snap_mil(int(parts[3]) * MIL_TO_MM),
                 })
 
-        # Labels
+        # Labels. A '/' in the text is part of the net's name: KiCad names a label's net
+        # EscapeString(text, CTX_NETNAME) (sch_label.cpp, SCH_LABEL_BASE), and its legacy
+        # importer keeps the '/' in the text (sch_io_kicad_legacy.cpp, loadText).
         elif line.startswith("Text Label "):
             parts = line.split()
             if len(parts) >= 5:
@@ -1109,7 +1112,7 @@ def _parse_legacy_single_sheet(path: str) -> tuple:
                 # Next line is the label text
                 i += 1
                 if i < len(lines):
-                    name = lines[i].strip()
+                    name = net_name_escape(lines[i].strip())
                     labels.append({"name": name, "type": "label", "x": x, "y": y, "angle": 0})
 
         elif line.startswith("Text GLabel "):
@@ -1119,7 +1122,7 @@ def _parse_legacy_single_sheet(path: str) -> tuple:
                 y = _snap_mil(int(parts[3]) * MIL_TO_MM)
                 i += 1
                 if i < len(lines):
-                    name = lines[i].strip()
+                    name = net_name_escape(lines[i].strip())
                     labels.append({"name": name, "type": "global_label", "x": x, "y": y, "angle": 0})
 
         elif line.startswith("Text HLabel "):
@@ -1129,7 +1132,7 @@ def _parse_legacy_single_sheet(path: str) -> tuple:
                 y = _snap_mil(int(parts[3]) * MIL_TO_MM)
                 i += 1
                 if i < len(lines):
-                    name = lines[i].strip()
+                    name = net_name_escape(lines[i].strip())
                     labels.append({"name": name, "type": "hierarchical_label", "x": x, "y": y, "angle": 0})
 
         i += 1

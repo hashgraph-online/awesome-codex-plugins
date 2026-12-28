@@ -12,7 +12,7 @@
 
 **You gave your AI a shell. Check what it can reach.**
 
-Current release: **v0.15.3** - 26 detection rules (CG001-CG026), zero dependencies.
+Current release: **v0.16.0** - 26 detection rules (CG001-CG026), zero dependencies.
 
 ClawGuard is a zero-dependency security scanner for AI agent infrastructure. It reads the configs your agents already have — Claude Code, Codex, Cursor, OpenCode, Cline, Gemini, Copilot, Aider, OpenClaw, generic skill directories — and flags the places where 2026's incidents actually bit:
 
@@ -187,6 +187,13 @@ To upload findings to GitHub code scanning:
 | Continue | `~/.continue/config.json` | — |
 | Zed | `~/.zed/settings.json` (`context_servers`) | — |
 | Castor | `~/.castor/config.json` (base_url, launch/stop commands) | — |
+| Antigravity | `~/.gemini/config/mcp_config.json`, project `.agents/mcp_config.json` (`serverUrl`) | `~/.gemini/config/skills`, project `.agents/skills` |
+| Kiro | `~/.kiro/settings/mcp.json`, project `.kiro/settings/mcp.json` | `~/.kiro/skills`, project `.kiro/skills` |
+| Amp | `~/.config/amp/settings.json` (`amp.mcpServers`), project `.amp/settings.json` | — |
+| Crush | `~/.config/crush/crush.json`, project `crush.json` (`mcp` key) | — |
+| Qwen Code | `~/.qwen/settings.json`, project `.qwen/settings.json` | `~/.qwen/skills`, project `.qwen/skills` |
+| Roo Code | VS Code globalStorage `mcp_settings.json`, project `.roo/mcp.json` | — |
+| Pi | `~/.pi/agent/mcp.json`, project `.pi/mcp.json` | `~/.pi/agent/skills`, project `.pi/skills` |
 | Generic | — | `~/.agents/skills`, project `skills/` |
 
 ## Permissions: what it reads and what it runs
@@ -280,11 +287,12 @@ This one is the zero-dependency config/skills auditor.
 
 ClawGuard audits its own repository on every CI run, and the latest report is
 committed at [`docs/self-audit.md`](docs/self-audit.md) so the claims in this
-README are checkable against the tool's own output (0 HIGH, 4 MED, 2 INFO at
-time of writing: the MEDs are this machine's home configs - a wildcard
-permission grant and an auto-approved MCP server, exactly the surface the tool
-exists to watch - and the project's own surface contributes INFO-level
-findings only).
+README are checkable against the tool's own output (1 HIGH, 7 MED, 3 INFO at
+time of writing: the HIGH and MEDs are this machine's home configs - a
+plaintext credential in `~/.claude/settings.json`, wildcard grants,
+auto-approved servers, shell-wrapped Antigravity/Roo entries - exactly the
+surface the tool exists to watch - and the project's own surface contributes
+INFO-level findings only).
 
 ## Fund the work
 

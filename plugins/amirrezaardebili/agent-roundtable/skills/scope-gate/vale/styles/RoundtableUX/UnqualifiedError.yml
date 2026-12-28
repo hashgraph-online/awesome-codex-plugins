@@ -1,0 +1,7 @@
+extends: existence
+message: "Check whether '%s' needs a next step or recovery action."
+level: suggestion
+ignorecase: true
+tokens:
+  - 'something went wrong'
+  - 'an unexpected error occurred'

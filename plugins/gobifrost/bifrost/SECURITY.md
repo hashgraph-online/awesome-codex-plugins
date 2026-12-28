@@ -43,6 +43,15 @@ We don't currently run a paid bug bounty. If your report leads to a fix,
 we'll credit you in the advisory and the release notes (unless you'd
 rather stay anonymous).
 
+## Delivering a verified patch
+
+Develop and review the fix privately. GitHub's [temporary advisory forks](https://docs.github.com/en/code-security/tutorials/fix-reported-vulnerabilities/collaborate-in-a-fork) skip normal checks and branch protections when merged from the advisory. Keep the protections on `main` intact and use the usual merge queue for delivery.
+
+1. Verify the issue against a supported configuration. Test a compatible repair against current `main`, including regression coverage and representative performance checks where relevant. Have an independent reviewer check the exact patch and disclosure risk. Record the reviewed revision and evidence privately.
+2. Treat the first public push as disclosure of the code. Check agreed timing, reporter and downstream coordination, and whether publishing the diff before merge would put users at risk. Keep the patch private while any restriction, uncertainty or material risk remains. Coordinate a release window when needed.
+3. Once cleared for public delivery, a designated maintainer agent may open and queue the reviewed fix without another approval request. Start from clean `main`. Transfer only the reviewed changes and safe tests. Check the complete diff, commit history, branch name, PR text and CI output for private material. Keep advisory identifiers, reporter information, sensitive examples and reproduction details private.
+4. Revalidate changes to the reviewed head. Require the normal checks, reviews and merge queue. Verify the merged result and record the commit and build evidence privately. Coordinate release and advisory publication separately. Confirm the shipped version before describing it as fixed.
+
 ## Security Hardening Baseline
 
 Use **OWASP ASVS 5.0.0, applicable Level 1 and Level 2 requirements**, as Bifrost's application-security hardening review baseline. This is a verification target, not a statement that Bifrost has been assessed or certified compliant. Record applicability decisions and intentional exceptions in the security policy; a contributor's claim does not establish applicability.
@@ -80,8 +89,17 @@ To keep patch SLAs short, Dependabot PRs auto-merge under these conditions:
 | Patch (`x.y.Z`) | Yes if CI green |
 | Minor (`x.Y.z`) | Yes if CI green |
 | Major (`X.y.z`) | No — human review |
-| Docker base image | No — human review |
+| Docker base image | No — independent review |
 | GitHub Actions (pinned to SHA) | Yes if CI green |
+
+A maintainer may delegate independent review and queueing of a routine,
+digest-pinned patch bump to a development or test-only Docker image. Verify the
+signed Dependabot commit, the complete diff and current head, the registry
+digest, compatibility with the consumer, and the applicable CI checks. Queue
+the reviewed head so the merge group exercises the image. A bot-applied
+`needs-review` label routes the PR out of unattended auto-merge and into this
+review path. Explicit maintainer holds, GitHub-required approvals, major
+updates, and production image changes still require their applicable review.
 
 Auto-merged PRs still go through the full CI suite (lint, typecheck,
 unit, e2e). If a green-CI auto-merge later breaks something, the

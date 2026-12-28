@@ -17,7 +17,8 @@ findings.json (../references/stage-findings.md; the newest attempt, findings.2.j
 the check outputs as raw signal counts, the reader reports, the reviewers' recommendations, concerns,
 suggestions and strengths, journal selection's ladders, the co-authors' comments with how this release answers
 each (manuscript-coauthors), the paper's argument map (manuscript-argument-map's argument-map.json), the authors' to-do marks (STEM.todo.json beside the manuscript, which the dashboard's
-To-do tab saves; --todo names another), and the recorded before/after changes.
+To-do tab saves; --todo names another), the numbers the authors say lag the analysis (STEM.lagging.yaml beside it,
+lagging.py), and the recorded before/after changes.
 
 The marks carry over: every mark, from every run, goes into the inventory's `todo`, and the output lists, for each
 earlier mark, this run's problems and changes that say word for word what its item said (`todo.restated`), so the
@@ -46,6 +47,7 @@ No output is overwritten: an existing one is refused, and the message names the 
 """
 from __future__ import annotations
 
+import copy
 import csv
 import hashlib
 import importlib.util
@@ -62,6 +64,7 @@ import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # siblings import even under PYTHONSAFEPATH=1 (python -P)
 import dashboard as viz  # noqa: E402
+import lagging  # noqa: E402
 import stage_check  # noqa: E402
 
 # Every skill's and script's severity words, onto the one scale (stage-findings.md): `optional` is a
@@ -210,9 +213,14 @@ def stage_records(run: Path, out_dir: Path, snapshot: Path) -> dict[str, list]:
             # Keep the change contract's fields; anything else a skill added (the journal it is for) joins the summary.
             # A field written as null is left out, so it takes its default: a null comment means no question.
             known = {k: record[k] for k in CHANGE_FIELDS if record.get(k) is not None}
+            if str(record.get("question") or "").strip():  # the dashboard's comment is the question for the authors
+                known["comment"] = " ".join(x for x in (str(record["question"]).strip(), known.get("comment", "")) if x)
+            if record.get("needs"):
+                known["summary"] = f"{known.get('summary', '')} (goes with {', '.join(map(str, record['needs']))})".strip()
             if known.get("document"):  # the project's path for a supplement (supplementary/x.md) is its file name here
                 known["document"] = stage_check.input_named(known["document"], originals) or known["document"]
-            extra = [f"{k.replace('_', ' ')}: {v}" for k, v in record.items() if k not in CHANGE_FIELDS and v not in (None, "", False, [])]
+            extra = [f"{k.replace('_', ' ')}: {v}" for k, v in record.items()
+                     if k not in (*CHANGE_FIELDS, "question", "needs") and v not in (None, "", False, [])]
             if extra:
                 known["summary"] = f"{known.get('summary', '')} ({'; '.join(map(str, extra))})".strip()
             found["changes"].append({**known, "evidence": rebase(record.get("evidence") or [])})
@@ -403,6 +411,30 @@ def same_passage(a: str | None, b: str | None) -> int:
     return run if run >= SAME_PASSAGE or (run == min(len(wa), len(wb)) and run >= 5) else 0
 
 
+def passages(finding: dict) -> list[str]:
+    """Every passage a finding stands on: its own quote and those of the findings merged into it."""
+    return [q for q in [finding.get("quote"), *(finding.get("absorbed_quotes") or [])] if q]
+
+
+def shared_passage(a: dict, b: dict) -> int:
+    """same_passage over every passage the two findings stand on: the longest run of words they share."""
+    return max((same_passage(x, y) for x in passages(a) for y in passages(b)), default=0)
+
+
+def fold_targets(inventory: dict) -> dict[str, str]:
+    """Where each argument-map finding would fold, the inventory left as it is."""
+    return {f["finding"]: f["into"] for f in fold_argument_map(copy.deepcopy(
+        {k: inventory.get(k) or [] for k in ("findings", "decisions", "changes")}))}
+
+
+def lost_folds(before: dict[str, str], inventory: dict) -> list[str]:
+    """Map findings that folded before the adjudication and stand as records of their own after it."""
+    left = [f"{f['id']} (before: into {before[f['id']]})" for f in inventory["findings"] if f["id"] in before]
+    return [f"The adjudication left {len(left)} argument-map finding(s) without the finding they folded into: "
+            f"{', '.join(left)}. Merge each into the record that now makes its point, or keep it as a problem of its "
+            "own."] if left else []
+
+
 def fold_argument_map(inventory: dict) -> list[dict]:
     """An argument-map finding on the passage another stage's finding quotes is that finding's point seen again, or
     a second point about the same words: either way the authors read it once. It folds into the other finding (the
@@ -414,7 +446,7 @@ def fold_argument_map(inventory: dict) -> list[dict]:
     others = [f for f in inventory["findings"] if f["skills"] != [MAP_SKILL]]
     folded, alias = [], {}
     for record in [f for f in inventory["findings"] if f["skills"] == [MAP_SKILL]]:
-        scored = [(same_passage(record.get("quote"), o.get("quote")), o) for o in others]
+        scored = [(shared_passage(record, o), o) for o in others]
         scored = [(n, o) for n, o in scored if n]
         if not scored:
             continue
@@ -440,6 +472,15 @@ def fold_argument_map(inventory: dict) -> list[dict]:
     return folded
 
 
+def candidates_path(output: Path) -> Path:
+    """The merge candidates beside an inventory, named after it: findings.draft.json's are merge-candidates.draft.json,
+    findings.2.json's merge-candidates.2.json; another name's, merge-candidates.<its stem>.json."""
+    name = output.name
+    if name.startswith("findings."):
+        return output.with_name("merge-candidates." + name[len("findings."):])
+    return output.with_name(f"merge-candidates.{output.stem}.json")
+
+
 def merge_candidates(findings: list[dict]) -> list[dict]:
     """Findings of different stages that quote one passage, grouped (in the merge file's shape): a proposal for the
     adjudication, never applied by itself. The one kept is the most severe, then the first by ID; an argument-map
@@ -456,7 +497,7 @@ def merge_candidates(findings: list[dict]) -> list[dict]:
     for i, a in enumerate(pool):
         for j in range(i + 1, len(pool)):
             b = pool[j]
-            if not set(a["skills"]) & set(b["skills"]) and same_passage(a.get("quote"), b.get("quote")):
+            if not set(a["skills"]) & set(b["skills"]) and shared_passage(a, b):
                 parent[root(j)] = root(i)
     groups: dict[int, list[dict]] = {}
     for i, f in enumerate(pool):
@@ -865,7 +906,7 @@ def ladder_gaps(run: Path, data: dict) -> list[dict]:
 
 
 def document_of(entry: dict, section: str, before: str | None, after: str | None,
-                documents: list[tuple[str, str, str]], main_name: str) -> str:
+                documents: list[tuple[str, str, str]], main_name: str, registered: set[str] = frozenset()) -> str:
     """The file a recorded change edited, by its name in `documents` ("" for the manuscript): the one runs.py change
     named; for a record from before changes named their file, the only file whose reviewed or revised text holds
     its before- or after-text, else, for a section named "Supplement ...", the supplement, else the manuscript.
@@ -876,9 +917,12 @@ def document_of(entry: dict, section: str, before: str | None, after: str | None
         if named not in names and named != main_name:  # a path as the project lists it names the file it ends in
             named = named.replace("\\", "/").rsplit("/", 1)[-1]
         named = "" if named == main_name else named
+        if named not in names and named in registered:
+            return named  # an input the replay does not read as text (references.bib): kept, not replayed
         if named not in names:
             raise ValueError(f"A change record names the file {named!r}, which is not one of the run's inputs "
-                             f"({', '.join(sorted(n or main_name for n in names))}).")
+                             f"({', '.join(sorted(n or main_name for n in names))}): register the file with runs.py "
+                             "add before recording an edit to it, or name the file the edit changed.")
         return named
     texts = [text for text in (before, after) if text]
     holding = [name for name, start, current in documents if any(t in start or t in current for t in texts)]
@@ -935,6 +979,7 @@ def recorded_changes(run: Path, data: dict, out_dir: Path, current: str, start: 
     every one of its changes that took is applied, including an edit a later stage edited again. Otherwise a change
     counts as applied only when the revised file holds its after-text and not its before-text."""
     documents = [("", start, current), *others]
+    registered = {Path(str(i.get("original") or "")).name for i in data.get("inputs") or []} - {""}
     out, order = [], []
     for skill, seat in data["skills"].items():
         for number, change in enumerate(seat["changes"], 1):
@@ -951,15 +996,21 @@ def recorded_changes(run: Path, data: dict, out_dir: Path, current: str, start: 
             trim = (lambda text: text) if change.get("exact") else (lambda text: text.strip("\n"))
             before = None if before.strip() == "(No previous block.)" else trim(before)
             after = None if after.strip() == "(Block removed.)" else trim(after)
-            # The recorded reason is the edit's reasoning; its first sentence is the summary.
+            # The recorded reason is the edit's reasoning; its first sentence is the summary. An amendment
+            # (runs.py amend) gives the newest wording; the file, and so the evidence, keep the first.
+            recorded, shown = reason, reason
+            for amendment in change.get("amended") or []:
+                shown = amendment.get("reason", shown)
+                comment = amendment.get("comment", comment)
+            reason = shown
             first = re.match(r"(.+?[.!?])(?:\s|$)", reason.strip())
             summary = first.group(1) if first else reason.strip()
             order.append((change.get("recorded_at") or "", len(out)))
             out.append({"id": f"{skill.removeprefix('manuscript-')}.C{number}", "section": section,
                         "summary": summary, "why": reason.strip() if reason.strip() != summary else "", "comment": (comment or "").strip(),
-                        "finding_ids": [], "before": before, "after": after,
-                        "document": document_of(change, section, before, after, documents, main_name),
-                        "evidence": [{"path": relative(path, out_dir), "quote": reason.strip() or (after or before)[:200]}]})
+                        "finding_ids": [str(i) for i in change.get("finding_ids") or []], "before": before, "after": after,
+                        "document": document_of(change, section, before, after, documents, main_name, registered),
+                        "evidence": [{"path": relative(path, out_dir), "quote": recorded.strip() or (after or before)[:200]}]})
     # By time only when every record has one; a run recorded before changes carried a time replays skill by skill.
     if all(time for time, _ in order):
         order.sort(key=lambda item: item[0])
@@ -977,6 +1028,10 @@ def recorded_changes(run: Path, data: dict, out_dir: Path, current: str, start: 
                 applied = (after is None or after in end) and (before is None or before not in end)
             out[index].update(kind="Applied edit" if applied else "Recorded change, not in the revision",
                               status="applied" if applied else "proposed")
+    replayed_names = {name for name, _, _ in documents}
+    for item in out:  # an edit to an input the replay does not read (a .bib): as the stage recorded it, made
+        if item["document"] not in replayed_names:
+            item.update(kind="Applied edit", status="applied")
     # Listed in the order they replayed, so revise.py, which undoes the applied edits newest first, meets each
     # edit's after-text before a later edit changed it.
     return [out[index] for index in [*took, *(i for i in range(len(out)) if i not in took)]]
@@ -1003,6 +1058,79 @@ def clean_texts(run: Path, data: dict, snapshot: Path, original: Path, current: 
             original.name)
 
 
+MERGE_KEYS = ("merge", "update", "dismiss", "decisions", "change_links", "addressed", "keep_apart")
+
+
+def merge_unknown_keys(merges: object) -> list[str]:
+    """Keys a merge file holds that collect does not read: said, never refused (the file may carry notes)."""
+    return [k for k in merges if k not in MERGE_KEYS] if isinstance(merges, dict) else []
+
+
+def merge_problems(merges: object, finding_ids: set[str], change_ids: set[str]) -> list[str]:
+    """Every problem of a merge file at once, before anything is applied: a long adjudication was refused one fault
+    at a time (a missing field, an id merged twice, an update of a record merged away), and agents wrote builders to
+    check it first."""
+    if not isinstance(merges, dict):
+        return ["The merge file holds an object with " + ", ".join(MERGE_KEYS) + "."]
+    out: list[str] = []
+    for n, k in enumerate(merges.get("keep_apart") or [], 1):  # candidate groups the adjudication keeps apart
+        if not isinstance(k, dict) or not isinstance(k.get("ids"), list) or not str(k.get("why") or "").strip():
+            out.append(f"keep_apart {n}: needs `ids` and `why`")
+        else:
+            out += [f"keep_apart {n}: {fid} is no finding of this run" for fid in k["ids"] if fid not in finding_ids]
+    gone: dict[str, str] = {}  # an id merged away or dismissed: what became of it
+    seen: dict[str, int] = {}
+    for n, m in enumerate(merges.get("merge") or [], 1):
+        where = f"merge {n}"
+        if not isinstance(m, dict) or not isinstance(m.get("keep"), str) or not isinstance(m.get("ids"), list) or not m["ids"]:
+            out.append(f"{where}: needs `keep` (an id) and `ids` (the ids merged into it)")
+            continue
+        for fid in [m["keep"], *m["ids"]]:
+            if fid not in finding_ids:
+                out.append(f"{where}: {fid} is no finding of this run")
+            elif fid in seen:
+                out.append(f"{where}: {fid} is already in merge {seen[fid]}; put each id in one group")
+            else:
+                seen[fid] = n
+        if m["keep"] in m["ids"]:
+            out.append(f"{where}: {m['keep']} is both kept and merged")
+        gone.update({fid: f"merged into {m['keep']}" for fid in m["ids"] if fid != m["keep"]})
+    for n, u in enumerate(merges.get("update") or [], 1):
+        fid = u.get("id") if isinstance(u, dict) else None
+        if not fid:
+            out.append(f"update {n}: needs `id`")
+            continue
+        if fid not in finding_ids:
+            out.append(f"update {n}: {fid} is no finding of this run")
+        elif fid in gone:
+            out.append(f"update {n}: {fid} was {gone[fid]}; update that record")
+        for e in u.get("evidence") or []:
+            if not isinstance(e, dict) or not e.get("path") or not e.get("quote"):
+                out.append(f"update {n} ({fid}): each evidence entry has `path` and `quote`")
+    for n, d in enumerate(merges.get("dismiss") or [], 1):
+        fid = d.get("id") if isinstance(d, dict) else None
+        if not fid or not str(d.get("why") or "").strip():
+            out.append(f"dismiss {n}: needs `id` and `why`")
+            continue
+        if fid not in finding_ids:
+            out.append(f"dismiss {n}: {fid} is no finding of this run")
+        elif fid in gone:
+            out.append(f"dismiss {n}: {fid} was {gone[fid]}")
+        else:
+            gone[fid] = "dismissed"
+    for fid in merges.get("addressed") or []:
+        if fid not in finding_ids:
+            out.append(f"addressed: {fid} is no finding of this run")
+        elif fid in gone:
+            out.append(f"addressed: {fid} was {gone[fid]}")
+    for n, link in enumerate(merges.get("change_links") or [], 1):
+        if not isinstance(link, dict) or "change" not in link or not isinstance(link.get("finding_ids"), list):
+            out.append(f"change_links {n}: needs `change` and `finding_ids`")
+        elif change_ids and link["change"] not in change_ids:
+            out.append(f"change_links {n}: {link['change']} is no change of this run")
+    return out
+
+
 def apply_merges(inventory: dict, merges: dict, out_dir: Path, base: Path) -> None:
     """Merge duplicates, apply verified corrections, dismiss flags, link edits and mark what the revision addressed."""
     findings = {f["id"]: f for f in inventory["findings"]}
@@ -1018,9 +1146,11 @@ def apply_merges(inventory: dict, merges: dict, out_dir: Path, base: Path) -> No
     alias: dict[str, str] = {}
     for merge in merges.get("merge", []):
         keep = findings[merge["keep"]]
+        held = passages(keep)
         for other_id in merge["ids"]:
             alias[other_id] = merge["keep"]
             other = findings.pop(other_id)
+            held += passages(other)
             keep["skills"] = sorted(set(keep["skills"]) | set(other["skills"]))
             keep["evidence"] += [e for e in other["evidence"] if e not in keep["evidence"]]
             keep["sources"] += [s for s in other["sources"] if s not in keep["sources"]]
@@ -1037,6 +1167,8 @@ def apply_merges(inventory: dict, merges: dict, out_dir: Path, base: Path) -> No
                     "options"):
             if key in merge:
                 keep[key] = merge[key]
+        # A passage the kept record no longer quotes still finds its duplicates (the argument map's, the next merges').
+        keep["absorbed_quotes"] = [q for q in dict.fromkeys(held) if q != keep.get("quote")]
     for update in merges.get("update", []):
         record = findings[update["id"]]
         for key, value in update.items():
@@ -1168,6 +1300,13 @@ def main(run: Annotated[Path, typer.Argument(exists=True, file_okay=False)],
     if output.exists():
         typer.echo(f"{output.name} exists; write the next attempt as {viz.next_attempt(output, folder=False).name}.", err=True)
         raise typer.Exit(1)
+    # The merge candidates sit beside the inventory they belong to, named after it (candidates_path). Like every
+    # output, an existing one is never written over.
+    candidates_file = candidates_path(output)
+    if candidates_file.exists():
+        typer.echo(f"{candidates_file.name} exists beside {output.name}; write this inventory as the next attempt, "
+                   f"{viz.next_attempt(output, folder=False).name}.", err=True)
+        raise typer.Exit(1)
     data = json.loads((run / "run.json").read_text(encoding="utf-8"))
     if manuscript_copy is not None:
         snapshot = manuscript_copy.resolve()
@@ -1224,13 +1363,38 @@ def main(run: Annotated[Path, typer.Argument(exists=True, file_okay=False)],
         "todo": carried_marks,
     }
     mentions = concern_mentions(inventory["findings"])
+    merge_note, folds_before = "", {}
     if merge:
         try:
-            apply_merges(inventory, json.loads(merge.read_text(encoding="utf-8")), out_dir, merge.resolve().parent)
+            given = json.loads(merge.read_text(encoding="utf-8"))
+        except json.JSONDecodeError as exc:
+            typer.echo(f"The merge file is not valid JSON ({exc}); nothing was written.", err=True)
+            raise typer.Exit(1) from exc
+        if unread := merge_unknown_keys(given):
+            merge_note = (f"The merge file holds key(s) collect does not read: {', '.join(unread)} (it reads "
+                          f"{', '.join(MERGE_KEYS)}).")
+            typer.echo(f"Warning: {merge_note}", err=True)
+        if problems := merge_problems(given, {f["id"] for f in inventory["findings"]},
+                                      {c["id"] for c in inventory["changes"]}):
+            typer.echo(f"The merge file could not be applied; nothing was written. Its {len(problems)} problem(s):\n"
+                       + "\n".join(f"- {p}" for p in problems), err=True)
+            raise typer.Exit(1)
+        folds_before = fold_targets(inventory)
+        try:
+            apply_merges(inventory, given, out_dir, merge.resolve().parent)
         except (KeyError, ValueError) as exc:
             typer.echo(f"The merge file could not be applied; nothing was written.\n{exc}", err=True)
             raise typer.Exit(1) from exc
+    lag_file = marks_path(data, manuscript_copy)
+    lag_file = lag_file.with_name(lag_file.name.removesuffix(".todo.json") + lagging.SUFFIX) if lag_file else None
+    try:
+        lag = lagging.report(lagging.read(lag_file) if lag_file else [], current, inventory["findings"])
+    except ValueError as exc:
+        typer.echo(f"The numbers the authors say lag the analysis do not read, so nothing was written.\n{exc}", err=True)
+        raise typer.Exit(1) from exc
+    inventory["limitations"] = inventory["limitations"] + [lagging.limitation(e) for e in lag if e["found"]]
     folded = fold_argument_map(inventory)
+    unfolded = lost_folds(folds_before, inventory)
     link_concerns(inventory, mentions)
     link_figures(inventory)
     link_coauthors(inventory)
@@ -1248,15 +1412,30 @@ def main(run: Annotated[Path, typer.Argument(exists=True, file_okay=False)],
         raise typer.Exit(1) from exc
     output.write_text(json.dumps(checked.model_dump(mode="json"), ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     summary = viz.summarize(checked)
-    warnings = warnings_for(output, merge) + changed_options(output, inventory)
+    warnings = warnings_for(output, merge) + changed_options(output, inventory) + unfolded
+    if merge_note:
+        warnings.append(merge_note)
     for warning in warnings:
         typer.echo(f"Warning: {warning}", err=True)
     carried = {"todo": {"file": checked.todo.file, "marks": len(checked.todo.marks), "restated": restated(checked)}} if checked.todo else {}
+    if lag:  # the adjudication dismisses a problem resting on a listed number alone, with the authors' reason
+        carried["lagging"] = {"file": lag_file.name, "numbers": lag}
+        if gone := [e["quote"] for e in lag if not e["found"]]:
+            warnings.append(f"{lag_file.name} lists passages the manuscript no longer holds (refreshed?): "
+                            + "; ".join(gone) + ". Take each out with lagging.py remove.")
+            typer.echo(f"Warning: {warnings[-1]}", err=True)
     proposed = merge_candidates(inventory["findings"])
     if proposed:  # beside the inventory, in the merge file's shape: the adjudication copies what it agrees with
-        candidates_file = out_dir / "merge-candidates.json"
         candidates_file.write_text(json.dumps({"merge": proposed}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-        carried["merge_candidates"] = {"file": str(candidates_file), "groups": len(proposed)}
+        named = merge.read_text(encoding="utf-8") if merge is not None and merge.is_file() else ""
+        new = [g for g in proposed if not all(re.search(rf"(?<![\w-]){re.escape(i)}(?![\w-])", named)
+                                             for i in [g["keep"], *g["ids"]])]
+        carried["merge_candidates"] = {"file": str(candidates_file), "groups": len(proposed), "new": len(new)}
+        if new:
+            warnings.append(f"{len(new)} group(s) in {candidates_file.name} are new since the merge file given "
+                            f"({', '.join(g['keep'] for g in new[:8])}): extend the adjudication before this "
+                            "inventory is used.")
+            typer.echo(f"Warning: {warnings[-1]}", err=True)
     typer.echo(json.dumps({"output": str(output.resolve()), "counts": summary["counts"], "signals": summary["signals"],
                            "benchmark": summary["benchmark"], **carried, **({"folded": folded} if folded else {}),
                            **({"warnings": warnings} if warnings else {})}, indent=2))

@@ -219,10 +219,11 @@ if [ -n "$PYS" ] && command -v ruff >/dev/null; then PYS="$PYS" sh -c 'ruff chec
 
 **트리거**: 호출 인자에 파일 경로·옵션(`--quick` 등)이 아닌 **자연어 문장이 포함된 경우**에만 실행.
 
-예시:
-- `/review src/auth.py 보안이 걱정돼` → **실행** (자연어 의견 포함)
-- `/review src/auth.py` → 실행 안 함 (경로만)
-- `/review --quick` → 실행 안 함 (옵션만)
+킷의 `review` 스킬에 넘긴 인자 예시
+
+- `<파일 경로> 보안이 걱정돼` → **실행** (자연어 의견 포함)
+- `<파일 경로>` → 실행 안 함 (경로만)
+- `--quick` → 실행 안 함 (옵션만)
 
 ### 처리 절차
 
@@ -255,6 +256,8 @@ Evaluate: 상위에서 처리됨 — 중복 불필요
 ---
 
 ## 위임 수단이 없는 하네스 — 강등 경로
+
+Codex·Hermes에서 킷 에이전트를 위임할 때는 [위임 라우팅](../plan-task/references/task-tools-fallback.md#codex-및-hermes-위임-라우팅)을 따른다.
 
 아래 `subagent_type:` 블록은 운송 수단일 뿐이고, 불변식은 블록의 `prompt:` 계약(검사 항목·출력
 형식·완료 선언)이다. 쓸 수 있는 수단을 호스트에 확인하고 위에서부터 한 칸씩 내려간다:

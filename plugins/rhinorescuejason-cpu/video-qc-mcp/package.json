@@ -1,0 +1,47 @@
+{
+  "name": "video-qc-mcp",
+  "version": "0.1.2",
+  "description": "Zero-dependency local MCP server & CLI for AI video pre-publish QC: inspect streams, measure & master -14 LUFS audio, detect dead air/black frames, and render 9:16 YouTube Shorts/TikTok/Reels safe-zone proof overlays with FFmpeg.",
+  "type": "module",
+  "bin": {
+    "video-qc-mcp": "./bin/video-qc-mcp.mjs"
+  },
+  "files": [
+    "bin/",
+    "src/",
+    "skills/",
+    "manifest.json",
+    "LICENSE",
+    "README.md"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "start": "node ./bin/video-qc-mcp.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "keywords": [
+    "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "ffmpeg",
+    "video-qc",
+    "youtube-shorts",
+    "tiktok",
+    "instagram-reels",
+    "lufs",
+    "gpt-6-3-astra",
+    "claude-code",
+    "codex"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/rhinorescuejason-cpu/video-qc-mcp.git"
+  },
+  "homepage": "https://github.com/rhinorescuejason-cpu/video-qc-mcp#readme"
+}

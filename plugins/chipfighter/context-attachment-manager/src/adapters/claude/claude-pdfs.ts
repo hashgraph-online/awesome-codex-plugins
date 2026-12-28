@@ -1,4 +1,4 @@
-// Purpose: v0.13 — what the engine knows of a Claude Code session's PDFs (docs/design.md §14): each PDF of a request as
+// Purpose: v0.13 — what the engine knows of a Claude Code session's PDFs (docs/design.md#pdf): each PDF of a request as
 // the session's index has it (claude-index.ts); whether it goes out as a placeholder (read in an earlier turn, with
 // automatic selection on); what its placeholder says of it (core/pdf.ts, kept per content); and the pages a fetch asks
 // for, cut from the file (kept a while, since every later request sends them again).

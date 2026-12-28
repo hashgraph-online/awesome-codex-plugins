@@ -75,7 +75,8 @@ One row per source the moment it is opened. `S<n>` ids are stable for the whole 
 | S1 | | | | | | | | S/A/B/C | lead/primary-evidence/supporting/conflict/rejected | | yes/no | |
 ```
 
-- Grade: S for primary, official, standard, or first-party; A for independent methodology or major institutions; B for practitioner or vendor material; C for promotional, unattributed, outdated, or lead-only.
+- Grade: S for primary, official, standard, direct data, a primary paper, or a vendor's disclosure about its own product (`S (repo)` for an internal repository standard, with that caveat); A for independent methodology or major institutions; B for practitioner writing or vendor commentary beyond its own product; C for promotional, unattributed, outdated, single-source, or lead-only material, including model-written summaries, undated aggregators, and generated comparison tables.
+- A versioned standard carries its edition in `Source`. A row with `Used?` `no` says why in `Caveat`.
 - A row written from a snippet or a lane's summary is marked `unverified` in `Caveat` until the artifact is opened.
 - Under each high-risk row, keep the exact quoted span or line the claim rests on.
 - A source reached through a blocked-page route records the route and its provenance label in `Channel`, a snapshot timestamp in `Version/freshness`, and the access report path in `Caveat` (`references/channel-selection.md`, Blocked Sources). An unreachable source keeps its row with `Used?` `no` and the blocking signal in `Caveat`.
@@ -115,9 +116,9 @@ converged | exhausted (cap, open leads, last result, extension plan) | blocked (
 - C1: <statement>
 
 ## Claim table
-| claim_id | statement | risk | sources | domains | primary | counter-search | dates (published / accessed / valid as of) | lineage | status |
-|---|---|---|---|---|---|---|---|---|---|
-| C1 | | high | S1, S4 | 2 | S1 | Q7: none stronger | | MEASURED | supported |
+| claim_id | statement | risk | sources | domains | primary | counter-search | dates (published / accessed / valid as of) | lineage | status | confidence | caveat |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| C1 | | high | S1, S4 | 2 | S1 | Q7: none stronger | | MEASURED | supported | high/medium/low | |
 
 ## Unresolved
 - C5: <statement> - <what evidence is missing>
@@ -173,6 +174,7 @@ Cleanup: <temporary directory removed, path>
 |---|---|
 | A leader-owned session journal written in real time, with separate source, expansion, claim, and verification files, adapted from the `ulw-research` skill | <https://github.com/code-yeongyu/oh-my-openagent/tree/0d80470e4201925727e88afbafcdf24d7801a588> |
 | Ledger columns, grades, roles, the query log, and agent rows staying unverified until opened | `instructions/sourcing/references/source-ledger.md` |
+| Grade definitions, edition in the source title, and the claim matrix confidence and caveat fields (checked 2026-12-10) | `instructions/sourcing/reliable-search.md` §5, §7 |
 | Never persist raw retrieved text into durable state | `instructions/sourcing/references/retrieval-safety.md` |
 
 ### Evidence grade

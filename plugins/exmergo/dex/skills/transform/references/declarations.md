@@ -44,9 +44,11 @@ exist.
 | `role` | `key`, `foreign_key`, `dimension`, `time`, `measure`, `attribute` |
 | `additivity` | `additive`; `semi_additive` (does not add across time: a balance, a running or season-to-date total); `non_additive` (a ratio, a share, a distinct count) |
 | `unit` | `currency:<ISO code>`, `fraction` (0 to 1), `percent` (0 to 100), `count`, or a plain unit such as `days` |
+| `date_format` | on a text column that holds dates: the one format they are written in, such as `YYYY-MM-DD` or `YYYY-MM-DDTHH:MI:SS.FF3Z` ([the tokens](#dex_date_format-a-text-columns-date-format)) |
 | `null_rule` | `never`, or a sentence saying what NULL means in this column |
 | `freshness` | on the column with role `time` only: `{"max_lag": "<n><unit>", "deadline": "HH:MM", "timezone": "<IANA zone>", "days": [...], "lead": "<n><unit>", "basis": "business" \| "capture"}`, how far the column's newest value may trail the warehouse's clock, by when each day it must hold that day's data, or both ([below](#freshness-how-old-the-newest-row-may-be)). `max_lag` is a whole number and one of `s`, `m`, `h`, `d`, `w` (`30m`, `6h`, `2d`), written back in its largest unit (`360m` is `6h`); `deadline` is a 24-hour time of day (`07:00`), `timezone` is required with it, and `days` (`mon` to `sun`, or the full names) limits it to those weekdays; `lead` (with a `deadline` only, a minute or more and under a day) is how long before the deadline the model's run is triggered where it is not `orchestration.deadline_lead`, the lead `maintain reconcile` proposes for a deadline at risk; a block states a `max_lag`, a `deadline`, or both; `basis` is `business` where the column is the event's own time and `capture` where it is when the row was loaded |
 | `continuity` | on the column with role `time` only: `{"grain": "<grain>", "by": ["<column>", ...]}`, that the column has no gap ([below](#continuity-no-gap-in-the-time-column)). `grain` is `second`, `minute`, `hour`, `day` (the default), `week` (ISO, starting Monday), `month`, `quarter` or `year`; `by` names the key columns gaps are searched per value of, and is empty by default (the whole model) |
+| `not_future` | on the column with role `time` only: `true`, or `{"timezone": "<IANA zone>", "tolerance": "<n><unit>"}` with either or both, that no value is later than the warehouse's clock ([below](#not-in-the-future-no-value-ahead-of-the-clock)). `timezone` is the zone the column's values are written in, required on a date column; `tolerance` is written as `max_lag` is (`30s`, `5m`) and is none by default |
 | `partitions` | model-level, on an incremental model only: `{"grain": "day" \| "hour", "start": "YYYY-MM-DD", "column": "<time column>"}`, that an orchestrator builds the model in UTC time partitions from `start`'s midnight ([below](#partitions-an-incremental-model-built-in-time-windows)). `column` names the `role: time` column the window is cut on, and may be left out where the model has one |
 | `references` | `<model>.<column>`, a model, seed or snapshot the project has, or one an installed package has (a package's staging model, say) where the project defines none of that name |
 | `population.parent` | `{"model": <model, seed or snapshot, the project's or an installed package's>, "key": {<output column>: <parent column>, ...}}`: the entity the model holds one row per. Use it when every parent should be in the model (a parent with no children included), so verification counts the parents missing from it, and the plan warns when the SQL is driven from a relation unrelated to it (`check: population_parent`). A population that only has a `rule` is `prose` under `population_contract`: nothing can run it |
@@ -78,7 +80,7 @@ the models that read it.
 | `references`, whatever the `role` | a `relationships` test (`arguments: {to, field}`): every non-null value exists in the parent, and `maintain verify` holds a join the model makes into that parent to the same claim, on a LEFT join too |
 | a fact a generated test checks, where `declarations.render_tests` turns it on | that generated test, tagged with its cadence ([below](#generated-tests-an-opt-in-switch-and-a-cadence-tag)) |
 | `grain`, `population`, `assumptions` | model `config.meta.dex` |
-| `role`, `null_rule`, `aggregation`, `additivity`, `unit`, `references`, `freshness`, `continuity` | column `config.meta.dex` |
+| `role`, `null_rule`, `aggregation`, `additivity`, `unit`, `date_format`, `references`, `freshness`, `continuity`, `not_future` | column `config.meta.dex` |
 
 A PII stamp is not a declaration field and never needs one: on a model the plan
 creates, every column that carries a flagged input through gets
@@ -211,17 +213,21 @@ test keeps failing, and the last run in which a claim was checked and passed.
 
 The three tests above are the **built-ins**. They always render. A **generated
 test** is one Dex writes for a declared fact the built-ins cannot check: a
-composite grain, a population filter, a parent's population, a fraction's
-range, an INNER join's coverage, a referenced key's uniqueness, a history's
-measures, a time column's freshness and its continuity. This release renders nine,
+composite grain, a population filter, a parent's population, a fraction's range,
+a declared range, a text column's date format, an INNER join's coverage, a
+referenced key's uniqueness, a history's measures, a time column's freshness, its
+continuity, and that it does not lie in the future. This release renders twelve,
 [`dex_unique_combination`](#dex_unique_combination-a-composite-grain),
 [`dex_population_filter`](#dex_population_filter-a-population-filter),
 [`dex_parent_population`](#dex_parent_population-a-parents-population),
 [`dex_unit_range`](#dex_unit_range-a-fraction),
+[`dex_range`](#declaring-numeric-and-date-ranges),
+[`dex_date_format`](#dex_date_format-a-text-columns-date-format),
 [`dex_join_coverage`](#dex_join_coverage-a-join-a-references-requires),
 [`dex_referenced_key`](#dex_referenced_key-a-key-a-references-names),
 [`dex_temporal_contract`](#dex_temporal_contract-a-historys-measures),
-[`dex_freshness`](#dex_freshness-a-time-columns-freshness) and
+[`dex_freshness`](#dex_freshness-a-time-columns-freshness),
+[`dex_not_future`](#dex_not_future-a-time-column-not-in-the-future) and
 [`dex_continuity`](#dex_continuity-gaps-in-a-time-column). The switch
 and the tag below are what every kind follows. Generated tests run in the
 project's production runs. Dex does not run those and the project pays for them,
@@ -291,8 +297,8 @@ filters gets two tests. A generated test already listed is left as written. It
 is matched by its claim, so a `name:` added by hand does not make Dex render it
 again, or by the same test with the same arguments, which dbt would build into
 the same node. A changed parameter is a new claim and renders a second test
-beside the first: remove the old one in review, except a `dex_freshness` or
-`dex_continuity`, which the plan retires itself (see their sections).
+beside the first: remove the old one in review, except a `dex_freshness`,
+`dex_not_future` or `dex_continuity`, which the plan retires itself (see their sections).
 
 Turning the switch off, or leaving a kind out of the list, renders no new
 generated test and **removes none**: a test in the YAML is the file's.
@@ -316,9 +322,9 @@ not output: the column it sits under, or a model-level test's grain or parent
 key), or
 `listed_while_off` (in the YAML although the setting leaves its kind off; it
 stays), `stale` (in the YAML, and its claim is one the declaration no longer
-gives: it still runs as written; with `reason`, and on a freshness or
-continuity test `kept`), or `retired` (a superseded `dex_freshness` or
-`dex_continuity` this plan removes, with `reason` and `replaced_by`, the claim
+gives: it still runs as written; with `reason`, and on a freshness,
+not-future or continuity test `kept`), or `retired` (a superseded
+`dex_freshness`, `dex_not_future` or `dex_continuity` this plan removes, with `reason` and `replaced_by`, the claim
 of the test that checks the column now). The key is absent when the
 declarations give no generated test.
 
@@ -600,6 +606,67 @@ A column the model's SQL provably does not output renders no test
 `macros/dex_unit_range.sql` (the [shipped macro](macros.md#dex_unit_range)) as
 a `macro_sql` diff where neither the project nor the plan defines the test; a
 plan declaring only percent columns writes none.
+
+#### `dex_date_format`: a text column's date format
+
+A text column declaring `date_format` renders `dex_date_format` under it, tagged
+`dex_every_run`:
+
+```json
+{"model": "stg_orders", "columns": {"ordered_on": {"date_format": "YYYY-MM-DD"}}}
+```
+
+```yaml
+columns:
+  - name: ordered_on
+    data_tests:
+      - dex_date_format:
+          name: dex_date_format_<id>
+          arguments: {format: YYYY-MM-DD}
+          config:
+            tags: [dex_every_run]
+            meta:
+              disable_test_samples: true
+              dex: {claim: <id>}
+```
+
+The format is written in capitals from these tokens, whatever the warehouse:
+
+| Token | Text it accepts |
+|---|---|
+| `YYYY`, `MM`, `DD` | a date the calendar has, years 0001 to 9999; each token once, in any order |
+| `-`, `/`, `.`, a space, or nothing | itself, between two date tokens |
+| `HH`, `MI`, `SS` | 00 to 23, 00 to 59, 00 to 59; after the date and a space, a `T` or nothing. `HH` needs `MI`, `SS` is optional, and the `:` may be left out |
+| `FF1` to `FF9` | exactly that many digits, after `SS` and an optional `.` |
+| `Z` | itself, last, after a time |
+
+A month name, a two-digit year, a 12-hour clock and a numeric offset (`+02:00`)
+are refused when the plan is made. `MI` is minutes; `MM` is always the month.
+
+The test fails with the count of non-NULL values that are not written that way,
+the `mismatched_rows` that `maintain verify`'s `date_format_mismatch` states, and
+it agrees with that finding on every connector:
+
+- **One strictness everywhere.** Warehouses' own date parsers disagree on
+  `2026-2-3` or a leading space, so neither side calls one. Both compare the
+  text with the calendar, so `2026-02-30`, `2026-2-3`, a space around the date
+  and a time the format does not state all fail on every warehouse.
+- **A NULL is no value** and never counts; declare `null_rule: never` for that.
+  An empty string is a value, and fails.
+- **Text only.** A column known to hold another type is refused when the plan is
+  made. Where the plan cannot read the type it warns, the test errors on a
+  column that turns out not to be text, and `maintain verify` reports it not
+  checked. To check a column a model casts, declare the format on the text
+  column upstream of the cast.
+- **Counts only.** The test returns the count, its name carries the claim id
+  rather than its arguments, and no output carries the text that failed.
+
+A `date_format` that changes retires the test Dex rendered for the old one, or
+keeps it `stale` (`date_format_changed`) where someone customized it. A column
+the model's SQL provably does not output renders no test (`column_not_output`).
+Its macro reaches the project as the others' do: `macros/dex_date_format.sql`
+(the [shipped macro](macros.md#dex_date_format)) as a `macro_sql` diff where
+neither the project nor the plan defines the test.
 
 #### `dex_join_coverage`: a join a `references` requires
 
@@ -896,6 +963,42 @@ retirement changes nothing. A column the model's SQL provably does not output re
 `macros/dex_freshness.sql` (the [shipped macro](macros.md#dex_freshness)) as a
 `macro_sql` diff where neither the project nor the plan defines the test.
 
+#### `dex_not_future`: a time column not in the future
+
+A column declaring [`not_future`](#not-in-the-future-no-value-ahead-of-the-clock)
+renders `dex_not_future` under it, tagged `dex_every_run`, with the zone and the
+tolerance in seconds as its arguments, each only where the declaration states
+it:
+
+```yaml
+columns:
+  - name: event_date
+    config:
+      meta:
+        dex:
+          role: time
+          not_future: {timezone: Europe/Rome, tolerance: 5m}
+    data_tests:
+      - dex_not_future:
+          arguments: {timezone: Europe/Rome, tolerance_seconds: 300}
+          config:
+            tags: [dex_every_run]
+            meta: {disable_test_samples: true, dex: {claim: <id>}}
+```
+
+dbt's `failures` is the number of rows later than the limit, the `future_rows`
+of `maintain verify`'s `future_values`, and the test returns that count and
+never a value. A date column with no `timezone`, a column that is no date or
+timestamp, and a column whose type cannot be read (an ephemeral model builds no
+relation to read it from) error rather than passing.
+
+Where the zone or the tolerance changes, the plan retires the listed test for
+the old rule beside the new one, `retired` (`reason: not_future_changed`), on
+the same terms as a changed freshness lag. Its macro reaches the project as the
+others' do: `macros/dex_not_future.sql` (the
+[shipped macro](macros.md#dex_not_future)) as a `macro_sql` diff where neither
+the project nor the plan defines the test.
+
 #### `dex_continuity`: gaps in a time column
 
 A column declaring [`continuity`](#continuity-no-gap-in-the-time-column) renders
@@ -1123,8 +1226,10 @@ models:
   confidence after `pii_overrides`, on any relation the model's name matches
   where the cache holds several, or an unprofiled name the detector flags
   outright), or one whose cached profile types it as non-numeric
-  (`not_numeric`), gets none (`column_not_output`, `pii_flagged`,
-  `not_numeric`): the monitors store the column's minimum, maximum and sum.
+  (`not_numeric`), or a numeric type Elementary does not list for the
+  connector (`type_not_monitored`), gets none (`column_not_output`,
+  `pii_flagged`, `not_numeric`, `type_not_monitored`): the monitors store the
+  column's minimum, maximum and sum.
 - **Dex chooses no statistic.** Only `timestamp_column`, `dimensions`, a
   column monitor's list, a deadline's `sla_time`, `timezone` and
   `day_of_week`, and the population's `where_expression` are written.
@@ -1176,7 +1281,7 @@ models:
   changed. A `column_anomalies` Dex wrote is `stale` with `changed: column`
   and its `cause` where the column no longer gives one (`not_declared`: its
   unit and additivity give no monitor; `pii_flagged`; `column_not_output`;
-  `not_numeric`),
+  `not_numeric`; `type_not_monitored`),
   and with `changed: column_anomalies` and the current `monitors` where the
   unit or the additivity changed the list, beside its `replacement`. A
   `data_freshness_sla` Dex wrote is `stale` with `changed: deadline` where the
@@ -1652,6 +1757,7 @@ warehouse):
 | `grain` | `grain_broken`, `data.source: declaration`, with the duplicate count | high (low below `maintain.grain_min_rows`) |
 | `unit: fraction` with a value outside 0 to 1 | `unit_out_of_range`, with the observed `min` and `max` | medium |
 | `unit: percent` with every value within 0 to 1 | `unit_out_of_range`; a question rather than proof, since small percentages land here too | medium |
+| `date_format` with non-NULL text that is not a date in that format | `date_format_mismatch`, with `mismatched_rows` and `non_null_count`, never the text | medium |
 | `additivity: additive` on a running total | `additivity_contradicted`, with the entity, the ordering column and the decrease fraction | medium |
 | `population.filters` value still present | `population_contradicted`, with the count of contradicting rows, never the rows | high |
 | `population.parent`, eligible parent keys absent from the model | `parent_population_missing`, distinct-key counts, `excluded_by_filters` for parents a declared filter rules out | high (medium when a declared filter's column is not on the parent) |
@@ -1661,6 +1767,7 @@ warehouse):
 | `history.time.provenance` its column and the snapshot's strategy cannot satisfy | `temporal_provenance_contradicted` | medium |
 | `freshness` on a time column whose newest value trails the warehouse's clock by more than `max_lag`, or that holds no value | `freshness_exceeded`, with `lag_seconds` (`null` and a `reason` of `no_rows` or `all_null` where there is no newest value), `max_lag_seconds` and `basis` | high on a `capture` basis, medium on `business` |
 | `freshness.deadline` passed today (in its `timezone`, on a day `days` includes) with no value from today in the column | `deadline_missed`, with the `deadline`, `timezone`, `days`, `basis`, the `target_date` judged and a `reason` of `not_today`, `no_rows` or `all_null`; counts, never a value | high on a `capture` basis, medium on `business` |
+| `not_future` on a time column holding values later than the warehouse's clock plus the `tolerance` | `future_values`, with `future_rows`, `non_null_count`, `timezone` and `tolerance`; `freshness_declared: true` where the column declares a `freshness` too; counts, never a value | medium |
 
 A `population.filters` entry stating both `includes` and `excludes` is judged as
 two rules, one per list, each with its own `population_contradicted`.
@@ -1787,6 +1894,59 @@ renders Elementary's `data_freshness_sla`
 ([below](#elementary-monitors-from-a-declaration)). `maintain semantic` reports a
 changed `freshness` as high-severity declaration drift, since a looser lag or a
 later deadline silences an alert with the SQL untouched.
+
+### Not in the future: no value ahead of the clock
+
+Freshness limits how old the newest value may be, not how far ahead a value may
+lie, and one future value makes a stale table look fresh. A model's time column
+may say that none does:
+
+```json
+"columns": {"loaded_at": {"role": "time", "not_future": true},
+            "event_date": {"role": "time",
+                           "not_future": {"timezone": "Europe/Rome",
+                                          "tolerance": "5m"}}}
+```
+
+- **The limit is the warehouse's clock**, read by `maintain verify` and by the
+  generated test alike. A later value fails, a value equal to it passes, and NULL
+  never fails (`null_rule: never` covers NULLs).
+- **`timezone` is the zone the column's values are written in.** A date is held
+  to that zone's date, so it **needs** one: the plan refuses a date column with no
+  `timezone`, or warns where it could not read the type. A timestamp carrying no
+  zone is held to that zone's wall clock, and is read as UTC with none, as
+  `freshness` reads it: declare the zone where the column holds local times, or
+  rows from an hour ago in Rome read as future. A timestamp that carries its zone
+  is an instant, which `timezone` does not change.
+- **`tolerance`** moves the limit ahead of the clock, for source clocks that run
+  slightly fast. On a date it moves the clock before the date is taken, so `5m`
+  admits tomorrow's date in the last five minutes of the day.
+- **Leave it off a column that holds the future on purpose**: a due date, a
+  booking, or an end date whose open rows hold `9999-12-31`.
+- **With `freshness`**, the two stay separate verdicts. A future row can leave
+  `freshness` `satisfied` on a stale table, so `future_values` carries
+  `freshness_declared: true` and says the freshness verdict cannot be relied on
+  until those rows are fixed. A `deadline` is affected the same way.
+- **On the time column only**, as freshness. `false` and an empty mapping are
+  refused: to drop the rule, remove it from the model's YAML.
+- **On Redshift the clock has whole seconds** (`getdate()`), so a row written in
+  the same second can read as future. Declare a `tolerance` of a second or more
+  where a check runs right after the load.
+
+Each declared rule gets a record under `data.not_future` (`maintain verify`, and
+`data.verification.not_future` on `transform build --verify`): the column, its
+`timezone` and `tolerance`, `rows`, `non_null_count`, `future_rows`, and a
+`status` of `satisfied`, `contradicted` (with `finding: future_values`),
+`not_applicable` (`no_rows` or `all_null`: no value to judge) or `unchecked` with
+a `reason_code` (`timezone_missing` for a date with no zone, `type_unread`, `not_temporal`,
+`column_missing`, `probe_refused`, `scan_offered`). The check is two `COUNT`s per
+declared column, on a column that looks like personal data too. With
+`declarations.render_tests` on, the rule also renders
+[`dex_not_future`](#dex_not_future-a-time-column-not-in-the-future).
+`maintain coverage` credits that test only at the declared zone and tolerance,
+and `maintain semantic` reports a changed `not_future` as high-severity
+declaration drift, since a wider tolerance silences the check with the SQL
+untouched.
 
 ### Continuity: no gap in the time column
 
@@ -2112,6 +2272,130 @@ it, and a derived semantic definition lists it under `not_carried`.
 
 The statements are aggregate-only, priced with `(declared facts)`, and go through
 the same handshake and session ceiling. They return counts, never a row or a value.
+
+## A source table that is an append-only raw log
+
+Many raw tables are logs: every version of every record is a row, and nothing is
+updated. Reading one takes facts the table does not state, so state them on the
+source table, under `config.meta.dex.raw_log`, as an ordinary `schema_yml` edit:
+
+```yaml
+sources:
+  - name: shop_raw
+    tables:
+      - name: orders
+        config:
+          meta:
+            dex:
+              raw_log:
+                key: _dex_key
+                payload: _dex_payload
+                operation: _dex_op
+                order:
+                  - {payload_path: updated_at, type: timestamp}
+                  - _dex_observed_at
+                  - _dex_seq
+                load: _dex_run_id
+                loads:
+                  relation: source('shop_raw_ledger', 'runs')
+                  id: run_id
+                  match: {stream: shop.orders}
+                  started_at: started_at
+                  complete: {event: committed, complete: true}
+                  full: {refresh: full}
+                  window: slice
+                deletes: absent_from_full
+                freshness: {max_lag: 26h}
+```
+
+Every column name is an argument, so any loader's log can be declared. Only `key`,
+`order` and `deletes` are always required.
+
+| Field | States |
+|---|---|
+| `key` | the column that identifies a record, or a list of them |
+| `order` | which version of a record is newest, the strongest first, each greatest first: a column, or `{payload_path, type}` with `type` one of `timestamp`, `date`, `integer`, `number`, `string` |
+| `deletes` | what a reader may conclude from absence: see below |
+| `payload` | the column holding the record as JSON text |
+| `operation` | the column marking what a row did. A name alone means the value `delete` marks a deletion; `{column: op, delete: [D, removed]}` names other markers |
+| `load` | the column holding the id of the load that wrote the row; required with `loads` |
+| `loads` | the relation with one row per load, or per event of one |
+| `freshness.max_lag` | how old the latest complete load may be |
+
+| `deletes` | A key is gone when | Needs |
+|---|---|---|
+| `none` | never, as in an event log | |
+| `tombstone` | its newest row is a delete | `operation` |
+| `absent_from_full` | it was not seen since the latest complete full load started | `loads.full` |
+| `absent_from_slice` | its row is not in the latest complete load of its window | `loads.window` |
+
+In `loads`, `relation` is `source('<source>', '<table>')` or `ref('<model>')`, `id`
+holds the value `load` holds, and `started_at` is a date or timestamp. The rest are
+conditions, a column to the value or values it must hold, all of them together:
+
+- `match` picks out this log's loads. Where several logs share the relation, each one
+  has to state it. Write `match: {}` where every load writes this log.
+- `complete` says a load read all it set out to. A column name alone means that column
+  is true.
+- `full` says a load read everything; `full: true` where every load does.
+
+### What a plan refuses
+
+`transform plan` refuses a declaration it cannot read, naming the file, the table and
+the path of the key, with `data.reason_code`: `unknown_key`, `invalid_value`,
+`misplaced` (stated on a source, a column or a model), `loads_required`,
+`loads_required_for_freshness`, `load_required`, `full_required`, `window_required`,
+`operation_required`, `payload_required` or `loads_not_separated`. One already on disk
+stops nothing: `explore` reports it `unreadable` and `maintain verify` leaves it
+`unchecked`, each with the same code.
+
+### What reads it
+
+- `explore profile` and `explore map` with `--use-project` add a `raw_log` block with
+  the declaration and `latest_complete_load`: `found` with `age_seconds`, `none`, or
+  `unchecked` with a `reason_code`. A record key that repeats is no longer reported as
+  a broken key, and a missing key is not reported at all.
+- `maintain verify` holds it to the warehouse: see
+  [the raw log checks](../../maintain/references/axes.md#maintain-verify-selector-is-the-project-right-now).
+- `maintain semantic` reports a changed field as `declaration_changed` with
+  `data.layer: source`, and `maintain grain` holds no measured key of the log to
+  uniqueness.
+
+No report carries a literal from `match`, `complete`, `full` or `operation`: they are
+values of the data, so only their columns are named. The staging scaffold does not
+read the declaration: reduce the log to its newest versions in the staging model.
+
+## A JSON column whose shape is watched
+
+A column that holds JSON documents can be declared so on the column itself, of a source
+table or of a model, as an ordinary `schema_yml` edit:
+
+```yaml
+sources:
+  - name: shop_raw
+    tables:
+      - name: events
+        columns:
+          - name: payload
+            config:
+              meta:
+                dex:
+                  payload: true
+```
+
+`maintain snapshot` then pins the shape of its documents (paths, types and counts, never
+a value) and `maintain shape` reports what moved:
+[shape drift](../../maintain/references/axes.md#maintain-shape-objects-shape-drift-of-a-json-column).
+
+- Instead of `true`, a mapping sets the limits it is read with: `depth` (6), `max_paths`
+  (500) and `map_keys` (100), as `explore shape` takes them. Lower `map_keys` where an
+  object is keyed by names a person typed, so its keys are counted and not listed. The
+  baseline is a committed file, and listed keys are in it.
+- A source declared a raw log already names its payload, which is watched with no second
+  statement. State `payload` on the column as well only to set limits.
+- It authorizes no spend. On a billed connector every read still asks.
+- A plan refuses a key or a limit it does not take, and one stated on a source, a table,
+  a model, a seed or a snapshot (`invalid_declaration`).
 
 ## Read back by `explore --use-project`
 
@@ -2453,3 +2737,75 @@ elementary.freshness_anomalies`), `chosen` (`timestamp_column: ordered_at`),
 came from. It carries no `column`, because it records where a monitor came
 from, not an assumption, so it settles no population change in
 `data.change_scope`. A monitor written by hand is no entry.
+
+### A limit on a metric
+
+A metric can declare the limit its value is held to. This is a fact Dex adds to
+the metric, not one the semantic layer defines, and `maintain verify` checks it.
+It is not part of a model's declaration: write it on the metric itself.
+
+```yaml
+limit:
+  max: 0.05                 # min, max or both; min_inclusive, max_inclusive
+  period: {grain: month}    # the last complete month
+  group_by: [order__region] # optional: every group is held to the limit
+```
+
+- `period` is required. `{grain: day, last: 30}` is one value over the last 30
+  complete days, and `all` is all time. `grain` is `day`, `week` (from Monday),
+  `month`, `quarter` or `year`. The period in progress is never judged.
+- `min` and `max` are numbers, inclusive unless `min_inclusive` or
+  `max_inclusive` is false, as on a column's `range`.
+- `time` names the time dimension the period is cut on, where the layer has no
+  default one.
+- A cumulative, rolling or offset metric has one value per period. On dbt it takes
+  a single period (`last` left out); the other layers report it as unchecked.
+
+| `semantic.vendor` | Where `limit` goes | `time` |
+| --- | --- | --- |
+| `dbt` | the metric's `config.meta.dex` | `metric_time` unless named |
+| `slayer` | the measure's `meta.dex` | the model's `default_time_dimension` unless named |
+| `cube` | the measure's `meta.dex` | the cube's only time dimension, else required |
+| `ossie` | the metric's `ai_context.dex` | never checked: Ossie has no query runtime |
+| `databricks`, `snowflake` | a companion file beside the view | required |
+
+Databricks and Snowflake refuse a key their format does not list, so the limit sits
+in a **companion file** beside the view: `views/orders.yaml` takes
+`views/orders.dex.yaml`. Name each metric as `explore semantic list` does. Dex
+finds the file by its name, so it is never listed under `semantic.<vendor>.files`,
+and deploying the view does not involve it.
+
+```yaml
+version: 1
+metrics:
+  orders.late_share:
+    limit: {max: 0.05, period: {grain: month}, time: orders.filed_at}
+```
+
+Write either with the layer's own command: `semantic define|update|plan` for dbt,
+`semantic <vendor> update|plan` for the rest, a companion being one more edit in
+the payload. A malformed limit, or a companion entry naming no metric of its view,
+refuses the plan. Renaming or removing a metric takes its companion entry in the
+same plan. `explore semantic list` shows each limit under `annotations`, and a
+changed limit is `definition_changed` on `maintain semantic`.
+
+### Declaring numeric and date ranges
+
+State one or both bounds under a column's `range`. For example, this rule
+accepts zero and excludes 100.
+
+```json
+{"model":"scores","columns":{"score":{"range":{"min":0,"max":100,"max_inclusive":false}},"day":{"range":{"min":"2024-02-29"}}}}
+```
+
+Each endpoint is inclusive unless its `min_inclusive` or `max_inclusive`
+flag is false. Use finite numbers on numeric columns and quoted YYYY-MM-DD
+calendar dates on DATE columns. Project timestamps to the intended date first.
+NULLs never violate a range. Use `null_rule: never` separately. A fraction
+retains its own 0 through 1 check and explicit bounds must stay inside it.
+
+Planning rejects reversed, empty, mixed or incompatible bounds. Unknown
+output types warn and are checked at runtime. State the complete range when
+changing it. The opt-in `dex_range` test runs at `dex_every_run` cadence.
+For example, set `declarations.render_tests` to `[dex_range, dex_unit_range]`.
+Verification also checks ranges when test rendering is off.

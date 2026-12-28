@@ -1,4 +1,4 @@
-# Skills — 44 Reusable Agent Operations
+# Skills — Reusable Agent Operations
 
 Skills are composable operations the agent can perform. Each skill is a structured prompt with a defined workflow, inputs, outputs, and theory citations. They are invoked with `/skill-name` (e.g., `/interview`, `/threat-model`, `/dora-check`).
 
@@ -9,7 +9,16 @@ Every skill lives in its own directory with a `SKILL.md` file that defines the c
 ### Getting Started
 | Skill | What It Does |
 |-------|-------------|
-| `/interview` | Structured product discovery interview — the entry point for new projects |
+| `/start` | One command from "plugin installed" to a brief on your idea: combines `/setup` and `/interview` — the recommended entry point for first-time users |
+| `/setup` | First-run setup: creates the project-state directories and minimal starter files (idempotent) |
+| `/adopt` | Bring Mycelium into a project that already has code: drafts what the codebase can establish and names what it cannot |
+| `/import` | Bring work done before Mycelium into the project from an intake file (`mycelium.intake/v1`) another tool wrote |
+| `/intake-status` | Say what became of an item brought in by `/import`, by its external reference (read-only) |
+| `/migrate-from-legacy` | Migrate a project from the legacy install (npx-degit) to the plugin install (idempotent) |
+| `/ping` | Smoke-test that the plugin loaded correctly; not for normal end-user use |
+| `/interview` | Structured product discovery interview for new projects |
+| `/purpose-properties` | Derive the binding properties your why/how/what impose on everything below them |
+| `/define-done` | Pin a measurable, outcome-based Definition of Done for a diamond |
 | `/diamond-assess` | Evaluate current diamond state and recommend next action |
 | `/diamond-progress` | Progress a diamond through phases with full gate validation |
 
@@ -70,6 +79,18 @@ Every skill lives in its own directory with a `SKILL.md` file that defines the c
 | `/retrospective` | Structured retrospective after delivery |
 | `/regulatory-review` | EU AI Act and regulatory compliance check |
 | `/team-shape` | Assess team topology (Skelton & Pais) |
+| `/harms-check` | Surface design-level harm to users: dark/deceptive patterns and foreseeable misuse (NUDGE, not a block) |
+| `/xai-check` | Explainability (XAI) audit for products containing AI components |
+| `/wiring-contract` | Derive the project's own integration conventions from the code, draft them as a wiring contract, and hold new work to it |
+
+### Render (Read-Only)
+| Skill | What It Does |
+|-------|-------------|
+| `/render` | Dispatcher for the render fleet: routes intent to a specialist or lists what is renderable |
+| `/diamond-render` | Render `diamonds/active.yml` as the decisions each diamond has recorded |
+| `/ost-render` | Render `opportunities.yml` as a diagram or structured list |
+| `/cycle-render` | Render `cycle-history.yml` as a Gantt chart and outcome pie |
+| `/receipt-render` | Render a completed diamond's work as a shareable one-page work receipt |
 
 ### Framework Operations
 | Skill | What It Does |
@@ -78,6 +99,9 @@ Every skill lives in its own directory with a `SKILL.md` file that defines the c
 | `/eval-runner` | Run evaluation scenarios against the framework |
 | `/fan-out` | Parallel exploration with worktree-isolated agents |
 | `/prompt-optimizer` | A/B test and optimize framework prompts |
+| `/theory-fidelity` | Audit whether the theories a project claims are faithfully operationalized |
+| `/scaffold-cost-check` | Measure Mycelium's own scaffold token cost and surface an estimate |
+| `/count` | Print your own north-star row from your own record, and nothing else |
 
 ## Skill Anatomy
 

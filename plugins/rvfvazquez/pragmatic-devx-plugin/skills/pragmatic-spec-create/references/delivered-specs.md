@@ -29,6 +29,8 @@ A change spec is a normal feature spec created by `pragmatic-spec-create`, with 
 - Each slug names a `Delivered` spec in `docs/specs/`.
 - The proposed slug is `<original-slug>-<short-change>` (for example `report-download-pdf`). It is confirmed like any other slug.
 - Its Problem Statement describes the change relative to the delivered behavior. Its acceptance criteria describe the new behavior.
+- It describes only the change. A section the change does not touch holds one line, `Unchanged — see <slug>`, naming a slug from the `Changes` line. Use it only where the delivered section still holds word for word: when the change alters the approach, a design step, a breaking-change note or a security entry, write that section. §1, §2 and §7 are always written.
+- §7 lists only the criteria that are new or changed, in the template's Given/When/Then … SHALL form. A behavior that stops is a criterion with **SHALL NOT** (for example "Then the system SHALL NOT offer CSV export"), or the spec language's form (`NÃO DEVE`, `NO DEBE`).
 - It follows the normal lifecycle and ends in `Delivered` like any other spec.
 
 ## Reading rule

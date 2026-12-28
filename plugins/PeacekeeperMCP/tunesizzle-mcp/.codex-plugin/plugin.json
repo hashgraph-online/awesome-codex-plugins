@@ -1,6 +1,6 @@
 {
   "name": "tunesizzle",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Official remote MCP server for TuneSizzle. Turn text prompts into AI-produced songs and complete music videos, search the public song catalog, read lyrics and style tags, manage your track library, check jobs, and retrieve release packages.",
   "author": {
     "name": "Peacekeeper Enterprises, LLC",

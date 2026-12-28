@@ -454,231 +454,162 @@ hosts:
       package: verified
 
   opencode:
-    # commands/ is PLURAL — the singular command/ path is simply not scanned.
+    # Everything `verified` below was observed on opencode 2.6.7 (2026-12-22):
+    # the real binary on scratch HOME and XDG directories, a scripted model on
+    # localhost, no network. What only an older major showed is `documented`
+    # until it is measured again. The comments name the observation.
     shim: {template: hosts/opencode/shim.md.tmpl,
            installed: commands/multi-llm.md, format: markdown+frontmatter}
     installable: true
     install_paths:
+      # A project command replaces a global one of the same name, and a nearer
+      # project directory's replaces a farther one's.
       project: [".opencode/commands"]
       global: ["$XDG_CONFIG_HOME/opencode/commands", "$HOME/.config/opencode/commands"]
-      # Empty on purpose, and `.opencode/command` is the entry that is NOT here:
-      # OpenCode never scans the singular directory, so a file sitting in it is
-      # not a copy that loads. Listing it would make `--check` report — and, as
-      # the highest-precedence project location, *rank first* — a file the host
-      # will never discover, marking the real install shadowed. A compatibility
-      # location is a place an install of an older vintage really works, never
-      # a place a file might merely exist.
-      legacy: []
-    reload: new-session
-    arguments: placeholder           # $ARGUMENTS / $1 — verified: the message
-                                     # text reaches the command body.
-    # Measured, and a trap worth shipping: `opencode run` parses the message
-    # with yargs, so an argument list that STARTS with a flag (`--ask …`,
-    # `--review-plan …` — i.e. every invocation this skill takes) is swallowed
-    # as an option and the run silently prints yargs' own help instead. The
-    # `--` separator is mandatory headless. Harmless in the TUI, where
-    # `/multi-llm --ask …` needs no separator.
-    headless_invocation: 'opencode run --command multi-llm -- "<args>"'
-    # MEASURED 2026-08-24, opencode 1.18.18, container documented-invocation row:
-    # the published spelling WORKS in a fresh TUI session. Typing
-    # `/multi-llm --review-plan <plan>` expanded the installed command into the
-    # turn the host sent — the shim's own text, its dispatcher block with
-    # `{SKILL_DIR}` already substituted, the baked `--host opencode --yes
-    # --exec-subagents`, and the mode flag still adjacent to its argument. Read
-    # into the generated pages after "Invoke it "; the headless correction above
-    # is rendered separately, because `--command` is what resolves the shim
-    # there, not this spelling.
+      # opencode still loads the singular `command/`, so a file there is a live
+      # copy and `--check` has to find it. `commands/` wins over it in the same
+      # scope, which is the order `host_paths.locations` ranks them in. Never
+      # written to: the docs ask for `commands/`.
+      legacy:
+        - ".opencode/command/multi-llm.md"
+        - "$XDG_CONFIG_HOME/opencode/command/multi-llm.md"
+        - "$HOME/.config/opencode/command/multi-llm.md"
+    # A command file that is added, edited or deleted is picked up within two
+    # seconds, in a session that is already open.
+    reload: none
+    # $ARGUMENTS holds the typed text exactly as typed: quotes, a leading `--`
+    # and an empty string included.
+    arguments: placeholder
+    # `opencode run "/multi-llm …"` sends that text to the model as it stands: a
+    # slash command is expanded by the TUI and by the HTTP API only, and `run`
+    # has no `--command`. So a headless run names the file and gives the
+    # arguments in the message. In single quotes, because the arguments carry
+    # double ones; inside the message a leading `--` is no option.
+    # `documented`: the message reaches the model unchanged (observed), and no
+    # recorded run shows a live model following it. The other way is the API on
+    # a server of your own, observed end to end (docs/hosts.md
+    # "OpenCode in scripts").
+    headless_invocation: "opencode run --standalone 'Read ~/.config/opencode/commands/multi-llm.md and follow it with these arguments: <args>'"
+    # Typed into the TUI, `/multi-llm --ask "plans/next phase.md" "why?"` sent
+    # the shim's own text with the arguments in it, `{SKILL_DIR}` substituted
+    # and `--host opencode --yes --exec-subagents` baked in.
     invocation: "as `/multi-llm <the same arguments the Claude Code skill takes>`."
-    # Per route (plans/next-phase-command.md §2.1): the file shim and the npm
-    # package both answer to `/multi-llm` (the package's `config` hook injects
-    # the same command). Both `verified` since T10 (2026-10-01); the runs are
-    # named on the provenance row below.
+    # Per route: the file shim and the npm package both answer to `/multi-llm`.
     next_command:
       default: "/multi-llm {args}"
       package: "/multi-llm {args}"
-    # A second, recommended install route — NOT a second host. `reload`,
-    # `subagents`, `ask`, `detach`, `max_concurrent_subagents` and
-    # `timeout_ceiling_s` are properties of this harness, not of how the skill
-    # got installed, so an `opencode-plugin` host id would duplicate every one
-    # of them and split the matrix.
+    # A second install route — NOT a second host. `reload`, `subagents`, `ask`,
+    # `detach`, `max_concurrent_subagents` and `timeout_ceiling_s` are properties
+    # of this harness, not of how the skill got installed, so an
+    # `opencode-plugin` host id would duplicate every one of them.
     #
-    # What it buys over the file shim: the plugin computes the skill dir from
-    # its own on-disk location at every startup, so there is no baked absolute
-    # prefix to go stale and no `install-host --all` owed after an update. The
-    # baked flags stop being prose a model may improvise past and become code
-    # the plugin appends.
+    # What it buys over the file shim: the plugin computes the skill dir from its
+    # own location at every startup, so there is no baked absolute prefix to go
+    # stale, and the baked flags are code instead of prose.
     #
-    # `update: pinned-spec` is not a preference. The npm cache key is the
-    # literal spec string and the installer early-returns whenever the package
-    # directory already exists, so an unpinned entry resolves ONCE and never
-    # again — bumping the pin is the only clean upgrade, and there is no
-    # `opencode plugin update` command.
+    # BOTH INSTALLED: THE FILE WINS. A command file replaces a plugin's command
+    # of the same name, without a word from opencode; the plugin's tool stays.
     #
     # `version` is a COPY. The number is owned by
-    # `skills/multi-llm/pyproject.toml` — which ships *inside* the tarball, so a
-    # package declaring a different one would ship a payload that disagrees with
-    # it — and `test_version_source_is_singular` asserts the chain.
+    # `skills/multi-llm/pyproject.toml`, which ships inside the tarball, and
+    # `test_version_source_is_singular` asserts the chain. It is the candidate.
     #
-    # `public_version` is the last version whose registry install check passed,
-    # the one the generated paragraph and the hand-written README and
-    # docs/hosts.md pins tell a user to pin. `version` is the candidate and moves
-    # at every bump, so a recommendation built from it would name a version npm
-    # does not serve yet. The schema requires `public_version` while
-    # `provenance.package` below is `verified`, never newer than `version`. It
-    # was set in the edit that promoted that row (0.1.1, backed by
-    # records/20261026T175524Z-opencode-release-network-check.json), and it
-    # moves only once the next version's registry record validates.
+    # `public_version` is the version the docs tell a user to pin: the last one
+    # whose public npm install was checked. It trails `version`, and moves only
+    # after a release's registry record validates. 0.1.18 is the first version
+    # for opencode 2.x. 0.1.17 and older are plugins for 1.x, and 2.x refuses
+    # them ("Plugin must export a default definition with an id and an effect or
+    # setup function").
+    #
+    # The registry records (tests/container/records/
+    # <UTC>-opencode-release-network-check.json):
+    #   0.1.1  opencode 1.19.4  20261026T175524Z   0.1.3  1.19.5  20261030T214755Z
+    #   0.1.4  opencode 1.19.5  20261101T061412Z   0.1.8  1.19.5  20261112T160945Z
+    #   0.1.9  opencode 1.19.5  20261115T105854Z   0.1.17 1.19.6  20261216T155154Z
+    #   0.1.18 opencode 2.6.7   20261223T182026Z
+    #
+    # `update: pinned-spec`: an exact version is never re-resolved, so moving the
+    # pin is the upgrade. (`name@latest` and a range do move by themselves on
+    # 2.x, at a start and once a day. The pin stays the advice: which payload ran
+    # is then in the config.)
     package:
       registry: npm
       name: opencode-multi-llm
-      version: "0.1.17"
-      public_version: "0.1.9"
-      config_key: plugin
+      version: "0.1.20"
+      public_version: "0.1.18"     # the pin the docs recommend.
+      config_key: plugins          # the 1.x spelling `plugin` is still read, and
+                                   # its entries load before those of `plugins`.
       provides: [command, tool]
-      min_host_version: "1.19.6"   # the one supported opencode release (the
-                                    # newest; `make opencode-bump` moves it with
-                                    # every other pin), never a lower one that
-                                    # might work: `engines` is a hard gate, and
-                                    # a floor asserted from an assumption either
-                                    # admits a version that then fails somewhere
-                                    # less legible or gets defended by a claim no
-                                    # evidence backs.
+      min_host_version: "2.6.7"    # the one supported opencode release, the
+                                   # newest. opencode 2 does not enforce
+                                   # `engines`, so nothing but multi-llm's own
+                                   # version check states it at run time.
       update: pinned-spec
       invocation: "as `/multi-llm <the same arguments the Claude Code skill takes>`, or by calling the `multi_llm` tool directly."
-    multi_turn: true                 # measured: its agent takes further tool
-                                     # turns inside one `opencode run` and acts
-                                     # on what they printed — see the promotion
-                                     # note below.
-    subagents: executor              # `mode: subagent` dispatch is documented only;
-                                     # dispatch is instructed in the command body,
-                                     # never via frontmatter `subtask:` (which the
-                                     # parser accepts and then ignores).
-    ask: free-text                   # the `question` tool is unreliable headless
-    detach: required                 # the ~120 s bash cap is documented, not
-                                     # measured, and every fan-out mode runs far
-                                     # longer than it, as does every apply mode
-                                     # and `implement`, whose write batches the
-                                     # executor runs inside the command — so no
-                                     # foreground path is offered for either.
+    multi_turn: true                 # a shell call's output goes back to the
+                                     # model, which takes the next step in the
+                                     # same `opencode run`.
+    subagents: executor              # opencode's own `subagent` tool is
+                                     # documented only, and a subagent runs under
+                                     # its own permission rules, not its parent's.
+    ask: free-text                   # under `opencode run` every question is
+                                     # cancelled (the `question` capture).
+    # The shell tool waits 120 s by default and 600 s at most, then moves the
+    # command to the background and returns to the model without a result. Every
+    # fan-out mode, every apply mode and `implement` run longer than that. A
+    # detached process outlives the tool call and the private server of the
+    # `opencode run` that started it.
+    detach: required
     native_tool:
-      subagents: task
+      subagents: subagent
     # A CREDENTIAL-FREE FLOOR WITH A KNOWN EXPIRY, NOT A RECOMMENDATION (D3).
-    # This is the last rung of `resolve_subagent_runner`'s ladder — what a user
-    # who configured nothing falls to — so its one requirement is that it
-    # dispatches on a fresh install with nothing logged in. It is NOT the
-    # recommended validation runner: validation-grade work configures
+    # The last rung of `resolve_subagent_runner`'s ladder: what a user who
+    # configured nothing falls to, so its one requirement is that it dispatches
+    # on a fresh install with nothing logged in. Validation-grade work configures
     # `driver.subagent_runner` with a full-capability model (`providers.yaml`
     # ships `claude-code:sonnet` in that shape). `opencode/big-pickle` is a Zen
-    # stealth id served from the same server-side catalog that retired
-    # `opencode/sonnet`, so it is measured, dated, and re-probed on each
-    # opencode bump — that re-probe is the gate on any commit that moves an
-    # opencode version (container pin, `engines` floor, or a fixture
-    # recapture), and `tests/test_container_host_lane.py`'s catalog diff is
-    # what makes a skipped ritual visible.
+    # id served from the server-side catalog that retired `opencode/sonnet`, so
+    # it is measured, dated, and re-probed on each opencode bump;
+    # `tests/test_container_host_lane.py`'s catalog diff makes a skipped probe
+    # visible.
     #
-    # RE-PROBED 2026-11-06 on opencode 1.19.5 (the pinned build), zero
-    # credentials: HOME and all four XDG dirs (XDG_CACHE_HOME too) at empty
-    # scratch dirs (`opencode auth list` → `└  0 credentials`), every
-    # `*_API_KEY` unset, never wrapped in `timeout` (which wedges `opencode
-    # run`). The listing was taken twice with the same answer: from the host's
-    # installed 1.19.5 and inside mllm-e2e:local (its real binary, not the
-    # rig's PATH wrapper).
-    # REFRESH FIRST. With an empty cache, and always under the image's
-    # OPENCODE_DISABLE_MODELS_FETCH=1, `opencode models` answers from the
-    # catalog built into the binary and writes no models.json. That copy still
-    # listed `opencode/nemotron-3-ultra-free` on this day, although models.dev
-    # already marked it `status: deprecated` and a fetched listing hides it.
-    #   $ opencode models --refresh && opencode models | grep '^opencode/'
-    #   opencode/beam-free                 opencode/glm-5.3-flash-free
-    #   opencode/big-pickle                opencode/mimo-v2.6-flash-free
-    #   opencode/crouton-alpha-free        opencode/nemotron-3.5-lightning-free
-    #   opencode/deepseek-v4.1-flash-free  opencode/nemotron-3.5-super-vl-free
-    #   opencode/flint-40b-free            opencode/pulse-alpha-free
-    # The user's own HOME (its models.json fetched 2026-11-05) listed the same
-    # 10 ids: the listing is a catalog, not an entitlement check. Gone since
-    # 2026-09-11: `opencode/nemotron-3-ultra-free`, the one shipped id, which
-    # providers.yaml replaced with `opencode/nemotron-3.5-super-vl-free`, the
-    # listed Nemotron that is not the lightning id measured hanging below. Also
-    # gone: ling-3.0-flash-fin-free, mimo-v2.5-free and both
-    # muse-spark-*-contributor-free ids, none of them shipped.
-    #   `opencode run --model <id> --print-logs --log-level ERROR
-    #    "Reply with the single word OK."` (host build, same scratch pair)
-    #   opencode/big-pickle                  exit 0, stdout `OK`, 2 s
-    #   opencode/nemotron-3.5-super-vl-free  exit 0, stdout `OK`, 2 s
-    # The floor stands. The validation-batch gate below was not re-run because
-    # the floor did not move.
-    # FIRST PROBED 2026-09-11 on opencode 1.18.30, the same recipe without the
-    # refresh. It listed 7 `opencode/` ids: big-pickle, ling-3.0-flash-fin-free,
-    # mimo-v2.5-free, muse-spark-1.2-contributor-free,
-    # muse-spark-1.3-contributor-free, nemotron-3-ultra-free and
-    # nemotron-3.5-lightning-free. It listed no `opencode/sonnet`,
-    # `opencode/deepseek-v4-flash-free` or `opencode/hy3-free`, and all three
-    # were dropped from providers.yaml the same day. The same `OK` prompt gave:
-    #   opencode/big-pickle                 exit 0, stdout `OK`, a few seconds
-    #   opencode/nemotron-3.5-lightning-free zero bytes on either stream >7 min,
-    #                                        killed (exit 143)
-    #   opencode/sonnet                     exit 1, `ProviderModelNotFoundError:
-    #                                        Model not found: opencode/sonnet`
-    # The `*-free` siblings are NOT automatically the safer alternative. The
-    # lightning id reproduced the zero-byte hang, which costs `default_timeout`
-    # per task. One answering `OK` (super-vl, 2026-11-06) has passed only that
-    # check, not the validation-batch gate below.
-    # VALIDATION-BATCH GATE (existence is not fitness), MEASURED 2026-09-11
-    # from the same zero-credential pair, opencode 1.18.30: a scratch git repo
-    # whose `.multi-llm/providers.yaml` set `driver.subagent_runner:
-    # opencode:opencode/big-pickle` (and `quick_models` to the same id, so the
-    # whole run was credential-free), `multi_llm.py review-plan plans/tiny.md
-    # --host opencode --yes --quick --exec-subagents` over the 285-byte
-    # tests/fixtures/sample_plan.md: 12 suggestions → 10 groups → 7
-    # `agent-readonly` validation batches; `subagent_batch_report.json`
-    # `counts: {ok: 7}`, 0 unparseable_result, 0 schema_invalid, 7 attempts,
-    # 34,679 tokens at `cost_usd: 0.0`, batches 4.5–29 s each; `validation.json`
-    # carried 10 per-group verdicts each with its own reason and confidence
-    # (0.85–0.98). Exit 0, 77 s wall clock.
-    # The preflight itself, same pair, completes rather than exiting 3:
-    # `auth: not-required`, `model_catalog: ok`, `nested_exec: allowed`, while
-    # `opencode:openrouter/deepseek/deepseek-v4-flash-0731` on the same CLI in
-    # the same process is refused `not_authenticated`.
-    # If this id vanishes: the replacement is whichever `opencode/*` id answers
-    # `OK` from a zero-credential HOME AND clears the validation-batch gate; if
-    # none does, opencode has no credential-free default — drop the entry from
+    # PROBED 2026-12-22 on opencode 2.6.7 with no credential present:
+    # `opencode run --standalone --format json --model opencode/big-pickle
+    # "Reply with the single word OK."` exited 0 with `OK` in a few seconds.
+    # `opencode models` answers from the catalog built into the binary while the
+    # cache is empty or OPENCODE_DISABLE_MODELS_FETCH=1 is set, and that copy
+    # can still list a retired id.
+    #
+    # VALIDATION-BATCH GATE (existence is not fitness), last run 2026-09-11 on
+    # opencode 1.18.30 for the same id: a credential-free `review-plan --quick`
+    # over tests/fixtures/sample_plan.md validated 10 groups in 7
+    # `agent-readonly` batches, all `ok`, each with its own reasons and
+    # confidences. A `*-free` sibling is NOT automatically the safer choice:
+    # `opencode/nemotron-3.5-lightning-free` wrote zero bytes for over 7 minutes.
+    # If this id vanishes, the replacement is whichever `opencode/*` id answers
+    # `OK` with no credential AND clears that gate; if none does, opencode has no
+    # credential-free default: drop the entry from
     # `OpenCodeProvider.credential_free_models` in the same commit and let the
     # out-of-the-box run refuse `not_authenticated` with its login hint.
-    # THE FLOOR IS THE NEWEST RELEASE (policy since 2026-10-02): opencode is
-    # supported on its newest release only, so `min_host_version` above,
-    # `engines.opencode`, the adapter's `min_version`/`verified_version` and the
-    # container's pin are one version, the one the parser fixtures were
-    # captured from. `make opencode-bump VERSION=<x.y.z>` moves them together
-    # (never below the current pin without ALLOW_DOWNGRADE=1), and
-    # `tests/test_opencode_version_pins.py` fails the build when one did not.
+    #
+    # ONE VERSION (policy since 2026-10-02): opencode is supported on its newest
+    # release only, so `min_host_version` above, `engines.opencode`, the
+    # adapter's `min_version`/`verified_version`, the container's pin and the
+    # captured fixtures are one version. `make opencode-bump VERSION=<x.y.z>`
+    # moves them together, and `tests/test_opencode_version_pins.py` fails the
+    # build when one did not move.
+    #
     # THE SESSION RUNG (`resolve_subagent_runner`, layer `session`). Names the
     # CLI of this host's own that can be pointed at whatever model the *session*
     # is currently running on, which the plugin exports as
     # `MULTI_LLM_HOST_SESSION_MODEL` (owned by `utils/provider_registry.py`; the
     # plugin reads the name out of the generated cli-surface.json and never
     # spells it in JS). The rung sits below every explicit `driver.*` layer and
-    # above `default_subagent_runner`.
-    #
-    # WHY. A `--review-plan --quick` run launched from the TUI with
-    # "Nemotron 3 Ultra Free · OpenCode Zen" selected validated all sixteen of
-    # its batches on `opencode/big-pickle`: no layer above the floor had an
-    # opinion, and the floor is a credential-free *default*, not a choice anyone
-    # made. The session's own model is the nearest thing to an operator opinion
-    # that exists when no config file does.
-    #
-    # MEASURED 2026-09-11, opencode 1.18.30 (the installed build), never wrapped
-    # in `timeout`:
-    #   $ opencode run --model opencode/nemotron-3-ultra-free \
-    #       "Reply with the single word OK."
-    #   OK                                 exit 0, 62 s
-    # (That id has since been deprecated and is unlisted on 2026-11-06; see the
-    # re-probe above. The claim here is about the mechanism, not that id.)
-    # So `opencode run --model <the session's own id>` really serves a TUI model
-    # id, which is the whole claim this field makes. `opencode/big-pickle` stays
-    # the credential-free floor below it, and the fallback is what keeps the
-    # rung safe: a session model that fails preflight for any reason (a private
-    # id, a logged-out provider, an unresolvable slug) drops to the next rung
-    # with one printed line rather than refusing the batch.
+    # above `default_subagent_runner`: the session's own model is the nearest
+    # thing to an operator opinion that exists when no config file does. A
+    # session model that fails preflight for any reason (a private id, a
+    # logged-out provider, an unresolvable slug) drops to the next rung with one
+    # printed line rather than refusing the batch.
     session_runner_provider: opencode
     default_subagent_runner: "opencode:opencode/big-pickle"
     subagent_tiers: null
@@ -692,91 +623,28 @@ hosts:
                     `opencode run`."}
     env_guards: {guards: [], session_scoped: [], passthrough: []}
     max_concurrent_subagents: 4
-    timeout_ceiling_s: 120           # documented default bash timeout
-    # No `timeout` field exists in the V2 command contract, so the ceiling moves
+    timeout_ceiling_s: 120           # the shell tool's default wait; see `detach`
+    # No `timeout` field exists in the command frontmatter, so the ceiling moves
     # only through the environment/config surface — and the installer only ever
     # writes through a non-`none` channel.
     timeout_override: {frontmatter: none, env: unknown, config: unknown}
-    # Promoted from a recorded smoke on opencode 1.18.12 (2026-08-08): the
-    # installed command was discovered by name in a new session, its uv
-    # preflight ran ahead of the first `uv run`, the baked prefix resolved, and
-    # a `--detach`ed `ask` fan-out was polled through `status --wait` to a
-    # terminal `done` and its answers file read back. That same run settles
-    # `multi_turn`, which had shipped `false` on nothing: its agent took four
-    # tool turns inside a single `opencode run` — `command -v uv`, then
-    # `util instructions status`, then `status`, then a read of the answers —
-    # and followed `MULTI_LLM_RESULT.next` on its own initiative, which is
-    # precisely the follow-up turn the field claims. Everything that run did
-    # not exercise stays where it was — in particular `subagents` (no subagent
-    # was dispatched) and `ask` (nothing was asked), which is what keeps the
-    # conservative resolution in force.
+    # The run behind the promoted rows: `install-host opencode` wrote the shim
+    # into an empty config directory; `/multi-llm` was invoked through the API
+    # and typed into the TUI, and both times the model received the rendered
+    # shim with the arguments in it; the scripted model then ran the dispatcher
+    # through the shell tool and got its `MULTI_LLM_RESULT` line back.
     provenance:
       shim: verified
       installable: verified
       install_paths: verified
       reload: verified
       arguments: verified
-      headless_invocation: verified
-      # PROMOTED BY THE FIRST RELEASE'S REGISTRY CHECK (opencode-v0.1.1,
-      # f4f024c7, 2026-10-26). The criterion was always a *registry* install,
-      # never a local build, which is why the container lane's `route: package`
-      # rows (a LOCAL DIRECTORY at `/opt/mllm/opencode-plugin`, since
-      # 2026-09-19) never promoted it. `make opencode-registry-check
-      # ENVIRONMENT=container` installed `opencode-multi-llm@0.1.1` from
-      # registry.npmjs.org into a stock node:22-bookworm-slim container with
-      # opencode 1.19.4 and empty caches, and passed all eight first-release
-      # criteria: the spec resolves with the gated integrity, the installed
-      # tree equals the candidate rebuilt from the tag, `/multi-llm` resolves
-      # the installed skill, the `multi_llm` tool runs `init` from that payload,
-      # first use installs the runtime dependencies, a warm `status` runs with
-      # the network cut, and a restart on the same pin serves the same payload
-      # (records/20261026T175524Z-opencode-release-network-check.json, validated
-      # by `registry_record.py validate --profile release`). What it does NOT
-      # cover: macOS and Windows (Linux only, as packaging/opencode/README.md
-      # says), or an upgrade from an earlier npm version (none existed at
-      # that first release). The later-release proof below covers upgrades.
-      # RECHECKED 2026-10-30 for opencode-v0.1.3 on OpenCode 1.19.5.
-      # A fresh npm install passed all nine later-release criteria, including
-      # offline use, same-pin restart, and an upgrade from 0.1.1 executing
-      # the new payload (records/20261030T214755Z-opencode-release-network-check.json).
-      # RECHECKED 2026-11-01 for opencode-v0.1.4 on OpenCode 1.19.5.
-      # All nine registry criteria passed, including offline operation and
-      # a 0.1.3 -> 0.1.4 upgrade executing the newly installed payload
-      # (records/20261101T061412Z-opencode-release-network-check.json).
-      # RECHECKED 2026-11-12 for opencode-v0.1.8 on OpenCode 1.19.5.
-      # All nine registry criteria passed, including offline operation and
-      # a 0.1.4 -> 0.1.8 upgrade executing the newly installed payload
-      # (records/20261112T160945Z-opencode-release-network-check.json).
-      # RECHECKED 2026-11-15 for opencode-v0.1.9 on OpenCode 1.19.5.
-      # All nine registry criteria passed, including offline operation and
-      # a 0.1.8 -> 0.1.9 upgrade executing the newly installed payload
-      # (records/20261115T105854Z-opencode-release-network-check.json).
+      headless_invocation: documented
       package: verified
       invocation: verified
-      # PROMOTED BY T10 (plans/next-phase-command.md), opencode 1.18.33,
-      # container rows `opencode-next-command` / `opencode-package-next-command`.
-      # Each route ran `generate-tasks` on `plans/next phase.md`, then handed the
-      # PRINTED command to a FRESH `opencode run` on the same route through the
-      # host's verified headless spelling, `--command multi-llm -- <args>` — the
-      # command's own `/multi-llm ` prefix is what `--command multi-llm` names,
-      # and the argument string is the printed one, byte for byte (`opencode run
-      # -- "/multi-llm …"` never expands, measured on the documented-invocation
-      # row, which separately verified the TUI's `/multi-llm` resolution). The
-      # dispatcher's own receipt then recorded `implement` with the fixture as
-      # its plan argument and no quote character in it:
-      #   default: `--implement "plans/next phase.md"` — runs/20261001T113344Z
-      #     (~deepseek/deepseek-v4-flash-latest) and runs/20261001T115548Z
-      #     (deepseek/deepseek-v4.1-flash), a shell dispatch;
-      #   package: `--implement "/work/sample-project/plans/next phase.md"` —
-      #     runs/20261001T112645Z (~deepseek/deepseek-v4-flash-latest) and
-      #     runs/20261001T115138Z (deepseek/deepseek-v4.1-flash), a `multi_llm`
-      #     tool call. The plugin was the image's local-directory install, which
-      #     is why `package` (a registry install) above stays `documented`.
-      # Not covered: a real model typing into the TUI, other platforms, and the
-      # other modes' commands. (Both default-route runs' FINAL MESSAGES left the
-      # optional review-tasks command unfenced — criterion 4, a separate
-      # question this cell does not grade.)
-      next_command: {default: verified, package: verified}
+      # Verified on 1.x (T10, 2026-10-01): a printed command handed to a fresh
+      # session dispatched the next phase. Not repeated on 2.x.
+      next_command: {default: documented, package: documented}
       multi_turn: verified
       subagents: documented
       ask: documented

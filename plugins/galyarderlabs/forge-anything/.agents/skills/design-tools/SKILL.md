@@ -113,6 +113,25 @@ Same query again with the tool's way of getting more results: `exclude_screen_id
 - Images do not open: previews come as `webp`, which not every host can open. Call again with `image_format` set to `jpg`. If they still do not open, cite nothing from that call, since a screen you could not see is not a reference.
 - The tool refuses the call: do not retry or change the query. Stop searching and say so.
 
+## Part 3: When the Library Is Unreachable
+
+Mobbin needs a paid plan and OAuth; Figma needs the file. When the
+named library cannot be opened, the reference does not become memory:
+
+1. Say plainly, in one line, that it is not connected or not
+   reachable. Do not invent patterns and dress them as library
+   references.
+2. Open the reference product's own live site or app instead, and
+   compare against that: structure first (navbar, hero, proof
+   sections, CTA, footer), then skin (tokens, type, spacing).
+   Cite the live URL actually opened.
+3. Borrow structure, keep the project's design system. A reference
+   proves a pattern ships; it never licenses copying its brand.
+4. The same rule for assets: an image is generated or cropped at
+   its container's exact aspect ratio per breakpoint and judged
+   inside the finished card, overlay included. Aspect mismatch is
+   regenerated, not nudged with `object-position`.
+
 ## Evidence Rules for Every Design
 
 Every design claim the operator reads has evidence, and only three kinds count:

@@ -27,7 +27,7 @@ Expect a first reply within 7 days. If a fix is warranted it ships in the next r
 
 Quiver ships bash that runs on your machine and markdown prompts that an AI CLI executes. In scope:
 
-- `hooks/scripts/` -- the PreToolUse guard and the PreCompact handover hook, both invoked automatically by the CLI
+- `hooks/scripts/` -- the PreToolUse guard and the PreCompact and PostCompact handover hooks, both invoked automatically by the CLI
 - `install.sh` -- symlink creation and `--uninstall` removal
 - Inline shell blocks in `skills/**/SKILL.md`
 - The MCP server entries in the plugin manifests

@@ -1,0 +1,24 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "mailmanapi",
+  "version": "0.2.5",
+  "description": "Send physical mail from your AI agent: USPS letters, Certified Mail with a return receipt, and postcards. You check every page and pay by card.",
+  "author": {
+    "name": "MailmanAPI",
+    "email": "support@mailmanapi.com",
+    "url": "https://mailmanapi.com"
+  },
+  "homepage": "https://mailmanapi.com/assistants",
+  "repository": "https://github.com/mailmanapi/postal-mail-mcp",
+  "license": "MIT",
+  "keywords": [
+    "physical mail",
+    "postal mail",
+    "certified mail",
+    "mail a letter",
+    "return receipt",
+    "postcard",
+    "usps",
+    "print and mail"
+  ]
+}

@@ -11,6 +11,7 @@
 //   ensure [--wait <seconds>] [--why <text>]                     a live grant: reuse, renew, collect or ask
 //   why <text>                                                   say why this environment asks (also for what waits)
 //   need <capability> --why <text> [--wait <seconds>]            a capability, approved for this environment
+//        [--title <text>] [--max-usd <n> [--estimate-usd <n>] [--services <a,b>]]   the task, and what it will spend where
 //   status                                                       the deployment, the grant, what waits
 //   gateway [check]                                              the gateway's base URLs for this grant
 //   env [--export] [--format shell|dotenv|json] [--write <file>] [--service <name>]
@@ -264,6 +265,25 @@ function whyFor(flags) {
   return text ? text.slice(0, 500) : null;
 }
 
+/** What the request will spend, for the owner to read as an amount: --max-usd, --estimate-usd, --services. */
+function spendFor(flags) {
+  if (flags["max-usd"] === undefined) {
+    if (flags["estimate-usd"] !== undefined || flags.services !== undefined) throw new Failure("usage", "--estimate-usd and --services go with --max-usd <the most this will spend>", 2);
+    return null;
+  }
+  const amount = (name) => {
+    const text = String(flags[name]).replace(/^\$/, "");
+    if (!/^\d+(\.\d+)?$/.test(text)) throw new Failure("usage", `--${name} takes an amount in US dollars, like 8 or 0.05`, 2);
+    return Number(text);
+  };
+  const services = String(flags.services ?? "").split(",").map((name) => name.trim().toLowerCase()).filter(Boolean);
+  return {
+    limitUsd: amount("max-usd"),
+    ...(flags["estimate-usd"] !== undefined ? { estimateUsd: amount("estimate-usd") } : {}),
+    ...(services.length ? { services } : {})
+  };
+}
+
 /** The environment key the owner got at approval: SHIPKEY_ENV_KEY, or the file SHIPKEY_ENV_KEY_FILE names. */
 function environmentKey() {
   if (process.env.SHIPKEY_ENV_KEY) return process.env.SHIPKEY_ENV_KEY.trim();
@@ -324,7 +344,7 @@ function approvalLink(cfg, pending) {
   return linkFor(cfg.issuer, "grant", pending.code);
 }
 
-async function ask(cfg, { note, why, capabilities, capability, enrollCode, renewWith, store = "pending.json" } = {}) {
+async function ask(cfg, { note, why, title, spend, capabilities, capability, enrollCode, renewWith, store = "pending.json" } = {}) {
   const headers = {};
   const envKey = environmentKey();
   if (envKey) headers["x-cloud-env-key"] = envKey;
@@ -339,6 +359,8 @@ async function ask(cfg, { note, why, capabilities, capability, enrollCode, renew
       env,
       note: String(note ?? "").slice(0, 200),
       ...(why ? { why } : {}),
+      ...(title ? { title: String(title).slice(0, 80) } : {}),
+      ...(spend ? { spend } : {}),
       ...(capability ? { capability } : cfg.profile ? { profile: cfg.profile } : {}),
       ...(!capability && capabilities?.length ? { capabilities } : {})
     }
@@ -1180,7 +1202,7 @@ const commands = {
 
   async need(flags, args) {
     const cfg = config();
-    const usage = 'need <capability> --why "<why this task needs it now>" [--wait <seconds>]';
+    const usage = 'need <capability> --why "<why this task needs it now>" [--title "<the task>"] [--max-usd <n> --services <a,b>] [--wait <seconds>]';
     const name = capabilityName(args[0], usage);
     const grant = grantFor(cfg);
     const mine = live(grant) ? grant : null;
@@ -1207,7 +1229,7 @@ const commands = {
       if (!mine && !environmentKey()) {
         throw new Failure("no_grant", "A capability is asked for by an environment the owner knows: get the grant first (`ensure`), then ask again.", 3);
       }
-      const pending = await ask(cfg, { capability: name, why, note: flags.note ?? `capability ${name}`, renewWith: mine ?? undefined, store: where.pending });
+      const pending = await ask(cfg, { capability: name, why, title: flags.title, spend: spendFor(flags), note: flags.note ?? `capability ${name}`, renewWith: mine ?? undefined, store: where.pending });
       result = pending.status === "approved" ? await collect(cfg, { pending, store: where.pending, into: where.grant }) : { state: "pending", pending };
     }
     const seconds = Number(flags.wait ?? 0);
@@ -1492,8 +1514,9 @@ const USAGE = `shipkey-agent ${VERSION}: grants, approval links and the gateway 
   request [--why <text>] [--note <text>]   ask for a grant
   wait [--timeout <seconds>]     until the person decided
   why <text>                     why this environment asks: sent with the next requests and added to what waits
-  need <capability> --why <text> [--wait <seconds>]
-                                 a capability the grant leaves out, approved for this environment
+  need <capability> --why <text> [--title <text>] [--max-usd <n>] [--estimate-usd <n>] [--services <a,b>] [--wait <seconds>]
+                                 a capability the grant leaves out, approved for this environment; one that spends
+                                 says how much at most, and where
   status                         the deployment, the grant, capabilities, what waits
   gateway [check]                the gateway's base URLs for this grant
   exec [--service <name>] [--cap <capability>] -- <command>
