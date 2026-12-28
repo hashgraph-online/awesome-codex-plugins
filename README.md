@@ -159,6 +159,7 @@ Each plugin entry includes a `source.path` pointing at a mirrored bundle under `
 
 - Box - Access and manage files.
 - Cloudflare - Manage Workers, Pages, DNS, and infrastructure.
+- [Codex MCP HTTP Plugin](https://github.com/ydalzcynebr520/codex-mcp-http-plugin) - Windows-local MCP HTTP server for Codex with nine built-in tools (PowerShell, files, screenshots, clipboard, HTTP fetch and more), Bearer-token auth, IP or LAN custom-domain access, and silent logon autostart.
 - Figma - Inspect designs, extract specs, and document components.
 - GitHub - Review changes, manage issues, and interact with repositories.
 - Gmail - Read, search, and compose emails.
