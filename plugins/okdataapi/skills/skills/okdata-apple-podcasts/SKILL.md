@@ -1,6 +1,6 @@
 ---
 name: okdata-apple-podcasts
-description: "Public Apple Podcasts data through okdata: episodes. 1 endpoints, $0.016 a call. Use when a task needs Apple Podcasts data. 通过 okdata 取Apple 播客公开数据：episodes。1 个接口，每次 $0.016。"
+description: "Public Apple Podcasts data through okdata: episodes. 1 endpoints, $0.016 per started 10 minutes of audio. Use when a task needs Apple Podcasts data. 通过 okdata 取Apple 播客公开数据：episodes。1 个接口，每开始 10 分钟 $0.016。"
 license: MIT
 ---
 
@@ -8,13 +8,13 @@ license: MIT
 
 > Any show's recent episodes, by episode link: what is said, transcribed with timestamps, with its title, show and length. (Apple 播客：按单集链接取任一节目近期单集的完整文字稿（带时间），以及单集标题、节目名和时长。)
 
-1 endpoints, $0.016 a call. Nothing here needs an Apple Podcasts account, cookie or QR login.
+1 endpoints, $0.016 per started 10 minutes of audio. Nothing here needs an Apple Podcasts account, cookie or QR login.
 
 ## Which endpoint answers which question
 
 | Question | Endpoint | Needs | Price |
 |---|---|---|---|
-| Apple Podcasts episode transcript (Apple 播客单集转文字): What is said in an Apple Podcasts episode, by its episode link: the whole text and timed segments, transcribed from the show's own audio by speech recognition, with the episode title (title), show name (show) and length in seconds (duration_seconds). Charged per started 10 minutes of audio. Any of a show's latest 200 episodes, up to 3 hours each; Chinese and English. Asking again for the same episode returns the transcript already made. | `apple_podcasts.episodes.transcript.get` | `url` | $0.016 per call |
+| Apple Podcasts episode transcript (Apple 播客单集转文字): What is said in an Apple Podcasts episode, by its episode link: the whole text and timed segments, transcribed from the show's own audio by speech recognition, with the episode title (title), show name (show) and length in seconds (duration_seconds). Charged per started 10 minutes of audio. Any of a show's latest 200 episodes, up to 3 hours each; Chinese and English. Asking again for the same episode returns the transcript already made. | `apple_podcasts.episodes.transcript.get` | `url` | $0.016 per started 10 minutes of audio · at most $0.288 per call |
 
 ## How to call it
 
@@ -27,7 +27,7 @@ license: MIT
 - `read_more` (free, needs the key): Read the rest of an answer that was cut at about 20 KB, or the same result in another view, for 24 hours.
 - `account` (free, no key): Balance and the key’s spending limits, a receipt for one call, usage by day or capability; which capabilities are up, even without a key.
 
-Use `describe` when unsure of a parameter. A `call` looks like this (`apple_podcasts.episodes.transcript.get`, $0.016 per call):
+Use `describe` when unsure of a parameter. A `call` looks like this (`apple_podcasts.episodes.transcript.get`, $0.016 per started 10 minutes of audio · at most $0.288 per call):
 
 ```json
 {
@@ -65,4 +65,4 @@ Not connected yet? Follow https://okdata.online/agents.md.
 
 Every Apple Podcasts endpoint with its full contract: https://okdata.online/apis/apple_podcasts/?src=skill-okdata-apple-podcasts
 
-Generated from okdata catalog fdcca9fa405aa33c, price book 5197ac121284f070.
+Generated from okdata catalog 6311e58fc702b2d6, price book f6ec566496f6121a.

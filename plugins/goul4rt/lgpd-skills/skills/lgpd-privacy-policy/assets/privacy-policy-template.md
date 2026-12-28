@@ -68,7 +68,7 @@ Você pode solicitar gratuitamente, a qualquer momento:
 
 **Prazos de atendimento**:
 - `{Se controlador padrão: Confirmação/acesso em formato simplificado de forma imediata, e declaração clara e completa em até 15 dias corridos (Art. 19, I e II da LGPD).}`
-- `{Se ATPP (Res. CD/ANPD nº 2/2022, Art. 14): Declaração simplificada em até 15 dias e declaração completa em até 30 dias.}`
+- `{Se ATPP (Res. CD/ANPD nº 2/2022, Arts. 14, III e 15): Declaração simplificada em até 15 dias (Art. 15) e declaração completa em até 30 dias (Art. 14, III).}`
 
 ## 8. Crianças e adolescentes (Art. 14 LGPD + Lei nº 15.211/2025 — se aplicável)
 

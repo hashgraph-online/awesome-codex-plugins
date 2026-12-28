@@ -28,6 +28,8 @@ description: Structured task planning into a plan file. Use for any new feature,
 **영속 상태는 `plan.md`(와 실행 단계의 checklist)다.** 호스트 태스크 도구는 진행 추적에만
 쓴다 — 세션 스코프이거나(Claude Code) 아예 없는(Codex 등) 하네스가 있어서 세션을 넘지 못한다.
 
+Codex·Hermes에서 킷 에이전트를 위임할 때는 [위임 라우팅](references/task-tools-fallback.md#codex-및-hermes-위임-라우팅)을 따른다.
+
 ---
 
 ## Step 0: 진입 [건너뛰기 금지]

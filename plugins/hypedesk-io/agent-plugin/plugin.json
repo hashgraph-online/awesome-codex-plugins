@@ -1,0 +1,46 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "hypedesk",
+  "version": "1.10.4",
+  "description": "HypeDesk gives your AI assistant a checked, daily-updated database of places to promote your product: launch platforms and directories, review sites, communities, newsletters, subreddits and awesome lists, with how to submit to each.",
+  "author": {
+    "name": "HypeDesk",
+    "email": "a@hypedesk.io",
+    "url": "https://hypedesk.io"
+  },
+  "homepage": "https://hypedesk.io/#mcp",
+  "repository": "https://github.com/hypedesk-io/agent-plugin",
+  "license": "MIT",
+  "keywords": [
+    "product launch",
+    "launch platforms",
+    "startup directories",
+    "promote my product",
+    "backlinks",
+    "hypedesk"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "HypeDesk",
+        "shortDescription": "Places to list your product",
+        "longDescription": "HypeDesk is a checked database of places where a product can be listed or presented: launch platforms, startup and AI directories, software review sites, maker communities, newsletters, subreddits and awesome lists on GitHub, plus viral Shorts broken down into templates.\n\nThe assistant searches it for places that fit the product, reads each record with its submission form and limits, drafts the submissions and keeps track of each place. It submits only what the user approved. The user signs in to other sites and makes every payment.\n\nIt needs a HypeDesk account. Searching, opening records and tracking work only for accounts with full access. The tools never vote, write reviews or pay.",
+        "developerName": "HypeDesk",
+        "category": "Productivity",
+        "capabilities": ["Search places", "Read submission forms", "Track submissions"],
+        "websiteURL": "https://hypedesk.io/",
+        "supportURL": "https://hypedesk.io/connect",
+        "privacyPolicyURL": "https://hypedesk.io/privacy",
+        "termsOfServiceURL": "https://hypedesk.io/terms",
+        "defaultPrompt": [
+          "Find directories and launchpads that fit this product.",
+          "Plan our launch across launchpads, directories and review sites for the next four weeks.",
+          "What does this platform's submission form ask for, and what are its limits?"
+        ],
+        "brandColor": "#F86B24",
+        "composerIcon": "./assets/logo.svg",
+        "logo": "./assets/logo.svg"
+      }
+    }
+  }
+}

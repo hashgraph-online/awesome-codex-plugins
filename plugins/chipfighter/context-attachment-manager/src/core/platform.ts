@@ -1,5 +1,5 @@
 // Purpose: v0.11 — what a platform's adapter tells the engine when the platform uses the core alone, without a panel
-// (docs/v0.11/plan.md 3.8; ADAPTERS.md): its name, where its requests go, how its requests name their session, which
+// (docs/history/v0.11/plan.md 3.8; ADAPTERS.md): its name, where its requests go, how its requests name their session, which
 // of them are on the side, and what the user does to connect it. Everything else — which request format, which images,
 // what is left out — the core and the request-format translators work out from the requests themselves.
 // Input: none (types only). Output: the contract each adapters/<name>/platform.ts fills in.

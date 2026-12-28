@@ -93,6 +93,13 @@ function classify(raw) {
   return null;
 }
 
+// The store listing an address is, or null: of the two kinds a kit is made
+// from, where a profile gives a kit its picture alone.
+function listingOf(address) {
+  const listing = classify(address);
+  return listing && (listing.type === "appstore" || listing.type === "googleplay") ? listing : null;
+}
+
 // The address of a store's page or picture, refused unless it is a plain
 // HTTPS address on a listed host, at addresses that are all on the public
 // internet, none of them this machine's own or one the run's rule refuses
@@ -399,7 +406,7 @@ async function readSource(link, dir, guard = guardFor(null)) {
       const suffix = image.kind === "screenshot" ? `shot-${String(++shot).padStart(2, "0")}` : image.kind;
       const file = `${link.type}-${suffix}.${info.ext}`;
       try {
-        fs.writeFileSync(path.join(dir, file), body);
+        fs.writeFileSync(path.join(dir, file), body, { flag: "wx" });
       } catch (err) {
         notWritten = err;
         throw err;
@@ -417,4 +424,4 @@ async function readSource(link, dir, guard = guardFor(null)) {
   return source;
 }
 
-module.exports = { classify, appStoreLookupUrl, appStorePlan, playPlan, profilePlan, imageInfo, isPublicAddress, checkFetchUrl, readSource };
+module.exports = { classify, listingOf, appStoreLookupUrl, appStorePlan, playPlan, profilePlan, imageInfo, isPublicAddress, checkFetchUrl, readSource };

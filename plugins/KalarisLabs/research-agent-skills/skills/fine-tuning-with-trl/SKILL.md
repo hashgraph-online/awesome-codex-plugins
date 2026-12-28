@@ -1,6 +1,6 @@
 ---
 name: fine-tuning-with-trl
-description: Fine-tune LLMs using reinforcement learning with TRL - SFT for instruction tuning, DPO for preference alignment, PPO/GRPO for reward optimization, and reward model training. Use when need RLHF, align model with preferences, or train from human feedback. Works with HuggingFace Transformers.
+description: 'Fine-tune LLMs using reinforcement learning with TRL - SFT for instruction tuning, DPO for preference alignment, PPO/GRPO for reward optimization, and reward model training. Use when need RLHF, align model with preferences, or train from human feedback. Works with HuggingFace Transformers. Also covers the former grpo-rl-training and simpo-training skills: GRPOTrainer reward functions and format-following RL, and SimPO reference-free preference optimization.'
 license: MIT
 metadata:
   version: 1.0.0
@@ -453,6 +453,17 @@ config = PPOConfig(
   - "Group Relative Policy Optimization" (GRPO, 2024)
 - Examples: https://github.com/huggingface/trl/tree/main/examples/scripts
 
+## Folded skills: grpo-rl-training and simpo-training
+
+GRPO and SimPO are TRL-family trainers; their full guides now live in references.
+
+| Need | Read |
+|---|---|
+| GRPO with TRL: reward functions, chat-format data, KL/reward monitoring, Unsloth, LoRA merge | `references/grpo-rl-training.md`, `references/grpo-rl-training/critical-training-insights.md`, `advanced-patterns.md`; examples in `examples/grpo-rl-training/`, template in `templates/grpo-rl-training/` |
+| SimPO (reference-free preference optimization): datasets, hyperparameters, loss functions | `references/simpo-training.md`, `references/simpo-training/datasets.md`, `hyperparameters.md`, `loss-functions.md` |
+
+Do not quote benchmark gains (for example AlpacaEval deltas) from the SimPO reference as results for the user's model; they come from the original paper and are `unverified` here.
+
 ## Agent operating procedure
 
 1. **Check the environment.** Check GPU type, memory and driver/CUDA versions (`nvidia-smi`), framework versions, and dataset location and size.
@@ -478,6 +489,4 @@ config = PPOConfig(
 
 ## Related skills
 
-- `grpo-rl-training`: Guides GRPO (Group Relative Policy Optimization) fine-tuning of language models with the TRL library, including GRPOTrainer configuration,…
-- `simpo-training`: Simple Preference Optimization for LLM alignment.
-- `verl-rl-training`: Provides guidance for training LLMs with reinforcement learning using verl (Volcano Engine RL).
+- `llm-rl-frameworks`: Pick and run a multi-GPU or multi-node RL post-training framework for LLMs: verl, OpenRLHF, slime, miles or torchforge. Use when single-nod?

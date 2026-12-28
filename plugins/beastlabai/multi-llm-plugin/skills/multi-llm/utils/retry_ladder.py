@@ -65,7 +65,7 @@ the rule-7 allowance, and takes the same admission test as every other grant
 Rule 10 is this module's own (2026-11-10): ``record(..., stream_stopped=True)``
 is the caller's word that the adapter's stdout watch stopped the attempt, a CLI
 that kept re-sending the same failing request by itself without exiting
-(opencode's loop, docs/development/providers.md#a-cli-that-loops). Its status
+(docs/development/providers.md#a-cli-that-loops). Its status
 keeps its rung and name (``runner_error``), but, as rule 6(b) refuses to repeat a
 chain the vendor already ran, the identical dispatch is not sent again
 (``stream_stopped``); the transport budget is left unspent.

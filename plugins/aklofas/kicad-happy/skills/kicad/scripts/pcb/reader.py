@@ -11,13 +11,14 @@ import math
 import re
 
 from kicad_core.sexp import (find_all, find_first, get_at, get_property, get_value, has_flag,
-                             is_keyword, raw_text)
+                             is_keyword, is_net_code, raw_text)
 from kicad_core.diagnostics import record
 from kicad_core.fields import get_mpn_property
 from kicad_core.model import PcbReaderState
 from pcb.geometry import (
     ZoneFills, _chain_segments, _extract_polygon_coords, _polygon_bbox, _shoelace_area,
-    _shoelace_area_from_coords, _bezier_points, arc_points, pts_coords,
+    _shoelace_area_from_coords, _bezier_points, arc_points, outline_loops, point_in_outline,
+    pts_coords, segment_to_pad_distance,
 )
 
 
@@ -289,6 +290,44 @@ def _net_id(val: str | None) -> int:
         return 0
 
 
+def _drill_knockouts(node: list) -> list[list[str]]:
+    """Copper layer spans a back-drill (backdrill, tertiary_drill) bores out of a pad or via.
+    KiCad joins no zone to the pad or via on those layers (connectivity_algo.cpp)."""
+    out = []
+    for tag in ("backdrill", "tertiary_drill"):
+        drill = find_first(node, tag)
+        span = find_first(drill, "layers") if drill else None
+        try:
+            if span and len(span) >= 3 and float(get_value(drill, "size") or 0) > 0:
+                out.append([span[1], span[2]])
+        except (TypeError, ValueError):
+            continue
+    return out
+
+
+def _net_names_only(root: list) -> bool:
+    """True for a board that declares no nets (KiCad 10, format 20251028 on): its net
+    references are names, and a name can read as a number ("0", "+5", "-12")."""
+    return not any(isinstance(c, list) and c and c[0] == "net" for c in root)
+
+
+def _net_ref(node: list, names_only: bool) -> tuple[int, str | None]:
+    """The (net ...) reference of *node*: (net id, net name or None).
+
+    On a board that declares no nets, a quoted token is the net's name (id 0 here; the
+    backfill assigns it from the name) and an unquoted integer is a net code, 0 = unconnected
+    (pcb_io_kicad_sexpr_parser.cpp parseNet). On a board that declares its nets, a number is
+    the code and any other text a name."""
+    child = find_first(node, "net")
+    tok = child[1] if child and len(child) > 1 else None
+    if names_only and tok is not None:
+        if is_net_code(tok):
+            return int(tok), None
+        return 0, raw_text(tok)
+    net = raw_text(tok) if tok is not None else None
+    return _net_id(net), (net if net and not net.lstrip("-").isdigit() else None)
+
+
 def _build_net_mapping(footprints: list[dict], tracks: dict, vias: dict,
                        zones: list[dict], state: PcbReaderState,
                        graphics: list[dict] = ()) -> dict[int, str]:
@@ -356,6 +395,48 @@ def _footprint_nodes(root: list) -> list[list]:
             and child[0] in ("footprint", "module")]
 
 
+def fp_placement(fp: list) -> tuple[float, float, float, float, float]:
+    """(x, y, angle, scale_x, scale_y) of a footprint: its (at x y angle), else KiCad 11's
+    (transform (translate x y) (rotate a) (scale sx sy)), which replaces (at) from board format
+    20260616. A scale that is not a positive finite number reads as 1, as KiCad reads it
+    (pcb_io_kicad_sexpr_parser.cpp parseFOOTPRINT_unchecked)."""
+    at = get_at(fp)
+    if at:
+        return at[0], at[1], at[2], 1.0, 1.0
+    tr = find_first(fp, "transform")
+    if not tr:
+        return 0, 0, 0, 1.0, 1.0
+    x = y = angle = 0.0
+    sx = sy = 1.0
+    try:
+        t = find_first(tr, "translate")
+        if t and len(t) >= 3:
+            x, y = float(t[1]), float(t[2])
+        r = find_first(tr, "rotate")
+        if r and len(r) >= 2:
+            angle = float(r[1])
+        s = find_first(tr, "scale")
+        if s and len(s) >= 3:
+            sx, sy = float(s[1]), float(s[2])
+    except (TypeError, ValueError):
+        pass
+    sx = sx if math.isfinite(sx) and sx > 0 else 1.0
+    sy = sy if math.isfinite(sy) and sy > 0 else 1.0
+    return x, y, angle, sx, sy
+
+
+def fp_local_to_board(place: tuple, lx: float, ly: float) -> tuple[float, float]:
+    """A footprint-local point in board coordinates, *place* from fp_placement: scale, then the
+    footprint rotation (clockwise in board coordinates), then the move (TRANSFORM_TRS::Apply)."""
+    x, y, angle, sx, sy = place
+    lx, ly = lx * sx, ly * sy
+    if angle != 0:
+        rad = math.radians(-angle)
+        lx, ly = (lx * math.cos(rad) - ly * math.sin(rad),
+                  lx * math.sin(rad) + ly * math.cos(rad))
+    return (x + lx, y + ly)
+
+
 def extract_footprints(root: list, diagnostics: list | None = None) -> list[dict]:
     """Extract all placed footprints with pad details.
 
@@ -364,6 +445,7 @@ def extract_footprints(root: list, diagnostics: list | None = None) -> list[dict
     # EQ-060: x'=x·cosθ-y·sinθ, y'=x·sinθ+y·cosθ (2D rotation)
     footprints = []
     file_version = _file_version(root)
+    names_only = _net_names_only(root)
 
     fp_nodes = _footprint_nodes(root)
 
@@ -374,8 +456,8 @@ def extract_footprints(root: list, diagnostics: list | None = None) -> list[dict
         except (TypeError, ValueError):
             pass
         fp_lib = fp[1] if len(fp) > 1 else ""
-        at = get_at(fp)
-        x, y, angle = at if at else (0, 0, 0)
+        place = fp_placement(fp)
+        x, y, angle, scale_x, scale_y = place
 
         layer = get_value(fp, "layer") or "F.Cu"
 
@@ -466,19 +548,11 @@ def extract_footprints(root: list, diagnostics: list | None = None) -> list[dict
             }
 
             if pad_at:
-                # Pad position is relative to footprint; compute absolute
-                px, py = pad_at[0], pad_at[1]
+                # Pad position is relative to footprint; its angle is already board-absolute.
                 pad_angle = pad_at[2]
-                # KiCad PCB footprint rotations are clockwise in board coords.
-                # Use the negative angle to map local pad offsets into absolute
-                # board space; using +angle mirrors rotated footprints.
-                if angle != 0:
-                    rad = math.radians(-angle)
-                    rpx = px * math.cos(rad) - py * math.sin(rad)
-                    rpy = px * math.sin(rad) + py * math.cos(rad)
-                    px, py = rpx, rpy
-                pad_info["abs_x"] = round(x + px, 4)
-                pad_info["abs_y"] = round(y + py, 4)
+                px, py = fp_local_to_board(place, pad_at[0], pad_at[1])
+                pad_info["abs_x"] = round(px, 4)
+                pad_info["abs_y"] = round(py, 4)
                 if pad_angle != 0:
                     pad_info["angle"] = pad_angle
 
@@ -533,13 +607,20 @@ def extract_footprints(root: list, diagnostics: list | None = None) -> list[dict
                 # KiCad ≤9: (net number "name")
                 pad_info["net_number"] = _net_id(pad_net[1])
                 pad_info["net_name"] = raw_text(pad_net[2])
+            elif pad_net and len(pad_net) == 2 and names_only:
+                # KiCad 10: (net "name"), the id assigned from the name after extraction
+                net_id, net_name = _net_ref(pad, True)
+                pad_info["net_name"] = net_name or ""
+                pad_info["net_number"] = net_id
             elif pad_net and len(pad_net) == 2:
-                # KiCad 10: (net "name") — no numeric ID
                 pad_info["net_name"] = raw_text(pad_net[1])
                 pad_info["net_number"] = _net_id(pad_info["net_name"])
 
             if pad_layers and len(pad_layers) > 1:
                 pad_info["layers"] = [l for l in pad_layers[1:] if isinstance(l, str)]
+            knockout = _drill_knockouts(pad)
+            if knockout:
+                pad_info["_knockout"] = knockout
 
             if pad_shape == "roundrect":
                 rratio = get_value(pad, "roundrect_rratio")
@@ -601,19 +682,32 @@ def extract_footprints(root: list, diagnostics: list | None = None) -> list[dict
         crtyd_unchainable = False  # an unparseable arc/circle leaves the polygon set incomplete
 
         def _fp_to_abs(lx: float, ly: float) -> tuple[float, float]:
-            if angle != 0:
-                rad = math.radians(-angle)
-                rx = lx * math.cos(rad) - ly * math.sin(rad)
-                ry = lx * math.sin(rad) + ly * math.cos(rad)
-                lx, ly = rx, ry
-            return (x + lx, y + ly)
+            return fp_local_to_board(place, lx, ly)
 
-        for gtype in ("fp_line", "fp_rect", "fp_circle", "fp_poly", "fp_arc"):
+        for gtype in ("fp_line", "fp_rect", "fp_circle", "fp_poly", "fp_arc", "fp_ellipse",
+                      "fp_ellipse_arc"):
             for item in find_all(fp, gtype):
                 item_layer = get_value(item, "layer")
                 if not item_layer or "CrtYd" not in item_layer:
                     continue
                 side_segs = crtyd_segs.setdefault(item_layer, [])
+                if gtype in ("fp_ellipse", "fp_ellipse_arc"):
+                    try:
+                        geo = ellipse_points(item)
+                    except (TypeError, ValueError):
+                        geo = None
+                    if not geo:
+                        crtyd_unchainable = True
+                        continue
+                    line = [_fp_to_abs(px, py) for px, py in geo[0]]
+                    if geo[1]:
+                        crtyd_polys.append(line)
+                        side_polys.setdefault(item_layer, []).append(line)
+                    else:
+                        side_segs.extend(zip(line, line[1:]))
+                    crtyd_pts.extend(line)
+                    side_pts.setdefault(item_layer, []).extend(line)
+                    continue
                 # fp_poly: extract all vertex coordinates
                 if gtype == "fp_poly":
                     pts = find_first(item, "pts")
@@ -820,6 +914,10 @@ def extract_footprints(root: list, diagnostics: list | None = None) -> list[dict
                     "rounded": ([[[round(vx_, 3), round(vy_, 3)] for vx_, vy_ in poly]
                                  for poly in _polys] if _polys else None)}
 
+        if (scale_x, scale_y) != (1.0, 1.0):
+            record(diagnostics, "pcb.reader.extract_footprints",
+                   ValueError(f"{ref or fp_lib}: footprint scaled {scale_x:g} x {scale_y:g}"),
+                   "positions and courtyards scaled; pad and drill sizes are the unscaled library sizes")
         footprints.append(fp_entry)
 
     return footprints
@@ -836,13 +934,14 @@ def _track_copper_layer(item: list) -> str | None:
 
 def extract_tracks(root: list) -> dict:
     """Extract track segments with statistics."""
+    names_only = _net_names_only(root)
     segments = []
     for seg in find_all(root, "segment"):
         start = find_first(seg, "start")
         end = find_first(seg, "end")
         width = get_value(seg, "width")
         layer = get_value(seg, "layer") or _track_copper_layer(seg)
-        net = get_value(seg, "net", raw=True)
+        net_id, net_name = _net_ref(seg, names_only)
 
         if start and end:
             seg_info = {
@@ -850,10 +949,10 @@ def extract_tracks(root: list) -> dict:
                 "x2": float(end[1]), "y2": float(end[2]),
                 "width": float(width) if width else 0,
                 "layer": layer or "",
-                "net": _net_id(net),
+                "net": net_id,
             }
-            if net and not net.lstrip("-").isdigit():
-                seg_info["_net_name"] = net  # KiCad 10: stash for mapping build
+            if net_name:
+                seg_info["_net_name"] = net_name  # KiCad 10: stash for mapping build
             segments.append(seg_info)
 
     # Also extract arcs
@@ -864,7 +963,7 @@ def extract_tracks(root: list) -> dict:
         end = find_first(arc, "end")
         width = get_value(arc, "width")
         layer = get_value(arc, "layer") or _track_copper_layer(arc)
-        net = get_value(arc, "net", raw=True)
+        net_id, net_name = _net_ref(arc, names_only)
 
         if start and end:
             arc_info = {
@@ -873,10 +972,10 @@ def extract_tracks(root: list) -> dict:
                 "end": [float(end[1]), float(end[2])],
                 "width": float(width) if width else 0,
                 "layer": layer or "",
-                "net": _net_id(net),
+                "net": net_id,
             }
-            if net and not net.lstrip("-").isdigit():
-                arc_info["_net_name"] = net
+            if net_name:
+                arc_info["_net_name"] = net_name
             arcs.append(arc_info)
 
     # Width statistics
@@ -945,6 +1044,49 @@ def _xy(node: list) -> tuple[float, float]:
     return (float(node[1]), float(node[2]))
 
 
+def ellipse_points(item: list) -> tuple[list[tuple[float, float]], bool] | None:
+    """(points, closed) of a KiCad 11 ellipse or elliptical arc: (center) (major_radius)
+    (minor_radius) (rotation_angle), plus (start_angle) (end_angle) on an arc, in degrees on the
+    ellipse's own parameter. KiCad evaluates centre + (a cos t cos R - b sin t sin R,
+    a cos t sin R + b sin t cos R) in board coordinates (shape_ellipse.cpp), so the rotation is
+    used as written. Chords stay within 5 um of the curve (at most 128)."""
+    c = find_first(item, "center")
+    a, b = float(get_value(item, "major_radius")), float(get_value(item, "minor_radius"))
+    if not c or len(c) < 3 or not (a > 0 and b > 0):
+        return None
+    cx, cy = float(c[1]), float(c[2])
+    rot = math.radians(float(get_value(item, "rotation_angle") or 0))
+    cr, sr = math.cos(rot), math.sin(rot)
+    closed = get_value(item, "start_angle") is None
+    t0, t1 = 0.0, 2.0 * math.pi
+    if not closed:
+        t0 = math.radians(float(get_value(item, "start_angle")))
+        t1 = math.radians(float(get_value(item, "end_angle")))
+        if abs(t1 - t0) >= 2.0 * math.pi:
+            t1 = t0 + 2.0 * math.pi
+        elif t1 < t0:
+            t1 += 2.0 * math.pi
+    r_max = max(a, b) ** 2 / min(a, b)  # the largest radius of curvature
+    step = 2.0 * math.acos(max(-1.0, 1.0 - 0.005 / r_max)) if r_max > 0.005 else math.pi
+    n = min(128, max(8, math.ceil((t1 - t0) / step)))
+    pts = []
+    for k in range(n if closed else n + 1):
+        t = t0 + (t1 - t0) * k / n
+        lx, ly = a * math.cos(t), b * math.sin(t)
+        pts.append((cx + lx * cr - ly * sr, cy + lx * sr + ly * cr))
+    return pts, closed
+
+
+def _ellipse_edges(geo, to_board) -> list[dict]:
+    """Outline edges of an ellipse: one closed polygon, or an elliptical arc's chords as lines."""
+    if not geo:
+        return []
+    pts = [list(to_board(px, py)) for px, py in geo[0]]
+    if geo[1]:
+        return [{"type": "polygon", "points": pts}]
+    return [{"type": "line", "start": p, "end": q} for p, q in zip(pts, pts[1:])]
+
+
 def shape_geometry(item: list, gtype: str):
     """(points, closed) of a gr_*/fp_* shape in its file coordinates; None when unusable.
 
@@ -988,6 +1130,8 @@ def shape_geometry(item: list, gtype: str):
         if kind == "curve":
             pts = find_first(item, "pts")
             return (_bezier_points(pts_coords(pts)), False) if pts else None
+        if kind in ("ellipse", "ellipse_arc"):
+            return ellipse_points(item)
     except (TypeError, ValueError, IndexError):
         return None
     return None
@@ -1042,7 +1186,8 @@ def _custom_pad_primitives(primitives: list | None, x: float, y: float,
     c, s = math.cos(rad), math.sin(rad)
     for prim in primitives[1:]:
         if not (isinstance(prim, list) and prim and prim[0] in (
-                "gr_line", "gr_arc", "gr_circle", "gr_rect", "gr_poly", "gr_curve")):
+                "gr_line", "gr_arc", "gr_circle", "gr_rect", "gr_poly", "gr_curve",
+                "gr_ellipse", "gr_ellipse_arc")):
             continue
         geo = shape_geometry(prim, prim[0])
         if not geo or not geo[0]:
@@ -1061,15 +1206,17 @@ def _custom_pad_primitives(primitives: list | None, x: float, y: float,
 def extract_copper_graphics(root: list) -> list[dict]:
     """Board graphics on a copper layer that carry a net. KiCad 8+ (format 20230730) gives
     shapes a net and its connectivity takes in every copper shape."""
+    names_only = _net_names_only(root)
     out = []
-    for gtype in ("gr_line", "gr_arc", "gr_circle", "gr_rect", "gr_poly", "gr_curve"):
+    for gtype in ("gr_line", "gr_arc", "gr_circle", "gr_rect", "gr_poly", "gr_curve",
+                  "gr_ellipse", "gr_ellipse_arc"):
         for item in find_all(root, gtype):
             layer = get_value(item, "layer") or _track_copper_layer(item)
             if not layer or not layer.endswith(".Cu"):
                 continue
-            net = get_value(item, "net", raw=True)
-            if not net or net == "0":
-                continue
+            net_id, net_name = _net_ref(item, names_only)
+            if not net_id and not net_name:
+                continue  # no net, or net code 0 (unconnected)
             geo = shape_geometry(item, gtype)
             if not geo or len(geo[0]) < 2:
                 continue
@@ -1079,10 +1226,10 @@ def extract_copper_graphics(root: list) -> list[dict]:
             filled = closed and len(pts) >= 3 and _shape_filled(item, kind, width, layer)
             if width <= 0 and not filled:
                 width = _DEFAULT_LINE_WIDTH
-            info = {"kind": kind, "layer": layer, "net": _net_id(net), "pts": pts,
+            info = {"kind": kind, "layer": layer, "net": net_id, "pts": pts,
                     "closed": closed, "width": width, "filled": filled}
-            if not net.lstrip("-").isdigit():
-                info["_net_name"] = net  # KiCad 10: stash for the net-id backfill
+            if net_name:
+                info["_net_name"] = net_name  # KiCad 10: stash for the net-id backfill
             out.append(info)
     return out
 
@@ -1165,6 +1312,7 @@ def _legacy_via_drills(root: list) -> tuple[dict[str, tuple[float, float]], tupl
 
 def extract_vias(root: list) -> dict:
     """Extract vias with statistics."""
+    names_only = _net_names_only(root)
     vias = []
     board_tenting = board_via_tenting(root)
     class_drills = None
@@ -1173,7 +1321,7 @@ def extract_vias(root: list) -> dict:
         at = get_at(via)
         size = get_value(via, "size")
         drill = get_value(via, "drill")
-        net = get_value(via, "net", raw=True)
+        net_id, net_name = _net_ref(via, names_only)
         layers_node = find_first(via, "layers")
 
         # Via type is a bare token between 'via' and the first sub-list,
@@ -1196,13 +1344,16 @@ def extract_vias(root: list) -> dict:
             "y": at[1] if at else 0,
             "size": float(size) if size else 0,
             "drill": float(drill) if drill else 0,
-            "net": _net_id(net),
+            "net": net_id,
             "type": via_type,  # always emit; downstream defaults no longer needed
         }
-        if net and not net.lstrip("-").isdigit():
-            via_info["_net_name"] = net
+        if net_name:
+            via_info["_net_name"] = net_name
         if layers_node and len(layers_node) > 1:
             via_info["layers"] = [l for l in layers_node[1:] if isinstance(l, str)]
+        knockout = _drill_knockouts(via)
+        if knockout:
+            via_info["_knockout"] = knockout
         # KiCad 5 omitted the drill of a via using its net class's drill.
         if not via_info["drill"]:
             if class_drills is None:
@@ -1283,11 +1434,12 @@ def extract_zones(root: list) -> tuple[list[dict], ZoneFills]:
         kept in memory (not in the JSON output) because they can be very large.
         Zone fills reflect the last time Fill All Zones was run in KiCad.
     """
+    names_only = _net_names_only(root)
     zones = []
     zone_fills = ZoneFills()
     stroked_fills = _file_has_stroked_fills(root)
     for zone_idx, zone in enumerate(find_all(root, "zone")):
-        net = get_value(zone, "net", raw=True)
+        net_id, net_ref_name = _net_ref(zone, names_only)
         net_name = get_value(zone, "net_name", raw=True)
         layer = get_value(zone, "layer")
         layers_node = find_first(zone, "layers")
@@ -1410,11 +1562,11 @@ def extract_zones(root: list) -> tuple[list[dict], ZoneFills]:
 
         # KiCad ≤9: (net number) + (net_name "name")
         # KiCad 10: (net "name"), no net_name node
-        if net and not net.lstrip("-").isdigit():
+        if net_ref_name:
             # KiCad 10: net value is the name itself
-            net_name = net
+            net_name = net_ref_name
         zone_info: dict = {
-            "net": _net_id(net),
+            "net": net_id,
             "net_name": net_name or "",
             "layers": zone_layers,
             "clearance": clearance,
@@ -1466,6 +1618,57 @@ def extract_zones(root: list) -> tuple[list[dict], ZoneFills]:
     return zones, zone_fills
 
 
+def _zone_to_board(zone: list, place: tuple) -> list:
+    """A copy of a footprint's zone node with its points ((xy x y) and an outline arc's start,
+    mid and end) moved from the footprint's frame to board coordinates."""
+    if not isinstance(zone, list) or not zone:
+        return zone
+    if zone[0] == "xy" and len(zone) >= 3:
+        try:
+            x, y = fp_local_to_board(place, float(zone[1]), float(zone[2]))
+        except (TypeError, ValueError):
+            return list(zone)
+        return ["xy", x, y] + zone[3:]
+    if zone[0] == "arc":
+        out = ["arc"]
+        for p in zone[1:]:
+            if isinstance(p, list) and len(p) >= 3 and p[0] in ("start", "mid", "end"):
+                p = [p[0]] + _zone_to_board(["xy"] + p[1:], place)[1:]
+            out.append(p)
+        return out
+    return [_zone_to_board(child, place) for child in zone]
+
+
+def extract_footprint_rule_areas(root: list) -> list[dict]:
+    """Keepout rule areas the footprints carry, read as extract_zones reads board ones, each with
+    ``_owner`` = the footprint's index in file order (extract_footprints' order).
+
+    A footprint's zone points are in board coordinates before format 20260616 and in the
+    footprint's frame from it, by the largest version KiCad has parsed so far
+    (pcb_io_kicad_sexpr_parser.cpp parseFOOTPRINT_unchecked, FIRST_FP_AFFINE_TRANSFORM)."""
+    # the board's net declarations decide how an area's net token reads
+    nets = [c for c in root if isinstance(c, list) and c and c[0] == "net"]
+    version = _file_version(root)
+    areas = []
+    for idx, fp in enumerate(_footprint_nodes(root)):
+        try:
+            version = max(version, int(get_value(fp, "version")))
+        except (TypeError, ValueError):
+            pass
+        nodes = [z for z in find_all(fp, "zone") if find_first(z, "keepout")]
+        if not nodes:
+            continue
+        if version >= 20260616:
+            place = fp_placement(fp)
+            nodes = [_zone_to_board(z, place) for z in nodes]
+        zones, _ = extract_zones(["kicad_pcb"] + nets + nodes)
+        for z in zones:
+            if z.get("is_keepout"):
+                z["_owner"] = idx
+                areas.append(z)
+    return areas
+
+
 def _extract_keepout_zones(zones: list[dict],
                            footprints: list[dict]) -> list[dict]:
     """Surface keepout/rule areas as a dedicated section.
@@ -1492,6 +1695,8 @@ def _extract_keepout_zones(zones: list[dict],
         }
         if z.get('_outline_polys'):
             entry['_outline_polys'] = z['_outline_polys']
+        if z.get('_owner') is not None:
+            entry['_owner'] = z['_owner']
         # Find footprints near this keepout zone
         if bbox and len(bbox) == 4:
             margin = 5.0  # mm
@@ -1509,23 +1714,178 @@ def _extract_keepout_zones(zones: list[dict],
     return keepouts
 
 
-def has_footprint_edge_cuts(root: list) -> bool:
-    """True when a footprint draws on Edge.Cuts (the board outline reads gr_* items only)."""
-    for fp in _footprint_nodes(root):
-        for item_type in ("fp_line", "fp_arc", "fp_circle", "fp_rect", "fp_poly", "fp_curve"):
-            if any(get_value(item, "layer") == "Edge.Cuts" for item in find_all(fp, item_type)):
-                return True
-    return False
+def rounded_rect_edges(x1: float, y1: float, x2: float, y2: float, r: float) -> list[dict]:
+    """A rectangle with rounded corners as four lines and four corner arcs (start, mid, end).
+    The radius is clamped to half the shorter side, as KiCad clamps it (eda_shape.cpp
+    EDA_SHAPE::SetCornerRadius); a side that the corners use up leaves no line."""
+    x1, x2 = sorted((x1, x2))
+    y1, y2 = sorted((y1, y2))
+    r = max(0.0, min(r, (x2 - x1) / 2, (y2 - y1) / 2))
+    k = r * (1 - 1 / math.sqrt(2))  # a corner arc's mid point sits k in from both sides
+
+    def xy(p):
+        return [round(p[0], 6), round(p[1], 6)]
+
+    def line(a, b):
+        return {"type": "line", "start": xy(a), "end": xy(b)}
+
+    def arc(a, m, b):
+        return {"type": "arc", "start": xy(a), "mid": xy(m), "end": xy(b)}
+
+    edges = [line((x1 + r, y1), (x2 - r, y1)), arc((x2 - r, y1), (x2 - k, y1 + k), (x2, y1 + r)),
+             line((x2, y1 + r), (x2, y2 - r)), arc((x2, y2 - r), (x2 - k, y2 - k), (x2 - r, y2)),
+             line((x2 - r, y2), (x1 + r, y2)), arc((x1 + r, y2), (x1 + k, y2 - k), (x1, y2 - r)),
+             line((x1, y2 - r), (x1, y1 + r)), arc((x1, y1 + r), (x1 + k, y1 + k), (x1 + r, y1))]
+    return [e for e in edges
+            if math.hypot(e["end"][0] - e["start"][0], e["end"][1] - e["start"][1]) > 1e-9]
+
+
+def _shape_radius(item: list) -> float:
+    """The corner radius a rectangle shape gives (KiCad 10's `(radius r)`), 0 when none."""
+    try:
+        r = float(get_value(item, "radius") or 0)
+    except (TypeError, ValueError):
+        return 0.0
+    return r if math.isfinite(r) and r > 0 else 0.0
+
+
+def _fp_edge(item: list, place: tuple) -> list[dict]:
+    """Outline edges, in board coordinates, of one fp_* shape a footprint draws on Edge.Cuts."""
+    def board(lx, ly):
+        x, y = fp_local_to_board(place, lx, ly)
+        return [round(x, 6), round(y, 6)]
+
+    def node_xy(key):
+        node = find_first(item, key)
+        return float(node[1]), float(node[2])
+
+    kind = item[0]
+    if kind == "fp_line":
+        return [{"type": "line", "start": board(*node_xy("start")), "end": board(*node_xy("end"))}]
+    if kind == "fp_arc":
+        if find_first(item, "mid"):
+            pts = (node_xy("start"), node_xy("mid"), node_xy("end"))
+        else:
+            # KiCad 5: start = centre, end = first point, angle = sweep
+            pts = _legacy_arc_points(node_xy("start"), node_xy("end"),
+                                     float(get_value(item, "angle")))
+        s, m, e = (board(*p) for p in pts)
+        return [{"type": "arc", "start": s, "mid": m, "end": e}]
+    if kind == "fp_circle":
+        return [{"type": "circle", "center": board(*node_xy("center")),
+                 "end": board(*node_xy("end"))}]
+    if kind == "fp_rect":
+        (x1, y1), (x2, y2) = node_xy("start"), node_xy("end")
+        r = _shape_radius(item)
+        if r > 0:
+            edges = rounded_rect_edges(x1, y1, x2, y2, r)
+            for e in edges:
+                for key in ("start", "mid", "end"):
+                    if key in e:
+                        e[key] = board(*e[key])
+            return edges
+        # a rotated footprint turns the rectangle, so it is kept as its four corners
+        return [{"type": "polygon",
+                 "points": [board(x, y) for x, y in ((x1, y1), (x2, y1), (x2, y2), (x1, y2))]}]
+    if kind in ("fp_ellipse", "fp_ellipse_arc"):
+        return _ellipse_edges(ellipse_points(item), board)
+    pts = find_first(item, "pts")
+    if kind == "fp_poly":
+        points = [board(x, y) for x, y in pts_coords(pts)] if pts else []
+        return [{"type": "polygon", "points": points}] if points else []
+    if kind == "fp_curve":
+        points = [board(float(xy[1]), float(xy[2])) for xy in (pts or [])[1:]
+                  if isinstance(xy, list) and len(xy) >= 3 and xy[0] == "xy"]
+        return [{"type": "curve", "points": points}] if points else []
+    return []
+
+
+_FP_EDGE_SHAPES = ("fp_line", "fp_arc", "fp_circle", "fp_rect", "fp_poly", "fp_curve",
+                   "fp_ellipse", "fp_ellipse_arc")
+
+
+def _pad_outside(pad: list, place: tuple, loops: list) -> bool:
+    """True when a pad's copper does not overlap the area the loops close. KiCad intersects the
+    pad's polygon with the footprint's outline (convert_shape_list_to_polygon.cpp
+    isCopperOutside), so a pad that only touches the outline is outside and a pad that
+    straddles it (a castellated or edge pad) is not."""
+    at = get_at(pad)
+    size = find_first(pad, "size")
+    if not at or not size or len(size) < 3:
+        return False
+    x, y = fp_local_to_board(place, at[0], at[1])
+    if point_in_outline(x, y, loops):
+        return False
+    try:
+        rratio = float(get_value(pad, "roundrect_rratio") or 0.25)
+        # 0.5 um in from each side: a loop running along the pad's edge is not an overlap
+        probe = {"abs_x": x, "abs_y": y, "angle": at[2], "shape": pad[3],
+                 "width": max(float(size[1]) - 0.001, 0.0),
+                 "height": max(float(size[2]) - 0.001, 0.0), "roundrect_rratio": rratio}
+    except (TypeError, ValueError, IndexError):
+        return False
+    reach = math.hypot(probe["width"], probe["height"]) / 2
+    for lp in loops:
+        for (x1, y1), (x2, y2) in zip(lp, lp[1:] + lp[:1]):
+            if (min(x1, x2) > x + reach or max(x1, x2) < x - reach
+                    or min(y1, y2) > y + reach or max(y1, y2) < y - reach):
+                continue
+            if segment_to_pad_distance({"x1": x1, "y1": y1, "x2": x2, "y2": y2}, probe) == 0:
+                return False
+    return True
+
+
+def _footprint_edge_cuts(root: list) -> list[tuple[list[dict], bool]]:
+    """The Edge.Cuts shapes each footprint draws, as outline edges in board coordinates, with
+    whether KiCad makes them holes in the board (convert_shape_list_to_polygon.cpp
+    BuildBoardPolygonOutlines): the shapes close, and they form more than one outline (holes
+    nested in an outline do not count) or a pad of the footprint lies outside them. Otherwise
+    they join the board's own Edge.Cuts. Each edge carries ``_owner``, the footprint's index in
+    file order (extract_footprints' order)."""
+    groups: list[tuple[list[dict], bool]] = []
+    for owner, fp in enumerate(_footprint_nodes(root)):
+        items = [c for c in fp if isinstance(c, list) and c and c[0] in _FP_EDGE_SHAPES
+                 and get_value(c, "layer") == "Edge.Cuts"]
+        if not items:
+            continue
+        place = fp_placement(fp)
+        edges: list[dict] = []
+        for item in items:
+            try:
+                edges.extend(_fp_edge(item, place))
+            except (TypeError, ValueError, IndexError):
+                continue
+        loops = outline_loops(edges) if edges else None
+        is_hole = False
+        if loops:
+            # KiCad counts outlines, not the holes nested in them (SHAPE_POLY_SET::OutlineCount)
+            outlines = sum(1 for i, lp in enumerate(loops)
+                           if sum(point_in_outline(lp[0][0], lp[0][1], [o])
+                                  for j, o in enumerate(loops) if j != i) % 2 == 0)
+            is_hole = outlines > 1 or any(_pad_outside(pad, place, loops)
+                                          for pad in find_all(fp, "pad") if len(pad) > 3)
+        for e in edges:
+            e["_owner"] = owner
+        groups.append((edges, is_hole))
+    return groups
 
 
 def extract_board_outline(root: list) -> dict:
-    """Extract board outline from Edge.Cuts layer."""
+    """Extract the board outline from the Edge.Cuts layer: the board's own gr_* shapes, then
+    the shapes footprints draw there (_footprint_edge_cuts)."""
     edges = []
 
-    for item_type in ["gr_line", "gr_arc", "gr_circle", "gr_rect", "gr_poly", "gr_curve"]:
+    for item_type in ["gr_line", "gr_arc", "gr_circle", "gr_rect", "gr_poly", "gr_curve",
+                      "gr_ellipse", "gr_ellipse_arc"]:
         for item in find_all(root, item_type):
             layer = get_value(item, "layer")
             if layer != "Edge.Cuts":
+                continue
+            if item_type in ("gr_ellipse", "gr_ellipse_arc"):
+                try:
+                    edges.extend(_ellipse_edges(ellipse_points(item), lambda px, py: [px, py]))
+                except (TypeError, ValueError):
+                    pass
                 continue
 
             if item_type == "gr_line":
@@ -1559,7 +1919,11 @@ def extract_board_outline(root: list) -> dict:
             elif item_type == "gr_rect":
                 start = find_first(item, "start")
                 end = find_first(item, "end")
-                if start and end:
+                if start and end and _shape_radius(item) > 0:
+                    edges.extend(rounded_rect_edges(float(start[1]), float(start[2]),
+                                                    float(end[1]), float(end[2]),
+                                                    _shape_radius(item)))
+                elif start and end:
                     edges.append({
                         "type": "rect",
                         "start": [float(start[1]), float(start[2])],
@@ -1590,10 +1954,32 @@ def extract_board_outline(root: list) -> dict:
                     if points:
                         edges.append({"type": "curve", "points": points})
 
-    # Compute bounding box from all edge points
+    fp_groups = _footprint_edge_cuts(root)
+    for fp_edges, is_hole in fp_groups:
+        if not is_hole:
+            edges.extend(fp_edges)
+    board_loops = outline_loops(edges) if edges else None
+    # A closed outline sizes the board by its own loops, as KiCad sizes the board polygon
+    # (SHAPE_POLY_SET::BBox counts outlines): cut-outs and zero-length lines are not part of it.
+    # One that does not close is sized by every Edge.Cuts shape, as KiCad's fallback box is
+    # (BOARD::GetBoardEdgesBoundingBox).
+    sizing = [e for e in edges if not (e["type"] == "line" and e["start"] == e["end"])]
+    # A footprint's cut-out goes into the board outline that holds its first point; one outside
+    # every outline is left out (BuildBoardPolygonOutlines, PointInside). An outline that does
+    # not close holds nothing to test, so its cut-outs stay with its edges.
+    holes = [fp_edges for fp_edges, is_hole in fp_groups if is_hole]
+    if holes and edges:
+        for fp_edges in holes:
+            first = outline_loops(fp_edges)[0][0]
+            if board_loops is None or point_in_outline(first[0], first[1], board_loops):
+                edges.extend(fp_edges)
+    if board_loops is None:
+        sizing = edges
+
+    # Compute bounding box from the sizing edges' points
     all_x = []
     all_y = []
-    for e in edges:
+    for e in sizing:
         if e["type"] == "circle":
             # Circle: bounding box is center ± radius
             cx, cy = e["center"]

@@ -30,7 +30,7 @@
 | 最新执行 | `run report team/app` | 后续核验使用返回的编号，自动构建可能并发 |
 | Job、分支、版本 | `run find --param BRANCH=main --param VERSION=1.2 team/app` | `latest` 看最新匹配，`previousSuccess` 仅供追溯 |
 | 构建号 | `run report team/app 42` | 终态、SCM、阶段证据、归档链接 |
-| 失败编号 | `run diagnose --max-bytes 8192 team/app 42` | 首个失败阶段、日志尾部。另查外部回执 |
+| 失败编号 | `run diagnose --max-bytes 8192 team/app 42` | 先看[失败步骤](operations.zh-CN.md#并行构建失败)及其独立日志，再核对 JUnit 和控制台尾部。另查外部回执 |
 | 卡在队列 | `queue list` → `node doctor worker-1` | 排队原因、标签、离线、执行槽 |
 | 客户端中断 | `run watch --changes-only --file ticket.json` | 追原 queueId，禁止重发 |
 
@@ -53,6 +53,7 @@
 | 参数未出现 | `job inspect team/app` 看 `parameters` → 查 SCM 分支及参数注册位置。禁止为刷新参数误发生产包 |
 | 新建或修改 Job | 新建用 `job render-scm`，更新用 `job export` 私存 XML 并改副本。执行 `job plan` → 授权后 `job apply` → 回读差异。更新须留快照 |
 | 节点在线，构建缺工具 | 在实际执行节点核对服务账号、PATH、工具版本和目录权限。跨节点分别验证 Git、SVN 连通性 |
+| 找不到节点或 CLI 握手失败 | 见[节点登记](node-registration.zh-CN.md)，区分 Controller 配置、主机准备和 Agent 连接 |
 | 配置归属 | 工具链归节点，项目路径归流水线，可选输入归参数，秘密归 Credentials，仅在使用阶段绑定 |
 | 调整流水线 | 按检出、环境、平台编译、组装、校验、交付拆 stage。保留依赖顺序和产物身份 |
 | 多节点构建慢 | 独立任务并行，共享工作副本串行。全量重编时保留 Git 对象，仅清理专用工作区的旧输出，复核依赖哈希，比较冷、热检出耗时 |

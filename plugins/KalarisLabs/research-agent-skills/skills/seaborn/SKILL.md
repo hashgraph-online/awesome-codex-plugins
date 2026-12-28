@@ -281,4 +281,3 @@ Read these reference files as documentation when detailed signatures, advanced p
 
 - `matplotlib`: Low-level plotting library for full customization.
 - `dask`: Distributed computing for larger-than-RAM pandas/NumPy workflows.
-- `scientific-visualization`: Create and audit truthful, accessible, publication-ready scientific figures with Matplotlib, Seaborn, or Plotly.

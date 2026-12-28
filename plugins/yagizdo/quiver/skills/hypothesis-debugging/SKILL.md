@@ -226,7 +226,7 @@ Dispatch the `fix-reviewer` agent with:
 - File paths and relevant project context (existing patterns in the affected area)
 
 Integrate agent feedback:
-- Proposals flagged as OVERENGINEERING or WORKAROUND: revise or drop.
+- Proposals flagged as OVERENGINEERING or WORKAROUND: open the code the flag cites, or the proposal and the Step 5a root cause when it cites none. When they show what the flag claims, revise or drop the proposal. When they do not, keep it and add the objection to its trade-offs with the line that contradicts it.
 - Proposals with SIDE_EFFECT flags: add the side effect to the proposal's trade-offs.
 - Proposals that pass: present to user as-is.
 

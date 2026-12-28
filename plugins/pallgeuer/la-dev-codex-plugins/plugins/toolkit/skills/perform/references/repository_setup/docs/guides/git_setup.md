@@ -137,6 +137,41 @@ Set `difftool.kdiff3.path` and `mergetool.kdiff3.path` only when discovery requi
 
 In Tig, Enter opens a selection, Tab switches focus, `s` opens status, `u` stages/unstages the selected file/hunk, `h` shows help and `q` closes a view. Check the installed version's view-specific navigation bindings before customization: Up/Down can change the parent selection rather than scroll the focused pane. Terminal-specific key sequences are not portable defaults.
 
+### Git Cola diff colors
+
+For Git Cola builds that include the [native diff color overrides](https://github.com/git-cola/git-cola/commit/093a34a6025563bf5b6f70bb7db657cd845b9f92), confirm that the installed build supports these keys before setting them. Older builds use the base `cola.color.add`, `cola.color.remove`, and `cola.color.text` settings and their derived colors. Check the [documentation at the merge revision](https://github.com/git-cola/git-cola/blob/093a34a6025563bf5b6f70bb7db657cd845b9f92/docs/git-cola.rst#configuration-variables) or the documentation for your package.
+
+| Keys under `cola.color`                | Color role                                                               |
+|----------------------------------------|--------------------------------------------------------------------------|
+| `addline`, `removeline`                | Backgrounds for entire added and removed lines                           |
+| `wholelinetext`                        | Foreground for the base added and removed line formats                   |
+| `addspan`, `removespan`                | Backgrounds for inserted and deleted spans                               |
+| `preservedoldspan`, `preservednewspan` | Backgrounds for retained text on the old and new sides of an edited line |
+| `replacedoldspan`, `replacednewspan`   | Backgrounds for replaced text on the old and new sides                   |
+| `trailingwhitespace`                   | Warning background for trailing whitespace on added lines                |
+
+Unset or invalid overrides retain their defaults, including colors derived from `add` and `remove`. `cola.color.text` still sets the foreground inside intra-line highlights and is the fallback for `wholelinetext`. Word and character modes use the same span keys. Line-only mode uses the base line formats and can still mark trailing whitespace. When whitespace warnings are enabled, they are drawn over overlapping spans.
+
+Try this example in a disposable repository. It sets dark text for intra-line spans and light text for whole-line changes. The settings apply only to that repository.
+
+```bash
+git config --local cola.color.text '#030303'
+git config --local cola.color.addline '#16483F'
+git config --local cola.color.removeline '#663246'
+git config --local cola.color.wholelinetext '#FFF8EA'
+git config --local cola.color.addspan '#81D9BD'
+git config --local cola.color.removespan '#FF9DA5'
+git config --local cola.color.preservedoldspan '#E2C8B2'
+git config --local cola.color.preservednewspan '#C8D9EC'
+git config --local cola.color.replacedoldspan '#F6C75D'
+git config --local cola.color.replacednewspan '#B9AAF7'
+git config --local cola.color.trailingwhitespace '#FF9F54'
+```
+
+Open the repository in a fresh Git Cola instance. Compare whole-line additions and deletions and edits that insert, delete, preserve, and replace words. Include trailing spaces on a new line and an edited line, then check word, character, and line-only modes. Check foreground contrast with your active theme before selecting colors for everyday use.
+
+If you want the tested palette as your user-wide default, review existing `cola.color.*` values and apply your chosen settings with `--global` in place of `--local`. Repository-local values override the global defaults. Open another repository without palette overrides in a fresh Git Cola instance to check the result.
+
 ### Authentication and LFS
 
 Preserve working Git transport authentication and existing credential stores. Git author identity, Git SSH/HTTPS access and GitHub API authentication are separate. For GitHub, follow [`gh auth login`](https://cli.github.com/manual/gh_auth_login), selecting the intended protocol and completing authentication in the user's own terminal/browser. Check secure credential storage; do not print tokens or silently accept plaintext fallback when a secure store fails.
@@ -163,4 +198,4 @@ Review GUI command previews: explicit pull/push/tag options can override Git def
 
 Verify only the selected features: effective settings and executable paths, normal versus word-level diffs (including unchanged Markdown bullets), staged/unstaged argument forwarding, editor wait behavior and optional tools. Use disposable fixtures for staging/merge/LFS checks, keeping real indexes and existing hooks intact. Confirm pager selection in an actual terminal; redirected output alone cannot establish which pager launches. Commits, remotes, pushes and credential changes used for tests still need applicable authorization.
 
-When using Codex, follow the [user-level instructions template](templates/codex_user_instructions.md) to merge the selected recommendations into your user instructions. The separate [computer workspace recipe](computer_workspace/computer_workspace_recipe.md) can retain machine-specific choices and verification records if you want an administration knowledgebase; this Git setup does not require one.
+Use the [computer workspace recipe](computer_workspace/computer_workspace_recipe.md) if you want an administration knowledgebase for machine-specific choices and verification records.

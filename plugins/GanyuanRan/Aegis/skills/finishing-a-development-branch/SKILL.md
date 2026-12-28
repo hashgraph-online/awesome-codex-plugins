@@ -75,13 +75,15 @@ require the temporary worktree to remain.
 
 ### Keep branch
 
-Retain the branch. Remove a clean task-created temporary worktree by default;
-retain it only for an explicit ongoing-checkout need and report why.
+Retain the branch. Remove a clean task-created temporary worktree by default,
+through Step 6 including its ignored-file check; retain it for an explicit
+ongoing-checkout need or when that check requires it, and report why.
 
 ### Discard
 
-After exact confirmation, remove only the named clean task-owned worktree, then
-the named branch. If either differs from the confirmation, stop and ask again.
+After exact confirmation, remove only the named clean task-owned worktree,
+through Step 6 including its ignored-file check, then the named branch. If
+either differs from the confirmation, stop and ask again.
 
 ## Step 5: Prove Integration Before Branch Deletion
 
@@ -101,11 +103,21 @@ commit exists.
 For a clean task-owned resource:
 
 1. move to another safe registered checkout; never remove the current working directory;
-2. remove/unregister the worktree first with `git worktree remove <exact-path>`;
-3. read back `git worktree list --porcelain`;
-4. verify the exact path no longer exists;
-5. only then delete an integrated or exactly confirmed branch;
-6. read back branch refs, `HEAD`, and repository status.
+2. check ignored files: `git worktree remove` deletes them without warning. Run
+   `git -C <exact-path> -c core.quotePath=false status --porcelain --ignored --untracked-files=all -- . ':(exclude,glob)**/node_modules/**'`,
+   which lists each file instead of a collapsed directory such as `scratch/`
+   and keeps dependency files out of the listing (exclude other dependency
+   directories such as `.venv/` the same way). An entry ending in `/` (or `/"`
+   when Git quotes the path), such as a nested repository, hides its files:
+   treat it as user-authored. If Aegis work records (`docs/aegis/`, plans,
+   checkpoints) or other user-authored files appear, list them and ask. Remove the worktree only if
+   the user explicitly agrees to delete them; without an answer, or if they
+   decline, retain the worktree and report why;
+3. remove/unregister the worktree first with `git worktree remove <exact-path>`;
+4. read back `git worktree list --porcelain`;
+5. verify the exact path no longer exists;
+6. only then delete an integrated or exactly confirmed branch;
+7. read back branch refs, `HEAD`, and repository status.
 
 Do not use routine `--force`, global `git worktree prune`, wildcard deletion, or
 cleanup of resources absent from the task ownership record. On Windows, Git may

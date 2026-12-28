@@ -1,0 +1,24 @@
+{
+  "name": "tentek-seo",
+  "version": "1.0.0",
+  "description": "Explore Yandex Wordstat keywords, compare regional demand and evaluate niches.",
+  "author": {
+    "name": "kaicex"
+  },
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "Tentek SEO",
+    "shortDescription": "Explore Yandex Wordstat keywords, compare regional demand and evaluate niches.",
+    "longDescription": "Explore Yandex Wordstat keywords, compare regional demand and evaluate niches. Only for live Yandex data. For an uploaded export, work from the file without requiring installation. Ask the user to sign in to [Yandex Wordstat](https://wordstat.yandex.ru/) in the same browser profile.",
+    "developerName": "Tentek",
+    "category": "Productivity",
+    "websiteURL": "https://tentek.pro/wordstat",
+    "privacyPolicyURL": "https://kaicex.notion.site/4233874336238144a8e1e2bd2c396557",
+    "logo": "./assets/icon.png",
+    "composerIcon": "./assets/icon.png",
+    "defaultPrompt": [
+      "Сгруппируй запросы по ремонту квартир в Казани по намерению пользователя."
+    ]
+  }
+}

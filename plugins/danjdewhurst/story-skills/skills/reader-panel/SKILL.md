@@ -19,7 +19,7 @@ Use selected guides only. Persona id is filename stem.
 - `references/continuity-reader.md`
 - `references/first-page-reader.md`
 
-Run sequentially in separate subagents with only persona guide, in-range chapters, language and filtered context. Only the line editor also gets `style-sheet.md` if available and, with CLI, the `story prose .` findings for the chapters in range. Filter first. Without subagents save each before the next. Never use previous notes. Disclose shared context. Infer genre promises only from genre and pages.
+Run sequentially in separate subagents with only persona guide, in-range chapters, language and filtered context. Only the line editor also gets `style-sheet.md` if available and, with CLI, the `story prose .` findings for the chapters in range. Only the sensitivity persona also gets the `research/` notes that have a `risk` list and whose `used-in` names a chapter in range. Before sharing a note, remove out-of-range `used-in` entries, story uses and spoilers. Omit passages you cannot separate safely. Without subagents save each before the next. Never use previous notes. Disclose shared context. Infer genre promises only from genre and pages.
 
 Read range in order before notes. Apply local conventions. Report in user's language. Cite label (chapter and paragraph without CLI), first words and offending quote. Flag uncertainties. No quotas. If none say so in Overall Impression and leave Problems empty.
 

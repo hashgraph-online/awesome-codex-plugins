@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="-120 -120 240 240"><defs>
+ <linearGradient id="steel" x1="0" y1="-1" x2="0" y2="1" gradientUnits="objectBoundingBox">
+  <stop offset="0" stop-color="#F4F6FA"/><stop offset="0.55" stop-color="#B9C0CC"/><stop offset="1" stop-color="#7D8594"/></linearGradient>
+ <linearGradient id="steelDark" x1="0" y1="-1" x2="0" y2="1" gradientUnits="objectBoundingBox">
+  <stop offset="0" stop-color="#5B6474"/><stop offset="1" stop-color="#232833"/></linearGradient>
+ <linearGradient id="molten" x1="0" y1="-40" x2="0" y2="40" gradientUnits="userSpaceOnUse">
+  <stop offset="0" stop-color="#FFD166"/><stop offset="0.45" stop-color="#FF8A00"/><stop offset="1" stop-color="#E8430C"/></linearGradient>
+ <linearGradient id="cyan" x1="-40" y1="-40" x2="40" y2="40" gradientUnits="userSpaceOnUse">
+  <stop offset="0" stop-color="#7DF9FF"/><stop offset="1" stop-color="#0096C7"/></linearGradient>
+ <radialGradient id="glowO" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#FF8A00" stop-opacity="0.55"/><stop offset="1" stop-color="#FF8A00" stop-opacity="0"/></radialGradient>
+ <radialGradient id="glowC" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#00B4D8" stop-opacity="0.5"/><stop offset="1" stop-color="#00B4D8" stop-opacity="0"/></radialGradient>
+</defs><circle r="58" fill="url(#glowO)"/><path d="M73.61,42.50 A85,85 0 0 1 68.50,50.32 L77.05,63.74 A100,100 0 0 1 63.74,77.05 L50.32,68.50 A85,85 0 0 1 34.17,77.83 L34.86,93.73 A100,100 0 0 1 16.68,98.60 L9.33,84.49 A85,85 0 0 1 -9.33,84.49 L-16.68,98.60 A100,100 0 0 1 -34.86,93.73 L-34.17,77.83 A85,85 0 0 1 -50.32,68.50 L-63.74,77.05 A100,100 0 0 1 -77.05,63.74 L-68.50,50.32 A85,85 0 0 1 -77.83,34.17 L-93.73,34.86 A100,100 0 0 1 -98.60,16.68 L-84.49,9.33 A85,85 0 0 1 -84.49,-9.33 L-98.60,-16.68 A100,100 0 0 1 -93.73,-34.86 L-77.83,-34.17 A85,85 0 0 1 -68.50,-50.32 L-77.05,-63.74 A100,100 0 0 1 -63.74,-77.05 L-50.32,-68.50 A85,85 0 0 1 -34.17,-77.83 L-34.86,-93.73 A100,100 0 0 1 -16.68,-98.60 L-9.33,-84.49 A85,85 0 0 1 9.33,-84.49 L16.68,-98.60 A100,100 0 0 1 34.86,-93.73 L34.17,-77.83 A85,85 0 0 1 50.32,-68.50 L63.74,-77.05 A100,100 0 0 1 77.05,-63.74 L68.50,-50.32 A85,85 0 0 1 73.61,-42.50 L51.96,-30.00 A60,60 0 1 0 51.96,30.00 Z" fill="url(#steel)"/><path d="M-26,-38 H30 V-22 H-8 V-8 H102 L88,8 H-8 V38 H-26 Z" fill="url(#molten)"/></svg>
