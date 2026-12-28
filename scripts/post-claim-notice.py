@@ -503,11 +503,39 @@ def has_existing_claim_comment():
     )
 
 
+# Words that close each notice until their end date. See announcement_text.
+ANNOUNCEMENT_PATH = Path(__file__).resolve().parents[1] / ".github" / "announcement.json"
+
+
+def announcement_text(now=None) -> str:
+    """The current announcement, or "" when there is none or it has ended.
+
+    The file holds `{"until": "2027-01-13T19:00:00Z", "text": "..."}`. A
+    mistake in it must not cost anyone the claim link, so it only warns.
+    """
+
+    try:
+        data = json.loads(ANNOUNCEMENT_PATH.read_text(encoding="utf-8"))
+        until = datetime.strptime(data["until"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+        text = data["text"].strip()
+    except FileNotFoundError:
+        return ""
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
+        print(f"::warning::No announcement in the claim notice: {type(error).__name__}")
+        return ""
+    return text if (now or datetime.now(timezone.utc)) < until else ""
+
+
+def with_announcement(body: str) -> str:
+    text = announcement_text()
+    return f"{body}\n\n{text}" if text else body
+
+
 def post_comment(author: str, repositories=(), pending_repositories=()):
     """Post the claim notice comment on the PR, tagging the author."""
     url = f"https://api.github.com/repos/{REPO_FULL}/issues/{PR_NUMBER}/comments"
     headers = {"Authorization": f"token {GH_TOKEN}"}
-    body = build_comment_body(author, repositories, pending_repositories)
+    body = with_announcement(build_comment_body(author, repositories, pending_repositories))
     result = api_request(url, headers=headers, method="POST", data={"body": body})
     return result is not None
 
@@ -518,7 +546,7 @@ def update_comment(comment_id, author: str, repositories=()) -> bool:
         return False
     url = f"https://api.github.com/repos/{REPO_FULL}/issues/comments/{comment_id}"
     headers = {"Authorization": f"token {GH_TOKEN}"}
-    body = build_comment_body(author, repositories)
+    body = with_announcement(build_comment_body(author, repositories))
     result = api_request(url, headers=headers, method="PATCH", data={"body": body})
     return result is not None
 
