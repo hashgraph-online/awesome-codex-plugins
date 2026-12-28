@@ -1,4 +1,20 @@
 {
-  "until": "2027-01-13T19:00:00Z",
-  "text": "**Free online event, January 13, 12–2 PM ET:** [ANS Community Kickoff](https://luma.com/6jvq9h3z?utm_source=github&utm_medium=pr_comment&utm_campaign=ans_kickoff&utm_content=awesome-codex-plugins) on verifiable identity and trust for AI agents, hosted by the Agent Name Service (ANS) Technical Steering Committee and HOL. ANS and GoDaddy sponsor HOL."
+  "phases": [
+    {
+      "until": "2027-01-09T05:00:00Z",
+      "text": "**How do you know who's behind an AI agent?**\n\nANS is an open-source Linux Foundation project building a digital passport for AI agents. Meet the people behind it at the first ANS Community Kickoff, free and online, January 13, 12–2 PM ET.\n\n**[Save my spot](https://hol.org/ans/kickoff?from=awesome-codex-plugins&at=claim)**\n\nBuilding something where agent identity or trust gets tricky? **[Share your use case by January 8](https://hol.org/ans/use-case?from=awesome-codex-plugins&at=claim)** for a chance to work through it live.\n\n<sub>Hosted by the ANS Technical Steering Committee and HOL. ANS and GoDaddy sponsor HOL.</sub>"
+    },
+    {
+      "until": "2027-01-11T05:00:00Z",
+      "text": "**How do you know who's behind an AI agent?**\n\nANS is an open-source Linux Foundation project building a digital passport for AI agents. Meet the people behind it at the first ANS Community Kickoff, free and online, January 13, 12–2 PM ET.\n\n**[Save my spot](https://hol.org/ans/kickoff?from=awesome-codex-plugins&at=claim)**\n\n<sub>Hosted by the ANS Technical Steering Committee and HOL. ANS and GoDaddy sponsor HOL.</sub>"
+    },
+    {
+      "until": "2027-01-13T05:00:00Z",
+      "text": "**How do you know who's behind an AI agent?**\n\nANS is an open-source Linux Foundation project building a digital passport for AI agents. Meet the people behind it at the first ANS Community Kickoff, free and online, this Wednesday, January 13, 12–2 PM ET.\n\n**[Save my spot](https://hol.org/ans/kickoff?from=awesome-codex-plugins&at=claim)**\n\n<sub>Hosted by the ANS Technical Steering Committee and HOL. ANS and GoDaddy sponsor HOL.</sub>"
+    },
+    {
+      "until": "2027-01-13T19:00:00Z",
+      "text": "**How do you know who's behind an AI agent?**\n\nANS is an open-source Linux Foundation project building a digital passport for AI agents. Meet the people behind it at the first ANS Community Kickoff, free and online, today, January 13, 12–2 PM ET.\n\n**[Save my spot](https://hol.org/ans/kickoff?from=awesome-codex-plugins&at=claim)**\n\n<sub>Hosted by the ANS Technical Steering Committee and HOL. ANS and GoDaddy sponsor HOL.</sub>"
+    }
+  ]
 }
