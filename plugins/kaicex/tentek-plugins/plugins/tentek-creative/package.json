@@ -1,0 +1,8 @@
+{
+  "name": "tentek-creative",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": {
+    "tentek-image": "1.3.0"
+  }
+}

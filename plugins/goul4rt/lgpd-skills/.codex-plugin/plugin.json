@@ -1,6 +1,6 @@
 {
   "name": "lgpd-skills",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "LGPD Privacy Engineering Toolkit — auditoria de código assistida por IA, implementação e governança para LGPD (Lei 13.709/2018), normas da ANPD e ECA Digital (Lei 15.211/2025). 1 maestro + 18 sub-skills.",
   "author": {
     "name": "goul4rt",

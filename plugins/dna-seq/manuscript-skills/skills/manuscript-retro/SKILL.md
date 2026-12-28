@@ -49,10 +49,15 @@ uv run --script scripts/retro.py collect RUN --transcript SESSION.jsonl --log RU
     --out RUN/manuscript-retro/signals.json --md RUN/manuscript-retro/signals.md
 ```
 
-Each signal has an id (G1, G2 ...), a kind, where it was seen and its evidence. The kinds are listed in the
-script's help. `stage_time` is context, never a defect by itself. For a defect about time (rebuilds, repeated
+Each signal has an id that stays the same when the run is collected again (its kind and a short hash,
+`dismissed-3f2a1c`), a kind, where it was seen and its evidence; the examples below write G5 for short. The kinds are
+listed in the script's help. Add your own list of points with `--items POINTS.md` (one a line, or a YAML list): each
+becomes an `agent_point` signal, so a point that is no defect, or that you could not classify, has its place.
+`stage_time` (each stage, and each coordinator step such as revise or recheck) and `attempts_by_design` (numbered
+attempts with recorded work between them, counted once per stage) are context, never a defect by themselves. For a defect about time (rebuilds, repeated
 checks), `uv run --script ../manuscript-integrity-check/scripts/runs.py times RUN` gives each stage's span and the
-commands run through `exec` totalled by step, and an improve run's `recheck.json` (`introduced_by_stage`) which
+commands run through `exec` totalled by step, and each seat session's time from its `seat-run.json`, and an
+improve run's `recheck.json` (`introduced_by_stage`) which
 stage's edits brought in the problems its re-check found: quote them as evidence.
 
 ## 2. Write the defects
@@ -67,14 +72,18 @@ defects:
     kind: blocked            # blocked, failed, false-alarm, missed, manual-work, unclear-instruction,
                              # misleading-instruction, slow, other
     cost: blocks the run     # blocks the run, wrong result, time, confusion
-    owner: manuscript-integrity-check   # a skill, or a script: skills/manuscript-integrity-check/scripts/runs.py
+    owner: manuscript-integrity-check   # a skill, or any plugin file: skills/.../runs.py, hooks/progress/model.ts
     what: runs.py exec held the run's lock for the whole of a nine-minute online scan; three other commands gave up.
     evidence: [G18, G19, G30, {quote: "Run is busy", file: RUN/manuscript-integrity-check/run-log.md}]
     fix: Hold the lock only while the attempt is numbered and while its result is recorded.
 not_defects:
   - {signal: G5, why: "Crossref does not index these conference papers; the dismissal is right and the scan says so."}
+  - {signals: [G7, G8, G9], why: "Numbered attempts the skill asks for: a check run again after each round of edits."}
+not_classified:
+  - {signal: G12, reason: "The agent's note names no step or file to look at."}
 ```
 
+- **The issue never prints a signal's own text.** A cited signal shows only what raised it (its kind, where, and for a command its scripts), since a flag's reason, a command's output or a log line can hold the paper's sentences. To say more about one, give it a line of your own, `{signal: G7, say: "..."}`, or quote a file with `{quote, file}` (whitespace is folded when it is matched).
 - **One defect per cause**, not per signal: three refusals from one lock are one defect citing three signals.
 - **The owner is where the fix goes**: the script whose code is wrong, or the skill whose instructions misled the
   agent. A fault in the host (a tool the host refused, a network that hung) is `not_defects`, said so.
@@ -120,7 +129,7 @@ uv run --script scripts/retro.py issue RUN/manuscript-retro/retro.yaml --signals
     --out RUN/manuscript-retro/issue.md
 ```
 
-It groups the defects by owner, quotes each one's evidence, and carries no machine paths. Show it to the user before
+It groups the defects by owner, quotes each one's evidence, and carries no machine paths. It refuses any of your own words (the summary, a `what`, a `fix`, a `say`, a quote) that repeat eight words in a row of the manuscript the run read (`--run`, by default the folder above the signals'; `--paper` for another file): describe the passage instead. Show it to the user before
 anything is sent: it quotes their run, and sending it is theirs to decide (the plugin's issues are at its
 repository's GitHub page, named in `.claude-plugin/plugin.json`).
 

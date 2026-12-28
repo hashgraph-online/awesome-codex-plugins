@@ -1,7 +1,7 @@
 {
   "name": "kling-ai-global-plugin",
-  "version": "1.6.4",
-  "description": "Official Kling AI Global Plugin for Claude Code. Generate and edit images, create videos, generate and edit audio, manage voices and Elements, use motion control, and track tasks with Kling AI.",
+  "version": "1.6.7",
+  "description": "🔥 Kling 4.5 Preview (3–45s cinematic video, native audio, 480p-to-1080p draft upgrade & multi-image ref) — Create images (Kling Image 4.0), videos (Kling 4.5 Preview / 4.0 / 4.0 Flash), and audio (Audio 1.0), manage voices & Elements, and apply motion control in Claude.",
   "author": {
     "name": "KLING AI Pte Ltd",
     "url": "https://kling.ai/"

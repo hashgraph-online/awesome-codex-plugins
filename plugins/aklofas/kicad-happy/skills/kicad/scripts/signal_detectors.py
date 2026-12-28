@@ -11,27 +11,41 @@ from dataclasses import dataclass
 
 from kicad_core.parts import (
     _LOAD_TYPE_KEYWORDS,
-    LOAD_SWITCH_KEYWORDS,
+    is_load_switch_part,
+    is_power_mux_part,
     names_load_switch,
+    names_npn_bjt,
+    names_pchannel_fet,
+    names_sense_amp,
+    is_instrumentation_amp,
     lookup_regulator_vref as _lookup_regulator_vref,
+    fixed_vout_is_explicit,
+    fixed_vout_is_table_code,
+    is_r78_module,
     lookup_switching_freq,
     default_switching_freq,
     match_known_switching as _match_known_switching,
 )
-from kicad_core.classify import classify_jumper_default_state
-from kicad_core.values import format_frequency as _format_frequency, parse_value
+from kicad_core.classify import classify_jumper_default_state, gpio_port_pins, in_stock_oscillator_library, names_other_part
+from kicad_core.values import component_value, format_frequency as _format_frequency, parse_value
 from kicad_core.netnames import (
+    is_earth_name,
     is_power_net_name,
     is_usb_data_net_name,
     negative_split_rails,
     net_leaf,
+    shown_leaf,
     parse_voltage_from_net_name as _parse_voltage_from_net_name,
 )
 from kicad_core.netquery import build_bridge_facts, build_ref_pins, conductor_of, tie_conductors
+from schematic.reader import _expand_stacked
+from kicad_core.passives import crystal_load_legs
 from kicad_types import AnalysisContext
 from finding_schema import make_provenance, make_finding, Det
-from detector_helpers import index_two_pin_components, get_components_by_type, get_unique_ics
-from detector_helpers import group_members, group_part, group_reps, group_value, parallel_groups
+from detector_helpers import index_two_pin_components, get_components_by_type, get_unique_ics, is_tvs_diode, symbol_name
+from detector_helpers import group_members, group_part, group_reps, group_value, is_fitted, parallel_groups
+from detector_helpers import is_esd_array_ic, is_safety_rated_cap
+from detector_helpers import I2C_SCL_WORD, I2C_SDA_WORD, not_i2c_despite_name, rail_behind_bridged_jumper
 
 from lookup_helpers import get_facts, has_data, best, facts_trusted
 
@@ -44,6 +58,22 @@ from lookup_helpers import get_facts, has_data, best, facts_trusted
 # so having no DC path to a rail is the datasheet circuit, not a fault. Many
 # vendor symbols type them power_in. Same names detect_power_regulators uses.
 _BOOTSTRAP_PIN_TOKENS = frozenset({"BST", "BOOT", "BOOTSTRAP", "CBST"})
+# The same pins under the names that mean nothing else (BTST on TI chargers, VBST on TI
+# D-CAP converters, CBOOT on LM5xxx / LM6xxxx). Regulator detection keeps the shorter set:
+# with these names BQ chargers would be read as regulators.
+_BOOTSTRAP_CAP_PIN_TOKENS = _BOOTSTRAP_PIN_TOKENS | {"BTST", "VBST", "CBOOT"}
+# Bootstrap pin names that also name other pins (a 6522's CB1, a 6809's BS, a display's BS0, a
+# bridge driver's HB1 gate output): such a pin is a bootstrap only when a capacitor joins it to
+# another pin of its own part, the switch node (HB-HS, CB-SW, VB-VS, BOOST-SW). Each name as a
+# datasheet's pin-function table gives it:
+#   HB     UCC27211 (TI SLUSAT7H, Table 4-1 Pin Functions, p4): bootstrap capacitor HB to HS
+#   CB     LMR51430 (TI SLUSEF4A, Table 6-1 Pin Functions, p3): 100 nF from CB to SW
+#   BS     AP3503 (Diodes DS41526 Rev. 2-2, Pin Descriptions, p2): capacitor from BS to SW
+#   BOOST  MCP16331 (Microchip DS20005308D, Table 3-1, p11): capacitor from BOOST to SW
+#   VB     IR2110 (Infineon PD60147 rev.V, Lead Definitions, p4): floating supply, VS its return
+_BOOTSTRAP_CAP_ONLY_TOKENS = frozenset({"HB", "CB", "BS", "BOOST", "VB"})
+# Net names of a return that is not the board ground (POE_RTN, AD_RETURN)
+_RETURN_NET_TOKENS = frozenset({"RTN", "RET", "RETURN"})
 
 
 # Regulator output pin names (exact parts of a composite pin name).
@@ -84,30 +114,73 @@ def _classify_load(ctx: AnalysisContext, net_name, exclude_ref):
     return "other"
 
 
+# Quartz tuning forks start near 10 kHz; SAW resonators and clock oscillators reach hundreds of MHz.
+_CRYSTAL_MIN_HZ = 1e3
+_CRYSTAL_MAX_HZ = 1e9
+# A decimal that stands alone or leads the value, with no unit: "7.3728", "27.145 3OT", "32,768 Hz".
+_BARE_DECIMAL = re.compile(r'(\d{1,3})[.,](\d+)\s*(hz)?(?:\s|$)', re.IGNORECASE)
+
+
+def _crystal_range(freq_hz: float | None) -> float | None:
+    """*freq_hz* when it is a frequency a crystal, resonator or clock oscillator can have."""
+    if freq_hz is not None and _CRYSTAL_MIN_HZ <= freq_hz <= _CRYSTAL_MAX_HZ:
+        return freq_hz
+    return None
+
+
 def _parse_crystal_frequency(value_str: str) -> float | None:
     """Parse crystal frequency from value string or part number.
 
-    Tries parse_value() first, then regex for embedded MHz/kHz patterns
-    like "YIC-12M20P2" → 12e6, "ABM8-25.000MHZ" → 25e6.
+    Tries parse_value() first, then regex for embedded MHz/kHz/Hz patterns
+    like "YIC-12M20P2" → 12e6, "ABM8-25.000MHZ" → 25e6.  A reading outside
+    1 kHz-1 GHz is not a crystal frequency (a part number, a capacitance, a
+    count) and is dropped.  A decimal with no unit is in MHz ("7.3728"),
+    except 32.768, which is the 32.768 kHz watch crystal.
     """
-    result = parse_value(value_str)
-    if result is not None:
-        return result
     if not value_str:
         return None
-    # Explicit MHz/kHz in value. A comma between digits is a decimal mark ("9,84375 MHz")
+    result = _crystal_range(parse_value(value_str))
+    if result is not None:
+        return result
+    # Explicit MHz/kHz/Hz in value. A comma between digits is a decimal mark ("9,84375 MHz")
     # only in a number that stands alone with at most three integer digits; in
     # "HC49,16MHz" and "3225,16MHz" the digits before the comma are a package code.
-    for unit, scale in (('[Mm][Hh][Zz]', 1e6), ('[Kk][Hh][Zz]', 1e3)):
-        m = re.search(r'(?<![A-Za-z0-9.,])(\d{1,3},\d+)\.?\s*' + unit, value_str)
+    for unit, scale in (('[Mm][Hh][Zz]', 1e6), ('[Kk][Hh][Zz]', 1e3), ('[Hh][Zz]', 1.0)):
+        m = re.search(r'(?<![A-Za-z0-9.,])(\d{1,3},\d+)\.?[\s_]*' + unit, value_str)
         if not m:
-            m = re.search(r'(\d+\.?\d*)\s*' + unit, value_str)
+            m = re.search(r'(\d+\.?\d*)[\s_]*' + unit, value_str)
         if m:
-            return float(m.group(1).replace(",", ".")) * scale
+            result = _crystal_range(float(m.group(1).replace(",", ".")) * scale)
+            if result is not None:
+                return result
     # MPN patterns: "YIC-12M20P2" → 12MHz, "-25M000" → 25MHz
     m = re.search(r'[-_](\d+)[Mm]\d', value_str)
     if m:
-        return float(m.group(1)) * 1e6
+        return _crystal_range(float(m.group(1)) * 1e6)
+    # a `_` field that carries a unit wins over a bare number (a package code):
+    # "3225_16M", "2520_26M_10pF"; else the first field: "32768_1206_12.5pF"
+    fields = value_str.split("_")
+    for field in fields:
+        if re.search(r'[A-Za-z]', field):
+            result = _crystal_range(parse_value(field))
+            if result is not None:
+                return result
+    # package sizes are four digits (3225, 2016), so a bare first field must have five
+    if re.match(r'\d{5}', fields[0]):
+        result = _crystal_range(parse_value(fields[0]))
+        if result is not None:
+            return result
+    s = value_str.strip()
+    m = _BARE_DECIMAL.match(s)
+    if m:
+        if (m.group(1), m.group(2)) == ("32", "768"):
+            return 32768.0
+        if not m.group(3):
+            return _crystal_range(float(f"{m.group(1)}.{m.group(2)}") * 1e6)
+    # "8m": a lone lower-case m is mega here, a crystal has no millihertz
+    m = re.fullmatch(r'(\d+\.?\d*)\s*m', s)
+    if m:
+        return _crystal_range(float(m.group(1)) * 1e6)
     return None
 
 
@@ -211,8 +284,9 @@ def detect_voltage_dividers(ctx: AnalysisContext) -> dict:
 
     # ---- Voltage Dividers ----
     # Two resistors in series between different nets, with a mid-point net; parallel
-    # resistors on one arm count as one equivalent resistor
-    resistors = group_reps(ctx, get_components_by_type(ctx, "resistor", with_parsed_values=True))
+    # resistors on one arm count as one equivalent resistor. Unfitted parts form no divider.
+    resistors = group_reps(ctx, [c for c in get_components_by_type(ctx, "resistor", with_parsed_values=True)
+                                 if is_fitted(c)])
     resistor_nets, net_to_resistors = index_two_pin_components(ctx, resistors)
 
     # Check pairs of resistors that share a net (potential dividers)
@@ -324,7 +398,10 @@ def detect_voltage_dividers(ctx: AnalysisContext) -> dict:
                     # corpus gate tracks. Coordinate with the harness before
                     # changing it.
                     arm_refs = group_members(ctx, r_top_ref) + group_members(ctx, r_bot_ref)
-                    # The arms and any DNP part beside them are not mid-point connections
+                    # Not a divider, but its resistors stay claimed (see drop_series_input_pairs)
+                    series_input = (not ctx.is_power_net(top_net)
+                                    and _divider_fed_at_mid(ctx, top_net, mid_net, arm_refs))
+                    # The arms and any unfitted part beside them are not mid-point connections
                     groups = parallel_groups(ctx, "resistor")
                     arm_nets = {groups[r]["nets"] for r in (r_top_ref, r_bot_ref) if r in groups}
                     if mid_net in ctx.nets:
@@ -337,6 +414,10 @@ def detect_voltage_dividers(ctx: AnalysisContext) -> dict:
                             # If connected to an IC FB pin, this is likely a feedback network
                             for mp in mid_pins:
                                 if "FB" in mp.get("pin_name", "").upper():
+                                    if series_input:
+                                        # Not a feedback network, but the RC pairing claims it as one
+                                        divider["_series_input_fb"] = True
+                                        break
                                     divider["is_feedback"] = True
                                     divider["detector"] = "detect_voltage_dividers"
                                     divider["rule_id"] = "VD-DET"
@@ -371,15 +452,65 @@ def detect_voltage_dividers(ctx: AnalysisContext) -> dict:
                     divider["recommendation"] = ""
                     divider["report_context"] = {"section": "Voltage Dividers", "impact": "", "standard_ref": ""}
                     divider["provenance"] = make_provenance("vd_two_resistor", "deterministic", [r_top_ref, r_bot_ref])
+                    if series_input:
+                        divider["_series_input"] = True
 
                     voltage_dividers.append(divider)
 
     return {"voltage_dividers": voltage_dividers, "feedback_networks": feedback_networks}
 
 
+# An input-typed pin with one of these names may still source its net (a library that types
+# an output, a supply or a contact as an input): OUT, MICBIAS, VREF, a jack's TIP, VCC, V+, VO.
+_SOURCE_LIKE_PIN = re.compile(r"OUT|BIAS|REF|TIP|RING|SLEEVE|^SW|^VO\d*$|^[AD]?V(?:CC|DD|IN|BAT|BUS|S|\+)")
+
+
+def _net_has_source(ctx: AnalysisContext, net: str, own_refs) -> bool:
+    """True when something on *net* besides *own_refs* could set its voltage. IC input pins
+    only read the net, and a capacitor or diode whose other end is ground only filters or
+    clamps it. A hierarchical label may bring a source from the parent sheet."""
+    info = ctx.nets.get(net, {})
+    if any(lbl.get("type") == "hierarchical_label" for lbl in info.get("labels") or []):
+        return True
+    for p in info.get("pins", []):
+        ref = p["component"]
+        if ref in own_refs or ref.startswith("#"):
+            continue
+        ctype = (ctx.comp_lookup.get(ref) or {}).get("type")
+        if ctype == "ic":
+            if (str(p.get("pin_type") or "").split("+")[0] != "input"
+                    or _SOURCE_LIKE_PIN.search((p.get("pin_name") or "").upper())):
+                return True
+        elif ctype in ("capacitor", "diode"):
+            n1, n2 = ctx.get_two_pin_nets(ref)
+            other = n2 if n1 == net else n1
+            if not other or not ctx.is_ground(other):
+                return True
+        else:
+            return True
+    return False
+
+
+def _divider_fed_at_mid(ctx: AnalysisContext, top_net: str, mid_net: str, arm_refs) -> bool:
+    """The "top" net only reads (an IC input, with nothing that could source it) while the
+    mid-point has a source of its own: no current flows in the top resistor, so it is a series
+    resistor into the input and the bottom one a load on the source, not a divider."""
+    reads = any((ctx.comp_lookup.get(p["component"]) or {}).get("type") == "ic"
+                for p in ctx.nets.get(top_net, {}).get("pins", []))
+    return (reads and not _net_has_source(ctx, top_net, arm_refs)
+            and _net_has_source(ctx, mid_net, arm_refs))
+
+
 def _divider_is_degenerate(ctx: AnalysisContext, top_net: str, bot_net: str) -> bool:
     """Both ends on one net, or both on ground: no voltage across the divider."""
     return top_net == bot_net or (ctx.is_ground(top_net) and ctx.is_ground(bot_net))
+
+
+def drop_series_input_pairs(voltage_dividers: list[dict]) -> list[dict]:
+    """Remove the pairs detect_voltage_dividers marked as a series resistor into an input.
+    Call it after detect_rc_filters: until then the pairs keep their resistors out of the
+    RC pairing, as a reported divider's would be."""
+    return [vd for vd in voltage_dividers if not vd.get("_series_input")]
 
 
 def _chain_link(ctx: AnalysisContext, ref: str, ohms: float) -> dict:
@@ -397,8 +528,9 @@ def _merge_series_dividers(voltage_dividers: list[dict], ctx: AnalysisContext) -
     to exactly 2 resistors and no IC/active pins), extend the chain through
     it, combining series resistances.
     """
-    # Build resistor-net index (one entry per parallel group)
-    all_resistors = group_reps(ctx, get_components_by_type(ctx, "resistor", with_parsed_values=True))
+    # Build resistor-net index (one entry per parallel group, fitted parts only)
+    all_resistors = group_reps(ctx, [c for c in get_components_by_type(ctx, "resistor", with_parsed_values=True)
+                                     if is_fitted(c)])
     resistor_nets, net_to_resistors = index_two_pin_components(ctx, all_resistors)
 
     # An IC placed without its pins (an unresolved legacy symbol) may sit on any net.
@@ -416,7 +548,7 @@ def _merge_series_dividers(voltage_dividers: list[dict], ctx: AnalysisContext) -
 
     def _is_passthrough(net_name):
         """A pass-through node connects exactly 2 resistors (a parallel group counts once)
-        and no active components. A node named like a rail (12V_FBM) passes only when local
+        and no active components. A node named like a rail (12V_PRE) passes only when local
         labels alone name it."""
         if ctx.is_ground(net_name):
             return False
@@ -549,9 +681,9 @@ def detect_rc_filters(ctx: AnalysisContext, voltage_dividers: list[dict],
     results_rc: list[dict] = []
 
     # A potentiometer on three distinct nets is not a two-terminal filter resistor; one
-    # wired as a rheostat (two of its pins on one net) is.
-    resistors = [r for r in group_reps(ctx, get_components_by_type(ctx, "resistor", with_parsed_values=True))
-                 if not _is_three_net_pot(ctx, r["reference"])]
+    # wired as a rheostat (two of its pins on one net) is. Unfitted parts form no filter.
+    fitted_resistors = [c for c in get_components_by_type(ctx, "resistor", with_parsed_values=True) if is_fitted(c)]
+    resistors = [r for r in group_reps(ctx, fitted_resistors) if not _is_three_net_pot(ctx, r["reference"])]
     resistor_nets, _ = index_two_pin_components(ctx, resistors)
     for r in resistors:
         rheostat_nets = _part_nets(ctx, r["reference"])
@@ -575,7 +707,7 @@ def detect_rc_filters(ctx: AnalysisContext, voltage_dividers: list[dict],
     junction_nets: dict[str, set[str]] = {}  # junction load resistor -> its junction nets
     for vd in voltage_dividers:
         load = (bottom_uses[(vd["mid_net"], vd["r_bottom"]["ref"])] > 1
-                and not vd.get("is_feedback")
+                and not vd.get("is_feedback") and not vd.get("_series_input_fb")
                 and "chain_resistors" not in vd["r_top"]
                 and _feeds_inputs_only(ctx, vd["top_net"], vd["r_top"]["ref"]))
         for arm in ("r_top", "r_bottom"):
@@ -612,7 +744,8 @@ def detect_rc_filters(ctx: AnalysisContext, voltage_dividers: list[dict],
         elif isinstance(fb, str) and fb:
             crystal_refs.add(fb)
 
-    capacitors = group_reps(ctx, get_components_by_type(ctx, "capacitor", with_parsed_values=True))
+    capacitors = group_reps(ctx, [c for c in get_components_by_type(ctx, "capacitor", with_parsed_values=True)
+                                  if is_fitted(c)])
     cap_nets, net_to_caps = index_two_pin_components(ctx, capacitors)
 
     def _in(refs: set[str], ref: str) -> bool:
@@ -787,10 +920,19 @@ def detect_rc_filters(ctx: AnalysisContext, voltage_dividers: list[dict],
     return merged_rc
 
 
+def _is_ac_ground(ctx: AnalysisContext, net: str) -> bool:
+    """Ground, a supply rail, earth / chassis, or a net named as a return (POE_RTN)."""
+    if ctx.is_ground(net) or ctx.is_power_net(net) or is_earth_name(net):
+        return True
+    return bool(_RETURN_NET_TOKENS & set(re.split(r"[^A-Z0-9]+", shown_leaf(net).upper())))
+
+
 def detect_lc_filters(ctx: AnalysisContext) -> list[dict]:
-    """Detect LC filters."""
-    capacitors = group_reps(ctx, get_components_by_type(ctx, "capacitor", with_parsed_values=True))
-    inductors = group_reps(ctx, get_components_by_type(ctx, ("inductor", "ferrite_bead"), with_parsed_values=True))
+    """Detect LC filters. Unfitted parts form no filter."""
+    capacitors = group_reps(ctx, [c for c in get_components_by_type(ctx, "capacitor", with_parsed_values=True)
+                                  if is_fitted(c)])
+    inductors = group_reps(ctx, [c for c in get_components_by_type(ctx, ("inductor", "ferrite_bead"),
+                                                                   with_parsed_values=True) if is_fitted(c)])
 
     # Collect LC pairs grouped by (inductor, shared_net). Multiple caps on
     # the same inductor output node are parallel decoupling, not separate
@@ -842,18 +984,18 @@ def detect_lc_filters(ctx: AnalysisContext) -> list[dict]:
                 else:
                     continue
 
-            # Skip bootstrap capacitors: cap between BST/BOOT pin and SW/LX node.
-            # These are gate-drive charge pumps, not signal filters.
+            # The filter's capacitor is its shunt element: the far end returns to ground, to a
+            # supply rail or to another return (all AC grounds). A capacitor that leaves the
+            # node for another signal (a DC block, a coupling or feed-forward capacitor, a
+            # bootstrap or flying capacitor) is a series element, and its resonance with the
+            # inductor is not a filter corner.
             cap_other_net = (c_nets - {shared_net_lc}).pop()
-            is_bootstrap = False
-            if cap_other_net and cap_other_net in ctx.nets:
-                for p in ctx.nets[cap_other_net]["pins"]:
-                    pn = p.get("pin_name", "").upper().rstrip("0123456789").rstrip("_")
-                    pn_parts = {pp.strip() for pp in pn.split("/")}
-                    if pn_parts & _BOOTSTRAP_PIN_TOKENS:
-                        is_bootstrap = True
-                        break
-            if is_bootstrap:
+            if not _is_ac_ground(ctx, cap_other_net):
+                continue
+            # Skip a bootstrap capacitor whose bootstrap net is named like a rail (VBST): it joins
+            # a part's bootstrap pin to that part's own switch node, the inductor's node. A
+            # boot-mode pin strapped to ground or to a rail (an MCU's BOOT0) is not one.
+            if _is_bootstrap_node(ctx, cap_other_net, shared_net_lc):
                 continue
 
             l_val = group_value(ctx, ind["reference"])
@@ -968,17 +1110,21 @@ def detect_lc_filters(ctx: AnalysisContext) -> list[dict]:
 
 def _load_legs(load_caps: list[dict]) -> list[float]:
     """Load capacitance per oscillator leg (net), legs in first-seen order."""
-    legs: dict[str, float] = {}
-    seen: set[str] = set()
-    for lc in load_caps:
-        if lc["ref"] not in seen:
-            seen.add(lc["ref"])
-            legs[lc["net"]] = legs.get(lc["net"], 0.0) + lc["farads"]
-    return list(legs.values())
+    return [leg["farads"] for leg in crystal_load_legs(load_caps)]
 
 
-def _dnp_cap_beside_fitted(ctx: AnalysisContext, ref: str) -> bool:
-    return parallel_groups(ctx, "capacitor").get(ref, {}).get("excluded", False)
+def _not_a_load_cap(ctx: AnalysisContext, ref: str) -> bool:
+    """An unfitted capacitor loads no crystal leg."""
+    return not is_fitted(ctx.comp_lookup.get(ref) or {})
+
+
+# Active-oscillator words, read in the value and the whole lib_id (the stock "Oscillator" library).
+_OSC_WORDS = ("oscillator", "tcxo", "vcxo", "mems_osc", "abracon")
+# Oscillator part-number stems, read at a word start in the value and the symbol name only: a
+# library nickname (gsg-symbols, Luckfox) or an order suffix (AP1509-50SG-13) names no oscillator.
+# SiTime SiT2xxx / SiT8xxx, Microchip DSC1xxx / DSC6xxx, Epson SG-2xx..SG-9xxx (SG-8018, SG-210STF),
+# Abracon ASFL / ASCO / ASDM, Fox FOXnnn, ECS-.
+_OSC_PART = re.compile(r"(?<![a-z0-9])(?:sit[28]|dsc[16]|sg-[2-9]|asfl|asco|asdm|fox\d|ecs-)")
 
 
 def detect_crystal_circuits(ctx: AnalysisContext) -> list[dict]:
@@ -1020,7 +1166,7 @@ def detect_crystal_circuits(ctx: AnalysisContext) -> list[dict]:
             for p in ctx.nets[net_name]["pins"]:
                 if (p["component"] != xtal["reference"]
                         and ctx.comp_lookup.get(p["component"], {}).get("type") == "capacitor"
-                        and not _dnp_cap_beside_fitted(ctx, p["component"])):
+                        and not _not_a_load_cap(ctx, p["component"])):
                     cap_ref = p["component"]
                     cap_val = ctx.parsed_values.get(cap_ref)
                     if cap_val:
@@ -1130,16 +1276,22 @@ def detect_crystal_circuits(ctx: AnalysisContext) -> list[dict]:
         crystal_circuits.append(xtal_entry)
 
     # Detect active oscillators (TCXO, VCXO, MEMS, etc.)
-    _osc_keywords = ("oscillator", "tcxo", "vcxo", "mems_osc", "sit2", "sit8",
-                     "dsc6", "dsc1", "sg-", "asfl", "asco", "asdm", "fox",
-                     "ecs-", "abracon")
     for comp in ctx.components:
         if comp["type"] == "oscillator":
             pass  # always include
         elif comp["type"] in ("crystal", "ic"):
             val_lower = comp.get("value", "").lower()
             lib_lower = comp.get("lib_id", "").lower()
-            if not any(kw in val_lower or kw in lib_lower for kw in _osc_keywords):
+            if not (any(kw in val_lower or kw in lib_lower for kw in _OSC_WORDS)
+                    or _OSC_PART.search(val_lower)
+                    or _OSC_PART.search(symbol_name(comp.get("lib_id", "")).lower())):
+                continue
+            # an oscillator word in a library named after an oscillator sheet (Altium "Local
+            # Oscillator_0_MCP9801_0") is not the part when its description names another part
+            # and its own Value names no oscillator
+            if (comp["type"] == "ic" and not in_stock_oscillator_library(comp.get("lib_id", ""))
+                    and names_other_part(comp.get("description"))
+                    and not (any(kw in val_lower for kw in _OSC_WORDS) or _OSC_PART.search(val_lower))):
                 continue
             # Exclude RF/analog ICs that happen to match oscillator keywords
             _osc_exclude = ("switch", "mux", "balun", "filter", "amplifier", "lna",
@@ -1231,7 +1383,7 @@ def detect_crystal_circuits(ctx: AnalysisContext) -> list[dict]:
                 if not comp or comp["type"] != "capacitor":
                     continue
                 cap_ref = p["component"]
-                if cap_ref in detected_refs or _dnp_cap_beside_fitted(ctx, cap_ref):
+                if cap_ref in detected_refs or _not_a_load_cap(ctx, cap_ref):
                     continue
                 cap_val = ctx.parsed_values.get(cap_ref)
                 if cap_val and 5e-12 <= cap_val <= 50e-12:
@@ -1302,6 +1454,11 @@ def detect_crystal_circuits(ctx: AnalysisContext) -> list[dict]:
     return crystal_circuits
 
 
+def _is_decoupling_cap(comp: dict) -> bool:
+    """A capacitor that is fitted on the board and is not a safety (Y-class) part."""
+    return comp["type"] == "capacitor" and is_fitted(comp) and not is_safety_rated_cap(comp)
+
+
 def detect_decoupling(ctx: AnalysisContext) -> list[dict]:
     """Detect decoupling capacitors per power rail."""
     # EQ-069: f_SRF = 1/(2π√(ESL×C)) (decoupling SRF)
@@ -1321,7 +1478,7 @@ def detect_decoupling(ctx: AnalysisContext) -> list[dict]:
         rail_caps = []
         for p in rail_info["pins"]:
             comp = ctx.comp_lookup.get(p["component"])
-            if comp and comp["type"] == "capacitor":
+            if comp and _is_decoupling_cap(comp):
                 cap_val = ctx.parsed_values.get(p["component"])
                 if cap_val:
                     # Check if other pin goes to ground
@@ -1366,8 +1523,21 @@ def detect_decoupling(ctx: AnalysisContext) -> list[dict]:
 _SENSE_AMP_INPUT_PINS = frozenset({"IN+", "IN-", "VIN+", "VIN-", "RS+", "RS-"})
 
 
+def _is_sense_amp(comp: dict) -> bool:
+    return names_sense_amp(comp.get("mpn", ""), comp.get("value", ""), symbol_name(comp.get("lib_id", "")))
+
+
+def _is_instrumentation_amp(comp: dict) -> bool:
+    lib_id = comp.get("lib_id") or ""
+    return is_instrumentation_amp(
+        comp.get("mpn", ""), comp.get("value", ""), symbol_name(lib_id),
+        library=lib_id.split(":", 1)[0] if ":" in lib_id else "",
+        description=comp.get("description", ""),
+        pin_names=[p.get("name", "") for p in comp.get("pins", [])])
+
+
 def _sense_ics_across(ctx: AnalysisContext, net_a: str, net_b: str,
-                      keywords: frozenset, exclude: frozenset) -> set[str]:
+                      exclude: frozenset) -> set[str]:
     """Known sense-amplifier ICs with a pin on both nets."""
     def ics_on(net):
         return {p["component"] for p in ctx.nets.get(net, {}).get("pins", [])}
@@ -1377,7 +1547,7 @@ def _sense_ics_across(ctx: AnalysisContext, net_a: str, net_b: str,
         if not comp or comp["type"] != "ic":
             continue
         val = (comp.get("value", "") + " " + comp.get("lib_id", "")).lower()
-        if any(kw in val for kw in keywords) and not any(kw in val for kw in exclude):
+        if _is_sense_amp(comp) and not any(kw in val for kw in exclude):
             found.add(ref)
     return found
 
@@ -1405,9 +1575,10 @@ def _opposite_input_reaches(ctx: AnalysisContext, ref: str, pin_key: str,
 def detect_current_sense(ctx: AnalysisContext) -> list[dict]:
     """Detect current sense circuits."""
     current_sense: list[dict] = []
-    # Parallel shunts are one equivalent shunt
+    # Parallel shunts are one equivalent shunt; an unfitted shunt senses nothing
     shunt_candidates = [
-        c for c in group_reps(ctx, get_components_by_type(ctx, "resistor", with_parsed_values=True))
+        c for c in group_reps(ctx, [r for r in get_components_by_type(ctx, "resistor", with_parsed_values=True)
+                                    if is_fitted(r)])
         if 0 < group_value(ctx, c["reference"]) <= 0.5
     ]
 
@@ -1415,14 +1586,6 @@ def detect_current_sense(ctx: AnalysisContext) -> list[dict]:
         "CS", "CSP", "CSN", "ISNS", "ISENSE", "IMON", "IOUT",
         "SEN", "SENSE", "VSENSE", "VSEN", "VS", "INP", "INN",
         "IS", "IAVG", "ISET",
-    })
-    _SENSE_IC_KEYWORDS = frozenset({
-        "ina", "acs7", "ad8210", "ad8217", "ad8218", "max9938",
-        "max4080", "max4081", "max471", "ltc6101", "ltc6102",
-        "ltc6103", "ltc4151", "ina226", "ina233", "ina180",
-        "ina181", "ina190", "ina199", "ina200", "ina210",
-        "ina240", "ina250", "ina260", "ina300", "ina381",
-        "pam2401", "zxct", "acs71", "acs72", "asc",
     })
     # IC families that are never current sense amplifiers
     _SENSE_IC_EXCLUDE = frozenset({
@@ -1463,7 +1626,7 @@ def detect_current_sense(ctx: AnalysisContext) -> list[dict]:
             # sense amplifier has pins on both of them.
             if ctx.is_ground(s_n1) or ctx.is_ground(s_n2):
                 continue
-            rail_sense_ics = _sense_ics_across(ctx, s_n1, s_n2, _SENSE_IC_KEYWORDS, _SENSE_IC_EXCLUDE)
+            rail_sense_ics = _sense_ics_across(ctx, s_n1, s_n2, _SENSE_IC_EXCLUDE)
             if not rail_sense_ics:
                 continue
 
@@ -1520,7 +1683,7 @@ def detect_current_sense(ctx: AnalysisContext) -> list[dict]:
                 # Skip excluded IC families
                 if any(kw in val_lower for kw in _SENSE_IC_EXCLUDE):
                     continue
-                if any(kw in val_lower for kw in _SENSE_IC_KEYWORDS):
+                if _is_sense_amp(ic_comp):
                     sense_ics_set.add(cref)
                     continue
                 # Check if the IC's pin on this net has a sense-related name
@@ -1566,7 +1729,7 @@ def detect_current_sense(ctx: AnalysisContext) -> list[dict]:
                 sense_ics = comps_on_n1 & comps_on_n2
         for ic_ref in sorted(sense_ics):
             ic_comp = ctx.comp_lookup.get(ic_ref)
-            if not ic_comp:
+            if not ic_comp or not is_fitted(ic_comp):
                 continue
             # Only consider ICs (sense amplifiers, MCUs with ADC)
             if ic_comp["type"] not in ("ic",):
@@ -1625,7 +1788,7 @@ def detect_current_sense(ctx: AnalysisContext) -> list[dict]:
                 continue
             for p in ctx.nets[net_name]["pins"]:
                 ic_comp = ctx.comp_lookup.get(p["component"])
-                if not ic_comp or ic_comp["type"] != "ic":
+                if not ic_comp or ic_comp["type"] != "ic" or not is_fitted(ic_comp):
                     continue
                 # Skip excluded IC families
                 _val_lower2 = (ic_comp.get("value", "") + " " + ic_comp.get("lib_id", "")).lower()
@@ -1634,7 +1797,7 @@ def detect_current_sense(ctx: AnalysisContext) -> list[dict]:
                 pn = _sense_pin_key(p.get("pin_name", ""))
                 if pn in _integrated_csa_pins or (
                         pn in _SENSE_AMP_INPUT_PINS
-                        and any(kw in _val_lower2 for kw in _SENSE_IC_KEYWORDS)
+                        and _is_sense_amp(ic_comp)
                         and _opposite_input_reaches(
                             ctx, p["component"], pn, s_n2 if net_name == s_n1 else s_n1,
                             group_members(ctx, shunt["reference"]))):
@@ -1717,6 +1880,13 @@ class _RegulatorCandidate:
     lib_val_lower: str
     has_reg_keyword: bool
     fb_candidates: tuple = ()  # every FB/ADJ pin as (name, net), in natural name order
+    pass_controller: bool = False  # drives an external pass transistor from its BASE pin
+    bootstrap_pin: bool = False  # boot_pin, or any pin _is_bootstrap_pin reads as a bootstrap
+
+
+# A dash between a negative-supply word and a voltage is a sign there (V-5V, VEE-12V, V-3V3, VEE-12),
+# not a word separator; a channel number (V-1, VSS-1, AVSS-0) is no voltage.
+_NEG_SUPPLY_DASH = re.compile(r'(?:^|[_\s])(?:V|VEE|AVEE|VSS|AVSS|VNEG)-(?:\d+(?:[.,]\d+)?V|\d{2,}(?![\d.]))')
 
 
 def detect_power_regulators(ctx: AnalysisContext, voltage_dividers: list[dict]) -> list[dict]:
@@ -1733,16 +1903,86 @@ def detect_power_regulators(ctx: AnalysisContext, voltage_dividers: list[dict]) 
             continue
         power_regulators.append(_build_regulator_record(ctx, cand, voltage_dividers))
 
-    _cross_reference_feedback_dividers(power_regulators, voltage_dividers)
+    _cross_reference_feedback_dividers(ctx, power_regulators, voltage_dividers)
     _attach_regulator_capacitors(ctx, power_regulators)
     _estimate_regulator_dissipation(ctx, power_regulators)
 
     return power_regulators
 
 
+# Part-number prefixes of non-regulators with regulator-like pins: TI DACs (DAC53401, DAC8551;
+# OUT + FB), EPC ePower stages (EPC23101-EPC23104) and MOSFET gate drivers (NCP81155, ADP3110A,
+# LTC7061; SW + BST + an inductor)
+_NON_REGULATOR_PREFIX = re.compile(r"(dac\d|epc23\d|ncp8115\d|adp311\d|ltc706\d)")
+
 # A GPIO on a port other than H (PA0, PB12). On a part with such pins, PH0/PH1 are port H GPIOs,
 # not switch pins. H is left out because a multi-phase regulator's PH1/PH2 would match it.
 _GPIO_PORT_PIN = re.compile(r"^P[A-GI-K]\d{1,2}$")
+
+
+_SWITCH_OUT_GND_PINS = frozenset({"GND", "PGND", "AGND", "VSS"})
+_SWITCH_OUT_VIN_PINS = frozenset({"VIN", "VI", "IN", "PVIN", "AVIN", "INPUT"})
+
+
+def _drives_smps_inductor(ctx: AnalysisContext, ref: str, net: str | None) -> bool:
+    """An MCU's internal-SMPS switch pin in use: its net carries an inductor, is not a supply
+    rail and holds no other pin of the part (with the SMPS bypassed, VLXSMPS is tied to VDD)."""
+    if (not net or ctx.is_ground(net) or _parse_voltage_from_net_name(net) is not None
+            or ctx.is_power_net(net, by_pins=False)):
+        return False
+    if any(p["component"] == ref and not (p.get("pin_name") or "").upper().startswith("VLX")
+           for p in ctx.nets.get(net, {}).get("pins", [])):
+        return False
+    return bool(ctx.nq and ctx.nq.inductors_on_net(net, exclude_ref=ref))
+
+
+def _pin_leaf(pin: dict) -> str:
+    return (pin.get("pin_name") or "").upper().rstrip("0123456789").rstrip("_")
+
+
+def _own_ground_nets(ctx: AnalysisContext, ref: str) -> set[str]:
+    """Nets on *ref*'s GND pins, except a net that is not ground and is named for a voltage
+    (+5V, or an inverting converter's -5V output)."""
+    return {pin_net for pin_net, _ in ctx.ref_pins.get(ref, {}).values()
+            if (ctx.is_ground(pin_net) or _parse_voltage_from_net_name(pin_net) is None)
+            and any(p["component"] == ref and _pin_leaf(p) in _SWITCH_OUT_GND_PINS
+                    for p in ctx.nets.get(pin_net, {}).get("pins", []))}
+
+
+def _is_switch_output(ctx: AnalysisContext, ref: str, net: str | None) -> bool:
+    """*net* carries an inductor and a diode besides *ref*, no capacitor to ground, and is not a
+    named power rail or one of *ref*'s own input or ground nets. A capacitor to the net of
+    *ref*'s GND pin counts as one to ground, unless that net is a voltage-named non-ground one."""
+    if (not net or net not in ctx.nets or ctx.is_ground(net)
+            or (ctx.is_power_net(net) and not net.startswith("__unnamed_"))):
+        return False
+    if any(p["component"] == ref and _pin_leaf(p) in (_SWITCH_OUT_GND_PINS | _SWITCH_OUT_VIN_PINS)
+           for p in ctx.nets[net]["pins"]):
+        return False
+    own_ground = _own_ground_nets(ctx, ref)
+    kinds = set()
+    for p in ctx.nets[net]["pins"]:
+        other = p["component"]
+        if other == ref:
+            continue
+        kind = (ctx.comp_lookup.get(other) or {}).get("type")
+        if kind == "capacitor" and any(
+                n != net and (ctx.is_ground(n) or n in own_ground)
+                for n, _ in ctx.ref_pins.get(other, {}).values()):
+            return False
+        kinds.add(kind)
+    return "inductor" in kinds and "diode" in kinds
+
+
+def _drives_external_pass(ctx: AnalysisContext, ref: str) -> bool:
+    """*ref*'s BASE pin drives another part: an LDO controller's external pass transistor (HX711),
+    which carries the regulator's drop instead of the IC."""
+    for pin_num, (net, _) in ctx.ref_pins.get(ref, {}).items():
+        pins = ctx.nets[net]["pins"] if net in ctx.nets else []
+        if any(p["component"] == ref and p["pin_number"] == pin_num
+               and p.get("pin_name", "").upper() == "BASE" for p in pins):
+            return any(p["component"] != ref for p in pins)
+    return False
 
 
 def _screen_regulator_candidate(ctx: AnalysisContext, ic: dict) -> _RegulatorCandidate | dict | None:
@@ -1753,11 +1993,16 @@ def _screen_regulator_candidate(ctx: AnalysisContext, ic: dict) -> _RegulatorCan
     # Allow keyword-matched PMICs through even without pins (legacy format)
     _no_pins = not ic.get("pins")
 
-    # Skip known non-regulator IC families
+    # Skip known non-regulator IC families. A part stem or board name is read from the value and
+    # symbol name (a project library is often named after its board or main part); a category
+    # word from the whole lib_id (KiCad's Memory_EEPROM, Interface_UART libraries).
     _lib_val_check = (ic.get("lib_id", "") + " " + ic.get("value", "")).lower()
-    _non_reg_exclude = ("eeprom", "flash", "spi_flash", "rtc", "uart",
-                        "usb_uart", "buffer", "logic_", "encoder",
-                        "w25q", "at24c", "24c0", "pcf85", "ht42b", "ch340",
+    _part_text = (ic.get("value", "") + " " + symbol_name(ic.get("lib_id", ""))).lower()
+    _non_reg_categories = ("eeprom", "flash", "spi_flash", "rtc", "uart",
+                           "usb_uart", "buffer", "logic_", "encoder")
+    if any(k in _lib_val_check for k in _non_reg_categories):
+        return None
+    _non_reg_exclude = ("w25q", "at24c", "24c0", "pcf85", "ht42b", "ch340",
                         "cp210", "ft232", "74lvc", "74hc",
                         # WiFi/BT modules with filter inductors
                         "ap6212", "ap6236", "ap6256", "esp32", "esp8266",
@@ -1765,7 +2010,10 @@ def _screen_regulator_candidate(ctx: AnalysisContext, ic: dict) -> _RegulatorCan
                         # Dev board modules (not regulators)
                         "nucleo", "arduino", "raspberry", "teensy",
                         "feather", "pico")
-    if any(k in _lib_val_check for k in _non_reg_exclude):
+    if any(k in _part_text for k in _non_reg_exclude):
+        return None
+    if any(_NON_REGULATOR_PREFIX.match(t.strip().lower())
+           for t in (ic.get("value", ""), symbol_name(ic.get("lib_id", "")))):
         return None
 
     ic_pins = {}  # pin_name -> (net_name, pin_number)
@@ -1788,6 +2036,7 @@ def _screen_regulator_candidate(ctx: AnalysisContext, ic: dict) -> _RegulatorCan
     fb_candidates = []
 
     has_gpio_ports = any(_GPIO_PORT_PIN.match(n) for n in ic_pins)
+    is_mcu = bool(gpio_port_pins(ic_pins))
     for pname, (net, pnum) in ic_pins.items():
         # Use startswith for pins that may have numeric suffixes (FB1, SW2, etc.)
         pn_base = pname.rstrip("0123456789").rstrip("_")  # Strip trailing digits and underscores (FB_1→FB)
@@ -1800,23 +2049,50 @@ def _screen_regulator_candidate(ctx: AnalysisContext, ic: dict) -> _RegulatorCan
             # Composite names like "FB/VOUT" also set vout_pin
             if not vout_pin and pn_parts & _VOUT_PIN_NAMES:
                 vout_pin = (pname, net)
-        elif pn_parts & {"SW", "PH", "LX"}:
+        elif pn_parts & {"SW", "PH", "LX"} or (pn_base in ("VLX", "VLXSMPS")
+                                               and _drives_smps_inductor(ctx, ref, net)):
             if not sw_pin:
                 sw_pin = (pname, net)
         elif pname in ("EN", "ENABLE", "ON", "~{SHDN}", "SHDN", "~{EN}") or \
              (pn_base == "EN" and len(pname) <= 4):
             en_pin = (pname, net)
-        elif pn_parts & {"VIN", "VI", "IN", "PVIN", "AVIN", "INPUT"}:
+        elif pn_parts & {"VIN", "VI", "IN", "PVIN", "AVIN", "INPUT"} or pname == "VDDSMPS":
             vin_pin = (pname, net)
         elif pn_parts & _VOUT_PIN_NAMES:
             vout_pin = (pname, net)
-        elif pn_parts & _BOOTSTRAP_PIN_TOKENS:
+        elif pn_parts & _BOOTSTRAP_PIN_TOKENS and not is_mcu:
+            # On a microcontroller a BOOTn pin selects the boot mode or bootstraps a gate
+            # driver (STSPIN32); it is not the regulator's bootstrap
             boot_pin = (pname, net)
 
     # Order several FB pins by name (ADJ1 before ADJ2), not by net enumeration order
     fb_candidates.sort(key=lambda c: [int(t) if t.isdigit() else t for t in re.split(r"(\d+)", c[0])])
     if fb_candidates:
         fb_pin = fb_candidates[0]
+
+    # A pin named as an output that drives an inductor and a catch diode with no capacitor to
+    # ground is a non-synchronous converter's switch pin (LM2596's OUT, LM2675's VOUT)
+    if (vout_pin and not sw_pin and vout_pin not in fb_candidates
+            and _is_switch_output(ctx, ref, vout_pin[1])):
+        sw_pin, vout_pin = vout_pin, None
+
+    # An MCU SMPS senses its output on VFBSMPS, past every inductor of its filter (STM32WB:
+    # VLXSMPS -> 10 nH -> 10 uH -> VFBSMPS)
+    if (sw_pin and sw_pin[0].rstrip("0123456789").rstrip("_") in ("VLX", "VLXSMPS")
+            and not vout_pin and (ic_pins.get("VFBSMPS") or (None,))[0]):
+        vout_pin = ("VFBSMPS", ic_pins["VFBSMPS"][0])
+
+    # An LDO controller drives an external pass transistor from its BASE pin and senses its output
+    # through VFB (HX711: VSUP in, BASE, AVDD out, VFB). Its regulator is unused when VFB is
+    # grounded or BASE drives nothing; the part is then not a regulator.
+    pass_controller = False
+    if fb_pin and not sw_pin and "BASE" in ic_pins and "AVDD" in ic_pins:
+        if not fb_pin[1] or ctx.is_ground(fb_pin[1]) or not _drives_external_pass(ctx, ref):
+            return None
+        pass_controller = True
+        vout_pin = ("AVDD", ic_pins["AVDD"][0])
+        if not vin_pin and "VSUP" in ic_pins:
+            vin_pin = ("VSUP", ic_pins["VSUP"][0])
 
     if not fb_pin and not sw_pin and not vout_pin:
         # For pin-less ICs (legacy format), check keywords before
@@ -1882,28 +2158,31 @@ def _screen_regulator_candidate(ctx: AnalysisContext, ic: dict) -> _RegulatorCan
     # Exclude RF amplifiers/LNAs that have VIN/VOUT but aren't regulators
     _rf_exclude = ("lna", "mmic", "mga-", "bga-", "bgb7", "trf37",
                    "sga-", "tqp3", "sky67", "gali-", "bfp7", "bfr5")
-    if any(k in lib_val_lower for k in _rf_exclude):
+    if any(k in _part_text for k in _rf_exclude):
         return None
 
     # Exclude power multiplexers/load switches/ideal diode controllers
-    _power_mux_exclude = ("power_mux", "load_switch", "tps211", "tps212",
-                          "tps205",  # load switches (more in LOAD_SWITCH_KEYWORDS)
-                          "ltc441", "ideal_diode",
+    if any(k in lib_val_lower for k in ("power_mux", "load_switch", "ideal_diode")):
+        return None
+    _power_mux_exclude = ("tps211", "tps212", "ltc441",
                           # Ideal diode OR controllers
                           "lm6620", "lm6610", "ltc435", "ltc430")
-    if any(k in lib_val_lower for k in _power_mux_exclude + LOAD_SWITCH_KEYWORDS):
+    if any(k in _part_text for k in _power_mux_exclude):
+        return None
+    if is_load_switch_part(ic.get("value", ""), symbol_name(lib_id_raw), ic.get("mpn") or ""):
         return None
     # Exclude components with load/power switch descriptions
     if names_load_switch(desc_lower):
         return None
 
     # Exclude op-amps, instrumentation amps, and ADCs with FB-like pins
+    if any(k in lib_val_lower for k in ("comparator", "op_amp", "opamp")):
+        return None
     _opamp_adc_exclude = ("ada48", "ad8", "opa", "lm358", "lm324",
                           "lmv3", "tlv9", "mcp60", "mcp61",
-                          "hx711", "ads1", "mcp3", "max11",
-                          "ina21", "ina22", "ina23",
-                          "comparator", "op_amp", "opamp")
-    if any(k in lib_val_lower for k in _opamp_adc_exclude):
+                          "ads1", "mcp3", "max11",
+                          "ina21", "ina22", "ina23")
+    if any(k in _part_text for k in _opamp_adc_exclude):
         return None
 
     if not fb_pin and not boot_pin:
@@ -1923,8 +2202,8 @@ def _screen_regulator_candidate(ctx: AnalysisContext, ic: dict) -> _RegulatorCan
             sw_net_name = sw_pin[1]
             sw_has_inductor = bool(ctx.nq and ctx.nq.inductors_on_net(sw_net_name, exclude_ref=ref))
             if not sw_has_inductor and ctx.nq:
-                # Try 1-hop through connectors/hierarchical pins
-                for other_net in ctx.nq.trace_through(sw_net_name, ref):
+                # Try the part's other switch, input and output pins (SW1 / SW2 on separate nets)
+                for other_net in _other_switch_pin_nets(ctx, ref, sw_net_name):
                     if ctx.nq.inductors_on_net(other_net):
                         sw_has_inductor = True
                         break
@@ -1935,8 +2214,36 @@ def _screen_regulator_candidate(ctx: AnalysisContext, ic: dict) -> _RegulatorCan
         ic=ic, ref=ref, ic_pins=ic_pins, fb_pin=fb_pin, sw_pin=sw_pin, vin_pin=vin_pin,
         vout_pin=vout_pin, boot_pin=boot_pin, lib_part_name=lib_part_name,
         desc_lower=desc_lower, lib_val_lower=lib_val_lower, has_reg_keyword=has_reg_keyword,
-        fb_candidates=tuple(fb_candidates),
+        fb_candidates=tuple(fb_candidates), pass_controller=pass_controller,
+        bootstrap_pin=bool(boot_pin) or (not is_mcu and any(
+            _is_bootstrap_pin(ctx, ref, net, pname) for pname, (net, _) in ic_pins.items() if net)),
     )
+
+
+# Regulator pin names (digits and a trailing _ stripped) through which the switch-node search may
+# reach the inductor on another net of the part: a second switch pin (also any name starting with SW
+# or LX, such as SWN or LXA, which SWDIO and SWCLK match too), an input, an output, a feedback or a
+# bootstrap pin. Not an RF output or an IC supply (VDD, VCC).
+_REGULATOR_ROLE_PINS = frozenset({"SW", "LX", "PH", "VLX", "VIN", "IN", "VI", "PVIN", "AVIN", "INPUT",
+                                  "VOUT", "VO", "OUT", "OUTPUT", "FB", "VFB", "BST", "BOOT", "CBST"})
+
+
+def _other_switch_pin_nets(ctx: AnalysisContext, ref: str, sw_net: str) -> list[str]:
+    """The part's other nets whose pin plays a regulator role (SW2 on its own net, a buck's VIN or
+    VOUT, a mis-wired BST), sorted: where the switch-node search may find the inductor."""
+    out = set()
+    for net, _ in ctx.ref_pins.get(ref, {}).values():
+        if not net or net == sw_net:
+            continue
+        for p in ctx.nets.get(net, {}).get("pins", []):
+            if p.get("component") != ref:
+                continue
+            name = (p.get("pin_name") or "").upper()
+            base = name.rstrip("0123456789").rstrip("_")
+            if (({x.strip() for x in name.split("/")} | {base}) & _REGULATOR_ROLE_PINS
+                    or base.startswith(("SW", "LX"))):
+                out.add(net)
+    return sorted(out)
 
 
 # Common feedback reference voltages, tried in order when the part is not known.
@@ -1959,6 +2266,18 @@ def _heuristic_vref(ratio: float, rail: str | None) -> tuple[float | None, str]:
         if 0.5 < v / ratio < 60:
             return v, "divider_plus_heuristic"
     return None, ""
+
+
+def _top_has_dc_path(ctx: AnalysisContext, vd: dict) -> bool:
+    """False when the divider's top net reaches its own top resistor and capacitors only
+    (a resistor-capacitor compensation leg); a power net or a net that leaves the sheet
+    counts as a path."""
+    own = set(vd["r_top"].get("parallel_refs") or [vd["r_top"]["ref"]])
+    others = [p["component"] for p in ctx.nets.get(vd["top_net"], {}).get("pins", [])
+              if p["component"] not in own]
+    if not others or ctx.is_power_net(vd["top_net"]):
+        return True
+    return any((ctx.comp_lookup.get(r) or {}).get("type") != "capacitor" for r in others)
 
 
 def _feedback_arm(arm: dict) -> dict:
@@ -2035,8 +2354,8 @@ def _build_regulator_record(ctx: AnalysisContext, cand: _RegulatorCandidate,
         inductor_ref = None
         inductors = ctx.nq.inductors_on_net(sw_net, exclude_ref=ref) if ctx.nq else []
         if not inductors and ctx.nq:
-            # Try 1-hop through connectors for modular designs
-            for other_net in ctx.nq.trace_through(sw_net, ref):
+            # Try the part's other switch, input and output pins (SW1 / SW2 on separate nets)
+            for other_net in _other_switch_pin_nets(ctx, ref, sw_net):
                 inductors = ctx.nq.inductors_on_net(other_net)
                 if inductors:
                     break
@@ -2047,7 +2366,7 @@ def _build_regulator_record(ctx: AnalysisContext, cand: _RegulatorCandidate,
             reg_info["topology"] = "switching"
             reg_info["inductor"] = inductor_ref
             reg_info["sw_net"] = sw_net
-            if boot_pin:
+            if cand.bootstrap_pin:
                 reg_info["has_bootstrap"] = True
             # Trace through inductor to find output rail
             if inductor_ref and not vout_pin:
@@ -2070,6 +2389,8 @@ def _build_regulator_record(ctx: AnalysisContext, cand: _RegulatorCandidate,
             reg_info["topology"] = "switching"
         elif _match_known_switching(ic.get("value", ""), ic.get("lib_id", "")):
             reg_info["topology"] = "switching"
+        elif is_r78_module(ic.get("value", ""), ic.get("lib_id", "")):
+            reg_info["topology"] = "switching"
         else:
             reg_info["topology"] = "LDO"
         # Charge pumps — voltage converters, not LDOs
@@ -2091,13 +2412,19 @@ def _build_regulator_record(ctx: AnalysisContext, cand: _RegulatorCandidate,
         "EN", "ENABLE", "BST", "BOOT", "PGOOD", "PG", "SS", "COMP",
         "INPUT", "OUTPUT",
     ))
-    if total_pins > 10 and reg_pin_count < total_pins * 0.2:
+    if cand.pass_controller:
+        reg_info["topology"] = "LDO"
+    elif total_pins > 10 and reg_pin_count < total_pins * 0.2:
         reg_info["topology"] = "ic_with_internal_regulator"
 
-    # Detect inverting topology from part name/description or output net name
+    # Detect inverting topology from part name/description or output net name. A library name
+    # counts only when it says "inverting" (Inverting_switching_regulator); a logic-inverter
+    # library or a motor-inverter project's library does not.
     inverting_kw = ("invert", "inv_", "_inv", "negative output", "neg_out")
-    is_inverting = any(k in lib_val_lower for k in inverting_kw) or \
-                   any(k in desc_lower for k in inverting_kw)
+    part_lower = (ic.get("value", "") + " " + symbol_name(ic.get("lib_id", ""))).lower()
+    is_inverting = any(k in part_lower for k in inverting_kw) or \
+                   any(k in desc_lower for k in inverting_kw) or \
+                   "inverting" in ic.get("lib_id", "").rpartition(":")[0].lower()
 
     # Extract input/output rails
     if vin_pin:
@@ -2108,7 +2435,9 @@ def _build_regulator_record(ctx: AnalysisContext, cand: _RegulatorCandidate,
         # the 4V5_N half of a 4V5_P / 4V5_N split supply); a sheet path is not part of it
         # (a UUID path holds "-<digit>")
         out_net_u = net_leaf(vout_pin[1]).upper()
-        if re.search(r'[-](\d)', out_net_u) or "NEG" in out_net_u or out_net_u.startswith("-") \
+        out_v = _parse_voltage_from_net_name(out_net_u)
+        if (out_v is not None and out_v < 0) or _NEG_SUPPLY_DASH.search(out_net_u) \
+                or "NEG" in out_net_u or out_net_u.startswith("-") \
                 or out_net_u.endswith("-") or vout_pin[1] in negative_split_rails(ctx.nets):
             is_inverting = True
     if is_inverting:
@@ -2117,8 +2446,7 @@ def _build_regulator_record(ctx: AnalysisContext, cand: _RegulatorCandidate,
     # Sanity check — power rails should never be GND
     if reg_info.get("input_rail") and ctx.is_ground(reg_info["input_rail"]):
         reg_info["input_rail"] = None
-    if (reg_info.get("output_rail") and ctx.is_ground(reg_info["output_rail"])
-            and reg_info["output_rail"] not in ctx.vss_supply_rails):
+    if reg_info.get("output_rail") and ctx.is_ground(reg_info["output_rail"]):
         reg_info["output_rail"] = None
 
     # Trace output rail through inductor (retry after sanitization)
@@ -2149,6 +2477,15 @@ def _build_regulator_record(ctx: AnalysisContext, cand: _RegulatorCandidate,
     # Check for fixed-output regulator (voltage encoded in part number)
     fixed_vout, fixed_source = _lookup_regulator_vref(
         ic.get("value", ""), ic.get("lib_id", ""), ic.get("mpn") or "")
+    # A negative regulator's part number writes its voltage without the sign (LM2990SX-5.0,
+    # LT3015EQ-2.5): fed from a negative rail, such a part makes a negative one. A data-sheet code
+    # names a positive part (L78L33, LM7805), wired there outside its data sheet: no estimate.
+    in_rail = reg_info.get("input_rail")
+    if (fixed_source == "fixed_suffix" and fixed_vout is not None and fixed_vout > 0 and in_rail
+            and ((_parse_voltage_from_net_name(in_rail) or 0) < 0
+                 or in_rail in negative_split_rails(ctx.nets))):
+        fixed_vout = None if fixed_vout_is_table_code(
+            ic.get("value", ""), ic.get("lib_id", ""), ic.get("mpn") or "") else -fixed_vout
     if fixed_source == "fixed_suffix" and fixed_vout is not None:
         reg_info["estimated_vout"] = round(fixed_vout, 3)
         reg_info["vref_source"] = "fixed_suffix"
@@ -2156,7 +2493,7 @@ def _build_regulator_record(ctx: AnalysisContext, cand: _RegulatorCandidate,
             "source": "fixed_suffix",
             "confidence": "deterministic",
         }
-        if vout_pin and (not ctx.is_ground(vout_pin[1]) or vout_pin[1] in ctx.vss_supply_rails):
+        if vout_pin and not ctx.is_ground(vout_pin[1]):
             reg_info["output_rail"] = vout_pin[1]
 
     # A multi-channel part has several FB pins: estimate the channel whose divider tops out on
@@ -2179,7 +2516,11 @@ def _build_regulator_record(ctx: AnalysisContext, cand: _RegulatorCandidate,
         # Vref from a trusted datasheet extraction, then the part-number table, then a heuristic sweep
         known_vref, vref_source = _lookup_regulator_vref(
             ic.get("value", ""), ic.get("lib_id", ""), ic.get("mpn") or "")
-        # Skip feedback divider analysis for fixed-output parts
+        # A part number that writes out its output voltage sets Vout: a divider on its FB pin is
+        # listed, not used. A bare two-digit suffix does not outrank the divider (AP64501SP-13:
+        # -13 is the reel).
+        fixed_part = vref_source == "fixed_suffix" and fixed_vout_is_explicit(
+            ic.get("value", ""), ic.get("lib_id", ""), ic.get("mpn") or "")
         if vref_source == "fixed_suffix":
             known_vref = None
         else:
@@ -2189,57 +2530,69 @@ def _build_regulator_record(ctx: AnalysisContext, cand: _RegulatorCandidate,
         # A three-terminal adjustable (LM317 family) has no ground pin: its ADJ pin floats on the divider
         three_terminal = "ADJ" in {p.strip() for p in fb_pin[0].split("/")} and not any(
             net and ctx.is_ground(net) for pname, (net, _) in ic_pins.items() if pname != fb_pin[0])
-        # Find matching voltage divider
-        for vd in voltage_dividers:
-            if vd["mid_net"] == fb_net:
-                ratio = vd["ratio"]
-                if ratio <= 0:
-                    break
-                vref_ratio = ratio
-                if three_terminal:
-                    # A trimmer's end stop is not the operating point
-                    if any(_is_potentiometer(ctx, ref) for arm in ("r_top", "r_bottom")
-                           for ref in vd[arm].get("parallel_refs") or [vd[arm]["ref"]]):
-                        break
-                    # LM317 datasheet: Vref sits across the OUT-ADJ (top) resistor, Vout = Vref x (1 + Rbot/Rtop)
-                    vref_ratio = 1 - ratio
-                    if vref_ratio <= 0:
-                        break
-                if known_vref is not None:
-                    vref, prov_source = known_vref, "divider_plus_" + vref_source
-                elif three_terminal:
-                    # LM317/LM338/LM350/LT1085/LM1086/AZ1117-ADJ datasheets: 1.25 V across OUT-ADJ
-                    vref, prov_source = 1.25, "divider_plus_heuristic"
-                    vref_source = "heuristic"
-                else:
-                    vref, prov_source = _heuristic_vref(
-                        vref_ratio, reg_info.get("output_rail") or vd.get("top_net"))
-                    vref_source = "heuristic"
-                if vref is not None and 0.5 < vref / vref_ratio < 60:
-                    reg_info["estimated_vout"] = round(vref / vref_ratio, 3)
-                    reg_info["_estimated_vout_provenance"] = {
-                        "source": prov_source,
-                        "confidence": "deterministic" if vref_source == "datasheet" else "heuristic",
-                    }
-                    reg_info["assumed_vref"] = vref
-                    reg_info["vref_source"] = vref_source
-                    reg_info["feedback_divider"] = {
-                        "r_top": _feedback_arm(vd["r_top"]),
-                        "r_bottom": _feedback_arm(vd["r_bottom"]),
-                        "ratio": ratio,
-                    }
-                    if three_terminal:
-                        reg_info["feedback_divider"]["reference"] = "out_adj"
+        # Find the feedback divider: the one topped by the output rail first; a top net that
+        # reaches only capacitors is a compensation leg, not a divider
+        fb_vds = sorted((vd for vd in voltage_dividers
+                         if vd["mid_net"] == fb_net and _top_has_dc_path(ctx, vd)),
+                        key=lambda vd: vd["top_net"] != reg_info.get("output_rail"))
+        for vd in fb_vds:
+            ratio = vd["ratio"]
+            if ratio <= 0:
                 break
+            if fixed_part:
+                reg_info["feedback_divider"] = {
+                    "r_top": _feedback_arm(vd["r_top"]),
+                    "r_bottom": _feedback_arm(vd["r_bottom"]),
+                    "ratio": ratio,
+                }
+                break
+            vref_ratio = ratio
+            if three_terminal:
+                # A trimmer's end stop is not the operating point
+                if any(_is_potentiometer(ctx, ref) for arm in ("r_top", "r_bottom")
+                       for ref in vd[arm].get("parallel_refs") or [vd[arm]["ref"]]):
+                    break
+                # LM317 datasheet: Vref sits across the OUT-ADJ (top) resistor, Vout = Vref x (1 + Rbot/Rtop)
+                vref_ratio = 1 - ratio
+                if vref_ratio <= 0:
+                    break
+            if known_vref is not None:
+                vref, prov_source = known_vref, "divider_plus_" + vref_source
+            elif three_terminal:
+                # LM317/LM338/LM350/LT1085/LM1086/AZ1117-ADJ datasheets: 1.25 V across OUT-ADJ
+                vref, prov_source = 1.25, "divider_plus_heuristic"
+                vref_source = "heuristic"
+            else:
+                vref, prov_source = _heuristic_vref(
+                    vref_ratio, reg_info.get("output_rail") or vd.get("top_net"))
+                vref_source = "heuristic"
+            if vref is not None and 0.5 < vref / vref_ratio < 60:
+                reg_info["estimated_vout"] = round(vref / vref_ratio, 3)
+                reg_info["_estimated_vout_provenance"] = {
+                    "source": prov_source,
+                    "confidence": "deterministic" if vref_source == "datasheet" else "heuristic",
+                }
+                reg_info["assumed_vref"] = vref
+                reg_info["vref_source"] = vref_source
+                reg_info["feedback_divider"] = {
+                    "r_top": _feedback_arm(vd["r_top"]),
+                    "r_bottom": _feedback_arm(vd["r_bottom"]),
+                    "ratio": ratio,
+                }
+                if three_terminal:
+                    reg_info["feedback_divider"]["reference"] = "out_adj"
+            break
 
     # The boost output is the regulated rail at the top of the feedback divider
     if far_side_is_input and not reg_info.get("output_rail"):
         for vd in voltage_dividers:
             if fb_pin and vd["mid_net"] == fb_pin[1] and not ctx.is_ground(vd["top_net"]):
                 reg_info["output_rail"] = vd["top_net"]
-                # only a leading minus, V-, VEE or NEG: a boost's VCC-5V is positive
+                # only a leading minus, V-, VEE, NEG or the negative half of a split supply
+                # named in pairs: a boost's VCC-5V is positive
                 top_leaf = net_leaf(vd["top_net"]).upper()
-                if top_leaf.startswith(("-", "V-", "VEE")) or "NEG" in top_leaf:
+                if (top_leaf.startswith(("-", "V-", "VEE")) or "NEG" in top_leaf
+                        or vd["top_net"] in negative_split_rails(ctx.nets)):
                     reg_info["inverting"] = True
                 break
         else:
@@ -2323,9 +2676,10 @@ def _build_regulator_record(ctx: AnalysisContext, cand: _RegulatorCandidate,
         return reg_info
 
 
-def _cross_reference_feedback_dividers(power_regulators: list[dict], voltage_dividers: list[dict]) -> None:
-    """Give each regulator without a feedback divider the divider whose top net is its FB net (FB-at-top),
-    and an output rail when it has none, in place."""
+def _cross_reference_feedback_dividers(ctx: AnalysisContext, power_regulators: list[dict],
+                                       voltage_dividers: list[dict]) -> None:
+    """Give each regulator without a feedback divider the divider whose top net is its FB net and whose
+    mid net comes back to the regulator (FB-at-top), and an output rail when it has none, in place."""
     # Cross-reference feedback dividers with regulators.
     # For dividers whose top_net matches a regulator's output_rail, mark as feedback.
     for reg in power_regulators:
@@ -2337,6 +2691,14 @@ def _cross_reference_feedback_dividers(power_regulators: list[dict], voltage_div
         # Check if FB net connects to divider top_net (FB-at-top topology)
         for vd in voltage_dividers:
             if vd["top_net"] == fb_net:
+                # FB on a divider's top net senses that rail directly: it is the output rail
+                if not reg.get("output_rail") and not far_side_is_input:
+                    reg["output_rail"] = fb_net
+                # a divider hanging from the sensed rail (a DDR reference, an ADC tap) is not the
+                # feedback: its mid net must come back to another pin of the same regulator
+                if not any(p["component"] == reg.get("ref")
+                           for p in ctx.nets.get(vd["mid_net"], {}).get("pins", [])):
+                    continue
                 ratio = vd["ratio"]
                 # In FB-at-top, Vout = Vfb (the top of the divider IS the output)
                 reg["feedback_divider"] = {
@@ -2345,8 +2707,6 @@ def _cross_reference_feedback_dividers(power_regulators: list[dict], voltage_div
                     "ratio": ratio,
                     "topology": "fb_at_top",
                 }
-                if not reg.get("output_rail") and not far_side_is_input:
-                    reg["output_rail"] = fb_net
                 break
 
 
@@ -2364,7 +2724,7 @@ def _attach_regulator_capacitors(ctx: AnalysisContext, power_regulators: list[di
                 if cref == reg_ref or cref in seen_refs:
                     continue
                 comp = ctx.comp_lookup.get(cref)
-                if not comp or comp["type"] != "capacitor":
+                if not comp or comp["type"] != "capacitor" or not is_fitted(comp):
                     continue
                 # the cap's other pin must be ground -- a
                 # feedforward cap wired rail->FB (or similar) isn't a
@@ -2406,7 +2766,7 @@ def _attach_regulator_capacitors(ctx: AnalysisContext, power_regulators: list[di
                 if cref == reg_ref or cref in seen_refs_in:
                     continue
                 comp = ctx.comp_lookup.get(cref)
-                if not comp or comp["type"] != "capacitor":
+                if not comp or comp["type"] != "capacitor" or not is_fitted(comp):
                     continue
                 # same shunt-only guard as the output-cap collector.
                 other = [n for n in ctx.get_two_pin_nets(cref) if n != input_rail]
@@ -2475,7 +2835,7 @@ def _estimate_regulator_dissipation(ctx: AnalysisContext, power_regulators: list
         v_cfg = ctx.config_rail_voltage(reg.get("output_rail"))
         if v_cfg is not None:
             vout = v_cfg
-        if topology == "LDO" and vin_rail and vout:
+        if topology == "LDO" and vin_rail and vout and not _drives_external_pass(ctx, reg["ref"]):
             vin = ctx.rail_voltage_or(vin_rail, _infer_rail_voltage)
             # A negative LDO (-12 V in, -5 V out) drops |Vin| - |Vout|; both rails share a sign.
             if vin and vin * vout > 0 and abs(vin) > abs(vout):
@@ -2626,22 +2986,64 @@ def detect_integrated_ldos(ctx: AnalysisContext, power_regulators: list[dict]) -
     return integrated
 
 
+def _clamp_array_nets(ctx: AnalysisContext, comp: dict, *, keep_rails: bool):
+    """(protected nets, protected_net, clamp_net) of a multi-pin TVS/ESD array.
+
+    The clamp net is the ground the array returns to, else protective earth or chassis (an
+    array drawn returning only to Earth); an earth pin is a return, never a protected line. A
+    pin whose net reaches nothing else (no other part, no label) protects nothing, unless
+    nothing else is left to list. A TVS diode array's cathode on a supply rail clamps that rail
+    (*keep_rails*), but only once a return is found: without one, a rail pin may be the array's
+    own return. An ESD IC's supply pin is its reference, not a protected line, unless the rail
+    is all it reaches besides its return (a single-line TVS on a supply).
+    """
+    ref = comp["reference"]
+    lines, rails, grounds, earths, open_lines = set(), set(), set(), set(), set()
+    for pin in comp.get("pins", []):
+        net_name, _ = ctx.pin_net.get((ref, pin["number"]), (None, None))
+        if not net_name:
+            continue
+        if ctx.is_ground(net_name):
+            grounds.add(net_name)
+            continue
+        if is_earth_name(net_name):
+            earths.add(net_name)
+            continue
+        info = ctx.nets.get(net_name, {})
+        if not info.get("labels") and all(p["component"] == ref for p in info.get("pins", [])):
+            if not ctx.is_power_net(net_name):
+                open_lines.add(net_name)
+            continue
+        if ctx.is_power_net(net_name):
+            rails.add(net_name)
+        else:
+            lines.add(net_name)
+    returns = grounds or earths
+    nets = sorted(lines | rails) if keep_rails and returns else sorted(lines)
+    if not nets and not open_lines and rails and returns:
+        # Every line pin sits on a supply rail: a single-line clamp on that rail.
+        nets = sorted(rails)
+    if not nets:
+        # A part not wired up yet is still the clamp it was placed as.
+        lines = open_lines
+        nets = sorted(lines)
+    protected_net = min(lines) if lines else (nets[0] if nets else None)
+    return nets, protected_net, (min(returns) if returns else None)
+
+
 def detect_protection_devices(ctx: AnalysisContext) -> list[dict]:
     """Detect protection devices (TVS, ESD, Schottky, fuses, etc.)."""
     protection_devices: list[dict] = []
     protection_types = ("diode", "varistor", "surge_arrester")
-    tvs_keywords = ("tvs", "esd", "pesd", "prtr", "usblc", "sp0", "tpd", "ip4", "rclamp",
-                     "smaj", "smbj", "p6ke", "1.5ke", "lesd", "nup")
     schottky_keywords = ("schottky", "d_schottky")
 
     for comp in ctx.components:
         if comp["type"] not in protection_types:
             continue
-        val = comp.get("value", "").lower()
         lib = comp.get("lib_id", "").lower()
         desc = comp.get("description", "").lower()
 
-        is_tvs = comp["type"] == "diode" and any(k in val or k in lib for k in tvs_keywords)
+        is_tvs = comp["type"] == "diode" and is_tvs_diode(comp)
         is_schottky = comp["type"] == "diode" and any(k in lib or k in desc for k in schottky_keywords)
         is_non_diode_protection = comp["type"] in ("varistor", "surge_arrester")
 
@@ -2653,21 +3055,16 @@ def detect_protection_devices(ctx: AnalysisContext) -> list[dict]:
         if len(comp_pins) > 2 and is_tvs:
             if any(p["ref"] == comp["reference"] for p in protection_devices):
                 continue
-            protected = []
-            for pin in comp_pins:
-                net_name, _ = ctx.pin_net.get((comp["reference"], pin["number"]), (None, None))
-                if net_name and not ctx.is_power_net(net_name) and not ctx.is_ground(net_name):
-                    protected.append(net_name)
+            sorted_nets, protected_net, clamp_net = _clamp_array_nets(ctx, comp, keep_rails=True)
             # One entry per component, collect all protected nets
-            if protected:
-                sorted_nets = sorted(set(protected))
+            if sorted_nets:
                 protection_devices.append({
                     "ref": comp["reference"],
                     "value": comp.get("value", ""),
                     "type": "esd_ic",
-                    "protected_net": sorted_nets[0],
+                    "protected_net": protected_net,
                     "protected_nets": sorted_nets,
-                    "clamp_net": None,
+                    "clamp_net": clamp_net,
                     "detector": "detect_protection_devices",
                     "rule_id": "PD-DET",
                     "category": "protection",
@@ -2817,34 +3214,21 @@ def detect_protection_devices(ctx: AnalysisContext) -> list[dict]:
 
     # ---- IC-based ESD Protection ----
     # Expanded keywords + Power_Protection library check
-    esd_ic_keywords = ("usblc", "tpd", "prtr", "ip42", "sp05", "esda",
-                       "pesd", "nup4", "sn65220", "dtc11", "sp72",
-                       "tvs18", "tvs1", "ecmf", "cdsot", "smda", "rclamp")
     for comp in ctx.components:
-        if comp["type"] != "ic":
-            continue
-        val = comp.get("value", "").lower()
-        lib = comp.get("lib_id", "").lower()
-        is_protection_lib = "power_protection:" in lib
-        if not (any(k in val or k in lib for k in esd_ic_keywords) or is_protection_lib):
+        if not is_esd_array_ic(comp):
             continue
         if any(p["ref"] == comp["reference"] for p in protection_devices):
             continue
-        protected = []
-        for pin in comp.get("pins", []):
-            net_name, _ = ctx.pin_net.get((comp["reference"], pin["number"]), (None, None))
-            if net_name and not ctx.is_power_net(net_name) and not ctx.is_ground(net_name):
-                protected.append(net_name)
+        sorted_nets, protected_net, clamp_net = _clamp_array_nets(ctx, comp, keep_rails=False)
         # One entry per component, collect all protected nets
-        if protected:
-            sorted_nets = sorted(set(protected))
+        if sorted_nets:
             protection_devices.append({
                 "ref": comp["reference"],
                 "value": comp.get("value", ""),
                 "type": "esd_ic",
-                "protected_net": sorted_nets[0],
+                "protected_net": protected_net,
                 "protected_nets": sorted_nets,
-                "clamp_net": None,
+                "clamp_net": clamp_net,
                 "detector": "detect_protection_devices",
                 "rule_id": "PD-DET",
                 "category": "protection",
@@ -2876,7 +3260,7 @@ def _opamp_gain_adjustable(ctx: AnalysisContext, opamp_ref: str, out_net: str, n
     for p in ctx.nets.get(neg_net, {}).get("pins", []):
         r = p["component"]
         comp = ctx.comp_lookup.get(r)
-        if r == opamp_ref or r in gain_parts or not comp or comp.get("dnp"):
+        if r == opamp_ref or r in gain_parts or not comp or not is_fitted(comp):
             continue
         if comp["type"] != "resistor" and not (comp["type"] == "varistor" and _is_potentiometer(ctx, r)):
             continue
@@ -2898,6 +3282,9 @@ def detect_opamp_circuits(ctx: AnalysisContext) -> list[dict]:
                             "tsc10", "mcp60", "mcp61", "mcp65")
 
     seen_opamp_units = set()  # (ref, unit) to avoid multi-unit duplicates
+    placed_units: dict[str, set] = {}
+    for c in ctx.components:
+        placed_units.setdefault(c["reference"], set()).add(c.get("unit", 1))
     for ic in [c for c in ctx.components if c["type"] == "ic"]:
         lib = ic.get("lib_id", "").lower()
         val = ic.get("value", "").lower()
@@ -2914,6 +3301,9 @@ def detect_opamp_circuits(ctx: AnalysisContext) -> list[dict]:
         _pm_val = (val + " " + lib_part).lower()
         if any(_pm_val.startswith(k) for k in ("ina2", "ina8", "ina90")):
             continue
+        # An instrumentation amp sets its gain with RG, not with op-amp feedback.
+        if _is_instrumentation_amp(ic):
+            continue
 
         ref = ic["reference"]
         unit = ic.get("unit", 1)
@@ -2929,6 +3319,15 @@ def detect_opamp_circuits(ctx: AnalysisContext) -> list[dict]:
             unit_pin_nums = {p["number"] for p in sym_def["unit_pins"][unit]}
             if 0 in sym_def["unit_pins"]:
                 unit_pin_nums |= {p["number"] for p in sym_def["unit_pins"][0]}
+            # Placed pins are numbered by pad where a KiCad 11 pin map moves them.
+            pads = ic.get("_pin_pads") or {}
+            if pads:
+                unit_pin_nums = {n for num in unit_pin_nums
+                                 for n in (_expand_stacked(pads[num], True) if num in pads else [num])}
+
+        # Without the library's per-unit pin lists a multi-unit part's pins cannot be told
+        # apart by unit, so an unnamed pin (read by type and order) is left alone there.
+        units_unknown = unit_pin_nums is None and len(placed_units.get(ref, ())) > 1
 
         # Find op-amp pins: +IN, -IN, OUT
         pos_in = None
@@ -2945,7 +3344,7 @@ def detect_opamp_circuits(ctx: AnalysisContext) -> list[dict]:
                     if p["component"] == ref and p["pin_number"] == pnum:
                         pin_name = p.get("pin_name", "").upper()
                         break
-            if not pin_name:
+            if not pin_name and units_unknown:
                 continue
             pn = pin_name.replace(" ", "")
             if pn in ("+", "+IN", "IN+", "INP", "V+IN", "NONINVERTING",
@@ -3206,7 +3605,7 @@ def detect_opamp_circuits(ctx: AnalysisContext) -> list[dict]:
                 neighbor = ctx.comp_lookup.get(p["component"])
                 if not neighbor or neighbor["type"] != "capacitor":
                     continue
-                cap_val = neighbor.get("parsed_value") or parse_value(neighbor.get("value", ""))
+                cap_val = neighbor.get("parsed_value") or component_value(neighbor)
                 if cap_val and cap_val > 100e-12:
                     formatted = f"{cap_val*1e9:.0f}nF" if cap_val >= 1e-9 else f"{cap_val*1e12:.0f}pF"
                     warnings.append(f"Capacitive load {neighbor['reference']} ({formatted}) on "
@@ -3326,7 +3725,20 @@ def detect_bridge_circuits(ctx: AnalysisContext) -> tuple[list[dict], set, dict]
                 continue
             if hi["source"] == lo["drain"]:
                 mid_net = hi["source"]
-                if ctx.is_power_net(hi["drain"]) or ctx.is_ground(lo["source"]):
+                # A half bridge drives a load from its middle node. Two FETs stacked in a
+                # logic gate (an NMOS NAND pull-down) share a node that reaches only other
+                # transistors of the gate, labelled or not; a label alone (the load on
+                # another sheet) counts when nothing else is on the node or the high side
+                # sits on a rail.
+                mid = ctx.nets.get(mid_net, {})
+                others = [p["component"] for p in mid.get("pins", [])
+                          if p["component"] not in (hi_ref, lo_ref)]
+                part_load = any((ctx.comp_lookup.get(c) or {}).get("type") != "transistor"
+                                for c in others)
+                label_load = bool(mid.get("labels")) and (
+                    not others or ctx.is_power_net(hi["drain"]))
+                if ((ctx.is_power_net(hi["drain"]) or ctx.is_ground(lo["source"]))
+                        and (part_load or label_load)):
                     half_bridges.append({
                         "high_side": hi_ref,
                         "low_side": lo_ref,
@@ -3411,20 +3823,42 @@ def detect_bridge_circuits(ctx: AnalysisContext) -> tuple[list[dict], set, dict]
     return bridge_circuits, matched, fet_pins
 
 
+def _is_bridge_leg(ctx: AnalysisContext, ref: str, drain_net: str | None, source_net: str | None) -> bool:
+    """Another transistor's drain or source shares this FET's switch node (its drain or source
+    net that is neither a rail nor ground), so a diode across this FET carries the load current
+    the other leg switches off."""
+    for net in (drain_net, source_net):
+        if not net or ctx.is_power_net(net) or ctx.is_ground(net):
+            continue
+        for p in ctx.nets.get(net, {}).get("pins", []):
+            if p["component"] == ref:
+                continue
+            if (ctx.comp_lookup.get(p["component"]) or {}).get("type") != "transistor":
+                continue
+            name = (p.get("pin_name") or "").upper()
+            if "DRAIN" in name or "SOURCE" in name or name.rstrip("0123456789").rstrip("_") in ("D", "S"):
+                return True
+    return False
+
+
+# "bzy": BZY-series zeners (BZY55C2V4-BZY55C36 500 mW zener diode, Taiwan Semiconductor
+# Version E2301 p1).
 _CLAMP_DIODE_WORDS = ("zener", "tvs", "smaj", "smbj", "smcj", "p6ke", "p4ke", "1.5ke",
-                      "bzx", "bzt", "mmsz", "1n47", "1n52")
+                      "bzx", "bzt", "bzy", "mmsz", "1n47", "1n52")
 # 1N5333-1N5388 are zeners; 1N5391-1N5399 next to them are rectifiers.
 _ZENER_1N53 = re.compile(r"1n53[3-8]\d")
 
 
 def _is_clamp_diode(comp: dict) -> bool:
-    """A zener or TVS by its value or lib_id."""
+    """A zener by its value or lib_id, or a TVS (``is_tvs_diode``)."""
     text = (comp.get("value", "") + " " + comp.get("lib_id", "")).lower()
-    return any(w in text for w in _CLAMP_DIODE_WORDS) or bool(_ZENER_1N53.search(text))
+    return (any(w in text for w in _CLAMP_DIODE_WORDS) or bool(_ZENER_1N53.search(text))
+            or is_tvs_diode(comp))
 
 
 def _diode_terminal_nets(ctx: AnalysisContext, ref: str) -> tuple[str | None, str | None]:
-    """(anode net, cathode net) of a two-pin diode whose pins are named A and K, else (None, None).
+    """(anode net, cathode net) of a two-pin diode whose pins are named A and K (or C, the
+    cathode name of Eagle-style symbols, or KATHODE), else (None, None).
 
     Pins from the built-in fallback symbol (snapped to a wire or not) are not the drawn
     part's, so their names do not count.
@@ -3442,11 +3876,54 @@ def _diode_terminal_nets(ctx: AnalysisContext, ref: str) -> tuple[str | None, st
                 break
         if name in ("A", "ANODE"):
             anode = net
-        elif name in ("K", "CATHODE"):
+        elif name in ("K", "C", "CATHODE", "KATHODE"):
             cathode = net
     if anode is None or cathode is None:
         return None, None
     return anode, cathode
+
+
+# Generic P-channel symbol and value names ("MOSFET_P", "MOSFET-P_DFN2015", "MOSFET-PTO252",
+# "MOSFET_PCH-...", "MOS_P", "PFET", "P-MOSFET") and the "P-CH" / "Pch" description shorthand;
+# a description naming both channels is a complementary pair. "MOSFET-PWR" is not a channel.
+_PCH_NAME = re.compile(r"mosfet[-_ ]p(?:ch)?(?:to\d|(?![a-z0-9]))|\bmos[_-]p\b|\bp[-_]?fet\b|p-mos|^p-?ch$")
+_PCH_DESC = re.compile(r"\bp-?ch\b")
+_NCH_DESC = re.compile(r"\bn-?ch\b|n-channel")
+
+
+def _names_pchannel(comp: dict) -> bool:
+    """A P-channel MOSFET by part number, generic symbol or value name, or "P-CH" description."""
+    value = comp.get("value", "")
+    sym = symbol_name(comp.get("lib_id", ""))
+    if names_pchannel_fet(value, comp.get("mpn", ""), sym):
+        return True
+    if any(_PCH_NAME.search(t.lower()) for t in (value, sym)):
+        return True
+    desc = comp.get("description", "").lower()
+    return bool(_PCH_DESC.search(desc)) and not _NCH_DESC.search(desc)
+
+
+_NPN_WORD = re.compile(r"(?<![a-z])npn(?![a-z])")
+_PNP_WORD = re.compile(r"(?<![a-z])pnp(?![a-z])")
+
+
+def _names_npn(comp: dict) -> bool:
+    """An NPN transistor by its symbol name, keywords, description or value text, or by a known
+    NPN part number; the library nickname is not read. A part whose text also names PNP (a
+    complementary pair) reads neither."""
+    sym = symbol_name(comp.get("lib_id", ""))
+    text = " ".join([sym] + [comp.get(k) or "" for k in ("keywords", "description", "value")]).lower()
+    if _PNP_WORD.search(text):
+        return False
+    return bool(_NPN_WORD.search(text)) or names_npn_bjt(comp.get("value", ""), comp.get("mpn", ""), sym)
+
+
+def _names_pnp(comp: dict) -> bool:
+    """A PNP transistor by its symbol name, keywords, description or value text (not a
+    complementary pair that also names NPN)."""
+    sym = symbol_name(comp.get("lib_id", ""))
+    text = " ".join([sym] + [comp.get(k) or "" for k in ("keywords", "description", "value")]).lower()
+    return bool(_PNP_WORD.search(text)) and not _NPN_WORD.search(text)
 
 
 def detect_transistor_circuits(ctx: AnalysisContext, matched_fets: set, fet_pins: dict) -> list[dict]:
@@ -3501,6 +3978,8 @@ def detect_transistor_circuits(ctx: AnalysisContext, matched_fets: set, fet_pins
             desc_lower = comp.get("description", "").lower()
             is_pchannel = any(k in desc_lower for k in
                              ("p-channel", "p-mosfet", "pmos", "p-mos"))
+        if not is_pchannel:
+            is_pchannel = _names_pchannel(comp)
 
         # Gate drive analysis
         gate_comps = ctx.nq.components_on_net(gate_net, exclude_refs={ref}) if gate_net else []
@@ -3548,32 +4027,40 @@ def detect_transistor_circuits(ctx: AnalysisContext, matched_fets: set, fet_pins
         else:
             load_type = _classify_load(ctx, drain_net, ref) if drain_net else "unknown"
 
-        # Flyback diode check
+        # Flyback diode check. A zener/TVS clamp is not a flyback diode. A diode across
+        # drain and source never clamps the switch's own load at turn-off, so it counts only
+        # on a bridge leg, where it carries the current the other leg switches off; it is
+        # then reverse-biased in the off state: cathode on the drain of an N-channel part,
+        # on the source of a P-channel one. A low-side N-channel switch's
+        # flyback diode has its cathode on the supply and its anode on the drain; a
+        # P-channel high-side switch's has its cathode on the drain and its anode on ground.
         has_flyback = False
         flyback_ref = None
         for dc in drain_comps:
-            if dc["type"] == "diode":
-                d_n1, d_n2 = ctx.get_two_pin_nets(dc["reference"])
-                # Drain-to-source topology
-                if (d_n1 == source_net and d_n2 == drain_net) or \
-                   (d_n1 == drain_net and d_n2 == source_net):
-                    has_flyback = True
-                    flyback_ref = dc["reference"]
-                    break
-                # Drain-to-supply topology (low-side switch flyback)
-                d_other = d_n2 if d_n1 == drain_net else (d_n1 if d_n2 == drain_net else None)
-                if d_other and ctx.is_power_net(d_other) and not ctx.is_ground(d_other):
-                    if not is_pchannel:
-                        # A zener/TVS clamp is not a flyback diode, and a flyback diode
-                        # has its cathode on the supply and its anode on the drain.
-                        if _is_clamp_diode(ctx.comp_lookup.get(dc["reference"]) or dc):
-                            continue
-                        anode, cathode = _diode_terminal_nets(ctx, dc["reference"])
-                        if anode is not None and (anode, cathode) != (drain_net, d_other):
-                            continue
-                    has_flyback = True
-                    flyback_ref = dc["reference"]
-                    break
+            if dc["type"] != "diode":
+                continue
+            d_n1, d_n2 = ctx.get_two_pin_nets(dc["reference"])
+            d_other = d_n2 if d_n1 == drain_net else (d_n1 if d_n2 == drain_net else None)
+            if not d_other:
+                continue
+            if d_other == source_net:
+                if not _is_bridge_leg(ctx, ref, drain_net, source_net):
+                    continue
+                want = (drain_net, source_net) if is_pchannel else (source_net, drain_net)
+            elif not is_pchannel and ctx.is_power_net(d_other) and not ctx.is_ground(d_other):
+                want = (drain_net, d_other)
+            elif is_pchannel and ctx.is_ground(d_other):
+                want = (d_other, drain_net)
+            else:
+                continue
+            if _is_clamp_diode(ctx.comp_lookup.get(dc["reference"]) or dc):
+                continue
+            anode, cathode = _diode_terminal_nets(ctx, dc["reference"])
+            if anode is not None and (anode, cathode) != want:
+                continue
+            has_flyback = True
+            flyback_ref = dc["reference"]
+            break
 
         # Snubber check — detect R+C from drain to source via intermediate net
         has_snubber = False
@@ -3611,7 +4098,7 @@ def detect_transistor_circuits(ctx: AnalysisContext, matched_fets: set, fet_pins
                     r_n1, r_n2 = ctx.get_two_pin_nets(sc["reference"])
                     other = r_n2 if r_n1 == source_net else r_n1
                     if ctx.is_ground(other):
-                        pv = parse_value(sc["value"])
+                        pv = component_value(sc, "resistor")
                         if pv is not None and pv <= 1.0:
                             source_sense = {
                                 "reference": sc["reference"],
@@ -3663,7 +4150,8 @@ def detect_transistor_circuits(ctx: AnalysisContext, matched_fets: set, fet_pins
             "gate_net": gate_net,
             "drain_net": drain_net,
             "source_net": source_net,
-            "drain_is_power": ctx.is_power_net(drain_net) or (is_pchannel and ctx.is_power_net(source_net)),
+            "drain_is_power": (ctx.is_power_net(drain_net) and not ctx.is_ground(drain_net)) or (
+                is_pchannel and ctx.is_power_net(source_net) and not ctx.is_ground(source_net)),
             "source_is_ground": ctx.is_ground(source_net),
             "source_is_power": ctx.is_power_net(source_net),
             "load_type": load_type,
@@ -3825,6 +4313,7 @@ def enrich_transistor_led_drivers(ctx: AnalysisContext, transistor_circuits: lis
     Mutates *transistor_circuits* in place (detector, rule_id, category, summary of
     matching records); returns None by design.
     """
+    pchannel_switches = set(_pchannel_switch_pins(ctx, transistor_circuits))
     for tc in transistor_circuits:
         is_mosfet = tc.get("type") == "mosfet"
         is_bjt = tc.get("type") == "bjt"
@@ -3833,6 +4322,35 @@ def enrich_transistor_led_drivers(ctx: AnalysisContext, transistor_circuits: lis
         load_net = tc.get("drain_net") if is_mosfet else tc.get("collector_net")
         if not load_net:
             continue
+        # A P-channel drain on a rail is a switched rail only when the FET is a high-side
+        # switch. A reverse-polarity, ideal-diode or power-path FET drives no LED.
+        if (is_mosfet and tc.get("is_pchannel") and ctx.is_power_net(load_net)
+                and not ctx.is_ground(load_net)
+                and (tc.get("source_net"), load_net) not in pchannel_switches):
+            continue
+        # A drain or collector on ground, or an N-channel drain on a supply (a high-side
+        # NMOS, a drain tied to the rail), is not an LED's switch: the resistors there
+        # belong to that rail's own power LED. A P-channel drain may be a switched rail
+        # (a high-side load switch and its indicator). An NPN collector on a supply is an
+        # emitter follower: only an LED on its emitter is its own. A BJT whose polarity is
+        # not read keeps the collector reading.
+        # A load net that reads as a rail or ground by its name alone (no power symbol, no
+        # supply pin: IR-_GND, 0VCC, a sub-sheet port named 3V3) can be the switch's own
+        # node: an LED there counts when it sits in the switched path (its far side off
+        # ground for an N-channel or NPN switch, on ground for a P-channel or PNP one).
+        on_rail = ctx.is_ground(load_net) or (
+            is_mosfet and not tc.get("is_pchannel") and ctx.is_power_net(load_net))
+        path_only = on_rail and not _rail_by_symbol_or_pins(ctx, load_net)
+        if on_rail and not path_only:
+            continue
+        high_side = bool(tc.get("is_pchannel")) if is_mosfet else _names_pnp(
+            ctx.comp_lookup.get(tc["reference"], {}))
+        emitter_led_only = None
+        if (is_bjt and ctx.is_power_net(load_net)
+                and _names_npn(ctx.comp_lookup.get(tc["reference"], {}))):
+            emitter_led_only = tc.get("emitter_net")
+            if not emitter_led_only or ctx.is_ground(emitter_led_only):
+                continue
         # Look at components on the load net for a resistor
         load_comps = ctx.nq.components_on_net(load_net, exclude_refs={tc["reference"]})
         for dc in load_comps:
@@ -3851,17 +4369,33 @@ def enrich_transistor_led_drivers(ctx: AnalysisContext, transistor_circuits: lis
             other_net = r_n2 if r_n1 == load_net else r_n1
             if not other_net or other_net == load_net:
                 continue
-            # Check if an LED is on that net
             other_comps = ctx.nq.components_on_net(other_net, exclude_refs={dc["reference"]})
+            # A series LED resistor's far end is the LED's own node. One that ends on a
+            # supply or ground rail is a pull-up/pull-down, and an LED elsewhere on that
+            # rail is unrelated. A node with no power symbol that holds only LEDs,
+            # connectors and test points is the LED's, even when its name reads as a
+            # rail (3V3_LED).
+            if ((ctx.is_power_net(other_net) or ctx.is_ground(other_net))
+                    and (other_net in ctx.known_power_rails
+                         or any(oc["type"] not in ("led", "connector", "test_point")
+                                for oc in other_comps))):
+                continue
+            # Check if an LED is on that net
             for oc in other_comps:
                 if oc["type"] == "led":
                     # Verify LED actually has a pin on other_net
                     led_n1, led_n2 = ctx.get_two_pin_nets(oc["reference"])
                     if led_n1 != other_net and led_n2 != other_net:
                         continue
+                    if emitter_led_only and emitter_led_only not in (led_n1, led_n2):
+                        continue
                     led_comp = ctx.comp_lookup.get(oc["reference"], {})
                     # Find what power rail the LED's other pin connects to
                     led_other = led_n2 if led_n1 == other_net else led_n1
+                    if path_only and not (
+                            ctx.is_ground(led_other) if high_side
+                            else bool(led_other) and not ctx.is_ground(led_other)):
+                        continue
                     led_power = led_other if led_other and ctx.is_power_net(led_other) else None
                     tc["led_driver"] = {
                         "led_ref": oc["reference"],
@@ -3893,18 +4427,104 @@ def enrich_transistor_led_drivers(ctx: AnalysisContext, transistor_circuits: lis
                 break
 
 
+def _rail_by_symbol_or_pins(ctx: AnalysisContext, net: str) -> bool:
+    """*net* is a rail or ground by a power symbol, by its pins (topology or a pin-gated
+    name), or carries a supply pin; not by its name alone."""
+    if (net in ctx.known_power_rails or net in ctx.ground_name_rails
+            or net in ctx.topology_rails or net in ctx.pin_gated_rails):
+        return True
+    return any(str(p.get("pin_type") or "").split("+")[0] in ("power_in", "power_out")
+               for p in (ctx.nets.get(net) or {}).get("pins", []))
+
+
 def _is_reference_net_name(net_name: str) -> bool:
     """A reference or bias node by its own name: a token ending in REF or starting with
     VREF (VREF, 2V5_REF, AREF, DDR_VREFCA), not REFCLK or REFRIG."""
     return any(t.endswith("REF") or t.startswith("VREF")
-               for t in re.findall(r"[A-Z]+|[0-9]+", net_leaf(net_name).upper()))
+               for t in re.findall(r"[A-Z]+|[0-9]+", shown_leaf(net_name).upper()))
 
 
-def _ic_supply_pin(pin: dict) -> bool:
-    """A power input named as a supply (VCC, VDDA, VS, V+), not a reference input (VREF)."""
-    name = re.sub(r"[^0-9A-Z+]", "", str(pin.get("pin_name") or "").upper())
-    return (pin.get("pin_type") == "power_in" and "REF" not in name
-            and ("VCC" in name or "VDD" in name or name in ("VS", "V+", "VIN")))
+# Pin names of a supply input. An output-typed pin named like this is a symbol typing
+# error, not a source.
+_SUPPLY_INPUT_PIN = re.compile(r"[ADP]?V(?:CC|DD)(?:IO|Q)?\d*|VIO|VIN|IN|VS")
+# Control, status and clock pin names, and any name ending in CLK (EECLK, SCLK). An output-typed
+# pin named like this on a net named like a power rail is strapped to the rail, not driving it.
+_STRAP_OUTPUT_PIN = frozenset({"EN", "OE", "CLR", "RESET", "NRST", "LATCH", "SEL", "CLKSEL",
+                               "CLKOUT", "PGFB", "OD", "VSENSE", "FLG", "OVRCUR", "DIS"})
+# Serial data outputs: on a rail that also feeds a supply pin they are tied there, not driving it.
+_DATA_OUTPUT_PIN = frozenset({"SDO", "SDI", "SO", "ASCX"})
+
+
+def _pin_name_tokens(pin_name: str | None) -> list[str]:
+    return [t.rstrip("0123456789") for t in re.split(r"[^0-9A-Z]+", str(pin_name or "").upper()) if t]
+
+
+def _strap_output_pin(pin_name: str | None) -> bool:
+    """A pin name with a control, status or clock token (EN, ~{OVRCUR1}, XOUT32/CLKSEL1)."""
+    tokens = _pin_name_tokens(pin_name)
+    # COM is the clamp-diode common only as the whole name; VOUT_COM and OUT_COM are outputs.
+    return tokens == ["COM"] or any(t in _STRAP_OUTPUT_PIN or t.endswith("CLK") for t in tokens)
+
+
+_REF_NET_SUPPLY_PINS = frozenset({"VS", "V+", "VIN", "V-", "VEE", "VBAT", "VIO", "VL", "PVIN"})
+
+
+def _ic_supply_pin(pin: dict, comp_type: str | None = None) -> bool:
+    """A supply pin (VCC, VDDA, VS, V+, V-, VEE, VBAT, VIO, PVIN), not a reference input
+    (VREF): typed power_in, or typed passive on an IC (connector pins named VCC stay out)."""
+    raw = re.sub(r"[^0-9A-Z+\-]", "", str(pin.get("pin_name") or "").upper())
+    name = raw.replace("-", "")
+    if "REF" in name or not ("VCC" in name or "VDD" in name or name in ("VS", "V+", "VIN")
+                             or raw.rstrip("0123456789") in _REF_NET_SUPPLY_PINS):
+        return False
+    return pin.get("pin_type") == "power_in" or (pin.get("pin_type") == "passive"
+                                                 and comp_type == "ic")
+
+
+def _divider_tap_net(ctx: AnalysisContext, net_name: str, net_info: dict) -> bool:
+    # Only resistors, capacitors and IC inputs on the net, a resistor of at least 1 kohm to a
+    # rail and one to ground: a bias or reference tap (a 2V5 midpoint), not a supply rail.
+    to_rail = to_ground = False
+    for p in net_info.get("pins", []):
+        ref = p.get("component") or ""
+        if ref.startswith("#"):
+            continue
+        kind = (ctx.comp_lookup.get(ref) or {}).get("type")
+        if kind == "ic" and str(p.get("pin_type") or "").split("+")[0] == "input":
+            continue
+        if kind not in ("resistor", "capacitor"):
+            return False
+        if kind == "resistor":
+            n1, n2 = ctx.get_two_pin_nets(ref)
+            # A potentiometer's pins 1 and 2, or a duplicated reference whose pins sit on
+            # another sheet's nets, say nothing about where this net's resistor leads.
+            if len(ctx.ref_pins.get(ref, {})) != 2 or net_name not in (n1, n2):
+                continue
+            far = n2 if n1 == net_name else n1
+            if far and ctx.is_ground(far):
+                to_ground = True
+            elif far and ctx.is_power_net(far) and not (
+                    _lower_named_voltage(far, net_name) and _sense_node(ctx, far, ref)):
+                ohms = ctx.parsed_values.get(ref)
+                if ohms is None or ohms < 1000:
+                    return False  # a series feed from a rail (4.7 ohm): the net is a supply
+                to_rail = True
+    return to_rail and to_ground
+
+
+def _sense_node(ctx: AnalysisContext, net: str, ref: str) -> bool:
+    """Only *ref* and at least one IC input on *net*: a divider output feeding a sense pin."""
+    pins = [p for p in ctx.nets.get(net, {}).get("pins", [])
+            if not (p.get("component") or "").startswith("#")]
+    others = [p for p in pins if p.get("component") != ref]
+    return bool(others) and all(
+        (ctx.comp_lookup.get(p.get("component")) or {}).get("type") == "ic"
+        and str(p.get("pin_type") or "").split("+")[0] == "input" for p in others)
+
+
+def _lower_named_voltage(far: str, net: str) -> bool:
+    vf, vn = _parse_voltage_from_net_name(far), _parse_voltage_from_net_name(net)
+    return vf is not None and vn is not None and vf < vn
 
 
 def _reference_net(ctx: AnalysisContext, net_name: str, regulator_outputs: set) -> bool:
@@ -3914,8 +4534,45 @@ def _reference_net(ctx: AnalysisContext, net_name: str, regulator_outputs: set) 
         return False
     return not any((p.get("pin_type") in ("power_out", "output")
                     and (ctx.comp_lookup.get(p.get("component")) or {}).get("type") in ("ic", "diode"))
-                   or _ic_supply_pin(p)
+                   or _ic_supply_pin(p, (ctx.comp_lookup.get(p.get("component")) or {}).get("type"))
                    for p in (ctx.nets.get(net_name) or {}).get("pins", []))
+
+
+def _is_unvalued_capacitor(ctx: AnalysisContext, pin: dict, comp: dict) -> bool:
+    """A capacitor whose value cannot be read is still one when it has two pins, *pin* (its pin
+    on the rail) is not a power pin, and its value does not open with a not-fitted mark ("NC",
+    "DNP - 220p", "NI", "NOPOP", "NA(100nF)", "N/F", "N~{C}1pF", "Not used"). A logic IC or
+    connector typed as a capacitor from its reference alone (a board grid square, "C12" or
+    "VC22") has more pins or power pins."""
+    # an overbar (N~{C}) ends the mark it is part of
+    value = re.sub(r"~\{([^}]*)\}", r"\1 ", comp.get("value") or "")
+    words = re.split(r"[\s/,;()_-]+", value.replace(".", "").strip().upper()) + [""]
+    return (len(ctx.ref_pins.get(pin["component"], {})) == 2
+            and pin.get("pin_type") not in ("power_in", "power_out")
+            and words[0] not in ("NC", "DNP", "DNF", "DNI", "DNL", "DNM", "DNS", "NP", "NI", "NM",
+                                 "NA", "N", "NOPOP", "NOSTUFF", "NOLOAD")
+            and " ".join(words[:2]) not in ("DO NOT", "NO POP", "NO STUFF", "NO LOAD", "NOT USED",
+                                            "NOT FITTED", "NOT MOUNTED", "NOT POPULATED"))
+
+
+def _has_cap_to_ground(ctx: AnalysisContext, net: str, ref: str | None = None) -> bool:
+    """*net* carries a fitted capacitor, valued or not, whose other pin is on ground or on *ref*'s
+    own GND-pin net (a regulator's input or output cap on a net the decoupling detector does not
+    read as a rail). A GND pin on a voltage-named net (+5V, or an inverting converter's -5V
+    output) is not the part's ground."""
+    own_ground = _own_ground_nets(ctx, ref) if ref else set()
+    for p in ctx.nets.get(net, {}).get("pins", []):
+        cap = p["component"]
+        comp = ctx.comp_lookup.get(cap)
+        if not comp or not _is_decoupling_cap(comp):
+            continue
+        if not ctx.parsed_values.get(cap) and not _is_unvalued_capacitor(ctx, p, comp):
+            continue
+        n1, n2 = ctx.get_two_pin_nets(cap)
+        other = n2 if n1 == net else n1
+        if other and other != net and (ctx.is_ground(other) or other in own_ground):
+            return True
+    return False
 
 
 def detect_design_observations(ctx: AnalysisContext, results: dict) -> list[dict]:
@@ -3941,17 +4598,21 @@ def detect_design_observations(ctx: AnalysisContext, results: dict) -> list[dict
     regulator_outputs = {r.get("output_rail") for r in results.get("power_regulators", [])}
     for ic in unique_ics:
         ref = ic["reference"]
+        if not is_fitted(ic):
+            continue
         ic_power_nets = {net for net, _ in ctx.ref_pins.get(ref, {}).values()
                          if net and ctx.is_power_net(net) and not ctx.is_ground(net)
-                         and not _reference_net(ctx, net, regulator_outputs)}
-        undecoupled = sorted([r for r in ic_power_nets if r not in decoupled_rails])
+                         and not _reference_net(ctx, net, regulator_outputs)
+                         and not _divider_tap_net(ctx, net, ctx.nets.get(net, {}))}
+        undecoupled = sorted([r for r in ic_power_nets
+                              if r not in decoupled_rails and not _has_cap_to_ground(ctx, r)])
         if undecoupled:
             design_observations.append({
                 "category": "decoupling",
                 "component": ref,
                 "value": ic["value"],
                 "rails_without_caps": undecoupled,
-                "rails_with_caps": sorted([r for r in ic_power_nets if r in decoupled_rails]),
+                "rails_with_caps": sorted([r for r in ic_power_nets if r not in undecoupled]),
                 "detector": "detect_design_observations",
                 "rule_id": "DO-DET",
                 "severity": "info",
@@ -3969,14 +4630,16 @@ def detect_design_observations(ctx: AnalysisContext, results: dict) -> list[dict
 
     # 2. Regulator capacitor status
     for reg in results.get("power_regulators", []):
+        if not is_fitted(ctx.comp_lookup.get(reg["ref"]) or {}):
+            continue
         in_rail = reg.get("input_rail")
         out_rail = reg.get("output_rail")
         missing = {}
-        if in_rail and in_rail not in decoupled_rails:
+        if (in_rail and in_rail not in decoupled_rails
+                and not _has_cap_to_ground(ctx, in_rail, reg["ref"])):
             missing["input"] = in_rail
-        # The decoupling detector reads a VSS-named supply as ground and counts none of its
-        # capacitors, so it is never reported as missing them.
-        if out_rail and out_rail not in decoupled_rails and out_rail not in ctx.vss_supply_rails:
+        if (out_rail and out_rail not in decoupled_rails
+                and not _has_cap_to_ground(ctx, out_rail, reg["ref"])):
             missing["output"] = out_rail
         if missing:
             design_observations.append({
@@ -4033,7 +4696,7 @@ def detect_design_observations(ctx: AnalysisContext, results: dict) -> list[dict
         design_observations.append({
             "category": "single_pin_nets",
             "count": len(single_pin_nets),
-            "nets": single_pin_nets,
+            "nets": [n["net"] for n in single_pin_nets],
             "detector": "detect_design_observations",
             "rule_id": "DO-DET",
             "severity": "info",
@@ -4042,7 +4705,6 @@ def detect_design_observations(ctx: AnalysisContext, results: dict) -> list[dict
             "summary": f"Single-pin nets ({len(single_pin_nets)} nets)",
             "description": "Signal nets connected to only one pin",
             "components": [n["component"] for n in single_pin_nets],
-            "nets": [],
             "pins": [],
             "recommendation": "",
             "report_context": {"section": "Design Observations", "impact": "", "standard_ref": ""},
@@ -4060,9 +4722,8 @@ def detect_design_observations(ctx: AnalysisContext, results: dict) -> list[dict
         # Exclude SPI nets — sensors with dual-function SDA/SCL pin names
         if "SPI" in nn or "MOSI" in nn or "MISO" in nn:
             continue
-        # Tighten SDA regex to exclude SDAT (I2S serial data)
-        is_sda = bool(re.search(r'\bSDA\b(?!T)', nn) or re.search(r'I2C.*SDA|SDA.*I2C', nn))
-        is_scl = bool(re.search(r'\bSCL\b', nn) or re.search(r'I2C.*SCL|SCL.*I2C', nn))
+        is_sda = bool(I2C_SDA_WORD.search(nn) or re.search(r'I2C.*SDA|SDA.*I2C', nn))
+        is_scl = bool(I2C_SCL_WORD.search(nn) or re.search(r'I2C.*SCL|SCL.*I2C', nn))
         if "SCLK" in nn or "SCK" in nn:
             is_scl = False
         if not (is_sda or is_scl):
@@ -4076,13 +4737,18 @@ def detect_design_observations(ctx: AnalysisContext, results: dict) -> list[dict
             if comp and comp["type"] == "resistor":
                 r_n1, r_n2 = ctx.get_two_pin_nets(p["component"])
                 other = r_n2 if r_n1 == net_name else r_n1
-                if other and ctx.is_power_net(other):
+                if other and not ctx.is_power_net(other) and not ctx.is_ground(other):
+                    other = rail_behind_bridged_jumper(ctx, other)
+                # a resistor to ground is a pull-down; keep looking for the pull-up
+                if other and ctx.is_power_net(other) and not ctx.is_ground(other):
                     has_pullup = True
                     pullup_ref = p["component"]
                     pullup_to = other
                     break
         ic_refs = [p["component"] for p in net_info["pins"]
                    if ctx.comp_lookup.get(p["component"], {}).get("type") == "ic"]
+        if ic_refs and not_i2c_despite_name(ctx, net_name):
+            continue
         if ic_refs:
             design_observations.append({
                 "category": "i2c_bus",
@@ -4160,7 +4826,7 @@ def detect_design_observations(ctx: AnalysisContext, results: dict) -> list[dict
 
     # 6. Regulator feedback voltage estimation
     for reg in results.get("power_regulators", []):
-        if "estimated_vout" in reg:
+        if "estimated_vout" in reg and is_fitted(ctx.comp_lookup.get(reg["ref"]) or {}):
             obs = {
                 "category": "regulator_voltage",
                 "component": reg["ref"],
@@ -4382,7 +5048,7 @@ def detect_shorted_two_pin_components(ctx: AnalysisContext) -> list[dict]:
     for comp in ctx.components:
         if comp.get("type") not in SHORTABLE:
             continue
-        if comp.get("dnp"):
+        if not is_fitted(comp):
             continue
 
         ref = comp.get("reference")
@@ -4629,16 +5295,87 @@ def detect_solder_jumpers(ctx: AnalysisContext) -> list[dict]:
 
 _SWITCH_INPUT_PINS = frozenset({"VIN", "IN", "INPUT", "VI"})
 _SWITCH_OUTPUT_PINS = frozenset({"VOUT", "OUT", "OUTPUT", "VO"})
+# A power mux's pins on its power path: the output side, and the LTC4417's VS1-VS3 (the external
+# FETs' common-source pins, which some symbols type as outputs). Its status pins (ST, ILIM, PG)
+# are ordinary outputs.
+_MUX_POWER_PATH_PINS = _SWITCH_OUTPUT_PINS | {"VS"}
+# Debug connector symbols (by library name or Value) whose VCC / VDD pin is the target-voltage sense.
+_DEBUG_SYMBOL = re.compile(r"JTAG|SWD|CORTEX[_-]?DEBUG|FTSH|TAG[_-]?CONNECT|STDC14", re.I)
+
+
+def _debug_target_reference(comp: dict, pin_name: str) -> bool:
+    """True for a debug connector's target-reference pin: the probe senses the rail there, it
+    does not feed it."""
+    name = pin_name.strip().upper()
+    if name == "VTREF":
+        return True
+    return name in ("VCC", "VDD") and bool(
+        _DEBUG_SYMBOL.search(f"{comp.get('lib_id') or ''} {comp.get('value') or ''}"))
+
+
+def _pchannel_switch_pins(ctx: AnalysisContext, transistor_circuits: list[dict]) -> list[tuple[str, str]]:
+    """(source net, drain net) of each P-channel MOSFET high-side switch: its drain rail is
+    fed from its source rail.
+
+    Only a gate driven by a logic output or pulled up to the source counts. A gate tied to
+    ground or a rail, pulled toward ground by a resistor, or driven by a controller's GATE
+    pin belongs to a reverse-polarity, ideal-diode or power-path FET, whose drain is
+    usually the input; so is a drain that is USB bus power (named VBUS, or on an IC's VBUS
+    pin), as in the Arduino USB / VIN selector. A gate driven by a power mux is the mux's
+    backup path, which also feeds the source rail from the drain.
+    """
+    def letters(pin: dict) -> str:
+        return re.sub(r"[^A-Z]", "", (pin.get("pin_name") or "").upper())
+
+    def part_type(pin: dict) -> str | None:
+        return ctx.comp_lookup.get(pin.get("component"), {}).get("type")
+
+    def pulled_to_ground(pin: dict, gate: str) -> bool:
+        if part_type(pin) != "resistor":
+            return False
+        n1, n2 = ctx.get_two_pin_nets(pin.get("component"))
+        return ctx.is_ground(n2 if n1 == gate else n1)
+
+    pairs = []
+    for tc in transistor_circuits:
+        if tc.get("type") != "mosfet" or not tc.get("is_pchannel"):
+            continue
+        src, drn, gate = tc.get("source_net"), tc.get("drain_net"), tc.get("gate_net")
+        if (not (src and drn and gate) or len({src, drn, gate}) < 3 or ctx.is_ground(src)
+                or ctx.is_ground(gate) or ctx.is_power_net(gate)):
+            continue
+        if net_leaf(drn).upper() == "VBUS" or any(
+                part_type(p) == "ic" and letters(p) == "VBUS"
+                for p in ctx.nets.get(drn, {}).get("pins", [])):
+            continue
+        gate_pins = [p for p in ctx.nets.get(gate, {}).get("pins", [])
+                     if p.get("component") != tc["reference"]]
+        if any((part_type(p) == "ic" and letters(p).startswith("GATE")) or pulled_to_ground(p, gate)
+               for p in gate_pins):
+            continue
+        pairs.append((src, drn))
+        # A power mux's status pin on the gate makes this the backup path of an ORing circuit
+        # (LM66100 SLVSEZ8A, 9.2.3 "ORing with Discrete MOSFET"): the FET conducts from its
+        # drain supply to the source, the mux output.
+        if any(part_type(p) == "ic" and is_power_mux_part(
+                   ctx.comp_lookup[p["component"]].get("value", ""),
+                   symbol_name(ctx.comp_lookup[p["component"]].get("lib_id", "")),
+                   ctx.comp_lookup[p["component"]].get("mpn") or "")
+               for p in gate_pins):
+            pairs.append((drn, src))
+    return pairs
 
 
 def audit_rail_sources(ctx: AnalysisContext,
                        power_regulators: list[dict] | None = None,
                        solder_jumpers: list[dict] | None = None,
-                       bridge_facts=None) -> list[dict]:
+                       bridge_facts=None,
+                       transistor_circuits: list[dict] | None = None) -> list[dict]:
     """Audit every power-classified net for a declared source.
 
-    A rail with no `power_out` pin, no `PWR_FLAG` / `#FLG`, and no
-    regulator output mapping is source-less on paper. The solder-jumper
+    A rail with no `power_out` pin, no `PWR_FLAG` / `#FLG`, no IC or
+    reference-diode output pin, and no regulator output mapping is
+    source-less on paper. The solder-jumper
     aware trace: a bridged-by-default jumper joins two nets electrically;
     if the other side has a source, the audited rail is sourced via the
     jumper (INFO). A rail reached only through an *open* jumper is an
@@ -4660,6 +5397,9 @@ def audit_rail_sources(ctx: AnalysisContext,
         out = reg.get("output_rail") or reg.get("vout_net")
         if out:
             reg_output_nets.add(out)
+        # a regulator drives its own switch node
+        if reg.get("sw_net"):
+            reg_output_nets.add(reg["sw_net"])
 
     # Build a quick map of net → list of (neighbour, state, jumper_ref) tuples
     # for solder jumpers that straddle the net.
@@ -4685,28 +5425,57 @@ def audit_rail_sources(ctx: AnalysisContext,
     # A net tie joins its nets into one conductor: a rail tied to a sourced net is sourced.
     ties = tie_conductors(bridge_facts)
 
-    def _has_direct_source(net_info: dict, net_name: str) -> bool:
+    def _has_direct_source(net_info: dict, net_name: str, output_pins: bool = True) -> bool:
         # Direct power_out pin anywhere on the net, OR an explicit PWR_FLAG
-        # tied to it, OR the rail is a regulator output.
+        # tied to it, OR an IC or reference-diode output pin on it, OR the
+        # rail is a regulator output.
         # NOTE: #PWR symbols are KiCad power port instances; they appear as
         # power_in in the analyzer and are NOT treated as sources here.
+        # output_pins=False: only power sources count (the far side of an open jumper).
+        rail_named = is_power_net_name(net_name, None) and net_name not in ctx.pin_guarded_signals
         if net_info.get("has_pwr_flag"):
             return True
         for p in net_info.get("pins", []):
-            if p.get("pin_type") == "power_out":
-                return True
             comp = p.get("component") or ""
+            if p.get("pin_type") == "power_out" and comp not in mux_refs:
+                return True
             if comp.startswith("#FLG"):
+                return True
+            # An IC or reference-diode output drives the net (a reference, a charge pump,
+            # a regulator whose symbol types its output as output). A load switch's
+            # output, or a power mux's power-path pin, is sourced only when its input is (below).
+            if (output_pins and p.get("pin_type") == "output"
+                    and (comp not in switch_refs
+                         or (comp in mux_refs and (p.get("pin_name") or "").upper().rstrip("0123456789_")
+                             not in _MUX_POWER_PATH_PINS))
+                    and (ctx.comp_lookup.get(comp) or {}).get("type") in ("ic", "diode")
+                    and not _SUPPLY_INPUT_PIN.fullmatch(
+                        re.sub(r"[^0-9A-Z]", "", str(p.get("pin_name") or "").upper()))
+                    and not (rail_named and _strap_output_pin(p.get("pin_name")))
+                    and not (rail_named
+                             and any(t in _DATA_OUTPUT_PIN for t in _pin_name_tokens(p.get("pin_name")))
+                             and any(q.get("pin_type") == "power_in"
+                                     and not (q.get("component") or "").startswith("#")
+                                     for q in net_info.get("pins", [])))):
                 return True
         return net_name in reg_output_nets or net_name in switch_output_nets
 
-    # A load or USB power switch passes its input rail on: its output net is
-    # sourced when its input conductor is. Chains of switches settle in a few passes.
+    # A load or USB power switch, or a P-channel high-side switch, passes its input
+    # rail on: its output net is sourced when its input conductor is. Chains of
+    # switches settle in a few passes.
     switch_pins: list[tuple[str, str]] = []  # (input net, output net)
     switch_refs = {c["reference"] for c in ctx.components
                    if c.get("type") == "ic"
-                   and any(k in (c.get("lib_id", "") + " " + c.get("value", "")).lower()
-                           for k in LOAD_SWITCH_KEYWORDS)}
+                   and is_load_switch_part(c.get("value", ""), symbol_name(c.get("lib_id", "")),
+                                           c.get("mpn") or "")}
+    # A power multiplexer or ideal diode passes a powered input on: its output pin, often typed
+    # power_out, sources the rail only when one of its inputs is sourced. A mux whose symbol names
+    # no input the audit reads (1N1 for IN1) keeps the plain reading (below).
+    mux_refs = {c["reference"] for c in ctx.components
+                if c.get("type") == "ic"
+                and is_power_mux_part(c.get("value", ""), symbol_name(c.get("lib_id", "")),
+                                      c.get("mpn") or "")}
+    switch_refs |= mux_refs
     if switch_refs:
         # (net, channel): a dual switch numbers its channels (VIN1 -> VOUT1, VIN2 -> VOUT2);
         # an unnumbered side pairs with every channel.
@@ -4718,13 +5487,18 @@ def audit_rail_sources(ctx: AnalysisContext,
                     base = name.rstrip("0123456789_")
                     channel = name[len(base):].lstrip("_")
                     side = ("in" if base in _SWITCH_INPUT_PINS
+                            or (base == "V" and p["component"] in mux_refs)  # LTC4417 V1-V3
                             else "out" if base in _SWITCH_OUTPUT_PINS else None)
                     if side:
                         by_ref.setdefault(p["component"], {"in": set(), "out": set()})[side].add(
                             (net_name, channel))
+        unread = {r for r in mux_refs if not by_ref.get(r, {}).get("in")}
+        mux_refs -= unread
+        switch_refs -= unread
         for sides in by_ref.values():
             switch_pins += sorted({(i, o) for i, ci in sides["in"] for o, co in sides["out"]
                                    if not (ci and co and ci != co)})
+    switch_pins += _pchannel_switch_pins(ctx, transistor_circuits or [])
     switch_output_nets: set[str] = set()
 
     def _input_sourced(in_net: str) -> bool:
@@ -4747,19 +5521,22 @@ def audit_rail_sources(ctx: AnalysisContext,
             break
 
     def _power_rail(net_name: str, net_info: dict) -> bool:
-        # "Power rail" = named like a rail OR has a power_in pin on it that is
-        # not a bootstrap pin (a BST net is fed by its capacitor, never a source).
+        # "Power rail" = named like a rail and not a divider tap, OR has a power_in pin on it
+        # that is not a bootstrap supply pin (a BST net is fed by its capacitor, the switch
+        # node it returns to by the part's own switch, never a source).
         # A reference node (VREF, 2V5_REF) is a rail only when an output drives it, and
         # then it is sourced: either way it has nothing to report, unless an IC takes
         # its supply from it.
         if net_name.startswith("__unnamed_") or (
                 _is_reference_net_name(net_name)
-                and not any(_ic_supply_pin(p) for p in net_info.get("pins", []))):
+                and not any(_ic_supply_pin(p, (ctx.comp_lookup.get(p.get("component")) or {}).get("type"))
+                            for p in net_info.get("pins", []))):
             return False
         if is_power_net_name(net_name, None) and net_name not in ctx.pin_guarded_signals:
-            return True
+            return not _divider_tap_net(ctx, net_name, net_info)
         return any(p.get("pin_type") == "power_in"
-                   and not _is_bootstrap_pin_name(p.get("pin_name") or "")
+                   and not _is_bootstrap_supply_pin(ctx, p.get("component") or "", net_name,
+                                                    p.get("pin_name") or "")
                    for p in net_info.get("pins", []))
 
     for net_name, net_info in nets.items():
@@ -4779,7 +5556,10 @@ def audit_rail_sources(ctx: AnalysisContext,
             neighbour_info = nets.get(neighbour, {})
             if not neighbour_info:
                 continue
-            if any(_has_direct_source(nets.get(n, {}), n) for n in conductor_of(ties, neighbour)):
+            # An open jumper is reported as the rail's missing supply path only when a
+            # power source lies behind it: a logic or signal output there is no supply.
+            if any(_has_direct_source(nets.get(n, {}), n, output_pins=state == "bridged")
+                   for n in conductor_of(ties, neighbour)):
                 if state == "bridged":
                     bridged_sources.append((neighbour, jref))
                 else:  # open
@@ -4828,6 +5608,22 @@ def audit_rail_sources(ctx: AnalysisContext,
             })
             continue
 
+        # A connector or battery on the rail is a supply entry, so an open jumper is only an
+        # alternative source (RS-001 names it). A debug probe's target-reference pin is not an
+        # entry on a rail that powers on-board parts: there it only senses the rail.
+        cleared_open: list[tuple[str, str]] = []
+        if open_sources:
+            rail_pins = [(p, ctx.comp_lookup.get(p.get("component")) or {})
+                         for n in conductor for p in nets.get(n, {}).get("pins", [])]
+            loaded = any(p.get("pin_type") == "power_in"
+                         and not (p.get("component") or "").startswith("#")
+                         and comp.get("type") not in ("connector", "battery")
+                         for p, comp in rail_pins)
+            if any(comp.get("type") in ("connector", "battery")
+                   and not (loaded and _debug_target_reference(comp, p.get("pin_name") or ""))
+                   for p, comp in rail_pins):
+                cleared_open, open_sources = open_sources, []
+
         if open_sources:
             neighbours = ", ".join(f"{n} via {j}" for n, j in open_sources)
             findings.append({
@@ -4869,18 +5665,23 @@ def audit_rail_sources(ctx: AnalysisContext,
         power_in_pins = [p.get("component", "") + "." + p.get("pin_number", "")
                          for p in net_info.get("pins", [])
                          if p.get("pin_type") == "power_in"]
-        # A bootstrap pin on a real part is power_in but is fed by its own
-        # capacitor, not the rail; a power symbol named for the net is not one.
-        if any(p.get("pin_type") == "power_in"
-               and (p.get("component", "").startswith("#")
-                    or not _is_bootstrap_pin_name(p.get("pin_name") or ""))
-               for p in net_info.get("pins", [])):
+        # A power symbol's hidden pin is not a load, and a bootstrap pin is
+        # fed by its own capacitor, not the rail.
+        part_power_in = [p for p in net_info.get("pins", [])
+                         if p.get("pin_type") == "power_in"
+                         and not p.get("component", "").startswith("#")]
+        if any(not _is_bootstrap_supply_pin(ctx, p.get("component") or "", net_name,
+                                            p.get("pin_name") or "")
+               for p in part_power_in):
             rs_confidence = "deterministic"
             rs_load = "carries power_in pins"
-        elif power_in_pins:
+        elif part_power_in:
             rs_confidence = "heuristic"
             rs_load = ("is named like a power rail (its only power_in pins "
                        "are bootstrap pins)")
+        elif power_in_pins:
+            rs_confidence = "heuristic"
+            rs_load = "carries only power-symbol pins (no part's power input)"
         else:
             # Admitted by its name alone (is_power_net_name): no pin on it
             # is power_in, so whether it needs a source is a guess.
@@ -4897,7 +5698,13 @@ def audit_rail_sources(ctx: AnalysisContext,
             "description": (f"Net {net_name} {rs_load} but has "
                             "no power_out pin, no PWR_FLAG, no regulator "
                             "output mapping, and no bridged solder jumper "
-                            "path to a sourced net."),
+                            "path to a sourced net."
+                            + (" An open solder jumper also reaches a source ("
+                               + ", ".join(f"{n} via {j}" for n, j in cleared_open)
+                               + "); if the connector or battery on this net does not supply it, "
+                               + ("one of these jumpers" if len({j for _, j in cleared_open}) > 1
+                                  else "the jumper")
+                               + " must be closed." if cleared_open else "")),
             "components": [],
             "nets": [net_name],
             "pins": power_in_pins[:10],
@@ -5028,10 +5835,199 @@ def _is_module_internal_rail(net_name: str) -> bool:
     return any(base.startswith(pat) for pat in _MODULE_INTERNAL_RAIL_PATTERNS)
 
 
+# Pin names of an IC's own internal-regulator output (STM32 VCAP_1, ST25R3916 VDD_DR,
+# MPR121 VREG, SAM VDDCORE): the IC drives the pin and it needs only its decoupling
+# capacitor. VREG_IN / VREGIN / VREG_VIN / VREG_AVDD are the regulator's supply inputs.
+# The other names, each a regulator output or bypass-only pin in its datasheet's pin table:
+#   VDDCR     LAN8720A DS00002165C, Table 2-7 p.11 ("supplied by the on-chip regulator")
+#   DCOUPL    CC1101 SWRS061I, Table 19 p.21 ("digital power supply output for decoupling")
+#   DCPL      CC1120 SWRS112H, pin table §3.2 p.6 (DCPL, DCPL_VCO, DCPL_PFD_CHP, DCPL_XOSC)
+#   VR_ANA, VR_DIG  SX1276 Rev. 5 (Aug 2016), Table 2 p.11 ("regulated supply voltage")
+#   VR_PA     SX1280 Rev 3.2, Table 2-1 p.17 ("regulated supply for the PA")
+#   REGN      BQ25895 SLUSC88C, Table 6-1 p.5 ("PWM low side driver positive supply output")
+#   REG       DRV2605L SLOS854D, Pin Functions p.4 ("1.8-V regulator output")
+#   CAP       AD9833 Rev. G, Table 4 p.6 (CAP/2.5V, "generated from VDD using an on-board regulator")
+_INTERNAL_REG_PIN = re.compile(r"(?:VCAP|VDD_?CORE)\w*?(?<!IN)|VDD_DR|VREG(?:_?OUT|A_OUT|\d*)"
+                               r"|VDDCR\d*|DCOUPL\d*|DCPL\w*|VR_(?:ANA|DIG|PA)|REGN|REG|CAP")
+
+# Pin names that are a supply input on most parts but the regulator output (or a bypass-only
+# pin) on these, read from the part's value, lib_id and MPN.
+_INTERNAL_REG_PART_PINS = (
+    # CP2102N Rev. 1.5, Table 5.1 p.28: VDD "Supply Power Input / 5V Regulator Output"
+    (re.compile(r"CP2102N"), frozenset({"VDD"})),
+    # WCH CH340 manual v3D, §4 pin table p.2: V3 takes a 0.1 uF decoupling cap at 5 V
+    (re.compile(r"CH340"), frozenset({"V3"})),
+    # ADuM4160 Rev. E / ADuM3160 Rev. D, Table 9 p.9: bus-powered, VDD1 / VDD2 take a bypass cap
+    (re.compile(r"ADUM[34]160"), frozenset({"VDD1", "VDD2"})),
+    # USB3320 DS00001792E, Table 2-1 p.7: VDD33 "3.3V Regulator Output" (VDD18 is an input)
+    (re.compile(r"USB3320"), frozenset({"VDD33"})),
+    # USB2244 DS00001979A Table 6-1 p.16, USB2517 DS00001598C Table 5-1 p.15: internal
+    # 1.8 V regulator, capacitor-only VDD18 / VDD18PLL
+    (re.compile(r"USB2244|USB2517"), frozenset({"VDD18", "VDD18PLL"})),
+    # TPSI3050-Q1 SLVSFJ7D, Table 5-1 p.4: VDDM "Generated mid supply"
+    (re.compile(r"TPSI3050"), frozenset({"VDDM"})),
+    # PSoC 4000 001-89638 Rev. *L, p.8: VCCD "Regulated digital supply", bypassed (p.12)
+    (re.compile(r"CY8C40"), frozenset({"VCCD"})),
+    # ATM90E32AS Atmel-46003B, §3.1 p.10: "The regulated 1.8V power is connected to the VDD18 pin"
+    (re.compile(r"ATM90E32"), frozenset({"VDD18"})),
+)
+
+
+def _is_internal_regulator_pin(pin_name: str, part: str = "") -> bool:
+    """True for an IC pin named as its internal regulator's output; *part* is the part's
+    value, lib_id and MPN text, for the names that count only on a named part."""
+    names = {p.strip() for p in (pin_name or "").upper().split("/")}
+    if any(_INTERNAL_REG_PIN.fullmatch(n) for n in names):
+        return True
+    part = (part or "").upper()
+    return any(rx.search(part) and names & pins for rx, pins in _INTERNAL_REG_PART_PINS)
+
+
 def _is_bootstrap_pin_name(pin_name: str) -> bool:
-    """True for BST, BOOT, CBST, BOOT1, BST_A, ... (any _ or / token)."""
+    """True for BST, BOOT, CBST, BTST, VBST, CBOOT, BOOT1, BST_A, ... (any _ or / token)."""
     tokens = re.split(r"[_/]", (pin_name or "").upper())
-    return any(t.rstrip("0123456789") in _BOOTSTRAP_PIN_TOKENS for t in tokens)
+    return any(t.rstrip("0123456789") in _BOOTSTRAP_CAP_PIN_TOKENS for t in tokens)
+
+
+def _bootstrap_capacitor(ctx: AnalysisContext, ref: str, net: str) -> bool:
+    """A capacitor from *net*, directly or behind one resistor of at most 100 ohm, to a net that
+    is not ground and carries another pin of *ref*: a bootstrap capacitor to the switch node."""
+    def _own_pin_on(n):
+        return any(p.get("component") == ref for p in ctx.nets.get(n, {}).get("pins", []))
+
+    def _cap_to_own_pin(n, depth):
+        for p in ctx.nets.get(n, {}).get("pins", []):
+            other_ref = p.get("component") or ""
+            other = ctx.comp_lookup.get(other_ref) or {}
+            kind = other.get("type")
+            if kind not in ("capacitor", "resistor") or other_ref == ref or not is_fitted(other):
+                continue
+            n1, n2 = ctx.get_two_pin_nets(other_ref)
+            far = n2 if n1 == n else n1
+            if not far or far in (n, net) or ctx.is_ground(far):
+                continue
+            if kind == "capacitor" and _own_pin_on(far):
+                return True
+            if kind == "resistor" and depth == 0:
+                ohms = ctx.parsed_values.get(other_ref)
+                if ohms is not None and ohms <= 100 and _cap_to_own_pin(far, 1):
+                    return True
+        return False
+
+    return _cap_to_own_pin(net, 0)
+
+
+def _is_bootstrap_pin(ctx: AnalysisContext, ref: str, net: str, pin_name: str) -> bool:
+    """A gate-drive bootstrap pin: named only as one (BST, BTST, VBST, CBOOT, BOOT1), or named
+    HB / CB / BS / BOOST / VB with a capacitor to the part's own switch-node pin."""
+    if _is_bootstrap_pin_name(pin_name):
+        return True
+    tokens = {t.rstrip("0123456789") for t in re.split(r"[^0-9A-Z]+", (pin_name or "").upper()) if t}
+    return bool(tokens & _BOOTSTRAP_CAP_ONLY_TOKENS) and _bootstrap_capacitor(ctx, ref, net)
+
+
+# Bootstrap pins whose whole name is no bootstrap word: one only with a capacitor to another pin
+# of its own part (a Type-C controller's CC1 decoupled to ground is not one).
+#   CA, CC    A4910 (Allegro A4910-DS Rev. 4, Terminal List Table, p4): bootstrap capacitor, phase A / C
+#   CA1, CA2  TMC5160 (TMC5160/TMC5160A datasheet Rev. 1.18, pin table, p14): bootstrap capacitor
+#             positive connection
+_CA_CC_PIN = re.compile(r"C[AC]\d?")
+# A part's own ground pin (GND, AGND, PGND, VSS, VSSA)
+_OWN_GROUND_PIN = re.compile(r"[ADP]?(?:GND|VSS)")
+# Supply pin names (VCC, VDDIO, VIN, VBAT, PVIN): never a bootstrap capacitor's switch node
+_SUPPLY_NAMED_PIN = re.compile(r"[ADP]?V(?:CC|DD|IN|BAT|SYS|BUS|M)\w*|V?BAT\w*|IN\d*|PVIN\w*")
+
+
+def _is_ca_cc_bootstrap_pin(ctx: AnalysisContext, ref: str, net: str, pin_name: str) -> bool:
+    return bool(_CA_CC_PIN.fullmatch((pin_name or "").upper())) and _bootstrap_capacitor(ctx, ref, net)
+
+
+def _is_bootstrap_supply_pin(ctx: AnalysisContext, ref: str, net: str, pin_name: str) -> bool:
+    """A pin of a gate-drive bootstrap supply, fed by the bootstrap capacitor and not a rail: a
+    bootstrap pin (_is_bootstrap_pin, or CA / CC with a capacitor to its own part), or the
+    switch-node pin that capacitor returns to (UCC27211 HS "Connect the negative side of
+    bootstrap capacitor", TI SLUSAT7H, Table 4-1 Pin Functions, p4; TMC5160 BMA1; a
+    converter's SW or PH; IR2110 VS)."""
+    if _is_bootstrap_pin(ctx, ref, net, pin_name):
+        return True
+    if "?" in ref:  # an unannotated reference names several parts
+        return False
+    if _is_ca_cc_bootstrap_pin(ctx, ref, net, pin_name):
+        return True
+    if _SUPPLY_NAMED_PIN.fullmatch(re.sub(r"[^0-9A-Z]", "", (pin_name or "").upper())):
+        return False
+
+    def _far_nets(n, kind):
+        for p in ctx.nets.get(n, {}).get("pins", []):
+            cref = p.get("component") or ""
+            # an unannotated reference names several parts, and a part with other than two pins
+            # on nets has no single far end (a duplicated two-pin reference still passes: its pin
+            # numbers merge)
+            if ((ctx.comp_lookup.get(cref) or {}).get("type") != kind or "?" in cref
+                    or len(ctx.ref_pins.get(cref, {})) != 2):
+                continue
+            n1, n2 = ctx.get_two_pin_nets(cref)
+            far = n2 if n1 == n else n1
+            if far and far != n and not ctx.is_ground(far):
+                yield cref, far
+
+    # The capacitor, directly or behind one resistor of at most 100 ohm, to a bootstrap pin of
+    # the same part.
+    boot_nets = {far for _, far in _far_nets(net, "capacitor")}
+    for rref, mid in _far_nets(net, "resistor"):
+        ohms = ctx.parsed_values.get(rref)
+        if ohms is not None and ohms <= 100:
+            boot_nets.update(far for _, far in _far_nets(mid, "capacitor") if far != net)
+    for boot in boot_nets:
+        own = [p.get("pin_name") or "" for p in ctx.nets.get(boot, {}).get("pins", [])
+               if p.get("component") == ref]
+        # The part's own ground pin there: an unnamed ground net (an OLED's BS0 strap), not
+        # its switch node.
+        if any(_OWN_GROUND_PIN.match(n.upper()) for n in own):
+            continue
+        if any(_is_bootstrap_pin(ctx, ref, boot, n) or _is_ca_cc_bootstrap_pin(ctx, ref, boot, n)
+               for n in own):
+            # A microcontroller's BOOT strap is no bootstrap supply (VCAP's capacitor beside it)
+            return not gpio_port_pins(q.get("pin_name") or ""
+                                      for n in {n for n, _ in ctx.ref_pins.get(ref, {}).values() if n}
+                                      for q in ctx.nets.get(n, {}).get("pins", [])
+                                      if q.get("component") == ref)
+    return False
+
+
+def _is_bootstrap_node(ctx: AnalysisContext, net: str, switch_net: str) -> bool:
+    """*net* carries a bootstrap pin of an IC that also has a pin on *switch_net* (the inductor's
+    node) and is not a microcontroller."""
+    if ctx.is_ground(net) or net not in ctx.nets:
+        return False
+    switch_refs = {p.get("component") for p in ctx.nets.get(switch_net, {}).get("pins", [])}
+    for p in ctx.nets[net]["pins"]:
+        ref = p.get("component")
+        if (ref in switch_refs and (ctx.comp_lookup.get(ref) or {}).get("type") == "ic"
+                and _is_bootstrap_pin(ctx, ref, net, p.get("pin_name") or "")
+                and not gpio_port_pins(q.get("pin_name") or ""
+                                       for n in {n for n, _ in ctx.ref_pins.get(ref, {}).values() if n}
+                                       for q in ctx.nets.get(n, {}).get("pins", [])
+                                       if q.get("component") == ref)):
+            return True
+    return False
+
+
+def _output_drives_net(ctx: AnalysisContext, pin: dict) -> bool:
+    """An IC or diode output pin that drives its net: not named as a supply input (VCC typed
+    output) and not a control or status strap (EN, ~{RESET}, CLKOUT)."""
+    return (pin.get("pin_type") == "output"
+            and (ctx.comp_lookup.get(pin.get("component")) or {}).get("type") in ("ic", "diode")
+            and not _SUPPLY_INPUT_PIN.fullmatch(
+                re.sub(r"[^0-9A-Z]", "", str(pin.get("pin_name") or "").upper()))
+            and not _strap_output_pin(pin.get("pin_name")))
+
+
+# Parts that can bring DC onto a net. A PWR_FLAG marks a supply only beside one of them, a power
+# or output pin of another part, or a global or hierarchical label: on a net of capacitors and IC
+# pins alone it only quiets ERC.
+_DC_FEED_PART_TYPES = frozenset({"diode", "transistor", "inductor", "ferrite_bead", "resistor", "fuse",
+                                 "switch", "jumper", "connector", "battery"})
 
 
 def audit_power_pin_dc_paths(ctx: AnalysisContext,
@@ -5051,6 +6047,13 @@ def audit_power_pin_dc_paths(ctx: AnalysisContext,
       - solder jumpers with default_state='bridged'    (bridge)
     and REJECT crossing capacitors. If no named power rail is reachable
     within 2 hops, emit PP-001 at severity=error (info on module-internal LDO rails).
+    A regulator's output net is a rail even when it has no power name. A resistor above
+    1 Ω and up to 1 kΩ whose other end is a rail feeds the pin; the walk does not cross it.
+    A net with a source of its own is a rail whatever its name: a power_out pin, an IC or
+    diode output that is not a supply-named or strap pin, a regulator output, or a PWR_FLAG
+    beside a part, pin or label that can bring DC in (``_DC_FEED_PART_TYPES``; not the part
+    the walk reached that net through). A switch with another pin on a rail or a supply
+    connector feeds the pin; the walk does not cross it.
     A net known as a rail only from its pins (a supply pin and a capacitor to ground)
     counts as reached unless it is AC-coupled: only IC pins and capacitors sit on it,
     a two-pin capacitor joins it to another rail, and it shows no source of its own
@@ -5070,11 +6073,28 @@ def audit_power_pin_dc_paths(ctx: AnalysisContext,
             ctx.components or [], ref_pins, solder_jumpers)
     ties = tie_conductors(bridge_facts)
 
-    def _has_source(net: str) -> bool:
+    def _has_flag(net: str) -> bool:
         info = nets.get(net, {})
-        return (bool(info.get("has_pwr_flag")) or net in reg_output_nets
-                or any(str(p.get("pin_type") or "").split("+")[0] == "power_out"
-                       or (p.get("component") or "").startswith("#FLG")
+        return bool(info.get("has_pwr_flag")) or any(
+            (p.get("component") or "").startswith("#FLG") for p in info.get("pins", []))
+
+    def _flag_beside_feed(net: str, via: str = "") -> bool:
+        # *via*: the part the walk reached the net through. It leads back to a net already
+        # found unfed, so it does not feed the flag.
+        info = nets.get(net, {})
+        if any(lbl.get("type") in ("global_label", "hierarchical_label") for lbl in info.get("labels") or []):
+            return True
+        return any(not (p.get("component") or "#").startswith("#") and p.get("component") != via
+                   and ((components.get(p["component"]) or {}).get("type") in _DC_FEED_PART_TYPES
+                        or str(p.get("pin_type") or "").split("+")[0] in ("power_out", "output"))
+                   for p in info.get("pins", []))
+
+    def _has_source(net: str, via: str = "") -> bool:
+        info = nets.get(net, {})
+        return (net in reg_output_nets or (_has_flag(net) and _flag_beside_feed(net, via))
+                or any((str(p.get("pin_type") or "").split("+")[0] == "power_out"
+                        and not (p.get("component") or "").startswith("#FLG"))
+                       or _output_drives_net(ctx, p)
                        for p in info.get("pins", [])))
 
     def _ac_coupled(net: str) -> bool:
@@ -5094,12 +6114,16 @@ def audit_power_pin_dc_paths(ctx: AnalysisContext,
                 to_rail = to_rail or (ctx.is_power_net(far_net) and not ctx.is_ground(far_net))
         return to_rail
 
-    def _is_dc_rail(net: str) -> bool:
-        if ctx.is_ground(net) or not ctx.is_power_net(net):
+    def _is_dc_rail(net: str, via: str = "") -> bool:
+        if ctx.is_ground(net):
+            return False
+        if _has_source(net, via):
+            return True
+        if not ctx.is_power_net(net):
             return False
         if ctx.is_power_net(net, by_pins=False):
             return True
-        return _has_source(net) or not _ac_coupled(net)
+        return _has_flag(net) or not _ac_coupled(net)
 
     # Component-type-based bridge predicate.
     def _bridges_dc(ref: str) -> bool:
@@ -5115,15 +6139,40 @@ def audit_power_pin_dc_paths(ctx: AnalysisContext,
             return fact.default_state == "bridged"
         return fact.kind == "net_tie"
 
+    def _feeds_from_rail(ref: str, cur_net: str) -> bool:
+        # A series supply-filter resistor (10-1000 ohm RC filters on supply pins) straight to
+        # a rail is a DC path. The walk does not go on past it: beyond a resistor, a capacitor
+        # is a filter or a reference, not the pin's supply.
+        fact = bridge_facts.by_ref.get(ref)
+        if fact is None or fact.kind != "resistor" or fact.resistance is None:
+            return False
+        if not 1.0 < fact.resistance <= 1000.0:
+            return False
+        c = components.get(ref) or {}
+        if not is_fitted(c):
+            return False
+        return any(n != cur_net and not ctx.is_ground(n)
+                   and (_is_dc_rail(n, ref) or n in nets_with_connector)
+                   for _pn, n, _pt in ref_pins.get(ref, []))
+
+    def _switch_to_rail(ref: str, cur_net: str) -> bool:
+        # An on/off or selector switch with another pin on a rail or a supply connector.
+        c = components.get(ref) or {}
+        if c.get("type") != "switch" or not is_fitted(c):
+            return False
+        return any(n != cur_net and not ctx.is_ground(n)
+                   and (_is_dc_rail(n, ref) or n in nets_with_connector)
+                   for _pn, n, _pt in ref_pins.get(ref, []))
+
     def _is_capacitor(ref: str) -> bool:
         c = components.get(ref) or {}
         return (c.get("type") or "").lower() == "capacitor"
 
     def _is_connector(ref: str) -> bool:
-        """Return True if ref looks like a connector (external supply entry point)."""
+        """Return True if ref looks like a connector or a battery (a supply entry point)."""
         c = components.get(ref) or {}
         t = (c.get("type") or "").lower()
-        if t in ("connector",):
+        if t in ("connector", "battery"):
             return True
         # J<digit> / P<digit> reference prefixes are conservative connector
         # heuristics; other connector refs must carry type="connector" in the
@@ -5154,6 +6203,8 @@ def audit_power_pin_dc_paths(ctx: AnalysisContext,
             pin_name = p.get("pin_name") or ""
             if not ref or ref.startswith("#"):
                 continue  # PWR_FLAG / power symbol virtuals
+            if not is_fitted(components.get(ref) or {}):
+                continue
 
             # Ground pins (VSS, GND, AGND, SGND, VSSA, etc.) are already
             # at the ground reference — they don't need a path to a positive
@@ -5162,7 +6213,7 @@ def audit_power_pin_dc_paths(ctx: AnalysisContext,
             if any(ctx.is_ground(n) for n in conductor_of(ties, net_name)):
                 continue
 
-            if _is_bootstrap_pin_name(pin_name):
+            if _is_bootstrap_supply_pin(ctx, ref, net_name, pin_name):
                 continue
 
             # If a connector is on this net, external DC supply is plausible.
@@ -5198,6 +6249,9 @@ def audit_power_pin_dc_paths(ctx: AnalysisContext,
                         if _is_capacitor(cref):
                             saw_capacitor_on_path = True
                             continue
+                        if _feeds_from_rail(cref, cur_net) or _switch_to_rail(cref, cur_net):
+                            reached_rail = True
+                            continue
                         if not _bridges_dc(cref):
                             continue
                         for _other_pn, other_net, _pt in ref_pins.get(cref, []):
@@ -5207,7 +6261,7 @@ def audit_power_pin_dc_paths(ctx: AnalysisContext,
                                 continue
                             visited.add(other_net)
                             next_frontier.add(other_net)
-                            if _is_dc_rail(other_net) or other_net in nets_with_connector:
+                            if _is_dc_rail(other_net, cref) or other_net in nets_with_connector:
                                 reached_rail = True
                 frontier = next_frontier
                 if not frontier:
@@ -5228,7 +6282,11 @@ def audit_power_pin_dc_paths(ctx: AnalysisContext,
             # Module-internal LDO rails (VDDPLL_*, VDDA_INT_*, VDDCORE_*, etc.)
             # are driven by an INTERNAL regulator inside the IC — they don't
             # need an external DC source, only decoupling. Demote to info.
-            _is_internal_rail = _is_module_internal_rail(net_name)
+            _part = components.get(ref) or {}
+            _is_internal_rail = (_is_module_internal_rail(net_name)
+                                 or _is_internal_regulator_pin(
+                                     pin_name, " ".join(str(_part.get(k) or "")
+                                                        for k in ("value", "lib_id", "mpn"))))
             _severity = 'info' if _is_internal_rail else 'error'
             _summary_prefix = (
                 f"IC power pin {pin_label} on internal-LDO rail "
@@ -5247,8 +6305,8 @@ def audit_power_pin_dc_paths(ctx: AnalysisContext,
                 "summary": _summary_prefix,
                 "description": (
                     f"Pin {pin_label} is type=power_in on net {net_name!r} "
-                    f"which matches a module-internal LDO rail naming "
-                    f"convention. The IC supplies this rail from an "
+                    f"which is an internal-LDO rail by its net or pin name. "
+                    f"The IC supplies this rail from an "
                     f"internal regulator; only external decoupling is "
                     f"required. No external DC source needed."
                     if _is_internal_rail else

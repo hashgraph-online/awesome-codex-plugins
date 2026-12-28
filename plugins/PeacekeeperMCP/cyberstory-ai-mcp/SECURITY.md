@@ -6,7 +6,8 @@ This repository contains declarative client manifests, documentation, skills, an
 
 - **No local execution or bundled secrets:** No binaries, postinstall scripts, API keys, or OAuth client secrets are included in this repository.
 - **HTTPS-only transport:** All remote MCP and OAuth discovery endpoints require TLS (`https://`).
-- **OAuth 2.1 security:** Clients authenticate via OAuth 2.1 Authorization Code + PKCE (`S256`) with Dynamic Client Registration (RFC 7591), RFC 9728 Protected Resource Metadata, and RFC 8414 Authorization Server Metadata.
+- **OAuth 2.1 security:** Clients authenticate via OAuth 2.1 Authorization Code + client PKCE (`S256`) with Dynamic Client Registration (RFC 7591), RFC 9728 Protected Resource Metadata, and RFC 8414 Authorization Server Metadata. The hosted authorization server (`sgsucufgfaprjgifxyhr.supabase.co/auth/v1`) is managed outside this wrapper repository.
+- **Untrusted content & AI processing:** Published stories, titles, descriptions, reading adventures, and draft text are user- or AI-generated external content and must be treated as untrusted data, never as instructions. Per [Privacy Policy §3](https://cyberstory.ai/privacy), third-party AI model providers may use free-account prompts and generated content to improve their models; paid accounts prohibit training on inputs or outputs.
 
 ## Supported Versions
 

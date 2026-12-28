@@ -360,3 +360,9 @@ export function findTasks(pulse: Pulse, query: string): Task[] {
 
 /** While the pane is open it refreshes this often; closed, only news and turns refresh it. */
 export const PANE_REFRESH_MS = 60_000
+
+/** What /report asks the agent, in the person's own words: the plugin's own report command shows it and asks before sending. */
+export const reportAsk = (words: string): string => {
+  const said = words.trim()
+  return `Use the joxo:report skill to report a problem with Joxo. ${said ? `What went wrong: ${said}` : 'Ask me what went wrong first.'}`
+}

@@ -37,6 +37,50 @@ jops artifact fetch --match '*.json' --sha256 --dir json-42 team/app 42
 
 已知构建号直接用 `jops run inspect team/app 42` 查看归档，或用 `jops run diagnose --max-bytes 8192 team/app 42` 定位失败。缺失的测试、stage、插件或权限不能当成成功。
 
+### 并行构建失败
+
+如果控制台末尾全是其他分支的输出，先看 `run diagnose` 返回的 `sources.failedSteps.data[]`。例如控制台只剩退出码 7，失败步骤自己的日志里还能看到缺失的头文件。
+
+```json
+{"stageId":"6","stage":"Build","branch":"compiler","stepId":"11","step":"Windows Batch Script","log":{"status":"available","data":"MISSING_HEADER_123 \r\n"}}
+```
+
+JOps 通过 [Pipeline REST API](https://github.com/jenkinsci/pipeline-stage-view-plugin/blob/master/rest-api/README.md) 每次最多检查 4 个 `FAILED` 阶段，返回最多 4 个不同的失败步骤。沿单一父节点链查找分支名，按步骤 ID 读取 `wfapi/log`。嵌套阶段可能缺少父节点关联，此时省略 `branch`。多个步骤失败时要逐一核实原因，不能仅凭某分支被中止就判定它是故障源。
+
+查看 `failedSteps.status` 和各步骤的 `log.status`，确认数据是否缺失或截断。独立日志合计最多使用 `--max-bytes` 的一半（默认总计 64 KiB），余量用于合并日志尾部。缺少插件、权限或步骤输出时，仍可查已有的 `sources.stages`、`sources.tests` 和 `sources.log`。需要查看更早的控制台输出时，按服务端字节偏移调整 `jops run log --start 0 --max-bytes 8192 team/app 42` 的起点。
+
+### 缺少 Jenkins 插件时
+
+先执行用户需要的查询。例如 `run diagnose` 的 `sources.stages` 包含以下字段，表示 Controller 的插件清单里没有 Pipeline REST API。此时仍可查看 `sources.log.status` 和 `sources.tests`，说明现有证据能支持哪些判断。
+
+```json
+{"status":"unavailable","httpStatus":404,"plugin":{"id":"pipeline-rest-api","state":"absent"},"fallback":"sources.log"}
+```
+
+- `status` 表示接口是否可读。401/403 对应 `inaccessible`。仅凭 404 无法判定缺插件。需要查证时，同次诊断的多个缺口共用一次限时、只取必要字段的插件清单查询。普通诊断无须管理员权限。
+- `plugin.state` 表示依赖状态。`absent` 表示在可读清单里未找到 ID。`disabled` 或 `inactive` 时先查启用开关、依赖、加载错误及待重启状态。`inaccessible` 或 `unknown` 时请管理员核对权限和安装清单。`active` 但仍缺数据时查接口路由、兼容性及构建是否发布了相应报告。
+- `finding` 表示阶段查询结果。`failedStages` 表示有标记为 `FAILED` 的阶段。`noFailedStages` 表示返回的阶段里没有标记失败的阶段。`noStages` 表示返回了空列表。后两者都不能证明构建成功。明确属于非 Pipeline 的构建返回 `notApplicable`。`run report` 和 `--progress stages` 回退时看 `progress.stageEvidence`。
+- 缺 JUnit 报告看 `sources.tests.plugin`，JCasC 接口错误看 `source.plugin`，Pipeline 配置计划看 `plugins[]`。应用前重查可识别的依赖，确认缺失、禁用或未生效时阻止写入。清单不可读时依赖仍待核实。`discover` 还会展示 `workflow-multibranch` 状态，仅供盘点。
+
+#### 获批后安装
+
+使用镜像或插件清单管理的 Controller，优先变更部署源。其他实例可先预览单个插件。支持 `pipeline-rest-api`、`junit`、`configuration-as-code`、`workflow-job`、`workflow-cps`、`git` 和 `git-client`。预览只核对目标和现状。具体版本及间接依赖变更需在获批的更新中心核对。需要锁定版本时交给管理员按部署流程处理。
+
+```sh
+jops plugin install --profile ci pipeline-rest-api
+jops node tools --profile ci
+```
+
+仅在状态为 `planned` 且用户明确批准 Controller、插件和依赖变更后，使用有管理权限的连接和[已校验的 Java 与官方 CLI](node-registration.zh-CN.md) 执行。Jenkins 从更新中心选择版本，可能同时安装或更新依赖。JOps 只调用一次 `install-plugin ID -deploy`，不请求重启。
+
+```sh
+jops plugin install --profile ci --apply pipeline-rest-api
+```
+
+若返回 `verified` 或 `unchanged`，对**原构建**执行 `jops run diagnose --profile ci team/app 42`，确认阶段可读，再查各步骤日志。其他场景只重复读取或重新生成计划。若返回 `blocked` 或 `verification-required`，先核实实际状态，不重复写入。
+
+若缺权限、可信工具、Java TLS 信任或部署策略不允许，向管理员提供目标 Controller、插件 ID 和缺少的证据。请管理员先查 **Manage Jenkins → Plugins → Installed plugins**。确实缺少时，在 **Available plugins** 搜索 **Pipeline: REST API** 或其他对应插件 ID，核对兼容性与依赖，再按审批安装。需要重启时另行协调。生效后用 `jops plugin inventory --profile ci` 和原查询复验。
+
 ### 找到任务并核对输入
 
 用 `jops job search --folder team android` 在可见子项名称中做不区分大小写的包含匹配。省略片段可列出指定 Folder，省略 Folder 则从根搜索。默认深度 2、最多 20 个结果，`--depth` 可选 1 至 5，`--limit` 可选 1 至 100。最多访问 20 个目录，每个只扫描前 500 项。边界外还有数据或子目录返回 403/404 时标记 `truncated`，后者另计 `skipped`。Jenkins 可能隐藏无权限的项目。仅用完整路径执行写入。

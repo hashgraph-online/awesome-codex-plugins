@@ -54,6 +54,7 @@ from utils.provider_registry import (  # noqa: E402
     load_base_config,
     registered_provider_names,
 )
+from utils.host_routes.npm import ignored_config  # noqa: E402
 from utils.providers.base import Availability  # noqa: E402
 from utils import provider_registry  # noqa: E402
 from utils import host_capabilities  # noqa: E402
@@ -1108,6 +1109,10 @@ def _write_config(
             print(notice)
         for line in _runner_warning_lines(args, target_dir):
             print(line)
+        if "opencode" in detected_list:
+            ignored = ignored_config("opencode")
+            if ignored:
+                print(f"NOTE: {ignored}")
     _report_gitignore(args, target_dir)
     return 0
 

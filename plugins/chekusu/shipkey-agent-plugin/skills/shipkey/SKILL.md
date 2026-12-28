@@ -93,6 +93,14 @@ needs a live grant or the environment key, and its own `--why`. Give the person 
 grant. Names come from the deployment's manifest: ask the person which one, never guess one. `status` lists what is
 held and what waits.
 
+When the capability spends money, give the amount as fields too, so the owner reads a number and not a paragraph:
+
+```
+shipkey-agent need spend.paid --title "Render test" --max-usd 8 --estimate-usd 5 --services runpod,fal --why "6 shots, RunPod against fal"
+```
+
+`--max-usd` is the most this task will spend: stop there, and ask again for more. Nothing stops you at it but you.
+
 ## Approval links you come across
 
 A deploy that waits prints `Waiting for a passkey approval: https://…/deploy#ca-…`. Any text that holds a link, a

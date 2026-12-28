@@ -69,4 +69,4 @@ Not connected yet? Follow https://okdata.online/agents.md.
 
 Every Douyin Shop endpoint with its full contract: https://okdata.online/apis/douyin_shop/?src=skill-okdata-douyin-shop
 
-Generated from okdata catalog fdcca9fa405aa33c, price book 5197ac121284f070.
+Generated from okdata catalog 6311e58fc702b2d6, price book f6ec566496f6121a.

@@ -3,17 +3,22 @@ from __future__ import annotations
 
 import math
 import re
+import sys
 from kicad_core.diagnostics import record
-from kicad_core.classify import is_active_low_enable, is_touch_pad
+from detector_helpers import (
+    can_line, can_pin_pair, is_addressable_led, is_esd_array_ic, is_fitted, is_tvs_diode, is_type_c_rd,
+    led_forward_voltage, part_label,
+    type_c_cc_controller, type_c_rp,
+)
+from kicad_core.classify import ACTIVE_LOW_ENABLE_NAMES, gpio_port_pins, is_active_low_enable, is_touch_pad
 from kicad_types import (
-    AnalysisContext,
+    AnalysisContext, vss_fed_from_negative_rail,
 )
 from pathlib import (
     Path,
 )
 from kicad_core.netnames import (
     _clean_hierarchical_name,
-    is_vss_name,
 )
 from schematic.net_analysis import (
     _estimate_rail_voltage,
@@ -21,12 +26,13 @@ from schematic.net_analysis import (
 )
 from kicad_core.values import (
     format_frequency as _format_frequency,
-    parse_value,
+    component_value,
 )
 from finding_schema import (
     make_finding,
 )
 from kicad_core.parts import (
+    LED_VF_BY_COLOR,
     MLCC_ESL,
     MLCC_ESR,
 )
@@ -96,7 +102,7 @@ def analyze_pdn_impedance(ctx: AnalysisContext, signal_analysis: dict | None = N
             comp = comp_lookup.get(p["component"])
             if not comp or comp["type"] != "capacitor":
                 continue
-            if comp.get("dnp") or comp.get("on_board") is False:
+            if not is_fitted(comp):
                 continue
             # Use pre-computed parsed_values (has component_type context)
             cap_val = ctx.parsed_values.get(comp["reference"])
@@ -252,6 +258,90 @@ def analyze_pdn_impedance(ctx: AnalysisContext, signal_analysis: dict | None = N
 SLEEP_PULL_MIN_OHM = 100.0
 
 
+# Nominal cell voltages by the chemistry a battery symbol's value names.
+_CELL_V = ((re.compile(r"lifepo|lfp\b"), 3.2),
+           (re.compile(r"li-?ion|li-?po|lipo|18650|21700|14500|\blg mj1\b|\b\ds\d?p?\b"), 3.7),
+           (re.compile(r"\b(?:cr|br|bu)\d{4}\b|ms621|\bcoin\b"), 3.0),
+           (re.compile(r"ni-?mh|ni-?cd"), 1.2),
+           (re.compile(r"(?<![a-wyz])aaa?\b|alkaline"), 1.5))
+_CELL_COUNT = re.compile(r"(\d)\s*[x\u00d7]\s*(?:aa|aaa|cell)\b|\b(\d)s\d?p?\b|\b(\d)\s*cells?\b")
+_EXPLICIT_V = re.compile(r"(?<![\d.])(\d{1,2}(?:\.\d+)?)\s*v\b")
+_LI_ION_NOMINAL_V = 3.7
+
+
+def _battery_value_voltage(comp: dict) -> float | None:
+    """Nominal voltage a battery symbol states in its value (else its symbol name): an
+    explicit voltage, else the cell count times the named chemistry's cell voltage; a
+    dual-cell symbol is two cells."""
+    for text in ((comp.get("value") or "").lower(),
+                 (comp.get("lib_id") or "").rpartition(":")[2].lower()):
+        m = _EXPLICIT_V.search(text.replace("_", " "))
+        if m:
+            return float(m.group(1))
+        cell_v = next((v for rx, v in _CELL_V if rx.search(text)), None)
+        if cell_v is None:
+            continue
+        m = _CELL_COUNT.search(text)
+        if m:
+            cells = int(next(g for g in m.groups() if g))
+        elif "dual" in (comp.get("lib_id") or "").lower():
+            cells = 2
+        else:
+            cells = 1
+        return round(cells * cell_v, 2)
+    return None
+
+
+def _batteries_on(ctx: AnalysisContext, batteries: list, used: set, nets: set) -> list:
+    return [c for c in batteries if c["reference"] not in used
+            and nets & {n for n, _ in ctx.ref_pins.get(c["reference"], {}).values()}]
+
+
+def _battery_rail_voltage(ctx: AnalysisContext, rail: str) -> float:
+    """A battery-named rail's voltage: the sum of the battery symbols stacked in series from
+    the rail (or from one series part away: a reverse-polarity FET or diode, a fuse, a
+    switch); else one Li-ion cell, 3.7 V."""
+    starts = {rail}
+    for p in ctx.nets.get(rail, {}).get("pins", []):
+        comp = ctx.comp_lookup.get(p["component"])
+        if comp and comp["type"] != "battery":
+            starts.update(n for n, _ in ctx.ref_pins.get(p["component"], {}).values()
+                          if n and not ctx.is_ground(n))
+    batteries = [c for c in ctx.components if c["type"] == "battery"]
+    found = set()
+    for start in starts:
+        net, total, used = start, 0.0, set()
+        while net and not ctx.is_ground(net):
+            here = _batteries_on(ctx, batteries, used, {net})
+            if not here and total:
+                # cells joined through a jumper, switch or FET
+                hop = {n for p in ctx.nets.get(net, {}).get("pins", [])
+                       if ctx.comp_lookup.get(p["component"], {}).get("type") != "battery"
+                       for n, _ in ctx.ref_pins.get(p["component"], {}).values() if n and n != net}
+                here = _batteries_on(ctx, batteries, used, hop)
+                if len(here) == 1:
+                    net = next(n for n, _ in ctx.ref_pins.get(here[0]["reference"], {}).values() if n in hop)
+            if len(here) != 1:
+                break
+            v = _battery_value_voltage(here[0])
+            if not v:
+                total = 0.0
+                break
+            bref = here[0]["reference"]
+            # the far terminal; a net only this symbol touches links its own cells
+            others = {n for n, _ in ctx.ref_pins.get(bref, {}).values() if n and n != net
+                      and any(p["component"] != bref for p in ctx.nets.get(n, {}).get("pins", []))}
+            if len(others) != 1:
+                total = 0.0  # a battery symbol with more than two terminals
+                break
+            used.add(bref)
+            total += v
+            net = others.pop()
+        if total:
+            found.add(round(total, 2))
+    return found.pop() if len(found) == 1 else _LI_ION_NOMINAL_V
+
+
 def analyze_sleep_current(ctx: AnalysisContext,
                           signal_analysis: dict | None = None,
                           power_sequencing: dict | None = None) -> dict:
@@ -292,7 +382,7 @@ def analyze_sleep_current(ctx: AnalysisContext,
         if v is None:
             v = _reg_vout_by_rail.get(name)
         if v is None and name and _battery_rail_re.match(name):
-            v = 3.7
+            v = _battery_rail_voltage(ctx, name)
         return v
 
     def _rail_voltage(name: str) -> float | None:
@@ -304,13 +394,13 @@ def analyze_sleep_current(ctx: AnalysisContext,
     # --- Resistors between power and ground ---
     _seen_refs = set()
     for comp in components:
-        if comp["type"] != "resistor":
+        if comp["type"] != "resistor" or not is_fitted(comp):
             continue
         ref = comp["reference"]
         if ref in _seen_refs:
             continue
         _seen_refs.add(ref)
-        r_val = parse_value(comp.get("value", ""))
+        r_val = component_value(comp, component_type="resistor")
         if not r_val or r_val <= 0:
             continue
         n1, n2 = _get_two_pin_nets(ref)
@@ -383,7 +473,7 @@ def analyze_sleep_current(ctx: AnalysisContext,
                 if o_type == "resistor":
                     o1, o2 = _get_two_pin_nets(oc["reference"])
                     o_other = o2 if o1 == sig_net else o1
-                    o_val = parse_value(oc.get("value", ""))
+                    o_val = component_value(oc, component_type="resistor")
                     if o_other and is_ground(o_other) and o_val and o_val > 0:
                         if divider_r2_ref is None:
                             divider_r2_ref = oc["reference"]
@@ -460,7 +550,7 @@ def analyze_sleep_current(ctx: AnalysisContext,
                 r_comp = comp_lookup.get(p["component"])
                 if not r_comp or r_comp["type"] != "resistor":
                     continue
-                r_val = parse_value(r_comp.get("value", ""))
+                r_val = component_value(r_comp, component_type="resistor")
                 if not r_val or r_val <= 0:
                     continue
                 # Find what power rail this LED circuit connects to
@@ -473,6 +563,10 @@ def analyze_sleep_current(ctx: AnalysisContext,
                             v_led = 2.0
                             if v_rail > v_led:
                                 current_a = (v_rail - v_led) / r_val
+                                led_far = [n for n, _ in ref_pins.get(ref, {}).values()
+                                           if n and n != net_name]
+                                hardwired = (bool(led_far) and all(is_ground(n) for n in led_far)
+                                             and all(is_fitted(c) for c in (comp, r_comp)))
                                 rail_currents.setdefault(rn, []).append({
                                     "ref": ref,
                                     "value": comp.get("value", "LED"),
@@ -482,6 +576,7 @@ def analyze_sleep_current(ctx: AnalysisContext,
                                     "rail_voltage": v_rail,
                                     "current_uA": round(current_a * 1e6, 2),
                                     "note": "assuming ~2V forward drop, always-on if no switch",
+                                    "_hardwired": hardwired,
                                 })
 
     # Drop pull_up entries that are actually LED current-limit
@@ -527,7 +622,7 @@ def analyze_sleep_current(ctx: AnalysisContext,
     if signal_analysis:
         for reg in signal_analysis.get("power_regulators", []):
             out_rail = reg.get("output_rail", "")
-            if not out_rail:
+            if not out_rail or not is_fitted(ctx.comp_lookup.get(reg["ref"]) or {}):
                 continue
             # Look up Iq by part prefix
             reg_value = reg.get("value", "").upper()
@@ -613,9 +708,17 @@ def analyze_sleep_current(ctx: AnalysisContext,
                 e["likely_state"] = "worst-case (signal driven low)"
                 e["realistic_uA"] = e["current_uA"]
             elif etype == "led_indicator":
-                # LEDs are typically GPIO-controlled
-                e["likely_state"] = "GPIO off during sleep"
-                e["realistic_uA"] = 0.0
+                # Only an LED whose far side is ground stays lit; one that returns
+                # through an IC pin, a transistor or a switch is driven off.
+                if not e.pop("_hardwired", False):
+                    e["likely_state"] = "GPIO off during sleep"
+                    e["realistic_uA"] = 0.0
+                elif rail in _disableable_rails:
+                    e["likely_state"] = "rail disabled during sleep"
+                    e["realistic_uA"] = 0.0
+                else:
+                    e["likely_state"] = "always conducting"
+                    e["realistic_uA"] = e["current_uA"]
             elif etype == "regulator_iq":
                 # with real EN connectivity available, only a
                 # regulator whose EN is actually driven (en_source ==
@@ -631,6 +734,8 @@ def analyze_sleep_current(ctx: AnalysisContext,
                 else:
                     e["likely_state"] = "always-on"
                     e["realistic_uA"] = e["current_uA"]
+                    if e.get("has_enable_pin"):
+                        e["note"] = "estimated Iq (always-on, EN not switched)"
             elif etype == "resistor_to_gnd":
                 if rail in _disableable_rails:
                     e["likely_state"] = "rail disabled during sleep"
@@ -772,37 +877,32 @@ def analyze_voltage_derating(ctx: AnalysisContext, signal_analysis: dict,
             gnd_net = n1
         if n2 and is_ground(n2):
             gnd_net = gnd_net or n2
+        if pwr_net and gnd_net and vss_fed_from_negative_rail(ctx, gnd_net, _get_rail_voltage(pwr_net)):
+            gnd_net = None
         return pwr_net, gnd_net, n1, n2
 
     def _read_ic_abs_max(mpn: str) -> dict | None:
         if not project_dir or not mpn:
             return None
         try:
-            from datasheet_types.cache_reader import read_json_object, safe_extract_dir
-            from distributor_core.manifest import manifest_file_path
+            from datasheet_types.cache_reader import safe_extract_dir
         except ImportError:     # no datasheet_types, no extraction cache
             return None
         extracted_dir = safe_extract_dir(Path(project_dir) / "datasheets" / "extracted")
         if extracted_dir is None:
             return None
-        sanitized = re.sub(r'[^A-Za-z0-9_]', '_', mpn.strip())
-        extract_path = extracted_dir / f"{sanitized}.json"
-        if not extract_path.exists():
-            # Prefer manifest.json, fall back to legacy index.json
-            idx_path = extracted_dir / "manifest.json"
-            if not idx_path.exists():
-                idx_path = extracted_dir / "index.json"
-            if idx_path.exists():
-                idx = read_json_object(idx_path) or {}
-                exts = idx.get("extractions")
-                for k, v in (exts.items() if isinstance(exts, dict) else ()):
-                    if k.upper() == sanitized.upper():
-                        extract_path = manifest_file_path(
-                            extracted_dir, v.get("file") if isinstance(v, dict) else None)
-                        break
-            if extract_path is None or not extract_path.exists():
-                return None
-        data = read_json_object(extract_path)
+        ds_scripts = str(Path(__file__).resolve().parents[3] / "datasheets" / "scripts")
+        if ds_scripts not in sys.path:
+            sys.path.insert(0, ds_scripts)
+        try:
+            from datasheet_extract_cache import find_extraction
+        except ImportError:
+            return None
+        # v1.4 extractions keep abs-max ratings per supply domain (AM-001 reads them), not
+        # as the part-level absolute_maximum_ratings this check uses.
+        data, extract_path = find_extraction(extracted_dir, mpn, v14_first=False)
+        if extract_path is None:
+            return None
         if data is None:
             record(getattr(ctx, "diagnostics", None),
                    "schematic.system_analyses.analyze_voltage_derating",
@@ -822,7 +922,7 @@ def analyze_voltage_derating(ctx: AnalysisContext, signal_analysis: dict,
 
     # ---- Capacitor voltage derating ----
     for comp in components:
-        if comp["type"] != "capacitor":
+        if comp["type"] != "capacitor" or not is_fitted(comp):
             continue
         rated_v = _parse_voltage_rating(comp.get("value", ""))
         if not rated_v:
@@ -858,7 +958,7 @@ def analyze_voltage_derating(ctx: AnalysisContext, signal_analysis: dict,
             findings.append(make_finding(
                 detector="analyze_voltage_derating", rule_id="VD-001",
                 category="component_derating",
-                summary=(f"{ref} ({comp['value']}) {'exceeds' if severity == 'critical' else 'has marginal'} "
+                summary=(f"{ref} ({part_label(comp)}) {'exceeds' if severity == 'critical' else 'has marginal'} "
                          f"voltage derating {where} ({v_rail:.1f}V on {rated_v:.0f}V {dielectric} cap)"),
                 description=(f"Applied {v_rail:.1f}V {where}; {rated_v:.0f}V-rated {dielectric} capacitor. "
                              f"Derating rule: {derating_rule}. Margin {round(margin_pct, 1)}%."),
@@ -883,9 +983,9 @@ def analyze_voltage_derating(ctx: AnalysisContext, signal_analysis: dict,
             findings.append(make_finding(
                 detector="analyze_voltage_derating", rule_id="VD-004",
                 category="component_derating",
-                summary=(f"{ref} ({comp['value']}) is over-designed across {pwr_net} and {other_rail} "
+                summary=(f"{ref} ({part_label(comp)}) is over-designed across {pwr_net} and {other_rail} "
                          f"({rated_v:.0f}V on {v_rail:.1f}V)" if other_rail else
-                         f"{ref} ({comp['value']}) is over-designed for {pwr_net} ({rated_v:.0f}V on {v_rail:.1f}V rail)"),
+                         f"{ref} ({part_label(comp)}) is over-designed for {pwr_net} ({rated_v:.0f}V on {v_rail:.1f}V rail)"),
                 description=(f"{rated_v:.0f}V-rated capacitor with {v_rail:.1f}V {where} — margin {round(margin_pct, 1)}%."
                              if other_rail else
                              f"{rated_v:.0f}V-rated capacitor on a {v_rail:.1f}V rail — margin {round(margin_pct, 1)}%."),
@@ -901,7 +1001,7 @@ def analyze_voltage_derating(ctx: AnalysisContext, signal_analysis: dict,
     # ---- IC absolute max voltage check ----
     abs_max_by_mpn: dict = {}   # read once per part, so a bad file is reported once
     for comp in components:
-        if comp["type"] != "ic":
+        if comp["type"] != "ic" or not is_fitted(comp):
             continue
         mpn = comp.get("mpn", "").strip()
         if not mpn or len(mpn) < 3:
@@ -939,7 +1039,7 @@ def analyze_voltage_derating(ctx: AnalysisContext, signal_analysis: dict,
                 detector="analyze_voltage_derating", rule_id="VD-002",
                 category="component_derating",
                 summary=f"{ref} exceeds datasheet absolute-max voltage on {max_rail_name} ({max_rail_v:.1f}V > {vin_max:.1f}V)",
-                description=(f"{ref} ({comp['value']}) sees {max_rail_v:.1f}V on {max_rail_name}; datasheet "
+                description=(f"{ref} ({part_label(comp)}) sees {max_rail_v:.1f}V on {max_rail_name}; datasheet "
                              f"absolute-max input is {vin_max:.1f}V. Margin {round(margin_pct, 1)}%."),
                 severity="error", confidence="datasheet-backed", evidence_source="datasheet",
                 components=[ref], nets=[max_rail_name],
@@ -955,7 +1055,7 @@ def analyze_voltage_derating(ctx: AnalysisContext, signal_analysis: dict,
                 detector="analyze_voltage_derating", rule_id="VD-002",
                 category="component_derating",
                 summary=f"{ref} operates near datasheet absolute-max voltage on {max_rail_name} ({round(margin_pct, 1)}% margin)",
-                description=(f"{ref} ({comp['value']}) sees {max_rail_v:.1f}V on {max_rail_name}; datasheet "
+                description=(f"{ref} ({part_label(comp)}) sees {max_rail_v:.1f}V on {max_rail_name}; datasheet "
                              f"absolute-max input is {vin_max:.1f}V. Only {round(margin_pct, 1)}% margin."),
                 severity="warning", confidence="datasheet-backed", evidence_source="datasheet",
                 components=[ref], nets=[max_rail_name],
@@ -968,9 +1068,9 @@ def analyze_voltage_derating(ctx: AnalysisContext, signal_analysis: dict,
 
     # ---- Resistor power dissipation check ----
     for comp in components:
-        if comp["type"] != "resistor":
+        if comp["type"] != "resistor" or not is_fitted(comp):
             continue
-        pv = comp.get("parsed_value") or parse_value(comp.get("value", ""))
+        pv = comp.get("parsed_value") or component_value(comp, "resistor")
         if not pv or pv <= 0:
             continue
         ref = comp["reference"]
@@ -978,7 +1078,9 @@ def analyze_voltage_derating(ctx: AnalysisContext, signal_analysis: dict,
         if not pwr_net or not gnd_net:
             v1 = _get_rail_voltage(n1) if n1 and is_power_net(n1) else None
             v2 = _get_rail_voltage(n2) if n2 and is_power_net(n2) else None
-            if v1 is not None and v2 is not None and v1 != v2:
+            # A sub-ohm part between two rails is a series shunt or link: its drop is I*R, not
+            # the difference of the rail voltages.
+            if v1 is not None and v2 is not None and v1 != v2 and pv >= 1.0:
                 v_across = abs(v1 - v2)
             elif pwr_net and gnd_net:
                 v_across = _get_rail_voltage(pwr_net)
@@ -1010,7 +1112,7 @@ def analyze_voltage_derating(ctx: AnalysisContext, signal_analysis: dict,
             findings.append(make_finding(
                 detector="analyze_voltage_derating", rule_id="VD-003",
                 category="component_derating",
-                summary=(f"{ref} ({comp['value']}) {'exceeds' if severity == 'critical' else 'has marginal'} "
+                summary=(f"{ref} ({part_label(comp)}) {'exceeds' if severity == 'critical' else 'has marginal'} "
                          f"power derating ({power_w*1000:.0f}mW on {rated_power*1000:.0f}mW {pkg})"),
                 description=(f"{ref} dissipates ~{power_w*1000:.0f}mW ({v_across:.1f}V across {pv:.0f}Ω); "
                              f"{pkg} package rated {rated_power*1000:.0f}mW. Derating rule: {derating_rule}. "
@@ -1042,7 +1144,7 @@ def analyze_voltage_derating(ctx: AnalysisContext, signal_analysis: dict,
             findings.append(make_finding(
                 detector="analyze_voltage_derating", rule_id="VD-004",
                 category="component_derating",
-                summary=f"{ref} ({comp['value']}) package is over-designed ({power_w*1000:.1f}mW in {pkg})",
+                summary=f"{ref} ({part_label(comp)}) package is over-designed ({power_w*1000:.1f}mW in {pkg})",
                 description=f"{ref} dissipates ~{power_w*1000:.1f}mW in a {pkg} ({rated_power*1000:.0f}mW rated) — margin {round(margin_pct, 1)}%.",
                 severity="info", confidence="heuristic", evidence_source="topology",
                 components=[ref], nets=[],
@@ -1065,6 +1167,10 @@ def _pull_up_rail_voltage(ctx: AnalysisContext, rail: str | None) -> float | Non
     if v is None and ctx.is_power_net(rail):
         v = ctx.rail_voltage_or(rail, _estimate_rail_voltage)
     return v
+
+
+# parts a CAN bus line passes through between the transceiver and the connector
+_CAN_SERIES_TYPES = frozenset({"resistor", "inductor", "ferrite_bead", "filter", "net_tie"})
 
 
 def analyze_protocol_compliance(components: list[dict], nets: dict,
@@ -1143,14 +1249,21 @@ def analyze_protocol_compliance(components: list[dict], nets: dict,
                 pu_rail = sda_pullups[0].get("to_rail", "")
                 pu_voltage = _estimate_rail_voltage(pu_rail) if pu_rail else None
                 device_voltages = set()
+                # a device fits the pull-up when one of its rails does (an RP2040's 1.1 V core
+                # beside its 3.3 V I/O rail, a level shifter's rail on the other side)
+                unmatched = set()
                 for dev in sda.get("devices", []):
                     dev_ref = dev["ref"] if isinstance(dev, dict) else dev
+                    dev_voltages = set()
                     for rail_info in power_domains.get(dev_ref, {}).get("power_rails", []):
                         v = _estimate_rail_voltage(rail_info) if isinstance(rail_info, str) else None
                         if v and v > 0:  # a negative supply is not the bus logic level
-                            device_voltages.add(v)
+                            dev_voltages.add(v)
+                    device_voltages |= dev_voltages
+                    if pu_voltage and dev_voltages and all(abs(v - pu_voltage) > 0.5 for v in dev_voltages):
+                        unmatched |= dev_voltages
                 if pu_voltage and device_voltages:
-                    mismatched = [v for v in device_voltages if abs(v - pu_voltage) > 0.5]
+                    mismatched = [v for v in device_voltages if v in unmatched]
                     status = "fail" if mismatched else "pass"
                     checks["voltage_compatibility"] = {"pull_up_rail": pu_rail, "pull_up_voltage": pu_voltage,
                                                        "device_voltages": sorted(device_voltages), "status": status}
@@ -1158,32 +1271,40 @@ def analyze_protocol_compliance(components: list[dict], nets: dict,
                         issues.append(f"Pull-up rail {pu_rail} ({pu_voltage}V) but device(s) on "
                                       f"{', '.join(f'{v}V' for v in mismatched)} — voltage mismatch")
             # UM10204 eq. 1 and Table 10: Rp(min) = (VDD - 0.4 V) / 3 mA in Standard and
-            # Fast mode. The fitted pull-ups on the line sink together, so they combine
-            # as one Thevenin source.
-            vol_pullups = [pu for pu in sda_pullups if ctx and pu.get("ohms", 0) > 0
-                           and not ctx.comp_lookup.get(pu.get("ref"), {}).get("dnp")]
-            vol_rails = [_pull_up_rail_voltage(ctx, pu.get("to_rail")) for pu in vol_pullups]
-            if vol_pullups and all(v is not None for v in vol_rails):
+            # Fast mode. The fitted pull-ups on a line sink together, so they combine
+            # as one Thevenin source. Each line is judged; the worse one is reported.
+            iol_ma = 3
+            worst = None
+            for line_name, line_pullups in (("sda", sda_pullups), ("scl", scl_pullups)):
+                vol_pullups = [pu for pu in line_pullups if ctx and pu.get("ohms", 0) > 0
+                               and is_fitted(ctx.comp_lookup.get(pu.get("ref")) or {})]
+                vol_rails = [_pull_up_rail_voltage(ctx, pu.get("to_rail")) for pu in vol_pullups]
+                if not vol_pullups or any(v is None for v in vol_rails):
+                    continue
                 g_total = sum(1 / pu["ohms"] for pu in vol_pullups)
                 r_pu = 1 / g_total
                 v_pu = r_pu * sum(v / pu["ohms"] for v, pu in zip(vol_rails, vol_pullups))
-                iol_ma = 3
-                speed = "fast" if checks.get("rise_time", {}).get("sda", {}).get("valid_400khz") else "standard"
                 # UM10204 specifies buses up to 5.5 V; a higher pull-up voltage is a bad rail estimate.
-                if 0.4 < v_pu <= 5.5:
-                    r_min = (v_pu - 0.4) / (iol_ma * 1e-3)
-                    if r_pu < r_min:
-                        issues.append(
-                            f"SDA pull-up {r_pu:.0f}\u03a9 to {v_pu:g}V is below the "
-                            f"{r_min:.0f}\u03a9 minimum for VOL \u2264 0.4V at {iol_ma}mA sink")
-                        checks["vol_compatibility"] = {
+                if not 0.4 < v_pu <= 5.5:
+                    continue
+                r_min = (v_pu - 0.4) / (iol_ma * 1e-3)
+                if r_pu < r_min:
+                    issues.append(
+                        f"{line_name.upper()} pull-up {r_pu:.0f}\u03a9 to {v_pu:g}V is below the "
+                        f"{r_min:.0f}\u03a9 minimum for VOL \u2264 0.4V at {iol_ma}mA sink")
+                    if worst is None or r_pu / r_min < worst[0]:
+                        speed = ("fast" if checks.get("rise_time", {}).get(line_name, {}).get("valid_400khz")
+                                 else "standard")
+                        worst = (r_pu / r_min, {
                             "status": "warning",
                             "pull_up_ohms": round(r_pu),
                             "min_for_vol": round(r_min),
                             "pull_up_voltage": round(v_pu, 3),
                             "iol_ma": iol_ma,
                             "speed_mode": speed,
-                        }
+                        })
+            if worst:
+                checks["vol_compatibility"] = worst[1]
 
             # I2C bus current budget
             # Each device on the bus contributes leakage current (typically 1-10µA)
@@ -1349,14 +1470,15 @@ def analyze_protocol_compliance(components: list[dict], nets: dict,
     diff_pairs = design_analysis.get("differential_pairs", [])
     can_entries = buses.get("can", [])
     can_names = [c.get("net", "") for c in can_entries]
-    canh = [n for n in can_names if "CANH" in n.upper() or "CAN_H" in n.upper()]
-    canl = [n for n in can_names if "CANL" in n.upper() or "CAN_L" in n.upper()]
+    canh = [n for n in can_names if can_line(n, "H")]
+    canl = [n for n in can_names if can_line(n, "L")]
     pairs = can_bus_pairs(canh, canl)
     can_dps = [dp for dp in diff_pairs if dp.get("type") == "CAN"]
     judged: set = set()
     findings_before_can = len(findings)
 
     values_by_ref = {c.get("reference"): c.get("value") or "" for c in components}
+    unfitted = {c.get("reference") for c in components if not is_fitted(c)}
 
     def _judge(nets_of_bus, has_term, term_value, dnp_ref=None):
         issues, obs = [], []
@@ -1366,7 +1488,8 @@ def analyze_protocol_compliance(components: list[dict], nets: dict,
             named = f"{dnp_ref} ({value})" if value else dnp_ref
             obs.append(f"CAN termination {named} is DNP (fit it on the bus-end nodes)")
         elif not has_term:
-            issues.append("CAN bus missing 120Ω termination resistor")
+            # A node in the middle of a bus, or one terminated in the cable, has none on the board
+            obs.append("No CAN termination found on this board (a bus-end node needs 120Ω)")
         elif term_value and abs(term_value - 120) > 12:
             issues.append(f"CAN termination is {term_value}Ω (expected 120Ω ±10%)")
         else:
@@ -1375,18 +1498,68 @@ def analyze_protocol_compliance(components: list[dict], nets: dict,
                          "has_termination": has_term, "termination_ohms": term_value,
                          "issues": issues or None, "observations": obs or None})
 
-    def _judge_dp(dp):
+    def _judge_dp(dp, bus_term=False):
         key = (dp.get("positive"), dp.get("negative"))
         if key in judged:
             return
         judged.add(key)
         terms = [t for t in dp.get("termination") or [] if not t.get("dnp")]
         dnp = next((t.get("ref") for t in dp.get("termination") or [] if t.get("dnp")), None)
-        _judge(list(key), bool(terms), terms[0].get("ohms") if terms else None, dnp)
+        # a split termination is on the bus entry: the pair lists only a resistor across the lines
+        split = bus_term or any(c.get("termination") for c in can_entries if c.get("net") in key)
+        _judge(list(key), bool(terms) or split, terms[0].get("ohms") if terms else None, dnp)
+
+    def _reached(start):
+        # nets reached from a bus line through at most two fitted series parts (a common-mode
+        # choke, a filter, a ferrite, a net tie or a series resistor under 100 ohms); never through
+        # a connector, a jumper, an IC or a rail
+        seen, frontier = {start}, [start]
+        for _ in range(2):
+            nxt = []
+            for net in frontier:
+                for p in ctx.nets.get(net, {}).get("pins", []):
+                    ref = p["component"]
+                    comp = ctx.comp_lookup.get(ref)
+                    if not comp or not is_fitted(comp) or comp.get("type") not in _CAN_SERIES_TYPES:
+                        continue
+                    ohms = ctx.parsed_values.get(ref)
+                    if comp["type"] == "resistor" and (ohms is None or ohms >= 100):
+                        continue
+                    for far, _ in ctx.ref_pins.get(ref, {}).values():
+                        if far and far not in seen and not ctx.is_ground(far) and not ctx.is_power_net(far):
+                            seen.add(far)
+                            nxt.append(far)
+            frontier = nxt
+        return seen
 
     def _judge_unnamed_bus(can):
-        # One result, credited by a terminated CAN pair (fitted first, else a DNP option; a choke
-        # or connector can split one bus into two pairs); else "missing", naming the first pair
+        # One result per transceiver bus: its own pin pair, or a CAN pair reached from that pair
+        # through series parts (a choke splits one bus into two pairs) when that pair holds the
+        # terminator; another transceiver's pair is never credited. With no pin pair of its own
+        # (a placeholder), credited by a terminated CAN pair (fitted first, else a DNP option).
+        own = []
+        if ctx and can.get("transceiver"):
+            own = list(can_pin_pair(ctx, can["transceiver"]) or ())
+        if own:
+            reach_h, reach_l = _reached(own[0]), _reached(own[1])
+            near = [d for d in can_dps
+                    if set(own) & {d.get("positive"), d.get("negative")}
+                    or (d.get("positive") in reach_h and d.get("negative") in reach_l)
+                    or (d.get("negative") in reach_h and d.get("positive") in reach_l)]
+            own_dp = next((d for d in near if set(own) & {d.get("positive"), d.get("negative")}), None)
+            fitted = bool(can.get("termination"))
+            dp = None
+            if not fitted:
+                dp = next((d for d in near if d.get("has_termination")), None)
+                if dp is None and not can.get("termination_dnp"):
+                    dp = next((d for d in near if d.get("termination")), None)
+            dp = dp or own_dp
+            if dp:
+                _judge_dp(dp, fitted and set(own) == {dp.get("positive"), dp.get("negative")})
+            elif tuple(own) not in judged:
+                judged.add(tuple(own))
+                _judge(own, fitted, None, can.get("termination_dnp"))
+            return
         dp = (next((d for d in can_dps if d.get("has_termination")), None)
               or next((d for d in can_dps if d.get("termination")), None))
         if dp:
@@ -1406,7 +1579,9 @@ def analyze_protocol_compliance(components: list[dict], nets: dict,
                 judged.add(pair)
                 _judge(list(pair), bool(can.get("termination")), None, can.get("termination_dnp"))
         elif can.get("transceiver"):
-            _judge_unnamed_bus(can)
+            # an unfitted transceiver's bus is judged only when the board has no other CAN result
+            if can["transceiver"] not in unfitted:
+                _judge_unnamed_bus(can)
         elif net in canh or net in canl:
             # An unpaired bus line is judged alone only when its bus is unambiguous (at most one CANL net)
             if len(canl) <= 1 and (net,) not in judged:
@@ -1415,12 +1590,47 @@ def analyze_protocol_compliance(components: list[dict], nets: dict,
         # TX/RX nets are the transceiver's logic side: no termination of their own
     if can_entries and len(findings) == findings_before_can:
         # CAN on the board but no bus net named CANH/CANL (TX/RX only, or a CAN_P/CAN_N pair)
-        _judge_unnamed_bus(can_entries[0])
+        _judge_unnamed_bus(next((c for c in can_entries if c.get("transceiver")), can_entries[0]))
 
     if not findings:
         return {}
     return {"protocols_checked": sorted({f["protocol"] for f in findings}), "findings": findings,
             "total_issues": sum(len(f.get("issues", []) or []) for f in findings)}
+
+
+_LED_NON_TERMINAL_NAMES = {"MNT", "MT", "SH", "SHLD", "SHIELD", "TAB", "NC", "N/C", "EP", "EPAD", "PAD", "HEAT", "THERMAL", "GND_TAB"}
+
+
+def _is_led_non_terminal(nets: dict, ref: str, pnum, net_name) -> bool:
+    pin = next((p for p in nets.get(net_name, {}).get("pins", [])
+                if p["component"] == ref and str(p.get("pin_number")) == str(pnum)), None)
+    if pin is None:
+        return False
+    return (str(pin.get("pin_name", "")).upper() in _LED_NON_TERMINAL_NAMES
+            or pin.get("pin_type") in ("no_connect", "unconnected"))
+
+
+# a pin that marks a part typed as an LED as a diode: A, K, K1, RK, GA, COM_A, K_RED, ...
+_LED_TERMINAL_PIN = re.compile(
+    r"^(?:[RGBWY]?[AK]\d?|ANODE_?\d?|CATHODE_?\d?|COM(?:MON)?_?(?:[AK+-]|ANODE|CATHODE)"
+    r"|[AK]_?(?:RED|GREEN|BLUE|WHITE)\w*|(?:RED|GREEN|BLUE|WHITE)_(?:ANODE|CATHODE)"
+    r"|[RGBWY][+-]|[AK][RGBWY]|LED_?\d+_?[AK]|[AK]_\d+|RED|GRN|GREEN|BLU|BLUE|WHT|WHITE)$")
+# An ESD / TVS array on a supply pin only leaks. 5 uA sits above every maximum in the
+# datasheets checked: ST USBLC6-2 (DS4260 Rev 7, p. 2, table 2: IRM 150 nA at 5.25 V),
+# TI TPD4S012 (SLVS928B, p. 5, 6.5: supply and IO current 0.5 uA), Nexperia PRTR5V0U2X
+# (1 April 2023, p. 4, table 6: IR 100 nA at 3 V).
+_ESD_ARRAY_LEAKAGE_MA = 0.005
+# below this a resistor is a current-sense shunt or a jumper, not an LED series resistor
+_MIN_LED_SERIES_OHMS = 1.0
+
+_LED_DATA_PINS = {"DIN", "DI", "DOUT", "DO", "SDI", "SDO", "CI", "CO", "CKI", "CKO"}
+# "LED" or an RGB word as a word of its own in a symbol name: LED_RGB, FixLed307, XL-2012RGBC
+_NAME_WORD = re.compile(r"[A-Z]+(?![a-z])|[A-Z]?[a-z]+")
+
+
+def _names_an_led(*texts: str) -> bool:
+    words = {w.upper() for t in texts for w in _NAME_WORD.findall(t or "")}
+    return bool(words & {"LED", "LEDS", "ARGB"}) or any(w.startswith("RGB") for w in words)
 
 
 def analyze_power_budget(ctx: AnalysisContext,
@@ -1459,23 +1669,38 @@ def analyze_power_budget(ctx: AnalysisContext,
     # Map regulators to output rails (built first: candidate_rails below
     # needs it so a regulator's output rail counts even when its name
     # doesn't look power-y and carries no #PWR symbol).
+    # An unfitted regulator still marks its output net as a rail, but regulates nothing on it.
     reg_by_rail: dict[str, dict] = {}
+    reg_rails: set[str] = set()
     for reg in signal_analysis.get("power_regulators", []):
         out_rail = reg.get("output_rail")
         if out_rail:
-            reg_by_rail[out_rail] = reg
+            reg_rails.add(out_rail)
+            if is_fitted(ctx.comp_lookup.get(reg["ref"]) or {}):
+                reg_by_rail[out_rail] = reg
 
     # Rails of interest: power-named nets, plus regulator output rails.
-    candidate_rails = {n for n in nets if is_power_net(n) and not is_ground(n)} | set(reg_by_rail)
+    candidate_rails = {n for n in nets if is_power_net(n) and not is_ground(n)} | reg_rails
+
+    # A fuse passes its rail through: loads on its unnamed far side draw from the rail.
+    fed_through: dict[str, str] = {}
+    for comp in components:
+        if comp["type"] != "fuse":
+            continue
+        fn1, fn2 = ctx.get_two_pin_nets(comp["reference"])
+        for a, b in ((fn1, fn2), (fn2, fn1)):
+            if (a in candidate_rails and not is_ground(a) and b
+                    and b not in candidate_rails and not is_ground(b)):
+                fed_through.setdefault(b, a)
 
     # Build power domain mapping: rail -> list of ICs
     rail_ics: dict[str, list[dict]] = {}
     for comp in components:
-        if comp["type"] != "ic":
+        if comp["type"] != "ic" or not is_fitted(comp):
             continue
         ref = comp["reference"]
         for pnum, (net_name, _) in ref_pins.get(ref, {}).items():
-            if net_name and net_name in candidate_rails:
+            if net_name and (net_name in candidate_rails or net_name in fed_through):
                 # Look up THE ITERATED PIN specifically: this used
                 # to check the first pin `nets[net_name]["pins"]` listed for
                 # this component and `break`, which could be a non-power pin
@@ -1503,8 +1728,10 @@ def analyze_power_budget(ctx: AnalysisContext,
                             if kw in search_str:
                                 est_ma = ma
                                 break
+                        if is_esd_array_ic(comp):
+                            est_ma = _ESD_ARRAY_LEAKAGE_MA
                         ic_entry["estimated_mA"] = est_ma
-                        rail_ics.setdefault(net_name, []).append(ic_entry)
+                        rail_ics.setdefault(fed_through.get(net_name, net_name), []).append(ic_entry)
 
     # Deduplicate ICs per rail (an IC may have multiple power pins on same rail)
     for rail in rail_ics:
@@ -1523,23 +1750,89 @@ def analyze_power_budget(ctx: AnalysisContext,
     resistor_nets: dict[str, tuple[str | None, str | None]] = {}
     net_to_resistors: dict[str, list[str]] = {}
     for comp in components:
-        if comp["type"] != "resistor":
+        if comp["type"] != "resistor" or not is_fitted(comp):
             continue
         rref = comp["reference"]
         rn1, rn2 = ctx.get_two_pin_nets(rref)
         resistor_nets[rref] = (rn1, rn2)
         for n in (rn1, rn2):
-            if n:
+            if n and rref not in net_to_resistors.get(n, []):
                 net_to_resistors.setdefault(n, []).append(rref)
 
-    # Non-IC loads: LEDs draw real current; 5 mA nominal each.
+    _die_color = {"R": "red", "G": "green", "B": "blue", "W": "white"}
+    _color_word = {"RED": "red", "GRN": "green", "GREEN": "green", "BLU": "blue", "BLUE": "blue",
+                   "WHT": "white", "WHITE": "white"}
+
+    def _channel_mA(led: dict, rail: str, channels: list) -> float:
+        """A multi-die LED draws (Vrail - Vf) / R through each channel's resistor; Vf by the
+        die colour its pin names (RK, GA, ...) else the LED's own colour. 5 mA for a channel
+        with no resistor or no rail voltage."""
+        v = ctx.rail_voltage_or(rail, _estimate_rail_voltage)
+        total = 0.0
+        for rref, led_net in channels:
+            pname = next((str(p.get("pin_name", "")).upper() for p in nets.get(led_net, {}).get("pins", [])
+                          if p["component"] == led["reference"]), "")
+            color = (_die_color.get(pname[:1]) if len(pname) == 2 and pname[1] in "AK+-"
+                     else _die_color.get(pname[1:]) if len(pname) == 2 and pname[0] in "AK"
+                     else _color_word.get(pname))
+            vf = LED_VF_BY_COLOR[color][0] if color else led_forward_voltage(led)
+            ohms = ctx.parsed_values.get(rref) if rref else None
+            if v is None or not ohms or ohms < _MIN_LED_SERIES_OHMS or abs(v) <= vf:
+                total += 5
+            else:
+                total += (abs(v) - vf) / ohms * 1000
+        return round(total, 1)
+
+    # Non-IC loads: LEDs draw real current; 5 mA nominal each, or per channel
+    # through its resistor for a multi-die (RGB, bicolour) LED.
     rail_other: dict[str, list[dict]] = {}
+    numbered_seen: set[str] = set()
     for comp in components:
-        if comp["type"] != "led":
+        if comp["type"] != "led" or not is_fitted(comp):
             continue
+        # mounting tabs, shields and no-connect pins are not LED terminals
+        led_pins = {k: v for k, v in ref_pins.get(comp["reference"], {}).items()
+                    if not _is_led_non_terminal(nets, comp["reference"], k, v[0])}
+        led_nets = [n for n, _ in led_pins.values() if n]
+        # a part typed as an LED that has no diode pin (a trimmer, a header) keeps the two-pin read
+        led_pin_names = {str(p.get("pin_name", "")).upper()
+                         for n in led_nets for p in nets.get(n, {}).get("pins", [])
+                         if p["component"] == comp["reference"]}
+        # pins named by number only say nothing about the dies: the symbol name, value or
+        # description has to call the part an LED, and it then counts as one flat load
+        numbered = (len(led_pins) > 2 and all(nm.isdigit() or nm in ("", "~") for nm in led_pin_names)
+                    and _names_an_led((comp.get("lib_id") or "").split(":")[-1],
+                                      comp.get("value"), comp.get("description")))
+        if numbered:
+            if comp["reference"] in numbered_seen:   # one load per part, however many units
+                continue
+            numbered_seen.add(comp["reference"])
+        multi = len(led_pins) > 2 and (
+            is_addressable_led(comp) or numbered
+            or any(_LED_TERMINAL_PIN.match(nm) or nm in _LED_DATA_PINS for nm in led_pin_names))
+        # an addressable LED (a family name, or a data-in / data-out pin) sets its own
+        # current: no series resistor, a flat 5 mA
+        addressable = multi and (is_addressable_led(comp) or numbered
+                                 or bool(led_pin_names & _LED_DATA_PINS))
         n1, n2 = ctx.get_two_pin_nets(comp["reference"])
-        direct_rail = next((n for n in (n1, n2)
-                            if n in candidate_rails and not is_ground(n)), None)
+        if multi:
+            n1, n2 = None, None
+            direct_rail = next((fed_through.get(n, n) for n in sorted(set(led_nets))
+                                if (n in candidate_rails or n in fed_through) and not is_ground(n)), None)
+        else:
+            direct_rail = next((fed_through.get(n, n) for n in (n1, n2)
+                                if (n in candidate_rails or n in fed_through) and not is_ground(n)), None)
+        if direct_rail and multi and not addressable:
+            # common-anode / common-cathode: one resistor per die on the other pins
+            channels = []
+            for n in sorted(set(led_nets)):
+                if fed_through.get(n, n) == direct_rail or is_ground(n) or n in candidate_rails:
+                    continue
+                channels.extend((r, n) for r in net_to_resistors.get(n, []) or [None])
+            rail_other.setdefault(direct_rail, []).append(
+                {"ref": comp["reference"], "type": "led",
+                 "estimated_mA": _channel_mA(comp, direct_rail, channels) if channels else 5})
+            continue
         if direct_rail:
             rail_other.setdefault(direct_rail, []).append(
                 {"ref": comp["reference"], "type": "led", "estimated_mA": 5})
@@ -1553,20 +1846,22 @@ def analyze_power_budget(ctx: AnalysisContext,
         # attribute the LED to any unrelated resistor that happens to sit
         # between GND and some rail (e.g. a bleeder resistor) even when the
         # LED has no series resistor of its own.
-        reachable_via: dict[str, str] = {}
-        for n in (n1, n2):
+        reachable_via: dict[str, list] = {}
+        for n in (sorted(set(led_nets)) if multi else (n1, n2)):
             if not n or is_ground(n) or n in candidate_rails:
                 continue
             for rref in net_to_resistors.get(n, []):
                 rn1, rn2 = resistor_nets[rref]
                 other_net = rn2 if rn1 == n else rn1
                 if other_net and other_net in candidate_rails and not is_ground(other_net):
-                    reachable_via.setdefault(other_net, rref)
+                    reachable_via.setdefault(other_net, []).append((rref, n))
         if reachable_via:
             rail = sorted(reachable_via)[0]
             rail_other.setdefault(rail, []).append(
-                {"ref": comp["reference"], "type": "led", "estimated_mA": 5,
-                 "via": reachable_via[rail]})
+                {"ref": comp["reference"], "type": "led",
+                 "estimated_mA": (_channel_mA(comp, rail, reachable_via[rail])
+                                  if multi and not addressable else 5),
+                 "via": reachable_via[rail][0][0]})
 
     if not rail_ics and not reg_by_rail and not rail_other:
         return {}
@@ -1638,11 +1933,13 @@ def analyze_power_budget(ctx: AnalysisContext,
 
 
 def analyze_power_sequencing(ctx: AnalysisContext,
-                             signal_analysis: dict) -> dict:
+                             signal_analysis: dict, standalone_sheet: bool = False) -> dict:
     """Power sequencing dependency analysis.
 
     For each regulator, finds what drives its EN pin and PG (power-good) output,
-    builds a dependency graph, and flags floating EN pins.
+    builds a dependency graph, and flags floating EN pins. ``standalone_sheet``: the
+    file is a sub-sheet read without its root, so a labelled EN net may have its
+    driver on a sheet that was not read.
     """
     components = ctx.components
     nets = ctx.nets
@@ -1658,12 +1955,14 @@ def analyze_power_sequencing(ctx: AnalysisContext,
     dependencies = []
     floating_en = []
     pg_connections = []
+    # A regulator's input or output rail is a supply even when its name does not say so.
+    supply_nets = {n for r in regulators for n in (r.get("input_rail"), r.get("output_rail")) if n}
 
     for reg in regulators:
         ref = reg["ref"]
         out_rail = reg.get("output_rail", "")
         ic = comp_lookup.get(ref)
-        if not ic:
+        if not ic or not is_fitted(ic):
             continue
 
         # Gather all pins for this IC
@@ -1677,16 +1976,28 @@ def analyze_power_sequencing(ctx: AnalysisContext,
                         break
             ic_pins[pin_name] = (net_name, pin_num)
 
-        # Find EN pin
+        # Find EN pin: a whole enable name before a numbered one (a charger's EN1 / EN2 set its
+        # input current limit; its ~{CE} / CE# is the enable)
         en_net = None
         en_pin_name = None
-        for pname, (net, pnum) in ic_pins.items():
-            pn_base = pname.rstrip("0123456789")
-            if pname in ("EN", "ENABLE", "ON", "~{SHDN}", "SHDN", "~{EN}",
-                         "CE", "CHIP_ENABLE") or pn_base == "EN":
-                en_net = net
-                en_pin_name = pname
+        for whole in (True, False):
+            for pname, (net, pnum) in ic_pins.items():
+                # a charger's ~{CE} (or CE#, CE_N, /CE, nCE) with nothing on it is held on by its
+                # internal pull-down
+                if pname in ("~{CE}", "CE#", "CE_N", "/CE", "NCE") and not any(
+                        p["component"] != ref and not p["component"].startswith("#")
+                        and is_fitted(comp_lookup.get(p["component"]) or {})
+                        for p in nets.get(net, {}).get("pins", [])):
+                    continue
+                if (pname in ("EN", "ENABLE", "ON", "~{SHDN}", "SHDN", "~{EN}",
+                              "CE", "~{CE}", "CHIP_ENABLE", *ACTIVE_LOW_ENABLE_NAMES) if whole
+                        else pname.rstrip("0123456789") == "EN"):
+                    en_net = net
+                    en_pin_name = pname
+                    break
+            if en_net:
                 break
+        active_low = is_active_low_enable(en_pin_name or "", ic.get("value", ""))
 
         if en_net:
             dep_entry: dict = {
@@ -1697,24 +2008,20 @@ def analyze_power_sequencing(ctx: AnalysisContext,
             }
 
             # Determine what drives EN
-            if is_ground(en_net) and not is_vss_name(en_net):
-                dep_entry["en_source"] = ("always_on" if is_active_low_enable(en_pin_name)
-                                          else "tied_to_ground")
+            if is_ground(en_net):
+                dep_entry["en_source"] = "always_on" if active_low else "tied_to_ground"
                 dep_entry["en_driven_by"] = en_net
             elif is_power_net(en_net):
                 dep_entry["en_source"] = "always_on"
                 dep_entry["en_driven_by"] = en_net
-            elif is_ground(en_net):
-                # VSS-named: may be a negative supply, so not read as tied to ground
-                dep_entry["en_source"] = "disabled"
-                dep_entry["en_driven_by"] = en_net
             elif en_net in nets:
                 en_pins = nets[en_net]["pins"]
-                # Filter out power symbols and the regulator itself
+                # Filter out power symbols, the regulator itself and unfitted parts
                 drivers = [
                     p for p in en_pins
                     if p["component"] != ref
                     and not p["component"].startswith("#")
+                    and is_fitted(comp_lookup.get(p["component"]) or {})
                 ]
                 if not drivers:
                     dep_entry["en_source"] = "floating"
@@ -1732,23 +2039,54 @@ def analyze_power_sequencing(ctx: AnalysisContext,
                         dc = comp_lookup.get(dr["component"])
                         if dc:
                             driver_types.append(dc["type"])
-                    # Check if EN is connected to a power rail via resistor
-                    has_pull_up = any(
-                        comp_lookup.get(d["component"], {}).get("type") == "resistor"
-                        for d in drivers
-                    )
-                    dep_entry["en_source"] = "controlled"
+                    # A resistor pulls EN up when its far end is a supply, down when it is
+                    # ground; a capacitor to ground is a start-up delay. Anything else drives EN.
+                    pulls = []
+                    for d in drivers:
+                        dtype = comp_lookup.get(d["component"], {}).get("type")
+                        n1, n2 = ctx.get_two_pin_nets(d["component"])
+                        far = n2 if n1 == en_net else n1 if n2 == en_net else None
+                        if not far or dtype not in ("resistor", "capacitor"):
+                            pulls.append(None)
+                        elif dtype == "capacitor":
+                            pulls.append("cap" if is_ground(far) else None)
+                        elif is_ground(far):
+                            pulls.append("down")
+                        elif ((far in supply_nets or (is_power_net(far) and not is_ground(far)))
+                              and (ctx.rail_voltage_or(far, _estimate_rail_voltage) or 0) >= 0):
+                            # a resistor to a negative supply does not pull EN up
+                            pulls.append("up")
+                        else:
+                            pulls.append(None)
+                    has_pull_up = "up" in pulls
+                    # In a sub-sheet read alone, a hierarchical or global label may bring a
+                    # driver from a sheet that was not read.
+                    labelled = standalone_sheet and any(
+                        lb.get("type") in ("hierarchical_label", "global_label")
+                        for lb in nets[en_net].get("labels") or [])
+                    # A pull-up holds an active-high enable on and an active-low one off; a
+                    # pull-down holds an active-low enable on. A pull-down on any other enable
+                    # stays controlled: one named without an overbar can still be active low.
+                    if (has_pull_up and all(pulls) and not labelled and not active_low):
+                        dep_entry["en_source"] = "always_on"
+                    elif (active_low and "down" in pulls and not has_pull_up and all(pulls)
+                          and not labelled):
+                        dep_entry["en_source"] = "always_on"
+                    else:
+                        dep_entry["en_source"] = "controlled"
                     dep_entry["en_driven_by"] = driver_refs
                     if has_pull_up:
                         dep_entry["has_pull_up"] = True
 
             dependencies.append(dep_entry)
 
-        # Find PG/PGOOD pin (exclude ground pads like PGND, AGND, EP/GND)
+        # Find PG/PGOOD pin (exclude ground pads like PGND, AGND, EP/GND, and a
+        # microcontroller's port-G GPIOs)
+        gpio_pins = gpio_port_pins(ic_pins)
         for pname, (net, pnum) in ic_pins.items():
             pn_upper = pname.upper()
             # Skip ground/pad pins that false-match on "PG" substring
-            if any(g in pn_upper for g in ("GND", "GROUND", "PAD", "EP")):
+            if any(g in pn_upper for g in ("GND", "GROUND", "PAD", "EP")) or pname in gpio_pins:
                 continue
             if any(k in pn_upper for k in ("PG", "PGOOD", "POWER_GOOD", "POK")):
                 pg_entry: dict = {
@@ -1774,7 +2112,7 @@ def analyze_power_sequencing(ctx: AnalysisContext,
         if not pg_entry.get("connected_to"):
             continue
         for dep in dependencies:
-            if dep.get("en_net") == pg_entry["pg_net"]:
+            if dep.get("en_net") == pg_entry["pg_net"] and dep["regulator"] != pg_entry["regulator"]:
                 dep["sequenced_after"] = pg_entry["regulator"]
                 dep["sequence_signal"] = "power_good"
 
@@ -1837,7 +2175,7 @@ def analyze_bom_optimization(components: list[dict]) -> dict:
     resistors = by_type.get("resistor", [])
     r_values: dict[float, list[str]] = {}  # parsed_value -> [refs]
     for r in resistors:
-        val = parse_value(r.get("value", ""))
+        val = component_value(r, component_type="resistor")
         if val and val > 0:
             r_values.setdefault(val, []).append(r["reference"])
 
@@ -1875,7 +2213,7 @@ def analyze_bom_optimization(components: list[dict]) -> dict:
         val_str = c.get("value", "")
         fp = c.get("footprint", "") or "unknown"
         cap_by_value.setdefault(val_str, {}).setdefault(fp, []).append(c["reference"])
-        val = parse_value(val_str, component_type="capacitor")
+        val = component_value(c, component_type="capacitor")
         if val and val > 0:
             c_values.setdefault(val, []).append(c["reference"])
 
@@ -2233,30 +2571,81 @@ def analyze_assembly_complexity(components: list[dict]) -> dict:
     return result
 
 
-# USB Type-C Rp (nominal, tolerance) by pull-up rail, per the Type-C spec; Rd is 5.1k.
-_TYPE_C_RP_BY_RAIL = {
-    5.0: ((56000, 0.20), (22000, 0.05), (10000, 0.05)),
-    3.3: ((36000, 0.20), (12000, 0.05), (4700, 0.05)),
-}
-_RD_BAND = (4800, 5600)
-
-
 def _is_type_c_rp(ohms: float, rail_v: float | None) -> bool:
     """Rp to a rail of *rail_v* volts; an unknown rail accepts either table."""
-    if _RD_BAND[0] <= ohms <= _RD_BAND[1]:
-        return False
-    if rail_v is None:
-        table = _TYPE_C_RP_BY_RAIL[5.0] + _TYPE_C_RP_BY_RAIL[3.3]
-    elif 4.5 <= rail_v <= 5.5:
-        table = _TYPE_C_RP_BY_RAIL[5.0]
-    elif 3.0 <= rail_v <= 3.6:
-        table = _TYPE_C_RP_BY_RAIL[3.3]
-    else:
-        return False
-    return any(n * (1 - tol) <= ohms <= n * (1 + tol) for n, tol in table)
+    return type_c_rp(ohms, rail_v, any_rail=True) is not None
+
+
+def _cc_termination(r_info: dict) -> bool:
+    """A sink Rd to ground or a source Rp to a supply."""
+    return bool((r_info["to_ground"] and is_type_c_rd(r_info["ohms"]))
+                or (r_info["to_power"] and _is_type_c_rp(r_info["ohms"], r_info["rail_v"])))
+
+
+def _series_rd(ctx, first: dict, node: str | None, grounds) -> float | None:
+    """Ohms of *first* plus the one other fitted resistor that takes *node* to ground: an Rd
+    built from two resistors (the total resistance into the CC pin is what the table judges).
+    None when the node holds another resistor or none to ground."""
+    if not node or node not in ctx.nets or ctx.is_ground(node) or ctx.is_power_net(node):
+        return None
+    others = {p["component"] for p in ctx.nets[node]["pins"]
+              if p["component"] != first["reference"]
+              and (ctx.comp_lookup.get(p["component"]) or {}).get("type") == "resistor"}
+    if len(others) != 1:
+        return None
+    second = ctx.comp_lookup[others.pop()]
+    if not is_fitted(second):
+        return None
+    n1, n2 = ctx.get_two_pin_nets(second["reference"])
+    far = n2 if n1 == node else n1
+    r1 = component_value(first, component_type="resistor")
+    r2 = component_value(second, component_type="resistor")
+    if not r1 or not r2 or not far or not (ctx.is_ground(far) or far in grounds):
+        return None
+    return r1 + r2
+
+
+def _dead_battery_rd(ic: dict, pin: dict, net_pins: list) -> bool:
+    """A TPD6S300 / TPD8S300 port protector whose RPD_G pin is tied to the same CC line: its
+    dead-battery Rd is on that line (TPD8S300 data sheet SLVSDD6B and TPD6S300 SLVSDK3C, pin
+    functions RPD_G1 / RPD_G2, p. 3)."""
+    name = ((ic.get("value") or "") + " " + (ic.get("lib_id") or "")).lower()
+    return (("tpd8s300" in name or "tpd6s300" in name)
+            and any(q["component"] == pin["component"]
+                    and (q.get("pin_name") or "").upper().startswith("RPD_G") for q in net_pins))
+
+
+def _cc_controller_behind_protector(ctx: AnalysisContext, ic: dict, pin: dict) -> str | None:
+    """The IC on the system side of a TPD6S300 / TPD8S300 CC line: the protector's C_CCn pin
+    faces the connector and its CCn pin goes to the CC / PD controller (TPD8S300 data sheet
+    SLVSDD6B and TPD6S300 SLVSDK3C, pin functions C_CC1 / CC1, p. 3). The controller is the
+    other IC with a CC pin (CC1, UCPD1_CC1) on the net of the protector's CCn pin."""
+    name = ((ic.get("value") or "") + " " + (ic.get("lib_id") or "")).lower()
+    m = re.fullmatch(r"C_CC([12])", (pin.get("pin_name") or "").upper())
+    if not m or not ("tpd8s300" in name or "tpd6s300" in name):
+        return None
+    ref = pin["component"]
+    for net_name, _ in ctx.ref_pins.get(ref, {}).values():
+        pins = ctx.nets.get(net_name, {}).get("pins", [])
+        if not any(q["component"] == ref and (q.get("pin_name") or "").upper() == "CC" + m.group(1)
+                   for q in pins):
+            continue
+        for q in pins:
+            other = ctx.comp_lookup.get(q["component"])
+            if (q["component"] != ref and other and other["type"] == "ic"
+                    and _cc_side(q.get("pin_name") or "") in ("CC1", "CC2", "CC")):
+                return q["component"]
+    return None
 
 
 _TYPE_C_NAME = re.compile(r"(?<![A-Z0-9])(?:USB[_-]?C|TYPE[-_]?C)(?![A-Z0-9])")
+# Non-Type-C receptacles that are device ports, and the dual-role ones among them.
+_USB_DEVICE_PORT = re.compile(
+    r"(?<![A-Z0-9])(?:USB[_-]?(?:MICRO|MINI)?[_-]?B|(?:MICRO|MINI)[_-]?B|USB[_-]?B)(?![A-Z0-9])")
+_USB_DUAL_ROLE = re.compile(r"OTG|(?<![A-Z0-9])(?:MICRO|MINI)?[_-]?AB(?![A-Z0-9])|[-_]AB[-_]|-AB$")
+_USB_DATA_PIN = re.compile(r"(?:USB_?)?D(?:[PMN]|\d?[+-]|_[PMN])_?\d?")
+# USB 2.0 Specification section 7.2.4.1: a device presents at most 10 uF at attach.
+_USB_DEVICE_VBUS_MAX_UF = 10.0
 
 
 def _connector_pin_names(ctx: AnalysisContext, ref: str) -> set[str]:
@@ -2315,6 +2704,8 @@ def analyze_usb_compliance(ctx: AnalysisContext,
         if ref in _seen_refs:
             continue
         _seen_refs.add(ref)
+        if not is_fitted(comp):
+            continue
         val = comp.get("value", "").upper()
         fp = comp.get("footprint", "").upper()
         lib = comp.get("lib_id", "").upper()
@@ -2328,6 +2719,8 @@ def analyze_usb_compliance(ctx: AnalysisContext,
                 "has_cc_pins": bool(cc_sides),
                 # A plug carries one CC pin; the check then covers that one side.
                 "single_cc": not (cc_sides & {"CC1", "CC2"}) and bool(cc_sides),
+                "is_device_port": (not _USB_DUAL_ROLE.search(combined)
+                                   and bool(_USB_DEVICE_PORT.search(combined))),
             })
 
     if not usb_connectors:
@@ -2338,6 +2731,7 @@ def analyze_usb_compliance(ctx: AnalysisContext,
 
     for conn in usb_connectors:
         ref = conn["ref"]
+        role = None
         conn_checks: dict = {
             "connector": ref,
             "value": conn["value"],
@@ -2365,12 +2759,6 @@ def analyze_usb_compliance(ctx: AnalysisContext,
                 "note": "no pin named CC/CC1/CC2 on this symbol; CC checks skipped",
             }
         elif conn["is_type_c"]:
-            _PD_CONTROLLER_KEYWORDS = (
-                "fusb302", "stusb4500", "cypd3177", "husb238",
-                "tps65987", "tps65988", "ccg3", "ccg6",
-                "max77958", "max20342",
-            )
-
             cc1_net = None
             cc2_net = None
             cc1_resistor = None  # {ref, ohms, to_ground, to_power, rail_v}
@@ -2378,6 +2766,11 @@ def analyze_usb_compliance(ctx: AnalysisContext,
             cc_unread: dict[str, list[dict]] = {"CC1": [], "CC2": []}
             conn_vbus = next((n for pn, n in conn_pin_nets.items()
                               if pn in ("VBUS", "V+", "VCC", "VUSB")), None)
+            # The net of the connector's own GND pins is its return even when not named one,
+            # unless another of its pins (VBUS, a data line) shares that net.
+            conn_gnd_nets = {n for pn, n in conn_pin_nets.items() if "GND" in pn}
+            conn_gnd_nets -= {n for pn, n in conn_pin_nets.items()
+                              if not any(k in pn for k in ("GND", "SHIELD", "SHELL"))}
             pd_controller = None
 
             single_cc = conn["single_cc"]
@@ -2400,8 +2793,14 @@ def analyze_usb_compliance(ctx: AnalysisContext,
                         ic = comp_lookup.get(p["component"])
                         if not ic or ic["type"] != "ic":
                             continue
-                        ic_combined = (ic.get("value", "") + " " + ic.get("lib_id", "")).lower()
-                        if any(kw in ic_combined for kw in _PD_CONTROLLER_KEYWORDS):
+                        if type_c_cc_controller(ic) is not None:
+                            pd_controller = p["component"]
+                            break
+                        # A port protector passes the CC line on to the controller behind it.
+                        pd_controller = _cc_controller_behind_protector(ctx, ic, p)
+                        if pd_controller:
+                            break
+                        if _dead_battery_rd(ic, p, nets[net_name]["pins"]):
                             pd_controller = p["component"]
                             break
 
@@ -2410,9 +2809,9 @@ def analyze_usb_compliance(ctx: AnalysisContext,
                     rc = comp_lookup.get(p["component"])
                     if not rc or rc["type"] != "resistor":
                         continue
-                    if rc.get("dnp") or rc.get("value", "").strip().upper() in ("DNI", "DNP"):
+                    if not is_fitted(rc):
                         continue
-                    r_val = parse_value(rc.get("value", ""))
+                    r_val = component_value(rc, component_type="resistor")
                     if r_val is None:
                         cc_unread["CC1" if is_cc1 else "CC2"].append(
                             {"ref": rc["reference"], "value": rc.get("value", "")})
@@ -2424,14 +2823,23 @@ def analyze_usb_compliance(ctx: AnalysisContext,
                     other = rn2 if rn1 == net_name else rn1
                     # The connector's own VBUS pin net is a 5 V pull-up rail even unnamed.
                     to_vbus = other is not None and other == conn_vbus
+                    to_ground = is_ground(other) or other in conn_gnd_nets
+                    if not to_ground and not to_vbus:
+                        series = _series_rd(ctx, rc, other, conn_gnd_nets)
+                        if series is not None and is_type_c_rd(series):
+                            r_val, to_ground = series, True
                     r_info = {
                         "ref": rc["reference"],
                         "ohms": r_val,
-                        "to_ground": is_ground(other),
+                        "to_ground": to_ground,
                         "to_power": ((to_vbus or ctx.is_power_net(other))
-                                     if not is_ground(other) else False),
+                                     if not to_ground else False),
                         "rail_v": 5.0 if to_vbus else ctx.rail_voltage(other),
                     }
+                    # Several resistors on one CC pin: the termination (Rd or Rp) is judged.
+                    held = cc1_resistor if is_cc1 else cc2_resistor
+                    if held is not None and _cc_termination(held) and not _cc_termination(r_info):
+                        continue
                     if is_cc1:
                         cc1_resistor = r_info
                     else:
@@ -2451,9 +2859,9 @@ def analyze_usb_compliance(ctx: AnalysisContext,
                 role = "pd_controlled"
             else:
                 # Check for sink (5.1k pull-down) vs source (56k pull-up)
-                cc1_sink = (cc1_resistor and 4800 <= cc1_resistor["ohms"] <= 5600
+                cc1_sink = (cc1_resistor and is_type_c_rd(cc1_resistor["ohms"])
                             and cc1_resistor["to_ground"])
-                cc2_sink = (cc2_resistor and 4800 <= cc2_resistor["ohms"] <= 5600
+                cc2_sink = (cc2_resistor and is_type_c_rd(cc2_resistor["ohms"])
                             and cc2_resistor["to_ground"])
                 cc1_source = cc1_resistor and cc1_resistor["_rp"]
                 cc2_source = cc2_resistor and cc2_resistor["_rp"]
@@ -2497,16 +2905,26 @@ def analyze_usb_compliance(ctx: AnalysisContext,
                             issues.append("missing_cc1_resistor")
                         if not cc2_unread:
                             issues.append("missing_cc2_resistor")
-                    if cc1_resistor and not (4800 <= cc1_resistor["ohms"] <= 5600 or
-                                             cc1_resistor["_rp"]):
+                    # A 5.1k that does not return to ground is not a sink's Rd.
+                    if cc1_resistor and not ((is_type_c_rd(cc1_resistor["ohms"])
+                                              and cc1_resistor["to_ground"]) or cc1_resistor["_rp"]):
                         issues.append("wrong_cc_value")
-                    if cc2_resistor and not (4800 <= cc2_resistor["ohms"] <= 5600 or
-                                             cc2_resistor["_rp"]):
+                    if cc2_resistor and not ((is_type_c_rd(cc2_resistor["ohms"])
+                                              and cc2_resistor["to_ground"]) or cc2_resistor["_rp"]):
                         issues.append("wrong_cc_value")
             for r_info in (cc1_resistor, cc2_resistor):
                 if r_info:
                     del r_info["_rp"]
 
+            # One Rd shared by CC1 and CC2: with an e-marked cable the plug's Ra on the other CC
+            # pin sits in parallel with it and the source reads an audio accessory (no VBUS).
+            # An IC pin on that net means the receptacle carries another signal (a CAN line).
+            shared_cc = (not single_cc and role == "sink"
+                         and cc1_net is not None and cc1_net == cc2_net
+                         and not any(comp_lookup.get(p["component"], {}).get("type") == "ic"
+                                     for p in nets.get(cc1_net, {}).get("pins", [])))
+            if shared_cc:
+                issues.append("shared_cc_resistor")
             if single_cc:
                 issues = [{"missing_cc1_resistor": "missing_cc_resistor"}.get(i, i)
                           for i in issues if i not in ("missing_cc2_resistor", "asymmetric_cc")]
@@ -2535,7 +2953,7 @@ def analyze_usb_compliance(ctx: AnalysisContext,
 
             # Legacy check keys for summary compatibility
             if single_cc:
-                cc_ok = (cc1_resistor and 4800 <= cc1_resistor["ohms"] <= 5600
+                cc_ok = (cc1_resistor and is_type_c_rd(cc1_resistor["ohms"])
                          and cc1_resistor["to_ground"])
                 conn_checks["checks"]["cc_pulldown_5k1"] = (
                     "pass" if pd_controller or cc_ok else "info"
@@ -2548,14 +2966,14 @@ def analyze_usb_compliance(ctx: AnalysisContext,
                 conn_checks["checks"]["cc1_pulldown_5k1"] = "info"
                 conn_checks["checks"]["cc2_pulldown_5k1"] = "info"
             else:
-                cc1_ok = (cc1_resistor and 4800 <= cc1_resistor["ohms"] <= 5600
+                cc1_ok = (cc1_resistor and is_type_c_rd(cc1_resistor["ohms"])
                           and cc1_resistor["to_ground"])
-                cc2_ok = (cc2_resistor and 4800 <= cc2_resistor["ohms"] <= 5600
+                cc2_ok = (cc2_resistor and is_type_c_rd(cc2_resistor["ohms"])
                           and cc2_resistor["to_ground"])
                 conn_checks["checks"]["cc1_pulldown_5k1"] = (
                     "pass" if cc1_ok else "info" if cc1_unread else "fail")
                 conn_checks["checks"]["cc2_pulldown_5k1"] = (
-                    "pass" if cc2_ok else "info" if cc2_unread else "fail")
+                    "fail" if shared_cc else "pass" if cc2_ok else "info" if cc2_unread else "fail")
 
         # --- D+/D- series resistors ---
         dp_net = None
@@ -2575,7 +2993,7 @@ def analyze_usb_compliance(ctx: AnalysisContext,
                 rc = comp_lookup.get(p["component"])
                 if not rc or rc["type"] != "resistor":
                     continue
-                r_val = parse_value(rc.get("value", ""))
+                r_val = component_value(rc, component_type="resistor")
                 if r_val and 20 <= r_val <= 33:
                     if is_dp:
                         dp_series_r = True
@@ -2603,15 +3021,21 @@ def analyze_usb_compliance(ctx: AnalysisContext,
             has_esd = False
             has_decoupling = False
             vbus_caps: list[dict] = []
+            # A cap to the connector's own ground or shield pin returns to ground even when
+            # that net's name is not one (Gusb, Earth).
+            own_ground = {n for pn, n in conn_pin_nets.items()
+                          if any(k in pn for k in ("GND", "SHIELD", "SHELL"))}
+            # A switch or regulator output on the net makes this a supplied port, not an attach.
+            vbus_driven = any(
+                p.get("pin_type") in ("power_out", "output")
+                and (comp_lookup.get(p["component"]) or {}).get("type") == "ic"
+                for p in nets[vbus_net]["pins"])
             for p in nets[vbus_net]["pins"]:
                 pc = comp_lookup.get(p["component"])
                 if not pc:
                     continue
                 if pc["type"] == "diode":
-                    val_lower = pc.get("value", "").lower()
-                    lib_lower = pc.get("lib_id", "").lower()
-                    if any(k in val_lower or k in lib_lower
-                           for k in ("tvs", "esd", "smaj", "smbj", "p6ke")):
+                    if is_tvs_diode(pc):
                         has_esd = True
                 elif pc["type"] == "ic":
                     # ESD arrays (USBLC6 etc.) protect VBUS through
@@ -2623,7 +3047,13 @@ def analyze_usb_compliance(ctx: AnalysisContext,
                         has_esd = True
                 if pc["type"] == "capacitor":
                     has_decoupling = True
-                    cap_val = parse_value(pc.get("value", ""), component_type="capacitor")
+                    cap_val = component_value(pc, component_type="capacitor")
+                    if not is_fitted(pc):
+                        continue
+                    returns = [n for pn, (n, _) in ref_pins.get(pc["reference"], {}).items()
+                               if n and n != vbus_net]
+                    if not any(is_ground(n) or n in own_ground for n in returns):
+                        continue
                     if cap_val and cap_val > 0:
                         vbus_caps.append({
                             "ref": pc["reference"],
@@ -2647,6 +3077,18 @@ def analyze_usb_compliance(ctx: AnalysisContext,
                         "recommended_min_uf": 1.0,
                         "detail": (f"VBUS decoupling may be insufficient: {total_uf:.1f}\u00b5F total "
                                    f"(recommended \u22651\u00b5F for USB 2.0, \u226510\u00b5F for USB 3.x)"),
+                    }
+                elif (total_uf > _USB_DEVICE_VBUS_MAX_UF
+                      and not vbus_driven
+                      and any(_USB_DATA_PIN.fullmatch(pn) for pn in conn_pin_nets)
+                      and (role == "sink" or (not conn["is_type_c"]
+                                              and conn["is_device_port"]))):
+                    conn_checks["checks"]["vbus_capacitance"] = "warning"
+                    conn_checks["vbus_capacitance_detail"] = {
+                        "total_uf": round(total_uf, 2),
+                        "detail": (f"VBUS capacitance may exceed the USB limit: {total_uf:.1f}\u00b5F "
+                                   f"on a device port (USB 2.0 allows \u226410\u00b5F at attach "
+                                   f"unless inrush is limited)"),
                     }
                 else:
                     conn_checks["checks"]["vbus_capacitance"] = "pass"
@@ -2708,6 +3150,15 @@ def analyze_usb_compliance(ctx: AnalysisContext,
             ),
             "cc2_pulldown_5k1": (
                 "UC-003",
+                f"CC1 and CC2 share one pull-down at {ref}",
+                f"USB-C sink {ref}: CC1 and CC2 are joined on one net with one pull-down. "
+                f"With an e-marked cable the plug's Ra on the other CC pin sits in parallel "
+                f"with it, the source reads an audio accessory and does not present VBUS.",
+                f"Give CC1 and CC2 a 5.1k pull-down each at {ref}.",
+                [],
+            ) if "shared_cc_resistor" in (conn_checks.get("usb_c_cc_status") or {}).get(
+                "issues", []) else (
+                "UC-003",
                 f"CC2 missing 5.1k pull-down at {ref}",
                 f"USB-C sink {ref}: CC2 has no 5.1k pull-down to GND and no "
                 f"PD controller was found. A source will not present VBUS.",
@@ -2738,23 +3189,28 @@ def analyze_usb_compliance(ctx: AnalysisContext,
             ))
         if conn_checks["checks"].get("vbus_capacitance") == "warning":
             _detail = conn_checks.get("vbus_capacitance_detail", {})
+            _over = (_detail.get("total_uf") or 0) > _USB_DEVICE_VBUS_MAX_UF
             usb_findings.append(make_finding(
                 detector="analyze_usb_compliance",
                 rule_id="UC-004",
                 category="usb_compliance",
-                summary=(f"VBUS decoupling may be undersized at {ref} "
+                summary=(f"VBUS capacitance may exceed the USB limit at {ref} "
+                         f"({_detail.get('total_uf')}uF total)" if _over else
+                         f"VBUS decoupling may be undersized at {ref} "
                          f"({_detail.get('total_uf')}uF total)"),
                 description=_detail.get(
                     "detail", "VBUS capacitance below recommended minimum."),
                 severity="warning",
-                confidence="deterministic",
+                confidence="heuristic" if _over else "deterministic",
                 evidence_source="topology",
                 components=[ref],
                 nets=[vbus_net] if vbus_net else [],
-                recommendation=(f"Increase VBUS bulk capacitance at {ref} "
+                recommendation=(f"Limit VBUS capacitance at {ref} to <=10uF or add "
+                                f"inrush limiting (USB 2.0)." if _over else
+                                f"Increase VBUS bulk capacitance at {ref} "
                                 f"to >=1uF (USB 2.0)."),
                 report_section="USB Compliance",
-                impact="VBUS droop on connect",
+                impact="VBUS inrush on connect" if _over else "VBUS droop on connect",
                 check="vbus_capacitance",
                 schema_era="v3.0",
             ))
@@ -2816,7 +3272,7 @@ def analyze_inrush_current(ctx: AnalysisContext,
         output_caps = []
         for p in nets[out_rail]["pins"]:
             comp = comp_lookup.get(p["component"])
-            if not comp or comp["type"] != "capacitor":
+            if not comp or comp["type"] != "capacitor" or not is_fitted(comp):
                 continue
             # Use pre-computed parsed_values (has component_type context)
             cap_val = ctx.parsed_values.get(comp["reference"])

@@ -43,11 +43,14 @@ import argparse
 import json
 import re
 import shutil
+import os
 import sys
 from datetime import datetime
 from pathlib import Path
 
-import _core_path  # noqa: F401
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+import _core_path  # noqa: F401, E402
 from kicad_core.fileio import json_load, json_loads
 from kicad_core.sexp import unescape_quoted
 from kicad_sexp import (atomic_write_text, block_references, escape_kicad_string,

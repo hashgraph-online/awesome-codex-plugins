@@ -1,6 +1,6 @@
 # Quality Scoring Reference
 
-This guide describes the **legacy v1.3 0–10 rubric** (`score_extraction()`). Current v1.4 extractions are scored by `score_v14_extraction()` on 0–100: pinout completeness 20 %, base completeness 25 %, category completeness 25 %, and a reserved 30 % awarded in full. `merge_results.py` stores the score at `extraction.quality_score`. `lookup()` reports it without gating; the dict helpers and `datasheet_verify.py` treat a score below 60 as untrusted. Only the regulator category has a field rubric; any other category payload that is present gets full category credit. The rubric below still applies to v1.3 caches.
+This guide describes the **legacy v1.3 0–10 rubric** (`score_extraction()`). Current v1.4 extractions are scored by `score_v14_extraction()` on 0–100: pinout completeness 20 %, base completeness 25 % and category completeness 25 %, scaled to 0–100 (no reserved credit); an extraction with no category is scored on pinout and base alone. `merge_results.py` stores the score at `extraction.quality_score`; `lookup()`, `datasheet_verify.py` and the thermal analyzer recompute it with the current rubric when they read a v1.4 cache and keep the lower of the two, so a score never goes up. `lookup()` reports it without gating; the dict helpers and `datasheet_verify.py` treat a score below 60 as untrusted. Each category (regulator, mcu, opamp, transistor, diode, crystal) is scored on its own required and optional fields; a category with no rubric earns nothing. The rubric below still applies to v1.3 caches.
 
 The scorer (`datasheet_score.py`) evaluates a completed legacy extraction against a five-dimension completeness rubric and returns a total score from 0.0 to 10.0. The score determines whether the extraction is good enough to cache and use for design review.
 
@@ -44,6 +44,7 @@ Starting score: 10.0.
 | Fewer than 50% of expected pins present | Score = 0.0 immediately |
 | Each missing pin (vs expected count) | -2.0 |
 | Each pin with name only (no specs, no description, no `required_external`) | -1.0 |
+| Each pin without a name | -1.0 |
 
 A pin "has specs" if any of these fields is non-null: `voltage_abs_max`, `voltage_operating_min`, `voltage_operating_max`, `current_max_ma`, `threshold_high_v`, `threshold_low_v`. A pin with only `description` or `required_external` (no numeric specs) still avoids the name-only deduction.
 

@@ -1,0 +1,26 @@
+{
+  "engine": "postgresql",
+  "version": "18",
+  "scope": "synthetic order schema",
+  "kinds": [
+    "design"
+  ],
+  "checks": {
+    "model": {
+      "status": "pass",
+      "evidence": "fictional design review example; replace with actual artifact"
+    },
+    "constraints": {
+      "status": "pass",
+      "evidence": "fictional design review example; replace with actual artifact"
+    },
+    "ownership": {
+      "status": "pass",
+      "evidence": "fictional design review example; replace with actual artifact"
+    },
+    "workload": {
+      "status": "pass",
+      "evidence": "fictional design review example; replace with actual artifact"
+    }
+  }
+}

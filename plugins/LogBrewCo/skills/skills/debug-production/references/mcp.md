@@ -21,6 +21,12 @@ codex mcp add logbrew --url https://logbrew.co/mcp
 codex mcp login logbrew
 ```
 
+Grok Build (formerly Cursor):
+
+```bash
+grok mcp add --transport http logbrew https://logbrew.co/mcp
+```
+
 Other clients: add the URL as a remote (HTTP) MCP server. See
 [Connect an AI agent with MCP](https://docs.logbrew.co/guides/mcp).
 
@@ -43,6 +49,8 @@ field; do not send `null`.
 | `issues.investigate.v18` | `issue_id`, `selection`, `occurrence_id` | 2. Stack, first-seen release, impact, trace link. `selection` is `recommended`, `first`, or `latest`. |
 | `traces.investigate.v3` | `trace_id`, `project_id`, `environment`, `release` | 3. The trace of the failing request. |
 | `logs.list.v1` | `project_id`, `trace_id`, `service_name`, `environment`, `release`, `severity`, `search`, `since`, `until`, `limit` | 3. Logs of the trace or of a time window. |
+| `metrics.investigate.v2` | `project_id`, `name`, `service_name`, `environment`, `release`, `since`, `until`, `interval`, `group_by`, `series_limit` | 3. Metric semantics, prior-window comparison, exemplars, and deployments (`metrics_investigate`). |
+| `metrics.list.v1` | `project_id`, `name`, `service_name`, `environment`, `release`, `since`, `until`, `limit` | 3. Bounded raw metric samples and trace/span links (`metrics_list`). |
 | `issues.owners.v2` | `issue_id` | 4. Suggested owners of the failing code. |
 | `releases.list.v1` | `project_id`, `environment`, `service_name`, `since`, `until` | 2. Releases and their health around the first event. |
 | `summary.volume.v1` | `project_id`, `since`, `until`, `environment`, `release`, `service_name`, `interval` | 7. Event counts before and after a deploy. |

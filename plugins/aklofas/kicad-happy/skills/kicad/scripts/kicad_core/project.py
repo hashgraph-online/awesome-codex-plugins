@@ -1,14 +1,14 @@
 """KiCad project discovery and project-file readers (kicad_core): the project directory an analysis JSON names, .kicad_pro, .kicad_dru, lib tables, root-schematic resolution."""
 import os
 import re
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from fnmatch import fnmatchcase
 from pathlib import Path
 
 from kicad_core.fileio import json_loads
-from kicad_core.textvars import expand_text_vars
+from kicad_core.textvars import expand_text_vars, resolve_text_vars
 from kicad_core import sexp as _sexp
-from kicad_core.sexp import parse as _sexp_parse, parse_file as _sexp_parse_file, find_all, find_first, get_value
+from kicad_core.sexp import COORD_PROBLEM, parse as _sexp_parse, parse_file as _sexp_parse_file, find_all, find_first, get_value
 
 
 def _recorded_source_file(analysis_json):
@@ -229,6 +229,28 @@ def unknown_variant_error(variant: str, pro: dict | None) -> str | None:
     if not names:
         return f"unknown variant {variant!r} (the project defines no variants)"
     return f"unknown variant {variant!r} (the project defines: {', '.join(names)})"
+
+
+def project_bus_aliases(pro: dict | None) -> list[dict]:
+    """The bus aliases a KiCad 10 project defines (``schematic.bus_aliases``), as
+    ``[{"name", "members"}]`` in name order. As KiCad reads them (project_file.cpp, the
+    ``schematic.bus_aliases`` parameter, into a std::map by emplace): names and members
+    stripped, empty ones dropped, an entry whose members are not a list skipped, and of two
+    names that strip alike the first in key order kept. Members are escaped as net names, as
+    KiCad escapes them where it expands the alias (sch_connection.cpp ConfigureFromLabel)."""
+    sch = pro.get("schematic") if isinstance(pro, dict) else None
+    table = sch.get("bus_aliases") if isinstance(sch, dict) else None
+    if not isinstance(table, dict):
+        return []
+    aliases: dict[str, list[str]] = {}
+    for key in sorted(table):
+        members = table[key]
+        name = key.strip()
+        if not isinstance(members, list) or not name or name in aliases:
+            continue
+        aliases[name] = [_sexp.net_name_escape(m.strip()) for m in members
+                         if isinstance(m, str) and m.strip()]
+    return [{"name": name, "members": aliases[name]} for name in sorted(aliases)]
 
 
 NIL_UUID = "00000000-0000-0000-0000-000000000000"
@@ -572,14 +594,16 @@ def parse_input_problem(path: str, tree, problem: str | None,
                         expected: str) -> tuple[str, str] | None:
     """(message, effect) when a parsed file is not a whole KiCad schematic or board: its
     root is not (``expected`` ...), or the parser's *problem* (see sexp.parse_checked);
-    None when it is.  *expected* is 'kicad_sch' or 'kicad_pcb'."""
+    None when it is.  *expected* is 'kicad_sch' or 'kicad_pcb'.  The effect is "points
+    read as 0" when the only problem is an invalid coordinate, else the partial effect."""
     name = os.path.basename(path)
     not_kicad, partial = _INPUT_EFFECTS[expected]
     head = tree[0] if isinstance(tree, list) and tree else tree
     if head != expected:
         return f"{name} is not {_INPUT_KIND[expected]}: it starts with {str(head)[:40]!r}", not_kicad
     if problem:
-        return f"{name}: {problem}", partial
+        effect = "points read as 0" if problem.startswith(COORD_PROBLEM) else partial
+        return f"{name}: {problem}", effect
     return None
 
 
@@ -798,25 +822,313 @@ def _dru_eval(text: str) -> tuple[str, float | None]:
     return kind, (round(value, 6) if value is not None else None)
 
 
+# The units of KiCad's expression lexer, in its match order (pcbexpr_evaluator.cpp
+# PCBEXPR_UNIT_RESOLVER), and the kind of value each gives.
+_DRU_UNIT_KINDS = {'mil': 'length', 'mm': 'length', 'in': 'length', 'deg': 'angle',
+                   'fs': 'time', 'ps': 'time'}
+# Constraint types that take time units (drc_rule_parser.cpp allowsTimeDomain).
+_DRU_TIME_CONSTRAINTS = frozenset(('length', 'skew'))
+_DRU_TWO_CHAR_OPS = ('==', '!=', '<=', '>=', '&&', '||')
+# A min_resolved_spokes count: a DSN number (dsnlexer.cpp).
+_DRU_DSN_NUMBER = re.compile(r'[-+]?(?:\d+\.?\d*|\.\d+)')
+
+
+def _dru_lex(text: str) -> list[tuple[str, str | None]] | None:
+    """The tokens of KiCad's expression lexer (libeval lexDefault), or None at a character it
+    does not know: ``('num', text)`` (a digit, then digits with at most one ``.`` or ``,``),
+    ``('unit', u)`` (a unit not followed by a letter or digit), ``('str', None)`` (a ``'``
+    string; one left open runs to the end), ``('id', name)`` and ``('op', op)``. Only a space
+    separates tokens."""
+    tokens: list[tuple[str, str | None]] = []
+    i, n = 0, len(text)
+    while i < n:
+        c = text[i]
+        if c == ' ':
+            i += 1
+            continue
+        if c.isdigit():
+            j, separator = i, False
+            while j < n and (text[j].isdigit() or (text[j] in '.,' and not separator)):
+                separator = separator or text[j] in '.,'
+                j += 1
+            tokens.append(('num', text[i:j]))
+            i = j
+            continue
+        unit = next((u for u in _DRU_UNIT_KINDS if text.startswith(u, i)
+                     and not (i + len(u) < n and text[i + len(u)].isalnum())), None)
+        if unit:
+            tokens.append(('unit', unit))
+            i += len(unit)
+            continue
+        if c == "'":
+            j = text.find("'", i + 1)
+            i = n if j < 0 else j + 1
+            tokens.append(('str', None))
+            continue
+        if c.isalpha() or c == '_':
+            j = i
+            while j < n and (text[j].isalnum() or text[j] == '_'):
+                j += 1
+            tokens.append(('id', text[i:j]))
+            i = j
+            continue
+        if text[i:i + 2] in _DRU_TWO_CHAR_OPS:
+            tokens.append(('op', text[i:i + 2]))
+            i += 2
+            continue
+        if c in '+-*/!<>().,':
+            tokens.append(('op', c))
+            i += 1
+            continue
+        return None
+    return tokens
+
+
+def _dru_bound_kind(text: str) -> tuple[str, int, bool]:
+    """``(kind, numbers, has_unit)`` of a bound expression as KiCad's parser sees it. *kind* is
+    ``length``, ``number``, ``angle``, ``time``, ``other`` (a result not judged here: a text
+    variable, a string, a comparison, a comma outside a number, mixed or squared dimensions)
+    or ``error`` (text KiCad cannot parse). *numbers* counts the numeric literals, a unary
+    minus adding one (KiCad parses ``-x`` as ``0 - x``); *has_unit* is True when a number
+    carries a unit. Only used to judge the file; the bound's value comes from `_dru_eval`."""
+    if '${' in text or '@{' in text:
+        return 'other', 0, False
+    tokens = _dru_lex(text)
+    if tokens is None:
+        return 'error', 0, False
+    if any(k == 'str' or (k == 'op' and v == ',') for k, v in tokens):
+        return 'other', 0, False
+    if ('op', '.') in tokens:
+        return 'error', 0, False
+    if any(k == 'op' and v not in '+-*/()' for k, v in tokens):
+        return 'other', 0, False
+    i = 0
+    numbers = 0
+    has_unit = False
+
+    def peek():
+        return tokens[i] if i < len(tokens) else (None, None)
+
+    def combine(op, a, b):
+        if 'other' in (a, b):
+            return 'other'
+        if op in '+-':
+            return a if a == b else 'other'
+        if op == '*' and a == 'number':
+            return b
+        return a if b == 'number' else 'other'
+
+    def unary():
+        nonlocal i, numbers, has_unit
+        kind, value = peek()
+        if kind == 'op' and value in '+-':
+            i += 1
+            numbers += value == '-'
+            return unary()
+        if (kind, value) == ('op', '('):
+            i += 1
+            result = expr()
+            if peek() != ('op', ')'):
+                raise ValueError
+            i += 1
+            return result
+        if kind != 'num':
+            raise ValueError
+        i += 1
+        numbers += 1
+        if peek()[0] != 'unit':
+            return 'number'
+        has_unit = True
+        unit = peek()[1]
+        i += 1
+        return _DRU_UNIT_KINDS[unit]
+
+    def binary(sub, ops):
+        nonlocal i
+        result = sub()
+        while peek()[0] == 'op' and peek()[1] in ops:
+            op = peek()[1]
+            i += 1
+            result = combine(op, result, sub())
+        return result
+
+    def expr():
+        return binary(lambda: binary(unary, '*/'), '+-')
+
+    try:
+        kind = expr()
+    except ValueError:
+        return 'error', 0, False
+    except RecursionError:
+        return 'other', 0, False
+    if i != len(tokens):
+        return 'error', 0, False
+    return kind, numbers, has_unit
+
+
 def _dru_bound_error(constraint: list) -> str | None:
-    """KiCad's message for an item of *constraint* it cannot read, or None: "Unrecognized
-    item." for a list that is not a bound, "Missing units." for a unitless length, "Syntax
-    error" for a length that is not an expression."""
+    """KiCad's message for an item of *constraint* it cannot read, or None
+    (drc_rule_parser.cpp parseConstraint): a value that is not a ``(min|max|opt ...)`` bound,
+    an unknown or empty bound, ``within_diff_pairs`` off a ``skew``, an expression it cannot
+    parse, units on a unitless type other than ``track_angle``, "Missing units." when the
+    expression is one number without a unit (libeval's count rule), time units off
+    ``length``/``skew``, and bounds in different units. A ``min_resolved_spokes`` count is one
+    bare number."""
+    ctype = _DRU_CONSTRAINT_ALIASES.get(constraint[1], constraint[1])
+    if ctype == 'min_resolved_spokes':
+        if (len(constraint) < 3 or not isinstance(constraint[2], str)
+                or not _DRU_DSN_NUMBER.fullmatch(constraint[2])):
+            return "Unrecognized item."
+        return "Missing ')'." if len(constraint) > 3 else None
+    kinds = set()
     for bound in constraint[2:]:
         if not isinstance(bound, list):
-            continue
+            return "Missing '('."
         if not bound or not isinstance(bound[0], str) or bound[0] not in _DRU_BOUND_ITEMS:
             return "Unrecognized item."
-        if (len(bound) > 1 and bound[0] in ('min', 'max', 'opt')
-                and constraint[1] not in _DRU_UNITLESS_CONSTRAINTS):
-            text = _dru_bound_text(bound)
-            if parse_dru_length(text) is not None:
-                continue
-            kind = _dru_eval(text)[0]
-            if kind == 'number':
-                return "Missing units."
-            if kind == 'error':
-                return "Syntax error"
+        if bound[0] == 'within_diff_pairs':
+            if ctype != 'skew':
+                return "within_diff_pairs option invalid for constraint type."
+            continue
+        if len(bound) < 2:
+            return f"Missing {bound[0]} value."
+        kind, numbers, has_unit = _dru_bound_kind(_dru_bound_text(bound))
+        if kind == 'error':
+            return "Syntax error"
+        if ctype in _DRU_UNITLESS_CONSTRAINTS:
+            # KiCad 10 refuses units on a track_angle, KiCad 11 reads them as an angle
+            # (impliedDegrees); a file either one loads is read
+            if has_unit and ctype != 'track_angle':
+                return "Unexpected units."
+            continue
+        if kind == 'number' and numbers == 1:
+            return "Missing units."
+        if kind == 'time' and ctype not in _DRU_TIME_CONSTRAINTS:
+            return "Time based units not allowed for constraint type."
+        if kind != 'other':
+            kinds.add(kind)
+            if len(kinds) > 1:
+                return "Mixed units for constraint values."
+    return None
+
+
+# libeval's binary operators (grammar.lemon): precedence (a later declaration binds tighter)
+# and whether the operator is non-associative, so it cannot be chained (a == b == c).
+_DRU_BINARY_OPS = {',': (1, False), '&&': (2, False), '||': (3, False),
+                   **{op: (5, True) for op in ('<', '>', '<=', '>=', '==', '!=')},
+                   '+': (7, False), '-': (7, False), '*': (8, False), '/': (8, False),
+                   '.': (9, False)}
+_DRU_PREFIX_OPS = {'!': 6, '+': 7, '-': 7}
+
+
+def _dru_condition_error(text: str) -> str | None:
+    """"Could not parse expression." for a rule condition KiCad's expression parser rejects
+    (libeval grammar.lemon and its lexer), or None: a character outside the lexer, a missing
+    or extra operand, operator or parenthesis, a chained comparison, a unit word as an
+    operand, or an expression that is one number without a unit. Property and function names
+    are not judged."""
+    tokens = _dru_lex(text)
+    if tokens is None:
+        return "Could not parse expression."
+    i = 0
+    numbers = unitless = 0
+
+    def peek():
+        return tokens[i] if i < len(tokens) else (None, None)
+
+    def close():
+        nonlocal i
+        if peek() != ('op', ')'):
+            raise ValueError
+        i += 1
+
+    def operand():
+        nonlocal i, numbers, unitless
+        kind, value = peek()
+        i += 1
+        if kind == 'num':
+            numbers += 1
+            if peek()[0] == 'unit':
+                i += 1
+            else:
+                unitless += 1
+        elif kind == 'id':
+            if peek() == ('op', '('):
+                i += 1
+                if peek() != ('op', ')'):
+                    expr(0)
+                close()
+        elif (kind, value) == ('op', '('):
+            expr(0)
+            close()
+        elif kind == 'op' and value in _DRU_PREFIX_OPS:
+            numbers += value == '-'     # -x is parsed as 0 - x
+            expr(_DRU_PREFIX_OPS[value])
+        elif kind != 'str':
+            raise ValueError
+
+    def expr(floor):
+        nonlocal i
+        operand()
+        last = None
+        while peek()[0] == 'op' and peek()[1] in _DRU_BINARY_OPS:
+            precedence, nonassoc = _DRU_BINARY_OPS[peek()[1]]
+            if precedence <= floor:
+                return
+            if nonassoc and last == precedence:
+                raise ValueError
+            i += 1
+            expr(precedence)
+            last = precedence
+
+    if not tokens:
+        return None
+    try:
+        expr(0)
+    except ValueError:
+        return "Could not parse expression."
+    except RecursionError:
+        return None
+    if i != len(tokens) or (numbers == 1 and unitless == 1):
+        return "Could not parse expression."
+    return None
+
+
+# Text variables KiCad 10 resolves in a .kicad_dru without a definition in the project or the
+# board (BOARD::ResolveTextVar, the title block, PROJECT::TextVarResolver); names are
+# case-sensitive. A `X:Y` reference also resolves.
+_DRU_BUILTIN_TEXT_VARS = frozenset((
+    'FILENAME', 'FILEPATH', 'VARIANT', 'VARIANT_DESC', 'PROJECTNAME', 'CURRENT_DATE',
+    'CURRENT_TIME_HH_MM_SS', 'CURRENT_TIME_LOCALE', 'VCSHASH', 'VCSSHORTHASH', 'ISSUE_DATE',
+    'REVISION', 'TITLE', 'COMPANY', *(f'COMMENT{i}' for i in range(1, 10))))
+
+
+def _dru_unresolved_text_var(tree: list, text_vars: Mapping[str, str] | None) -> str | None:
+    """"Unresolved text variable." when a token of the file keeps a ``${...}`` after KiCad's
+    expansion with the project's and board's *text_vars* (name -> value; drc_engine.cpp
+    expands the file before parsing it), or None; None also when *text_vars* is None (not
+    known). A nested ``${${FOO}}`` names the variable FOO's value names, as in KiCad."""
+    if text_vars is None:
+        return None
+
+    def resolve(token, _depth):
+        # '\0' stands for a value not known here (a built-in, a cross-reference, a value
+        # that itself holds a variable); no name equals it, and a token built from one
+        # counts as resolved.
+        if ':' in token or '\0' in token or token in _DRU_BUILTIN_TEXT_VARS:
+            return '\0'
+        if token not in text_vars:
+            return None
+        value = text_vars[token]
+        return value if isinstance(value, str) and '${' not in value and '@{' not in value else '\0'
+
+    stack = list(tree[1:])
+    while stack:
+        node = stack.pop()
+        if isinstance(node, list):
+            stack.extend(node)
+        elif isinstance(node, str) and '${' in node and '${' in resolve_text_vars(node, resolve):
+            return "Unresolved text variable."
     return None
 
 
@@ -859,12 +1171,14 @@ def _dru_layer_known(pattern: str, layer_names: frozenset[str]) -> bool:
     return any(fnmatchcase(name, pattern) for name in layer_names)
 
 
-def _dru_parse_error(tree: list, layer_names: frozenset[str] | None = None) -> str | None:
+def _dru_parse_error(tree: list, layer_names: frozenset[str] | None = None,
+                     text_vars: Mapping[str, str] | None = None) -> str | None:
     """KiCad's message for a .kicad_dru it refuses to load, or None. A parse error drops every
     custom rule of the file (drc_rule_parser.cpp Parse, drc_engine.cpp InitEngine). Checked:
     the leading version statement, the top-level forms, rule names and items, severity names,
-    conditions, constraint types and items (once per rule), length bounds that are not a
-    length expression, and, given the board's *layer_names*, the rule's layer."""
+    conditions (`_dru_condition_error`), constraint types and items (once per rule), bounds
+    (`_dru_bound_error`), given the board's *layer_names* the rule's layer, and given the
+    project's and board's *text_vars* any text variable left unresolved."""
     if any(not isinstance(f, list) for f in tree[1:]):
         return "Missing '('."
     forms = tree[1:]
@@ -894,15 +1208,21 @@ def _dru_parse_error(tree: list, layer_names: frozenset[str] | None = None) -> s
                         return "Unrecognized item."
                     if len(item) > 2:
                         return "Missing ')'."
+                    # a text variable's value is not known here; an unresolved one is refused
+                    # below
+                    if '${' not in item[1] and '@{' not in item[1] and (
+                            condition_error := _dru_condition_error(item[1])):
+                        return condition_error
                 if item[0] == 'constraint' and len(item) > 1:
                     ctype = item[1]
                     if not isinstance(ctype, str) or (ctype not in _DRU_CONSTRAINT_TYPES
                                                       and '${' not in ctype):
                         return "Unrecognized constraint type."
-                    if ctype in constraint_types:
+                    # a deprecated name and its current name are one constraint
+                    if _DRU_CONSTRAINT_ALIASES.get(ctype, ctype) in constraint_types:
                         return f"Rule already has a '{ctype}' constraint."
-                    constraint_types.add(ctype)
-                    if ctype not in _DRU_ARGUMENT_CONSTRAINTS and (
+                    constraint_types.add(_DRU_CONSTRAINT_ALIASES.get(ctype, ctype))
+                    if ctype not in _DRU_ARGUMENT_CONSTRAINTS and '${' not in ctype and (
                             bound_error := _dru_bound_error(item)):
                         return bound_error
                 if item[0] == 'layer':
@@ -916,7 +1236,7 @@ def _dru_parse_error(tree: list, layer_names: frozenset[str] | None = None) -> s
                         return "Unrecognized layer."
         else:
             return "Expected rule or version."
-    return None
+    return _dru_unresolved_text_var(tree, text_vars)
 
 
 def _dru_unbalanced(content: str) -> str | None:
@@ -934,12 +1254,71 @@ def _dru_unbalanced(content: str) -> str | None:
     return "Missing ')'." if depth else None
 
 
+def _dru_bound_separator_error(content: str) -> str | None:
+    """"Unrecognized character." when a tab or line break separates two tokens of a
+    constraint's ``(min|max|opt ...)`` expression, or None. KiCad keeps the file's whitespace
+    between a bound's tokens and its expression lexer skips only spaces; whitespace after the
+    keyword or before the bound's ``)`` is not part of the expression. Quoted strings and
+    comment lines are read as the file parser reads them."""
+    keywords: list = []   # the first atom of each open list, None until it is read
+    bound_depth = None    # len(keywords) while inside a bound
+    started = False       # a token of the bound's expression was read
+    gap = ''
+    i, n = 0, len(content)
+    while i < n:
+        c = content[i]
+        if c in _sexp._SPACE:
+            j = i
+            while j < n and content[j] in _sexp._SPACE:
+                j += 1
+            gap = content[i:j]
+            i = j
+            continue
+        if c == '#' and not content[content.rfind('\n', 0, i) + 1:i].strip(' \t\r\0'):
+            while i < n and content[i] != '\n':
+                i += 1
+            continue
+        before, gap = gap, ''
+        if c == '"':
+            j = i + 1
+            while j < n and content[j] != '"':
+                j += 2 if content[j] == '\\' else 1
+            end = j + 1
+        elif c in '()':
+            end = i + 1
+        else:
+            end = i
+            while end < n and content[end] not in _sexp._ATOM_END:
+                end += 1
+        if bound_depth is not None:
+            if c == ')' and len(keywords) == bound_depth:
+                bound_depth = None
+            else:
+                if started and before.strip(' '):
+                    return "Unrecognized character."
+                started = True
+        if c == '(':
+            keywords.append(None)
+        elif c == ')':
+            if keywords:
+                keywords.pop()
+        elif keywords and keywords[-1] is None:
+            keywords[-1] = content[i:end]
+            if (bound_depth is None and keywords[-1] in ('min', 'max', 'opt')
+                    and len(keywords) > 1 and keywords[-2] == 'constraint'):
+                bound_depth = len(keywords)
+                started = False
+        i = end
+    return None
+
+
 def load_kicad_dru(file_path: str) -> list[dict] | None:
     """The custom rules of the board's ``.kicad_dru`` (`load_kicad_dru_checked`), or None."""
     return load_kicad_dru_checked(file_path)[0]
 
 
-def load_kicad_dru_checked(file_path: str, *, layer_names: Iterable[str] | None = None
+def load_kicad_dru_checked(file_path: str, *, layer_names: Iterable[str] | None = None,
+                           text_vars: Mapping[str, str] | Iterable[str] | None = None
                            ) -> tuple[list[dict] | None, str | None]:
     """Load custom design rules from ``.kicad_dru`` adjacent to a KiCad file.
 
@@ -956,7 +1335,8 @@ def load_kicad_dru_checked(file_path: str, *, layer_names: Iterable[str] | None 
     Returns (None, None) if no ``.kicad_dru`` found. The second item is KiCad's parse error
     when KiCad would refuse the file (`_dru_parse_error`); the rules are still returned.
     The rule layers are checked only when the board's *layer_names* (names and user names)
-    are given.
+    are given, and text variables only when the variables the project and board define
+    (*text_vars*: name -> value, or the names alone when the values are not known) are given.
 
     Only the board reads rules, and KiCad takes the file named like the board,
     so discovery is exact-stem via `find_project_settings_file`.
@@ -1025,7 +1405,11 @@ def load_kicad_dru_checked(file_path: str, *, layer_names: Iterable[str] | None 
         return None, None
     known_layers = (None if layer_names is None
                     else _KICAD_LAYER_NAMES | frozenset(layer_names))
-    return rules, _dru_parse_error(tree, known_layers) or _dru_unbalanced(content)
+    known_vars = (None if text_vars is None
+                  else dict(text_vars) if isinstance(text_vars, Mapping)
+                  else dict.fromkeys(text_vars, '\0'))
+    return rules, (_dru_parse_error(tree, known_layers, known_vars) or _dru_unbalanced(content)
+                   or _dru_bound_separator_error(content))
 
 
 def load_lib_tables(file_path: str) -> dict:

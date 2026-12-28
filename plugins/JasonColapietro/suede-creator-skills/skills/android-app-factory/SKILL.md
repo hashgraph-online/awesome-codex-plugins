@@ -1,6 +1,6 @@
 ---
 name: android-app-factory
-description: "Suede Android App Factory Skills. Use when asked to \"build an Android app\" or modernize a Kotlin/Compose product: architecture, policy, privacy, billing, tests and a Play-ready release evidence package. NOT FOR: Play uploads or rollout (suede-play-release), website-to-iOS conversion (site-to-ios-app), review-only work (suede-code), or store listing strategy (suede-aso)."
+description: "Suede Android App Factory Skills. Use when asked to \"build an Android app\" or modernize a Kotlin/Compose product: architecture, policy, privacy, billing, tests and a Play-ready release evidence package. NOT FOR: Play uploads or rollout (suede-play-release), website-to-iOS conversion (iOS development), review-only work (suede-code), or store listing strategy (suede-aso)."
 metadata:
   display-name: "Suede Android App Factory Skills"
 ---
@@ -188,12 +188,12 @@ core-task blockers cannot be downgraded to cosmetic caveats.
 - Existing-app findings-only review → `suede-code --findings-only`.
 - CI implementation around the release evidence → `suede-ci-gate`.
 - Coordinated architecture, product, policy, store, and QA lanes →
-  `suede-agent-teams` with exclusive file ownership and a serialized release
+  multi-agent coordination with exclusive file ownership and a serialized release
   lane.
 - Play upload, track promotion, staged rollout, live-state readback →
   `suede-play-release`.
 - Play listing, keywords, screenshots, ratings → `suede-aso`.
-- Same product from an existing website on iOS → `site-to-ios-app`. A native
+- Same product from an existing website on iOS → iOS development. A native
   iOS build with no website is a private Suede companion, not in this pack.
 
 ## Boundaries

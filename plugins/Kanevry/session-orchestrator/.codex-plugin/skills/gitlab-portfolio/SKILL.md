@@ -1,6 +1,6 @@
 ---
 name: gitlab-portfolio
-description: 'Use when you need a single-pane cross-repo health view across all vault-registered GitLab and GitHub projects. Discovers repos from `_overview.md` frontmatter in `<vault>/01-projects/*/`, aggregates open issues, MRs, critical labels, and stale signals via parallel `glab`/`gh` calls, then writes an idempotent `_PORTFOLIO.md` dashboard. Runs automatically at session-start Phase 2 when `gitlab-portfolio.enabled=true`. Triggers: "show portfolio status", "refresh the portfolio dashboard", "which repos have critical issues", "run /portfolio". <example>Context: session-start, gitlab-portfolio.enabled=true, vault has 5 registered repos. user: "/session deep" assistant: "Portfolio: 3 critical issues across 2 repos — run /portfolio for details. Dashboard written to vault/01-projects/_PORTFOLIO.md."</example>'
+description: Use when comparing open issues across vault-registered GitLab and GitHub projects. Discover repositories from _overview.md, check priority labels and stale issues, and preview or refresh _PORTFOLIO.md. Use /portfolio --dry-run to check totals and failed fetches without changing the vault.
 metadata:
   user-invocable: 'false'
   model: sonnet

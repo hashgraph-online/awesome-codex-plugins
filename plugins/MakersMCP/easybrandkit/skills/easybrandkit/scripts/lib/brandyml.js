@@ -187,4 +187,4 @@ function brandYml(kit, { background = "", site = kit.url } = {}) {
   return lines.join("\n") + "\n";
 }
 
-module.exports = { brandYml, googleFamily };
+module.exports = { isDark, brandYml, googleFamily };
