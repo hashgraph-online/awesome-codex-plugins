@@ -23,11 +23,20 @@ class RequireRepoStarTests(unittest.TestCase):
         user_pull = API_MODULE.parse_pull_request(pull_payload())
         bot_pull = API_MODULE.parse_pull_request(pull_payload(author="dependabot[bot]", author_type="Bot"))
         self.assertEqual(user_pull.author_login, "octocat")
+        self.assertEqual(user_pull.created_at.isoformat(), "2099-01-01T00:00:00+00:00")
         self.assertFalse(user_pull.is_automation_author())
         legacy_hyphen_pull = API_MODULE.parse_pull_request(pull_payload(author="escott-"))
         self.assertEqual(legacy_hyphen_pull.author_login, "escott-")
         self.assertEqual(bot_pull.author_login, "dependabot[bot]")
         self.assertTrue(bot_pull.is_automation_author())
+
+    def test_parse_pull_request_rejects_missing_or_invalid_creation_time(self) -> None:
+        payload = pull_payload()
+        del payload["created_at"]
+        with self.assertRaisesRegex(RuntimeError, "creation time"):
+            API_MODULE.parse_pull_request(payload)
+        with self.assertRaisesRegex(RuntimeError, "creation time"):
+            API_MODULE.parse_pull_request(pull_payload(created_at="not-a-time"))
 
     def test_parse_pull_request_rejects_unsafe_or_missing_identities(self) -> None:
         for author in ("bad/login", "", "octocat[bot]extra"):
@@ -75,6 +84,7 @@ class RequireRepoStarTests(unittest.TestCase):
         )
         parsed = API_MODULE.parse_graphql_pull_request(node)
         self.assertEqual(parsed.number, 7)
+        self.assertEqual(parsed.created_at.isoformat(), "2099-01-01T00:00:00+00:00")
         self.assertIsNone(parsed.star_check.database_id)
         self.assertEqual(parsed.star_check.status, "completed")
         self.assertEqual(parsed.star_check.conclusion, "success")
@@ -93,6 +103,12 @@ class RequireRepoStarTests(unittest.TestCase):
             parsed = API_MODULE.parse_graphql_pull_request(graphql_pr_node(contexts=[status, latest]))
             self.assertFalse(parsed.star_check.matches("success"))
 
+    def test_graphql_pull_parser_rejects_missing_creation_time(self) -> None:
+        node = graphql_pr_node()
+        del node["createdAt"]
+        with self.assertRaisesRegex(RuntimeError, "creation time"):
+            API_MODULE.parse_graphql_pull_request(node)
+
     def test_graphql_pull_parser_marks_truncated_contexts_unknown(self) -> None:
         parsed = API_MODULE.parse_graphql_pull_request(graphql_pr_node(contexts=[], total_count=101))
         self.assertIsNone(parsed.star_check)
@@ -102,7 +118,27 @@ class RequireRepoStarTests(unittest.TestCase):
         self.assertEqual(parsed.author_login, "dependabot")
         self.assertTrue(parsed.is_automation_author())
 
+    def test_fetch_rollout_activation_time_reads_the_marker_commit_time(self) -> None:
+        payload = [{"commit": {"committer": {"date": "2026-12-26T16:45:00Z"}}}]
+        with patch.object(API_MODULE, "github_api", return_value=payload) as api:
+            activation = API_MODULE.fetch_rollout_activation_time("example/repo", "test-token")
+        self.assertEqual(activation.isoformat(), "2026-12-26T16:45:00+00:00")
+        self.assertEqual(
+            api.call_args.args[0],
+            "/repos/example/repo/commits?path=.github%2Fhol-guard-star-gate-activation&per_page=1",
+        )
+
+    def test_fetch_rollout_activation_time_fails_closed_when_marker_is_missing(self) -> None:
+        for payload in ([], {}, [{"commit": {"committer": {}}}]):
+            with (
+                self.subTest(payload=payload),
+                patch.object(API_MODULE, "github_api", return_value=payload),
+                self.assertRaisesRegex(RuntimeError, "activation"),
+            ):
+                API_MODULE.fetch_rollout_activation_time("example/repo", "test-token")
+
     def test_open_pull_request_query_requests_author_type(self) -> None:
+        self.assertIn("createdAt", API_MODULE.OPEN_PULL_REQUESTS_QUERY)
         self.assertIn("author { __typename login }", API_MODULE.OPEN_PULL_REQUESTS_QUERY)
         self.assertIn("... on StatusContext", API_MODULE.OPEN_PULL_REQUESTS_QUERY)
         self.assertIn("creator { ... on Bot { databaseId } }", API_MODULE.OPEN_PULL_REQUESTS_QUERY)
