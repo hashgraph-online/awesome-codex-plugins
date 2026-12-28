@@ -12,9 +12,9 @@ Decide the job from the requested output, then confirm it with repository files.
 | Report | A saved report, audit, review, or plan with no code change | 조사만, 점검만, 리뷰만, 리포트만, 계획만, audit only, just the plan |
 | Resume | An earlier run continued | 이어서, 계속, 재개, resume, continue |
 
-A request that is a one-place edit with no plan (a typo, one string, one config value), a commit-only request, a PRD or wireframe package, a diagram or visual map of a structure, or a question is out of scope: do not route it. A PRD package goes to `hyper-prd` and a diagram to `hyper-diagram`; both are separate skills that this package never uses as stages.
+A request that is a one-place edit with no plan (a typo, one string, one config value), a commit-only request, a PRD, a wireframe or pre-implementation screen mockup, a diagram or visual map of a structure, or a question is out of scope: do not route it. A PRD goes to `hyper-prd`, screen mockup images with matching HTML go to `hyper-uiux-design`, and a diagram goes to `hyper-diagram`; none of them is ever a stage of this package.
 
-A requested output that carries no stage signal in §2 and is none of those exclusions is routed by skill, not by a new stage: find the independent skill whose catalog description fits that output, confirm its deliverable and exclusions in that skill's `SKILL.md`, and point the user to it directly with that skill's own start condition. That skill stays outside this chain. It is not added to the stage map, the stage order, the recipes, or the four-stage cap, and this package does not run it here.
+A requested output that carries no stage signal in §2 and is none of those exclusions is routed by skill, not by a new stage: look it up in the independent-skill table in [references/routing-examples.md](../references/routing-examples.md) §3, or, when no row fits, find the installed skill whose catalog description fits that output (when the runtime's catalog lists names only, read the frontmatter `description` of each plausible candidate's `SKILL.md` first). Then confirm its deliverable and exclusions in that skill's `SKILL.md`, and point the user to it directly with that skill's own start condition. That skill stays outside this chain. It is not added to the stage map, the stage order, the recipes, or the four-stage cap, and this package does not run it here.
 
 ## 2. Stage Signals
 
@@ -47,7 +47,7 @@ Add a stage only when one of its signals is present. Quote the signal in the rou
 | `hyper-loop` | The request is several goals that depend on each other and must all be finished, each with its own acceptance criteria that need fresh evidence ("목표 여러 개 끝까지", "이 목표들 다 끝날 때까지 돌려", "keep going until every goal passes"), or a stopped loop under `.hyper/loop/<slug>/` is resumed | The request phrase, or the `.hyper/loop/<slug>/goals.json` path that was read |
 | `hyper-skill` | The requested output is a reusable skill folder: a new skill, or a refactor of an existing skill's trigger, contract, resources, or validation. A normal skill-folder request chooses this stage on its own; only a plan requested in the user's own words moves the chain to the plan stage, where the named skill is scoped into a plan row (§3) | The request phrase, plus the target `skills/<name>/SKILL.md` when it already exists |
 | `hyper-documentation` | The requested output is a documentation artifact, new or refactored: a README, an `AGENTS.md`, an AI-readable document (instruction base, agent guide, runbook, specification, or rule pack), or a reusable prompt artifact (role, system, or agent prompt, prompt template or pack, or prompt eval fixture) | The request phrase, plus the target path when it already exists |
-| `hyper-git` | After a tail that does not deliver (`hyper-skill`, `hyper-documentation`, `hyper-feedback`, `hyper-debug`, `hyper-loop`, or `hyper-database`, `hyper-mcp`, `hyper-decision`, `hyper-design`, `hyper-frontend`, `hyper-google-analytics`, or `hyper-google-tagmanager` as the last build stage), when the user asks to commit and push or to merge into named branches and push; after any of those tails (a debug stage that ended `fixed` or a loop stage that ended `complete` included) also for a pull request, except `hyper-database`, `hyper-mcp`, `hyper-decision`, `hyper-design`, and `hyper-frontend`, which route a PR through `hyper-plan`. It runs before `hyper-deploy` when the same chain also deploys and the tail before it does not deliver. Never after `hyper-imagegen`, whose artifact is the delivered image or the gitignored `.hyper/imagegen/` file, and never after `hyper-deploy` | The delivery phrase and the named target branches |
+| `hyper-git` | After a tail that does not deliver (`hyper-skill`, `hyper-documentation`, `hyper-feedback`, `hyper-debug`, `hyper-cleanup`, `hyper-review`, `hyper-loop`, or `hyper-database`, `hyper-mcp`, `hyper-decision`, `hyper-design`, `hyper-frontend`, `hyper-google-analytics`, or `hyper-google-tagmanager` as the last build stage), when the user asks to commit and push or to merge into named branches and push; after any of those tails (a debug stage that ended `fixed`, a review stage that ended `passed` or `fixed`, a cleanup stage that ended `clean`, or a loop stage that ended `complete` included) also for a pull request, except `hyper-database`, `hyper-mcp`, `hyper-decision`, `hyper-design`, and `hyper-frontend`, which route a PR through `hyper-plan`. It runs before `hyper-deploy` when the same chain also deploys and the tail before it does not deliver. Never after `hyper-imagegen`, `hyper-data`, or `hyper-handoff`, whose artifacts are not tracked changes, and never after `hyper-deploy` | The delivery phrase and the named target branches |
 | `hyper-deploy` | The job is a deployment or a deployment finding: a readiness verdict, a first deployment setup, a deploy to a named environment, a change to an existing deployment's settings, or a failed or unhealthy deployment to diagnose and fix | The request phrase, plus the deployment file that was read, such as `Dockerfile`, `compose.yaml`, `wrangler.jsonc`, `.railway/railway.ts`, `railway.toml`, or `config/deploy.yml` |
 
 ## 3. Stage Order
@@ -76,7 +76,7 @@ When both delivery brackets are chosen, `hyper-git` runs first and `hyper-deploy
 - `hyper-debate` replaces `hyper-plan` when the user explicitly opts into adversarial, multi-perspective, or devil's-advocate planning, and it continues into `hyper-execute` by itself like the plan stage. Never chain both: the debate writes the plan, so a chain that names both is the debate chain with the plan stage dropped. A request with no adversarial opt-in in the user's own words stays on `hyper-plan`, and the debate never becomes the default because a problem is hard.
 - `hyper-issue` produces evidence for the tail, like the other upstream stages: it registers the issues and writes the lane manifest, and `hyper-plan` turns each manifest lane into one parallel lane of its waves. Registration words or issue numbers continue into `hyper-plan` by default, so the run ends only after the lanes are executed and delivered. Only record-only words ("등록만", "이슈만", "작업은 하지 마", "manifest only") make `hyper-issue` the last stage.
 - A request handed over by `hyper-issue` itself (it names `.hyper/issues/<slug>/batch.md` and says the issue stage is done) does not run `hyper-issue` again: record it as stage 1 `done` with the manifest path, and start at `hyper-plan`.
-- Otherwise the tail is exactly one of: `hyper-plan` (which continues into `hyper-execute` by itself, and which `hyper-debate` replaces on an explicit adversarial opt-in), `hyper-mass`, `hyper-loop` for several dependent goals with criteria, `hyper-cleanup` for a behavior-preserving cleanup, `hyper-data` for an answer computed from a dataset, `hyper-execute` alone for an existing plan, `hyper-skill` for a skill folder, `hyper-documentation` for a document or prompt artifact, `hyper-handoff` in write or check mode for a continuation memo, or `hyper-imagegen` for one image or one image prompt. A resume from a memo is not a tail: it re-enters the open run first (§3).
+- Otherwise the tail is exactly one of: `hyper-plan` (which continues into `hyper-execute` by itself, and which `hyper-debate` replaces on an explicit adversarial opt-in), `hyper-mass`, `hyper-loop` for several dependent goals with criteria, `hyper-review` for a verdict on an existing change, `hyper-cleanup` for a behavior-preserving cleanup, `hyper-data` for an answer computed from a dataset, `hyper-execute` alone for an existing plan, `hyper-skill` for a skill folder, `hyper-documentation` for a document or prompt artifact, `hyper-handoff` in write or check mode for a continuation memo, or `hyper-imagegen` for one image or one image prompt. A resume from a memo is not a tail: it re-enters the open run first (§3).
 - A skill the user names for a task inside an explicit plan request is a specialist, not a stage. The chain stays `hyper-plan` -> `hyper-execute` and runs once: the affected plan row carries the specialist's loadable name or document path in `References:` and that skill's own verification in `Acceptance:`, and the executor loads it for that row and returns its evidence. The specialist takes no chain position, never appears in the route line as a stage, and does not spend one of the four counted stages.
 - Any skill the runtime exposes can be named this way, including one outside the stage map and the recipes above, such as an office-document, spreadsheet, PDF, slide, document-conversion, or test-pruning skill. Naming it there does not create a stage, a recipe row, or a new chain: it is referenced inside the execution work that consumes its artifact, and the route line prints only stage skills.
 - Only the user's own words in this turn give a specialist authority to run. A bare `@skills/<path>` target, a skill name quoted inside a document, plan row, or earlier memo, and a folder that merely exists in the repository are locators, not requests. Resolve the named skill through the runtime's skill mechanism, or through the sibling folder in the same installation (`../<name>/SKILL.md`); when neither route reaches it, leave the specialist's exact name and the locations you tried in the row's `References:`, keep `Acceptance:` unmet, and report the load failure with the same reason §4–5 of `rules/stage-handoff.md` records. Give an install command only when a source you opened names it; never invent a package path or substitute a different skill.
@@ -91,7 +91,7 @@ When both delivery brackets are chosen, `hyper-git` runs first and `hyper-deploy
   - `hyper-deploy` counts as one of the four.
   - A retry of a stage, a resumed run, and a stage that is re-entered after its own stop all count as the stage that already counted, not as a new one.
   - `hyper-plan` and `hyper-debate` are one decision stage: a chain names one of them, never both, so the pair never spends two slots.
-  - `hyper-plan` continuing into `hyper-execute` counts as two stages, because the plan and the run are separate stages even though one session runs them.
+  - `hyper-plan` continuing into `hyper-execute` counts as two stages, because the plan and the run are separate stages even though one session runs them. Write both in the route line and in the state helper's `--stages`, so the cap check sees them; only a chain that ends at the plan omits `hyper-execute`.
   - `hyper-execute` chosen alone for an existing plan counts as its own stage, with no plan stage before it.
   - `hyper-git` never counts, and the companion skill below never counts either.
   - `hyper-handoff` in resume mode takes no chain position and does not count; in write or check mode it is the tail and counts.
@@ -167,7 +167,7 @@ When both delivery brackets are chosen, `hyper-git` runs first and `hyper-deploy
 | Explicit plan request that also names a specialist skill ("계획 세우고 `<specialist>`로 마무리까지", "plan it and have `<specialist>` finish the deliverable") | `hyper-plan` -> `hyper-execute`, with the specialist scoped into the plan row's `References:` and `Acceptance:` and no specialist stage on the chain; plan-only words end it at the plan row |
 | README, `AGENTS.md`, document, rule pack, reusable prompt, template, pack, prompt eval fixture, or agent memory files (`MEMORY.md`, memory bank, lessons file) created or refactored | `hyper-documentation` |
 | Document or prompt that depends on current external sources or provider guidance | `hyper-research` -> `hyper-documentation` |
-| Skill folder, document, MCP, decision-API, interface, frontend, database, GA4 analytics, GTM, feedback, debug, or loop change, then commit and push ("커밋하고 푸시까지") | that chain -> `hyper-git` in commit mode |
+| Skill folder, document, MCP, decision-API, interface, frontend, database, GA4 analytics, GTM, feedback, debug, cleanup, reviewed, or loop change, then commit and push ("커밋하고 푸시까지") | that chain -> `hyper-git` in commit mode |
 | Same, then merge into named branches ("dev, main에 머지하고 푸시") | that chain -> `hyper-git` in commit mode with `&& <branch>` targets for this run's commits, or workflow mode when a whole work branch must be merged |
 | Change from a non-delivering tail other than a database, MCP, decision-API, interface, or frontend job, then a pull request ("PR까지") | that chain -> `hyper-git` in workflow mode; an MCP, decision-API, interface, frontend, or database job with "PR까지" or "ship" keeps the review or audit -> `hyper-plan` route above |
 | Deploy to a named environment ("배포해줘", "staging에 올려줘", "deploy it to staging") | `hyper-deploy` in `deploy` mode |
@@ -178,7 +178,7 @@ When both delivery brackets are chosen, `hyper-git` runs first and `hyper-deploy
 | Deployment on a platform the repository and the skill's target guides do not cover | `hyper-research` -> `hyper-deploy` |
 | Code change and then deploy ("기능 고치고 배포까지", "Fix the bug and deploy it to staging") | `hyper-plan` -> `hyper-deploy`; the plan stage continues into `hyper-execute` itself, and the deploy stage starts after its execution completion block. Commit, push, or merge words in the same request ride in the plan stage's delivery flag, so no Git delivery stage joins the chain |
 
-Each `hyper-plan` row continues into `hyper-execute` unless the job is a Report job.
+Each row that ends at or passes through `hyper-plan` or `hyper-debate` continues into `hyper-execute` unless the job is a Report job. The table leaves that continuation out for brevity; the route line and the workflow record write it out (§3).
 
 ## 5. Tie-Breaks
 
@@ -191,6 +191,9 @@ Each `hyper-plan` row continues into `hyper-execute` unless the job is a Report 
 - Delivery words on a loop job go to `hyper-git` after the loop stage ends `complete`; a loop that ends `blocked` or `paused` does not start `hyper-git`.
 - A normal skill-folder request chooses `hyper-skill` alone; a plan file is not its input. When the user asks for a plan in the same breath and names the skill, the chain stays `hyper-plan` and continues into its execution stage, with that skill scoped into a plan row (§3) instead of joining the chain as a stage. "계획 세우고 이 스킬 고쳐줘" and "plan it, then build the skill" are that one pattern; a bare skill-folder request with no plan words stays with `hyper-skill`.
 - A normal document request chooses `hyper-documentation` alone, and that stage picks its own mode. The same specialist pattern applies: an explicit plan request that also names the document skill routes to `hyper-plan`, which continues into its execution stage, with the skill scoped into a plan row (§3). Otherwise choose by the primary deliverable: a README, `AGENTS.md`, document, or reusable prompt artifact goes to `hyper-documentation`, and a skill folder goes to `hyper-skill`.
+- Screens settled before any code ("시안 먼저", "mockup images and HTML before we build") go to `hyper-uiux-design`, outside this chain; a designed or restyled interface in the project's own code, including a faux product UI for a hero or demo, goes to `hyper-design`.
+- Test-first wording ("테스트부터", "TDD로") on one feature goes to `hyper-tdd`, outside this chain. When the same request needs a plan across several files, keep `hyper-plan` and scope `hyper-tdd` into the affected plan rows as a specialist (§3).
+- A saved investigation goes to `hyper-research`; a finished document rendered for a reader (HTML, PDF, page images, DOCX) goes to `hyper-report`, outside this chain.
 - `hyper-mcp` and `hyper-skill` never run in one chain. When the requested output is a skill folder, even one about MCP, choose `hyper-skill`.
 - `hyper-decision` and `hyper-skill` never run in one chain. When the requested output is a skill folder, even one about decision models, choose `hyper-skill`. A moderation policy, a classifier prompt, or a document about decision models goes to `hyper-documentation`.
 - A request to train a classifier, fine-tune a model, or build a dataset pipeline is not a `hyper-decision` job; it routes by the existing rows. Add `hyper-decision` only when a model call that returns a typed judgment is the deliverable or the audit target.
@@ -254,7 +257,7 @@ Pass these through to the stage that owns them; never pick one the user did not 
 | "승인은 내가 할게", "I'll approve" | The approval hold, passed as said; the chain ends after the plan |
 | "커밋하고 푸시", "commit and push", after a non-delivering tail | `hyper-git` delivery stage in commit mode |
 | "<branch>, <branch>에 머지하고 푸시", "merge into dev and main", after a non-delivering tail | `hyper-git` delivery stage with those targets, in the named order |
-| "PR까지" after a non-delivering tail other than a database, MCP, decision-API, or interface job | `hyper-git` delivery stage in workflow mode (pull request) |
+| "PR까지" after a non-delivering tail other than a database, MCP, decision-API, interface, or frontend job | `hyper-git` delivery stage in workflow mode (pull request) |
 
 Tie-break for "배포까지" on a code-change chain: "배포까지" carries two meanings at once, so it resolves to both. The plan stage receives `--ship` (merge delivery) and the chain gains `hyper-deploy` after the tail; the deploy stage starts only after the execution completion block, so the ship delivery finishes first and the deploy then runs against the merged result. No Git delivery stage joins that chain: the plan, execute, and mass stages finish delivery through their own flag, and a Git stage is added only after a tail that does not deliver. When the user means only the ship delivery ("머지까지" with no platform mention), route `--ship` alone and skip `hyper-deploy`. When the user means only the deployment and no merge ("배포만"), run `hyper-deploy` alone without `--ship`.
 
@@ -266,19 +269,20 @@ Tie-break for "배포까지" on a code-change chain: "배포까지" carries two 
 
 ## 8. Route Line
 
-Print one Korean line before the first stage:
+Print two Korean lines before the first stage. The state helper's `init` prints the first; add the second yourself:
 
 ```text
-워크플로: <stage> -> <stage> -> ... (전달: local|make-pr|ship|plan-only|git:<mode> <targets>) / 근거: <stage>=<signal>; <stage>=<signal>
+[라우팅: <stage> -> <stage> -> ... | 전달: local|make-pr|ship|plan-only|git:<mode> <targets> | 상태 파일: .hyper/workflows/<slug>/state.json]
+근거: <stage>=<signal>; <stage>=<signal>
 ```
 
-A run that stops before the first stage prints the same line with the stop reason in place of the chain.
+A run that stops before the first stage prints the first line with the stop reason in place of the chain.
 
-A `hyper-research` stage with its companion is written `hyper-research(+hyper-browsing)`, and its signal names the web-sourcing word: `근거: hyper-research(+hyper-browsing)="인터넷 검색으로 동향 조사"`.
+The companion never enters `--stages` or the first line. Show it in the second line, with the web-sourcing word as its signal: `근거: hyper-research(+hyper-browsing)="인터넷 검색으로 동향 조사"`.
 
 ## Sources
 
-> Checked 2026-11-10.
+> Checked 2026-12-29.
 
 | Claim | Source |
 |---|---|
@@ -287,5 +291,6 @@ A `hyper-research` stage with its companion is written `hyper-research(+hyper-br
 | The delivery words, the plan-only and approval-hold words, and the plan-to-execute auto-continue | the plan skill's handoff rule in this repository, 2026-11-06 |
 | Specialist scoping on an explicit plan request (a named skill in a plan row's `References:` and `Acceptance:`, a bare `@skills/` path or quoted name as a locator only, and the plan-only stop before the skill loads) | user instruction, 2026-11-19; the plan-to-execute step in `rules/stage-handoff.md` §2 |
 | Routing a requested output outside the stage map to an independent catalog skill, after checking that skill's `SKILL.md`, without registering it as a stage | user instruction, 2026-11-19 |
+| The independent-skill table, the mockup, test-first, and finished-report boundaries, and Git delivery after cleanup and review | user instruction, 2026-12-29 (align `hyper` with the other skills); the `SKILL.md` of each named skill in this repository |
 | The stage order, the four-stage cap, the recipes, and the tie-breaks | this package's chosen design, not a validated optimum |
 | Handoff write and check modes as a tail with nothing after them, resume mode as a re-entry step outside the chain and the four-stage cap, the resume lookup order (named memo, open memo, workflow record, execution state), and delivery stages gated on the current request's words only | this package's chosen design, not a validated optimum |

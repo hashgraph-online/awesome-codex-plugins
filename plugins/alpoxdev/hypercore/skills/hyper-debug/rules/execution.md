@@ -154,7 +154,7 @@ Check the real output against the requirements above first. The filter checks st
 | Contention versus order dependence versus real race, and four forbidden fixes | `dbc-hbin/omp-ulw@74df40f debugging/references/methodology/03-flaky-triage.md` (mechanism reference, re-authored) |
 | Three-way reframe after two failed rounds | `dbc-hbin/omp-ulw@74df40f debugging/references/methodology/04-oracle-triple.md` (mechanism reference, re-authored) |
 | Silent-failure checks (200 with empty body, un-awaited promise) | `dbc-hbin/omp-ulw@74df40f debugging/references/methodology/08-qa.md`, `debugging/references/runtimes/node.md` (mechanism reference, re-authored) |
-| Contract shape, bilingual package, one-level reference rule, and trigger-first description | `instructions/skill/SKILL_AUTHORING.md` |
+| Contract shape, one-level reference rule, and trigger-first description | `instructions/skill/SKILL_AUTHORING.md` |
 | Six terminals and `Result:` journal line | integrator contract, 2026-11-09 |
 
 ### Evidence grade

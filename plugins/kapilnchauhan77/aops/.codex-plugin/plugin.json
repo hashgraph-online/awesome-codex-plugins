@@ -1,7 +1,7 @@
 {
   "name": "aops",
-  "version": "0.15.1",
-  "description": "Route tasks across coding CLIs and carry saved progress between Codex and Claude Code profiles with an explicit task key.",
+  "version": "0.18.0",
+  "description": "Route coding tasks across providers, check changed files and learn approved follow-ups in each repository.",
   "author": {
     "name": "Kapil Chauhan"
   },

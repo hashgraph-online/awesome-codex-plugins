@@ -1,8 +1,7 @@
 # Rule Content Contract
 
 Plugin runtime asset. Loaded before composing any `rule`:
-`document` (the decision track's standard cascade,
-`skills/_shared/tracks/decision.md`) and
+`document` (the decision track, `skills/_shared/tracks/decision.md`) and
 `init` (Tier-2 cross-cutting rules, per `magic-first-day-init.adr`). Companion to
 `skills/_shared/precision-rules.md` — its forbidden lexicon (Rule 1), imperative-voice
 mandate (Rule 2), and no-cross-document-section rule (Rule 5) all bind here.
@@ -17,7 +16,8 @@ per rule document. Distinguished from:
 
 - a `spec` — the normative behavior of one subject others rely on (an interface/schema
   boundary, or a feature/subsystem), not a cross-cutting practice;
-- an `adr` — records *why* a choice was made; a rule states *what is now binding*.
+- an `adr` — records why a rejected alternative lost; a rule states what is now
+  binding and carries its own reason.
 
 A rule that cannot be checked, or that only restates a language/linter default, is not
 worth writing.
@@ -25,7 +25,7 @@ worth writing.
 ## When NOT to write a rule
 
 - A one-off preference for a single file or PR → fix it in review, write no rule.
-- The reasoning / tradeoff behind a choice → `adr` (then a rule MAY `implements` it).
+- A choice over a rejected alternative → `adr` (then a rule MAY `implements` it).
 - The contract of one interface, schema, or protocol → `spec`.
 - Sequential how-to ("first do X, then Y") → `guide`.
 - Non-normative reference (registry, table, glossary) → `doc`.
@@ -45,7 +45,8 @@ Align with the `create_document` `rule` template (`Rule`, `Rationale`, `Examples
    forbidden in this section (precision Rule 2). Keep a statement at or under 25 words
    and put the trigger before the response (precision Rule 7).
 2. **Rationale** — WHY, 1–3 lines. Cite the incident, limit, or authority that justifies
-   the constraint. No hand-waving; no restating the rule.
+   the constraint. No hand-waving; no restating the rule. WHEN the user gave no
+   reason, say so and invent none.
 3. **Examples** — a `Good` and a `Bad` block. Code blocks ARE allowed and expected here
    (precision Rule 6): the violating vs. compliant form is the artifact. The Bad block
    MUST be a realistic violation, not a strawman.

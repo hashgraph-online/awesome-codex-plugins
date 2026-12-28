@@ -2,9 +2,13 @@
 
 A staging→main promote PR that waits for the operator merge (the `/git-prod` PR path, a factory wrapper such as `/kit-prod`, the `/run-plan-all` ship lane) uses one bounded wait. GitHub can refuse a merge for a ruleset reason while it reports `MERGEABLE`/`CLEAN` and every check is green, so an open-ended wait can run forever.
 
+The operator merges the promote PR; the agent only waits with `agent-kit promote wait`. The guard rule `pr-merge-protected-base` denies an agent `gh pr merge` into `main`, including under Ship auth `per-plan-release`. That denial is working as designed: do not retry it or route around it.
+
 ## Ruleset preflight
 
 Before the promote PR (or the local merge into `main`), run `agent-kit promote rules --base main`. It reads `gh api repos/<owner>/<repo>/rules/branches/main` and prints one `ruleset advisory` line per rule parameter the kit has no model for, by name (for example `pull_request.require_extra_approval_for_unattributed_changes = true`), and any rule type it does not model. Missing `gh`, no auth, offline or an API error prints one `skipped` note. It is advisory: it always exits 0 and never blocks the promote. Copy any advisory line into the summary before the merge.
+
+It also prints one `required checks` line naming each required check of the base and what satisfies it: with no `integration_id`, any check run or commit status with that name does (a hand-posted status included; pinning `integration_id` is the operator's ruleset change). With `--pr <N>` it reads that PR's head and prints one `required check` line per required check that is missing or failed there (`--json`: `requiredChecks`, `prChecks`).
 
 It also prints one `ruleset warning` line when the base allows a `squash` or `rebase` merge (`pull_request.allowed_merge_methods`; with several rulesets, the methods all of them allow; `--json`: `mergeMethods`): a promote merged that way drops the staging tip from `main`'s history (exit 4 below). Restricting `main` to merge commits is the operator's ruleset change; the kit never edits a ruleset.
 
@@ -18,6 +22,7 @@ Run `agent-kit promote wait --pr <N>` (add `--repo <owner/name>` outside the che
 | `1` | Closed without a merge | Stop. Do not tag, do not reopen the PR. Report |
 | `3` | Cap reached | Ask `promote-merge-wait` (below) |
 | `4` | Merged as a squash or rebase | `main` has the release: the tag and the post-prod verification still run. Skip only the staging fast-forward sync (it cannot run) and report the repair below; not Done until the repair PR is merged |
+| `5` | A required check never reported on the head (below) | Stop and report the missing check and the recovery. No `promote-merge-wait` Ask, no second wait. `/run-plan-all`: row outcome `deferred-operator` (gate: the missing check), handled like any other deferred-operator row |
 
 Never hand-roll an unbounded `gh pr view` loop. On a CLI without `promote wait`, poll `gh pr view <N> --json state` with the same backoff and cap.
 
@@ -26,7 +31,18 @@ Never hand-roll an unbounded `gh pr view` loop. On a CLI without `promote wait`,
 After a merge, `promote wait` checks read-only that the PR head (the staging tip) is an ancestor of the merge commit (`gh api repos/<owner>/<repo>/compare/<merge>...<head>`, `ahead_by` 0). A squash or rebase merge writes new commits, so `origin/staging` is no longer an ancestor of `origin/main` and the step 10 fast-forward sync (`autogit/gitupdate.md`) cannot run.
 
 - Exit 4 names both SHAs. `--json` keeps `outcome: "merged"` and adds `ancestry.status`: `squash_or_rebase` (exit 4), `ok` (exit 0), or `unknown` when the read fails (exit 0; step 10's `git merge-base --is-ancestor` stays the gate).
-- Repair, outside the prod session and never auto-run: branch from `origin/staging`, `git merge --no-ff origin/main` (empty diff), open a PR to staging and have it merged with a merge commit, not a squash or rebase (a squash drops the parent again). Then rerun the step 10 check.
+- Repair, outside the prod session and never auto-run: branch from `origin/staging`, `git merge --no-ff --no-edit origin/main` (empty diff), open a PR to staging and have it merged with a merge commit, not a squash or rebase (a squash drops the parent again). Then rerun the step 10 check.
+
+### Required checks (exit 5)
+
+While the PR is open and `BLOCKED`, `promote wait` compares the base's required checks (`required_status_checks` in the branch rules, read once) with the check runs and commit statuses on the PR head (ADR `decisions/2026-12-19_promote-wait-required-check-gap.md`).
+
+- A required check with no run or status on the same head for 10 min, across at least two reads, ends the wait with exit 5. A new head restarts the 10 min. `--json`: `outcome: "required_check_missing"` and `requiredChecks`.
+- An entry with `integration_id` is met only by that app's check run; without one, any check run or commit status with that name meets it. The report says which.
+- A failed required check is named as failed on the exit 3 report; it does not end the wait early. A re-run is the operator's action.
+- If the rules or checks cannot be read, nothing is compared and the wait keeps its exits 0, 1, 3, 4, with one note line.
+- Recovery, run by the operator, never by `promote wait`: if the workflow that produces the check lists `edited` in its `pull_request` types, edit the PR body (append one line) to send an `edited` event. Otherwise push a new commit to the head branch. Never close and reopen the PR (exit 1), and never hand-post a commit status for the check. Then run `promote wait` again.
+- In `/run-plan-all` the row is `deferred-operator`, with no second wait. With Ship auth `per-plan-release` the queue stops there: write the `Queue status` and print the message of `decidePromoteCheckMissing` (`blocked (ship not done: <plan>, PR #<N>)`). The next run finishes that release before any other plan starts. With `plans-only` the queue goes on.
 
 ## GitLab origin
 

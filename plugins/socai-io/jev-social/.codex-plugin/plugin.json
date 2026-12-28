@@ -6,7 +6,7 @@
     "name": "socai-io",
     "url": "https://github.com/socai-io"
   },
-  "homepage": "https://socai-io.github.io/jev-social/",
+  "homepage": "https://jev.socai.io/",
   "repository": "https://github.com/socai-io/jev-social",
   "license": "MIT",
   "keywords": [
@@ -28,7 +28,7 @@
     "capabilities": [
       "Read"
     ],
-    "websiteURL": "https://socai-io.github.io/jev-social/",
+    "websiteURL": "https://jev.socai.io/",
     "defaultPrompt": [
       "Research this topic across supported social platforms.",
       "Compare the strongest captured posts and comments.",

@@ -76,6 +76,10 @@ A `cumulative` metric that omits `cumulative_type_params.period_agg` plans with 
 warning. MetricFlow defaults it to `first`, so at week or month grain the metric
 reports each period's first day. Set `period_agg: last` for a running total.
 
+A metric can carry a declared limit under `config.meta.dex.limit`, which
+`maintain verify` holds its live value to. How to write one in every layer:
+[declarations.md](declarations.md#a-limit-on-a-metric).
+
 ## Native Apache Ossie: `semantic ossie define|update|plan`
 
 Pass `--edits-file <path|->` with whole documents whose paths are listed in

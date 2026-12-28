@@ -404,13 +404,19 @@ from bioservices import UniChem
 
 u = UniChem()
 
-# Convert KEGG → ChEMBL
-try:
-    chembl_id = u.get_compound_id_from_kegg(kegg_id_clean)
-    print(f"ChEMBL ID: {chembl_id}")
-except Exception as e:
-    print(f"UniChem lookup failed: {e}")
-    chembl_id = None
+# Convert to ChEMBL through the ChEBI ID of the KEGG entry (chebi_id, from Step 2);
+# UniChem has no match for the KEGG ID itself
+chembl_id = None
+if not chebi_id:
+    print("No ChEBI ID in the KEGG entry, so UniChem cannot be asked for ChEMBL")
+else:
+    try:
+        res = u.get_compounds(f"CHEBI:{chebi_id}", "chebi")
+        chembl_id = next((s["compoundId"] for c in res.get("compounds") or []
+                          for s in c["sources"] if s["shortName"] == "chembl"), None)
+        print(f"ChEMBL ID: {chembl_id}" if chembl_id else "No ChEMBL mapping found")
+    except Exception as e:
+        print(f"UniChem lookup failed: {e}")
 ```
 
 **Output:** ChEMBL ID (e.g., CHEMBL278315)
@@ -436,7 +442,7 @@ if chembl_id:
     chembl = ChEMBL()
 
     try:
-        chembl_compound = chembl.get_compound_by_chemblId(chembl_id)
+        chembl_compound = chembl.get_molecule(chembl_id)
         print(f"\nChEMBL Molecular Weight: {chembl_compound['molecule_properties']['full_mwt']}")
         print(f"ChEMBL SMILES: {chembl_compound['molecule_structures']['canonical_smiles']}")
     except Exception as e:

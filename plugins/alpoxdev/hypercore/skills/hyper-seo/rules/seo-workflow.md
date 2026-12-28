@@ -159,7 +159,7 @@ Run this phase when the user asks for the highest score, max score, perfect scor
 2. **Stable evaluator** — keep the same comparable target set, scoring categories, evidence classes, tools/versions, and pass/fail checks for all iterations. If the evaluator changes, record a reset event and do not compare the new score with old runs.
 3. **One change per iteration** — choose one high-impact change or one tightly related recommendation set. Avoid bundling unrelated technical, content, and AEO/GEO changes in the same iteration.
 4. **Comparable re-audit** — update category scores, findings, quick wins, evidence class, capability limits, and unknown/not-applicable states. Append an iteration record with `iteration`, `changed`, `score`, `critical_count`, `decision`, and `evidence`.
-5. **Guard and discard** — keep an iteration only when comparable evidence improves without a regression guard. Otherwise rollback/revert code changes where possible or mark the iteration `discarded`; preserve `best_run`.
+5. **Guard and discard** — keep an iteration only when comparable evidence improves without a regression guard. Otherwise mark the iteration `discarded` and revert only what this iteration changed, keeping the user's own edits (never `git reset` or a blanket checkout); preserve `best_run`.
 6. **Stop gates** — stop at the target, finite budget, plateau, guard failure, no safe local fix, required external credential/business decision, or user stop. Record the stop reason.
 7. **Completion artifact** — finish with `results.json.status: "complete"`, populated `score_history`, populated `best_run`, and evidence explaining why the final result is the best comparable verified run.
 

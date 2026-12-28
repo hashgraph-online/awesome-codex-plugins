@@ -36,8 +36,21 @@ for _ras_stream in (_ras_sys.stdout, _ras_sys.stderr):
 import argparse
 import sys
 from pathlib import Path
+from typing import TYPE_CHECKING
 
-import pandas as pd
+if TYPE_CHECKING:
+    import pandas as pd
+
+
+def _require_pandas():
+    """Import pandas only when actual data processing is requested."""
+    try:
+        import pandas
+    except ModuleNotFoundError as exc:
+        if exc.name != "pandas":
+            raise
+        sys.exit("This script needs pandas. Install with: uv pip install pandas")
+    return pandas
 
 # STAR ReadsPerGene.out.tab column index per strandedness (col 0 is the gene id).
 STAR_STRAND_COL = {"unstranded": 1, "forward": 2, "reverse": 3}
@@ -105,6 +118,7 @@ def build_from_salmon(quant_dir: Path, tx2gene: Path) -> pd.DataFrame:
 
 def build_from_star(quant_dir: Path, strandedness: str) -> pd.DataFrame:
     """Combine STAR *.ReadsPerGene.out.tab files into a gene x sample matrix."""
+    pd = _require_pandas()
     col = STAR_STRAND_COL[strandedness]
     tabs = sorted(quant_dir.glob("*ReadsPerGene.out.tab"))
     if not tabs:
@@ -125,6 +139,7 @@ def build_from_star(quant_dir: Path, strandedness: str) -> pd.DataFrame:
 
 def build_from_featurecounts(counts_file: Path) -> pd.DataFrame:
     """Parse a combined featureCounts matrix into a gene x sample matrix."""
+    pd = _require_pandas()
     if not counts_file.is_file():
         sys.exit(f"featureCounts file not found: {counts_file}")
     # featureCounts prepends a '#' command line; real header is the next row.
@@ -143,6 +158,7 @@ def build_from_featurecounts(counts_file: Path) -> pd.DataFrame:
 
 def write_outputs(counts: pd.DataFrame, output_dir: Path) -> None:
     """Write outputs."""
+    pd = _require_pandas()
     output_dir.mkdir(parents=True, exist_ok=True)
 
     # Drop all-zero genes (uninformative; pydeseq2 filters further).
@@ -189,6 +205,7 @@ def main() -> None:
     p.add_argument("--output-dir", type=Path, default=Path("counts"),
                    help="Where to write counts.csv + metadata_template.csv (default: counts/).")
     args = p.parse_args()
+    _require_pandas()
 
     if args.source == "salmon":
         if not args.quant_dir:

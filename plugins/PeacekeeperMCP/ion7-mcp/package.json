@@ -1,0 +1,45 @@
+{
+  "name": "@peacekeepermcp/ion7-mcp",
+  "version": "1.0.2",
+  "description": "Official remote MCP server for ion7 (Streamable HTTP + OAuth 2.1). Build, preview, and deploy full-stack Object Pascal (Free Pascal + HTMX) and PHP web apps.",
+  "license": "MIT",
+  "author": {
+    "name": "Peacekeeper Enterprises, LLC",
+    "email": "mcp@peacekeeper.com",
+    "url": "https://www.peacekeeper.com/"
+  },
+  "homepage": "https://ion7.com/docs/agent-integrations",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/PeacekeeperMCP/ion7-mcp.git"
+  },
+  "bugs": {
+    "url": "https://github.com/PeacekeeperMCP/ion7-mcp/issues"
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "mcp",
+    "remote-mcp",
+    "ion7",
+    "object-pascal",
+    "free-pascal",
+    "php-htmx"
+  ],
+  "engines": {
+    "dsh": ">=0.3.0-0 <0.5.0"
+  },
+  "files": [
+    "cordis.patch.yml",
+    "skills",
+    "assets",
+    "README.md",
+    "LICENSE"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

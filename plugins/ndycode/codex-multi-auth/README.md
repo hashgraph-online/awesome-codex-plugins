@@ -26,6 +26,8 @@ For live re-login behavior and interrupted-refresh recovery, see the
 - **API regions** — `codex-multi-auth login --api` supports Global and US endpoints per credential. Choose **US (us.api.openai.com)** for a US-regional project; existing credentials remain Global. Each credential stays on its chosen endpoint, and Responses failover remains within the first eligible credential’s region. Regional routes use store version 2, so older builds reject them rather than silently discard their region.
 - **PSP API pool** — `login --api` offers Regular API, ZDR, and PSP (Private Safety Processing). ZDR approval and PSP project enrollment are operator-confirmed, never inferred from a key or successful discovery. Select `api/<model>`, `zdr/<model>`, or `psp/<model>` explicitly; failover stays within that pool and the selected region on HTTP and WebSocket connections. Global/US region selection remains separate. Choosing PSP does not enroll a project or modify provider privacy settings.
 - **API model metadata** — `login --api` can attach operator-declared Daybreak Red access and reasoning efforts to a selected model when discovery omits them. These declarations enable matching routes without claiming probe verification. Reasoning declarations use store version 3, so older builds cannot silently strip them.
+- **Persistent reasoning** — After confirming support, add `persistent` alongside the model's existing [API reasoning levels](docs/reference/commands.md#codex-multi-auth-check). Selecting Persistent in Codex requests a stateless run with a hosted clock and a 24-hour deadline. Long runs can use more tokens.
+- **Image attachments** — API, ZDR and PSP models allow images by default when capabilities are unknown. Disable **Image inputs** for text-only models in `login --api`.
 - **API capability evidence** — opted-in API/ZDR routes receive daily billable checks while the router runs; status distinguishes configured access programs from verified responses. See [check behavior and controls](docs/reference/commands.md#codex-multi-auth-check).
 - **Diagnostics and repair** — status, live health checks, quota forecasts, JSON reports, and `fix`/`doctor`/`verify` commands that recover stale or damaged local state.
 - **Luna Reserve fallback** — treats `gpt-reserve` as a separately metered Luna allowance, automatically falls back after a genuine Luna quota 429, and exposes the Reserve percentage through `limits --json --refresh`.
@@ -107,6 +109,8 @@ codex-multi-auth rotation status              # is live rotation enabled?
 
 With rotation on (the default), request-bearing wrapper commands — `exec`, `review`, `resume`, `fork`, `app`, and the bare TUI — route through a local proxy that picks the healthiest account per request, refreshes tokens as needed, and fails over across the pool on rate limits within a bounded retry budget. The proxy listens on loopback only, authenticates its own clients with a per-process token, forwards only Responses API, model-discovery, image, thread-goal, `POST /transcribe`, `POST /alpha/search` (web search), and native voice calls (`/live` and `/realtime/calls`, plus the call's sideband WebSocket), and never writes account emails or tokens to client headers or logs. Transcription preserves the incoming multipart audio body and boundary, uses managed ChatGPT OAuth, and does not replay ambiguous audio uploads across accounts. Plain `codex` is never touched: rotation exists only inside `codex-multi-auth-codex`/`mcodex` sessions, or inside the packaged desktop app after an opt-in, reversible bind. Turn it off with `codex-multi-auth rotation disable` or `CODEX_MULTI_AUTH_RUNTIME_ROTATION_PROXY=0`.
 
+For native collaboration children, the proxy sends an inherited Red program as Blue when the serving subscription workspace advertises Blue but not Red for that model. It makes this decision separately on each attempt. Ordinary subscription requests and explicit API routes keep their existing program handling.
+
 ### Quota cache revalidation
 
 Local rate-limit blocks are valid for at most one hour. The next request then
@@ -158,7 +162,7 @@ After signing in again, a running native or custom-provider router adopts the sa
 
 ## Release notes
 
-- Current stable: [v2.28.0](docs/releases/v2.28.0.md) — `npm i -g codex-multi-auth`
+- Current stable: [v2.30.1](docs/releases/v2.30.1.md) — `npm i -g codex-multi-auth`
 - Earlier stable lines: [v2.6.0](docs/releases/v2.6.0.md), [v2.5.0](docs/releases/v2.5.0.md)
 - Full release archive: [docs/README.md#release-history](docs/README.md#release-history)
 

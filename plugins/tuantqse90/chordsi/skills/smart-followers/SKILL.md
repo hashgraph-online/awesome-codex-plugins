@@ -71,7 +71,7 @@ Example: `python3 scripts/smart_followers.py followers Polymarket --limit 10`
 
 ## Cost
 
-One call per command. 300 calls a month are free; then $0.006 a call from your ChordSI credit. If the script exits
+One call per command. 10,000 calls a month are free; then $0.0003 a call from your ChordSI credit. If the script exits
 with code 4, show the person the message: their credit is empty or a limit was reached, and chordsi.xyz/me is where
 they top up. A 503 `NOT_ENABLED` or `STORE_UNAVAILABLE` (exit 1) means the store is off or busy; try again later.
 

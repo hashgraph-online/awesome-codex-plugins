@@ -1,6 +1,6 @@
 # BioServices: Complete Services Reference
 
-This document provides a comprehensive reference for all major services available in BioServices, including key methods, parameters, and use cases. Targets **bioservices 1.16.0** ([Read the Docs](https://bioservices.readthedocs.io/), [GitHub](https://github.com/cokelaer/bioservices)).
+This document provides a comprehensive reference for all major services available in BioServices, including key methods, parameters, and use cases. Targets **bioservices 1.16.1** ([Read the Docs](https://bioservices.readthedocs.io/), [GitHub](https://github.com/cokelaer/bioservices)).
 
 ## Protein & Gene Resources
 
@@ -215,7 +215,7 @@ u = UniChem()
 ```
 
 **Key Methods:**
-- `get_compound_id_from_kegg(kegg_id)`: KEGG → ChEMBL
+- `get_compounds(compound, source_type)`: find a compound by ChEBI ID (`"chebi"`), InChIKey, ... and read the IDs in `res["compounds"][0]["sources"]` (use the ChEBI ID, not the KEGG ID, to reach ChEMBL)
 - `get_all_compound_ids(src_compound_id, src_id)`: Get all IDs
 - `get_src_compound_ids(src_compound_id, from_src_id, to_src_id)`: Convert IDs
 

@@ -37,6 +37,50 @@ jops artifact fetch --match '*.json' --sha256 --dir json-42 team/app 42
 
 For a known run, use `jops run inspect team/app 42` for archives or `jops run diagnose --max-bytes 8192 team/app 42` for failure evidence. Missing tests, stages, plugins or permissions cannot establish success.
 
+### Parallel build failures
+
+If the console ends with another branch's output, start with `sources.failedSteps.data[]` in `run diagnose`. For example, the console might only say “exit code 7” while the failing step shows the missing header.
+
+```json
+{"stageId":"6","stage":"Build","branch":"compiler","stepId":"11","step":"Windows Batch Script","log":{"status":"available","data":"MISSING_HEADER_123 \r\n"}}
+```
+
+JOps asks the [Pipeline REST API](https://github.com/jenkinsci/pipeline-stage-view-plugin/blob/master/rest-api/README.md) for up to four `FAILED` stages and four distinct failed steps per build. It follows unambiguous parent links to a branch label and reads each step's `wfapi/log`. Nested stages can hide the parent. An absent `branch` means unknown. Check all candidates before assigning a cause. An aborted sibling alone is insufficient evidence.
+
+Check both `failedSteps.status` and each `log.status` for gaps or truncation. Step excerpts share at most half of `--max-bytes` (64 KiB total by default). The remaining budget goes to the merged console tail. If the plugin, permissions or step output are missing, use `sources.stages`, `sources.tests` and `sources.log` as available. To read earlier console output, use `jops run log --start 0 --max-bytes 8192 team/app 42` with the appropriate server byte offset.
+
+### Missing Jenkins plugins
+
+Start with the requested operation. `run diagnose` reads the build first. For example, if `sources.stages` contains the following fields, the controller did not list the REST plugin. Check `sources.log.status` and `sources.tests` for evidence you can still use.
+
+```json
+{"status":"unavailable","httpStatus":404,"plugin":{"id":"pipeline-rest-api","state":"absent"},"fallback":"sources.log"}
+```
+
+- `status` describes the endpoint. A 401/403 means `inaccessible`. A 404 alone cannot establish why the data is unavailable. For missing evidence JOps shares one short plugin inventory query across gaps. It does not require administrator access for ordinary diagnosis.
+- `plugin.state` describes the dependency. `absent` means the ID was missing from a readable inventory. `disabled` or `inactive` calls for checking enablement, dependencies, load errors and pending restarts. For `inaccessible` or `unknown`, ask an administrator to check access and the installed list. With `active` and a missing endpoint, check routing, compatibility and whether the build published the requested data.
+- `finding` describes the stages returned. `failedStages` means at least one `FAILED` stage. `noFailedStages` means none of the returned stages was marked `FAILED`. `noStages` means an empty list. Neither proves build success. Known non-Pipeline builds return `notApplicable`. For `run report` and `--progress stages`, check `progress.stageEvidence` on fallback.
+- Check `sources.tests.plugin` for missing JUnit reports, `source.plugin` on JCasC access errors and `plugins[]` in Pipeline job plans. Apply rechecks recognized dependencies and blocks known missing, disabled or inactive plugins. An unreadable inventory leaves requirements unverified. `discover` also reports `workflow-multibranch` for information only.
+
+#### Install only after approval
+
+If the controller uses a managed image or plugin list, propose the change there. Otherwise preview one supported ID (`pipeline-rest-api`, `junit`, `configuration-as-code`, `workflow-job`, `workflow-cps`, `git` or `git-client`). The preview checks the controller and current state. It does not resolve versions or transitive changes. Review those in the approved Update Center. Use the administrator path if exact versions must be pinned.
+
+```sh
+jops plugin install --profile ci pipeline-rest-api
+jops node tools --profile ci
+```
+
+Proceed only for `planned` and explicit approval of the controller, plugin and dependency changes. Use an authorized administrator profile with [pinned Java and controller CLI](node-registration.md). Jenkins selects the version from its Update Center and may install or update dependencies. JOps calls `install-plugin ID -deploy` once and never requests a restart.
+
+```sh
+jops plugin install --profile ci --apply pipeline-rest-api
+```
+
+For `verified` or `unchanged`, repeat `jops run diagnose --profile ci team/app 42` on the **original** build. Confirm that stages are readable and check individual step logs. For other workflows repeat the read or regenerate the plan. Do not repeat a write. `blocked` or `verification-required` needs investigation before retrying.
+
+If access, trusted tools, Java TLS or deployment policy prevents installation, give the administrator the controller, plugin ID and missing evidence. Ask them to check **Manage Jenkins → Plugins → Installed plugins**, then **Available plugins → Pipeline: REST API** if absent. For other features search by the corresponding ID. Review dependencies and compatibility. Coordinate any required restart separately. Check `jops plugin inventory --profile ci` and the original operation after activation.
+
 ### Discover jobs and inputs
 
 Use `jops job search --folder team android` for a case-insensitive substring of a visible child name. Omit the fragment to browse a named folder or omit the folder to search from root. Defaults are two levels and 20 results. Set `--depth` (1–5) and `--limit` (1–100). Search visits at most 20 folders and scans the first 500 entries in each. Omitted entries and 403/404 child folders set `truncated`. The latter count toward `skipped`. Jenkins can hide inaccessible items. Writes require the exact path.

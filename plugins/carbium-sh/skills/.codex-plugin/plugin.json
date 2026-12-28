@@ -1,0 +1,35 @@
+{
+  "name": "carbium",
+  "version": "0.1.36",
+  "description": "Agent skills for Carbium's Solana APIs: JSON-RPC, DAS, WebSocket, the Carbon gRPC stream, and quote and router at services.carbium.sh, webhooks and the account API at carbium.sh, and the DCA API at dex.carbium.io.",
+  "author": {
+    "name": "Carbium",
+    "url": "https://carbium.sh"
+  },
+  "homepage": "https://carbium.sh",
+  "repository": "https://github.com/carbium-sh/skills",
+  "license": "MIT",
+  "keywords": [
+    "carbium",
+    "solana",
+    "rpc",
+    "websocket",
+    "grpc",
+    "yellowstone",
+    "webhooks",
+    "swap"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Carbium",
+    "shortDescription": "Carbium's Solana APIs for your agent",
+    "longDescription": "Two of Carbium's guides as skills. One covers quote and router, Solana RPC, DAS, WebSocket, Yellowstone gRPC, webhooks and the account API; the other covers the DCA API. They hold the request shapes, limits, errors and retry rules. A quote gives an unsigned transaction for your own wallet. The plugin starts no server in Codex. One script in it signs and sends: the DCA example, when it is run with a wallet's key file.",
+    "developerName": "Carbium",
+    "category": "Developer Tools",
+    "websiteURL": "https://carbium.sh",
+    "privacyPolicyURL": "https://carbium.sh/privacy",
+    "termsOfServiceURL": "https://carbium.sh/terms",
+    "composerIcon": "./assets/logo.svg",
+    "logo": "./assets/logo.svg"
+  }
+}

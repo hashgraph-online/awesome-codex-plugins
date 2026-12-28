@@ -81,7 +81,7 @@ Example: `python3 scripts/robinhood_big_trades.py`
 ## Cost
 
 One call for the board and one per page of each token read: 11 calls with the defaults (5 tokens, 2 pages), 51 at
-most (the stock-token list is free). `billableCalls` says how many it used. 300 calls a month are free; then $0.006 a
+most (the stock-token list is free). `billableCalls` says how many it used. 10,000 calls a month are free; then $0.0003 a
 call from your ChordSI credit. If the script exits with code 4, show the person the message: their credit is empty or a
 limit was reached, and chordsi.xyz/me is where they top up.
 

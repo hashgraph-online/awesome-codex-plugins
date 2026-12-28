@@ -31,7 +31,7 @@ The first word selects the run: `import` or `refresh`. These two words are the c
 - Recording a specific decision → `/archcore:document`.
 - Planning a feature → `/archcore:plan`.
 - Documenting one module → `/archcore:document`.
-- Codifying a team standard → `/archcore:document` (offers rule + guide continuation).
+- Codifying a team standard → `/archcore:document`.
 - Filing one external material or a finished report → `/archcore:document <the report or material>`.
 - Reading applicable context before coding → automatic; the code-alignment hook injects it on file edits.
 - Docs health audit → `/archcore:review`.

@@ -29,8 +29,9 @@ paragraph), or with a crowded sentence is listed, worst first (`dense_paragraphs
 
     uv run --script reader_metrics.py PAPER.md --check   # exit 1 while a Results paragraph holds three numbered claims
 
-Exit codes: 0 for every report (with --check: no Results paragraph holds three claims with their own numbers),
-1 with --check when one does, 2 for a usage error.
+Exit codes: 0 for every report (with --check on one file: no Results paragraph holds three claims with their own
+numbers; on several: no more Results words stand in such paragraphs in the last file than in the first, so splitting
+a dense paragraph never fails it), 1 with --check when it fails, 2 for a usage error.
 """
 
 from __future__ import annotations
@@ -47,7 +48,7 @@ app = typer.Typer(add_completion=False, help=__doc__.split("\n\n")[0])
 
 # Section kinds, matched on the heading text in this order; the first match wins.
 KINDS: tuple[tuple[str, re.Pattern[str]], ...] = (
-    ("back", re.compile(r"\b(references?|bibliography|acknowledg\w*|funding|contribution|competing|conflicts? of "
+    ("back", re.compile(r"\b(references?|bibliography|acknowledg\w*|funding|contributions?|competing|conflicts? of "
                         r"interest|availability|declarations?|ethics|author information|abbreviations|"
                         r"use of ai|supplementary (information|material|data)|appendix)\b", re.IGNORECASE)),
     ("abstract", re.compile(r"^(abstract|summary)\b", re.IGNORECASE)),
@@ -61,6 +62,18 @@ KINDS: tuple[tuple[str, re.Pattern[str]], ...] = (
                            r"pipeline|approach)\b", re.IGNORECASE)),
 )
 BODY_START = {"abstract", "introduction"}
+# A heading that is a back-matter section's name, not one that only holds such a word ("Reference curves for growth",
+# "Data availability of old maps drives use"): nothing but these words, a list's or an appendix's title.
+BACK_TITLE = re.compile(
+    r"^(?:(?:(?:literature|cited|main|supplementary|additional)\s+)?references?(?:\s+(?:cited|list))?|bibliography|"
+    r"appendi(?:x|ces)\b.*|(?:(?:acknowledg\w*|funding|financial|support|sources?|credit|contributions?|"
+    r"contributors?|contributorship|competing|conflicts?|interests?|disclosures?|availability|accessibility|"
+    r"declarations?|ethics|ethical|approvals?|considerations?|compliance|consent|participate|publication|authors?|"
+    r"authorship|information|abbreviations?|list|glossary|used|use|ai|artificial|intelligence|generative|assisted|"
+    r"tools?|technologies|writing|process|supplementary|supplemental|supporting|materials?|data|datasets?|code|"
+    r"software|resources?|requirements|statements?|notes?|details|animal|human|of|and|the|to|for|in|on|s|or)"
+    r"(?:[\s,;:/&'’().-]+|$))+)$", re.IGNORECASE)
+BODY_KINDS = frozenset({"introduction", "results", "methods", "discussion", "limitations", "conclusion"})
 
 NEGATION = re.compile(r"\b(?:not|no|nor|never|neither|cannot|without)\b|n't\b", re.IGNORECASE)
 LIMITING = re.compile(r"\b(?:only|merely|solely|albeit|although|though|even if|despite|in spite of|however|"
@@ -138,6 +151,17 @@ def _kind(heading: str) -> str | None:
     return None
 
 
+def section_kind(heading: str, parent: str | None) -> str | None:
+    """A heading's kind where it stands. A subsection of a body section is back matter only when its heading is a
+    back-matter section's name; one that merely holds such a word ("Establishment of reference curves") is read
+    without it and otherwise keeps its section's kind."""
+    own = _kind(heading)
+    if own != "back" or parent not in BODY_KINDS:
+        return own
+    plain = re.sub(r"^(?:\d+(?:\.\d+)*\.?|[SA]\d+\.?)\s*", "", re.sub(r"[*_`#]", "", heading).strip())
+    return own if BACK_TITLE.match(plain.rstrip(" .:")) else parent
+
+
 def _strip_markdown(text: str) -> str:
     text = re.sub(r"!\[[^\]]*\]\([^)]*\)(\{[^}]*\})?", " ", text)          # images
     text = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", text)                   # links keep their text
@@ -162,6 +186,11 @@ def _strip_latex(text: str) -> str:
 def _drop_citations(text: str) -> str:
     text = re.sub(r"\((?=[^()]*\b(?:1[89]|20)\d{2}[a-z]?\b)[^()]*\)", " ", text)  # (Author et al., 2020; ...)
     return re.sub(r"\[\d+(?:[,–-]\s*\d+)*\]", " ", text)                     # [3], [3-5]
+
+
+# A list item's marker: a dash, star or plus followed by a space. A sign before a number on a wrapped line ("-0.42
+# (95% CI -0.61 to -0.23)", "+2 charge", "+/- strand") is no marker and stays.
+LIST_MARKER = re.compile(r"^[-*+]\s+")
 
 
 def parse(text: str) -> list[Section]:
@@ -197,10 +226,10 @@ def parse(text: str) -> list[Section]:
             flush()
             level = len(md.group(1)) if md else {"section": 1, "subsection": 2, "subsubsection": 3}[tex.group(1)]
             heading = (md or tex).group(2)
-            own = _kind(heading)
             while stack and stack[-1].level >= level:
                 stack.pop()
             parent = stack[-1].kind if stack else None
+            own = section_kind(heading, parent)
             if not seen_body:
                 if own in BODY_START:
                     seen_body = True
@@ -224,7 +253,7 @@ def parse(text: str) -> list[Section]:
         if not latex and (stripped.startswith("|") or stripped.startswith("![")):
             flush()
             continue
-        para.append(stripped.lstrip("> ").lstrip("-*+ ") if not latex else stripped)
+        para.append(LIST_MARKER.sub("", stripped.lstrip("> ")) if not latex else stripped)
     flush()
     if not seen_body:  # no recognisable Abstract or Introduction: measure everything that is not back matter
         for s in sections:
@@ -533,8 +562,22 @@ def main(
     if md_out:
         md_out.write_text(report, encoding="utf-8")
     typer.echo(report, nl=False)
-    if check and any("claims" in d["reasons"] for d in profiles[-1]["dense_paragraphs"]):  # type: ignore[union-attr]
+    if check and gate_fails(profiles):
         raise typer.Exit(1)
+
+
+def crowded_words(profile: dict) -> int:
+    """The Results words that stand in paragraphs holding three numbered claims: a split of such a paragraph into
+    two that each still hold three leaves it as it was, so the gate never fails the fix it prescribes."""
+    return sum(int(d["words"]) for d in profile["dense_paragraphs"] if "claims" in d["reasons"])  # type: ignore[index]
+
+
+def gate_fails(profiles: list[dict]) -> bool:
+    """One file: a Results paragraph holds three numbered claims. Several (original first, the version to judge
+    last): more Results words stand in such paragraphs than in the first, so an edit made them worse."""
+    if len(profiles) == 1:
+        return any("claims" in d["reasons"] for d in profiles[0]["dense_paragraphs"])  # type: ignore[union-attr]
+    return crowded_words(profiles[-1]) > crowded_words(profiles[0])
 
 
 def _utf8_console() -> None:

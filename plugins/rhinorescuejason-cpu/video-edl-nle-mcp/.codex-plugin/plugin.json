@@ -1,0 +1,48 @@
+{
+  "name": "video-edl-nle-mcp",
+  "version": "0.1.0",
+  "description": "Zero-dependency local MIT MCP Server & CLI converting AI video JSON rough-cut EDLs and SRT captions into DaVinci Resolve, Adobe Premiere Pro & Final Cut Pro timelines (CMX 3600 .edl, FCPXML v1.10, and YouTube chapters).",
+  "author": {
+    "name": "ShortsCutAI",
+    "url": "https://shortscutai.com"
+  },
+  "homepage": "https://shortscutai.com/calculators/edl-to-resolve-fcpxml-converter",
+  "repository": "https://github.com/rhinorescuejason-cpu/video-edl-nle-mcp",
+  "license": "MIT",
+  "keywords": [
+    "codex",
+    "mcp",
+    "edl",
+    "fcpxml",
+    "davinci-resolve",
+    "premiere-pro",
+    "final-cut-pro",
+    "video-editing"
+  ],
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "Video EDL NLE MCP",
+    "shortDescription": "Convert AI JSON rough-cut EDLs to DaVinci Resolve, Premiere Pro CMX 3600, FCPXML v1.10 & chapters",
+    "longDescription": "Zero-dependency MIT local MCP server and CLI (Glama A, Official MCP Registry) with 5 tools: edl_validate, edl_to_cmx3600, edl_to_fcpxml, edl_to_youtube_chapters, and srt_to_edl_draft with strict non-destructive no-clobber writes.",
+    "developerName": "ShortsCutAI",
+    "category": "Developer Tools",
+    "capabilities": [
+      "EDL SMPTE validation",
+      "CMX 3600 .edl export",
+      "FCPXML v1.10 with hook markers",
+      "YouTube chapters generation"
+    ],
+    "websiteURL": "https://shortscutai.com/calculators/edl-to-resolve-fcpxml-converter",
+    "supportURL": "https://github.com/rhinorescuejason-cpu/video-edl-nle-mcp/issues",
+    "privacyPolicyURL": "https://github.com/rhinorescuejason-cpu/video-edl-nle-mcp/blob/main/SECURITY.md",
+    "termsOfServiceURL": "https://github.com/rhinorescuejason-cpu/video-edl-nle-mcp/blob/main/LICENSE",
+    "defaultPrompt": [
+      "Validate this JSON rough-cut EDL at 30 fps and report any timestamp overlaps.",
+      "Export this rough-cut JSON into a DaVinci Resolve CMX 3600 .edl and FCPXML v1.10 timeline with hook markers.",
+      "Generate timestamped YouTube chapters and a review shot sheet from this JSON EDL."
+    ],
+    "composerIcon": "./assets/icon.svg",
+    "logo": "./assets/icon.svg"
+  }
+}

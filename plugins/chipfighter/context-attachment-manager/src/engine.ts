@@ -9,10 +9,10 @@
 
 import { execFile, spawn } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
-import { mkdirSync, readdirSync, readFileSync, realpathSync, statSync, unlinkSync, utimesSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, statSync, unlinkSync, utimesSync, writeFileSync } from "node:fs";
 import http from "node:http";
 import net from "node:net";
-import { tmpdir } from "node:os";
+import { release, tmpdir } from "node:os";
 import { basename, dirname, isAbsolute, join, posix, resolve } from "node:path";
 import { json } from "node:stream/consumers";
 import { fileURLToPath } from "node:url";
@@ -378,7 +378,14 @@ export function codexRegistration(root: string, home: string, port: number, pid:
   return { file: join(root, "state", `codex-client-${port}.json`), record: JSON.stringify({ pid, startedAt, home: dataDirId(home) }) };
 }
 
-type EngineOptions = { port?: number; waitMs?: number; extraArgs?: string[]; dir?: string; force?: boolean; client?: string; patienceMs?: number };
+type EngineOptions = { port?: number; waitMs?: number; extraArgs?: string[]; dir?: string; force?: boolean; client?: string; patienceMs?: number; codexHome?: () => string };
+
+// Loading the module tree across a WSL drive mount can take over 10 s.
+// Only extend the startup deadline. A healthy listener still returns at once.
+export function engineStartupMs(dir = here, platform = process.platform, kernel = release()) {
+  return platform === "linux" && /microsoft/i.test(kernel) && /^\/mnt\/[a-z](?:\/|$)/i.test(dir) ? 20_000 : 8_000;
+}
+
 export async function ensureEngine(options: EngineOptions = {}) {
   const result = await ensureProcess(options);
   const health = result.health;
@@ -386,7 +393,9 @@ export async function ensureEngine(options: EngineOptions = {}) {
     const port = options.port ?? DEFAULT_PORT;
     const root = dataDir();
     if (health.port !== port || health.dataDirId !== dataDirId(root)) return result;
-    const { codexHome } = await import("./adapters/codex/codexconfig.ts");
+    // A live Codex MCP can outlast its cache directory. Reuse its loaded resolver
+    // when a new engine asks for registration after the old files are gone.
+    const codexHome = options.codexHome ?? (await import("./adapters/codex/codexconfig.ts")).codexHome;
     const { file, record } = codexRegistration(root, codexHome(), port, health.pid, health.startedAt);
     try {
       mkdirSync(dirname(file), { recursive: true });
@@ -422,7 +431,7 @@ async function ensureProcess(options: EngineOptions): Promise<{ state: EngineSta
   if (initial.kind === "busy") return { state: "busy", health: null };
   if (initial.kind === "engine" && !replacementBuild(initial.health)) return { state: "running", health: initial.health };
 
-  const waitMs = options.waitMs ?? 8000;
+  const waitMs = options.waitMs ?? engineStartupMs(dir);
   let unlock = takeStartLock(root);
   if (!unlock) {
     const deadline = Date.now() + WMI_START_MS + waitMs;
@@ -443,6 +452,11 @@ async function ensureProcess(options: EngineOptions): Promise<{ state: EngineSta
     const current = await check();
     if (current.kind === "conflict") return mismatch();
     if (current.kind === "busy") return { state: "busy", health: null };
+    // An older MCP may still be polling while an upgrade removes its runtime.
+    // Never retire a working engine or launch a missing script from that copy.
+    if (!existsSync(join(dir, "proxy.ts"))) {
+      return current.kind === "engine" ? { state: "running", health: current.health } : { state: "failed", health: null };
+    }
     if (current.kind === "engine") {
       const build = replacementBuild(current.health);
       if (!build) return { state: "running", health: current.health };
@@ -477,7 +491,7 @@ async function ensureProcess(options: EngineOptions): Promise<{ state: EngineSta
         if (viaWmi && !started.bindFailure()) {
           wmiFailed = true;
           viaWmi = false;
-          lastWmiStart = { ms: lastWmiStart?.ms ?? 0, error: "the engine it started ended at once" };
+          lastWmiStart = { ms: note().wmiMs ?? 0, error: "the engine it started ended at once" };
           started.release();
           started = await startEngine(port, extraArgs, dir, root);
           continue;

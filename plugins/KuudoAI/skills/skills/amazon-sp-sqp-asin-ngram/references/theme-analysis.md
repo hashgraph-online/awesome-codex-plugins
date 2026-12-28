@@ -1,46 +1,107 @@
-# Reproducible theme comparisons
+# Search phrase analysis
 
-Use this for multi-query analysis. These are configurable analyst triage conventions, not Amazon thresholds, statistical significance tests or lift predictions. Assess full-query relevance and compatible product needs first; the helper trusts those supplied assessments and cannot infer compatibility from tokens.
+## Descriptive pass
 
-## Input and helper
+Start with [validated counts](sqp-metrics.md). Use a single marketplace,
+period, date range and ASIN at a time. Apply all corrections before deriving
+any results. Deduplicate repeated imports by scope and normalized full
+query. Resolve conflicting duplicates and same-stage ASIN counts exceeding
+market counts before comparing. Continue unaffected scopes separately.
+Require consistent market counts and query volume for the same query across
+ASINs, but never add those repeated benchmarks.
 
-Run from this skill's directory:
+Include **all valid rows**, regardless of relevance. Keep original queries
+and meaningful constraints such as size, negation and model numbers.
+Generate contiguous one-, two- and three-word groups. Count each query once
+per group even if a word repeats. For languages without whitespace word
+boundaries, use appropriate segmentation. Keep membership IDs and collapse
+identical memberships into aliases for display.
 
-```sh
-python3 scripts/rollup_sqp.py --input INPUT.json --output OUTPUT.json
+Sum counts before dividing. Compare each group's product and market on
+exactly the same queries. Compute overall reach from the union of rows.
+Groups overlap, so adding group totals double counts traffic. Flag missing
+counts rather than silently dropping members from one side of a comparison.
+
+## Optional Python example
+
+Adapt or replace this example. It consumes deduplicated SQP `dataByAsin`
+rows for **one validated scope**. It uses raw counts without product labels.
+For instance, a row for “garage hooks” can have 377 ASIN impressions, 9
+clicks and 0 purchases. Keep “hooks” and “garage hooks” as overlapping
+views of that row. Zero purchases on nine clicks leaves substantial
+uncertainty about conversion.
+
+```python
+from collections import defaultdict
+from math import sqrt
+from unicodedata import normalize
+
+def ratio(n, d):
+    return n / d if n is not None and d else None
+
+def interval(k, n, z=1.959963984540054):
+    if k is None or not n or k > n:
+        return None
+    p = k / n
+    center = p + z*z/(2*n)
+    half = z * sqrt(p*(1-p)/n + z*z/(4*n*n))
+    return ((center-half)/(1+z*z/n), (center+half)/(1+z*z/n))
+
+def funnel(rows):
+    def total(section, key):
+        values = [(row.get(section) or {}).get(key) for row in rows]
+        return sum(values) if values and None not in values else None
+
+    counts = {}
+    for stage in ("Impression", "Click", "CartAdd", "Purchase"):
+        section = stage[0].lower() + stage[1:] + "Data"
+        market = "totalQuery" if stage == "Impression" else "total"
+        a = total(section, "asin" + stage + "Count")
+        m = total(section, market + stage + "Count")
+        counts[stage] = (a, m, ratio(a, m))
+    impressions, clicks, carts, purchases = (counts[key] for key in
+        ("Impression", "Click", "CartAdd", "Purchase"))
+    result = {"counts_and_share": counts,
+              "asin_purchase_per_click_95": interval(purchases[0], clicks[0])}
+    for i, scope in enumerate(("asin", "market")):
+        result[scope] = {
+            "ctr": ratio(clicks[i], impressions[i]),
+            "cart_adds_per_click": ratio(carts[i], clicks[i]),
+            "purchases_per_cart_add": ratio(purchases[i], carts[i]),
+            "purchases_per_click": ratio(purchases[i], clicks[i]),
+        }
+    return result
+
+def phrases(rows):
+    groups = defaultdict(list)
+    for row in rows:
+        text = row["searchQueryData"]["searchQuery"]
+        words = normalize("NFKC", text).casefold().split()
+        for n in (1, 2, 3):
+            grams = {" ".join(words[i:i+n]) for i in range(len(words)-n+1)}
+            for gram in sorted(grams):
+                groups[gram].append(row)
+    return {gram: funnel(members) for gram, members in groups.items()}
 ```
 
-Python 3.10+, standard library only. Input is normalized JSON, not an arbitrary Seller Central export. Parse the export with the [metric definitions](sqp-metrics.md), retaining the source report separately. Never substitute Amazon's reported rate fields for counts. Input has `config` (optional overrides) and `rows`:
+Use `funnel(rows)` for the product and `phrases(rows)` for word groups.
+Each stage tuple contains ASIN count, market count and calculated share
+as a fraction. Format calculated fractions as percentages once. Keep missing
+values and reasons in supporting records. For a one-off phrase, report the
+underlying query without claiming recurrence.
 
-```json
-{
-  "config": {},
-  "rows": [{
-    "row_id": "q1", "marketplace_id": "ATVPDKIKX0DER", "asin": "B0TESTBED01",
-    "period": "WEEK", "start": "2026-10-04", "end": "2026-10-10",
-    "query": "large dog bed", "query_volume": 2000, "relevance": "exact",
-    "market": {"impressions": 4000, "clicks": 200, "cart_adds": null, "purchases": 20},
-    "asin_counts": {"impressions": 400, "clicks": 40, "cart_adds": null, "purchases": 2}
-  }]
-}
-```
+## Before proposing a listing test
 
-Apply explicit user corrections before passing input to the helper. Never report an earlier rollup beside a later missing-data hold; regenerate affected tables from the corrected rows. Counts and query volume are nonnegative integers or null; missing counts stay unknown rather than zero. Preserve `searchQueryScore`, reported rates, prices and evidence in diagnostic records outside this helper. `relevance` accepts exact, substitute, complement, irrelevant, unknown. Optional `tokens` supplies language-appropriate tokens. Default is Unicode NFKC/casefold and whitespace splitting, with punctuation retained; it is unsuitable for unsegmented languages unless tokens are supplied. Keep original query text. Do not strip negation, units, model numbers or size constraints.
+Only for a performance-driven edit, [assess the full queries](relevance-and-intent.md).
+Keep the descriptive results intact. Recompute separately for compatible
+exact and substitute slices. Preserve excluded and unknown members. A word
+in common does not imply the same buyer need.
 
-Reject inconsistent scopes, conflicting duplicate data, and ASIN counts exceeding known same-stage market totals before comparison. Different-stage event counts, such as purchases exceeding clicks, remain valid ratios with interval limitations. Complete WEEK is Sunday–Saturday; MONTH and QUARTER must be a single complete period. When an export lacks marketplace, obtain request metadata or ask. Resolve missing/conflicting counts before rerunning the affected comparison; continue unaffected scopes separately.
-
-## Aggregation
-
-1. Separate `(marketplace_id, period, start, end, asin)` scopes. Deduplicate normalized query rows within a scope, including repeated imports with another row ID. Conflicting duplicates require repair. Query-wide market counts and volume must agree across ASINs; per-ASIN comparisons never sum different ASIN copies.
-2. Generate contiguous 1/2/3-grams, one contribution per source query to each gram. Skip-grams and semantic clustering are not implemented. Do not pool incompatible needs just because they share a token; analyze compatible slices separately and document membership.
-3. Keep exact and substitute cohorts separate; show excluded/unknown members. A mismatched member does not exclude an eligible theme. All-ineligible/unknown themes remain discoverable in returned `rows` even when there is no eligible rollup.
-4. Sum counts, then divide. Unknown constituents make the affected sum/ratio unavailable. Each theme compares its ASIN counts against market counts for the same members and against the **disjoint remainder** of the same relevance slice and ASIN/report scope, with its own market comparison.
-5. Alias grams with identical complete membership and relevance. The helper chooses the longest phrase then lexical order; choose the most meaningful alias for display and retain the rest. Never combine different exclusion sets silently.
-6. Overall reach comes from the union of rows (`scope_totals`), never the sum of overlapping themes. Market totals in different ASIN scopes are repeated benchmarks, not additive portfolio totals.
-
-The helper output is supporting analysis, not the seller-facing answer. Present it using the [seller-answer contract](decision-records.md).
-
-The helper returns `schema_version: "2.1"`, effective thresholds, original normalized rows, duplicate provenance, scope totals, and theme rollups. It performs arithmetic, not evidence assessment or copy recommendations. Use [decision records](decision-records.md) next.
+Compare the candidate group to the **disjoint remainder** of the same
+relevance slice and scope. For each, compute ASIN purchases per click
+divided by market purchases per click over those same queries. Alias only
+groups with identical membership, exclusion sets and relevance. Keep
+effective thresholds, source IDs and counts for [decision records](decision-records.md).
 
 ## Gates and uncertainty
 
@@ -60,4 +121,4 @@ In supporting output, retain 95% Wilson intervals for ASIN purchase-per-click in
 
 In decision text, explain the practical consequence of uncertainty in everyday language: small purchase counts can make an apparent difference unstable, so the numbers alone do not establish a lasting problem or justify a rewrite. Keep interval values and whether they overlap in the supporting calculations; neither overlap nor non-overlap alone proves a reliable effect. Gates and intervals do not prove causation or justify a content edit without a verified gap. For the size fixture, 6/120 has an interval of 2.3–10.5%, and 12/120 has 5.8–16.7%: the edit is supported by missing confirmed dimensions, not established performance harm.
 
-Without Python, follow the same grouping/summing/gating recipe in a spreadsheet or equivalent arithmetic tool; report calculation limitations rather than inventing intervals. Keep membership IDs and effective thresholds so the result can be reproduced.
+If interval calculations are unavailable, state the limitation. Keep descriptive findings even when comparison gates fail.

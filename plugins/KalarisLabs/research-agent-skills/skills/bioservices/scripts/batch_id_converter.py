@@ -38,7 +38,6 @@ import sys
 import argparse
 import csv
 import time
-from bioservices import UniProt
 
 
 # Common database code mappings
@@ -98,6 +97,8 @@ def read_ids_from_file(filename):
 
 def batch_convert(ids, from_db, to_db, chunk_size=100, delay=0.5):
     """Convert IDs with automatic chunking and error handling."""
+    from bioservices import UniProt
+
     print(f"\nConverting {len(ids)} IDs:")
     print(f"  From: {from_db}")
     print(f"  To: {to_db}")
@@ -299,6 +300,12 @@ Use --list-databases to see all supported aliases.
     if args.list_databases:
         list_common_databases()
         sys.exit(0)
+
+    try:
+        from bioservices import UniProt  # noqa: F401
+    except ImportError as e:
+        print(f"Error: {e}. Install bioservices with: uv pip install bioservices==1.16.1", file=sys.stderr)
+        sys.exit(1)
 
     print("=" * 70)
     print("BIOSERVICES: Batch Identifier Converter")

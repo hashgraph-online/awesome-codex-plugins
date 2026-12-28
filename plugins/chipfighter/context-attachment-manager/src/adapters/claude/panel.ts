@@ -1,12 +1,12 @@
 // Purpose: v0.4 — the panel's data for a Claude Code session (v0.11: split from panel/panel-state.ts,
-// docs/v0.11/plan.md): from its transcript (claude-index.ts) and the selection and statistics kept for Claude sessions
+// docs/history/v0.11/plan.md): from its transcript (claude-index.ts) and the selection and statistics kept for Claude sessions
 // (paths.ts).
 // Input: session id, the tool's data directory. Output: PanelState; selection changes are written.
 
 import { claudeRequestStatsDirOf, claudeSelectionDirOf, dataDir } from "../../core/paths.ts";
 import { readRequestStats, type RequestStats } from "../../core/request-stats.ts";
 import { stableIdTimes, writeSelection, type Selection } from "../../core/selection.ts";
-import { askedIn, changedSelection, imageUrl, joinTurns, offKeys, panelStateOf, piece, type PanelState, type SelectionChange } from "../../panel/panel-state.ts";
+import { askedIn, changedSelection, imageRevision, imageUrl, joinTurns, offKeys, panelStateOf, piece, type PanelState, type SelectionChange } from "../../panel/panel-state.ts";
 import { claudeHome, claudeImageData, claudeStartedAt, isPrompt, loadClaudeIndex, type ClaudeIndex, type ClaudeRecord } from "./claude-index.ts";
 import { claudeSelection } from "./selection.ts";
 
@@ -53,9 +53,9 @@ export function applyClaudeSelection(sessionId: string, change: SelectionChange,
   return claudeState(sessionId, index, next, stats);
 }
 
-export function claudeImageFor(sessionId: string, id: string, maxSide: number, options: ClaudePanelOptions = {}): { id: string; dataUrl: string | null } {
+export function claudeImageFor(sessionId: string, id: string, maxSide: number, options: ClaudePanelOptions = {}) {
   const index = loadClaudeIndex(sessionId, options.home ?? claudeHome(), stableIdTimes(claudeSelectionDirOf(options.dataRoot ?? dataDir())));
   const image = index.images.find((candidate) => candidate.id === id);
   if (!image) throw new Error(`${id} is not an image of this session`);
-  return { id, dataUrl: imageUrl(image, claudeImageData(index, image), maxSide) };
+  return { id, threadId: sessionId, revision: imageRevision(sessionId, image), dataUrl: imageUrl(image, claudeImageData(index, image), maxSide) };
 }

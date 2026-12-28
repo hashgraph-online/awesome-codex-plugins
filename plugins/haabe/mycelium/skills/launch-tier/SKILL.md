@@ -83,6 +83,7 @@ history yet, you do not have a release scale yet — record that rather than ado
 | **3** | Incremental | Lightweight | Bug fixes, minor improvements, release notes |
 
 ## Classification Criteria
+*These sort a release into the example table above. On your own scale, sort it against your own past releases.*
 - Does this change our positioning? -> Tier 1
 - Does this strengthen existing positioning? -> Tier 2
 - Is this an incremental improvement? -> Tier 3
@@ -175,6 +176,8 @@ open one.
 
 ## Per-Tier Activities
 
+*The tiers here are those of the example table above, not Lauchengco's and not your scale. Read them as examples of what a top, middle and bottom band might carry.*
+
 ### Software (default)
 **Tier 1**: Press, events, campaigns, sales enablement, analyst briefings, customer advisory
 **Tier 2**: Blog post, targeted campaigns, sales enablement update, in-product announcement
@@ -229,7 +232,7 @@ project-wide integer capped at `1|2|3`, overwritten by every later release, read
 could not say *which* release was a major launch, and it re-asserted the fixed tier table
 [The errata](https://github.com/haabe/mycelium/blob/main/docs/errata.md) records as not Lauchengco's. Move any existing value into a `releases[]` entry.
 
-Also update the launch plan as before.
+Also update `launch_plan` in the same file.
 
 ## Ethical Engagement Design (Eyal -- Hook Model + Indistractable)
 
@@ -329,10 +332,10 @@ If no cycle record exists yet (leaf went directly to market without retrospectiv
 This closes the data loop: predicted ICE → actual delivery metrics → actual market outcomes → calibration for future scoring.
 
 ## Decision Log (MANDATORY per G-P4)
-**APPEND** a `### Launch Tier Classification` entry to `.claude/harness/decision-log.md` with: tier assigned, positioning rationale, key risks, go-to-market approach.
+**APPEND** a `### Launch Tier Classification` entry to `.claude/harness/decision-log.md` with: the band assigned on this project's own scale (or that there is no scale yet), positioning rationale, key risks, go-to-market approach.
 
 ## Theory Citations
-- Lauchengco: Loved (launch tier classification, positioning)
+- Lauchengco: Loved (the Release Scale, ch. 12, and positioning). The Tier 1/2/3 table and the per-tier activity lists are this skill's example, not hers
 - Shotton: Choice Factory (ethical behavioral science in positioning)
 - Kim: Three Ways (Second Way -- amplify feedback loops right-to-left)
 - Torres: Continuous Discovery (market signals feed back into OST)

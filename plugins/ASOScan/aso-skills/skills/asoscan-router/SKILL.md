@@ -2,7 +2,7 @@
 name: asoscan-router
 description: The ASOScan ASO skill and companion for the complete App Store Optimization platform on the App Store and Google Play. Start here for almost any App Store Optimization (ASO) task powered by ASOScan, not only an exact phrase match, including adding or tracking an app, keyword volume or difficulty, app rank or rank tracking, keyword opportunities (including brand/community keyword matches), competitor analysis, review sentiment, review replies, listing text for another language, a metadata/listing audit, or ASO recommendations for an app. Also use when the user mentions "ASO", "app store optimization", "keyword volume", "keyword difficulty", "my app's rank", "keywords my competitor ranks for", "audit my app listing", "what should I improve", or "how do I get more downloads/installs". It checks that the ASOScan tools are connected or an API key is set, then checks the user has finished setup (an app, its tracking country, and at least one competitor), and routes to the right ASOScan skill.
 metadata:
-  version: 1.3.8
+  version: 1.4.0
 ---
 
 # ASOScan Router
@@ -27,7 +27,9 @@ Teams alerts", "connect my Play Console / App Store app" — route to **asoscan-
 ## Step 1: Check how ASOScan is connected (for the data skills)
 
 1. **ASOScan tools are connected** (the ASOScan plugin or connector in ChatGPT or Claude, or any MCP client): you are ready. Do not ask for an API key. `get_usage` (free) shows the API credits left.
+<!-- plugin:skip -->
 2. **No tools, but you can run shell commands**: check `ASOSCAN_API_KEY` (`[[ -n "$ASOSCAN_API_KEY" ]]`). If it is set, optionally validate once with `GET /usage` (free). Never print the key.
+<!-- plugin:end -->
 3. **Neither**: route to **asoscan-setup**. Don't call the API without a connection or a key.
 
 ## Step 2: Resolve the app (check this every time, not just once)
@@ -93,6 +95,7 @@ If the intent is ambiguous, ask one clarifying question, then route.
 ## Calling the ASOScan API (shared conventions)
 
 - **With ASOScan tools connected, skip this section:** use the tools; they need no key and their messages already explain errors.
+<!-- plugin:skip -->
 - **Base:** `https://asoscan.com/api/public/v1` · **Auth:** header
   `Authorization: Bearer $ASOSCAN_API_KEY`. JSON, camelCase fields.
 - **Safe call** — capture the status so you can handle errors:
@@ -102,6 +105,7 @@ If the intent is ambiguous, ask one clarifying question, then route.
   code="$(printf '%s' "$resp" | tail -n1)"; body="$(printf '%s' "$resp" | sed '$d')"
   ```
   URL-encode multi-word query values: `-G --data-urlencode "term=habit tracker"`.
+<!-- plugin:end -->
 - **Errors:** `401` missing/invalid key → asoscan-setup · `403` no API access →
   upgrade, or read-only key on a write → needs a write key · `402` out of credits
   (read `X-ApiCredits-Remaining` / `-Reset`) · `429` back off · `404` not

@@ -380,8 +380,8 @@ Ship gate: ship | ship-with-caveats | hold
 - Search, schema, crawl, or index access → `suede-seo-audit`.
 - Getting the page cited by ChatGPT, Perplexity, or AI Overviews: extractability, AI-bot access, `llms.txt` → `suede-ai-seo`.
 - Page needs fresh headlines, subheads, CTA labels, or copy variants → `suede-copy`.
-- Page converts and the release is ready to announce → `suede-launch-packaging`.
-- Suede projects: multiple independent lanes, a campaign deadline, or SEO plus implementation plus QA → `suede-agent-teams`.
+- Page converts and the release is ready to announce → release preparation.
+- Suede projects: multiple independent lanes, a campaign deadline, or SEO plus implementation plus QA → multi-agent coordination.
 - Suede projects: work touches CTA plumbing, forms, auth, payments, analytics, API routes, deployment config, shared components, or claims that must match product behavior → `suede-code`.
 
 Skip the extra gates for pure copy or layout polish after live/source inspection and rendered QA.

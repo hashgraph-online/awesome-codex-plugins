@@ -38,6 +38,7 @@ dependencies = [
     "langfuse>=4.13.1,<6.0.0",
     "mcp[cli]>=2,<3",
     "pydantic>=2.0.0",
+    "anyio>=4.9",
     "cachetools>=5.0.0",
     "tomli>=2.0.0; python_version < '3.11'",
 ]

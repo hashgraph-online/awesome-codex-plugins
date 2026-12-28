@@ -69,6 +69,10 @@ Verified setup starts tracking without claiming completed cleanup. The original 
 
 Keep the original lookup paths as historical Git provenance across later consolidation; repair human-facing links separately. Existing two-field completed-cleanup state remains valid. Missing/shallow history is unknown, not zero change or a substitute baseline. Follow the [checker guide](../automation/scripts/spring-clean/README.md) for units, exclusions and limitations.
 
+## Automation directory housekeeping
+
+In every spring-clean review, inspect workspace-owned automation directories for obsolete empty directories and directories containing only disposable generated files, including ignored caches. Check ownership, active consumers, and recovery dependencies, then propose exact cleanup paths for approval. Follow the [automation upkeep guidance](../automation/README.md#maintain-automation-records).
+
 ## Git branch and worktree housekeeping
 
 Include this workspace's local branches and registered worktrees in every spring-clean review, whether using Toolkit or requesting a plan directly.
