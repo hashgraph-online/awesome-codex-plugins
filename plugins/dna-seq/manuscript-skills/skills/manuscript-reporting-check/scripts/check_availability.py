@@ -1836,6 +1836,22 @@ NAMED_ARCHIVES: list[tuple[str, str, set[str], tuple[str, ...]]] = [  # pattern,
 ]
 
 
+# The form a host gives its records in, with no link: a statement that names the host and gives one names the record
+# (a package's install line, a repository's owner/name). Nothing is looked up; the finding is only not raised.
+REPO_NAME = r"(?<![\w/.-])(?!and/or\b)[A-Za-z0-9][\w.-]{0,38}/[A-Za-z0-9][\w.-]{0,99}(?![\w/])"
+HOST_FORMS: dict[str, re.Pattern] = {
+    "GitHub": re.compile(rf"\bGitHub\b[^.;]{{0,60}}?{REPO_NAME}|\bgithub:[\w.-]+/[\w.-]+", re.I),
+    "GitLab": re.compile(rf"\bGitLab\b[^.;]{{0,60}}?{REPO_NAME}|\bgitlab:[\w.-]+/[\w.-]+", re.I),
+    "PyPI": re.compile(r"\b(?:pip|uv\s+pip|pipx|uv\s+tool)\s+install\s+[`'\"]?[A-Za-z0-9][\w.\[\]-]*|"
+                       r"\bpypi:[\w.-]+|\bPyPI\b[^.;]{0,30}?\b(?:package|as)\s+[`'\"]?[a-z0-9][\w.-]+", re.I),
+    "CRAN": re.compile(r"install\.packages\(\s*[\"'][\w.]+|\bCRAN\b[^.;]{0,30}?\bpackage\s+[`'\"]?[A-Za-z][\w.]+"),
+    "Bioconductor": re.compile(r"BiocManager::install\(\s*[\"'][\w.]+|\bBioconductor\b[^.;]{0,30}?\bpackage\s+"
+                               r"[`'\"]?[A-Za-z][\w.]+"),
+    "Bioconda": re.compile(r"(?:-c\s+bioconda|bioconda::)\s*[\w.-]+|\bBioconda\b[^.;]{0,30}?\b(?:package|recipe)\s+"
+                           r"[`'\"]?[a-z0-9][\w.-]+", re.I),
+}
+
+
 ABSENT_BEFORE = re.compile(
     r"(?:\b(?:not|never|no longer)\s+(?:yet\s+|been\s+|available\s+|released\s+|published\s+|deposited\s+|"
     r"listed\s+|distributed\s+){0,3}(?:on|in|to|at|via|through|from)\s+(?:the\s+)?|\bno\s+|"
@@ -1861,6 +1877,9 @@ def _unidentified_archives(statements: list[Statement], lines: list[str], identi
             where = next((n for n in range(s.start, s.end + 1) if re.search(pattern, lines[n - 1])), None)
             if where is None or kinds & archive_kinds or any(h in u.lower() for u in s.links for h in hosts):
                 continue
+            form = HOST_FORMS.get(label)
+            if form and any(form.search(lines[n - 1]) for n in range(s.start, s.end + 1)):
+                continue  # the host's own name for the record: "pip install scorer", "GitHub (lab/scorer)"
             m = re.search(pattern, lines[where - 1])
             if any(_named_as_absent(lines[where - 1], a.start(), a.end())
                    for a in re.finditer(pattern, lines[where - 1])):
@@ -2038,6 +2057,15 @@ def _names_own_data(sentence: str, values: list[str], links: bool) -> bool:
     return bool(located and tied)
 
 
+# Data the authors derived from named public sources (summary tables computed from an archive's files, a re-annotated
+# public cohort, a filtered copy of a public image set): they need a location and a licence, not an accession.
+DERIVED_FROM_PUBLIC = re.compile(
+    r"\b(?:deriv|comput|calculat|re-?annotat|filter|process|aggregat|summari[sz]|extract|compil|harmoni[sz]|curat)\w*\b"
+    r"[^.]{0,160}?\b(?:from|of)\b[^.]{0,120}?\b(?:public(?:ly)?|open|GEO|ENCODE|TCGA|GTEx|UK Biobank|gnomAD|"
+    r"1000 Genomes|SRA|ENA|ArrayExpress|PRIDE|PDB|Zenodo|figshare|Hugging ?Face|Kaggle|archive|database|repository|"
+    r"portal|catalogu?e)", re.IGNORECASE)
+
+
 def _own_data_finding(lines: list[str], skip: list[bool], statements: list[Statement], identifiers: list[Identifier],
                       sections: list[str], tables: list[bool]) -> list[Finding]:
     """Data the paper says it produced, with no repository or accession named for them: a statement that lists only
@@ -2045,6 +2073,17 @@ def _own_data_finding(lines: list[str], skip: list[bool], statements: list[State
     reader no way to the paper's own data."""
     sentences = _sentences(lines, skip, tables)
     own = own_data_sentences(sentences, statements)
+    # Offered values whose table an availability statement names ("The reference curves are in Table S1") are located.
+    stated = [t for n, t in sentences if IN_PAPER.search(t) and any(s.start <= n <= s.end for s in statements)]
+
+    def located(cue: str) -> bool:
+        thing = re.search(OFFERED_VALUES, cue, re.IGNORECASE)
+        if not thing:
+            return False
+        head = re.escape(thing.group(0).split()[-1].lower().removesuffix("s"))
+        return any(re.search(rf"\b{head}s?\b", t, re.IGNORECASE) for t in stated)
+
+    own = [o for o in own if not (OFFERED.search(o[2]) and located(o[2]))]
     if not own:
         return []
     values = [x.value for x in identifiers if x.role in ("data", "archive")]
@@ -2072,6 +2111,19 @@ def _own_data_finding(lines: list[str], skip: list[bool], statements: list[State
                    "apply norms, reference values or cut-offs that are not published.")
         suggestion = ("Publish what is offered: a table of the values (by age, sex or group, with their n) in the paper "
                       "or the supplement, or the dataset in a repository with its DOI; or stop offering them.")
+    elif all(DERIVED_FROM_PUBLIC.search(t) for _, t, _ in own):
+        title = "Data the paper derived from public sources have no stated location"
+        message = ("The paper derives data of its own from public sources (“" + cue + "”), but no availability "
+                   "statement says where the derived files are or under which licence"
+                   + (", and no statement exists" if not statements else "") + ". An archive accession is asked "
+                   "only of data a study generates; derived copies need a location and a licence.")
+        suggestion = ("Say where the derived files are (a repository with its DOI, or the code that rebuilds them "
+                      "from the named sources) and under which licence, and name each source with its version.")
+        return [Finding(check="own-data-unlocated", severity=Severity.optional, stage=Stage.writing, line=line_no,
+                        excerpt=sentence[:120], section=sections[line_no - 1],
+                        quote=_plain(_trim(sentence, sentence.find(cue), len(cue))), span=_plain(cue), title=title,
+                        message=message + (" It says so also in " + "; ".join(more) + "." if more else ""),
+                        suggestion=suggestion)]
     else:
         title = "Data the paper produced itself have no repository or accession"
         message = ("The paper says it produced data of its own, but no availability statement names a repository, "
@@ -2485,6 +2537,11 @@ def _venue_markdown(v: VenueRules) -> list[str]:
     unasked = [w for w, flag in wants if not flag]
     if parts and unasked:
         sentence += f" They do not mention {_listed(unasked, 'or')}."
+    # A rule that opens by naming an article type binds that type only; the summary must not ask it of every paper.
+    bound = sorted({m.group(1) for r in v.rules if (m := re.match(r"([A-Z][\w ,&-]*? (?:articles?|papers?|notes?|reports?)):", r))})
+    if bound and parts:
+        sentence += (f" {_listed(bound)} {'has' if len(bound) == 1 and not bound[0].endswith('s') else 'have'} rules of "
+                     "their own above, which bind no other article type.")
     return out + ["", sentence, ""]
 
 

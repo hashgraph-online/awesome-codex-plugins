@@ -277,7 +277,7 @@ write drops them), so a lone package table profiled by hand into it is drawn by
 `--full` until `explore map` writes the rest. `data.excluded` names them as on
 `map`, and a note says so. Pass `--include-elementary` to draw them.
 
-## `explore lineage [--select <selector>...] [--upstream [N]] [--downstream [N]] [--for-plan <id>|--for-plan-file <f>] [--full]`
+## `explore lineage [--select <selector>...] [--upstream [N]] [--downstream [N]] [--compare <selector> <selector> [--feeds]] [--for-plan <id>|--for-plan-file <f>] [--full]`
 
 Returns the project graph from the dbt manifest on disk: `data.nodes` (sources,
 models, seeds, snapshots, semantic models, metrics) and `data.edges`, each typed
@@ -289,8 +289,46 @@ connection, so it is free everywhere. With no manifest it refuses and names
 Each node carries `id` (the manifest unique id), `label` (`<name>.v<N>` for a
 model version), `kind`, `package`, `path`, `materialization`, the declared
 `grain`, the declared `population` as a shape (`form`, `filter_columns`,
-`parent`), its `pii` flags and its `tests` (kind, test, column). Nothing in it is
-a value: no population rule, no filter value, no test argument.
+`parent`), its `pii` flags and its `tests` (kind, test, column, severity, thresholds).
+Each generic or singular test reports the severity dbt resolved from YAML,
+SQL or project defaults, `warn` or `error` (the default). Its `thresholds`
+lists `warn_if` then `error_if` when they differ from dbt's default of `!= 0`.
+A `warn` test ignores `error_if`. An empty list means applicable defaults.
+Older v2 items can omit the field, leaving the thresholds unknown.
+Unit and freshness checks use `thresholds: null`. Unit tests also carry
+`severity: null`. Source freshness reports `error` if an error threshold exists and
+`warn` for a warning threshold alone. Severity describes configuration.
+Consult run evidence to determine what actually failed. Population rules,
+filter values, test arguments and threshold expressions stay out.
+
+On a source, seed, snapshot or model, `columns` holds the total declared
+`count` and the names in `items`, once each in manifest order. No declarations
+gives `{"count": 0, "items": []}`. A relation can have additional physical
+columns. Semantic models and metrics carry `columns: null`. A warning counts
+unreadable entries separately from `elided_column_count`, which totals names
+past the cap across returned nodes. Descriptions and data types stay out.
+
+Every node also carries `metric`: `null` unless the node is a metric, and on a
+metric `{type, inputs}`. `type` is dbt's code (`simple`, `ratio`, `derived`,
+`cumulative`, `conversion`); `inputs` lists what the metric reads, one
+`{role, kind, name, node}` per authored input, in order:
+
+| Metric | `role` | `kind` | `node` |
+|---|---|---|---|
+| simple, cumulative | `measure` | `measure` | the semantic model holding the measure |
+| simple with no measure (dbt 1.12 YAML) | `aggregation` | `semantic_model` | that semantic model |
+| cumulative over a metric | `input` | `metric` | the metric |
+| ratio | `numerator`, `denominator` | `metric` | each metric |
+| derived | `input` (repeats kept) | `metric` | each metric |
+| conversion | `base`, `conversion` | `measure` or `metric` | the semantic model or the metric |
+
+`node` is resolved among the metric's own parents only, so it is always the
+source of a `metric_input` edge in the manifest's graph. The payload draws that
+edge only when the selection and the edge cap keep both ends; without
+`--upstream`, a selected metric names parents the payload leaves out. An input that does not resolve keeps its entry
+with `node: null` and a `reason_code`: `not_in_manifest`, `not_a_parent`,
+`ambiguous` or `unreadable`. The metric's expression, filters, aliases, label
+and description never appear.
 
 `--select` reads dbt selection syntax in-process: names with `*` globs (a source
 as `source_name.table`), `source:`, `metric:`, `semantic_model:`, `tag:`,
@@ -300,6 +338,17 @@ method (`state:`, `config:`, `result:`, ...) is refused by name: only dbt
 evaluates it. `--upstream` and `--downstream` add ancestors or descendants of the
 selection, all of them or within N hops. `--select metric:revenue --upstream` is
 the metric's lineage alone.
+
+`--compare <selector> <selector>` answers where two nodes' lineage is the same
+and where it parts, for example two metrics that should agree and do not. It
+returns what either one reads, itself included, and marks each node `compare`:
+`both`, `first` or `second`. `data.comparison` holds the two selectors, `walks`
+and `both_count`, `first_count` and `second_count`, counted before any cap, so
+two nodes with nothing in common read `both_count: 0`. `--feeds` compares what
+each feeds instead. Where a selector matches several nodes, its side is the
+lineage of all of them; one that matches none is refused by name. It takes no
+`--select`, `--upstream` or `--downstream`. Without `--feeds`, sharing every node
+says the two read the same relations, never that they compute the same number.
 
 `--for-plan <id>` marks each node `edited`, `reached` or `outside`. Each edited
 and reached node lists one `evidence` entry per check that applies to it:
@@ -320,17 +369,33 @@ under `data.plan.unplaced`. An edited test or analysis is no graph node: it is
 listed under `data.plan.not_drawn`. Only files of the project that owns the plan
 are matched, so a package file at the same path is not edited. A plan made for
 another dbt project than the configured one is refused. `--for-plan-file` takes
-an exported plan document, which carries edits and no evidence: each check that
-applies reads `evidence_not_in_document`, while a semantic model, a metric or an
-ephemeral model keeps its own reason (`not_built_by_dbt`, `ephemeral`).
+an exported plan document. Its comparisons read `evidence_not_in_document`.
+A document build records the digest and invocation after checking the edits
+on disk. A successful node must finish after that check. A bound skip or
+failure can report `skipped` or `build_failed` even without execution timing.
+A latest attempt without matching evidence reads `build_not_bound`.
+The document carries no apply timestamp, so `data.plan.applied` stays false.
+Semantic models, metrics and ephemeral models keep their own reasons.
 
 Use `lineage` for "what is above or below this node, and what did the change
 reach". Use `explore diagram` for how tables join, and `transform references` for
-where a name is used in the code. Caps: 200 nodes, 400 edges, 12 tests and 12 PII
-flags per node, each cut counted in `elided_*` and `notes`; `--full` lifts them.
+where a name is used in the code.
+
+On a semantic model, read `entities` and `dimensions` as arrays of `{name, type}`
+and `measures` as an array of `{name, agg}`. Each lists declarations in manifest
+order with dbt's codes. An empty array means no readable declarations in that
+category. A warning counts malformed entries or collections. A metric can
+aggregate directly over a semantic model with no measures. On other node kinds
+all three fields are `null`.
+
+The caps are 200 nodes, 400 edges, 12 declared column names, 12 tests and
+12 PII flags per node, and 12
+entries per list per semantic model. Each cut is counted in `elided_*` and
+`notes`. Use `--full` to lift all caps.
 The payload validates against the JSON schema
-`exmergo_dex_core/schemas/explore-lineage.v1.json` (`schema`,
-`schema_version`). `data.schedule` stays `read: false` until orchestration
+`exmergo_dex_core/schemas/explore-lineage.v2.json` (`schema`,
+`schema_version: 2`). Version 2 only grows by addition, so ignore a key you do
+not know and treat a code you do not know as unknown. `data.schedule` stays `read: false` until orchestration
 derives a schedule.
 
 ## `explore query`

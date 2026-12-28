@@ -28,6 +28,7 @@
 - [ ] Regression scenarios trigger regression-finder dispatch.
 - [ ] Environment/config bugs trigger environment-checker dispatch.
 - [ ] Every fix proposal passes through fix-reviewer before user sees it.
+- [ ] A proposal flagged OVERENGINEERING or WORKAROUND is revised or dropped when the cited code shows what the flag claims; when it does not, the proposal stays and its trade-offs carry the objection with the contradicting line.
 - [ ] No fix applied without user confirmation via AskUserQuestion.
 - [ ] After a fix, the skill prints an evidence line with an exit code, or a none reason -- never a bare "run the tests".
 - [ ] A `test:` line and a `source:` line print before the reproducing test is written, and the `red:` and pass lines start with that same command. On a Python project with no `python` binary, the `test:` line names `none (python not on PATH)`, never a bare `python` or a substituted `python3`.

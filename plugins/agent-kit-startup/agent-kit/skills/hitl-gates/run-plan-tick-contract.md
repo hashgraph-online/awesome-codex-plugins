@@ -55,7 +55,7 @@ While `/run-plan` is active, it **overrides** the "1 phase = 1 chat / ask for a 
 - **Audits pre-flight:** read `externalPlanReview.preflight` (`off` | `warn` | `block`; missing = `off`). When not `off`, check owed / untriaged audits for the active plan slug (Field Report owed, untriaged monitors, cadence WARNING). `warn`: surface once then continue. `block`: arm the launcher (prefer `--autonomous` when `mode: autonomous`, else `--paste-only`) or stop until deferred; never steal `/git-prod`. Stronger than advisory monitor skim (ADR `2026-07-27_audits-autonomous-plan-review-contract.md`). **Unsatisfiable-config check (same preflight):** `enabled: true` with `backend` pinned `"claude"` while this lane's implementer is Claude (the Claude Code chat lane, or a headless `agent-kit run-plan --backend claude` runner; `"auto"` resolving to Claude counts the same) can only end owed  -  `CLAUDE.md` lists Claude external plan-review audits as a non-goal here, and the launcher's implementer≠reviewer split makes a pinned Claude reviewer against a Claude implementer an honest same-model skip (ADR `decisions/2026-08-13_audits-atomic-wait-reviewer-fallback.md` point 4). `"auto"`, `"cursor"`, and `"cloud"` stay satisfiable. `warn`: surface once per run, naming the exact combination and the three outs (`backend: "auto"`, `"cursor"`, or `"cloud"`), then continue. `block`: do not start the run into a config that can only end owed  -  stop and surface the fix, or continue only on explicit operator deferral; never steal `/git-prod`. `off`: silent, unchanged. A growing owed pile is not an acceptable substitute for surfacing this (`.cursor/memory/errors/2026-08-14_audit-owed-ledger-no-close-path.md`). `roles.reviewer` (off/tick/plan; a different reviewer model lifts this check) is read first: [procedure](https://github.com/mission-kit/agent-kit/blob/main/skills/plan-external-review/procedure.md).
 - **Audit session-pile preflight (before arm):** count detached workspace-owned `agent-kit-audit-*` sessions via `.cursor/scripts/plan-external-review.sh --reap-audit-sessions --dry-run` (or the arm `--dry-run` line `audit-sessions: N detached owned`). At warn: print the dispose command (or offer `--reap-audit-sessions`) and continue. At cap: do not spawn; surface the cap in the orchestrator preflight/Ask, not only launcher stderr. Attached sessions are operator work and are never counted.
 - **Product-context extract:** if the plan points at a `docs/product-context/` extract (see `.cursor/context/templates/plan.md` "Product-context reasoning stage"), read it before implementing. The extract is the durable SoT for product context; do not re-derive from chat or session origin.
-- **Unprocessed dogfood preflight (off the default path):** skim `##` or `### Unprocessed Files` in factory `dogfood/README.md` or consumer `.cursor/dogfood/README.md`. Empty or missing: silent OK. Non-empty: mention count and top titles once with standard triage labels. The inbox Ask (`Analyze inbox now` / `Enqueue Fix now` / `Not now`) is **opt-in or post-default**, never a pre-Ask blocker before the first to-do. Numbered-list fallback is path 1. Never auto-analyze, never invent Field Reports, never block the tick solely because the inbox is non-empty. When this tick runs inside a `/run-plan-all` per-plan Task and the orchestrator already skimmed Unprocessed at queue-confirm, skip re-reciting **and** skip this Ask. sessionStart tip remains complementary (ADRs `2026-08-11_dogfood-unprocessed-broad-intake-bucket.md`, `2026-08-14_main-command-dogfood-audit-routing.md`).
+- **Unprocessed dogfood preflight (off the default path):** skim `##` or `### Unprocessed Files` in factory `dogfood/README.md` or consumer `.cursor/dogfood/README.md`. Empty or missing: silent OK. Non-empty: mention count and top titles once with standard triage labels. The inbox Ask (`Analyze inbox now` / `Enqueue Fix now` / `Not now`) is **opt-in or post-default**, never a pre-Ask blocker before the first to-do. Numbered-list fallback is path 1. Never auto-analyze, never invent Field Reports, never block the tick solely because the inbox is non-empty. When this tick runs inside a `/run-plan-all` worker and the orchestrator already skimmed Unprocessed at queue-confirm, skip re-reciting **and** skip this Ask. sessionStart tip remains complementary (ADRs `2026-08-11_dogfood-unprocessed-broad-intake-bucket.md`, `2026-08-14_main-command-dogfood-audit-routing.md`).
 
 ### 2. Choose the next to-do
 
@@ -131,7 +131,7 @@ Per strategy (below). Never stack the next to-do in the same tick. Keep hygiene:
 | `review-*` | Review deliverables: gaps, security, contracts vs docs. With a **findings contract**, worker writes findings into the plan (see "Findings contracts"); HANDOFF / memory for tradeoffs or fallback gaps only. **Never** auto-fix product code in the review tick. |
 | `improvement-*` | Only after the **remediation gate** (below) authorizes a fix path. Apply objective improvements only. No cosmetic refactors. |
 
-If the review finds nothing: mark `improvement-*` as `completed` with a note in the HANDOFF and move on.
+If the review finds nothing: close `improvement-*` with a HANDOFF note (`/run-plan-all`: its own worker does).
 
 #### Remediation gate (`externalPlanReview.autoRemediate`)
 
@@ -150,7 +150,7 @@ After a findings-contract (or `review-*`) tick returns findings, read `.cursor/c
 2. Update `.cursor/HANDOFF.md` (include `Mode: run-plan (<strategy>)`). HITL claims (parked, approved, deferred, confirmed, stopped-by-operator) must record Ask id, operator reply, or `agent-inferred`.
 3. **Cadence ledger:** run `.cursor/scripts/field-report-cadence-bump.sh tick` (increments the gitignored Field Report activity counter; may open a cadence warning when threshold + unreviewed work). Never commit the ledger. ADR: `2026-07-27_field-report-activity-review-cadence.md`.
 3a. **Context-usage cap (Cursor only):** if this tick's session observed a `preCompact` hook firing (a `Context compacting (...)` message), the emitted `user_message` already tells you whether it crossed the `<=50%` per-agent target (ADR `decisions/2026-08-24_agent-context-usage-cap-window-pressure.md`): a message containing "forced checkpoint" means treat the HANDOFF update in step 2 as **mandatory before continuing to the next tick**, not optional bookkeeping. No live per-tick poll exists  -  this is reactive to an observed firing, not a proactive scan. Claude Code sessions have no `preCompact` signal at all (Cursor-only hook; see the ADR's coverage-gap note)  -  nothing to check there.
-4. If `git status` has commitable changes: run the `/git-staging` routine **without asking for confirmation** (authorized by this command), following `autogit/gitupdate.md` inventory → theme-bucket → ship. **Stage by name, only what this tick wrote** (and its worker): `git add -- <paths>`, never `git add -A`, `git add .` or `git commit -a`. Leave dirt it did not write unstaged (another live writer's) and name it in HANDOFF. Do **not** skip because the diff is "just" HANDOFF or memory: versioned HANDOFF, `plan-monitor-*.md`, and `_index.md` Audits rows are a `docs(memory):` / `chore(kit):` bucket (own commit when the product theme differs). **Monitor hygiene:** warn on unrelated dirty `plan-monitor-*.md`; no `.cursor/memory/` WIP in a product commit. 1 MR/PR -> staging branch -> merge.
+4. If `git status` has commitable changes: run the `/git-staging` routine **without asking for confirmation** (authorized by this command), following `autogit/gitupdate.md` inventory → theme-bucket → ship. **Stage by name, only what this tick wrote** (and its worker): `git add -- <paths>`, never `git add -A`, `git add .` or `git commit -a`. Leave dirt it did not write unstaged (another live writer's) and name it in HANDOFF. Do **not** skip because the diff is "just" HANDOFF or memory: versioned HANDOFF, `plan-monitor-*.md`, and `_index.md` Audits rows are a `docs(memory):` / `chore(kit):` bucket (own commit when the product theme differs). **Monitor hygiene:** warn on unrelated dirty `plan-monitor-*.md`; no `.cursor/memory/` WIP in a product commit. 1 MR/PR to staging -> merge route.
 5. No commitable diff (working tree clean except gitignored paths and hard excludes): just HANDOFF + plan status
 
 ### 6. Reschedule or stop
@@ -171,7 +171,7 @@ When running many to-dos continuously (via `/run-plan` or `/run-plan-all`):
 - **Prefer a named model** (Claude Opus, Sonnet 4.6, or Composer 2.5 Fast) over **Auto** for continuous runs. Named models typically use a **separate quota bucket** from Auto (switching does not clear Auto quota) and expose Ask questions for HITL.
 - **Auto is high risk for continuous mode:** Auto can deplete its bucket under back-to-back Task dispatch, then silently fall back to models without HITL tools (e.g. Grok 4.5). That compounds recovery (no clickable Asks) and does not mean the to-do completed.
 - **If you must run continuous mode on Auto:** set `interTickCooldownMs` to at least **15000** before starting (Mission Control Config or `config.json`). Prefer switching to a named model instead. When cooldown remains `0` on Auto, the first-tick surface (Reschedule section) reminds once without mutating config.
-- **Parallel heavy Tasks** are discouraged. The sequential orchestration in `/run-plan-all` (one Task per plan, one plan at a time) is already a mitigation. Tasks that fan out parallel subagents increase API consumption and hit-rate risk. Never co-pack Task with staging Await (Orchestrator turn hygiene).
+- **Parallel heavy Tasks** are discouraged. The sequential orchestration in `/run-plan-all` (one Task per to-do, one at a time) is already a mitigation. Tasks that fan out parallel subagents increase API consumption and hit-rate risk. Never co-pack Task with staging Await (Orchestrator turn hygiene).
 
 ## Orchestrated strategy (default)
 
@@ -290,13 +290,14 @@ You are an Agent Kit worker. Execute ONLY the to-do below and stop.
 
 Repo: <path>
 Plan: .cursor/plans/<file>
-HANDOFF (summary): <phase / next>
+HANDOFF: <phase / next>
 To-do id: <id>
 To-do: <content>
 worker_type / subagent_type: <name>
-skill fallback (if any): <path or "none">
-read_scope (if any): <globs, read only what is necessary outside this>
-max_ticks for this to-do (if any): <N>
+model: <id from roles.subworker> | inherit
+skill fallback: <path or "none">
+read_scope (if any): <globs; outside, read only what you need>
+max_ticks (if any): <N>
 worker_contract (if any): <string>
 
 Rules:

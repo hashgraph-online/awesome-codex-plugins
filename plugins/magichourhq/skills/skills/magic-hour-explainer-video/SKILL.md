@@ -4,14 +4,16 @@ description: Turn a source document or brief into a finished narrated explainer 
 license: MIT
 metadata:
   author: magichourhq
-  version: "1.0.0"
+  version: "1.1.0"
 ---
 
 # Magic Hour explainer video
 
 Deliver a watchable explanation with a beginning, a useful idea and an ending, plus its editable script. A folder of disconnected clips is not the finished video.
 
-Use the connected Magic Hour MCP at `https://mcp.magichour.ai/` or the project's existing API integration. Use the [connection guide](https://github.com/magichourhq/skills/blob/main/docs/quickstart.md#connect-once) if needed. Verify `get_account_info` and discover current image, audio and video tool schemas. Discover a local or connected compositor before promising an assembled video; Magic Hour generation tools do not imply a general-purpose assembly endpoint.
+Use the connected Magic Hour MCP at `https://mcp.magichour.ai/` or the project's existing API integration. Use the [connection guide](https://github.com/magichourhq/skills/blob/main/docs/quickstart.md#connect-once) if needed. Verify `get_account_info` and discover current image, audio and video tool schemas.
+
+The MCP can make the whole explainer. When `plan_film` is available, write the script, then call `plan_film` with one point per beat before creating anything. The plan is free. It returns the clips, narration, music and price, ending in an `assemble_film` call that joins them into one video. Follow the returned steps in order. Use the manual route below, with a local or connected compositor, when the film tools are missing or the brief needs exact diagrams, editable layers or more than the 10 clips a plan allows.
 
 ## Convert the brief into a clear story
 
@@ -23,7 +25,7 @@ Plan natural beats: one idea and one visual purpose per beat. Estimate length fr
 
 ## Make speech and visual identity first
 
-Prefer an authorized supplied recording when it meets the brief. For TTS, call `ai_voice_generator_create_audio` with a voice actually listed in the live schema; do not invent a neutral narrator ID. If the available presets cannot meet a professional voice requirement, use an authorized reference with `ai_voice_cloner_create_audio` or explain the exact missing capability. Do not silently substitute a named person for a requested original narrator. Label a synthetic demonstration voice accurately.
+Prefer an authorized supplied recording when it meets the brief. For TTS, call `ai_voice_generator_create_audio` with a voice from `voices_list`; do not invent a neutral narrator ID. If the available presets cannot meet a professional voice requirement, use an authorized reference with `ai_voice_cloner_create_audio` or explain the exact missing capability. Do not silently substitute a named person for a requested original narrator. Label a synthetic demonstration voice accurately.
 
 Record each created audio ID and use `wait_for_audio_project`. Retrieve and measure the actual file. Listen when the environment supports it, checking pronunciation, missing words, pauses, noise and the final sentence. If listening was unavailable, state that limitation; duration and successful API status do not establish speech quality. Fix a mispronounced segment before paying for its visuals.
 

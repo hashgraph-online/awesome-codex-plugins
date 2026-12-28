@@ -15,13 +15,21 @@ import re
 from collections import Counter
 
 from kicad_types import AnalysisContext
-from kicad_core.classify import is_active_low_enable
-from kicad_core.parts import LED_VF_BY_COLOR, LOAD_SWITCH_KEYWORDS, led_color, lookup_regulator_vref
-from kicad_core.values import format_frequency, parse_value
-from kicad_core.netnames import is_vss_name, parse_voltage_from_net_name
-from detector_helpers import (is_led_rail, led_forward_voltage, led_string, match_family,
-                              match_ic_keywords, get_unique_ics, get_pin_net)
+from schematic.erc_pins import pin_kind
+from kicad_core.classify import ACTIVE_LOW_ENABLE_NAMES, is_active_low_enable
+from kicad_core.parts import LED_VF_BY_COLOR, is_load_switch_part, led_color, lookup_regulator_vref
+from kicad_core.values import component_value, format_frequency
+from kicad_core.netnames import parse_voltage_from_net_name
+from detector_helpers import (is_addressable_led, is_fitted, is_led_rail, is_type_c_rd, led_forward_voltage,
+                              led_string, match_family, match_ic_keywords, get_unique_ics, get_pin_net, part_label,
+                              symbol_name, type_c_cc_controller, type_c_rp, type_c_rp_rows)
 from finding_schema import make_finding, make_provenance
+
+
+def _is_rail_switch(ctx: AnalysisContext, tc: dict) -> bool:
+    """True when the transistor's emitter or source sits on ground or a supply rail."""
+    ref_net = tc.get("emitter_net") or tc.get("source_net")
+    return bool(ref_net) and (ctx.is_ground(ref_net) or ctx.is_power_net(ref_net))
 
 
 def detect_buzzer_speakers(ctx: AnalysisContext, transistor_circuits: list[dict]) -> list[dict]:
@@ -41,13 +49,24 @@ def detect_buzzer_speakers(ctx: AnalysisContext, transistor_circuits: list[dict]
         ref = comp["reference"]
         # Find signal nets via direct pin lookup (buzzers/speakers are 2-pin)
         n1, n2 = ctx.get_two_pin_nets(ref)
-        signal_net = None
-        for net in (n1, n2):
-            if net and not ctx.is_ground(net) and not ctx.is_power_net(net):
-                signal_net = net
-                break
-        if not signal_net:
+        candidates = [net for net in (n1, n2)
+                      if net and not ctx.is_ground(net) and not ctx.is_power_net(net)]
+        if not candidates:
             continue
+        # With neither pin on a rail (the supply side sits behind a jumper, a resistor or a
+        # diode), the driven side is the one a transistor switches: the collector or drain
+        # net of a transistor whose emitter or source is on ground or a rail.
+        switched = next((net for net in candidates
+                         if any(_is_rail_switch(ctx, tc) for tc in tc_by_output_net.get(net, []))),
+                        None)
+        # Without a switch, the side an IC output or I/O pin drives directly.
+        ic_driven = None if switched else next(
+            (net for net in candidates
+             if any(ctx.comp_lookup.get(p["component"], {}).get("type") == "ic"
+                    and str(p.get("pin_type") or "").split("+")[0] in ("output", "bidirectional", "tri_state")
+                    for p in ctx.nets.get(net, {}).get("pins", []))),
+            None)
+        signal_net = switched or ic_driven or candidates[0]
         net_comps = ctx.nq.components_on_net(signal_net, exclude_refs={ref})
         driver_ic_ref = None
         series_resistor = None
@@ -60,12 +79,18 @@ def detect_buzzer_speakers(ctx: AnalysisContext, transistor_circuits: list[dict]
                 # Follow resistor to see if IC is on the other side
                 r_n1, r_n2 = ctx.get_two_pin_nets(nc["reference"])
                 r_other = r_n2 if r_n1 == signal_net else r_n1
-                if r_other:
+                # an IC on a rail behind the resistor only draws from it
+                if r_other and not ctx.is_ground(r_other) and not ctx.is_power_net(r_other):
                     for rc in ctx.nq.components_on_net(r_other, exclude_refs={nc["reference"]}):
                         if rc["type"] == "ic":
                             driver_ic_ref = rc["reference"]
             elif nc["type"] == "transistor":
                 has_transistor_driver = True
+        # Moved off the first pin, the series resistor read there stays.
+        if ic_driven and ic_driven != candidates[0] and not series_resistor:
+            series_resistor = next((nc for net in candidates if net != signal_net
+                                    for nc in ctx.nq.components_on_net(net, exclude_refs={ref})
+                                    if nc["type"] == "resistor"), None)
         # Check indexed transistor circuits for this net
         for tc in tc_by_output_net.get(signal_net, []):
             has_transistor_driver = True
@@ -83,7 +108,7 @@ def detect_buzzer_speakers(ctx: AnalysisContext, transistor_circuits: list[dict]
             "severity": "info",
             "confidence": "deterministic",
             "evidence_source": "topology",
-            "summary": f"{comp['type']} {ref} ({comp.get('value', '')}) on {signal_net}",
+            "summary": f"{comp['type']} {ref} ({part_label(comp)}) on {signal_net}",
             "description": f"Detected {comp['type']} {ref} driven via {signal_net}.",
             "components": [ref],
             "nets": [signal_net] if signal_net else [],
@@ -275,6 +300,15 @@ def _is_isolated_rail_name(net: str) -> bool:
     return _ISOLATED_RAIL.search(net.upper()) is not None
 
 
+# TRACO's TSR regulators are not isolated (TSR 1E Series datasheet Rev. October 8, 2026 p1: "Non-Isolated
+# DC/DC Converter (POL)"). Its TEN, TMR, TMA, TME, TEL, TES and THM converters are; each datasheet's p1
+# feature list gives the I/O isolation:
+# TEN 5WI Series Rev. September 16, 2025 (1500 VDC), TMR 2WISM Series Rev. November 24, 2026 (1'500 VDC),
+# TMA Series and TME Series Rev. April 15, 2026 (1000 VDC), TEL 5 Series Rev. April 15, 2026 (1'500 VDC),
+# TES 1 Series Rev. May 27, 2026 (1500 VDC), THM 3WI Series Rev. April 15, 2026 (5000 VAC).
+_TRACO_NON_ISOLATED = re.compile(r"(?<![a-z])tsr")
+
+
 def detect_isolation_barriers(ctx: AnalysisContext) -> list[dict]:
     """Detect galvanic isolation domains."""
     isolation_barriers: list[dict] = []
@@ -295,17 +329,28 @@ def detect_isolation_barriers(ctx: AnalysisContext) -> list[dict]:
             ground_domains.setdefault(domain, []).append(gn)
 
         if len(ground_domains) >= 2:
+            # Part-number stems are read from the value and symbol name; category words and
+            # maker names (Converter_DCDC_Isolated, recom) from the whole lib_id.
             iso_keywords = (
                 "adum", "iso7", "iso15", "adm268", "adm248",
-                "optocoupl", "opto_isolat", "pc817", "tlp",
-                "isolated", "isol_dc", "traco", "recom", "murata",
-                "dcdc_iso", "r1sx", "am1s", "tmu", "iec",
+                "pc817", "tlp", "r1sx", "am1s",
             )
+            iso_words = ("optocoupl", "opto_isolat", "isolated", "isol_dc", "dcdc_iso",
+                         "traco", "recom", "murata")
 
             isolation_components = []
             for c in ctx.components:
-                val = (c.get("value", "") + " " + c.get("lib_id", "")).lower()
-                if any(k in val for k in iso_keywords) or c["type"] == "optocoupler":
+                if c["type"] == "power_symbol":
+                    continue
+                lib_id = c.get("lib_id", "")
+                part = (c.get("value", "") + " " + symbol_name(lib_id)).lower()
+                # A rescue library's nickname names the project, not a part category.
+                lib_text = symbol_name(lib_id) if lib_id.split(":", 1)[0].lower().endswith(("-rescue", "_rescue")) else lib_id
+                val = (c.get("value", "") + " " + lib_text).lower()
+                if (any(k in part for k in iso_keywords)
+                        or any(k in val for k in iso_words
+                               if k != "traco" or (c["type"] != "inductor" and not _TRACO_NON_ISOLATED.search(part)))
+                        or c["type"] == "optocoupler"):
                     isolation_components.append({
                         "reference": c["reference"],
                         "value": c["value"],
@@ -415,14 +460,92 @@ def detect_isolation_barriers(ctx: AnalysisContext) -> list[dict]:
 # Jacks with the 1:1 Ethernet transformers built in (HanRun HR911/HY911, Bel MagJack/SI-60/
 # SI-46/08B0, Pulse J0011D/J1011F/JXD, Amphenol ARJP/ARJM/RJMG, Abracon ARJC, Wurth RJLBC and
 # 7499010/7499111 LAN transformer jacks, Link-PP LPJ/LPJG, TM211, UDE J1B1, ... per the vendor
-# datasheets).
+# datasheets; HanRun HY931147C: "Single Port RJ45 Connector with LEDs and Integrated Magnetics",
+# REV.A/1 p. 1). Matched in the value, lib_id, footprint or MPN.
 _INTEGRATED_MAG_KEYWORDS = (
-    "magjack", "mag_jack", "hr911", "hr961", "hy911", "hfj11", "lpj0", "lpj1", "lpj4", "lpjg",
-    "arjp", "arjm", "arjc", "rjmg", "rjlbc", "7499010", "7499111", "tm211", "j1b1",
+    "magjack", "mag_jack", "hr911", "hr961", "hy911", "hy931147", "hfj11", "lpj0", "lpj1", "lpj4",
+    "lpjg", "arjp", "arjm", "arjc", "rjmg", "rjlbc", "7499010", "7499111", "tm211", "j1b1",
     "j0011d", "j1011f", "jxd0", "jxd1", "08b0", "rb1-1", "si-60", "si-46",
     "with_magnetics", "withmagnetics", "integrated_magnetics", "rj45_magnetic",
     "rj45+mag", "rj45-mag", "rj45-transfo",
 )
+# What a symbol description calls such a jack ("1 Port RJ45 Magjack Connector" in KiCad's
+# RJ45_JK0654219, "LAN Transformer Jack" for HanRun HR915340A), unless it says the opposite
+# ("... with LEDs, No Magnetics" for Amphenol RC01812).
+_MAG_JACK_WORDS = re.compile(r"magjack|lan transformer jack|(?:integrated|with|built-in) magnetics"
+                             r"|rj45[- ]?trafo|rj45[- ]?transfo")
+_NO_MAG_WORDS = re.compile(r"(?:no|without|w/o) (?:integrated )?magnetics|non-magnetic")
+# A jack with built-in magnetics brings the transformer centre taps out beside the line pairs
+# (HanRun HR913129A, REV 00 p. 1: 1CT:1CT taps between TD+/TD- and RD+/RD-), drawn as TCT, RCT,
+# CT1, MXCT2, TRCT0 beside TD+, RD-, MX1+, TRD0_P. A CT pin alone also names a timing capacitor
+# (TL7705A) or a current transformer, so the pairs are required.
+_CENTRE_TAP_PIN = re.compile(r"^(?:T|R|TX|RX|MX|TR|TD|RD|P\d)?_?CT_?\d?$")
+_ETH_PAIR_PIN = re.compile(r"^(?:TD|RD|TX|RX|TRD|MX|MDI?|P?D)\d?_?(?:\+|-|P|N)$")
+# Generic PHY words, matched as words of their own: not inside ESP32-WROOM-32_Phys,
+# "Electrophyiological" or StackedEthernet.
+_ETH_PHY_WORDS = re.compile(r"(?<![a-z])(?:phy|ethernet|10base|100base|1000base)(?![a-z])")
+
+
+def _wired_to(ctx: AnalysisContext, ref: str, targets: set[str], hops: int = 3) -> bool | None:
+    """Whether a signal net of *ref* reaches a part in *targets*, directly or through up to
+    *hops* resistors, capacitors, inductors, ferrite beads, filters or transformers (a
+    common-mode choke is typed either way), but not ICs. None when *ref* has no pin on
+    any net (a symbol without pin data), so nothing can be said."""
+    nets = {n for n, _ in ctx.ref_pins.get(ref, {}).values() if n}
+    if not nets:
+        return None
+    frontier = {n for n in nets if not ctx.is_ground(n) and not ctx.is_power_net(n)}
+    seen_nets, seen_refs = set(frontier), {ref}
+    for _ in range(hops + 1):
+        nxt: set[str] = set()
+        for net in sorted(frontier):
+            for pin in ctx.nets.get(net, {}).get("pins", []):
+                other = pin["component"]
+                if other in targets:
+                    return True
+                if other in seen_refs:
+                    continue
+                seen_refs.add(other)
+                if (ctx.comp_lookup.get(other) or {}).get("type") not in (
+                        "resistor", "capacitor", "inductor", "ferrite_bead", "filter", "transformer"):
+                    continue
+                for far, _ in ctx.ref_pins.get(other, {}).values():
+                    if (far and far not in seen_nets and not ctx.is_ground(far)
+                            and not ctx.is_power_net(far)):
+                        seen_nets.add(far)
+                        nxt.add(far)
+        frontier = nxt
+    return False
+
+
+def _has_integrated_magnetics(ctx: AnalysisContext, comp: dict) -> bool:
+    """An Ethernet jack with the transformers built in: a listed part number in its value,
+    lib_id, footprint or MPN, a description that says so, or a centre-tap pin beside two or
+    more line-pair pins (on any unit of the part)."""
+    name = " ".join((comp.get("value") or "", comp.get("lib_id") or "",
+                     comp.get("footprint") or "", comp.get("mpn") or "")).lower()
+    words = " ".join((comp.get("description") or "", comp.get("keywords") or "")).lower()
+    if _NO_MAG_WORDS.search(words):
+        return False
+    if any(k in name for k in _INTEGRATED_MAG_KEYWORDS) or _MAG_JACK_WORDS.search(words):
+        return True
+    ref = comp["reference"]
+    names = {(p.get("name") or "").upper() for c in ctx.components
+             if c.get("reference") == ref for p in c.get("pins") or []}
+    return (any(_CENTRE_TAP_PIN.match(n) for n in names)
+            and sum(1 for n in names if _ETH_PAIR_PIN.match(n)) >= 2)
+
+
+def _is_phy_by_word(comp: dict) -> bool:
+    """A PHY word in the value, the symbol name or the library nickname (Interface_Ethernet,
+    ETH-PHY). A library named just "ethernet" (or its rescue library) is a project's own and
+    holds every part of that board."""
+    lib_id = comp.get("lib_id") or ""
+    part = ((comp.get("value") or "") + " " + symbol_name(lib_id)).lower()
+    nickname = lib_id.split(":", 1)[0].lower() if ":" in lib_id else ""
+    return bool(_ETH_PHY_WORDS.search(part)
+                or (nickname not in ("ethernet", "ethernet-rescue")
+                    and _ETH_PHY_WORDS.search(nickname)))
 
 
 def detect_ethernet_interfaces(ctx: AnalysisContext) -> list[dict]:
@@ -432,8 +555,7 @@ def detect_ethernet_interfaces(ctx: AnalysisContext) -> list[dict]:
     eth_phy_keywords = (
         "lan87", "lan91", "lan83", "dp838", "ksz8", "ksz9",
         "rtl81", "rtl83", "rtl88", "w5500", "w5100", "w5200",
-        "enc28j60", "enc424", "dm9000", "ip101", "phy",
-        "ethernet", "10base", "100base", "1000base",
+        "enc28j60", "enc424", "dm9000", "ip101",
     )
     magnetics_keywords = (
         "magnetics", "pulse", "transformer", "lan_tr", "rj45_mag",
@@ -449,7 +571,8 @@ def detect_ethernet_interfaces(ctx: AnalysisContext) -> list[dict]:
         if c["reference"] in seen_eth_refs:
             continue
         val_lib = (c.get("value", "") + " " + c.get("lib_id", "")).lower()
-        if c["type"] == "ic" and any(k in val_lib for k in eth_phy_keywords):
+        if c["type"] == "ic" and (any(k in val_lib for k in eth_phy_keywords)
+                                  or _is_phy_by_word(c)):
             eth_phys.append(c)
             seen_eth_refs.add(c["reference"])
         elif c["type"] == "transformer" and any(k in val_lib for k in magnetics_keywords):
@@ -458,7 +581,7 @@ def detect_ethernet_interfaces(ctx: AnalysisContext) -> list[dict]:
         elif c["type"] == "connector":
             # Also detect by LAN reference prefix or integrated magnetics RJ45 part numbers
             if (any(k in val_lib for k in ("rj45", "8p8c", "ethernet"))
-                    or any(k in val_lib for k in _INTEGRATED_MAG_KEYWORDS)
+                    or _has_integrated_magnetics(ctx, c)
                     or c["reference"].upper().startswith("LAN")):
                 eth_connectors.append(c)
                 seen_eth_refs.add(c["reference"])
@@ -548,9 +671,13 @@ def detect_ethernet_interfaces(ctx: AnalysisContext) -> list[dict]:
                             pass  # already captured
                 frontier = next_frontier
 
-            # Fall back to global lists if BFS found nothing
+            # Fall back to the sheet's lists if the walk found nothing (it does not cross an
+            # ESD array or read every PHY pin name). A transformer then counts unless its own
+            # nets show it wired to neither this PHY nor an Ethernet jack.
             if not found_magnetics:
-                found_magnetics = eth_magnetics
+                wired_to = {phy["reference"]} | eth_conn_refs
+                found_magnetics = [m for m in eth_magnetics
+                                   if _wired_to(ctx, m["reference"], wired_to) is not False]
             if not found_connectors:
                 found_connectors = eth_connectors
 
@@ -614,14 +741,15 @@ def detect_ethernet_interfaces(ctx: AnalysisContext) -> list[dict]:
 
             # Impedance advisory: magnetics provide both isolation and 100Ω
             # differential impedance matching for Ethernet
-            integrated = [c for c in found_connectors
-                          if any(k in (c.get("value", "") + " " + c.get("lib_id", "")).lower()
-                                 for k in _INTEGRATED_MAG_KEYWORDS)]
+            integrated = [c for c in found_connectors if _has_integrated_magnetics(ctx, c)]
             if not found_magnetics and integrated:
                 impedance_advisory = {
                     "status": "pass",
                     "detail": f"Magnetics integrated in connector {integrated[0]['reference']}",
                 }
+            elif not found_magnetics and not found_connectors:
+                # The line side leaves the sheet: nothing here to judge.
+                impedance_advisory = None
             elif not found_magnetics:
                 impedance_advisory = {
                     "status": "warning",
@@ -649,14 +777,14 @@ def detect_ethernet_interfaces(ctx: AnalysisContext) -> list[dict]:
                     for c in found_connectors
                 ],
                 "bob_smith_termination": bob_smith,
-                "impedance_advisory": impedance_advisory,
+                **({"impedance_advisory": impedance_advisory} if impedance_advisory else {}),
                 "detector": "detect_ethernet_interfaces",
                 "rule_id": "ET-DET",
                 "category": "networking",
                 "severity": "info",
                 "confidence": "deterministic",
                 "evidence_source": "topology",
-                "summary": f"Ethernet PHY {phy['reference']} ({phy['value']})",
+                "summary": f"Ethernet PHY {phy['reference']} ({part_label(phy)})",
                 "description": f"Detected Ethernet interface with PHY {phy['reference']}.",
                 "components": eth_comps,
                 "nets": [],
@@ -697,7 +825,7 @@ def detect_hdmi_dvi_interfaces(ctx: AnalysisContext) -> list[dict]:
                 "severity": "info",
                 "confidence": "deterministic",
                 "evidence_source": "topology",
-                "summary": f"HDMI/DVI bridge IC {comp['reference']} ({comp.get('value', '')})",
+                "summary": f"HDMI/DVI bridge IC {comp['reference']} ({part_label(comp)})",
                 "description": f"Detected HDMI/DVI bridge IC {comp['reference']}.",
                 "components": [comp["reference"]],
                 "nets": [],
@@ -758,7 +886,7 @@ def detect_hdmi_dvi_interfaces(ctx: AnalysisContext) -> list[dict]:
                     "severity": "info",
                     "confidence": "deterministic",
                     "evidence_source": "topology",
-                    "summary": f"PIO-DVI connector {conn['reference']} ({conn.get('value', '')})",
+                    "summary": f"PIO-DVI connector {conn['reference']} ({part_label(conn)})",
                     "description": f"Detected PIO-DVI pattern on connector {conn['reference']}.",
                     "components": [conn["reference"]],
                     "nets": [],
@@ -778,7 +906,7 @@ def detect_hdmi_dvi_interfaces(ctx: AnalysisContext) -> list[dict]:
                 "severity": "info",
                 "confidence": "deterministic",
                 "evidence_source": "topology",
-                "summary": f"HDMI/DVI connector {conn['reference']} ({conn.get('value', '')})",
+                "summary": f"HDMI/DVI connector {conn['reference']} ({part_label(conn)})",
                 "description": f"Detected HDMI/DVI connector {conn['reference']}.",
                 "components": [conn["reference"]],
                 "nets": [],
@@ -899,7 +1027,7 @@ def detect_lvds_interfaces(ctx: AnalysisContext) -> list[dict]:
             "severity": "info",
             "confidence": "deterministic",
             "evidence_source": "topology",
-            "summary": f"LVDS {role} {comp['reference']} ({comp.get('value', '')})",
+            "summary": f"LVDS {role} {comp['reference']} ({part_label(comp)})",
             "description": f"Detected LVDS {role} IC {comp['reference']}.",
             "components": [comp["reference"]],
             "nets": [],
@@ -975,7 +1103,7 @@ def detect_memory_interfaces(ctx: AnalysisContext) -> list[dict]:
                 "severity": "info",
                 "confidence": "deterministic",
                 "evidence_source": "topology",
-                "summary": f"Memory {mem['reference']} ({mem['value']}) connected to {len(connected_processors)} processor(s)",
+                "summary": f"Memory {mem['reference']} ({part_label(mem)}) connected to {len(connected_processors)} processor(s)",
                 "description": f"Detected memory IC {mem['reference']} paired with processor(s).",
                 "components": [mem["reference"]] + proc_refs,
                 "nets": [],
@@ -1330,6 +1458,14 @@ def _check_rf_reference_values(target_comp: dict,
     }
 
 
+# "sma" as a word of the library id (SMA_EDGE, Conn_SMA, SMA-J-P-H): an SMA connector.
+# A letter on either side makes another word (C_Small, SMAJ TVS diodes).
+_SMA_WORD = re.compile(r"(?<![a-z])sma(?![a-z])")
+# KiCad's coaxial footprint library: an SMA, U.FL or MMCX footprint is an RF port
+# (a BNC is not taken: scope and audio inputs use it).
+_RF_COAX_FOOTPRINT = re.compile(r"connector_coaxial:(?:sma|u\.fl|mmcx)(?![a-z])")
+
+
 def detect_rf_matching(ctx: AnalysisContext) -> list[dict]:
     """Detect RF antenna matching networks (pi-match, L-match, T-match)."""
     rf_matching: list[dict] = []
@@ -1337,7 +1473,7 @@ def detect_rf_matching(ctx: AnalysisContext) -> list[dict]:
     # Find antenna connectors
     _ant_prefixes = ("AE", "ANT")
     _ant_keywords = ("antenna", "u.fl", "ufl", "ipex", "mhf", "rf_conn")
-    _ant_lib_keywords = ("antenna", "u.fl", "ufl", "sma", "ipex", "mhf", "rf_conn")
+    _ant_lib_keywords = ("antenna", "u.fl", "ufl", "ipex", "mhf", "rf_conn")
     antennas = []
     for comp in ctx.components:
         ref_prefix = "".join(c for c in comp["reference"] if c.isalpha())
@@ -1345,7 +1481,9 @@ def detect_rf_matching(ctx: AnalysisContext) -> list[dict]:
         lib_lower = comp.get("lib_id", "").lower()
         if (ref_prefix in _ant_prefixes
                 or any(kw in val_lower for kw in _ant_keywords)
-                or any(kw in lib_lower for kw in _ant_lib_keywords)):
+                or any(kw in lib_lower for kw in _ant_lib_keywords)
+                or _SMA_WORD.search(lib_lower)
+                or _RF_COAX_FOOTPRINT.match(comp.get("footprint", "").lower())):
             antennas.append(comp)
 
     for ant in antennas:
@@ -1385,6 +1523,10 @@ def detect_rf_matching(ctx: AnalysisContext) -> list[dict]:
                         continue
                     comp = ctx.comp_lookup.get(cref)
                     if not comp:
+                        continue
+                    if comp["type"] in ("capacitor", "inductor", "ferrite_bead") and not is_fitted(comp):
+                        # an unfitted position is not part of the network, and nothing passes through it
+                        visited_refs.add(cref)
                         continue
                     if comp["type"] in ("capacitor", "inductor", "ferrite_bead"):
                         # Skip ferrite beads (EMI filtering, not RF matching)
@@ -1451,7 +1593,7 @@ def detect_rf_matching(ctx: AnalysisContext) -> list[dict]:
         # Very large values (power chokes, bulk caps) are still excluded.
         has_large_values = False
         for mc in matching_components:
-            mc_val = parse_value(mc.get("value", ""))
+            mc_val = component_value(mc)
             if mc_val is not None:
                 if mc["type"] == "inductor" and mc_val > 10e-6:  # > 10uH
                     has_large_values = True
@@ -1587,17 +1729,24 @@ def detect_bms_systems(ctx: AnalysisContext) -> list[dict]:
         # Only count VC pins that connect to non-power, non-I2C nets.
         cell_numbers = set()
         valid_cell_pins = []
+        rail_taps: set[str] = set()
         for cp in cell_pins:
             net = cp["net"]
             net_upper = net.upper()
-            # Skip pins connected to well-known non-cell nets
-            if ctx.is_power_net(net) or ctx.is_ground(net):
+            # Skip pins connected to well-known non-cell nets. A tap on a supply-named net
+            # (VBAT_CELL4, +Cell12) is a cell tap unless another cell pin shares the net.
+            if ctx.is_ground(net):
+                continue
+            on_rail = ctx.is_power_net(net)
+            if on_rail and sum(1 for other in cell_pins if other["net"] == net) > 1:
                 continue
             if any(k in net_upper for k in ("SDA", "SCL", "I2C", "CHG_EN",
                                              "DSG_EN", "ALERT", "TS", "REGOUT",
                                              "REGSRC")):
                 continue
             valid_cell_pins.append(cp)
+            if on_rail:
+                rail_taps.add(net)
             m = re.match(r'^VC(\d+)', cp["pin_name"])
             if m:
                 cell_numbers.add(int(m.group(1)))
@@ -1611,7 +1760,8 @@ def detect_bms_systems(ctx: AnalysisContext) -> list[dict]:
         balance_resistors = []
         cell_net_names = {cp["net"] for cp in valid_cell_pins}
         for net_name in sorted(cell_net_names):
-            if net_name not in ctx.nets:
+            # A rail carries resistors of every circuit on it; only a tap node's are balance parts.
+            if net_name not in ctx.nets or net_name in rail_taps:
                 continue
             for p in ctx.nets[net_name]["pins"]:
                 comp = ctx.comp_lookup.get(p["component"])
@@ -1682,7 +1832,7 @@ def detect_bms_systems(ctx: AnalysisContext) -> list[dict]:
             "severity": "info",
             "confidence": "deterministic",
             "evidence_source": "topology",
-            "summary": f"BMS {ref} ({bms_ic['value']}) {cell_count}-cell",
+            "summary": f"BMS {ref} ({part_label(bms_ic)}) {cell_count}-cell",
             "description": f"Detected Battery Management System IC {ref} monitoring {cell_count} cells.",
             "components": bms_comps,
             "nets": sorted(cell_net_names),
@@ -1868,7 +2018,7 @@ def detect_battery_chargers(ctx: AnalysisContext) -> list[dict]:
                 "severity": "info",
                 "confidence": "deterministic",
                 "evidence_source": "topology",
-                "summary": f"Battery charger {ref} ({c.get('value', '')}) [{charger_type}]",
+                "summary": f"Battery charger {ref} ({part_label(c)}) [{charger_type}]",
                 "description": f"Detected {charger_type} battery charger IC {ref}.",
                 "components": [ref],
                 "nets": [n for n in (vin_net, bat_net) if n],
@@ -2206,7 +2356,7 @@ def detect_motor_drivers(ctx: AnalysisContext) -> list[dict]:
             "severity": "info",
             "confidence": "deterministic",
             "evidence_source": "topology",
-            "summary": f"Motor driver {ref} ({c.get('value', '')}) [{driver_type}]",
+            "summary": f"Motor driver {ref} ({part_label(c)}) [{driver_type}]",
             "description": f"Detected {driver_type} motor driver IC {ref}.",
             "components": md_comps,
             "nets": [power_supply] if power_supply else [],
@@ -2374,8 +2524,8 @@ def detect_addressable_leds(ctx: AnalysisContext) -> list[dict]:
                 "severity": "info",
                 "confidence": "deterministic",
                 "evidence_source": "topology",
-                "summary": f"Addressable LED {led_ref} ({comp.get('value', '')}) [{protocol}]",
-                "description": f"Detected single addressable LED {led_ref} ({comp.get('value', '')}).",
+                "summary": f"Addressable LED {led_ref} ({part_label(comp)}) [{protocol}]",
+                "description": f"Detected single addressable LED {led_ref} ({part_label(comp)}).",
                 "nets": [led_din_net.get(led_ref, "")] if led_din_net.get(led_ref) else [],
                 "pins": [],
                 "recommendation": "",
@@ -2458,9 +2608,10 @@ def _classify_connector_interface(comp: dict) -> tuple[str, str]:
 
 
 def _nc_pins_only(net_info: dict | None) -> bool:
-    """True when every pin on the net is typed no-connect (an unused connector pin)."""
+    """True when every pin on the net is typed no-connect (an unused connector pin); KiCad 5
+    spells the type 'unconnected'."""
     pins = (net_info or {}).get("pins") or []
-    return bool(pins) and all(p.get("pin_type") == "no_connect" for p in pins)
+    return bool(pins) and all(pin_kind(p.get("pin_type")) == "no_connect" for p in pins)
 
 
 def audit_esd_protection(ctx: AnalysisContext,
@@ -2771,15 +2922,9 @@ def detect_debug_interfaces(ctx: AnalysisContext) -> list[dict]:
 
 _IDEAL_DIODE_KEYWORDS = (
     "ltc4412", "ltc4413", "ltc4414",
-    "tps2113", "tps2115", "tps2121",
+    "tps2112", "tps2113", "tps2115", "tps2121",
     "lm66100", "lm66200",
     "sm74611",
-)
-
-_USB_PD_KEYWORDS = (
-    "fusb302", "stusb4500", "cypd3177", "husb238",
-    "tps65987", "tps65988", "max77958",
-    "ccg3", "ccg6",
 )
 
 # Pin name patterns for classification
@@ -2789,25 +2934,6 @@ _ENABLE_PINS = {"EN", "ENABLE", "ON", "ON_OFF", "CTRL", "CE", "SHDN", "SHUTDOWN"
 _VBUS_PINS = {"VBUS", "V_BUS"}
 _CC_PINS = {"CC1", "CC2", "CC"}
 _SBU_PINS = {"SBU1", "SBU2", "SBU"}
-
-# USB Type-C source Rp (nominal ohms) by pull-up rail: default USB / 1.5 A / 3 A.
-_CC_RP_5V = ((56000, "source_default", "default USB current"),
-             (22000, "source_1_5A", "1.5A advertisement"),
-             (10000, "source_3A", "3A advertisement"))
-_CC_RP_3V3 = ((36000, "source_default", "default USB current"),
-              (12000, "source_1_5A", "1.5A advertisement"),
-              (4700, "source_3A", "3A advertisement"))
-
-
-def _cc_rp_table(rail_v: float | None):
-    """The Rp table for a pull-up rail at *rail_v* (5 V or 3.3 V), else None."""
-    if rail_v is None:
-        return None
-    if 4.75 <= rail_v <= 5.5:
-        return _CC_RP_5V
-    if 3.0 <= rail_v <= 3.6:
-        return _CC_RP_3V3
-    return None
 
 
 def detect_power_path(ctx: AnalysisContext) -> list[dict]:
@@ -2828,15 +2954,16 @@ def detect_power_path(ctx: AnalysisContext) -> list[dict]:
 
         # Classify device type
         device_type = None
-        if any(kw in combined for kw in LOAD_SWITCH_KEYWORDS):
+        if is_load_switch_part(comp.get("value", ""), symbol_name(comp.get("lib_id", "")),
+                               comp.get("mpn") or ""):
             device_type = "load_switch"
         elif any(kw in combined for kw in _IDEAL_DIODE_KEYWORDS):
             # Distinguish ideal diode from power MUX by pin count/keywords
-            if any(kw in combined for kw in ("tps2113", "tps2115", "tps2121")):
+            if any(kw in combined for kw in ("tps2112", "tps2113", "tps2115", "tps2121")):
                 device_type = "power_mux"
             else:
                 device_type = "ideal_diode"
-        elif any(kw in combined for kw in _USB_PD_KEYWORDS):
+        elif type_c_cc_controller(comp):
             device_type = "usb_pd_controller"
 
         if not device_type:
@@ -2932,6 +3059,9 @@ def detect_power_path(ctx: AnalysisContext) -> list[dict]:
                 if pname in _VBUS_PINS or pname.startswith("VBUS"):
                     vbus_net = net
                 elif pname in _CC_PINS or pname.startswith("CC"):
+                    # CC1DB/CC2DB are the dead-battery pins of the same CC lines
+                    if pname.endswith("DB") or net in cc_nets:
+                        continue
                     cc_nets.append(net)
                 elif pname in _SBU_PINS or pname.startswith("SBU"):
                     sbu_nets.append(net)
@@ -2948,8 +3078,8 @@ def detect_power_path(ctx: AnalysisContext) -> list[dict]:
                 if cc_net not in ctx.nets:
                     continue
                 for pin in ctx.nets[cc_net].get("pins", []):
-                    comp = ctx.comp_lookup.get(pin["component"])
-                    if not comp or comp["type"] != "resistor":
+                    r_comp = ctx.comp_lookup.get(pin["component"])
+                    if not r_comp or r_comp["type"] != "resistor":
                         continue
                     r = ctx.parsed_values.get(pin["component"])
                     if r is None:
@@ -2959,9 +3089,9 @@ def detect_power_path(ctx: AnalysisContext) -> list[dict]:
                     if not other_net:
                         continue
                     r_ref = pin["component"]
-                    label = f"{r_ref} ({comp.get('value', '')})"
+                    label = f"{r_ref} ({part_label(r_comp)})"
                     if ctx.is_ground(other_net):
-                        if 4590 <= r <= 5610:  # 5.1kΩ ±10%
+                        if is_type_c_rd(r):
                             cc_resistor_findings.append({
                                 "net": cc_net,
                                 "ref": r_ref,
@@ -2980,15 +3110,15 @@ def detect_power_path(ctx: AnalysisContext) -> list[dict]:
                         continue
                     if not ctx.is_power_net(other_net):
                         continue
-                    table = _cc_rp_table(ctx.rail_voltage(other_net))
-                    if table is None:
+                    rail_v = ctx.rail_voltage(other_net)
+                    if type_c_rp_rows(rail_v) is None:
                         continue
-                    hit = next((t for t in table if t[0] * 0.9 <= r <= t[0] * 1.1), None)
+                    hit = type_c_rp(r, rail_v)
                     if hit:
                         cc_resistor_findings.append({
                             "net": cc_net, "ref": r_ref, "ohms": r,
-                            "status": hit[1],
-                            "message": f"{label} — DFP source, {hit[2]}",
+                            "status": hit[2],
+                            "message": f"{label} — DFP source, {hit[3]}",
                         })
                     else:
                         cc_resistor_findings.append({
@@ -3007,7 +3137,7 @@ def detect_power_path(ctx: AnalysisContext) -> list[dict]:
         entry.setdefault("severity", "info")
         entry.setdefault("confidence", "deterministic")
         entry.setdefault("evidence_source", "topology")
-        entry.setdefault("summary", f"Power path {ref} ({comp.get('value', '')}) [{entry.get('type', device_type)}]")
+        entry.setdefault("summary", f"Power path {ref} ({part_label(comp)}) [{entry.get('type', device_type)}]")
         entry.setdefault("description", f"Detected {device_type} power path component {ref}.")
         entry.setdefault("components", [ref])
         entry.setdefault("nets", [])
@@ -3051,6 +3181,11 @@ _I2C_PIN_NAMES = {"SDA", "SCL"}
 # one resolution (manufacturer datasheets; MCP3301/02/04 13-bit, MCP3550/51/53 22-bit,
 # MAX1192 dual 8-bit, AD7705..AD7709 16-bit, ADS1262/63 32-bit). Families that split
 # without a resolution suffix (LTC23xx, LTC24xx, ADS126x) get no stem of their own.
+# MAX11610/11611 are 10-bit (MAX11606-MAX11611 data sheet, 19-4560 Rev 5, 2/19, page 1
+# title and general description). MAX11612..11617 are 12-bit (MAX11612-MAX11617 data
+# sheet, 19-4561 Rev 4, 5/12, page 1 title and general description).
+# AD7606C-18 is 18-bit while AD7606 and AD7606C-16 are 16-bit (AD7606C-18 data sheet
+# Rev. B, Table 1 "Pin-to-Pin Compatible Family of Devices", page 5).
 _ADC_RESOLUTION_MAP = {
     "ads111": 16, "ads101": 12, "ads131": 24, "ads868": 16,
     "ads1260": 24, "ads1261": 24, "ads1262": 32, "ads1263": 32,
@@ -3058,11 +3193,13 @@ _ADC_RESOLUTION_MAP = {
     "mcp3421": 18, "mcp3422": 18, "mcp3423": 18, "mcp3424": 18,
     "mcp3425": 16, "mcp3426": 16, "mcp3427": 16, "mcp3428": 16,
     "mcp346": 16, "mcp356": 24, "mcp355": 22,
-    "max1161": 12, "max11632": 12, "max11633": 12, "max11634": 12, "max11635": 12,
+    "max11610": 10, "max11611": 10, "max11612": 12, "max11613": 12,
+    "max11614": 12, "max11615": 12, "max11616": 12, "max11617": 12,
+    "max11632": 12, "max11633": 12, "max11634": 12, "max11635": 12,
     "max11638": 8, "max11639": 8,
     "max1198": 8, "max1192": 8,
     "ltc2440": 24, "ltc2485": 24, "ltc2451": 16, "ltc2308": 12, "ltc2309": 12,
-    "ad7605": 16, "ad7606": 16, "ad7607": 14, "ad7608": 18, "ad7609": 18,
+    "ad7605": 16, "ad7606": 16, "ad7606c-18": 18, "ad7607": 14, "ad7608": 18, "ad7609": 18,
     "ad7705": 16, "ad7706": 16, "ad7707": 16, "ad7708": 16, "ad7709": 16,
     "ad7991": 12, "ad7995": 10, "ad7999": 8,
     "adc081": 8, "adc082": 8, "adc121": 12, "adc122": 12,
@@ -3136,7 +3273,7 @@ def detect_adc_circuits(ctx: AnalysisContext,
             continue
         ref = comp["reference"]
         val = comp.get("value", "").lower()
-        lib = comp.get("lib_id", "").lower()
+        lib = symbol_name(comp.get("lib_id", "")).lower()
         combined = val + " " + lib
 
         if not any(kw in combined for kw in _VREF_IC_KEYWORDS):
@@ -3183,7 +3320,7 @@ def detect_adc_circuits(ctx: AnalysisContext,
             "severity": "info",
             "confidence": "deterministic",
             "evidence_source": "topology",
-            "summary": f"Voltage reference {ref} ({comp.get('value', '')})" + (f" {vref_v}V" if vref_v else ""),
+            "summary": f"Voltage reference {ref} ({part_label(comp)})" + (f" {vref_v}V" if vref_v else ""),
             "description": f"Detected voltage reference IC {ref}.",
             "components": [ref],
             "nets": [output_net] if output_net else [],
@@ -3215,7 +3352,7 @@ def detect_adc_circuits(ctx: AnalysisContext,
         if ref in matched_refs:
             continue
         val = comp.get("value", "").lower()
-        lib = comp.get("lib_id", "").lower()
+        lib = symbol_name(comp.get("lib_id", "")).lower()
         combined = val + " " + lib
 
         if not any(kw in combined for kw in _ADC_IC_KEYWORDS):
@@ -3247,7 +3384,7 @@ def detect_adc_circuits(ctx: AnalysisContext,
         input_channels.sort()
 
         # Infer resolution and interface
-        resolution = _infer_adc_resolution(comp.get("value", ""), comp.get("lib_id", ""))
+        resolution = _infer_adc_resolution(comp.get("value", ""), symbol_name(comp.get("lib_id", "")))
         interface = _infer_interface(all_pin_names)
 
         # Find VREF source
@@ -3303,7 +3440,7 @@ def detect_adc_circuits(ctx: AnalysisContext,
             "severity": "info",
             "confidence": "deterministic",
             "evidence_source": "topology",
-            "summary": f"ADC {ref} ({comp.get('value', '')})" + (f" {resolution}-bit" if resolution else ""),
+            "summary": f"ADC {ref} ({part_label(comp)})" + (f" {resolution}-bit" if resolution else ""),
             "description": f"Detected external ADC {ref}" + (f" ({resolution}-bit)" if resolution else "") + ".",
             "components": adc_comps,
             "nets": [],
@@ -3453,7 +3590,7 @@ def detect_reset_supervisors(ctx: AnalysisContext) -> list[dict]:
                 "severity": "info",
                 "confidence": "deterministic",
                 "evidence_source": "topology",
-                "summary": f"Voltage supervisor {ref} ({comp.get('value', '')})" + (f" monitoring {monitored_rail}" if monitored_rail else ""),
+                "summary": f"Voltage supervisor {ref} ({part_label(comp)})" + (f" monitoring {monitored_rail}" if monitored_rail else ""),
                 "description": f"Detected voltage supervisor IC {ref}.",
                 "components": sup_comps,
                 "nets": [n for n in (monitored_rail, reset_net) if n],
@@ -3485,7 +3622,7 @@ def detect_reset_supervisors(ctx: AnalysisContext) -> list[dict]:
                 "severity": "info",
                 "confidence": "deterministic",
                 "evidence_source": "topology",
-                "summary": f"Watchdog {ref} ({comp.get('value', '')})",
+                "summary": f"Watchdog {ref} ({part_label(comp)})",
                 "description": f"Detected watchdog IC {ref}.",
                 "components": wd_comps,
                 "nets": [n for n in (wdi_net, reset_net) if n],
@@ -3513,11 +3650,11 @@ def detect_reset_supervisors(ctx: AnalysisContext) -> list[dict]:
             if not comp:
                 continue
             if comp["type"] == "resistor":
-                r_val = parse_value(comp.get("value", ""))
+                r_val = component_value(comp, component_type="resistor")
                 if r_val and r_val >= 1000:  # at least 1k for reset RC
                     resistors.append({"ref": comp["reference"], "ohms": r_val})
             elif comp["type"] == "capacitor":
-                c_val = parse_value(comp.get("value", ""), component_type="capacitor")
+                c_val = component_value(comp, component_type="capacitor")
                 if c_val and c_val >= 1e-9:  # at least 1nF
                     capacitors.append({"ref": comp["reference"], "farads": c_val})
             elif comp["type"] == "ic":
@@ -3588,7 +3725,7 @@ def _find_series_termination(ctx: AnalysisContext, net_name: str,
         comp = ctx.comp_lookup.get(p["component"])
         if not comp or comp["type"] != "resistor" or p["component"] == source_ref:
             continue
-        r_val = parse_value(comp.get("value", ""))
+        r_val = component_value(comp, component_type="resistor")
         if r_val and 22 <= r_val <= 100:
             return {"ref": comp["reference"], "ohms": r_val}
     return None
@@ -3707,7 +3844,7 @@ def detect_clock_distribution(ctx: AnalysisContext,
             "severity": "info",
             "confidence": "deterministic",
             "evidence_source": "topology",
-            "summary": f"Clock {device_type} {ref} ({comp.get('value', '')})",
+            "summary": f"Clock {device_type} {ref} ({part_label(comp)})",
             "description": f"Detected {device_type} IC {ref}.",
             "components": [ref],
             "nets": [],
@@ -3741,6 +3878,9 @@ def detect_clock_distribution(ctx: AnalysisContext,
             continue
 
         term = _find_series_termination(ctx, output_net, osc_ref)
+        # Unannotated oscillators share a reference (X?): name the part with this record's Value
+        osc_comp = next((c for c in ctx.components if c.get("reference") == osc_ref
+                         and c.get("value", "") == xc.get("value", "")), xc)
         results.append({
             "ref": osc_ref,
             "value": xc.get("value", ""),
@@ -3755,7 +3895,7 @@ def detect_clock_distribution(ctx: AnalysisContext,
             "severity": "info",
             "confidence": "deterministic",
             "evidence_source": "topology",
-            "summary": f"Oscillator output {osc_ref} ({xc.get('value', '')})" + (f" {format_frequency(xc['frequency'])}" if xc.get("frequency") else ""),
+            "summary": f"Oscillator output {osc_ref} ({part_label(osc_comp)})" + (f" {format_frequency(xc['frequency'])}" if xc.get("frequency") else ""),
             "description": f"Detected active oscillator {osc_ref} driving clock output.",
             "components": [osc_ref] + consumers,
             "nets": [output_net] if output_net else [],
@@ -3907,7 +4047,7 @@ def detect_display_interfaces(ctx: AnalysisContext) -> list[dict]:
                 "severity": "info",
                 "confidence": "deterministic",
                 "evidence_source": "topology",
-                "summary": f"Display {ref} ({comp.get('value', '')}) [{display_type}/{interface}]",
+                "summary": f"Display {ref} ({part_label(comp)}) [{display_type}/{interface}]",
                 "description": f"Detected {display_type} display controller IC {ref}.",
                 "components": [ref],
                 "nets": [n for n in (dc_net, reset_net) if n],
@@ -3955,7 +4095,7 @@ def detect_display_interfaces(ctx: AnalysisContext) -> list[dict]:
                 "severity": "info",
                 "confidence": "deterministic",
                 "evidence_source": "topology",
-                "summary": f"Touch controller {ref} ({comp.get('value', '')}) [{interface}]",
+                "summary": f"Touch controller {ref} ({part_label(comp)}) [{interface}]",
                 "description": f"Detected touch controller IC {ref}.",
                 "components": [ref],
                 "nets": [n for n in (interrupt_net, reset_net) if n],
@@ -4070,7 +4210,7 @@ def detect_sensor_interfaces(ctx: AnalysisContext) -> list[dict]:
             "severity": "info",
             "confidence": "deterministic",
             "evidence_source": "topology",
-            "summary": f"Sensor {ref} ({comp.get('value', '')}) [{sensor_type}/{interface}]",
+            "summary": f"Sensor {ref} ({part_label(comp)}) [{sensor_type}/{interface}]",
             "description": f"Detected {sensor_type} sensor IC {ref}.",
             "components": [ref],
             "nets": bus_nets,
@@ -4112,6 +4252,13 @@ _LEVEL_SHIFTER_KEYWORDS = (
     "pca9306", "pca9517",             # NXP/TI I2C bus repeaters with level translation
 )
 
+# Single logic gates and gate symbols: never listed as level shifters.
+_LOGIC_GATE_PATTERNS = ("1g00", "1g02", "1g04", "1g08", "1g14", "1g32",
+                        "1g86", "2g00", "2g02", "2g04", "2g08", "2g14",
+                        "2g32", "2g86", "3g14",
+                        "inverter", "nand_gate", "nor_gate", "and_gate",
+                        "or_gate", "xor_gate", "schmitt")
+
 _VCCA_PINS = {"VCCA", "VA", "VCC_A", "VREF1", "VREF_A", "VIN_A", "VDDA"}
 _VCCB_PINS = {"VCCB", "VB", "VCC_B", "VREF2", "VREF_B", "VIN_B", "VDDB"}
 _LS_ENABLE_PINS = {"OE", "EN", "ENABLE", "DIR"}
@@ -4129,6 +4276,67 @@ def _infer_voltage(ctx: AnalysisContext, net_name: str | None) -> float | None:
     v = (parse_voltage_from_net_name(net_name) if ctx is None
          else ctx.rail_voltage_or(net_name, parse_voltage_from_net_name))
     return abs(v) if v is not None else None
+
+
+# Push-pull output pin types: they drive their own supply level. Inputs and open-drain
+# outputs (SN74LVC06, SN74LVC07) take the level of a pull-up.
+_OUTPUT_PIN_TYPES = frozenset({"output", "tri_state"})
+
+
+# Dual-supply parts by part number, whatever the symbol's pin names say: TI's digit-T-digit
+# form (SN74LVC1T45, SN74LVC8T245, SN74AVC4T774, SN74AVC2T244), the 3245 / 4245 transceivers
+# and the AVCA family. TI SN74LVC8T245 (SCES584D, May 2026), p. 1: "Dual-Supply Bus
+# Transceiver", VCCA and VCCB each 1.65 V to 5.5 V.
+_DUAL_SUPPLY_PART = re.compile(r"\dt\d|[34]245|avca\d")
+
+
+def is_single_supply_lvc(ctx: AnalysisContext, comp: dict) -> bool:
+    """An SN74LVC / SN74AVC part with one supply: a buffer or gate with 5 V-tolerant
+    (LVC: TI SN74LVC1G11, SCES487J, p. 4, VI 0 to 5.5 V) or 3.6 V-tolerant (AVC: TI
+    SN74AVC16244, SCES141N, p. 4, VI 0 to 3.6 V) inputs, not a level shifter.
+
+    The family is read from the value and MPN (the lib_id only when both are empty), so a
+    translator drawn on an LVC symbol keeps its listing. A part with VCCA and VCCB pins, or
+    with an input or open-drain output tied through a resistor to a rail more than 0.3 V
+    above its own supply, translates and stays listed."""
+    if comp.get("type") != "ic":
+        return False
+    family = (comp.get("value", "") + " " + (comp.get("mpn") or "")).strip().lower()
+    if not family:
+        family = comp.get("lib_id", "").lower()
+    if "sn74lvc" not in family and "sn74avc" not in family:
+        return False
+    if any(kw in family for kw in _LEVEL_SHIFTER_KEYWORDS
+           if kw not in ("sn74lvc", "sn74avc")):
+        return False
+    combined = (comp.get("value", "") + " " + comp.get("lib_id", "")).lower()
+    if any(g in combined for g in _LOGIC_GATE_PATTERNS):
+        return False
+    if _DUAL_SUPPLY_PART.search(family):
+        return False
+    ref = comp["reference"]
+    pins = set(_build_pin_net_map(ctx, ref))
+    if pins & _VCCA_PINS and pins & _VCCB_PINS:
+        return False
+    # Symbols decorate the names: V_{CCA}, VCCB(3V), (5_V)_VCCA, VCCB_2.
+    squashed = {re.sub(r"[^A-Z0-9]", "", name.upper()) for name in pins}
+    if any("VCCA" in n for n in squashed) and any("VCCB" in n for n in squashed):
+        return False
+
+    from validation_detectors import _ic_logic_domains, _pull_up_rails
+    levels = _ic_logic_domains(ctx, ref)[0]
+    if levels:
+        vcc = max(levels)
+        for pnum, (net, _) in ctx.ref_pins.get(ref, {}).items():
+            if not net or ctx.is_power_net(net) or ctx.is_ground(net):
+                continue
+            ptype = next((p.get("pin_type") for p in ctx.nets.get(net, {}).get("pins", [])
+                          if p["component"] == ref and p["pin_number"] == pnum), None)
+            if ptype in _OUTPUT_PIN_TYPES:
+                continue
+            if any(v is not None and v > vcc + 0.3 for v in _pull_up_rails(ctx, net).values()):
+                return False
+    return True
 
 
 def detect_level_shifters(ctx: AnalysisContext) -> list[dict]:
@@ -4152,12 +4360,9 @@ def detect_level_shifters(ctx: AnalysisContext) -> list[dict]:
 
         # Exclude pure logic gates (not level shifters)
         _val_lib = (comp.get("value", "") + " " + comp.get("lib_id", "")).lower()
-        _logic_gate_patterns = ("1g00", "1g02", "1g04", "1g08", "1g14", "1g32",
-                                "1g86", "2g00", "2g02", "2g04", "2g08", "2g14",
-                                "2g32", "2g86", "3g14",
-                                "inverter", "nand_gate", "nor_gate", "and_gate",
-                                "or_gate", "xor_gate", "schmitt")
-        if any(g in _val_lib for g in _logic_gate_patterns):
+        if any(g in _val_lib for g in _LOGIC_GATE_PATTERNS):
+            continue
+        if is_single_supply_lvc(ctx, comp):
             continue
 
         matched_refs.add(ref)
@@ -4231,7 +4436,7 @@ def detect_level_shifters(ctx: AnalysisContext) -> list[dict]:
             "severity": "info",
             "confidence": "deterministic",
             "evidence_source": "topology",
-            "summary": f"Level shifter {ref} ({comp.get('value', '')}) [{direction}]",
+            "summary": f"Level shifter {ref} ({part_label(comp)}) [{direction}]",
             "description": f"Detected {direction} level shifter IC {ref}.",
             "components": [ref],
             "nets": sorted(shifted_nets),
@@ -4281,7 +4486,7 @@ def detect_level_shifters(ctx: AnalysisContext) -> list[dict]:
                 rc = ctx.comp_lookup.get(p["component"])
                 if not rc or rc["type"] != "resistor":
                     continue
-                r_val = parse_value(rc.get("value", ""))
+                r_val = component_value(rc, component_type="resistor")
                 if r_val and 1000 <= r_val <= 100000:  # 1k-100k typical pull-up
                     # Check other side goes to a power rail
                     rn1, _ = ctx.pin_net.get((rc["reference"], "1"), (None, None))
@@ -4325,7 +4530,7 @@ def detect_level_shifters(ctx: AnalysisContext) -> list[dict]:
             "severity": "info",
             "confidence": "deterministic",
             "evidence_source": "topology",
-            "summary": f"Discrete level shifter {ref} ({comp.get('value', '')})",
+            "summary": f"Discrete level shifter {ref} ({part_label(comp)})",
             "description": f"Detected discrete BSS138-style level shifter using {ref}.",
             "components": [ref, source_pullup["ref"], drain_pullup["ref"]],
             "nets": ls_sig_nets,
@@ -4352,6 +4557,11 @@ _AUDIO_AMP_KEYWORDS = (
     "ssm23", "ssm21",
     "sta3",
 )
+
+# MAX97 followed by two more digits: MAX97220A-E datasheet (Rev 2): "Differential Input DirectDrive Line
+# Drivers/Headphone Amplifiers"; MAX9716/MAX9717 datasheet (Rev 3): "Low-Cost, Mono, 1.4W BTL Audio Power
+# Amplifiers". MAX971 / MAX975 are comparators.
+_MAX97_AMP = re.compile(r"max97\d\d")
 
 _I2S_PINS = {"BCLK", "LRCK", "LRCLK", "WSEL", "WS", "SDIN", "SDOUT",
              "SDAT", "DIN", "DOUT", "DACDAT", "ADCDAT", "MCLK"}
@@ -4381,7 +4591,7 @@ def detect_audio_circuits(ctx: AnalysisContext) -> list[dict]:
         lib = comp.get("lib_id", "").lower()
         combined = val + " " + lib
 
-        is_amp = any(kw in combined for kw in _AUDIO_AMP_KEYWORDS)
+        is_amp = any(kw in combined for kw in _AUDIO_AMP_KEYWORDS) or _MAX97_AMP.search(combined) is not None
         is_codec = any(kw in combined for kw in _AUDIO_CODEC_KEYWORDS)
         if not is_amp and not is_codec:
             continue
@@ -4467,7 +4677,7 @@ def detect_audio_circuits(ctx: AnalysisContext) -> list[dict]:
                 "severity": "info",
                 "confidence": "deterministic",
                 "evidence_source": "topology",
-                "summary": f"Audio amplifier {ref} ({comp.get('value', '')}) [{amp_class}/{interface}]",
+                "summary": f"Audio amplifier {ref} ({part_label(comp)}) [{amp_class}/{interface}]",
                 "description": f"Detected {amp_class} audio amplifier IC {ref}.",
                 "components": [ref],
                 "nets": output_nets,
@@ -4500,7 +4710,7 @@ def detect_audio_circuits(ctx: AnalysisContext) -> list[dict]:
                 "severity": "info",
                 "confidence": "deterministic",
                 "evidence_source": "topology",
-                "summary": f"Audio codec {ref} ({comp.get('value', '')}) [{interface}]",
+                "summary": f"Audio codec {ref} ({part_label(comp)}) [{interface}]",
                 "description": f"Detected audio codec IC {ref}.",
                 "components": [ref],
                 "nets": output_nets,
@@ -4600,7 +4810,7 @@ def detect_led_driver_ics(ctx: AnalysisContext) -> list[dict]:
                             continue
                         rc = ctx.comp_lookup.get(p["component"])
                         if rc and rc["type"] == "resistor":
-                            r_val = parse_value(rc.get("value", ""))
+                            r_val = component_value(rc, component_type="resistor")
                             current_set = {"ref": rc["reference"], "net": net}
                             if r_val:
                                 current_set["ohms"] = r_val
@@ -4618,7 +4828,7 @@ def detect_led_driver_ics(ctx: AnalysisContext) -> list[dict]:
             "severity": "info",
             "confidence": "deterministic",
             "evidence_source": "topology",
-            "summary": f"LED driver {ref} ({comp.get('value', '')}) [{driver_type}]",
+            "summary": f"LED driver {ref} ({part_label(comp)}) [{driver_type}]",
             "description": f"Detected {driver_type} LED driver IC {ref}.",
             "components": [ref],
             "nets": [],
@@ -4778,7 +4988,7 @@ def detect_rtc_circuits(ctx: AnalysisContext,
             "severity": "info",
             "confidence": "deterministic",
             "evidence_source": "topology",
-            "summary": f"RTC {ref} ({comp.get('value', '')}) [{interface}]",
+            "summary": f"RTC {ref} ({part_label(comp)}) [{interface}]",
             "description": f"Detected RTC IC {ref}.",
             "components": rtc_comps,
             "nets": [],
@@ -4822,10 +5032,6 @@ def audit_led_circuits(ctx: AnalysisContext,
             if led_ref:
                 driven_led_refs.add(led_ref)
 
-    # Also exclude addressable LEDs (type will be "led" but value matches WS2812 etc.)
-    addr_keywords = ("ws2812", "ws2813", "ws2815", "sk6812", "sk6805", "sk6803",
-                     "apa102", "apa104", "sk9822", "ws2811", "neopixel", "dotstar")
-
     _seen_refs = set()
     for comp in ctx.components:
         if comp["type"] != "led":
@@ -4837,10 +5043,7 @@ def audit_led_circuits(ctx: AnalysisContext,
         if ref in driven_led_refs:
             continue
 
-        # Skip addressable LEDs
-        val_lower = comp.get("value", "").lower()
-        lib_lower = comp.get("lib_id", "").lower()
-        if any(k in val_lower or k in lib_lower for k in addr_keywords):
+        if is_addressable_led(comp):
             continue
 
         # Skip multi-pin LEDs (RGB, RAGB) — they need per-channel analysis
@@ -4897,17 +5100,23 @@ def audit_led_circuits(ctx: AnalysisContext,
                 if not rc:
                     continue
                 if rc["type"] == "resistor_network":
-                    r_val = parse_value(rc.get("value", ""))
+                    r_val = component_value(rc)
                     if r_val is None:
                         found_unparsed = True
                         continue
                     return {"ref": rc["reference"], "ohms": r_val}, False
                 if rc["type"] == "resistor":
-                    r_val = parse_value(rc.get("value", ""))
+                    r_val = component_value(rc, component_type="resistor")
                     if r_val is None:
                         found_unparsed = True
                         continue
-                    if r_val < 10 or r_val > 100000:
+                    # Below 1 ohm a resistor is a current-sense shunt or a jumper.
+                    if r_val < 1 or r_val > 100000:
+                        continue
+                    # Under 10 ohms with an IC on the LED's node, it senses that IC's LED
+                    # current: the IC sets the current.
+                    if r_val < 10 and any(ctx.comp_lookup.get(q["component"], {}).get("type") == "ic"
+                                          for q in ctx.nets[net]["pins"]):
                         continue
                     res = {"ref": rc["reference"], "ohms": r_val}
                     # Check what's on the resistor's other side
@@ -4924,11 +5133,11 @@ def audit_led_circuits(ctx: AnalysisContext,
                             if rp["component"] == rc["reference"]:
                                 continue
                             src = ctx.comp_lookup.get(rp["component"])
-                            if src and src["type"] == "ic":
+                            if src and src["type"] == "ic" and is_fitted(src):
                                 driver_source = rp["component"]
                                 break
                     return res, False
-                elif rc["type"] in ("ic", "transistor") and not driver_source:
+                elif rc["type"] in ("ic", "transistor") and not driver_source and is_fitted(rc):
                     driver_source = rc["reference"]
             return None, found_unparsed
 
@@ -4944,7 +5153,8 @@ def audit_led_circuits(ctx: AnalysisContext,
             driver_source = next((p["component"] for net in check_nets
                                   for p in ctx.nets.get(net, {}).get("pins", [])
                                   if p["component"] != ref
-                                  and ctx.comp_lookup.get(p["component"], {}).get("type") in ("ic", "transistor")),
+                                  and ctx.comp_lookup.get(p["component"], {}).get("type") in ("ic", "transistor")
+                                  and is_fitted(ctx.comp_lookup[p["component"]])),
                                  None)
 
         # If no resistor found, trace through LED chains (LED→LED→...→resistor)
@@ -4958,6 +5168,11 @@ def audit_led_circuits(ctx: AnalysisContext,
                 for net in frontier_nets:
                     if net not in ctx.nets:
                         continue
+                    # The chain goes on through an LED that meets the one it came from
+                    # anode to cathode; an LED on the same pin is a parallel branch whose
+                    # resistor is its own.
+                    came_by = {p.get("pin_number") for p in ctx.nets[net]["pins"]
+                               if p["component"] in visited_leds}
                     for p in ctx.nets[net]["pins"]:
                         if p["component"] in visited_leds:
                             continue
@@ -4965,6 +5180,8 @@ def audit_led_circuits(ctx: AnalysisContext,
                         if not pc:
                             continue
                         if pc["type"] == "led":
+                            if p.get("pin_number") in came_by:
+                                continue
                             # Follow through this LED to its other net
                             visited_leds.add(p["component"])
                             ln1, ln2 = ctx.get_two_pin_nets(p["component"])
@@ -5009,7 +5226,7 @@ def audit_led_circuits(ctx: AnalysisContext,
             "severity": "info",
             "confidence": "deterministic",
             "evidence_source": "topology",
-            "summary": f"LED {ref} ({comp.get('value', '')}) [{drive_method}]",
+            "summary": f"LED {ref} ({part_label(comp)}) [{drive_method}]",
             "description": f"LED audit: {ref} using {drive_method} drive method.",
             "components": la_comps,
             "nets": [supply_net] if supply_net else [],
@@ -5175,7 +5392,7 @@ def detect_thermocouple_rtd(ctx: AnalysisContext) -> list[dict]:
                 "severity": "info",
                 "confidence": "deterministic",
                 "evidence_source": "topology",
-                "summary": f"Thermocouple amplifier {ref} ({comp.get('value', '')}) [{interface}]",
+                "summary": f"Thermocouple amplifier {ref} ({part_label(comp)}) [{interface}]",
                 "description": f"Detected thermocouple amplifier IC {ref}.",
                 "components": [ref],
                 "nets": sensor_nets,
@@ -5198,7 +5415,7 @@ def detect_thermocouple_rtd(ctx: AnalysisContext) -> list[dict]:
                                 continue
                             rc = ctx.comp_lookup.get(p["component"])
                             if rc and rc["type"] == "resistor":
-                                r_val = parse_value(rc.get("value", ""))
+                                r_val = component_value(rc, component_type="resistor")
                                 ref_resistor = {"ref": rc["reference"]}
                                 if r_val:
                                     ref_resistor["ohms"] = r_val
@@ -5232,7 +5449,7 @@ def detect_thermocouple_rtd(ctx: AnalysisContext) -> list[dict]:
                 "severity": "info",
                 "confidence": "deterministic",
                 "evidence_source": "topology",
-                "summary": f"RTD interface {ref} ({comp.get('value', '')})" + (f" [{sensor_type}]" if sensor_type else ""),
+                "summary": f"RTD interface {ref} ({part_label(comp)})" + (f" [{sensor_type}]" if sensor_type else ""),
                 "description": f"Detected RTD interface IC {ref}.",
                 "components": rtd_comps,
                 "nets": sensor_nets,
@@ -5259,7 +5476,7 @@ def detect_thermocouple_rtd(ctx: AnalysisContext) -> list[dict]:
 
 _EN_PIN_NAMES = {"EN", "ENABLE", "ON", "ON/OFF", "CE", "SHDN", "SHUTDOWN",
                  "EN1", "EN2", "EN3",
-                 "~{EN}", "~{SHDN}", "~{ENABLE}", "~{CE}"}
+                 "~{EN}", "~{SHDN}", "~{ENABLE}", "~{CE}", *ACTIVE_LOW_ENABLE_NAMES}
 _PG_PIN_NAMES = {"PG", "PGOOD", "PG1", "PG2", "POWER_GOOD", "POK", "nPG",
                  "~{PG}", "~{PGOOD}", "~{POWER_GOOD}", "~{POK}"}
 
@@ -5275,9 +5492,11 @@ def build_power_sequencing_graph(ctx: AnalysisContext,
     enable_chains: list[dict] = []
     issues: list[dict] = []
 
-    # Collect all power sources (regulators + load switches)
+    # Collect all power sources (fitted regulators and load switches)
     all_sources: list[dict] = []
     for reg in power_regulators:
+        if not is_fitted(ctx.comp_lookup.get(reg["ref"]) or {}):
+            continue
         all_sources.append({
             "ref": reg["ref"],
             "kind": "regulator",
@@ -5286,7 +5505,7 @@ def build_power_sequencing_graph(ctx: AnalysisContext,
             "voltage": reg.get("estimated_vout"),
         })
     for pp in power_path:
-        if pp.get("type") == "load_switch":
+        if pp.get("type") == "load_switch" and is_fitted(ctx.comp_lookup.get(pp["ref"]) or {}):
             all_sources.append({
                 "ref": pp["ref"],
                 "kind": "load_switch",
@@ -5301,19 +5520,22 @@ def build_power_sequencing_graph(ctx: AnalysisContext,
     source_en_pins: dict[str, str | None] = {}  # ref -> matched EN pin name
     source_pg_nets: dict[str, str | None] = {}  # ref -> pg_net
 
-    def _match_pin(pin_nets: dict[str, str], names: set[str]) -> tuple[str, str] | None:
-        """Match a pin name from *pin_nets* against a set of canonical names and
-        return the matched pin's own name and its net.
+    def _match_pin(pin_nets: dict[str, str], names: set[str],
+                   whole_first: bool = False) -> tuple[str, str] | None:
+        """Match a pin name from *pin_nets* (upper-cased names) against a set of
+        canonical names and return the matched pin's own name and its net.
 
         KiCad 6+ overbar markup (``~{EN}``) is stripped before comparison so
         that both ``EN`` and ``~{EN}`` match the canonical ``"EN"`` entry.
         Trailing digits are also stripped for base-name matching (e.g.
-        ``EN1`` matches if ``"EN"`` is in *names*).
+        ``EN1`` matches if ``"EN"`` is in *names*). With *whole_first*, an
+        exact whole name is taken before a numbered one: a charger's EN1 / EN2
+        set its input current limit, its CE enables it.
         """
         # First pass: direct lookup (fast path for exact matches). Sorted so
         # that multi-channel parts (EN1/EN2/EN3 all present) resolve to the
         # same pin on every run instead of following set hash order.
-        for pname in sorted(names):
+        for pname in sorted(names, key=lambda n: (whole_first and n[-1].isdigit(), n)):
             if pname in pin_nets:
                 return pname, pin_nets[pname]
         # Second pass: normalize raw pin names and match against base names
@@ -5336,7 +5558,7 @@ def build_power_sequencing_graph(ctx: AnalysisContext,
         en_net = src.get("enable_net")  # load switches already have this
         en_pin = None
         if not en_net:
-            matched = _match_pin(pin_nets, _EN_PIN_NAMES)
+            matched = _match_pin(pin_nets, _EN_PIN_NAMES, whole_first=True)
             if matched:
                 en_pin, en_net = matched
         source_en_nets[ref] = en_net
@@ -5365,9 +5587,10 @@ def build_power_sequencing_graph(ctx: AnalysisContext,
         en_type = "always_on"
 
         if en_net:
-            if ctx.is_ground(en_net) and not is_vss_name(en_net):
+            if ctx.is_ground(en_net):
                 en_pin = source_en_pins.get(ref)
-                en_type = ("always_on" if en_pin and is_active_low_enable(en_pin)
+                en_type = ("always_on" if en_pin and is_active_low_enable(
+                               en_pin, (ctx.comp_lookup.get(ref) or {}).get("value", ""))
                            else "tied_to_ground")
                 en_source = en_net
             elif ctx.is_power_net(en_net):
@@ -5390,7 +5613,7 @@ def build_power_sequencing_graph(ctx: AnalysisContext,
                         if p["component"] == ref:
                             continue
                         ec = ctx.comp_lookup.get(p["component"])
-                        if ec and ec["type"] in ("ic", "connector"):
+                        if ec and ec["type"] in ("ic", "connector") and is_fitted(ec):
                             has_driver = True
                             en_source = p["component"]
                             en_type = "gpio_controlled"
@@ -5609,31 +5832,39 @@ def suggest_certifications(ctx: AnalysisContext, signal_analysis: dict) -> list[
     # Wireless modules / RF → FCC/CE/IC
     rf_chains = signal_analysis.get("rf_chains", [])
     if rf_chains:
+        # Each chain is named by its transceivers, or by its parts when it has none.
+        rf_parts: list[str] = []
+        for chain in rf_chains[:3]:
+            refs = [t["reference"] for t in chain.get("transceivers", []) if t.get("reference")]
+            for ref in refs or chain.get("components", []):
+                if ref not in rf_parts:
+                    rf_parts.append(ref)
         suggestions.append({
             "standard": "FCC Part 15",
             "region": "US",
             "reason": f"RF transceiver detected ({len(rf_chains)} chain(s))",
-            "components": [c.get("reference", c.get("ref", "")) for c in rf_chains[:3]],
+            "components": rf_parts,
         })
         suggestions.append({
             "standard": "CE RED (Radio Equipment Directive)",
             "region": "EU",
             "reason": "RF transceiver detected",
+            "components": list(rf_parts),
         })
 
-    # WiFi/BT modules, by value or symbol name (the library nickname names a library).
-    # A rescue power symbol, connector or passive can carry the radio word in its symbol
-    # name: it marks the sheet but is never named as the module. A part whose value names
-    # the radio, or that WL-001 found, is named first; then WL-001's module; then a part
-    # matched by its symbol name alone (a KiCad 5 rescue name carries the board's name).
+    # WiFi/BT modules, by value or symbol name (the library nickname and a rescue suffix name
+    # a library or project, not the part). A power symbol, connector or passive can carry the
+    # radio word in its symbol name (WIFI_ANT_ESP8266): it marks the sheet but is never named
+    # as the module. A part whose value names the radio, or that WL-001 found, is named first;
+    # then WL-001's module; then a part matched by its symbol name alone.
     radio_words = ("esp32", "esp8266", "nrf52", "cc254", "wl18", "cyw43", "ap621", "bcm43",
-                   "esp-wroom", "esp-01", "esp-12", "esp-32", "wt32", "ttgo")
+                   "esp-wroom", "esp-01", "esp-12", "esp-32", "wt32", "ttgo", "wroom", "wrover")
 
     def _radio_word(text):
         return any(k in text.lower() for k in radio_words)
 
     matches = [c for c in ctx.components
-               if _radio_word(c.get("value", "") + " " + c.get("lib_id", "").split(":", 1)[-1])]
+               if _radio_word(c.get("value", "") + " " + symbol_name(c.get("lib_id", "")))]
     if matches and not any(s["standard"] == "FCC Part 15" for s in suggestions):
         found = [w["reference"] for w in signal_analysis.get("wireless_modules", []) if w.get("reference")]
         radios = [c for c in matches if not c["reference"].startswith("#")
@@ -5737,7 +5968,7 @@ def suggest_certifications(ctx: AnalysisContext, signal_analysis: dict) -> list[
 
 _WIFI_BLE_KEYWORDS = (
     'esp32', 'esp8266', 'esp32s', 'esp32c', 'esp32h',
-    'esp-wroom', 'esp-01', 'esp-12', 'esp-32', 'wt32', 'ttgo',
+    'esp-wroom', 'esp-01', 'esp-12', 'esp-32', 'wt32', 'ttgo', 'wroom', 'wrover',
     'nrf52', 'nrf53', 'nrf91', 'nrf7002',
     'cc2640', 'cc2652', 'cc1352', 'cc3220',
     'cyw43', 'cyw20',
@@ -5795,8 +6026,8 @@ def detect_wireless_modules(ctx: AnalysisContext) -> list[dict]:
             'wireless_type': wl_type, 'antenna_net': ant_net,
             'severity': 'info', 'confidence': 'deterministic',
             'evidence_source': 'topology',
-            'summary': f'{wl_type.replace("_", "/")} module {ref} ({val})',
-            'description': f'Detected {wl_type} wireless module {ref} ({val}).',
+            'summary': f'{wl_type.replace("_", "/")} module {ref} ({part_label(ic)})',
+            'description': f'Detected {wl_type} wireless module {ref} ({part_label(ic)}).',
             'components': [ref], 'nets': [ant_net] if ant_net else [],
             'pins': [], 'recommendation': '',
             'report_context': {'section': 'Wireless', 'impact': '', 'standard_ref': ''},
@@ -5845,7 +6076,7 @@ def detect_transformer_feedback(ctx: AnalysisContext) -> list[dict]:
     results: list[dict] = []
     controllers = [ic for ic in get_unique_ics(ctx) if match_ic_keywords(ic, _FLYBACK_CONTROLLER_KEYWORDS)]
     optocouplers = [c for c in ctx.components
-                    if match_ic_keywords(c, _OPTOCOUPLER_KEYWORDS)
+                    if c.get('type') == 'optocoupler' or match_ic_keywords(c, _OPTOCOUPLER_KEYWORDS)
                     or 'optocoupler' in (c.get('lib_id', '') + c.get('value', '')).lower()]
     tl431s = [c for c in ctx.components
               if match_ic_keywords(c, _TL431_KEYWORDS) or 'tl431' in c.get('value', '').lower()]
@@ -5860,7 +6091,7 @@ def detect_transformer_feedback(ctx: AnalysisContext) -> list[dict]:
             'category': 'isolated_power', 'reference': ref, 'value': ctrl.get('value', ''),
             'controller_type': 'flyback', 'optocoupler': None, 'shunt_reference': None,
             'severity': 'info', 'confidence': 'heuristic', 'evidence_source': 'topology',
-            'summary': f'Isolated SMPS controller {ref} ({ctrl.get("value", "")})',
+            'summary': f'Isolated SMPS controller {ref} ({part_label(ctrl)})',
             'description': f'Detected flyback/isolated SMPS controller {ref}.',
             'components': [ref], 'nets': [], 'pins': [], 'recommendation': '',
             'report_context': {'section': 'Isolated Power', 'impact': '', 'standard_ref': ''},
@@ -6051,8 +6282,8 @@ def detect_energy_harvesting(ctx: AnalysisContext) -> list[dict]:
             'category': 'energy_harvesting', 'reference': ref, 'value': ic.get('value', ''),
             'harvester_type': 'energy_harvesting_ic',
             'severity': 'info', 'confidence': 'deterministic', 'evidence_source': 'topology',
-            'summary': f'Energy harvesting IC {ref} ({ic.get("value", "")})',
-            'description': f'Detected energy harvesting PMIC {ref} ({ic.get("value", "")}).',
+            'summary': f'Energy harvesting IC {ref} ({part_label(ic)})',
+            'description': f'Detected energy harvesting PMIC {ref} ({part_label(ic)}).',
             'components': [ref], 'nets': [], 'pins': [], 'recommendation': '',
             'report_context': {'section': 'Energy Harvesting', 'impact': '', 'standard_ref': ''},
             'provenance': make_provenance('eharvest_topology', 'heuristic', claimed_components=[ref]),
@@ -6074,7 +6305,7 @@ def detect_energy_harvesting(ctx: AnalysisContext) -> list[dict]:
                 'value': comp.get('value', ''), 'harvester_type': 'supercapacitor',
                 'capacitance_F': farads,
                 'severity': 'info', 'confidence': 'deterministic', 'evidence_source': 'topology',
-                'summary': f'Supercapacitor {comp["reference"]} ({comp.get("value", "")})',
+                'summary': f'Supercapacitor {comp["reference"]} ({part_label(comp)})',
                 'description': f'Detected supercapacitor {comp["reference"]}.',
                 'components': [comp['reference']], 'nets': [], 'pins': [], 'recommendation': '',
                 'report_context': {'section': 'Energy Harvesting', 'impact': '', 'standard_ref': ''},
@@ -6122,7 +6353,7 @@ def detect_pwm_led_dimming(ctx: AnalysisContext, transistor_circuits: list[dict]
             'severity': 'info', 'confidence': 'deterministic', 'evidence_source': 'topology',
             'summary': f'Transistor-driven LED: {ref} driving {", ".join(leds_on_load)}',
             'description': (
-                f'Transistor {ref} ({tc.get("value", "")}) drives LED(s) '
+                f'Transistor {ref} ({part_label(tc)}) drives LED(s) '
                 f'{", ".join(leds_on_load)} {"with" if sense_r else "without"} '
                 f'current sense resistor.'
             ),
@@ -6143,7 +6374,7 @@ _AUDIO_CODEC_KEYWORDS = (
     'wm8', 'wm8960', 'wm8978', 'wm8731', 'wm8994',
     'sgtl5000', 'tlv320', 'cs42', 'cs43', 'cs47',
     'es8388', 'es8311', 'es7210',
-    'max9', 'max98',
+    'max98',
     'ssm26', 'adau17',
     'ak4', 'ak5',
     'pcm51', 'pcm17', 'pcm29', 'pcm31',
@@ -6172,7 +6403,7 @@ def detect_headphone_jack(ctx: AnalysisContext) -> list[dict]:
             'category': 'audio', 'reference': ref, 'value': jack.get('value', ''),
             'detection_pin_net': det_net, 'associated_codec': None,
             'severity': 'info', 'confidence': 'heuristic', 'evidence_source': 'topology',
-            'summary': f'Headphone jack {ref} ({jack.get("value", "")})',
+            'summary': f'Headphone jack {ref} ({part_label(jack)})',
             'description': f'Detected headphone jack {ref}.',
             'components': [ref], 'nets': [], 'pins': [], 'recommendation': '',
             'report_context': {'section': 'Audio', 'impact': '', 'standard_ref': ''},

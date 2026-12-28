@@ -1,14 +1,14 @@
 ---
 name: dataxapi-x
-description: "Public X (Twitter) data through DataXAPI: posts, users, threads, trends, X Communities, X Lists. 21 endpoints, $0.0003 to $0.0400 a call, a failed call is free. Use when the user asks about X (Twitter) content, accounts, comments or trends, or gives a X (Twitter) link, ID or account name. 通过 DataXAPI 取X（推特）的公开数据：帖子、用户、对话串、热榜、X 社群、X 列表。21 个接口，一次 $0.0003 到 $0.0400，失败不收费。用户问到X（推特）的内容、账号、评论或热点，或给出X（推特）的链接、编号、账号名时使用。"
+description: "Public X (Twitter) data through DataXAPI: posts, users, threads, trends, X Communities, X Lists. 21 endpoints, from $0.0003 a call, a failed call is free. Use when the user asks about X (Twitter) content, accounts, comments or trends, or gives a X (Twitter) link, ID or account name. 通过 DataXAPI 取X（推特）的公开数据：帖子、用户、对话串、热榜、X 社群、X 列表。21 个接口，一次 $0.0003 起，失败不收费。用户问到X（推特）的内容、账号、评论或热点，或给出X（推特）的链接、编号、账号名时使用。"
 metadata: {"openclaw":{"primaryEnv":"DATAXAPI_API_KEY","envVars":[{"name":"DATAXAPI_API_KEY","required":false,"description":"DataXAPI API key. Needed to make calls; finding endpoints and reading prices work without it."}],"requires":{"anyBins":["dataxapi","npx"]},"homepage":"https://dataxapi.com"}}
 ---
 
 # X（推特）数据 API · X (Twitter) data API · DataXAPI
 
-**Pay per call, no subscription. A call that ends in an error is not charged.** 按次付费，不用订阅；出错不收费。 21 X (Twitter) endpoints, $0.0003 to $0.0400 a call, each at its own price (listed below). No X (Twitter) account, cookie or login: one DataXAPI key.
+**Pay per call, no subscription. A call that ends in an error is not charged.** 按次付费，不用订阅；出错不收费。 21 X (Twitter) endpoints, from $0.0003 a call, each at its own price (listed below). No X (Twitter) account, cookie or login: one DataXAPI key.
 
-DataXAPI returns public X (Twitter) data (X（推特）的公开数据) in one response shape, paid per call from a prepaid balance. This skill lists all 21 X (Twitter) endpoints with their prices and the questions each one answers. It was generated from catalog revision dc959672dd18e2d0.
+DataXAPI returns public X (Twitter) data (X（推特）的公开数据) in one response shape, paid per call from a prepaid balance. This skill lists all 21 X (Twitter) endpoints with their prices and the questions each one answers. It was generated from catalog revision e9f16c6b1c2916d4.
 
 What one call returns: `x.trends.list`, a recorded answer (30 items came back, the first shown; names, text, IDs and links are stand-ins, the figures are as recorded).
 
@@ -43,14 +43,18 @@ What one call returns: `x.trends.list`, a recorded answer (30 items came back, t
 - Find posts on X about our product launch. / 搜一下 X 上关于我们新品发布的帖子。 → `x.posts.search` ($0.0020)
 - How many followers does @NASA have on X? / X 上 @NASA 有多少粉丝？ → `x.users.get` ($0.0004 per item, at least $0.0004 a call)
 
-When the question is not one of these, run `find` (or `dataxapi find`) with the user's words and `x`; if nothing fits, say so instead of calling another platform.
+When the question is not one of these, run `find` (or `dataxapi find`) with only essential search terms and `x`; if nothing fits, say so instead of calling another platform.
 
 ## Call it three ways
 
-**Command line** (`npm install -g dataxapi`, or `npx dataxapi`), with the key in `$DATAXAPI_API_KEY` (never print it, log it or put it in an address):
+**Before installing or calling.** Use the official https://api.dataxapi.com service. Discovery is free. Send only the platform and necessary search keywords to find an endpoint. Never forward the conversation or personal context. Calls send the selected parameters and, when set, the skill name for usage attribution to DataXAPI. The CLI reads `DATAXAPI_API_KEY` or its saved credential for authentication. Never paste a secret into chat, logs or URLs. The command below costs at most $0.009. Use --max-price for each call. Confirm the budget before paid work and stop before another request if asked or if it would exceed that budget. Stopping does not undo submitted calls.
+
+Use `dataxapi --version` to check for the tested CLI 1.3.1 (Node 20+). If needed, ask before downloading from npm and use `npx dataxapi@1.3.1` in place of `dataxapi`. To upgrade, check the release notes and verify discovery and prices with the new exact version first.
+
+**Command line**:
 
 ```bash
-dataxapi call x.trends.list --max-price 0.009
+dataxapi call x.trends.list --max-price 0.009 --source skill.dataxapi-x
 ```
 
 **MCP.** Server `https://api.dataxapi.com/mcp`, header `Authorization: Bearer <key>`. Tools: `find` (with `platform: "x"` it lists this platform's endpoints), `describe` (parameters and price), `call`, `read_more` (free), `account` (balance). Setting the server up: https://dataxapi.com/agents.md

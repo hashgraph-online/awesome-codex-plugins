@@ -1,6 +1,6 @@
 {
   "name": "lgpd-skills",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "LGPD Privacy Engineering Toolkit — AI-assisted privacy auditing, implementation and governance for software projects.",
   "type": "module",
   "main": ".opencode/plugins/lgpd-skills.js",
@@ -8,10 +8,11 @@
     "typecheck": "tsc --noEmit",
     "validate:prisma": "node scripts/validate-prisma.mjs",
     "test": "node --experimental-strip-types --test \"tests/*.test.ts\"",
-    "check": "npm run typecheck && npm run validate:prisma && npm test"
+    "check": "npm run typecheck && npm run validate:prisma && npm test",
+    "test:sql": "bash scripts/test-sql-triggers.sh"
   },
   "devDependencies": {
-    "@types/node": "^22.13.0",
+    "@types/node": "^22.20.8",
     "prisma": "^6.6.0",
     "typescript": "^5.8.2"
   },

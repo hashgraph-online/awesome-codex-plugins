@@ -55,7 +55,7 @@ Example: `python3 scripts/arbitrum_pulse.py`
   (percent of the dollars that were buys), `trades24h`, `dominantDex`. A `screen` object = Chord shows the token with a
   warning: repeat its `why`.
 - `movers.risers` / `movers.fallers`: the biggest 24h moves among the 100 most traded tokens (`movers.among` gives the
-  volume floor), same fields.
+  volume floor), same fields. A token that traded under $1,000 on either of the last two days is in neither list.
 - `recentPrints`: the largest of the newest prints (up to 50), with time, side, dollars, venue and the transaction
   `link` on Arbiscan. `secondsCovered` says how many seconds those prints span.
 - `screenedOut`: how many Arbitrum tokens Chord's scam screen hides from its boards. `notes`: say them when they matter.
@@ -81,7 +81,7 @@ Example: `python3 scripts/arbitrum_pulse.py`
 
 ## Cost
 
-Four calls a run. 300 calls a month are free; then $0.006 a call from your ChordSI credit. If the script exits with
+Four calls a run. 10,000 calls a month are free; then $0.0003 a call from your ChordSI credit. If the script exits with
 code 4, show the person the message: their credit is empty or a limit was reached, and chordsi.xyz/me is where they top
 up.
 

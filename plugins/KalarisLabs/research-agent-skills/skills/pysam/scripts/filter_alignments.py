@@ -12,18 +12,21 @@ from __future__ import annotations
 import argparse
 from collections import Counter
 from pathlib import Path
-from typing import Any, Optional
+from typing import TYPE_CHECKING, Any, Optional
 
-import pysam
 from _common import (
     nonnegative_int,
     optional_local_file,
     positive_int,
     region_coordinate_system,
     require_local_file,
+    require_pysam,
     run_report_cli,
     selected_reads,
 )
+
+if TYPE_CHECKING:
+    import pysam
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -171,6 +174,8 @@ def validate_destinations(
 
 def filter_file(args: argparse.Namespace) -> dict[str, Any]:
     """Filter file."""
+    import pysam
+
     input_path = require_local_file(args.input, "input")
     output_path = args.output.expanduser()
     summary_path = (
@@ -288,6 +293,9 @@ def main(argv: Optional[list[str]] = None) -> int:
     """Run the command-line interface."""
     parser = build_parser()
     args = parser.parse_args(argv)
+    require_pysam("filter_alignments")
+    import pysam
+
     return run_report_cli(
         "filter_alignments",
         args,

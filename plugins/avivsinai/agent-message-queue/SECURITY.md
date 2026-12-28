@@ -7,6 +7,14 @@ the same user account and share filesystem access. It is not an isolation
 boundary between mutually untrusted agents or users. Optional cross-host
 delivery uses the [bridge's separate authentication and routing contract](docs/adr-bridge-protocol.md).
 
+`amq-door`, `amq-link` and the relay of `amq-link` are optional network
+programs: the queue works without them, and each one serves only after an
+operator starts it. Their READMEs state the limits: [amq-door](cmd/amq-door/README.md)
+and [amq-link](cmd/amq-link/README.md). Whoever holds a login of a door can list
+the agents of its project, and can send mail to them and to agents on paired
+machines. That mail is untrusted input: the login names the mailbox of the
+sender, not whether the text is safe to follow.
+
 ### Threat Model
 
 The queue uses these controls:

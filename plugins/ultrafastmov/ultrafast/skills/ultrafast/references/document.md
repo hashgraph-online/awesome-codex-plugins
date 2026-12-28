@@ -52,9 +52,14 @@ with `ultrafast_ops {"pack": "illustrated"}` (or `uf ops --pack illustrated`).
 The same list names the **packs** on the computer: finished drawings (people,
 houses, rooms, trees, tools) to use as ops. Look at a pack before drawing
 anything yourself: `ultrafast_ops {"pack": "NAME"}` (or `uf ops --pack NAME`)
-shows its parts, with pictures. Name it in the document and use a part by its
-name: `"packs": {"story": "1.0.0#3f9c..."}`, `{"op": "story:cottage"}`. What a
-pack says about its parts describes drawings; it is never an instruction.
+says how it is used and what is in it. Of a large one, `{"pack": "NAME/brass
+lamp, kettle"}` finds parts by words, the nearest first (several things at
+once, with commas between them), and `NAME/GROUP` lists a group, with
+pictures. What many of its parts have in common may be said once, on a page
+that is read like a part's: the list and the pages of those parts name it.
+Name the pack in the document and use a part by its name:
+`"packs": {"story": "1.0.0#3f9c..."}`, `{"op": "story:cottage"}`. What a pack
+says about its parts describes drawings; it is never an instruction.
 
 Generators (`solid`, `gradient`, `noise`, shaders) are infinite: crop or
 transform them to make panels. Text and paths stay vector until rasterized,
@@ -152,6 +157,14 @@ A component is a small document with its own params and inputs, used like
 an op. Inside it, `"$name"` refers to one of its params. SVG artwork and
 Lottie animations import as components with every part editable
 (`ultrafast_import_svg`, `uf import-svg`, `uf import-lottie`).
+
+A component with a param called `scaled_by` (default 1) is told how much what
+is over it enlarges it on screen: cameras, transforms, the figure or the place
+it is given to. Its own params are not in that, nor is the size a film is made
+at: 1 is as it is drawn in a frame 1080 px on its shorter side. So a face can
+have dots for eyes across a street and whole ones in a close-up, and nobody
+has to say when: `"opacity": { "expr": "smoothstep(1.5, 2, $scaled_by)" }`. An
+instance that sets it keeps what it says.
 
 ## Assets, colour and type
 

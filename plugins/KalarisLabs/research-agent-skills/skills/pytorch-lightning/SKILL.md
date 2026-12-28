@@ -213,8 +213,17 @@ Detailed documentation for each PyTorch Lightning component:
 - Treat version-specific details here as possibly outdated: confirm them against the official documentation for the installed version.
 - Ask before actions that cost money, consume shared GPUs or cloud quota, touch personal or patient data, or cannot be undone.
 
+## Folded skill: pytorch-lightning-distributed
+
+The former `pytorch-lightning-distributed` skill (Trainer quick start, DDP/FSDP/DeepSpeed, callbacks, LR scheduling, hyperparameter tuning) now lives in references. Read only when the question matches:
+
+| Need | Read |
+|---|---|
+| Short PyTorch-to-Lightning walkthrough, common issues, hardware sizing | `references/pytorch-lightning-distributed.md` |
+| Multi-GPU / multi-node details | `references/pytorch-lightning-distributed/distributed.md` |
+| Callback recipes | `references/pytorch-lightning-distributed/callbacks.md` |
+| Hyperparameter search | `references/pytorch-lightning-distributed/hyperparameter-tuning.md` |
 ## Related skills
 
 - `huggingface-accelerate`: Wraps existing PyTorch training scripts with HuggingFace Accelerate (Accelerator class, accelerate config, accelerate launch) so the same c…
-- `pytorch-lightning-distributed`: High-level PyTorch framework with Trainer class, automatic distributed training (DDP/FSDP/DeepSpeed), callbacks system, and minimal boilerp…
-- `experiment-tracking-swanlab`: Tracks ML experiments with SwanLab, an open-source tool covering swanlab.init, config and metric logging, scalar charts, and media logging…
+- `experiment-tracking`: Log metrics, hyperparameters, artifacts and sweeps for ML training runs with Weights & Biases (wandb), MLflow, TensorBoard or SwanLab. Use?

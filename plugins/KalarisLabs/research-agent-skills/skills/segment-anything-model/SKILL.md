@@ -262,7 +262,10 @@ for point in points:
 
 ### Export model
 
+Run this from a clone of the segment-anything repository; the export script lives there, not in this skill.
+
 ```bash
+git clone https://github.com/facebookresearch/segment-anything.git && cd segment-anything
 python scripts/export_onnx_model.py \
     --checkpoint sam_vit_h_4b8939.pth \
     --model-type vit_h \
@@ -460,6 +463,6 @@ mask_generator = SamAutomaticMaskGenerator(
 
 ## Related skills
 
-- `clip`: OpenAI's model connecting vision and language.
+- `vision-language-models`: Use pretrained vision-language models in research: CLIP (zero-shot image classification, image-text matching, cross-modal retrieval), BLIP-…
 - `generate-image`: Generate or edit images with AI models through the OpenRouter Image API (Gemini, Seedream, Recraft, GPT-Image, Riverflow).
-- `blip-2-vision-language`: Explains how to use Salesforce BLIP-2 (Q-Former bridging a frozen image encoder and an LLM such as OPT or FlanT5) through HuggingFace Trans…
+- `histolab`: Extracts tiles and preprocesses H&E whole slide images with the histolab Python library (OpenSlide), covering slide inspection, tissue mask…

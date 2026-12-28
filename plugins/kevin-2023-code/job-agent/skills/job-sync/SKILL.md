@@ -13,12 +13,12 @@ Every other skill already uploads its own changes as its last step. This one is 
 
 1. **Connected?** `get_account`. Not signed in → the one sign-in step for their agent, then continue.<!--local--> Local mode by choice (`apply.data_source: local`) → nothing to upload; say so.<!--/local-->
 <!--local-->
-2. **What changed locally**: `job-agent changed`.
+2. **What changed locally**: `job-agent changed`. A line that starts with `!` names what is still the example person's (an email, a link, a target): leave that part out, and ask for the candidate's own.
    - `profile/cv.md` → `update_resume` with the whole file text as `text`. Show the few lines that changed in the parse.
    - `profile/profile.yml` → map it:
      - `targets.roles`, `targets.level`, `location_prefs`, `compensation` → `update_job_search`
      - `work_authorization`, `links`, `phone`, `location`, `saved_answers`, `apply.cover_letter`, `apply.voluntary_disclosures` → `update_application_answers` (fields it doesn't have stay local)
-     - `targets.why`, `deal_breakers`, `targets.industries`, `company_stage` → `save_context_note` with the right topic, unless an identical note exists (`list_context_notes`)
+     - `targets.why`, `deal_breakers`, `blocked_companies`, `culture`, `targets.industries`, `company_stage`, `follow_ups` → `save_context_note` with the right topic (`blocked_companies` under `constraints`; `culture` and `follow_ups` under `preferences`), unless an identical note exists (`list_context_notes`)
    - Then `job-agent changed --mark`.
 <!--/local-->
 3. **What they said in this conversation**: anything that isn't saved yet (a new deal-breaker, a different salary floor, a new target company, a start date): save it with the matching tool (`update_job_search`, `update_application_answers`, `save_context_note`)<!--local-->; the full table is in `AGENTS.md`<!--/local-->.

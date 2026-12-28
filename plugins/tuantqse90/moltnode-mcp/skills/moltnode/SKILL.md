@@ -1,11 +1,11 @@
 ---
 name: moltnode
-description: Read 31 blockchains over JSON-RPC (balances, blocks, logs, contract calls on Ethereum, Base, Arbitrum, Solana, Monad, BNB Chain, Avalanche, Sui and more) and swap tokens through Chord with a best-route quote, an unsigned transaction and a simulation from the user's wallet. Use when the user asks for on-chain data, a wallet or token balance, a contract read, a swap quote, or to buy, sell or swap a token on an EVM chain. No API key.
+description: Read many blockchains over JSON-RPC (balances, blocks, logs, contract calls on Ethereum, Base, Arbitrum, Solana, Monad, BNB Chain, Avalanche, Sui and more) and swap tokens through Chord with a best-route quote, an unsigned transaction and a simulation from the user's wallet. Use when the user asks for on-chain data, a wallet or token balance, a contract read, a swap quote, or to buy, sell or swap a token on an EVM chain. No API key.
 license: MIT
 metadata:
   author: Chord (getchord.xyz)
   homepage: https://moltnode.ag/agents
-  version: 1.1.0
+  version: 1.1.1
 ---
 
 # MoltNode by Chord

@@ -13,13 +13,17 @@ Four checks. Each reports candidates for the authors to verify, with the arithme
    a noun stated with many values around which the words name different populations is listed last, as
    information to look at, never as a conflict. A named sample (a test, an instrument, a group written as a term
    of its own: "test-retest (n = 122)", a table row "Test retest | Total (n = 122)") given two sizes is listed.
+   So is a small group counted two ways, in words or digits ("the seven donors", "eight selected donors"), and a
+   total whose parts in the same or the next sentence do not add up ("116 clones. 52 of these ... and 63 ...").
 2. **GRIM and GRIMMER.** A mean, and its SD, of integer-valued data (Likert ratings, counts) that no set of
    n whole numbers can produce at the reported precision; a percentage of n that is no whole count.
    Applied only where the text gives n and names integer data, or with --assume-integer.
 3. **Statcheck-style recomputation.** The p-value implied by a reported t, F, chi-square, r or z
    statistic and its degrees of freedom, allowing for the rounding of both ("F(2, 1728)" or "F(2 1728)"; an r with
    no df takes df = n − 2 from the n its sentence, paragraph or table gives). An inconsistency is "gross"
-   when it changes significance at the stated alpha (default 0.05).
+   when it changes significance at the stated alpha (default 0.05). An R² with its p is read too (with one predictor
+   |r| = √R²), and says when the values fit r and not R²; so is one p beside "k of n" in two or more groups, for the
+   groups as printed and for each pooling of neighbours.
 4. **Table arithmetic.** A column total, in a "Total" row or in a sentence that cites the table ("across 19
    versions"), against the sum of the column's cells, allowing for their rounding; and a "mean ± SEM" column
    against its SD column divided by the square root of the row's n.
@@ -37,6 +41,9 @@ and gamma (chi-square) functions computed by continued fractions. No scipy.
     uv run --script number_check.py PAPER.md
     uv run --script number_check.py PAPER.tex --alpha 0.01 --json numbers.json --md numbers.md
     uv run --script number_check.py PAPER.md --assume-integer     # GRIM every mean that states its n
+    uv run --script number_check.py p-r 0.901 --n 10              # the p of a correlation; with --squared, of an R²
+    uv run --script number_check.py p-r 0.901 --p 0.0004          # which n fits, read as r and as R²
+    uv run --script number_check.py p-table 1/11 2/26 3/13 --p 0.153   # k/n per group: usual tests, every pooling
 
 Exit codes: 0 no major or minor candidate (informational ones, such as adjusted p-values, may remain); 1 at least
 one major or minor candidate (read each in context); 2 usage error.
@@ -69,6 +76,7 @@ class Severity(str, Enum):  # the same tiers as scan.py; this script never emits
 
 class Finding(BaseModel):
     check: str  # ledger | grim | grimmer | percent-of-n | table-percent | table-total | sem-sd | statcheck | constant | named-sample
+    #          | group-size | parts
     severity: Severity
     line: Optional[int] = None
     excerpt: str = ""
@@ -224,6 +232,71 @@ def p_r(r: float, df: float) -> float:
     if abs(r) >= 1.0:
         return 0.0
     return p_t(r * math.sqrt(df / (1.0 - r * r)), df)
+
+
+def group_tests(groups: list[tuple[int, int]]) -> dict[str, float]:
+    """The usual p-values for k of n in two or more groups: Pearson's chi-square, Fisher's exact test (two-sided; for
+    two groups each one-sided value too) and, for three or more groups in order, the trend test."""
+    events, total = sum(k for k, _ in groups), sum(n for _, n in groups)
+    if not 0 < events < total:
+        return {}
+    rate = events / total
+    out = {"Pearson chi-square": p_chi2(sum((k - n * rate) ** 2 / (n * rate * (1 - rate)) for k, n in groups),
+                                        len(groups) - 1)}
+
+    def log_choose(n: int, k: int) -> float:
+        return math.lgamma(n + 1) - math.lgamma(k + 1) - math.lgamma(n - k + 1)
+
+    whole = log_choose(total, events)
+    observed = sum(log_choose(n, k) for k, n in groups) - whole
+    if math.prod(min(n, events) + 1 for _, n in groups[:-1]) <= 200_000:
+        exact = 0.0
+        tables = [(0, 0.0)]
+        for i, (_, n) in enumerate(groups):
+            if i < len(groups) - 1:
+                tables = [(used + k, logp + log_choose(n, k)) for used, logp in tables
+                          for k in range(min(n, events - used) + 1)]
+            else:
+                exact = sum(math.exp(logp + log_choose(n, events - used) - whole) for used, logp in tables
+                            if events - used <= n
+                            and logp + log_choose(n, events - used) - whole <= observed + 1e-7)
+        out["Fisher exact, two-sided"] = min(1.0, exact)
+    if len(groups) == 2:
+        (a, n1), (_, n2) = groups
+        chance = {k: math.exp(log_choose(n1, k) + log_choose(n2, events - k) - whole)
+                  for k in range(max(0, events - n2), min(n1, events) + 1)}
+        out["Fisher exact, one-sided"] = min(1.0, min(sum(p for k, p in chance.items() if k >= a),
+                                                      sum(p for k, p in chance.items() if k <= a)))
+    else:
+        mean = sum(i * n for i, (_, n) in enumerate(groups)) / total
+        spread = sum(n * (i - mean) ** 2 for i, (_, n) in enumerate(groups))
+        out["trend across the groups"] = p_z(sum(k * (i - mean) for i, (k, _) in enumerate(groups))
+                                             / math.sqrt(rate * (1 - rate) * spread))
+    return out
+
+
+def poolings(groups: list[tuple[int, int]]) -> list[tuple[str, list[tuple[int, int]]]]:
+    """The groups as printed, then every way to join neighbouring groups into two or more."""
+    out = [("the groups as printed", groups)]
+    k = len(groups)
+    for mask in range(1, 2 ** (k - 1)):  # a set bit joins group i to group i + 1
+        joined = [[groups[0]]]
+        for i in range(1, k):
+            joined[-1].append(groups[i]) if mask >> (i - 1) & 1 else joined.append([groups[i]])
+        if len(joined) < 2:
+            continue
+        pooled = [(sum(x for x, _ in g), sum(n for _, n in g)) for g in joined]
+        out.append((" against ".join(f"{x} of {n}" for x, n in pooled), pooled))
+    return out
+
+
+def fitting_n(value: float, half: float, reported: tuple[float, float], squared: bool, top: int = 500) -> list[int]:
+    """Every n from 4 to `top` at which a correlation of `value` (its square when `squared`), within its rounding,
+    has a p in the reported range."""
+    lo, hi = max(0.0, value - half), min(1.0, value + half)
+    if squared:
+        lo, hi = math.sqrt(lo), math.sqrt(hi)
+    return [n for n in range(4, top + 1) if _overlaps(reported, (p_r(hi, n - 2), p_r(lo, n - 2)))]
 
 
 # --------------------------------------------------------------------------------------------------
@@ -1111,6 +1184,176 @@ def check_named_samples(doc: Document, summary: CheckSummary) -> list[Finding]:
     return findings
 
 
+# A group counted in words or digits with its noun ("the seven donors", "eight selected donors", "9 maize lines"). The
+# ledger above reads digits and a study's totals; this reads a small group, wherever it is counted.
+SMALL_NUMBERS = {w: i for i, w in enumerate(
+    "two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen "
+    "nineteen twenty".split(), start=2)}
+_WORD_COUNT = "|".join(SMALL_NUMBERS)
+GROUP_NOUNS = (r"participants|patients|subjects|individuals|people|respondents|volunteers|donors|probands|families|"
+               r"samples|specimens|genomes|infants|children|students|mice|rats|animals|raters|isolates|plots|fields|"
+               r"sites|hospitals|schools|villages|countries|cities|lakes|streams|stations|strains|mutants|lines|clones|"
+               r"cultivars|varieties|accessions|populations|cohorts|datasets|species|plants|trees|birds|fish|colonies|"
+               r"embryos|organoids|tumou?rs|biopsies|cybrids|hybrids|laboratories|centres|centers|interviews|"
+               r"interviewees|catalysts|electrodes|devices|sensors|galaxies|stars")
+GROUP_COUNT = re.compile(
+    rf"(?<![\w.,%/-])(?P<num>{_WORD_COUNT}|{INT})\s+(?P<adj>(?:(?!of\b|and\b|or\b|the\b|to\b)[A-Za-z][\w-]*\s+){{0,3}}?)"
+    rf"(?P<noun>{GROUP_NOUNS})\b", re.IGNORECASE)
+# What makes a count a part, a rate or a repeat of the group rather than the group itself.
+GROUP_PART = re.compile(r"\b(?:other|remaining|additional|further|more|new|first|last|another|only|at least|up to|over|"
+                        r"under|than|about|approximately|around|between|per|each|every|any|out|one of|of)\s+(?:the\s+)?$",
+                        re.IGNORECASE)
+GROUP_PART_ADJ = {"other", "remaining", "additional", "further", "more", "new", "first", "last", "different", "such",
+                  "independent", "healthy", "control", "male", "female", "affected", "unaffected", "treated",
+                  "untreated", "positive", "negative", "long-lived"}
+CHOSEN = {"selected", "chosen", "included", "studied", "sampled", "tested", "of", "all"}
+# The group as a whole ("the seven donors", "platelets from seven donors"), not a count of some ("seven donors fell ill").
+GROUP_WHOLE = re.compile(r"\b(?:the|our|these|those|all|of|from|in|using)\s+$", re.IGNORECASE)
+GROUP_NEAR = 0.2  # a group miscounted differs a little; seven against forty are two groups
+
+
+def _count_value(literal: str) -> int:
+    return SMALL_NUMBERS.get(literal.lower()) or int(literal.replace(",", ""))
+
+
+def check_group_sizes(doc: Document, summary: CheckSummary, known: set[str]) -> list[Finding]:
+    """One group's noun counted two ways in two sections: sizes close to each other, neither said to be a part of the
+    group and no word of theirs telling two groups apart; where the noun has further sizes, only two counts written
+    as the whole group. `known`: nouns the ledger already lists."""
+    by_noun: dict[str, list[tuple[int, str, frozenset[str], Unit, int, bool]]] = {}
+    for unit in doc.units:
+        if unit.section in UNCHECKED or unit.section == "introduction" or unit.kind == "row":
+            continue
+        for s_off, sent in sentences(unit):
+            if CITATION.search(sent):
+                continue
+            for m in GROUP_COUNT.finditer(sent):
+                adjectives = {w.lower() for w in m.group("adj").split()}
+                before = sent[:m.start()]
+                of_group = re.search(r"\bof\s+$", before) and not re.search(
+                    r"(?:\d|\b(?:one|both|some|most|many|none|each|any|all|half|" + _WORD_COUNT + r"))\s+of\s+$", before,
+                    re.IGNORECASE)
+                if (GROUP_PART.search(before) and not of_group) or adjectives & GROUP_PART_ADJ \
+                        or _looks_like_year(sent, m.start("num"), m.group("num")):
+                    continue
+                words = population_words(sent, m.start("noun"), m.end("noun"), m.end("num")) - CHOSEN
+                by_noun.setdefault(m.group("noun").lower(), []).append(
+                    (_count_value(m.group("num")), m.group("num"), frozenset(words), unit, s_off + m.start("num"),
+                     bool(GROUP_WHOLE.search(before))))
+    findings: list[Finding] = []
+    for noun, group in sorted(by_noun.items()):
+        if noun in known or len({g[3].section_id for g in group}) < 2:
+            continue
+        summary.assessed += 1
+        sizes = sorted({n for n, *_ in group})
+        if len(sizes) == 1:
+            summary.consistent += 1
+            continue
+        pairs = [(x, y) for x in group for y in group if 3 <= x[0] < y[0] and y[0] - x[0] <= max(1, GROUP_NEAR * y[0])
+                 and x[3].section_id != y[3].section_id and (not x[2] or not y[2] or x[2] & y[2])
+                 and (len(sizes) == 2 or (x[5] and y[5]))]
+        if not pairs:
+            continue  # several groups, or two that nothing says are one: nothing to list, and not called consistent
+        small, large = pairs[0][0][0], pairs[0][1][0]
+        summary.candidates += 1
+        places: dict[str, list[str]] = {}
+        for size, literal, _, unit, offset, _ in group:
+            if size in (small, large):
+                places.setdefault(literal.lower(), []).append(f"{_place_name(unit)} (line {unit.line_at(offset)})")
+        _, literal, _, unit, offset, _ = pairs[0][1]
+        findings.append(_placed(Finding(
+            check="group-size", severity=Severity.minor, line=unit.line_at(offset),
+            excerpt=_excerpt(unit.text, offset, offset + len(literal)),
+            message=f"the {noun} are counted two ways: " + "; ".join(
+                f"{n} in {', '.join(dict.fromkeys(where))}" for n, where in places.items()) + ".",
+            arithmetic=f"{small} {noun} in one place and {large} in another.",
+            suggestion="Correct the wrong count, or, if one count is a part of the group, say so and say what the "
+                       "difference is."),
+            unit, offset, offset + len(literal)))
+    return findings
+
+
+# "Of these 33 factors, 25 ... and 5 ...", "116 clones. 52 of these were ... and 63 were ...": parts of a stated total.
+PART_VERB = (r"(?:was|were|are|is|had|have|did|do|could|can|came|grew|fell|rose|went|kept|lost|died|gave|showed?|shown|"
+             r"remain\w*|carr(?:y|ied)|belong\w*|[a-z]+ed)\b")
+PARTS_CUE = re.compile(rf"\b[Oo]f\s+(?:(?:these|those|the|them|all)\s+)?(?:(?P<total>{INT}|{_WORD_COUNT})\s+)?"
+                       rf"(?P<noun>(?:[A-Za-z][\w-]*\s+){{0,3}}?[a-z][\w-]*)?\s*,", re.IGNORECASE)
+PART_FIRST = re.compile(rf"(?<![\w.,])(?P<num>{INT}|{_WORD_COUNT})\s+of\s+(?:these|those|them)\b(?:\s+(?P<noun>[a-z][\w-]*s)\b)?",
+                        re.IGNORECASE)
+PART_COUNT = re.compile(rf"(?<![\w.,=/-])(?P<num>{INT}|{_WORD_COUNT})\s+(?:\(\s*{NUM}\s*%\s*\)\s+)?"
+                        rf"(?:of\s+(?:these|those|them|the)\s+)?(?:(?!of\b)[A-Za-z][\w-]*\s+){{0,2}}?{PART_VERB}", re.IGNORECASE)
+REST_SAID = re.compile(r"\b(?:the rest|remaining|remainder|others?|among them|at least one|overlap\w*|"
+                       r"respectively|some|including|(?:had|have|with|showed|for) (?:both|either))\b", re.IGNORECASE)
+PARTS_NEAR = 0.25  # a miscount leaves a few out; more than a quarter missing is a part the text does not list
+
+
+def check_parts(doc: Document, summary: CheckSummary) -> list[Finding]:
+    """A total whose parts, listed in the same or the next sentence, do not add up to it."""
+    findings: list[Finding] = []
+    for unit in doc.units:
+        if unit.section in UNCHECKED or unit.kind == "row":
+            continue
+        text = unit.text  # a caption is one unit; its sentences are still read one by one
+        spans, start = [], 0
+        for m in re.finditer(r"(?<=[.!?])\s+(?=[A-Z(\[\d])", text):
+            if not ABBREVIATIONS.search(text[start:m.start()]):
+                spans.append((start, text[start:m.start()]))
+                start = m.end()
+        spans.append((start, text[start:]))
+        previous = ""
+        for s_off, sent in spans:
+            before, previous = previous, sent
+            if REST_SAID.search(sent) or CITATION.search(sent):
+                continue
+            total: Optional[int] = None
+            cue, first = PARTS_CUE.search(sent), PART_FIRST.search(sent)
+            if cue and cue.group("total"):
+                total, body = _count_value(cue.group("total")), cue.end()
+            elif cue and re.search(r"\b(?:these|those|them)\b", cue.group(), re.IGNORECASE):
+                total, body = _total_before(before, cue.group("noun")), cue.end()
+            elif first:
+                total, body = _total_before(before, first.group("noun")), first.start()
+            if not total or total < 3:
+                continue
+            parts = [(m.group("num"), body + m.start("num")) for m in PART_COUNT.finditer(sent[body:])
+                     if not _looks_like_year(sent, body + m.start("num"), m.group("num"))]
+            if first and first.start() == body and (not parts or parts[0][1] != first.start("num")):
+                parts.insert(0, (first.group("num"), first.start("num")))
+            counts = [_count_value(p) for p, _ in parts]
+            if len(counts) < 2 or max(counts) >= total:
+                continue
+            summary.assessed += 1
+            added = sum(counts)
+            if added == total:
+                summary.consistent += 1
+                continue
+            if abs(added - total) > PARTS_NEAR * total:
+                continue
+            summary.candidates += 1
+            gap = total - added
+            at, end = parts[0][1], parts[-1][1] + len(parts[-1][0])
+            findings.append(_placed(Finding(
+                check="parts", severity=Severity.minor, line=unit.line_at(s_off + at), excerpt=_excerpt(sent, at, end),
+                message=f"the parts listed for a total of {total} add up to {added}" + (
+                    f", so {gap} {'is' if gap == 1 else 'are'} not accounted for." if gap > 0 else
+                    f", {-gap} more than the total."),
+                arithmetic=" + ".join(str(c) for c in counts) + f" = {added}, not {total}.",
+                suggestion="Correct the count that is wrong, or say what became of the rest." if gap > 0 else
+                           "Correct the count that is wrong, or say that the parts overlap."),
+                unit, s_off + at, s_off + end))
+    return findings
+
+
+def _total_before(sentence: str, noun: Optional[str]) -> Optional[int]:
+    """The total "these" points back to: the previous sentence's last count of that noun, else of any plural noun."""
+    last = (noun or "").split()[-1:] or [""]
+    word = re.escape(last[0]) if last[0] else r"[a-z][\w-]*s"
+    found = list(re.finditer(rf"(?<![\w.,-])(?P<num>{INT}|{_WORD_COUNT})\s+(?:(?!of\b|and\b)[A-Za-z][\w-]*\s+){{0,3}}?{word}\b",
+                             sentence, re.IGNORECASE))
+    found = [m for m in found if not _looks_like_year(sentence, m.start("num"), m.group("num"))]
+    return _count_value(found[-1].group("num")) if found else None
+
+
 # --------------------------------------------------------------------------------------------------
 # 2. GRIM and GRIMMER
 # --------------------------------------------------------------------------------------------------
@@ -1392,8 +1635,9 @@ CELL_NUMBER = re.compile(rf"^\s*(?P<num>{INT}(?:\.\d+)?)\s*(?P<pct>%)?\s*(?:[a-z
 EMPTY_CELL = re.compile(r"^\s*(?:[-–—]{1,2}|n/?a|\.|)\s*$", re.IGNORECASE)
 NOT_A_SUM = re.compile(r"mean|median|average|\bavg\b|\bsd\b|\bsem?\b|ratio|rate|%|percent|proportion|fraction|score|"
                        r"p[- ]?value|\bci\b|±|range|\bmin|\bmax|time|age\b|accuracy|recall|precision|auc|\bf1\b|"
-                       r"\br2\b|÷|fold|ram|cpu|memory", re.IGNORECASE)
-TOTAL_CUE = re.compile(r"\b(?:total|in all|altogether|overall|combined|together|across|sum|holds?|contains?|"
+                       r"\br2\b|÷|fold|ram|cpu|memory|correlat|\br\b|\brho\b|ρ|pearson|spearman|coefficient|"
+                       r"\bbeta\b|β|odds|hazard|effect|density|concentration|dose", re.IGNORECASE)
+TOTAL_CUE = re.compile(r"\b(?:total|in all|altogether|overall|combined|together|sum|holds?|contains?|"
                        r"compris\w+)\b", re.IGNORECASE)
 N_HEADER = re.compile(r"^\s*(?:n|no\. of runs|number of (?:runs|samples|replicates))\b(?!\s*\(\s*%)", re.IGNORECASE)
 SEM_HEADER = re.compile(r"\bSEM?\b|standard error", re.IGNORECASE)
@@ -1430,6 +1674,8 @@ def _column_sum(j: int, rows: list[Unit]) -> tuple[list[str], Optional[str]]:
         if literal is None:
             return literals, f"cell '{cell}' (row '{row.cells[0]}') is not a plain number"
         literals.append(literal)
+    if len(literals) >= 2 and all("." in v and abs(float(v.replace(",", ""))) <= 1 for v in literals):
+        return literals, "its cells are values between -1 and 1 (correlations, ratios or rates), not counts"
     return literals, None if len(literals) >= 2 else "fewer than two numbers to add"
 
 
@@ -1686,6 +1932,124 @@ def check_statistics(doc: Document, alpha: float, summary: CheckSummary,
     return findings, lone_p, other_tests
 
 
+# A coefficient of determination with its p, and further values of the same sentence written the same way
+# ("R-squared values as high as 0.90 (p = 0.0004) or 0.83 (p = 0.003)").
+R2_NAME = re.compile(r"(?<![\w^])(?:[Rr]\s?\^?2\^?(?!\d)|(?i:r[- ]squared|coefficients? of determination))")
+R2_VALUE = re.compile(r"(?P<stat>(?<![\d.])0?\.\d+)\s*[,;(\[]?\s*(?:and\s+)?[pP](?:[- ]?value)?\s*(?P<prel>=|<|≤)\s*" + P_NUMBER)
+
+
+def _reported(rel: str, literal: str) -> tuple[float, float]:
+    value, half = _parse_p(literal)
+    return (max(0.0, value - half), min(1.0, value + half)) if rel == "=" else (0.0, value or half)
+
+
+def check_r_squared(doc: Document, summary: CheckSummary) -> tuple[list[Finding], int]:
+    """R² beside a p: with one predictor the p follows from |r| = √R² and n. A pair that fits only when the printed
+    value is read as r itself is a possible label error; one that fits no reading may come from several predictors."""
+    findings: list[Finding] = []
+    read = 0
+    for unit in doc.units:
+        if unit.section in UNCHECKED:
+            continue
+        for s_off, sent in sentences(unit):
+            name = R2_NAME.search(sent)
+            if not name:
+                continue
+            pairs = [m for m in R2_VALUE.finditer(sent, name.end())
+                     if not re.search(r"(?<![\w])(?:r|ρ|rho|t|F|z|β|D)\s*=\s*$", sent[:m.start()])]
+            if not pairs:
+                continue
+            read += len(pairs)
+            values = [(float(m.group("stat")), _half_ulp(m.group("stat")), _reported(m.group("prel"), m.group("p")))
+                      for m in pairs]
+            stated = _correlation_n(unit, s_off, sent, pairs[0].start())
+            as_square, as_r = ([n for n in range(4, 501) if all(n in fit for fit in fits)] for fits in (
+                [set(fitting_n(v, h, p, squared)) for v, h, p in values] for squared in (True, False)))
+            shown = ", ".join(f"{m.group('stat')} (p {m.group('prel')} {m.group('p')})" for m in pairs)
+            exact = all(m.group("prel") == "=" for m in pairs)
+            line, at, end = unit.line_at(s_off + pairs[0].start()), pairs[0].start(), pairs[-1].end()
+            if (stated and stated[0] in as_square) or (not stated and (as_square or not exact)):
+                if stated:
+                    summary.assessed += 1
+                    summary.consistent += 1
+                else:
+                    summary.not_assessed.append(Skipped(line=line, excerpt=shown, reason="R² with no n stated"))
+                continue
+            fits_r = [stated[0]] if stated and stated[0] in as_r else [] if stated else as_r
+            if not fits_r:
+                summary.not_assessed.append(Skipped(line=line, excerpt=shown, reason=(
+                    f"these p-values do not follow from R² with one predictor{f' and n = {stated[0]}' if stated else ''}; "
+                    "a model with several predictors would explain it")))
+                continue
+            summary.assessed += 1
+            summary.candidates += 1
+            n_text = f"n = {fits_r[0]}" if len(fits_r) == 1 else f"n from {fits_r[0]} to {fits_r[-1]}"
+            source = f" (from {stated[1]})" if stated else ""
+            recomputed = "; ".join(
+                f"{m.group('stat')} at n = {fits_r[0]} gives p = {_fmt_p(p_r(math.sqrt(v), fits_r[0] - 2))} as R² and "
+                f"{_fmt_p(p_r(v, fits_r[0] - 2))} as r" for m, (v, _, _) in zip(pairs, values))
+            findings.append(_placed(Finding(
+                check="statcheck", severity=Severity.minor, line=line, excerpt=shown,
+                message=f"{'The values' if len(pairs) > 1 else 'The value'} printed as R² may be r: "
+                        f"{'their p-values fit' if len(pairs) > 1 else 'its p-value fits'} a correlation coefficient at "
+                        f"{n_text}{source}, and no {'such n' if stated else 'n up to 500'} fits R² with one predictor.",
+                arithmetic=recomputed + ".",
+                suggestion="Check against the analysis output whether r or R² is printed, correct the label or the "
+                           "value, and state n beside it."), unit, s_off + at, s_off + end))
+    return findings, read
+
+
+GROUP_SHARE = re.compile(rf"(?<![\w.,/])(?P<k>{INT}|{_WORD_COUNT}|one|none)\s*(?:/|\s(?:out\s+)?of\s+(?:the\s+)?)\s*(?P<n>{INT})\b(?![/.]\d)")
+
+
+def check_group_p(doc: Document, summary: CheckSummary) -> tuple[list[Finding], int]:
+    """k of n in two or more groups and one p in the same sentence: the usual tests for the groups as printed and for
+    each pooling of neighbours, so a p that belongs to other groups than those printed is seen."""
+    findings: list[Finding] = []
+    read = 0
+    for unit in doc.units:
+        if unit.section in UNCHECKED or unit.kind == "row":
+            continue
+        for s_off, sent in sentences(unit):
+            p_values = list(LONE_P.finditer(sent))
+            if len(p_values) != 1 or LOOSE_STAT.search(sent):
+                continue
+            groups = [(1 if m.group("k") == "one" else 0 if m.group("k") == "none" else _count_value(m.group("k")),
+                       int(m.group("n").replace(",", ""))) for m in GROUP_SHARE.finditer(sent)]
+            shown = re.search(r"(<=|=|<|≤)\s*(" + NUM + r")", p_values[0].group())
+            if not 2 <= len(groups) <= 6 or any(k > n or n < 2 for k, n in groups) or not shown:
+                continue
+            tests = group_tests(groups)
+            if not tests:
+                continue
+            read += 1
+            rel = "=" if shown.group(1) == "=" else "<"
+            reported = _reported(rel, shown.group(2))
+            line, at = unit.line_at(s_off + p_values[0].start()), p_values[0]
+            values = ", ".join(f"{name} {_fmt_p(p)}" for name, p in tests.items())
+            if any(_overlaps(reported, (p, p)) for p in tests.values()):
+                summary.assessed += 1
+                summary.consistent += 1
+                continue
+            printed = " / ".join(f"{k} of {n}" for k, n in groups)
+            pooled = [(label, name, p) for label, joined in poolings(groups)[1:]
+                      for name, p in group_tests(joined).items() if rel == "=" and _overlaps(reported, (p, p))]
+            if not pooled:
+                summary.not_assessed.append(Skipped(line=line, excerpt=f"{printed}, {at.group()}", reason=(
+                    f"no usual test on these groups gives this p ({values}); the test may use other data or a model")))
+                continue
+            summary.assessed += 1
+            summary.candidates += 1
+            label, name, p = pooled[0]
+            findings.append(_placed(Finding(
+                check="statcheck", severity=Severity.minor, line=line, excerpt=f"{printed}, {at.group()}",
+                message=f"the printed p does not fit the {len(groups)} groups printed, and fits {label} ({name}).",
+                arithmetic=f"For {printed}: {values}. For {label}: {name} {_fmt_p(p)}. Reported: {at.group()}.",
+                suggestion="Name the test and the groups it compared, one-sided or two-sided, and say why groups were "
+                           "joined if they were."), unit, s_off + at.start(), s_off + at.end()))
+    return findings, read
+
+
 def _correlation_n(unit: Unit, s_off: int, sent: str, position: int) -> Optional[tuple[int, str]]:
     """The n a correlation was computed over, when no df is printed: an n in its sentence (a total first, else the
     nearest), else a total n earlier in its paragraph, else the paragraph's only n, else its table's column n."""
@@ -1863,16 +2227,19 @@ CONVENTIONAL = re.compile(r"^(?:p|q|n|p-?values?|q-?values?|p\.?adj(?:usted)?|ad
 # Outside the Methods a comparison is a constant only in a sentence that applies it as a rule.
 RULE_VERB = re.compile(r"\b(?:classif|categori[sz]|defin|consider|exclud|remov|discard|retain|kept|keep|filter|"
                        r"select|flag|label|call(?:ed)?\b|requir|threshold|cut-?off|deemed|treated as|regarded as|"
-                       r"assigned|grouped|only (?:samples|genes|reads|datasets|batches|cells))", re.IGNORECASE)
+                       r"assigned|grouped|merg|collaps|combin|pool|trimm|mask|drop|accept|reject|"
+                       r"only (?:samples|genes|reads|datasets|batches|cells))", re.IGNORECASE)
+# In the design sections a condition applies a comparison as a rule too: "merged when their correlation exceeds 0.999".
+CONDITION = re.compile(r"\b(?:when|if|unless)\b", re.IGNORECASE)
 _NOT_VARIABLE = {"than", "and", "or", "of", "the", "a", "an", "with", "to", "in", "at", "for", "by", "on", "from",
                  "that", "which", "was", "were", "is", "are", "be", "not", "all", "any", "each", "only", "values",
                  "value", "when", "where", "if", "had", "have", "has", "we", "it", "they", "this", "these"}
 
 
-def comparison_constants(sentence: str, rule_only: bool) -> list[re.Match[str]]:
+def comparison_constants(sentence: str, rule_only: bool, conditions: bool = False) -> list[re.Match[str]]:
     """Each constant the sentence writes as a comparison with a named variable; with rule_only, none unless the
-    sentence applies it as a rule (classified, excluded, defined, retained ...)."""
-    if rule_only and not RULE_VERB.search(sentence):
+    sentence applies it as a rule (classified, excluded, defined, retained ...; with conditions, also when, if)."""
+    if rule_only and not (RULE_VERB.search(sentence) or (conditions and CONDITION.search(sentence))):
         return []
     out = []
     for m in COMPARISON.finditer(sentence):
@@ -1938,6 +2305,21 @@ def schedule_point(sentence: str, m: re.Match[str]) -> bool:
     return bool(re.match(r"\d", m.group(0))) and bool(SCHEDULE_BEFORE.search(sentence[max(0, m.start() - 40):m.start()]))
 
 
+# A count of agreeing items ("12 of 20 runs") or a run's length ("40,000 steps") is a setting only where the sentence
+# sets it; "12 of 20 runs converged" and "the run reached 40,000 steps" report a result.
+REPORTED_KIND = re.compile(rf"^(?:at least\s+)?{COUNT}\s+(?:of|out of)\b|^\d[\d,]*(?:\.\d+)?\s*k?\s+(?:iterations|epochs|"
+                           r"training steps|steps|trials|warm-?up steps)\b", re.IGNORECASE)
+SETS = re.compile(r"\b(?:set|fixed|chose|chosen|choose|required?|requiring|at least|up to|maximum|minimum|limit(?:ed)?|"
+                  r"cap(?:ped)?|we (?:train\w*|ran|run\w*|use\w*|kept|keep)|trained\b|run for|ran for|for a total of|"
+                  r"was used|were used)\b", re.IGNORECASE)
+
+
+def sets_it(sentence: str, m: re.Match[str]) -> bool:
+    """Whether the sentence sets this value rather than reports it: a count of agreeing items or a run's length
+    needs a verb of choosing or a rule; every other constant pattern names a setting by itself."""
+    return not REPORTED_KIND.match(m.group(0)) or bool(SETS.search(sentence) or RULE_VERB.search(sentence))
+
+
 def check_constants(doc: Document, summary: CheckSummary) -> list[Finding]:
     """Sentences that set a design constant (outside the Abstract, Introduction, Results and Discussion; a comparison
     such as "FSR > 20%" also where a Results, Discussion or legend sentence applies it as a rule) with no reason in
@@ -1950,11 +2332,13 @@ def check_constants(doc: Document, summary: CheckSummary) -> list[Finding]:
             continue
         said = sentences(unit)
         for n, (offset, sentence) in enumerate(said):
-            found = [] if framing else [m for m in CONSTANT.finditer(sentence) if not schedule_point(sentence, m)]
+            found = [] if framing else [m for m in CONSTANT.finditer(sentence)
+                                        if not schedule_point(sentence, m) and sets_it(sentence, m)]
             spans = [m.span() for m in found]
-            # A comparison is read in the design sections, and in the Results, Discussion and figure legends where
-            # the sentence applies it as a rule ("we classified batches with a median FSR > 10% as gDNA-free").
-            found += [m for m in comparison_constants(sentence, rule_only=framing)
+            # A comparison is a constant where the sentence applies it as a rule ("we classified batches with a median
+            # FSR > 10% as gDNA-free", "reads with MAPQ < 20 were removed"), in any section; "coverage was above 30x in
+            # every sample" reports a measured value.
+            found += [m for m in comparison_constants(sentence, rule_only=True, conditions=not framing)
                       if not any(a < m.end() and m.start() < b for a, b in spans)]
             found.sort(key=lambda m: m.start())
             if not found:
@@ -1992,7 +2376,7 @@ def run(path: Path, alpha: Optional[float] = None, assume_integer: bool = False)
     else:
         alpha_source = "--alpha"
     checks = {name: CheckSummary() for name in ("ledger", "grim", "grimmer", "percent-of-n", "table-total", "sem-sd",
-                                                "statcheck", "constant", "named-sample")}
+                                                "statcheck", "constant", "named-sample", "group-size", "parts")}
     statistics: list[StatResult] = []
     findings, ledger = check_ledger(doc, checks["ledger"])
     findings += check_grim(doc, assume_integer, checks["grim"], checks["grimmer"], checks["percent-of-n"])
@@ -2001,6 +2385,12 @@ def run(path: Path, alpha: Optional[float] = None, assume_integer: bool = False)
     findings += stat_findings
     findings += check_constants(doc, checks["constant"])
     findings += check_named_samples(doc, checks["named-sample"])
+    listed = {f.message.split("'")[1] for f in findings if f.check == "ledger" and f.message.count("'") >= 2}
+    findings += check_group_sizes(doc, checks["group-size"], listed)
+    findings += check_parts(doc, checks["parts"])
+    for more, read in (check_r_squared(doc, checks["statcheck"]), check_group_p(doc, checks["statcheck"])):
+        findings += more
+        lone_p = max(0, lone_p - read)
     if lone_p:
         one = lone_p == 1
         checks["statcheck"].not_assessed.append(Skipped(
@@ -2029,7 +2419,9 @@ CHECK_TITLES = {"ledger": "The same quantity stated with different values",
                 "sem-sd": "Standard errors in a table against the SD and n",
                 "statcheck": "Test statistics against their p-values",
                 "constant": "Design constants and where each comes from",
-                "named-sample": "A named sample given two sizes"}
+                "named-sample": "A named sample given two sizes",
+                "group-size": "A group counted two ways",
+                "parts": "Parts that do not add up to their total"}
 def _alpha_source(source: str) -> str:
     several = re.search(r"states several: ([^;)]+)", source)
     if several:
@@ -2153,5 +2545,50 @@ def main(
     raise typer.Exit(code=1 if any(f.severity in (Severity.major, Severity.minor) for f in report.findings) else 0)
 
 
+calculators = typer.Typer(add_completion=False, no_args_is_help=True)
+
+
+@calculators.command("p-r")
+def p_of_r(value: Annotated[float, typer.Argument(min=0, max=1, help="|r|, or R² with --squared")],
+           n: Annotated[Optional[int], typer.Option(min=3, help="Number of points")] = None,
+           squared: Annotated[bool, typer.Option(help="The value is R² (one predictor)")] = False,
+           p: Annotated[Optional[str], typer.Option(help="The printed p: gives the n that fit it, as r and as R²")] = None,
+           ) -> None:
+    """The two-tailed p of a correlation, or the n a printed p fits (the value taken to three decimals)."""
+    if n is None and p is None:
+        raise typer.BadParameter("give --n, or --p to find the n that fit")
+    if n is not None:
+        r = math.sqrt(value) if squared else value
+        typer.echo(f"{'R²' if squared else 'r'} = {value:g}, n = {n}: p = {_fmt_p(p_r(r, n - 2))} (two-tailed, df = {n - 2})")
+    if p is not None:
+        for name, square in (("r", False), ("R²", True)):
+            fits = fitting_n(value, 0.0005, _reported("=", p), square)
+            typer.echo(f"p = {p} read as {name}: " + (f"n = {', '.join(map(str, fits[:12]))}" if fits else "no n up to 500"))
+
+
+@calculators.command("p-table")
+def p_of_table(groups: Annotated[list[str], typer.Argument(help="k/n for each group, in order")],
+               p: Annotated[Optional[str], typer.Option(help="The printed p: marks the tests that give it")] = None) -> None:
+    """The usual tests for k of n in each group, for the groups as given and for each pooling of neighbours."""
+    try:
+        table = [(int(k), int(n)) for k, n in (g.split("/") for g in groups)]
+    except ValueError as exc:
+        raise typer.BadParameter("write each group as k/n, for example 3/13") from exc
+    if not 2 <= len(table) <= 6 or any(not 0 <= k <= n or n < 1 for k, n in table):
+        raise typer.BadParameter("give two to six groups, each k no larger than its n")
+    if not group_tests(table):
+        raise typer.BadParameter("no test: every group has none or all")
+    for label, joined in poolings(table):
+        typer.echo(f"{label}:")
+        for name, value in group_tests(joined).items():
+            fits = p is not None and _overlaps(_reported("=", p), (value, value))
+            typer.echo(f"  {name}: p = {_fmt_p(value)}" + ("   <- fits the printed p" if fits else ""))
+
+
 if __name__ == "__main__":
+    if sys.argv[1:2] in (["p-r"], ["p-table"]):
+        for stream in (sys.stdout, sys.stderr):  # UTF-8 on the console whatever the platform's default
+            if hasattr(stream, "reconfigure"):
+                stream.reconfigure(encoding="utf-8", errors="replace")
+        calculators()
     app()

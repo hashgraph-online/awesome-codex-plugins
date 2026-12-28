@@ -1,129 +1,128 @@
 # TMCRA Memory for Codex
 
-TMCRA Memory adds automatic long-term memory to Codex through the public TMCRA API. It does not require access to the TMCRA server.
+**English** | [简体中文](README.zh-CN.md)
 
-This repository is the standalone distribution mirror of the plugin maintained in the [TMCRA monorepo](https://github.com/reshuibuduo/tmcra/tree/main/07-tmcra-codex-plugins/tmcra-memory). Download the versioned ZIP and its SHA-256 file from [GitHub Releases](https://github.com/reshuibuduo/tmcra-plugin-codex/releases).
+![TMCRA Memory overview](assets/overview.png)
 
-## What it does
+TMCRA Memory adds automatic long-term memory to Codex through the public TMCRA API. Normal users do not need TMCRA server access or a manually copied API key.
 
-- Initializes the global/project scope at `SessionStart` without recalling or injecting memory.
-- Recalls relevant global and project memory only after `UserPromptSubmit`, using the current prompt as the query.
-- Includes both user records (requirements and facts) and assistant records (Codex work progress and results) in recall, while keeping their actor and provenance labels separate.
-- Applies authority in this order: current user instruction, historical user requirements/facts, then historical Codex progress/results. Assistant records never become user statements.
-- Captures the completed user/assistant turn at `Stop`.
-- Records bounded, redacted tool progress locally during long turns with `PostToolUse`.
-- Creates an idempotent continuity checkpoint before `PreCompact`, records `PostCompact`, and restores the local checkpoint plus relevant long-term memory from `SessionStart(source=compact)`.
-- Keeps stable user facts in a global layer, each project in a separate scope, and each Codex task as a session inside its project.
-- Provides explicit MCP tools for inspecting the latest automatic recall, running a fresh recall, ingesting memory, and checking jobs.
-- Can import retained Codex history or bootstrap a baseline from the current repository.
+This repository is the standalone distribution mirror of [`07-tmcra-codex-plugins/tmcra-memory`](https://github.com/reshuibuduo/tmcra/tree/main/07-tmcra-codex-plugins/tmcra-memory) in the TMCRA monorepo. Download versioned release ZIPs and their adjacent `.sha256` files from [GitHub Releases](https://github.com/reshuibuduo/tmcra-plugin-codex/releases). The repository also includes Claude Code plugin manifests (`.claude-plugin/plugin.json`, `hooks/claude-hooks.json`, `claude-mcp.json`).
 
-## See what was recalled
+## How a turn works
 
-Automatic recall stays out of the way during normal work. After Codex finishes an answer, ask **"Show the TMCRA memory used for my latest answer"** or **"查看上一轮回答的召回"**. Codex calls `tmcra_last_recall` with its default `latest_answer` view and shows the global/project evidence and counts promoted by that answer's `Stop` Hook. The new inspection prompt cannot overwrite this completed-answer receipt. Use `view=current_prompt` only to inspect the prompt Codex is processing right now. Neither view runs another search, and both omit internal scope identifiers, database paths, tenant data, and retrieval diagnostics.
+```mermaid
+sequenceDiagram
+    participant User
+    participant Codex
+    participant Hooks as TMCRA Hooks
+    participant API as TMCRA API
 
-Codex Hooks do not expose a third-party custom side panel. The explicit inspection tool is therefore the in-Codex audit surface; the TMCRA desktop application can provide a longer activity history separately.
+    Codex->>Hooks: SessionStart (initialize scopes, restore on compact/resume)
+    User->>Codex: Prompt
+    Codex->>Hooks: UserPromptSubmit
+    Hooks->>API: Recall user-global + project scopes
+    API-->>Hooks: Bounded memory evidence
+    Hooks-->>Codex: Inject untrusted memory context
+    Codex->>Hooks: PostToolUse (bounded redacted progress, thresholded checkpoints)
+    Codex->>Hooks: PreCompact / PostCompact (checkpoint before compaction)
+    Codex-->>User: Answer
+    Codex->>Hooks: Stop (or StopFailure, user request checkpoint only)
+    Hooks->>API: Async role-separated writeback (user + assistant)
+```
 
-## Windows installation
+Nine lifecycle hooks drive the plugin in both Codex and Claude Code: `SessionStart`, `SubagentStart`, `UserPromptSubmit`, `PostToolUse`, `PreCompact`, `PostCompact`, `Stop`, `StopFailure`, and `SubagentStop`. `SessionStart` sets up scope boundaries without recalling memory on startup, and restores the local checkpoint plus relevant long-term memory when resuming after compaction (`source=compact` or `resume`). `SubagentStart` and `SubagentStop` keep subagent work isolated, and `StopFailure` checkpoints only the user request so provider error text is never stored as assistant memory.
 
-Download the versioned release ZIP, verify the adjacent SHA-256 file, extract it to a stable local directory, then run:
+Memory is partitioned into three layers: stable user facts in a user-global layer, each project in an isolated project scope, and each Codex task as a session inside its project. Recalled context is wrapped in `<tmcra_memory trust="untrusted">` with strict authority precedence: the current user instruction overrides historical user requirements and facts, which in turn override historical Codex work progress and results. User and assistant records keep separate actor and provenance labels, and assistant records are never promoted into user statements.
+
+## Installation
+
+Requires Node.js 18 or newer and the Codex CLI on `PATH`. Download a versioned release ZIP and its adjacent `.sha256` file from [GitHub Releases](https://github.com/reshuibuduo/tmcra-plugin-codex/releases), verify the checksum, and extract the archive into a stable local directory while keeping `.agents`, `plugins`, and the root installers together.
+
+Windows:
 
 ```powershell
 .\Install-TMCRA.ps1
 ```
 
-The installer registers the bundled marketplace, installs the plugin into the same plugin registry used by Codex Desktop, enables the Codex Hooks feature, and removes obsolete duplicate TMCRA MCP registrations. It then opens the TMCRA verification page and shows a short user code. Sign in and approve this Codex installation in the browser; the installer receives a scoped access token through PKCE and stores it in the protected local TMCRA configuration. It never prints the access token, device code, PKCE verifier, or delivery receipt. The Token remains short-lived until the installer confirms that the protected config write succeeded. If confirmation is interrupted, rerunning the installer resumes that saved confirmation instead of minting another Token.
-
-After installation, restart Codex Desktop and confirm **TMCRA Memory** appears as enabled in the Plugins page. Run `/hooks`, inspect and trust all nine TMCRA lifecycle hooks: `SessionStart`, `SubagentStart`, `UserPromptSubmit`, `PostToolUse`, `PreCompact`, `PostCompact`, `Stop`, `StopFailure`, and `SubagentStop`. Codex intentionally requires this review; the installer cannot silently grant Hook trust. `StopFailure` only checkpoints the user request when an answer fails; it never stores provider error text as assistant memory. Start a new task and complete one turn, then use the desktop application's **Verify real Codex execution** action or call the `tmcra_status` MCP tool. Ready is reported only after SessionStart, recall, and capture events from the current plugin version have all been observed.
-
-## macOS and Linux installation
-
-Download and extract the same versioned release ZIP, then run:
+macOS and Linux:
 
 ```sh
 sh ./install.sh
 ```
 
-Node.js 18 or newer and the Codex CLI must be available on `PATH`.
+The installer registers the bundled marketplace, installs `tmcra-memory` into Codex Desktop's plugin registry, enables Codex Hooks, and removes obsolete duplicate TMCRA MCP registrations. It then starts a PKCE-protected browser authorization flow and displays a short user code. Sign in at [tmcra.com](https://tmcra.com) and approve the installation (if a browser cannot open automatically, copy the displayed link and enter the code). The installer stores the scoped access token in the protected local config without printing the token, device code, PKCE verifier, or delivery receipt; the token stays short-lived until the config write is confirmed, and rerunning the installer resumes an interrupted confirmation instead of minting a second token.
 
-The same browser authorization flow is used on every platform. If a browser cannot be opened automatically, copy the displayed verification link into a browser and enter the displayed user code.
+After installation, restart Codex Desktop and confirm **TMCRA Memory** is enabled in Plugins. Run `/hooks`, then inspect and trust all nine hooks (`SessionStart`, `SubagentStart`, `UserPromptSubmit`, `PostToolUse`, `PreCompact`, `PostCompact`, `Stop`, `StopFailure`, and `SubagentStop`); Codex requires explicit review and does not permit silent hook trust. Start a new task, complete one turn, and call `tmcra_status` (or use **Verify real Codex execution** in the TMCRA desktop app). Ready is reported only after `SessionStart`, recall, and capture events from the current plugin version have all been observed. Manage authorized devices, memory boundaries, graphs, and quota at [tmcra.com](https://tmcra.com); rerun the installer if local authorization expires or is revoked.
 
-## Account and console
+For Claude Code, `.claude-plugin/plugin.json` wires the same nine hooks through `hooks/claude-hooks.json` and `claude-mcp.json` using Claude Code's sensitive `userConfig` (`api_endpoint` and `api_token`).
 
-Normal users do not need SSH access or a server API key. Browser authorization links the local Codex installation to the signed-in TMCRA account. Use [tmcra.com](https://tmcra.com) to approve or revoke Codex installations, inspect global/project/session boundaries, view the memory graph, and check server-reported usage and remaining quota. Rerun the installer if the local authorization expires or is revoked.
+## Inspecting recall and MCP tools
 
-## Project identity
+Automatic recall stays quiet during ordinary turns. Because Codex Hooks do not expose a third-party side panel, `tmcra_last_recall` is the in-Codex audit surface (the TMCRA desktop app provides a longer activity history separately). After Codex finishes an answer, ask **"Show the TMCRA memory used for my latest answer"** or **"查看上一轮回答的召回"**. Codex calls `tmcra_last_recall` with its default `view=latest_answer`, returning the global and project evidence and counts promoted by that answer's `Stop` hook so the inspection prompt cannot overwrite the receipt. Use `view=current_prompt` (with exact `session_id` and `turn_id`) only for the prompt currently being processed. Neither view runs a new search, and both omit internal scope identifiers, database paths, tenant data, and retrieval diagnostics.
 
-No project setup is required. The adapter uses `.tmcra/project.json` when present, otherwise Git origin/root identity, and finally the absolute project path. To pin a stable identity before moving or cloning a project:
+| MCP tool | Purpose |
+| --- | --- |
+| `tmcra_last_recall` | Inspect global and project evidence injected for `latest_answer` or `current_prompt` without re-searching. |
+| `tmcra_recall` | Run an explicit fresh search across `auto`, `global`, `project`, or `custom` layers. |
+| `tmcra_ingest` | Explicitly persist verified messages (`eventual` or `read_your_writes` consistency with `idempotency_key`). |
+| `tmcra_consolidate` | Start a background memory-organization job (uses the local organizer provider when configured). |
+| `tmcra_get_job` | Check the current status of one asynchronous memory job. |
+| `tmcra_wait_job` | Wait up to a bounded timeout for an asynchronous job to finish. |
+| `tmcra_status` | Report sanitized authorization, service, and current-version hook-readiness status. |
+| `tmcra_open_local_model_settings` | Open the loopback-only local settings page for Writer and background-organizer providers. |
+
+Deletion and export are not exposed through the MCP toolset; use the TMCRA web console or desktop app to remove or manage stored records.
+
+## Project identity and existing history
+
+No project setup is required. The adapter resolves project identity from `.tmcra/project.json` when present, then Git `origin` or repository root identity, and finally the canonical absolute path. To pin a stable identity before moving or cloning a repository (do not copy the same `.tmcra/project.json` into unrelated projects):
 
 ```powershell
 node .\plugins\tmcra-memory\scripts\project_init.mjs --path "D:\work\my-project" --name "My project"
 ```
 
-Do not copy the same `.tmcra/project.json` into unrelated projects.
-
-## Existing Codex history
-
-The TMCRA Memory desktop application always exposes this flow under **History migration**. After the plugin is installed, a project can be previewed locally before sign-in; importing stays disabled until the account is connected. Choose one project for a read-only preview, review the task/message and excluded-credential counts, then confirm the import in the native warning dialog. The application re-runs the preview in its main process before importing and waits for every accepted write to finish.
-
-Preview is read-only and performs no upload:
+Old Codex transcripts are never imported automatically. You can run a read-only local preview and explicit import either from the TMCRA desktop app (**History migration**, where preview works before sign-in and import requires sign-in plus native confirmation) or from the CLI:
 
 ```powershell
 node .\plugins\tmcra-memory\scripts\history_import.mjs preview
-```
-
-After reviewing the result, import one project explicitly:
-
-```powershell
 node .\plugins\tmcra-memory\scripts\history_import.mjs import --project "D:\work\my-project" --confirm --wait
 ```
 
-Use `--source` when the historical transcript points at an older location. The importer includes only user and assistant messages; it excludes reasoning, tool logs, developer instructions, private keys, passwords, and credential-like content.
-
-If the old transcript is gone, create a baseline from the current repository and recent Git history:
+Pass `--source` when historical transcripts point to an older directory path. The importer reads only user and assistant messages, excluding reasoning, tool logs, developer instructions, private keys, passwords, and credential-like strings. When old transcripts are gone, you can preview and import a repository baseline from current docs, manifests, and recent Git history. This records a repository snapshot rather than reconstructed conversation history:
 
 ```powershell
 node .\plugins\tmcra-memory\scripts\project_bootstrap.mjs preview --project "D:\work\my-project"
 node .\plugins\tmcra-memory\scripts\project_bootstrap.mjs import --project "D:\work\my-project" --confirm
 ```
 
-This is a repository snapshot, not reconstructed conversation history.
+## Local Writer and background organizer
 
-## Configuration
+Ask Codex **"Open TMCRA local model settings"** to launch the loopback-only (`127.0.0.1`) configuration page with a temporary random session token. Neither API keys nor the setup token appear in the MCP response. Writer and background-organizer stages can share one provider or use separate Provider, Base URL, model, and API key entries.
 
-### Local Writer and background organizer
+Settings are stored in `~/.config/tmcra/local-providers.json` and shared between the Codex and DeepSeek Harness plugins. Keys stay in that local file and are sent only to the configured provider endpoint during connection tests; changing Provider or Base URL requires re-entering the key so a saved secret is never forwarded elsewhere. The file uses mode `0600` on macOS and Linux, and on Windows strips inherited ACLs to grant access only to the current user and `SYSTEM`. Because other processes running as the same OS user can read user files, enable this only on a trusted local account.
 
-Ask Codex **“Open TMCRA local model settings”** to open the setup page. The MCP response contains no credential value or setup-session token. The page is served from a temporary random-token session bound to `127.0.0.1`, and it supports separate Writer and background-organizer providers or one shared provider.
+While the Codex MCP process is running, ingest requests route Writer work (including a forced slow stage) to the authenticated local executor, and `tmcra_consolidate` routes explicit organizer jobs through the same path. The executor leases only tasks created under the current device credential, calls the configured OpenAI-compatible endpoint, and returns only parsed JSON, normalized token usage, and the provider request ID while keeping keys and raw envelopes in the local process.
 
-Provider settings are shared by the Codex and DeepSeek Harness plugins in `~/.config/tmcra/local-providers.json`. API keys stay in that local user file and are sent only to the provider endpoint while testing a connection. A changed Provider or Base URL requires the key to be entered again, preventing a saved key from being forwarded to another endpoint. The file uses mode `0600` on macOS/Linux; on Windows it removes inherited ACLs and grants access only to the current user and SYSTEM. Any process running as that user can potentially read the file, so use this feature only on a trusted local account.
+## Configuration, reliability, and privacy
 
-The saved configuration is active while the Codex MCP process is running. Ingest requests route Writer work, including a forced slow stage, to the authenticated local executor. `tmcra_consolidate` routes an explicit background-organizer job the same way. The executor leases only tasks created with the current device credential, calls the configured OpenAI-compatible endpoint, and returns the parsed JSON result, normalized token usage, and provider request ID. Provider keys and raw provider response envelopes stay in the current user's local process.
+Hooks fail open so a TMCRA outage cannot block Codex. Automatic hook requests use a short timeout independent of explicit MCP calls, and writes are asynchronous and idempotent through a local outbox. The plugin excludes chain-of-thought and developer instructions, redacts passwords, access tokens, verification codes, and private keys before local persistence, and sends thresholded or pre-compaction tool checkpoints rather than one API write per tool call. Lifecycle hooks and the MCP server honor `HTTPS_PROXY`, `HTTP_PROXY`, and `ALL_PROXY`; on Windows, when those variables are unset, the launcher falls back to the enabled per-user system proxy (including fake-IP DNS setups), while loopback TMCRA endpoints bypass the proxy.
 
-The default configuration file is `~/.config/tmcra/config.json`. Environment variables override it:
+Default configuration lives in `~/.config/tmcra/config.json` and can be overridden with environment variables:
 
-- `TMCRA_ACCESS_TOKEN`
-- `TMCRA_API_KEY`
-- `TMCRA_BASE_URL`
-- `TMCRA_SCOPE_NAMESPACE`
-- `TMCRA_GLOBAL_SCOPE`
-- `TMCRA_PROJECT_SCOPE_PREFIX`
-- `TMCRA_HOOK_REQUEST_TIMEOUT_MS` (automatic Hooks only; defaults to 9000 ms and is capped at 10000 ms)
-- `TMCRA_CHECKPOINT_EVENT_THRESHOLD` (significant tool events before a periodic long-task checkpoint; defaults to 24)
-- `TMCRA_CHECKPOINT_BYTE_THRESHOLD` (redacted tool-summary characters before a checkpoint; defaults to 48000)
-- `TMCRA_CHECKPOINT_AGE_MS` (maximum active time between tool-progress checkpoints; defaults to 600000 ms)
+- `TMCRA_ACCESS_TOKEN`, `TMCRA_API_KEY`, `TMCRA_BASE_URL`
+- `TMCRA_SCOPE_NAMESPACE`, `TMCRA_GLOBAL_SCOPE`, `TMCRA_PROJECT_SCOPE_PREFIX`
+- `TMCRA_HOOK_REQUEST_TIMEOUT_MS` (automatic hooks only; default `9000`, capped at `10000`)
+- `TMCRA_CHECKPOINT_EVENT_THRESHOLD` (significant tool events before a long-task checkpoint; default `24`)
+- `TMCRA_CHECKPOINT_BYTE_THRESHOLD` (redacted tool-summary characters before a checkpoint; default `48000`)
+- `TMCRA_CHECKPOINT_AGE_MS` (maximum active milliseconds between tool checkpoints; default `600000`)
 
-The normal installer uses device authorization; it does not ask the user to paste a credential. `-ApiKey` on Windows and `TMCRA_SETUP_API_KEY` on any platform remain available only for explicit developer, self-hosted and automated test setups:
+`-ApiKey` on Windows and `TMCRA_SETUP_API_KEY` on any platform are reserved for developer, self-hosted, and automated test setups:
 
 ```powershell
 .\Install-TMCRA.ps1 -ApiKey $env:TMCRA_SETUP_API_KEY -BaseUrl "https://api.example.invalid"
 ```
 
-Never place a TMCRA API key or access token in a prompt, project source file, browser bundle, command example, or shell history.
-
-## Reliability and privacy
-
-Hooks fail open: an unavailable memory service must not block Codex. Automatic Hook calls use a short request timeout independent from longer explicit MCP operations. Writes are asynchronous and idempotent. The access token is stored only in the protected local TMCRA configuration; it is never ingested as memory. The plugin does not store chain-of-thought or developer instructions. During a long turn it keeps bounded tool input/output excerpts for continuity, applies credential redaction before local persistence, and sends only thresholded or pre-compaction checkpoints rather than one API write per tool call. Passwords, access tokens, verification codes, and private keys are excluded from checkpoint content.
-
-Lifecycle Hooks and the bundled MCP server honor `HTTPS_PROXY`, `HTTP_PROXY`, and `ALL_PROXY`. On Windows, when those variables are absent, the runtime launcher also reads the enabled per-user system proxy so Codex works with proxy clients that use a fake-IP DNS range. Loopback TMCRA endpoints bypass the proxy.
+Never place a TMCRA API key or access token in a prompt, source file, browser bundle, command example, or shell history.
 
 ## Development verification
 
@@ -133,4 +132,8 @@ npm run verify
 npm run build:release
 ```
 
-The deterministic suite starts isolated mock services and does not read normal Codex history or contact the public TMCRA API. It verifies Codex and Claude Code lifecycle contracts, device authorization, scope isolation, durable writes, credential redaction, MCP tools, history preview/import rules, repository bootstrap, and release packaging on Windows and Linux.
+The deterministic suite runs against isolated local mock services without reading normal Codex history or contacting the public TMCRA API. It covers Codex and Claude Code (`npm run test:claude`) lifecycle contracts, device authorization, scope isolation, durable outbox recovery, credential redaction, MCP tools, history import, repository bootstrap, local provider setup, and reproducible ZIP packaging. See [tests/README.md](tests/README.md) for public smoke options, [CHANGELOG.md](CHANGELOG.md) for release history, and [SECURITY.md](SECURITY.md) for vulnerability reporting.
+
+## License
+
+Apache License 2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).

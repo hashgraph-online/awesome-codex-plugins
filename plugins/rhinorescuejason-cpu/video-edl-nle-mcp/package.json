@@ -1,0 +1,46 @@
+{
+  "name": "video-edl-nle-mcp",
+  "version": "0.1.0",
+  "description": "Zero-dependency local MCP Server & CLI converting GPT-6.3 Astra / AI video JSON EDLs into DaVinci Resolve, Premiere Pro & Final Cut Pro timelines (CMX 3600 .edl, FCPXML v1.10, YouTube chapters).",
+  "type": "module",
+  "bin": {
+    "video-edl-nle-mcp": "./bin/video-edl-nle-mcp.mjs"
+  },
+  "files": [
+    "bin/",
+    "src/",
+    "skills/",
+    "manifest.json",
+    "LICENSE",
+    "README.md"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "keywords": [
+    "mcp",
+    "mcp-server",
+    "gpt-6-3-astra",
+    "edl",
+    "cmx3600",
+    "fcpxml",
+    "davinci-resolve",
+    "premiere-pro",
+    "final-cut-pro",
+    "video-editing",
+    "claude-code",
+    "codex"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/rhinorescuejason-cpu/video-edl-nle-mcp.git"
+  },
+  "homepage": "https://github.com/rhinorescuejason-cpu/video-edl-nle-mcp#readme"
+}

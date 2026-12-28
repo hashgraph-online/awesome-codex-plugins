@@ -542,7 +542,7 @@ def one_line_ascii(text: str) -> str:
     override, a typed ``--models`` value), a ``step`` is whatever a phase
     wrote — so a newline inside one puts a line with no ``[PROGRESS]`` prefix
     and no context into the log, and on the OpenCode package route, where
-    ``toastMessage`` joins the dispatcher's supplied lines with a newline, that
+    the relayed update carries the dispatcher's lines one per line, that
     second line is indistinguishable from one the dispatcher composed. Nothing
     downstream can tell them apart afterwards, so folding here is the only
     defence. ``run_status._one_line`` is the field-level spelling of the same
