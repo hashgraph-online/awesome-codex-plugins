@@ -546,7 +546,7 @@ Third-party plugins built by the community. [PRs welcome](#contributing)!
 - [Bitbucket CLI](https://github.com/avivsinai/bitbucket-cli) - Manage Bitbucket repos, PRs, branches, issues, webhooks, and pipelines for Data Center and Cloud.
 - [Blue Pencil](https://github.com/danjdewhurst/blue-pencil) - Edits prose so it reads clear, specific, and human, without inventing facts.
 - [BountyGuard](https://github.com/doomsday-network/bounty-guard) - Pre-flight GitHub bounty security scanner and on-chain Proof-of-Escrow MCP verifier that classifies open bounties before AI agents invest compute.
-- [Bowmark](https://github.com/bowmark-ai/plugin) - Typed, tested functions for live websites like LinkedIn, YouTube and Amazon, from Codex. Start with a free $10.
+- [Bowmark](https://github.com/bowmark-ai/plugin) - Typed, tested functions for live websites like LinkedIn, YouTube and Amazon, from Codex. Your first 300 runs are free.
 - [BrewPage](https://github.com/kochetkov-ma/brewpage-codex-plugin) - Skill and remote MCP server that publish HTML, Markdown, files and static sites from Codex to an expiring BrewPage HTTPS link with no account or API key.
 - [BrowserControl](https://github.com/adityasasidhar/browsercontrol) - Local MCP server and skill that give Codex a real Chromium browser through Playwright, acting on numbered Set-of-Marks screenshots instead of CSS selectors.
 - [Build Remote Agent](https://github.com/LinespottingOrg/GrokBuildRemote-Agents) - Pair a phone as spectator to a local Codex session via gbr-agent (QR / 8-char) and attach at 127.0.0.1:8788 or gbr-mcp.
