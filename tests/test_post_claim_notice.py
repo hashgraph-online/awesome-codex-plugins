@@ -5,7 +5,7 @@ import os
 import re
 import tempfile
 import unittest
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from subprocess import CompletedProcess
 from urllib.error import HTTPError, URLError
@@ -425,6 +425,65 @@ class OwnerHandoffTests(unittest.TestCase):
         lookup.return_value = {"owner/plugin"}
         self.assertEqual(MODULE.main(), 0)
         agent.assert_not_called()
+
+
+class AnnouncementTests(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.path = Path(directory.name) / "announcement.json"
+        self.addCleanup(patch.stopall)
+        patch.object(MODULE, "ANNOUNCEMENT_PATH", self.path).start()
+        self.api = patch.object(MODULE, "api_request", return_value={}).start()
+
+    def sent(self):
+        return self.api.call_args.kwargs["data"]["body"]
+
+    def test_current_announcement_follows_the_claim_steps_in_new_and_replaced_notices(self):
+        self.path.write_text('{"phases": [{"until": "2999-01-01T00:00:00Z", "text": " **Event:** join us "}]}', encoding="utf-8")
+        plain = MODULE.build_comment_body("author", {"owner/plugin"})
+        before, closing, after = plain.partition("\n\nIf you have ")
+        self.assertIn("/guard/plugins", before)
+        expected = f"{before}\n\n---\n\n**Event:** join us\n\n---{closing}{after}"
+        self.assertTrue(MODULE.post_comment("author", {"owner/plugin"}))
+        self.assertEqual(self.sent(), expected)
+        self.assertTrue(MODULE.update_comment(7, "author", {"owner/plugin"}))
+        self.assertEqual(self.sent(), expected)
+
+    def test_announcement_closes_a_notice_without_claim_steps(self):
+        self.path.write_text('{"phases": [{"until": "2999-01-01T00:00:00Z", "text": "Event"}]}', encoding="utf-8")
+        self.assertTrue(MODULE.post_comment("author"))
+        self.assertEqual(self.sent(), f"{MODULE.build_comment_body('author')}\n\n---\n\nEvent")
+
+    def test_announcement_changes_with_the_date_and_stops_at_its_end(self):
+        self.path.write_text(
+            '{"phases": [{"until": "2027-01-11T05:00:00Z", "text": "Soon"}, {"until": "2027-01-13T19:00:00Z", "text": "Today"}]}',
+            encoding="utf-8",
+        )
+        change = datetime(2027, 1, 11, 5, tzinfo=timezone.utc)
+        end = datetime(2027, 1, 13, 19, tzinfo=timezone.utc)
+        self.assertEqual(MODULE.announcement_text(change - timedelta(seconds=1)), "Soon")
+        self.assertEqual(MODULE.announcement_text(change), "Today")
+        self.assertEqual(MODULE.announcement_text(end - timedelta(seconds=1)), "Today")
+        self.assertEqual(MODULE.announcement_text(end), "")
+
+    def test_the_published_announcement_is_valid_and_in_order(self):
+        path = Path(MODULE.__file__).resolve().parents[1] / ".github" / "announcement.json"
+        phases = json.loads(path.read_text(encoding="utf-8"))["phases"]
+        self.assertEqual([phase["until"] for phase in phases], sorted(phase["until"] for phase in phases))
+        with patch.object(MODULE, "ANNOUNCEMENT_PATH", path):
+            for phase in phases:
+                until = datetime.strptime(phase["until"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+                self.assertEqual(MODULE.announcement_text(until - timedelta(seconds=1)), phase["text"])
+
+    def test_missing_or_broken_announcement_keeps_the_claim_notice(self):
+        plain = MODULE.build_comment_body("author", {"owner/plugin"})
+        for content in (None, "", "[]", '{"text": "Event"}', '{"phases": [{"until": "soon", "text": "Event"}]}', '{"phases": [{"until": "2999-01-01T00:00:00Z", "text": 1}]}'):
+            with self.subTest(content=content):
+                if content is not None:
+                    self.path.write_text(content, encoding="utf-8")
+                self.assertTrue(MODULE.post_comment("author", {"owner/plugin"}))
+                self.assertEqual(self.sent(), plain)
 
 
 if __name__ == "__main__":
