@@ -1,6 +1,7 @@
 import importlib.util
 import io
 import json
+import os
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -84,6 +85,61 @@ class ActeraNativeBundleTests(unittest.TestCase):
                 "owner": "another-owner", "repo": "other-plugin", "name": "Actera",
             })
             self.assertEqual(root.as_posix(), "archive/openai-directory")
+
+
+class NicodeenPackageTests(unittest.TestCase):
+    manifest_path = ".codex-plugin/plugin.json"
+    inventory_path = ".codex-plugin/package-files.json"
+    helper_path = "scripts/zagrosi_skills.py"
+
+    def archive(self, members, *, symlink=None):
+        payload = {
+            self.manifest_path: b'{"name":"nicodeen","skills":"./skills/"}',
+            self.inventory_path: json.dumps(members).encode(),
+            self.helper_path: b"print('ready')",
+            "skills/plan/SKILL.md": b"Use the helper",
+            "skills/plan/draft.md": b"Not part of the package",
+        }
+        raw = io.BytesIO()
+        with MODULE.zipfile.ZipFile(raw, "w") as archive:
+            for path, content in payload.items():
+                entry = MODULE.zipfile.ZipInfo("archive/" + path)
+                entry.external_attr = (0o120777 if path == symlink else 0o100755) << 16
+                archive.writestr(entry, content)
+        return MODULE.zipfile.ZipFile(io.BytesIO(raw.getvalue())), payload
+
+    def test_nicodeen_mirrors_its_declared_release_files(self):
+        members = [self.manifest_path, self.inventory_path, self.helper_path, "skills/plan/SKILL.md"]
+        archive, payload = self.archive(members)
+        with archive, tempfile.TemporaryDirectory() as scratch, patch.object(MODULE, "PLUGINS_ROOT", Path(scratch)):
+            plugin = {"owner": "zagrosi-code", "repo": "nicodeen"}
+            _, path, _ = MODULE.mirror_plugin_bundle(plugin, archive=archive)
+            output = Path(scratch) / path.removeprefix("./plugins/")
+            mirrored = {p.relative_to(output).as_posix(): p.read_bytes() for p in output.rglob("*") if p.is_file()}
+            self.assertEqual(mirrored, {name: payload[name] for name in members})
+            if os.name == "posix":
+                self.assertTrue((output / self.helper_path).stat().st_mode & 0o111)
+
+            _, other_path, _ = MODULE.mirror_plugin_bundle({**plugin, "owner": "another-owner"}, archive=archive)
+            other = Path(scratch) / other_path.removeprefix("./plugins/")
+            self.assertFalse((other / self.helper_path).exists())
+            self.assertTrue((other / "skills/plan/draft.md").is_file())
+
+    def test_invalid_package_preserves_the_previous_nicodeen_mirror(self):
+        required = [self.manifest_path, self.inventory_path]
+        for members, link in (
+            ({}, None), ([self.manifest_path], None), ([*required, self.manifest_path], None),
+            ([*required, "missing.py"], None), ([*required, "scripts/./zagrosi_skills.py"], None),
+            ([*required, self.helper_path], self.helper_path), (required, self.inventory_path),
+        ):
+            with self.subTest(members=members, symlink=link), tempfile.TemporaryDirectory() as scratch:
+                archive, _ = self.archive(members, symlink=link)
+                dest = Path(scratch) / "zagrosi-code/nicodeen"
+                dest.mkdir(parents=True)
+                (dest / "previous.txt").write_bytes(b"previous release")
+                with archive, patch.object(MODULE, "PLUGINS_ROOT", Path(scratch)), self.assertRaises(ValueError):
+                    MODULE.mirror_plugin_bundle({"owner": "zagrosi-code", "repo": "nicodeen"}, archive=archive)
+                self.assertEqual((dest / "previous.txt").read_bytes(), b"previous release")
 
 
 class GeneratedBundleCleanupTests(unittest.TestCase):
