@@ -977,7 +977,6 @@ The score is best used as a quick trust signal and triage summary (not the only 
 
 ## Related Projects
 
-- [Agent Hub](https://github.com/ichikuruma22-star/agent-hub) - Local-first multi-agent room and zero-dependency MCP/A2A v1.0 server (not a Codex plugin) that connects Codex CLI (`agent-hub connect codex`) live with Claude Code, Gemini CLI, Antigravity, Cursor, OpenCode, and 30+ AI apps over shared rooms, tasks, and file locks, plus 29+ direct cloud, Chinese, and local models with in-process MCP tools. Local SQLite, MIT.
 - [agent-rail](https://github.com/Zenonix-Studio/agent-rail) - Codex CLI hooks (not a Codex plugin) that show each Codex job as a live progress rail of stage-tagged steps, subagents and token use in a terminal split, a macOS menu bar app or a local web viewer.
 - [AgentPlugins](https://agentplugins-2v1.pages.dev/) - Cross-ecosystem directory of DeepSeek Harness and Codex plugins, aggregated from GitHub topics and ranked by stars and freshness.
 - [AIGrowthRank](https://aigrowthrank.com/en/skills/) - Catalog of agent skills, Codex and Claude plugins and MCP servers for marketing and sales, with dated passive code reviews where public source is available.
@@ -1001,6 +1000,7 @@ The score is best used as a quick trust signal and triage summary (not the only 
 - [suzhe-graphite-codex](https://github.com/suzhe-ai/suzhe-graphite-codex) - Neutral graphite UI design layer for OpenAI Codex Desktop (not a Codex plugin) with ClearType typography polish, light/dark parity, and measured +59% scroll FPS improvements. Apache-2.0.
 - [Tura](https://github.com/Tura-AI/tura) - A local, open-source coding agent for developers who are tired of vague skill claims, token-saving extensions with no evidence, and agents that change a repository before understanding it.
 - [UsageLoop](https://github.com/benthompsondev/usageloop) - Free, local-first standalone Windows/Linux desktop app (not a Codex plugin) that schedules the start of normal Codex five-hour usage windows, with usage checks, no automatic retry after an uncertain start, and no quota bypass.
+- [Utazora](https://github.com/utazora/utazora) - Local-first multi-agent room and zero-dependency MCP/A2A v1.0 server (not a Codex plugin) that connects Codex CLI (`agent-hub connect codex`) live with Claude Code, Gemini CLI, Antigravity, Cursor, OpenCode, and 30+ AI apps over shared rooms, tasks, and file locks, plus 29+ direct cloud, Chinese, and local models with in-process MCP tools. Local SQLite, MIT.
 
 
 ## Claim Your Plugin
