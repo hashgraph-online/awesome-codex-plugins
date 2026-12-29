@@ -51,21 +51,31 @@ claude plugin install gitranks-contribute@gitranks
 
 On Claude Code 2.1.292 or later, one line does both: `claude plugin install gitranks-contribute --marketplace gitranks/contribute`.
 
-Then run `/mcp`, pick `plugin:gitranks-contribute:gitranks`, choose **Authenticate** and sign in on gitranks.com.
+Then run `/mcp`, pick `plugin:gitranks-contribute:gitranks`, choose **Authenticate**, sign in on gitranks.com and press **Allow**.
 
 Without the plugin: `claude mcp add --scope user --transport http gitranks https://mcp.gitranks.com/mcp`, then `/mcp` → `gitranks` → **Authenticate**.
 
 ### Codex
 
-In the Codex app, open **Plugins**, search for `GitRanks Contribute` and press **+** (in the Codex CLI: `/plugins`). Without the plugin: `codex mcp add gitranks --url https://mcp.gitranks.com/mcp`.
+In a terminal:
+
+```bash
+codex mcp add gitranks --url https://mcp.gitranks.com/mcp
+```
+
+Your browser opens gitranks.com: sign in with GitHub and press **Allow**. Then start Codex and ask: "Find me an open-source issue to work on with GitRanks."
+
+Or install the plugin, which brings the skill too: in the Codex app, open **Plugins**, search for `GitRanks Contribute` and press **+** (in the Codex CLI: `/plugins`). If Codex doesn't ask you to sign in after that, run `codex mcp login gitranks` once in a terminal and press **Allow**.
+
+If no browser opens, `codex mcp login gitranks --no-browser` prints the address to open.
 
 ### Cursor, VS Code and Kiro
 
-Use the buttons at the top: each opens the client's own add-server dialog with the URL filled in.
+Use the buttons at the top: each opens the client's own add-server dialog with the URL filled in. When the editor offers to sign in, gitranks.com opens: press **Allow**.
 
 ### ChatGPT, claude.ai and Claude Desktop
 
-Install it from the [ChatGPT plugin directory](https://chatgpt.com/plugins/plugin_asdk_app_6afdb40f4a68819197f8b138e9a15210) or the Add to Claude button, then find issues and choose one. They can't run a shell, so the fix continues in Codex or Claude Code: the answer gives you a link to [gitranks.com/contribute/continue](https://gitranks.com/contribute/continue?utm_source=github&utm_campaign=plugin-readme).
+Install it from the [ChatGPT plugin directory](https://chatgpt.com/plugins/plugin_asdk_app_6afdb40f4a68819197f8b138e9a15210) or the Add to Claude button, connect it, sign in on gitranks.com and press **Allow**. Then find issues and choose one. They can't run a shell, so the fix continues in Codex or Claude Code: the answer gives you a link to [gitranks.com/contribute/continue](https://gitranks.com/contribute/continue?utm_source=github&utm_campaign=plugin-readme).
 
 ### Every other client
 

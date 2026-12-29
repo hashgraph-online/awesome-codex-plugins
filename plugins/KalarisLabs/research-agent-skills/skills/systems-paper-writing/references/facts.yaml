@@ -1,0 +1,63 @@
+# Venue facts. Re-check each at `source`. If `expires` has passed or the source differs, write
+# [UNVERIFIED: reason]. Deadlines are NOT stored: they pass within months; read them from the call.
+facts:
+  - key: osdi27.length
+    value: "12 single-spaced two-column pages including figures and tables, plus unlimited references; 14 pages in the accepted proceedings; no additional pages for appendices; non-conforming papers desk-rejected"
+    source: https://www.usenix.org/conference/osdi27/call-for-papers
+    quote: "Submitted papers must be no longer than 12 single-spaced 8.5\" x 11\" pages, including figures and tables, plus as many pages as needed for references"
+    verified: 2026-12-22
+    expires: 2027-03-22
+  - key: osdi27.tracks
+    value: "Two tracks: Research and Operational Systems (title of an Operational Systems submission ends with '(Operational Systems)')"
+    source: https://www.usenix.org/conference/osdi27/call-for-papers
+    quote: "OSDI '27 offers two reviewing tracks, the Research track (comparable to previous OSDIs) and the Operational Systems track."
+    verified: 2026-12-22
+    expires: 2027-03-22
+  - key: nsdi27.length
+    value: "12 pages including footnotes, figures and tables; additional pages for references and appendices allowed; the paper must stand alone without appendices; non-conforming papers rejected without review"
+    source: https://www.usenix.org/conference/nsdi27/call-for-papers
+    quote: "Submissions and final papers must be no longer than 12 pages, including footnotes, ﬁgures, and tables."
+    verified: 2026-12-22
+    expires: 2027-03-22
+  - key: nsdi27.prescreen_and_tracks
+    value: "Prescreening reads the Introduction (no more than 3 pages); three tracks: research, frontiers, operational systems; each paper picks one track"
+    source: https://www.usenix.org/conference/nsdi27/call-for-papers
+    quote: "reviewers will read the first section of the paper after the abstract (“Introduction”), which should have no more than 3 pages"
+    verified: 2026-12-22
+    expires: 2027-03-22
+  - key: nsdi27.ai_policy
+    value: "Papers produced entirely or substantively by generative AI must not be submitted; using AI to write an entire section is a violation; authors attest all text was primarily human-written; AI for grammar and clarity of human-written text is encouraged"
+    source: https://www.usenix.org/conference/nsdi27/call-for-papers
+    quote: "Authors must not submit papers produced entirely or substantively by generative AI."
+    verified: 2026-12-22
+    expires: 2027-03-22
+  - key: asplos27.length
+    value: "11 pages of single-spaced two-column text for all text, figures, tables and footnotes; references, appendices and an acknowledgment used only for generative AI use are outside the limit; accepted papers get +2 pages; no separate abstract deadline"
+    source: https://www.asplos-conference.org/asplos2027/cfp/
+    quote: "Full submissions must not exceed 11 pages of single-spaced two-column text."
+    verified: 2026-12-22
+    expires: 2027-03-22
+  - key: asplos27.rapid_review
+    value: "A rapid review round assesses only the first two pages of every submission against the acceptance criteria"
+    source: https://www.asplos-conference.org/asplos2027/cfp/
+    quote: "A rapid review round will assess the first two pages only of all submissions"
+    verified: 2026-12-22
+    expires: 2027-03-22
+  - key: asplos27.references
+    value: "References list full non-abbreviated first and last names of all authors (no 'et al.'), clickable links and DOIs preferred"
+    source: https://www.asplos-conference.org/asplos2027/cfp/
+    quote: "the full, non-abbreviated first and last names of all co-authors of all citations must be specified (no “et al.”)."
+    verified: 2026-12-22
+    expires: 2027-03-22
+  - key: sosp2026.length
+    value: "At most 12 pages of technical content (text, figures, tables); references excluded; the SOSP 2027 call was not yet published on 2026-12-22"
+    source: https://www.sigops.org/s/conferences/sosp/2026/cfp.html
+    quote: "Submissions may have at most 12 pages of technical content, including all text, figures, tables, etc."
+    verified: 2026-12-22
+    expires: 2027-03-22
+  - key: eurosys27.length_and_ai
+    value: "12 pages of technical content plus unlimited references; at most three submissions per author per cycle; two cycles per year; any AI use in preparing a submission must be disclosed (secondary source, open the CFP to confirm the exact rule)"
+    source: https://2027.eurosys.org/cfp.html
+    quote: "Submissions must have a maximum of 12 pages of technical content, plus as many additional pages as needed for references."
+    verified: 2026-12-22
+    expires: 2027-03-22

@@ -153,7 +153,7 @@ Check the real output against the requirements above first. The filter checks st
 
 | Claim | Source |
 |---|---|
-| Skill folder anatomy, the contract fields, the trigger-first description, and the bilingual package shape | `instructions/skill/SKILL_AUTHORING.md` |
+| Skill folder anatomy, the contract fields, the trigger-first description, and the package shape | `instructions/skill/SKILL_AUTHORING.md` |
 | Conclusion before evidence, audience first, and one message per section | Barbara Minto, *The Pyramid Principle* (the structure is referenced; no text was copied) |
 | Page geometry, print-first HTML, and per-page raster export as the canonical PDF path | <https://developer.chrome.com/docs/chromium/headless> |
 | `@page` size and margin handling, and the fact that a clipped flex child cannot be split by the print engine | <https://developer.mozilla.org/en-US/docs/Web/CSS/@page> |

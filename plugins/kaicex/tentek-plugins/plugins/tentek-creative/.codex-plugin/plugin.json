@@ -1,0 +1,24 @@
+{
+  "name": "tentek-creative",
+  "version": "1.0.0",
+  "description": "Create cover art, ad variants and consistent icon sets with ChatGPT or Gemini.",
+  "author": {
+    "name": "kaicex"
+  },
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "Tentek Creative",
+    "shortDescription": "Create cover art, ad variants and consistent icon sets with ChatGPT or Gemini.",
+    "longDescription": "Create cover art, ad variants and consistent icon sets with ChatGPT or Gemini. Only for a requested render. For a prompt or brief, skip installation. Ask the user to sign in to the selected provider (ChatGPT or Gemini) in the same browser profile. Do not start a generation as a connection test.",
+    "developerName": "Tentek",
+    "category": "Productivity",
+    "websiteURL": "https://tentek.pro/claude-image",
+    "privacyPolicyURL": "https://kaicex.notion.site/423387433623815999acef68920b3f90",
+    "logo": "./assets/icon.png",
+    "composerIcon": "./assets/icon.png",
+    "defaultPrompt": [
+      "Подготовь три промпта для обложки статьи про SEO."
+    ]
+  }
+}

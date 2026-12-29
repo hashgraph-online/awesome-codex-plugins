@@ -1,6 +1,6 @@
 # Theme decisions and exact proposals
 
-Default to at most three distinct decisions, adjustable by the user. Each decision selects one primary change. A table of diagnostic states or an investigation checklist does not count as a recommendation.
+Use this reference for advice and structured handoffs. A counts-only request needs no listing decision. Default to at most three distinct decisions, adjustable by the user. Each decision selects one primary change. A table of diagnostic states or an investigation checklist does not count as a recommendation.
 
 ## Seller answer: what to change → why → what to watch
 
@@ -59,7 +59,9 @@ Sort actions: confirmed corrections, then supported content tests; within each c
 
 Use one `schema_version: "2.1"`. Retain 2.0 diagnostic record fields and meanings (`reported`, `derived`, `product_evidence`, `relevance`, `intent_hypotheses`, `qa`, `priority`, `observations`, `recommendations`, report/scope/query/ASIN). A diagnostic recommendation may remain conditional; it does not automatically become an actionable theme decision. Empty recommendations are valid. Version 2.0 consumers must accept the new schema tag before reading additive fields.
 
-In the structured supporting output, add `theme_rollups` (helper output) and `theme_decisions`. Each decision includes:
+Keep descriptive counts and unclassified phrase groups in the supporting observations. Record acquisition scope, ASIN selection, batch status and coverage in QA. Leave unassessed relevance and intent explicitly unassessed. Do not assign an eligibility label to satisfy a format.
+
+For assessed themes include `theme_rollups` and `theme_decisions`. Each decision includes:
 
 - Stable theme ID (scope + gram + relevance), member IDs and aliases; decision class.
 - Evidence references with source/confirmation and coverage; before text, exact after text or concrete image brief; observed gap and bounded rationale.
@@ -70,3 +72,17 @@ In the structured supporting output, add `theme_rollups` (helper output) and `th
 Example proposal selector: `{"asin":"B0TESTBED01","sku":"BED-L","marketplace_id":"ATVPDKIKX0DER","attribute":"bullet_point","index":0,"language_tag":"en_US"}`. The listing optimizer re-reads that entry and validates the marketplace/product-type attribute schema before an approved write. The index is a proposal locator, not permission to overwrite a changed array blindly.
 
 Hand a user-selected proposal to `amazon-sp-listing-optimizer` when available. Preserve its preview/approval flow. This skill performs analysis and drafting only.
+
+## Example of a supported listing test
+
+Synthetic fixture: ASIN B0TESTBED01, SKU BED-L, US, WEEK October 4–10, 2026. Seller confirms a 40 × 30-inch sleeping surface. Complete supplied title/bullets omit dimensions; images/A+ are unavailable.
+
+> **Replace the first bullet with “Large size: 40 × 30-inch sleeping surface.”** It currently says “Available in several sizes.”
+>
+> Searches containing “large” recorded 6 purchases and 120 clicks for your bed. Your other relevant searches recorded 12 purchases from the same number of clicks. Your listing calls the bed large but never tells shoppers its dimensions, even though you have confirmed them.
+>
+> Those purchase counts are small, so we cannot yet tell whether the difference will persist. Add the dimensions because they help shoppers judge the size; these results do not prove that missing dimensions cost you sales or that adding them will increase sales.
+>
+> After the change, watch purchases per 100 clicks from the same “large” searches across complete weeks. Record other listing, price or advertising changes so you can interpret the result.
+
+If the first bullet already clearly states those dimensions: **No size edit is supported. Keep the bullet.** Do not turn the same metrics into a redundant rewrite or a dozen investigations. Evidence dated after the reporting period cannot establish historical copy or causation.

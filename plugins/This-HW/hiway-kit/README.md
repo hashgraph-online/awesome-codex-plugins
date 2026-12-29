@@ -14,29 +14,32 @@ Pick **one** (installing both loads every skill twice and mixes versions):
 /plugin install hiway-kit@hiway-kit
 ```
 
-From 5.9.1 the directory gets a **reduced edition**: Anthropic's directory accepts command hooks,
-script files and some agent frontmatter keys only from Verified organizations, so that edition has
-no hooks, no Python tools, no `code-intel`, `session-history` or `harness-export` skills (they need
-those tools), and agents run without worktree isolation. Until a newer version passes the
-directory's review it serves 5.5.1. Install from the repository marketplace for the full kit.
+The directory serves 5.5.1 today, which still has the hooks and Python tools. From 5.9.1 the
+directory gets a **reduced edition** once one is accepted (5.9.1 was not): Anthropic's directory
+accepts command hooks, script files and some agent frontmatter keys only from Verified
+organizations, so that edition has no hooks, no Python tools, no `code-intel`, `session-history` or
+`harness-export` skills (they need those tools), and agents run without worktree isolation. Install
+from the repository marketplace for the full kit on every version.
 
-Other harnesses (Codex, Antigravity, Gemini CLI) and what each one supports:
+Other harnesses (Codex, Antigravity, Hermes Agent, Cursor, Gemini CLI) and what each one supports:
 [repository README](https://github.com/This-HW/hiway-kit#where-it-runs).
 
-> The published plugin is **`hiway-kit`** — the full kit is 15 agents + 17 skills + 12 rules + hooks.
+> The published plugin is **`hiway-kit`** — the full kit is 15 agents + 18 skills + 12 rules + hooks.
 > Project-specific extensions live in a user's own `project-local/` tier, not as separate
 > published plugins.
 
 ## Key Skills
 
-A selection below — 17 skills total, auto-discovered from `skills/` (not hand-listed here).
+A selection below — 18 skills total, auto-discovered from `skills/` (not hand-listed here).
 
-| Command                     | Description                                              |
+For Claude Code name collisions, use `/hiway-kit:<name>`.
+
+| Claude Code command         | Description                                              |
 | --------------------------- | -------------------------------------------------------- |
 | `/plan-task`                | Structured task planning into a plan file                |
 | `/auto-dev`                 | Run a completed plan through development and validation  |
-| `/review`                   | Lint + adversarial review + security scan                |
-| `/debug`                    | Diagnose an error, fix it, confirm the fix               |
+| `/hiway-kit:review`         | Lint + adversarial review + security scan                |
+| `/hiway-kit:debug`          | Diagnose an error, fix it, confirm the fix               |
 | `/test`                     | Run tests and fix failures                               |
 | `/multi-perspective-review` | Multi-perspective deliberation, consensus-driven         |
 | `/web-research`             | Research with the search/docs/browser tools you have     |

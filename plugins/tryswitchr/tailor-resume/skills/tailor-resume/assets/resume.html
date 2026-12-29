@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- Isha Menon is made up. Replace every word, the title below included, and remove sections with nothing true to put in them. -->
+<title>Isha Menon, Backend Engineer</title>
+<style>
+	/* A4. For the US and Canada, change the size to Letter. */
+	@page { size: A4; margin: 12mm 14mm; }
+	@font-face { font-family: Plex; font-weight: 400; src: url(fonts/IBMPlexSans-Regular.woff2); }
+	@font-face { font-family: Plex; font-weight: 600; src: url(fonts/IBMPlexSans-SemiBold.woff2); }
+	:root {
+		/* From 0 (9.5pt text, tight) to 1 (11.5pt text, roomy). scripts/render.py --fit finds the best one. */
+		--fit: 0.5;
+		--ink: #15171c;
+		--soft: #4d535e;
+		--accent: #1b3fa0;
+	}
+	* { box-sizing: border-box; margin: 0; padding: 0; }
+	html { font-size: calc(9.5pt + 2pt * var(--fit)); }
+	body {
+		padding: calc(5mm * var(--fit)) calc(4mm * var(--fit)) 0;
+		font: 400 1rem/calc(1.36 + 0.16 * var(--fit)) Plex, "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+		color: var(--ink);
+		/* Joined letters such as "fi" can reach hiring software as one unknown character. */
+		font-variant-ligatures: none;
+	}
+	a { color: inherit; text-decoration: none; }
+	h1 { font-size: 2.3rem; font-weight: 600; line-height: 1.1; letter-spacing: -.015em; }
+	.role { margin-top: .15rem; font-size: 1.2rem; color: var(--accent); }
+	.contact { display: flex; flex-wrap: wrap; gap: 0 1rem; margin-top: .35rem; font-size: .95rem; color: var(--soft); }
+	.contact > * { white-space: nowrap; }
+	h2 { margin: calc(.75rem + .55rem * var(--fit)) 0 calc(.3rem + .2rem * var(--fit)); border-bottom: .6pt solid #aab6d6; padding-bottom: .12rem; font-size: 1.12rem; font-weight: 600; line-height: 1.25; color: var(--accent); break-after: avoid; }
+	h3 { display: flex; justify-content: space-between; gap: 1.2rem; font-size: 1rem; font-weight: 400; break-after: avoid; }
+	h3 time { color: var(--soft); white-space: nowrap; }
+	b { font-weight: 600; }
+	ul { margin: .15rem 0 calc(.45rem + .3rem * var(--fit)); list-style: none; }
+	li { position: relative; margin-top: calc(.05rem + .14rem * var(--fit)); padding-left: 1rem; break-inside: avoid; }
+	li::before { position: absolute; left: .1rem; content: "•"; }
+</style>
+</head>
+<body>
+<h1>Isha Menon</h1>
+<p class="role">Backend Engineer</p>
+<p class="contact"><span>Bengaluru</span><a href="mailto:isha.menon@example.com">isha.menon@example.com</a><span>+91 90000 00001</span><a href="https://github.com/isha-m-example">github.com/isha-m-example</a><a href="https://linkedin.com/in/isha-m-example">linkedin.com/in/isha-m-example</a></p>
+
+<h2>Summary</h2>
+<p>Backend engineer with five years of experience in Java order and payment systems: Kafka events, PostgreSQL query latency and on-call.</p>
+
+<h2>Experience</h2>
+<h3><span><b>Software Engineer II</b> · Cedar Payments · Bengaluru</span><time>Mar 2024 – Present</time></h3>
+<ul>
+	<li>Cut order search p95 latency from 900 ms to 210 ms with a PostgreSQL index and a Redis cache.</li>
+	<li>Moved refunds to Kafka events with one other engineer, so a slow bank no longer blocks checkout.</li>
+</ul>
+<h3><span><b>Software Engineer</b> · Lowtide Labs · Pune</span><time>Jul 2021 – Feb 2024</time></h3>
+<ul>
+	<li>Built the Go service that sends about 2 million notifications a day.</li>
+</ul>
+
+<h2>Projects</h2>
+<h3><span><b>Tidewatch</b> · Go, Kafka · <a href="https://github.com/isha-m-example/tidewatch">github.com/isha-m-example/tidewatch</a></span></h3>
+<ul>
+	<li>Command-line tool that tails Kafka topics and filters messages by JSON field.</li>
+</ul>
+
+<h2>Skills</h2>
+<p><b>Languages:</b> Java, Go, SQL</p>
+<p><b>Data and messaging:</b> PostgreSQL, Redis, Kafka</p>
+
+<h2>Education</h2>
+<h3><span><b>B.Tech, Computer Science</b> · NIT Calicut</span><time>2017 – 2021</time></h3>
+</body>
+</html>

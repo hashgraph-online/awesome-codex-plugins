@@ -11,6 +11,7 @@
 - Content SEO Checklist
 - AEO (Answer Engine Optimization) Checklist
 - GEO (Generative Engine Optimization) Checklist
+- Additional target checks
 
 ## Measurement & Confidence Checklist
 
@@ -23,12 +24,12 @@
 
 ### Crawling & Indexing
 
-- [ ] `robots.txt` exists at root and doesn't block important pages
-- [ ] `sitemap.xml` exists, is valid, and includes all indexable pages
-- [ ] `sitemap.xml` is referenced in `robots.txt`
+- [ ] Evaluate the origin’s robots response against the intended public and excluded paths.
+- [ ] Compare submitted sitemap coverage to the intended canonical inventory where useful.
+- [ ] Verify discovery through applicable sitemap declarations, console submission or internal links.
 - [ ] No unintentional `noindex` directives on indexable pages
 - [ ] Canonical tags present and pointing to correct URLs
-- [ ] No orphan pages (pages not linked from anywhere)
+- [ ] Compare intended landing pages with reachable links. Confirm orphan candidates against crawl limits.
 
 ### Crawl, Render & Index Interpretation Boundaries
 
@@ -52,12 +53,12 @@
 - [ ] INP target: ≤ 200ms at p75 when field data is available — check JavaScript execution, event handlers
 - [ ] CLS target: ≤ 0.1 at p75 when field data is available — check image dimensions, dynamic content insertion
 - [ ] Images optimized (WebP/AVIF, proper sizing, lazy loading for below-fold)
-- [ ] Critical CSS inlined or preloaded
+- [ ] Validate proposed preloads or critical CSS changes against a trace and regression budget.
 - [ ] JavaScript bundle size reasonable, code-split where possible
 
 ### Structured Data
 
-- [ ] JSON-LD schema markup present on key pages
+- [ ] Review applicable structured data in supported formats and compare it with visible facts.
 - [ ] Schema validates without errors (Schema Markup Validator)
 - [ ] Appropriate schema types for visible content (Article, Product, FAQPage/QAPage where eligible, etc.)
 
@@ -65,12 +66,12 @@
 
 - [ ] `<meta name="viewport" content="width=device-width, initial-scale=1">` present
 - [ ] Responsive design — no horizontal scroll on mobile
-- [ ] Touch targets ≥ 48px
-- [ ] Font size ≥ 16px for body text
+- [ ] Assess touch targets in context under the applicable accessibility standard.
+- [ ] Check legibility and zoom on the sampled device without a universal font-size cutoff.
 
 ### URL Structure
 
-- [ ] Clean, descriptive URLs (kebab-case, lowercase)
+- [ ] Assess readable stable URLs and consistent casing without enforcing a slug style.
 - [ ] No unnecessary query parameters in indexable URLs
 - [ ] Proper 301 redirects for moved/renamed pages
 - [ ] No redirect chains (A→B→C, should be A→C)
@@ -86,12 +87,12 @@
 ### Naver (Search Advisor)
 
 - [ ] `Yeti` crawler access to the audited pages is verified separately from Googlebot, and Search Advisor ownership verification is recorded as the prerequisite for feed, console, and collection-request checks (target: naver)
-- [ ] Naver's own `robots.txt` response handling is reported as observed: a 4xx response is treated as allow-all, a 5xx response as block-all, and more than five redirects as allow-all; blocking stays a separate finding from index removal (target: naver)
-- [ ] `RSS` and `sitemap.xml` submissions are checked against the ownership-verified domain, because every feed URL must belong to the registered site; record the 50,000-URL and 10MB submission limits (target: naver)
-- [ ] `og:image` meets the Naver conditions: larger than 150x150, at least 5,000 bytes, an aspect ratio no wider than 3:1, and a page-unique image (target: naver)
+- [ ] Naver `robots.txt` handling is checked per response. A 4xx allows access, a 5xx disallows by default but may reuse earlier valid rules, and more than five redirects means allow-all. Verify logs separately (target: naver)
+- [ ] `RSS` and sitemap URLs must match the ownership-verified domain. Stay below the documented 10 MB and 50,000 sitemap URL boundaries. Check current provider rules before splitting a file (target: naver)
+- [ ] Compare `og:image` with the suggested representative image criteria (larger than 150×150, at least 5,000 bytes, width:height ≤ 3:1, unique per page). Missing a suggestion alone is not a crawl failure (target: naver)
 - [ ] `nosourceinfo` is reported at its actual scope: it suppresses the AI-generated source description Naver would otherwise show for the site, and it is not a blanket exclusion from AI briefing or model training (target: naver)
 - [ ] `soft 404` responses and JavaScript-only navigation are recorded as index-exclusion risks: Naver reads a content-free 200 response as a normal page for collection, and content reachable only through JavaScript can be left out of the index (target: naver)
-- [ ] `Google-only directives` are not transferred to Naver: `nosnippet`, `max-snippet`, `data-nosnippet`, `Google-Extended`, FAQPage rich results, and `llms.txt` are Google-side controls with no Naver counterpart, so none of them is reported as a Naver requirement (target: naver)
+- [ ] `Google-only directives` must not be presumed to apply to Naver. Look for a current local source. The optional llms.txt proposal is not an engine directive (target: naver)
 
 ### Commerce (AI image labeling)
 
@@ -108,8 +109,8 @@
 - [ ] `urlList` submissions stay within 10,000 URLs per POST, and the response code of each submission is recorded as the finding (target: bing)
 - [ ] `429` responses are handled by honoring `Retry-After` and shrinking the batch; the wait is recorded instead of retried in a loop (target: bing)
 - [ ] `crawl quota` consumption is reported: every URL submitted through IndexNow counts toward the site's crawl quota, so unchanged URLs are not submitted and a site-wide push stays a sitemap job (target: bing)
-- [ ] `backfill submissions` of existing URLs are not recommended: only meaningfully changed URLs, removals, and redirects are notified, and the same URL is not resubmitted within five minutes (target: bing)
-- [ ] `changefreq` and `priority` are ignored by Bing sitemap processing; only `lastmod` in ISO 8601 is read, so neither field is reported as a Bing requirement (target: bing)
+- [ ] Avoid `backfill submissions` for unchanged URLs. For frequent changes the five-minute interval is a recommendation, not a protocol limit (target: bing)
+- [ ] Do not require `changefreq` or `priority` for Bing. Keep `lastmod` accurate and inspect the engine’s own sitemap reports (target: bing)
 - [ ] `Bing Webmaster Tools` data that the audit cannot read because no site is verified or no console access exists is recorded as `unknown` rather than a failure; the module is excluded as `not-applicable` only when the target set does not include Bing surfaces (target: bing)
 
 ## On-Page SEO Checklist
@@ -131,7 +132,7 @@
 
 ### Images
 
-- [ ] All `<img>` have descriptive `alt` attributes
+- [ ] Meaningful images have alternatives conveying their function or information.
 - [ ] Alt text includes relevant keywords where natural
 - [ ] Images have explicit `width` and `height` (CLS prevention)
 - [ ] Decorative images use `alt=""`
@@ -147,7 +148,7 @@
 
 - [ ] Important pages are linked from navigation or content
 - [ ] Anchor text is descriptive (not "click here")
-- [ ] Internal link counts reported per 1,000 words; 3–5 is an editorial heuristic with no official density target (heuristic)
+- [ ] Evaluate internal links by usefulness and discovery paths. There is no fixed editorial density target (heuristic)
 - [ ] No broken internal links (404s)
 
 ## Content SEO Checklist
@@ -157,14 +158,14 @@
 - [ ] Content matches search intent for target keyword
 - [ ] Content depth judged against search intent; word count is observed and there is no official minimum (heuristic)
 - [ ] Original content — no duplicate from other pages or sites
-- [ ] Freshness observed against the topic's time sensitivity; 12 months is a heuristic, not an official threshold (heuristic)
+- [ ] Evaluate freshness against real changes and subject volatility (heuristic)
 
 ### Keyword Usage
 
-- [ ] Primary keyword placement observed in title, H1, and first 100 words (heuristic)
+- [ ] Check whether the title, heading and introduction describe the intended task naturally (heuristic)
 - [ ] Keywords and related entities appear naturally; no fixed-density target or stuffing
 - [ ] Semantic variations and related terms used throughout
-- [ ] No keyword cannibalization (multiple pages targeting same keyword)
+- [ ] Investigate overlapping landing pages using query and intent evidence before proposing consolidation.
 
 ### E-E-A-T Signals
 
@@ -176,8 +177,8 @@
 
 ### Readability
 
-- [ ] Short paragraphs (2–4 sentences)
-- [ ] Subheading spacing observed; 200–300 words is a readability heuristic, not a requirement (heuristic)
+- [ ] Paragraphs group related ideas.
+- [ ] Subheadings support scanning and preserve the argument (heuristic)
 - [ ] Bullet points and lists for scannable content
 - [ ] Clear, jargon-free language (unless technical audience)
 
@@ -213,8 +214,8 @@
 ### GEO CORE — Organization
 
 - [ ] Clear H2/H3 hierarchy is present
-- [ ] Each section starts with a 2-3 sentence key summary
-- [ ] Short paragraphs (2-3 sentences), bullets, and tables are used
+- [ ] Keep the answer close to its question and preserve qualifications.
+- [ ] Use prose, lists or tables suited to the information.
 - [ ] Paragraphs can be extracted independently by AI systems
 
 ### GEO CORE — Reliability
@@ -246,11 +247,16 @@
 ### AI Crawler Access
 
 - [ ] `llms.txt` is checked as an optional content map, and a missing file is not treated as critical by default
-- [ ] `robots.txt` is checked for purpose-specific groups: search crawlers (OAI-SearchBot, Claude-SearchBot, PerplexityBot) separately from training crawlers (GPTBot, ClaudeBot, Google-Extended, Applebot-Extended, Meta-ExternalAgent, CCBot) and user-triggered fetchers (ChatGPT-User, Claude-User, Perplexity-User), and CDN or WAF bot rules are checked as a separate layer that can override robots.txt intent
-- [ ] Important content is accessible without JavaScript rendering
+- [ ] `robots.txt` decisions separate search (OAI-SearchBot, Claude-SearchBot, PerplexityBot), training or reuse (GPTBot, ClaudeBot, Google-Extended), and user fetches (ChatGPT-User, Claude-User, Perplexity-User). Check the edge separately.
+- [ ] Compare raw and rendered content for the actual client. State which version was observed.
+
+## Additional target checks
+
+- [ ] Check `DAUM` and wildcard rules, page meta, HTTP response and content restrictions for missing web documents (target: daum)
+- [ ] Keep `Daum registration` receipt, verified fetch and actual appearance separate (target: daum)
+- [ ] Compare `LocalBusiness` identity, service area, location URL, public contact data and holiday hours with the real branch (target: local)
+- [ ] Verify `reviews` against visible evidence, subject, incentives, disclosures and current display eligibility (target: local)
 
 ## Sources
 
-> No external sources; content checked 2026-09-22.
-
-This checklist is this package's own scan order over the criteria stated in `references/seo-fundamentals.md` and `references/aeo-geo-guide.md`, whose source ledgers carry the external references. It adds no external claim of its own.
+> Checked 2026-12-29. See [the evidence map](evidence-map.md), [audit playbook](audit-playbook.md) and [IndexNow FAQ](https://www.indexnow.org/faq) for scope and source limits.

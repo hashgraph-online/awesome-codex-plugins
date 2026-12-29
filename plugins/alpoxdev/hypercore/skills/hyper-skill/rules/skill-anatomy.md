@@ -39,7 +39,7 @@ compatibility: Optional runtime/dependency requirements.
 
 Rules:
 
-- `name` is lowercase kebab-case and **must match the parent directory name**.
+- `name` is lowercase kebab-case, **must match the parent directory name**, and states the job by itself, because a runtime may list names without descriptions (`rules/trigger-design.md` §6).
 - `description` is trigger guidance, not marketing copy, and states both what the skill does and when to use it.
 - `compatibility` is optional and mentions real runtime, network, package, tool, or permission constraints.
 - Quote any frontmatter string value (`description`, `compatibility`, etc.) that contains `: ` (colon + space), ` #`, or leading YAML indicator characters (or use a block scalar such as `>-`) so strict YAML parsers do not reject or truncate it.
@@ -165,14 +165,15 @@ A non-trivial `SKILL.md` should expose:
 - validation checklist
 
 The instruction contract should make these discoverable: intent, trigger, scope, authority, evidence,
-tools, loop, output, verification, and stop condition.
+tools, loop, output, verification, and stop condition. Nine of them are the base's canonical set;
+`trigger` is the tenth row this repository's skills add, so a contract without it is incomplete here.
 
 In this repository, `scripts/check-skill-harness.sh` and
 `instructions/harness-engineering/references/skill-common-rules.md` additionally enforce the weak-model
-harness layout on `skills/*/SKILL.{md,ko.md}`: a top 4-line summary (`Purpose`/`Do not use
+harness layout on `skills/*/SKILL.md`: a top 4-line summary (`Purpose`/`Do not use
 when`/`Input`/`Output`), a numbered workflow table with `Done when`/`Why not skip` plus `Resume` and
-3-7 binary `Yes/No` rollback checks, at least 3 `Bad -> Good` pairs in `<forbidden>`, EN/KO checkbox
-parity in `<validation>`, and zero host-specific tool names or URIs in core files or non-allowlisted rules.
+3-7 binary `Yes/No` rollback checks, at least 3 `Bad -> Good` pairs in `<forbidden>`, at least 4
+checkboxes in `<validation>`, and zero host-specific tool names or URIs in core files or non-allowlisted rules.
 
 ## 8. What Belongs in `SKILL.md`
 

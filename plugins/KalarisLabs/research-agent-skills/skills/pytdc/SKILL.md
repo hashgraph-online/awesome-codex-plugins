@@ -323,3 +323,4 @@ summaries, bounded output, and no implicit dataset/model download.
 ## Related skills
 
 - `deepchem`: Molecular ML with diverse featurizers and pre-built datasets.
+- `datamol`: Wraps RDKit through the datamol Python library (import datamol as dm) for molecular cheminformatics, returning native rdkit.Chem.Mol object…

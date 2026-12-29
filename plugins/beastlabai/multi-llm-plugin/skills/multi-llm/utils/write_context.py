@@ -25,7 +25,9 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, List, Optional, Sequence, Set
 
-from .write_safety import safety_dir
+from .write_safety import safety_dir, WritePolicy, AuditLog
+from .write_interfaces import SchedulerState
+from .task_decisions import Decision
 
 #: Write kinds whose ``output_name`` is keyed by the task id
 #: (``subagent_tasks.implement_output_name``) rather than a batch position.
@@ -76,6 +78,7 @@ class NullState:
 
     def update_task_status(
         self, task_id: str, status: str, reason: Optional[str] = None,
+        *, decision: Optional[Decision] = None,
     ) -> None:
         pass
 
@@ -125,9 +128,9 @@ class RunContext:
     repo_root: str
     anchor: Optional[str]
     tasks: Sequence[Dict[str, Any]]
-    state: Any
-    policy: Any
-    audit: Any
+    state: SchedulerState
+    policy: WritePolicy
+    audit: AuditLog
     log: Callable[..., None]
     summary_file: Optional[str]
     dry_run: bool

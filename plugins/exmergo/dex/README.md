@@ -136,7 +136,16 @@ repository-level Dex configuration, and onboarding documentation. The dbt projec
 declares the [Elementary](https://github.com/elementary-data/elementary) package,
 disabled on the dev target, so `dex transform deps` (or the first build) fetches it
 from the dbt package hub; `--no-elementary` leaves it out. Reruns preserve
-authored files. The lower-level `dex demo` command creates the warehouse and config
+authored files.
+
+For the complete Dagster tour, start in a fresh directory.
+
+```bash
+uv tool install "exmergo-dex-core[duckdb,dagster]"
+dex demo
+```
+
+The lower-level `dex demo` command creates the warehouse and config
 with a smaller dbt project under `demo_project/` and the seeded history of its builds in Elementary's
 tables, in which one test starts failing, so `dex maintain incidents` and
 `dex maintain diagnose` have an incident to read, and a small semantic layer, one
@@ -461,11 +470,11 @@ data values:
 | File | Commit? | Can it contain data values? |
 | --- | --- | --- |
 | `.dex/config.yml` | Yes | No: connector targets, `pii_overrides` (column names, not values), budgets and limits. Credentials live in environment variables or dbt profiles, never in this file. |
-| `.dex/snapshot.json` | Like a lockfile, where its values may be public; otherwise take a metadata-only baseline or keep it out | Yes: when snapshotted from a cache it pins the cache's datasets wholesale, including each non-PII column's capped value domain and min/max. A metadata-only baseline (no cache) carries schema and volume only. PII-flagged columns never carry value domains. |
+| `.dex/snapshot.json` | Like a lockfile. Where its values may not be public, pin it with `maintain snapshot --values-free` | Yes: when snapshotted from a cache it pins the cache's datasets wholesale, including each non-PII column's capped value domain and min/max. Pinned with `--values-free` it holds names, types, counts and hashes only. A metadata-only baseline (no cache) carries schema and volume only. PII-flagged columns never carry value domains. |
 | `.dex/cache.json` | Only if values may be public | Yes: column profiles with capped value domains (actual values with counts). Never for PII-flagged columns. |
 | `.dex/plans/*.json` | Optional, as an audit trail | No data values: the proposed contents of project files. |
 | `.dex/queries.jsonl` | Optional, as a ledger | SQL text, which may hold literals. |
-| `.dex/drift.json` | No: regenerate with `maintain check` | Aggregates only: counts, names and schema metadata in drift findings. |
+| `.dex/drift.json` | No: regenerate with `maintain check` | Aggregates only: counts, names and schema metadata in drift findings. A column type is one of them, so outside values-free mode an enum's labels are too. |
 
 For a repo that must not publish data values, ignore the rest:
 

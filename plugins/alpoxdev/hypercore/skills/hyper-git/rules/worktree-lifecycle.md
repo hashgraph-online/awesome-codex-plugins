@@ -53,17 +53,18 @@ Naming rules:
 - Refuse paths outside the repository only when the user did not explicitly request them.
 - Never create a worktree inside an existing linked worktree unless the user explicitly asks and understands the nesting risk.
 
-Because this project’s requested convention nests worktrees under the repository, always ensure the root is ignored locally:
+Because this project’s requested convention nests worktrees under the repository, check that `.hyper/` is ignored before writing anything under it:
 
 ```bash
-exclude_file="$(git rev-parse --git-path info/exclude)"
-mkdir -p "$(dirname "$exclude_file")"
-grep -qxF ".hyper/worktree/" "$exclude_file" 2>/dev/null || printf '\n.hyper/worktree/\n' >> "$exclude_file"
+root="$(git rev-parse --show-toplevel)"
+git -C "$root" check-ignore -q --no-index .hyper/ || printf '\n.hyper/\n' >> "$root/.gitignore"
 ```
 
-Prefer local excludes over editing `.gitignore` unless the user asks to commit the convention. When the repository's tracked `.gitignore` already lists `.hyper/` or `.hyper/worktree/`, that entry already satisfies the ignore check: do not add a second exclude line for the same path.
+An entry that already covers `.hyper/` passes the check, so no duplicate line is added. Keep `--no-index`: without it a tracked file under `.hyper/` reports the directory as not ignored. A new `.gitignore` line is a change of this run; report it and commit it with the task's other changes.
 
 ## 3. Create worktree
+
+Base for new task work: the branch the user named, otherwise the integration branch (`dev`), otherwise the default branch. Use the current `HEAD` only when the user asks for it or it is already the intended base.
 
 ### New branch from current `HEAD`
 
@@ -245,7 +246,7 @@ Scripts that parse the registry use `git worktree list --porcelain -z`, because 
 
 ## 8. Issue-backed worktrees
 
-When the worktree is for a GitHub issue and `gh` is authenticated, `gh issue develop <n> --base <base> --name <branch> --worktree <path>` creates the linked branch and the worktree in one step (`rules/issue-workflow.md`). The path still follows section 2, and the exclude, verification, and context-move checks of section 3 still apply.
+When the worktree is for a GitHub issue and `gh` is authenticated, `gh issue develop <n> --base <base> --name <branch> --worktree <path>` creates the linked branch and the worktree in one step (`rules/issue-workflow.md`). The path still follows section 2, and the ignore, verification, and context-move checks of section 3 still apply.
 
 ## 9. Merge-back handoff
 
@@ -259,7 +260,7 @@ When a worktree’s task is complete:
 
 ## 10. Common hazards
 
-- Nested worktrees under `.hyper/worktree/` must be ignored locally or the main worktree becomes noisy.
+- Nested worktrees under `.hyper/worktree/` must be ignored or the main worktree becomes noisy.
 - Same branch cannot normally be checked out in two worktrees at once.
 - Linked worktrees share Git object storage and config but have independent working files.
 - Per-worktree dependency folders, ports, databases, and generated artifacts may still collide; use separate env files or ports when needed.
@@ -273,6 +274,7 @@ When a worktree’s task is complete:
 |---|---|
 | `git worktree add`, `list`, `move`, `remove`, `prune`, `lock`, `unlock`, `repair`, `--porcelain -z`, `--detach`, and the already-checked-out-branch error this rule set builds on | <https://git-scm.com/docs/git-worktree> |
 | `gh issue develop --worktree` creating an issue branch and its worktree together | <https://cli.github.com/manual/gh_issue_develop> |
-| `git rev-parse --show-toplevel`, `--git-dir`, `--git-common-dir`, and `--git-path info/exclude` used by the discovery and local-exclude steps | <https://git-scm.com/docs/git-rev-parse> |
-| The local-exclude file semantics that keep `.hyper/worktree/` out of status output | <https://git-scm.com/docs/gitignore> |
+| `git rev-parse --show-toplevel`, `--git-dir`, and `--git-common-dir` used by the discovery and removal steps | <https://git-scm.com/docs/git-rev-parse> |
+| The ignore-file semantics that keep `.hyper/worktree/` out of status output | <https://git-scm.com/docs/gitignore> |
+| The `.hyper/` ignore check through the root `.gitignore` and the integration-branch base (checked 2026-12-10) | `instructions/harness-engineering/references/skill-common-rules.md` §2 |
 | Why this package prefers native Git, one task per worktree, and checks before delete | [`../references/worktree-source-survey.md`](../references/worktree-source-survey.md) |

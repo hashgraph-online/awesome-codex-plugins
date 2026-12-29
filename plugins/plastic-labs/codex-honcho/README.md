@@ -36,9 +36,17 @@ The examples below use `codex-honcho` for the CLI. From a checkout substitute `n
 
 ### Connect to Honcho
 
-Run `codex-honcho status` from your project to see which server, identity and local settings apply. If you already have a working key, no setup is needed.
+Run `codex-honcho status` from your project to see which server, identity, credential and local settings apply. If you already have a working key, no setup is needed.
 
-For Honcho Cloud, get a key from [app.honcho.dev](https://app.honcho.dev). For self-hosting, configure your API origin first. A server change clears the saved Codex key and dashboard link. For example, to use a local instance, run the following command once.
+For Honcho Cloud, sign Codex in with your browser. `install` offers to do this when it finds no credential.
+
+```bash
+codex-honcho login
+```
+
+It prints a link and a code to approve at app.honcho.dev, and saves the sign-in in `hosts.codex.oauth`, where the hooks refresh it. The honcho CLI's own browser sign-in does not sign in Codex. When a sign-in expires, Codex shows a notice once and memory pauses until you run `codex-honcho login` again. `codex-honcho logout` removes it.
+
+To use a key instead, get one from [app.honcho.dev](https://app.honcho.dev). Sign-in is for Honcho Cloud only, so a self-hosted server always uses a key. For self-hosting, configure your API origin first. A server change clears the saved Codex key and dashboard link. For example, to use a local instance, run the following command once.
 
 ```bash
 codex-honcho set baseUrl http://localhost:8000 --yes
@@ -91,7 +99,7 @@ Put a `.honcho/config.json` at the root of a project and add `.honcho/` to the r
 
 Settings resolve from environment variables, then the nearest project file, then global configuration, then defaults. `HONCHO_WORKSPACE`, `HONCHO_PEER_NAME`, `HONCHO_AI_PEER` and `HONCHO_BASE_URL` override their corresponding fields. File changes take effect on the next hook or MCP call. Restart Codex after changing its environment or installation.
 
-- **Credentials** stay with their server. On the global server, `HONCHO_API_KEY` wins, followed by a matching project key and the global credential. A different project server requires its own `apiKey`, except when a Codex cloud grant applies to a cloud project. If the environment selects a different server from the project's, its explicit server key is ignored.
+- **Credentials** stay with their server. On the global server, `HONCHO_API_KEY` wins, followed by a matching project key and the global credential (the Codex sign-in, then `hosts.codex.apiKey`). A different project server requires its own `apiKey`, except when a Codex cloud grant applies to a cloud project. If the environment selects a different server from the project's, its explicit server key is ignored.
 - **Dashboard links** use the cloud app for cloud sessions. Self-hosted servers only link when `dashboardUrl` is set. Use an HTTP(S) URL with optional `{workspace}` and `{session}` placeholders. Values are URL-encoded. A project may set a dashboard only for its own distinct server.
 - **Privacy** controls apply to the whole project. Set `enabled` to false to disable memory access, or `saveMessages` to false to keep automatic capture and imports off while allowing recall. A project file can only turn these off: when the global config turns one off, a project cannot turn it back on. Disabled intervals only advance the local transcript position so later turns cannot replay them. Invalid JSON or an invalid API origin pauses memory in that project.
 - **Trust** matters. A project supplying its own server and key can receive your chat messages. Session start and `codex-honcho status` name the server whenever a project file sends memory somewhere other than your global server, and warn when git tracks the file. Review project settings before working in an unfamiliar checkout. Keep credential-bearing files user-readable only. The plugin never edits project files.
@@ -115,7 +123,10 @@ On first use, a chat joins only the repository and machine scopes missing from i
 | --- | --- |
 | `codex-honcho install` | Register the local server, hooks and skill. Replaces a hosted `mcp.honcho.dev` entry from an earlier install or `honcho-cli install` |
 | `codex-honcho install --no-mcp` | Register the hooks and skill only, leaving `config.toml`'s MCP servers alone |
-| `codex-honcho status` | Show installation details, routing, scopes, and a dashboard link when available |
+| `codex-honcho install --no-login` | Install without offering to sign in |
+| `codex-honcho login` | Sign Codex in to Honcho Cloud with a device code |
+| `codex-honcho logout` | Remove Codex's sign-in |
+| `codex-honcho status` | Show installation details, the credential in use, routing, scopes, and a dashboard link when available |
 | `codex-honcho config` | Print effective settings and overrides as JSON without credentials |
 | `codex-honcho setup` | Read a global Codex API key from stdin |
 | `codex-honcho set FIELD VALUE` | Update a global setting. Use `--yes` for `baseUrl` or `workspace` |
@@ -157,7 +168,9 @@ Use the optional `scope` argument on `chat` or `get_representation` to limit rec
 ## How it works
 
 - `SessionStart` loads a short memory snapshot. Startup, resume, clear, compaction and fork are supported. `UserPromptSubmit` can reuse cached context when `injectPerPrompt` is enabled.
-- `PostToolUse` queues brief tool observations. Shell summaries omit arbitrary arguments. `Stop`, `PreCompact` and `SessionEnd` capture new conversation turns and flush pending messages inline. Honcho failures leave unsent entries queued for retry.
+- Messages from a Codex sub-agent's rollout carry `subagent: true` and `parent_session_id` in their metadata, on the same peers. A forked sub-agent's copy of its parent's history is not saved again. Codex does not run hooks in a sub-agent's thread, so these reach Honcho through `import`.
+- Requests send `X-Honcho-Host`, `X-Honcho-Plugin` and `X-Honcho-Agent-Model` headers with the Codex version, plugin version and model.
+- `Stop`, `PreCompact` and `SessionEnd` capture new conversation turns and flush pending messages inline. Honcho failures leave unsent entries queued for retry.
 - A single position per live transcript prevents replay across destination changes. Queue, context and membership records are isolated by API origin, workspace, peers, session and thread. If a hook omits the thread ID, the path of the project config keeps same-named projects separate. The local outbox retains message text under `~/.honcho/codex/queue`. Protect it like your transcripts.
 - On upgrade, existing cursor counts are reused. Old queues lack a verifiable destination and remain on disk without automatic forwarding. Drain any pending messages with the previous version before switching when possible.
 

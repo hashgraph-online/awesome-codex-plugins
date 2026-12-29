@@ -19,6 +19,10 @@ when-to-use: "user wants to build a design plan into working pixel-accurate UI -
 !`git status --short 2>/dev/null || echo "NO_GIT"`
 ```
 
+```
+!`git rev-parse --verify --abbrev-ref origin/HEAD 2>/dev/null || echo "NO_DEFAULT_BRANCH"`
+```
+
 ---
 
 # Instructions
@@ -74,7 +78,7 @@ site takes that shape or it does not go in.
 ```
 **Stop here.**
 
-**Check the references.** Every path under `screenshot_dir` named in a node spec must exist on disk. If any are missing, print which ones and continue. A missing reference image never blocks the build: the plan carries every number the implementation needs, and the images are there for a human reading the plan.
+**Check the references.** Every path under `screenshot_dir` named in a node spec must exist on disk. If any are missing, print which ones and continue. A missing reference image never blocks the build: the plan carries every number the implementation needs. This skill does not open the images; `/quiver:design` checks its plan against them, and a person reading the plan can look at them.
 
 ### Frontmatter fields this skill reads
 
@@ -97,9 +101,11 @@ an older plan predates the question being asked, so the user never consented to 
 
 Skip entirely if `NO_GIT`.
 
-If the current branch is not the default branch (`master` or `main`), stay on it. Nothing below runs.
+`<default branch>` is the name the `origin/HEAD` block above printed, without `origin/`; when that block printed `NO_DEFAULT_BRANCH`, it is the first of `main`, `master`, `develop`, and `trunk` that `git rev-parse --verify` resolves. When no local branch has that name, commands take `origin/<name>` in its place, except a switch to it.
 
-On the default branch, resolve `design/<slug>` from the plan's slug, then check two things before touching it:
+If the current branch is none of `<default branch>`, `main`, `master`, `develop`, and `trunk`, stay on it. Nothing below runs.
+
+On any of them, resolve `design/<slug>` from the plan's slug, then check two things before touching it:
 
 1. **Uncommitted work.** The third gather-context block already holds `git status --short`. If it is non-empty, do not switch branches -- a checkout carries those changes onto the new branch or fails outright. Stay put and print:
    `> Uncommitted changes present -- building on {current branch} instead of creating design/<slug>.`
@@ -107,7 +113,7 @@ On the default branch, resolve `design/<slug>` from the plan's slug, then check 
    - Exists: `git checkout design/<slug>` and print `> Continuing on existing branch design/<slug>.`
    - Does not exist: `git checkout -b design/<slug>`.
 
-Read `git branch --show-current` back afterwards and print the branch the build actually runs on. A silent checkout failure otherwise puts the whole run on the default branch.
+Read `git branch --show-current` back afterwards and print the branch the build actually runs on. A silent checkout failure otherwise puts the whole run on a shared branch.
 
 ## Phase 3 -- Build Loop
 
@@ -256,8 +262,8 @@ Then print exactly one line for the run, whatever the plan and the tasks contain
 Design match: skipped -- nothing measured the built UI
 ```
 
-Nothing in this skill measures the built UI against the plan's Node Specs, and no other
-skill does it either. Reporting the step as skipped with its reason is the
+Nothing in this skill measures the built UI against the plan's Node Specs. `/design-fix` can
+compare one component afterwards, against its code and a screenshot the user gives. Reporting the step as skipped with its reason is the
 `skipped: <reason>` grammar of `skills/verification/SKILL.md`; leaving it out of the
 summary would read as a step that ran and passed.
 
@@ -295,7 +301,7 @@ Do not open a pull request directly -- `/create-pr` owns that.
 Follow all rules in `.claude/rules/skill-rules.md`. Additionally:
 
 - **Don't** call figma-bridge tools. This skill runs with Figma disconnected; the plan carries the data.
-- **Don't** capture, screenshot, or compare here. Nothing in this skill measures the built UI, and no other skill does it for you.
+- **Don't** capture, screenshot, or compare here. Nothing in this skill measures the built UI; comparing it is a `/design-fix` run the user starts.
 - **Don't** report a design-match result. The Phase 4 line is `Design match: skipped -- nothing measured the built UI`, on every run.
 - **Don't** drop that line from the summary. A step left out of the summary reads as a step that passed.
 - **Don't** loop the fix cycle without a bound. Three attempts, then ask -- or, in auto mode, accept and move on.

@@ -17,6 +17,13 @@ metadata:
 
 Polars is a lightning-fast DataFrame library for Python and Rust built on Apache Arrow. Work with Polars' expression-based API, lazy evaluation framework, and high-performance data manipulation capabilities for efficient data processing, pandas migration, and data pipeline optimization.
 
+## When to use / when not
+
+- Use Polars for fast, expression-based DataFrame transformations, analytical queries, and ETL pipelines on a single machine.
+- Use Polars LazyFrames when query optimization, predicate pushdown, and streaming execution can improve larger tabular workloads.
+- Do not use Polars when you need to scale existing pandas/NumPy workflows across multiple machines or coordinate distributed tasks; use `dask` instead.
+- Do not use Polars as the primary framework for distributed ML preprocessing, batch inference, or multimodal data pipelines involving images, audio, or video; use `ray-data` instead.
+
 ## Quick Start
 
 ### Installation and Basic Usage
@@ -419,4 +426,3 @@ Load these references as needed when users require detailed information about sp
 
 - `dask`: Distributed computing for larger-than-RAM pandas/NumPy workflows.
 - `ray-data`: Scalable data processing for ML workloads.
-- `vaex`: Processes and analyzes tabular datasets too large for RAM using Vaex, a Python library for lazy, out-of-core DataFrames over memory-mapped…

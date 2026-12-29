@@ -1,5 +1,6 @@
 # Dependabot keeps two things current, each in one grouped pull request a
-# month that CI tests:
+# month that CI tests (on Linux; on a Mac once it is on main or a branch of
+# ours, see test-macos in ci.yml):
 #   - the GitHub Actions in .github/workflows, pinned to commit SHAs with
 #     their version in a comment (Dependabot moves both)
 #   - Cargo.lock, within the versions Cargo.toml already allows (what

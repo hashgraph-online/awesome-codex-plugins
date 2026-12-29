@@ -339,4 +339,6 @@ Full list: 99 languages total
 
 ## Related skills
 
+- `interview-transcription-diarization`: Transcribe interview or focus-group audio locally with WhisperX (faster-whisper plus pyannote speaker diarization), then quality-check the…
 - `transformers`: Hugging Face Transformers for loading Hub models, running pipeline inference, text generation, and Trainer fine-tuning on NLP, vision, audi…
+- `nemo-curator`: GPU-accelerated data curation for LLM training.

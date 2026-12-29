@@ -6,7 +6,6 @@ Validate BibTeX files for accuracy, completeness, and format compliance.
 
 import sys
 import re
-import requests
 import argparse
 import json
 from typing import Dict, List, Tuple, Optional
@@ -49,6 +48,14 @@ class CitationValidator:
 
     def __init__(self):
         """Initialise the instance."""
+        try:
+            import requests
+        except ModuleNotFoundError as exc:
+            if exc.name != "requests":
+                raise
+            raise SystemExit("Missing requests. Install it with: python -m pip install requests") from None
+
+        self._request_errors = requests.exceptions
         self.session = requests.Session()
         self.session.headers.update({
             'User-Agent': 'CitationValidator/1.0 (Citation Management Tool)'
@@ -235,7 +242,7 @@ class CitationValidator:
             # evidence that the DOI is bad.
             return True, None
 
-        except requests.exceptions.RequestException:
+        except self._request_errors.RequestException:
             return True, None
     
     def detect_duplicates(self, entries: List[Dict]) -> List[Dict]:

@@ -2,7 +2,7 @@
 name: bioservices
 description: Unified Python interface to 40+ bioinformatics services. Use when querying multiple databases (UniProt, KEGG, ChEMBL, Reactome) in a single workflow with consistent API. Best for cross-database analysis, ID mapping across services. For quick single-database lookups use gget; for sequence/file manipulation use biopython.
 license: GPLv3 license
-compatibility: Requires Python 3.9–3.12 and internet access to 40+ bioinformatics web APIs. NCBI BLAST requires a contact email (`NCBI_EMAIL` env var or explicit parameter).
+compatibility: Requires Python 3.10+ and internet access to 40+ bioinformatics web APIs. NCBI BLAST requires a contact email (`NCBI_EMAIL` env var or explicit parameter).
 allowed-tools: Read Write Edit Bash
 metadata:
   version: '1.4'
@@ -22,7 +22,7 @@ metadata:
 
 BioServices is a Python package providing programmatic access to approximately 40 bioinformatics web services and databases. Retrieve biological data, perform cross-database queries, map identifiers, analyze sequences, and integrate multiple biological resources in Python workflows. The package handles both REST and SOAP/WSDL protocols transparently.
 
-**Version note:** Examples target **bioservices 1.16.0** (PyPI, Mar 2026). Requires **Python 3.9–3.12**. UniProt REST changes in mid-2022 (bioservices ≥1.10) mainly affect tabular `columns` names — see upstream `_legacy_names` if parsing breaks. ChEMBL wrappers changed at 1.6.0 (2018 API); use `get_similarity`, `get_substructure`, `get_molecule` instead of pre-1.6 method names.
+**Version note:** Examples target **bioservices 1.16.1** (PyPI, Nov 2026). Requires **Python 3.10+**. **KEGG needs 1.16.1 or later:** KEGG now answers `list/organism` with HTTP 400, and 1.16.0 requests that list before a search, so its KEGG searches fail with `'HTTPResponseError' object has no attribute 'split'`. 1.16.1 falls back to `list/genome`; it still logs the HTTP 400 warning, which is harmless. UniProt REST changes in mid-2022 (bioservices ≥1.10) mainly affect tabular `columns` names — see upstream `_legacy_names` if parsing breaks. ChEMBL wrappers changed at 1.6.0 (2018 API); use `get_similarity`, `get_substructure`, `get_molecule` instead of pre-1.6 method names.
 
 ## When to Use This Skill
 
@@ -49,7 +49,7 @@ from bioservices import UniProt
 u = UniProt(verbose=False)
 
 # Search for protein by name
-results = u.search("ZAP70_HUMAN", frmt="tab", columns="id,genes,organism")
+results = u.search("ZAP70_HUMAN", frmt="tsv", columns="accession,gene_names,organism_name")
 
 # Retrieve FASTA sequence
 sequence = u.retrieve("P43403", "fasta")
@@ -60,7 +60,7 @@ kegg_ids = u.mapping(fr="UniProtKB_AC-ID", to="KEGG", query="P43403")
 
 **Key methods:**
 - `search()`: Query UniProt with flexible search terms
-- `retrieve()`: Get protein entries in various formats (FASTA, XML, tab)
+- `retrieve()`: Get protein entries in various formats (txt, XML, RDF, GFF, FASTA, JSON)
 - `mapping()`: Convert identifiers between databases
 
 Reference: `references/services_reference.md` for complete UniProt API details.
@@ -119,15 +119,18 @@ results = k.find("compound", "Geldanamycin")  # Returns cpd:C11222
 # Get compound information with database links
 compound_info = k.get("cpd:C11222")  # Includes ChEBI links
 
-# Cross-reference KEGG → ChEMBL using UniChem
+# Cross-reference to ChEMBL using UniChem. UniChem has no match for the KEGG ID
+# itself, so use the ChEBI ID that the KEGG entry lists (CHEBI:5292 for C11222).
 u = UniChem()
-chembl_id = u.get_compound_id_from_kegg("C11222")  # Returns CHEMBL278315
+res = u.get_compounds("CHEBI:5292", "chebi")
+chembl_id = next(s["compoundId"] for s in res["compounds"][0]["sources"]
+                 if s["shortName"] == "chembl")  # CHEMBL278315
 ```
 
-**Version caveat:** the per-source `get_compound_id_from_*` helpers are gone from
-bioservices 1.16.0 — check `hasattr(u, "get_compound_id_from_kegg")` first, and
-otherwise use the current UniChem API (`u.get_compounds(compound, source_type)`
-and read `res["compounds"][0]["sources"]`). ChEMBL lookups follow the same rule:
+**Version caveat:** the per-source `get_compound_id_from_*` helpers (such as
+`get_compound_id_from_kegg`) are gone from current bioservices releases — use
+the current UniChem API (`u.get_compounds(compound, source_type)` and read
+`res["compounds"][0]["sources"]`). ChEMBL lookups follow the same rule:
 `get_molecule`, not the pre-1.6 `get_compound_by_chemblId`.
 
 **Common workflow:**
@@ -186,7 +189,10 @@ kegg_to_uniprot = u.mapping(fr="KEGG", to="UniProtKB_AC-ID", query="hsa:7535")
 # For compounds, use UniChem
 from bioservices import UniChem
 u = UniChem()
-chembl_from_kegg = u.get_compound_id_from_kegg("C11222")
+# KEGG IDs are not matched by UniChem: go through the ChEBI ID of the KEGG entry
+res = u.get_compounds("CHEBI:5292", "chebi")  # ChEBI ID of KEGG C11222
+chembl_from_chebi = next(s["compoundId"] for s in res["compounds"][0]["sources"]
+                         if s["shortName"] == "chembl")
 ```
 
 **Supported mappings (UniProt):**
@@ -370,10 +376,10 @@ Load references when working with specific services or complex integration tasks
 ## Installation
 
 ```bash
-uv pip install "bioservices==1.16.0"
+uv pip install "bioservices==1.16.1"
 ```
 
-Dependencies are installed automatically. Upstream CI tests Python 3.9–3.12 ([PyPI](https://pypi.org/project/bioservices/), [docs](https://bioservices.readthedocs.io/)).
+Dependencies are installed automatically. The release supports Python 3.10–3.14 ([PyPI](https://pypi.org/project/bioservices/), [docs](https://bioservices.readthedocs.io/)).
 
 ## Credentials
 

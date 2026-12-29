@@ -1,0 +1,4 @@
+interface:
+  display_name: "Адаптация лонгрида"
+  short_description: "Сократи статью для Сетки или TenChat"
+  default_prompt: "Use $poster-repurpose. Сделай из статьи короткий пост для Сетки. Оставь один пример и ссылку на оригинал."

@@ -1,0 +1,17 @@
+{
+  "mcpServers": {
+    "repochirp": {
+      "command": "agentctl",
+      "args": [
+        "mcp"
+      ],
+      "env_vars": [
+        "REPOCHIRP_SERVER",
+        "REPOCHIRP_TOKEN",
+        "REPOCHIRP_CONFIG_DIR",
+        "REPOCHIRP_STATE_DIR",
+        "REPOCHIRP_MACHINE"
+      ]
+    }
+  }
+}
