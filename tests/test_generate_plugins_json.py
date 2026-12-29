@@ -121,6 +121,32 @@ class GeneratedBundleCleanupTests(unittest.TestCase):
                     "mcpServers": {"brewpage": {"type": "http", "url": "https://brewpage.app/mcp"}}
                 })
 
+    def test_spec_superflow_keeps_runtime_and_codex_install_url(self):
+        plugin = {"owner": "MageByte-Zero", "repo": "spec-superflow"}
+        manifest = {"name": "spec-superflow", "version": "3.0.0", "skills": "./skills/", "hooks": {}}
+        files = {
+            ".codex-plugin/plugin.json": json.dumps(manifest).encode(),
+            "skills/workflow-start/SKILL.md": b"Run node <plugin-root>/scripts/spec-superflow.mjs",
+            "scripts/spec-superflow.mjs": b"import './lib/v3.mjs'",
+            "scripts/lib/v3.mjs": b"import '../../dist/index.js'",
+            "dist/index.js": b"export {}",
+            "templates/v3.md": b"# Handoff",
+            "plugin.json": b'{"name":"spec-superflow","author":{"name":"MageByte"}}',
+            "hooks/hooks.json": b'{"hooks":{}}',
+        }
+        with tempfile.TemporaryDirectory() as scratch, MODULE.zipfile.ZipFile(io.BytesIO(), "w") as archive:
+            for path, content in files.items():
+                archive.writestr("source/" + path, content)
+            archive.writestr("source/tests/fixture.txt", b"unrelated")
+            with patch.object(MODULE, "PLUGINS_ROOT", Path(scratch)):
+                MODULE.mirror_plugin_bundle(plugin, archive=archive)
+            output = Path(scratch) / "MageByte-Zero/spec-superflow"
+            for path in files:
+                self.assertTrue((output / path).is_file(), path)
+            self.assertFalse((output / "tests").exists())
+            self.assertEqual(json.loads((output / ".codex-plugin/plugin.json").read_text())["hooks"], {})
+            self.assertTrue(plugin["install_url"].endswith("/.codex-plugin/plugin.json"))
+
     def test_agent_harness_mirror_preserves_shared_resources_and_validation(self):
         manifest = {
             "name": "agent-harness-skills", "version": "0.2.0",
