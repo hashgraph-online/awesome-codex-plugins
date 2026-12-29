@@ -2,7 +2,7 @@
 name: asoscan-router
 description: The ASOScan ASO skill and companion for the complete App Store Optimization platform on the App Store and Google Play. Start here for almost any App Store Optimization (ASO) task powered by ASOScan, not only an exact phrase match, including adding or tracking an app, keyword volume or difficulty, app rank or rank tracking, keyword opportunities (including brand/community keyword matches), competitor analysis, review sentiment, review replies, listing text for another language, a metadata/listing audit, or ASO recommendations for an app. Also use when the user mentions "ASO", "app store optimization", "keyword volume", "keyword difficulty", "my app's rank", "keywords my competitor ranks for", "audit my app listing", "what should I improve", or "how do I get more downloads/installs". It checks that the ASOScan tools are connected or an API key is set, then checks the user has finished setup (an app, its tracking country, and at least one competitor), and routes to the right ASOScan skill.
 metadata:
-  version: 1.3.8
+  version: 1.4.6
 ---
 
 # ASOScan Router
@@ -27,13 +27,14 @@ Teams alerts", "connect my Play Console / App Store app" — route to **asoscan-
 ## Step 1: Check how ASOScan is connected (for the data skills)
 
 1. **ASOScan tools are connected** (the ASOScan plugin or connector in ChatGPT or Claude, or any MCP client): you are ready. Do not ask for an API key. `get_usage` (free) shows the API credits left.
+<!-- plugin:skip -->
 2. **No tools, but you can run shell commands**: check `ASOSCAN_API_KEY` (`[[ -n "$ASOSCAN_API_KEY" ]]`). If it is set, optionally validate once with `GET /usage` (free). Never print the key.
+<!-- plugin:end -->
 3. **Neither**: route to **asoscan-setup**. Don't call the API without a connection or a key.
 
 ## Step 2: Resolve the app (check this every time, not just once)
 
-ASOScan only sees the apps in the user's own account. Call `list_my_apps` (free) and
-match the user's app by name and store; use its `id` in every later step. Almost
+ASOScan only sees the apps in the user's own account. Call `list_my_apps` (free) and match the user's app by name and store. Use the `id` that `list_my_apps` (or `get_competitors`) returns as `appId`, never an app name or a store id. Use a country the user tracks the app in (the one they gave when adding it, or the country of its tracked keywords): a free trial tracks up to 3 countries per app, so if a tool says a country is not tracked or the trial or plan ended, tell the user once and do not try other countries. Use that `id` in every later step. Almost
 every data skill needs this `id`, so do this check at the start of each new
 conversation, even if a prior session already set the user up.
 
@@ -93,6 +94,7 @@ If the intent is ambiguous, ask one clarifying question, then route.
 ## Calling the ASOScan API (shared conventions)
 
 - **With ASOScan tools connected, skip this section:** use the tools; they need no key and their messages already explain errors.
+<!-- plugin:skip -->
 - **Base:** `https://asoscan.com/api/public/v1` · **Auth:** header
   `Authorization: Bearer $ASOSCAN_API_KEY`. JSON, camelCase fields.
 - **Safe call** — capture the status so you can handle errors:
@@ -106,6 +108,7 @@ If the intent is ambiguous, ask one clarifying question, then route.
   upgrade, or read-only key on a write → needs a write key · `402` out of credits
   (read `X-ApiCredits-Remaining` / `-Reset`) · `429` back off · `404` not
   owned/tracked · `503` API not enabled for this account yet.
+<!-- plugin:end -->
 - **Credits:** every single-app read (details, score, recommendations, listing
   text, keywords, competitors, rank/rating history, reviews) is free; failed
   calls are always free too. `find_keyword_opportunities` (2) and
@@ -114,11 +117,13 @@ If the intent is ambiguous, ask one clarifying question, then route.
   from a cache, so reuse a result instead of asking twice for the same term).
   Every write and AI tool costs credits (2, some also an AI credit). Watch
   `X-ApiCredits-Remaining`.
+<!-- plugin:skip -->
 - **Full reference + try-it console:** <https://asoscan.com/api/developers>
+<!-- plugin:end -->
 
 ## Honesty
 
-Present volume/difficulty as clean numbers (don't call them "estimated" or guess
+Show `volume` as "Popularity (0-100)" (it is a 0 to 100 score, not searches per month). Present popularity/difficulty as clean numbers (don't call them "estimated" or guess
 their source); never claim review replies or ads boost search ranking; never
 invent reviews; recommend outcomes, not mechanisms. If asked how to get more
 downloads or installs, answer with ASO levers (keywords, listing quality,

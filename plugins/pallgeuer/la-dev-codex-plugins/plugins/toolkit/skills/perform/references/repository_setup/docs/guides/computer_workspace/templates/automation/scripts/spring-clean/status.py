@@ -244,34 +244,173 @@ def rename_pairs(root, baseline):
     return pairs
 
 
+SPLIT_MATCH_WORDS = 32
+
+
+def windows(runs):
+    """Yield fixed-size fingerprints without retaining the word slices."""
+    for run, tokens in enumerate(runs):
+        for start in range(len(tokens) - SPLIT_MATCH_WORDS + 1):
+            yield hash(tokens[start : start + SPLIT_MATCH_WORDS]), (run, start)
+
+
+def matching_windows(old_runs, new_runs):
+    """Index the smaller side and yield windows unique and equal on both sides."""
+    smaller, larger = old_runs, new_runs
+    reverse = sum(map(len, new_runs)) < sum(map(len, old_runs))
+    if reverse:
+        smaller, larger = larger, smaller
+    index = {}
+    for key, position in windows(smaller):
+        index[key] = None if key in index else position
+
+    # Drop repeated fingerprints before yielding. Stream the larger side again
+    # to avoid keeping a second map of positions for a large matching passage.
+    seen = set()
+    for key, _ in windows(larger):
+        if key in seen:
+            index.pop(key, None)
+        elif index.get(key) is not None:
+            seen.add(key)
+    del seen
+
+    for key, position in windows(larger):
+        other = index.pop(key, None)
+        if other is None:
+            continue
+        run, start = position
+        other_run, other_start = other
+        if larger[run][start : start + SPLIT_MATCH_WORDS] == smaller[other_run][other_start : other_start + SPLIT_MATCH_WORDS]:
+            yield (position, other) if reverse else (other, position)
+
+
+def split_words(removed_runs, added_runs, retained):
+    """Credit exact transfers word by word, excluding overlap and retained words."""
+    by_alignment = collections.defaultdict(list)
+    for (old_run, old_start), (new_run, new_start) in matching_windows(removed_runs, added_runs):
+        by_alignment[old_run, new_run, new_start - old_start].append(old_start)
+
+    spans = []
+    for (old_run, new_run, offset), positions in by_alignment.items():
+        starts = iter(sorted(positions))
+        start = next(starts)
+        end = start + SPLIT_MATCH_WORDS
+        for position in starts:
+            if position > end:
+                spans.append(((old_run, start), (new_run, start + offset), end - start))
+                start = position
+            end = position + SPLIT_MATCH_WORDS
+        spans.append(((old_run, start), (new_run, start + offset), end - start))
+
+    if not spans:
+        return 0
+    old_uses = [bytearray(len(tokens)) for tokens in removed_runs]
+    new_uses = [bytearray(len(tokens)) for tokens in added_runs]
+    for run, positions in retained.items():
+        for position in positions:
+            old_uses[run][position] = 2
+    for (old_run, old_start), (new_run, new_start), length in spans:
+        for uses, start in ((old_uses[old_run], old_start), (new_uses[new_run], new_start)):
+            for position in range(start, start + length):
+                uses[position] = min(2, uses[position] + 1)
+    return sum(old_uses[old_run][old_start + offset] == new_uses[new_run][new_start + offset] == 1 for (old_run, old_start), (new_run, new_start), length in spans for offset in range(length))
+
+
+def append_removed_runs(tokens, ranges, runs, retained):
+    """Bridge a single retained word between removals, while excluding it from credit."""
+    start = end = 0
+    gaps = []
+    for left, right in ranges:
+        if end and left == end + 1:
+            gaps.append(end - start)
+        else:
+            if end - start >= SPLIT_MATCH_WORDS:
+                if gaps:
+                    retained[len(runs)] = gaps
+                runs.append(tokens[start:end])
+            start = left
+            gaps = []
+        end = right
+    if end - start >= SPLIT_MATCH_WORDS:
+        if gaps:
+            retained[len(runs)] = gaps
+        runs.append(tokens[start:end])
+
+
+def exact_relocation_pairs(old, new):
+    """Match unique whole-file relocations through paths whose content was replaced."""
+    old_paths = collections.defaultdict(list)
+    new_paths = collections.defaultdict(list)
+    for name, tokens in old.items():
+        old_paths[tokens].append(name)
+    for name, tokens in new.items():
+        new_paths[tokens].append(name)
+    moves = {old_paths[tokens][0]: new_paths[tokens][0] for tokens in old_paths.keys() & new_paths.keys() if len(old_paths[tokens]) == len(new_paths[tokens]) == 1}
+
+    # Unique sources and destinations form chains and cycles. Only a chain
+    # starting with a vacated or wholly rewritten path establishes a move.
+    pairs = []
+    for root in sorted(moves.keys() - moves.values()):
+        moved = root not in new or set(old[root]).isdisjoint(new[root])
+        source = root
+        while source in moves:
+            destination = moves.pop(source)
+            if moved:
+                pairs.append((source, destination))
+            source = destination
+    # Every remaining path belongs to an exact cycle.
+    pairs.extend(sorted(moves.items()))
+    return pairs
+
+
 def volume(before, after, renames=()):
     """Count net word insertions/deletions, cancelling unchanged content across paths."""
     old, new = dict(before), dict(after)
-    for name in sorted(set(old) & set(new)):
+    same_paths = set(old) & set(new)
+    for name in sorted(same_paths):
         if old[name] == new[name]:
             del old[name]
             del new[name]
     by_tokens = collections.defaultdict(list)
-    for name in sorted(old):
+    for name in sorted(set(old) - same_paths):
         by_tokens[old[name]].append(name)
-    for name in sorted(new):
+    for name in sorted(set(new) - same_paths):
         tokens = new[name]
         if by_tokens[tokens]:
             del old[by_tokens[tokens].pop()]
             del new[name]
+    for a, b in exact_relocation_pairs(old, new):
+        del old[a]
+        del new[b]
     pairs = [(name, name) for name in sorted(set(old) & set(new))]
     used_old = {a for a, _ in pairs}
     used_new = {b for _, b in pairs}
     pairs.extend((a, b) for a, b in renames if a in old and b in new and a not in used_old and b not in used_new)
     added = removed = 0
+    removed_runs = []
+    added_runs = []
+    retained = {}
     for a, b in pairs:
-        for operation, i, j, k, end in difflib.SequenceMatcher(None, old.pop(a), new.pop(b), autojunk=False).get_opcodes():
+        old_tokens, new_tokens = old.pop(a), new.pop(b)
+        deleted_ranges = []
+        for operation, i, j, k, end in difflib.SequenceMatcher(None, old_tokens, new_tokens, autojunk=False).get_opcodes():
             if operation in ("replace", "delete"):
                 removed += j - i
+                deleted_ranges.append((i, j))
             if operation in ("replace", "insert"):
                 added += end - k
+                if b.endswith(".md") and b not in before and end - k >= SPLIT_MATCH_WORDS:
+                    added_runs.append(new_tokens[k:end])
+        if a.endswith(".md"):
+            append_removed_runs(old_tokens, deleted_ranges, removed_runs, retained)
     added += sum(len(tokens) for tokens in new.values())
     removed += sum(len(tokens) for tokens in old.values())
+    removed_runs.extend(tokens for name, tokens in old.items() if name.endswith(".md") and len(tokens) >= SPLIT_MATCH_WORDS)
+    added_runs.extend(tokens for name, tokens in new.items() if name.endswith(".md") and name not in before and len(tokens) >= SPLIT_MATCH_WORDS)
+    if added_runs and removed_runs:
+        transferred = split_words(removed_runs, added_runs, retained)
+        added -= transferred
+        removed -= transferred
     total = sum(len(tokens) for tokens in before.values())
     return {
         "added_words": added,
@@ -318,7 +457,7 @@ def check(root, today, config_path=None):
         "reasons": [],
         "limitations": [
             "Ignored evidence and external symlink contents are not measured; ended retention checkpoints can justify an earlier suggestion.",
-            "Unmapped edited moves and unusual Markdown syntax may count conservatively.",
+            "Short or ambiguous split passages, unmapped edited moves and unusual Markdown syntax may count conservatively.",
         ],
     }
     if not commit:

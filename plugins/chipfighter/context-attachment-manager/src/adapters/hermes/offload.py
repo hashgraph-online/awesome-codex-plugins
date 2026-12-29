@@ -6,6 +6,7 @@ environment and can be unit-tested independently of Hermes itself.
 Rule (matches ADAPTERS.md):
   - When a new turn starts, images from earlier turns leave the outgoing model
     request as concise placeholders naming their stable per-session IDs.
+  - Long screenshot sequences retire in whole actions within the current turn.
   - Originals are cached per session under ``<cache_root>/<session_key>/`` so
     concurrent sessions never mix images and resumed sessions keep working.
   - When the model calls ``cam_view_image(ids=[...])``, the tool returns a
@@ -21,8 +22,8 @@ import json
 import os
 import re
 import struct
+import tempfile
 import threading
-import uuid
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -34,7 +35,7 @@ FETCHED_HEADER_RE = re.compile(
 )
 
 AUTO_NOTE = (
-    "[Context Attachment Manager: earlier turns' images are omitted as placeholders "
+    "[Context Attachment Manager: older images and screenshots are omitted as placeholders "
     "to keep context lean. Only call cam_view_image(ids=[...]) when you need to "
     "re-inspect pixels that earlier text does not already answer; fetched copies "
     "stay for the current turn only.]"
@@ -46,6 +47,15 @@ _STORE_LOCK = threading.Lock()
 def session_key_of(session_id: str) -> str:
     """Stable filesystem-safe per-session directory key."""
     return hashlib.sha256(f"hermes\n{session_id}".encode("utf-8")).hexdigest()[:32]
+
+
+def _valid_base64(data: str) -> bool:
+    try:
+        # Wrapped Base64 carries the same bytes. Keep the original spelling on disk.
+        encoded = data.encode("ascii").translate(None, b" \t\r\n")
+        return bool(encoded) and bool(base64.b64decode(encoded, validate=True))
+    except ValueError:
+        return False
 
 
 def image_dimensions(raw_b64: str) -> Tuple[Optional[int], Optional[int]]:
@@ -102,9 +112,12 @@ def image_dimensions(raw_b64: str) -> Tuple[Optional[int], Optional[int]]:
 
 def _write_atomic(path: Path, text: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    staged = path.parent / f"{path.name}.{uuid.uuid4().hex}.tmp"
+    # Keep the exclusive staging name short even for digest-named Windows paths.
+    handle = tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", newline="", dir=path.parent, delete=False)
+    staged = Path(handle.name)
     try:
-        staged.write_text(text, encoding="utf-8")
+        with handle:
+            handle.write(text)
         os.replace(staged, path)
     except Exception:
         try:
@@ -114,19 +127,44 @@ def _write_atomic(path: Path, text: str) -> None:
         raise
 
 
+def _store_path(path: Path) -> Path:
+    """Use extended Windows paths for deep profiles and digest-named originals."""
+    if os.name != "nt":
+        return path
+    absolute = os.path.abspath(path)
+    if absolute.startswith(("\\\\?\\", "\\\\.\\")) or len(absolute) + len("\\images\\") + 64 < 260:
+        return path
+    if absolute.startswith("\\\\"):
+        return Path("\\\\?\\UNC\\" + absolute[2:])
+    return Path("\\\\?\\" + absolute)
+
+
 class SessionImageStore:
     """Per-session on-disk store for original base64 images and their stable IDs."""
 
     def __init__(self, cache_root: Path, session_id: str) -> None:
         self.session_id = session_id
         self.key = session_key_of(session_id)
-        self.root = cache_root / self.key
+        self.root = _store_path(cache_root / self.key)
         self.index_file = self.root / "index.json"
         self.images_dir = self.root / "images"
+        # One store per request. Reuse the validated mapping across its images
+        # until another writer atomically replaces the index.
+        self._index_stamp = None
+        self._images: Dict[str, Dict[str, Any]] = {}
 
     def _load_unlocked(self) -> Dict[str, Dict[str, Any]]:
-        if not self.index_file.is_file():
+        try:
+            info = self.index_file.stat()
+        except FileNotFoundError:
+            # Orphaned originals may already have IDs in the transcript.
+            # Restarting the counter would silently point those IDs elsewhere.
+            if self.images_dir.is_dir() and any(self.images_dir.iterdir()):
+                raise ValueError("missing session index for existing originals")
             return {}
+        stamp = info.st_ino, info.st_mtime_ns, info.st_size
+        if stamp == self._index_stamp:
+            return self._images
         try:
             saved = json.loads(self.index_file.read_text(encoding="utf-8"))
         except Exception as exc:
@@ -134,6 +172,17 @@ class SessionImageStore:
         images = saved.get("images") if isinstance(saved, dict) else None
         if not isinstance(images, dict):
             raise ValueError("invalid session index shape")
+        if not images and self.images_dir.is_dir() and any(self.images_dir.iterdir()):
+            raise ValueError("empty session index for existing originals")
+        ids = set()
+        for digest, entry in images.items():
+            image_id = entry.get("id") if isinstance(entry, dict) else None
+            if (not CONTENT_DIGEST_RE.fullmatch(digest) or not isinstance(image_id, str)
+                    or not IMAGE_ID_RE.fullmatch(image_id) or image_id in ids):
+                raise ValueError("invalid session image mapping")
+            ids.add(image_id)
+        self._index_stamp = stamp
+        self._images = images
         return images
 
     def has_blob(self, digest: str) -> bool:
@@ -147,9 +196,10 @@ class SessionImageStore:
 
     def remember(self, raw_b64: str, mime: str, turn: int) -> Optional[Dict[str, Any]]:
         """Persist raw base64 image once and return its stable session entry."""
-        if not raw_b64:
+        if not raw_b64 or not _valid_base64(raw_b64):
             return None
-        digest = hashlib.sha256(raw_b64.encode("utf-8")).hexdigest()
+        encoded = raw_b64.encode("ascii")
+        digest = hashlib.sha256(encoded).hexdigest()
         with _STORE_LOCK:
             images = self._load_unlocked()
             blob_path = self.images_dir / digest
@@ -158,17 +208,20 @@ class SessionImageStore:
                     _write_atomic(blob_path, raw_b64)
                 except OSError:
                     return None
+            elif blob_path.read_bytes() != encoded:
+                return None
             existing = images.get(digest)
-            if isinstance(existing, dict) and IMAGE_ID_RE.match(str(existing.get("id", ""))):
+            if existing is not None:
                 return dict(existing)
             w, h = image_dimensions(raw_b64)
             entry = {
-                "id": f"IMG-{len(images) + 1:03d}",
+                "id": f"IMG-{1 + max((int(e['id'][4:]) for e in images.values()), default=0):03d}",
                 "mime": mime or "image/png",
                 "turn": turn,
                 "width": w,
                 "height": h,
             }
+            self._index_stamp = None
             images[digest] = entry
             _write_atomic(self.index_file, json.dumps({"images": images}, indent=2))
             return dict(entry)
@@ -180,15 +233,17 @@ class SessionImageStore:
         with _STORE_LOCK:
             try:
                 images = self._load_unlocked()
-            except ValueError:
+            except (ValueError, OSError):
                 return None
             for digest, entry in images.items():
                 if isinstance(entry, dict) and entry.get("id") == image_id:
                     if not self.has_blob(digest):
                         return None
                     try:
-                        data = (self.images_dir / digest).read_text(encoding="utf-8")
-                    except OSError:
+                        data = (self.images_dir / digest).read_bytes().decode("utf-8")
+                    except (OSError, UnicodeError):
+                        return None
+                    if not _valid_base64(data) or hashlib.sha256(data.encode("utf-8")).hexdigest() != digest:
                         return None
                     return dict(entry), data
         return None
@@ -219,36 +274,84 @@ def format_fetched_header(entry: Dict[str, Any]) -> str:
     return f"[Image {entry['id']} fetched original | turn {entry.get('turn', 1)} | {_size_label(entry)}]"
 
 
-def has_cam_tool(request: Dict[str, Any]) -> bool:
+def _accepts_ids(schema: Any) -> bool:
+    """Check whether the advertised tool accepts our single-ID array call."""
+    basic = {"type", "title", "description"}
+    if (not isinstance(schema, dict) or schema.get("type", "object") != "object"
+            or schema.keys() - basic - {"properties", "required", "additionalProperties", "$schema"}):
+        return False
+    required = schema.get("required", [])
+    props = schema.get("properties", {})
+    if not isinstance(required, list) or any(key != "ids" for key in required) or not isinstance(props, dict):
+        return False
+    ids = props.get("ids", schema.get("additionalProperties", True))
+    if ids is True:
+        return True
+    if (not isinstance(ids, dict) or ids.get("type", "array") != "array"
+            or ids.keys() - basic - {"items", "minItems", "maxItems"}):
+        return False
+    items = ids.get("items", True)
+    if items is not True and (not isinstance(items, dict) or items.get("type", "string") != "string"
+                              or items.keys() - basic):
+        return False
+    minimum, maximum = ids.get("minItems", 0), ids.get("maxItems", 1)
+    return type(minimum) is int and type(maximum) is int and 0 <= minimum <= 1 <= maximum
+
+
+def has_cam_tool(request: Dict[str, Any], api_mode: str = "chat_completions") -> bool:
     """True only when cam_view_image is declared and not blocked by tool_choice."""
     tools = request.get("tools")
     if not isinstance(tools, list) or not tools:
         return False
-    names = set()
+    declarations = 0
     for tool in tools:
         if not isinstance(tool, dict):
             continue
-        fn = tool.get("function") if tool.get("type") == "function" and isinstance(tool.get("function"), dict) else tool
+        if api_mode == "chat_completions":
+            fn = tool.get("function") if tool.get("type") == "function" else None
+        elif api_mode == "codex_responses":
+            fn = tool if tool.get("type") == "function" else None
+        else:
+            fn = tool if tool.get("type", "custom") == "custom" else None
         name = fn.get("name") if isinstance(fn, dict) else None
-        if isinstance(name, str) and (name == "cam_view_image" or name.endswith("_cam_view_image")):
-            names.add(name)
-    if not names:
+        if name == "cam_view_image":
+            if any(not _accepts_ids(fn[key]) for key in ("parameters", "input_schema") if key in fn):
+                return False
+            declarations += 1
+    if declarations != 1:
         return False
 
     choice = request.get("tool_choice")
-    if choice == "none":
-        return False
+    if choice is None or choice == "auto" or choice == "required" and api_mode != "anthropic_messages":
+        return True
     if isinstance(choice, dict):
         ctype = choice.get("type")
-        if ctype == "none":
-            return False
-        if ctype == "tool":
-            return choice.get("name") in names
+        if api_mode == "anthropic_messages":
+            return ctype in ("auto", "any") or ctype == "tool" and choice.get("name") == "cam_view_image"
         if ctype == "function":
-            fn = choice.get("function")
-            chosen = fn.get("name") if isinstance(fn, dict) else choice.get("name")
-            return chosen in names
-    return True
+            fn = choice.get("function") if api_mode == "chat_completions" else choice
+            return isinstance(fn, dict) and fn.get("name") == "cam_view_image"
+        if ctype == "allowed_tools":
+            if api_mode not in ("chat_completions", "codex_responses"):
+                return False
+            chat = api_mode == "chat_completions"
+            if ("allowed_tools" in choice) != chat or chat and ("mode" in choice or "tools" in choice):
+                return False
+            allowed = choice.get("allowed_tools") if chat else choice
+            if not isinstance(allowed, dict) or allowed.get("mode") not in ("auto", "required"):
+                return False
+            entries = allowed.get("tools")
+            if not isinstance(entries, list):
+                return False
+            for entry in entries:
+                if not isinstance(entry, dict) or entry.get("type") != "function":
+                    continue
+                fn = entry.get("function") if chat else entry
+                name = fn.get("name") if isinstance(fn, dict) else None
+                if name == "cam_view_image":
+                    return True
+            return False
+    return False
 
 
 def _fetched_id_from_text(text: str) -> Optional[str]:
@@ -256,316 +359,318 @@ def _fetched_id_from_text(text: str) -> Optional[str]:
     return match.group(1) if match else None
 
 
-def _chat_has_own_text(msg: Dict[str, Any]) -> bool:
-    content = msg.get("content")
-    if isinstance(content, str):
-        return bool(content.strip())
-    if isinstance(content, list):
-        return any(
-            isinstance(part, dict)
-            and part.get("type") == "text"
-            and isinstance(part.get("text"), str)
-            and part["text"].strip()
-            for part in content
-        )
-    return False
+_CHAT = "chat_completions"
+_RESPONSES = "codex_responses"
+_MESSAGES = "anthropic_messages"
+_SCREENSHOTS = {"screen", "screenshot", "capture_screen", "browser_screenshot", "browser_take_screenshot", "take_screenshot"}
+_KEEP = 5
+_BATCH = 10
+# A location names a top-level message or one nested Messages tool_result.
+_Location = Tuple[int, Optional[int]]
 
 
-def _rewrite_chat_messages(
-    messages: List[Dict[str, Any]],
-    store: SessionImageStore,
-) -> Optional[List[Dict[str, Any]]]:
-    turns = 0
-    msg_turns: List[int] = []
-    for msg in messages:
-        if isinstance(msg, dict) and msg.get("role") == "user" and _chat_has_own_text(msg):
-            turns += 1
-        msg_turns.append(max(turns, 1))
-    current = max(turns, 1)
+def _turns(items: List[dict], api: str) -> Tuple[List[int], Optional[int]]:
+    """Group adjacent uploads with the question on either side, before any edits."""
+    text = "input_text" if api == _RESPONSES else "text"
+    image = {_RESPONSES: "input_image", _CHAT: "image_url", _MESSAGES: "image"}[api]
 
-    changed = False
-    first_plain_omission_msg: Optional[int] = None
-    out_messages: List[Dict[str, Any]] = []
+    def kind(item: dict):
+        if item.get("role") != "user" or item.get("type", "message") != "message":
+            return None
+        content = item.get("content")
+        if isinstance(content, str):
+            return "prompt" if content.strip() else None
+        if not isinstance(content, list) or any(b.get("type") == "tool_result" for b in content):
+            return None
+        if any(b.get("type") == text and isinstance(b.get("text"), str) and b["text"].strip() for b in content):
+            return "prompt"
+        return "upload" if any(b.get("type") == image for b in content) else None
 
-    for msg_idx, msg in enumerate(messages):
-        if (
-            not isinstance(msg, dict)
-            or msg.get("role") not in ("user", "tool")
-            or not isinstance(msg.get("content"), list)
-        ):
-            out_messages.append(msg)
-            continue
+    kinds = [kind(item) for item in items] + [None]
+    turns = []
+    prompt = None
+    turn = 0
+    while len(turns) < len(items):
+        start = end = len(turns)
+        if kinds[start] == "upload":
+            while kinds[end + 1] == "upload":
+                end += 1
+            if kinds[end + 1] == "prompt":
+                end += 1
+            elif kinds[start - 1] != "prompt":
+                turn += 1
+                prompt = None
+        if kinds[end] == "prompt":
+            turn += 1
+            prompt = end
+        turns.extend([max(turn, 1)] * (end - start + 1))
+    return turns, prompt
 
-        turn = msg_turns[msg_idx]
-        content = msg["content"]
-        new_parts: List[Any] = []
-        msg_changed = False
 
-        for part_idx, part in enumerate(content):
-            if not isinstance(part, dict) or part.get("type") != "image_url":
-                new_parts.append(part)
-                continue
-            img_obj = part.get("image_url")
-            url = img_obj.get("url") if isinstance(img_obj, dict) else (img_obj if isinstance(img_obj, str) else "")
-            match = DATA_URL_RE.match(url or "")
-            if not match:
-                new_parts.append(part)
-                continue
+def _signed_prefix(items: List[dict]) -> int:
+    # The request hook has no confirmation of which prefix produced a signature.
+    # Freeze everything through the last protected item, including previous turns.
+    for index in range(len(items) - 1, -1, -1):
+        item = items[index]
+        blocks = item.get("content")
+        if ("signature" in item or "encrypted_content" in item or
+                isinstance(blocks, list) and any(
+                    b.get("type") in ("thinking", "redacted_thinking") or "signature" in b
+                    for b in blocks
+                )):
+            return index + 1
+    return 0
 
-            mime, raw_b64 = match.group(1), match.group(2)
-            prev = content[part_idx - 1] if part_idx > 0 else None
-            fetched_of = (
-                _fetched_id_from_text(prev["text"])
-                if msg.get("role") == "tool"
-                and isinstance(prev, dict)
-                and prev.get("type") == "text"
-                and isinstance(prev.get("text"), str)
-                else None
-            )
 
-            if fetched_of:
-                if turn < current:
-                    new_parts.append({"type": "text", "text": format_fetched_copy_omitted(fetched_of, turn)})
-                    msg_changed = True
-                else:
-                    new_parts.append(part)
-                continue
+def _complete(block: dict) -> bool:
+    return (
+        block.get("status") in (None, "completed", "success")
+        and not any(block.get(key) for key in (
+            "error", "is_error", "isError", "willContinue", "will_continue", "partial",
+            "partialArgs", "partial_args", "thought", "thoughtSignature", "thought_signature",
+        ))
+        and not any(key in block for key in ("signature", "timestamp_seconds", "timestampSeconds"))
+    )
 
-            entry = store.remember(raw_b64, mime, turn)
-            if entry is not None and turn < current:
-                new_parts.append({"type": "text", "text": format_placeholder(entry)})
-                msg_changed = True
-                if first_plain_omission_msg is None:
-                    first_plain_omission_msg = msg_idx
-            else:
-                new_parts.append(part)
 
-        if msg_changed:
-            changed = True
-            updated = dict(msg)
-            updated["content"] = new_parts
-            out_messages.append(updated)
-        else:
-            out_messages.append(msg)
-
-    if not changed:
+def _inline_image(block: dict, api: str) -> Optional[Tuple[str, str]]:
+    if not _complete(block) or "file_id" in block:
         return None
-    if first_plain_omission_msg is not None:
-        target = dict(out_messages[first_plain_omission_msg])
-        target["content"] = [{"type": "text", "text": AUTO_NOTE}, *target["content"]]
-        out_messages[first_plain_omission_msg] = target
-    return out_messages
+    if api == _MESSAGES:
+        source = block.get("source") if block.get("type") == "image" else None
+        if not isinstance(source, dict) or source.get("type") != "base64" or not _complete(source):
+            return None
+        mime, data = source.get("media_type"), source.get("data")
+    else:
+        if block.get("type") != ("input_image" if api == _RESPONSES else "image_url"):
+            return None
+        url = block.get("image_url")
+        if api == _CHAT and isinstance(url, dict):
+            if not _complete(url):
+                return None
+            url = url.get("url")
+        match = DATA_URL_RE.match(url) if isinstance(url, str) else None
+        if not match:
+            return None
+        mime, data = match.groups()
+    if not isinstance(mime, str) or not mime.startswith("image/") or not isinstance(data, str) or not data:
+        return None
+    return mime, data
 
 
-def _rewrite_responses_input(
-    items: List[Dict[str, Any]],
-    store: SessionImageStore,
-) -> Optional[List[Dict[str, Any]]]:
-    turns = 0
-    item_turns: List[int] = []
-    for item in items:
-        if (
-            isinstance(item, dict)
-            and item.get("type") == "message"
-            and item.get("role") == "user"
-            and isinstance(item.get("content"), list)
-            and any(
-                isinstance(p, dict) and p.get("type") == "input_text" and str(p.get("text", "")).strip()
-                for p in item["content"]
-            )
-        ):
-            turns += 1
-        item_turns.append(max(turns, 1))
-    current = max(turns, 1)
-
-    changed = False
-    first_plain_omission_idx: Optional[int] = None
-    out_items: List[Dict[str, Any]] = []
-
-    for idx, item in enumerate(items):
-        if not isinstance(item, dict):
-            out_items.append(item)
+def _tool_events(items: List[dict], api: str):
+    """Normalize one model action and its contiguous results, retaining wire positions."""
+    for index, item in enumerate(items):
+        role, kind = item.get("role"), item.get("type")
+        if api == _RESPONSES and kind == "reasoning":
+            # Reasoning between parallel calls is not a new action.
             continue
-        itype = item.get("type")
-        field = "content" if itype == "message" and item.get("role") == "user" else ("output" if itype == "function_call_output" else None)
-        parts = item.get(field) if field else None
+        if api == _RESPONSES and kind in ("function_call", "custom_tool_call"):
+            yield "call", item.get("call_id"), item, (index, None)
+        elif api == _RESPONSES and kind in ("function_call_output", "custom_tool_call_output"):
+            yield "result", item.get("call_id"), item, (index, None)
+        elif api == _CHAT and role == "assistant":
+            yield "boundary", None, item, (index, None)
+            for call in item.get("tool_calls") or []:
+                yield "call", call.get("id"), call, (index, None)
+        elif api == _CHAT and role == "tool":
+            yield "result", item.get("tool_call_id"), item, (index, None)
+        elif api == _MESSAGES and isinstance(item.get("content"), list):
+            blocks = item["content"]
+            if role == "user" and blocks and all(b.get("type") == "tool_result" for b in blocks):
+                for at, block in enumerate(blocks):
+                    yield "result", block.get("tool_use_id"), block, (index, at)
+            else:
+                yield "boundary", None, item, (index, None)
+                if role == "assistant":
+                    for block in blocks:
+                        if block.get("type") == "tool_use":
+                            yield "call", block.get("id"), block, (index, None)
+        else:
+            yield "boundary", None, item, (index, None)
+
+
+def _screenshot(call: dict, api: str) -> bool:
+    if api == _CHAT and call.get("type") != "function":
+        return False
+    if api == _RESPONSES and call.get("type") != "function_call":
+        return False
+    fn = call.get("function") if api == _CHAT else call
+    name = fn.get("name") if isinstance(fn, dict) else None
+    if not isinstance(name, str) or not _complete(fn):
+        return False
+    if name.startswith("mcp__"):
+        name = name.split("__")[-1]
+    if name not in _SCREENSHOTS:
+        return False
+    args = fn.get("input") if api == _MESSAGES else fn.get("arguments")
+    if isinstance(args, str) and api != _MESSAGES:
+        try:
+            args = json.loads(args)
+        except ValueError:
+            return False
+    return isinstance(args, dict)
+
+
+def _retired_results(items: List[dict], api: str, start: int, counts: Dict[_Location, int]) -> set:
+    """Count only complete, uniquely matched actions with recoverable screenshots."""
+    if sum(counts.values()) < _BATCH + _KEEP:
+        return set()
+    calls, results = [], []
+    groups = []
+    seen, duplicates = set(), set()
+    valid = True
+
+    def finish():
+        if valid and calls and len(calls) == len(results) and set(calls) == {key for key, _ in results}:
+            groups.append(results)
+
+    for kind, key, block, loc in _tool_events(items, api):
+        if kind == "boundary" or (kind == "call" and results):
+            finish()
+            calls, results = [], []
+            valid = True
+        if kind == "boundary":
+            continue
+        if not isinstance(key, str) or not key.strip():
+            valid = False
+            continue
+        if (kind, key) in seen:
+            duplicates.add(key)
+        seen.add((kind, key))
+        if loc[0] < start or not _complete(items[loc[0]]) or not _complete(block):
+            valid = False
+        if kind == "call":
+            calls.append(key)
+            valid = valid and _screenshot(block, api)
+        else:
+            results.append((key, loc))
+            valid = valid and loc in counts
+    finish()
+
+    # Extend each ten-image batch through its final action. The newest five
+    # eligible images must all fit outside that action.
+    groups = [group for group in groups if not any(key in duplicates for key, _ in group)]
+    remaining = sum(counts[loc] for group in groups for _, loc in group)
+    retired, pending = set(), set()
+    size = 0
+    for group in groups:
+        for _, loc in group:
+            pending.add(loc)
+            size += counts[loc]
+        if size >= _BATCH:
+            if remaining - size < _KEEP:
+                break
+            retired.update(pending)
+            remaining -= size
+            pending, size = set(), 0
+    return retired
+
+
+def _rewrite_history(items: List[dict], api: str, store: SessionImageStore) -> Optional[List[dict]]:
+    if not items:
+        return None
+    turns, prompt = _turns(items, api)
+    current = turns[-1]
+    frozen = _signed_prefix(items)
+    start = max(frozen, prompt + 1) if prompt is not None else len(items)
+    edits = {}
+    counts = {}
+    text_type = "input_text" if api == _RESPONSES else "text"
+
+    def inspect(parts: list, loc: _Location, tool: bool):
+        turn = turns[loc[0]]
+        changes = {}
+        eligible = tool and loc[0] >= start
+        for at, block in enumerate(parts):
+            if tool and not _complete(block):
+                return
+            if block.get("type") == text_type:
+                if tool and _fetched_id_from_text(block["text"]):
+                    eligible = False
+                continue
+            image = _inline_image(block, api)
+            if not image:
+                if tool:
+                    return
+                continue
+            mime, data = image
+            prev = parts[at - 1] if tool and at else {}
+            fetched = _fetched_id_from_text(prev["text"]) if prev.get("type") in ("text", "input_text") else None
+            if fetched:
+                eligible = False
+                if turn == current:
+                    continue
+                found = store.lookup(fetched)
+                if not found or found[1] != data or found[0].get("mime") != mime:
+                    return
+                text = format_fetched_copy_omitted(fetched, turn)
+            else:
+                entry = store.remember(data, mime, turn)
+                if not entry or entry.get("mime") != mime:
+                    if tool:
+                        return
+                    continue
+                if turn == current:
+                    if (not eligible or not entry.get("width") or not entry.get("height") or
+                            mime not in ("image/png", "image/jpeg", "image/gif", "image/webp")):
+                        eligible = False
+                        continue
+                text = format_placeholder(entry)
+            replacement = {"type": text_type, "text": text}
+            if "cache_control" in block:
+                replacement["cache_control"] = block["cache_control"]
+            changes[at] = (replacement, not fetched)
+        if changes and (turn < current or eligible):
+            edits[loc] = changes
+            if eligible:
+                counts[loc] = len(changes)
+
+    for index in range(frozen, len(items)):
+        item = items[index]
+        if not _complete(item):
+            continue
+        role = item.get("role")
+        output = api == _RESPONSES and item.get("type") == "function_call_output"
+        tool = output or (api == _CHAT and role == "tool")
+        if not tool and (role != "user" or item.get("type", "message") != "message"):
+            continue
+        parts = item.get("output" if output else "content")
         if not isinstance(parts, list):
-            out_items.append(item)
             continue
+        inspect(parts, (index, None), tool)
+        if api == _MESSAGES:
+            for at, block in enumerate(parts):
+                if block.get("type") == "tool_result" and _complete(block) and isinstance(block.get("content"), list):
+                    inspect(block["content"], (index, at), True)
 
-        turn = item_turns[idx]
-        new_parts: List[Any] = []
-        item_changed = False
-        for p_idx, part in enumerate(parts):
-            if not isinstance(part, dict) or part.get("type") != "input_image":
-                new_parts.append(part)
-                continue
-            url = part.get("image_url") if isinstance(part.get("image_url"), str) else ""
-            match = DATA_URL_RE.match(url)
-            if not match:
-                new_parts.append(part)
-                continue
-            mime, raw_b64 = match.group(1), match.group(2)
-            prev = parts[p_idx - 1] if p_idx > 0 else None
-            fetched_of = (
-                _fetched_id_from_text(prev["text"])
-                if field == "output"
-                and isinstance(prev, dict)
-                and prev.get("type") in ("input_text", "text")
-                and isinstance(prev.get("text"), str)
-                else None
-            )
-            if fetched_of:
-                if turn < current:
-                    new_parts.append({"type": "input_text", "text": format_fetched_copy_omitted(fetched_of, turn)})
-                    item_changed = True
-                else:
-                    new_parts.append(part)
-                continue
-            entry = store.remember(raw_b64, mime, turn)
-            if entry is not None and turn < current:
-                new_parts.append({"type": "input_text", "text": format_placeholder(entry)})
-                item_changed = True
-                if first_plain_omission_idx is None:
-                    first_plain_omission_idx = idx
-            else:
-                new_parts.append(part)
-
-        if item_changed:
-            changed = True
-            updated = dict(item)
-            updated[field] = new_parts
-            out_items.append(updated)
-        else:
-            out_items.append(item)
-
-    if not changed:
+    retired = _retired_results(items, api, start, counts)
+    active = {loc: changes for loc, changes in edits.items() if turns[loc[0]] < current or loc in retired}
+    if not active:
         return None
-    if first_plain_omission_idx is not None:
-        target = dict(out_items[first_plain_omission_idx])
-        field = "content" if target.get("type") == "message" else "output"
-        target[field] = [{"type": "input_text", "text": AUTO_NOTE}, *target[field]]
-        out_items[first_plain_omission_idx] = target
-    return out_items
+    note = True
 
+    def render(parts: list, index: int, sub: Optional[int]) -> list:
+        nonlocal note
+        changes = active.get((index, sub), {})
+        updated = []
+        for at, part in enumerate(parts):
+            if at in changes:
+                part, plain = changes[at]
+                if plain and note:
+                    updated.append({"type": text_type, "text": AUTO_NOTE})
+                    note = False
+            elif sub is None and (index, at) in active:
+                part = {**part, "content": render(part["content"], index, at)}
+            updated.append(part)
+        return updated
 
-def _anthropic_has_thinking_after(messages: List[Dict[str, Any]], start_idx: int) -> bool:
-    for msg in messages[start_idx + 1 :]:
-        if not isinstance(msg, dict) or msg.get("role") != "assistant":
-            continue
-        content = msg.get("content")
-        if isinstance(content, list):
-            for block in content:
-                if isinstance(block, dict) and block.get("type") in ("thinking", "redacted_thinking"):
-                    return True
-    return False
-
-
-def _rewrite_anthropic_messages(
-    messages: List[Dict[str, Any]],
-    store: SessionImageStore,
-) -> Optional[List[Dict[str, Any]]]:
-    turns = 0
-    msg_turns: List[int] = []
-    for msg in messages:
-        if isinstance(msg, dict) and msg.get("role") == "user":
-            content = msg.get("content")
-            is_tool_only = isinstance(content, list) and any(
-                isinstance(b, dict) and b.get("type") == "tool_result" for b in content
-            )
-            has_text = (
-                isinstance(content, str) and bool(content.strip())
-            ) or (
-                isinstance(content, list)
-                and any(isinstance(b, dict) and b.get("type") == "text" and str(b.get("text", "")).strip() for b in content)
-            )
-            if has_text and not is_tool_only:
-                turns += 1
-        msg_turns.append(max(turns, 1))
-    current = max(turns, 1)
-
-    changed = False
-    first_changed_msg: Optional[int] = None
-    first_plain_omission_msg: Optional[int] = None
-    out_messages: List[Dict[str, Any]] = []
-
-    def process_blocks(blocks: List[Any], turn: int, in_tool_result: bool) -> Tuple[List[Any], bool, bool]:
-        new_blocks: List[Any] = []
-        block_changed = False
-        plain_omitted = False
-        for b_idx, block in enumerate(blocks):
-            if not isinstance(block, dict):
-                new_blocks.append(block)
-                continue
-            if block.get("type") == "tool_result" and isinstance(block.get("content"), list):
-                sub, sub_changed, sub_plain = process_blocks(block["content"], turn, True)
-                if sub_changed:
-                    nb = dict(block)
-                    nb["content"] = sub
-                    new_blocks.append(nb)
-                    block_changed = True
-                    plain_omitted = plain_omitted or sub_plain
-                else:
-                    new_blocks.append(block)
-                continue
-            source = block.get("source") if block.get("type") == "image" else None
-            if not isinstance(source, dict) or source.get("type") != "base64" or not isinstance(source.get("data"), str):
-                new_blocks.append(block)
-                continue
-            mime = str(source.get("media_type") or "image/png")
-            raw_b64 = source["data"]
-            prev = blocks[b_idx - 1] if b_idx > 0 else None
-            fetched_of = (
-                _fetched_id_from_text(prev["text"])
-                if in_tool_result
-                and isinstance(prev, dict)
-                and prev.get("type") == "text"
-                and isinstance(prev.get("text"), str)
-                else None
-            )
-            if fetched_of:
-                if turn < current:
-                    new_blocks.append({"type": "text", "text": format_fetched_copy_omitted(fetched_of, turn)})
-                    block_changed = True
-                else:
-                    new_blocks.append(block)
-                continue
-            entry = store.remember(raw_b64, mime, turn)
-            if entry is not None and turn < current:
-                new_blocks.append({"type": "text", "text": format_placeholder(entry)})
-                block_changed = True
-                plain_omitted = True
-            else:
-                new_blocks.append(block)
-        return new_blocks, block_changed, plain_omitted
-
-    for msg_idx, msg in enumerate(messages):
-        if not isinstance(msg, dict) or msg.get("role") != "user" or not isinstance(msg.get("content"), list):
-            out_messages.append(msg)
-            continue
-        new_content, msg_changed, plain_omitted = process_blocks(msg["content"], msg_turns[msg_idx], False)
-        if msg_changed:
-            changed = True
-            if first_changed_msg is None:
-                first_changed_msg = msg_idx
-            if plain_omitted and first_plain_omission_msg is None:
-                first_plain_omission_msg = msg_idx
-            updated = dict(msg)
-            updated["content"] = new_content
-            out_messages.append(updated)
-        else:
-            out_messages.append(msg)
-
-    if not changed:
-        return None
-    # Never alter earlier Anthropic messages when signed thinking blocks follow them.
-    if first_changed_msg is not None and _anthropic_has_thinking_after(messages, first_changed_msg):
-        return None
-    if first_plain_omission_msg is not None:
-        target = dict(out_messages[first_plain_omission_msg])
-        target["content"] = [{"type": "text", "text": AUTO_NOTE}, *target["content"]]
-        out_messages[first_plain_omission_msg] = target
-    return out_messages
+    out = items.copy()
+    for index in sorted({loc[0] for loc in active}):
+        item = items[index]
+        field = "output" if api == _RESPONSES and item.get("type") == "function_call_output" else "content"
+        out[index] = {**item, field: render(item[field], index, None)}
+    return out
 
 
 def rewrite_llm_request(
@@ -575,41 +680,21 @@ def rewrite_llm_request(
     api_mode: str,
     cache_root: Path,
 ) -> Optional[Dict[str, Any]]:
-    """Rewrite an outgoing Hermes api_kwargs payload; returns None when unchanged."""
-    if not isinstance(request, dict) or not session_id:
+    """Rewrite only full histories with an available retrieval tool."""
+    if not isinstance(request, dict) or not session_id.strip() or api_mode not in (_CHAT, _RESPONSES, _MESSAGES):
         return None
-    if not has_cam_tool(request):
+    if not has_cam_tool(request, api_mode) or request.get("previous_response_id") or request.get("conversation"):
         return None
-
-    store = SessionImageStore(cache_root, session_id)
+    field = "input" if api_mode == _RESPONSES else "messages"
+    items = request.get(field)
+    if not isinstance(items, list):
+        return None
     try:
-        if api_mode == "codex_responses" and isinstance(request.get("input"), list):
-            rewritten = _rewrite_responses_input(request["input"], store)
-            if rewritten is None:
-                return None
-            next_req = dict(request)
-            next_req["input"] = rewritten
-            return next_req
-
-        if api_mode == "anthropic_messages" and isinstance(request.get("messages"), list):
-            rewritten = _rewrite_anthropic_messages(request["messages"], store)
-            if rewritten is None:
-                return None
-            next_req = dict(request)
-            next_req["messages"] = rewritten
-            return next_req
-
-        if isinstance(request.get("messages"), list):
-            rewritten = _rewrite_chat_messages(request["messages"], store)
-            if rewritten is None:
-                return None
-            next_req = dict(request)
-            next_req["messages"] = rewritten
-            return next_req
-    except ValueError:
-        # Damaged session index: fail open and forward the original request intact.
+        rewritten = _rewrite_history(items, api_mode, SessionImageStore(cache_root, session_id))
+    except (ValueError, OSError, TypeError, KeyError, AttributeError):
+        # Damaged storage or an unrecognized history: leave the request intact.
         return None
-    return None
+    return {**request, field: rewritten} if rewritten is not None else None
 
 
 def fetch_images(

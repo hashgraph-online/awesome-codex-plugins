@@ -1,6 +1,6 @@
 {
   "name": "toolkit",
-  "version": "0.4.5",
+  "version": "0.5.0",
   "description": "Reusable development actions for Codex.",
   "author": {
     "name": "Philipp Allgeuer",

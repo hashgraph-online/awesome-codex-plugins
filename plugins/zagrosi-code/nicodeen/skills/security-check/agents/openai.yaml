@@ -1,0 +1,5 @@
+interface:
+  display_name: "nicodeen security check"
+  short_description: "Find and close holes before launch"
+  brand_color: "#E8551E"
+  default_prompt: "Use $nicodeen:security-check to try every route of this app as a stranger and as another customer, then fix what is open."

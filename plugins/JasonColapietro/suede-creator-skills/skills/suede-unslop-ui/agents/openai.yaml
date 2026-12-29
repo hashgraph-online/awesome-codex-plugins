@@ -1,0 +1,6 @@
+interface:
+  display_name: "Suede Unslop UI Skills"
+  short_description: "Fix ten tells of an AI-generated interface"
+  default_prompt: "Use $suede-unslop-ui to unslop [screen or file]. Check it against the ten rules, fix what is broken using the project's own components and tokens, keep every action and fact people need, and list any functional cuts for me to decide. Say what you could not see rendered."
+policy:
+  allow_implicit_invocation: true

@@ -1,0 +1,6 @@
+interface:
+  display_name: "Suede Animation Tools Skills"
+  short_description: "Pick the smallest tool for each UI animation"
+  default_prompt: "Use $suede-animation-tools on [screen or file]. Say what should move and why, pick the smallest tool for each effect starting with what the browser and project already have, and check license, size and reduced motion. Ask before adding a package, then show me a frame partway through and the reduced-motion result."
+policy:
+  allow_implicit_invocation: true

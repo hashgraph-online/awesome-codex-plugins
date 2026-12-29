@@ -17,6 +17,13 @@ Use SHAP to describe how a fitted predictive model maps inputs to outputs. Work 
 
 This skill is aligned with **SHAP 0.52.0** (released 2026-05-28). That release requires Python 3.12 or newer.
 
+## When to use / when not
+
+- Use SHAP when you need to explain how individual input features contribute to predictions made by a fitted machine-learning model.
+- Use SHAP for local explanations, global feature-attribution analysis, cohort comparisons, and model-behavior audits across supported tabular, text, and image inputs.
+- Do not use SHAP as a substitute for training, evaluating, or tuning predictive models; use `scikit-learn` for classical machine-learning workflows instead.
+- Do not use SHAP when you need to reverse-engineer attention patterns, activation flows, or causal mechanisms inside transformer models; use `transformer-lens-interpretability` instead.
+
 ## Operating Rules
 
 1. Explain a fixed, evaluated model; do not use SHAP as a substitute for predictive validation.

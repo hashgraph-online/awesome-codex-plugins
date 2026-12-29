@@ -1,6 +1,6 @@
 ---
 name: evaluating-llms-harness
-description: Evaluates LLMs across 60+ academic benchmarks (MMLU, HumanEval, GSM8K, TruthfulQA, HellaSwag). Use when benchmarking model quality, comparing models, reporting academic results, or tracking training progress. Industry standard used by EleutherAI, HuggingFace, and major labs. Supports HuggingFace, vLLM, APIs.
+description: 'Evaluates LLMs across 60+ academic benchmarks (MMLU, HumanEval, GSM8K, TruthfulQA, HellaSwag). Use when benchmarking model quality, comparing models, reporting academic results, or tracking training progress. Industry standard used by EleutherAI, HuggingFace, and major labs. Supports HuggingFace, vLLM, APIs. Also covers the former nemo-evaluator-sdk skill: NeMo Evaluator multi-backend benchmark runs on local Docker, Slurm or cloud.'
 license: MIT
 metadata:
   version: 1.0.0
@@ -414,6 +414,17 @@ Details, code examples and parameter tables: [references/hardware-requirements.m
 - Task library: 60+ tasks including MMLU, GSM8K, HumanEval, TruthfulQA, HellaSwag, ARC, WinoGrande, etc.
 - Leaderboard: https://huggingface.co/spaces/HuggingFaceH4/open_llm_leaderboard (uses this harness)
 
+## Folded skill: nemo-evaluator-sdk
+
+The former `nemo-evaluator-sdk` skill (container-first, multi-backend evaluation on local Docker, Slurm HPC or cloud, many harnesses) now lives in references. Use the lm-evaluation-harness path above by default; read this only when the user names NeMo Evaluator or needs scheduler/container execution.
+
+| Need | Read |
+|---|---|
+| Quick start, harness list, CLI, config overrides, requirements | `references/nemo-evaluator-sdk.md` |
+| Execution backends, adapters, custom benchmarks, Python API, configuration | `references/nemo-evaluator-sdk/execution-backends.md`, `adapter-system.md`, `custom-benchmarks.md`, `python-api-usage.md`, `configuration.md` |
+
+Report which harness produced each score; scores from the two stacks are not interchangeable.
+
 ## Agent operating procedure
 
 1. **Check the environment.** Confirm the model, checkpoint, benchmark version and evaluation harness version.
@@ -439,5 +450,4 @@ Details, code examples and parameter tables: [references/hardware-requirements.m
 ## Related skills
 
 - `evaluating-code-models`: Evaluates code generation models across HumanEval, MBPP, MultiPL-E, and 15+ benchmarks with pass@k metrics.
-- `nemo-evaluator-sdk`: Evaluates LLMs across 100+ benchmarks from 18+ harnesses (MMLU, HumanEval, GSM8K, safety, VLM) with multi-backend execution.
-- `hqq-quantization`: Half-Quadratic Quantization for LLMs without calibration data.
+- `llm-compression`: Post-training compression of LLMs so they fit and run on smaller GPUs, using bitsandbytes (8-bit/NF4, QLoRA), GPTQ, AWQ, HQQ quantization o?

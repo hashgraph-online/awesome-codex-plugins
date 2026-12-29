@@ -1,0 +1,58 @@
+{
+  "name": "local-business-leads",
+  "version": "1.3.5",
+  "description": "Build local business lead lists from your AI agent: any niche and city from Google Maps, plus Yellow Pages (US, CA, AU), Gelbe Seiten, Yelp, BBB ratings, and dentist, contractor, HVAC, law firm, real estate, car dealer and restaurant lists with phones, websites, ratings and emails. Dedupe, validate emails and export CSV. Pay per record on your Apify account.",
+  "author": {
+    "name": "FuelMyAgent",
+    "email": "info@fuelmyagent.com",
+    "url": "https://fuelmyagent.com"
+  },
+  "homepage": "https://github.com/FuelMyAgent/local-business-leads#readme",
+  "repository": "https://github.com/FuelMyAgent/local-business-leads",
+  "license": "MIT",
+  "keywords": [
+    "lead generation",
+    "local business leads",
+    "google maps scraper",
+    "yellow pages",
+    "bbb rating",
+    "business directory",
+    "b2b leads",
+    "email validation",
+    "contractor leads",
+    "dentist leads",
+    "hvac leads",
+    "lawyer leads",
+    "real estate leads",
+    "car dealer leads",
+    "restaurant list",
+    "yelp",
+    "gelbe seiten",
+    "prospecting",
+    "sales",
+    "apify"
+  ],
+  "interface": {
+    "displayName": "Local Business Leads",
+    "shortDescription": "Local leads from Google Maps",
+    "longDescription": "Build local business lead lists from your AI agent: any niche and city from Google Maps, plus Yellow Pages (US, CA, AU), Gelbe Seiten, Yelp, BBB ratings, and dentist, contractor, HVAC, law firm, real estate, car dealer and restaurant lists with phones, websites, ratings and emails. Dedupe, validate emails and export CSV. Pay per record on your Apify account. Includes 4 skills (business-trust-check, find-business-leads, lead-list-cleanup, leads-cost-estimate) and Apify's hosted MCP server limited to FuelMyAgent's Actors. After installing, run `codex mcp login business-leads` to sign in to Apify in the browser.",
+    "developerName": "FuelMyAgent",
+    "category": "Business & Operations",
+    "capabilities": [
+      "Read"
+    ],
+    "defaultPrompt": [
+      "Find 30 plumbers in Chicago with phone numbers and websites.",
+      "Dentists in Denver and Boulder with emails, as a CSV.",
+      "Check the BBB ratings of these three roofing companies in Tampa."
+    ],
+    "websiteURL": "https://github.com/FuelMyAgent/local-business-leads#readme",
+    "privacyPolicyURL": "https://fuelmyagent.com/privacy#local-leads",
+    "termsOfServiceURL": "https://fuelmyagent.com/terms#plugins",
+    "brandColor": "#006048",
+    "logo": "./assets/icon.png",
+    "composerIcon": "./assets/icon.png"
+  },
+  "skills": "./skills/",
+  "mcpServers": "./mcp.json"
+}

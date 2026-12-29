@@ -11,14 +11,27 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
-try:
-    import ete4
-    from ete4 import Tree
-    from ete4.parser.newick import NewickError
-except ImportError as exc:
-    raise SystemExit(
-        'ETE 4 is required. Install it with: uv pip install "ete4==4.4.0"'
-    ) from exc
+def _require_ete4():
+    """Import ete4 lazily so --help works without it installed."""
+    try:
+        import ete4
+        from ete4 import Tree
+        from ete4.parser.newick import NewickError
+    except ImportError as exc:
+        raise SystemExit(
+            'ETE 4 is required. Install it with: uv pip install "ete4==4.4.0"'
+        ) from exc
+    return ete4, Tree, NewickError
+
+
+def _ete4_version() -> str:
+    """Return installed ete4 version from metadata without importing ete4."""
+    from importlib.metadata import PackageNotFoundError, version
+
+    try:
+        return version("ete4")
+    except PackageNotFoundError:
+        return "not installed"
 
 
 ParserSpec = int | str
@@ -46,6 +59,7 @@ def comma_separated(value: str) -> list[str]:
 
 def load_tree(path: Path, parser: ParserSpec) -> Tree:
     """Load one Newick tree from a UTF-8 text file."""
+    _, Tree, NewickError = _require_ete4()
     if not path.is_file():
         raise UserInputError(f"input tree does not exist or is not a file: {path}")
 
@@ -65,6 +79,7 @@ def save_tree(
     props: list[str],
 ) -> None:
     """Serialize a tree after validating its destination directory."""
+    _, _, NewickError = _require_ete4()
     if not path.parent.is_dir():
         raise UserInputError(f"output directory does not exist: {path.parent}")
 
@@ -95,6 +110,7 @@ def numeric_summary(values: list[float]) -> dict[str, float] | None:
 
 def tree_stats(tree: Tree, source: Path) -> dict[str, Any]:
     """Calculate structural, branch-length, and support diagnostics."""
+    ete4, _, _ = _require_ete4()
     nodes = list(tree.traverse())
     leaves = list(tree.leaves())
     internal = [node for node in nodes if not node.is_leaf]
@@ -334,7 +350,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--version",
         action="version",
-        version=f"%(prog)s (ETE {ete4.__version__})",
+        version=f"%(prog)s (ETE {_ete4_version()})",
     )
     subparsers = parser.add_subparsers(dest="command", required=True)
 
@@ -440,6 +456,7 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     """Run the command-line interface."""
     args = build_parser().parse_args(argv)
+    _require_ete4()
     try:
         args.handler(args)
     except UserInputError as exc:

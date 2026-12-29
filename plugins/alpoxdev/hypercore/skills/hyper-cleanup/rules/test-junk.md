@@ -65,6 +65,8 @@ Break the production owner, then run the candidate and its named keeper on the u
 
 The owner is restored byte for byte after every row, and no mutation is ever committed. That restore is what `scripts/mutation-proof.sh` does.
 
+A verdict from a flaky keeper or candidate is not proof. If its result changes across reruns of the same code, keep the candidate.
+
 Run these examples from the target project. Set `skill_dir` to the directory containing the installed `SKILL.md`.
 
 ```sh

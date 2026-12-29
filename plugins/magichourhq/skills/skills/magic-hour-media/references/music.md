@@ -14,7 +14,7 @@ For the complete web song-to-scene workflow with optional singing shots, use [Mu
 
 Inspect the audio's real duration and identify the requested section, hook, downbeat, phrase ending and intended final cut. Choose an interval that ends musically or completes the lyric; do not blindly cut at an arbitrary five-second boundary. Keep source and trimmed-file timelines distinct.
 
-For Audio-to-Video, the live schema accepts `assets.audio_file_path`, optional `assets.image_file_path`, `start_seconds`, `end_seconds`, resolution and `style.prompt`. It does not expose a beat map, BPM lock, lyric timestamps or guaranteed lip sync. Use Talking Photo or Lip Sync when a visible singer's mouth alignment is the requirement. Model availability in the web app does not imply a music-generation MCP tool exists.
+For Audio-to-Video, the live schema accepts `assets.audio_file_path`, optional `assets.image_file_path`, `start_seconds`, `end_seconds`, resolution and `style.prompt`. It does not expose a beat map, BPM lock, lyric timestamps or guaranteed lip sync. Use Talking Photo or Lip Sync when a visible singer's mouth alignment is the requirement. For a new song or instrumental, check for `generate_music` as described in the [media skill](../SKILL.md#choose-the-workflow).
 
 Animation has no start offset: trim a later excerpt first, then upload it. Its `transition_speed` controls visual evolution, not BPM; `prompt_type: custom` requires a prompt, while lyric/AI modes require audio and ignore custom prompt text. Do not select lyric mode for an instrumental. An audio-sync camera effect still needs actual picture/sound review.
 

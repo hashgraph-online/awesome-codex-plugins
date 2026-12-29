@@ -11,9 +11,8 @@ from __future__ import annotations
 import argparse
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Optional
+from typing import TYPE_CHECKING, Any, Optional
 
-import pysam
 from _common import (
     alignment_format,
     nonnegative_int,
@@ -22,10 +21,14 @@ from _common import (
     region_coordinate_system,
     reject_output_overwriting_input,
     require_local_file,
+    require_pysam,
     run_report_cli,
     selected_reads,
     write_report,
 )
+
+if TYPE_CHECKING:
+    import pysam
 
 # Boolean pysam read properties counted one-for-one into the named count.
 _FLAG_COUNTS = (
@@ -244,6 +247,8 @@ def _build_report(
     tally: QcTally,
 ) -> dict[str, Any]:
     """Assemble the JSON report from the open file, the arguments and the tally."""
+    import pysam
+
     header = alignments.header.to_dict()
     return {
         "schema_version": "1.0",
@@ -272,6 +277,8 @@ def _build_report(
 
 def inspect_alignments(args: argparse.Namespace) -> dict[str, Any]:
     """Stream the selected alignments and return the QC report."""
+    import pysam
+
     path = require_local_file(args.input, "input")
     reference = optional_local_file(args.reference, "reference")
     index = optional_local_file(args.index, "index")
@@ -290,6 +297,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     """Run the command-line interface."""
     parser = build_parser()
     args = parser.parse_args(argv)
+    require_pysam("alignment_qc")
     reject_output_overwriting_input(parser, args)
     return run_report_cli("alignment_qc", args, inspect_alignments, args.output)
 

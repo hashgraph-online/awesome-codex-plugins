@@ -1,0 +1,45 @@
+# Re-check each value at `source`. If `expires` has passed or the source differs, write
+# [UNVERIFIED: reason] instead of the value. Venue content: 90-day review.
+facts:
+  - key: neurips2026.position.length
+    value: "9-page limit, double-blind, same formatting rules as the main call; no paper checklist required"
+    source: https://neurips.cc/Conferences/2026/CallForPositionPapers
+    quote: "Submissions to the Position Paper Track should follow formatting requirements consistent with the main conference Call For Papers, including a 9-page limit and preparation for double-blind review."
+    verified: 2026-12-22
+    expires: 2027-03-22
+  - key: neurips2026.position.criteria
+    value: "Clear position summarisable in under three sentences; title states the position; abstract says 'This position paper argues that'; introduction states the position in bold; optional Alternative Views section in the main body; literature reviews not suited"
+    source: https://neurips.cc/Conferences/2026/CallForPositionPapers
+    quote: "Take a clear position. It should be possible to summarise in less than three sentences the central claim that the paper is arguing for."
+    verified: 2026-12-22
+    expires: 2027-03-22
+  - key: neurips2026.position.ai_policy
+    value: "Final paper must be substantially written by human authors; AI only for copy-editing or peripheral changes; authors must state AI use at submission. Differs from the main track policy"
+    source: https://neurips.cc/Conferences/2026/CallForPositionPapers
+    quote: "the final paper must itself be substantially written by human authors, meaning that AI is used only for copy-editing or similar peripheral changes to the main text."
+    verified: 2026-12-22
+    expires: 2027-03-22
+  - key: nature.nonprimary.no_new_results
+    value: "Nature's non-primary article types (Comment, Perspective, Review, ...) must not contain original unpublished results; many sections are commission-only"
+    source: https://www.nature.com/nature/authors/for-authors/other-subs
+    quote: "all other content types mentioned below should not include original (previously unpublished) results or data and may only contain minimal new supporting research findings."
+    verified: 2026-12-22
+    expires: 2027-03-22
+  - key: nature.perspective.definition
+    value: "Perspective: personal viewpoint, forward-looking and/or speculative, may be opinionated but balanced; peer-reviewed; same formatting as Reviews at Nature"
+    source: https://www.nature.com/nature/authors/for-authors/other-subs
+    quote: "They may be opinionated but should remain balanced and are intended to stimulate discussion and new experimental approaches."
+    verified: 2026-12-22
+    expires: 2027-03-22
+  - key: nature.comment.unsolicited
+    value: "Nature Comment and World View are commission-only; unsolicited contributions are not accepted"
+    source: https://www.nature.com/nature/authors/for-authors/other-subs
+    quote: "Unsolicited contributions are not accepted."
+    verified: 2026-12-22
+    expires: 2027-03-22
+  - key: nature_family.limits_vary
+    value: "Limits differ by journal: Nature Physics Perspective up to 3,000 words and 50 references, Comment 1,000-2,000 words and up to 10 references; Nature Cancer Perspective 3,000-4,000 words, Comment typically 1,500 words and up to 15 references"
+    source: https://www.nature.com/nphys/content
+    quote: "Length – up to 3,000 words."
+    verified: 2026-12-22
+    expires: 2027-03-22

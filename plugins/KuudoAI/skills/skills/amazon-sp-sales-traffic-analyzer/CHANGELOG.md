@@ -4,6 +4,18 @@ All notable changes to this skill are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com); versions are semver and
 must match `metadata.version` in SKILL.md.
 
+## [0.7.0] - 2026-12-20
+
+### Added
+
+- Acquire and normalize Sales and Traffic from Data Kiosk or the Reports API. Compare product sums with date totals and check Featured Offer exposure before recommending follow-up.
+
+### Changed
+
+- Answer inline using available computation. Python, local storage and file deliverables are optional. Include comparable B2B measures by default.
+- Handle compressed Reports JSON in the reference example, preserve missing B2B values and require consecutive dates for week-over-week comparisons.
+- Check both requested date boundaries and skip reconciliation when daily coverage is incomplete or uncertain.
+
 ## [0.6.0] - 2026-12-19
 
 ### Changed

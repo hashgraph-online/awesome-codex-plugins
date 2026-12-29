@@ -237,6 +237,8 @@ def main(argv):
         "are not listed.",
         f"BNB Chain trades under ${floor or 100} are not indexed: small trades are missing, so a wallet that sold in pieces under "
         f"${floor or 100} looks like it still holds.",
+        "Paper profit here is bought minus sold; coins a wallet moved elsewhere are still in it. Ask for the coin itself to get the "
+        "checked figure.",
         "Lead with realized dollars (cash taken out). Paper gains on thin meme tokens can be far larger than what selling would return.",
         "Several BNB Chain tokens share one symbol (one list can hold the same name two or three times): name each by its full address.",
         "Past profit on a token says nothing about the next trade. This is a record of what happened, not advice to buy, sell or copy anyone.",

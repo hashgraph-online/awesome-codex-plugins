@@ -45,23 +45,30 @@ Pass each block to `arcmira_execute_read` as one program (a block marked arcmira
 
 ```javascript
 const BRANDS = ["Anthropic", "OpenAI"], IDS = [null, null];   // the user's brand first, then competitors. After an ask, put the picked option's id in IDS and run again
-const brands = [];
+const resolved = await Promise.all(BRANDS.map((n, i) => IDS[i] ? null : arcmira.resolve(n)));   // no type: a company may be typed product
+const picks = [];
 for (const [i, n] of BRANDS.entries()) {
-  const r = IDS[i] ? null : await arcmira.resolve(n);   // no type: a company may be typed product
-  const e = r && (r.best ?? r.suggested);
+  const r = resolved[i], e = r && (r.best ?? r.suggested);
   if (r && !e) return { unresolved: n, ask: r.ask };
-  const id = IDS[i] ?? e.id;
-  const [m, occ] = await Promise.all([arcmira.momentum(id), arcmira.occurrences({ entityIds: [id], after: arcmira.daysAgo(30), limit: 5 })]);
-  brands.push({
-    name: m.entity.name, id, type: m.entity.type, page: m.entity.page, assumed: Boolean(r?.suggested), why: r?.suggested?.evidence ?? null,
+  picks.push({ id: IDS[i] ?? e.id, name: e?.name ?? null, assumed: Boolean(r?.suggested), why: r?.suggested?.evidence ?? null });
+}
+const after = arcmira.daysAgo(30);
+const [metrics, initialQuotes] = await Promise.all([
+  Promise.all(picks.map(p => Promise.all([arcmira.momentum(p.id), arcmira.occurrences({ entityIds: [p.id], after, limit: 5 })]))),
+  picks[0].name ? arcmira.search({ query: picks[0].name, about: [picks[0].id], after, limit: 3 }) : null,
+]);
+const brands = picks.map((p, i) => {
+  const [m, occ] = metrics[i];
+  return {
+    name: m.entity.name, id: p.id, type: m.entity.type, page: m.entity.page, assumed: p.assumed, why: p.why,
     verdict: m.verdict, last_7d: m.volume.mentions_7d, last_30d: m.volume.mentions_30d, prior_30d: m.volume.mentions_prior_30d, as_of: m.as_of,
     top_shows: occ.rows.map(x => ({ show: x.channel_name, channel_id: x.channel_id, episodes: x.count })),
-  });
-}
+  };
+});
 const lead = brands[0];
-let quotes = await arcmira.search({ query: lead.name, about: [lead.id], after: arcmira.daysAgo(30), limit: 3 });
+let quotes = initialQuotes ?? await arcmira.search({ query: lead.name, about: [lead.id], after, limit: 3 });
 const quotesTagged = quotes.chunks.length > 0;   // false: the fallback matched the words, which can be a namesake; say so
-if (!quotesTagged) quotes = await arcmira.search({ query: lead.name, after: arcmira.daysAgo(30), limit: 3 });
+if (!quotesTagged) quotes = await arcmira.search({ query: lead.name, after, limit: 3 });
 return {
   brands, quotes_about: lead.name, quotes_tagged_to_brand: quotesTagged,
   quotes: quotes.chunks.map(c => ({ said: c.text.slice(0, 300), show: c.channel_name, episode: c.video_title, date: c.published_at, url: c.watch_url })),

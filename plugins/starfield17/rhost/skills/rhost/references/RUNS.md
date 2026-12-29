@@ -20,6 +20,28 @@ rhost run wait gpu '<run-id>' --timeout 10m --stream
 - Reusing an active `--tag` with a different command/payload fails locally with `RUN_CONFLICT` before opening SSH.
 - Need to detach immediately and check later? `run start` already defaults to `--wait 0` and returns the `run_id` right away.
 
+## Streaming condition wakeup (`--until-match`)
+
+Wait for a readiness log line without killing or interrupting the detached remote Run:
+
+```bash
+# Start a server and wake as soon as stdout or stderr matches a literal pattern
+rhost run start gpu --wait 30s --until-match 'Serving HTTP' --command 'python3 -u -m http.server 8080' --json
+
+# Or wait on an existing Run with a POSIX ERE regex on stderr, resuming after a prior cursor
+rhost run wait gpu '<run-id>' --timeout 60s --until-match 'listening on :[0-9]{4}' \
+  --match-regex --match-stream stderr --from-offset last --json
+```
+
+- **Flags & JSON/MCP fields**: `--until-match <pattern>` (`until_match`, 1–4096 bytes, no CR/LF/NUL), `--match-mode fixed|regex` (`match_mode`, default `fixed`; CLI shorthand `--match-regex`), `--match-stream stdout|stderr|both` (`match_stream`, default `both`), and on `run wait`, `--from-offset <bytes|last>` (`from_offset`, mutually exclusive with `--stdout-since`/`--stderr-since`) or existing `--stdout-since`/`--stderr-since` cursors.
+- **On match**: returns immediately (`ok: true`, CLI exit `0`) while the remote Run stays alive, with `data.match` (`matched: true`, `pattern`, `mode`, `stream`, raw byte `offset`, `next` cursor right after the matched line, bounded `line` up to 1024 bytes, `truncated`) and advances `data.<stream>.next` and the caller ledger to `match.next` so subsequent `last` waits continue strictly after the matched line.
+- **Exit or timeout before match**: if the Run finishes before matching, returns `ok: true` with `data.match.matched: false` and terminal status/exit code; if `run wait --timeout` expires while still running, returns `ok: false` (`REMOTE_COMMAND_TIMEOUT`, exit `124`) with the latest running snapshot, `data.match.matched: false`, and preserved `next` cursors; if `run start --wait` expires while still running, returns `ok: true` with `run.status: "running"`, `data.match.matched: false`, and preserved cursors.
+- **Pre-SSH refusals (`USAGE_ERROR`)**: invalid POSIX ERE regex, empty pattern, `--until-match` on a non-waited `run start` (`wait_ms: 0` or omitted `--wait`), `run wait --timeout 0`, modifier flags without `--until-match`, or combining `until_match` with `lazy`/`egress_via_local`.
+
+If a matched start confirms submission and subsequent observation fails,
+recover with `data.run.generation` and `data.run.run_id`. The snapshot has
+`data.stale: true`. Resume observation with `run wait` to avoid a duplicate launch.
+
 ## Observing, reading, searching, and signaling
 
 ### Watch without downloading full logs
@@ -101,8 +123,21 @@ By default, `--containment pgid` manages the child's process group (descendants 
 On Linux with an operator-delegated cgroup v2 subtree, pass `--containment cgroup` (JSON `"containment": "cgroup"`) and set `RHOST_CGROUP_ROOT` to the absolute remote subtree path (either in the helper environment or your local invocation):
 
 - The SSH account needs permission to create the Run leaf, move the child into it, and write `cgroup.kill`. Otherwise execution refuses up front with `CONTAINMENT_UNAVAILABLE`.
+- Optional cgroup v2 limits require `--containment cgroup` (otherwise refused before SSH with `CONFIG_INVALID`):
+  - `--memory-max <bytes-or-size>` (JSON `memory_max_bytes`, e.g. `64M`, `64MiB`, `67108864`): writes `memory.max` (and sets `memory.swap.max` to `0` when present).
+  - `--cpu-max <percent-or-quota>` (JSON `cpu_max_percent` `1..=100000`, e.g. `50%`, `200%`, or `"50000 100000"`): writes `cpu.max` as `<N*1000> 100000`.
+  - `--pids-max <int>` (JSON `pids_max` `1..=4194304`): writes `pids.max`.
+- If any requested controller is not delegated or cannot be applied to the leaf, execution refuses before exec with `CONTAINMENT_UNAVAILABLE`—limits are never silently ignored.
 - `data.run.containment` reports the active mode; `data.run.containment_populated` reports last observed membership (boolean or `null`).
 - `INT` and `TERM` signal the live leader's process group; `KILL` and remote `--deadline` escalation kill the whole cgroup leaf (the monitor stays outside the leaf).
+
+## Unprivileged network isolation
+
+Pass `--network none` (JSON `"network": "none"`; default `"inherit"`) to isolate a Linux Run in an unprivileged user + network namespace (`CLONE_NEWUSER` + `CLONE_NEWNET`) with only a private loopback interface and zero external or host-loopback routes:
+
+- Works with `--ephemeral`, `--containment cgroup` (and resource limits), and `--egress-via-local`.
+- With `--egress-via-local --egress-allow <host:port>`, the RH02 tunnel owns a private loopback listener inside the isolated namespace. The listener closes when the waited start ends or disconnects, even if the Run continues.
+- Non-Linux hosts or Linux hosts where unprivileged user/network namespaces are disabled refuse before execution with `UNSUPPORTED` and never fall back to host networking.
 
 ## Environment and reproducibility
 
@@ -137,7 +172,7 @@ rhost run prune gpu --generation '<generation>' --json
 
 `rhost run autopsy gpu "$run_id" --json` samples Linux process membership, parent IDs, resident memory, wait channels and pipe or socket descriptors. Match `data.live.links[].peer_pids` against `data.live.processes[].pid`. TCP addresses use kernel hexadecimal notation. Open descriptors identify possible peers. The snapshot cannot prove a particular blocking syscall. It covers at most 128 processes and 512 descriptors. Check `partial` for limits or inaccessible entries. PGID sampling excludes descendants that left the group.
 
-After leader exit, `live` is null. `data.run.resources.rusage` records CPU microseconds and peak RSS in KiB. Delegated cgroup Runs also report available `memory_peak_bytes`, `memory_events.oom_kill`, `memory_events.high` and `cpu_stat` at leader exit. Unavailable counters are null. A signal alone cannot establish an OOM kill.
+After leader exit, `live` is null. `data.run.resources.rusage` records CPU microseconds and peak RSS in KiB. Delegated cgroup Runs also report available `memory_peak_bytes`, `memory_events` (`oom`, `oom_kill`, `high`), and `cpu_stat` (`usage_usec`, `user_usec`, `system_usec`, `nr_throttled`, `throttled_usec`) at leader exit. Unavailable counters are null. `data.run.resources.oom_killed` is `true` only when cgroup `memory.events` recorded `oom_kill > 0`, distinguishing kernel OOM killer termination from ordinary `SIGKILL` (a signal alone never sets `oom_killed`).
 
 ## Waited local egress
 
@@ -163,7 +198,10 @@ MCP and request clients use `egress_via_local`, `egress_allow` and `wait_ms`.
 ```bash
 rhost run start gpu --cwd '~/work/project' --ephemeral --wait 30s --command 'make generate' --json
 rhost run poll gpu '<run-id>' --json
-# Review data.receipt, then choose one
+# Inspect staged overlay changes and unified diff hunks before deciding
+rhost run diff gpu '<run-id>' --max-bytes 8192 --json
+rhost run diff gpu '<run-id>' --path src/generated.rs --offset-bytes 0 --max-bytes 8192 --json
+# Review data.receipt and diff, then choose one
 rhost run discard gpu '<run-id>' --json
 rhost run apply gpu '<run-id>' --json
 ```
@@ -173,8 +211,8 @@ With either scoped option, `rhost run gpu` is shorthand for `rhost run start gpu
 Use an explicit project directory outside helper state. Linux must permit
 unprivileged user and mount namespaces and a private overlayfs mount.
 A failed probe returns `UNSUPPORTED` before exec. The overlay covers the
-resolved cwd only. Commands retain account access elsewhere and can use the
-network. Use trusted programs and avoid background writers.
+resolved cwd only. Commands retain account access elsewhere and inherit the
+network by default. Use `--network none` for isolation. Use trusted programs and avoid background writers.
 
 An exited start or poll includes a Blast-Radius Receipt in `data.receipt`.
 Its `ephemeral_id` equals the Run ID. Inspect `exit_code` (null for a signal),
@@ -184,6 +222,26 @@ records content and mode differences at leader exit, up to 256 entries.
 Incomplete stages can only be discarded. The receipt remains historical
 after a decision. Decide before expired Run state is pruned.
 
+Before `apply` or `discard`, call `rhost run diff` (request `run.diff`, MCP
+`rhost_run` action `diff`) to inspect the retained overlay (`upper` vs `lower`)
+read-only without mutating the working directory or stage. It returns bounded
+structured `changes` (`added`, `modified`, `deleted`, entry `kind`, `binary`,
+`whiteout`, `before_bytes`, `after_bytes`, `byte_delta`; up to 256 entries)
+and bounded unified diff hunks in `data.diff` respecting `--max-bytes` (default
+8192, min 4, max 1048576). Use `--path <relpath>` to restrict to one relative file or
+directory subtree, and resume truncated diffs with `--offset-bytes <data.coverage.next>`
+(or execute `data.coverage.next_request`) while `data.coverage.more` is true.
+Non-ephemeral Runs and non-Linux hosts refuse with `UNSUPPORTED`; running or
+already finalized (`applied`/`discarded`) Runs refuse with `STATE_UNAVAILABLE`;
+offsets past the end refuse with `OUTPUT_RANGE_UNAVAILABLE`. Respects
+`--generation` and `--if-boot-id`.
+
+Inspection refuses subtrees that overlap denied paths and older stages
+without a recorded lower-directory identity. A change to root permissions
+appears as `.`. File comparisons and hunks share a 64 MiB read budget per
+request, with a 2 MiB limit per file side. Check `data.incomplete` before
+relying on the result, since unreadable or oversized files can omit changes.
+
 Use a small project on the same filesystem as the private Run state for
 atomic apply. The snapshot supports up to 4096 entries including the root,
 48 nested levels and 64 MiB of regular files. Use account-owned files and
@@ -192,8 +250,8 @@ no extended attributes, symlinks, hard-linked files or special files.
 Apply verifies both the staged tree and the original tree before exchanging
 directory names atomically. Drift returns `FILE_CONFLICT`. Quiesce writers
 during apply because the final check and exchange are distinct system calls.
-Existing open descriptors still refer to old inodes. MCP actions `apply` and
-`discard` take `run_id`, as do requests `run.apply` and `run.discard`.
+Existing open descriptors still refer to old inodes. MCP actions `diff`, `apply` and
+`discard` take `run_id`, as do requests `run.diff`, `run.apply` and `run.discard`.
 
 ## Lazy workspaces
 

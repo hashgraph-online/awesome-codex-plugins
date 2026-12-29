@@ -109,10 +109,27 @@ git diff --stat
 
 **Option A: Git-based checkpoint (if git repo)**
 
+Use this option when the user requests a Git checkpoint. From the repository
+root, inspect staged and unstaged changes and review the contents of any new
+files. Confirm the individual paths to commit with the user. If a file mixes
+checkpoint changes with unrelated edits, use the task checkpoint until those
+changes can be separated. For a rename, include both the old and new path.
+
 ```bash
-# Create a work-in-progress commit
-git add .
-git commit -m "WIP: [description of current state]
+# Replace the example with the confirmed file paths relative to the repository root.
+CHECKPOINT_FILES=("path/to/checkpoint-file")
+[[ -n "${CHECKPOINT_FILES[0]:-}" ]] || exit 1
+
+for checkpoint_file in "${CHECKPOINT_FILES[@]}"; do
+  if [[ -f "$checkpoint_file" || -L "$checkpoint_file" ]]; then
+    git --literal-pathspecs add --intent-to-add -- "$checkpoint_file" || exit 1
+  elif [[ -e "$checkpoint_file" || "$(git cat-file -t "HEAD:$checkpoint_file" 2>/dev/null)" != blob ]]; then
+    printf 'Checkpoint needs an individual file path: %s\n' "$checkpoint_file" >&2
+    exit 1
+  fi
+done
+
+git --literal-pathspecs commit --only -m "WIP: [description of current state]
 
 Progress checkpoint - work in progress
 Not ready for review or merge
@@ -122,8 +139,11 @@ Current state:
 - [What's in progress]
 - [What's next]
 
-Co-Authored-By: Claude Sonnet 4.6 <noreply@anthropic.com>"
+Co-Authored-By: Claude Sonnet 4.6 <noreply@anthropic.com>" -- "${CHECKPOINT_FILES[@]}" || exit 1
 ```
+
+If Git refuses the checkpoint, report the failure and keep the work available
+for retry.
 
 **Option B: Task-based checkpoint (preferred for tracking)**
 
@@ -244,26 +264,56 @@ ${inProgress.map(t => `⚙️ ${t.subject}`).join('\n')}
 ${pending.map((t, i) => `${i + 1}. [ ] ${t.subject}`).join('\n')}
 
 **Would you like me to:**
-1. Continue with the next task?
+1. Continue work?
 2. Modify the plan?
 3. See more details about current state?
 ```
 
 #### Step 4: Execute Based on Choice
 
-- If "continue with next task" → Refresh task state and start the first unblocked pending task:
+- If "continue work" → Refresh task state. Resume the only in-progress task if
+  it is unblocked, or start the first unblocked pending task if none is in progress:
   ```javascript
-  const currentPending = TaskList().filter(t => t.status === 'pending')
+  const currentTasks = TaskList()
+  const active = currentTasks.filter(t => t.status === 'in_progress')
+  if (active.length > 1) {
+    console.log('Multiple tasks are in progress. Choose which task to resume.')
+    return
+  }
+  if (active.length === 1) {
+    const task = active[0]
+    if (task.blockedBy?.length) {
+      console.log(`Task ${task.id} is blocked by ${task.blockedBy.join(', ')}.`)
+    } else {
+      console.log(`Proceeding with: ${task.subject}`)
+    }
+    return
+  }
+
+  const currentPending = currentTasks.filter(t => t.status === 'pending')
   const nextTask = currentPending.find(t => !t.blockedBy?.length)
   if (nextTask) {
-    TaskUpdate({ taskId: nextTask.id, status: 'in_progress' })
-    // Begin working on nextTask
+    const started = TaskUpdate({ taskId: nextTask.id, status: 'in_progress' })
+    if (started?.success === false) {
+      throw new Error(`Could not start task ${nextTask.id}.`)
+    }
+    const verified = TaskList().find(task => task.id === nextTask.id)
+    if (verified?.status !== 'in_progress' || verified.blockedBy?.length) {
+      throw new Error(`Could not confirm start of task ${nextTask.id}.`)
+    }
+    console.log(`Proceeding with: ${verified.subject}`)
   } else if (currentPending.length) {
     console.log('All pending tasks are blocked. Resolve their dependencies before continuing.')
   } else {
     console.log('No pending tasks to resume.')
   }
   ```
+
+  Begin work only after the task tool confirms that the same task is in progress
+  and has no blockers. If the update or confirmation fails, report it and stop.
+  A retry can resume a task whose start was saved before the confirmation failed.
+  When several tasks are in progress, ask which one to resume. Refresh that
+  exact task and confirm it is still in progress and unblocked before working.
 
   When every pending task is blocked, report the blockers and stop without
   starting work. Do not remove dependencies to make a task eligible.
@@ -617,7 +667,7 @@ Action:
 | User Intent | Skill Action | Tool Used |
 |-------------|--------------|-----------|
 | "add to todos" | Gather details, create task | TaskCreate |
-| "save progress" | Create checkpoint task + WIP commit | TaskCreate + git |
+| "save progress" | Create a checkpoint task. Create a WIP commit when requested. | TaskCreate, git |
 | "resume tasks" | Load task state, show status, ask direction | TaskList |
 | "proceed to next" | Complete current, start next | TaskUpdate |
 | "checkpoint this" | Create detailed checkpoint task | TaskCreate |

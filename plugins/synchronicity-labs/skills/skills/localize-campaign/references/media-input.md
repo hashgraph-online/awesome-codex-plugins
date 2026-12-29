@@ -33,9 +33,9 @@ Without MCP tools, the same three steps are `POST /v2/assets/upload`, the `PUT`,
 ## Import a social link
 
 1. Create a project first: `projects_create` with a new random UUID as `id`, a short `name` and the workflow's `defaultWorkflow`. Keep that UUID for retries.
-2. Call `assets_create` with the link, `type: "VIDEO"`, the `projectId` and `projectIntent: "explicit"`.
-3. A 409 `import_in_progress` means the import is still running. Wait `retryAfterMs` (15 seconds if it's missing) and repeat the identical call until it returns an asset. Never pass an `importJobId` as an asset ID.
-4. On `import_failed`, `import_not_enabled`, `import_unavailable`, `import_daily_limit_reached` or a size limit, explain the reason, offer a file upload instead, and stop.
+2. Call `assets_create` with the link, `type: "VIDEO"`, the `projectId` and `projectIntent: "explicit"`. Tell the user it's downloading. Short public videos are the fastest and most reliable, and YouTube sometimes blocks a download.
+3. A 409 `import_in_progress` means the import is still running. It isn't a failure: repeat the identical call until it returns an asset, waiting `retryAfterMs` first if the tool answered at once. Never pass an `importJobId` as an asset ID.
+4. On `import_failed`, `import_not_enabled`, `import_unavailable`, `import_daily_limit_reached` or a size limit, explain the reason, and offer a shorter public video, a link from another platform, or a file upload instead.
 
 ## Input quality
 

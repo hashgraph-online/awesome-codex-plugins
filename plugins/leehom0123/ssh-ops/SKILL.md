@@ -32,6 +32,7 @@ Use `list-servers` to confirm server names. Do not guess names or substitute lis
 - Use `run` for ad hoc checks. For complex quoting, `$`, or multiline commands, use `run -` with a quoted heredoc to avoid local shell expansion.
 - Use text I/O for small configurations and log excerpts. Transfer binary files, large files, or text that must be preserved exactly; do not concatenate paged text as a lossless copy.
 - Use background jobs for operations likely to exceed one request's wait time. Save the returned job ID and query its status. Background jobs require a bash server.
+- When the machine has no YAML entry and the task is one-off, connect with the ad-hoc target options instead of creating a config: `python cli.py run '<command>' --host H --user U --password P` (or `--key`). Nothing is written to the servers dir and the connection closes when the command ends; alias and script-directory commands still require a configured server.
 - For deployment, read the [deployment chapter](docs/deploy.md) before generating and executing project scripts. Do not improvise a sequence of release commands.
 
 ## Command quick reference
@@ -49,8 +50,9 @@ Server operations in the table are prefixed with `python cli.py <server>`. Full 
 | Read and write text | `read-file <remote>`, `write-file <remote> < input.txt` |
 | Long-running work | `job-start '<command>'` → `job-status <id>`; use `job-kill <id>` when termination is needed |
 | List jobs | `job-list` |
+| One-off host, no config | `run '<command>' --host H --user U --password P` (options in the [CLI reference](docs/cli.md)) |
 
-Create, update, copy, and delete server configurations with `create-server`, `update-server`, `copy-server`, and `delete-server` (syntax in the [CLI reference](docs/cli.md)). Read configuration through `list-servers` and `list-aliases` instead of opening the YAML files, and do not edit the files under the servers directory by hand. `create-server` takes the YAML you wrote as an input file and installs it; remote operations never touch local configuration.
+Create, update, copy, and delete server configurations with `create-server`, `update-server`, `copy-server`, and `delete-server` (syntax in the [CLI reference](docs/cli.md)). Read configuration through `list-servers` and `list-aliases` instead of opening the YAML files, and do not edit the files under the servers directory by hand. `create-server` takes the YAML you wrote as an input file and installs it; remote operations never touch local configuration. After a verified host key rotation (a rebuilt or reimaged machine), clear the stale entry with `forget-host-key` instead of editing `known_hosts`.
 
 ## Important rules
 

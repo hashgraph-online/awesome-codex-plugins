@@ -34,21 +34,25 @@ import argparse
 import io
 import json
 import re
+import os
 import sys
 from collections import Counter
 from pathlib import Path
 
-import _core_path  # noqa: F401
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+import _core_path  # noqa: F401, E402
 from bom_fields import (DNP_FIELD_SET, DNP_VALUE_MARKERS, FIELD_ALIASES, POPULATE_UNFITTED, _ALIAS_LOOKUP,
                         _SLOT_NAME_RE, _SLOT_PN_RE, _SUPPLIER_NAME_MAP,
                         _canonical_for, _first_nonblank_stripped, _pick_mpn_from_props, _slot_pn_number,
                         _symbol_slots)
 from kicad_core.diagnostics import record
-from kicad_core.fields import (merge_unit_fields, MPN_FIELD_ALIASES, MPN_FIELD_ALIASES_PRIMARY,
+from kicad_core.fields import (merge_unit_fields, symbol_field_map, MPN_FIELD_ALIASES, MPN_FIELD_ALIASES_PRIMARY,
                                MPN_FIELD_ALIASES_GENERIC, DIGIKEY_FIELD_ALIASES,
                                normalize_field_name)
-from kicad_core.instances import tilde_is_empty, variant_overrides
-from kicad_core.sexp import get_value, parse, unescape_quoted
+from kicad_core.instances import alternate_symbol_fields, tilde_is_empty, variant_overrides
+from kicad_core.rule_areas import body_box, flagged_areas, placed_box, symbol_flags
+from kicad_core.sexp import find_all, find_first, get_at, get_value, parse, unescape_quoted
 from kicad_sexp import (atomic_write_text, find_matching_paren, direct_child, direct_value, find_sub_sheet_entries,
                         iter_placed_symbol_blocks, resolved_instance, sheet_variant, symbol_instances_of)
 
@@ -111,15 +115,12 @@ def extract_placed_symbols(text: str) -> list[tuple[int, int, str]]:
 
 def extract_properties(symbol_block: str) -> dict[str, str]:
     """Extract all (property "name" "value" ...) from a symbol block."""
-    props = {}
-    for match in re.finditer(
-        r'\(property\s+(?:private\s+)?"((?:[^"\\]|\\.)*)"\s+"((?:[^"\\]|\\.)*)"',
-        symbol_block,
-    ):
-        name = unescape_quoted(match.group(1))
-        value = unescape_quoted(match.group(2))
-        props[name] = value
-    return props
+    return symbol_field_map(
+        (unescape_quoted(match.group(1)), unescape_quoted(match.group(2)))
+        for match in re.finditer(
+            r'\(property\s+(?:private\s+)?"((?:[^"\\]|\\.)*)"\s+"((?:[^"\\]|\\.)*)"',
+            symbol_block,
+        ))
 
 
 def is_in_bom(symbol_block: str) -> bool:
@@ -503,9 +504,17 @@ def _library_unit_counts(text: str) -> dict[str, int]:
 
 
 def _placed_symbols(text: str) -> list[tuple[dict, str]]:
-    """(symbol, block) for each placed symbol of one .kicad_sch text, in file order."""
+    """(symbol, block) for each placed symbol of one .kicad_sch text, in file order.  A symbol
+    touched by a flagged rule area carries the area's flags in ``rule_area`` (kicad_core.rule_areas)."""
     tilde_empty = tilde_is_empty(_file_version(text))
     unit_counts = _library_unit_counts(text)
+    areas, lib_nodes = [], {}
+    if "(rule_area" in text:
+        root = parse(text)
+        areas = flagged_areas(root)
+        if areas:
+            lib_nodes = {node[1]: node for node in find_all(find_first(root, "lib_symbols") or [], "symbol")
+                         if len(node) > 1 and isinstance(node[1], str)}
     out = []
     for start, end, block in extract_placed_symbols(text):
         props = extract_properties(block)
@@ -524,8 +533,23 @@ def _placed_symbols(text: str) -> list[tuple[dict, str]]:
                                           or direct_value(block, "lib_id") or "", 0),
             "uuid": direct_value(block, "uuid") or "",
             "raw_properties": props,
+            "rule_area": _rule_area_flags(block, areas, lib_nodes) if areas else {},
         }, block))
     return out
+
+
+def _rule_area_flags(block: str, areas: list, lib_nodes: dict) -> dict:
+    """The flags the sheet's rule areas set on one placed symbol (kicad_core.rule_areas)."""
+    node = parse(block)
+    lib = lib_nodes.get(get_value(node, "lib_name") or "") or lib_nodes.get(get_value(node, "lib_id") or "")
+    at = get_at(node)
+    if lib is None or not at:
+        return {}
+    mirror = find_first(node, "mirror") or []
+    unit = get_value(node, "unit")
+    body = get_value(node, "body_style") or get_value(node, "convert")
+    box = body_box(lib, int(unit) if unit and unit.isdigit() else 1, int(body) if body and body.isdigit() else 1)
+    return symbol_flags(areas, box and placed_box(box, at[0], at[1], at[2], "x" in mirror, "y" in mirror))
 
 
 def _kicad6_symbol_instances(root_text: str) -> dict[str, dict]:
@@ -562,7 +586,7 @@ def _sheet_instances(input_path: Path, recursive: bool, read, variant: str | Non
     while recursive and i < len(sheets):
         parent = sheets[i]
         text = read(parent["file"])
-        for sub in find_sub_sheet_entries(text, parent["file"].parent):
+        for sub in find_sub_sheet_entries(text, parent["file"].parent, parent["file"]):
             resolved = sub.path.resolve()
             path = parent["path"] + "/" + sub.uuid if sub.uuid else parent["path"]
             if resolved in parent["chain"] or (resolved, path.lower()) in seen:
@@ -667,6 +691,18 @@ def analyze(
                     if entry[key]:
                         fields[name] = entry[key]
 
+    # The lib_symbols nodes of each sheet whose variants name an alternate library symbol (KiCad 11)
+    lib_nodes: dict[Path, dict] = {}
+
+    def alternate_fields(resolved: Path, block: str, alt_id: str, tilde_empty: bool) -> dict:
+        if resolved not in lib_nodes:
+            root = parse(read(resolved))
+            lib_nodes[resolved] = {node[1]: node for node in find_all(find_first(root, "lib_symbols") or [], "symbol")
+                                   if len(node) > 1 and isinstance(node[1], str)}
+        node = parse(block)
+        return alternate_symbol_fields(lib_nodes[resolved], get_value(node, "lib_id") or "", alt_id, tilde_empty,
+                                       lib_name=get_value(node, "lib_name") or "")
+
     all_symbols = []
     for sheet in sheets:
         resolved = sheet["file"].resolve()
@@ -693,17 +729,27 @@ def analyze(
                     sym["unit"] = hit["unit"]
                 var = variant_overrides(hit.get("variants"), variant, file_version)
                 if var:
+                    var_fields = var.get("fields", {})
+                    if var.get("symbol_override"):
+                        # The variant's alternate library symbol supplies the fields it does not set
+                        var_fields = {**alternate_fields(resolved, block, var["symbol_override"], tilde_empty),
+                                      **var_fields}
                     # A variant overrides the fields the symbol has; the reference stays
-                    props.update((k, v) for k, v in var.get("fields", {}).items()
-                                 if k in props and k != "Reference")
+                    props.update((k, v) for k, v in var_fields.items() if k in props and k != "Reference")
                     if "in_bom" in var:
                         sym["in_bom"] = var["in_bom"]
-                    if "dnp" in var or "fields" in var:
+                    if "dnp" in var or var_fields:
                         dnp_flag = var.get("dnp", direct_value(block, "dnp") == "yes")
                         sym["dnp"] = dnp_flag or is_dnp("", props)
             if not sheet["in_bom"]:
                 sym["in_bom"] = False
             if sheet["dnp"]:
+                sym["dnp"] = True
+            # A rule area adds its flags over the symbol's and its variant's (SCH_ITEM::ResolveDNP)
+            area = sym.pop("rule_area")
+            if area.get("in_bom") is False:
+                sym["in_bom"] = False
+            if area.get("dnp"):
                 sym["dnp"] = True
             all_symbols.append(sym)
 

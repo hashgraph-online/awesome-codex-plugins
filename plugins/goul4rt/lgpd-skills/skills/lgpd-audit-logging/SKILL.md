@@ -26,7 +26,11 @@ Para que a trilha seja confiável de verdade, combine **quatro camadas**:
 ## Artefatos de referência prontos e testados
 
 - **Schema Prisma**: [`assets/audit-log.prisma`](assets/audit-log.prisma)
+- **Trigger PostgreSQL append-only real**: [`assets/audit-log-append-only.sql`](assets/audit-log-append-only.sql) — bloqueia `UPDATE`, `DELETE` e `TRUNCATE` diretamente no banco (além de `REVOKE UPDATE, DELETE, TRUNCATE` na role da aplicação).
+- **Trigger MySQL/MariaDB append-only**: [`assets/audit-log-append-only.mysql.sql`](assets/audit-log-append-only.mysql.sql) — bloqueia `UPDATE` e `DELETE` via `SIGNAL SQLSTATE '45000'`; MySQL não tem trigger de `TRUNCATE` — remova `DROP` efetivo da role em todos os escopos (global, database e tabela) e `UPDATE`/`DELETE` na tabela, preservando `SELECT`/`INSERT`.
 - **Implementação TypeScript serializada + verificador**: [`assets/audit-log.ts`](assets/audit-log.ts)
+
+> **Adaptação para MySQL / MariaDB (antes da migration):** o asset [`audit-log.prisma`](assets/audit-log.prisma) usa `ipAddress String? @db.Inet` (tipo nativo só do PostgreSQL) e `userAgent String?` (no MySQL o Prisma mapeia para `VARCHAR(191)`). Na **sua cópia** do schema, use `ipAddress String? @db.VarChar(45)` e `userAgent String? @db.Text`: o `logAudit()` não trunca o header User-Agent e, em strict mode, um valor > 191 caracteres falha o `INSERT`. O `logAudit()` também usa `pg_advisory_xact_lock`, que só existe no PostgreSQL: no MySQL, serialize a escrita de outra forma (ex.: `SELECT ... FOR UPDATE` numa linha fixa, na mesma transação).
 
 ## Uso recomendado em rotas críticas
 
@@ -57,11 +61,16 @@ await logAudit(prisma, {
 
 ## Proteção de banco + Ancoragem externa
 
-1. Aplique na tabela `"AuditLogEntry"` a mesma trigger de bloqueio de `UPDATE`, `DELETE` e `TRUNCATE` (ver `lgpd-consent-schema/assets/consent-append-only.sql`) e revogue permissões destrutivas da role de aplicação.
-2. Agende job diário que:
-   - Executa `verifyAuditChain(entries, lastExternalAnchor)`;
-   - Grava o novo `(seq, selfHash)` em bucket S3 Object Lock (WORM) ou SIEM segregado;
-   - Dispara alerta imediato para Segurança e Encarregado em caso de divergência.
+Comentário em código não garante imutabilidade. Inclua na migration do Prisma o **arquivo completo** do dialeto e revogue permissões destrutivas da role de aplicação. Não copie só o `CREATE TRIGGER`: no PostgreSQL a função e o trigger de `TRUNCATE` ficam de fora; no MySQL o trigger de `DELETE` fica de fora.
+
+**PostgreSQL:** aplique [`assets/audit-log-append-only.sql`](assets/audit-log-append-only.sql) por inteiro. O arquivo cria `prevent_audit_log_entry_mutation()` e os triggers de `UPDATE`/`DELETE` e de `TRUNCATE` em `"AuditLogEntry"`.
+
+**MySQL / MariaDB:** aplique [`assets/audit-log-append-only.mysql.sql`](assets/audit-log-append-only.mysql.sql) por inteiro. O arquivo cria os triggers `BEFORE UPDATE` e `BEFORE DELETE` em `` `AuditLogEntry` ``. MySQL não dispara trigger em `TRUNCATE`; o próprio asset documenta essa limitação e o `REVOKE DROP` em todos os escopos.
+
+Agende job diário que:
+- Executa `verifyAuditChain(entries, lastExternalAnchor)`;
+- Grava o novo `(seq, selfHash)` em bucket S3 Object Lock (WORM) ou SIEM segregado;
+- Dispara alerta imediato para Segurança e Encarregado em caso de divergência.
 
 ## Status update
 
