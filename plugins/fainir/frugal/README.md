@@ -48,48 +48,18 @@ You do not have to ask. That is the point: most overspending happens because nob
 curl -fsSL https://raw.githubusercontent.com/fainir/frugal/main/install.sh | bash -s -- --all
 ```
 
-## Try one cost check
+## What it finds
 
-You can try this without installing frugal. Suppose you need Cloudflare R2 for one month. Paste the prompt into your agent or use a calculator and the [R2 pricing table](https://developers.cloudflare.com/r2/pricing/#r2-pricing). One GB-month is one GB stored for a month. Uploads are an example of Class A requests. Download requests are Class B. Infrequent Access also bills for the volume retrieved.
+Three of the eight real requests in [Measured](#measured), with the prices as they are on December 26, 2026:
 
-```text
-Compare Cloudflare R2
-Standard and Infrequent
-Access for a 30-day month.
-
-8 GB-month stored
-1M Class A requests
-1M Class B requests
-8 GB retrieved
-
-Assume the full Standard
-free tier is available.
-Use the official rates.
-List the charges in USD.
-```
-
-With those assumptions, Standard is **$0**. The Infrequent Access tier has no free allowance, so the same month is **$10.06 before tax**, including $0.08 for storage, $9.00 for Class A operations, $0.90 for Class B operations and $0.08 for retrieval. That makes Standard the lower-cost choice for this example. Infrequent Access has a 30-day minimum charge per object. Check your account's available allowance and expected usage for your own decision. [Cloudflare R2 pricing, checked November 13, 2026](https://developers.cloudflare.com/r2/pricing/).
-
-### Repeat the check for a larger archive
-
-For a later workload or renewal, compare the same two classes with 3,010 GB-month of stored
-backups, 1 million Class A requests, 2 million Class B requests and 100 GB retrieved. Use the
-same Standard allowance and assume all objects meet the Infrequent Access storage minimum.
-
-| Storage class | Estimated monthly cost before tax |
-| --- | ---: |
-| Standard | $45 at $0.015 per billable GB-month, or $55.50 at $0.0185 |
-| Infrequent Access | $41.90, including $30.10 storage, $9 Class A, $1.80 Class B and $1 retrieval |
-
-Infrequent Access costs less for these assumptions. Use the Standard rate that applies to your
-account once Cloudflare's new pricing takes effect. If retrieval grows, recalculate before
-changing storage class. [Cloudflare R2 pricing and transition dates, checked December 13,
-2026](https://developers.cloudflare.com/r2/pricing/).
-
-Try the same comparison with one of your own tools. If it helped you choose or saved you money, [share a cost check result in a public GitHub issue](https://github.com/fainir/frugal/issues/new?title=Cost+check+result&body=Source%3A+README+cost+check%0A%0AExample+or+category%3A%0AOptions+compared%3A%0AChoice+and+monthly+cost+estimate%3A%0ADid+you+make+the+change%2C+and+what+did+you+actually+save%3F+%28optional%29%0A%0AShare+only+details+you+are+comfortable+making+public.) with the options, the choice and any actual savings you can confirm.
-
-For a second check on another day, add your new usage assumptions and choice to your first
-report. A cost estimate helps compare the options. Actual savings come from what you paid.
+- **Figma for a 3-person startup: 372 USD a year instead of 576.** One Full, one Dev and one
+  Collab seat instead of three Full seats, if only one of you designs ([Figma prices](https://www.figma.com/pricing/)).
+- **Slack Pro for a team of 8: 696 USD a year instead of 840.** Yearly billing beats monthly, even
+  with today's half-price offer for the first three months, which makes that first year 735 USD
+  ([Slack prices](https://slack.com/pricing)). A nonprofit of up to 250 people pays nothing
+  ([Slack for Nonprofits](https://slack.com/help/articles/204368833-Apply-for-the-Slack-for-Nonprofits-discount)).
+- **A `.ai` domain: 165 USD, not the 83 on the price tag.** It is sold for two years at a time, now
+  and at every renewal ([Porkbun's `.ai` page](https://porkbun.com/tld/ai)).
 
 ## The problem
 
@@ -162,6 +132,49 @@ reply that does not look anything up.
 
 Reproduce with `bash evals/run.sh` and `node evals/judge.mjs <baseline-run> <frugal-run>`. Limits:
 eight prompts, one model, a model judge rather than people, and prices that change daily.
+
+## Try one cost check
+
+You can try this without installing frugal. Suppose you need Cloudflare R2 for one month. Paste the prompt into your agent or use a calculator and the [R2 pricing table](https://developers.cloudflare.com/r2/pricing/#r2-pricing). One GB-month is one GB stored for a month. Uploads are an example of Class A requests. Download requests are Class B. Infrequent Access also bills for the volume retrieved.
+
+```text
+Compare Cloudflare R2
+Standard and Infrequent
+Access for a 30-day month.
+
+8 GB-month stored
+1M Class A requests
+1M Class B requests
+8 GB retrieved
+
+Assume the full Standard
+free tier is available.
+Use the official rates.
+List the charges in USD.
+```
+
+With those assumptions, Standard is **$0**. The Infrequent Access tier has no free allowance, so the same month is **$10.06 before tax**, including $0.08 for storage, $9.00 for Class A operations, $0.90 for Class B operations and $0.08 for retrieval. That makes Standard the lower-cost choice for this example. Infrequent Access has a 30-day minimum charge per object. Check your account's available allowance and expected usage for your own decision. [Cloudflare R2 pricing, checked November 13, 2026](https://developers.cloudflare.com/r2/pricing/).
+
+### Repeat the check for a larger archive
+
+For a later workload or renewal, compare the same two classes with 3,010 GB-month of stored
+backups, 1 million Class A requests, 2 million Class B requests and 100 GB retrieved. Use the
+same Standard allowance and assume all objects meet the Infrequent Access storage minimum.
+
+| Storage class | Estimated monthly cost before tax |
+| --- | ---: |
+| Standard | $45 at $0.015 per billable GB-month, or $55.50 at $0.0185 |
+| Infrequent Access | $41.90, including $30.10 storage, $9 Class A, $1.80 Class B and $1 retrieval |
+
+Infrequent Access costs less for these assumptions. Use the Standard rate that applies to your
+account once Cloudflare's new pricing takes effect. If retrieval grows, recalculate before
+changing storage class. [Cloudflare R2 pricing and transition dates, checked December 13,
+2026](https://developers.cloudflare.com/r2/pricing/).
+
+Try the same comparison with one of your own tools. If it helped you choose or saved you money, [share a cost check result in a public GitHub issue](https://github.com/fainir/frugal/issues/new?title=Cost+check+result&body=Source%3A+README+cost+check%0A%0AExample+or+category%3A%0AOptions+compared%3A%0AChoice+and+monthly+cost+estimate%3A%0ADid+you+make+the+change%2C+and+what+did+you+actually+save%3F+%28optional%29%0A%0AShare+only+details+you+are+comfortable+making+public.) with the options, the choice and any actual savings you can confirm.
+
+For a second check on another day, add your new usage assumptions and choice to your first
+report. A cost estimate helps compare the options. Actual savings come from what you paid.
 
 ## Install
 

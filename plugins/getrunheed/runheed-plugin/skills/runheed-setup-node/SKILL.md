@@ -12,7 +12,7 @@ Ask the user to sign in at https://runheed.com/login, create a project under Pro
 
 ## 2. Install
 ```bash
-npm install https://runheed.com/dl/runheed-0.1.7.tgz
+npm install https://runheed.com/dl/runheed-0.1.8.tgz
 ```
 (or `bun add` / `pnpm add` with the same URL). The package installs from runheed.com; the URL is written to package.json, so deploys get it too.
 

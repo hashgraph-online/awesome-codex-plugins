@@ -13,9 +13,9 @@ How an agent host connects to MCP servers and spends their tools: configuration 
 
 ## The cost model
 
-Every tool definition a host loads is paid for on every turn, before the user asks anything. The MCP maintainers say so in their own roadmap: "Connecting to a server with a hundred tools means the model pays for that entire surface before the user has asked a single question, and tool selection tends to get worse as the list grows" (2026-08-22, checked 2026-11-07).
+Every tool definition a host loads is paid for on every turn, before the user asks anything. The MCP maintainers say so in their own roadmap: "Connecting to a server with a hundred tools means the model pays for that entire surface before the user has asked a single question, and tool selection tends to get worse as the list grows" (2026-08-22, checked 2026-12-10).
 
-Measured figures, all vendor-reported and attributed (checked 2026-11-07):
+Measured figures, all vendor-reported and attributed (checked 2026-12-10):
 
 | Figure | Context | Source |
 |---|---|---|
@@ -33,26 +33,26 @@ The thresholds disagree with each other — 30–50 tools in one vendor document
 | Rule | Why |
 |---|---|
 | Keep shared, reviewed server definitions in the project's configuration file and personal or experimental servers in user scope. | Project files are versioned and reviewed; user scope does not leak into other people's sessions. |
-| A repository must not be able to approve its own servers. | Claude Code holds project servers in "Pending approval" and ignores approval settings committed to an untrusted folder; Codex reads project `.codex/config.toml` for trusted projects only (checked 2026-11-07). |
-| Configured is not usable. | VS Code: "Adding a configuration isn't proof that the agent can use the server" (checked 2026-11-07). Verify with a real call before relying on a server. |
+| A repository must not be able to approve its own servers. | Claude Code holds project servers in "Pending approval" and ignores approval settings committed to an untrusted folder; Codex reads project `.codex/config.toml` for trusted projects only (checked 2026-12-10). |
+| Configured is not usable. | VS Code: "A plausible answer without a tool call doesn't verify the connection." (checked 2026-12-10). Verify with a real call before relying on a server. |
 | Pass secrets per server through the host's per-server environment or secret-store reference, never through globally exported variables. | Every stdio server inherits what it is launched with ([`security-and-authorization.md`](security-and-authorization.md)). |
-| Prefer a server's remote Streamable HTTP version when it only wraps a remote API. | No local code execution, protocol-level authorization, and one place to patch (local-server guide, checked 2026-11-07). |
+| Prefer a server's remote Streamable HTTP version when it only wraps a remote API. | No local code execution, protocol-level authorization, and one place to patch (local-server guide, checked 2026-12-10). |
 | Keep the roster small and remove servers you no longer use. | Each server widens the surface the others are exposed to and adds definitions to every turn. |
 
 ## Approvals
 
-The tools page says there **SHOULD** always be a human able to deny a tool invocation, with visible indicators and confirmation prompts (checked 2026-11-07). Hosts implement that differently:
+The tools page says there **SHOULD** always be a human able to deny a tool invocation, with visible indicators and confirmation prompts (checked 2026-12-10). Hosts implement that differently:
 
 | Host | Default |
 |---|---|
 | OpenAI Responses API | "By default, OpenAI will request your approval before any data is shared with a connector or remote MCP server"; `require_approval` can be relaxed per tool |
-| Cursor | Asks before using MCP tools; tool allowlists let named tools run automatically |
+| Grok Build (formerly Cursor) | Asks before using MCP tools; per-tool and enterprise allowlists let named tools run automatically, alongside per-server network sandbox modes (updated 2026-12-09, checked 2026-12-10) |
 | Codex | Per-server `default_tools_approval_mode` (`auto`, `prompt`, `writes`, `approve`) with per-tool overrides; `writes` prompts for tools not marked read-only |
 | Claude Code | Server-level approval of project servers plus the session's permission mode |
 
 Rules that hold across hosts:
 
-- Skip approval on the strength of `readOnlyHint` only for servers you trust; the OpenAI Agents SDK says to bypass approval "only when your application trusts the server's classification" (checked 2026-11-07).
+- Skip approval on the strength of `readOnlyHint` only for servers you trust; the OpenAI Agents SDK says to bypass approval "only when your application trusts the server's classification" (checked 2026-12-10).
 - Show tool arguments before the call, not only after, so the user can catch exfiltration in the arguments.
 - Approval capacity is finite. A host that asks for every call trains people to click through; reserve prompts for writes, external communication, and open-world reads, and pair them with the containment in [`security-and-authorization.md`](security-and-authorization.md).
 
@@ -61,9 +61,9 @@ Rules that hold across hosts:
 Pick the cheapest pattern that fits; the order runs from least to most machinery.
 
 1. **Load fewer servers.** Scope servers per project and disable unused tools (`enabled_tools` / `disabled_tools`, allowlists).
-2. **Defer definitions.** Fetch `tools/list` but inject only names and short descriptions, then load the full schema on demand. The MCP client guide calls the layers catalog → inspect → execute and suggests switching when definitions exceed a share of the context window, "For example, 1%-5%" (checked 2026-11-07). Claude Code loads "Only tool names and server instructions" at session start when tool search is on; OpenAI tool search defers namespaces or whole MCP servers and recommends "fewer than 10 functions" per namespace (checked 2026-11-07).
+2. **Defer definitions.** Fetch `tools/list` but inject only names and short descriptions, then load the full schema on demand. The MCP client guide calls the layers catalog → inspect → execute and suggests switching when definitions exceed a share of the context window, "For example, 1%-5%" (checked 2026-12-10). Claude Code loads "Only tool names and server instructions" at session start when tool search is on; OpenAI tool search defers namespaces or whole MCP servers and recommends "fewer than 10 functions" per namespace (checked 2026-12-10).
 3. **Connect on demand.** Keep a registry of known servers, connect when a task needs one (`server/discover`, then `tools/list`), and disconnect to free context.
-4. **Code mode.** Present tools as a typed code API and give the model one execution tool, so intermediate data stays in the sandbox (Anthropic 2025-11-04; Cloudflare "Code Mode", 2025-09-26, which reports no token numbers). It needs "a secure execution environment with appropriate sandboxing, resource limits, and monitoring", and the MCP client guide adds that "Approving the script does not grant blanket approval for every tool call it makes at runtime" (checked 2026-11-07). OpenAI recommends direct tool calling by default "to preserve a clear authorization boundary".
+4. **Code mode.** Present tools as a typed code API and give the model one execution tool, so intermediate data stays in the sandbox (Anthropic 2025-11-04; Cloudflare "Code Mode", 2025-09-26, which reports no token numbers). It needs "a secure execution environment with appropriate sandboxing, resource limits, and monitoring", and the MCP client guide adds that "Approving the script does not grant blanket approval for every tool call it makes at runtime" (checked 2026-12-10). OpenAI recommends direct tool calling by default "to preserve a clear authorization boundary".
 
 Two side effects to plan for:
 
@@ -79,39 +79,41 @@ Tool results, resource contents, prompt text, server instructions, tool descript
 
 ## Per-runtime facts
 
-Volatile and vendor-owned; recheck before relying on a number (all checked 2026-11-07).
+Volatile and vendor-owned; recheck before relying on a number (all checked 2026-12-10).
 
 | Runtime | Configuration | Documented limits and behavior |
 |---|---|---|
-| Claude Code | Scopes local (default), project (`.mcp.json`, committed), user; precedence local → project → user → plugin → connectors | Output warning above 10,000 tokens, default cap 25,000 tokens; HTTP/SSE responses over 16 MiB fail; no fixed per-server tool cap; tool search on by default |
-| Codex | `~/.codex/config.toml`, project `.codex/config.toml` for trusted projects only | `startup_timeout_sec` default 10, `tool_timeout_sec` default 60, `enabled_tools` / `disabled_tools`, per-tool approval and output limits |
-| VS Code | `.vscode/mcp.json` (`servers`) or portable `.mcp.json` (`mcpServers`) | Server trust prompt, per-tool confirmation, optional sandbox on macOS and Linux |
-| Cursor | `.cursor/mcp.json` (project), `~/.cursor/mcp.json` (global) | Approval by default, per-tool allowlists; no numeric tool cap documented |
-| OpenAI Responses API | One `mcp` tool per server with `server_url`, `allowed_tools`, `require_approval` | Approval on by default; tool definitions imported per request cost tokens |
-| OpenAI Agents SDK | `MCPServerStdio`, `MCPServerStreamableHttp`, hosted tool | `client_session_timeout_seconds` default 5; opt-in server-prefixed tool names |
+| Claude Code | Scopes `managedMcpServers` (org), local (default), project (`.mcp.json`, committed), user; precedence `managedMcpServers` → local → project → user → plugin → connectors | Output warning above 10,000 tokens, default cap 25,000 tokens, outputs over 50,000 chars spill to disk (unless raised via `_meta["anthropic/maxResultSizeChars"]`); HTTP/SSE responses over 16 MiB fail; no fixed per-server tool cap; tool search on by default; v2 MCP client runtime (`2026-07-28`) is default |
+| Codex | `~/.codex/config.toml` shared across ChatGPT desktop, Codex CLI, and IDE extension; project `.codex/config.toml` for trusted projects only | `startup_timeout_sec` default 10, `tool_timeout_sec` default 60, `enabled_tools` / `disabled_tools`; lazy stdio startup (`features.mcp_lazy_stdio_startup`, `startup_readiness = "catalog"`); `default_tools_approval_mode` (`auto`/`prompt`/`writes`/`approve`); CIMD and DCR with RFC 9207 `iss` checks; keep first 512 chars of `instructions` self-contained |
+| VS Code | Workspace `.mcp.json` (`mcpServers`) and `$COPILOT_HOME/mcp-config.json` (native Copilot harness); `.vscode/mcp.json` (`servers`) is Local-harness compatibility only (deprecated, removal February 2027) | Workspace Trust inheritance, per-tool confirmation, optional sandbox on macOS and Linux |
+| Grok Build (formerly Cursor) | `.cursor/mcp.json` (project), `~/.cursor/mcp.json` (global); Terminal UI also uses `[mcp_servers]` in `config.toml` or `grok mcp add` | Approval by default, per-tool and enterprise allowlists, per-server network modes (Allow all, Allowlist, Deny all, No sandbox); no numeric tool cap documented |
+| OpenAI Responses API | One `mcp` tool per server with `server_url` (remote) or `tunnel_id` (Secure MCP Tunnel for private/local servers), `allowed_tools`, `require_approval`; built-in connectors are now Legacy connectors | Approval on by default; tool definitions imported per request cost tokens |
+| OpenAI Agents SDK | `MCPServerStdio`, `MCPServerStreamableHttp`, hosted tool; `mcp>=1.19.0,<3` supports Python SDK v1 and v2 (`mode="auto"` probes `server/discover`) | `client_session_timeout_seconds` default 5; opt-in server-prefixed tool names |
 
 Keep runtime-neutral wording in shared rules; when a runtime-specific fact beyond this table matters, read that runtime's current documentation instead of relying on memory.
 
 ## Sources
 
-> All links checked 2026-11-07; vendor documentation is undated unless a date is shown, and blog and paper dates are as printed.
+> All links checked 2026-12-10; vendor documentation is undated unless a date is shown, and blog and paper dates are as printed.
 
 | Claim | Source | Published |
 |---|---|---|
 | Hundred-tool cost and progressive discovery on the roadmap | <https://blog.modelcontextprotocol.io/posts/mcp-roadmap/> | 2026-08-22 |
 | Deferred loading layers, 1–5% threshold, connect on demand, cache breakpoint, code-mode authorization | <https://modelcontextprotocol.io/docs/2026-07-28/develop/clients/client-best-practices> | rev. 2026-07-28 |
 | 55K tokens for 58 tools, 134K observed, accuracy with tool search | <https://www.anthropic.com/research/advanced-tool-use> | 2025-11-24 |
-| 30–50 tool degradation, deferred-tool limits | <https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-search-tool> | checked 2026-11-07 |
+| 30–50 tool degradation, deferred-tool limits | <https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-search-tool> | checked 2026-12-10 |
 | Retrieval-based selection accuracy | <https://arxiv.org/abs/2505.03275> | 2025-05-06 |
 | Code execution pattern and its 98.7% scenario | <https://www.anthropic.com/research/code-execution-with-mcp> | 2025-11-04 |
-| Code Mode | <https://blog.cloudflare.com/code-mode/> | 2025-09-26 |
-| Claude Code scopes, approval, limits, tool search | <https://code.claude.com/docs/en/mcp> | checked 2026-11-07 |
-| Codex configuration, trusted projects, approval modes, timeouts | <https://learn.chatgpt.com/docs/extend/mcp> | checked 2026-11-07 |
-| VS Code configuration and "configuration isn't proof" | <https://code.visualstudio.com/docs/agent-customization/mcp-servers> | checked 2026-11-07 |
-| Cursor configuration and approvals | <https://cursor.com/docs/mcp> | checked 2026-11-07 |
-| Responses API MCP tool and default approval | <https://developers.openai.com/api/docs/guides/tools-connectors-mcp> | checked 2026-11-07 |
-| Namespaces under ten functions | <https://developers.openai.com/api/docs/guides/tools-tool-search> | checked 2026-11-07 |
-| Direct tool calling as the default authorization boundary | <https://developers.openai.com/api/docs/guides/tools-programmatic-tool-calling> | checked 2026-11-07 |
-| Agents SDK approval guidance and timeout default | <https://openai.github.io/openai-agents-python/mcp/> | checked 2026-11-07 |
+| Code Mode | <https://blog.cloudflare.com/code-mode/> | 2025-09-26, updated 2026-11-09 |
+| Claude Code scopes, `managedMcpServers`, approval, limits, 50,000-char spill, v2 MCP client runtime, tool search | <https://code.claude.com/docs/en/mcp> | updated 2026-12-09, checked 2026-12-10 |
+| Codex shared config, trusted projects, lazy stdio, approval modes, CIMD/DCR/RFC 9207 `iss`, 512-char `instructions` | <https://learn.chatgpt.com/docs/extend/mcp> | checked 2026-12-10 |
+| VS Code MCP guide and "A plausible answer without a tool call doesn't verify the connection." | <https://code.visualstudio.com/docs/agent-customization/mcp-servers> | checked 2026-12-10 |
+| VS Code native `.mcp.json` and `$COPILOT_HOME/mcp-config.json` vs Local-harness `.vscode/mcp.json` | <https://code.visualstudio.com/docs/agents/reference/mcp-configuration> | checked 2026-12-10 |
+| VS Code Local harness deprecation (removal February 2027), Workspace Trust, sandbox | <https://code.visualstudio.com/docs/agents/run/manage-mcp-servers> | checked 2026-12-10 |
+| Grok Build (formerly Cursor) configuration, allowlists, and network sandbox modes | <https://docs.grok.com/build/agents-window/mcp> | updated 2026-12-09, checked 2026-12-10 |
+| Responses API MCP tool, `tunnel_id`, Legacy connectors, and default approval | <https://developers.openai.com/api/docs/guides/tools-connectors-mcp> | checked 2026-12-10 |
+| Namespaces under ten functions | <https://developers.openai.com/api/docs/guides/tools-tool-search> | checked 2026-12-10 |
+| Direct tool calling as the default authorization boundary | <https://developers.openai.com/api/docs/guides/tools-programmatic-tool-calling> | checked 2026-12-10 |
+| Agents SDK approval guidance, timeout default, and Python `mcp` v1/v2 `mode="auto"` support | <https://openai.github.io/openai-agents-python/mcp/> | checked 2026-12-10 |
 | Human-in-the-loop SHOULD | <https://modelcontextprotocol.io/specification/2026-07-28/server/tools> | rev. 2026-07-28 |
 | Remote-first and small roster for local servers | <https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/local-server-security> | rev. 2026-07-28 |

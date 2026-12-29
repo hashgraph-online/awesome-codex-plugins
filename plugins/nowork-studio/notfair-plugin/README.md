@@ -6,7 +6,7 @@
 
 **Open-source SEO, GEO, and marketing skills for AI agents.**
 
-The NotFair Plugin gives Claude Code, Codex, Hermes, and other compatible agents practical marketing workflows they can follow, not another generic prompt collection. Use it to audit a site, investigate a traffic drop, analyze GA4 and Search Console, find wasted ad spend across Google, Meta, X, LinkedIn, Reddit, TikTok, and ChatGPT Ads, operate connected Google Business Profile, WordPress, and GoHighLevel accounts, build campaign plans, and make reviewable changes.
+The NotFair Plugin gives Claude Code, Codex, Hermes, and other compatible agents practical marketing workflows they can follow, not another generic prompt collection. Use it to audit a site, investigate a traffic drop, analyze GA4 and Search Console, find wasted ad spend across Google Ads, Microsoft Ads, Meta Ads, X Ads, LinkedIn Ads, Reddit Ads, TikTok Ads and ChatGPT Ads, operate connected Google Business Profile, WordPress, and GoHighLevel accounts, build campaign plans, and make reviewable changes.
 
 Each skill has one discoverable `skills/<name>/SKILL.md` entry point. It loads a readable `WORKFLOW.md` in the category folder, with supporting references and declarative eval cases where needed. Inspect it, adapt it, or contribute a better workflow.
 
@@ -22,6 +22,7 @@ Each skill has one discoverable `skills/<name>/SKILL.md` entry point. It loads a
 | **X Ads** | Analyze campaigns and line items, review conversion performance, manage targeting and creative, and execute approved changes |
 | **LinkedIn Ads** | Connect B2B media to lead quality, analyze campaign groups and campaigns, and manage targeting, creative, conversions, and leads |
 | **Reddit Ads** | Analyze campaigns, ad groups, and ads, review conversions and audiences, and execute approved Reddit Ads changes |
+| **[Microsoft Ads (Bing Ads)](https://notfair.co/microsoft-ads-mcp)** | Compare spend and conversions, inspect search terms and review changes to bids, keywords and budgets. |
 | **TikTok Ads** | Analyze connected TikTok advertisers, review delivery and creative performance, and execute approved campaign changes |
 | **ChatGPT Ads** | Analyze connected OpenAI Ads accounts, review campaigns and insights, and execute approved paused creates and mutations |
 | **Google Business Profile** | Read connected listings, reviews, posts, and performance, then make only approved listing changes |
@@ -30,7 +31,7 @@ Each skill has one discoverable `skills/<name>/SKILL.md` entry point. It loads a
 | **Analytics** | Query live GA4 and Search Console data, compare complete periods, inspect URLs, manage sitemaps, and update supported measurement configuration |
 | **Content** | Turn search demand into editorial plans, briefs, articles, landing pages, metadata, and structured data |
 
-The NotFair Plugin currently ships **46 skills** across SEO, GEO, paid media, advertising platforms, analytics, Google Business Profile, WordPress, and CRM.
+The NotFair Plugin currently ships **47 skills** across SEO, GEO, paid media, advertising platforms, analytics, Google Business Profile, WordPress, and CRM.
 
 ## Quick start
 
@@ -151,7 +152,7 @@ Background reading on connecting ad accounts to AI agents and choosing a setup:
 Marketing work gets unreliable when every request goes through the same vague prompt. The NotFair Plugin splits the work into focused, testable procedures.
 
 - **Specialized:** each skill has a defined job, required inputs, decision rules, and output format.
-- **Evidence-led:** live-data workflows use Search Console, Google Analytics, Google Ads, Meta Ads, X Ads, LinkedIn Ads, Reddit Ads, TikTok Ads, ChatGPT Ads, Google Business Profile, WordPress, or GoHighLevel instead of guessing from generic best practices.
+- **Evidence-led:** live-data workflows use Search Console, Google Analytics, Google Ads, Microsoft Ads, Meta Ads, X Ads, LinkedIn Ads, Reddit Ads, TikTok Ads, ChatGPT Ads, Google Business Profile, WordPress, or GoHighLevel instead of guessing from generic best practices.
 - **Safe by design:** read-only review comes before mutation, paid-media changes stay explicit, and unsupported capabilities are never implied.
 - **Host-agnostic:** the canonical skills are plain files, not logic trapped inside one agent runtime.
 - **Forkable:** everything is MIT licensed, so teams can review and adapt the workflows to their own standards.
@@ -190,6 +191,7 @@ Marketing work gets unreliable when every request goes through the same vague pr
 | [`paid-ads-setup`](paid-ads/paid-ads-setup/) | Connects accounts and captures business, economics, tracking, and budget context. |
 | [`paid-ads-launch`](paid-ads/paid-ads-launch/) | Produces a reviewable campaign or multi-channel experiment plan before spend begins. |
 | [`paid-ads-review`](paid-ads/paid-ads-review/) | Creates comparable weekly or monthly scorecards and checks tracking health. |
+| [`paid-ads-meridian`](paid-ads/paid-ads-meridian/) | Checks sales and ad exports for Google Meridian marketing mix modeling and reviews existing results. Model fitting happens separately. |
 | [`paid-ads-optimize`](paid-ads/paid-ads-optimize/) | Finds waste and pacing problems, then proposes narrow, reversible changes. |
 | [`paid-ads-creative`](paid-ads/paid-ads-creative/) | Develops cross-channel concepts, claim ledgers, fatigue hypotheses, and test briefs. |
 | [`paid-ads-x`](paid-ads/paid-ads-x/) | Audits and operates connected X Ads campaigns, line items, targeting, creative, audiences, and budgets. |
@@ -259,6 +261,7 @@ The agent chooses tools from the live server's instructions and capability descr
 | **X Ads** | Campaigns, line items, performance, targeting, promoted posts, audiences, and approved mutations | One NotFair connection |
 | **LinkedIn Ads** | Campaign groups, campaigns, creatives, analytics, targeting, conversions, and leads | One NotFair connection |
 | **Reddit Ads** | Campaigns, ad groups, ads, reporting, audiences, pixels, funding instruments, and approved mutations | One NotFair connection |
+| **Microsoft Ads** | Campaigns, ad groups, keywords, budgets, reporting and approved changes | One NotFair connection |
 | **TikTok Ads** | Advertiser delivery, reporting, creative, targeting, and approved mutations | One NotFair connection |
 | **ChatGPT Ads** | Campaigns, ad groups, ads, insights, conversions, and approved mutations (`openai_ads`, API-key connect) | One NotFair connection |
 | **Google Business Profile** | Listings, reviews, posts, photos, performance, and approved listing mutations | One NotFair connection |
@@ -297,7 +300,7 @@ AI-agent plugin. The retired NotFair CMO application is also no longer included.
 - [Support and community](https://discord.gg/gVJCRczpps)
 - [Issue tracker](https://github.com/nowork-studio/notfair-plugin/issues)
 
-Inside a skill, connectors use tool-agnostic placeholders such as `~~google-ads`, `~~meta-ads`, `~~x-ads`, `~~linkedin-ads`, `~~reddit-ads`, `~~tiktok-ads`, `~~search-console`, `~~google-analytics`, `~~wordpress`, and `~~gohighlevel`. The agent resolves each placeholder to a compatible tool available in the current session, so the workflow is not coupled to one MCP namespace.
+Inside a skill, connectors use tool-agnostic placeholders such as `~~google-ads`, `~~microsoft-ads`, `~~meta-ads`, `~~x-ads`, `~~linkedin-ads`, `~~reddit-ads`, `~~tiktok-ads`, `~~search-console`, `~~google-analytics`, `~~wordpress`, and `~~gohighlevel`. The agent resolves each placeholder to a compatible tool available in the current session, so the workflow is not coupled to one MCP namespace.
 
 ## How the repository is organized
 

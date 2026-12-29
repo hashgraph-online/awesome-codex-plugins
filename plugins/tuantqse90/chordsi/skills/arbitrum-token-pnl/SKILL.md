@@ -70,6 +70,8 @@ Example: `python3 scripts/arbitrum_token_pnl.py 0x912ce59144191c1204e64559fe8253
   `reading`: within 2 hours = "pattern worth flagging", 2 to 6 hours = "unclear", 6 hours or more = "common size".
 - `tax` (only when the token takes a cut): `fullExitPct`, the share sold at which Chord counts a wallet as exited, and
   a `meaning` sentence to repeat once.
+- `balances`: `wallets` with coins left, and how many of them had their balance `read` on the chain (the largest first).
+  The others count as bought minus sold; no wallet that was not read is among the winners or losers.
 - `leftOut`: `botsLeftOut`, `soldWithoutCost`, `over1000xLeftOut`, `walletsCapped`. `window`, `updatedAt`,
   `billableCalls`, `notes`.
 
@@ -100,8 +102,8 @@ Example: `python3 scripts/arbitrum_token_pnl.py 0x912ce59144191c1204e64559fe8253
 ## Cost
 
 One call per run, two when `TOKEN` is a symbol (the token list is read to find the address), one more if Chord's query
-answers "not served" and the script asks again. `billableCalls` says how many it used. 300 calls a month are free; then
-$0.006 a call from your ChordSI credit. If the script exits with code 4, show the person the message: their credit is
+answers "not served" and the script asks again. `billableCalls` says how many it used. 10,000 calls a month are free; then
+$0.0003 a call from your ChordSI credit. If the script exits with code 4, show the person the message: their credit is
 empty or a limit was reached, and chordsi.xyz/me is where they top up.
 
 ## Traps (measured 03/12/2026)

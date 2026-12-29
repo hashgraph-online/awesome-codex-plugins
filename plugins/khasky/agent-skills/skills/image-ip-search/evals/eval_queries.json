@@ -1,0 +1,22 @@
+[
+  { "query": "Who else uses a mark like the folded lighthouse in beacon.svg? Check earlier brands and trade marks in Ireland.", "should_trigger": true, "split": "train" },
+  { "query": "Проверь по скриншоту, встречается ли такой значок у других игр и есть ли риск конфликта с их правами.", "should_trigger": true, "split": "train" },
+  { "query": "Can you trace the illustration on this label to its artist and check whether the license covers our packaging?", "should_trigger": true, "split": "train" },
+  { "query": "Here are three app badges for Flint Orchard. Reverse search each one and tell me which existing apps come closest.", "should_trigger": true, "split": "train" },
+  { "query": "Search design registers for this lamp shape from the attached product photos, not just the word stamped on the base.", "should_trigger": true, "split": "train" },
+  { "query": "Which companies already use this geometric animal? Give me sources for similar logos, not a redesign.", "should_trigger": true, "split": "train" },
+  { "query": "Найди по картинке похожих персонажей мультфильмов и игр. Какие авторские права нужно проверить перед выпуском игрушек?", "should_trigger": true, "split": "validation" },
+  { "query": "Does our embossed jar in these two views look like any protected packaging sold in the US?", "should_trigger": true, "split": "validation" },
+  { "query": "Our draft symbol is confidential. Use only public generic descriptions to look for competing marks, no image uploads.", "should_trigger": true, "split": "validation" },
+  { "query": "This icon came from an old asset folder. Find the original pack and whether we can use it as our company emblem.", "should_trigger": true, "split": "validation" },
+  { "query": "Use the attached finished brand poster to make wide and vertical social versions without redrawing it.", "should_trigger": false, "belongs_to": "content-image-adapt", "split": "train" },
+  { "query": "Make a new cover image for my article about registering design rights.", "should_trigger": false, "belongs_to": "content-image-create", "split": "train" },
+  { "query": "Check that the license claims on our download page match the features actually enabled by the code.", "should_trigger": false, "belongs_to": "claims-audit", "split": "train" },
+  { "query": "Check third-party library licenses in this lockfile before we redistribute the app.", "should_trigger": false, "belongs_to": "dependency-audit", "split": "train" },
+  { "query": "Which of these three icons has the best contrast against the toolbar for low-vision users?", "should_trigger": false, "belongs_to": "accessibility-audit", "split": "train" },
+  { "query": "Extract the slogan and the serial number from this photo. No research, just transcription.", "should_trigger": false, "split": "train" },
+  { "query": "Нарисуй новый логотип кофейни с бумажным самолётом и буквами на крыльях.", "should_trigger": false, "split": "validation" },
+  { "query": "Find every place in our source tree that still references the old logo file.", "should_trigger": false, "split": "validation" },
+  { "query": "Translate this Russian trademark search report into English and preserve the record numbers.", "should_trigger": false, "belongs_to": "translate-ru-en", "split": "validation" },
+  { "query": "Explain the difference between a design patent and a trademark in two sentences. There is no specific product to investigate.", "should_trigger": false, "split": "validation" }
+]

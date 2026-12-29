@@ -1,0 +1,37 @@
+{
+  "name": "split-work",
+  "version": "1.0.1",
+  "description": "Splits one big job between several coding agents, so no two of them edit the same file.",
+  "author": {
+    "name": "Max Prehoda",
+    "url": "https://www.cadencevoice.ai"
+  },
+  "homepage": "https://www.cadencevoice.ai/guides/run-multiple-claude-code-agents",
+  "repository": "https://github.com/MaxPrehoda/split-work",
+  "license": "MIT",
+  "keywords": [
+    "parallel",
+    "agents",
+    "worktrees",
+    "planning"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Split Work",
+    "shortDescription": "Split one big job between several agents",
+    "longDescription": "Reads your project and plans how to split a job so that every file has one owner. You get the plan, the git worktree commands and a prompt for each agent. It only plans: it doesn't start agents or edit your code. If one agent would be faster, it says so.",
+    "developerName": "Max Prehoda",
+    "category": "Coding",
+    "capabilities": [
+      "Read"
+    ],
+    "websiteURL": "https://www.cadencevoice.ai/guides/run-multiple-claude-code-agents",
+    "privacyPolicyURL": "https://github.com/MaxPrehoda/split-work/blob/main/PRIVACY.md",
+    "defaultPrompt": [
+      "Split this between three agents",
+      "Plan this feature so agents can work in parallel"
+    ],
+    "composerIcon": "./assets/icon.png",
+    "logo": "./assets/icon.png"
+  }
+}

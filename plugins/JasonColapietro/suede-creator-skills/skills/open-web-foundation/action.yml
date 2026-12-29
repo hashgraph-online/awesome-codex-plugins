@@ -1,0 +1,20 @@
+name: The Open Web Foundation
+description: Check a site build, a live URL or a repository for missing production foundations.
+author: Suede
+branding: { icon: shield, color: blue }
+inputs:
+  url: { description: "Live or preview URL of a site you manage" }
+  dir: { description: "Static build folder to read instead of a URL" }
+  repo: { description: "Source folder to check", default: "." }
+  origin: { description: "Production origin when scanning a preview" }
+  max-pages: { description: "Pages to sample" }
+  out: { description: "Report folder", default: "foundation-report" }
+  fail-on: { description: "none, critical, high, medium or low", default: "critical" }
+  min-score: { description: "Lowest passing score, 0 to 100" }
+  baseline: { description: "Earlier report.json. The job fails when a passing check regresses" }
+outputs:
+  score: { description: "Score out of 100" }
+  grade: { description: "Letter grade" }
+runs:
+  using: node24
+  main: scripts/action.mjs

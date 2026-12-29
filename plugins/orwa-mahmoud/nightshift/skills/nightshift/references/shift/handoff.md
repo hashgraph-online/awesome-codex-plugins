@@ -17,7 +17,7 @@ decide it:
 - `view` and `detail` — who the page is for and how much each section carries.
 
 Write your page **before** the last tick, to
-`$NS/receipts/morning-<YYYY-MM-DD>-<shiftId>.md` — the same name the gate would use, which you can
+`$SHIFT/receipts/morning-<YYYY-MM-DD>-<shiftId>.md` — the same name the gate would use, which you can
 read from the resolved policy's shift id. A page already there when the gate runs is kept: the gate
 renders only when that file does not exist, so your handoff is never overwritten and a second stop
 event never replaces it. If the shift ends before you get to it, the gate writes the built-in page

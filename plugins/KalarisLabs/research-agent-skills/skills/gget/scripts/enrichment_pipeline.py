@@ -7,12 +7,12 @@ Perform comprehensive enrichment analysis on a gene list
 import argparse
 import sys
 from pathlib import Path
-import gget
-import pandas as pd
 
 
 def read_gene_list(file_path):
     """Read gene list from file (one gene per line or CSV)."""
+    import pandas as pd
+
     file_path = Path(file_path)
 
     if file_path.suffix == ".csv":
@@ -44,6 +44,9 @@ def enrichment_pipeline(
         output_prefix: Prefix for output files
         plot: Whether to generate plots
     """
+    import gget
+    import pandas as pd
+
     print("Enrichment Analysis Pipeline")
     print("=" * 60)
     print(f"Analyzing {len(gene_list)} genes")
@@ -192,6 +195,12 @@ def main():
     )
 
     args = parser.parse_args()
+
+    try:
+        import gget  # noqa: F401
+    except ImportError as e:
+        print(f"Error: {e}. Install gget with: uv pip install gget", file=sys.stderr)
+        sys.exit(1)
 
     # Read gene list
     if not Path(args.genes).exists():

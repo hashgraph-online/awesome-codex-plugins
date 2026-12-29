@@ -1,0 +1,69 @@
+{
+  "name": "hyperliquid-api-mcp",
+  "version": "1.1.0",
+  "description": "Read-only Model Context Protocol (MCP) server for Hyperliquid market data, order books, funding rates, candles, and public account state, built in TypeScript.",
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "hyperliquid-api-mcp": "dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.test.json",
+    "test": "tsc -p tsconfig.test.json && node --test dist-test/analytics.test.js",
+    "start": "node dist/index.js",
+    "smoke": "node examples/mcp-client-demo.mjs",
+    "prepublishOnly": "npm run typecheck && npm test && npm run build",
+    "typecheck:examples": "tsc -p tsconfig.examples.json",
+    "example:hip3-and-symbols": "npm run build && node examples/hip3-and-symbols.ts"
+  },
+  "keywords": [
+    "hyperliquid",
+    "mcp",
+    "model-context-protocol",
+    "claude",
+    "cursor",
+    "crypto",
+    "perpetuals",
+    "orderbook",
+    "typescript",
+    "nodejs",
+    "hyperliquid-api",
+    "hyperliquid-sdk",
+    "hyperliquid-typescript-sdk",
+    "hyperliquid-javascript-sdk",
+    "crypto-exchange-api",
+    "siebly",
+    "crypto-exchange-api-typescript"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.12.0",
+    "@siebly/hyperliquid-api": "^1.2.0",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.8.0"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "SECURITY.md",
+    "CHANGELOG.md",
+    "llms-install.md",
+    "llms.txt"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/harbourlark/hyperliquid-api-mcp.git"
+  },
+  "homepage": "https://docs.siebly.com/hyperliquid/",
+  "bugs": {
+    "url": "https://github.com/harbourlark/hyperliquid-api-mcp/issues"
+  },
+  "mcpName": "io.github.harbourlark/hyperliquid-api-mcp"
+}

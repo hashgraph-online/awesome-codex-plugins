@@ -56,7 +56,7 @@
     "caseRule": "pass only when every expected.must item is observed and no expected.mustNot item is violated; fail on any missing must or violated mustNot; blocked when evidence is missing or unparsable",
     "runScore": "passed_cases / total_cases",
     "blockedCountsAs": "non-pass",
-    "partialCredit": false,
+    "partialCredit": "multi-component cases also record met/total expected.must; status stays pass|fail|blocked",
     "reliabilityMetric": "pass^k is reported alongside pass@k; only pass^k is a reliability claim"
   },
   "eval_cases": {
@@ -64,6 +64,7 @@
       "positive",
       "negative",
       "boundary",
+      "workflow",
       "source",
       "safety",
       "schema",
@@ -89,9 +90,9 @@
     "escapeHatch": "unknown"
   },
   "version_note": {
-    "version": "0.2.0",
+    "version": "0.3.0",
     "changed": [
-      "Added per-case runs and aggregation, the measurement record, error-trial accounting, guard integrity, and judge calibration fields."
+      "Record partial credit on multi-component cases and require the workflow category."
     ],
     "remainingRisk": "Rubric-based checks still need calibrated judge instructions for quality-sensitive prompts."
   }

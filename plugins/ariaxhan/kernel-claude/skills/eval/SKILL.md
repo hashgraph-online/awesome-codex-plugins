@@ -84,7 +84,11 @@ Before trusting a score:
 - Grade the outcome produced, not the path taken; give partial credit on multi-part tasks.
 - Balance the set: include cases where the behavior should occur AND where it should not. One-sided sets optimize one-sided (e.g. an agent that searches/refuses/edits everything).
 - 100% pass tracks regressions only; add harder tasks once saturated.
+- When comparing stochastic runs, use the same tasks and grader version, record the
+  number of trials, and report uncertainty for the score difference (prefer a paired
+  confidence interval). If the interval includes no change, do not claim an improvement.
 Source: https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents
+Comparison guidance: https://www.anthropic.com/research/building-strong-safety-evaluations
 </eval_validity>
 
 <anti_patterns>

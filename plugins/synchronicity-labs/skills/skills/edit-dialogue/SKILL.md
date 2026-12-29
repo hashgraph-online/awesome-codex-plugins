@@ -42,6 +42,8 @@ If no sync. tools are available, follow [references/connect.md](references/conne
    - `{"kind": "change", "wordId": "w35", "replacement": "Mia"}`, adding `"pronunciation": "meeah"` only for a name the voice might say wrong. Write respellings as plain words, without hyphens or capitals, which the voice may spell out.
    - `{"kind": "remove", "wordIds": ["w12", "w13"]}` for consecutive words.
 
+   The footage stays, so a cut is hidden by closing the gap: one place can lose only about 3.5 seconds of speech, and less in a short video or beside other edits. If the user wants to cut more, say so now, before the preview: agree on a shorter cut, or tell them a longer passage needs a video editor.
+
    Confirm the edits with the user.
 6. **Preview.** The preview clones the speaker's voice and can incur synthesis charges, so mention that when you confirm the edits. Call `dialogue-previews_create` with the edits and the `transcriptionJobId`, plus a new `idempotencyKey` saved before the call when `keyedPreview` is reported. If that call's outcome is unclear, retry only the identical request with the same key. Poll `dialogue-previews_get` until it completes, and share the preview audio. If some edits failed (a partial completion), for example because a replacement is too long for the gap it fills, say which, suggest shorter wording, confirm the revised edits, and make a new preview with `previousPreviewId`.
 7. **Quote.** Call `dialogue-videos_estimate` with the completed preview's ID as `dialogueEditId` and `model: "sync-3"`. Show the estimate and wait for approval of both the preview and the cost.

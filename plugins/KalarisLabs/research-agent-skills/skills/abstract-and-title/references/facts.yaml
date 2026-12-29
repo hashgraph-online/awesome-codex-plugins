@@ -1,0 +1,27 @@
+# Time-sensitive facts used by this skill. Re-check at the source after `expires`.
+facts:
+  - key: elsevier.highlights.count
+    value: "3-5 bullets (3-4 for Cell Press)"
+    source: https://www.elsevier.com/researcher/author/tools-and-resources/highlights
+    quote: "Highlights are three to five (three to four for Cell Press articles) bullet points"
+    verified: 2026-12-18
+    expires: 2027-03-18
+  - key: elsevier.highlights.max_chars
+    value: "85 characters including spaces, per highlight"
+    source: https://www.elsevier.com/researcher/author/tools-and-resources/highlights
+    quote: "Each Highlight can be no more than 85 characters, including spaces"
+    verified: 2026-12-18
+    expires: 2027-03-18
+  - key: pnas.significance_statement_max_words
+    value: "120"
+    source: https://www.pnas.org/author-center/submitting-your-manuscript
+    quote: "Explain the significance of the research at a level understandable to an undergraduate-educated scientist outside their field of specialty. Include no more than 120 words"
+    verified: 2026-12-18
+    note: "Page returned HTTP 403 to a direct fetch; quote taken from the search-engine copy of the page on 2026-12-18."
+    expires: 2027-03-18
+  - key: pnas.abstract_max_words
+    value: "250"
+    source: https://www.pnas.org/author-center/submitting-your-manuscript
+    quote: "Include no more than 250 words"
+    verified: 2026-12-18
+    expires: 2027-03-18

@@ -66,19 +66,12 @@ Agents discover the bound deck’s triggers at runtime and fetch matching playbo
 
 ## Delegate to another agent
 
-Agents delegate through Agent Deck MCP: from a bound session, `start_run` launches a signed-in client on the Agent Deck host in the session's launch workspace and deck, `get_run` pages its events to a terminal state, and `start_run` with `resumeSessionId` or `cancel_run` continues or stops it. The [`agent-deck-run` skill](skills/agent-deck-run/SKILL.md) is the protocol; [MCP_RUN_TOOLS.md](docs/MCP_RUN_TOOLS.md) is the tool contract.
+Use your launcher to delegate work. Runner manages execution and status; Deck provides playbooks, services, credentials, and feedback. See [Deck responsibility now](docs/RESPONSIBILITY.md) for session binding, standing grants, and worker deck approvals.
 
-On the host itself, an operator can also start a run from a terminal for installation checks, diagnostics, or recovery:
-
-```bash
-agent-deck run mydeck --client claude --cwd /path/to/repo --prompt-file ./brief.md --tools readonly
-```
-
-Per-client flags, resume, and trust behavior, and which path to use: [DELEGATION.md](docs/DELEGATION.md).
 
 ## Install as an agent plugin
 
-The repo root is one plugin: one `skills/` folder (`agent-deck-session`, `agent-deck-playbooks`, `agent-deck-setup`, `agent-deck-run`), described by a manifest per client. The Codex, Claude, and Cursor manifests declare no MCP server (skills and guidance only); the connection is plain host MCP config written by `agent-deck setup` (global fallback) and `agent-deck use` (per-folder entry). Prerequisites for delegation: agent-deck >= 2.1.0 and the daemon running (see Quick Start), and the client CLI you delegate to, installed and signed in. The `agent-deck-setup` skill checks these and tells you what is missing.
+The repo root is one plugin: one `skills/` folder (`agent-deck-session`, `agent-deck-playbooks`, `agent-deck-setup`, `agent-deck-run`), described by a manifest per client. The Codex, Claude, and Cursor manifests declare no MCP server (skills and guidance only); the connection is plain host MCP config written by `agent-deck setup` (global fallback) and `agent-deck use` (per-folder entry).
 
 | Client | Install | Manifest |
 | --- | --- | --- |
@@ -113,7 +106,7 @@ codex plugin list --marketplace agent-deck --json
 1. Install agent-deck and start it (Quick Start above): `npx @agent-deck/cli@latest install`, `agent-deck start --daemon`, then `agent-deck doctor`.
 2. Install the **agent-deck** plugin from the Cursor Marketplace (or, for local testing, copy this repo to `~/.cursor/plugins/local/agent-deck` and run **Developer: Reload Window**). The plugin adds the four skills and declares no MCP server — Cursor connects over plain HTTP MCP (global fallback from `agent-deck setup --client cursor`, per-folder entry from `agent-deck use <deck>`), with no `agent-deck` CLI on `PATH`; the plugin stores no secrets.
 3. Create a deck in the dashboard (`agent-deck open`), then reload Cursor. Per-folder pins are not needed for the connection: sessions without a pin bind to your default deck (`agent-deck default <deck>` sets it); if you already have a pin, it stays valid and keeps precedence. If you already have a project `agent-deck` entry, it needs enabling in Cursor Settings (Tools & MCP). See [folder pins](docs/MONOREPO_SCOPE.md#folder-pins).
-4. **Test task:** open that folder and ask the agent: *"Use the agent-deck-setup skill to check my Agent Deck setup and tell me what is missing."* Expected: it runs read-only checks (`agent-deck --version`, `agent-deck status`, `agent-deck deck list`) and reports the result. Then try delegation: *"Use agent-deck-run to have a read-only claude session on deck <deck> list the files in this folder, and report its answer."* Expected: it calls `start_run` with `client: "claude"` and `tools: "readonly"`, polls `get_run` until the run is terminal, and reports the session's answer with the `runId`, `sessionId`, tool profile, and terminal state.
+4. **Test task:** open that folder and ask the agent: *"Use the agent-deck-setup skill to check my Agent Deck setup and tell me what is missing."* Expected: it runs read-only checks (`agent-deck --version`, `agent-deck status`, `agent-deck deck list`) and reports the result.
 
 ## Everyday commands
 
@@ -140,8 +133,7 @@ Port conflicts: `agent-deck status` · `agent-deck start --force`. Full environm
 | [Direction](docs/DIRECTION.md) | Cross-product direction — agent_deck + agent-dealer |
 | [Setup](docs/SETUP.md) | Ports, env vars, secrets, troubleshooting |
 | [Agent harness](docs/AGENT_HARNESS.md) | What `setup` installs |
-| [Delegation](docs/DELEGATION.md) | `agent-deck run` per-client reference |
-| [Agent run API](docs/AGENT_RUN_API.md) | Same-host HTTP start, observe, cancel, and resume |
+| [Deck responsibility now](docs/RESPONSIBILITY.md) | Session binding, access, administration, and the execution boundary |
 | [Playbooks vs Cursor skills](docs/PLAYBOOKS_AND_SKILLS.md) | Deck playbooks vs Cursor skills |
 | [Store format](docs/STORE_FORMAT.md) | File-backed store layout, sync, reindex |
 | [Architecture](docs/ARCHITECTURE.md) | Current design, storage, session binding, and delegation |

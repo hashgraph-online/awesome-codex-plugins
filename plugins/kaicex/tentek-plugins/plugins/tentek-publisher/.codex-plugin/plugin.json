@@ -1,0 +1,24 @@
+{
+  "name": "tentek-publisher",
+  "version": "1.0.0",
+  "description": "Adapt an article for several platforms and prepare drafts with Tentek Poster.",
+  "author": {
+    "name": "kaicex"
+  },
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "Tentek Publisher",
+    "shortDescription": "Adapt an article for several platforms and prepare drafts with Tentek Poster.",
+    "longDescription": "Adapt an article for several platforms and prepare drafts with Tentek Poster. Only for a requested platform action. For text in chat, skip installation. Ask the user to sign in on the selected platform in the same browser profile. Check the target account before saving. Never publish as a connection test.",
+    "developerName": "Tentek",
+    "category": "Productivity",
+    "websiteURL": "https://tentekposter.ru",
+    "privacyPolicyURL": "https://tentekposter.ru/privacy",
+    "logo": "./assets/icon.png",
+    "composerIcon": "./assets/icon.png",
+    "defaultPrompt": [
+      "Сделай из статьи два черновика для Дзена и vc.ru без публикации."
+    ]
+  }
+}

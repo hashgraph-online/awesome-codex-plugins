@@ -84,7 +84,7 @@ Assess the five cultural dimensions that explain WHY DORA outcomes are what they
 - [ ] **Sharing**: Is knowledge shared across teams? Cross-functional collaboration? Or siloed expertise?
 - Evidence: [cite specific observations or team feedback]
 
-**Automation — cite a measurement, not an impression.** The four fitness functions emit machine-readable counts, so the Automation rating can rest on evidence rather than narrative:
+**Automation — cite a measurement, not an impression.** The four fitness functions print counts, so the Automation rating can rest on evidence rather than narrative:
 
 ```bash
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/check_wiring.py" --root .
@@ -92,6 +92,8 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/check_wiring_contract.py" --root .
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/check_negative_control.py" --root .
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/check_test_authenticity.py" --root .
 ```
+
+In a project that only uses the plugin, `check_wiring.py` and `check_negative_control.py` check nothing: they guard the framework repo's own `plugins/mycelium/` tree, and where `--root` has no such folder they print `N/A` and exit 0. Do not record that as a count of 0. `check_wiring_contract.py` reads the project's own `.claude/harness/wiring-contract.yml`, and `check_test_authenticity.py` scans the project's own test files.
 
 Record under `calms_assessment.automation`:
 

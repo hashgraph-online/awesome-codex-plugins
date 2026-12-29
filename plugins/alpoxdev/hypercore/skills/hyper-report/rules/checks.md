@@ -15,7 +15,7 @@ Every one of these must pass before the report is called done. Each has an obser
 | Images loaded | every entry in `layout.images` has `ok: true` | An image path is wrong or the file is missing |
 | PDF page count matches | `pdfPages == pages` | The print engine reflowed the paginated DOM |
 | Requested formats exist | every non-null entry in `outputs` is a file on disk | A render step failed silently |
-| Citations resolve | every `[Sn]` marker has a source-list row, and vice versa | A claim has no traceable source |
+| Citations resolve | every `[Sn]` marker has a source-list row, and vice versa, and each cited source supports the sentence it follows (read it) | A claim has no traceable source |
 | Conclusion present | the first page contains the recommendation | The report opens with background |
 
 The render report carries all of the layout checks as `errors[]` entries, so reading it is the check.

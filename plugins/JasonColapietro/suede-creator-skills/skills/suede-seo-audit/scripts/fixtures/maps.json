@@ -1,0 +1,12 @@
+{
+  "before": {
+    "business":"branch-1", "query":"plumber", "grid":"north-v1",
+    "context":"Maps mobile en-US", "depth":10, "date":"2026-09-01",
+    "points":{"A":2, "B":5, "C":1, "D":"failed", "E":"outside"}
+  },
+  "after": {
+    "business":"branch-1", "query":"plumber", "grid":"north-v1",
+    "context":"Maps mobile en-US", "depth":10, "date":"2026-10-01",
+    "points":{"A":4, "B":1, "C":"failed", "D":2, "E":"outside"}
+  }
+}

@@ -100,10 +100,10 @@ export function codexPlatform(options: { env?: NodeJS.ProcessEnv; cli?: string |
   const env = options.env ?? process.env;
   const cli = () => options.cli ?? findCodexCli(env);
   const resolveRef = options.resolveRef ?? ((source: string, tag: string) => resolveTagCommit(source, tag, { env }));
-  const codex = async (args: string[], what: string) => {
+  const codex = async (args: string[], what: string, timeoutMs?: number) => {
     const command = cli();
     if (!command) throw new Error("no Codex command line");
-    const ran = await runCommand(command, args, { env });
+    const ran = await runCommand(command, args, { env, timeoutMs });
     if (!ran.ok) throw failure(`codex ${what}`, ran);
     return ran;
   };
@@ -121,7 +121,9 @@ export function codexPlatform(options: { env?: NodeJS.ProcessEnv; cli?: string |
     }
   };
   const installedEntry = async () => {
-    const listed = jsonOf((await codex(["plugin", "list", "--json"], "plugin list")).stdout);
+    // An unfiltered list also contacts unrelated remote marketplaces. A
+    // local reinstall only needs the entry from CAM's own marketplace.
+    const listed = jsonOf((await codex(["plugin", "list", "--marketplace", MARKETPLACE, "--json"], "plugin list", 10_000)).stdout);
     return (listed.installed ?? []).find((plugin: any) => plugin?.pluginId === PLUGIN_ID) ?? null;
   };
   const installedVersion = async (): Promise<string | null> => {

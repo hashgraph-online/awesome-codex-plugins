@@ -1,0 +1,4 @@
+interface:
+  display_name: "Рекламные креативы"
+  short_description: "Сравни варианты баннера с одним изменением"
+  default_prompt: "Use $image-ad-variants. Подготовь два варианта баннера для цветочного магазина. Поменяй только фон."

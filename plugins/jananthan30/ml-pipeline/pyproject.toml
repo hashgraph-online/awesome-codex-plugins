@@ -1,0 +1,34 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ml-pipeline"
+version = "1.4.0"
+description = "Autonomous CSV studies with four AI gate reviews and one guarded test"
+requires-python = ">=3.11"
+license = {file = "LICENSE"}
+dependencies = [
+    "threadpoolctl>=3.2,<4",
+    "joblib>=1.3,<2",
+    "marimo>=0.20,<0.27",
+    "matplotlib>=3.8,<4",
+    "numpy>=1.26,<3",
+    "pandas>=2.2,<3",
+    "scikit-learn>=1.6,<1.8",
+    "scipy>=1.11,<2",
+]
+
+[project.optional-dependencies]
+boost = ["catboost>=1.2,<2", "xgboost>=2,<4", "lightgbm>=4,<5"]
+
+[project.scripts]
+ml-pipeline = "ml_pipeline_cli.lib.launch:main"
+
+[tool.setuptools]
+packages = ["ml_pipeline_cli", "ml_pipeline_cli.lib", "ml_pipeline_cli.hooks"]
+package-dir = {"ml_pipeline_cli" = "."}
+include-package-data = false
+
+[tool.setuptools.package-data]
+ml_pipeline_cli = ["skills/ml-pipeline/references/*.md", "lib/mlpipeline_*_seed.json"]

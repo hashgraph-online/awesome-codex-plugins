@@ -7,7 +7,7 @@ Exemplos alinhados aos módulos testados desta coleção:
 
 ## GET /api/me — Confirmação e Acesso Simplificado (Art. 18, I e II + Art. 19, I)
 
-Para usuários autenticados, entrega resposta simplificada imediata (nota: em canais manuais/assíncronos, ATPPs dispõem de até **15 dias** para a declaração simplificada conforme **Res. CD/ANPD nº 2/2022, Art. 14, I**).
+Para usuários autenticados, entrega resposta simplificada imediata (nota: em canais manuais/assíncronos, ATPPs dispõem de até **15 dias** para a declaração simplificada conforme **Res. CD/ANPD nº 2/2022, Art. 15**).
 
 ```ts
 // app/api/me/route.ts
@@ -62,7 +62,7 @@ export async function GET(req: Request) {
 
 ## GET /api/me/export — Declaração Completa e Portabilidade (Art. 18, II e V + Art. 19, II)
 
-Prazo máximo legal quando processado de forma assíncrona: **15 dias corridos** para controlador padrão (`Art. 19, II`) ou **30 dias corridos** para ATPP (`Res. 2/2022, Art. 14, caput`).
+Prazo máximo legal quando processado de forma assíncrona: **15 dias corridos** para controlador padrão (`Art. 19, II`) ou **30 dias corridos** para ATPP (`Res. 2/2022, Art. 14, III`).
 
 ```ts
 // app/api/me/export/route.ts

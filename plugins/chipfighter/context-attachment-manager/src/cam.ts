@@ -1,6 +1,6 @@
 // Purpose: the tool's command line. install / uninstall / status set up and remove every managed setting at once;
 // list / uncheck / check / check-all work on one thread from the terminal.
-// P5: install registers this repository as a plugin marketplace and installs the plugin with Codex's own command line
+// P5: install registers a local plugin marketplace and installs the plugin with Codex's own command line
 // (Codex copies it into its plugin cache and starts its MCP server, which keeps the engine running), checks that the
 // installed copy starts, and only then points Codex at the engine. uninstall goes the other way round. Either way
 // Codex is never left pointed at an engine that nothing would start.
@@ -9,7 +9,7 @@
 // v0.1-14: it speaks the system language (messages.ts); status shows the language the panel reported.
 // v0.11: connect <platform> [--base-url URL], for a platform using the core alone (ADAPTERS.md).
 // Input: install [--port N] | setup [--port N] | uninstall | status | connect <platform> [--base-url URL] |
-// list|uncheck|check|check-all <thread id> [IMG-…].
+// list|uncheck|check|check-all <thread id> [IMG-…] | (media|video) grant|status|revoke|clear <thread id>.
 // Output: config.toml (copied to <data dir>/config-backup/ before every change), ~/.codex/.env (never copied or
 // printed: it may hold credentials), the plugin cache (through Codex's command line), the selection files, and a
 // summary on stdout. Rollouts are only read.
@@ -33,7 +33,8 @@ import { dataDir, selectionDirOf } from "./core/paths.ts";
 import { readUsage } from "./core/usage.ts";
 import { doctor } from "./doctor.ts";
 import { handoffEnabled, handoffStore, setHandoff } from "./core/handoff/store.ts";
-import { preservingPluginCache } from "./adapters/codex/plugin-cache.ts";
+import { installLocalMarketplace } from "./adapters/codex/local-marketplace.ts";
+import { matchesPluginCache, preservingPluginCacheAsync } from "./adapters/codex/plugin-cache.ts";
 import { backupConfig, connectDirectly, planEngine, readConfig, readEnv, useEngine } from "./adapters/codex/setup.ts";
 import { readRoute, registerRoute, routeBaseUrl, routingPort, validateBaseUrl } from "./core/routes.ts";
 import { applyEdits, undoEdits } from "./core/config-edit.ts";
@@ -219,6 +220,14 @@ async function main(): Promise<void> {
   const port = Number(process.argv.includes("--port") ? process.argv[process.argv.indexOf("--port") + 1] : process.env.CAM_ENGINE_PORT ?? DEFAULT_PORT);
 
   if (command === "stats") return stats(process.argv.slice(3));
+  if (command === "project") {
+    const { projectControl } = await import("./project-control.ts");
+    return projectControl(process.argv.slice(3), dataDir(), lang);
+  }
+  if (command === "media" || command === "video") {
+    const { mediaControl } = await import("./adapters/codex/media-control.ts");
+    return mediaControl(process.argv.slice(3), codexHome(), dataDir(), lang, command);
+  }
   if (command === "doctor") {
     if (threadId !== undefined && (threadId !== "--port" || ids.length !== 1 || !/^\d+$/.test(ids[0]))) {
       console.error(t("cli.doctor.usage")); process.exitCode = 1; return;
@@ -249,19 +258,32 @@ async function main(): Promise<void> {
     // A conflict with the user's own settings stops everything before anything changes.
     routingPort(port);
     try { planEngine(port); } catch (error) { throw localized(error); }
-    backupConfig();
     const steps: string[] = [];
-    // Install the target version first. Removing first can partially delete a Windows runtime still in use.
-    const cacheRoot = join(codexHome(), "plugins", "cache", MARKETPLACE, PLUGIN);
-    preservingPluginCache(cacheRoot, pluginVersion(), () => {
-      const registered = pluginStatus(readConfig()).marketplace;
-      if (registered && !samePath(registered, repository)) { codex(cli, ["plugin", "marketplace", "remove", MARKETPLACE]); steps.push(t("cli.step.oldMarketplace")); }
-      if (!registered || !samePath(registered, repository)) { codex(cli, ["plugin", "marketplace", "add", repository]); steps.push(t("cli.step.addMarketplace")); }
-      codex(cli, ["plugin", "add", PLUGIN_ID]);
-    });
-    steps.push(t("cli.step.install"));
+    const version = pluginVersion(), installed = pluginCacheDir(version);
+    let reuse = false;
+    if (existsSync(join(repository, ".git"))) {
+      reuse = installLocalMarketplace(repository, version, args => codex(cli, args)).reuse;
+    } else {
+      // Unpacked releases retain their normal marketplace registration. Even an inspection
+      // may refresh a package, so include it in the same backup window as the install.
+      backupConfig();
+      await preservingPluginCacheAsync(pluginCacheDir(""), version, async () => {
+        const previous = pluginStatus(readConfig());
+        if (process.platform === "win32" && previous.enabled && previous.marketplace &&
+            samePath(previous.marketplace, repository) && existsSync(installed)) {
+          const { codexPlatform } = await import("./adapters/codex/update.ts");
+          const current = await codexPlatform({ cli, anySource: true }).inspect().catch(() => null);
+          reuse = !!current?.eligible && current.version === version && matchesPluginCache(join(repository, "plugin"), installed);
+          if (reuse) return;
+        }
+        const registered = pluginStatus(readConfig()).marketplace;
+        if (registered && !samePath(registered, repository)) { codex(cli, ["plugin", "marketplace", "remove", MARKETPLACE]); steps.push(t("cli.step.oldMarketplace")); }
+        if (!registered || !samePath(registered, repository)) { codex(cli, ["plugin", "marketplace", "add", repository]); steps.push(t("cli.step.addMarketplace")); }
+        codex(cli, ["plugin", "add", PLUGIN_ID]);
+      });
+    }
+    steps.push(t(reuse ? "cli.step.reuse" : "cli.step.install"));
     if (handoffEnabled(dataDir())) steps.push(t("cli.handoff.enabled"));
-    const installed = pluginCacheDir(pluginVersion());
     const test = await selfTest(installed);
     if (!test.ok) throw new Error(t("cli.selfTest.failed", { error: test.error ?? "" }));
     steps.push(t("cli.step.selfTest", { tools: test.tools.join(t("cli.list")) }));
@@ -459,7 +481,7 @@ async function main(): Promise<void> {
     console.log(`Antigravity (CAM): launched via ${record.routeUrl} (engine PID ${engine.health.pid}).`);
     return;
   }
-  if (!command || !threadId) throw new Error("usage: cam.ts install [--port N] | setup [--port N] | uninstall | status | stats [--days 1..30] [--json] | doctor [--port N] | detect | connect|disconnect <platform> [--apply] [--provider NAME] [--base-url URL] | launch antigravity [--port N] [--force] | list|uncheck|check|check-all <thread id> [IMG-…]");
+  if (!command || !threadId) throw new Error("usage: cam.ts install [--port N] | setup [--port N] | uninstall | status | stats [--days 1..30] [--json] | doctor [--port N] | detect | connect|disconnect <platform> [--apply] [--provider NAME] [--base-url URL] | launch antigravity [--port N] [--force] | list|uncheck|check|check-all <thread id> [IMG-…] | (media|video) grant|status|revoke|clear <thread id> | project [open|status|off]");
   const options = { sessionsDir: join(codexHome(), "sessions") };
   if (command === "list") console.log(table(loadPanelState(threadId, options)));
   else if (command === "uncheck") console.log(table(applySelection(threadId, { uncheck: ids }, options)));
