@@ -71,4 +71,4 @@ Not connected yet? Follow https://okdata.online/agents.md.
 
 Every WeChat Search endpoint with its full contract: https://okdata.online/apis/wechat/?src=skill-okdata-wechat
 
-Generated from okdata catalog fdcca9fa405aa33c, price book 5197ac121284f070.
+Generated from okdata catalog 6311e58fc702b2d6, price book f6ec566496f6121a.

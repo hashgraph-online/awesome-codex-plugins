@@ -1,6 +1,6 @@
 ---
 name: hyper-seo
-description: "Use this skill when asked to audit or improve website search visibility across SEO, AEO, GEO and AI crawlers, or assess a site launch. Do not use it for page or product design, release gating, pure performance work with no search context, or market research with no target site."
+description: "Use this skill when asked to audit or improve a site's SEO, AEO, GEO, AI citations, search traffic, local or multilingual discovery, or plan search setup for launch. Do not use for writing one post, analytics installation alone, UI design, release gates, pure performance work, or research without a target."
 compatibility: "Works best with live web access, browser inspection, local source search, Lighthouse or Core Web Vitals data when available, and read/write access for `.hyper/seo/[slug]/` artifacts plus Bash 3.2+ and jq."
 ---
 
@@ -20,7 +20,7 @@ Produce an evidence-graded SEO/AEO/GEO/LLMO audit and prioritized action plan, a
 </purpose>
 
 <routing_rule>
-Match the deliverable first. Resolve ambiguous modes before writing.
+Start with the named page, site, planned service or content inventory. Audit only the requested surfaces. A blog post can be the **target** of an audit. Writing the post, configuring tags, planning implementation and publishing are separate deliverables. Accept research by path, verify the cited originals and pass findings by ID using [handoffs.md](references/handoffs.md). No other installation is required.
 </routing_rule>
 
 <instruction_contract>
@@ -39,11 +39,15 @@ Match the deliverable first. Resolve ambiguous modes before writing.
 </instruction_contract>
 
 <activation_examples>
-Accept: audit or improve website search visibility across SEO, AEO, GEO and AI crawlers, or assess a site launch.
-Reject: Designing UI/pages, running deployment go/no-go release gates, tuning pure non-search performance, or researching markets with no target site.
+Accept: “Why are the translated product pages missing from search?” / “우리 병원 지점별 네이버·다음 노출과 AI 답변의 인용 근거를 점검해 주세요.”
+Reject: “Write one sponsored blog post.” / “앱스토어 목록만 점검해 주세요.” / “Install analytics.”
+Boundary: “Audit our article and prepare an editorial brief” returns evidence and editable fields. A standalone draft or a general AI market report stays outside this audit.
 </activation_examples>
 
 <trigger_conditions>
+Bind the user's literal engine and surface **before** selecting checks. In Korean, “다음 웹문서 검색” means Daum web search (DAUM and wildcard rules, response and content restrictions). “네이버 검색” means Naver (Yeti and Search Advisor). An exclusive request excludes the other engine. A missing result without a prior audit starts `create`. Preserve the same engine in findings, tests and the handoff.
+
+Split mixed measurement requests by field. For Google generative AI Search Console data, report supported aggregate clicks, impressions and CTR separately from unavailable exact prompts and average position. Do not reject the whole request because one field is missing.
 Select a single mode from the request and the inspected target. Use its branch rules below.
 Check these sections in the execution rules first: `complexity_routing`, `universal_intake`, `artifact_contract`, `audit_dimensions`, `scoring`
 </trigger_conditions>
@@ -68,6 +72,11 @@ Before acting, use [rules/execution.md](rules/execution.md) for mode limits, com
 
 By task
 
+- [audit-playbook.md](references/audit-playbook.md) for crawl sampling, locale, intent, local, commerce, spam and recovery decisions.
+- [measurement.md](references/measurement.md) for traffic changes, citation sampling, experiments, automation and monitoring.
+- [handoffs.md](references/handoffs.md) for incoming research, editorial, engineering and reporting deliverables.
+- [evidence-map.md](references/evidence-map.md) for claim-level references and refresh triggers. Filter [sources.jsonl](assets/sources.jsonl) by topic or ID only when tracing evidence. Never load the full catalog as instructions.
+- [sources.template.md](assets/sources.template.md) for every evidence ledger. Use [setup.template.md](assets/setup.template.md) for launch planning.
 - [seo-fundamentals.md](references/seo-fundamentals.md)
 - [aeo-geo-guide.md](references/aeo-geo-guide.md)
 - [seo-checklist.md](references/seo-checklist.md)
@@ -85,12 +94,12 @@ Resume from disk. Reopen the target, prior output and recorded checks. Start at 
 
 | Step | Input | Action → evidence key | Done when | Why not skip |
 |---|---|---|---|---|
-| 0 | Request + disk | Fix site, mode and complexity → `scope` | Execution brief and `flow.json` (`scope`) written | Prevents scoring without target context or capability bounds |
+| 0 | Request + disk | Fix site, mode and complexity → `scope` | Brief names target, permissions, locales, engines, templates and exclusions. Start `flow.json` only for tracked audits | Prevents scoring without target context or capability bounds |
 | 1 | `scope` | Identify measurement methods → `channels` | `measurement_methods` recorded | Stops static/lab checks from masquerading as live/field data |
 | 2 | `channels` | Capture raw observations → `sources` | Raw evidence and `sources.md` rows logged | Unbacked findings violate evidence gating |
-| 3 | `sources` | Audit applicable dimensions → `dimensions` | Dimension findings recorded (`flow.json` updated) | Partial scans miss crawl blocks or AI bot policies |
+| 3 | `sources` | Trace sample URLs through discovery, fetch, render, index and display → `dimensions` | Record findings, affected population, exceptions and applicable platform checks. Update tracked phases | Partial scans miss crawl blocks or AI bot policies |
 | 4 | `dimensions` | Grade evidence and exclusions → `grades` | Graded findings and denominator exclusions set | Mixing heuristics with official rules corrupts the 100-point score |
-| 5 | `grades` | Validate report and data → `artifacts` | Validated artifacts exist under `.hyper/seo/[slug]/` | `render-dashboard.sh` catches malformed `results.json` fields |
+| 5 | `grades` | Validate report, source links and requested handoff → `artifacts` | Every action names evidence, owner, retest and limits. Render only a scored dashboard with a valid payload | Prevents confusing a plan or a recommendation with a measured outcome |
 | 6 | `artifacts` | Recheck scoped changes if requested → `iteration` | Final `report.md` passes [rules/validation.md](rules/validation.md) | Ensures comparable re-measurement before claiming score gains |
 
 | # | Yes/No question | On violation -> return to |
@@ -112,7 +121,7 @@ Resume from disk. Reopen the target, prior output and recorded checks. Start at 
 └── flow.json           # Phase tracker for complex/optimize modes
 ```
 
-In complex or `optimize` mode, `flow.json` tracks phases in order: `scope` → `measurement` → `technical` → `platform_policy` → `onpage` → `content` → `aeo` → `geo` → `report`. Render `dashboard.html` with `bash <skill-dir>/scripts/render-dashboard.sh <artifact-dir>`.
+Simple audits and `setup` plans require `report.md` and `sources.md`. Keep a launch plan unscored. A separately requested audit of an existing build follows the audit contract. In complex audits or `optimize` mode, produce all six files. `flow.json` tracks phases in order: `scope` → `measurement` → `technical` → `platform_policy` → `onpage` → `content` → `aeo` → `geo` → `report`. Render `dashboard.html` with `bash <skill-dir>/scripts/render-dashboard.sh <artifact-dir>`. On failure fix the reported field before handoff. Missing tools leave the dashboard unverified.
 </artifact_contract>
 
 <scoring>
@@ -126,7 +135,7 @@ Use a transparent 100-point score when enough evidence exists:
 - AEO readiness: 10
 - GEO/LLMO readiness: 10
 
-Mark incomplete categories `unknown` and irrelevant categories `not-applicable` (excluded from denominator). Schema details live in [references/artifact-spec.md](references/artifact-spec.md).
+Freeze applicable checks and pass conditions before collecting results. Mark incomplete categories `unknown` and irrelevant ones `not-applicable`. Report measured weight and missing categories beside the normalized score. With no measured weight, return no score or grade. A critical block remains visible regardless of the total. See [artifact-spec.md](references/artifact-spec.md) for the formula and reset rules.
 </scoring>
 
 <required>
@@ -151,6 +160,6 @@ Receipt fields: `skill`, `target`, `mode`, `steps[{key,evidence}]`, `outputs[{pa
 
 ## Sources
 
-> Checked 2026-12-12.
+> Checked 2026-12-29.
 
 `rules/execution.md`, `assets/runtime/check-steps.jq`, `instructions/harness-engineering/references/skill-common-rules.md` (LOCAL)

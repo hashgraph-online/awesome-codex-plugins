@@ -9,7 +9,7 @@ Release record for the `suede-newsroom` skill, following the NVIDIA skill-card t
 
 Suede Newsroom Skills.
 
-Status: production. Ships in the `suede-skills` plugin (the full pack) at release 0.19.4; loads as a Claude Code / Codex agent skill from this directory's [SKILL.md](./SKILL.md).
+Status: production. Ships in the `suede-skills` plugin (the full pack) at release 0.20.1; loads as a Claude Code / Codex agent skill from this directory's [SKILL.md](./SKILL.md).
 
 ## Owner
 
@@ -25,7 +25,7 @@ Target users: developers and creators running the skill inside a Claude Code or 
 
 Use when asked \"build an AI content team\" or to repair duplicated, generic, or unsourced agent content.
 
-Out of scope — topics (suede-content-strategy), channel calendars (suede-social), scheduling (suede-marketing-loops), code lanes (suede-agent-teams), or flagship writing (suede-ship-copy).
+Out of scope — topics (suede-content-strategy), channel calendars (suede-social), scheduling (suede-marketing-loops), code lanes (multi-agent coordination), or flagship writing (suede-ship-copy).
 
 ## Deployment Geography
 
@@ -63,7 +63,7 @@ Markdown analysis and recommendations returned in the agent's response. The skil
 
 ## Skill Version
 
-0.19.4 — the pack is single-versioned, so every skill releases together; see [VERSION](../../VERSION) and [CITATION.cff](../../CITATION.cff) for the release identifier this card describes.
+0.20.1 — the pack is single-versioned, so every skill releases together; see [VERSION](../../VERSION) and [CITATION.cff](../../CITATION.cff) for the release identifier this card describes.
 
 ## Ethical Considerations
 

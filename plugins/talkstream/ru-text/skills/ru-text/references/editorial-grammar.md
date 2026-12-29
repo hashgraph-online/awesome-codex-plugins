@@ -235,7 +235,11 @@ Approximation exception -- row "10+" only, narrative text only. Do not flag the 
 - Bounds are not approximations (до, от, за, более, свыше, не менее): до сорока -> до 40 секунд
 - Labels are not counts: пункт двадцать, версия двадцать -- row "10+" stands
 
-Never applies to large round numbers -- their row demands mixed form even under a marker (тысяч десять запросов -> 10 тыс. запросов) -- nor in tables, statistics or monetary amounts (last two rows), nor when the same value also stands in digits nearby -- there G.5 governs.
+Never applies to large round numbers -- their row demands mixed form even under a marker (тысяч десять запросов -> около 10 тыс. запросов) -- nor in tables, statistics or monetary amounts (last two rows), nor when the same value also stands in digits nearby -- there G.5 governs.
+
+Scope of row "10+" -- a number the reader takes away: a count, a statistic, a measurement, a value to compare. Пришло двести заявок -> 200, in a report of results. A number that passes by -- an age, a figure of speech, a term named in passing -- is right in either form and stays as the author wrote it: ответим в течение двенадцати дней. A term the reader goes by (how long a record is kept, an offer is valid, a right lasts) is taken away: хранится тридцать -> 30 суток.
+
+Register exception -- row "10+" only. In conversational register (`info-style.md` §F: social posts, personal blogs, support chat) and in a personal letter, a numeral the author wrote in words stays, an exact count included: двадцать лет назад; ответила двенадцати подписчикам. Judge the register by the passage, not by the file, and by its marks in the text; first person alone is not one: a report written with «мы» stays under row "10+". Labels (сборка сорок) and same-type values given partly in words and partly in digits (G.5) are findings in any register.
 
 ### G.2. Ordinal numerals
 
@@ -247,9 +251,9 @@ correct|wrong
 3-е место|3ье, 3е
 5-го числа|5ого
 
-Suffix rule: if letter before last ending letter is vowel -- one-letter suffix (1-й, 2-я, 3-е, 5-м). If consonant -- two letters (2-го, 5-му).
+Suffix rule: if letter before last ending letter is vowel or «ь» -- one-letter suffix (1-й, 2-я, 3-е, 5-м). If consonant -- two letters (2-го, 5-му).
 
-When listing ordinals, suffix only on last: 1, 2 и 3-й этажи (not 1-й, 2-й и 3-й).
+When listing three or more ordinals, suffix only on last: 1, 2 и 3-й этажи (not 1-й, 2-й и 3-й). With two, suffix both: 1-й и 2-й этажи.
 
 ### G.3. Dates and time
 
@@ -464,6 +468,8 @@ J.1.4 (carve-out — the forms that became prepositions), and only where they re
 «Судя по отчёту», «исходя из данных», «несмотря на возражения», «начиная с понедельника»,
 «включая расходы» — the test is whether the word can be dropped without loss: «приступить
 начиная с понедельника» → «приступить с понедельника», so «начиная» is a preposition here.
+Droppable is a test of the part of speech here, not a charge: «начиная с» marks a start that goes on,
+and it is not a pleonasm of §E.
 Where the verbal meaning is alive it is a gerund again and J.1.1 applies: «Включая новые
 расходы в смету, бухгалтер пересчитал бюджет» — somebody is doing the including.
 
@@ -498,6 +504,13 @@ are correct somewhere, which is why a spellchecker passes them and a reader trip
 
 K.2. Correct rows are listed alongside wrong ones on purpose. A checker that has only seen
 the error learns to flag the pair on sight.
+
+K.3 (carve-out — the text does not decide). «Так же» is «таким же образом» or «столь же» («сервис так же
+важен»), and it is always two words before «как» in a comparison; «также» is «и», «тоже», «кроме того».
+That «таким же образом» can be put in proves nothing: it fits almost any verb. Ask what the text compares.
+A manner or a degree is named nearby → «так же». One more actor, item or fact is added and nothing is
+compared → «также», and «так же» there is a finding: «Мы продаём окна. Мы так же делаем ремонт». Only where
+the text shows neither does the author's spelling stand, and it is not a finding.
 
 ## Sources
 See [sources.md](sources.md)

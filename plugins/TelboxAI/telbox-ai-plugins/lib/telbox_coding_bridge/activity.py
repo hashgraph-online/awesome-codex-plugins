@@ -3,14 +3,12 @@
 from __future__ import annotations
 
 import json
-import os
 import re
-import tempfile
 import time
 from pathlib import Path
 from typing import Any
 
-from telbox_coding_bridge.config import default_config_path, restrict_fd
+from telbox_coding_bridge.config import default_config_path, write_json_atomic
 
 LIVE_ACTIVITY_FILENAME = "live_activity.json"
 
@@ -250,9 +248,9 @@ def _read_activity_state(path: Path) -> dict[str, Any]:
     return state  # an older flat file is simply replaced on the next write
 
 
-# One slot per phone reply still owed its completion reaction (👀 -> ✅). A reply is ARMED
-# once its conversation has done something after the reply reached it (any hook record), so
-# a reply only held for later, or handed to a turn that never ran, keeps its 👀.
+# One slot per phone reply still owed its completion reaction (👀 -> ✅). A reply is ARMED once a
+# turn of its conversation said that it COMPLETED after the reply reached it. A turn that failed or
+# was stopped takes the slot away, and one that says nothing (a crash) never arms it.
 _MAX_PENDING = 20
 
 
@@ -266,25 +264,6 @@ def _normalize_pending(raw: Any) -> list[dict[str, Any]]:
         if isinstance(entry, dict) and str(entry.get("message_id") or "").strip():
             out.append(entry)
     return out[-_MAX_PENDING:]
-
-
-def _write_activity_state(path: Path, state: dict[str, Any]) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    encoded = (json.dumps(state, indent=2, sort_keys=True) + "\n").encode("utf-8")
-    fd, tmp_name = tempfile.mkstemp(prefix=".activity-", suffix=".tmp", dir=str(path.parent))
-    try:
-        restrict_fd(fd)
-        os.write(fd, encoded)
-        os.close(fd)
-        os.replace(tmp_name, path)
-    except BaseException:
-        try:
-            os.close(fd)
-        except OSError:
-            pass
-        if os.path.exists(tmp_name):
-            os.unlink(tmp_name)
-        raise
 
 
 def _is_live(rec: dict[str, Any], now: float) -> bool:
@@ -353,6 +332,7 @@ def record_live_activity(
     pending_arrival_emoji: str | None = None,
     pending_completion_emoji: str | None = "__UNSET__",
     clear_pending_inbound: bool = False,
+    turn: str | None = None,
     host: str | None = None,
     config_path: Path | None = None,
     now: float | None = None,
@@ -361,6 +341,7 @@ def record_live_activity(
 
     ``state="idle"`` stops only that conversation (or, without an id, only the
     conversation-less record); other conversations keep working.
+    ``turn``: "started", "completed" or "stopped" (failed, or ended by the owner) at ``now``.
     Returns the aggregate, as ``load_live_activity`` would.
     """
     from telbox_coding_bridge.routing import _locked  # local: routing imports config only
@@ -375,13 +356,17 @@ def record_live_activity(
         pendings: list[dict[str, Any]] = data["pending"]
         if clear_pending_inbound:
             pendings = []
-        # Any record of a conversation after a reply reached it arms that reply's completion;
-        # a reply with no conversation yet (a new chat) is armed by whichever conversation runs.
-        if key != _NO_CONVERSATION and state in ("active", "idle"):
-            for entry in pendings:
-                owner = clean_conversation(entry.get("conversation_id"))
-                if not entry.get("armed") and float(entry.get("recorded_at") or 0.0) < ts and owner in (None, key):
+        if turn:
+            worked_at = float((recs.get(key) or {}).get("updated_at") or 0.0)
+            for entry in list(pendings):
+                reached = float(entry.get("recorded_at") or 0.0)
+                if entry.get("armed") or entry.get("conversation_id") != key or reached >= ts:
+                    continue
+                if turn == "completed":
                     entry["armed"] = True
+                # A new turn after work on this reply: the turn before never said how it ended.
+                elif turn == "stopped" or worked_at > reached:
+                    pendings.remove(entry)
         if pending_inbound_message_id is not None and not clear_pending_inbound:
             pendings = [e for e in pendings if e.get("message_id") != pending_inbound_message_id]
             pendings.append({
@@ -417,7 +402,7 @@ def record_live_activity(
         data["conversations"] = {
             cid: r for cid, r in recs.items() if ts - float(r.get("updated_at") or 0.0) < 86400.0
         }
-        _write_activity_state(path, data)
+        write_json_atomic(path, data)
     return load_live_activity(config_path, host=host, now=ts)
 
 
@@ -451,15 +436,15 @@ def take_pending_reactions(
             (taken if any_conversation or conv is None or owner in (None, conv) else kept).append(entry)
         if taken:
             data["pending"] = kept
-            _write_activity_state(path, data)
+            write_json_atomic(path, data)
     return taken
 
 
 def clear_pending_reactions(
-    message_ids: list[str], *, host: str | None = None, config_path: Path | None = None
+    message_ids: list[str], *, completed: bool = False, host: str | None = None, config_path: Path | None = None
 ) -> None:
     """Remove exactly these replies' slots (compare-and-clear: a reply acknowledged while the
-    caller was on the network keeps its slot)."""
+    caller was on the network keeps its slot). ``completed``: arm them instead."""
     from telbox_coding_bridge.routing import _locked
 
     ids = {str(m) for m in message_ids if m}
@@ -468,10 +453,14 @@ def clear_pending_reactions(
     path = live_activity_path(config_path, host=host)
     with _locked(path):
         data = _read_activity_state(path)
-        kept = [e for e in data["pending"] if str(e.get("message_id")) not in ids]
-        if len(kept) != len(data["pending"]):
-            data["pending"] = kept
-            _write_activity_state(path, data)
+        mine = [e for e in data["pending"] if str(e.get("message_id")) in ids]
+        if completed:
+            for entry in mine:
+                entry["armed"] = True
+        else:
+            data["pending"] = [e for e in data["pending"] if e not in mine]
+        if mine:
+            write_json_atomic(path, data)
 
 
 # The coarse vocabulary shown on the phone by default (docs/architecture/bot-live-activity.md):
@@ -494,7 +483,6 @@ _COARSE_BY_PREFIX: tuple[tuple[str, str], ...] = (
     ("💬", "Writing to you"),
     ("⏳", "Waiting for background tasks"),
     ("🧭", "Reading your message"),
-    ("📥", "Reading your message"),
     ("✦", "Thinking"),
 )
 
@@ -754,9 +742,12 @@ def describe_codex_rollout_event(obj: dict[str, Any]) -> dict[str, Any] | None:
                 "event": "active",
                 "kind": "typing",
                 "status_text": "✦ Thinking through the next step...",
+                "turn": "started",
             }
         if sub_type in ("task_complete", "turn_aborted"):
-            return {"event": "idle"}
+            # A turn that failed is "complete" too, with an error.
+            done = sub_type == "task_complete" and not payload.get("error")
+            return {"event": "idle", "turn": "completed" if done else "stopped"}
         return None
 
     if top_type == "response_item":

@@ -27,6 +27,7 @@ Rules:
 - A different signature resets the attempt count for the new signature; it does not reset the cycle count.
 - A blocked goal names the missing dependency, capability, credential, or decision, and what would unblock it. "Blocked" with no unblocking step is a `failed` goal with an unclear diagnosis.
 - The run does not retry a blocked goal in the same run unless the unblocking step actually happened and is recorded.
+- Check the wall-clock cap in `brief.md` at every checkpoint and resume. When it is spent, start no new attempt and end the run `blocked`, never `complete`, naming the cap, the unmet criteria, the last failure, and where to resume.
 
 ## 3. Steering
 
@@ -77,7 +78,7 @@ Rules:
 | Ending | When | Record |
 |---|---|---|
 | `complete` | The gate passed | Run status `complete`, gate status `complete` |
-| `blocked` | The failure bound was hit, or a needed decision, credential, or capability is missing | Run status `blocked`, gate status `blocked`, the goal and signature named |
+| `blocked` | The failure bound or the wall-clock cap was hit, or a needed decision, credential, or capability is missing | Run status `blocked`, gate status `blocked`, the goal and signature or the spent cap named |
 | `paused` | The user paused the run | Run status `paused`, gate status `paused`; the paused goal keeps `in_progress` and resumes only on the user's direction |
 
 The closing briefing names the state directory, the goals that finished with the evidence each rests on, the goals that did not with the reason, and anything the run deliberately left alone. A run that ends `blocked` or `paused` is a reported outcome, not a failure of the process.

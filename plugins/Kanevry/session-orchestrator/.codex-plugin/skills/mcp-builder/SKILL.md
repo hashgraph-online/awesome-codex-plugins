@@ -1,6 +1,6 @@
 ---
 name: mcp-builder
-description: Use when creating a new MCP (Model Context Protocol) server, extending an existing one, or debugging tool discoverability/performance. Guides through research → implementation → test → eval phases with TypeScript-first guidance matching our stack. Trigger on phrases like "build an MCP server", "expose X as an MCP tool", "write MCP tools for Y", "integrate Z via MCP".
+description: 'Use to build or extend an MCP server, or to debug why its tools are not found or slow. Research, implementation, test and eval, TypeScript first. Triggers: "build an MCP server", "expose X as an MCP tool", "integrate Z via MCP".'
 metadata:
   user-invocable: 'false'
   model: sonnet

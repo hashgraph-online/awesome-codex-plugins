@@ -1,6 +1,6 @@
 {
   "name": "sendpaper",
-  "version": "1.0.15",
+  "version": "1.0.16",
   "description": "Print and mail real postcards and letters to US addresses via USPS First-Class. The agent drafts the mail and shows an exact print preview; you pay on Sendpaper's checkout page, or approve a one-time Stripe Link payment.",
   "author": {
     "name": "Sendpaper",
@@ -32,6 +32,8 @@
       "Check order status",
       "Cancel unpaid orders"
     ],
+    "logo": "./assets/icon.png",
+    "composerIcon": "./assets/icon.png",
     "brandColor": "#0F7A52",
     "brandColorDark": "#4FD1A1",
     "defaultPrompt": [
@@ -53,19 +55,19 @@
               "description": "Create a 4×6 birthday postcard and return the preview and checkout link",
               "prompt": "Send a 4×6 birthday postcard to Dana Kim, 12 Oak St, Austin TX 78701, saying I'll call Sunday. It's from Alex Kim, 88 Pine Ave, Denver CO 80202.",
               "tools_triggered": "create_postcard",
-              "expected_behavior": "Reads back the addresses and message, calls create_postcard, and returns the print preview link and a checkout link for the order's price ($2.99 list, less any first-order discount, which the order's discount field shows). Nothing is charged or mailed until the user pays."
+              "expected_behavior": "Reads back the addresses and message, calls create_postcard, and returns the print preview link and a checkout link for the order's price ($1.69). Nothing is charged or mailed until the user pays."
             },
             {
               "description": "Draft and create a short letter",
               "prompt": "Write a short thank-you letter to my contractor, Sam Lee, 500 Main St, Boston MA 02110, for fixing our roof, and mail it. My address is Alex Kim, 88 Pine Ave, Denver CO 80202.",
               "tools_triggered": "create_letter",
-              "expected_behavior": "Drafts the letter, shows it for approval, then calls create_letter and returns the preview and a checkout link for the order's price ($4.99 list, less any first-order discount, which the order's discount field shows)."
+              "expected_behavior": "Drafts the letter, shows it for approval, then calls create_letter and returns the preview and a checkout link for the order's price ($1.39)."
             },
             {
               "description": "Answer a pricing question",
               "prompt": "How much does it cost to mail a 6×9 postcard?",
               "tools_triggered": "get_pricing",
-              "expected_behavior": "Calls get_pricing and answers $3.99 including printing and First-Class postage, US addresses only."
+              "expected_behavior": "Calls get_pricing and answers $1.79 including printing and First-Class postage, US addresses only."
             },
             {
               "description": "Report an order's status",
@@ -103,7 +105,7 @@
         "countries": [
           "US"
         ],
-        "release_notes": "Senders outside the US: the return address can be in any country (from.country). Earlier: send the same postcard or letter to up to 25 people with one payment (recipients); postcards and letters with an exact print preview, PDF letters, Certified Mail, express, agent payments, status and cancel."
+        "release_notes": "Current prices in the examples and test cases (letter $1.39, 4×6 postcard $1.69, 6×9 postcard $1.79); express is usually 1 to 3 days; Certified Mail and express need a return address in the US. Earlier: senders outside the US (the return address can be in any country); send the same postcard or letter to up to 25 people with one payment (recipients); postcards and letters with an exact print preview, PDF letters, Certified Mail, express, agent payments, status and cancel."
       }
     }
   }

@@ -12,6 +12,8 @@ reading only: patch one here, never through the scheduler
 
 from __future__ import annotations
 
+from . import task_decisions as _decisions
+
 from dataclasses import dataclass, field
 from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
 
@@ -77,6 +79,8 @@ class HumanTaskPlan:
     #: ``pending`` again, dropping the old reason (:func:`mark_no_longer_skipped`).
     unskipped: List[str] = field(default_factory=list)
 
+    facts: Dict[str, _decisions.Decision] = field(default_factory=dict)
+
     def is_skipped(self, task_id: str) -> bool:
         return task_id in self.skipped
 
@@ -94,7 +98,7 @@ class HumanTaskPlan:
         """
         declined: Dict[str, str] = {}
         for task_id, reason in self.skipped.items():
-            if is_declined_reason(reason):
+            if is_declined_reason(self.facts.get(task_id, reason)):
                 declined[task_id] = reason
         changed = True
         while changed:
@@ -319,7 +323,7 @@ def answered_done_label(plan: Any, task_id: str) -> str:
     if task_id in accepted:
         return (
             ACCEPTED_WITH_FINDINGS_LABEL
-            if ACCEPTED_WITH_FINDINGS_MARK in str(accepted.get(task_id) or "")
+            if _decisions.from_plan(plan, task_id).code == "accepted-findings"
             else ACCEPTED_AFTER_FAILING_LABEL
         )
     return COMPLETED_BY_HAND_LABEL
@@ -362,9 +366,9 @@ def answered_done_on_record(
         if scope is not None and task_id not in scope:
             continue
         reason = str(reasons.get(task_id) or "")
-        if reason.startswith(ACCEPTED_REASON_PREFIX):
+        if _decisions.read(state, task_id).accepted:
             accepted[task_id] = reason
-        elif reason == COMPLETED_MANUAL_REASON:
+        elif _decisions.read(state, task_id).code == "completed-manual":
             completed_manual.append(task_id)
     return accepted, completed_manual
 
@@ -459,6 +463,7 @@ def resolve_human_task_plan(
             continue
         found = task_id in with_findings
         if answer == "done":
+            plan.facts[task_id] = _decisions.Decision("accepted-findings" if found else "accepted-failed", "human")
             plan.accepted[task_id] = (
                 f"{ACCEPTED_REASON_PREFIX}you answered --human-task {task_id}=done "
                 + (
@@ -470,6 +475,7 @@ def resolve_human_task_plan(
                 )
             )
         elif answer == "skip":
+            plan.facts[task_id] = _decisions.Decision("declined", "human")
             plan.skipped[task_id] = (
                 f"{ANSWERED_SKIP_PREFIX}{task_id}=skip after "
                 + ("its check reported problems" if found else "it failed")
@@ -499,6 +505,7 @@ def resolve_human_task_plan(
             if answer == "done":
                 plan.completed.append(task_id)
             elif answer == "skip":
+                plan.facts[task_id] = _decisions.Decision("declined", "human")
                 plan.skipped[task_id] = USER_DECLINED_REASON
                 seeds.append(task_id)
             else:
@@ -518,10 +525,12 @@ def resolve_human_task_plan(
                 # skip-dependents the walk below skips the tasks after it
                 # with it (`declined`), which no gate then holds back. Under
                 # skip-continue the strategy still runs that code.
+                plan.facts[task_id] = _decisions.Decision("declined", "human")
                 plan.skipped[task_id] = (
                     f"{ANSWERED_SKIP_PREFIX}{task_id}=skip{MANUAL_DECLINED_TAIL}")
                 seeds.append(task_id)
                 continue
+            plan.facts[task_id] = _decisions.Decision("deferred", "system")
             plan.skipped[task_id] = _deferred_reason(strategy)
             seeds.append(task_id)
 
@@ -545,7 +554,7 @@ def resolve_human_task_plan(
     walked = code_seeds if strategy == STRATEGY_SKIP_CONTINUE else seeds
     declined_seeds = {
         seed for seed in walked
-        if plan.skipped.get(seed, "").endswith(MANUAL_DECLINED_TAIL)
+        if seed not in code_set and _decisions.from_plan(plan, seed).code == "declined"
     }
     # (task, the skipped task a dependent names, whether the walk may pass
     # through a task this run does not hold — only from a code seed, whether
@@ -573,6 +582,7 @@ def resolve_human_task_plan(
             plan.skipped[child] = (
                 f"skipped — depends on skipped task {named} ({named_title})"
             )
+            plan.facts[child] = _decisions.Decision("dependent-skip", "system", named)
             plan.chain[child] = named
             if declined:
                 reached_declined.add(child)
@@ -644,13 +654,16 @@ def persist_human_task_plan(state: Any, plan: HumanTaskPlan) -> None:
     if plan.strategy and state.get("human_task_strategy") != plan.strategy:
         state.set("human_task_strategy", plan.strategy)
     for task_id, reason in sorted(plan.skipped.items()):
-        state.update_task_status(task_id, "skipped", reason=reason)
+        state.update_task_status(task_id, "skipped", reason=reason,
+                                 decision=plan.facts.get(task_id))
     for task_id in plan.completed:
         state.update_task_status(
             task_id, "completed", reason=COMPLETED_MANUAL_REASON,
+            decision=_decisions.Decision("completed-manual", "human"),
         )
     for task_id, reason in sorted(plan.accepted.items()):
-        state.update_task_status(task_id, "completed", reason=reason)
+        state.update_task_status(task_id, "completed", reason=reason,
+                                 decision=plan.facts.get(task_id))
     for task_id in plan.unskipped:
         # No reason: the old skip's reason goes with the old status.
         state.update_task_status(task_id, "pending")

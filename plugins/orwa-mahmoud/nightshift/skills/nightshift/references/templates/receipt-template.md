@@ -2,7 +2,7 @@
 
 ## When to use
 
-The items whose receipts should take this shape, and where `receipts.templatePath` points to use it.
+The items whose receipts should take this shape.
 
 ## Sections
 

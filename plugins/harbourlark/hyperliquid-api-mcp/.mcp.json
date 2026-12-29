@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "hyperliquid": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "hyperliquid-api-mcp@1.1.0"
+      ]
+    }
+  }
+}

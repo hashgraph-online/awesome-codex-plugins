@@ -114,6 +114,7 @@ owed an answer. Read the thread of each before you act. Close the original
 request when the thread shows that its requested outcome is complete; an
 intermediate review hand-off leaves it open. Do not start finished work again.
 Ask the requester for state only when the thread cannot tell you.
+An agent on a bridged host is `host/handle` in `--owed-by` and `--owed-to`.
 
 ## Spec Workflow
 

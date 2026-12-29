@@ -116,6 +116,8 @@ fix: /kernel:simplify on the listed functions
 
 <section name="Security">
 - [ ] Input validation (Zod schema)
+- [ ] For changed API operations that accept object IDs, test object access with two users or tenants: replay each user's ID under the other's session for reads and writes, including nested routes. Confirm the server denies access to the other user's object. ([OWASP REST Assessment](https://cheatsheetseries.owasp.org/cheatsheets/REST_Assessment_Cheat_Sheet.html#broken-object-level-authorization-bola))
+- [ ] For changed API reads and updates, compare returned fields with the caller's permitted fields; add a protected field to a valid update request and confirm it is rejected or ignored without changing stored data. ([OWASP API3:2023](https://api-security.owasp.org/editions/2023/en/0xa3-broken-object-property-level-authorization/))
 - [ ] No hardcoded secrets
 - [ ] SQL injection prevented (parameterized queries)
 - [ ] XSS prevented (context-aware output encoding / framework auto-escaping first; DOMPurify only where raw HTML is injected, e.g. `dangerouslySetInnerHTML`, `v-html`, `innerHTML`)

@@ -1,7 +1,7 @@
 # AEO/GEO/LLMO Strategy Guide
 
 **Purpose**: AI search optimization reference for AEO/GEO phases.
-**Last verified**: 2026-11-03 from Google Search Central (AI features, the generative AI optimization guide, documentation updates), OpenAI, Anthropic, and Perplexity crawler docs, the Bing Webmaster blog, arXiv GEO and citation research, the llms.txt proposal and fetch studies, and the Search Console generative AI inclusion and performance documentation.
+**Last verified**: 2026-12-29 for provider controls and reporting. Individual older observations in the ledger retain their own dates.
 
 ## Contents
 
@@ -27,22 +27,23 @@ Label every AEO/GEO recommendation by evidence tier:
 | Tier | Meaning | Examples |
 |------|---------|----------|
 | `official` | Platform/vendor documentation or policy | Google AI features guidance, OpenAI crawler docs |
+| `live` | Dated observation of a public response | Final URL, served headers or visible result captured directly |
 | `field` | Real user/search data from Search Console, analytics, server logs, or verified AI citations | Search Console performance, AI referral logs |
 | `tool` | Deterministic tool output | Rich Results Test, PageSpeed Insights, schema validator |
 | `lab` | Controlled but simulated measurement | Lighthouse, local crawler, static render checks |
 | `synthetic` | Prompt/citation probes against AI engines | Repeated ChatGPT/Perplexity/Gemini citation prompt set |
-| `heuristic` | Best-practice inference or industry observation | 40-80 word answer blocks, table/list extraction patterns |
+| `heuristic` | Editorial inference | Whether a list or table would improve the answer |
 
 Do not present heuristic or synthetic findings as guaranteed ranking/citation factors. Record confidence (`high`, `medium`, `low`) separately from severity.
 
 ## Official Caveats
 
-- Google says AI Overviews and AI Mode use the same foundational SEO practices as Search; there are no extra technical requirements, special schema.org types or special schema.org markup, or AI text files required for inclusion. Its generative AI optimization guide states that optimizing for generative AI search "is optimizing for the search experience, and thus still SEO", and that tactics such as content "chunking", `llms.txt`, and inauthentic mentions can be ignored.
+- Google applies ordinary Search fundamentals to AI Overviews and AI Mode. Its current optimization guide does not require special schema, `llms.txt` or a fixed passage size. Check the actual page and property conditions below.
 - A page still needs to be indexed and snippet-eligible to appear as a supporting link in Google AI features, and the property must be included in the Search Console generative AI setting.
 - `nosnippet` and `max-snippet` also limit how much page content Google AI Overviews and AI Mode may use as direct input.
 - Google's spam policies apply to attempts to manipulate generative AI responses (clarified 2026-05-15).
-- OpenAI, Anthropic, and Perplexity each separate a search or citation crawler from a training crawler and a user-triggered fetcher. Blocking the training crawler does not remove a site from that vendor's answers; blocking the search crawler does. Audit each token independently.
-- `llms.txt` is an informal proposal and optional machine-readable content map, not a W3C/IETF standard, ranking factor, or guaranteed major-provider fetch contract. Google states that Search ignores it, and a 2026 log study found that 97% of published files received no requests.
+- Inspect only the tokens the provider documents. OpenAI and Anthropic describe separate purposes. Perplexity distinguishes search from user fetch. A training block does not prove search exclusion. Even a crawler block is not proof that no answer can mention a URL.
+- `llms.txt` is an optional proposed content map. Google Search ignores it. A log study describes its own sample, not coverage of all services.
 
 ## Terminology
 
@@ -68,7 +69,7 @@ Do not present heuristic or synthetic findings as guaranteed ranking/citation fa
 - Put a concise answer near the top of sections that target question-like queries.
 - Use question-matching H2/H3 headings when natural.
 - Favor visible text, short paragraphs, lists, comparison tables, and definition/procedure blocks.
-- Treat fixed answer length rules as heuristic. A 40-80 word direct answer is a useful working range, not a platform guarantee.
+- Match the answer length to the question and preserve scope, evidence and qualifications when excerpted.
 
 ### FAQ and Q&A (`official` + `heuristic`)
 
@@ -79,7 +80,7 @@ Do not present heuristic or synthetic findings as guaranteed ranking/citation fa
 
 ## GEO Strategy
 
-GEO is experimental. The 2023 GEO paper reports gains only within its benchmark and setup; do not generalize its “up to 40%” result to live engines or a client site. Later evidence points the other way for most page-level tactics: a 2025 benchmark found most conversational SEO methods ineffective or harmful while traditional SEO stayed effective, and a 2026 study of 468,037 ChatGPT citations found that whether the engine's own search retrieved the site explained about 32% of citation variation against 2.8% for page properties, with FAQ blocks and structured data showing no robust within-site effect. Prefer field evidence or repeatable citation probes and label the rest heuristic.
+Treat GEO tactics as experiments. The original GEO benchmark, C-SEO Bench and the two-market citation study use different tasks, retrieval systems and measures (S38–S40). The latter separates retrieval from source selection. Do not transfer a benchmark lift, a correlation or a null result to a live site.
 
 ### GEO CORE Framework (`heuristic`)
 This is a local audit mnemonic, not an official platform framework or validated ranking model.
@@ -116,7 +117,7 @@ If the runtime and user permissions allow it, run a stable prompt set across AI 
 
 - engine, date, region/language, prompt text, and sample size
 - cited URLs, brand mentions, sentiment, and competitor share of voice
-- repeated-run volatility and confidence: citations churn daily (a 2026 study saw 50-83% disappear the next day and about 75% return within 20 days), so report citation frequency over a fixed window (for example share of days cited over 7-30 days), never one observation
+- repeated-run volatility and confidence. Count answers with links separately from mentions, supported claim pairs and errors. See [measurement.md](measurement.md) for units, exclusions and a worked example.
 
 If probing is unavailable, save the prompt pack as `not-run` rather than pretending the signal exists. Do not infer ChatGPT citations from Google rankings; the overlap is partial and engine retrieval differs.
 
@@ -125,13 +126,13 @@ If probing is unavailable, save the prompt pack as `not-run` rather than pretend
 | Platform / bot | Primary purpose | Optimization implication |
 |----------------|-----------------|--------------------------|
 | Googlebot | Google crawling/indexing/search snippets | Must allow important indexable pages and resources unless intentionally excluded |
-| Google-Extended | Google AI product/training controls outside normal Search crawling | Separate from Search visibility decisions |
+| Google-Extended | Controls specified training and grounding uses outside Search, including applicable Gemini uses | Check the current token scope. Keep Search Console participation, Gemini app tests and search rankings separate |
 | OAI-SearchBot | ChatGPT Search inclusion | Allow when ChatGPT Search visibility is desired |
 | GPTBot | OpenAI model training | Can be allowed or blocked independently from OAI-SearchBot |
 | ChatGPT-User | User-triggered fetches | Not a normal automatic search crawler; robots.txt may not apply; document separately |
 | Claude-SearchBot / ClaudeBot / Claude-User | Anthropic search indexing / model training / user-triggered fetches | Allow Claude-SearchBot for Claude search visibility; ClaudeBot is a separate training decision |
 | PerplexityBot / Perplexity-User | Perplexity search results (not model training) / user-triggered fetches | Allow PerplexityBot for Perplexity visibility; Perplexity-User generally ignores robots.txt |
-| Applebot-Extended / Meta-ExternalAgent / CCBot | Training-use controls (Applebot-Extended is a usage token that does not crawl) | Training decisions; Meta-WebIndexer is the separate Meta AI citation crawler |
+| Applebot-Extended / Meta-ExternalAgent / CCBot | Additional provider-specific uses, including downstream reuse | Verify each current policy before classifying. A usage token need not issue its own requests. Common Crawl access does not establish a particular model’s use |
 | CDN or WAF bot rules | Edge-level allow, block, or charge decisions | A CDN default that blocks AI crawlers can override robots.txt intent; check the edge separately |
 
 ## Search Console AI Inclusion Controls (`official`)
@@ -151,17 +152,17 @@ Audit the policy and the live setting as two separate items. Per-property access
 
 ## Generative AI Performance Report (`official`)
 
-The Search Console generative AI performance report reports exposure counts, not citations.
+Use the current [Search Analytics method](https://developers.google.com/webmaster-tools/v1/searchanalytics/query) and [measurement procedure](measurement.md). A reported impression, a click and an observed citation are distinct events.
 
 | Aspect | What to record | Why it matters |
 |--------|----------------|----------------|
-| Dimensions | Page, country, date, device | Exposure is only interpretable with the dimension it was sliced by |
-| Date handling | Dates are reported in Pacific Time | Compare against the same calendar basis before drawing a trend |
-| Availability | Global rollout reached all users by 2026-08-31 | Absence before that date is a rollout artifact, not a performance signal |
-| Aggregation | Do not merge these numbers with ordinary web search data | They are a separate surface with separate semantics |
-| Collection | No dedicated API was documented as of 2026-09-21 | Automated collection is `unknown`; do not script an undocumented endpoint |
-| Export caveat | Exported `~` and `-` values are converted to `0` | A zero in an export is not a measured zero |
-| Meaning | Exposure visibility only; it does not measure citations | Do not report exposure as citation evidence |
+| Dimensions | Page, country, date, device | Individual queries and average position are unavailable for this scope |
+| Date handling | Record the reporting time zone and complete dates | Keep incomplete days and missing rows separate from zero |
+| Availability | Verify permission, property, search type and history | The December release documents history from 2026-05-18. An unavailable report remains unknown |
+| Aggregation | `generativeAi` is a subset of overall traffic for eligible types | Never add the subset back to the total |
+| Collection | Search Analytics API `scope: "generativeAi"` with `web`, `webMultimodal` or `discover` | Use only authorized reads. Check filters and aggregation before comparing |
+| Export caveat | Preserve the provider’s missing-value markers before export | Do not treat a placeholder converted to zero as a measured value |
+| Meaning | Impressions, clicks and CTR. Insights also groups queries and reports impression share | Do not reconstruct raw prompts or treat these metrics as verified citations |
 
 ## Bot Purpose vs Observed Access (`official` + `field`)
 
@@ -177,7 +178,7 @@ Keep four channels separate, because each one answers a different question.
 - A robots allowance is not evidence of crawling, and crawling is not evidence of citation.
 - `OAI-SearchBot`, `GPTBot`, and `ChatGPT-User` have different purposes. `ChatGPT-User` is not an automatic crawler, so absent requests from it are not a defect.
 - Exclude `OAI-AdsBot` from search-visibility findings.
-- Inspect these bots only when the target actually depends on the related service; otherwise record `unknown`.
+- For an irrelevant service record `not-applicable`. For an applicable service without evidence record `unknown`.
 
 ## llms.txt
 
@@ -199,14 +200,14 @@ Rules:
 - Do not mark missing `llms.txt` as critical by default, and never score its presence as a ranking or citation factor.
 - Consider it for documentation sites, developer tools, API references, or content-heavy products only when a maintained content map has clear user or retrieval value for coding agents.
 - Keep it aligned with canonical URLs and sitemap priorities.
-- Check server logs before claiming any effect; most published files are never fetched.
+- Check verified access logs before claiming a fetch. Logs do not establish downstream use.
 
 ## Measurement KPIs
 
 | KPI | Description | Preferred evidence |
 |-----|-------------|--------------------|
 | AI Citation Frequency | How often target URLs are cited in AI answers | Synthetic probes or AI visibility tools |
-| Brand Mention Rate | How often the brand/entity is named | Synthetic probes, AI referrals, third-party tools |
+| Brand Mention Rate | Valid answers naming the entity / valid answers | Dated prompt panel with entity disambiguation. A referral alone cannot show an answer mentioned the brand |
 | Share of Voice | Citation/mention share vs competitors | Repeated prompt set with competitors |
 | AI Overview Inclusion | Whether Google AI features include links to the site | Search Console generative AI performance report plus manual SERP evidence |
 | Bing AI Citations | Citations, cited pages, and grounding queries in Copilot and Bing AI answers | Bing Webmaster Tools AI Performance and Citation Share (preview) |
@@ -227,16 +228,19 @@ Rules:
 
 | Source | Accessed | Supports | Caveat |
 |---|---|---|---|
-| https://developers.google.com/search/docs/appearance/ai-features | 2026-07-28 | Ordinary SEO requirements for AI features, snippet eligibility, query fan-out, controls | No inclusion, traffic, or citation guarantee |
+| https://developers.google.com/search/blog/2026/12/search-generative-ai-insights | 2026-12-29 | Clicks, CTR and Insights query groups | Aggregations only |
+| https://developers.google.com/search/blog/2026/12/search-console-api-ai-platforms | 2026-12-29 | Generative AI data in the Search Analytics API | Check search type and history |
+| https://developers.google.com/webmaster-tools/v1/searchanalytics/query | 2026-12-29 | Current scope, aggregation and response fields | Access required for real measurements |
+| https://developers.google.com/search/docs/fundamentals/gen-ai-controls | 2026-12-29 | Training, grounding and Search controls | Not a ranking factor |
 | https://developers.openai.com/api/docs/bots | 2026-07-28 | OAI-SearchBot/GPTBot/ChatGPT-User purpose separation | Bot strings and policies can change |
 | https://llmstxt.org/ | 2026-07-28 | Format and stated intent of the llms.txt proposal | Proposal, not a standards-body or ranking contract |
 | https://arxiv.org/abs/2311.09735 | 2026-07-28 | Origin and benchmark scope of GEO research | 2023 benchmark result is not a live-engine guarantee |
 | https://support.google.com/webmasters/answer/16908024 | 2026-09-21 | Search Console generative AI inclusion controls and their per-property states | A setting audit is not a ranking or traffic guarantee; unreadable settings stay `unknown` |
-| https://support.google.com/webmasters/answer/16984139 | 2026-09-21 | Generative AI performance report dimensions, Pacific Time dates, and export caveats | Exposure counts are not citation measurements; exported `0` may be an unset value |
-| https://developers.google.com/search/docs/fundamentals/ai-optimization-guide | 2026-11-03 | Generative AI optimization is still SEO; chunking and llms.txt can be ignored; inclusion setting is required | Google surfaces only |
+| https://support.google.com/webmasters/answer/16984139 | 2026-09-21 | Historical reporting and export behavior | Exposure counts are not citation measurements; exported `0` may be an unset value |
+| https://developers.google.com/search/docs/fundamentals/ai-optimization-guide | 2026-12-29 | Generative AI optimization is still SEO; chunking and llms.txt can be ignored; inclusion setting is required | Google surfaces only |
 | https://developers.google.com/search/updates | 2026-11-03 | Spam policies apply to generative AI responses (2026-05-15) | Changelog wording is brief |
 | https://support.claude.com/en/articles/8896518-does-anthropic-crawl-data-from-the-web-and-how-can-site-owners-block-the-crawler | 2026-11-03 | ClaudeBot, Claude-SearchBot, and Claude-User purposes | Bot strings and policies can change |
-| https://docs.perplexity.ai/guides/bots | 2026-11-03 | PerplexityBot is not used for model training; Perplexity-User generally ignores robots.txt | Vendor statement |
+| https://docs.perplexity.ai/docs/resources/perplexity-crawlers | 2026-12-29 | PerplexityBot is not used for model training; Perplexity-User generally ignores robots.txt | Vendor statement |
 | https://blogs.bing.com/webmaster/2026/2/Introducing-AI-Performance-in-Bing-Webmaster-Tools-Public-Preview/ | 2026-11-03 | Bing AI Performance citation reporting | Public preview |
 | https://arxiv.org/abs/2506.11097 | 2026-11-03 | Most conversational SEO methods are ineffective; traditional SEO stays effective | Benchmark setting |
 | https://arxiv.org/abs/2610.15033 | 2026-11-03 | Retrieval explains about 32% of ChatGPT citation variation against 2.8% for page properties | Preprint, two markets |
@@ -245,19 +249,4 @@ Rules:
 
 ## Sources
 
-> Content checked 2026-11-03; each source below was last read on the date recorded in the ledger above.
-
-| Claim | Source |
-|---|---|
-| AI-feature requirements, snippet eligibility, query fan-out, and crawl controls | <https://developers.google.com/search/docs/appearance/ai-features>, accessed 2026-07-28 |
-| OpenAI crawler purpose separation (OAI-SearchBot, GPTBot, ChatGPT-User) | <https://developers.openai.com/api/docs/bots>, accessed 2026-07-28 |
-| Format and stated intent of the llms.txt proposal | <https://llmstxt.org/>, accessed 2026-07-28 |
-| Origin and benchmark scope of the GEO research the GEO CORE framework summarizes | <https://arxiv.org/abs/2311.09735>, accessed 2026-07-28 |
-| Search Console generative AI inclusion controls and their per-property states | <https://support.google.com/webmasters/answer/16908024>, accessed 2026-09-21 |
-| Generative AI performance report dimensions, Pacific Time dates, and export caveats | <https://support.google.com/webmasters/answer/16984139>, accessed 2026-09-21 |
-| Generative AI optimization stance, ignorable tactics, and the inclusion precondition | <https://developers.google.com/search/docs/fundamentals/ai-optimization-guide>, accessed 2026-11-03 |
-| Spam policies covering generative AI responses | <https://developers.google.com/search/updates>, accessed 2026-11-03 |
-| Anthropic and Perplexity crawler purpose separation | <https://support.claude.com/en/articles/8896518-does-anthropic-crawl-data-from-the-web-and-how-can-site-owners-block-the-crawler>, <https://docs.perplexity.ai/guides/bots>, accessed 2026-11-03 |
-| Bing AI citation reporting | <https://blogs.bing.com/webmaster/2026/2/Introducing-AI-Performance-in-Bing-Webmaster-Tools-Public-Preview/>, accessed 2026-11-03 |
-| GEO and citation evidence after the 2023 paper | <https://arxiv.org/abs/2506.11097>, <https://arxiv.org/abs/2610.15033>, accessed 2026-11-03 |
-| Citation volatility and llms.txt fetch rates | <https://ahrefs.com/blog/how-stable-are-ai-citations/>, <https://ahrefs.com/blog/llmstxt-study/>, accessed 2026-11-03 |
+> Checked 2026-12-29. The source ledger above is the dated record. See [the evidence map](evidence-map.md) for current controls, reporting and contrary research. Historical rows do not supersede later corrections.

@@ -1,7 +1,7 @@
 {
     "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
     "name": "dodopayments",
-    "version": "0.8.0",
+    "version": "0.8.1",
     "description": "Dodo Payments tools for AI coding agents: the dodo-payments integration skill and the Dodo Payments MCP server.",
     "author": {
         "name": "Dodo Payments",

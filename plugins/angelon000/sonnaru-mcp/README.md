@@ -9,14 +9,14 @@
 - **Price and delivery:** USD 59 per review of up to 3,000 Korean characters (spaces included). Corrected Korean text plus a change table with reasons in English, within 3 Korean business days after payment and receipt of the text, with one follow-up round (requested within 14 days of delivery).
 - **Who can buy:** businesses, developers and creators located outside Korea, for business use only (PayPal invoice).
 - **Not included:** translation from scratch, certified translation, legal compliance review, testing builds.
-- **How to order:** read the guide and Privacy notice at **[sonnaru.com/en/korean-review](https://sonnaru.com/en/korean-review)** (also [sonnaru.tistory.com/9](https://sonnaru.tistory.com/9)), then email the text yourself ([order steps](#order-steps) below). Nothing is charged before fit is confirmed.
+- **How to order:** read the guide and Privacy notice at **[sonnaru.com/en/korean-review](https://sonnaru.com/en/korean-review)**, then email the text yourself ([order steps](#order-steps) below). Nothing is charged before fit is confirmed.
 - **Where the human takes over:** your AI agent can find Sonnaru and explain the steps; the text itself goes by email from you, never through the MCP tools. The public `quote_korean_review` tool gives the USD price from a character count; `list_services` lists the Korea-based (KRW) services.
 
 This repository holds **connection files only** (no server code, no keys) for Sonnaru's public, read-only MCP server.
 
 ## Order steps
 For the native Korean review (USD 59, buyers outside Korea). You do every step yourself; an AI agent can explain them but sends nothing.
-1. **Read first.** Read the terms and the Privacy notice at [sonnaru.tistory.com/9](https://sonnaru.tistory.com/9). In short: your email and text will be stored in Gmail (Google LLC, United States and other countries), and our AI assistant (Claude by Anthropic, United States) helps us handle email and can see it. The review itself is done by a person. This summary does not replace the notice.
+1. **Read first.** Read the terms and the Privacy notice at [sonnaru.com/en/korean-review](https://sonnaru.com/en/korean-review). In short: your email and text will be stored in Gmail (Google LLC, United States and other countries), and our AI assistant (Claude by Anthropic, United States) helps us handle email and can see it. The review itself is done by a person. This summary does not replace the notice.
 2. **To.** sonnaru.official@gmail.com
 3. **Subject.** `Korean review request`. To limit what the AI assistant sees: `No AI - Korean review request`. With "No AI" in the subject line it won't open your emails or attachments, though it can still see the sender, subject and preview in the inbox list, so keep your text and personal details out of the subject line and the opening lines. You can also send a short first email without your text, and we'll reply before you send anything else.
 4. **Body.** Your Korean text (or a link), plus the audience, brand tone and where it appears. The English source helps but is optional. Please redact customer personal data first.
@@ -27,7 +27,7 @@ For the native Korean review (USD 59, buyers outside Korea). You do every step y
 Customers in Korea order on sonnaru.com; the services on sale and their prices are whatever the `list_services` tool returns.
 
 ## Guides
-- [Native Korean review of AI-translated Korean text (USD 59)](https://sonnaru.tistory.com/9): the offer, terms and Privacy notice.
+- [Native Korean review of AI-translated Korean text (USD 59)](https://sonnaru.com/en/korean-review): the offer, terms and Privacy notice.
 
 ## Public MCP server
 Listed in the [Claude Connectors directory](https://claude.ai/directory/connectors/sonnaru) as a community connector. Also listed on [Glama](https://glama.ai/mcp/connectors/com.sonnaru/human-help) and the [HOL registry](https://hol.org/registry/plugins/angelon000%2Fsonnaru-mcp).
@@ -99,11 +99,26 @@ The server needs no sign-in, keys or headers.
 
 ## Limits
 - The Sonnaru app (sign-up, requests, payment) is in Korean and works only for customers in Korea for now.
-- Buyers outside Korea can order a native Korean review (USD 59 per 3,000 characters) by email and PayPal invoice — terms: https://sonnaru.tistory.com/9
+- Buyers outside Korea can order a native Korean review (USD 59 per 3,000 characters) by email and PayPal invoice — terms: https://sonnaru.com/en/korean-review
 
 ## Privacy policy and support
 - Privacy policy: https://sonnaru.com/privacy . The public MCP server (`/mcp/public`) needs no sign-in and does not store what is sent. Server logs are covered in the privacy policy.
 - Support: https://sonnaru.com/help or sonnaru.official@gmail.com
 - Terms: https://sonnaru.com/terms
+
+## 한국어 안내
+
+손나루는 AI가 쓴 글이나 계획을 사람이 읽고 고칠 곳을 알려 주는 서비스예요. 사람조합이 운영해요.
+
+지금 주문할 수 있는 일은 두 가지예요.
+
+- **창업 아이템 고도화 1회, 88,000원(부가세 포함).** 직접 쓴 아이템 설명이나 사업계획서 초안을 10쪽까지 보내면, 사람이 읽고 빈 곳과 다듬을 방향을 의견서 PDF 2~3쪽으로 정리해 드려요. 자료·계약·입금을 확인한 날부터 5영업일 안에 드리고, 받은 뒤 한 번 더 물어볼 수 있어요. 사업계획서를 대신 써 드리지는 않고, 지원사업 선정을 보장하지도 않아요. → https://sonnaru.com/startup-review
+- **AI·소프트웨어 개발 계획 검토 1회, 330,000원(부가세 포함).** 기획서, 요구사항 정의서, 개발 제안서나 견적서를 10쪽까지 보내면, 놓친 조건과 먼저 확인할 질문을 PDF 2~3쪽으로 정리해 드려요. 개발을 대신하거나 개발사를 소개하지는 않아요. → https://sonnaru.com/plan-review
+
+지금은 사업자 고객이 견적과 계약을 거쳐 계좌이체로 내고 전자세금계산서를 받아요. 파는 일과 값은 https://sonnaru.com/services 에서 늘 볼 수 있어요.
+
+Claude를 쓴다면 [Claude 디렉터리의 손나루](https://claude.ai/directory/connectors/sonnaru)를 열어 연결을 누르고 "이 사업계획서, 사람이 한번 봐 줄 수 있어?"라고 물어보면 돼요. 다른 AI 앱에는 `https://sonnaru.com/mcp/public` 을 원격 MCP 주소로 넣어요. 로그인이 없고, 읽기만 해요. AI가 주문이나 결제를 대신 하지는 않아요.
+
+집에서 짧은 일을 맡고 싶은 분은 https://sonnaru.com/jobs 에서 지금 열린 일을 볼 수 있어요.
 
 Operated by 사람조합 (Saram Johap), Republic of Korea. Connection files are MIT-licensed; the Sonnaru service has its own terms.

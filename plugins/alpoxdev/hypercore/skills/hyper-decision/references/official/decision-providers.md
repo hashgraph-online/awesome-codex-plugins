@@ -415,7 +415,7 @@ generated decision code.
 | Retired: Patronus | nothing; "its evaluation API, SDKs, evaluators, Lynx, GLIDER and Percival are all retired" | retired | gone |
 | Retired: Atla Selene | repository archived 2025-07-21, "The Atla API is no longer active" | retired | gone |
 | Retired: Cohere classify | `POST /v1/classify` still in the v1 spec, filed under Deprecated; default-embed-model use deprecated 2025-01-31 | effectively end of life | an embedding nearest-neighbour classifier, never an LLM classifier |
-| Retiring: OpenAI Evals and graders | a label or a 0 to 1 score | read-only 2026-10-31, shutdown 2026-11-30 | a shutdown notice, not a route |
+| Retired: OpenAI Evals and graders | nothing; the eval platform and eval-workflow graders are shut down | read-only 2026-10-31, shut down 2026-11-30 (checked 2026-12-28) | a retired surface, not a route |
 | Retiring: Inception Mercury Decide | calibrated per-answer probability on a System One endpoint | banner "Going away November 8, 2026" | end of life on the snapshot date |
 
 Guard models deserve one sentence of synthesis: of the five families checked, one returns a number and

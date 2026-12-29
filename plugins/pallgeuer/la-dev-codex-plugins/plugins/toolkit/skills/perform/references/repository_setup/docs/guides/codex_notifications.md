@@ -148,6 +148,14 @@ Run `--diagnose` with the same option when troubleshooting a custom location. It
 
 Database naming and source serialization are internal Codex interfaces, verified against Codex CLI 0.169.0. The filter avoids prompt/output heuristics and dependencies on model names, agent names, and newer database columns. Future source formats retain sound until explicitly supported.
 
+## Silence a headless invocation
+
+Set `CODEX_DING_SILENT=1` in the environment of the Codex process that launches the notifier and hooks. This silences completion, permission, and question playback for that process and its descendants. Configuration generation, `--diagnose`, and `--preview` still work. Approval routing and other hooks continue to run.
+
+For `codex exec`, set the variable on the command you want to silence. For a session connected to a shared app-server daemon, the server's environment controls helper invocations.
+
+Loupe sets the variable only on its background Codex reviewers. Update both Loupe and any independently copied helper to versions that support this opt-out. The surrounding chat can still ding for its launcher approval, questions, and foreground result. The opt-out applies to this helper's audio. Terminal and desktop client notifications have their own settings.
+
 ## Tune the volume
 
 Use `--volume` with a finite value from 0 to 1. To produce a configuration line with a quieter setting:

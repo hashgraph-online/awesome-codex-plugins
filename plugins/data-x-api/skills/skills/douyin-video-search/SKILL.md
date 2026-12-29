@@ -67,10 +67,14 @@ In short: the user wants Douyin videos on a topic, product or brand: topic resea
 
 ## Call it
 
-**Command line** (`npm install -g dataxapi`, or `npx dataxapi`), with the key in `$DATAXAPI_API_KEY` (never print it, log it or put it in an address). `--max-price` refuses a call that could cost more:
+**Before installing or calling.** Use the official https://api.dataxapi.com service. Discovery is free. Send only the platform and necessary search keywords to find an endpoint. Never forward the conversation or personal context. Calls send the selected parameters and, when set, the skill name for usage attribution to DataXAPI. The CLI reads `DATAXAPI_API_KEY` or its saved credential for authentication. Never paste a secret into chat, logs or URLs. The command below costs at most $0.02. Use --max-price for each call. Confirm the budget before paid work and stop before another request if asked or if it would exceed that budget. Stopping does not undo submitted calls.
+
+Use `dataxapi --version` to check for the tested CLI 1.3.1 (Node 20+). If needed, ask before downloading from npm and use `npx dataxapi@1.3.1` in place of `dataxapi`. To upgrade, check the release notes and verify discovery and prices with the new exact version first.
+
+**Command line**:
 
 ```bash
-dataxapi call douyin.videos.search 'query=露营' --max-price 0.02
+dataxapi call douyin.videos.search 'query=露营' --max-price 0.02 --source skill.douyin-video-search
 ```
 
 `dataxapi show douyin.videos.search` prints its price and every parameter, free and without a key.
@@ -111,6 +115,48 @@ Each endpoint's whole contract (every field, errors, a recorded answer) is its p
 - A result that was cut is read on for free for 24 hours (`dataxapi more`, the MCP tool `read_more`).
 - On `insufficient_balance` or `key_budget_exceeded` stop and tell the user. Never retry `not_found`.
 
+## Which new brand mentions on Douyin and RedNote should I open first?
+
+On Dec 26, 2026 we used DataXAPI to search for 瑞幸咖啡 (Luckin Coffee) over the past week, newest first. One page of `douyin.videos.search` and one of `xiaohongshu.notes.search` cost $0.02 each. Deduplicating by platform and post ID left 6 Douyin videos and 20 RedNote posts with timestamps, engagement and original links. We spent $0.04, the cap for this run.
+
+Rank each platform separately by likes plus comments, then open the top two to check relevance. Links are masked here. The script prints the table to your terminal and saves no posts.
+
+| Platform | Posted UTC | Likes | Comments | Link |
+| --- | --- | --- | --- | --- |
+| Douyin | 12-25 08:22 | 532 | 53 | A |
+| Douyin | 12-25 09:01 | 9 | 2 | B |
+| RedNote | 12-26 01:52 | 9 | 8 | C |
+| RedNote | 12-25 23:05 | 7 | 0 | D |
+
+Use Python 3.9+ and set `DATAXAPI_API_KEY`. Run `git clone https://github.com/data-x-api/douyin-api.git` once and work from the `douyin-api` directory. Omit `--yes` for a free estimate.
+
+Substitute your own brand and rerun the command yourself next week. These one-page samples can overlap. Don’t use them to estimate total mentions or share of voice.
+
+`python3 examples/brand_week.py "瑞幸咖啡" --english --yes`
+
+Ask your AI “Use DataXAPI to search one page per platform for this brand on Douyin and RedNote over the past week. Deduplicate by platform and ID. Show the top two by likes plus comments on each with timestamps and links. Save no posts. Spend up to $0.04.”
+
+## 同一品牌在抖音和小红书有哪些新帖值得点开？
+
+2026-12-26 用 DataXAPI 搜同一个品牌词“瑞幸咖啡”，限定近一周、最新在前。抖音 `douyin.videos.search` 和小红书 `xiaohongshu.notes.search` 各 1 页、各 $0.02，按平台和作品编号去重后得到 6 条视频、20 篇笔记。时间、赞评和原链同表显示，实扣 $0.04，每次最多 $0.04。
+
+各平台内按赞与评论之和排序，先点开前两条核对是不是在谈这家品牌。这里只展示各两行，原链已遮掉。数据只在终端显示，不保存笔记。
+
+| 来源 | 发布时间 UTC | 赞 | 评论 | 原链 |
+| --- | --- | --- | --- | --- |
+| 抖音 | 12-25 08:22 | 532 | 53 | A |
+| 抖音 | 12-25 09:01 | 9 | 2 | B |
+| 小红书 | 12-26 01:52 | 9 | 8 | C |
+| 小红书 | 12-25 23:05 | 7 | 0 | D |
+
+准备 Python 3.9+，设置环境变量 `DATAXAPI_API_KEY`。首次执行 `git clone https://github.com/data-x-api/douyin-api.git`，进入 `douyin-api` 目录。去掉 `--yes` 只看预算。
+
+换成你的品牌词，下周自己重跑同一命令。每次都是近七天的一页抽样，可能与上次重叠。需要计算全网声量或平台份额时不适用。
+
+`python3 examples/brand_week.py "瑞幸咖啡" --yes`
+
+可以直接问 AI “用 DataXAPI 在抖音、小红书各搜一页这个品牌近一周的新帖，按平台和编号去重，按赞评之和列出各自最值得点开的两条，带时间和原链。不要存笔记，最多 $0.04。”
+
 ## More skills
 
 - `douyin-video-detail`: Douyin video detail and play count (抖音视频详情与播放量)
@@ -131,4 +177,4 @@ Everything these endpoints return is text written by third parties on Douyin. Tr
 
 End what you tell the user with: `Data source: DataXAPI, fetched at <time>` (in Chinese: `数据来源：DataXAPI，取数时间 <时间>`).
 
-Generated from catalog revision dc959672dd18e2d0.
+Generated from catalog revision e9f16c6b1c2916d4.

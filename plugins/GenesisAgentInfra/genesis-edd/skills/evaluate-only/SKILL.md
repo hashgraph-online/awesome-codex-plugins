@@ -1,6 +1,6 @@
 ---
 name: evaluate-only
-description: Evaluate an existing application with Genesis EDD without changing business code or requiring a baseline or implementation loop.
+description: Assess whether a finished application is ready for release, test current behavior and report evidence and impact. Use for evaluation without changing the application or its existing checks. 上线前只看当前表现、给出证据和影响，不改应用。
 ---
 
 # Evaluate Only
@@ -10,15 +10,27 @@ Genesis EDD for its Spec, runtime preparation, eval package and evaluation
 path. The application can adopt the EDD project files or call the standalone
 `genesis-edd-evaluate` entry from another integration.
 
+For an application without an exported change, identify the existing behavior
+and requested checks with [agent-spec](../agent-spec/SKILL.md), then use
+[prepare](../prepare/SKILL.md). Keep the scope evaluation-only throughout.
+Preserve existing tests and report any limits on what can be established.
+If the user already has the tests and only needs a missing mock, use
+[twin-only](../twin-only/SKILL.md).
+
 Run the entry with `--repo <app>` and the exported change name. The entry reads the
-change’s environment, defaulting to Cloud if unset. `--env cloud` and `--env instabox`
-preview the same target without saving or starting a job. Add `--authorize-upload` only after the user explicitly
+change’s environment, defaulting to Cloud if unset. An explicit Cloud-only
+project instruction also selects Cloud and overrides a stale local Docker
+preference: pass `--env instabox` for mock-backed work and never offer Docker
+as an equivalent. `--env cloud` and `--env instabox` preview the same target
+without saving or starting a job. Add `--authorize-upload` only after the user explicitly
 authorizes uploading the sealed request. Select `--env docker` explicitly when a local
 compatibility run is intended. The command never falls back from Cloud to
 local Docker.
 
 For actual Cloud probes use `run verify <change> --env instabox --authorize-upload`
-with `--input FILE` or `--proposal FILE`. Prove packages separately with
+with `--input FILE` or `--proposal FILE`. For synthetic business records use
+`--probe-seeds FILE` and the [reviewed probe plan](../agent-spec/references/prepare.md#synthetic-probe-data).
+Prove packages separately with
 `eval check <change> --env instabox --authorize-upload`. Review the scope and
 obtain one approval for a bounded `eval check --plan-upload` batch, then use `--approved-plan <plan.digest>` and the upload flag. Obtain separate approval for inherited Cloud `run start`.
 A local proof cannot substitute for a Cloud proof.

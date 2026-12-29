@@ -1,6 +1,6 @@
 # Snag Log
 
-> Findings ledger across runs. Read this before reporting findings; dedupe against every entry,
+> Findings ledger across shifts. Read this before reporting findings; dedupe against every entry,
 > open and closed, so no cycle re-reports an earlier one. A finding already here is a duplicate: link
 > it to the existing entry and carry that entry's disposition forward; a closed entry stays closed
 > unless new evidence shows the behaviour changed, and an open one stays open. A duplicate is not a

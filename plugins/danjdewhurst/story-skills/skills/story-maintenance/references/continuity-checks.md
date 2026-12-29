@@ -78,7 +78,7 @@ With any chapter choices, follow paths from the start. See `../../interactive-fi
 
 ### What follows the paths
 
-- Siblings never compare for death, learning or progressions. At rejoins death on any path counts (`posthumous-appearance`). Revival must cover every path from death. Distinct dates on one path take precedence, including custom calendars. Mutual loops and unreachable chapters compare by date then number.
+- Siblings never compare for death, learning or progressions. At rejoins death on any path counts (`posthumous-appearance`). Revival must cover every path from death to a rejoin. A flash-forward can show a revival told later on the same path. Story dates take precedence, including custom calendars. Undated chapters inherit the latest date separately on each path. Check death and revival on the same path. Mutual loops and unreachable chapters compare by date then number.
 - Knowledge and context include facts learned on **any** incoming path. Verify **all** before use. One `knowledge-state` entry per learning branch with the same `fact` is valid.
 - Context draws scenes, open setups and progressions from reachable history. Character state requires `current-chapter` upstream. Prop loss applies downstream of `since`. State compares paths into current chapter. Divergent final owners or locations warn `state-differs-by-path`.
 
@@ -142,7 +142,7 @@ Before removal or rename use `story mentions <kind> <id> --path '<project>'`. Re
 
 ## knowledge
 
-`story knowledge <character-id> --at <chapter-id>` includes prior knowledge without `learned-in` and facts known by date when both dated, otherwise number. Reveal only `reader-knowledge`. Characters may act on `character-knowledge` marked `do not reveal`.
+`story knowledge <character-id> --at <chapter-id>` includes prior knowledge without `learned-in` and facts known in story time, including inherited dates. Reveal only `reader-knowledge`. Characters may act on `character-knowledge` marked `do not reveal`.
 
 ## context
 

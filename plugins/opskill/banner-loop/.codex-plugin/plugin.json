@@ -1,0 +1,36 @@
+{
+  "name": "banner-loop",
+  "version": "0.4.0",
+  "description": "Hero banner motion design: render 32:9 website background loop videos from 10 Blender scenes and check the loop seam, brightness drift and headline area.",
+  "author": {
+    "name": "opskill"
+  },
+  "license": "MIT",
+  "homepage": "https://opskill.github.io/banner-loop/",
+  "repository": "https://github.com/opskill/banner-loop",
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Banner Loop",
+    "shortDescription": "Hero banner background videos for websites, made in Blender",
+    "defaultPrompt": [
+      "Show me one still of the CDN planet before rendering a loop.",
+      "GPU 매크로 배경을 한 프레임만 렌더해 줘."
+    ]
+  },
+  "keywords": [
+    "banner",
+    "banner-design",
+    "banner-generator",
+    "hero-banner",
+    "banner-video",
+    "motion-design",
+    "animated-banner",
+    "video-background",
+    "website-background",
+    "hero-section",
+    "seamless-loop",
+    "loop-video",
+    "blender",
+    "upscale"
+  ]
+}

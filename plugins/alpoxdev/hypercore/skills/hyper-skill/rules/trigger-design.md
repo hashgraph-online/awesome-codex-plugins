@@ -90,6 +90,18 @@ Rules:
 - This is a `stochastic-model` measurement: record the model and runtime identity and the run count with
   the result, and note that a fixed seed alone does not estimate variance.
 
+Judging the measured rate (`SK-J-1` to `SK-J-6` in the base):
+
+- Never judge a case from a single run.
+- A `trigger` case passes when its rate is **above** the threshold; a `no_trigger` case passes when it is
+  **below**.
+- Record the case count and the repetition count together (20 queries x 3 runs = 60 calls), and do not
+  compare rates measured under different repetition counts.
+- Keep the distribution of rates, not only pass/fail. Cases clustered near the threshold are the unstable
+  ones.
+- A run that a harness fault aborted is an error trial. Leave it out of the denominator and report it; it
+  is not a "did not trigger" result (`HE-E-6`).
+
 ## 5. Description Optimization
 
 Writing a description once is not the whole job; repeated edits overfit the examples they were tuned on.
@@ -116,23 +128,29 @@ differently.
 | Runtime | Limit that binds | What happens when it overflows |
 |---|---|---|
 | Agent Skills spec | `description` 1-1024 characters | Not defined; the field is validated, not trimmed |
-| Codex | Initial list at 2% of the context window, or 8,000 characters when the window is unknown; `skills.max_context_tokens` raises it to at most 10,000 tokens | Descriptions are **shortened first**; for large skill sets some skills may then be **omitted from the initial list entirely**, with a warning |
+| Codex | From Codex CLI 0.176.0 the initial list carries only each skill's **name and location**; `omit_skill_descriptions = false` under `[features]` in `~/.codex/config.toml` restores descriptions. The list takes 2% of the context window, or 8,000 characters when the window is unknown; `skills.max_context_tokens` raises it to at most 10,000 tokens | Included descriptions are **shortened first**; if the list still does not fit, some skills are **omitted from it entirely**, with a warning |
 | Claude Code | 1% of the context window, with each entry's `description` + `when_to_use` truncated at **1,536 characters** | Descriptions are dropped starting with the **least-invoked** skills; every name survives. `skillOverrides` (`on`, `name-only`, `user-invocable-only`, `off`) controls visibility per skill without editing frontmatter |
 | Claude Skills API (GA) | At most 20 skills per request; 30 MB uncompressed upload limit (no beta header required) | Consolidate skills or route requests to different skill sets |
-| This repository (harness gate) | `MAX_DESC_CHARS=850` in `scripts/check-skill-harness.sh` (`skills/*/SKILL.{md,ko.md}`) | Harness validation fails until `description` is tightened to 850 characters or fewer |
+| This repository (harness gate) | `MAX_DESC_CHARS=850` in `scripts/check-skill-harness.sh` (`skills/*/SKILL.md`) | Harness validation fails until `description` is tightened to 850 characters or fewer |
 
 Consequences:
 
 - The 1,024-character spec limit and the 1,536-character Claude Code listing cut are different limits.
   Fit the description to the tightest limit of every runtime the skill will be installed in.
+- **The `name` is trigger text.** Under the Codex default, implicit selection matches the `name` against
+  the task and never sees the description. Give a new skill a name that states the job: `release` for a
+  skill that writes release notes becomes `write-release-notes`. When an existing name cannot change, tell
+  users to invoke the skill explicitly.
 - Lead with the key trigger. A description whose distinguishing words sit at the end can lose them before
   a request is ever matched against it.
 - The Codex failure mode is not only truncation. A skill that does not appear in the initial list is not
-  a candidate at all, so a description that is merely long is a real availability risk.
+  a candidate at all, so with descriptions restored a merely long description is a real availability risk.
+- A trigger rate measured with descriptions listed does not predict the names-only default. Record which
+  listing mode the run used.
 - Neither runtime reports a cut description as an error: a skill that lost its keywords looks the same
   as one that never matched.
-- **This repository is already over the Codex budget** when the context window is unknown - see the
-  measurement under Sources. A longer description needs a reason.
+- **This repository is over the Codex fallback budget** when descriptions are restored and the context
+  window is unknown - see the measurement under Sources. A longer description needs a reason.
 
 ## 6a. Manual-Only Skills
 
@@ -196,13 +214,14 @@ Examples:
 | The four invocation modes (explicit, implicit, contextual, negative control), the 10-20 prompt starting set, and the four evaluation axes | <https://developers.openai.com/blog/eval-skills> |
 | Trigger rate as the metric, 3 runs, the 0.5 default threshold, the train/validation split, "the best may not be the last", the 1024-character re-check, the structural-change fallback behind `SK-O-1` to `SK-O-4`, the ~20-query / five-iteration / 5-10 fresh-query bounds, and near-misses as the most valuable negatives | <https://agentskills.io/skill-creation/optimizing-descriptions> |
 | The 1024-character `description` limit, and `name` matching the parent directory | <https://agentskills.io/specification> |
-| The Codex 2% / 8,000-character listing budget, `skills.max_context_tokens` up to 10,000 tokens, shorten-then-omit, the omission warning, and `allow_implicit_invocation` | <https://learn.chatgpt.com/docs/build-skills> |
+| The Codex names-and-locations default from CLI 0.176.0, `omit_skill_descriptions`, name-based implicit selection and the `write-release-notes` example, the 2% / 8,000-character listing budget, `skills.max_context_tokens` up to 10,000 tokens, shorten-then-omit, the omission warning, and `allow_implicit_invocation` | <https://learn.chatgpt.com/docs/build-skills> (checked 2026-12-29) |
+| The judgement rules `SK-J-1` to `SK-J-6`, and error trials kept out of the denominator (`HE-E-6`) | `instructions/skill/SKILL_AUTHORING.md`, `instructions/harness-engineering/HARNESS_ENGINEERING.md` |
 | The Claude Code 1% listing budget, the 1,536-character per-entry cut, least-invoked-first description dropping, `skillOverrides`, and `disable-model-invocation` | <https://code.claude.com/docs/en/skills> |
 | Coexistence as an evaluation dimension, the trigger-stealing failure, and the 20-skills-per-request API limit | <https://platform.claude.com/docs/en/agents-and-tools/agent-skills/enterprise> |
 | Skills API GA status (no beta header), 20-skills-per-request limit, and 30 MB uncompressed upload limit | <https://platform.claude.com/docs/en/build-with-claude/skills-guide> |
-| Repository harness gate `MAX_DESC_CHARS=850` on `skills/*/SKILL.{md,ko.md}` | `scripts/check-skill-harness.sh` |
+| Repository harness gate `MAX_DESC_CHARS=850` on `skills/*/SKILL.md` | `scripts/check-skill-harness.sh` |
 | The `stochastic-model` measurement contract for a measured rate | `instructions/autoresearch/references/config-and-metrics.md` §2 |
-| Repository measurement, 2026-12-10: 41 skills whose `description` fields total 23,643 characters (over the 8,000-character fallback); `refactor` appears in 5 descriptions and `create` in 6 | this repository |
+| Repository measurement, 2026-12-29: 41 skills whose `description` fields total 10,257 characters (over the 8,000-character fallback); `refactor` appears in 3 descriptions and `create` in 4 | this repository |
 
 ### Evidence grade
 

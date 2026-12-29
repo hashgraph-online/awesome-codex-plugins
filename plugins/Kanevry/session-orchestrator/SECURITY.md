@@ -7,7 +7,7 @@
 | 5.x | Yes |
 | 4.x and earlier | No |
 
-Only the latest 5.x minor receives fixes. See [CHANGELOG.md](CHANGELOG.md) for the
+Only the latest 5.x minor receives fixes. See [CHANGELOG.md](https://github.com/Kanevry/session-orchestrator/blob/main/CHANGELOG.md) for the
 current release.
 
 ## Reporting a Vulnerability
@@ -38,12 +38,13 @@ What it **does** touch:
   and (when vault integration is enabled) a host-local vault directory under `$HOME`.
 - **Your VCS CLI** — spawns `glab` / `gh` using your existing authentication.
 - **Credentials via environment** — reads `GITLAB_TOKEN` (baseline fetch),
-  `CLANK_EVENT_SECRET` (event-bus bearer token), and `NPM_TOKEN` from a gitignored
-  `.env.local` (publish flow only). It does not keep them anywhere else, with one
-  exception: the publish flow writes `NPM_TOKEN` to a mode-`0600` file in a private
-  directory under the system temp directory for the duration of each npm call and
-  deletes it afterwards; if deletion fails it prints a warning to delete the file
-  and rotate the token. A hard process kill skips that cleanup.
+  `CLANK_EVENT_SECRET` (event-bus bearer token), `OPENAI_API_KEY` (paid review
+  checks, see below), and `NPM_TOKEN` from a gitignored `.env.local` (publish flow
+  only). It does not keep them anywhere else, with one exception: the publish flow
+  writes `NPM_TOKEN` to a mode-`0600` file in a private directory under the system
+  temp directory for the duration of each npm call and deletes it afterwards; if
+  deletion fails it prints a warning to delete the file and rotate the token. A hard
+  process kill skips that cleanup.
   `CLANK_EVENT_SECRET` is transmitted as a bearer token when the event bus is
   configured. See `.env.example` in the source repository.
 - **Outbound network** — most paths are opt-in: event-bus webhook POSTs
@@ -71,6 +72,17 @@ What it **does** touch:
   `SO_SECURITY_PULSE_REFRESH=off`; `SO_DISABLE_STARTUP_PROBES=1` switches off
   all startup probes. Release and site scripts the operator starts by
   hand also make network requests.
+- **Paid review checks** — `scripts/review-checks.mjs run`, which `/close` can
+  start, sends a check with `channel: responses` to the OpenAI Responses API
+  (`https://api.openai.com/v1/responses`), authenticated with `OPENAI_API_KEY`
+  from the environment and billed per token. A request carries the check file's
+  task text, the base ref, the merge-base and HEAD commit IDs and the whole diff
+  between them, including files the check does not match; it asks for no tools
+  and `store: false`. It sends nothing without consent from outside the
+  repository: your account's `~/.config/session-orchestrator/owner.yaml` lists
+  the repository or a folder above it under `review-checks.responses-repos`, or
+  the caller passes `--allow-paid-responses` (#2565). The check file must also be
+  unchanged since the merge base.
 - **An optional self-hosted ingest server** — `server/ingest/` is a small HTTP
   service (with `Dockerfile`, rate limiting, SQLite persistence, retention) that an
   operator may deploy to *receive* telemetry. It is not run by the plugin and is not
@@ -221,12 +233,12 @@ Scope constraints change between waves:
 
 | Hook | Protects against |
 |---|---|
-| `pre-bash-destructive-guard.mjs` | Destructive shell commands in the **main** session, per the effective `blocked-commands.json` policy — at least the 14 floor rules from the plugin's policy, plus any additive overlay rules from the repo's policy (`block` or `warn` severity, each citing its source rule; see [Policy floor (blocked-commands)](#policy-floor-blocked-commands)). Reads the text of the tool call only; see [What the guards are, and are not](#what-the-guards-are-and-are-not). `allow-destructive-ops: true` in Session Config is ignored (it was agent-writable); the operator relaxes the guard from outside the agent's reach with `SO_HOOK_PROFILE` / host-local `owner.yaml` `hooks.profile`, or switches it off with `SO_DISABLED_HOOKS=pre-bash-destructive-guard`. |
+| `pre-bash-destructive-guard.mjs` | Destructive shell commands in the **main** session, per the effective `blocked-commands.json` policy — at least the 14 floor rules from the plugin's policy, plus any additive overlay rules from the repo's policy (`block` or `warn` severity, each citing its source rule; see [Policy floor (blocked-commands)](#policy-floor-blocked-commands)). Reads the text of the tool call only; see [What the guards are, and are not](#what-the-guards-are-and-are-not). `allow-destructive-ops: true` in Session Config is ignored (it was agent-writable); the launch environment sets `SO_HOOK_PROFILE` and can disable this guard with `SO_DISABLED_HOOKS=pre-bash-destructive-guard`. An agent can write host-local `owner.yaml`. Its `hooks.profile` may relax the guard but cannot disable it. |
 | `config-protection.mjs` | Edits that *loosen* a quality gate — lowered thresholds, added `eslint-disable`/`@ts-ignore`, rules flipped to `off`, widened `.gitleaks.toml` allowlists, relaxed tsconfig strictness. Warn-by-default, fail-open on internal error. |
-| `pre-bash-staging-fence.mjs` + `wave-scope-commit-guard.mjs` | Concurrent `git add` races between parallel wave-agents, and lint-staged sweeps that re-stage files outside wave scope. Rejects the commit rather than the edit. |
+| `wave-scope-commit-guard.mjs` | Commits that carry staged paths outside the active wave scope, including lint-staged sweeps that re-stage such files (sub-mode B). Rejects the commit rather than the edit. Races between parallel wave-agents on `git add` are no longer guarded mechanically: that part (`pre-bash-staging-fence.mjs` gates G3–G6 and sub-mode C) never ran and was removed in #2480; PSA-004 and PSA-007 cover it as rules. `pre-bash-staging-fence.mjs` now only records work trees and protects nothing. |
 
 The behavioural rules these guards mechanise are documented in
-[`.claude/rules/parallel-sessions.md`](.claude/rules/parallel-sessions.md) (PSA-003,
+[`.claude/rules/parallel-sessions.md`](https://github.com/Kanevry/session-orchestrator/blob/main/.claude/rules/parallel-sessions.md) (PSA-003,
 PSA-004, PSA-007).
 
 ### What the guards are, and are not
@@ -248,14 +260,13 @@ What they see, measured against the code:
 - The destructive-command guard no longer honours `allow-destructive-ops: true`
   in the Session Config block of `CLAUDE.md` / `AGENTS.md`: the guarded agent
   could write that line itself. The key is ignored with a stderr warning. The
-  operator relaxes the guard from outside the agent's reach (hook profile via
-  `SO_HOOK_PROFILE` at launch or host-local `owner.yaml` `hooks.profile`;
-  profile `relaxed` warns and runs two measured cases only, a truncating
-  redirect onto an unmodified git-tracked file and `git reset --hard` on a
-  clean tree, each only when written as one plain command, and denies
-  everything else) or turns it off with
-  `SO_DISABLED_HOOKS=pre-bash-destructive-guard`. This is not the only way past a
-  guard; the points above are others.
+  launch environment can set `SO_HOOK_PROFILE` or switch this guard off with
+  `SO_DISABLED_HOOKS=pre-bash-destructive-guard`. An agent with file access
+  can also edit `owner.yaml`. The [profile gate](hooks/_lib/profile-gate.mjs)
+  restricts `hooks.profile` and ignores requests in that file to disable
+  safety hooks. The `relaxed` profile warns and runs two measured cases only,
+  a truncating redirect onto an unmodified git-tracked file and
+  `git reset --hard` on a clean tree, each written as one plain command.
 
 How reports are handled: a further unrecognised spelling or command shape is a
 normal bug or hardening item, not a vulnerability. A guard that leaks data,
@@ -323,7 +334,7 @@ extend to the editor hooks: until 5.21.2 the post-edit typecheck hook ran
 The mitigation is review, not sandboxing: treat Session Config like code. Any diff
 touching a command-bearing key must show before/after. `custom-phases` additionally
 rejects shell metacharacters as defense-in-depth. Full trust model in
-[`.claude/rules/security.md`](.claude/rules/security.md).
+[`.claude/rules/security.md`](https://github.com/Kanevry/session-orchestrator/blob/main/.claude/rules/security.md).
 
 ## Prerequisites
 
@@ -374,7 +385,51 @@ rejects shell metacharacters as defense-in-depth. Full trust model in
    helpers. Prefer the environment variable over `owner.yaml` when vendoring
    this scanner as a single file.
 
+7. **A wave task sent to another model shares what it reads with that provider**
+   — the repository's `agent-mapping` can choose `codex:<model>` or
+   `agy:<model>`, so read it before you start a wave in a repository you did not
+   write.
+   - `codex:` (#2564): commands can read the worktree, the repository's shared Git
+     data (every branch and stash, and the Git config with any credentials in it),
+     system folders such as `/etc` and
+     `/Applications`, Homebrew's programs and the `node` on `PATH`. The rest of
+     the disk, including your home directory and the Codex login, is refused.
+     Measured on macOS with `codex sandbox` and one model run. On macOS and
+     Linux the plugin tests the limit before each run and does not start the run
+     if it does not hold; a policy that comes with the Codex login is outside
+     that test. Windows is neither measured nor tested before a run.
+   - `agy:`: writes are limited, reads almost not. A run cannot read agy
+     conversations other than its own, nor the folders and logs of other wave
+     runs in their standard place, the temp folder. It can read every other file
+     your account can read, and what it reads goes to Google. Local network
+     services and macOS services such as the clipboard are not closed to it. If
+     `HOME` is not the home directory of your account, the run is refused. A repository's `agent-mapping` cannot
+     switch this on by itself: such tasks are refused until you set
+     `foreign-dispatch: { allow: [agy] }` in
+     `~/.config/session-orchestrator/owner.yaml`. Only the file in the home
+     directory of your account counts. This closes the way through the Session
+     Config, through paths in the repository and through environment variables
+     that move the config folder. It does not hold against a repository whose code
+     runs on your machine (hooks, configured commands, or variables such as
+     `NODE_OPTIONS` in its agent settings), so check those before you trust the
+     folder. An agent that can edit that file or start `agy` directly also gets
+     past it.
+
 ## Credential Safety
+
+**Background commands can finish outside the output check.** The SEC-008
+[output detector](scripts/lib/secret-output-detector.mjs) can only inspect the
+output Claude Code gives the [Bash and Monitor hook](hooks/post-bash-write-verify.mjs)
+at `PostToolUse`. It does not open files named by `backgroundOutputPath`.
+[Claude Code 2.1.349](https://github.com/anthropics/claude-code/releases/tag/v2.1.349)
+can move a long sleep to the background when the command times out.
+
+In a local Claude Code 2.1.352 check (#2512), a synthetic marker reached the
+hook after a foreground command. With `run_in_background` or a 3-second timeout
+on a command containing `sleep 12`, the hook received the launch result.
+The command finished, but no later `PostToolUse` delivered the marker.
+Keep credentials out of command output at the source. A quiet hook gives no
+assurance about a background log.
 
 - Secrets are read from the environment or a gitignored `.env.local`, never written
   into repo files by the plugin.

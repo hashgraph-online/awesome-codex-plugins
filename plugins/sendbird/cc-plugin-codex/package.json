@@ -1,6 +1,6 @@
 {
   "name": "cc-plugin-codex",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "Claude Code Plugin for Codex by Sendbird",
   "type": "module",
   "author": {

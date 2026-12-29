@@ -59,5 +59,5 @@ Example: `python3 scripts/holders.py robinhood 0xd0601ce157db5bdc3162bbac2a2c8af
 ## Cost
 
 One run is one call, plus one when you pass a symbol, plus one on Robinhood Chain or Arc while the ledger is still being
-built. 300 calls a month are free; then $0.006 a call from your ChordSI credit. If the script exits with code 4, show the
+built. 10,000 calls a month are free; then $0.0003 a call from your ChordSI credit. If the script exits with code 4, show the
 person the message: their credit is empty or a limit was reached, and chordsi.xyz/me is where they top up.

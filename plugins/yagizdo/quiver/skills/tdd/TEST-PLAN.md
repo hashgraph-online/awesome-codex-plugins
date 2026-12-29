@@ -1,6 +1,6 @@
 # Test Plan -- tdd
 
-**Trigger:** Reference skill -- not directly invoked. Read by `/plan` Step 5, `/work` Phase 3 and `skills/work/orchestrator.md`, and `/hypothesis-debugging` Step 7; named by `/ship` where it hands the build to `/work`.
+**Trigger:** Reference skill -- not directly invoked. Read by `/plan` Step 5, `/work` Phase 3 and `skills/work/orchestrator.md`, and `/hypothesis-debugging` Step 7; named by `/quiver:ship` where it hands the build to `/work`.
 
 **Setup:**
 - A Go module with tests.

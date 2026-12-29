@@ -19,7 +19,7 @@ Done when the dev page carries the Feega source map and picking an element works
 
 Vite, SvelteKit and React Router get the source map automatically: skip to step 2. Next.js needs `feega-source-map`. Nuxt and Astro need it too, in their Vite config, with the Vite recipe.
 
-1. Add the dev dependency: `feega-source-map` at `^0.1.0` in `devDependencies`, then install.
+1. Add the dev dependency: `feega-source-map` at `^0.3.0` in `devDependencies`, then install.
 2. Edit the config, once. If it already mentions `feega-source-map`, change nothing.
 
 Next.js (`next.config.ts`, `.mjs` or `.js`): import and wrap the default export.
@@ -120,7 +120,7 @@ How to use them well:
 
 ### Local MCP, optional
 
-For the element selected on the user's own machine, with no sign-in, they can add the local server: `claude mcp add feega -- npx -y feega mcp` (Cursor: `.cursor/mcp.json`, Codex: `~/.codex/config.toml`, see docs.feega.app, "Connect your agent via MCP"). It needs Feega open in the project (`npx feega` or the VS Code panel). Its tools: `feega_selection`, `feega_changes`, `feega_review_link`, `feega_session`, `feega_where` (the mode the user is in and what it has open: page, CMS entry, Flows frame, persona), `feega_editors`, `feega_team` and `feega_message_agent` (message another agent of the project, only inside an agent chat opened from Feega), and with sign-in and a Feega Cloud plan `feega_share`, `feega_snapshot`, `feega_comments`, `feega_resolve`, `feega_stop`. If one answers that no editor is running, tell the user to open Feega in the project first.
+For the element selected on the user's own machine, with no sign-in, they can add the local server: `claude mcp add feega -- npx -y feega mcp` (Cursor: `.cursor/mcp.json`, Codex: `~/.codex/config.toml`, see docs.feega.app, "Connect your agent via MCP"). It needs Feega open in the project (`npx feega` or the VS Code panel). Its tools: `feega_context selection`, `feega_changes`, `feega_review link`, `feega_session`, `feega_context where` (the mode the user is in and what it has open: page, CMS entry, Flows frame, persona), `feega_team editors`, `feega_team` and `feega_team message` (message another agent of the project, only inside an agent chat opened from Feega), and with sign-in and a Feega Cloud plan `feega_session share`, `feega_session snapshot`, `feega_review comments`, `feega_review resolve`, `feega_session stop`. If one answers that no editor is running, tell the user to open Feega in the project first.
 
 ### Feega Cloud
 

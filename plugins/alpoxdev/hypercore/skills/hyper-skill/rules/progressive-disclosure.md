@@ -8,7 +8,7 @@ Design every skill as if agents load it in stages:
 
 | Stage | Loaded content | Design goal |
 |---|---|---|
-| Discovery | `name`, `description`, path | Correct skill selection |
+| Discovery | `name`, `description`, path (names and paths only under some runtime defaults, `rules/trigger-design.md` §6) | Correct skill selection |
 | Activation | Full `SKILL.md` | Core workflow and execution contract |
 | Execution | `rules/`, `references/`, `scripts/`, `assets/` | Detail, deterministic helpers, or output resources only when needed |
 
@@ -31,11 +31,11 @@ The figures below are **different things**, and the difference matters.
 | 500 lines | `PRIMARY` - stated by the specification | The `SKILL.md` body |
 | 5,000 tokens | `PRIMARY` - stated by the specification | The `SKILL.md` body |
 | 300 lines | **This repository's chosen gate** (`scripts/check-sources.sh`) | Files under `instructions/**` |
-| 300 lines / 5,500 est. tokens (`22,000` EN / `17,600` KO chars) | **This repository's chosen harness gate** (`scripts/check-skill-harness.sh`) | Every `skills/*/SKILL.{md,ko.md}` in this repository |
+| 300 lines / 5,500 est. tokens (`22,000` characters) | **This repository's chosen harness gate** (`scripts/check-skill-harness.sh`) | Every `skills/*/SKILL.md` in this repository |
 
 The 300-line value is not a sourced specification limit. It is this repository's own gate, enforced on
 `instructions/**` by `scripts/check-sources.sh` (`MAX_LINES=300`, `DOC_SCOPE="instructions"`) and on
-`skills/*/SKILL.{md,ko.md}` by `scripts/check-skill-harness.sh` alongside the character/token cap. Keep
+`skills/*/SKILL.md` by `scripts/check-skill-harness.sh` alongside the character/token cap. Keep
 the specification budgets (`500` lines / `5,000` tokens) and the stricter repository harness gates
 (`300` lines / `5,500` estimated tokens) distinct, and never present `300` as a specification requirement.
 
@@ -162,7 +162,7 @@ the sole reuse lever; on **OpenAI GPT-6.2+** in the Responses API, top-level `in
 | The three-stage model (metadata, then full instructions, then referenced files) | <https://agentskills.io/specification> |
 | The one-level-deep reference rule and the partial-read reason for it | <https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices> |
 | The table-of-contents rule for reference files longer than 100 lines | <https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices> |
-| Repository 300-line and token/character gates across `instructions/**` and `skills/*/SKILL.{md,ko.md}` | `scripts/check-sources.sh` (`MAX_LINES=300`, `DOC_SCOPE="instructions"`), `scripts/check-skill-harness.sh` |
+| Repository 300-line and token/character gates across `instructions/**` and `skills/*/SKILL.md` | `scripts/check-sources.sh` (`MAX_LINES=300`, `DOC_SCOPE="instructions"`), `scripts/check-skill-harness.sh` |
 
 ### Evidence grade
 

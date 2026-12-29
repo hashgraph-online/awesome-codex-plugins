@@ -1,31 +1,69 @@
-// Purpose: the engine's part for Claude Code (v0.11: split from proxy.ts, docs/v0.11/plan.md): which session a request
+// Purpose: the engine's part for Claude Code (v0.11: split from proxy.ts, docs/history/v0.11/plan.md): which session a request
 // belongs to (Claude Code's own headers), whether its requests are rewritten, and the rewrite of an Anthropic Messages
 // body with the session's transcript and selection: what to send, and what next when Anthropic refuses the thinking
 // after the changed history.
 // v0.4: Claude Code. v0.5: images put back after a compaction. v0.8: feature lines. v0.10: cache marks, late images.
 // Input: request headers and bodies, the session's transcript and selection. Output: attempts to send and a report.
 
+import { createHmac, randomBytes } from "node:crypto";
 import type { IncomingHttpHeaders } from "node:http";
+import { observer, type CacheObserver, type Feedback, type FeedbackStage } from "../../core/cache-feedback.ts";
 import { decodeBody, encodeBody, hasUnsafeInteger, type ParsedBody } from "../../core/engine/transport.ts";
 import { claudeSelectionDirOf } from "../../core/paths.ts";
 import type { Lang } from "../../core/lang.ts";
 import { currentLang } from "../../core/language.ts";
 import { claudeSelection } from "./selection.ts";
 import { stableIdTimes } from "../../core/selection.ts";
-import { autoChoice, earlierCopies } from "../../core/session.ts";
+import { acceptsImageIds, autoChoice, canArchiveCompacted, earlierCopies, inTurnTriggers } from "../../core/session.ts";
+import { notesBy } from "../../core/notes.ts";
 import { pixelHashOfData } from "../../core/pixels.ts";
 import { keepCacheRead, marksOutside, sentPrefixOf, type SentPrefix } from "../protocols/anthropic-messages/cache.ts";
-import { addCompacted, imageBlocks, summaryAt, type RequestImage, type Resend } from "../protocols/anthropic-messages/rewrite.ts";
+import { addCompacted, imageBlocks, type RequestImage, type Resend } from "../protocols/anthropic-messages/rewrite.ts";
 import { fetchCalls, pdfBlocks, rewritePdfs, type PdfReport } from "../protocols/anthropic-messages/documents.ts";
 import { chainOf, fitThinking, type ThinkingRecord } from "../protocols/anthropic-messages/thinking.ts";
-import { claudeHome, claudeImageData, claudeStartedAt, loadClaudeIndex, type ClaudeIndex } from "./claude-index.ts";
+import { claudeHome, claudeImageData, claudeStartedAt, compactedUse, loadClaudeIndex, namedBefore, type ClaudeIndex } from "./claude-index.ts";
 import { claudePdfSource } from "./claude-pdfs.ts";
-import { findRequestImages, imageSizeRefs, matchUploads, rewriteMessages } from "./claude-rewrite.ts";
+import { foldClaudeReads } from "./read-loop.ts";
+import { findRequestImages, imageSizeRefs, matchUploads, requestHistory, rewriteMessages } from "./claude-rewrite.ts";
 import { applyHandoff, type Offer } from "../protocols/handoff.ts";
 
 type Json = Record<string, any>;
 // v0.4: Claude Code's API host.
 export const CLAUDE_HOST = "api.anthropic.com";
+
+// Opaque, process-local partitions. The client path includes the signed
+// registration id, so even an official registration and a legacy direct
+// request cannot inherit one another's samples. Never store credentials.
+const cacheSecret = randomBytes(32);
+const partition = (fields: unknown[]) =>
+  createHmac("sha256", cacheSecret).update(JSON.stringify(fields)).digest("hex");
+const prefixKey = (feedback: string, body: Json) => partition([feedback, body.model, body.metadata?.user_id,
+  body.system, body.tools, body.tool_choice, body.thinking, body.cache_control]);
+
+export function claudeCacheKeys(session: string, path: string, headers: IncomingHttpHeaders, body: Json) {
+  const feedback = partition([session, path, headers.authorization, headers["x-api-key"], headers.origin,
+    headers["anthropic-version"], headers["anthropic-beta"], body.metadata?.user_id]);
+  return { feedback, prefix: prefixKey(feedback, body) };
+}
+
+// Only this native name is bound to the originating session by PreToolUse
+// (hooks/register.js). Check the current request again on every replay.
+const readerName = "mcp__plugin_codex-attachment-manager_codex_attachment_manager__cam_view_image";
+export function canReadImages({ tools, tool_choice: choice }: Json): boolean {
+  if (!Array.isArray(tools) || (choice != null && choice.type !== "auto" && choice.type !== "any" &&
+      !(choice.type === "tool" && choice.name === readerName))) return false;
+  const direct = (name: string) => {
+    const matches = tools.filter((tool: Json) => tool?.name === name);
+    if (matches.length !== 1) return;
+    const callers = matches[0].allowed_callers;
+    if (callers === undefined || (Array.isArray(callers) && callers.includes("direct"))) return matches[0];
+  };
+  const reader = direct(readerName);
+  if (!reader || !acceptsImageIds(reader.input_schema)) return false;
+  if (!reader.defer_loading) return true;
+  const search = direct("ToolSearch");
+  return choice?.type !== "tool" && !!search && !search.defer_loading;
+}
 
 // v0.4: which Claude Code session a request belongs to, and whether a subagent's loop sent it (its own conversation).
 export function claudeIdentity(headers: IncomingHttpHeaders): { sessionId: string | null; agentId: string | null } {
@@ -43,7 +81,7 @@ export const claudeConversationRequest = (details: Json): boolean => details.kin
 // v0.4: a Claude Code session's requests are rewritten once something is unchecked there, or automatic selection was
 // used (copies the model fetched may be in its history from then on). v0.5: or once it was compacted with images
 // before the compaction, which the user may keep sending. v0.8: or once it has any image, for the feature line note
-// and the ids (Claude Code sends the whole history every time, so this costs no upload; docs/v0.8/plan.md). v0.13: or
+// and the ids (Claude Code sends the whole history every time, so this costs no upload; docs/history/v0.8/plan.md). v0.13: or
 // once it read a PDF (pages it fetches go in).
 export function claudeNeedsRewrite(sessionId: string | null, dir = claudeSelectionDirOf(), home = claudeHome()): boolean {
   if (!sessionId) return false;
@@ -71,17 +109,17 @@ function pdfSummary(report: PdfReport): Json {
 
 // The images a Claude Code request carried, by index key, with the base64 characters each took (the panel's
 // baseline); images not in the transcript yet are left out.
-export function prepareClaudeImageSizes(messages: Json[]): (index: ClaudeIndex) => Record<string, number> {
+export function prepareClaudeImageSizes(messages: Json[]): (index: ClaudeIndex, retryThrough?: number) => Record<string, number> {
   const refs = imageSizeRefs(messages);
-  return index => Object.fromEntries(matchUploads(refs, index).filter((ref) => ref.key).map((ref) => [ref.key!, ref.base64Chars]));
+  return (index, retryThrough) => Object.fromEntries(matchUploads(refs, index, retryThrough).filter((ref) => ref.key).map((ref) => [ref.key!, ref.base64Chars]));
 }
 
 export function claudeImageSizes(messages: Json[], index: ClaudeIndex): Record<string, number> {
-  return prepareClaudeImageSizes(messages)(index);
+  return prepareClaudeImageSizes(messages)(index, requestHistory(messages, index).retryThrough);
 }
 
 // Anthropic refuses a request whose earlier content changed under the thinking that followed it (accounts created from
-// 2026-08-31, or a request that asks for it): docs/v0.4/plan.md §2.2. The engine then sends the original instead.
+// 2026-08-31, or a request that asks for it): docs/history/v0.4/plan.md §2.2. The engine then sends the original instead.
 export function thinkingRejected(status: number, body: string): boolean {
   return status === 400 && /thinking/i.test(body) && /signature|bound to a different conversation|prefix/i.test(body);
 }
@@ -112,15 +150,49 @@ export type ClaudeAttempt = {
 export const LATE_WAIT_MS = 1500;
 export const LATE_STEP_MS = 100;
 
+// A mark inside the last message does not necessarily cover the whole input.
+// Require its last block, with the same TTL when that prefix is replayed.
+function endControl(messages: Json[], count: number) {
+  const blocks = messages[count - 1]?.content;
+  const block = Array.isArray(blocks) && blocks.at(-1);
+  const control = block?.cache_control;
+  if (control?.type !== "ephemeral" || ["thinking", "redacted_thinking"].includes(block.type) ||
+      Object.keys(control).some(k => k !== "type" && k !== "ttl")) return;
+  if (control.ttl === undefined || control.ttl === "5m" || control.ttl === "1h") return control.ttl ?? "5m";
+}
+
+// Keep only the commit callback and the session's signing state, never the request.
+// An absent creation counter or a read-only hit cannot prove a new write.
+function confirmedWrite(commit: Feedback, thinking: ThinkingRecord | null): Feedback {
+  return usage => {
+    if (thinking?.strict) return;
+    const written = usage?.cacheWriteTokens;
+    commit(usage && written !== undefined && Number.isSafeInteger(written) && written > 0 &&
+      written + (usage.cachedTokens ?? 0) <= usage.inputTokens ? usage : undefined);
+  };
+}
+
+function stagePrefix(feedback: CacheObserver, stage: FeedbackStage, list: Json[], prefix: SentPrefix, bytes: number, thinking: ThinkingRecord | null) {
+  // The existing canonical message chain includes images and signatures
+  // but ignores the location of cache controls. Check the write separately.
+  const digest = (count: number) => {
+    const ttl = endControl(list, count);
+    return ttl ? prefix.hashes[count - 1] + ":" + ttl : "";
+  };
+  const count = list.length;
+  const commit = feedback.submit({ count, digest: digest(count), bytes }, prior => digest(prior.count) === prior.digest);
+  stage(confirmedWrite(commit, thinking));
+}
+
 // v0.4: the same rules as rewriteBody, for a Claude Code request (Anthropic Messages, anthropic-messages/rewrite.ts). The current
 // turn is the transcript's latest prompt: Claude Code writes it before it sends the request.
-// CAM_EXPERIMENT_BLOCK_BINDING (experiments only, docs/v0.4/tasks.md T04-01): asks Anthropic to check thinking with
+// CAM_EXPERIMENT_BLOCK_BINDING (experiments only, docs/history/v0.4/tasks.md T04-01): asks Anthropic to check thinking with
 // that prefix_mismatch_behavior, as for an account created from 2026-08-31; the report names the beta header to add.
 // v0.11: lang, the language of the text for the model; the engine passes the one the core and Codex's setting choose.
 // v0.12: missed, the contents of images the engine sent before the transcript had them (report.lateContent): in the
 // next turn they go out once more for their feature lines (core/session.ts missedLine).
 // v0.12: `pre`, the body the engine already decoded and parsed (transport.ts, parseBody); it is not parsed again.
-export function rewriteClaudeBody(original: Buffer, encoding: string | undefined, sessionId: string, dir = claudeSelectionDirOf(), home = claudeHome(), env = process.env, thinking: ThinkingRecord | null = null, previous: SentPrefix[] = [], lang: Lang = currentLang(), missed: ReadonlySet<string> = new Set(), pre?: ParsedBody, deferEncode = false, handoff?: Offer | null): { body: Buffer; report: Json; attempts: ClaudeAttempt[]; prefix?: SentPrefix } {
+export function rewriteClaudeBody(original: Buffer, encoding: string | undefined, sessionId: string, dir = claudeSelectionDirOf(), home = claudeHome(), env = process.env, thinking: ThinkingRecord | null = null, previous: SentPrefix[] = [], lang: Lang = currentLang(), missed: ReadonlySet<string> = new Set(), pre?: ParsedBody, deferEncode = false, handoff?: Offer | null, stageFeedback?: FeedbackStage, cacheKeys?: ReturnType<typeof claudeCacheKeys>): { body: Buffer; report: Json; attempts: ClaudeAttempt[]; prefix?: SentPrefix; retryThrough?: number } {
   const asIs = (report: Json) => ({ body: original, report, attempts: [] });
   const decoded = pre?.decoded ?? decodeBody(original, encoding);
   if (!decoded) return asIs({ skipped: "undecodable body" });
@@ -135,7 +207,8 @@ export function rewriteClaudeBody(original: Buffer, encoding: string | undefined
   // v0.13: Claude Code may send a turn's first request a moment before its prompt reaches the transcript (16–21 ms in a
   // headless run, 2026-11-23), whose records then end with the model's reply: the request's own prompt is the next
   // turn, and the turn before's images are left out from this request on (they went out once more before).
-  const current = index.turns + (promptPending(json.messages, index) ? 1 : 0);
+  const scope = requestHistory(json.messages, index);
+  const current = scope.retryTurn ?? (index.turns + (promptPending(json.messages, index) ? 1 : 0));
   const copies = earlierCopies(index, current);
   // v0.3: automatic selection (core/session.ts); v0.10: images of an interrupted turn without a feature line yet are
   // sent once more.
@@ -145,12 +218,24 @@ export function rewriteClaudeBody(original: Buffer, encoding: string | undefined
       actions: json.messages.map((message: Json) => message?.role === "assistant"),
       images: imageBlocks(json.messages).map(ref => ({ key: ref.key, item: ref.msg })),
     },
-    compacted: index.summary && index.lastBoundary >= 0 ? {
+    compacted: scope.summary !== null && index.lastBoundary >= 0 ? {
       actions: index.chain.slice(0, index.lastBoundary).map(record => record.type === "assistant"),
       images: index.images.filter(image => image.compacted),
     } : undefined,
   });
-  const chosen = selection.auto ? autoChoice(index, current, selection.pinned ?? {}, true, missed, batches) : null;
+  // A line added after an interruption or late upload cannot cancel the extra
+  // original on a retry that has not seen the line yet.
+  let visible = index;
+  if (selection.auto && scope.before < index.replyBlocks.length && (missed.size || index.interrupted?.size)) {
+    const notes: ClaudeIndex["notes"] = new Map();
+    for (const [id, entry] of index.notes) {
+      const saved = notesBy(entry, null, scope.before);
+      if (saved) notes.set(id, saved);
+    }
+    visible = { ...index, notes };
+  }
+  const chosen = selection.auto ? autoChoice(visible, current, selection.pinned ?? {}, true, missed, batches) : null;
+  const triggers = chosen && index.notes.size ? inTurnTriggers(index, selection.pinned ?? {}, batches) : undefined;
   const leaveOut = chosen?.leaveOut ?? new Set(Object.keys(selection.unchecked));
   const awaiting = chosen?.awaiting ?? new Set<string>();
   const pixels = (ref: RequestImage) => (ref.key ? index.byKey.get(ref.key)?.pixelSha256 : undefined) ?? pixelHashOfData(ref, ref.block.source.data);
@@ -158,19 +243,34 @@ export function rewriteClaudeBody(original: Buffer, encoding: string | undefined
   // the user keeps sending (checked, or pinned with automatic selection) read from the transcript, the others as
   // placeholders. With any of those, the full note follows the summary, and later messages get only their short notes.
   // v0.8: each with what the model noted about it, for its placeholder.
-  const compactedImages = index.images.filter((image) => image.compacted).map((image) => {
+  const compactedImages = index.images.filter((image) => image.compacted).map((entry) => {
+    const image = namedBefore(entry, index.lastBoundary);
     // v0.10: as they stood at the compaction, so the list stays the same until the next one (claude-index.ts).
     const notes = index.compactedNotes.get(image.id);
     return notes ? { ...image, notes } : image;
   });
-  const summaryIn = index.summary && compactedImages.length ? summaryAt(json.messages, index.summary) : null;
-  const resend: Resend[] = summaryIn === null ? [] : compactedImages.filter((image) => !leaveOut.has(image.key)).flatMap((image) => {
+  const summaryIn = compactedImages.length ? scope.summary : null;
+  const used = summaryIn !== null && selection.auto && selection.threadId === sessionId && canReadImages(json)
+    ? compactedUse(index, current, scope.before, readerName) : null;
+  const resend: Resend[] = summaryIn === null ? [] : compactedImages.flatMap((image) => {
+    // Only decide whether to add a block. Do not change any surviving input
+    // or fetch result. The index holds verified digests and locations, so a
+    // list-only replay doesn't have to reopen an image's entire JSONL record.
+    const pending = used?.pending.get(image.id);
+    if (!pending || pending.contentId !== image.contentId || pending.mime !== image.mime) {
+      if (leaveOut.has(image.key) || (used && canArchiveCompacted(image, current, selection.pinned ?? {}, used.lastAction))) return [];
+    }
     const data = claudeImageData(index, image);
     return data && image.mime ? [{ image, block: { type: "image", source: { type: "base64", media_type: image.mime, data } } }] : [];
   });
   const compactedOut = summaryIn !== null && resend.length < compactedImages.length;
   // v0.8: feature lines in every main conversation (a subagent's requests do not come here).
-  const rewrote = rewriteMessages(json.messages, index, leaveOut, pixels, { lang, copies, noted: compactedOut, features: true, awaiting, ...(selection.auto ? { auto: { currentTurn: current } } : {}) });
+  // A tool result can be retired before its turn ends. Keep the same turn
+  // number and note position as later batches and user prompts arrive.
+  const rewrote = rewriteMessages(json.messages, index, leaveOut, pixels, {
+    lang, copies, noted: compactedOut, features: true, awaiting, history: scope, triggers,
+    ...(selection.auto ? { auto: { currentTurn: current, numberedScreens: true } } : {}),
+  });
   const report = rewrote.report;
   let messages = rewrote.messages;
   let compacted: Json | null = null;
@@ -185,10 +285,15 @@ export function rewriteClaudeBody(original: Buffer, encoding: string | undefined
       compacted = { at: added.at, listed: compactedImages.length, resent: resend.map(({ image }) => image.id) };
     }
   }
-  // v0.13 (docs/design.md §14): PDFs. With automatic selection, one read in an earlier turn goes out as a placeholder;
-  // the pages the model fetched go into that call's result in its own turn (anthropic-messages/documents.ts).
+  // With automatic selection an earlier PDF read becomes a placeholder. In both modes, requested pages
+  // stay at the fetch result on every replay of that call and marker (docs/design.md#pdf).
   const pdfs = rewritePdfs(messages, claudePdfSource(index, messages, current, !!selection.auto), lang);
-  messages = pdfs.messages;
+  const reads = foldClaudeReads(json.messages, pdfs.messages, index, current, pdfs.report, lang);
+  messages = reads.messages;
+  if (reads.removed.size) {
+    report.copies.push(...reads.removed.values());
+    report.sentContentIds = imageBlocks(rewrote.messages).filter(ref => !reads.removed.has(ref.block)).map(ref => ref.contentId);
+  }
   const transfer = handoff && selection.auto && index.lastBoundary < 0 && !report.unknown
     ? applyHandoff("claude", messages, handoff) : null;
   if (transfer) messages = transfer.list;
@@ -214,7 +319,22 @@ export function rewriteClaudeBody(original: Buffer, encoding: string | undefined
   // with nothing left out now (an image checked again).
   // Side requests (no tools: the desktop's status summary, auto mode's check) are not the conversation.
   const conversation = Array.isArray(json.tools) && json.tools.length > 0;
-  if (!changed && !thinking?.edited) return { body: original, report: summary, attempts: [], ...(conversation ? { prefix: sentPrefixOf(json.messages) } : {}) };
+  // A strict attempt may already have removed signed thinking even without
+  // a retry flag. Another request can also switch the session to strict
+  // while this one waits for lazy encoding or a response.
+  const feedback = stageFeedback && !thinking?.strict && conversation && selection.auto && !handoff && !report.unknown &&
+    !report.locked.length && scope.retryTurn === undefined && scope.summary === null && !json.cache_control &&
+    !env.CAM_EXPERIMENT_BLOCK_BINDING?.trim()
+    ? observer("claude", "http", dir, cacheKeys?.feedback ?? sessionId, json.model,
+      [cacheKeys?.prefix ?? prefixKey(sessionId, json), selection.autoSince, selection.autoAt]) : undefined;
+  const prefixOf = (list: Json[], bytes: number, initial: boolean) => {
+    if (!conversation) return {};
+    const prefix = sentPrefixOf(list);
+    if (initial && feedback && stageFeedback && !thinking?.strict) stagePrefix(feedback, stageFeedback, list, prefix, bytes, thinking);
+    return { prefix };
+  };
+  if (!changed && !thinking?.edited) return { body: original, report: summary, attempts: [], retryThrough: scope.retryThrough,
+    ...prefixOf(json.messages, decoded.length, true) };
   const rewritten = changed ? messages : json.messages;
   const fit = thinking ? fitThinking(json.messages, rewritten, thinking) : null;
   const history = fit && conversation ? fit.history : null;
@@ -226,7 +346,7 @@ export function rewriteClaudeBody(original: Buffer, encoding: string | undefined
   // v0.13: or the first PDF still sent whole, read in this turn (pages the model fetched stay), whichever comes first.
   const volatileIn = (list: Json[]) => {
     if (!selection.auto) return null;
-    const ref = findRequestImages(list, index).find((found) => !(found.key && pinnedNow[found.key]));
+    const ref = findRequestImages(list, index, scope).find((found) => !(found.key && pinnedNow[found.key]));
     const fetches = fetchCalls(list);
     const pdf = pdfBlocks(list).find((found) => !(found.key && fetches.has(found.key.slice("tool:".length, found.key.lastIndexOf("#")))));
     const first = [transfer?.volatile ?? null, ref ? { message: ref.msg, block: ref.part } : null, pdf ? { message: pdf.msg, block: pdf.part } : null]
@@ -235,7 +355,8 @@ export function rewriteClaudeBody(original: Buffer, encoding: string | undefined
     return first ?? null;
   };
   const encode = (list: Json[], extra: Json, skipCompress: boolean): BuiltClaudeAttempt => {
-    const placed = conversation ? keepCacheRead(list, previous, marksOutside(json), volatileIn(list)) : { messages: list, marks: null };
+    const preferWrite = !thinking?.strict && !extra.retry && feedback?.advise() === "cold" && !!endControl(list, list.length);
+    const placed = conversation ? keepCacheRead(list, previous, marksOutside(json), volatileIn(list), preferWrite) : { messages: list, marks: null };
     const out: Json = { ...json, messages: placed.messages };
     const asked = experiment && json.thinking && typeof json.thinking === "object";
     if (asked) out.thinking = { ...json.thinking, block_binding: { prefix_mismatch_behavior: experiment } };
@@ -251,7 +372,7 @@ export function rewriteClaudeBody(original: Buffer, encoding: string | undefined
       encodedBefore: original.length,
       ...(skipCompress ? {} : { encodedAfter: body.length }),
     };
-    return { body, ...(skipCompress ? { raw: next } : {}), report, ...(conversation ? { prefix: sentPrefixOf(placed.messages) } : {}), edited: true };
+    return { body, ...(skipCompress ? { raw: next } : {}), report, ...prefixOf(placed.messages, next.length, !extra.retry), edited: true };
   };
   const makeLazy = (build: (skipCompress: boolean) => BuiltClaudeAttempt, edited: boolean, sent: string | null, sure: boolean): ClaudeAttempt => {
     let built: BuiltClaudeAttempt | null = null;
@@ -279,7 +400,11 @@ export function rewriteClaudeBody(original: Buffer, encoding: string | undefined
   const attempts: ClaudeAttempt[] = [];
   const made = fit?.made ?? [];
   const add = (list: () => Json[], extra: Json, sent: string, sure: boolean) => attempts.push(makeLazy((skipCompress) => encode(list(), extra, skipCompress), true, sent, sure));
-  const asBuilt = (extra: Json, sure: boolean) => attempts.push(makeLazy(() => ({ body: original, report: { ...summary, ...extra }, ...(conversation ? { prefix: sentPrefixOf(json.messages) } : {}), edited: false }), false, history, sure));
+  const asBuilt = (extra: Json, sure: boolean) => {
+    const initial = !attempts.length;
+    attempts.push(makeLazy(() => ({ body: original, report: { ...summary, ...extra },
+      ...prefixOf(json.messages, decoded.length, initial), edited: false }), false, history, sure));
+  };
   if (!thinking?.strict) {
     if (changed) add(() => rewritten, {}, chainOf(rewritten), fit?.left === 0);
     else asBuilt({}, fit!.left === 0);
@@ -290,7 +415,7 @@ export function rewriteClaudeBody(original: Buffer, encoding: string | undefined
     add(() => bare.messages, { thinking: { kept: 0, left: bare.left }, retry: "thinking-signature" }, bare.sent, false);
   }
   if (changed || thinking?.strict) asBuilt(changed ? { fallback: "thinking-signature" } : {}, false);
-  if (deferEncode) return { body: original, report: summary, attempts };
+  if (deferEncode) return { body: original, report: summary, attempts, retryThrough: scope.retryThrough };
   const first = attempts[0].materialize(false);
-  return { body: first.body, report: first.report, attempts };
+  return { body: first.body, report: first.report, attempts, retryThrough: scope.retryThrough };
 }

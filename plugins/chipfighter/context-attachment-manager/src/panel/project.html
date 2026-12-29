@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src blob:; media-src blob:; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <title>CAM</title>
+  <link rel="stylesheet" href="project.css">
+  <script type="module" src="project.js"></script>
+</head>
+<body>
+  <header>
+    <div class="bar">
+      <strong class="brand">
+        <svg viewBox="0 0 32 32" aria-hidden="true">
+          <path d="M16 2 31 10 16 18 1 10Z" fill="currentColor"/>
+          <path d="M2 16 16 23.5 30 16 M2 22 16 29.5 30 22" stroke="currentColor" fill="none" stroke-width="2.5"/>
+        </svg>CAM
+      </strong>
+      <nav id="pages"></nav>
+      <div id="tools" class="row">
+        <button id="reload" class="quiet"></button>
+        <button id="theme" class="quiet"></button>
+        <button id="language" class="quiet"></button>
+      </div>
+    </div>
+  </header>
+  <main>
+    <div id="heading" class="row" hidden>
+      <div class="grow">
+        <div id="local" class="meta"></div>
+        <h1 id="project"></h1>
+      </div>
+      <div id="actions" class="row"></div>
+    </div>
+    <div id="notice" role="status"></div>
+    <section id="library" hidden>
+      <aside>
+        <div id="filters" class="row">
+          <label id="find" class="grow">
+            <input id="search" type="search" autocomplete="off" spellcheck="false" aria-keyshortcuts="/">
+            <kbd>/</kbd>
+          </label>
+          <select id="kind"></select>
+          <select id="source"></select>
+        </div>
+        <div id="count" class="meta" aria-live="polite"></div>
+        <div id="files"></div>
+      </aside>
+      <article id="detail" tabindex="-1"></article>
+    </section>
+    <section id="decisions" hidden></section>
+    <section id="access" hidden></section>
+    <section id="usage" hidden></section>
+  </main>
+  <dialog aria-labelledby="dialog-title">
+    <form autocomplete="off">
+      <div class="row">
+        <h2 id="dialog-title" class="grow"></h2>
+        <button id="close" class="quiet" type="button"></button>
+      </div>
+      <div id="fields"></div>
+      <p id="problem" role="alert"></p>
+      <div id="footer" class="row"></div>
+    </form>
+  </dialog>
+</body>
+</html>

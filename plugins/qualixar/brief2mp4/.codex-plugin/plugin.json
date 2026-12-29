@@ -1,7 +1,7 @@
 {
   "name": "brief2mp4",
-  "version": "0.8.1",
-  "description": "Turn a written brief into a finished, checked MP4 motion graphic: HyperFrames, Three.js, an optional 3D pack (CAD, materials, physics), Blender and ffmpeg. macOS, Windows, Linux.",
+  "version": "0.9.0",
+  "description": "Turn a written brief into a finished, checked MP4 motion graphic, anime movie/sakuga clip, documentary, or 3D animation: HyperFrames, Three.js, Anime mode (sakuga VFX + per-machine tool probe), an optional 3D pack (CAD, materials, physics), Blender and ffmpeg. macOS, Windows, Linux.",
   "author": {
     "name": "Varun Pratap Bhardwaj",
     "url": "https://github.com/qualixar"

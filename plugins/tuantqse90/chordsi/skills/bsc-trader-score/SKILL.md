@@ -13,7 +13,7 @@ compatibility: Needs python3 and HTTPS to api.getchord.xyz. Set CHORD_API_KEY (f
 metadata:
   author: Chord (getchord.xyz)
   homepage: https://chordsi.xyz/s/bsc-trader-score
-  version: "1.0.0"
+  version: "1.0.2"
 ---
 
 # BSC Trader Score
@@ -40,7 +40,7 @@ Example: `python3 scripts/bsc_trader_score.py 0x5607697aac0efc1ad17948e17b26a1b3
 
 ## Read the answer
 
-- `window`: `from`, `to`, `days` and `history` (`raw+lake` = the raw tape plus the data lake, every day from `from`;
+- `window`: `from`, `to`, `days`, `profitFrom` (the PnL counts trades since then) and `history` (`raw+lake` = the raw tape plus the data lake, every day from `from`;
   `raw` = the last few days only). `truncated`: more than 5,000 trades, so only the newest 5,000 count and `from` is
   the oldest of them (buys before it are missing).
 - `score`: `realizedUsd` (cash taken out, at average cost), `paperUsd` (still held at the last price, minus cost),
@@ -59,9 +59,12 @@ Example: `python3 scripts/bsc_trader_score.py 0x5607697aac0efc1ad17948e17b26a1b3
 - `bestTokens` / `worstTokens` (by realized dollars) and `openPositions.largest`: symbol, full address, realized,
   paper, bought, sold, buys, sells, `stillHeld` (`valueUsd`, `costUsd`, `priced`). `openPositions`: how many tokens
   still held, priced and unpriced, priced value against cost, paper, the cost of unpriced ones, and `meaning`.
+- `score.leftWithoutSale` (tokens, cost): bought, not sold, and no longer in the wallet; in no profit figure.
+  `score.balancesUnread`: tokens whose balance did not answer; counted neither as held nor as closed. Say both when present.
 - `newestTrades`: the newest 200 trades from the raw tape (`allOfRawTape` = all of its last few days), `last24h`
   (`last24hIsMinimum` = the page did not reach back 24 hours, so it is at least that), `perDayAtThisPace`,
   `busiest5min`, `busiestHour`, `roundTripPairs`, `maxTxsInOneBlock`.
+- `tradesThroughContract` with a `note`, and no score: the swaps go through a contract, Chord may see only part of them. Say the note.
 - `address`: `kind` (plain wallet, wallet running delegated code through EIP-7702, or contract), `transactionsSent`
   in its life, `goplusFlags` (a known scam, theft or sanctions record).
 - `botSigns`: each with `sign`, `value` and a `line`: `over150In24h` and `over150OneToken24h` (the board's bot line),
@@ -101,7 +104,7 @@ Example: `python3 scripts/bsc_trader_score.py 0x5607697aac0efc1ad17948e17b26a1b3
 One call for the wallet, one for its newest trades, one for the address check, one for today's board, and one for
 the scam screen of its best token (only when one token made half or more of $1,000 or more of realized gains): 3 to
 5 calls, 1 for a wallet with no trades. A bot by the board's rule skips the board; `--no-rank` skips it too.
-`billableCalls` says how many it used. 300 calls a month are free; then $0.006 a call from your ChordSI credit. If the
+`billableCalls` says how many it used. 10,000 calls a month are free; then $0.0003 a call from your ChordSI credit. If the
 script exits with code 4, show the person the message: their credit is empty or a limit was reached, and
 chordsi.xyz/me is where they top up.
 
@@ -120,15 +123,15 @@ chordsi.xyz/me is where they top up.
   than 5,000 trades, so its window is its newest 5,000 (since 28 Nov, 5 days), not two months.
 - A wallet at #7 on the board (0xc7dbed834e5868f525d5281cea1fed2cd7c20366) sold $94,050 with no known cost, 54.9 % of
   its sales: those sales are in no PnL, so its $8,218 realized covers less than half of what it did.
-- Most wallets look like they still hold dozens of tokens: sales under $100 are not indexed, so a wallet that sold in
-  pieces under $100 looks like it still holds (the example showed 38 of its 39 tokens still held).
+- Sales under $100 are not indexed: they are missing from the volume and the PnL, and coins sold in pieces under $100
+  count as gone without a sale (`leftWithoutSale`).
 - Many ordinary wallets now run delegated code (EIP-7702): that is not a bot sign.
 - The address check can answer 429 (calls without a key were held for 10 minutes after a few): then `address.read` is
   false and the contract and transactions-sent signs are missing, not clean. Say so.
 
 ## Chord endpoints it calls
 
-- `GET /v1/chains/bnb/wallet/{address}`: swaps and average-cost PnL over the raw tape plus the data lake.
+- `GET /v1/chains/bnb/wallet/{address}`: swaps over the raw tape plus the data lake, and the profit since `profit.fromTs`.
 - `GET /v1/chains/bnb/wallet/{address}/trades?limit=200`: the newest trades.
 - `GET /v1/security/address/bnb/{address}`: plain wallet or contract, transactions sent, GoPlus record.
 - `GET /v1/chains/bnb/traders?wallet={address}`: this wallet's row on today's top-traders board, if the board keeps it.

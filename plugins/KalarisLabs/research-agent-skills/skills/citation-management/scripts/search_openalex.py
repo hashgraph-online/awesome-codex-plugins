@@ -23,8 +23,6 @@ import sys
 import time
 from typing import Dict, List, Optional
 
-import requests
-
 sys.path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parent))
 
 from _common import (  # noqa: E402
@@ -59,6 +57,14 @@ class OpenAlexSearcher:
 
     def __init__(self, email: Optional[str] = None):
         self.email = email or os.getenv('OPENALEX_EMAIL', '')
+        try:
+            import requests
+        except ModuleNotFoundError as exc:
+            if exc.name != "requests":
+                raise
+            raise SystemExit("Missing requests. Install it with: python -m pip install requests") from None
+
+        self._request_errors = requests.exceptions
         self.session = requests.Session()
         self.session.headers.update({
             'User-Agent': 'OpenAlexSearcher/1.0 (Citation Management Tool)'
@@ -112,7 +118,7 @@ class OpenAlexSearcher:
                 response = self.session.get(API_URL, params=params, timeout=30)
                 response.raise_for_status()
                 payload = response.json()
-            except requests.exceptions.RequestException as e:
+            except self._request_errors.RequestException as e:
                 print(f'Error searching OpenAlex: {e}', file=sys.stderr)
                 break
             except ValueError as e:

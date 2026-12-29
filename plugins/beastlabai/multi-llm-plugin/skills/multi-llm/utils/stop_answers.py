@@ -14,6 +14,8 @@ reading only: patch one here, never through the scheduler
 
 from __future__ import annotations
 
+from . import task_decisions as _decisions
+
 import json
 import re
 from dataclasses import dataclass
@@ -474,7 +476,7 @@ def _native_stop_facts(state: Any) -> Optional[Dict[str, Any]]:
 
     refused = [
         task_id for task_id in failed_ids
-        if reason(task_id).startswith(NATIVE_REFUSED_PREFIX)
+        if _decisions.read(state, task_id).code == "refused-before-dispatch"
     ]
     return {
         "failed_ids": failed_ids,
@@ -513,18 +515,17 @@ def native_stop_answers(state: Any) -> List[Dict[str, Any]]:
     facts = _native_stop_facts(state)
     if facts is None:
         return []
-    reason = facts["reason"]
     refused = facts["refused"]
     return compose_stop_answers(
         refused=refused,
         failed=[
             FailedAnswerable(
                 task_id,
-                unlanded=reason(task_id).lower().startswith(UNLANDED_REASON),
+                unlanded=_decisions.read(state, task_id).code == "unlanded",
             )
             for task_id in facts["failed_ids"]
             if task_id not in refused
-            and not reason(task_id).startswith(HALF_APPLIED_PREFIX)
+            and _decisions.read(state, task_id).code != "half-applied"
         ],
         checks=facts["checks"],
         blocked=facts["blocked"],
@@ -606,14 +607,13 @@ def native_resume_why(
     if facts is None:
         return None
     refused = facts["refused"]
-    reason = facts["reason"]
     return compose_resume_why(
         refused=refused,
         policy=set(refused),
         # The refusal's own words (`write_safety.policy_outside_note`).
         outside={
             task_id for task_id in refused
-            if OUTSIDE_REFUSAL_WORDS in reason(task_id)
+            if _decisions.read(state, task_id).outside_scope
         },
         failed=[
             FailedAnswerable(task_id) for task_id in facts["failed_ids"]

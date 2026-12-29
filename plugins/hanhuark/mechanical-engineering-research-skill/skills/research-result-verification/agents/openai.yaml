@@ -1,0 +1,4 @@
+interface:
+  display_name: "Research Result Verification"
+  short_description: "Trace reported values to engineering results"
+  default_prompt: "Use $research-result-verification to trace the revised results through the manuscript and figures."
