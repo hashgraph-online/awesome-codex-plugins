@@ -24,19 +24,23 @@ from __future__ import annotations
 
 import argparse
 import math
+import sys
 from dataclasses import dataclass
 from typing import Sequence
 
-import numpy as np
-
 from _common import InputError, Report, add_format_argument, main_wrapper
 
-from _models import build_regimen, disposition, simulate_linear
 
-try:
-    from scipy.optimize import minimize
-except ImportError as exc:  # pragma: no cover
-    raise SystemExit("tdm_bayes.py needs scipy: uv pip install scipy") from exc
+def _load_dependencies() -> None:
+    """Import numpy and scipy. Call it after the arguments are parsed, so ``--help`` works without them."""
+    global np, build_regimen, disposition, simulate_linear, minimize
+    try:
+        import numpy as np
+        from _models import build_regimen, disposition, simulate_linear  # _models imports numpy
+        from scipy.optimize import minimize
+    except ImportError as exc:
+        print(f"tdm_bayes.py needs numpy and scipy ({exc}): uv pip install numpy scipy", file=sys.stderr)
+        raise SystemExit(2) from None
 
 
 @dataclass
@@ -214,6 +218,7 @@ def build_parser() -> argparse.ArgumentParser:
 def run(argv: Sequence[str] | None = None) -> int:
     """Run."""
     args = build_parser().parse_args(argv)
+    _load_dependencies()
     if bool(args.model) == bool(args.custom):
         raise InputError("choose either --model NAME or --custom")
     if args.custom:

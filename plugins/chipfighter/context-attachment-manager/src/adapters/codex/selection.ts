@@ -1,10 +1,13 @@
 // Purpose: P3 — a forked Codex task starts with what its parent had unchecked when the fork was made (user decision
 // 2026-09-24); from then on the two are independent. v0.7 — a task's subagents (started without history) and side
-// chats get automatic selection. (v0.11: split from selection.ts, docs/v0.11/plan.md.)
+// chats get automatic selection. (v0.11: split from selection.ts, docs/history/v0.11/plan.md.)
 
-import { existsSync } from "node:fs";
-import { autoDefaultSince, fileFor, readSelection, selectionDir, withAutoDefault, writeSelection, type Mark, type Selection } from "../../core/selection.ts";
-import { forkOrigin, spawnParent, threadStartedAt } from "./thread-index.ts";
+import { autoDefaultSince, storedSelection, selectionDir, withAutoDefault, writeSelection, type Mark, type Selection } from "../../core/selection.ts";
+import { forkOrigin, retryRead, spawnParent, threadStartedAt } from "./thread-index.ts";
+
+export class SelectionUnavailable extends Error {
+  constructor() { super("Cannot verify Codex attachment selection"); }
+}
 
 // The thread's own selection; a fork without one takes the images its parent had unchecked by the time of the fork
 // (a fork of a fork asks its own parent in turn) and keeps them as its own file from then on. v0.3: likewise the
@@ -35,12 +38,27 @@ export function childSelection(own: Selection, startedAt: string | null): Select
 // earlier, so all of them are left out but the ones pinned there.
 export function sideChatSelection(origin: string, sessionsDir: string, dir = selectionDir): Selection {
   const from = effectiveSelection(origin, sessionsDir, dir);
+  // Side chats default to automatic even on legacy tasks without a switch.
+  // An explicit revocation or a manual exclusion must still be respected.
+  if (from.auto === false || (!from.auto && Object.keys(from.unchecked).length)) return from;
   return { threadId: origin, unchecked: {}, auto: true, autoSince: from.autoSince ?? new Date().toISOString(), ...(from.pinned ? { pinned: from.pinned } : {}) };
 }
 
+function validMarks(entries: Record<string, Mark>) {
+  return entries && typeof entries === "object" && !Array.isArray(entries) &&
+    Object.values(entries).every(mark => mark && typeof mark.id === "string" && mark.id.length &&
+      typeof mark.at === "string" && mark.at.length);
+}
+
 function ownSelection(threadId: string, sessionsDir: string, dir: string, depth: number): Selection {
-  if (existsSync(fileFor(threadId, dir)) || depth > 16) return readSelection(threadId, dir);
-  const origin = forkOrigin(sessionsDir, threadId);
+  const saved = retryRead(() => storedSelection(threadId, dir));
+  if (saved) {
+    if (saved.threadId !== threadId || (saved.auto !== undefined && typeof saved.auto !== "boolean") ||
+        !validMarks(saved.unchecked) || (saved.pinned !== undefined && !validMarks(saved.pinned)))
+      throw new SelectionUnavailable();
+    return saved;
+  }
+  const origin = depth <= 16 ? forkOrigin(sessionsDir, threadId) : null;
   if (!origin) return { threadId, unchecked: {} };
   const parent = effectiveSelection(origin.parent, sessionsDir, dir, depth + 1);
   const before = (entries: Record<string, Mark> = {}) => Object.fromEntries(Object.entries(entries).filter(([, entry]) => !origin.at || entry.at <= origin.at));

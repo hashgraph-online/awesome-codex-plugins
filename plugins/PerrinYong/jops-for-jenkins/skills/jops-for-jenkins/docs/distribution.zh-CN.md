@@ -16,7 +16,15 @@ codex plugin list --marketplace jops --json
 
 打开新会话，让 JOps 用内置程序离线自检并报告平台和版本。插件内置 Windows、macOS、Linux 的 x64 和 ARM64 程序，无需单独安装 CLI、配置 PATH 或编译。旧版 Codex 的缓存版本可能显示为 `local`。
 
-[配置首次连接](#首次连接)时，示例中的 `jops` 指**已加载的 Skill** 目录下 `bin/<os>-<arch>/jops` 或 `bin/windows-<arch>/jops.exe` 的绝对路径。macOS 对应 `darwin`，Linux 对应 `linux`，CPU 对应 `amd64` 或 `arm64`。手动执行时可让 JOps 告知路径。已有连接和 Windows DPAPI 设置可直接复用。
+[配置首次连接](#首次连接)时，把示例中的 `jops` 换成**已加载的 Skill** 目录下的入口。可让 Agent 告知技能目录的绝对路径。按运行命令的机器选择，Controller 和构建节点可以使用其他系统。
+
+| 命令运行环境 | GitHub 插件入口 |
+|---|---|
+| macOS（Intel 或 Apple 芯片）、Linux（x64 或 ARM64）、WSL | `/bin/sh "$SKILL_DIR/tools/invoke-jops.sh" -- doctor --offline` |
+| Windows 命名连接 | `& "$SkillDir/bin/windows-amd64/jops.exe" doctor --offline`（ARM64 设备改用 `windows-arm64`） |
+| Windows DPAPI | `& "$SkillDir/tools/invoke-jops.ps1" -- doctor --offline` |
+
+Shell 启动器根据 `uname` 返回的系统和架构，只执行对应的内置程序，保留参数、工作目录和退出码。尚未包含该脚本的旧版插件可以直接运行 `bin/<darwin|linux>-<amd64|arm64>/jops`。各平台都能用[命名连接](authentication.zh-CN.md)。WSL 按 Linux 配置，使用自己的路径和连接。
 
 更新已安装的插件时，刷新市场清单后再次执行 `add`。
 
@@ -116,7 +124,7 @@ python tests/distribution.py dist/VERSION --all --directory dist/directory/VERSI
 
 使用 CI 固定的 Go 版本执行 `python tools/package.py --github`。新目录 `dist/github/VERSION` 只包含插件文件。执行 `python tests/distribution.py dist/VERSION --all --github-tree dist/github/VERSION`，逐一对照六个平台的分发包。加 `--codex` 可测试实际安装。
 
-基于 `codex-plugin` 前一次提交创建新提交，文件树与生成目录保持一致。在 Windows 上也要将 Unix 的 `bin/*/jops` 记录为 Git 模式 `100755`。先推送该分支，再将 `main` 上 `.agents/plugins/marketplace.json` 和 `.claude-plugin/marketplace.json` 两处的 `plugins[0].source.sha` 固定到完整提交哈希。推送后用 `--codex --github` 替换 `--github-tree ...`，验证公开安装和刷新。无需另发 CLI 版本。
+基于 `codex-plugin` 前一次提交创建新提交，文件树与生成目录保持一致。在 Windows 上也要将 Unix 的 `bin/*/jops` 和 `tools/invoke-jops.sh` 记录为 Git 模式 `100755`。先推送该分支，再将 `main` 上 `.agents/plugins/marketplace.json` 和 `.claude-plugin/marketplace.json` 两处的 `plugins[0].source.sha` 固定到完整提交哈希。推送后用 `--codex --github` 替换 `--github-tree ...`，验证公开安装和刷新。无需另发 CLI 版本。
 
 ## 首次连接
 

@@ -1,0 +1,3017 @@
+{
+ "_meta": {
+  "source": "Amazon SP-API Report Type Values, December 2026 snapshot. Verify current access and limits before submitting.",
+  "count": 111,
+  "source_url": "https://developer-docs.amazon/sp-api/docs/report-type-values"
+ },
+ "report_types": {
+  "GET_BRAND_ANALYTICS_SEARCH_CATALOG_PERFORMANCE_REPORT": {
+   "category": "analytics",
+   "title": "Search Catalog Performance",
+   "availability": "seller",
+   "request": "requested",
+   "format": "json",
+   "roles": [
+    "Brand Analytics"
+   ],
+   "restricted": false,
+   "options": {
+    "reportPeriod": {
+     "type": "enum",
+     "values": [
+      "WEEK",
+      "MONTH",
+      "QUARTER"
+     ],
+     "required": true
+    },
+    "asins": {
+     "type": "asin_list",
+     "required": false,
+     "note": "space-separated; plural name"
+    }
+   },
+   "dates": {
+    "period_aligned": true,
+    "span": "single"
+   },
+   "notes": [
+    "Brand Registry required",
+    "Omit asins to get every brand ASIN with impressions",
+    "Observed: a week is available about 7 days after it closes"
+   ],
+   "status": "active",
+   "marketplaces": [
+    "US",
+    "CA",
+    "MX",
+    "BR",
+    "ES",
+    "UK",
+    "FR",
+    "NL",
+    "DE",
+    "IT",
+    "SE",
+    "TR",
+    "SA",
+    "AE",
+    "IN",
+    "SG",
+    "AU",
+    "JP"
+   ]
+  },
+  "GET_BRAND_ANALYTICS_SEARCH_QUERY_PERFORMANCE_REPORT": {
+   "category": "analytics",
+   "title": "Search Query Performance",
+   "availability": "seller",
+   "request": "requested",
+   "format": "json",
+   "roles": [
+    "Brand Analytics"
+   ],
+   "restricted": false,
+   "options": {
+    "reportPeriod": {
+     "type": "enum",
+     "values": [
+      "WEEK",
+      "MONTH",
+      "QUARTER"
+     ],
+     "required": true
+    },
+    "asin": {
+     "type": "asin_list",
+     "required": true,
+     "max_chars": 200,
+     "note": "space-separated; singular name; 200 chars = 18 ASINs"
+    }
+   },
+   "dates": {
+    "period_aligned": true,
+    "span": "single",
+    "max_periods": {
+     "MONTH": 17
+    }
+   },
+   "notes": [
+    "Brand Registry required",
+    "Shares and rates are percentages (0-100) in the JSON",
+    "Returns a limited set of top queries per ASIN; some requested ASINs return no rows",
+    "A FATAL run can mean the period is not available yet; read its error document"
+   ],
+   "status": "active",
+   "marketplaces": [
+    "US",
+    "CA",
+    "MX",
+    "BR",
+    "ES",
+    "UK",
+    "FR",
+    "NL",
+    "DE",
+    "IT",
+    "SE",
+    "TR",
+    "SA",
+    "AE",
+    "IN",
+    "SG",
+    "AU",
+    "JP"
+   ]
+  },
+  "GET_BRAND_ANALYTICS_MARKET_BASKET_REPORT": {
+   "category": "analytics",
+   "title": "Market Basket Analysis",
+   "availability": "both",
+   "request": "requested",
+   "format": "json",
+   "roles": [
+    "Brand Analytics"
+   ],
+   "restricted": false,
+   "options": {
+    "reportPeriod": {
+     "type": "enum",
+     "values": [
+      "DAY",
+      "WEEK",
+      "MONTH",
+      "QUARTER"
+     ],
+     "required": true
+    }
+   },
+   "dates": {
+    "period_aligned": true,
+    "span": "multiple"
+   },
+   "notes": [
+    "Brand Registry required",
+    "purchasedWithAsin can be another brand's product"
+   ],
+   "status": "active",
+   "marketplaces": [
+    "US",
+    "CA",
+    "MX",
+    "BR",
+    "ES",
+    "UK",
+    "FR",
+    "NL",
+    "DE",
+    "IT",
+    "SE",
+    "TR",
+    "SA",
+    "AE",
+    "IN",
+    "SG",
+    "AU",
+    "JP"
+   ]
+  },
+  "GET_BRAND_ANALYTICS_SEARCH_TERMS_REPORT": {
+   "category": "analytics",
+   "title": "Amazon Search Terms",
+   "availability": "both",
+   "request": "requested",
+   "format": "json",
+   "roles": [
+    "Brand Analytics"
+   ],
+   "restricted": false,
+   "options": {
+    "reportPeriod": {
+     "type": "enum",
+     "values": [
+      "DAY",
+      "WEEK",
+      "MONTH",
+      "QUARTER"
+     ],
+     "required": true
+    }
+   },
+   "dates": {
+    "period_aligned": true,
+    "span": "single"
+   },
+   "notes": [
+    "Brand Registry and brand representative required",
+    "Very large: about 12 million items; stream it",
+    "The item cap can make it differ from Amazon Retail Analytics",
+    "Observed: a month still ended FATAL as not available on the 2nd and 3rd of the next month"
+   ],
+   "status": "active"
+  },
+  "GET_BRAND_ANALYTICS_REPEAT_PURCHASE_REPORT": {
+   "category": "analytics",
+   "title": "Repeat Purchase",
+   "availability": "both",
+   "request": "requested",
+   "format": "json",
+   "roles": [
+    "Brand Analytics"
+   ],
+   "restricted": false,
+   "options": {
+    "reportPeriod": {
+     "type": "enum",
+     "values": [
+      "WEEK",
+      "MONTH",
+      "QUARTER"
+     ],
+     "required": true
+    }
+   },
+   "dates": {
+    "period_aligned": true,
+    "span": "multiple"
+   },
+   "notes": [
+    "Brand Registry required"
+   ],
+   "status": "active",
+   "marketplaces": [
+    "US",
+    "CA",
+    "MX",
+    "BR",
+    "ES",
+    "UK",
+    "FR",
+    "NL",
+    "DE",
+    "IT",
+    "SE",
+    "TR",
+    "SA",
+    "AE",
+    "IN",
+    "SG",
+    "AU",
+    "JP"
+   ]
+  },
+  "GET_VENDOR_REAL_TIME_INVENTORY_REPORT": {
+   "category": "vendor",
+   "title": "Rapid Retail Analytics Inventory",
+   "availability": "vendor",
+   "request": "requested",
+   "format": "json",
+   "roles": [
+    "Brand Analytics"
+   ],
+   "restricted": false,
+   "options": {},
+   "dates": {
+    "granularity": "hour",
+    "lookback": "30 days",
+    "max_span": "7 days",
+    "includes_today": true,
+    "latency": "about 5 minutes after the hour"
+   },
+   "notes": [
+    "Also pushed as ITEM_INVENTORY_EVENT_CHANGE notification",
+    "Data follows Pacific Standard Time in every store",
+    "Lists only ASINs whose available units changed; an empty list means no changes",
+    "Can differ from Vendor Central, which is daily"
+   ],
+   "status": "active"
+  },
+  "GET_VENDOR_REAL_TIME_TRAFFIC_REPORT": {
+   "category": "vendor",
+   "title": "Rapid Retail Analytics Traffic",
+   "availability": "vendor",
+   "request": "requested",
+   "format": "json",
+   "roles": [
+    "Brand Analytics"
+   ],
+   "restricted": false,
+   "options": {},
+   "dates": {
+    "granularity": "hour",
+    "lookback": "30 days",
+    "max_span": "14 days",
+    "latency": "65-115 minutes after the hour"
+   },
+   "notes": [
+    "Also pushed as DETAIL_PAGE_TRAFFIC_EVENT notification",
+    "Data follows Pacific Standard Time in every store",
+    "Less accurate than Vendor Central for finished days",
+    "Counts views only when Amazon retail is the featured offer"
+   ],
+   "status": "active"
+  },
+  "GET_VENDOR_REAL_TIME_SALES_REPORT": {
+   "category": "vendor",
+   "title": "Rapid Retail Analytics Sales",
+   "availability": "vendor",
+   "request": "requested",
+   "format": "json",
+   "roles": [
+    "Brand Analytics"
+   ],
+   "restricted": false,
+   "options": {},
+   "dates": {
+    "granularity": "hour",
+    "lookback": "30 days",
+    "max_span": "14 days",
+    "latency": "about 5 minutes after the hour"
+   },
+   "notes": [
+    "Also pushed as ITEM_SALES_EVENT_CHANGE notification",
+    "Data follows Pacific Standard Time in every store",
+    "Units can be negative because cancellations count in the hour they happen"
+   ],
+   "status": "active"
+  },
+  "GET_VENDOR_SALES_REPORT": {
+   "category": "vendor",
+   "title": "Vendor Sales",
+   "availability": "vendor",
+   "request": "requested",
+   "format": "json",
+   "roles": [
+    "Brand Analytics"
+   ],
+   "restricted": false,
+   "options": {
+    "reportPeriod": {
+     "type": "enum",
+     "values": [
+      "DAY",
+      "WEEK",
+      "MONTH",
+      "QUARTER",
+      "YEAR"
+     ],
+     "required": true
+    },
+    "distributorView": {
+     "type": "enum",
+     "values": [
+      "MANUFACTURING",
+      "SOURCING"
+     ],
+     "required": true
+    },
+    "sellingProgram": {
+     "type": "enum",
+     "values": [
+      "RETAIL",
+      "BUSINESS",
+      "FRESH"
+     ],
+     "required": true
+    }
+   },
+   "dates": {
+    "period_aligned": true,
+    "span": "multiple",
+    "lookback": {
+     "DAY": "1460 days",
+     "WEEK": "7 weeks",
+     "MONTH": "36 months",
+     "QUARTER": "8 quarters",
+     "YEAR": "3 years"
+    },
+    "max_periods": {
+     "DAY": 15,
+     "WEEK": 7,
+     "MONTH": 15,
+     "QUARTER": 4,
+     "YEAR": 2
+    }
+   },
+   "notes": [
+    "Weekly data due by end of Monday; daily data 72 hours after close",
+    "Data follows Pacific Standard Time in every store",
+    "A period that isn't available yet ends FATAL",
+    "MANUFACTURING covers items you make, whoever supplied them; SOURCING covers items bought directly from you"
+   ],
+   "status": "active"
+  },
+  "GET_VENDOR_NET_PURE_PRODUCT_MARGIN_REPORT": {
+   "category": "vendor",
+   "title": "Net Pure Product Margin",
+   "availability": "vendor",
+   "request": "requested",
+   "format": "json",
+   "roles": [
+    "Brand Analytics"
+   ],
+   "restricted": false,
+   "options": {
+    "reportPeriod": {
+     "type": "enum",
+     "values": [
+      "DAY",
+      "WEEK",
+      "MONTH",
+      "QUARTER",
+      "YEAR"
+     ],
+     "required": true
+    }
+   },
+   "dates": {
+    "period_aligned": true,
+    "span": "multiple",
+    "lookback": {
+     "DAY": "1460 days",
+     "WEEK": "7 weeks",
+     "MONTH": "36 months",
+     "QUARTER": "8 quarters",
+     "YEAR": "3 years"
+    },
+    "max_periods": {
+     "DAY": 15,
+     "WEEK": 7,
+     "MONTH": 15,
+     "QUARTER": 4,
+     "YEAR": 2
+    }
+   },
+   "notes": [
+    "Data follows Pacific Standard Time in every store",
+    "Weekly data due by end of Monday; daily data 72 hours after close",
+    "A period that isn't available yet ends FATAL"
+   ],
+   "status": "active"
+  },
+  "GET_VENDOR_TRAFFIC_REPORT": {
+   "category": "vendor",
+   "title": "Vendor Traffic",
+   "availability": "vendor",
+   "request": "requested",
+   "format": "json",
+   "roles": [
+    "Brand Analytics"
+   ],
+   "restricted": false,
+   "options": {
+    "reportPeriod": {
+     "type": "enum",
+     "values": [
+      "DAY",
+      "WEEK",
+      "MONTH",
+      "QUARTER",
+      "YEAR"
+     ],
+     "required": true
+    }
+   },
+   "dates": {
+    "period_aligned": true,
+    "span": "multiple",
+    "lookback": {
+     "DAY": "1460 days",
+     "WEEK": "7 weeks",
+     "MONTH": "36 months",
+     "QUARTER": "8 quarters",
+     "YEAR": "3 years"
+    },
+    "max_periods": {
+     "DAY": 15,
+     "WEEK": 7,
+     "MONTH": 15,
+     "QUARTER": 4,
+     "YEAR": 2
+    }
+   },
+   "notes": [
+    "Data follows Pacific Standard Time in every store",
+    "Weekly data due by end of Monday; daily data 72 hours after close",
+    "A period that isn't available yet ends FATAL"
+   ],
+   "status": "active"
+  },
+  "GET_VENDOR_FORECASTING_REPORT": {
+   "category": "vendor",
+   "title": "Vendor Forecasting",
+   "availability": "vendor",
+   "request": "requested",
+   "format": "json",
+   "roles": [
+    "Brand Analytics"
+   ],
+   "restricted": false,
+   "options": {
+    "sellingProgram": {
+     "type": "enum",
+     "values": [
+      "RETAIL",
+      "FRESH"
+     ],
+     "required": false
+    }
+   },
+   "dates": {},
+   "notes": [
+    "Latest forecast only; history cannot be requested",
+    "One store per report: sending several marketplaceIds is an error",
+    "Refreshed within 72 hours after week end",
+    "Data follows Pacific Standard Time in every store"
+   ],
+   "status": "active"
+  },
+  "GET_VENDOR_INVENTORY_REPORT": {
+   "category": "vendor",
+   "title": "Vendor Inventory",
+   "availability": "vendor",
+   "request": "requested",
+   "format": "json",
+   "roles": [
+    "Brand Analytics"
+   ],
+   "restricted": false,
+   "options": {
+    "reportPeriod": {
+     "type": "enum",
+     "values": [
+      "DAY",
+      "WEEK",
+      "MONTH",
+      "QUARTER",
+      "YEAR"
+     ],
+     "required": true
+    },
+    "distributorView": {
+     "type": "enum",
+     "values": [
+      "MANUFACTURING",
+      "SOURCING"
+     ],
+     "required": true
+    },
+    "sellingProgram": {
+     "type": "enum",
+     "values": [
+      "RETAIL",
+      "FRESH"
+     ],
+     "required": true
+    }
+   },
+   "dates": {
+    "period_aligned": true,
+    "span": "multiple",
+    "lookback": {
+     "DAY": "1460 days",
+     "WEEK": "7 weeks",
+     "MONTH": "36 months",
+     "QUARTER": "8 quarters",
+     "YEAR": "3 years"
+    },
+    "max_periods": {
+     "DAY": 15,
+     "WEEK": 7,
+     "MONTH": 15,
+     "QUARTER": 4,
+     "YEAR": 2
+    }
+   },
+   "notes": [
+    "Data available 72 hours after period close",
+    "Data follows Pacific Standard Time in every store",
+    "Weekly data due by end of Tuesday",
+    "MANUFACTURING covers items you make, whoever supplied them; SOURCING covers items bought directly from you"
+   ],
+   "status": "active"
+  },
+  "GET_SALES_AND_TRAFFIC_REPORT": {
+   "category": "analytics",
+   "title": "Sales and Traffic Business Report",
+   "availability": "seller",
+   "request": "both",
+   "format": "json",
+   "roles": [
+    "Brand Analytics"
+   ],
+   "restricted": false,
+   "options": {
+    "dateGranularity": {
+     "type": "enum",
+     "values": [
+      "DAY",
+      "WEEK",
+      "MONTH"
+     ],
+     "required": false,
+     "default": "DAY"
+    },
+    "asinGranularity": {
+     "type": "enum",
+     "values": [
+      "PARENT",
+      "CHILD",
+      "SKU"
+     ],
+     "required": false,
+     "default": "PARENT"
+    }
+   },
+   "dates": {
+    "lookback": "2 years",
+    "expands": "WEEK to Sunday-Saturday, MONTH to the calendar month"
+   },
+   "notes": [
+    "Rate limit specific to this type: 3 requests per 5 minutes",
+    "ASIN rows are aggregated over the whole window; daily rows are portfolio totals",
+    "Data Kiosk provides an alternative source. Compare only matching periods and grains.",
+    "Amazon suggests windows of 7 to 30 days for faster processing",
+    "A start more than 2 years back ends CANCELLED",
+    "A week or month that hasn't finished comes back partial",
+    "After a 429 wait one minute, then double the wait each time"
+   ],
+   "status": "active"
+  },
+  "GET_FLAT_FILE_OPEN_LISTINGS_DATA": {
+   "category": "listings",
+   "title": "Inventory Report",
+   "availability": "seller",
+   "request": "requested",
+   "format": "tsv",
+   "roles": [
+    "Inventory and Order Tracking",
+    "Pricing",
+    "Direct to Consumer Shipping (Restricted)",
+    "Product Listing"
+   ],
+   "restricted": false,
+   "options": {
+    "custom": {
+     "type": "boolean",
+     "required": false,
+     "default": "false"
+    },
+    "preferredReportDocumentLocale": {
+     "type": "string",
+     "required": false,
+     "note": "POSIX locale for headers, e.g. en_US"
+    }
+   },
+   "dates": {},
+   "notes": [
+    "One store per report: if several marketplaceIds are sent, only the first is used, without an error",
+    "The cache ignores the locale option: a repeat within 1-6 hours can come back in the earlier header language",
+    "File starts with a UTF-8 byte order mark (BOM); strip it before reading the first column name"
+   ],
+   "status": "active"
+  },
+  "GET_MERCHANT_LISTINGS_ALL_DATA": {
+   "category": "listings",
+   "title": "All Listings Report",
+   "availability": "seller",
+   "request": "requested",
+   "format": "tsv",
+   "roles": [
+    "Inventory and Order Tracking",
+    "Pricing",
+    "Direct to Consumer Shipping (Restricted)",
+    "Product Listing"
+   ],
+   "restricted": false,
+   "options": {
+    "custom": {
+     "type": "boolean",
+     "required": false,
+     "default": "false"
+    },
+    "preferredReportDocumentLocale": {
+     "type": "string",
+     "required": false,
+     "note": "POSIX locale for headers, e.g. en_US"
+    }
+   },
+   "dates": {},
+   "notes": [
+    "One store per report: if several marketplaceIds are sent, only the first is used, without an error",
+    "The cache ignores the locale option: a repeat within 1-6 hours can come back in the earlier header language",
+    "File starts with a UTF-8 byte order mark (BOM); strip it before reading the first column name"
+   ],
+   "status": "active"
+  },
+  "GET_MERCHANT_LISTINGS_DATA": {
+   "category": "listings",
+   "title": "Active Listings Report",
+   "availability": "seller",
+   "request": "requested",
+   "format": "tsv",
+   "roles": [
+    "Inventory and Order Tracking",
+    "Pricing",
+    "Direct to Consumer Shipping (Restricted)",
+    "Product Listing"
+   ],
+   "restricted": false,
+   "options": {
+    "preferredReportDocumentLocale": {
+     "type": "string",
+     "required": false,
+     "note": "POSIX locale for headers, e.g. en_US"
+    }
+   },
+   "dates": {},
+   "notes": [
+    "One store per report: if several marketplaceIds are sent, only the first is used, without an error",
+    "The cache ignores the locale option: a repeat within 1-6 hours can come back in the earlier header language",
+    "File starts with a UTF-8 byte order mark (BOM); strip it before reading the first column name"
+   ],
+   "status": "active"
+  },
+  "GET_MERCHANT_LISTINGS_INACTIVE_DATA": {
+   "category": "listings",
+   "title": "Inactive Listings Report",
+   "availability": "seller",
+   "request": "requested",
+   "format": "tsv",
+   "roles": [
+    "Inventory and Order Tracking",
+    "Pricing",
+    "Product Listing"
+   ],
+   "restricted": false,
+   "options": {
+    "preferredReportDocumentLocale": {
+     "type": "string",
+     "required": false,
+     "note": "POSIX locale for headers, e.g. en_US"
+    }
+   },
+   "dates": {},
+   "notes": [
+    "One store per report: if several marketplaceIds are sent, only the first is used, without an error",
+    "The cache ignores the locale option: a repeat within 1-6 hours can come back in the earlier header language",
+    "File starts with a UTF-8 byte order mark (BOM); strip it before reading the first column name"
+   ],
+   "status": "active"
+  },
+  "GET_MERCHANT_LISTINGS_DATA_BACK_COMPAT": {
+   "category": "listings",
+   "title": "Open Listings Report",
+   "availability": "seller",
+   "request": "requested",
+   "format": "tsv",
+   "roles": [
+    "Inventory and Order Tracking",
+    "Pricing",
+    "Direct to Consumer Shipping (Restricted)",
+    "Product Listing"
+   ],
+   "restricted": false,
+   "options": {
+    "custom": {
+     "type": "boolean",
+     "required": false,
+     "default": "false"
+    },
+    "preferredReportDocumentLocale": {
+     "type": "string",
+     "required": false,
+     "note": "POSIX locale for headers, e.g. en_US"
+    }
+   },
+   "dates": {},
+   "notes": [
+    "One store per report: if several marketplaceIds are sent, only the first is used, without an error",
+    "The cache ignores the locale option: a repeat within 1-6 hours can come back in the earlier header language",
+    "File starts with a UTF-8 byte order mark (BOM); strip it before reading the first column name"
+   ],
+   "status": "active"
+  },
+  "GET_MERCHANT_LISTINGS_DATA_LITE": {
+   "category": "listings",
+   "title": "Open Listings Report Lite",
+   "availability": "seller",
+   "request": "requested",
+   "format": "tsv",
+   "roles": [
+    "Inventory and Order Tracking",
+    "Pricing",
+    "Direct to Consumer Shipping (Restricted)",
+    "Product Listing"
+   ],
+   "restricted": false,
+   "options": {
+    "preferredReportDocumentLocale": {
+     "type": "string",
+     "required": false,
+     "note": "POSIX locale for headers, e.g. en_US"
+    }
+   },
+   "dates": {},
+   "notes": [
+    "One store per report: if several marketplaceIds are sent, only the first is used, without an error",
+    "Quantity above zero only",
+    "The cache ignores the locale option: a repeat within 1-6 hours can come back in the earlier header language",
+    "File starts with a UTF-8 byte order mark (BOM); strip it before reading the first column name"
+   ],
+   "status": "active"
+  },
+  "GET_MERCHANT_LISTINGS_DATA_LITER": {
+   "category": "listings",
+   "title": "Open Listings Report Liter",
+   "availability": "seller",
+   "request": "requested",
+   "format": "tsv",
+   "roles": [
+    "Inventory and Order Tracking",
+    "Pricing",
+    "Direct to Consumer Shipping (Restricted)",
+    "Product Listing"
+   ],
+   "restricted": false,
+   "options": {
+    "preferredReportDocumentLocale": {
+     "type": "string",
+     "required": false,
+     "note": "POSIX locale for headers, e.g. en_US"
+    }
+   },
+   "dates": {},
+   "notes": [
+    "One store per report: if several marketplaceIds are sent, only the first is used, without an error",
+    "SKU and quantity only",
+    "The cache ignores the locale option: a repeat within 1-6 hours can come back in the earlier header language",
+    "File starts with a UTF-8 byte order mark (BOM); strip it before reading the first column name"
+   ],
+   "status": "active"
+  },
+  "GET_MERCHANT_CANCELLED_LISTINGS_DATA": {
+   "category": "listings",
+   "title": "Canceled Listings Report",
+   "availability": "seller",
+   "request": "requested",
+   "format": "tsv",
+   "roles": [
+    "Inventory and Order Tracking",
+    "Pricing",
+    "Direct to Consumer Shipping (Restricted)",
+    "Product Listing"
+   ],
+   "restricted": false,
+   "options": {
+    "custom": {
+     "type": "boolean",
+     "required": false,
+     "default": "false"
+    },
+    "preferredReportDocumentLocale": {
+     "type": "string",
+     "required": false,
+     "note": "POSIX locale for headers, e.g. en_US"
+    }
+   },
+   "dates": {},
+   "notes": [
+    "One store per report: if several marketplaceIds are sent, only the first is used, without an error",
+    "The cache ignores the locale option: a repeat within 1-6 hours can come back in the earlier header language",
+    "File starts with a UTF-8 byte order mark (BOM); strip it before reading the first column name"
+   ],
+   "status": "active"
+  },
+  "GET_MERCHANTS_LISTINGS_FYP_REPORT": {
+   "category": "listings",
+   "title": "Suppressed Listings Report",
+   "availability": "seller",
+   "request": "both",
+   "format": "tsv",
+   "roles": [
+    "Product Listing"
+   ],
+   "restricted": false,
+   "options": {
+    "preferredReportDocumentLocale": {
+     "type": "string",
+     "required": false,
+     "note": "POSIX locale for headers, e.g. en_US"
+    }
+   },
+   "dates": {},
+   "notes": [
+    "One store per report: if several marketplaceIds are sent, only the first is used, without an error",
+    "One row per issue with its reason and fix steps, so a SKU can repeat",
+    "The cache ignores the locale option: a repeat within 1-6 hours can come back in the earlier header language",
+    "File starts with a UTF-8 byte order mark (BOM); strip it before reading the first column name"
+   ],
+   "status": "active"
+  },
+  "GET_PAN_EU_OFFER_STATUS": {
+   "category": "listings",
+   "title": "Pan-European Eligibility: FBA ASINs",
+   "availability": "seller",
+   "request": "requested",
+   "format": "tsv",
+   "roles": [
+    "Inventory and Order Tracking",
+    "Pricing",
+    "Amazon Fulfillment",
+    "Direct to Consumer Shipping (Restricted)",
+    "Product Listing"
+   ],
+   "restricted": false,
+   "marketplaces": [
+    "ES",
+    "UK",
+    "FR",
+    "DE",
+    "IT"
+   ],
+   "options": {},
+   "dates": {},
+   "notes": [],
+   "status": "active"
+  },
+  "GET_MFN_PANEU_OFFER_STATUS": {
+   "category": "listings",
+   "title": "Pan-European Eligibility: Self-fulfilled ASINs",
+   "availability": "seller",
+   "request": "requested",
+   "format": "tsv",
+   "roles": [],
+   "restricted": false,
+   "marketplaces": [
+    "ES",
+    "UK",
+    "FR",
+    "DE",
+    "IT"
+   ],
+   "options": {},
+   "dates": {},
+   "notes": [],
+   "status": "active"
+  },
+  "GET_REFERRAL_FEE_PREVIEW_REPORT": {
+   "category": "listings",
+   "title": "Referral Fee Preview",
+   "availability": "seller",
+   "request": "requested",
+   "format": "tsv",
+   "roles": [
+    "Finance and Accounting"
+   ],
+   "restricted": false,
+   "options": {},
+   "dates": {},
+   "notes": [
+    "Up to 24 hours old; request at most once per 24 hours"
+   ],
+   "status": "active"
+  },
+  "GET_FLAT_FILE_ACTIONABLE_ORDER_DATA_SHIPPING": {
+   "category": "orders",
+   "title": "Unshipped Orders",
+   "availability": "seller",
+   "request": "both",
+   "format": "tsv",
+   "roles": [
+    "Direct to Consumer Shipping (Restricted)"
+   ],
+   "restricted": true,
+   "options": {
+    "ShowSalesChannel": {
+     "type": "boolean",
+     "required": false,
+     "default": "false",
+     "note": "adds sales-channel column"
+    }
+   },
+   "dates": {
+    "lookback": "38 days"
+   },
+   "notes": [
+    "Orders under two years old",
+    "Window is by fulfillable time (about 30 min after creation)",
+    "Retained 30 days",
+    "Seller-fulfilled orders only",
+    "Ends CANCELLED when no eligible orders are found"
+   ],
+   "status": "active"
+  },
+  "GET_ORDER_REPORT_DATA_INVOICING": {
+   "category": "orders",
+   "title": "Scheduled XML Order Report (Invoicing)",
+   "availability": "seller",
+   "request": "scheduled",
+   "format": "xml",
+   "roles": [
+    "Tax Invoicing (Restricted)"
+   ],
+   "restricted": true,
+   "marketplaces": [
+    "EU"
+   ],
+   "options": {},
+   "dates": {
+    "window": "new orders since last run; first run 38 days"
+   },
+   "notes": [
+    "Orders under two years old",
+    "Window is by fulfillable time (about 30 min after creation)",
+    "Retained 30 days",
+    "One invoicing schedule at a time across GET_ORDER_REPORT_DATA_INVOICING and GET_FLAT_FILE_ORDER_REPORT_DATA_INVOICING; a new one cancels the old",
+    "Columns follow the seller's Column Picker in Seller Central, so expected columns can be missing",
+    "Seller-fulfilled orders only",
+    "Ends CANCELLED when no eligible orders are found"
+   ],
+   "status": "active"
+  },
+  "GET_ORDER_REPORT_DATA_TAX": {
+   "category": "orders",
+   "title": "Scheduled XML Order Report (Tax)",
+   "availability": "seller",
+   "request": "scheduled",
+   "format": "xml",
+   "roles": [
+    "Tax Remittance (Restricted)"
+   ],
+   "restricted": true,
+   "marketplaces": [
+    "NA"
+   ],
+   "options": {},
+   "dates": {
+    "window": "new orders since last run; first run 38 days"
+   },
+   "notes": [
+    "Orders under two years old",
+    "Window is by fulfillable time (about 30 min after creation)",
+    "Retained 30 days",
+    "One tax schedule at a time across GET_ORDER_REPORT_DATA_TAX and GET_FLAT_FILE_ORDER_REPORT_DATA_TAX; a new one cancels the old",
+    "Columns follow the seller's Column Picker in Seller Central, so expected columns can be missing",
+    "Seller-fulfilled orders only",
+    "Ends CANCELLED when no eligible orders are found"
+   ],
+   "status": "active"
+  },
+  "GET_ORDER_REPORT_DATA_SHIPPING": {
+   "category": "orders",
+   "title": "Scheduled XML Order Report (Shipping)",
+   "availability": "seller",
+   "request": "scheduled",
+   "format": "xml",
+   "roles": [
+    "Direct to Consumer Shipping (Restricted)"
+   ],
+   "restricted": true,
+   "options": {},
+   "dates": {
+    "window": "new orders since last run; first run 38 days"
+   },
+   "notes": [
+    "Orders under two years old",
+    "Window is by fulfillable time (about 30 min after creation)",
+    "Retained 30 days",
+    "One shipping schedule at a time across GET_ORDER_REPORT_DATA_SHIPPING and GET_FLAT_FILE_ORDER_REPORT_DATA_SHIPPING; a new one cancels the old",
+    "Columns follow the seller's Column Picker in Seller Central, so expected columns can be missing",
+    "Seller-fulfilled orders only",
+    "Ends CANCELLED when no eligible orders are found"
+   ],
+   "status": "active"
+  },
+  "GET_FLAT_FILE_ORDER_REPORT_DATA_INVOICING": {
+   "category": "orders",
+   "title": "Flat File Order Report (Invoicing)",
+   "availability": "seller",
+   "request": "both",
+   "format": "tsv",
+   "roles": [
+    "Tax Invoicing (Restricted)"
+   ],
+   "restricted": true,
+   "marketplaces": [
+    "EU"
+   ],
+   "options": {
+    "ShowSalesChannel": {
+     "type": "boolean",
+     "required": false,
+     "default": "false",
+     "note": "adds sales-channel column"
+    }
+   },
+   "dates": {
+    "lookback": "60 days"
+   },
+   "notes": [
+    "Orders under two years old",
+    "Window is by fulfillable time (about 30 min after creation)",
+    "Retained 30 days",
+    "One invoicing schedule at a time across GET_ORDER_REPORT_DATA_INVOICING and GET_FLAT_FILE_ORDER_REPORT_DATA_INVOICING; a new one cancels the old",
+    "Columns follow the seller's Column Picker in Seller Central, so expected columns can be missing",
+    "Scheduled and requested files differ slightly in format",
+    "Billing address columns need the Billing group in the Column Picker; bill-name is only in GET_ORDER_REPORT_DATA_INVOICING",
+    "Seller-fulfilled orders only",
+    "Ends CANCELLED when no eligible orders are found"
+   ],
+   "status": "active"
+  },
+  "GET_FLAT_FILE_ORDER_REPORT_DATA_SHIPPING": {
+   "category": "orders",
+   "title": "Flat File Order Report (Shipping)",
+   "availability": "seller",
+   "request": "both",
+   "format": "tsv",
+   "roles": [
+    "Direct to Consumer Shipping (Restricted)"
+   ],
+   "restricted": true,
+   "options": {
+    "ShowSalesChannel": {
+     "type": "boolean",
+     "required": false,
+     "default": "false",
+     "note": "adds sales-channel column"
+    }
+   },
+   "dates": {
+    "lookback": "60 days"
+   },
+   "notes": [
+    "Orders under two years old",
+    "Window is by fulfillable time (about 30 min after creation)",
+    "Retained 30 days",
+    "One shipping schedule at a time across GET_ORDER_REPORT_DATA_SHIPPING and GET_FLAT_FILE_ORDER_REPORT_DATA_SHIPPING; a new one cancels the old",
+    "Columns follow the seller's Column Picker in Seller Central, so expected columns can be missing",
+    "Scheduled and requested files differ slightly in format",
+    "Seller-fulfilled orders only",
+    "Ends CANCELLED when no eligible orders are found"
+   ],
+   "status": "active"
+  },
+  "GET_FLAT_FILE_ORDER_REPORT_DATA_TAX": {
+   "category": "orders",
+   "title": "Flat File Order Report (Tax)",
+   "availability": "seller",
+   "request": "both",
+   "format": "tsv",
+   "roles": [
+    "Tax Remittance (Restricted)"
+   ],
+   "restricted": true,
+   "marketplaces": [
+    "NA"
+   ],
+   "options": {
+    "ShowSalesChannel": {
+     "type": "boolean",
+     "required": false,
+     "default": "false",
+     "note": "adds sales-channel column"
+    }
+   },
+   "dates": {
+    "lookback": "60 days"
+   },
+   "notes": [
+    "Orders under two years old",
+    "Window is by fulfillable time (about 30 min after creation)",
+    "Retained 30 days",
+    "One tax schedule at a time across GET_ORDER_REPORT_DATA_TAX and GET_FLAT_FILE_ORDER_REPORT_DATA_TAX; a new one cancels the old",
+    "Columns follow the seller's Column Picker in Seller Central, so expected columns can be missing",
+    "Scheduled and requested files differ slightly in format",
+    "Seller-fulfilled orders only",
+    "Ends CANCELLED when no eligible orders are found"
+   ],
+   "status": "active"
+  },
+  "GET_FLAT_FILE_ALL_ORDERS_DATA_BY_LAST_UPDATE_GENERAL": {
+   "category": "orders",
+   "title": "All Orders by Last Update (flat)",
+   "availability": "seller",
+   "request": "requested",
+   "format": "tsv",
+   "roles": [
+    "Product Listing",
+    "Amazon Fulfillment",
+    "Inventory and Order Tracking",
+    "Direct to Consumer Shipping (Restricted)"
+   ],
+   "restricted": false,
+   "options": {},
+   "dates": {
+    "max_span": "30 days"
+   },
+   "notes": [
+    "All channels and statuses; no names or street addresses, but ship city/state/postal code, buyer-company-name and cpf columns",
+    "Tracking only",
+    "Exempt from the FBA 30-minute regeneration limit",
+    "Any start date is allowed, in windows of up to 30 days",
+    "Item price is missing for pending seller-fulfilled orders",
+    "Retained and listed for 30 days, so download promptly"
+   ],
+   "status": "active"
+  },
+  "GET_FLAT_FILE_ALL_ORDERS_DATA_BY_ORDER_DATE_GENERAL": {
+   "category": "orders",
+   "title": "All Orders by Order Date (flat)",
+   "availability": "seller",
+   "request": "requested",
+   "format": "tsv",
+   "roles": [
+    "Pricing",
+    "Amazon Fulfillment",
+    "Inventory and Order Tracking",
+    "Direct to Consumer Shipping (Restricted)"
+   ],
+   "restricted": false,
+   "options": {},
+   "dates": {
+    "max_span": "30 days"
+   },
+   "notes": [
+    "All channels and statuses; no names or street addresses, but ship city/state/postal code, buyer-company-name and cpf columns",
+    "Tracking only",
+    "Exempt from the FBA 30-minute regeneration limit",
+    "Any start date is allowed, in windows of up to 30 days",
+    "Item price is missing for pending seller-fulfilled orders",
+    "Retained and listed for 30 days, so download promptly"
+   ],
+   "status": "active"
+  },
+  "GET_FLAT_FILE_ARCHIVED_ORDERS_DATA_BY_ORDER_DATE": {
+   "category": "orders",
+   "title": "Archived Orders by Order Date",
+   "availability": "seller",
+   "request": "requested",
+   "format": "tsv",
+   "roles": [
+    "Pricing",
+    "Amazon Fulfillment",
+    "Inventory and Order Tracking",
+    "Direct to Consumer Shipping (Restricted)"
+   ],
+   "restricted": false,
+   "options": {},
+   "dates": {
+    "max_span": "30 days"
+   },
+   "notes": [
+    "All channels and statuses; no names or street addresses, but ship city/state/postal code, buyer-company-name and cpf columns",
+    "Tracking only",
+    "Exempt from the FBA 30-minute regeneration limit",
+    "Any start date is allowed, in windows of up to 30 days",
+    "Item price is missing for pending seller-fulfilled orders",
+    "Retained and listed for 30 days, so download promptly"
+   ],
+   "status": "active"
+  },
+  "GET_XML_ALL_ORDERS_DATA_BY_LAST_UPDATE_GENERAL": {
+   "category": "orders",
+   "title": "All Orders by Last Update (XML)",
+   "availability": "seller",
+   "request": "requested",
+   "format": "xml",
+   "roles": [
+    "Pricing",
+    "Amazon Fulfillment",
+    "Inventory and Order Tracking",
+    "Direct to Consumer Shipping (Restricted)"
+   ],
+   "restricted": false,
+   "options": {},
+   "dates": {
+    "max_span": "30 days"
+   },
+   "notes": [
+    "All channels and statuses; no names or street addresses, but ship city/state/postal code, buyer-company-name and cpf columns",
+    "Tracking only",
+    "Exempt from the FBA 30-minute regeneration limit",
+    "Any start date is allowed, in windows of up to 30 days",
+    "Item price is missing for pending seller-fulfilled orders",
+    "Retained and listed for 30 days, so download promptly"
+   ],
+   "status": "active"
+  },
+  "GET_XML_ALL_ORDERS_DATA_BY_ORDER_DATE_GENERAL": {
+   "category": "orders",
+   "title": "All Orders by Order Date (XML)",
+   "availability": "seller",
+   "request": "requested",
+   "format": "xml",
+   "roles": [
+    "Pricing",
+    "Amazon Fulfillment",
+    "Inventory and Order Tracking",
+    "Direct to Consumer Shipping (Restricted)"
+   ],
+   "restricted": false,
+   "options": {},
+   "dates": {
+    "max_span": "30 days"
+   },
+   "notes": [
+    "All channels and statuses; no names or street addresses, but ship city/state/postal code, buyer-company-name and cpf columns",
+    "Tracking only",
+    "Exempt from the FBA 30-minute regeneration limit",
+    "Any start date is allowed, in windows of up to 30 days",
+    "Item price is missing for pending seller-fulfilled orders",
+    "Retained and listed for 30 days, so download promptly"
+   ],
+   "status": "active"
+  },
+  "GET_FLAT_FILE_PENDING_ORDERS_DATA": {
+   "category": "orders",
+   "title": "Pending Orders (flat)",
+   "availability": "seller",
+   "request": "both",
+   "format": "tsv",
+   "roles": [
+    "Inventory and Order Tracking"
+   ],
+   "restricted": false,
+   "marketplaces": [
+    "JP"
+   ],
+   "options": {},
+   "dates": {
+    "lookback": "38 days"
+   },
+   "notes": [
+    "Seller-fulfilled orders only",
+    "Retained 30 days"
+   ],
+   "status": "active"
+  },
+  "GET_PENDING_ORDERS_DATA": {
+   "category": "orders",
+   "title": "Pending Orders (XML)",
+   "availability": "seller",
+   "request": "scheduled",
+   "format": "xml",
+   "roles": [],
+   "restricted": false,
+   "marketplaces": [
+    "JP"
+   ],
+   "options": {},
+   "dates": {
+    "lookback": "38 days"
+   },
+   "notes": [
+    "Seller-fulfilled orders only",
+    "Retained 30 days"
+   ],
+   "status": "active"
+  },
+  "GET_CONVERGED_FLAT_FILE_PENDING_ORDERS_DATA": {
+   "category": "orders",
+   "title": "Converged Pending Orders",
+   "availability": "seller",
+   "request": "both",
+   "format": "tsv",
+   "roles": [
+    "Product Listing"
+   ],
+   "restricted": false,
+   "marketplaces": [
+    "JP"
+   ],
+   "options": {},
+   "dates": {
+    "lookback": "38 days"
+   },
+   "notes": [
+    "Seller-fulfilled orders only",
+    "Retained 30 days"
+   ],
+   "status": "active"
+  },
+  "GET_AMAZON_FULFILLED_SHIPMENTS_DATA_GENERAL": {
+   "category": "fba",
+   "title": "Amazon Fulfilled Shipments",
+   "availability": "seller",
+   "request": "requested",
+   "format": "tsv",
+   "roles": [
+    "Pricing",
+    "Amazon Fulfillment",
+    "Inventory and Order Tracking"
+   ],
+   "restricted": false,
+   "options": {},
+   "dates": {
+    "max_span": "1 month"
+   },
+   "notes": [
+    "near real-time: regenerated at most every 30 minutes",
+    "Shipments usually appear 1-3 hours after they ship, rarely up to 24 hours",
+    "At most 12 requests per 8 hours per selling partner account, counting every createReport call and every Seller Central request; more are refused until older ones leave the window. Separate from the 30-minute regeneration limit"
+   ],
+   "status": "active"
+  },
+  "GET_AMAZON_FULFILLED_SHIPMENTS_DATA_INVOICING": {
+   "category": "fba",
+   "title": "Amazon Fulfilled Shipments (EU invoicing)",
+   "availability": "seller",
+   "request": "requested",
+   "format": "tsv",
+   "roles": [
+    "Tax Invoicing (Restricted)"
+   ],
+   "restricted": true,
+   "marketplaces": [
+    "EU"
+   ],
+   "options": {},
+   "dates": {
+    "max_span": "1 month"
+   },
+   "notes": [
+    "Shipments usually appear 1-3 hours after they ship, rarely up to 24 hours",
+    "near real-time: regenerated at most every 30 minutes"
+   ],
+   "status": "active"
+  },
+  "GET_AMAZON_FULFILLED_SHIPMENTS_DATA_TAX": {
+   "category": "fba",
+   "title": "Amazon Fulfilled Shipments (NA tax)",
+   "availability": "seller",
+   "request": "requested",
+   "format": "tsv",
+   "roles": [
+    "Tax Remittance (Restricted)"
+   ],
+   "restricted": true,
+   "marketplaces": [
+    "NA"
+   ],
+   "options": {},
+   "dates": {
+    "max_span": "1 month"
+   },
+   "notes": [
+    "Shipments usually appear 1-3 hours after they ship, rarely up to 24 hours",
+    "near real-time: regenerated at most every 30 minutes"
+   ],
+   "status": "active"
+  },
+  "GET_FBA_FULFILLMENT_CUSTOMER_SHIPMENT_SALES_DATA": {
+   "category": "fba",
+   "title": "FBA Customer Shipment Sales",
+   "availability": "seller",
+   "request": "requested",
+   "format": "tsv",
+   "roles": [
+    "Amazon Fulfillment"
+   ],
+   "restricted": false,
+   "options": {},
+   "dates": {},
+   "notes": [
+    "near real-time: regenerated at most every 30 minutes",
+    "Shipments usually appear 1-3 hours after they ship, rarely up to 24 hours"
+   ],
+   "status": "active"
+  },
+  "GET_FBA_FULFILLMENT_CUSTOMER_SHIPMENT_PROMOTION_DATA": {
+   "category": "fba",
+   "title": "FBA Customer Shipment Promotions",
+   "availability": "seller",
+   "request": "requested",
+   "format": "tsv",
+   "roles": [
+    "Pricing",
+    "Amazon Fulfillment"
+   ],
+   "restricted": false,
+   "marketplaces": [
+    "NA"
+   ],
+   "options": {},
+   "dates": {},
+   "notes": [
+    "daily: regenerated at most every 4 hours"
+   ],
+   "status": "active"
+  },
+  "GET_FBA_FULFILLMENT_CUSTOMER_TAXES_DATA": {
+   "category": "fba",
+   "title": "FBA Customer Taxes (legacy)",
+   "availability": "seller",
+   "request": "requested",
+   "format": "tsv",
+   "roles": [
+    "Amazon Fulfillment",
+    "Tax Remittance (Restricted)"
+   ],
+   "restricted": false,
+   "options": {},
+   "dates": {},
+   "notes": [
+    "Data only through 2013-02-28; use GET_FLAT_FILE_SALES_TAX_DATA"
+   ],
+   "status": "legacy"
+  },
+  "GET_REMOTE_FULFILLMENT_ELIGIBILITY": {
+   "category": "fba",
+   "title": "Remote Fulfillment Eligibility (NARF)",
+   "availability": "seller",
+   "request": "requested",
+   "format": "tsv",
+   "roles": [
+    "Amazon Fulfillment",
+    "Inventory and Order Tracking"
+   ],
+   "restricted": false,
+   "marketplaces": [
+    "US"
+   ],
+   "options": {},
+   "dates": {},
+   "notes": [
+    "Can take up to 24 hours to generate",
+    "Eligibility changes, so recheck regularly"
+   ],
+   "status": "active"
+  },
+  "GET_AFN_INVENTORY_DATA": {
+   "category": "fba",
+   "title": "FBA Amazon Fulfilled Inventory",
+   "availability": "seller",
+   "request": "requested",
+   "format": "tsv",
+   "roles": [
+    "Amazon Fulfillment"
+   ],
+   "restricted": false,
+   "options": {},
+   "dates": {},
+   "notes": [
+    "near real-time: regenerated at most every 30 minutes"
+   ],
+   "status": "active"
+  },
+  "GET_AFN_INVENTORY_DATA_BY_COUNTRY": {
+   "category": "fba",
+   "title": "FBA Inventory by Country",
+   "availability": "seller",
+   "request": "requested",
+   "format": "tsv",
+   "roles": [
+    "Pricing",
+    "Amazon Fulfillment"
+   ],
+   "restricted": false,
+   "marketplaces": [
+    "EU"
+   ],
+   "options": {},
+   "dates": {},
+   "notes": [
+    "near real-time: regenerated at most every 30 minutes"
+   ],
+   "status": "active"
+  },
+  "GET_LEDGER_SUMMARY_VIEW_DATA": {
+   "category": "fba",
+   "title": "Inventory Ledger Summary",
+   "availability": "seller",
+   "request": "requested",
+   "format": "tsv",
+   "roles": [
+    "Amazon Fulfillment"
+   ],
+   "restricted": false,
+   "options": {
+    "aggregateByLocation": {
+     "type": "enum",
+     "values": [
+      "COUNTRY",
+      "FC"
+     ],
+     "required": false,
+     "default": "COUNTRY"
+    },
+    "aggregatedByTimePeriod": {
+     "type": "enum",
+     "values": [
+      "MONTHLY",
+      "WEEKLY",
+      "DAILY"
+     ],
+     "required": false,
+     "default": "MONTHLY"
+    },
+    "FNSKU": {
+     "type": "string",
+     "required": false
+    },
+    "MSKU": {
+     "type": "string",
+     "required": false
+    },
+    "ASIN": {
+     "type": "string",
+     "required": false
+    }
+   },
+   "dates": {
+    "period_aligned": true,
+    "period_option": "aggregatedByTimePeriod",
+    "note": "dates must match the aggregation period or the report can come back empty"
+   },
+   "notes": [],
+   "status": "active"
+  },
+  "GET_LEDGER_DETAIL_VIEW_DATA": {
+   "category": "fba",
+   "title": "Inventory Ledger Detail",
+   "availability": "seller",
+   "request": "requested",
+   "format": "tsv",
+   "roles": [
+    "Amazon Fulfillment"
+   ],
+   "restricted": false,
+   "options": {
+    "eventType": {
+     "type": "enum",
+     "values": [
+      "",
+      "Adjustments",
+      "CustomerReturns",
+      "Receipts",
+      "Shipments",
+      "VendorReturns",
+      "WhseTransfers"
+     ],
+     "required": false,
+     "default": "all"
+    },
+    "FNSKU": {
+     "type": "string",
+     "required": false
+    },
+    "MSKU": {
+     "type": "string",
+     "required": false
+    },
+    "ASIN": {
+     "type": "string",
+     "required": false
+    }
+   },
+   "dates": {
+    "lookback": "18 months"
+   },
+   "notes": [],
+   "status": "active"
+  },
+  "GET_RESERVED_INVENTORY_DATA": {
+   "category": "fba",
+   "title": "Reserved Inventory",
+   "availability": "seller",
+   "request": "requested",
+   "format": "tsv",
+   "roles": [
+    "Pricing",
+    "Amazon Fulfillment"
+   ],
+   "restricted": false,
+   "options": {},
+   "dates": {},
+   "notes": [
+    "near real-time: regenerated at most every 30 minutes"
+   ],
+   "status": "active"
+  },
+  "GET_FBA_MYI_UNSUPPRESSED_INVENTORY_DATA": {
+   "category": "fba",
+   "title": "Manage FBA Inventory (active)",
+   "availability": "seller",
+   "request": "requested",
+   "format": "tsv",
+   "roles": [
+    "Pricing",
+    "Amazon Fulfillment"
+   ],
+   "restricted": false,
+   "options": {},
+   "dates": {},
+   "notes": [
+    "near real-time: regenerated at most every 30 minutes"
+   ],
+   "status": "active"
+  },
+  "GET_FBA_MYI_ALL_INVENTORY_DATA": {
+   "category": "fba",
+   "title": "Manage FBA Inventory (incl. archived)",
+   "availability": "seller",
+   "request": "requested",
+   "format": "tsv",
+   "roles": [
+    "Pricing",
+    "Amazon Fulfillment"
+   ],
+   "restricted": false,
+   "options": {},
+   "dates": {},
+   "notes": [
+    "near real-time: regenerated at most every 30 minutes"
+   ],
+   "status": "active"
+  },
+  "GET_RESTOCK_INVENTORY_RECOMMENDATIONS_REPORT": {
+   "category": "fba",
+   "title": "Restock Inventory",
+   "availability": "seller",
+   "request": "requested",
+   "format": "tsv",
+   "roles": [
+    "Pricing",
+    "Amazon Fulfillment"
+   ],
+   "restricted": false,
+   "options": {},
+   "dates": {},
+   "notes": [
+    "near real-time: regenerated at most every 30 minutes",
+    "All stores except IN"
+   ],
+   "status": "active"
+  },
+  "GET_FBA_FULFILLMENT_INBOUND_NONCOMPLIANCE_DATA": {
+   "category": "fba",
+   "title": "FBA Inbound Performance",
+   "availability": "seller",
+   "request": "requested",
+   "format": "tsv",
+   "roles": [
+    "Pricing",
+    "Amazon Fulfillment"
+   ],
+   "restricted": false,
+   "options": {},
+   "dates": {},
+   "notes": [
+    "daily: regenerated at most every 4 hours"
+   ],
+   "status": "active"
+  },
+  "GET_STRANDED_INVENTORY_UI_DATA": {
+   "category": "fba",
+   "title": "Stranded Inventory",
+   "availability": "seller",
+   "request": "requested",
+   "format": "tsv",
+   "roles": [
+    "Pricing",
+    "Amazon Fulfillment"
+   ],
+   "restricted": false,
+   "options": {},
+   "dates": {},
+   "notes": [
+    "near real-time: regenerated at most every 30 minutes"
+   ],
+   "status": "active"
+  },
+  "GET_STRANDED_INVENTORY_LOADER_DATA": {
+   "category": "fba",
+   "title": "Stranded Inventory Loader",
+   "availability": "seller",
+   "request": "requested",
+   "format": "tsv",
+   "roles": [
+    "Pricing",
+    "Amazon Fulfillment"
+   ],
+   "restricted": false,
+   "options": {},
+   "dates": {},
+   "notes": [
+    "near real-time: regenerated at most every 30 minutes",
+    "Edit and submit back through the POST_FLAT_FILE_INVLOADER_DATA feed"
+   ],
+   "status": "active"
+  },
+  "GET_FBA_STORAGE_FEE_CHARGES_DATA": {
+   "category": "fba",
+   "title": "FBA Storage Fees",
+   "availability": "seller",
+   "request": "both",
+   "format": "tsv",
+   "roles": [
+    "Pricing",
+    "Amazon Fulfillment"
+   ],
+   "restricted": false,
+   "options": {},
+   "dates": {},
+   "notes": [
+    "Estimated monthly storage fee per ASIN"
+   ],
+   "status": "active"
+  },
+  "GET_FBA_OVERAGE_FEE_CHARGES_DATA": {
+   "category": "fba",
+   "title": "FBA Overage Fees",
+   "availability": "seller",
+   "request": "requested",
+   "format": "tsv",
+   "roles": [
+    "Amazon Fulfillment"
+   ],
+   "restricted": false,
+   "options": {},
+   "dates": {},
+   "notes": [],
+   "status": "active"
+  },
+  "GET_FBA_INVENTORY_PLANNING_DATA": {
+   "category": "fba",
+   "title": "FBA Manage Inventory Health",
+   "availability": "seller",
+   "request": "requested",
+   "format": "tsv",
+   "roles": [
+    "Amazon Fulfillment"
+   ],
+   "restricted": false,
+   "options": {},
+   "dates": {},
+   "notes": [
+    "Not in NL, PL, SE, BE; BR has fewer columns",
+    "The single 365-plus-day age columns are absent in the US, DE, UK, FR, IT and ES"
+   ],
+   "status": "active"
+  },
+  "GET_FBA_ESTIMATED_FBA_FEES_TXT_DATA": {
+   "category": "fba",
+   "title": "FBA Fee Preview",
+   "availability": "seller",
+   "request": "requested",
+   "format": "tsv",
+   "roles": [
+    "Pricing",
+    "Amazon Fulfillment"
+   ],
+   "restricted": false,
+   "options": {},
+   "dates": {
+    "start_rule": "dataStartTime at least 72 hours before now",
+    "end_rule": "dataEndTime = now"
+   },
+   "notes": [
+    "Once per day per seller",
+    "Refreshed at least every 72 hours"
+   ],
+   "status": "active"
+  },
+  "GET_FBA_REIMBURSEMENTS_DATA": {
+   "category": "fba",
+   "title": "FBA Reimbursements",
+   "availability": "seller",
+   "request": "requested",
+   "format": "tsv",
+   "roles": [
+    "Pricing",
+    "Amazon Fulfillment"
+   ],
+   "restricted": false,
+   "options": {},
+   "dates": {},
+   "notes": [
+    "daily: regenerated at most every 4 hours"
+   ],
+   "status": "active"
+  },
+  "GET_FBA_FULFILLMENT_LONGTERM_STORAGE_FEE_CHARGES_DATA": {
+   "category": "fba",
+   "title": "FBA Long-Term Storage Fees",
+   "availability": "seller",
+   "request": "requested",
+   "format": "tsv",
+   "roles": [
+    "Pricing",
+    "Amazon Fulfillment"
+   ],
+   "restricted": false,
+   "options": {},
+   "dates": {
+    "span": "one month"
+   },
+   "notes": [
+    "Use a window of exactly one month; other lengths can give incorrect data"
+   ],
+   "status": "active"
+  },
+  "GET_FBA_FULFILLMENT_CUSTOMER_RETURNS_DATA": {
+   "category": "fba",
+   "title": "FBA Customer Returns",
+   "availability": "seller",
+   "request": "requested",
+   "format": "tsv",
+   "roles": [
+    "Pricing",
+    "Amazon Fulfillment"
+   ],
+   "restricted": false,
+   "options": {},
+   "dates": {},
+   "notes": [
+    "daily: regenerated at most every 4 hours"
+   ],
+   "status": "active"
+  },
+  "GET_FBA_FULFILLMENT_CUSTOMER_SHIPMENT_REPLACEMENT_DATA": {
+   "category": "fba",
+   "title": "FBA Replacements",
+   "availability": "seller",
+   "request": "requested",
+   "format": "tsv",
+   "roles": [
+    "Amazon Fulfillment"
+   ],
+   "restricted": false,
+   "marketplaces": [
+    "NA",
+    "IN"
+   ],
+   "options": {},
+   "dates": {},
+   "notes": [
+    "daily: regenerated at most every 4 hours"
+   ],
+   "status": "active"
+  },
+  "GET_FBA_RECOMMENDED_REMOVAL_DATA": {
+   "category": "fba",
+   "title": "FBA Recommended Removal",
+   "availability": "seller",
+   "request": "requested",
+   "format": "tsv",
+   "roles": [
+    "Pricing",
+    "Amazon Fulfillment"
+   ],
+   "restricted": false,
+   "options": {},
+   "dates": {},
+   "notes": [
+    "daily: regenerated at most every 4 hours",
+    "Meaningful only within six weeks of the long-term storage cleanup",
+    "Includes sellable and unsellable items"
+   ],
+   "status": "active"
+  },
+  "GET_FBA_FULFILLMENT_REMOVAL_ORDER_DETAIL_DATA": {
+   "category": "fba",
+   "title": "FBA Removal Order Detail",
+   "availability": "seller",
+   "request": "requested",
+   "format": "tsv",
+   "roles": [
+    "Pricing",
+    "Amazon Fulfillment"
+   ],
+   "restricted": false,
+   "options": {},
+   "dates": {},
+   "notes": [
+    "near real-time: regenerated at most every 30 minutes"
+   ],
+   "status": "active"
+  },
+  "GET_FBA_FULFILLMENT_REMOVAL_SHIPMENT_DETAIL_DATA": {
+   "category": "fba",
+   "title": "FBA Removal Shipment Detail",
+   "availability": "seller",
+   "request": "requested",
+   "format": "tsv",
+   "roles": [
+    "Pricing",
+    "Amazon Fulfillment"
+   ],
+   "restricted": false,
+   "options": {},
+   "dates": {},
+   "notes": [
+    "near real-time: regenerated at most every 30 minutes",
+    "Excludes canceled and disposed items"
+   ],
+   "status": "active"
+  },
+  "GET_FBA_SNS_FORECAST_DATA": {
+   "category": "fba",
+   "title": "Subscribe and Save Forecast",
+   "availability": "seller",
+   "request": "requested",
+   "format": "tsv",
+   "roles": [],
+   "restricted": false,
+   "options": {},
+   "dates": {},
+   "notes": [
+    "No longer in Amazon's report type index (checked 2026-12-22); confirm it still works before relying on it"
+   ],
+   "status": "active"
+  },
+  "GET_FBA_SNS_PERFORMANCE_DATA": {
+   "category": "fba",
+   "title": "Subscribe and Save Performance",
+   "availability": "seller",
+   "request": "requested",
+   "format": "tsv",
+   "roles": [],
+   "restricted": false,
+   "options": {},
+   "dates": {},
+   "notes": [
+    "No longer in Amazon's report type index (checked 2026-12-22); confirm it still works before relying on it"
+   ],
+   "status": "active"
+  },
+  "GET_XML_RETURNS_DATA_BY_RETURN_DATE": {
+   "category": "returns",
+   "title": "Returns by Return Date (XML)",
+   "availability": "seller",
+   "request": "both",
+   "format": "xml",
+   "roles": [
+    "Inventory and Order Tracking",
+    "Direct to Consumer Shipping (Restricted)"
+   ],
+   "restricted": false,
+   "options": {},
+   "dates": {
+    "max_span": "60 days"
+   },
+   "notes": [
+    "Seller-fulfilled returns only: excludes FBA returns (GET_FBA_FULFILLMENT_CUSTOMER_RETURNS_DATA) and returnless refunds"
+   ],
+   "status": "active"
+  },
+  "GET_FLAT_FILE_RETURNS_DATA_BY_RETURN_DATE": {
+   "category": "returns",
+   "title": "Returns by Return Date (flat)",
+   "availability": "seller",
+   "request": "both",
+   "format": "tsv",
+   "roles": [
+    "Inventory and Order Tracking",
+    "Direct to Consumer Shipping (Restricted)"
+   ],
+   "restricted": false,
+   "options": {},
+   "dates": {
+    "max_span": "60 days"
+   },
+   "notes": [
+    "Seller-fulfilled returns only: excludes FBA returns (GET_FBA_FULFILLMENT_CUSTOMER_RETURNS_DATA) and returnless refunds"
+   ],
+   "status": "active"
+  },
+  "GET_XML_MFN_PRIME_RETURNS_REPORT": {
+   "category": "returns",
+   "title": "Seller Fulfilled Prime Returns (XML)",
+   "availability": "seller",
+   "request": "both",
+   "format": "xml",
+   "roles": [
+    "Inventory and Order Tracking",
+    "Pricing",
+    "Direct to Consumer Shipping (Restricted)"
+   ],
+   "restricted": false,
+   "options": {},
+   "dates": {
+    "max_span": "60 days"
+   },
+   "notes": [
+    "Seller-fulfilled returns only: excludes FBA returns (GET_FBA_FULFILLMENT_CUSTOMER_RETURNS_DATA) and returnless refunds"
+   ],
+   "status": "active"
+  },
+  "GET_CSV_MFN_PRIME_RETURNS_REPORT": {
+   "category": "returns",
+   "title": "Seller Fulfilled Prime Returns (CSV)",
+   "availability": "seller",
+   "request": "both",
+   "format": "csv",
+   "roles": [
+    "Inventory and Order Tracking",
+    "Pricing",
+    "Direct to Consumer Shipping (Restricted)"
+   ],
+   "restricted": false,
+   "options": {},
+   "dates": {
+    "max_span": "60 days"
+   },
+   "notes": [
+    "Seller-fulfilled returns only: excludes FBA returns (GET_FBA_FULFILLMENT_CUSTOMER_RETURNS_DATA) and returnless refunds"
+   ],
+   "status": "active"
+  },
+  "GET_XML_MFN_SKU_RETURN_ATTRIBUTES_REPORT": {
+   "category": "returns",
+   "title": "Return Attributes by SKU (XML)",
+   "availability": "seller",
+   "request": "both",
+   "format": "xml",
+   "roles": [
+    "Inventory and Order Tracking",
+    "Direct to Consumer Shipping (Restricted)"
+   ],
+   "restricted": false,
+   "options": {},
+   "dates": {
+    "max_span": "60 days"
+   },
+   "notes": [
+    "Seller-fulfilled returns only: excludes FBA returns (GET_FBA_FULFILLMENT_CUSTOMER_RETURNS_DATA) and returnless refunds"
+   ],
+   "status": "active"
+  },
+  "GET_FLAT_FILE_MFN_SKU_RETURN_ATTRIBUTES_REPORT": {
+   "category": "returns",
+   "title": "Return Attributes by SKU (flat)",
+   "availability": "seller",
+   "request": "both",
+   "format": "tsv",
+   "roles": [
+    "Inventory and Order Tracking",
+    "Pricing",
+    "Direct to Consumer Shipping (Restricted)"
+   ],
+   "restricted": false,
+   "options": {},
+   "dates": {
+    "max_span": "60 days"
+   },
+   "notes": [
+    "Seller-fulfilled returns only: excludes FBA returns (GET_FBA_FULFILLMENT_CUSTOMER_RETURNS_DATA) and returnless refunds"
+   ],
+   "status": "active"
+  },
+  "GET_V2_SETTLEMENT_REPORT_DATA_FLAT_FILE_V2": {
+   "category": "finance",
+   "title": "Settlement Report V2",
+   "availability": "seller",
+   "request": "auto",
+   "format": "tsv",
+   "roles": [
+    "Finance and Accounting"
+   ],
+   "restricted": false,
+   "options": {},
+   "dates": {},
+   "notes": [
+    "Amazon generates it each settlement period; find it with getReports",
+    "Several can overlap; latest = highest dataEndTime",
+    "Fees in amount-type/amount-description/amount",
+    "Local number formats, e.g. 95,00 in EU"
+   ],
+   "status": "active"
+  },
+  "GET_V2_SETTLEMENT_REPORT_DATA_FLAT_FILE": {
+   "category": "finance",
+   "title": "Settlement Report (flat, deprecated)",
+   "availability": "seller",
+   "request": "auto",
+   "format": "tsv",
+   "roles": [
+    "Inventory and Order Tracking",
+    "Finance and Accounting",
+    "Amazon Fulfillment"
+   ],
+   "restricted": false,
+   "options": {},
+   "dates": {},
+   "notes": [
+    "Deprecated: use GET_V2_SETTLEMENT_REPORT_DATA_FLAT_FILE_V2"
+   ],
+   "status": "deprecated"
+  },
+  "GET_V2_SETTLEMENT_REPORT_DATA_XML": {
+   "category": "finance",
+   "title": "Settlement Report (XML, deprecated)",
+   "availability": "seller",
+   "request": "auto",
+   "format": "xml",
+   "roles": [
+    "Finance and Accounting"
+   ],
+   "restricted": false,
+   "options": {},
+   "dates": {},
+   "notes": [
+    "Deprecated: use GET_V2_SETTLEMENT_REPORT_DATA_FLAT_FILE_V2"
+   ],
+   "status": "deprecated"
+  },
+  "GET_DATE_RANGE_FINANCIAL_HOLDS_DATA": {
+   "category": "finance",
+   "title": "Deferred Transactions",
+   "availability": "seller",
+   "request": "seller_central",
+   "format": "csv",
+   "roles": [
+    "Finance and Accounting"
+   ],
+   "restricted": false,
+   "options": {},
+   "dates": {
+    "max_span": "10 years"
+   },
+   "notes": [
+    "Seller requests it in the Payments Reports Repository first; then find it with getReports"
+   ],
+   "status": "active"
+  },
+  "GST_MTR_STOCK_TRANSFER_REPORT": {
+   "category": "tax",
+   "title": "GST Stock Transfer",
+   "availability": "seller",
+   "request": "unknown",
+   "format": "csv",
+   "roles": [
+    "Tax Remittance (Restricted)"
+   ],
+   "restricted": true,
+   "marketplaces": [
+    "IN"
+   ],
+   "options": {},
+   "dates": {},
+   "notes": [],
+   "status": "active"
+  },
+  "GST_MTR_B2B": {
+   "category": "tax",
+   "title": "GST Merchant Tax Report B2B",
+   "availability": "seller",
+   "request": "scheduled",
+   "format": "csv",
+   "roles": [
+    "Tax Remittance (Restricted)"
+   ],
+   "restricted": true,
+   "marketplaces": [
+    "IN"
+   ],
+   "options": {},
+   "dates": {},
+   "notes": [],
+   "status": "active"
+  },
+  "GST_MTR_B2C": {
+   "category": "tax",
+   "title": "GST Merchant Tax Report B2C",
+   "availability": "seller",
+   "request": "scheduled",
+   "format": "csv",
+   "roles": [
+    "Tax Remittance (Restricted)"
+   ],
+   "restricted": true,
+   "marketplaces": [
+    "IN"
+   ],
+   "options": {},
+   "dates": {},
+   "notes": [],
+   "status": "active"
+  },
+  "GET_FLAT_FILE_SALES_TAX_DATA": {
+   "category": "tax",
+   "title": "Sales Tax Report",
+   "availability": "seller",
+   "request": "seller_central",
+   "format": "tsv",
+   "roles": [
+    "Tax Remittance (Restricted)"
+   ],
+   "restricted": true,
+   "marketplaces": [
+    "US"
+   ],
+   "options": {},
+   "dates": {},
+   "notes": [
+    "Seller generates it in the Tax Document Library; then find it with getReports"
+   ],
+   "status": "active"
+  },
+  "SC_VAT_TAX_REPORT": {
+   "category": "tax",
+   "title": "Amazon VAT Calculation",
+   "availability": "seller",
+   "request": "requested",
+   "format": "csv",
+   "roles": [
+    "Tax Invoicing (Restricted)"
+   ],
+   "restricted": true,
+   "marketplaces": [
+    "IE",
+    "ES",
+    "UK",
+    "FR",
+    "BE",
+    "NL",
+    "DE",
+    "IT",
+    "SE",
+    "PL"
+   ],
+   "options": {},
+   "dates": {},
+   "notes": [],
+   "status": "active"
+  },
+  "GET_VAT_TRANSACTION_DATA": {
+   "category": "tax",
+   "title": "Amazon VAT Transactions",
+   "availability": "seller",
+   "request": "requested",
+   "format": "tsv",
+   "roles": [
+    "Tax Invoicing (Restricted)"
+   ],
+   "restricted": true,
+   "marketplaces": [
+    "IE",
+    "ES",
+    "UK",
+    "FR",
+    "BE",
+    "NL",
+    "DE",
+    "IT",
+    "SE",
+    "PL"
+   ],
+   "options": {},
+   "dates": {
+    "end_rule": "dataEndTime no later than 3 days before the request (UTC)"
+   },
+   "notes": [
+    "Ignores marketplaceIds; returns all stores",
+    "Re-requests can return updated rows; use transaction_update_date"
+   ],
+   "status": "active"
+  },
+  "GET_GST_MTR_B2B_CUSTOM": {
+   "category": "tax",
+   "title": "On Demand GST MTR B2B",
+   "availability": "seller",
+   "request": "requested",
+   "format": "tsv",
+   "roles": [
+    "Tax Invoicing (Restricted)"
+   ],
+   "restricted": true,
+   "marketplaces": [
+    "IN"
+   ],
+   "options": {},
+   "dates": {},
+   "notes": [],
+   "status": "active"
+  },
+  "GET_GST_MTR_B2C_CUSTOM": {
+   "category": "tax",
+   "title": "On Demand GST MTR B2C",
+   "availability": "seller",
+   "request": "requested",
+   "format": "tsv",
+   "roles": [
+    "Tax Invoicing (Restricted)"
+   ],
+   "restricted": true,
+   "marketplaces": [
+    "IN"
+   ],
+   "options": {},
+   "dates": {
+    "lookback": "45 days"
+   },
+   "notes": [],
+   "status": "active"
+  },
+  "GET_GST_STR_ADHOC": {
+   "category": "tax",
+   "title": "On Demand Stock Transfer",
+   "availability": "seller",
+   "request": "requested",
+   "format": "csv",
+   "roles": [
+    "Amazon Fulfillment"
+   ],
+   "restricted": false,
+   "marketplaces": [
+    "IN"
+   ],
+   "options": {},
+   "dates": {},
+   "notes": [],
+   "status": "active"
+  },
+  "GET_FLAT_FILE_VAT_INVOICE_DATA_REPORT": {
+   "category": "tax",
+   "title": "VAT Invoice Data Report (flat)",
+   "availability": "seller",
+   "request": "both",
+   "format": "tsv",
+   "roles": [
+    "Tax Invoicing (Restricted)"
+   ],
+   "restricted": true,
+   "marketplaces": [
+    "IE",
+    "ES",
+    "UK",
+    "FR",
+    "BE",
+    "NL",
+    "DE",
+    "IT",
+    "SE",
+    "PL"
+   ],
+   "options": {
+    "pendingInvoices": {
+     "type": "boolean",
+     "required": false,
+     "default": "true",
+     "note": "pending invoices from the last 90 days"
+    },
+    "all": {
+     "type": "boolean",
+     "required": false,
+     "note": "all invoice statuses in the date range; needs dates"
+    }
+   },
+   "dates": {
+    "max_span": "30 days"
+   },
+   "notes": [
+    "VCS sellers who upload their own invoices",
+    "Amazon suggests scheduling at least twice a day",
+    "With neither option set it returns pending invoices only; all=true needs dates",
+    "Amazon's examples write some option names as ReportOption=All; if the plain name has no effect, check the current page"
+   ],
+   "status": "active"
+  },
+  "GET_XML_VAT_INVOICE_DATA_REPORT": {
+   "category": "tax",
+   "title": "VAT Invoice Data Report (XML)",
+   "availability": "seller",
+   "request": "both",
+   "format": "xml",
+   "roles": [
+    "Tax Invoicing (Restricted)"
+   ],
+   "restricted": true,
+   "marketplaces": [
+    "IE",
+    "ES",
+    "UK",
+    "FR",
+    "BE",
+    "NL",
+    "DE",
+    "IT",
+    "SE",
+    "PL"
+   ],
+   "options": {
+    "pendingInvoices": {
+     "type": "boolean",
+     "required": false,
+     "default": "true"
+    },
+    "all": {
+     "type": "boolean",
+     "required": false
+    }
+   },
+   "dates": {
+    "max_span": "30 days"
+   },
+   "notes": [
+    "VCS sellers who upload their own invoices",
+    "Amazon suggests scheduling at least twice a day",
+    "With neither option set it returns pending invoices only; all=true needs dates",
+    "Amazon's examples write some option names as ReportOption=All; if the plain name has no effect, check the current page"
+   ],
+   "status": "active"
+  },
+  "GET_SELLER_FEEDBACK_DATA": {
+   "category": "performance",
+   "title": "Seller Feedback (1-3 star)",
+   "availability": "seller",
+   "request": "requested",
+   "format": "tsv",
+   "roles": [
+    "Selling Partner Insights",
+    "Amazon Fulfillment"
+   ],
+   "restricted": false,
+   "options": {},
+   "dates": {},
+   "notes": [
+    "Rater Email is always no-reply@amazon.com",
+    "Negative and neutral feedback only (1-3 stars), so it can't give an overall rating"
+   ],
+   "status": "active"
+  },
+  "GET_V1_SELLER_PERFORMANCE_REPORT": {
+   "category": "performance",
+   "title": "Customer Metrics (XML)",
+   "availability": "seller",
+   "request": "requested",
+   "format": "xml",
+   "roles": [
+    "Selling Partner Insights"
+   ],
+   "restricted": false,
+   "options": {},
+   "dates": {},
+   "notes": [],
+   "status": "active"
+  },
+  "GET_V2_SELLER_PERFORMANCE_REPORT": {
+   "category": "performance",
+   "title": "Account Health",
+   "availability": "seller",
+   "request": "requested",
+   "format": "json",
+   "roles": [
+    "Selling Partner Insights"
+   ],
+   "restricted": false,
+   "options": {},
+   "dates": {},
+   "notes": [
+    "warningStates is always empty"
+   ],
+   "status": "active"
+  },
+  "GET_PROMOTION_PERFORMANCE_REPORT": {
+   "category": "performance",
+   "title": "Promotions Performance",
+   "availability": "both",
+   "request": "requested",
+   "format": "json",
+   "roles": [
+    "Selling Partner Insights",
+    "Brand Analytics"
+   ],
+   "restricted": false,
+   "options": {
+    "promotionStartDateFrom": {
+     "type": "datetime",
+     "required": true
+    },
+    "promotionStartDateTo": {
+     "type": "datetime",
+     "required": true
+    }
+   },
+   "dates": {
+    "lookback": "2 years",
+    "note": "complete only one day after the promotion ends"
+   },
+   "notes": [
+    "Selects promotions by start date; timestamps need a UTC offset",
+    "Running promotions show totals up to the day before the request",
+    "Covers Best Deal and Lightning Deal, plus Price Discount for vendors"
+   ],
+   "status": "active"
+  },
+  "GET_COUPON_PERFORMANCE_REPORT": {
+   "category": "performance",
+   "title": "Coupon Performance",
+   "availability": "both",
+   "request": "requested",
+   "format": "json",
+   "roles": [
+    "Brand Analytics"
+   ],
+   "restricted": false,
+   "options": {
+    "couponStartDateFrom": {
+     "type": "datetime",
+     "required": "seller"
+    },
+    "couponStartDateTo": {
+     "type": "datetime",
+     "required": "seller"
+    },
+    "campaignStartDateFrom": {
+     "type": "datetime",
+     "required": "vendor"
+    },
+    "campaignStartDateTo": {
+     "type": "datetime",
+     "required": "vendor"
+    }
+   },
+   "dates": {
+    "lookback": "2 years"
+   },
+   "notes": [
+    "Same type for sellers (coupon dates) and vendors (campaign dates)",
+    "Selects by start date; timestamps need a UTC offset",
+    "Running coupons show totals up to the day before the request; complete one day after they end"
+   ],
+   "status": "active"
+  },
+  "GET_XML_BROWSE_TREE_DATA": {
+   "category": "catalog",
+   "title": "Browse Tree",
+   "availability": "seller",
+   "request": "both",
+   "format": "xml",
+   "roles": [
+    "Product Listing",
+    "Pricing",
+    "Inventory and Order Tracking",
+    "Direct to Consumer Shipping (Restricted)"
+   ],
+   "restricted": false,
+   "options": {
+    "MarketplaceId": {
+     "type": "string",
+     "required": false
+    },
+    "RootNodesOnly": {
+     "type": "enum",
+     "values": [
+      "true",
+      "false"
+     ],
+     "required": false
+    },
+    "BrowseNodeId": {
+     "type": "string",
+     "required": false
+    }
+   },
+   "dates": {},
+   "notes": [
+    "reportOptions.MarketplaceId wins over marketplaceIds",
+    "Whole tree is very large; scope with BrowseNodeId or RootNodesOnly",
+    "Without reportOptions.MarketplaceId it returns the seller's default store",
+    "Amazon recommends leaving out marketplaceIds; where the tool requires it, send the same store in both",
+    "The seller must be registered in that store and the request must go to its region, or it errors",
+    "RootNodesOnly=true overrides BrowseNodeId; an invalid BrowseNodeId returns an empty report"
+   ],
+   "status": "active"
+  },
+  "GET_EASYSHIP_DOCUMENTS": {
+   "category": "easyship",
+   "title": "Easy Ship documents",
+   "availability": "seller",
+   "request": "requested",
+   "format": "pdf",
+   "roles": [
+    "Tax Invoicing (Restricted)",
+    "Direct to Consumer Shipping (Restricted)"
+   ],
+   "restricted": true,
+   "options": {},
+   "dates": {},
+   "notes": [],
+   "status": "active"
+  },
+  "GET_EASYSHIP_PICKEDUP": {
+   "category": "easyship",
+   "title": "Easy Ship picked up",
+   "availability": "seller",
+   "request": "requested",
+   "format": "tsv",
+   "roles": [
+    "Direct to Consumer Shipping (Restricted)"
+   ],
+   "restricted": false,
+   "options": {},
+   "dates": {},
+   "notes": [
+    "Retained 30 days"
+   ],
+   "status": "active"
+  },
+  "GET_EASYSHIP_WAITING_FOR_PICKUP": {
+   "category": "easyship",
+   "title": "Easy Ship waiting for pickup",
+   "availability": "seller",
+   "request": "requested",
+   "format": "tsv",
+   "roles": [
+    "Direct to Consumer Shipping (Restricted)"
+   ],
+   "restricted": false,
+   "options": {},
+   "dates": {},
+   "notes": [
+    "Retained 30 days"
+   ],
+   "status": "active"
+  },
+  "FEE_DISCOUNTS_REPORT": {
+   "category": "business",
+   "title": "Referral Fee Discounts",
+   "availability": "seller",
+   "request": "both",
+   "format": "xlsx",
+   "roles": [
+    "Product Listing"
+   ],
+   "restricted": false,
+   "options": {},
+   "dates": {},
+   "notes": [
+    "Amazon Business sellers",
+    "At most once per 24 hours"
+   ],
+   "status": "active"
+  },
+  "GET_B2B_PRODUCT_OPPORTUNITIES_RECOMMENDED_FOR_YOU": {
+   "category": "business",
+   "title": "B2B Opportunities: Recommended",
+   "availability": "seller",
+   "request": "requested",
+   "format": "json",
+   "roles": [
+    "Product Listing"
+   ],
+   "restricted": false,
+   "marketplaces": [
+    "US",
+    "ES",
+    "UK",
+    "FR",
+    "DE",
+    "IT",
+    "IN",
+    "JP"
+   ],
+   "options": {
+    "categories": {
+     "type": "string",
+     "required": false,
+     "note": "semicolon-separated"
+    },
+    "depersonalized": {
+     "type": "boolean",
+     "required": false,
+     "default": "false"
+    },
+    "filterMode": {
+     "type": "enum",
+     "values": [
+      "include",
+      "exclude"
+     ],
+     "required": false,
+     "default": "include"
+    },
+    "subCategories": {
+     "type": "string",
+     "required": false,
+     "note": "overrides categories"
+    }
+   },
+   "dates": {},
+   "notes": [
+    "Weekly refresh; up to 10,000 rows",
+    "Run once without categories or subCategories to get the valid names"
+   ],
+   "status": "active"
+  },
+  "GET_B2B_PRODUCT_OPPORTUNITIES_NOT_YET_ON_AMAZON": {
+   "category": "business",
+   "title": "B2B Opportunities: Not Yet on Amazon",
+   "availability": "seller",
+   "request": "requested",
+   "format": "json",
+   "roles": [
+    "Product Listing"
+   ],
+   "restricted": false,
+   "marketplaces": [
+    "US",
+    "ES",
+    "UK",
+    "FR",
+    "DE",
+    "IT",
+    "IN",
+    "JP"
+   ],
+   "options": {
+    "categories": {
+     "type": "string",
+     "required": false,
+     "note": "semicolon-separated"
+    },
+    "depersonalized": {
+     "type": "boolean",
+     "required": false,
+     "default": "false"
+    },
+    "filterMode": {
+     "type": "enum",
+     "values": [
+      "include",
+      "exclude"
+     ],
+     "required": false,
+     "default": "include"
+    }
+   },
+   "dates": {},
+   "notes": [
+    "subCategories not supported",
+    "Weekly refresh; up to 10,000 rows",
+    "Run once without categories to get the valid names"
+   ],
+   "status": "active"
+  },
+  "END_USER_DATA_REPORT": {
+   "category": "regulatory",
+   "title": "End User Data",
+   "availability": "seller",
+   "request": "both",
+   "format": "json",
+   "roles": [
+    "Buyer Communication"
+   ],
+   "restricted": false,
+   "marketplaces": [
+    "IE",
+    "ES",
+    "FR",
+    "BE",
+    "NL",
+    "DE",
+    "IT",
+    "SE",
+    "PL"
+   ],
+   "options": {
+    "reportPeriod": {
+     "type": "enum",
+     "values": [
+      "DAY",
+      "WEEK",
+      "MONTH"
+     ],
+     "required": true
+    }
+   },
+   "dates": {},
+   "notes": [
+    "Can take up to an hour",
+    "Contains customer contact data",
+    "No data for customers who haven't chosen to share it"
+   ],
+   "status": "active"
+  },
+  "FBA_BULK_INVOICE": {
+   "category": "regulatory",
+   "title": "FBA Bulk Invoices",
+   "availability": "seller",
+   "request": "requested",
+   "format": "tar.gz of PDFs",
+   "roles": [
+    "Tax Invoicing (Restricted)"
+   ],
+   "restricted": true,
+   "options": {
+    "orderIds": {
+     "type": "string",
+     "required": false,
+     "max_chars": 200,
+     "note": "comma-separated; exclusive with shipmentIds"
+    },
+    "shipmentIds": {
+     "type": "string",
+     "required": false,
+     "max_chars": 200,
+     "note": "comma-separated; exclusive with orderIds"
+    },
+    "transactionTypes": {
+     "type": "string",
+     "required": false,
+     "max_chars": 200,
+     "note": "comma-separated: SHIPMENT, REFUND, CANCEL, EINVOICE_CANCEL, FC_TRANSFER, FC_TRANSFER_CANCEL, FC_REMOVAL, FC_REMOVAL_CANCEL, MCF_SHIPMENT, MCF_CANCEL, MCF_REFUND"
+    },
+    "invoiceTypes": {
+     "type": "string",
+     "required": false,
+     "max_chars": 200,
+     "note": "CUSTOMER_COPY/TRANSPORTER_COPY only with MCF_SHIPMENT"
+    }
+   },
+   "dates": {},
+   "notes": [
+    "Default: all SHIPMENT and MCF_SHIPMENT invoices in the date range",
+    "SELLER_COPY is the only invoice type outside MCF_SHIPMENT",
+    "One PDF per transaction in a compressed TAR, not a table"
+   ],
+   "status": "active"
+  },
+  "MARKETPLACE_ASIN_PAGE_VIEW_METRICS": {
+   "category": "regulatory",
+   "title": "ASIN Page View Metrics",
+   "availability": "seller",
+   "request": "both",
+   "format": "json",
+   "roles": [
+    "Selling Partner Insights"
+   ],
+   "restricted": false,
+   "marketplaces": [
+    "DE",
+    "FR",
+    "IT",
+    "ES",
+    "NL",
+    "PL",
+    "SE",
+    "BE",
+    "UK",
+    "IE"
+   ],
+   "options": {
+    "productType": {
+     "type": "string",
+     "required": true
+    }
+   },
+   "dates": {
+    "lookback": "7 days",
+    "default": "latest available day"
+   },
+   "notes": [
+    "No data where the seller sold fewer than 40 units"
+   ],
+   "status": "active"
+  },
+  "GET_EPR_MONTHLY_REPORTS": {
+   "category": "regulatory",
+   "title": "EPR Monthly Report",
+   "availability": "seller",
+   "request": "requested",
+   "format": "csv",
+   "roles": [
+    "Product Listing"
+   ],
+   "restricted": false,
+   "options": {},
+   "dates": {},
+   "notes": [],
+   "status": "active"
+  },
+  "GET_EPR_QUARTERLY_REPORTS": {
+   "category": "regulatory",
+   "title": "EPR Quarterly Report",
+   "availability": "seller",
+   "request": "requested",
+   "format": "csv",
+   "roles": [
+    "Product Listing"
+   ],
+   "restricted": false,
+   "options": {},
+   "dates": {},
+   "notes": [],
+   "status": "active"
+  },
+  "GET_EPR_ANNUAL_REPORTS": {
+   "category": "regulatory",
+   "title": "EPR Annual Report",
+   "availability": "seller",
+   "request": "requested",
+   "format": "csv",
+   "roles": [
+    "Product Listing"
+   ],
+   "restricted": false,
+   "options": {},
+   "dates": {},
+   "notes": [],
+   "status": "active"
+  }
+ }
+}

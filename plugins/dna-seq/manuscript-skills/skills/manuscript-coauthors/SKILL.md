@@ -44,7 +44,10 @@ Drive link in the project's README, an rclone remote from `rclone listremotes`, 
 - the shared folder's link, and for rclone the remote's name;
 - how the round folders are named (`v{round}` by default), the same in the repository and on Drive;
 - the project's own .docx build, if it has one (`{file}` stands for the master); without one, pandoc builds
-  the Doc from the clean copy, which loses table borders and column widths;
+  the Doc from the clean copy (with `--citeproc` and the bibliography a LaTeX master names, or a Markdown master's
+  front matter), and `rounds.py widen-tables` sets every table to the page's width, which Google Docs otherwise
+  cuts; table borders are still lost, and a LaTeX master's TikZ pictures, which pandoc cannot draw, are named in the
+  push's plan (`tikz_left_out`) to put in as images;
 - what a release uploads: the Docs (`PATH=Title`, with `{round}` and `{previous}`: a master is built to .docx
   first, a .docx or .xlsx such as the changes workbook goes up as it is and becomes a Doc or a Sheet), and the
   files that go up as they are (`PATTERN=DEST`: PDFs, data, scans; a DEST ending in `/` is a subfolder of the
@@ -343,12 +346,14 @@ as it was when this round opened) and the comments it answers:
 git show BASE:v0.5/paper.md > OLD.md
 git show LAST_CIRCULATED:v0.6/paper.md > SEEN.md      # when this round already went to the co-authors
 uv run --script scripts/comments.py changelog --base OLD.md --new v0.6/paper.md --seen SEEN.md \
-  --ledger v0.5/comments.yaml --base-name v0.5 --new-name v0.6 --seen-name "the 26 October draft"
+  --ledger v0.5/comments.yaml --run RUN --base-name v0.5 --new-name v0.6 --seen-name "the 26 October draft"
 ```
 
 The base is `rounds.<round>.base` and the last circulated commit the last entry of `rounds.<round>.circulated`
 (`rounds.py show`). Every row whose segment answers a comment gets its Why: who asked, what, and the ledger's
-`why`. The rest follow manuscript-revision-marks' "Changelog between rounds": Why from the record or left for
+`why`. With `--run RUN` (each run that revised this round; repeat), a row no comment answers takes its Why from the
+run's recorded edit that wrote it: the stage's reason, the stage and the findings it answers. The rest follow
+manuscript-revision-marks' "Changelog between rounds": Why from the record or left for
 the authors, every row kept, and the changelog **extended** on each iteration of the round, never rewritten.
 `--out FILE.md` writes the table; `--out FILE.xlsx` writes a real workbook (the table on a Changes sheet, the
 record behind each row on its own), which a release uploads as a Google Sheet.
@@ -379,21 +384,29 @@ co-authors, so each knows which wording nobody has put their name to yet.
 ## 7. Open the next round and release it
 
 ```bash
+uv run --script scripts/rounds.py adopt docs/manuscript --manuscript v0.6/paper.md  # rounds kept by hand: take them in
 uv run --script scripts/rounds.py open 0.7                 # copy v0.6/ to v0.7/, without its runs, build and comments
 uv run --script scripts/rounds.py sync 0.6 --into 0.7      # what was changed in the v0.6 Docs: carry it first (step 3)
 uv run --script scripts/rounds.py push 0.7                 # what would be built and uploaded
 uv run --script scripts/rounds.py push 0.7 --go            # build the Docs and upload the release
+uv run --script scripts/rounds.py push 0.7 --go --via connector  # build; list each file and title for the connector
 uv run --script scripts/rounds.py record 0.7               # the new Docs' links, read back (rclone), or --doc NAME=LINK;
                                                            # a manuscript card beside a master takes the new link
 uv run --script scripts/rounds.py circulated 0.7           # the round went to the co-authors again, as of HEAD
 ```
 
+- `adopt` is for a project whose round folders were kept by hand, with no project file: it writes one at the folder
+  that holds them (`project.py configure`, `--drive connector` by default, `--configure=...` for more) and records each
+  round with the commit that first added its folder; then `record` gives each released round its Doc links and day.
 - `open` copies the released round, leaving behind its reviews, build, comments and dashboards, records the
   base commit, and lists the lines that still name the old round (the draft label) for you to change. It also
   reminds you that the old round's Docs may hold edits the new masters lack (step 3). The authors' To-do marks
   (`STEM.todo.json`) go with it, listed under `todo_marks` with how many were copied; marks the authors save
   in the old round's dashboard afterwards stay in the old folder, and the new round's first run merges them
   (manuscript-improve's to-do stage, `todo.py merge`).
+- Where the project uploads by rclone and this host has no rclone or no such remote, `push` says so
+  (`route_problem`) and `--go` refuses; `--via connector` builds the release and lists each file with the title to
+  upload it as through the Drive connector, and the `record --doc TITLE=LINK` line for the links it gets back.
 - `push --go` first compares the previous round's Docs with that round as released and refuses while the new
   masters lack what was changed there, listing each passage. Without rclone it asks for a recorded `sync` into
   this round instead. `--unsynced-ok` releases anyway, for a change the authors chose to leave out.

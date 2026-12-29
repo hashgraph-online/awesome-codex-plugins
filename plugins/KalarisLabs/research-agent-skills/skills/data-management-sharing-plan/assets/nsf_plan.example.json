@@ -1,0 +1,7 @@
+{
+  "categories": [
+    {"description": "Survey responses, 2,000 rows", "limitations": "Direct identifiers removed before sharing", "format_metadata": "CSV with codebook",
+     "source": "Collected by the project", "where_shared": "[INPUT NEEDED: repository]", "when_shared": "At publication",
+     "retention": "Per repository policy", "responsible_personnel": "PI and one named graduate student"}
+  ]
+}

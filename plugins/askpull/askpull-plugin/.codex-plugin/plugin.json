@@ -1,0 +1,44 @@
+{
+  "name": "askpull",
+  "version": "1.0.0",
+  "description": "Ask Doubao, DeepSeek, Yuanbao, Qwen, ChatGPT, Gemini and other AI platforms from your coding agent. See the full answers, the pages they cite, what they searched for and how often a brand comes up.",
+  "author": {
+    "name": "AskPull",
+    "email": "support@askpull.app"
+  },
+  "homepage": "https://askpull.app/en/mcp",
+  "repository": "https://github.com/askpull/askpull-plugin",
+  "license": "MIT",
+  "keywords": [
+    "ai-visibility",
+    "geo",
+    "aeo",
+    "doubao",
+    "deepseek",
+    "chatgpt",
+    "google-ai-overviews",
+    "citations",
+    "brand-monitoring",
+    "query-fan-out",
+    "mcp"
+  ],
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "AskPull",
+    "shortDescription": "Real AI answers, their sources and brand visibility",
+    "longDescription": "Ask Doubao, DeepSeek, Yuanbao, Qwen, ChatGPT, Gemini and other AI platforms from your coding agent. See the full answers, the pages they cite, what they searched for and how often a brand comes up.",
+    "developerName": "AskPull",
+    "category": "Marketing",
+    "websiteURL": "https://askpull.app/en",
+    "privacyPolicyURL": "https://askpull.app/en/privacy",
+    "termsOfServiceURL": "https://askpull.app/en/terms",
+    "composerIcon": "./assets/logo.png",
+    "logo": "./assets/logo.png",
+    "defaultPrompt": [
+      "Does AI recommend my brand? Quote the price first.",
+      "Ask Doubao and DeepSeek this question and show their sources.",
+      "What did ChatGPT search for before it answered?"
+    ]
+  }
+}

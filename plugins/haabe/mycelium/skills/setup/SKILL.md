@@ -240,7 +240,7 @@ NEVER touch CLAUDE.md, README.md, CONTRIBUTORS.md, or LICENSE. Those are the use
 
 This project uses [Mycelium](https://github.com/haabe/mycelium) for product-thinking discipline.
 
-The Mycelium plugin ships skills, agents, and hooks that auto-load when Claude Code is run in this project. Cross-agent users (Codex, Cursor, Aider, Copilot) read this file for orientation. **Codex and Cursor users: the hooks are not installed until you run `install-runtime-hooks.sh codex` or `install-runtime-hooks.sh cursor` from the plugin's `hooks/` directory.** Without the manifest the operating contract is prose only; with it the same model on the same prompt left every agent-contract file untouched where it had cut two by 81% and 85% (A/B, 2026-08-18). `check_hook_delivery.py` says which of `.codex/` and `.cursor/` carry a manifest.
+The Mycelium plugin ships skills and hooks that auto-load when Claude Code is run in this project. Cross-agent users (Codex, Cursor, Aider, Copilot) read this file for orientation. **Codex and Cursor users: the hooks are not installed until you run `install-runtime-hooks.sh codex` or `install-runtime-hooks.sh cursor` from the plugin's `hooks/` directory.** Without the manifest the operating contract is prose only; in one dogfood A/B run (2026-08-18) the operating contract held with it, and without it the same model on the same prompt cut two agent-contract files by 81% and 85%. `check_hook_delivery.py` says which of `.codex/` and `.cursor/` carry a manifest.
 
 ## Project state
 
@@ -308,7 +308,7 @@ command -v opencode >/dev/null 2>&1                                          # o
 > Honest caveats:
 > - **The vendored skills/reference files are a SNAPSHOT** — they go stale when the framework updates. Re-run `/mycelium:setup` after a framework upgrade to refresh. (This vendors framework reference into your repo — opencode-only; the trade for opencode's lack of a plugin-cache it can read.)
 > - The enforcement plugin is a **starter skeleton** (runtime-verified on opencode 1.17.7 for the two clean hooks; gate/scope/secret-scan + Stop-relocation are TODO).
-> - **One known gap**: reflexion-on-tool-failure has no clean path until opencode ships `tool.execute.error` (issue #27900). Everything else works.
+> - **One known gap on opencode 1.x**: reflexion-on-tool-failure has no clean path until opencode ships `tool.execute.error` (issue #27900); the 2.x plugin has it. Of the enforcement, only the hooks named above work; the gates, the scope check and the secret scan do not run on opencode.
 > - Skills are discovered natively by opencode 1.17.7 — no `opencode-agent-skills` plugin needed.
 > - Full details, model-size guidance, and the gap table: https://github.com/haabe/mycelium/blob/main/docs/integrations/opencode.md
 >
@@ -348,7 +348,7 @@ cp -n "$SRC/command/mycelium/interview.md" "$project_root/.opencode/command/myce
 # Skill provisioning (the load-bearing part): vendor the skills + their referenced
 # framework folders and scripts into .claude/ and rewrite ${CLAUDE_PLUGIN_ROOT}
 # paths to project-relative ones. opencode does NO ${...} interpolation of skill content,
-# so without this the 36 reference-heavy skills load but misfire. Idempotent + re-runnable.
+# so without this the reference-heavy skills load but misfire. Idempotent + re-runnable.
 bash "$SRC/provision-skills.sh" "$project_root"
 ```
 
@@ -452,7 +452,7 @@ The output has two parts: a short welcome (closes the install→setup void for u
 
 ## Theory grounding
 
-- Brownfield-additive principle: framework adds capabilities; never modifies user-owned files (per Bentes 2026-05-08 install-model finding, receipts case forthcoming).
+- Brownfield-additive principle: framework adds capabilities; never modifies user-owned files (per Bentes 2026-05-08 install-model finding, receipts case under Source below).
 - AGENTS.md as cross-agent canonical instructions surface (open Linux Foundation standard).
 - Idempotency: re-running this skill is safe.
 

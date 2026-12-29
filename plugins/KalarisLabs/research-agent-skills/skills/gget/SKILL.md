@@ -180,4 +180,3 @@ For additional help:
 
 - `biopython`: Provides Biopython (Bio.Seq, Bio.SeqIO, Bio.Align, Bio.Entrez, Bio.Blast, Bio.PDB, Bio.Phylo, Bio.motifs, Bio.SeqUtils, Bio.Restriction) fo…
 - `bioservices`: Unified Python interface to 40+ bioinformatics services.
-- `pathway-enrichment`: Run pathway and gene-set enrichment analysis on gene lists or ranked gene data, then interpret the results.

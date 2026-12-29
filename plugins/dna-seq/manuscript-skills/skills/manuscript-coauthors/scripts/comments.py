@@ -90,6 +90,7 @@ import argparse
 import html
 import importlib.util
 import json
+import os
 import re
 import sys
 import zipfile
@@ -714,6 +715,15 @@ def next_number(ids: set[str], letter: str) -> int:
     return max(numbers, default=0) + 1
 
 
+def relative_to_ledger(where: Path, here: Path) -> str:
+    """The master's path as the ledger records it: from the ledger's folder (../paper.md for a round folder beside
+    the paper), so the committed ledger names no one's home folder; absolute only on another drive."""
+    try:
+        return Path(os.path.relpath(where, here)).as_posix()
+    except ValueError:  # Windows: another drive
+        return str(where)
+
+
 def merge(ledger_path: Path, found: list[Found], master: Master | None, round_name: str | None,
           doc: str | None, source_file: str | None, handles: dict[str, str] | None = None) -> dict[str, Any]:
     data = read_ledger(ledger_path)
@@ -726,7 +736,7 @@ def merge(ledger_path: Path, found: list[Found], master: Master | None, round_na
     if master is not None:
         where = Path(master.path).resolve()
         here = ledger_path.resolve().parent
-        own_master = where.relative_to(here).as_posix() if where.is_relative_to(here) else str(master.path)
+        own_master = relative_to_ledger(where, here)
         data.setdefault("master", own_master)  # the round's main master; a comment on another Doc names its own
         own_master = None if own_master == data["master"] else own_master
     by_key = {item.get("key"): item for item in data["items"]}
@@ -1687,6 +1697,37 @@ def why_of(item: dict[str, Any]) -> str:
     return f"{asked}. {done}" if done else asked
 
 
+def run_edits(run: Path) -> list[tuple[str, str]]:
+    """A run's recorded edits as (the after text, Why): the reason the stage wrote, then the stage and the findings
+    it answers. Additions and deletions alike; the after text of a deletion is empty."""
+    data = json.loads((run / "run.json").read_text(encoding="utf-8"))
+    out = []
+    for skill, entry in (data.get("skills") or {}).items():
+        for change in entry.get("changes") or []:
+            path = run / str(change.get("path") or "")
+            if not path.is_file():
+                continue
+            text = path.read_text(encoding="utf-8")
+            reason = re.search(r"^Reason: (.*)$", text, re.MULTILINE)
+            after = text.split("\n## After\n", 1)[1] if "\n## After\n" in text else ""
+            if after.strip() in ("(Block removed.)", ""):
+                after = ""
+            ids = [str(i) for i in change.get("finding_ids") or []]
+            why = " ".join(((reason.group(1) if reason else "") + f" ({', '.join([skill, *ids])})").split())
+            out.append((" ".join(after.split()), why))
+    return out
+
+
+def why_from_runs(row: Any, edits: list[tuple[str, str]]) -> str:
+    """The Why of the run edit that wrote a row: its after text inside the row's new text, or every piece of the row's
+    excerpt (the parts between "…") inside its after text; the longest such edit, else empty."""
+    now = " ".join(str(getattr(row, "new_text", "") or "").split())
+    pieces = [" ".join(p.split()) for p in now.split("…") if len(p.split()) >= 3]
+    held = [(after, why) for after, why in edits if len(after.split()) >= 3
+            and (after in now.replace("…", " ") or (pieces and all(p in after for p in pieces)))]
+    return max(held, key=lambda e: len(e[0]))[1] if held else ""
+
+
 def changelog(args: argparse.Namespace) -> int:
     """The round's changelog from its base, with Why filled from the ledgers where a row answers a comment."""
     rm = rev_marks()
@@ -1704,6 +1745,12 @@ def changelog(args: argparse.Namespace) -> int:
         items |= {item["id"]: item for item in read_ledger(Path(ledger))["items"]}
     rows = rm.changes(texts["base"], texts["new"])
     why = [why_of(items[rm.comment_of(r.id)]) if r.id and rm.comment_of(r.id) in items else "" for r in rows]
+    edits = [e for run in args.run for e in run_edits(Path(run))]
+    from_runs = 0
+    for k, r in enumerate(rows):
+        if not why[k] and edits:
+            why[k] = why_from_runs(r, edits)
+            from_runs += bool(why[k])
     since = rm.since_seen(rows, texts["seen"]) if "seen" in texts else None
     table = rm.format_changes(texts["base"], texts["new"], args.base_name or args.base, args.new_name or args.new, rows,
                               args.full, since, args.seen_name or str(args.seen), why)
@@ -1714,7 +1761,8 @@ def changelog(args: argparse.Namespace) -> int:
         workbook(table, Path(args.out))
     elif args.out:
         Path(args.out).write_text(table, encoding="utf-8")
-        print(json.dumps({"changelog": args.out, "rows": len(rows), "why_from_comments": sum(1 for w in why if w),
+        print(json.dumps({"changelog": args.out, "rows": len(rows), "why_from_comments": sum(1 for w in why if w) - from_runs,
+                          "why_from_runs": from_runs,
                           **({"since_seen": {k: since.count(k) for k in ("new", "changed", "same")}} if since else {})},
                          ensure_ascii=False))
     else:
@@ -2107,6 +2155,8 @@ def parser() -> argparse.ArgumentParser:
     s.add_argument("--new", required=True, help="this round's master")
     s.add_argument("--seen", help="this round as the co-authors last saw it (a circulated commit)")
     s.add_argument("--ledger", action="append", default=[], help="a comments.yaml whose ids the marks name; repeat")
+    s.add_argument("--run", action="append", default=[],
+                   help="a run folder whose recorded edits give Why to the rows no comment answers; repeat")
     s.add_argument("--full", action="store_true", help="whole passages in the cells")
     s.add_argument("--out", help="write the table here instead of printing it")
     for name in ("base", "new", "seen"):

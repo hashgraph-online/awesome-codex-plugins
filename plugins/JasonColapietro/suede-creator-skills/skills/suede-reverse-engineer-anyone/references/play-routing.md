@@ -63,7 +63,7 @@ Every play names the Suede skill that runs it and, for repeat work, the loop tha
 | Lifecycle email or in-app nudges | `$suede-emails` | The lifecycle-email-refresh loop |
 | An onboarding email sequence that converts (Stage 3) | `$suede-emails` | The lifecycle-email-refresh loop |
 | SMS flows with compliant opt-in | `$suede-sms` | The lifecycle-email-refresh loop |
-| Save offers in the cancel flow (Stage 3) | `$suede-churn-prevention` | The churn-signal loop |
+| Save offers in the cancel flow (Stage 3) | retention planning | The churn-signal loop |
 | Outbound to a defined account list | `$suede-prospecting`, `$suede-cold-email` | One-off list, then the experiment-backlog loop |
 | A fast, well-run sales process (Stage 3) | `$suede-sales-enablement`, `$suede-revops` | One-off build |
 | Bundles, guarantees, or offer stacks | `$suede-offers` | The pricing-page-experiment loop |

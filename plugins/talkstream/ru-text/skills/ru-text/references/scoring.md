@@ -24,25 +24,22 @@ Context-aware LLM evaluation against a corpus of over 2,000 independently formul
 
 1. **Input.** Russian text of any length.
 2. **Domain routing.** Determine text domain (article, UI, business email, general) to load domain-specific rules into the Reader Precision dimension.
-3. **Dimension-by-dimension evaluation.** Score each of the 5 dimensions independently using the rubric anchors below. For each dimension, record 1–3 specific issues with the problematic text fragment quoted.
+3. **Dimension-by-dimension evaluation.** Score each of the 5 dimensions independently using the rubric anchors below. For each dimension, record the issues you found, three at most, each with its fragment quoted. None is a normal result: write «Замечаний нет» and do not look for one to fill the cell.
 4. **Non-compensatory check.** Apply floor caps if any dimension falls below threshold.
-5. **Composite score.** Weighted average of 5 dimensions, rounded to one decimal place.
-6. **Diagnostic output.** Total + 5 dimensions + verbal label + specific issues per dimension. Every deducted point is explained.
+5. **Composite score.** Weighted average of 5 dimensions, rounded **down** to a step of 0.5, so that rounding never lifts a label. Dimensions move in steps of 0.5 as well: a finer number would promise a precision the judgement does not have.
+6. **Diagnostic output.** Total + 5 dimensions + verbal label + specific issues per dimension. Every deducted point is explained; no issues in a dimension means 9.5 or 10 there.
 
 ### Why context-aware evaluation
 
-Formula-based tools (Glavred, Turgenev, Advego) count surface features: stop-words, sentence length, keyword density. Removing «очень» raises the score without improving the text. An SEO text scored 9.1 on Glavred without any real quality.
+Formula-based tools (Glavred, Turgenev, Advego) count surface features: stop-words, sentence length, keyword density. Removing «очень» raises such a score without improving the text.
 
-This rubric evaluates text contextually against the whole corpus. «Очень» in quoted direct speech is not penalized. «Инновационный» without evidence is penalized. Five orthogonal dimensions cannot be optimized simultaneously without genuinely improving the text.
+This rubric evaluates text contextually against the whole corpus. «Очень» in quoted direct speech is not penalized. «Инновационный» without evidence is penalized. The findings carry the weight, not the number: the score is computed from them and is only as good as they are.
 
-The only way to raise the score is to write better.
+### What the number is worth
 
-### Research basis
-
-- Readability formulas are unreliable: different formulas diverge by 2–3 grade levels on the same text (Zhou, Jeong, Green 2017). Texts revised for formula scores showed worse reader comprehension (Duffy & Kabance; Olsen & Johnson). 7 reasons to avoid readability formulas (UXmatters 2019).
-- LLM-Rubric (ACL 2024): RMSE < 0.5; inter-rater reliability for Structure exceeded human judges (QWK 0.584 vs 0.541).
-- Hybrid penalty + bonus + non-compensatory floors: best architecture per analysis of sports judging (gymnastics, figure skating) and academic essay scoring systems.
-- Goodhart's Law — once a measure becomes the target, it stops working as a good measure (cf. Goodhart; Strathern's formulation). Five orthogonal dimensions are the primary defense.
+- This is a model's judgement on a rubric. It is not calibrated on human ratings, and two runs on one text may differ by a step.
+- A published check found that model judges agree weakly with experts on the two criteria closest to this rubric, literacy and coherence (POLLUX, arXiv 2505.24616, Table 1: rank correlation up to 0.32 and 0.07; agreement over all criteria is higher). Compare scores of one text before and after an edit; do not rank different authors by them.
+- Goodhart's Law — once a measure becomes the target, it stops working as a good measure (cf. Goodhart; Strathern's formulation). Showing the findings beside the number is the defense.
 
 ---
 
@@ -59,6 +56,8 @@ Type: hard (objective). Rule source: [typography.md](typography.md).
 | 5–6 | Several systematic errors: mixed dashes and hyphens, some straight quotes |
 | 3–4 | Pervasive errors: straight quotes throughout, hyphens instead of dashes, three dots instead of ellipsis glyph |
 | 1–2 | No typographic formatting at all: plain ASCII characters |
+
+Only a space whose codepoint a tool has shown counts in this dimension. «Missing NBSP» in the 7–8 band means a missing U+00A0 established by codepoint; a space that could not be read is listed by `ru-score` under «Не проверено:» and does not lower T (the `ru-score` skill, step 3). The consequence is one-sided: on a text with real spacing violations that no tool can show, T cannot fall for them.
 
 ### Ч — Clarity (weight 0.25)
 
@@ -121,10 +120,10 @@ Domain routing for this dimension:
 ## Composite score
 
 ```
-S = round₁(T × 0.15 + Ч × 0.25 + Г × 0.20 + С × 0.20 + Ц × 0.20)
+S = floor½(T × 0.15 + Ч × 0.25 + Г × 0.20 + С × 0.20 + Ц × 0.20)
 ```
 
-Where `round₁` = round to one decimal place.
+Where `floor½` = round down to a step of 0.5: 6.80 → 6.5, 8.75 → 8.5.
 
 Total weight: 0.15 + 0.25 + 0.20 + 0.20 + 0.20 = 1.00.
 
@@ -140,14 +139,14 @@ These caps prevent high scores in other dimensions from masking critical weaknes
 
 Apply the most restrictive cap when multiple conditions trigger.
 
-**Severity in `addenda.md` does not add a cap.** Two rules there are graded High — AD-14
+**Severity of an AD rule does not add a cap.** Two of them are graded High — AD-14
 (chat transcript as the artifact) and AD-15 (search-engine addressee) — and both are
 charged to the document rather than to a fragment. High says how far the dimension moves
 and that no local edit repairs the defect; it does not mean a fourth row belongs in the
 table above. The caps stay where they were: two hard dimensions and the global floor. This
 is a deliberate choice and not an omission — a cap keyed to a soft, judgement-heavy
 dimension would put a hard ceiling on a score behind a call a reader could reasonably
-dispute, which is the failure mode the five orthogonal dimensions exist to avoid.
+dispute.
 
 **But the label has a floor, and it is not the same thing as a cap.** A document charged
 with AD-14 or AD-15 is never labelled «Эталонный» or «Хороший», whatever the arithmetic
@@ -157,8 +156,7 @@ saying which rule capped it.
 The number is not touched, so nothing about the five dimensions is overridden: this
 constrains only the word a reader takes away. It exists because the arithmetic can be
 right and the summary still false. Measured: a search-engine stub — grammatical,
-typographically clean, and of no use to anyone — scored 6.7 on Typography 9.5 and Grammar
-9.5, because the two hard dimensions carry 0.35 of the weight and the whole harm sits in
+typographically clean, and of no use to anyone — scored 6.7 (on the scale of tenths used then) on Typography 9.5 and Grammar 9.5, because the two hard dimensions carry 0.35 of the weight and the whole harm sits in
 Reader precision, which was already at 3.0 with nowhere left to fall. A flawless chat
 transcript is the same shape and worse: with nothing wrong in any sentence it reaches 9.2,
 «Эталонный», for a genre that platforms remove on sight. No rule about words can lower
@@ -169,10 +167,10 @@ either one, because neither has a defect in its words.
 | Score | Label (RU) | Label (EN) | Meaning |
 |---|---|---|---|
 | 9.0–10.0 | Эталонный | Benchmark | Ready to publish. Rare result — a reference point, not a target |
-| 7.0–8.9 | Хороший | Good | Minor improvements needed. Target range for working texts |
-| 5.0–6.9 | Средний | Average | Noticeable issues, editing needed |
-| 3.0–4.9 | Слабый | Weak | Significant issues, rewriting needed |
-| 0.0–2.9 | Критический | Critical | Full rewrite required |
+| 7.0–8.5 | Хороший | Good | Minor improvements needed. Target range for working texts |
+| 5.0–6.5 | Средний | Average | Noticeable issues, editing needed |
+| 3.0–4.5 | Слабый | Weak | Significant issues, rewriting needed |
+| 0.0–2.5 | Критический | Critical | Full rewrite required |
 
 A score of 8+ is a strong result. 10.0 is a theoretical ideal, not a practical target.
 
@@ -188,13 +186,15 @@ disagree.
 
 | Измерение | Балл | Замечания |
 |---|---|---|
-| Типографика | X.X | [1–3 specific issues with quoted fragments] |
-| Чистота языка | X.X | [1–3 specific issues] |
-| Грамотность | X.X | [1–3 specific issues] |
-| Структура | X.X | [1–3 specific issues] |
-| Точность для читателя | X.X | [1–3 specific issues] |
+| Типографика | X.X | [0–3 specific issues with quoted fragments] |
+| Чистота языка | X.X | [0–3 specific issues] |
+| Грамотность | X.X | [0–3 specific issues] |
+| Структура | X.X | [0–3 specific issues] |
+| Точность для читателя | X.X | [0–3 specific issues] |
 
-**Формула:** T×0.15 + Ч×0.25 + Г×0.20 + С×0.20 + Ц×0.20 = X.X
+[«Не проверено: …» — one line, if any space could not be read]
+
+**Формула:** T×0.15 + Ч×0.25 + Г×0.20 + С×0.20 + Ц×0.20 = X.XX → X.X
 [Non-compensatory cap note, if triggered]
 [Label floor note, if triggered: «Ярлык ограничен до «Средний»: AD-14» / «: AD-15»]
 

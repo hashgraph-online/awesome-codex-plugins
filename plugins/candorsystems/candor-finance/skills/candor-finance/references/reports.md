@@ -4,11 +4,15 @@
 
 A report is a page you save for the person in Candor. They open it on the
 Reports tab, on the web and in the app, labelled as written by you, instead
-of a page left behind in a chat. Use one when your answer is something they
-will come back to or want to explore, whether or not they asked for a page:
+of a page left behind in a chat. Offer one for an answer they will come
+back to or want to explore:
 a dashboard of what they watch (live), a projection with controls they can
-change, or a review of a period to keep (snapshot). Link it in your answer.
-A one-off answer belongs in the chat; a follow-up belongs in a note.
+change, or a review of a period to keep (snapshot). Save it and share the
+link only when requested or agreed.
+Answer one-off questions in chat. Saving a page keeps it in Reports.
+When sharing a report, link to it and focus the conversation on the decision
+and any caveats that could change it.
+Pin or place it only when requested or covered by an existing preference.
 
 - **Live** reads Candor's figures each time they open it. Compute relative
   dates in the page (this month, the last 90 days).
@@ -74,9 +78,14 @@ candor_get({
 
 Personal offers pages such as `debt_payoff`, `cash_runway`, `checking_ahead`,
 `goals_plan`, `spending_creep`, `home_equity`, `spare_cash`, and `period_recap`.
-Personal + Wealth also offers `wealth_retirement_simulation` and
-`wealth_tax_projection`. Business includes `cash_ahead`, `pay_yourself`, and
-`tax_estimate`. Use the key and input definitions the workspace returns.
+
+Personal + Wealth also offers `wealth_household_brief`, `wealth_portfolio_xray`,
+`wealth_decision_comparison`, `wealth_retirement_simulation`,
+`wealth_tax_projection`, `wealth_tax_loss_harvest`, `wealth_cpa_brief`, and
+`wealth_estate_summary`.
+
+Business includes `cash_ahead`, `pay_yourself`, and `tax_estimate`.
+Use the key and input definitions the workspace returns.
 
 Read the template with `templates.get`. Check its reads, time period, and
 assumptions against the question. When it fits and includes a `reference_page`,
@@ -144,11 +153,26 @@ Give the report a title the person will recognize in their library.
   APR or another missing input, name it. Put the supporting figures beside
   the answer in `.sum`. Use `.sum.plain` for label/value pairs, or add a
   first span with the arithmetic sign. Mark the result row `.total`.
-- Put sliders and `fieldset.segmented` choices in a direct child
-  `.controls` and the chart in a sibling `.picture`. Changing a control
-  should update the answer, the sums, and the chart together.
+  Use `<span class="swatch blue">Base</span>` and matching tone classes for
+  a ledger that doubles as the key. Set `legend: false` on its chart.
+- Give the figure one short consequence and two to four supporting rows.
+  Keep material caveats and missing records visible. Put the evidence in
+  `.picture` before its sibling `.controls`. For four inputs use
+  `class="controls inline paired"`. Wrap a field in
+  `<span class="amount">$<input type="text" inputmode="decimal"></span>`
+  inside its label, or put % after the input. Format on blur. Use
+  `.presets` with `aria-pressed` buttons and a `.reset` button that clears
+  just those overrides with `candor.setState({pay: undefined})`.
+  Put secondary inputs in
+  `<details class="assumptions"><summary>Tax assumptions</summary><div class="controls paired">…</div></details>`.
+  Show a numeric input once with its unit. Sliders need a live readout.
+  Redraw locally on input, debounce saves and costly reads, and discard
+  replies from older revisions.
 - Use a `<section>` with an `<h2>` for supporting detail. Pair sections in
-  `.split` for unequal columns or `.flats` for equal columns. Use
+  `.impact-grid` for two outcomes. Use `ol.milestones` for dates and
+  `ol.sequence` for steps, with `.value`, `small` and an optional
+  `.meter.progress` in each item.
+  Use `.split` for unequal columns or `.flats` for equal columns. Use
   `section.flat` for a section under a rule, `ul.rows` for line items,
   `.parts` for a proportional bar, and `.meter` for progress. A `.delta.good` or
   `.delta.bad` pill can give a change its sign and amount. Use `.up` (green)
@@ -161,7 +185,8 @@ Give the report a title the person will recognize in their library.
 - A `.tag.agent` beside a figure names your estimate, `.tag.you` marks an
   owner input, and `.tag.hold` names a missing input. Keep tags to 1–3 words;
   put longer caveats or footnotes in `<p class="note">`. Leave record figures
-  untagged. Candor supplies the fonts, colors, and phone layout.
+  untagged. Mark a whole estimated column once in its header and explain
+  the tags in the footer. Candor supplies the fonts, colors, and phone layout.
 
 A save is refused when the page breaks its sandbox: anything loaded by
 address, network calls, code that navigates the page, `vh` units, or a script
@@ -180,14 +205,14 @@ page threw for the person.
       <p class="figure" id="lead">Reading cashflow…</p>
       <p class="why">Transfers and card payments are excluded.</p></div>
     <div class="sum plain"><div><span>Earlier month</span><span class="fig" id="earlier"></span></div></div>
-    <div class="controls">
-      <label>Months to show <input id="count" type="range" min="2" max="12"></label>
+    <div class="picture" id="chart"></div>
+    <div class="controls paired">
+      <label>Months to show <output id="shown" for="count"></output><input id="count" type="range" min="2" max="12"></label>
       <fieldset class="segmented"><legend>Show</legend>
         <label><input type="radio" name="flow" value="spending">Spending</label>
         <label><input type="radio" name="flow" value="income">Income</label>
       </fieldset>
     </div>
-    <div class="picture" id="chart"></div>
   </section>
   <footer class="whose">Figures come from your recorded USD cashflow.</footer>
 </main>
@@ -199,6 +224,7 @@ page threw for the person.
   radios[candor.state.flow === "income" ? 1 : 0].checked = true;
   let months = [];
   function draw() {
+    el("shown").textContent = count.value;
     const flow = radios.find(r => r.checked).value;
     const key = flow + "_by_currency";
     const rows = months.slice(-Number(count.value));
@@ -214,9 +240,20 @@ page threw for the person.
       series: [{ key: "amount", label: flow === "income" ? "Income" : "Spending", color: "ink" }]
     });
   }
-  count.oninput = () => { candor.setState({ count: Number(count.value) }); draw(); };
+  let save;
+  count.oninput = () => {
+    draw();
+    clearTimeout(save);
+    save = setTimeout(() => candor.setState({ count: Number(count.value) }), 120);
+  };
   radios.forEach(r => r.onchange = () => { candor.setState({ flow: r.value }); draw(); });
   candor.watch("query", { dataset: "cashflow" }, ({ data }) => {
+    if (!data?.result?.months) {
+      months = [];
+      draw();
+      el("lead").textContent = "Cash flow unavailable";
+      return;
+    }
     const incomplete = data.result.coverage?.incomplete_months ?? [];
     months = data.result.months.filter(m => m.transaction_count > 0 && !incomplete.includes(m.month))
       .sort((a, b) => a.month.localeCompare(b.month));
@@ -227,6 +264,19 @@ page threw for the person.
 ```
 
 ## Charts
+
+Choose the picture that answers the question.
+
+- **Parts of one positive total** use the template's `partsBar(node, [[label, amount, tone, formattedAmount], …], key)` when present.
+  In custom HTML use `.parts` with a positive inline `flex-grow` on each child and a
+  matching `.parts-key` list. The helper is local to templates. Never use
+  proportions for losses or offsets.
+- **Two to four alternatives** use `type: "bar", layout: "vertical", valueLabels: true`.
+  For signed amounts add `zeroLine: true` and set `negativeColor: "flow-out"`
+  on the series.
+- **Change over time** uses evenly spaced dates. Keep missing observations
+  null. Use `points` for milestones, `referenceLines` for thresholds and
+  `endLabel` on each path to show where it lands.
 
 Draw every chart with `candor.chart`, even when the person names a library:
 it is already on the page, needs nothing copied in, and looks like Candor. Do
@@ -239,7 +289,8 @@ a tooltip on every mark, and Candor's colors.
 - `data`: rows of plain numbers; `x`: the key each row is placed by.
 - `series` entries take `key`, `label`, and optionally `kind` (bar, line, or
   area), `color`, `stack`, and `axis`. Draw plans, projections, and balances
-  ahead in slate blue (`chart-1`) with a `ghost` baseline. Use teal
+  ahead in slate blue (`chart-1`). Use `ink` for a competing path and
+  reserve `ghost` for a secondary baseline. Use teal
   (`progress`) for progress toward a savings goal, green (`flow-in`) for
   money in, profit, or savings, and muted crimson (`flow-out`) for an
   overrun, shortfall, or loss. Use `ink` for spending beside income. For a
@@ -253,7 +304,8 @@ a tooltip on every mark, and Candor's colors.
   and automatically placed label. Add `series` to name a series by key
   (the first is the default). Use `curve: "step"` for balances that hold
   until a payment. `highlight: { x, color }` singles out a bar and fades
-  the rest to ghost. Omit `color` to keep its series color. `barSize` caps
+  the rest to ghost. To mark several months, pass their keys as an array
+  in `x`. Set `keepOthers: true` to preserve other bars’ colors. Omit `color` to keep its series color. `barSize` caps
   its width in pixels, and `grid: false` quiets a simple trajectory.
 - `y` and `y2`: `{ format: "money" | "percent" | "number", currency, hide,
   zero }`. Axes and tooltips read as money unless `format` says otherwise.
@@ -388,13 +440,87 @@ candor.mount(
 );
 ```
 
+### Three compositions
+
+Use these sample USD numbers only to preview the layout. Replace them with
+verified data and label estimates. Keep the ledger and chart in sync.
+
+**One-time pay.** Set `stackTotals: true` on upright bars. Use
+`pattern: "hatch"` on a one-time series. An `annotations` entry points at
+`x` on `series` (default first), with optional `toX` for the label and
+`color` for the leader and text.
+
+```html
+<main><section class="answer">
+  <div><p class="eyebrow">First-year pay</p><p class="figure">$285,000</p>
+    <p class="why">The signing bonus ends after year one.</p></div>
+  <div class="sum plain">
+    <div><span class="swatch blue">Base</span><span class="fig">$215,000</span></div>
+    <div><span class="swatch progress">Annual vest</span><span class="fig">$45,000</span></div>
+    <div><span class="swatch hatch chart-3">Signing</span><span class="fig">$25,000</span></div>
+  </div>
+  <div class="picture" id="pay"></div>
+</section></main>
+<script>
+candor.chart(document.getElementById("pay"), {
+  type: "bar", x: "year", stackTotals: true, legend: false, barSize: 48,
+  data: [1,2,3,4].map(year => ({year, base:215000, vest:45000, signing:year===1?25000:null})),
+  series: [{key:"base",stack:"pay",color:"chart-1"}, {key:"vest",stack:"pay",color:"progress"},
+    {key:"signing",stack:"pay",color:"chart-3",pattern:"hatch"}],
+  annotations: [{x:1, toX:2, series:"signing", label:"−$25K in year 2"}]
+});
+</script>
+```
+
+**A goal within reach.** Use `differenceBand` for two lines on the left
+axis. It switches from `gapColor` to `surplusColor` at the crossing. Both
+colors are optional. Paths use straight segments or `curve: "step"`.
+
+```html
+<main><section class="answer">
+  <div><p class="eyebrow">First year above target</p><p class="figure">2028</p></div>
+  <div class="picture" id="path"></div>
+</section>
+<ol class="milestones"><li>2026<b class="value">$40,000</b></li>
+  <li>2027<b class="value">$46,000</b></li><li>2028<b class="value">$52,000</b></li></ol></main>
+<script>
+candor.chart(document.getElementById("path"), {
+  type:"line", x:"year", data:[40000,46000,52000].map((saved,i)=>({year:2026+i,saved,target:50000})),
+  series:[{key:"saved",label:"Savings",color:"chart-1"},{key:"target",label:"Target",color:"ink"}],
+  differenceBand:{positiveKey:"saved",baselineKey:"target"},
+  points:[{x:2028,series:"saved",label:"Goal reached"}]
+});
+</script>
+```
+
+**Monthly paycheck.** Use `type: "arc"` for one row with two nonnegative
+parts. Put the part to read first at the start of `series`. Use signed
+bars when the parts offset.
+
+```html
+<main><section class="answer">
+  <div><p class="eyebrow">Monthly withdrawal</p><p class="figure">$4,000</p>
+    <p class="why">Set aside $600 for taxes.</p></div>
+  <div class="picture" id="check"></div>
+</section>
+<ol class="sequence"><li>Taxable<b class="value">$1,000</b></li>
+  <li>Tax-deferred<b class="value">$2,000</b></li><li>Tax-free<b class="value">$1,000</b></li></ol></main>
+<script>
+candor.chart(document.getElementById("check"), {
+  type:"arc", x:"period", data:[{period:"Monthly",net:3400,tax:600}],
+  series:[{key:"net",label:"Take-home",color:"progress"},{key:"tax",label:"Reserve",color:"chart-3"}]
+});
+</script>
+```
+
 ## Preview
 
 Always call `reports.preview` before `reports.save`, including for
 `from_template`. Send the exact body you intend to save. Inspect the desktop
 and phone renders, sideways scroll, script errors, blocked requests, and
-failed or unfinished reads. Fix any issues and preview again. Save the
-draft that drew cleanly. Check its answer against the records it used
+failed or unfinished reads. Fix any issues and preview again. For a
+preview-only request, stop before saving. If the person wants to keep the
+page, save the exact draft you checked. Check its answer against the records it used
 and see how the answer changes when you move a control. Use the figures from the preview's
 rendered text when you summarize the saved page in chat.
 

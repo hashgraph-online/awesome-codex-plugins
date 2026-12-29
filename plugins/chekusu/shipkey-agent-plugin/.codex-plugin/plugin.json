@@ -1,6 +1,6 @@
 {
   "name": "shipkey",
-  "version": "0.4.0",
+  "version": "0.5.3",
   "description": "Keys for your coding agent without handing it your keys: ask your own shipkey deployment for a short-lived grant, approve it on your phone with a passkey, and call model APIs through your gateway.",
   "author": {
     "name": "Chekusu"

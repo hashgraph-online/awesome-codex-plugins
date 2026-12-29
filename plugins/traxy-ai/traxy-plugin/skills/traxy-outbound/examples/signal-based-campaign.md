@@ -101,7 +101,7 @@ Read it before showing it: 4 of 5 get a message, each built on the lead's own en
 > Review and launch here: https://app.traxy.ai/campaigns/drafts/…
 > Open it, check the audience and the steps, press Launch campaign, then press Launch campaign again in Saved. Launch the campaign now? Save draft only keeps it for later. Each lead's messages will wait for approval. I can go through them with you once it is live.
 
-Stop here. Do not call a launch tool.
+Stop here and wait. Call `traxy_launch_campaign` only when the person says to launch (`reference/safety.md`).
 
 ## What made this work
 

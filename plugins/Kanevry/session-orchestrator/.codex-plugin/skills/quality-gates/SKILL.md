@@ -1,6 +1,6 @@
 ---
 name: quality-gates
-description: Use this skill when referencing canonical quality check commands for typecheck, test, and lint. Defines 4 variants (Baseline, Incremental, Full Gate, Per-File) used by session-start, wave-executor, session-end, and session-reviewer. Reference skill — not invoked directly.
+description: 'Reference for the typecheck, test and lint commands of a repo and when each runs: Baseline, Incremental, Full Gate, Per-File. Read by session-start, wave-executor, session-end and session-reviewer; not started directly.'
 metadata:
   user-invocable: 'false'
   tags: reference, quality, typecheck, test, lint

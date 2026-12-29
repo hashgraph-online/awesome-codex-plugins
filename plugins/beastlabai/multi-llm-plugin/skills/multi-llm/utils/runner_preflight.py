@@ -446,12 +446,10 @@ def _probe_verdict_stream(
     """The stream a ``not_authenticated`` refusal should quote.
 
     stderr when it says anything, else stdout. "Says anything" is judged with
-    terminal escapes removed, because a bare ``stderr or stdout`` quoted
-    opencode 1.18.32's stderr — which is exactly ``"\\x1b[0m\\n"``, a colour
-    reset and nothing else — while the ``└  0 credentials`` line the verdict was
-    drawn from sat on stdout. The refusal then told its reader the probe had
-    printed nothing, which is how a correct refusal was first mis-diagnosed as
-    a parser break (measured in the container lane, 2026-09-25).
+    terminal escapes removed: a CLI may print a bare colour reset there on every
+    run (opencode 1.x did), and quoting that instead of the stdout the verdict
+    was drawn from tells the reader the probe printed nothing, which reads as a
+    parser break.
     """
     if completed is None:
         return ""
@@ -594,7 +592,7 @@ def _detect_auth(
         # handed to a dispatch: cursor-agent's `resolve_env` has a bounded side
         # effect, and a hermetic delta belongs to one spawn. A failure raises:
         # `None` already means "inherit this process's env", so swallowing it
-        # into `None` would run the probe (or the config hook's `debug config`)
+        # into `None` would run the probe (or the config hook's own read)
         # with neither the delta nor the `env_allowlist`, counting a key the
         # dispatch will never see as a login. The config hook's own catch-all
         # turns the raise into `unknown`.
@@ -612,6 +610,10 @@ def _detect_auth(
         # asked — an env we could not build cannot vouch for a credential.
         probe_env = None
         env_build_failed = True
+    prepare = getattr(provider, "prepare_probe", None)
+    if callable(prepare):
+        # opencode: a probe that starts a server may be the machine's first.
+        prepare(probe_env)
     completed = _run_probe(argv, env=probe_env)
     verdict: Optional[bool] = None
     if completed is not None:

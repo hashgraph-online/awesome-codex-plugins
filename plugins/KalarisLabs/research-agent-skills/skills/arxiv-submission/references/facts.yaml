@@ -1,0 +1,39 @@
+# Time-sensitive facts used by this skill. Re-check at the source after `expires`.
+facts:
+  - key: arxiv.bbl_name
+    value: "A pre-generated .bbl must be named like the main .tex file; .bib files are also processed"
+    source: https://info.arxiv.org/help/submit_tex.html
+    quote: "In this case, the name of the .bbl file must match the name of the main .tex file for the system to process the references correctly."
+    verified: 2026-12-18
+    expires: 2027-03-18
+  - key: arxiv.no_figure_conversion
+    value: "arXiv does not convert figures during TeX processing"
+    source: https://info.arxiv.org/help/submit_tex.html
+    quote: "arXiv does not perform \"on the fly\" figure file conversion during tex processing"
+    verified: 2026-12-18
+    expires: 2027-03-18
+  - key: arxiv.hidden_files
+    value: "Hidden files and directories are deleted upon announcement"
+    source: https://info.arxiv.org/help/submit_tex.html
+    quote: "These hidden files (i.e. files or directories beginning with a period character, such as .cache/) will be deleted upon announcement"
+    verified: 2026-12-18
+    expires: 2027-03-18
+  - key: arxiv.size
+    value: "50 MB submission limit per a 2021 support page; warning for images over 34 megapixels from Feb 2026"
+    source: https://info.arxiv.org/help/sizes.html
+    quote: "Starting with February 2026, we will issue a warning during the submission process if images larger than 34 Megapixel"
+    verified: 2026-12-18
+    expires: 2027-03-18
+    note: "The 50 MB figure comes from arxiv-org.atlassian.net support page 'What to do if my submission is Oversized?' (Mar 2021); info.arxiv.org/help/sizes.html did not state it."
+  - key: arxiv.license_irrevocable
+    value: "The chosen license is irrevocable and cannot be changed for that version"
+    source: https://info.arxiv.org/help/license/index.html
+    quote: "The license chosen is irrevocable and cannot be changed."
+    verified: 2026-12-18
+    expires: 2027-03-18
+  - key: arxiv.endorsement
+    value: "From 2026-01-21 an institutional email alone no longer gives automatic endorsement to new authors"
+    source: https://blog.arxiv.org/2026/01/21/attention-authors-updated-endorsement-policy/
+    quote: "arXiv will no longer accept institutional email addresses (i.e., an email address associated with an academic or research institution) as the sole qualifier of endorsement for new authors."
+    verified: 2026-12-18
+    expires: 2027-03-18

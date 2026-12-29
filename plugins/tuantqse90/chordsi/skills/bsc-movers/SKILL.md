@@ -78,8 +78,8 @@ Example: `python3 scripts/bsc_movers.py --limit 8`
 ## Cost
 
 One call for the board, plus one call per checked token: 9 calls with the default 8 tokens, 16 at most.
-`billableCalls` says how many it used (a report that did not come back is not counted). 300 calls a month are free;
-then $0.006 a call from your ChordSI credit. If the script exits with code 4, show the person the message: their
+`billableCalls` says how many it used (a report that did not come back is not counted). 10,000 calls a month are free;
+then $0.0003 a call from your ChordSI credit. If the script exits with code 4, show the person the message: their
 credit is empty or a limit was reached, and chordsi.xyz/me is where they top up.
 
 ## Traps (measured 03/12/2026)

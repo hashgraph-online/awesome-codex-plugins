@@ -1,0 +1,20 @@
+{
+  "name": "busymail",
+  "interface": {
+    "displayName": "Busymail"
+  },
+  "plugins": [
+    {
+      "name": "busymail",
+      "source": {
+        "source": "local",
+        "path": "./"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_USE"
+      },
+      "category": "Productivity"
+    }
+  ]
+}
