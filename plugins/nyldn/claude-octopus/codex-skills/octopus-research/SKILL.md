@@ -145,16 +145,19 @@ the absolute root derived from this loaded skill's path.
 
 ```bash
 OCTO_ROOT="${CLAUDE_PLUGIN_ROOT:-${CODEX_PLUGIN_ROOT:-${HOME}/.claude-octopus/plugin}}"
+OCTO_ROOT=$(cd -- "$OCTO_ROOT" && pwd -P) || exit 1
 RUN_MARKER=$(mktemp) || exit 1
 RUN_STATUS=0
 OCTOPUS_WORKFLOW_INVOCATION_ID="${RUN_MARKER##*/}" "$OCTO_ROOT/scripts/orchestrate.sh" --intensity="${research_intensity:?}" probe \
   "${research_question:?} (focus: ${focus_choice}; output: ${format_choice})" || RUN_STATUS=$?
 REPORT_STATUS=0
-SYNTHESIS_FILE=$("$OCTO_ROOT/scripts/helpers/workflow-result.sh" probe "$RUN_MARKER" "$RUN_STATUS") || REPORT_STATUS=$?
+REPORT_IDENTITY=$("$OCTO_ROOT/scripts/helpers/workflow-result.sh" probe "$RUN_MARKER" "$RUN_STATUS" --identity) || REPORT_STATUS=$?
 rm -f "$RUN_MARKER"
 [[ "$REPORT_STATUS" == 0 ]] || exit "$REPORT_STATUS"
-echo "VALIDATION PASSED: $SYNTHESIS_FILE"
-cat "$SYNTHESIS_FILE"
+SYNTHESIS_SHA256=${REPORT_IDENTITY%%$'\n'*}
+SYNTHESIS_FILE=${REPORT_IDENTITY#*$'\n'}
+"$OCTO_ROOT/scripts/helpers/workflow-result.sh" --read-verified "$SYNTHESIS_FILE" "$SYNTHESIS_SHA256" || exit 1
+printf '\nVALIDATION PASSED: %s\n' "$SYNTHESIS_FILE"
 ```
 
 orchestrate.sh takes the intensity only as the `--intensity=` flag. It has no `--depth`, `--focus` or `--format` options, and a bracket token such as `[intensity=deep]` is not an option either: either form would be read as prompt text and the probe would run at standard intensity.
@@ -173,10 +176,10 @@ orchestrate.sh takes the intensity only as the `--intensity=` flag. It has no `-
 Step 3 must exit successfully and validate a fresh synthesis owned by its
 invocation in the current host session's results directory. A failed command,
 missing report, another session's report, or a recent unrelated synthesis cannot
-pass. Use only the exact validated `SYNTHESIS_FILE` path printed by Step 3.
-Carry that literal path into later shell calls; never rediscover it by age or
-filename ordering. Cached or resumed reports without current invocation
-ownership require a fresh run before presenting them through this skill.
+pass. Use the verified synthesis text returned by Step 3 and keep the
+printed path for attribution. If the synthesis changes before it can be read,
+the command fails without printing its contents. Cached or resumed reports
+without current invocation ownership require a fresh run before presentation.
 
 **If validation fails:**
 1. Report error to user
@@ -187,11 +190,23 @@ ownership require a fresh run before presenting them through this skill.
 
 ### STEP 5: Present Results (Only After Steps 1-4 Complete)
 
-Read the synthesis file and format according to `format_choice`:
-- **Summary**: 2-3 paragraph overview with key recommendations
-- **Detailed report**: Full synthesis with all perspectives
-- **Comparison table**: Side-by-side analysis in markdown table
-- **Recommendations**: Actionable next steps with rationale
+Use the verified synthesis from Step 3 to present the final report using the canonical 5-section contract (aligned with `commands/research.md`) in exact top-level order:
+
+1. **`## Executive Summary`** — Concise 2-4 sentence synthesis directly answering the research prompt, paired with an explicit confidence level (`High`, `Medium`, or `Low`) and rationale.
+2. **`## Themes`** — Grouped findings across key themes with cross-provider agreement and preserved dissent markers (any claim of independent corroboration requires at least two independent sources). Alternate views requested via `format_choice` (such as comparison matrices, side-by-side tables, or deep-dive breakdowns) render as `###` subsections inside `## Themes` rather than replacing the 5 canonical top-level headings.
+3. **`## Key Takeaways`** — Prioritized, actionable conclusions tied directly to the themes above.
+4. **`## Sources`** — Numbered source list (`[Source 1]`, `[Source 2]`, ...) recording each external source's ledger ID (`[S001]` / `[source:S001]`) and/or canonical source URL (so `[Source N]` resolves unambiguously against `sources.jsonl`), or a verifiable workspace `path:line` citation (e.g., `scripts/lib/review.sh:42`) for local repository files, along with publication/access context and provider attribution.
+5. **`## Methodology`** — Providers queried, resolved intensity/breadth tier, search and synthesis approach, scope bounds, and known blind spots or limitations.
+
+**Citation & Attribution Quality Rule (MANDATORY):**
+- Every factual claim MUST cite a numbered source from `## Sources` (`[Source N]`, e.g., `[Source 1]`, resolved via its ledger ID `[S00N]` or canonical source URL), a direct ledger ID (`[S001]` / `[source:S001]`), a verifiable workspace `path:line` citation (e.g., `scripts/lib/review.sh:42`) for claims supported solely by local repository files, OR be explicitly tagged `[Inference]` (case-insensitive `[inference]`) when reasoned rather than directly observed.
+- `research-verify` mechanically audits body-line claims containing numbers, straight double-quoted quotations of at least 4 characters, workspace `path:line` citations, or ledger citations (while treating `## Sources` as bibliographic metadata, skipping `## Sources` body lines, and skipping column-zero Markdown headings `#...` and column-zero triple-backtick ` ``` ` fenced code blocks; indented headings/fences and tilde fences are audited as body lines). Uncited qualitative/non-numeric claims, curly or shorter (<4-character) quotations, and any factual/numeric claims or citations in `## Sources`, skipped headings, or skipped fenced code blocks are not automatically audited by `research-verify` and require explicit manual/reviewer attribution review before final delivery; unsupported claims without a valid source citation (`[Source N]`, `[S001]`, or workspace `path:line`) or `[Inference]` / `[inference]` fail the research quality gate and MUST be verified or re-tagged before delivery.
+
+**Apply `format_choice` within the canonical 5-section structure:**
+- **Detailed report**: Full 5-section synthesis with comprehensive themed subsections and all provider perspectives.
+- **Summary**: Concise 5-section synthesis keeping `## Executive Summary` and `## Key Takeaways` tight while retaining all 5 headings.
+- **Comparison table**: 5-section synthesis with side-by-side markdown comparison matrices rendered as `###` subsections inside `## Themes`.
+- **Recommendations**: 5-section synthesis emphasizing decision trade-offs in `## Themes` and prioritized next steps with rationale in `## Key Takeaways`.
 
 **Include attribution:**
 ```

@@ -1,0 +1,5 @@
+interface:
+  display_name: "nicodeen guardrails"
+  short_description: "Block risky commands, require tests"
+  brand_color: "#E8551E"
+  default_prompt: "Use $nicodeen:guardrails to block risky commands here and make tests pass before you say you are done."

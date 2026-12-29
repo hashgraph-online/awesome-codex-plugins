@@ -1,0 +1,5 @@
+interface:
+  display_name: "nicodeen agent-ready code"
+  short_description: "Help agents find the right code"
+  brand_color: "#E8551E"
+  default_prompt: "Use $nicodeen:agent-ready to make this codebase easy for agents to work in."

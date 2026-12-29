@@ -1,0 +1,47 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "handoff-verify",
+  "version": "0.3.0",
+  "description": "Deterministic, zero-LLM claim and scope verification for AI coding agents and subagents. Verifies file pointers, verbatim code quotes, search/pagination scope receipts, and tool-backed action-completion claims against tool-call transcripts.",
+  "author": {
+    "name": "Solomon Wakhungu",
+    "url": "https://github.com/1solomonwakhungu"
+  },
+  "homepage": "https://handoff-verify.harlo.dev",
+  "repository": "https://github.com/1solomonwakhungu/handoff-verify",
+  "license": "MIT",
+  "keywords": [
+    "verification",
+    "transcripts",
+    "subagents",
+    "hooks",
+    "claims",
+    "hallucination",
+    "agents",
+    "agent-skills"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "handoff-verify",
+        "shortDescription": "Verify agent file pointers, code quotes, scope receipts, and action claims.",
+        "longDescription": "Parse Claude Code, Codex CLI, or Generic JSONL tool-call transcripts and deterministically verify cited path:line pointers, verbatim code quotes, absence or completeness claims, and tool-backed action-completion claims with zero LLM calls and zero third-party runtime dependencies.",
+        "developerName": "Solomon Wakhungu",
+        "category": "Developer Tools",
+        "capabilities": [
+          "Read"
+        ],
+        "websiteURL": "https://handoff-verify.harlo.dev",
+        "defaultPrompt": [
+          "Use handoff-verify to audit the latest subagent transcript against this repository.",
+          "Use handoff-verify to verify file pointers and code quotes in a Codex rollout transcript.",
+          "Use handoff-verify to inspect what files, searches, and truncations a transcript recorded."
+        ],
+        "brandColor": "#1967D2",
+        "composerIcon": "./docs/brand/handoff-verify-icon-512.png",
+        "logo": "./docs/brand/handoff-verify-logo-256.png",
+        "logoDark": "./docs/brand/handoff-verify-logo-dark-256.png"
+      }
+    }
+  }
+}

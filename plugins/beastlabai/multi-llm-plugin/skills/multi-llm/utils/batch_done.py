@@ -115,6 +115,11 @@ Import is side-effect free: argparse and all I/O live inside :func:`main`.
 
 from __future__ import annotations
 
+from .state_contract import StateContractError
+from .state_file import retain_rejected_work
+
+from . import task_decisions as _decisions
+
 import argparse
 import os
 import shlex
@@ -169,7 +174,6 @@ from .check_records import (
     batch_check_line,
     batch_check_repeated_line,
     repeated_findings_for,
-    BLOCKED_BY_CHECK_PREFIX,
     blocked_by_check_reason,
     decomposition_graph,
     rerunnable_checks,
@@ -186,6 +190,7 @@ from .batch_prompt import (
 )
 from .write_record import BatchFacts, record_batch_facts
 from .write_prompt import (
+    policy_refused_hits,
     phase_dir_pin,
     MARKER_SNAPSHOT, SNAPSHOT_ROLES, WritePromptError, changed_since_bound,
     check_tree_fingerprint, completion_stamp, discard_check_tree,
@@ -540,6 +545,8 @@ def record_batch(
     skipped: Optional[List[str]] = None,
     listed: Optional[List[str]] = None,
     partial: bool = False,
+    refused_before_dispatch: bool = False,
+    unlanded: bool = False,
     note: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Record *task_id*'s outcome; the ``{task_id, status, items, state_file,
@@ -599,6 +606,10 @@ def record_batch(
         raise WritePromptError(
             f"--status must be one of {', '.join(STATUSES)}, not {status!r}."
         )
+    if unlanded and (status != "failed" or partial or refused_before_dispatch):
+        raise WritePromptError("--unlanded requires --status failed without --partial or --refused-before-dispatch")
+    if refused_before_dispatch and (status != "failed" or partial):
+        raise WritePromptError("--refused-before-dispatch requires --status failed without --partial")
     if partial and status != "failed":
         raise WritePromptError(
             "--partial is recorded only with --status failed: it says the "
@@ -664,6 +675,9 @@ def record_batch(
     phase_dir = Path(phase_dir).resolve()
     document, task = load_write_task(phase_dir, task_id)
     kind = str(document.get("kind") or "")
+    refusal_outside = False
+    if refused_before_dispatch:
+        refusal_outside = any(hit.outside for hit in policy_refused_hits(phase_dir, task_id))
     if kind not in PHASE_BY_WRITE_KIND:
         raise WritePromptError(
             f"{phase_dir / WRITE_TASK_FILENAME} is a {kind!r} task file, not a "
@@ -770,95 +784,116 @@ def record_batch(
     def not_an_object(exc: StateDocumentError) -> WritePromptError:
         return WritePromptError(f"{target} is not a JSON object ({exc.detail}).")
 
-    with update_state(target, temp_prefix=METRICS_TEMP_PREFIX,
-                      on_invalid=not_an_object) as state:
-        if status == "completed":
-            # A batch that wrote a protected
-            # path, or whose repository root cannot be pinned for that
-            # check, is refused (nothing recorded); else its fix files are
-            # re-pinned. No-op without an apply guard.
-            _commit_completion(state, phase_dir, task_id, task, kind)
-        else:
-            # Any record of the batch consumes its bind-time ids.
-            _commit_release(state, task_id, kind)
+    try:
+        with update_state(target, temp_prefix=METRICS_TEMP_PREFIX,
+                          on_invalid=not_an_object) as state:
+            if status == "completed":
+                # A batch that wrote a protected
+                # path, or whose repository root cannot be pinned for that
+                # check, is refused (nothing recorded); else its fix files are
+                # re-pinned. No-op without an apply guard.
+                _commit_completion(state, phase_dir, task_id, task, kind)
+            else:
+                # Any record of the batch consumes its bind-time ids.
+                _commit_release(state, task_id, kind)
 
-        record_completion_stamp(state, _processed_phase_word(phase_dir), task_id, stamp)
-        accepted_again: Dict[str, List[str]] = {}
-        echoed: Dict[str, List[str]] = {}
-        restate: Optional[Dict[str, Any]] = None
-        phase_tasks = [
-            t for t in (document.get("batches") or document.get("tasks") or [])
-            if isinstance(t, dict)
-        ]
-        if kind == "implement" and batch_check:
-            # What only repeats findings the user accepted for
-            # a check is that check's, never this task's own failure (the
-            # executor's reading, `split_accepted_findings`). Only the checks this task
-            # was told were accepted, and none
-            # whose failure is its own job (`accepted_findings_for`).
-            accepted = accepted_findings_for(phase_tasks, task, state)
-            reported = list(batch_check)
-            own, accepted_again = split_accepted_findings(batch_check, accepted)
-            if accepted_again:
-                batch_check = own
-            # And what is the same finding a check task of the
-            # run already reported is that check's (`repeated_findings_for`).
-            own, echoed = split_repeated_findings(
-                own, repeated_findings_for(phase_tasks, task, state))
-            if echoed:
-                batch_check = own
-            # A finding that holds an accepted one word for
-            # word with words added stays the task's own; the host is told
-            # how to record it again restated (`main`), never told it is
-            # accepted.
-            flagged = accepted_findings_with_words_added(own, accepted)
-            if flagged:
-                swap = {finding: accepted_text for finding, _c, accepted_text in flagged}
-                added = [words_added_to(finding, text) for finding, _c, text in flagged]
-                restate = {
-                    "flagged": flagged,
-                    "findings": [swap.get(finding, finding) for finding in reported],
-                    "note": clip("; ".join(
-                        part for part in [note or "", *added] if part), CHECK_NOTE_MAX_CHARS),
-                }
-        # The record the executor's scheduler writes for the same outcome,
-        # through the same writer (`write_record`).
-        record = record_batch_facts(state, task, BatchFacts(
-            task_id=task_id, kind=kind, status=status, reason=reason,
-            leg=PROCESSED_LEG_NATIVE, processed_phase=_processed_phase_word(phase_dir),
-            check_findings=check_findings, check_tree=tree, batch_check=batch_check,
-            own_check_ran=own_check not in (None, OWN_CHECK_NONE),
-            batch_check_accepted=accepted_again, batch_check_repeats=echoed,
-            note=note, listed=listed_outcomes,
-            declined={i: why for i, (w, why) in not_applied.items() if w == "declined"},
-            skipped={i: why for i, (w, why) in not_applied.items() if w == "skipped"},
-        ), tasks=phase_tasks)
-        blocked: List[str] = []
-        if kind == "implement":
-            blocked = _hold_or_release_dependents(
-                state, document, task_id, held=bool(check_findings),
-            )
-        # Every write kind, so a
-        # native apply batch recorded failed closes its run on "run
-        # stopped", as the executor's does, and one refused before dispatch
-        # leaves its total.
-        _settle_eta_total(state, document, task_id, status, reason, blocked)
-        tracked = _tracked_after_batch(state, target, kind)
-        if tracked is not None:
-            state["tracked_files"] = tracked
-        state["updated_at"] = datetime.now().isoformat()
-    if checking:
-        # One record verifies one dispatch: a later record of this check
-        # without a new `util write-prompt` has nothing to compare against.
-        discard_check_tree(phase_dir, task_id)
-    # A code kind's `completed` record given no check result
-    # at all. Named by `main`; never filled in here.
-    result_left_out = (
-        ("check" if checking else "own-check")
-        if status == "completed" and kind in CODE_WRITE_KINDS
-        and check is None and own_check is None
-        else None
-    )
+            record_completion_stamp(state, _processed_phase_word(phase_dir), task_id, stamp)
+            accepted_again: Dict[str, List[str]] = {}
+            echoed: Dict[str, List[str]] = {}
+            restate: Optional[Dict[str, Any]] = None
+            phase_tasks = [
+                t for t in (document.get("batches") or document.get("tasks") or [])
+                if isinstance(t, dict)
+            ]
+            if kind == "implement" and batch_check:
+                # What only repeats findings the user accepted for
+                # a check is that check's, never this task's own failure (the
+                # executor's reading, `split_accepted_findings`). Only the checks this task
+                # was told were accepted, and none
+                # whose failure is its own job (`accepted_findings_for`).
+                accepted = accepted_findings_for(phase_tasks, task, state)
+                reported = list(batch_check)
+                own, accepted_again = split_accepted_findings(batch_check, accepted)
+                if accepted_again:
+                    batch_check = own
+                # And what is the same finding a check task of the
+                # run already reported is that check's (`repeated_findings_for`).
+                own, echoed = split_repeated_findings(
+                    own, repeated_findings_for(phase_tasks, task, state))
+                if echoed:
+                    batch_check = own
+                # A finding that holds an accepted one word for
+                # word with words added stays the task's own; the host is told
+                # how to record it again restated (`main`), never told it is
+                # accepted.
+                flagged = accepted_findings_with_words_added(own, accepted)
+                if flagged:
+                    swap = {finding: accepted_text for finding, _c, accepted_text in flagged}
+                    added = [words_added_to(finding, text) for finding, _c, text in flagged]
+                    restate = {
+                        "flagged": flagged,
+                        "findings": [swap.get(finding, finding) for finding in reported],
+                        "note": clip("; ".join(
+                            part for part in [note or "", *added] if part), CHECK_NOTE_MAX_CHARS),
+                    }
+            # The record the executor's scheduler writes for the same outcome,
+            # through the same writer (`write_record`).
+            record = record_batch_facts(state, task, BatchFacts(
+                task_id=task_id, kind=kind, status=status, reason=reason,
+                leg=PROCESSED_LEG_NATIVE,
+                decision=(_decisions.Decision("half-applied", "system") if partial else
+                          _decisions.Decision("unlanded", "system") if unlanded else
+                          _decisions.Decision("refused-before-dispatch", "system", outside_scope=refusal_outside) if refused_before_dispatch else
+                          _decisions.Decision("none", "system")),
+                processed_phase=_processed_phase_word(phase_dir),
+                check_findings=check_findings, check_tree=tree, batch_check=batch_check,
+                own_check_ran=own_check not in (None, OWN_CHECK_NONE),
+                batch_check_accepted=accepted_again, batch_check_repeats=echoed,
+                note=note, listed=listed_outcomes,
+                declined={i: why for i, (w, why) in not_applied.items() if w == "declined"},
+                skipped={i: why for i, (w, why) in not_applied.items() if w == "skipped"},
+            ), tasks=phase_tasks)
+            blocked: List[str] = []
+            if kind == "implement":
+                blocked = _hold_or_release_dependents(
+                    state, document, task_id, held=bool(check_findings),
+                )
+            # Every write kind, so a
+            # native apply batch recorded failed closes its run on "run
+            # stopped", as the executor's does, and one refused before dispatch
+            # leaves its total.
+            _settle_eta_total(state, document, task_id, status, reason, blocked)
+            tracked = _tracked_after_batch(state, target, kind)
+            if tracked is not None:
+                state["tracked_files"] = tracked
+            state["updated_at"] = datetime.now().isoformat()
+        if checking:
+            # One record verifies one dispatch: a later record of this check
+            # without a new `util write-prompt` has nothing to compare against.
+            discard_check_tree(phase_dir, task_id)
+        # A code kind's `completed` record given no check result
+        # at all. Named by `main`; never filled in here.
+        result_left_out = (
+            ("check" if checking else "own-check")
+            if status == "completed" and kind in CODE_WRITE_KINDS
+            and check is None and own_check is None
+            else None
+        )
+    except StateContractError as exc:
+        try:
+            retain_rejected_work(target, {
+                "phase": str(phase_dir), "task_id": task_id, "status": status,
+                "reason": reason, "error": str(exc), "candidate_state": exc.candidate,
+                "task": task,
+                "input": {"check": check, "findings": findings, "own_check": own_check,
+                          "declined": declined, "skipped": skipped, "listed": listed,
+                          "partial": partial, "note": note, "refused_before_dispatch": refused_before_dispatch, "unlanded": unlanded},
+                "suppressions": suppressions, "not_scanned": not_scanned,
+            })
+        except StateContractError as recovery_error:
+            raise WritePromptError(str(recovery_error)) from recovery_error
+        raise WritePromptError(str(exc)) from exc
+
     return {
         "task_id": task_id, "status": status, "items": record.items,
         "state_file": str(target), "check_findings": check_findings or [],
@@ -1237,8 +1272,7 @@ def _settle_eta_total(
         return bool(task.get("is_human")) or str(task.get("executor_role") or "") == "human"
 
     out = [t for t in held if t in handed and not manual(handed[t])]
-    refused = status == "failed" and str(reason or "").strip().lower().startswith(
-        REFUSED_BEFORE_DISPATCH_REASON)
+    refused = _decisions.read(state, task_id).code == "refused-before-dispatch"
     # A task that ran and failed stops the run short of its
     # phase, so its closing `[ETA]` line says "run stopped", as the
     # executor's does; a refused one is withdrawn below instead.
@@ -1321,8 +1355,6 @@ def _hold_or_release_dependents(
         str(t.get("task_id") or ""): t for t in tasks if isinstance(t, dict)
     }
     statuses = state.get("task_status") or {}
-    reasons = state.get("task_status_reasons") or {}
-    mine = f"{BLOCKED_BY_CHECK_PREFIX}{task_id} "
     still_held = [] if held else [c for c in rerunnable_checks(state) if c != task_id]
     held_ids: List[str] = []
     for dependent in transitive_dependents(tasks, task_id):
@@ -1334,19 +1366,18 @@ def _hold_or_release_dependents(
             if status in (None, "pending"):
                 update_task_status_in_state(
                     state, dependent, "pending", blocked_by_check_reason(task_id),
+                    decision=_decisions.Decision("blocked-check", "system", task_id),
                 )
                 held_ids.append(dependent)
-        elif status == "pending" and str(reasons.get(dependent) or "").startswith(mine):
+        elif status == "pending" and (_decisions.read(state, dependent).code == "blocked-check"
+                                      and _decisions.read(state, dependent).blocked_on == task_id):
             other = upstream_held_check(tasks, dependent, still_held)
             update_task_status_in_state(
                 state, dependent, "pending",
                 blocked_by_check_reason(other) if other else None,
+                decision=_decisions.Decision("blocked-check", "system", other) if other else None,
             )
     return held_ids
-
-
-def _logged_ids(output_dir: str, phase: Optional[str]) -> set:
-    return set(_logged_at(output_dir, phase))
 
 
 def _logged_at(output_dir: str, phase: Optional[str]) -> Dict[str, Optional[str]]:
@@ -1533,6 +1564,14 @@ def _build_parser() -> argparse.ArgumentParser:
              "says that check did — passed, failed or not run (repeatable).",
     )
     parser.add_argument(
+        "--unlanded", action="store_true",
+        help="With --status failed: the reply claimed applied, but verification found no changes.",
+    )
+    parser.add_argument(
+        "--refused-before-dispatch", action="store_true",
+        help="With --status failed: the task was refused before it ran.",
+    )
+    parser.add_argument(
         "--partial", action="store_true", default=False,
         help="With --status failed: the task's subagent changed files before "
              "it failed, so its edits are half-applied. The stop then offers "
@@ -1568,6 +1607,8 @@ def main(argv: Optional[List[str]] = None) -> int:
                 skipped=args.skipped,
                 listed=args.listed_check,
                 partial=args.partial,
+                refused_before_dispatch=args.refused_before_dispatch,
+                unlanded=args.unlanded,
                 note=args.note,
             )
             native_write_lease.complete(args.phase_dir, args.task_id, pin=pin)

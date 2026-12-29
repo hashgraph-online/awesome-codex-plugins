@@ -32,7 +32,7 @@ paraphrase (`text`) in your own plain words.
   last paragraph, or a section headed Conclusion). A root may also stand in the Results when the Abstract repeats
   it. A sentence that states what is already known, what others found or the gap the paper fills ("Ageing is
   universal", "X has long been established", "GIST lacks a dedicated resource") is no root, even in the Abstract:
-  give it `background: true`, link its citations to it, and the check asks nothing of it. Its own claim about the
+  give that claim (never a root, evidence or a citation) `background: true`, link its citations to it, and the check asks nothing of it. Its own claim about the
   gap ("no dedicated resource exists") stays a root when the paper's own work (a search, a screen) is offered for it.
 - `type` on a claim, as the wording makes it:
   - `causal` (causes, drives, fuels, is required for, mediates, because, helps, improves). "The main driver of
@@ -50,7 +50,9 @@ paraphrase (`text`) in your own plain words.
   (`[male daf-2, hermaphrodite daf-2]`).
 - On evidence, `about`: the groups or conditions it measured, in short names; `design`: `intervention` (the paper
   changed something and measured the effect: a mutant, a treatment, an ablation, a knock-down) or `observation` (it
-  measured without manipulating it); `system`: the model, strain, allele, dataset or cohort it was measured in.
+  measured without manipulating it); `system`: the model, strain, allele, dataset or cohort it was measured in (a list when several);
+  `spans`: when one dataset covers several systems, how many and of what, in the paper's words ("34 tissue groups",
+  "12 cohorts of a consortium"), so the claim is not read as resting on one.
   A citation that reports a compared group (a Dutch cohort's 63 %) takes `about` too: the cited side is then
   measured, by others, and whether the two are comparable is the referees' question, not a missing side.
   The check matches the names of `compares` and `about` loosely (case, plurals, hyphens and word order aside, and a

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Семантическое ядро"
+  short_description: "Разложи поисковые запросы по страницам сайта"
+  default_prompt: "Use $wordstat-keywords. Собери ядро для доставки цветов в Казани. Магазин работает до 20 часов."

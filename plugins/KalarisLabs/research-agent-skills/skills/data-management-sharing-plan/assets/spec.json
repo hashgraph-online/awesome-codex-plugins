@@ -1,0 +1,25 @@
+{
+  "_comment": "Read at the sources on the verified date. dms_check.py trusts this file; re-open the sources before a real submission. NIH elements 7 onward (genomic data sharing questions) are NOT encoded: read the format page.",
+  "nih": {
+    "verified": "2026-12-22",
+    "source": "https://grants.nih.gov/policy-and-compliance/policy-topics/sharing-policies/dms/writing-dms-plan",
+    "quote": "If you answered \u201cno\u201d to elements 1, 2, or 3, or if you anticipate that sharing will be limited in some other way, please describe these limitations and the ethical, legal, or technical factors for them. Your response should specify a particular reason(s) for limiting sharing. [300 words maximum]",
+    "yes_no_elements": [
+      {"id": 1, "allowed": ["Yes", "No"]},
+      {"id": 2, "allowed": ["Yes", "No"]},
+      {"id": 3, "allowed": ["Yes", "No"]},
+      {"id": 5, "allowed": ["Yes", "No", "Not Applicable"]}
+    ],
+    "limits_required_if_no": [1, 2, 3],
+    "limitations_max_words": 300,
+    "table_max_words": 100,
+    "table_quote": "In table format, please list [100 words maximum]"
+  },
+  "nsf": {
+    "verified": "2026-12-22",
+    "source": "https://www.nsf.gov/policies/document/pappg24-1-supplement-2",
+    "quote": "Proposals must include a DMSP created using the tool implemented on Research.gov.",
+    "required_fields_status": "UNVERIFIED: the field names come from university guidance, not from the NSF supplement. Open the Research.gov DMSP tool and replace this list with its actual questions.",
+    "required_fields": ["description", "limitations", "format_metadata", "source", "where_shared", "when_shared", "retention", "responsible_personnel"]
+  }
+}

@@ -24,9 +24,7 @@ import argparse
 import math
 import sys
 from dataclasses import dataclass
-from typing import Callable, Sequence
-
-import numpy as np
+from typing import TYPE_CHECKING, Callable, Sequence
 
 from _common import (
     EXIT_INPUT,
@@ -39,14 +37,23 @@ from _common import (
     read_table,
     require_columns,
 )
-from _models import Dose, build_regimen, disposition, simulate_linear
 
-try:
-    from scipy.optimize import least_squares
-    from scipy.stats import f as f_dist
-    from scipy.stats import t as t_dist
-except ImportError as exc:  # pragma: no cover
-    raise SystemExit("fit_compartmental.py needs scipy: uv pip install scipy") from exc
+if TYPE_CHECKING:
+    from _models import Dose
+
+
+def _load_dependencies() -> None:
+    """Import numpy and scipy. Call it after the arguments are parsed, so ``--help`` works without them."""
+    global np, build_regimen, disposition, simulate_linear, least_squares, f_dist, t_dist
+    try:
+        import numpy as np
+        from _models import build_regimen, disposition, simulate_linear  # _models imports numpy
+        from scipy.optimize import least_squares
+        from scipy.stats import f as f_dist
+        from scipy.stats import t as t_dist
+    except ImportError as exc:
+        print(f"fit_compartmental.py needs numpy and scipy ({exc}): uv pip install numpy scipy", file=sys.stderr)
+        raise SystemExit(2) from None
 
 
 MODELS = {
@@ -498,6 +505,7 @@ def _fit_and_report(spec: FitSpec, args, subject: str, time, conc, report: Repor
 def run(argv: Sequence[str] | None = None) -> int:
     """Run."""
     args = build_parser().parse_args(argv)
+    _load_dependencies()
     if args.route == "iv-infusion" and not args.tinf:
         print("error: --route iv-infusion needs --tinf", file=sys.stderr)
         return EXIT_INPUT

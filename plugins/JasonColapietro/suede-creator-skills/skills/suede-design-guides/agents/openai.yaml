@@ -1,0 +1,6 @@
+interface:
+  display_name: "Suede Design Guides Skills"
+  short_description: "Layout numbers from one official design guide"
+  default_prompt: "Use $suede-design-guides on [screen or project]. Check for existing layout rules first. If there are none, pick one lead guide for what this screen does, map its spacing, grid and breakpoints to our tokens, make the change, then measure edges, gaps and control sizes in the render. Tell me which guide you picked and what you could not check."
+policy:
+  allow_implicit_invocation: true

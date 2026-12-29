@@ -1,0 +1,16 @@
+{
+  "checks": {
+    "scope": {"status": "pass", "evidence": "Fictional review: only a local input-validation plan; no shared environment or deployment."},
+    "preexisting_changes": {"status": "pass", "evidence": "Synthetic baseline lists unrelated changed paths separately; preserve them."},
+    "approval_boundary": {"status": "pass", "evidence": "Advisory review only; implementation requires a new decision."},
+    "version_evidence": {"status": "pass", "evidence": "Fictional fixture identifies the exact parser version; relevant contract supplied."},
+    "test_evidence": {"status": "pass", "evidence": "Synthetic negative and ordinary cases proposed; nothing executed."},
+    "observed_vs_proposed": {"status": "pass", "evidence": "All acceptance checks labeled proposed; no runtime claim."},
+    "independent_review": {"status": "pass", "evidence": "Synthetic independent reviewer report assigned a review identifier."},
+    "privacy": {"status": "pass", "evidence": "Only fictional fixtures and redacted identifiers included."},
+    "confirmed_outcomes": {"status": "pass", "evidence": "Only the advisory plan exists; no confirmed execution or deployment claimed."},
+    "uncertain_writes": {"status": "pass", "evidence": "No external write attempted; uncertain attempts must not be repeated."},
+    "rollback_release": {"status": "not_applicable", "evidence": "Review only; no release or state change requested."},
+    "ux_accessibility": {"status": "not_applicable", "evidence": "No user interface or text change in this fictional review."}
+  }
+}

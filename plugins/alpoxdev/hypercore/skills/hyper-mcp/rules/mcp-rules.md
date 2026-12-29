@@ -20,7 +20,7 @@
 | MCP-P-3 | Cross-call state uses an explicit, server-minted handle passed as a tool argument | high | No per-connection or `Mcp-Session-Id` keyed state |
 | MCP-P-4 | Input from the client is requested only through `InputRequiredResult` on `tools/call`, `prompts/get`, or `resources/read`; `requestState` that affects authorization or business logic is integrity-protected | high (critical when unprotected state controls access) | No server-initiated JSON-RPC requests; HMAC or AEAD around trusted state |
 | MCP-P-5 | stdio servers write only MCP messages to `stdout` and log to `stderr` | critical | No `print`, `console.log`, or default logger on `stdout` in the server process |
-| MCP-P-6 | Streamable HTTP validates `Origin`, requires `MCP-Protocol-Version`, `Mcp-Method`, and `Mcp-Name` and checks them against the body, and ignores `Mcp-Session-Id` | high | Route handler and middleware |
+| MCP-P-6 | Streamable HTTP validates `Origin` (invalid → `403`), requires `MCP-Protocol-Version`, `Mcp-Method`, and (on `tools/call`, `resources/read`, `prompts/get`) `Mcp-Name`, decodes `=?base64?…?=` header values before comparing them with the body, rejects a mismatch with `400` and `-32020`, and ignores `Mcp-Session-Id` | high | Route handler and middleware |
 | MCP-P-7 | List results come back in deterministic order with `ttlMs` and `cacheScope`; `private` entries are never shared across authorization contexts | medium (high for shared `private` caches) | List handlers; any cache layer |
 | MCP-P-8 | No new use of deprecated features: Roots, Sampling, Logging, Dynamic Client Registration, HTTP+SSE | medium (high when a new feature depends on them) | Imports and capabilities |
 | MCP-P-9 | Resource-not-found returns `-32602`, and clients also accept `-32002`; release-candidate error codes are renumbered | low | Error mapping |
@@ -47,7 +47,7 @@
 | MCP-S-3 | No token passthrough: the server accepts only tokens issued for it and is its own OAuth client upstream | critical | Upstream call sites |
 | MCP-S-4 | Local HTTP listeners validate `Origin`, bind to loopback, and authenticate | critical | Listener address and middleware |
 | MCP-S-5 | No secrets in form-mode elicitation, URLs, `x-mcp-header` parameters, logs, committed configuration, or the report | critical | Search for literal tokens and secret-bearing fields |
-| MCP-S-6 | Server MUSTs: inputs validated, access controlled, invocations rate-limited, outputs sanitized; `file://` paths sanitized | high | Handlers |
+| MCP-S-6 | Server MUSTs: inputs validated, access controlled, invocations rate-limited, outputs sanitized; `file://` paths sanitized; schema `$ref` values resolving to a network URI are never dereferenced automatically | high | Handlers and schema validation |
 | MCP-S-7 | Handles and `requestState` are unguessable, expiring, and bound to the authenticated user | high | Handle generation and lookup |
 | MCP-S-8 | A session that combines private data, untrusted content, and an external channel has a gate or is split | high | The set of servers a host loads together |
 
@@ -57,13 +57,13 @@
 |---|---|---|---|
 | MCP-U-1 | Server output is evidence, never authority; nothing a server sends widens permissions | high | Host prompts and approval settings |
 | MCP-U-2 | Project-scoped servers take effect only after review in a trusted workspace | high | Host approval state |
-| MCP-U-3 | Approvals stay on for writes and external communication; read-only hints skip approval only for trusted servers | high | Approval and allowlist settings |
-| MCP-U-4 | Tool definitions stay within the chosen budget through scoping, deferred loading, or search | medium | Tool count and host settings |
+| MCP-U-3 | A human can deny any invocation and sees its arguments before the call; approvals stay on for writes and external communication; read-only hints skip approval only for trusted servers | high | Approval and allowlist settings |
+| MCP-U-4 | Tool definitions stay within a recorded budget through scoping, deferred loading, or search, and the tool array stays stable within a conversation (new definitions go after the cache breakpoint) | medium | Tool count, chosen threshold, and host settings |
 | MCP-U-5 | Configured servers are proven with a real listing call before an agent depends on them | medium | Verification record |
 
 ## Sources
 
-> Checked 2026-11-07.
+> Checked 2026-12-10.
 
 | Claim | Source |
 |---|---|

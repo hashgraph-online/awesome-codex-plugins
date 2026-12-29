@@ -6,11 +6,15 @@ Use when the owner wants a reviewable picture of dependency, boundary, ownership
 in the repository — not architectural taste. Review-first is the default; direct edits are small
 and reversible only.
 
+Supported on repositories with inspectable structure (packages, modules, manifests, CI).
+
+## For the agent
+
 Write receipts from `$NIGHTSHIFT_PLUGIN_ROOT/skills/nightshift/references/receipts/cycle-specialist-evidence.md`.
 The model writes the receipt. Unparsed tool output is `unavailable`, never "no findings".
 
-Supported on repositories with inspectable structure (packages, modules, manifests, CI). Never
-select this entry in artifact mode. Do not `git init` a notes folder to make findings commitable.
+Never select this entry in artifact mode. Do not `git init` a notes folder to make findings
+commitable.
 
 ## Item
 

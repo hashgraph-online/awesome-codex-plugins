@@ -47,7 +47,7 @@ Apply in this order:
 | No arguments and no reliable signal | Ask one question — what outcome to plan; a dirty branch alone is not a target |
 | The first word is a type slug | The explicit type request per `explicit-type-request-wins.adr`; a leading `research` requests the type `research` |
 | Any other request | Context resolution, then Selection per `skills/_shared/delta-routing.md` |
-| A decision surfaces at a gate | Record the `adr` through the decision instrument (`skills/_shared/tracks/decision.md`), then return to the open gate |
+| A decision surfaces at a gate | Record it through the decision instrument (`skills/_shared/tracks/decision.md`), then return to the open gate |
 
 Research boundary: market discovery is `research`; its findings feed a
 `prd`. A request naming a pending decision or a set of

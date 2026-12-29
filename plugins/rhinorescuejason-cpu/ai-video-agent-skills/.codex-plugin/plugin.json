@@ -1,0 +1,50 @@
+{
+  "name": "ai-video-agent-skills",
+  "version": "1.4.2",
+  "description": "43 MIT-licensed Agent Skills for local FFmpeg loudness mastering, AutoClip & Editroom MCP workflows, Claude Code split-screen & 3D Remotion Shorts, Whisper/WhisperX captions, JEPA keyframes, NLE EDL/FCPXML handoff, and YouTube Shorts / Reels / X packaging.",
+  "author": {
+    "name": "ShortsCutAI",
+    "url": "https://shortscutai.com"
+  },
+  "homepage": "https://shortscutai.com/skills/",
+  "repository": "https://github.com/rhinorescuejason-cpu/ai-video-agent-skills",
+  "license": "MIT",
+  "keywords": [
+    "codex",
+    "agent-skills",
+    "video",
+    "ffmpeg",
+    "youtube-shorts",
+    "whisper",
+    "subtitles",
+    "lufs",
+    "podcast",
+    "fcpxml"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "AI Video Agent Skills",
+    "shortDescription": "43 MIT Agent Skills for local FFmpeg, Whisper, AutoClip, Remotion, and Shorts video workflows",
+    "longDescription": "43 free MIT-licensed Agent Skills (skills/*/SKILL.md) for local video production: two-pass FFmpeg -14 LUFS loudness mastering, AutoClip & Editroom local MCP editing, Claude Code split-screen and Three.js+Remotion 3D story Shorts, Faster-Whisper and WhisperX captioning and silence cutting, 9:16 safe-zone ASS captions, JEPA keyframe routing, DaVinci Resolve and Premiere Pro EDL/FCPXML handoff, and YouTube Shorts, Instagram Reels, and X native video packaging.",
+    "developerName": "ShortsCutAI",
+    "category": "Productivity",
+    "capabilities": [
+      "FFmpeg loudness mastering",
+      "Whisper and WhisperX captions",
+      "9:16 safe-zone packaging",
+      "EDL and FCPXML timeline handoff",
+      "Local voiceover workflows"
+    ],
+    "websiteURL": "https://shortscutai.com/skills/",
+    "supportURL": "https://github.com/rhinorescuejason-cpu/ai-video-agent-skills/issues",
+    "privacyPolicyURL": "https://github.com/rhinorescuejason-cpu/ai-video-agent-skills/blob/main/SECURITY.md",
+    "termsOfServiceURL": "https://github.com/rhinorescuejason-cpu/ai-video-agent-skills/blob/main/LICENSE",
+    "defaultPrompt": [
+      "Master this voiceover to -14 LUFS and <= -1.0 dBTP using two-pass FFmpeg without overwriting the original file.",
+      "Convert this GPT-6.3 Astra JSON rough-cut EDL into a DaVinci Resolve CMX 3600 .edl and FCPXML v1.10 timeline.",
+      "Audit this 9:16 YouTube Short for safe-zone caption margins, first-3-second hook silence, and audio-video sync drift."
+    ],
+    "composerIcon": "./assets/icon.svg",
+    "logo": "./assets/icon.svg"
+  }
+}

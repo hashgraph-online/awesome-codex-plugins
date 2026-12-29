@@ -4,10 +4,10 @@
   </a>
 </p>
 
-<h1 align="center">YouTube MCP Server: Transcripts, Search, Channels & Playlists</h1>
+<h1 align="center">YouTube Transcript MCP Server for Claude, ChatGPT and Cursor</h1>
 
 <p align="center">
-  A remote MCP server for YouTube: transcripts and translation, video and channel search, video details and comments, channel browsing, in-channel search, and playlist extraction.<br/>
+  Give Claude, ChatGPT, Cursor or any MCP client the transcript of any YouTube video that has captions, plus YouTube search, channels, playlists, video details and comments. It is a hosted server: nothing to install, and no YouTube API key.<br/>
   API key <b>or</b> OAuth 2.1 sign-in. See <a href="https://getyoutubetranscript.com/pricing?utm_source=github&utm_medium=readme&utm_campaign=youtube-mcp">pricing</a> for plans and credits.
 </p>
 
@@ -22,13 +22,22 @@
   <a href="https://getyoutubetranscript.com/docs"><img src="https://img.shields.io/badge/Docs-API_Reference-06B6D4?style=for-the-badge&logo=readthedocs&logoColor=white" alt="Docs"/></a>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-4CAF50?style=for-the-badge" alt="MIT License"/></a>
   <a href="https://glama.ai/mcp/servers/tubeagentkit/youtube-mcp"><img src="https://glama.ai/mcp/servers/tubeagentkit/youtube-mcp/badges/score.svg" alt="tubeagentkit/youtube-mcp MCP server" height="28"/></a>
+  <a href="https://github.com/NipunaRanasinghe/awesome-ai-agents/blob/main/EMERGING.md"><img src="https://img.shields.io/badge/Emerging_in-Awesome_AI_Agents-0969da?style=for-the-badge" alt="Emerging in Awesome AI Agents"/></a>
 </p>
 
-Eighteen tools, one hosted endpoint, no local install, for Claude, ChatGPT, Cursor, VS Code, Windsurf, and 15+ other MCP-compatible clients.
+Nineteen tools, one hosted endpoint, no local install, for Claude, ChatGPT, Cursor, VS Code, Windsurf, and 15+ other MCP-compatible clients.
 
 ```
 https://getyoutubetranscript.com/api/mcp
 ```
+
+**Connect without an API key:** in Claude or ChatGPT, add that address as a custom connector and sign in. In Claude Code, run the line below, then type `/mcp` and sign in.
+
+```sh
+claude mcp add --transport http youtube-transcript https://getyoutubetranscript.com/api/mcp
+```
+
+Every other client is under [Quick Install](#quick-install).
 
 **Quick taste:**
 
@@ -41,12 +50,27 @@ The agent chains `search_channel_videos` and `get_youtube_transcript` on its own
 
 ---
 
+## At a glance
+
+| Question | Answer |
+|---|---|
+| Where does it run? | On our server. Nothing to install. A [local version](#run-locally-stdio) is in this repo too |
+| Do I need a YouTube API key or a Google Cloud project? | No |
+| Do I need an account? | Yes, a GetYouTubeTranscript account. Sign in through your AI app, or use an API key |
+| What does it cost? | Most calls use 1 credit and failed calls use none. Plans are on the [pricing page](https://getyoutubetranscript.com/pricing?utm_source=github&utm_medium=readme&utm_campaign=youtube-mcp) |
+| What if a video has no captions? | [`create_ai_transcript`](#2-create_ai_transcript) makes a transcript from the audio, for videos up to 4 hours |
+| Can it change my YouTube channel? | No. It never asks for access to your channel, and it can't upload, edit or comment |
+| What can't it read? | Private videos, and what is shown on screen without being said |
+| License | MIT for the code in this repo. The hosted service is a paid product |
+
+---
+
 ## Why this MCP
 
 |  | This MCP | Typical single-purpose YouTube MCP |
 |---|---|---|
 | Hosting | ✅ Remote (no local install, no build step) | ❌ Local stdio process to manage |
-| Tools | ✅ 18 (transcripts, translation, search, channels, channel growth history, playlists, video details, comments, related videos, dislikes, credits) | ❌ Usually 1 (transcript only) |
+| Tools | ✅ 19 (transcripts, AI transcripts, translation, search, channels, channel growth history, playlists, video details, comments, related videos, dislikes, credits) | ❌ Usually 1 (transcript only) |
 | YouTube search (video *and* channel) | ✅ Yes | ❌ No |
 | Full channel upload history, paginated | ✅ Yes | ❌ No |
 | In-channel search | ✅ Yes | ❌ No |
@@ -71,33 +95,6 @@ The bundled [`youtube` skill](skills/youtube/SKILL.md) also teaches the agent ho
 
 ---
 
-## Install as an Agent Plugin
-
-This repo root is also an [Agent Plugins 1.0.0](https://agent-plugins.org/specification) package. It bundles the MCP server with a `youtube` skill that tells the agent which tool to use when, what each one costs, and how to avoid wasting credits.
-
-```text
-plugin.json                # plugin manifest
-mcp.json                   # hosted MCP server (streamable-http, OAuth, no key in the file)
-skills/youtube/SKILL.md    # when and how to use the 19 tools
-```
-
-In VS Code, run **Chat: Install Plugin From Source** and paste `https://github.com/tubeagentkit/youtube-mcp`. Other clients that support Agent Plugins can point at this repo or a local clone. For Cursor there is a separate [plugin repo](https://github.com/tubeagentkit/youtube-transcript-cursor-plugin).
-
-The package holds no credentials. Check the manifests against the published schemas yourself:
-
-```sh
-curl -sO https://agent-plugins.org/schemas/1.0.0/plugin.schema.json
-curl -sO https://agent-plugins.org/schemas/1.0.0/mcp.schema.json
-npx ajv-cli@5 validate --spec=draft2020 -s plugin.schema.json -d plugin.json
-npx ajv-cli@5 validate --spec=draft2020 -s mcp.schema.json -d mcp.json
-```
-
-### ChatGPT and Codex
-
-The same `plugin.json` carries the ChatGPT/Codex plugin directory listing under `extensions.com.openai` (other clients ignore it). `scripts/build-openai-zip.sh` checks it against OpenAI's field limits and builds the upload ZIP in `dist/`, with only `plugin.json`, `mcp.json`, `skills/` and `assets/`.
-
----
-
 ## Quick Install
 
 > **Requirements:** a [getyoutubetranscript.com](https://getyoutubetranscript.com/?utm_source=github&utm_medium=readme&utm_campaign=youtube-mcp) account ([sign up](https://getyoutubetranscript.com/?utm_source=github&utm_medium=readme&utm_campaign=youtube-mcp); see [pricing](https://getyoutubetranscript.com/pricing?utm_source=github&utm_medium=readme&utm_campaign=youtube-mcp) for plans and credits) and an API key from your [dashboard](https://getyoutubetranscript.com/dashboard?utm_source=github&utm_medium=readme&utm_campaign=youtube-mcp) — **or** just connect via OAuth and skip the key entirely (see [Authentication](#authentication) below).
@@ -109,8 +106,36 @@ The same `plugin.json` carries the ChatGPT/Codex plugin directory listing under 
 <details>
 <summary><b>Claude Code (CLI)</b></summary>
 
+Sign in through your browser, no API key:
+
+```sh
+claude mcp add --transport http youtube-transcript https://getyoutubetranscript.com/api/mcp
+claude mcp login youtube-transcript
+```
+
+Or with an API key:
+
 ```sh
 claude mcp add --transport http youtube-transcript https://getyoutubetranscript.com/api/mcp --header "Authorization: Bearer YOUR_API_KEY"
+```
+
+</details>
+
+<details>
+<summary><b>Codex CLI</b></summary>
+
+One command, no API key. Codex opens your browser so you can sign in:
+
+```sh
+codex mcp add youtube-transcript --url https://getyoutubetranscript.com/api/mcp
+```
+
+`codex mcp list` should then show `OAuth`. If it shows `Not logged in`, run `codex mcp login youtube-transcript`.
+
+On a machine without a browser, set your API key as `GYT_API_KEY` and add the server with it:
+
+```sh
+codex mcp add youtube-transcript --url https://getyoutubetranscript.com/api/mcp --bearer-token-env-var GYT_API_KEY
 ```
 
 </details>
@@ -125,11 +150,9 @@ claude mcp add --transport http youtube-transcript https://getyoutubetranscript.
 </details>
 
 <details>
-<summary><b>Cursor</b></summary>
+<summary><b>Cursor (now Grok Build)</b></summary>
 
-`Settings` → `Features` → `MCP` → `Add New MCP Server` — Type: `SSE`/`HTTP`, URL: `https://getyoutubetranscript.com/api/mcp`.
-
-Or edit `~/.cursor/mcp.json`:
+Cursor was renamed Grok Build on November 30, 2026. The desktop app still reads `~/.cursor/mcp.json`. Leave out the `headers` line to sign in through your browser instead of using a key:
 
 ```json
 {
@@ -145,25 +168,148 @@ Or edit `~/.cursor/mcp.json`:
 </details>
 
 <details>
+<summary><b>Grok Build TUI (terminal)</b></summary>
+
+```sh
+grok mcp add --transport http youtube-transcript https://getyoutubetranscript.com/api/mcp
+grok mcp login youtube-transcript
+```
+
+The second command opens your browser to sign in. `grok mcp doctor` checks the connection.
+
+</details>
+
+<details>
 <summary><b>VS Code</b></summary>
 
+Create `.vscode/mcp.json`:
+
 ```json
-"mcp.servers": {
-  "youtube-transcript": {
-    "type": "http",
-    "url": "https://getyoutubetranscript.com/api/mcp",
-    "headers": { "Authorization": "Bearer YOUR_API_KEY" }
+{
+  "servers": {
+    "youtube-transcript": {
+      "type": "http",
+      "url": "https://getyoutubetranscript.com/api/mcp",
+      "headers": { "Authorization": "Bearer YOUR_API_KEY" }
+    }
   }
 }
 ```
+
+Leave out the `headers` line to sign in through your browser instead: VS Code asks the first time a tool runs.
 
 </details>
 
 <details>
 <summary><b>ChatGPT</b></summary>
 
-Enable Developer Mode, then `Settings` → `Connected Apps` → `Add` → URL `https://getyoutubetranscript.com/api/mcp`. Leave Client ID/Secret blank for Dynamic Client Registration, or use OAuth sign-in directly.
+`Plugins` → `+` → `Add custom MCP server`, enter the URL `https://getyoutubetranscript.com/api/mcp`, choose OAuth and sign in. No Developer Mode needed. OpenAI offers custom MCP servers on Business, Enterprise and Edu workspaces (admins), on the web.
 
+</details>
+
+<details>
+<summary><b>Google Antigravity</b></summary>
+
+In the app: `Plugins` → `Installed` → `MCP Servers` → `Add MCP Server` → `+ Custom`, paste `https://getyoutubetranscript.com/api/mcp`, then click **Authenticate**.
+
+In the CLI, run this, then type `/mcp` and choose **Authenticate**:
+
+```sh
+agy mcp add youtube-transcript https://getyoutubetranscript.com/api/mcp
+```
+
+Or skip the browser and use an API key:
+
+```sh
+agy mcp add -H "Authorization: Bearer YOUR_API_KEY" youtube-transcript https://getyoutubetranscript.com/api/mcp
+```
+
+[Step-by-step Antigravity guide](https://getyoutubetranscript.com/integrations/antigravity?utm_source=github&utm_medium=readme&utm_campaign=youtube-mcp)
+</details>
+
+<details>
+<summary><b>OpenCode</b></summary>
+
+**OpenCode 2** signs in through your browser, no API key:
+
+```sh
+opencode mcp add youtube-transcript --global --url https://getyoutubetranscript.com/api/mcp
+opencode mcp auth youtube-transcript
+```
+
+**OpenCode 1** needs an API key. Set it as `GYT_API_KEY` in the environment OpenCode runs in, then:
+
+```sh
+opencode mcp add youtube-transcript --url https://getyoutubetranscript.com/api/mcp --header 'Authorization=Bearer {env:GYT_API_KEY}'
+```
+
+OpenCode 1 can show the server as connected without a key, because the tool list is public. Requests only work once the key is set.
+
+[Step-by-step OpenCode guide](https://getyoutubetranscript.com/integrations/opencode?utm_source=github&utm_medium=readme&utm_campaign=youtube-mcp)
+</details>
+
+<details>
+<summary><b>Hermes Agent</b></summary>
+
+```sh
+hermes mcp add youtube-transcript --url https://getyoutubetranscript.com/api/mcp --auth oauth
+```
+
+Open the sign-in link Hermes shows, then start a new session. There is also a [plugin with four skills](https://github.com/tubeagentkit/youtube-transcript-hermes-plugin), which uses an API key.
+
+[Step-by-step Hermes Agent guide](https://getyoutubetranscript.com/integrations/hermes-agent?utm_source=github&utm_medium=readme&utm_campaign=youtube-mcp)
+</details>
+
+<details>
+<summary><b>Kiro (IDE and CLI)</b></summary>
+
+Add to `~/.kiro/settings/mcp.json` (both read this file), or to `.kiro/settings/mcp.json` for one project:
+
+```json
+{
+  "mcpServers": {
+    "youtube-transcript": {
+      "url": "https://getyoutubetranscript.com/api/mcp",
+      "headers": { "Authorization": "Bearer YOUR_API_KEY" }
+    }
+  }
+}
+```
+
+[Step-by-step Kiro guide](https://getyoutubetranscript.com/integrations/kiro?utm_source=github&utm_medium=readme&utm_campaign=youtube-mcp)
+</details>
+
+<details>
+<summary><b>Open WebUI</b></summary>
+
+As an administrator, open **Settings > Integrations**, click **+** next to **Connectors** under **Tools** and choose **MCP**. Enter:
+
+- **URL:** `https://getyoutubetranscript.com/api/mcp`
+- **Auth:** `Bearer`, with your API key as the **Key**
+- **Connection ID:** `youtube`
+
+Save, then switch the server on under **+ > Tools** in a chat. Test with a real request such as "use get_credits": **Verify Connection** also passes with a wrong key, because the tool list is public.
+
+[Open WebUI guide, with a separate sign-in for each user](https://getyoutubetranscript.com/integrations/open-webui?utm_source=github&utm_medium=readme&utm_campaign=youtube-mcp)
+</details>
+
+<details>
+<summary><b>LM Studio</b></summary>
+
+LM Studio 0.3.17 or later. In the **Program** tab, click **Install**, then **Edit mcp.json**:
+
+```json
+{
+  "mcpServers": {
+    "youtube-transcript": {
+      "url": "https://getyoutubetranscript.com/api/mcp",
+      "headers": { "Authorization": "Bearer YOUR_API_KEY" }
+    }
+  }
+}
+```
+
+[LM Studio guide, with context sizes for long videos](https://getyoutubetranscript.com/integrations/lm-studio?utm_source=github&utm_medium=readme&utm_campaign=youtube-mcp)
 </details>
 
 <details>
@@ -308,6 +454,33 @@ The agent calls `get_youtube_transcript` and summarizes the result. If you conne
 
 ---
 
+## Install as an Agent Plugin
+
+This repo root is also an [Agent Plugins 1.0.0](https://agent-plugins.org/specification) package. It bundles the MCP server with a `youtube` skill that tells the agent which tool to use when, what each one costs, and how to avoid wasting credits.
+
+```text
+plugin.json                # plugin manifest
+mcp.json                   # hosted MCP server (streamable-http, OAuth, no key in the file)
+skills/youtube/SKILL.md    # when and how to use the 19 tools
+```
+
+In VS Code, run **Chat: Install Plugin From Source** and paste `https://github.com/tubeagentkit/youtube-mcp`. Other clients that support Agent Plugins can point at this repo or a local clone. For Cursor there is a separate [plugin repo](https://github.com/tubeagentkit/youtube-transcript-cursor-plugin).
+
+The package holds no credentials. Check the manifests against the published schemas yourself:
+
+```sh
+curl -sO https://agent-plugins.org/schemas/1.0.0/plugin.schema.json
+curl -sO https://agent-plugins.org/schemas/1.0.0/mcp.schema.json
+npx ajv-cli@5 validate --spec=draft2020 -s plugin.schema.json -d plugin.json
+npx ajv-cli@5 validate --spec=draft2020 -s mcp.schema.json -d mcp.json
+```
+
+### ChatGPT and Codex
+
+The same `plugin.json` carries the ChatGPT/Codex plugin directory listing under `extensions.com.openai` (other clients ignore it). `scripts/build-openai-zip.sh` checks it against OpenAI's field limits and builds the upload ZIP in `dist/`, with only `plugin.json`, `mcp.json`, `skills/` and `assets/`.
+
+---
+
 ## Run locally (stdio)
 
 Prefer a local process? [`server/`](./server) is an open-source stdio MCP server with the same features in 18 tools (AI transcripts are a `mode` of `get_youtube_transcript` there), built on the official MCP TypeScript SDK. It calls the public [REST API](https://getyoutubetranscript.com/docs?utm_source=github&utm_medium=readme&utm_campaign=youtube-mcp) with your API key.
@@ -329,6 +502,13 @@ Then point your client at it, e.g. Claude Desktop / Cursor:
     }
   }
 }
+```
+
+Or run it in Docker, from the cloned folder:
+
+```sh
+docker build -t youtube-mcp .
+docker run -i --rm -e GYT_API_KEY=sk_live_your_key_here youtube-mcp
 ```
 
 Live integration test (uses only free tools): `GYT_API_KEY=sk_live_... npm test --prefix server`
@@ -359,7 +539,7 @@ Both methods issue a token scoped and audience-bound to this specific MCP server
 
 ## Available Tools
 
-All eighteen tools are exposed automatically once you connect. **1 credit = 1 successful request**, except AI transcripts (3 credits per minute of video). Failed or rate-limited calls never consume credits.
+All nineteen tools are exposed automatically once you connect. **1 credit = 1 successful request**, except AI transcripts (3 credits per minute of video). Failed or rate-limited calls never consume credits.
 
 ### 1. `get_youtube_transcript`
 
@@ -652,12 +832,14 @@ getyoutubetranscript.com and are not open source. To check either one yourself:
 
 - **Run the local server's live test** — `GYT_API_KEY=sk_live_... npm test --prefix server`
   starts `server/index.js` over stdio, lists all 18 tools, and calls the free ones.
+- **Run the offline smoke test** — `npm run smoke --prefix server` starts the same server and
+  checks its tool list without an API key. CI runs it on every pull request.
 - **Run [`verify.js`](./verify.js) against the hosted endpoint** — zero dependencies, zero auth required:
   ```sh
   node verify.js
   ```
   It performs the real MCP handshake (`initialize` then `tools/list`) against the live
-  endpoint and prints the server's actual response, including all 18 real tool schemas.
+  endpoint and prints the server's actual response and the names of all 19 tools.
   Tool *discovery* is public; only tool *calls* require an API key or OAuth token (see
   [Authentication](#authentication)).
 - **Independently verified by four third-party MCP directories**, each of which connected
@@ -704,6 +886,10 @@ Other ways to use the [GetYouTubeTranscript API](https://getyoutubetranscript.co
 - [n8n-nodes-getyoutubetranscript](https://github.com/tubeagentkit/n8n-nodes-getyoutubetranscript): YouTube transcript n8n community node, also usable as an AI Agent tool
 
 Comparing options, including other tools: [awesome-youtube-transcripts](https://github.com/tubeagentkit/awesome-youtube-transcripts) lists libraries, hosted APIs, MCP servers and speech-to-text tools for YouTube transcripts.
+
+For YouTube MCP servers side by side, hosted and local, see [Best YouTube MCP servers compared](https://getyoutubetranscript.com/best/youtube-mcp-servers).
+
+For your own recordings rather than YouTube videos (meetings, interviews, lectures, podcasts), the separate [GYT Transcript connector](https://getyoutubetranscript.com/gyt-transcript) turns an audio or video file you upload from the chat, or a direct file link, into text you can ask about.
 
 ## License
 

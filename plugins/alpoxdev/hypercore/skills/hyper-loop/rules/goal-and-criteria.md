@@ -60,6 +60,7 @@ Rules that keep a criterion provable:
 - A condition containing "and" between independent outcomes is two criteria. Split it, so one failure does not hide behind the other.
 - A condition that cannot be false is not a criterion. "Code is written" and "tests exist" fail this test; "the command exits 0 and its output contains the order id" passes it.
 - The `expected_evidence` path is written before the capture, not derived from whatever the capture happened to produce.
+- A flaky or stochastic scenario states its run count in `pass_condition` before the first capture, at least 5 when a judge or rubric scores it, and every run must pass; one green run is not a pass.
 - When no adversarial class applies, record one `not_applicable` entry with the reason instead of leaving the array absent and unexplained.
 - A criterion whose proof depends on a user-visible surface declares it on the goal's `surfaces`, so the final gate has to show that surface.
 
@@ -70,7 +71,7 @@ Rules that keep a criterion provable:
 | `pending` | `in_progress` | The resume rule selected it |
 | `in_progress` | `complete` | Every essential criterion passes on fresh evidence and every dependency is `complete` for a checkpoint, or every criterion passes for the final gate |
 | `in_progress` | `failed` | The failure bound was reached with a recorded signature |
-| `in_progress` | `blocked` | A dependency is unmet, a capability is missing, or the user must decide something |
+| `in_progress` | `blocked` | A dependency is unmet, a capability is missing, the user must decide something, or a `pass_condition` cannot be met (block at once, without spending more attempts) |
 | `in_progress` | `cancelled` | The user cancelled; cleanup is recorded |
 | `blocked` | `pending` | The unblocking step happened and the user or the record says to retry |
 | `pending` | `cancelled` | The user cancelled a goal that had not started; cleanup is recorded |
@@ -92,7 +93,7 @@ A paused goal is not resumed by this rule; it needs the user's direction in the 
 
 ## 6. Brief
 
-`brief.md` is short and stable: the request as the user stated it, the outcome the run binds itself to, the constraints (branch, forbidden actions, deadlines), the slug, and the run id. It is the file that keeps an objective from drifting when intermediate goals reveal new work; a goal that would change the objective is a conversation with the user, not a silent edit.
+`brief.md` is short and stable: the request as the user stated it, the outcome the run binds itself to, the constraints (branch, forbidden actions, deadlines), the run's wall-clock cap as a number (the user's deadline, else one the run picks and reports, written before the first product edit), the slug, and the run id. It is the file that keeps an objective from drifting when intermediate goals reveal new work; a goal that would change the objective is a conversation with the user, not a silent edit.
 
 ## Sources
 

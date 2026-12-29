@@ -65,15 +65,15 @@ try {
 ## A good answer
 
 - Quotes the passage words exactly, never paraphrased inside quotation marks, with the show, the video title, the date and a link that opens at the second.
-- Names a speaker only when the passage or a Premium transcript names one.
+- Names a speaker only when the passage or an Arcmira transcript names one.
 - For one video, gives the lines with their second offsets and the transcript `source`.
 - Says so when nothing matched, with `as_of`, instead of answering from memory.
 
 ## Traps
 
 - `search` ranks by the words in `query`; put the distinctive words of the phrase there, not a paraphrase. An empty result means this query returned no matches, not that no video said it.
-- A search uses 4 credits per passage it returns past the first 5. A captions read uses 4 credits per started 15 minutes of its `start`/`end` window, and of the whole video without one, so pass a window.
-- A Premium read (`quality: "premium"`, paid plans) labels speakers. One the account does not own yet runs in `arcmira_execute_write` and uses credits for the whole video whatever the window; `arcmira.price(video)` returns that price first and uses no credits.
+- A search uses 4 credits per passage it returns past the first 5. A YouTube captions read (`quality: "youtube"`) uses 5 credits per started 5 minutes (60 credits/hour) of its `start`/`end` window, and of the whole video without one, so pass a window.
+- An Arcmira transcript (default on indexed videos, or `quality: "arcmira"` on all signed-in plans) labels speakers. Indexed Arcmira transcripts serve directly in `arcmira_execute_read`; starting an on-demand transcription on an unindexed video runs in `arcmira_execute_write` and uses credits from your plan for the whole video once per account (10 credits per started 5 minutes, 120 credits/hour; Ultra first 1,000 diarized hours/UTC month at half price; 0 credits on repeat reads) whatever the window; `arcmira.price(video)` returns that price first and uses no credits.
 - `transcript_unavailable` or `transcript_fetching`: the video has no readable caption track yet. Answer from the search passage and say the words come from it.
 
 Docs: https://arcmira.com/docs/mcp-server

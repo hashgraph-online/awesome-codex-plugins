@@ -97,7 +97,7 @@ Check the real output against the requirements above first. The filter checks st
 | Claim | Source |
 |---|---|
 | Current web container snippet, `gtag('config')` deprecation, non-GTM IDs unsupported on `gtm.js`, single-container/CMP best practices, and Consent Mode ordering | Official Google docs (`14847097`, `17231523`, <https://developers.google.com/tag-platform/gtagjs/reference>, <https://web.dev/articles/tag-best-practices>, <https://developers.google.com/tag-platform/security/guides/consent>) |
-| Unknown `GTM-` IDs still returning HTTP `200` on `gtm.js`, 6 modes, and bilingual package shape | Execution check (2026-11-08, `references/verification.md`), user instruction (2026-11-08), and `instructions/skill/SKILL_AUTHORING.md` |
+| Unknown `GTM-` IDs still returning HTTP `200` on `gtm.js`, 6 modes, and single-Markdown package shape (checked 2026-12-10) | Execution check (2026-11-08, `references/verification.md`), user instruction (2026-11-08), and `instructions/skill/SKILL_AUTHORING.md` |
 
 ### Evidence grade
 

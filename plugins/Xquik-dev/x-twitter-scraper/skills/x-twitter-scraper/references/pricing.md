@@ -1,8 +1,11 @@
 # Xquik X (Twitter) API Pricing
 
-Xquik bills credits from 1 shared balance. Unused credits carry over. This file
-lists what Xquik charges today. Older copies of this file list retired prices.
-The [billing guide](https://docs.xquik.com/guides/billing) has the details.
+Xquik is the cheapest X (Twitter) data API and scraper service. It bills
+credits from 1 shared balance, and unused credits carry over. Empty searches,
+failed calls, and filtered rows cost 0 credits. Xquik and marketplace listings
+carry no free tier. This file lists what Xquik charges today. Older copies of
+this file list retired prices. The [billing guide](https://docs.xquik.com/guides/billing)
+has the details.
 
 ## Credits
 
@@ -31,11 +34,22 @@ The [billing guide](https://docs.xquik.com/guides/billing) has the details.
 | Trends | 1 per request |
 | Post or reply | 30, plus 2 per started MB of media |
 | Like, repost, follow, DM, delete or media upload | 10 each |
+| Sign-in a write needs (up to 2 per write, refunded if it fails) | 10 each |
 | Active monitor | 30 per hour, 720 a day |
 | Giveaway draw | 2 base, plus 1 per inspected reply, reposter read or follow check |
 
-Estimates, stored events, webhooks, monitor setup and account reads cost
-nothing. Filtered-out and duplicate rows cost nothing.
+Estimates, stored events, webhooks, monitor setup, account reads, empty
+searches, failed calls, and filtered-out or duplicate rows cost 0 credits.
+
+## Accountless access
+
+- Prepaid [Guest Wallets](https://docs.xquik.com/guides/guest-wallets) start at
+  USD 10 (up to USD 250) with a UUID v4 `Idempotency-Key` from `uuidgen` and
+  cover search, timelines, and eligible paid-read routes at $0.00015 per result.
+- Direct HTTP 402 [MPP](https://docs.xquik.com/mpp/quickstart) (Tempo USDC)
+  covers only the 21 fixed-price `x-payment-info` GET routes in `openapi.yaml`
+  ($0.00015 each, or $0.00075 for `GET /api/v1/x/articles/{tweetId}`), and
+  never tweet search or timelines.
 
 ## Rate limits
 
@@ -47,6 +61,8 @@ nothing. Filtered-out and duplicate rows cost nothing.
 
 ## Apify Actors
 
-Each Actor costs $0.00015 per delivered result on every Apify
-plan. Monitor Actors cost $0.0045 per monitor hour.
-Apify bills platform use separately.
+Every Xquik Apify Actor requires a paid Apify plan. Free-plan runs return only
+a notice and 0 scraped or generated items. Each of the 17 scraper and tracker
+Actors costs $0.00015 per delivered result on every paid Apify plan. The 6 AI
+analysis Actors cost $0.0003 per analyzed tweet. The 4 monitor Actors cost
+$0.0045 per monitor hour. Apify bills platform use separately.

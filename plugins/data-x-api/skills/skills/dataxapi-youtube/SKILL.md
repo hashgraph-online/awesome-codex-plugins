@@ -1,14 +1,14 @@
 ---
 name: dataxapi-youtube
-description: "Public YouTube data through DataXAPI: videos, posts, channels, comments. 10 endpoints, $0.0010 to $0.0020 a call, a failed call is free. Use when the user asks about YouTube content, accounts, comments or trends, or gives a YouTube link, ID or account name. 通过 DataXAPI 取YouTube的公开数据：视频、帖子、频道、评论。10 个接口，一次 $0.0010 到 $0.0020，失败不收费。用户问到YouTube的内容、账号、评论或热点，或给出YouTube的链接、编号、账号名时使用。"
+description: "Public YouTube data through DataXAPI: videos, posts, channels, comments, shorts. 12 endpoints, from $0.0010 a call, a failed call is free. Use when the user asks about YouTube content, accounts, comments or trends, or gives a YouTube link, ID or account name. 通过 DataXAPI 取YouTube的公开数据：视频、帖子、频道、评论、shorts。12 个接口，一次 $0.0010 起，失败不收费。用户问到YouTube的内容、账号、评论或热点，或给出YouTube的链接、编号、账号名时使用。"
 metadata: {"openclaw":{"primaryEnv":"DATAXAPI_API_KEY","envVars":[{"name":"DATAXAPI_API_KEY","required":false,"description":"DataXAPI API key. Needed to make calls; finding endpoints and reading prices work without it."}],"requires":{"anyBins":["dataxapi","npx"]},"homepage":"https://dataxapi.com"}}
 ---
 
 # YouTube数据 API · YouTube data API · DataXAPI
 
-**Pay per call, no subscription. A call that ends in an error is not charged.** 按次付费，不用订阅；出错不收费。 10 YouTube endpoints, $0.0010 to $0.0020 a call, each at its own price (listed below). No YouTube account, cookie or login: one DataXAPI key.
+**Pay per call, no subscription. A call that ends in an error is not charged.** 按次付费，不用订阅；出错不收费。 12 YouTube endpoints, from $0.0010 a call, each at its own price (listed below). No YouTube account, cookie or login: one DataXAPI key.
 
-DataXAPI returns public YouTube data (YouTube的公开数据) in one response shape, paid per call from a prepaid balance. This skill lists all 10 YouTube endpoints with their prices and the questions each one answers. It was generated from catalog revision 81e768470ceac4fe.
+DataXAPI returns public YouTube data (YouTube的公开数据) in one response shape, paid per call from a prepaid balance. This skill lists all 12 YouTube endpoints with their prices and the questions each one answers. It was generated from catalog revision e9f16c6b1c2916d4.
 
 What one call returns: `youtube.videos.transcript.get` with `id=dQw4w9WgXcQ`, a recorded answer (one object; names, text, IDs and links are stand-ins, the figures are as recorded).
 
@@ -49,14 +49,18 @@ What one call returns: `youtube.videos.transcript.get` with `id=dQw4w9WgXcQ`, a 
 - What do the comments under this YouTube review say? / 这条 YouTube 测评视频下的评论说了什么？ → `youtube.videos.comments.list` ($0.0020)
 - List this YouTube channel's latest uploads with their views. / 列出这个 YouTube 频道最新上传的视频和播放量。 → `youtube.channels.videos.list` ($0.0020)
 
-When the question is not one of these, run `find` (or `dataxapi find`) with the user's words and `youtube`; if nothing fits, say so instead of calling another platform.
+When the question is not one of these, run `find` (or `dataxapi find`) with only essential search terms and `youtube`; if nothing fits, say so instead of calling another platform.
 
 ## Call it three ways
 
-**Command line** (`npm install -g dataxapi`, or `npx dataxapi`), with the key in `$DATAXAPI_API_KEY` (never print it, log it or put it in an address):
+**Before installing or calling.** Use the official https://api.dataxapi.com service. Discovery is free. Send only the platform and necessary search keywords to find an endpoint. Never forward the conversation or personal context. Calls send the selected parameters and, when set, the skill name for usage attribution to DataXAPI. The CLI reads `DATAXAPI_API_KEY` or its saved credential for authentication. Never paste a secret into chat, logs or URLs. The command below costs at most $0.002. Use --max-price for each call. Confirm the budget before paid work and stop before another request if asked or if it would exceed that budget. Stopping does not undo submitted calls.
+
+Use `dataxapi --version` to check for the tested CLI 1.3.1 (Node 20+). If needed, ask before downloading from npm and use `npx dataxapi@1.3.1` in place of `dataxapi`. To upgrade, check the release notes and verify discovery and prices with the new exact version first.
+
+**Command line**:
 
 ```bash
-dataxapi call youtube.videos.transcript.get id=dQw4w9WgXcQ --max-price 0.002
+dataxapi call youtube.videos.transcript.get id=dQw4w9WgXcQ --max-price 0.002 --source skill.dataxapi-youtube
 ```
 
 **MCP.** Server `https://api.dataxapi.com/mcp`, header `Authorization: Bearer <key>`. Tools: `find` (with `platform: "youtube"` it lists this platform's endpoints), `describe` (parameters and price), `call`, `read_more` (free), `account` (balance). Setting the server up: https://dataxapi.com/agents.md
@@ -97,6 +101,8 @@ curl -G "https://api.dataxapi.com/v1/youtube/videos/transcript/get" \
 | `youtube.videos.transcript.get` | YouTube video transcript (YouTube 视频字幕) | Get the transcript of a YouTube video by ID or link: the whole text and timed segments. lang chooses the language of the captions. | $0.002 per call | one object |
 | `youtube.channels.posts.list` | YouTube channel posts (YouTube 频道帖子) | Get a page of the posts on a YouTube channel's Posts tab (once Community) by channel ID or handle, newest first: text, pictures, likes, the video a post carries. | $0.002 per call | up to 20 |
 | `youtube.posts.get` | YouTube post detail (YouTube 帖子详情) | Get one YouTube channel post (once a Community post) by ID or link: text, channel, pictures, likes, the video it carries. | $0.002 per call | one object |
+| `youtube.shorts.search` | YouTube Shorts search (YouTube Shorts 搜索) | Search only YouTube Shorts by keyword: title, views and link, up to 50 a call. | $0.002 per call | up to 50 |
+| `youtube.videos.media.get` | YouTube video and audio files (YouTube 视频音频文件地址) | Get the file of every video and audio quality of a YouTube video by ID: address, resolution, bitrate, size and expiry. | $0.0015 per call | one object |
 
 Each endpoint's whole contract (parameters, fields, a recorded response) is its page: https://dataxapi.com/apis/youtube/?ref=skills-dataxapi-youtube, one link per endpoint. To read it here, take its Markdown version, https://dataxapi.com/apis/youtube.md, which links each endpoint's.
 

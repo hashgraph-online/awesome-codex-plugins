@@ -31,6 +31,7 @@ from typing import (
 # Add parent to path for imports
 sys.path.insert(0, str(Path(__file__).parent))
 
+from utils import task_decisions as _decisions
 from utils.git_utils import get_modified_files, get_staged_files, head_or_empty_tree
 from utils.output_handler import get_output_paths, get_relative_output_path
 from utils.prompt_loader import load_prompt
@@ -79,7 +80,7 @@ from check_workflow_prerequisites import (
     SKIPPED_MARKER,
     SKIP_PREREQUISITES_REASON,
     build_unmet_message,
-    check_apply_suggestions_prerequisite as _shared_apply_suggestions_prerequisite,
+    check_apply_suggestions_prerequisite,
     check_apply_task_suggestions_prerequisite,
     implement_records_predate_task_list,
     record_prerequisite_skip,
@@ -149,19 +150,6 @@ def _unlanded_on_record(plan_path: Path, state: Any) -> List[str]:
             f"said applied and no file changed)."
         )
     return unlanded
-
-
-def check_apply_suggestions_prerequisite(state, plan_dir: Path) -> dict:
-    """Row 6: whether apply-suggestions still owes work before implement runs.
-
-    The gate is ``check_workflow_prerequisites``'s (D6a: the gates live there,
-    never in a thin orchestrator copy), which reads every ``validation.json``
-    shape and returns the ``valid_count``/``importance_breakdown`` the unmet
-    block below renders. The copy this used to be read only the v1 flat dict
-    and crashed on the v2 envelope (``validation.values()`` handed it an int)
-    whenever the gate was actually reached.
-    """
-    return _shared_apply_suggestions_prerequisite(state, plan_dir)
 
 
 def resolve_human_task_strategy(
@@ -1971,6 +1959,7 @@ def _native_withheld(
                 held_by.setdefault(dependent, check_id)
 
     refused: Dict[str, str] = {}
+    refusal_facts: Dict[str, _decisions.Decision] = {}
     not_run: Dict[str, str] = {}
     candidates = [
         task for task in entries
@@ -1996,6 +1985,8 @@ def _native_withheld(
             )
             if violation is None:
                 continue
+            refusal_facts[task_id] = _decisions.Decision(
+                "refused-before-dispatch", "system", outside_scope=any(hit.outside for hit in violation.hits))
             message = violation.message
             # The refusal ends with allowing
             # the file as the user's call (`write_safety.policy_allow_clause`);
@@ -2008,7 +1999,7 @@ def _native_withheld(
                 f"{NATIVE_REFUSED_PREFIX}{message} {skip[0].upper()}{skip[1:]}."
             )
         for task_id in sorted(refused):
-            state.update_task_status(task_id, "failed", reason=refused[task_id])
+            state.update_task_status(task_id, "failed", reason=refused[task_id], decision=refusal_facts[task_id])
             for dependent in transitive_dependents(graph, task_id):
                 if (dependent in present and dependent not in gone | human
                         and dependent not in held and dependent not in refused):
@@ -2071,7 +2062,7 @@ def _native_withheld(
     })
     left.update({task_id: metrics_mod.LEFT_REFUSED for task_id in refused})
     state.set_metrics_left_out("implement", left)
-    return {"held": held, "refused": refused, "not_run": not_run}
+    return {"held": held, "held_by": held_by, "refused": refused, "not_run": not_run}
 
 
 def _started_and_unfinished(state: StateManager, task_ids: Iterable[str]) -> List[str]:
@@ -2109,7 +2100,10 @@ def _kept_labels(state: StateManager, plan: Any = None) -> Dict[str, str]:
         accepted.update(getattr(plan, "accepted", None) or {})
         completed += list(getattr(plan, "completed", None) or [])
         retried = set(getattr(plan, "retry", None) or ())
-    view = SimpleNamespace(accepted=accepted)
+    view = SimpleNamespace(accepted=accepted, facts={
+        task_id: (getattr(plan, "facts", {}) or {}).get(task_id, _decisions.read(state, task_id))
+        for task_id in accepted
+    })
     labels = {
         task_id: KEPT_WITH_FINDINGS_LABEL
         for task_id in rerunnable_checks(state)
@@ -2122,18 +2116,9 @@ def _kept_labels(state: StateManager, plan: Any = None) -> Dict[str, str]:
     return labels
 
 
-def _kept_named(kept: Sequence[str], labels: Dict[str, str]) -> str:
-    """The kept tasks as a resume line names them: the plain ones first (at
-    most eight), then each labelled one with what it is
-    (``task_ledger.kept_named``, the executor's and the progress
-    line's words too)."""
-
-    return kept_named(kept, labels)
-
-
 def _continued_line(kept: Sequence[str], labels: Optional[Dict[str, str]] = None) -> str:
     """The one line a continued run prints."""
-    named = _kept_named(kept, labels or {})
+    named = kept_named(kept, labels or {})
     return (
         "resume: implement started earlier and did not finish, so this run "
         f"continues it as --resume: kept {len(kept)} task(s) an earlier run "
@@ -2173,7 +2158,7 @@ def _native_kept_line(
     ]
     if not kept:
         return None
-    named = _kept_named(kept, _kept_labels(state, plan))
+    named = kept_named(kept, _kept_labels(state, plan))
     return f"resume: kept {len(kept)} task(s) an earlier run finished ({named})."
 
 
@@ -2756,6 +2741,16 @@ def open_run(run: ImplementRun) -> Optional[int]:
     # (`run_prerequisite_gates`), so an unmet gate leaves nothing behind.
     run.state = StateManager(plan_path, read_only=True)
     print(f"State file: {run.state.state_file}")
+    if not args.dry_run:
+        # Subagent command previews materialize task artifacts too.
+        # Publication admission loads its writer-only contract only in write mode.
+        from utils.state_file import require_reconciled_work
+        from utils.state_contract import StateContractError
+        try:
+            require_reconciled_work(run.state.state_file)
+        except StateContractError as exc:
+            print(f"ERROR: {exc}", file=sys.stderr)
+            return 3
 
     # The plan preamble goes into every task prompt.
     run.plan_preamble = run.state.get("plan_preamble") or ""
@@ -3177,7 +3172,10 @@ def _batches_to_hand_out(run: ImplementRun) -> List[Dict[str, Any]]:
     native leg only once the files moved: ``_native_check_reruns``) and a
     task recorded done whose change never landed."""
     state, plan_path = run.state, run.plan_path
-    batches = run.decomposer.get_parallel_batches()
+    # The write scheduler's root (`WriteBatchScheduler.repo_root`), never the
+    # cwd. The warning form: a root the write path refuses is refused there.
+    batches = run.decomposer.get_parallel_batches(
+        root=_write_safety.repo_root_for_report(str(plan_path)))
     rerun_ids = rerunnable_checks(state.state) if run.mode.resume else None
     if rerun_ids and not run.executor_backed:
         rerun_ids, run.kept_checks = _native_check_reruns(
@@ -3315,6 +3313,8 @@ def _plan_native_human_tasks(run: ImplementRun) -> None:
         check_findings_ids=rerunnable_checks(state.state),
         state_record=state.state,
     )
+    for task_id in answered_on_record[0]:
+        plan.facts.setdefault(task_id, _decisions.read(state, task_id))
     # How to record the deferred manual tasks done, in this host's spelling,
     # for the host's summary and report. The manual tasks only: a code task
     # skipped with one runs on that resume.
@@ -3613,8 +3613,8 @@ def _withheld_lines(run: ImplementRun, named: Callable[[str], str]) -> List[str]
     lines: List[str] = []
     for check_id, findings in sorted(run.kept_checks.items()):
         waiting = sorted(
-            task_id for task_id, reason in withheld["held"].items()
-            if reason.startswith(f"not run — upstream check {check_id} ")
+            task_id for task_id in withheld["held"]
+            if withheld["held_by"].get(task_id) == check_id
         )
         lines.append(
             f"[CHECK_NOT_RERUN] {check_id} is not run again: nothing in the "

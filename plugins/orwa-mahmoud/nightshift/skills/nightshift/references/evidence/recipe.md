@@ -17,8 +17,8 @@ is also editing — so two contributors can add an entry the same week and never
 `ns catalog-index --catalog evidence` lists the directory, so a new file is offered the moment
 it lands.
 
-Copy `skills/nightshift/references/templates/evidence-kind.md` and fill it. The structural rules
-in `tests/evidence-catalog.bats` glob the directory and already cover the new file.
+Copy `skills/nightshift/references/templates/evidence-kind.md` and fill it. The same
+command names an entry it cannot read and says why.
 
 ## Shape
 

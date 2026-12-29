@@ -279,7 +279,7 @@ all gates pass, paid remains deferred.
 
 ### Skills + tools
 
-- **Skills:** `suede-seo-audit`, `suede-programmatic-seo`, `suede-content-strategy`, `suede-competitors`, `suede-launch-packaging`, `suede-ads`, `suede-ad-creative`, `suede-social`, `suede-analytics`, `suede-copy`, `suede-site-alchemy`, `suede-free-tools`
+- **Skills:** `suede-seo-audit`, `suede-programmatic-seo`, `suede-content-strategy`, `suede-competitors`, release preparation, `suede-ads`, `suede-ad-creative`, `suede-social`, `suede-analytics`, `suede-copy`, `suede-site-alchemy`, `suede-free-tools`
 - **Optional capabilities to verify:** SEO data, social drafting/scheduling, analytics, exact-repo access, knowledge access, billing readback, browser review, and page extraction. Publishing, installation, spend, and repo mutation require separate explicit approval.
 
 ---
@@ -399,7 +399,7 @@ the quarter does not supply readiness.
 
 ### Skills + tools
 
-- **Skills:** `suede-emails`, `suede-churn-prevention`, `suede-copy`, `suede-paywalls`, `suede-ab-testing`
+- **Skills:** `suede-emails`, retention planning, `suede-copy`, `suede-paywalls`, `suede-ab-testing`
 - **MCPs / APIs:** **Customer.io MCP** (validated on kickoff: non-technical team can ship flows), Shopify (eye mask buyers as event source), Stripe MCP (subscription state, churn cohort pulls), GA4 MCP (session events, retention curves)
 
 ---
@@ -678,9 +678,9 @@ The fCMO's job is to:
 
 | Stage | Primary skills | Supporting skills |
 |---|---|---|
-| **Acquisition** | `suede-seo-audit`, `suede-programmatic-seo`, `suede-content-strategy`, `suede-competitors`, `suede-ads`, `suede-ad-creative`, `suede-social` | `suede-launch-packaging`, `suede-free-tools`, `suede-analytics`, `suede-cold-email`, `suede-copy`, `suede-site-alchemy` |
+| **Acquisition** | `suede-seo-audit`, `suede-programmatic-seo`, `suede-content-strategy`, `suede-competitors`, `suede-ads`, `suede-ad-creative`, `suede-social` | release preparation, `suede-free-tools`, `suede-analytics`, `suede-cold-email`, `suede-copy`, `suede-site-alchemy` |
 | **Activation** | `suede-onboarding`, `suede-paywalls`, `suede-site-alchemy`, `suede-copy` | `suede-ab-testing`, `suede-offers` |
-| **Retention** | `suede-emails`, `suede-churn-prevention` | `suede-copy`, `suede-ab-testing`, `suede-paywalls` |
+| **Retention** | `suede-emails`, retention planning | `suede-copy`, `suede-ab-testing`, `suede-paywalls` |
 | **Referral** | `suede-referrals`, `suede-social` | `suede-copy`, `suede-site-alchemy`, `suede-emails` |
 | **Revenue** | `suede-pricing`, `suede-paywalls`, `suede-sales-enablement`, `suede-revops` | `suede-ab-testing`, `suede-copy` |
 | **Cross-cutting** (brand, intelligence) | `suede-product-marketing`, `suede-customer-research`, `suede-offers` | the tactic library; optional tools only after availability and authority checks |

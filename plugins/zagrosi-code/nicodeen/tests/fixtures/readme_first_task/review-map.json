@@ -1,0 +1,280 @@
+{
+  "base": "38070f24fe9c4a3ab132b17a2c1784907ccdc272",
+  "coverage": {
+    "command": [
+      "/private/tmp/claude-501/s/085215616397/scratchpad/hn/venv/bin/python",
+      "-m",
+      "pytest",
+      "-q",
+      "-p",
+      "no:cacheprovider",
+      "--cov=.",
+      "--cov-report=json:/private/tmp/claude-501/s/085215616397/scratchpad/hn/run1/first-task/implementation/code_review/coverage/coverage.json",
+      "tests"
+    ],
+    "exit_code": 0,
+    "matched_files": 1,
+    "reports": [
+      {
+        "files": 4,
+        "format": "coverage.py",
+        "modified_at": "2026-12-03T23:51:57.418935+00:00",
+        "path": "/private/tmp/claude-501/s/085215616397/scratchpad/hn/run1/first-task/implementation/code_review/coverage/coverage.json",
+        "sha256": "d859a010caeaee01ad4f1f1a49dccb7c8a618e4e6b04208a5b9c92bccd736e46"
+      }
+    ],
+    "seconds": 2.228,
+    "source": "captured"
+  },
+  "files": [
+    {
+      "kind": "modified",
+      "path": "labels.py",
+      "proven": 2,
+      "ranges": [
+        {
+          "detected": 2,
+          "end": 3,
+          "lines": 1,
+          "reason": "2 mutants detected",
+          "start": 3,
+          "status": "proven",
+          "survivors": [],
+          "tests": [],
+          "tests_total": 0
+        },
+        {
+          "detected": 1,
+          "end": 5,
+          "lines": 1,
+          "reason": "1 mutant detected",
+          "start": 5,
+          "status": "proven",
+          "survivors": [],
+          "tests": [],
+          "tests_total": 0
+        }
+      ],
+      "removed": 2,
+      "unproven": 0,
+      "weak": 0
+    }
+  ],
+  "hotspots": [],
+  "integration": {
+    "finished_at": "2026-12-03T23:51:02.003283+00:00",
+    "receipt_sha256": "ab91785dc6d7a230fffd4d71a78a7e9d66a3da8d7a1987d53156878e47b0e8f5",
+    "run_id": "53e8d8f0398c4aafbac20a2d09e53cc1",
+    "started_at": "2026-12-03T23:51:01.900726+00:00"
+  },
+  "kind": "forge-review-map",
+  "mutation": {
+    "detected": 3,
+    "ignored": 0,
+    "loaded": true,
+    "matched_files": 1,
+    "sha256": "7cc92c586c28f4b3de78041479a00cd4540059a440143ab27094ea587ae96b63",
+    "source": "/private/tmp/claude-501/s/085215616397/scratchpad/hn/run1/first-task/implementation/verification/mutation.json",
+    "stale": 0,
+    "survived": 0,
+    "tool": "forge-builtin"
+  },
+  "source_digest": "7c48129c150ae414a683b28318fdad2fcf594863238675bbf7f1b6e2771a9f5e",
+  "summary": {
+    "measured": 2,
+    "proven": 2,
+    "score": 100,
+    "survivors": 0,
+    "unproven": 0,
+    "weak": 0
+  },
+  "unscored": [
+    {
+      "added": 30,
+      "kind": "tests",
+      "path": "tests/test_labels.py",
+      "removed": 0
+    },
+    {
+      "added": 6,
+      "kind": "prose",
+      "path": ".nicodeen/lessons.md",
+      "removed": 0
+    },
+    {
+      "added": 0,
+      "kind": "non-text",
+      "path": "__pycache__/labels.cpython-315.pyc",
+      "removed": 0
+    },
+    {
+      "added": 0,
+      "kind": "non-text",
+      "path": "implementation/.mutable-state.lock",
+      "removed": 0
+    },
+    {
+      "added": 12,
+      "kind": "unmeasured",
+      "path": "implementation/code_review/integrity.json",
+      "removed": 0
+    },
+    {
+      "added": 0,
+      "kind": "non-text",
+      "path": "implementation/code_review/integrity.json.lock",
+      "removed": 0
+    },
+    {
+      "added": 1,
+      "kind": "prose",
+      "path": "implementation/code_review/review-map-pr.md",
+      "removed": 0
+    },
+    {
+      "added": 240,
+      "kind": "unmeasured",
+      "path": "implementation/code_review/review-map.json",
+      "removed": 0
+    },
+    {
+      "added": 48,
+      "kind": "prose",
+      "path": "implementation/code_review/review-map.md",
+      "removed": 0
+    },
+    {
+      "added": 74,
+      "kind": "unmeasured",
+      "path": "implementation/nicodeen-progress.json",
+      "removed": 0
+    },
+    {
+      "added": 0,
+      "kind": "non-text",
+      "path": "implementation/nicodeen-progress.json.lock",
+      "removed": 0
+    },
+    {
+      "added": 34,
+      "kind": "unmeasured",
+      "path": "implementation/verification/history/integration/36696c93a521d1efb1e072ec03ff60c751638b9c77187f67760a8db556d4582b.json",
+      "removed": 0
+    },
+    {
+      "added": 34,
+      "kind": "unmeasured",
+      "path": "implementation/verification/history/integration/8663e6d58eacba3ff80ef439d85e668ca711510a8dc09cef2baa38139f94d395.json",
+      "removed": 0
+    },
+    {
+      "added": 34,
+      "kind": "unmeasured",
+      "path": "implementation/verification/history/integration/8b83531ec2709e97b14566dd15306cdb630f9994686f1dc394de4cab39e7f386.json",
+      "removed": 0
+    },
+    {
+      "added": 34,
+      "kind": "unmeasured",
+      "path": "implementation/verification/history/integration/ec1f37903f85ab151b3016017794280429df169880aca0b97ce37a3f06451fa5.json",
+      "removed": 0
+    },
+    {
+      "added": 34,
+      "kind": "unmeasured",
+      "path": "implementation/verification/history/section-01-contract/38fe8748abc6eeaccb8df2d03eae909a779400b8adbb2a13b38b6a593f6d444e.json",
+      "removed": 0
+    },
+    {
+      "added": 34,
+      "kind": "unmeasured",
+      "path": "implementation/verification/history/section-01-contract/4e9e00c600917dbf642434c6637448747fd349c0a37478fca19a5a0b891418b1.json",
+      "removed": 0
+    },
+    {
+      "added": 34,
+      "kind": "unmeasured",
+      "path": "implementation/verification/history/section-01-contract/e3ddace17e5ddfbbdb457b35805d12ee9a4df8603672fdf7bb742f8f15de6071.json",
+      "removed": 0
+    },
+    {
+      "added": 34,
+      "kind": "unmeasured",
+      "path": "implementation/verification/integration.json",
+      "removed": 0
+    },
+    {
+      "added": 79,
+      "kind": "unmeasured",
+      "path": "implementation/verification/mutation.json",
+      "removed": 0
+    },
+    {
+      "added": 11,
+      "kind": "unmeasured",
+      "path": "implementation/verification/sealed-reveal.json",
+      "removed": 0
+    },
+    {
+      "added": 39,
+      "kind": "unmeasured",
+      "path": "implementation/verification/sealed.json",
+      "removed": 0
+    },
+    {
+      "added": 210,
+      "kind": "unmeasured",
+      "path": "implementation/verification/section-01-contract-compatibility.json",
+      "removed": 0
+    },
+    {
+      "added": 34,
+      "kind": "unmeasured",
+      "path": "implementation/verification/section-01-contract.json",
+      "removed": 0
+    },
+    {
+      "added": 14,
+      "kind": "unmeasured",
+      "path": "implementation/zagrosi_implement_config.json",
+      "removed": 0
+    },
+    {
+      "added": 294,
+      "kind": "unmeasured",
+      "path": "implementation/zagrosi_implement_state.json",
+      "removed": 0
+    },
+    {
+      "added": 12,
+      "kind": "prose",
+      "path": "sections/index.md",
+      "removed": 0
+    },
+    {
+      "added": 61,
+      "kind": "prose",
+      "path": "sections/section-01-contract.md",
+      "removed": 0
+    },
+    {
+      "added": 351,
+      "kind": "tests",
+      "path": "tests/sealed_labels/test_labels_sealed.py",
+      "removed": 0
+    },
+    {
+      "added": 82,
+      "kind": "tests",
+      "path": "tests/test_labels_compatibility.py",
+      "removed": 0
+    },
+    {
+      "added": 28,
+      "kind": "unmeasured",
+      "path": "zagrosi_plan_config.json",
+      "removed": 0
+    }
+  ],
+  "version": 1
+}

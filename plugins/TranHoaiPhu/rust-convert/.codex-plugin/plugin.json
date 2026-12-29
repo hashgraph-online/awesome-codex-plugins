@@ -1,0 +1,58 @@
+{
+  "name": "rust-convert",
+  "displayName": "Rust Convert",
+  "version": "1.1.1",
+  "description": "Assess any codebase for Rust portability, separate convertible hot paths from host-only layers, prevent test assertion weakening, and verify ports with a privacy-preserving 3-loop differential oracle.",
+  "logo": "assets/logo.svg",
+  "category": "Developer Tools",
+  "keywords": [
+    "rust",
+    "rust-migration",
+    "python-to-rust",
+    "typescript-to-rust",
+    "ffi",
+    "differential-testing",
+    "shadow-traffic",
+    "strangler-fig"
+  ],
+  "suggestedPrompts": [
+    "Assess this repository with rust-convert and tell me honestly which modules should move to Rust and which should stay in the host language.",
+    "Draft a wave-ordered Rust migration plan with FFI boundary economics, crate substitutions, and a Keep-in-Host ledger.",
+    "Lock our test assertions before porting and verify byte-level parity with a redacted differential oracle."
+  ],
+  "author": {
+    "name": "Tran Hoai Phu",
+    "url": "https://github.com/TranHoaiPhu"
+  },
+  "homepage": "https://github.com/TranHoaiPhu/rust-convert",
+  "repository": "https://github.com/TranHoaiPhu/rust-convert",
+  "license": "MIT",
+  "requires_local_executor": true,
+  "interface": {
+    "displayName": "Rust Convert",
+    "shortDescription": "Honest polyglot Rust triage, FFI boundary planning, anti-test-weakening guard, and 3-loop differential oracle",
+    "longDescription": "rust-convert pairs a zero-dependency Node.js CLI with disciplined systems-engineering skills for coding agents. It classifies polyglot modules honestly into port-hot-path, port-batch-ffi, keep-in-host, and blocked, catches chatty per-token FFI traps and subtle byte mismatches (Python json.dumps ASCII escaping, floor division, UTF-16 indexing), blocks agents from weakening test assertions, and verifies behavioral parity via a zero-payload-read differential oracle.",
+    "developerName": "Tran Hoai Phu",
+    "brandColor": "#DC8621",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Assess Python, JS/TS, Go, Java, Kotlin, C/C++, C#, Ruby, PHP, Swift, and PowerShell repositories for Rust portability",
+      "Separate high-ROI Rust hot paths from UI, ORM glue, already-compiled native kernels, and dynamic blockers",
+      "Lock test suites against assertion weakening, skipped tests, and golden fixture tampering",
+      "Run CLI and HTTP differential oracles with byte-offset fingerprinting and privacy-preserving --redact mode"
+    ],
+    "defaultPrompt": [
+      "Assess this codebase with rust-convert and give an honest Keep-vs-Port breakdown with FFI boundary advice.",
+      "Create a phased Rust migration plan with dependency waves, Keep-in-Host ledger, and 3-loop verification gates.",
+      "Verify behavioral parity between our baseline and Rust port using a redacted byte-level differential oracle."
+    ],
+    "websiteURL": "https://github.com/TranHoaiPhu/rust-convert",
+    "supportURL": "https://github.com/TranHoaiPhu/rust-convert/issues",
+    "termsOfServiceURL": "https://github.com/TranHoaiPhu/rust-convert/blob/main/LICENSE",
+    "composerIcon": "./assets/logo-128.png",
+    "logo": "./assets/logo-512.png"
+  },
+  "skills": "./skills/",
+  "mcpServers": "./mcp.json",
+  "hooks": "./hooks/hooks.json"
+}

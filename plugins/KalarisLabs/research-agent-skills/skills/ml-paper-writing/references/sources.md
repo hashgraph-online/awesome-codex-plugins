@@ -81,7 +81,7 @@ This document lists all authoritative sources used to build this skill, organize
 
 ### Systems Conferences (OSDI, NSDI, ASPLOS, SOSP)
 
-Systems conference sources have moved to the [systems-paper-writing](../../systems-paper-writing/) skill. See [systems-conferences.md](../../systems-paper-writing/references/systems-conferences.md) for CFP links and templates.
+Systems conference sources are maintained in the systems-paper-writing skill. Consult its systems-conferences.md reference for conference-specific CFP links and templates.
 
 ---
 
@@ -136,7 +136,7 @@ Systems conference sources have moved to the [systems-paper-writing](../../syste
 
 | Source | URL | Key Finding |
 |--------|-----|-------------|
-| AI Hallucinations in Citations | [Enago](https://www.enago.com/academy/ai-hallucinations-research-citations/) | ~40% error rate |
+| AI Hallucinations in Citations | [Enago](https://www.enago.com/academy/ai-hallucinations-research-citations/) | background reading only; its error-rate figure is not relied on |
 | Hallucination in AI Writing | [PMC](https://pmc.ncbi.nlm.nih.gov/articles/PMC10726751/) | Types of citation errors |
 | NeurIPS 2025 AI Report | [ByteIota](https://byteiota.com/neurips-2025-100-ai-hallucinations-slip-through-review/) | 100+ hallucinated citations |
 

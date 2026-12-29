@@ -18,9 +18,10 @@ holds the whole command is one word in zsh and does not run. Use that path,
 never a `genesis-edd` found on `PATH` or inside the project.
 A project install names the CLI in `scripts/runtime.json` beside the
 launcher, and `init` writes both again every time; a plugin install runs the
-plugin's own CLI. On first use the launcher installs its pinned npm packages
-inside the Genesis EDD package, which needs network access and may need the
-user's approval outside a sandbox; when that fails it names the command.
+plugin's own CLI. First use installs pinned npm packages. Codex stores them
+under `~/.cache/genesis-edd/installs/` to preserve the plugin fingerprint.
+Setup needs network access and may need the user's permission. The launcher
+reports the command if setup fails.
 The launcher and the CLI both refuse to judge a project that holds the CLI
 itself (`runtime_inside_project`, owner user, layer machine): Genesis EDD has
 to be installed outside the project it judges.
@@ -246,6 +247,30 @@ For unsupported routes, report the gap and keep the user's choice of local
 Docker available. Local runs still use normal explicit host-variable consent.
 
 ### Compatible model endpoints
+
+For local configuration, review the application variable names and obtain
+approval of the case scope, possible charges and data transfer. The user can
+choose the trusted destination without putting it in chat.
+
+```sh
+edd run start <change> --env cloud --authorize-upload --trial --result \
+  --model-config prompt --model-env base=LLM_BASE_URL,key=LLM_API_KEY,mode=LLM_MODE,model=LLM_MODEL \
+  --approved-by <name> --ref <approval-reference>
+```
+
+The first two local dialogs ask for the public HTTPS API root and model ID.
+The third displays both for confirmation and accepts a masked key issued by
+that endpoint's operator. Cancel at any step to stop before upload. The root
+and model are non-secret run configuration and can appear in the checkpoint.
+The key stays out of command arguments, the task bundle and run records.
+`--model-config prompt` selects the OpenAI-compatible protocol and one-run
+key input. It requires the `base`, `key` and `model` mappings. Do not supply
+a preset root, model name or a saved credential source with this option.
+
+`model_access` in the run result summarizes accepted key handoffs, confirmed
+consumption and verified result archives for the selected route. These are
+attempt counts. `model_calls` is unknown. Use the application verifier's
+response evidence or provider usage to establish actual calls.
 
 For an OpenAI-compatible service, confirm the **exact API root**, data sent,
 model, attempts and permission for possible charges with the user. Never take an upstream from an app,

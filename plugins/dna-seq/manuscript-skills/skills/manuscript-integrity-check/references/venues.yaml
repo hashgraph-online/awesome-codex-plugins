@@ -86,8 +86,9 @@
 #                  every other venue's version can carry at no cost (alt text, a dataset citation), which
 #                  venues.py common lists under "Adapt now" even when only this venue states it
 #   quoted_from:   the copy of the page that limit_quotes and submission_rules quote, when it is not the live
-#                  page read on `checked`: {source (an Internet Archive URL), copy_date (the capture), checked
-#                  (when it was read), note (why that copy)}
+#                  page read on `checked`: {source (an Internet Archive URL, or the page itself when someone else
+#                  read it), copy_date (the capture; absent for the page itself), checked (when it was read), note
+#                  (why that copy, or who read the page)}
 #   scope:         the journal's own words on what it publishes, for a cover letter's "why this journal" and a
 #                  presubmission inquiry (manuscript-journal-adapt/scripts/letter.py): {quote (its scope, verbatim),
 #                  article_types ({the journal's name for a type: what its page says of it, verbatim}), presubmission
@@ -280,7 +281,14 @@ venues:
     screening_note: "papermill, image and journal trust and integrity checks besides plagiarism (2026-10-15 re-check)"
     penalties: [rejection for non-disclosure, correction or retraction]
     extra_burden: [update the disclosure at every revision]
-    limits: null
+    limits: {abstract_words: 200, body_words: null, over_limit_return: null}
+    limit_quotes:
+      abstract_words: ["Single paragraph, not exceeding 200 words."]
+    quoted_from:
+      source: https://web.archive.org/web/20260520212335/https://academic.oup.com/nar/pages/author-guidelines
+      copy_date: 2026-05-20
+      checked: 2026-12-27
+      note: the copy of the page that was read for the limit
     required_sections: [Data availability (Zenodo or FigShare DOI at revision)]
     software: [all code public as a condition of publication, available 5 years]
     software_article: false
@@ -799,7 +807,14 @@ venues:
     screening: plagiarism
     penalties: [non-disclosure may be construed as misconduct (ICMJE)]
     extra_burden: []
-    limits: null
+    limits: {abstract_words: 250, body_words: null, over_limit_return: null}
+    limit_quotes:
+      abstract_words: ["the abstract cannot exceed 250 words"]
+    quoted_from:
+      source: https://web.archive.org/web/20251104115536/https://genome.cshlp.org/site/misc/ifora_mspreparation.xhtml
+      copy_date: 2025-11-04
+      checked: 2026-12-27
+      note: the live page asks automated readers to sign in; another reader found the same limit there on 2026-12-19 (https://github.com/dna-seq/manuscript-skills/issues/8)
     software_article: false
     fit_note: expects new genome biology or methods with biological insight
     review_speed:
@@ -871,6 +886,22 @@ venues:
     penalties: []
     extra_burden: [no AI-generated striking images]
     reviewer_ai: allowed
+    reviewer_form:
+      questions:
+        - "A summary of what the authors were trying to achieve."
+        - "An account of the major strengths and weaknesses of the methods and results."
+        - "An appraisal of whether the authors achieved their aims, and whether the results support their conclusions."
+        - "A discussion of the likely impact of the work on the field, and the utility of the methods and data to the community."
+        - "Any additional context you think would help readers interpret or understand the significance of the work."
+      guidance:
+        - "There is no accept/reject decision after peer review"
+        - "Address the entire paper, not just individual points or sections."
+        - "Suggestions for improved or additional experiments, data or analyses."
+        - "Recommendations for improving the writing and presentation."
+        - "Minor corrections to the text and figures."
+      note: "Three parts: an Assessment of a few sentences, the Public Review (the questions above) and the Recommendations for the authors (the last three lines of guidance), which the Public Review leaves out. No recommendation to accept or reject is asked. The Assessment rates the significance of the findings (landmark, fundamental, important, valuable, useful) and the strength of the evidence (exceptional, compelling, convincing, solid, incomplete, inadequate)."
+      source: https://elife-rp.msubmit.net/cgi-bin/main.plex?form_type=display_rev_instructions
+      checked: 2026-12-28
     # Research Articles (Tools and Resources follow their format), read 2026-11-15 on the editorial-process page.
     limits: {abstract_words: 200, abstract_words_kind: recommended, body_words: 5000, body_words_kind: recommended,
              body_words_excludes: [methods], body_words_counts: "the main text, excluding the Materials and methods, References, and Figure legends",
@@ -1758,7 +1789,7 @@ venues:
       anti-plagiarism software"'
     limits: null
     software_article: false
-    fit_note: journal pages carry no AI text at all (not even the OUP authorship clause); the OUP default applies
+    fit_note: the manuscript page has no AI rule of its own and points to OUP's central policy (read 2026-12-27); the OUP default applies
 
   mol-hum-reprod:
     name: Molecular Human Reproduction
@@ -1824,9 +1855,22 @@ venues:
     fields: [aging, clinical]
     article_types: [research, review, perspective, letter]
     oa: hybrid
-    limits: {abstract_words: 250, body_words: 3000, over_limit_return: null}
+    checked: 2026-12-27
+    writing_help: banned_drafting
+    exempt: [basic spelling, grammar and punctuation]
+    extra_burden:
+    - update the disclosure at every revision
+    - translation into English with an AI tool is declared
+    - AI used in the research method is declared in the Materials and Methods, with the tool and how it was used
+    reviewer_ai: banned
+    limits: {abstract_words: 250, body_words: 3000, body_words_counts: excluding the abstract, over_limit_return: null}
+    limit_quotes:
+      abstract_words: ["Maximum 3,000 words (excluding the abstract), 250-word abstract, 5 tables/figures"]
+      body_words: ["Maximum 3,000 words (excluding the abstract), 250-word abstract, 5 tables/figures"]
+      body_words_counts: ["Maximum 3,000 words (excluding the abstract), 250-word abstract, 5 tables/figures"]
     software_article: false
-    fit_note: only the OUP authorship/AI clause; Short Reports max 1500 words
+    fit_note: the journal's own AI rule is stricter than OUP's, AI only to polish text the authors wrote themselves ("The
+      written product should be the writer's own words and not a product of generative AI."); Short Reports max 1500 words
 
   jamia:
     name: Journal of the American Medical Informatics Association
@@ -3249,7 +3293,14 @@ venues:
     fields: [general]
     article_types: [research, database, data, review]
     oa: full
-    limits: {abstract_words: null, body_words: 7000, over_limit_return: null}
+    limits: {abstract_words: 150, body_words: 7000, over_limit_return: null}
+    limit_quotes:
+      abstract_words: ["The summary is a single paragraph of no more than 150 words, which should include:"]
+    quoted_from:
+      source: https://www.cell.com/cell-reports/information-for-authors/revise-manuscript
+      checked: 2026-12-19
+      note: read and quoted by Journal Atlas (https://github.com/dna-seq/manuscript-skills/issues/8), not by us, since the
+        page refuses our readers; Cell Reports Methods and Cell Genomics state the same limit in the same words
     software_article: false
     fit_note: Resources must "provide new biological insight as a demonstration of utility of the resource"
 
@@ -4636,7 +4687,15 @@ venues:
     fields: [general]
     article_types: [research, review, perspective, letter]
     oa: null
-    limits: {abstract_words: 125, body_words: null, over_limit_return: null}
+    limits: {abstract_words: 125, body_words: 3000, body_words_counts: the main text, over_limit_return: null}
+    limit_quotes:
+      body_words: ["Research Articles should not exceed 3000 words (for the main text)", "we allow an extended format for a few of the Research Articles that are presented online. For these, the main text can be up to 6000 words"]
+      body_words_counts: ["Research Articles should not exceed 3000 words (for the main text)"]
+    quoted_from:
+      source: https://web.archive.org/web/20250808075821/https://www.science.org/content/page/science-information-authors
+      copy_date: 2025-08-08
+      checked: 2026-12-27
+      note: the live page refuses automated readers; another reader found the same limits there on 2026-12-19 (https://github.com/dna-seq/manuscript-skills/issues/8)
     software_article: false
     fit_note: JIF from science.org journal-metrics page ("Metrics data are current as of June 2026"); 2025 accept rate
       5.3%

@@ -73,8 +73,8 @@ At the start of every run, inspect `.hyper/loop/<slug>/` (or scan `.hyper/loop/*
 - `bash <skill-dir>/scripts/verify-loop-state.sh --goal <id> --dir .hyper/loop/<slug>` at checkpoints and `--final .hyper/loop/<slug>/final-gate.json` at completion.
 
 - One criterion per iteration: execute scenario -> capture `expected_evidence` -> append `ledger.jsonl` row -> check with `verify-loop-state.sh`.
-- Guard: if a fix breaks an already passing criterion or invalidates an earlier goal's fingerprint, revert the breaking change or re-capture the stale criterion before finishing.
-- Budget: max 3 attempts with the same failure signature per criterion, or 5 cycles per goal; beyond that mark the goal `blocked` with its signature.
+- Guard: if a fix breaks an already passing criterion or invalidates an earlier goal's fingerprint, revert the breaking change or re-capture the stale criterion before finishing. Revert only this run's own hunks against the current file, never a whole file or the user's uncommitted work.
+- Budget: max 3 attempts with the same failure signature per criterion, or 5 cycles per goal; beyond that mark the goal `blocked` with its signature. The wall-clock cap in `brief.md` bounds the whole run.
 
 - `brief.md` and acyclic `goals.json` written before product code, with unique goal IDs and per-criterion `pass_condition`, `expected_evidence`, `essential`, and `cleanup`.
 - Append-only `ledger.jsonl` proof rows containing `tree`, `diff_sha256`, and `command` backed by non-empty evidence files captured on the current worktree.
@@ -114,8 +114,8 @@ Check the real output against the requirements above first. The filter checks st
 | Multi-goal durable state (`brief.md`, `goals.json`, `ledger.jsonl`, `final-gate.json`) | `dbc-hbin/omp-ulw@74df40f ulw-loop/SKILL.md` (mechanism reference, re-authored) |
 | Criterion fields and evidence bound to git tree + worktree diff digest | `dbc-hbin/omp-ulw@74df40f ulw-loop/references/omp-ledger.md` (mechanism reference, re-authored) |
 | Status transitions, failure bounds, typed final gate, and steering verbs | `dbc-hbin/omp-ulw@74df40f ulw-loop/references/full-workflow.md` (mechanism reference, re-authored) |
-| Three same-signature attempts before blocking | `instructions/loop-engineering/LOOP_ENGINEERING.md` |
-| Bilingual package shape and one-level reference rule | `instructions/skill/SKILL_AUTHORING.md` |
+| Declared iteration and wall-clock caps, stop on no progress or an unmeetable check, and budget exhaustion never reported as success (`LE-P-7`, `LE-S-5` to `LE-S-7`, checked 2026-12-10); the three-attempt and five-cycle numbers are this package's choice | `instructions/loop-engineering/LOOP_ENGINEERING.md` |
+| Package shape and one-level reference rule | `instructions/skill/SKILL_AUTHORING.md` |
 
 ### Evidence grade
 

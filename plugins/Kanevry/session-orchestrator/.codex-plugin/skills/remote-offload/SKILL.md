@@ -1,6 +1,6 @@
 ---
 name: remote-offload
-description: Use when local resource pressure would shrink or coordinator-direct a wave, a wave plan carries heavy build/test/audit roles (test, ui, perf), or the operator says offload, remote host, or auslagern — reference for routing that wave role to a declared SSH-reachable host instead of reducing agent count
+description: 'Use when this machine is short of memory or CPU, or a wave has heavy build, test, audit or UI roles: routes them to a declared SSH host instead of starting fewer agents. Triggers: "offload", "remote host", "auslagern".'
 metadata:
   user-invocable: 'false'
   tags: reference, remote, offload, wave-executor, resource-gate

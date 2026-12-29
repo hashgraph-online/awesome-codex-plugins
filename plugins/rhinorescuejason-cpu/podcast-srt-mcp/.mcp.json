@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "podcast-srt": {
+      "command": "npx",
+      "args": ["-y", "github:rhinorescuejason-cpu/podcast-srt-mcp", "--mcp"]
+    }
+  }
+}
