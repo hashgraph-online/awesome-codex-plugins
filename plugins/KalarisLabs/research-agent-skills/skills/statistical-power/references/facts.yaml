@@ -1,0 +1,13 @@
+facts:
+  - key: simr.cran_version
+    value: "1.0.11"
+    source: https://cran.r-project.org/package=simr
+    quote: "simr: Power Analysis for Generalised Linear Mixed Models by Simulation ... Designed to work with models fit using the 'lme4' package. ... Version: 1.0.11"
+    verified: 2026-12-22
+    expires: 2027-06-22
+  - key: declaredesign.cran_version
+    value: "2.0.0"
+    source: https://cran.r-project.org/package=DeclareDesign
+    quote: "Declares, simulates, diagnoses and redesigns research designs. ... Version: 2.0.0"
+    verified: 2026-12-22
+    expires: 2027-06-22

@@ -73,7 +73,8 @@ The hand-off applies when the trigger table in `SKILL.md` says so: issue numbers
    Implement the issue batch fixed in .hyper/issues/<slug>/batch.md.
    - Issue stage: done by hyper-issue; the manifest is the fixed input and its list must not change.
    - Lanes: run each lane in the manifest's Lane table as one parallel lane, and its issues in the listed order.
-   - Gates: each issue's verify command is its acceptance check; a blocked lane does not stop the other lanes.
+   - Ownership: a lane writes only the paths in its Lane table row; a change needed outside them is reported, not made.
+   - Gates: each issue's verify command is its acceptance check; a blocked lane does not stop the other lanes. After the lanes join, run the finished issues' verify commands again on the integrated result.
    - Delivery: <the user's delivery words unchanged, or "local">.
    - Pull requests, when opened, carry `Closes #<n>` for every issue they finish.
    ```

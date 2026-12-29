@@ -200,7 +200,11 @@ Write what you read into the venue catalogue (review times, fees and the waivers
 rules, article types, the author-guideline fields it lacks, the impact factor with its JCR year), each fact
 with its source and date, following `references/selection-fields.md`: `venues.py where` names the file (the
 shipped `venues.yaml`, edited in place, in the plugin's own checkout; the user's own catalogue, through
-`venues.py save`, in an installed plugin, whose cache an update replaces). A fact you re-read and found
+`venues.py save`, in an installed plugin, whose cache an update replaces). A stage whose brief says to change
+nothing in the plugin (a stage of a manuscript-improve run, even in the plugin's own checkout) saves with
+`venues.py save --user`, which writes the user's catalogue in its place, every later run on this machine reading
+it, says so in its report so the facts can be carried into the shipped catalogue, and records the file in the
+run with the `runs.py wrote` line the save prints. A fact you re-read and found
 unchanged keeps its value and gets the new date. What a fee costs these authors after their own agreements
 and funds goes into the record's `cost_routes`. A page that could not be read goes in as `not_read`, one
 sentence with the reason and the date; `common` then says "the page could not be read" with that reason

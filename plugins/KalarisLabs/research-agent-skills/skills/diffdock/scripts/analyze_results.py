@@ -325,6 +325,9 @@ Examples:
     if not os.path.exists(args.results_dir):
         print(f"Error: Results directory not found: {args.results_dir}")
         return 1
+    if not os.path.isdir(args.results_dir):
+        print(f"Error: Not a directory: {args.results_dir}")
+        return 1
 
     # Parse results
     print(f"Analyzing results in: {args.results_dir}")

@@ -16,6 +16,7 @@ Bu skill, aile ve miras hukuku davalarında hem Yargıtay 2. Hukuk Dairesi / 7. 
    - **Mal Rejimi (`hukuk_hesapla` → `mal_rejimi`):** Kişisel mal / edinilmiş mal denkleştirmesi, değer artış payı alacağı (`DAPA`, TMK m. 227), artık değere katılma alacağı (`1/2`, zina/hayata kast halinde TMK m. 236/2 hakkaniyet indirimi) ve **evlilik öncesi/evlilik içi konut kredisiyle alınan taşınmazlarda Yargıtay 2. HD oranlama formülünü** mutlaka `hukuk_hesapla` ile hesapla.
    - **Miras ve Saklı Pay (`hukuk_hesapla` → `miras`):** Altsoy, sağ kalan eş, ana-baba ve kardeş zümrelerinde yasal miras paylarını ve saklı pay kesirlerini (`TMK m. 506`) tam kesir ve parasal karşılık olarak `hukuk_hesapla` ile hesapla.
    - Zamanaşımı/hak düşürücü süreleri (boşanmanın kesinleşmesinden itibaren mal rejiminde **10 yıl** HGK içtihadı, tenkiste **1 ve 10 yıl** TMK m. 571) `sure_hesapla` / `hukuk_hesapla` (`zamanasimi`) ile kontrol et.
+   - Bu sürelerde `sure_hesapla` çağrısına `usuli_rejim="idari"` yaz; `hmk` yazılırsa adli tatile rastlayan son gün geç çıkar. Nafaka, velayet, soybağı ve vesayet işlerinde istinaf süresi adli tatilde uzamaz (`HMK m. 103`): `adli_tatil_istisna=true` ekle.
 
 ## Zorunlu Sohbet Çıktı Şablonu (Atlanamaz)
 
@@ -30,7 +31,7 @@ Bu skill, aile ve miras hukuku davalarında hem Yargıtay 2. Hukuk Dairesi / 7. 
 
 ### 2. Yürürlükteki TMK Hükmü ve Doğrulanmış Yargıtay Emsalleri
 - **[4721 s. TMK m. ...]** `[imzala.net Mevzuat Arşivi]`: [...]
-- **[Yargıtay 2. HD / HGK, GG/AA/YYYY, E./K.]** — **[imzala.net Türk İçtihat Arşivi · Doğrulandı]**: [İlke + doğrulama ve resmî kaynak bağlantıları]
+- **[Yargıtay 2. HD / HGK, GG/AA/YYYY, E./K.]** · **[imzala.net Türk İçtihat Arşivi · Doğrulandı]**: [İlke + doğrulama ve resmî kaynak bağlantıları]
 
 ### 3. Anlaşmalı Boşanma Protokolü veya Dava Dilekçesi *(UYAP UDF İçin Temiz Metin)*
 *(Not: Aşağıdaki resmî protokol veya dilekçe metni hiçbir internet adresi (`https://...`), `documentId` ve `imzala.net` adı içermez.)*

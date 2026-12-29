@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none" role="img" aria-label="BlenderAPI">
+  <rect x="0.5" y="0.5" width="31" height="31" rx="7.5" fill="#050505" stroke="#1e2b1e" stroke-width="1"/>
+  <g transform="translate(5.76 5.76) scale(0.64)">
+    <path fill="#96ff1f" d="M4 2h4v4h-4zM9 2h4v4h-4zM14 2h4v4h-4zM4 7h4v4h-4zM19 7h4v4h-4zM4 12h4v4h-4zM9 12h4v4h-4zM14 12h4v4h-4zM19 12h4v4h-4zM4 17h4v4h-4zM24 17h4v4h-4zM4 22h4v4h-4zM24 22h4v4h-4zM4 27h4v4h-4zM9 27h4v4h-4zM14 27h4v4h-4zM19 27h4v4h-4z"/>
+  </g>
+</svg>

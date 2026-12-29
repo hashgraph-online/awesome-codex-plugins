@@ -12,9 +12,9 @@ Connect your agent to the Magic Hour creation MCP at `https://mcp.magichour.ai/`
 
 [Find your use case: photo animation, face/body swaps, music, performance, editing and finishing →](docs/use-cases.md)
 
-[![Animate a portrait, change its face, or replace the performer with a fox conductor](examples/midnight-remix/preview.gif)](examples/midnight-remix)
+[![Animate a portrait, change its face, or replace the performer with a fox conductor](https://github.com/magichourhq/skills/raw/faabe19161477c7c97fe7fd2cb29ee7bdc0468db/examples/midnight-remix/preview.gif)](examples/midnight-remix)
 
-One scene, three treatments: [animate the photo](examples/midnight-remix/remix.mp4), [change the face](examples/midnight-remix/face-swap.mp4), or [replace the character](examples/midnight-remix/character-replace.mp4). Actual MCP outputs; [all inputs, prompts, costs and limitations](examples/midnight-remix).
+One scene, three treatments: [animate the photo](https://github.com/magichourhq/skills/blob/faabe19161477c7c97fe7fd2cb29ee7bdc0468db/examples/midnight-remix/remix.mp4), [change the face](examples/midnight-remix/face-swap.mp4), or [replace the character](https://github.com/magichourhq/skills/blob/faabe19161477c7c97fe7fd2cb29ee7bdc0468db/examples/midnight-remix/character-replace.mp4). Actual MCP outputs; [all inputs, prompts, costs and limitations](examples/midnight-remix).
 
 ## Start here
 
@@ -22,7 +22,7 @@ One scene, three treatments: [animate the photo](examples/midnight-remix/remix.m
 
 > Install the magic-hour-image-to-video skill from https://github.com/magichourhq/skills for this project and connect the Magic Hour creation MCP at https://mcp.magichour.ai/. Reuse any existing connection. Handle the installation and configuration you can access; guide me through only the sign-in or secure credential step that needs me. Never ask me to paste a key into chat. Verify the connection with an authenticated account read. Then help me make one useful asset from my brief; use my existing budget or ask for a spending limit before generating.
 
-Your agent needs permission to run local commands. For terminal agents that prefer shell commands over MCP, install the [Magic Hour CLI](https://github.com/magichourhq/magic-hour-cli) (`curl -fsSL https://magichour.ai/install.sh | sh`) and authenticate in your browser with `mh login` (verify with `mh whoami`). Otherwise you need a [Magic Hour account and API key](https://magichour.ai/developer?tab=api-keys&utm_source=agent_skills&utm_medium=referral&utm_id=skills_repo); no code writing, server hosting or repository clone is required. Skills are free to install. Generation uses credits. A qualifying credit pack purchase or successful Auto Reload gives Free accounts Creator access to supported models and resolutions on the web and through the API. MCP uses the API’s limits. Check the requested settings for the specific tool. [Step-by-step setup and supported clients →](docs/quickstart.md)
+Your agent needs permission to run local commands. For terminal agents that prefer shell commands over MCP, install the [Magic Hour CLI](https://github.com/magichourhq/magic-hour-cli) (`brew install magichourhq/tap/mh`, or [other install options](https://github.com/magichourhq/magic-hour-cli#install)) and authenticate in your browser with `mh login` (verify with `mh whoami`). Otherwise you need a [Magic Hour account and API key](https://magichour.ai/developer?tab=api-keys&utm_source=agent_skills&utm_medium=referral&utm_id=skills_repo); no code writing, server hosting or repository clone is required. Skills are free to install. Generation uses credits. A qualifying credit pack purchase or successful Auto Reload gives Free accounts Creator access to supported models and resolutions on the web and through the API. MCP uses the API’s limits. Check the requested settings for the specific tool. [Step-by-step setup and supported clients →](docs/quickstart.md)
 
 **Prefer the install command?**
 
@@ -36,7 +36,9 @@ Choose your agent; this installs the photo-to-video workflow. Use the cookbook b
 
 ## Choose your workflow
 
-Prefer a native plugin? See [installation for Antigravity, Claude Code, Codex, Cursor and Gemini CLI](docs/native-install.md) to choose how to add skills and connect your account.
+Using Claude Code? Run `/plugin install magic-hour --marketplace magichourhq/skills` to add every skill and a Magic Hour connection, then [sign in](docs/native-install.md#claude-code).
+
+Prefer another native plugin? See [installation for Antigravity, Claude Code, Codex, Cursor, Gemini CLI and Hermes Agent](docs/native-install.md) to choose how to add skills and connect your account.
 
 | I want to…                                  | Skill                                                                       | What it adds beyond a tool call                                                                   |
 | ------------------------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
@@ -152,9 +154,11 @@ These are instructions for real jobs, with inputs, creative decisions, recovery 
 
 These are original Magic Hour web-app and authenticated MCP outputs plus a local finishing example. Every case links to inputs, exact prompts, settings and limitations.
 
+Most example media is kept in an earlier commit so installs stay small. To re-run a local recipe, use a full clone and restore the files with `git checkout faabe19 -- examples`.
+
 | Approved product still                                                      | Edited catalog image                                                                           | Finished layout                                                                      |
 | --------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| ![Blue AURORA bottle with space for copy](examples/aurora/guided-image.png) | ![AURORA bottle edited onto a square white background](examples/aurora-edits/catalog-qwen.png) | ![Square AURORA ad with exact headline and CTA](examples/aurora-finished/poster.png) |
+| ![Blue AURORA bottle with space for copy](https://github.com/magichourhq/skills/raw/faabe19161477c7c97fe7fd2cb29ee7bdc0468db/examples/aurora/guided-image.png) | ![AURORA bottle edited onto a square white background](https://github.com/magichourhq/skills/raw/faabe19161477c7c97fe7fd2cb29ee7bdc0468db/examples/aurora-edits/catalog-qwen.png) | ![Square AURORA ad with exact headline and CTA](https://github.com/magichourhq/skills/raw/faabe19161477c7c97fe7fd2cb29ee7bdc0468db/examples/aurora-finished/poster.png) |
 | [Image + motion comparison](examples/aurora)                                | [All five editing attempts](examples/aurora-edits)                                             | [MP4 + editable copy + render recipe](examples/aurora-finished)                      |
 
 The guided video retains one readable label where the generic example duplicates it. Two editing attempts ignored the square setting; switching models corrected it. Two vertical edits still missed exact placement, which informed the separate layout step. Those failures are included, not discarded.

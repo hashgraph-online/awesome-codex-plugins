@@ -1,5 +1,6 @@
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -38,27 +39,12 @@ function outside(cli, repo) {
     project = realpathSync(path.resolve(repo ?? '.'));
   } catch { return; }
   const relative = path.relative(project, file);
-  if (relative === '' || (!relative.startsWith('..') && !path.isAbsolute(relative))) {
+  if (relative !== '..' && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative)) {
     const hint = repo === null
       ? ` No --repo was given, so the project is the working directory ${project}: pass --repo with the project's folder, or run from inside the project.`
       : '';
     throw new Error(`the CLI it would run, ${file}, is inside the project ${project}. The CLI that judges a project has to be installed outside it.${hint}`);
   }
-}
-
-// A plugin is fetched without its npm dependencies. Install the pinned ones
-// once, inside the package; a later plugin update starts from a fresh folder.
-// Returns whether it installed them now.
-function dependencies(root) {
-  const { dependencies } = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8'));
-  if (Object.keys(dependencies).every((name) => existsSync(path.join(root, 'node_modules', name, 'package.json')))) return false;
-  const command = 'npm ci --ignore-scripts --omit=dev --no-audit --no-fund';
-  console.error(`Genesis EDD: installing its pinned dependencies once, in ${root}`);
-  const result = spawnSync(command, { cwd: root, shell: true, stdio: ['ignore', process.stderr, process.stderr] });
-  if (result.status !== 0) {
-    throw new Error(`its dependencies are not installed: \`${command}\` in ${root} failed. It needs network access and writes only there.`);
-  }
-  return true;
 }
 
 // Installing the plugin also installs Genesis Map, a separate and optional
@@ -79,7 +65,14 @@ try {
   if (typeof cli !== 'string' || !path.isAbsolute(cli) || !existsSync(cli)) throw new Error('the Genesis EDD package is not where the skill expects it: runtime.json names no CLI that exists, and init writes it again.');
   const args = process.argv.slice(2);
   if (!judgesNothing(args)) outside(cli, projectOf(args));
-  if (dependencies(path.dirname(path.dirname(cli))) && !existsSync(runtime)) mapTool(cli);
+  const installation = createRequire(cli)('../src/installation.cjs');
+  if (installation.external && !judgesNothing(args)) {
+    const project = path.resolve(projectOf(args) ?? '.');
+    if (existsSync(project) && installation.insideProject(project)) {
+      throw new Error(`Genesis EDD needs a dependency cache outside the project ${project}. Choose a separate project folder.`);
+    }
+  }
+  if (installation.ensureDependencies() && !existsSync(runtime)) mapTool(cli);
   const result = spawnSync(process.execPath, [cli, ...args], { stdio: 'inherit' });
   if (result.error) throw result.error;
   process.exitCode = result.status ?? 1;

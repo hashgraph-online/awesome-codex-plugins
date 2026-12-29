@@ -1,0 +1,41 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "postcapy",
+  "version": "1.0.0",
+  "description": "Draft and schedule social posts, find open slots in your calendar, and review performance with Postcapy.",
+  "author": {
+    "name": "Postcapy",
+    "url": "https://postcapy.com"
+  },
+  "homepage": "https://postcapy.com/docs/mcp",
+  "repository": "https://github.com/AmberCodeApps/postcapy-agent",
+  "license": "MIT",
+  "keywords": [
+    "postcapy",
+    "social media",
+    "scheduling",
+    "content calendar",
+    "analytics",
+    "marketing"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Postcapy",
+        "shortDescription": "Draft and schedule social media posts",
+        "longDescription": "Prepare social posts from release notes, check channel constraints, find open calendar slots and review analytics. Connect through OAuth. Postcapy requires a paid account after a seven-day trial with a card.",
+        "developerName": "Postcapy",
+        "category": "Productivity",
+        "websiteURL": "https://postcapy.com",
+        "privacyPolicyURL": "https://postcapy.com/privacy",
+        "termsOfServiceURL": "https://postcapy.com/terms",
+        "defaultPrompt": [
+          "Show me the open slots in my Postcapy calendar for next week.",
+          "Prepare two draft posts from these release notes for review."
+        ],
+        "composerIcon": "./assets/logo.png",
+        "logo": "./assets/logo.png"
+      }
+    }
+  }
+}

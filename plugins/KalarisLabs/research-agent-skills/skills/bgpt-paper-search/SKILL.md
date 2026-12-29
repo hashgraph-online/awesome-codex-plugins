@@ -102,5 +102,5 @@ The server returns structured results including:
 ## Related skills
 
 - `statistical-analysis`: Guided statistical analysis for research data - test selection, assumption checking, effect sizes, power analysis, Bayesian alternatives, a…
-- `scientific-critical-thinking`: Evaluate scientific claims and evidence quality.
 - `folklore-variant-evidence`: Retrieve ClinGen gene-disease validity assertions for a public gene or disease, and review source-linked public evidence and literature for…
+- `scientific-critical-thinking`: Evaluate scientific claims and evidence quality.

@@ -3,7 +3,9 @@
 Approvals are per launch, and unattended execution and sandbox scope are two separate choices. A
 shift runs unattended under `-a never`. Codex's `workspace-write` sandbox protects `.git`, so a
 contract that commits runs under it with `--add-dir .git`, which makes the project's git folder
-writable too; anything outside the project, the network included, is refused. `-s
+writable too; anything outside the project, the network included, is refused. Start needs that folder
+as well, to make the shift's branch: a session opened without the flag is refused before the plan
+moves, and the owner opens Codex again with `codex --add-dir .git`. `-s
 danger-full-access` lifts the sandbox. The guards remain the fence either way. A scheduled start
 runs `codex exec -s workspace-write -c approval_policy=never --add-dir .git`, or
 `codex exec -s danger-full-access` with `schedule.codexAccess` set to `full` in rules.json or
@@ -11,12 +13,63 @@ runs `codex exec -s workspace-write -c approval_policy=never --add-dir .git`, or
 
 A live conversation is handed back with `codex resume <id>`. Codex SessionEnd (reason `other`) is
 pause-recovery: closing, archiving, or an idle unload stands the watchman down and Start re-arms;
-the punch list stays. A crash that never fires SessionEnd still revives. A resumable id — a UUID
-or a long hex token — is passed to `codex exec resume`. A missing id, and a recorded identity that
-cannot be resumed (a ChatGPT thread handle, a rollout path, or anything else that is not that
-shape), starts a fresh session on the same punch list. The shift log says that session is new.
-The unusable id is never passed to `codex exec resume`, and a conversation that is still live is
-left alone.
+the punch list stays. A crash that never fires SessionEnd still revives.
+
+## When an agent ends
+
+Codex begins no turn when a command left running in the background ends. The watchman looks at the
+agents every 15 seconds instead. When one ends while the Coordinator's turn is over, it wakes the
+Coordinator's own chat with `codex queue`, and the message it puts there opens with
+`[Nightshift watchman]`: it is the watchman's, never the owner's word. So run no `ns wait-agents`
+there: end the turn, and the shift goes on in the same chat.
+
+This needs the chat open in Codex and the watchman running. Before you end that turn, check the
+watchman with `ns status`. When it is not running, or its state cannot be read and no hook said that it
+runs outside the sandbox, tell the owner in one line that Codex will not wake this chat, and that a
+message here goes on with the shift once the agents have ended.
+
+## How a stopped shift comes back
+
+The watchman takes these steps in order, and goes to the next only when the shift does not move:
+
+1. The owner's own chat, where it is open in Codex: it is woken there. A chat that stays silent has
+   the message taken back, so that nothing starts in it later.
+2. The same chat, resumed in the background with `codex exec resume`.
+3. A new session, which goes on from the shift's records.
+
+Once another session has the shift, the shift log and a notice say which, why, with Codex's own answer,
+and the command that opens it. A message in the first chat is then told the same, and that chat does no
+work of the shift. To bring the shift back there, the owner stops it and starts it again in that chat.
+
+## When Codex updates the plugin
+
+Codex can replace the plugin while a shift runs. The watchman brings the core the new copy names and goes
+on from it. Codex then holds the plugin's hooks until the owner trusts them again, in `/hooks` or the
+app's **Review hooks**: a session started before that works without the gate, the guards and live receipts,
+and the watchman tells the owner so. Trusting them is the owner's alone.
+
+## The sandbox
+
+The watchman that Start launches runs inside Codex's sandbox, where Codex cannot be started again,
+and `start-watchman` warns of it. Codex runs hooks outside the sandbox, so the hook of that same
+command starts a watchman there in its place and says so in the conversation. When it does not say
+so, no hook answers, and nothing brings the shift back after a crash: the owner types
+`$nightshift:start` then, or runs `ns start-watchman --host codex` in the project from a terminal of
+their own.
+
+A command inside the sandbox cannot see a process outside it. Status and Doctor then say that the
+watchman cannot be checked, and when it last woke. Stop leaves it to the stop-work order, which it
+obeys within 15 seconds. None of that means that the watchman is gone.
+
+A revived session has the permissions of the owner's Codex settings, not the `--add-dir .git` of the
+session before it. In the `workspace-write` sandbox it commits only when `writable_roots` under
+`[sandbox_workspace_write]` in `~/.codex/config.toml` names the project's git folder.
+
+A resumable id — a UUID or a long hex token — is passed to `codex exec resume`, in the folder that
+conversation was started in. A missing id, and a recorded identity that cannot be resumed (a ChatGPT
+thread handle, a rollout path, or anything else that is not that shape), starts a fresh session on
+the same punch list. The shift log says that session is new. The unusable id is never passed to
+`codex exec resume`, and a conversation that is still live is left alone.
 
 The plan room closes on the owner's typed `$nightshift:plan-exit` or `$nightshift:start` (the `/`
 spelling works too) as the first word of a message. Codex's `UserPromptSubmit` carries the prompt

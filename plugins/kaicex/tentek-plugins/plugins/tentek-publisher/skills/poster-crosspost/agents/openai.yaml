@@ -1,0 +1,4 @@
+interface:
+  display_name: "Кросспостинг статей"
+  short_description: "Подготовь версии статьи для разных площадок"
+  default_prompt: "Use $poster-crosspost. Подготовь версии моего кейса для vc.ru и Дзена, покажи обе в чате."

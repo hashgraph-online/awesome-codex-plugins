@@ -28,12 +28,15 @@ second to the first. So:
   other, and any chapter no path reaches, compare by date and then by
   number, as in a linear book.
 
+For promises and clues, the order of `planted` and `payoff` follows choices.
+The same applies to `introduced` and `resolved` for questions. If either
+chapter has no file yet, the check uses chapter numbers.
+
 ## What Still Reads Chapter Numbers
 
 These checks ignore the paths, so they can misread sibling branches:
 
-- Promise, question, and clue ledgers (`planted`, `payoff`, `introduced`,
-  `resolved`) and the Chekhov and open-question gaps
+- The Chekhov and open-question gaps, counted in chapter files
 - The clock and route checks (`clock-backward`, `travel-too-fast`,
   `route-too-fast`)
 - `story pacing` runs (consecutive `yes` outcomes, `resolution` hooks in a

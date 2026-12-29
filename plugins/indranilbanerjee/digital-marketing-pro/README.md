@@ -6,16 +6,16 @@ Run `/digital-marketing-pro:engagement` against each brand. Same 12-Part Strateg
 
 Open-source AI marketing plugin — **164 skills, 24 specialist agents, EU AI Act Article 50 ready, Cowork team-persistent**. Built for marketing agencies, in-house teams running 50–200 brands, and consultancies. Installs on **Claude Code** (CLI + IDE), **Anthropic Cowork**, **OpenAI Codex**, **Cursor 2.5+**, **GitHub Copilot CLI**, **Google Antigravity 2.0**, **Hermes Agent**, **OpenClaw**, and **Grok** + 35+ Agent Skills platforms. Created by [Indranil Banerjee](https://indranil.in) · [LinkedIn](https://www.linkedin.com/in/askneelnow/) · [X](https://x.com/askneelnow).
 
-[![Version](https://img.shields.io/badge/version-3.47.0-blue.svg)](CHANGELOG.md)
-[![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+[![Version](https://img.shields.io/badge/version-3.48.0-blue.svg)](CHANGELOG.md)
+[![License](https://img.shields.io/badge/license-AGPL--3.0-green.svg)](LICENSE)
 [![Stars](https://img.shields.io/github/stars/indranilbanerjee/digital-marketing-pro?style=flat&logo=github&color=yellow)](https://github.com/indranilbanerjee/digital-marketing-pro/stargazers)
-[![Tests](https://img.shields.io/badge/tests-1300%2F1300%20passing-brightgreen.svg)](tests/)
+[![Tests](https://img.shields.io/badge/tests-1303%2F1303%20passing-brightgreen.svg)](tests/)
 [![Platforms](https://img.shields.io/badge/platforms-9%20native%20%2B%2035%20Agent%20Skills-success.svg)](#works-on-40-agent-harnesses-via-the-agent-skills-open-standard)
 [![EU AI Act](https://img.shields.io/badge/EU%20AI%20Act-Article%2050%20ready-darkred.svg)](skills/context-engine/compliance-rules.md)
 
 [![Built by Indranil "Neel" Banerjee — Neelverse Marketing Suite — Sponsor this project](docs/assets/author-banner.svg)](https://github.com/sponsors/indranilbanerjee)
 
-> 🆕 **Just shipped — v3.47.0 (December 2, 2026):** campaign plans are no longer blocked for budget figures they work out from the brief, content briefs measure their own title and meta description, and SEO runs save in the brand's folder. A new output-quality eval found each of these. [What's new](#whats-new) · [Changelog](CHANGELOG.md)
+> 🆕 **Just shipped — v3.48.0 (December 22, 2026):** the license is now AGPL-3.0, and the dated facts are current again: the AI model list, Google's December updates, the EU AI Act marking deadline that has now passed, and Google and TikTok ad products. [What's new](#whats-new) · [Changelog](CHANGELOG.md)
 
 ```bash
 # Install — one command (Claude Code 2.1.292 or newer)
@@ -70,7 +70,7 @@ Install, then ask in plain words. Each of these kinds of request reached the rig
 
 ### What it costs
 
-- **The plugin is free** (MIT-licensed).
+- **The plugin is free** (AGPL-3.0).
 - **Model usage (tokens).** On a subscription (Claude Pro, Max, Team or Enterprise in Claude Code or Cowork; a ChatGPT plan in Codex; a Cursor or Copilot plan; the same goes for other hosts' plans) the tokens count against your plan's usage limits instead of being billed per token; check your plan for any optional extra-usage billing. Only pay-as-you-go API-key users pay per token. Context (the skill listing, a skill's instructions, the documents it reads) uses context window and usage allowance for everyone, and money only for API users. A full engagement is a heavy user; `/usage` in Claude Code shows per-model consumption.
 - **Services you connect with your own keys** (ad, email and CRM platforms, SEO and data APIs such as Ahrefs or DataForSEO) are billed by those providers whatever plan you are on, and the money an action moves (an ad budget, a send) is spent on their side. Live writes wait for your typed `yes` first.
 
@@ -217,8 +217,8 @@ Other marketing plugins exist, including Anthropic's own marketing plugin and co
 | AEO / GEO | **A 6-platform audit, including Google AI Mode** |
 | Where it runs | **9 native hosts**: Claude Code, Cowork, Codex, Cursor, Copilot CLI, Antigravity, Hermes, OpenClaw, Grok |
 | Live-write safety | **Single-use approval record for writes it sends itself; MCP writes: typed yes + host prompt** |
-| Tests | **1300 stdlib unittest** tests |
-| License | **MIT: no telemetry, no seats** |
+| Tests | **1303 stdlib unittest** tests |
+| License | **AGPL-3.0: no telemetry, no seats** |
 
 ---
 
@@ -256,7 +256,7 @@ Run `/digital-marketing-pro:engagement` and the plugin produces a full brand-str
 - **Part 11** — AI creative briefs (with current image- and video-model guidance and C2PA + deepfake-disclosure clauses)
 - **Part 12** — Continuous improvement loop
 
-Cost: the plugin is MIT-licensed and free. A full 12-part engagement writes about 50–60 documents, so it uses a lot of model tokens: on a subscription that counts against your plan's usage limits, and only pay-as-you-go API-key users are billed per token ([What it costs](#what-it-costs)).
+Cost: the plugin is free (AGPL-3.0). A full 12-part engagement writes about 50–60 documents, so it uses a lot of model tokens: on a subscription that counts against your plan's usage limits, and only pay-as-you-go API-key users are billed per token ([What it costs](#what-it-costs)).
 
 ---
 
@@ -314,7 +314,7 @@ Output: HTTP calls for the 8 executable connectors (Slack, HubSpot, Klaviyo, Sen
 
 ---
 
-## Supported surfaces (v3.47.0)
+## Supported surfaces (v3.48.0)
 
 | Platform | Install command | Manifest path | Status |
 |---|---|---|---|
@@ -426,6 +426,10 @@ If you run into a platform-specific install snag, file a [GitHub issue](https://
 
 ## What's new
 
+### v3.48.0: AGPL-3.0, and dated facts re-read at the source (December 22, 2026)
+
+The license moves from MIT to AGPL-3.0: commercial use is still allowed, and anyone who shares a changed version, or lets other people use one over a network, must offer them its source under the same license. Versions up to 3.47.0 stay available under MIT. The model list is re-read at the vendors' pages on 2026-12-22: GPT-5 and o3 are retired, four Google models that Google now reroutes name their successors, and the new Claude, GPT and Gemini models are listed. Google's December 2026 core update is dated by its release (2 to 18 December), not by its pre-announcement on 24 November, as a reader pointed out; the December spam update and the pre-announced January core update are added. The EU AI Act's grace period for marking the output of older generative systems ended on 2 December, and the text says so. Google's AI Brief is recorded as a closed beta. [Changelog](CHANGELOG.md)
+
 ### v3.47.0: deliverables checked the way a client reads them (December 2, 2026)
 
 A new output-quality eval (`evals/output/`) sends four client requests (an SEO audit, a content brief, an AI visibility report and a campaign plan) for a fictional brand and scores what the plugin writes, with every check listed and tested. Its first runs found real problems, now fixed. The review a plan passes before it reaches a client no longer blocks a sound budget for figures the plan works out from the brief: a real ₹6,00,000 plan raised 80 flags and now raises none, while invented figures are still caught. Content briefs measure the title tag and meta description with `tech-seo-auditor.py --title/--description` and shorten them until they fit, and no longer name image models or plugin commands in a brief meant for people. SEO runs save in the brand's folder, because Claude Code protects its own; runs saved earlier are still read. [Changelog](CHANGELOG.md)
@@ -437,12 +441,6 @@ Checking whether ChatGPT, Claude, Gemini, Perplexity, Grok, Google AI Mode, AI O
 ### v3.45.0: what Claude already marks, custom keys under metadata, agents as deep as the job (December 2, 2026)
 
 Clients ask whether text made with Claude is already marked. The EU Code of Practice guide now answers from Anthropic's own pages: Claude's text carries an invisible statistical watermark on the API, the apps, Claude Code, Cowork and the major clouds, but it is not a C2PA manifest, no public tool can check it, and it does not replace the brand's own disclosure. The EU AI Act's 2 December 2026 row (the Article 50(2) marking deadline for systems already on the market, and the ban on AI that generates non-consensual sexual deepfakes) is marked in force. Six skills moved `engagement-part` and `view-preference` under `metadata`, since claude.ai's skill upload and the Skills API refuse unknown top-level keys. Agents set no thinking effort of their own, so they run at the level of the skill that called them; `memory-manager` is fixed at low. Six skills (translate-content, hreflang-check, paid-advertising, budget-tracker, content-repurpose, eval-suite) were reworded after a routing run found Claude answering those requests in chat; a re-run moved, for example, translation from 0 of 5 runs to 4 of 5. [Changelog](CHANGELOG.md)
-
-### v3.44.0: today's models in the AI-visibility check, a gate that blocks when it cannot run, effort on every skill (December 1, 2026)
-
-On the Claude 5 models a reply can open with a thinking block, so the AI-visibility check logged error rows or cut-off answers; it now reads every text block of a reply, and a new opt-in `--web-search` asks Claude with its web search on. On Claude Code 2.1.295 or newer the live-write gate blocks the step when the gate itself cannot run (no Python, a crash, a timeout) instead of letting it through; Codex, which does not support the gate's "ask" answer, loads no DMP hook, and `SECURITY.md` has a table of the hosts that run the gate. Every skill now sets `effort`: low for lookups, high for audits, max for the three deepest jobs. The SEO audits name Google's September spam update and the November and December 2026 core updates, with a review-by date a test enforces, and the model registry adds Claude Fable 5.2 and Mythos 5.2. [Changelog](CHANGELOG.md)
-
-Older releases are in [CHANGELOG.md](CHANGELOG.md).
 
 ---
 
@@ -661,7 +659,7 @@ DM Pro carries jurisdiction-specific compliance rules that auto-apply when a bra
 
 🇪🇺 EU (GDPR + AI Act Article 50) · 🇺🇸 US Federal (CAN-SPAM) · 🇺🇸 California (CCPA/CPRA) · US 20+ state privacy laws · 🇨🇦 Canada (CASL + PIPEDA) · 🇧🇷 Brazil (LGPD) · 🇬🇧 UK (UK GDPR + PECR) · 🇦🇺 Australia (Privacy Act + Spam Act) · 🇸🇬 Singapore (PDPA) · 🇨🇳 China (PIPL) · 🇮🇳 India (DPDPA) · 🇯🇵 Japan (APPI) · 🇰🇷 South Korea (PIPA) · 🇸🇦 Saudi Arabia (PDPL) · 🇦🇪 UAE (Federal Decree-Law No. 45) · 🇹🇭 Thailand (PDPA)
 
-**EU AI Act Article 50 (has applied since 2 August 2026; generative systems that existed before then have until 2 December 2026 to mark their output under Article 50(2)):**
+**EU AI Act Article 50 (has applied since 2 August 2026; generative systems that existed before then had until 2 December 2026 to mark their output under Article 50(2), so the marking duty now covers all of them):**
 - C2PA content-provenance signing via `/digital-marketing-pro:c2pa-metadata` (end-to-end tested against c2pa-python 0.32 — 75-byte test PNG → 42,818-byte signed PNG with `manifest_embedded_and_verified=true`)
 - Pre-publish gate (`/digital-marketing-pro:check`) treats missing C2PA on AI-flagged assets in EU campaigns as CRITICAL → BLOCKED
 - Final Article 50 Guidelines + final Code of Practice on Transparency of AI-Generated Content (10 June 2026) in `compliance-rules.md` §1.1b.i with six-row clarification table + five-point action list
@@ -739,7 +737,7 @@ Those are frameworks. DM Pro is a **packaged, opinionated methodology** with exp
 | Recommended for | Terminal workflows + scripting | Visual desktop workflows | Quick content | One-off questions |
 
 **Q: How much does a full engagement cost?**
-The plugin is free (MIT-licensed). A complete 12-part engagement writes ~50–60 documents, so it uses a lot of model tokens: on a subscription that counts against your plan's usage limits, and only pay-as-you-go API-key users are billed per token ([What it costs](#what-it-costs)). Track per-brand consumption via Claude Code v2.1.149+ `/usage` (now integrated into `/digital-marketing-pro:agency-dashboard`).
+The plugin is free (AGPL-3.0). A complete 12-part engagement writes ~50–60 documents, so it uses a lot of model tokens: on a subscription that counts against your plan's usage limits, and only pay-as-you-go API-key users are billed per token ([What it costs](#what-it-costs)). Track per-brand consumption via Claude Code v2.1.149+ `/usage` (now integrated into `/digital-marketing-pro:agency-dashboard`).
 
 **Q: Can I run multiple brands in parallel?**
 Yes. Each brand has its own `~/.claude-marketing/brands/<brand-slug>/` directory and Python script state. Switch with `/digital-marketing-pro:switch-brand`.
@@ -748,7 +746,7 @@ Yes. Each brand has its own `~/.claude-marketing/brands/<brand-slug>/` directory
 Skip to `/digital-marketing-pro:campaign-plan`. Every individual surface (campaign / SEO / content / competitor / email / report) is independently runnable. The full engagement is the canonical path, not the only path.
 
 **Q: Will this work on Codex / Cursor / Copilot CLI / Antigravity?**
-Yes — verified-real native manifests ship for all 9 surfaces (CC, Cowork, Codex, Cursor, Copilot CLI, Antigravity, Hermes Agent, OpenClaw, Grok). See [Supported surfaces](#supported-surfaces-v3470) above for per-platform install commands.
+Yes — verified-real native manifests ship for all 9 surfaces (CC, Cowork, Codex, Cursor, Copilot CLI, Antigravity, Hermes Agent, OpenClaw, Grok). See [Supported surfaces](#supported-surfaces-v3480) above for per-platform install commands.
 
 **Q: I run my team on Anthropic Cowork. Does brand state persist between sessions?**
 Yes — but you need to run `/digital-marketing-pro:cowork-setup` once per team first (v3.12.0). Cowork's per-session filesystem is ephemeral, and `${CLAUDE_PLUGIN_DATA}` is too ([open issue #51398](https://github.com/anthropics/claude-code/issues/51398)). The setup wizard routes brand profiles + plans + reports through a Google Drive MCP so everything survives across sessions and is shared across the team. Multi-team isolation via per-team folder names.
@@ -757,7 +755,7 @@ Yes — but you need to run `/digital-marketing-pro:cowork-setup` once per team 
 No — the plugin uses a shared model curator (`scripts/resolve_model.py`) that resolves aliases (`latest-balanced-anthropic`, `latest-text-google`, etc.) at call time. When a model is deprecated, the curator auto-falls-forward to the replacement. `/digital-marketing-pro:doctor` reports registry age and severity (`ok` <60d / `warn` 60-119d / `urgent` ≥120d); when stale it prints the exact `python scripts/refresh_models.py` invocation to poll the provider APIs for drift. Plus `settings.json.example` ships a `fallbackModel` chain so Claude Code transparently swaps models on overload.
 
 **Q: Is this an Anthropic product?**
-No — independent open-source plugin built by [Indranil Banerjee](https://indranil.in). MIT-licensed. Runs on Claude Code + Cowork.
+No — independent open-source plugin built by [Indranil Banerjee](https://indranil.in). Licensed under the AGPL-3.0. Runs on Claude Code + Cowork.
 
 **Q: I found a compliance rule that looks out of date.**
 [File an issue](https://github.com/indranilbanerjee/digital-marketing-pro/issues) with the citation. Privacy and AI law change quarterly — DM Pro is actively maintained against the May 2026 reality but enforcement actions and amendments keep coming.
@@ -821,7 +819,7 @@ Use the direct repo form: `grok plugin install indranilbanerjee/digital-marketin
 ### General (any platform)
 
 **"Tests in `tests/` fail when I `git clone` locally"**
-Run `python tests/run_all.py` from the repo root. All 1300 tests are stdlib-only — no `pip install` needed. If they fail, the most likely cause is a Python version mismatch (DMP supports Python 3.10+; `scripts/setup.py` recommends 3.11 or newer, and the floor moves to 3.11 once Claude's Cowork environment does) or a clone that omitted some `skills/` subdirectories. Try `git clone --depth=1` again.
+Run `python tests/run_all.py` from the repo root. All 1303 tests are stdlib-only — no `pip install` needed. If they fail, the most likely cause is a Python version mismatch (DMP supports Python 3.10+; `scripts/setup.py` recommends 3.11 or newer, and the floor moves to 3.11 once Claude's Cowork environment does) or a clone that omitted some `skills/` subdirectories. Try `git clone --depth=1` again.
 
 **"`/digital-marketing-pro:doctor` shows my action as stub_unconfigured"**
 That action needs an MCP connector configured. Run `python scripts/connector-status.py --action setup-guide --name <connector-name>` for the exact setup snippet. Add it to your `.mcp.json` under `mcpServers`, restart your agent, and the action becomes `manifest_ready`. See [Connector-aware action resolver](#connector-aware-action-resolver) for the full readiness model.
@@ -922,7 +920,7 @@ PRs welcome — especially on compliance rules (privacy and AI law change fast),
 
 ## Sponsor this project
 
-This plugin is MIT-licensed, free to use commercially, and collects no telemetry. What
+This plugin is free under the AGPL-3.0, commercial use included, and collects no telemetry. What
 sponsorship pays for is the unglamorous half of keeping it accurate: platform-API updates
 when a vendor ships a breaking version, model-registry refreshes when a model is retired,
 compliance passes when regulatory guidance moves, and issue triage.
@@ -936,7 +934,7 @@ Sponsors from $25/mo are listed in [SPONSORS.md](SPONSORS.md).
 
 ## License
 
-MIT — see [LICENSE](LICENSE). Free to use commercially.
+AGPL-3.0 — see [LICENSE](LICENSE). You can use it commercially. If you share a changed version, or let other people use one over a network, you must offer them its source under the same license. Versions up to 3.47.0 were released under MIT and stay available under it. Contributions received under MIT keep their notice in [NOTICE.md](NOTICE.md).
 
 ---
 

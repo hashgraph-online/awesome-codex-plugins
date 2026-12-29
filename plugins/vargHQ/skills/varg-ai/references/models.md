@@ -15,13 +15,15 @@ All prices are in credits; 1 credit is $0.01 on every plan. Quote them to the us
 | **Video (default, hero shots)** | `seedance_2_5` | ~210 per 5s 720p, ~480 per 5s 1080p | Top tier in both T2V (#5) and I2V (tied #1). 4-30s, up to 9 image refs, native audio. |
 | Video (best value) | `wan_3` | ~53 per 5s 720p, ~105 per 5s 1080p | **#1 T2V**, top-tier I2V, 2-30s, refs. A quarter of Seedance 2.5's price. |
 | Video (longest in one take) | `happy_wan` | ~50 per 5s 720p, ~100 per 5s 1080p | Alibaba, Dec 2026: up to 45 s with dialogue, music and effects in one generation; first/last frame, up to 50 image + 10 audio refs, video edit. `happy_wan_prime` is 1.4× the price and was 3× faster on varg. Minutes per clip in launch week. New, not ranked yet. |
+| Video (newest Seedance, up to 4K) | `seedance_2_6` | ~246 per 5s 720p, ~607 per 5s 1080p, ~979 per 5s 4K | ByteDance, 2026-12-18: the successor to 2.5, 4-30 s with native audio, first and last frame, image and audio references. 720p/1080p/4K only (480p runs at 720p). No reference videos (edit, extend) on varg yet: use `seedance_2_5` for those. About 3 minutes per 5 s clip. New, not ranked yet. |
+| Video (multi-shot with sound, low price) | `muse_video_2` | ~40 per 5s | Meta, 2026-12-16: 4-30 s at 720p, always with sound; "Shot 1… Shot 2…" prompts time the cuts in one clip; first frame or up to 20 image + 5 audio refs. Under a minute per clip on varg. |
 | Video (long single shot, multi-shot) | `kling_v4` | ~82 per 5s 720p, ~123 per 5s 1080p | Up to 30s, multi-shot prompts, 7 reference elements, keyframes. New, not ranked yet. |
 | Video (fast drafts) | `minimax_h3_max_turbo` | ~42 per 5s 1080p | Close to H3 Max quality for half the price. Use it to test motion before paying for hero shots. |
 | Video (cheapest with audio) | `grok_imagine_1_5_lite` / `veo_3_1_lite` | ~16 / ~26 per 5s | Previews and throwaway B-roll. |
 | Image (default, gen + edit) | `nano_banana_3` | ~5 (1K), ~7 (2K), ~15 (4K), ~41 (8K) | Google, Dec 2026, not ranked yet. One model for generating and editing: pass `{ text, images }` to edit. Lettering as written, transparent PNGs, up to 8K. `nano_banana_2_1` (T2I #4, Edit tied #3) was the default before it. |
 | Image (top quality) | `gpt_image_2_6` | ~3 low, ~5 medium, ~6 high | OpenAI's newest, the successor of `gpt_image_2_5` (#1 T2I and #1 Edit). Hero stills, ads, dense text; animated GIFs with `output_format: "gif"`. New, not ranked yet. |
 | Image (fastest, precise edits) | `flux_3_1_image` | ~3 (1K), ~6 (2K), ~28 (4K) | Black Forest Labs, Dec 2026: ~3 s an image, edits that change only what you ask, up to 10 consistent references. `flux_3_1_image_fast` is half the price (~2 / 4 / 11). New, not ranked yet. |
-| Image (cheap) | `muse_image` / `grok_imagine_image` | ~1 / ~3 | Muse is #8 T2I for about 1 credit. |
+| Image (cheap) | `muse_image_2` / `muse_image` / `grok_imagine_image` | ~1 / ~1 / ~3 | Muse Image 2 (Meta, Dec 2026) edits from up to 10 references for 1 credit; Muse 1 is #8 T2I. |
 | Image (logos, SVG) | `ideogram_vector` | ~14+ | Editable SVG output. |
 | Speech (default) | `eleven_v4` | ~8 per 1,000 characters (a line is 1-2) | #2 TTS arena (tied with #1), 90+ languages, audio tags. |
 | Speech (fast, cheap) | `eleven_v4_turbo` | ~4 per 1,000 characters (a line is about 1) | **#1 TTS arena**, ~100 ms latency, half the price of v4. |
@@ -49,6 +51,11 @@ Use with `varg.videoModel("id")`. Credits are for **5 seconds at 720p without na
 | `omni_flash_1_1` | ~53 | 3-10s | 720p-4K | built in (see spec) | Google Gemini Omni Flash 1.1. T2V #10, I2V tied top. ~30s generation, the fastest top-tier model. Also edits video. |
 | `kling_v4` | ~82 (1080p ~123) | 3-30s | 720p/1080p | yes | Kling 4.0 (Oct 2026). Multi-shot, 7 refs, 10 keyframes, video edit. Not ranked yet. |
 | `kling_v4_flash` | ~82 | up to 20s | 720p | yes | Fast Kling 4.0 drafts. |
+| `kling_v4_5` | ~99 at 1080p, ~25 at 480p | 3-45s (default 10) | 480p (draft) / 1080p | yes | Kling 4.5 Preview (fal, 2026-12-14). Text or a first and last frame; 720p asks run at 1080p. 2-2.5 minutes per clip on varg. No references, no draft-to-video upgrade on varg yet. |
+| `seedance_2_6` | ~246 (1080p ~607, 4K ~979) | 4-30s or `"auto"` | 720p/1080p/4K | yes (default on) | ByteDance Seedance 2.6 (2026-12-18). 1 image = first frame, 2 = first and last, 3+ images or audio = references (`@Image1`, `@Audio1`). No reference videos yet (use 2.5 to edit or extend). Refuses a photoreal person as the first frame, like 2.5. ~3 min per clip. |
+| `muse_video_2` | ~40 | 4-30s (default 5) | 720p only | always | Meta Muse Video 2 (2026-12-16). Multi-shot prompts; 1 image = first frame, 2+ images or audio = references (≤20 images, ≤5 audio). No video-to-video or continue on varg yet. |
+| `pixverse_v7` | ~36 at 720p (480p ~18, 1080p ~72, 2K ~134) | 3-60s (default 5) | 480p-2K | optional (`audio: true`, free) | PixVerse V7 (2026-12-14). 1 image = image-to-video, 2+ images or audio = references (≤30 images, ≤5 audio). About a minute per clip. |
+| `flux_3_1_video` | ~60 at 720p (1080p ~110, 1440p ~140, 4K ~205) | 5-20s or `"auto"` | 720p-4K | yes | Black Forest Labs FLUX 3.1 Video (2026-12-09). First frame, or up to 8 reference images, 8 videos and 8 audio (references are not billed, +1 credit/s on that route). `flux_3_1_video_fast`: ~50 at 720p, 15-50 s per clip. |
 | `seedance_2` | ~115 | 4-15s | up to 4K | yes | Previous Seedance (T2V #9). Use 2.5 unless you need 4K. |
 | `seedance_2_mini` | ~74 | 4-15s | 720p | — | Cheapest Seedance. Strict moderation. |
 | `seedance_2_fast_preview` | ~42 | 5-15s | — | — | Legacy Seedance 2 Fast (PiAPI). |
@@ -123,7 +130,7 @@ Video({
 })
 ```
 
-**Multi-reference** (several images = references, not a first frame). Only for models that take references: `seedance_2_5` (≤9), `wan_3` (≤10), `happy_wan` (≤50), `kling_v4` (≤7), `omni_flash_1_1`, `grok_imagine_1_5`, `minimax_h3_max`. Other models fail or ignore the extra images.
+**Multi-reference** (several images = references, not a first frame). Only for models that take references: `seedance_2_5` (≤9), `seedance_2_6`, `wan_3` (≤10), `happy_wan` (≤50), `muse_video_2` (≤20), `pixverse_v7` (≤30), `flux_3_1_video` (≤8), `kling_v4` (≤7), `omni_flash_1_1`, `grok_imagine_1_5`, `minimax_h3_max`. Other models fail or ignore the extra images.
 ```tsx
 Video({
   model: varg.videoModel("seedance_2_5"),
@@ -178,6 +185,7 @@ Use with `varg.imageModel("id")`. Credits are per image.
 | `gpt_image_2_6` | ~3 low, ~5 medium, ~6 high (+1 per edit reference) | `string` or `{ text, images }` | OpenAI's newest, not ranked yet. Same strengths as 2.5 for text-heavy designs, ads and hero stills, plus `reasoning_effort` and animated GIFs (`output_format: "gif"`, 2-16 frames). Sunburst tier: pin `fal:openai/gpt-image-2.6/sunburst/text-to-image` (same price, ~50 s). |
 | `gpt_image_2_5` | ~2 low, ~11 medium, ~23 high, ~43 max | `string` or `{ text, images }` | **#1 T2I and #1 Edit.** Best for text-heavy designs, ads and hero stills. |
 | `grok_imagine_image_2` | ~6 (2K ~8) | `string` or `{ text, images }` | T2I #6. Strong text rendering. |
+| `muse_image_2` | ~1 | `string` or `{ text, images }` | Meta Muse Image 2 (2026-12-16). 1 credit an image, any W:H aspect ratio, edits from up to 10 references, 1-10 images a call (`num_images` in fal options). New, not ranked yet. |
 | `muse_image` | ~1 | `string` or `{ text, images }` | T2I #8 (Meta). Can look things up and run code for charts, QR codes and diagrams. Best quality per credit. |
 | `flux_3_1_image` | ~3 (1K), ~6 (2K), ~28 (4K) | `string` or `{ text, images }` | Black Forest Labs' newest (2026-12-03), the fastest frontier image model: ~3 s an image (7-10 s end to end on varg). BFL ranks it above Nano Banana 2.1. Edits change only what the prompt names; up to 10 references keep a face, product or pet the same across scenes. Resolution 1K / 2K / 4K via `resolution` (720p → 1k, 1080p → 2k, 4k); bounding boxes via `provider_options.fal.bounding_boxes`. No painted-mask edits. |
 | `flux_3_1_image_fast` | ~2 (1K), ~4 (2K), ~11 (4K) | `string` or `{ text, images }` | The fast mode of FLUX 3.1 Image at half the price, same inputs and edits. For drafts and volume. |

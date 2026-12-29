@@ -440,8 +440,27 @@ def citations(source: Source, items: list[Figure], part: str = "main") -> list[d
 CITED_WORK = re.compile(r"\bet\s+al\b|[A-Z][A-Za-z-]+,?\s+(?:19|20)\d{2}[a-z]?\b|\[\d+(?:[,–-]\s*\d+)*\]|\[@")
 
 
+# Another work's item named in the sentence: "Fig. 3 of Smith et al.", "Table 2 in ref. 14", "their Table 2",
+# "Smith et al.'s Figure 4", and anything after the reference list (notes, a cited work's supplementary table).
+OF_WORK_AFTER = re.compile(r"^[\s\dA-Za-z]{0,6}?\s+(?:of|in|from)\s+(?:the\s+)?(?:[A-Z][\w-]+(?:\s+(?:et al\.?|and\s+[A-Z]"
+                           r"[\w-]+))?|refs?\.|reference|\[\d|\[@|\\cite)")
+OF_WORK_BEFORE = re.compile(r"(?:\btheir|\bits|\bthe authors'|\b[A-Z][\w-]+(?:\s+et al\.?)?'s?)\s+"
+                            r"(?:Supplementary\s+|Extended Data\s+)?$")
+REFERENCES_START = re.compile(r"^(?:#{1,6}\s*)?\**(?:References|Bibliography|Literature cited)\**\s*$|\\begin\{thebibliography\}|"
+                              r"\\bibliography\{", re.I | re.M)
+
+
 def of_a_cited_work(text: str, at: int) -> bool:
-    """Whether the mention at `at` sits in one pair of brackets with a citation: another paper's figure or table."""
+    """Whether the mention at `at` is another paper's figure or table: in one pair of brackets with a citation, named
+    as that work's ("Fig. 3 of Smith et al.", "their Table 2"), or after the reference list."""
+    refs = REFERENCES_START.search(text)
+    if refs is not None and at > refs.start():
+        return True
+    if OF_WORK_BEFORE.search(text[max(0, at - 40):at]):
+        return True
+    end = re.match(r"(?:Fig(?:ure)?s?\.?|Tables?|Box(?:es)?)\s*S?\d+[A-Za-z]?", text[at:at + 30], re.I)
+    if end and OF_WORK_AFTER.match(text[at + end.end():at + end.end() + 60]):
+        return True
     opened = text.rfind("(", max(0, at - 120), at)
     if opened < 0 or text.find(")", opened, at) >= 0:
         return False
@@ -528,6 +547,15 @@ NUMBER = re.compile(r"^[~≈<>±+−-]?\s*\d[\d,]*(?:\.(\d+))?\s*(?:[%×x]|[a-zA
 
 # A unit after a comma or a slash at the header's end: "Time, s", "Memory, GB", "Speed / reads s-1".
 HEADER_UNIT = re.compile(r"[,/]\s*[A-Za-zµ°%][\w°µ/·^⁻¹²³-]{0,8}\s*$")
+# A unit in brackets at the header's end, whatever the unit: "Age (years)", "Latency [ms]", "Dose (mg/kg)". Words that
+# say which statistic a column gives are no unit: "Age (mean)", "Score (SD)".
+BRACKET_UNIT = re.compile(r"[(\[]\s*(?!(?:mean|median|sd|se|sem|iqr|range|ci|95\s*%\s*ci|total|all|n\b)[\s)\]])"
+                          r"[A-Za-zµ°%][\w°µ/·^⁻¹²³ .-]{0,14}[)\]]\s*$", re.I)
+# A caption that states the unit for the table, or for a column it names: "Times are in seconds", "all values in
+# ms", "Memory in GB".
+CAPTION_UNIT = re.compile(r"\b(?:(?P<column>[\w -]{2,30}?)\s+(?:is|are|was|were)?\s*(?:given|shown|reported|expressed|measured)?\s*"
+                          r"in|in\s+units\s+of|units?:)\s+(?:[µu]?s|ms|seconds?|minutes?|hours?|days?|years?|[KMGT]i?B|"
+                          r"bytes|bp|kb|Mb|mm|cm|m|kg|g|mg|ml|°C|%|percent|fold)\b", re.I)
 CELL_UNIT = re.compile(r"%|×|\d\s*(?:[µu]?s|ms|min|h|MB|GB|TB|kB|KB|[KMGT]iB|bp|kb|Mb|Gb|mm|cm|kg|mg|ml|x|°C|[KMB])\b")
 
 
@@ -566,6 +594,18 @@ def table_notes(item: Figure, settings: dict) -> tuple[dict, list[str]]:
         notes.append(f"needs about {wrapped:.0f} mm at {settings['table_pt']:g} pt even with every column wrapped, wider than the page "
                      f"({settings['page_mm']:g} mm): split it, turn it, or move part of it to the supplement")
     header, body = cells[0], cells[1:]
+    stray = [n for n, r in enumerate(body, 1) if len(r) > len(header) and any(r[len(header):])]
+    if stray:
+        notes.append(f"row{'s' if len(stray) > 1 else ''} {', '.join(map(str, stray[:5]))} "
+                     f"{'have' if len(stray) > 1 else 'has'} more cells than the header's {len(header)}: a stray cell "
+                     "or a missing column heading")
+    stated = [m for m in CAPTION_UNIT.finditer(item.caption or "")]
+    whole_unit = any(not m["column"] or re.search(r"\b(?:all|values|numbers|entries)\b", m["column"], re.I)
+                     for m in stated)
+
+    def caption_names(name: str) -> bool:
+        stems = lambda text: {w.lower().rstrip("s") for w in re.findall(r"[A-Za-z]{3,}", text)}  # noqa: E731
+        return whole_unit or any(stems(name) & stems(m["column"] or "") for m in stated)
     # A group-heading row (one filled cell, the rest empty: "Generation I") heads the rows under it; its blanks are
     # no missing values.
     body = [r for r in body if not (len(r) > 1 and sum(bool(c) for c in r) == 1 and r[0] and not NUMBER.match(r[0]))]
@@ -576,9 +616,10 @@ def table_notes(item: Figure, settings: dict) -> tuple[dict, list[str]]:
             places = sorted({len(n.group(1) or "") for n in numbers if n and "." in n.group(0)})
             if len(places) > 1:
                 notes.append(f"column “{name}” gives numbers to {', '.join(map(str, places))} decimal places")
-            if not UNIT.search(name) and not HEADER_UNIT.search(name) and measured(values):
+            if not UNIT.search(name) and not HEADER_UNIT.search(name) and not BRACKET_UNIT.search(name) \
+                    and not caption_names(name) and measured(values):
                 notes.append(f"column “{name}” holds measured values, and neither its header nor its cells name a unit")
-    empty = sum(1 for r in body for i in range(width) if i >= len(r) or not r[i] or r[i] in {"-", "–", "—"})
+    empty = sum(1 for r in body for i in range(len(header)) if i >= len(r) or not r[i] or r[i] in {"-", "–", "—"})
     if empty:
         notes.append(f"has {empty} empty or dashed cells: say whether each means zero, not measured or not applicable")
     if item.part == "main" and item.rows > settings["max_rows"]:
@@ -834,6 +875,18 @@ READABLE = {".md", ".markdown", ".qmd", ".rmd", ".tex"}
 REFERENCE_LISTS = {".bib", ".ris", ".enl", ".nbib"}
 
 
+def lines_of(path: Path) -> set[str]:
+    try:
+        return {" ".join(l.split()) for l in path.read_text(encoding="utf-8", errors="replace").splitlines() if l.strip()}
+    except OSError:
+        return set()
+
+
+def mostly_same(a: set[str], b: set[str]) -> bool:
+    """Two texts that share most of their lines: one document, edited a little."""
+    return bool(a and b) and len(a & b) / len(a | b) >= 0.6
+
+
 def run_inputs(run: Path, paper: Path, given: list[Path]) -> tuple[list[Path], list[dict]]:
     """The run's other inputs beside the paper and the supplements given: Markdown and LaTeX ones to read as
     supplements, and the rest (spreadsheets, PDFs, Word files) to list as files the inventory cannot read.
@@ -844,12 +897,15 @@ def run_inputs(run: Path, paper: Path, given: list[Path]) -> tuple[list[Path], l
     data = json.loads(record.read_text(encoding="utf-8"))
     taken = {paper.resolve(), *(g.resolve() for g in given)}
     taken_names = {paper.name, *(g.name for g in given)}
+    texts = [lines_of(p) for p in (paper, *given)]
     read, other = [], []
     for source in data.get("inputs") or []:
         original = Path(str(source.get("original") or ""))
         path = original if original.is_file() else run / str(source.get("snapshot") or "")
         if not path.is_file() or path.resolve() in taken or original.name in taken_names:
             continue
+        if original.suffix.lower() in READABLE and any(mostly_same(lines_of(path), t) for t in texts):
+            continue  # the manuscript itself, read under another name (a working copy given as the paper)
         suffix = original.suffix.lower()
         if suffix in REFERENCE_LISTS:
             continue

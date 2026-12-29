@@ -9,15 +9,17 @@ metadata:
 Compose a shift for the host-opened project: settle the work, the ending, and the hours, then
 either show it for approval or cut it and start.
 
-Resolve the installed plugin root to an absolute `$NIGHTSHIFT_PLUGIN_ROOT` — `${CLAUDE_PLUGIN_ROOT}`
-on Claude Code, `$PLUGIN_ROOT` on Codex when set, otherwise the absolute path this skill was
-attached from (`skills/hunt/SKILL.md`). Run every command below through
-`"$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns"` — native Windows: `& "$NIGHTSHIFT_PLUGIN_ROOT\runtime\windows\ns.ps1"`
-in the PowerShell tool, same verbs — which resolves the host and the workspace; `ns help` lists the
-verbs, and `ns bind` prints the six resolved facts (`TASK_ROOT`, `NIGHTSHIFT_WORKSPACE`, `NS`,
-`NIGHTSHIFT_PLUGIN_ROOT`, `HOST`, `SOURCE`); `$NS` below is that `NS`. Never a bare relative path: the working
-directory persists between calls. Each `$NS/...` path below is where the current layout keeps that file;
-`ns path <key>` prints where this workspace keeps it, and `ns path --list` names every key.
+Resolve `$NIGHTSHIFT_PLUGIN_ROOT` to the copy this host installed, as an absolute path:
+`${CLAUDE_PLUGIN_ROOT}` on Claude Code, `${CURSOR_PLUGIN_ROOT}` on Cursor, `$PLUGIN_ROOT` on Codex when
+set, otherwise the plugin folder this skill was loaded from, which holds `skills/hunt/SKILL.md`. A copy
+another host installed is the wrong runtime. Run every command below through
+`"$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns"`; on native Windows that is
+`& "$NIGHTSHIFT_PLUGIN_ROOT\runtime\windows\ns.ps1"` in the PowerShell tool, with the same verbs. It finds the
+host and the workspace. `ns help` lists the verbs, `ns <verb> --help` explains one, and `ns bind` prints
+the workspace and `$NS`, its `.nightshift/` folder. `$SHIFT` below is the folder of the shift in hand,
+`$NS/shifts/<name>/`. Set `NIGHTSHIFT_SHIFT=<name>` on a command to say which shift it means (native
+Windows: `$env:NIGHTSHIFT_SHIFT`), and `ns path <key>` prints where a file is (`ns path --list` names
+every key). The working directory persists between calls, so never use a bare relative path.
 
 Read `$NIGHTSHIFT_PLUGIN_ROOT/skills/nightshift/references/compose/execution-modes.md` before composing: it
 carries the state map, who selects work, when the clock starts, direct-mode authority, the tooling
@@ -58,7 +60,7 @@ every contract in it:**
 
 One line per entry — slug, ending, title, purpose — read straight from the files.
 An entry added today is discovered today, and one that was deleted stops being offered. There is no second list to keep in
-step, and the helper ranks nothing: which entries suit the objective is your judgement.
+step, and the command ranks nothing: which entries suit the objective is your judgement.
 
 **Then read in full only the entries you are actually going to use** —
 `ns catalog-index --path <slug>` prints the file in force, an owner's entry included. A complete
@@ -67,7 +69,7 @@ ending, refusals, verification and supported stacks bind the shift, and none of 
 index line. `shift-catalog.md` beside the folder explains the two endings and
 carries the Maintainer night preset; it does not list the entries.
 
-If the helper is missing or fails, walk that shifts tree and read the entries yourself: every
+If the command fails, walk that shifts tree and read the entries yourself: every
 `.md` file except a folder's `README.md`. Discovery is the point, and a job that exists in the
 tree but never reaches the owner is the failure to avoid.
 
@@ -77,7 +79,7 @@ Offer two first-class modes when the prompt did not already choose:
   preset `shift-catalog.md` names. The index gives you every one of them; read a contract in full
   when the owner picks it, not before.
 - **Automatic** — inspect the work target per `execution-modes.md` (in artifact mode that includes
-  `$NS/receipts/`, not a git log) and compose the entries that support the stated objective.
+  `$SHIFT/receipts/`, not a git log) and compose the entries that support the stated objective.
   Quality, coverage, and dependency work do not hijack a feature or design objective. Show evidence
   only in review-first mode; run-direct does not pause.
 
@@ -86,7 +88,7 @@ the whistle. Respect every entry's compatibility restrictions when combining; ne
 entries that claim the same single-writer state.
 
 Compose, cut and arm only through the Start preflight; it refuses, and names the repair, when the
-work target cannot be resolved, work-mode is missing or malformed, or `$NS/receipts` exists but is
+work target cannot be resolved, work-mode is missing or malformed, or `$SHIFT/receipts` exists but is
 not a usable directory. Never `git init` a notes folder to get past a refusal.
 
 The GitHub issue-hunt entry is offered with the rest of the catalog. It consumes only
@@ -121,6 +123,15 @@ prefilled from `shift.execution` — a choice independent from Guided or Automat
 
 ## 3. Ask the tooling policy and confirm tonight's shift policy
 
+**Give the shift a folder first,** so its policy, list and deadline land together. Use the project's empty
+shift when `ns status` shows one that never started; otherwise name one shortly for the objective and make
+it: `NIGHTSHIFT_SHIFT=<name> "$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns" scaffold` (in review-first mode that
+waits for approval; setting the policy makes the folder). Where Git shares the records (`ns share` prints
+`category plans shared`), end the folder's name in six random hex digits, such as `tidy-tests-3f9a1c`, so it
+never meets a teammate's. Set `NIGHTSHIFT_SHIFT` to it on every command from here on, and end its list's title line with the
+name, `# Punch List — <name>`, which names it in the archive. A new list has an empty `## Gates` block:
+write the gates the project's last shift used, or the ones `ns catalog-index --catalog gates` detects.
+
 This is composition's one question for tonight's policy — Start never asks it. On a complete
 Automatic prompt, skip the question and write the safe defaults from `execution-modes.md`, parking
 any elevation gap. **The tooling policy is the owner's standing answer, not a default to re-pick:**
@@ -131,7 +142,7 @@ it for that shift alone and changes nothing persistent. Carrying a policy forwar
 elevation — an allowance is still the owner's to give. Otherwise ask **before scanning**, and
 before any compose, cut, or arm.
 
-Read `$NS/run/work-mode` and the remembered project default with
+Read `$NS/runtime/work-mode` and the remembered project default with
 `"$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns" shift-policy defaults-get`,
 and run the permission preflight
 `"$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns" preflight-needs`
@@ -147,7 +158,7 @@ remembered default holds a repository-tool policy, keep existing-tools.
 
 Under auto-add, capture the write surface before writing with
 `"$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns" provision baseline --surface <rel> [<rel>...]` (one flag takes several paths, or repeat `--surface` per path), then install, smoke, `diff`, and
-`rollback` when smoke or the tooling commit fails.
+`rollback` when smoke or the tooling commit fails, or `keep` once it is committed.
 
 Then inspect, compose, cut, or arm. Under existing-tools, skip unavailable contracts even when
 Guided selected them.
@@ -184,8 +195,8 @@ it; the owner's words become their own sub-bullet:
 The entry's rules stay above it untouched. They enforce the shift contract — assert behaviour
 rather than counts, gate green at every commit or artifact receipt, never silence instead of
 fixing — and owner text adds constraints rather than replacing them. When an entry says what
-`## Gates` contains, write that into the plan. When its item closes the plan, paste that item
-last under `## Items`, so the plan shows it.
+`## Gates` contains, write that into the plan. When its item closes the plan, make that item
+the last one, so the plan shows it.
 
 ## 6. Review or cut
 
@@ -226,34 +237,12 @@ approval. In run-direct mode the order is cut immediately, so its clock starts n
 After review-first approval, ask **start now, or park it for later?** Run-direct skips this
 question and always starts now; choosing it was already explicit authorization.
 
-On **now** — start the shift yourself, here, without making the owner type another command. Follow
-the Start skill exactly, including its whole preflight and the unsupported-permission report
-described in `execution-modes.md`. Then clear the stale markers and
-**cut** the whole `## Work order` section out of `$NS/staging/work-orders.md` (heading, hours, and item —
-do not leave an empty order heading behind), put only the item under `## Items` in the punch list
-(a cut, never a copy — it must not exist in two places), and:
-
-- for a product-evolution item (the standing loop or the owner walkthrough), run
-  `"$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns" scaffold product`, which creates
-  `$NS/product/opportunity-map.md` and `$NS/product/product-research.md` from their templates and
-  keeps any already there;
-
-- write `$NS/run/deadline` as a UNIX epoch from the recorded hours — `date +%s` plus hours*3600 on
-  POSIX, or `[DateTimeOffset]::UtcNow.ToUnixTimeSeconds()` plus hours*3600 on native Windows;
-- **arm the gate** with `touch "$("$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns" path armed)"` on POSIX, or
-  `New-Item -ItemType File -Force (& "$NIGHTSHIFT_PLUGIN_ROOT\runtime\windows\ns.ps1" path armed)` in native Windows PowerShell;
-- log the start and run the binding probe (`: nightshift-binding-probe` on POSIX,
-  `$null = 'nightshift-binding-probe'` on native Windows);
-- record this project once with `"$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns" projects add` on POSIX, or
-  `& "$NIGHTSHIFT_PLUGIN_ROOT\runtime\windows\ns.ps1" projects add` in native Windows PowerShell
-  (a second time changes nothing);
-- run `ns start-preflight --phase bind` and act on its verdicts as the Start skill does, before
-  arming the watchman or beginning item work;
-- **arm the watchman** as the Start skill requires, with `ns start-watchman` for this host; never
-  begin item work unless it reports the watchman armed.
-
-An empty `## Items` section still keeps the Shift contract and Gates; they bind the cut item.
-Record leftover campaign rules as decision files when they are not this order's.
+On **now** — start the shift yourself, here, without making the owner type another command. **Cut** the
+order as the Start skill's "Start drafts or an order" says: the whole `## Work order` section leaves
+`$NS/staging/work-orders.md` (heading, hours, and item), and its item goes into the shift's
+punch list as a file of its own, with its deadline — a cut, never a copy. Then follow Start exactly from its preflight to the
+armed watchman, with the unsupported-permission report described in `execution-modes.md`. Never begin item
+work before Start's step 7.
 
 On **later** — the order stays parked in `$NS/staging/work-orders.md` with its hours, costing nothing. It
 arms nothing and the gate stays inert. Start (`/nightshift:start` on Claude Code, or ask Nightshift

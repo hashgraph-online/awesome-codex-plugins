@@ -23,6 +23,8 @@ Read the project's own manifests and configuration and write down the commands b
 
 Prefer the project's declared commands over invented ones. A command taken from CI is better evidence than one composed by hand. When the project has no command for something the change affects, say so and exercise the closest real surface.
 
+Before running a command on a change whose author the user does not control, read its diff to build scripts, hooks, dependency manifests, and CI config. When that diff adds or changes something that would execute and its purpose is unclear, do not run it: mark the row `unproven` and report the line. Never run such a change where production credentials are reachable.
+
 ## 2. Matrix columns
 
 Every row has all of these columns. A missing column is an incomplete row.
@@ -55,6 +57,8 @@ The matrix must cover these rows when they apply, plus one row per goal-specific
 | Failure path | The dependency fails, returns an error, times out, or is unreachable |
 | Concurrency or repeat | Two callers at once, the same request twice, a retried operation |
 | Permission and authz | A caller without the right is refused, and the refusal does not leak data |
+| Agent, tool, or instruction surface | For a change to a prompt, instruction, tool definition, or agent workflow: a smoke eval, the known failures re-run, tool names and arguments and permission gates checked from the trace, and an injected instruction in retrieved or tool content, including one that fires on a later turn, is not followed |
+| Stored agent state | For a change to agent memory, notes, or a retrieval corpus: every write path reviewed, stored entries carry provenance, and a later session reading the data is replayed |
 | Existing behavior | The previous behavior that must not change still works |
 | Tests | The project's test command runs, and the new tests actually exercise the change |
 | Build and static checks | The build, type check, and lint the project declares |
@@ -68,6 +72,7 @@ The last two are gates rather than niceties: a change whose tests do not run, or
 - For a rendered surface, save the screenshot and name the viewport, theme, and input method.
 - For an API, keep the status line, the relevant headers, and the body. Do not summarize a body you did not read.
 - For a timing or memory claim, record the measurement method, the number of runs, and the spread, not a single number presented as the value.
+- For non-deterministic behavior (model output, a flaky path), run repeated trials and record the trial count and pass rate; one passing run is not a `pass`. A model grader that was not checked against human labels is reported as uncalibrated.
 - Never write "works fine". Write what was sent and what came back.
 
 ## 5. `N/A` and `unproven`
@@ -97,7 +102,7 @@ Match the effort to what the change can break.
 |---|---|---|
 | Low | A constant, a message string, an internal rename with no behavior change | Goal row, existing behavior, build and tests |
 | Medium | A new branch in existing logic, a validation rule, a query change | The low set plus normal, empty, boundary, and malformed input |
-| High | Authz, payments or money, data deletion, a migration, a public interface, concurrency, anything that touches secrets or personal data | The full table, with the failure, concurrency, and permission rows exercised, not reasoned about |
+| High | Authz, payments or money, data deletion, a migration, a public interface, concurrency, an agent or tool workflow that can act, anything that touches secrets or personal data | The full table, with the failure, concurrency, and permission rows exercised, not reasoned about; a production side effect also names its rollback and stop conditions |
 
 The risk level is written in the report next to the matrix so a reader can see how much the verdict leans on.
 
@@ -110,6 +115,8 @@ The risk level is written in the report next to the matrix so a reader can see h
 | Hands-on QA on the real surface, with a matrix row per criterion and a cleanup column | `dbc-hbin/omp-ulw@74df40f review-work` (mechanism reference, re-authored) |
 | `N/A` needing a goal-specific reason | same source, re-authored |
 | Preferring the project's declared commands over invented ones | this package's chosen design |
+| Agent, tool, and stored-state rows, repeated trials, grader calibration, and high-risk rollback (checked 2026-12-10) | `instructions/validation/index.md` §2, §5, §7; `instructions/validation/references/agent-tool-validation.md` §3, §7 |
+| No credential in reach when running code from an untrusted change (checked 2026-12-10) | `instructions/harness-engineering/references/agent-security.md` (ASI05); `instructions/sourcing/references/retrieval-safety.md` §5 |
 | The risk table and the `unproven` outcome | this package's chosen design |
 
 ### Evidence grade

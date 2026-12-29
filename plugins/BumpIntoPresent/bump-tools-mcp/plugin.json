@@ -1,0 +1,29 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "bump-tools",
+  "version": "3.1.0",
+  "description": "All 36 non-AI audio mastering, cover art, stem prep, royalty audit, mix QC, DJ/live rig, tuner, hardware physics, MIDI & promo tools gated by a free Bump.fm Artist Account.",
+  "author": {
+    "name": "Bump.fm",
+    "email": "hello@bump.fm",
+    "url": "https://bump.fm"
+  },
+  "homepage": "https://tools.bump.fm/mcp",
+  "repository": "https://github.com/BumpIntoPresent/bump-tools-mcp",
+  "license": "MIT",
+  "keywords": [
+    "mcp",
+    "mcp-server",
+    "agent-skills",
+    "music",
+    "audio",
+    "mastering",
+    "lufs",
+    "stems",
+    "bpm",
+    "midi",
+    "tuner",
+    "streamable-http",
+    "bump-fm"
+  ]
+}

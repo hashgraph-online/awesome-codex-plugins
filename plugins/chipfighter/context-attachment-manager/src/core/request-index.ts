@@ -1,4 +1,4 @@
-// Purpose: v0.11 — what the core keeps of a session on a platform that shows no panel (docs/v0.11/plan.md 3.8): an id
+// Purpose: v0.11 — what the core keeps of a session on a platform that shows no panel (docs/history/v0.11/plan.md 3.8): an id
 // for each image its requests carried, in the order they first appeared, and the image itself, so the model can fetch
 // it back by id (cam_view_image). The platform's own records are never read: everything comes from its requests, which
 // send their conversation in requests. Keep the only retrievable copy for as long as its index exists. Ids go by

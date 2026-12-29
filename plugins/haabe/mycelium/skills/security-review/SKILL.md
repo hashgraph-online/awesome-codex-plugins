@@ -172,7 +172,7 @@ Consult `${CLAUDE_PLUGIN_ROOT}/jit-tooling/security-scanning.md` for tool select
 
 ## NUDGE-AT-FAILURE (4-layer JIT composition)
 
-When this skill catches a finding that a standard SAST tool would have caught automatically, append a single-line nudge: *"This class of bug is what `{tool}` catches automatically. Want help wiring it up now? (per: finding-X above)"* — converts a demonstrated-value moment into low-friction install consent. Never auto-install. Per `feedback-jit-nudge-not-push` (founder principle, 2026-05-26) and the 4-layer composition (delivery-bootstrap 3a/3b + this + definition-of-done PR-TIME gap flag).
+When this skill catches a finding that a standard SAST tool would have caught automatically, append a single-line nudge: *"This class of bug is what `{tool}` catches automatically. Want help wiring it up now? (per: finding-X above)"* — converts a demonstrated-value moment into low-friction install consent. Never auto-install. Per the founder principle of 2026-05-26 (nudge, do not push; `${CLAUDE_PLUGIN_ROOT}/jit-tooling/adoption-strategy.md`) and the 4-layer composition (delivery-bootstrap 3a/3b + this + definition-of-done PR-TIME gap flag).
 
 ## Handling User-Supplied Content
 

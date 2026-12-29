@@ -171,9 +171,11 @@ the project edits, migrations and dev builds described below.
    column that came back all NULL, a parent that vanished, or rows that
    multiplied is a defect to fix, not a data issue to report. Each record in
    `join_coverage`, `parent_population` and `temporal_contracts` is `satisfied`,
-   `contradicted` (a finding to fix), `not_applicable` (nothing to judge, such as
-   an empty input, which is not full coverage) or `unchecked` (its `reason_code`
-   says why, and it is not clean). The same holds for
+   `contradicted` (a finding to fix), `acknowledged` (a join finding a person
+   accepted in `.dex/config.yml`; adding one is never your decision),
+   `not_applicable` (nothing to judge, such as an empty input, which is not full
+   coverage) or `unchecked` (its `reason_code` says why, and it is not clean). The
+   same holds for
    `data.completion.obligations`: a `comparison` entry that is not `satisfied`
    (a rewrite applied uncompared, or compared without an `as_expected` or
    `equivalent` verdict) and an `incremental_replay` entry that is not
@@ -511,12 +513,18 @@ fetches the engine's dependencies from PyPI or your configured index.
 8. `explore query "<SELECT ...>" ["<SELECT ...>" ...]` answers questions the
    fixed commands do not. Read `${CLAUDE_SKILL_DIR}/references/probe-playbook.md`
    before writing a probe, and follow the query rules below.
-9. `explore cluster <object> [--features a,b] [-k N]` finds segments. Run `map`
+9. `explore shape <relation> --column <column>` answers what a text or JSON
+   column that holds JSON looks like inside: every path, its types, and how many
+   rows hold it. Run it before writing a staging model over such a column rather
+   than reading a few documents, because a rare field is what a few documents
+   miss. Read `data.content` first, then `present` against `counts.valid` for what
+   is optional, and relay `elided` and a `scan` that was a sample.
+10. `explore cluster <object> [--features a,b] [-k N]` finds segments. Run `map`
    first, so the inferred joins keep foreign keys out of the features. Read the
    notes before trusting a result: a cluster under 1% of the sample is an outlier
    pocket, so report it as outlier detection or re-run with `-k`, and when
    `sample_repeatable` is false, never compare one run with another.
-10. `explore semantic list|values|query` reads the semantic layer. Read
+11. `explore semantic list|values|query` reads the semantic layer. Read
    `${CLAUDE_SKILL_DIR}/references/semantic-playbook.md` before running a metric
    query, because a metric's `time_axis`, `filter`, and measures decide what the
    number is. Narrow `list` with `--metric` or `--for-dimension`; use `--search`

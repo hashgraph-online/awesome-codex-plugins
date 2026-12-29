@@ -63,7 +63,7 @@ If you chose another NVM directory, use that location. Keep the initialization i
 
 After changing PATH, fully restart the affected Codex client or background server from the initialized environment. A GUI launcher or existing background server might not inherit a terminal's NVM setup. Check `command -v node` in the environment that actually launches the server.
 
-A plugin/MCP startup error such as "file not found" can refer to a missing `node`/`npx` executable, a missing script, or an invalid working directory. Inspect the named server's launch command and paths first. Either install/expose its required runtime or disable the affected plugin through `/plugins` if you do not need it. For an independently configured MCP server, set `enabled = false` in its existing `[mcp_servers.SERVER_NAME]` entry in `config.toml`, then restart. Disabling app connectors with `features.apps = false` does not disable every MCP server or plugin. See the [MCP configuration guide](https://learn.chatgpt.com/docs/mcp).
+A plugin/MCP startup error such as "file not found" can refer to a missing `node`/`npx` executable, a missing script, or an invalid working directory. Inspect the named server's launch command and paths first. Either install/expose its required runtime or disable the affected plugin through `/plugins` if you do not need it. For an independently configured MCP server, set `enabled = false` in its existing `[mcp_servers.SERVER_NAME]` entry in `config.toml`, then restart. Disabling app connectors with `features.apps = false` does not disable every MCP server or plugin. See the [MCP configuration guide](https://learn.chatgpt.com/docs/extend/mcp#connect-codex-to-an-mcp-server).
 
 ### Optional: Bash completion
 

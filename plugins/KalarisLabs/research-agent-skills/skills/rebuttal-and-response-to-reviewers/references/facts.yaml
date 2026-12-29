@@ -1,0 +1,16 @@
+# Time-sensitive facts used by this skill. Re-check at the source after `expires`.
+# Venue rebuttal limits are NOT stored here: they change every year. Get them from the user or this year's guide.
+facts:
+  - key: cope.citation_manipulation
+    value: "Requests to add citations for self-promotion violate publication ethics; coercive when made a condition of acceptance"
+    source: https://publicationethics.org/guidance/discussion-document/citation-manipulation
+    quote: "Citation manipulation is considered coercive citation manipulation when it is made a condition for having an article accepted in a journal."
+    verified: 2026-12-18
+    note: "Direct fetch returned HTTP 403; quote taken from the search-engine copy of the page on 2026-12-18."
+    expires: 2027-03-18
+  - key: cope.editor_citation_position
+    value: "Additional citations should not be a condition of acceptance"
+    source: https://publicationethics.org/guidance/cope-position/editors-requiring-authors-cite-papers-their-journal
+    quote: "Including additional citations should not be a condition of acceptance, and editors should make this clear in their communications to authors."
+    verified: 2026-12-18
+    expires: 2027-03-18

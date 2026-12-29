@@ -1,6 +1,6 @@
 ---
 name: okdata-competitor-monitoring
-description: "What did competitors post lately, and which post took off? Gets the latest page of posts from each account you name, with every post's likes, comments, shares and views, as one table. Each account is one paid call. Use when the user asks this about Douyin, Xiaohongshu (RedNote), WeChat Official Accounts, Bilibili, Weibo, TikTok, X (Twitter), Instagram, Reddit, Kuaishou, WeChat Channels, LinkedIn, Threads, Xigua Video, Bluesky, Dongchedi (懂车帝), Autohome (汽车之家), Yiche (易车), Medium. 对手最近发了什么，哪条起量了？取你点名的每个账号最新一页作品，连同每条的点赞、评论、转发和播放，排成一张表。每个账号一次计费调用。"
+description: "What did competitors post lately, and which post took off? Gets the latest page of posts from each account you name, with every post's likes, comments, shares and views, as one table. Each account is one paid call. Use when the user asks this about Douyin, Xiaohongshu (RedNote), WeChat Official Accounts, Bilibili, Weibo, TikTok, X (Twitter), Instagram, Reddit, Kuaishou, Zhihu, WeChat Channels, LinkedIn, Threads, Toutiao, Xigua Video, Bluesky, Dongchedi (懂车帝), Autohome (汽车之家), Yiche (易车), Medium, Truth Social, Snapchat. 对手最近发了什么，哪条起量了？取你点名的每个账号最新一页作品，连同每条的点赞、评论、转发和播放，排成一张表。每个账号一次计费调用。"
 license: MIT
 ---
 
@@ -10,7 +10,7 @@ license: MIT
 
 Gets the latest page of posts from each account you name, with every post's likes, comments, shares and views, as one table. Each account is one paid call.
 
-Runs on 19 platforms: Douyin, Xiaohongshu (RedNote), WeChat Official Accounts, Bilibili, Weibo, TikTok, X (Twitter), Instagram, Reddit, Kuaishou, WeChat Channels, LinkedIn, Threads, Xigua Video, Bluesky, Dongchedi (懂车帝), Autohome (汽车之家), Yiche (易车), Medium. Example: 2 calls on Douyin, at most $0.005.
+Runs on 23 platforms: Douyin, Xiaohongshu (RedNote), WeChat Official Accounts, Bilibili, Weibo, TikTok, X (Twitter), Instagram, Reddit, Kuaishou, Zhihu, WeChat Channels, LinkedIn, Threads, Toutiao, Xigua Video, Bluesky, Dongchedi (懂车帝), Autohome (汽车之家), Yiche (易车), Medium, Truth Social, Snapchat. Example: 2 calls on Douyin, at most $0.005.
 
 ## Inputs
 
@@ -41,15 +41,19 @@ Runs on 19 platforms: Douyin, Xiaohongshu (RedNote), WeChat Official Accounts, B
 | Instagram | accountPosts | `instagram.list.user_posts` | $0.005 per call · about 12 posts per page | `username` |
 | Reddit | accountPosts | `reddit.list.user_posts` | $0.0025 per call · about 25 posts per page | `username` |
 | Kuaishou | accountPosts | `kuaishou.list.user_videos` | $0.022 per call · about 20 videos per page | `id` |
+| Zhihu | accountPosts | `zhihu.list.user_articles` | $0.0025 per call · about 20 articles per page | `username` |
 | WeChat Channels | accountPosts | `wechat_channels.list.user_videos` | $0.045 per call · about 15 videos per page | `id` |
 | LinkedIn | accountPosts | `linkedin.list.user_posts` | $0.12 per call · about 20 posts per page | `username` |
 | Threads | accountPosts | `threads.list.user_posts` | $0.005 per call · about 25 posts per page | nothing |
+| Toutiao | accountPosts | `toutiao.list.user_posts` | $0.0025 per call · about 20 posts per page | `id` |
 | Xigua Video | accountPosts | `xigua.users.videos.list` | $0.0025 per call · about 30 videos per page | `id` or `url` |
 | Bluesky | accountPosts | `bluesky.users.posts.list` | $0.0025 per call · about 30 posts per page | `id` or `url` |
 | Dongchedi (懂车帝) | accountPosts | `dongchedi.users.posts.list` | $0.028 per call · about 100 posts per page | `id` |
 | Autohome (汽车之家) | accountPosts | `autohome.users.posts.list` | $0.028 per call · about 10 posts per page | `id` |
 | Yiche (易车) | accountPosts | `yiche.users.posts.list` | $0.028 per call · about 10 posts per page | `id` |
 | Medium | accountPosts | `medium.users.posts.list` | $0.0035 per call · about 10 posts per page | `username` |
+| Truth Social | accountPosts | `truthsocial.list.user_posts` | $0.0035 per call · about 20 posts per page | `username` |
+| Snapchat | accountPosts | `snapchat.list.user_videos` | $0.005 per call · about 20 videos per page | `username` |
 
 ## How to call it
 
@@ -96,4 +100,4 @@ Not connected yet? Follow https://okdata.online/agents.md.
 
 More: https://okdata.online/skills/competitors/?src=skill-okdata-competitor-monitoring · 中文：https://okdata.online/zh/skills/competitors/?src=skill-okdata-competitor-monitoring
 
-Generated from okdata catalog fdcca9fa405aa33c, price book 5197ac121284f070.
+Generated from okdata catalog 6311e58fc702b2d6, price book f6ec566496f6121a.

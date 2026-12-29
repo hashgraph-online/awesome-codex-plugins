@@ -7,6 +7,8 @@ description: Use when taking over, catching up on, or resuming an interrupted ao
 
 For a worktree usage question alone, skip to [Which worktrees are still in use?](#which-worktrees-are-still-in-use).
 
+**Prerequisite.** Copying `skills/*` does not copy the `aops` executable. Run `command -v aops`. If it prints nothing, `aops` is not installed or not on `PATH`. With the user's approval, follow [Install aops](https://github.com/kapilnchauhan77/aops#install-aops), which also covers `PATH`. Reinstalling the CLI can restore access to existing data. Running `aops init` on an empty home cannot recreate lost notes. To find a saved checkpoint, use the original workspace and the private `AOPS_HOME` if set, otherwise `~/.agent-ops`. Files and commits survive separately from checkpoints. If no checkpoint is found, treat the outcome of earlier work as unknown and do not repeat it. Read-only worktree checks need no install. If claims cannot be checked, leave ownership unknown.
+
 **Recover the goal before recovering the old implementation.** Capture the
 original requirement, later corrections, and what the current owner wants:
 a status recap is read-only; an explicit request to continue permits the
