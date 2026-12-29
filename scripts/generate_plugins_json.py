@@ -651,7 +651,7 @@ def main() -> None:
     for plugin in plugins:
         owner_repo = f"{plugin['owner']}/{plugin['repo']}"
         try:
-            manifest, marketplace_path, _ = mirror_plugin_bundle(plugin)
+            manifest, marketplace_path, plugin_root_relative = mirror_plugin_bundle(plugin)
         except Exception as e:
             print(f"WARNING: Skipping {owner_repo} — {e}", file=sys.stderr)
             skipped.append(owner_repo)
