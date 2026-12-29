@@ -2,7 +2,7 @@
 name: smart-money
 description: >-
   Ranks the wallets that keep making money on a chain, from Chord's own trade tape, by a score that adjusts profit for
-  skill and luck: routers, bots, snipers, scalpers and one operator's extra wallets are removed first, and the answer
+  skill and luck: routers, bots, snipers, scalpers and the extra wallets of a group that moves as one are removed first, and the answer
   says how many. Each wallet comes with profit, realized and open, volume, win rate, style and its best token. Optional:
   read the newest swaps of the top wallets and sum what they are buying. Covers Monad, Robinhood Chain, Arc and Solana.
   Use when the user asks "who are the best traders on X", "what is smart money buying", "wallets to follow", "top
@@ -54,6 +54,6 @@ Example: `python3 scripts/smart_money.py monad --window 7d --buys 5`
 
 ## Cost
 
-One run is one call, plus one per wallet read with `--buys` (so `--buys 5` is six calls). 300 calls a month are free; then
-$0.006 a call from your ChordSI credit. If the script exits with code 4, show the person the message: their credit is empty
+One run is one call, plus one per wallet read with `--buys` (so `--buys 5` is six calls). 10,000 calls a month are free; then
+$0.0003 a call from your ChordSI credit. If the script exits with code 4, show the person the message: their credit is empty
 or a limit was reached, and chordsi.xyz/me is where they top up.

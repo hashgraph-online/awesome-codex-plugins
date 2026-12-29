@@ -1,8 +1,8 @@
-# job-agent for OpenAI Codex
+# Job Agent by TrueInterview, for OpenAI Codex
 
-Generated from [job-agent](https://github.com/kevin-2023-code/job-agent) by `scripts/gen-plugins.mjs`. Don't edit files here; edit the repository root and regenerate.
+Generated from [Job Agent](https://github.com/kevin-2023-code/job-agent) by `scripts/gen-plugins.mjs`. Don't edit files here; edit the repository root and regenerate.
 
-Open-source job-search skills: find and score roles, tailor your résumé, apply on company sites the way you set it (your agent submits, or stops at Submit for you), work a to-apply list on a daily schedule, track applications and prep for interviews.
+Open-source job-search skills: find and score roles, check that a posting is real and still open, tailor your résumé, apply on company sites the way you set it (your agent submits, or stops at Submit for you), work a to-apply list on a daily schedule, track applications, follow up, research companies, prep for interviews and weigh offers.
 
 - **Connected:** the plugin registers the TrueInterview MCP server (`https://trueinterview.io/api/mcp`). Sign in once in the browser for live jobs across companies, real interview data, fit scores, form answers from your saved records, and a tracker shared with the website.
 - **Local:** without signing in, every skill works from your own files in `~/job-agent` (or `$JOB_AGENT_HOME`): résumé, preferences, `knowledge/`, and the public job boards of the companies you list.
@@ -19,4 +19,4 @@ Start by saying **"set me up"**. See the repository README for everything else.
   - *Legal basis* (where the GDPR applies): TrueInterview's legitimate interest in helping a candidate research an employer, limited to public professional information (privacy policy, sections 2(d) and 3).
   - *Opt-out:* anyone listed can ask to be removed by emailing kevin@trueinterview.io with the link to their profile.
 
-MIT licensed.
+MIT licensed. Third-party notices: THIRD_PARTY_NOTICES.md.

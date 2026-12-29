@@ -62,15 +62,16 @@ candor_get({
 
    If the owner declines a setting, save that choice in a note so later
    sessions do not ask again.
-4. **Build the pages that fit.** Ask what the owner wants to watch closely and
-   build one or two live pages from `saved_state.reports.suggested_templates`
+4. **Offer pages that fit.** Ask what the owner wants to watch closely.
+   If requested or agreed, build one or two live pages from `saved_state.reports.suggested_templates`
    or `templates.list` (`cash_ahead`, `pay_yourself`, `contribution`, `clients`, `costs`),
    tailored to their values and iterated until they are happy with them.
    Before every save, including a values change or edit, send the entire
    proposed input to `reports.preview`. Check the resulting text, errors
    and unfinished reads. Fix issues and preview again. Pass the same
-   input to `reports.save`, including the summary and any values. Pin the
-   page and place its tile on Today when it fits. Share the title and link,
+   input to `reports.save`, including the summary and any values. Pin to the
+   sidebar or place on Today only as requested or already agreed.
+   Share the title and link,
    say what you saved, and tell the owner where to find it. Only mention a
    sidebar pin or Today tile after that step succeeds.
 5. **Acknowledge the opening** when `open.acknowledge` is offered.

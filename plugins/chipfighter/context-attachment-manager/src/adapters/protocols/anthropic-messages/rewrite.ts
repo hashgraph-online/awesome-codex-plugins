@@ -3,17 +3,18 @@
 // What is particular to this format: images sit in user messages and inside tool_result blocks; a placeholder keeps the
 // cache breakpoint the image carried; the notes are mid-conversation system messages, which Anthropic allows only
 // right after a user message (joined with one already there), so the note follows the message holding the omitted
-// images instead of going before their turn (docs/v0.4/plan.md, D04-03). Everything else — thinking blocks included —
+// images instead of going before their turn (docs/history/v0.4/plan.md, D04-03). Everything else — thinking blocks included —
 // is passed on unchanged.
 // v0.8: the feature line note follows the user's own message of the turn holding the first image (never right after a
 // tool result). v0.5: after a compaction, the images from before it go back right after the summary.
-// v0.11: split from claude-rewrite.ts (docs/v0.11/plan.md): which index key a pasted image matches is the platform's
+// v0.11: split from claude-rewrite.ts (docs/history/v0.11/plan.md): which index key a pasted image matches is the platform's
 // business (adapters/claude/claude-rewrite.ts); an image in a tool result is keyed by its tool_use_id here.
 // Input: the request's messages, its images with their keys, a lookup into the index. Output: new messages and a report.
 
 import { imageDigest, type ImageDigest, type ImageKind } from "../../../core/images.ts";
 import type { Lang } from "../../../core/lang.ts";
 import { planRewrite, type PlanOptions, type RewriteReport } from "../../../core/plan.ts";
+import { BATCH_IN_TURN } from "../../../core/session.ts";
 import { awaitingNote, claudeNote, compactedNote, compactList, featureNote, hereNote, includedLabel, type Described } from "../../../core/words.ts";
 
 type Json = Record<string, any>;
@@ -47,15 +48,15 @@ export function imageBlocks(messages: Json[]): RequestImage[] {
 }
 
 // noted (v0.5): the full note is given before these messages already (after a compaction summary holding placeholders).
-export type MessagesOptions = Omit<PlanOptions<RequestImage>, "fetched"> & { noted?: boolean; fetched?: (ref: RequestImage) => boolean };
+export type MessagesOptions<R extends RequestImage = RequestImage> = PlanOptions<R> & { noted?: boolean };
 
-export function rewriteBlocks(
+export function rewriteBlocks<R extends RequestImage>(
   messages: Json[],
-  refs: RequestImage[],
-  describe: (ref: RequestImage) => Described | undefined,
+  refs: R[],
+  describe: (ref: R) => Described | undefined,
   leaveOut: Set<string>,
-  pixelHash: (image: RequestImage) => string | null,
-  options: MessagesOptions = {},
+  pixelHash: (image: R) => string | null,
+  options: MessagesOptions<R> = {},
 ): { messages: Json[]; report: RewriteReport } {
   const { lang = "zh", auto, noted = false } = options;
   // v0.10: unknown images after the model's latest reply: Claude Code can send a request a moment before those records
@@ -68,12 +69,20 @@ export function rewriteBlocks(
   // `at`, in place of `remove` blocks (none for a label).
   type Edit = { at: number; remove: number; blocks: Json[] };
   const edits = new Map<string, Edit[]>();
+  const innerByMessage = new Map<number, number[]>();
   const edit = (ref: RequestImage, remove: number, text: string, before = false) => {
     const where = ref.sub === null ? `${ref.msg}` : `${ref.msg}:${ref.part}`;
     const at = ref.sub === null ? ref.part : ref.sub;
     // A placeholder keeps the cache breakpoint the image carried, so Claude Code's caching stays where it put it.
     const carried = !before && ref.block.cache_control ? { cache_control: ref.block.cache_control } : {};
-    edits.set(where, [...(edits.get(where) ?? []), { at, remove, blocks: [{ type: "text", text, ...carried }] }]);
+    if (!edits.has(where)) {
+      edits.set(where, []);
+      if (ref.sub !== null) {
+        if (!innerByMessage.has(ref.msg)) innerByMessage.set(ref.msg, []);
+        innerByMessage.get(ref.msg)!.push(ref.part);
+      }
+    }
+    edits.get(where)!.push({ at, remove, blocks: [{ type: "text", text, ...carried }] });
   };
   for (const { slot, what, text } of plan.actions) edit(refs[slot], what === "label" ? 0 : 1, text, what === "label");
   const apply = (blocks: Json[], list: Edit[]) => {
@@ -84,12 +93,11 @@ export function rewriteBlocks(
   };
   const next = messages.map((message, msg) => {
     const own = edits.get(`${msg}`);
-    const inner = [...edits.keys()].filter((where) => where.startsWith(`${msg}:`));
+    const inner = innerByMessage.get(msg) ?? [];
     if (!own && !inner.length) return message;
     let content: Json[] = [...message.content];
-    for (const where of inner) {
-      const part = Number(where.split(":")[1]);
-      content[part] = { ...content[part], content: apply(content[part].content, edits.get(where)!) };
+    for (const part of inner) {
+      content[part] = { ...content[part], content: apply(content[part].content, edits.get(`${msg}:${part}`)!) };
     }
     if (own) content = apply(content, own);
     return { ...message, content };
@@ -108,9 +116,32 @@ export function rewriteBlocks(
     const at = image.now ? nowAt : refs[slot].msg;
     plainBy.set(at, [...(plainBy.get(at) ?? []), image]);
   }
+  // Whole-history clients can reconstruct the same numbered batches
+  // across turns. Keep each completed batch's note where it first landed.
+  const grouped = new Set<number>();
+  if (auto?.numberedScreens) {
+    let batch: number[] = [], count = 0;
+    const flush = () => {
+      if (batch.length > 1) {
+        const last = batch.at(-1)!;
+        const rows = batch.flatMap(msg => plainBy.get(msg)!);
+        for (const msg of batch) plainBy.delete(msg);
+        plainBy.set(last, rows);
+        grouped.add(last);
+      }
+      batch = []; count = 0;
+    };
+    for (const [msg, rows] of [...plainBy]) {
+      if (!rows.every(r => r.kind === "tool" && r.turn === rows[0].turn)) { flush(); continue; }
+      if (batch.length && rows[0].turn !== plainBy.get(batch[0])![0].turn) flush();
+      batch.push(msg); count += rows.length;
+      if (count >= BATCH_IN_TURN) flush();
+    }
+    flush();
+  }
   const holding = [...plainBy.keys()].sort((a, b) => a - b);
   for (const msg of [...holding].reverse()) {
-    noteAfter(next, msg, `${msg === holding[0] && !noted ? `${claudeNote(lang, auto !== undefined)}\n` : ""}${hereNote(plainBy.get(msg)!, lang, auto !== undefined, msg === nowAt && several)}`);
+    noteAfter(next, msg, `${msg === holding[0] && !noted ? `${claudeNote(lang, auto !== undefined)}\n` : ""}${hereNote(plainBy.get(msg)!, lang, auto !== undefined, grouped.has(msg) || (msg === nowAt && several))}`);
   }
   if (holding.length && !noted) report.noteAt = holding[0] + 1;
   // v0.8: after the user's own message of the turn holding the first image, at or before the others; joined with a

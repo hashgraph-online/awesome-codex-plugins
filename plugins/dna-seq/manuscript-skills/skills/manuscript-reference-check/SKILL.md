@@ -19,7 +19,9 @@ under `apply` (the default) and `conservative`, registry-settled reference repai
 confirmed finding settles (a borrowed number corrected to the source, a citation replaced by a verified one, a
 claim narrowed by rewording to what the source says) are applied, shown before and after and recorded; `propose`
 makes each a proposal; `apply` also applies substantive improvements. Held decisions (new analyses, a fact only
-the authors have) stay theirs under every setting.
+the authors have) stay theirs under every setting. An authors' citation placeholder (`[citation needed]`) is replaced
+only by a source this stage read and found to support the sentence, as a proposal under every setting, the source
+named in its `why`; a candidate not yet read goes in the finding's action, and the marker stays.
 
 Apply the requested task across the whole paper unless the author specifies a narrower scope.
 Follow the shared [workflow controls](../manuscript-integrity-check/references/author-priorities.md#scope-iteration-and-review)
@@ -46,6 +48,14 @@ run its copy beside the manuscript comes from `runs.py handover RUN --report man
 full audit, Step 1 of
 `manuscript-integrity-check` has already run this scan: read its `RUN/manuscript-integrity-check/scan.json` instead
 of scanning again, and run part 2 here.
+
+**A paper with no reference list** (a draft that names its sources in the text): add `--prose-works
+RUN/manuscript-reference-check/named-works.md`. It writes, as a reference list, every work the text names by author
+and year ("Smith et al. (2024)", "(Lee and Park, 2021)") and every identifier or link it gives, each with the
+sentence it came from. Add each title, add the works the text names only in words in the same form, and scan that
+file with `--references-only --online`. An entry you cannot give a title opens with its identifier
+(`arXiv:2606.16322 (what the text calls it)`): it is read as untitled, so its words are never compared with the
+record's title. The list is a working file, never part of the manuscript.
 
 Exit codes of `scan.py`: 0 no blocker and every lookup answered (major and minor findings may remain), 1 a
 blocker, 3 no blocker but a lookup did not answer, so the run is not clean, 2 usage. The lookups run a few at a
@@ -107,7 +117,8 @@ Follow [claim-support.md](references/claim-support.md). In short:
    supported. To check every cited sentence instead (a short paper, or the authors ask for all), list them with
    `sample_claims.py PAPER.md [--claims claims.yaml] --all --out RUN/manuscript-reference-check/claims-all.yaml`
    (`--count` for the numbers only); never draw a sample the size of the whole. A range ("[14]–[17]", "[14-17]")
-   counts as every reference it spans.
+   counts as every reference it spans. Each entry carries the cited work's identifier as `source`, or, where the
+   sentence cites several, `sources` by marker: set `source: "[27]"` to the one whose passage you quote.
 2. **Locate the passage** in the source's full text and write a claims file (claim, location, reference,
    the verbatim passage, the source's text file or identifier). To read the texts before the passages are
    written, list the claims with their sources and no `quote`, and run `support.py claims.yaml --online

@@ -32,7 +32,14 @@
     "mcp",
     "codex",
     "cursor",
-    "claude-code"
+    "claude-code",
+    "model-context-protocol",
+    "3d",
+    "3d-models",
+    "glb",
+    "threejs",
+    "blender",
+    "pbr-materials"
   ],
   "publishConfig": {
     "access": "public"

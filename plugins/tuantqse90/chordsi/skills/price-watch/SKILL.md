@@ -64,8 +64,8 @@ Example: `python3 scripts/price_watch.py monad MON --above 0.01 --max-wait 600`
 Monad, Robinhood Chain and Arc: one call for any number of tokens. Avalanche, Base, BNB Chain, Arbitrum and Ethereum:
 one call per token (two when CoinGecko does not list it). Solana: one per token, plus one per symbol. The ticker: one.
 A wait: one call for the whole stream (a dropped stream reconnects, at most twice, each one more call). Calls that
-answer an error are not charged. `billableCalls` (prices now) and `streams` (wait) say what it used. 300 calls a month
-are free; then $0.006 a call from your ChordSI credit. If the script exits with code 4, show the person the message:
+answer an error are not charged. `billableCalls` (prices now) and `streams` (wait) say what it used. 10,000 calls a month
+are free; then $0.0003 a call from your ChordSI credit. If the script exits with code 4, show the person the message:
 their credit is empty or a limit was reached, and chordsi.xyz/me is where they top up.
 
 ## Chord endpoints it calls

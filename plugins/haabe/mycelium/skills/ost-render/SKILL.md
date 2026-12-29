@@ -15,7 +15,7 @@ Read-only render of `.claude/canvas/opportunities.yml` as a diagram or structure
 ## When NOT to use
 
 - To BUILD or update the OST from research data → `/mycelium:ost-builder`. This skill is read-only.
-- For cross-cutting opportunity→solution→cycle traceability view → dispatcher's `/mycelium:render --view traceability` (deferred to Phase 4a–4d research-first methodology per architecture draft §10.2).
+- For cross-cutting opportunity→solution→cycle traceability view → dispatcher's `/mycelium:render --view traceability` (research-gated and not emitted by default; see `/mycelium:render`).
 - For ICE scoring of solutions → `/mycelium:ice-score`.
 
 ## Identifier exposure
@@ -83,6 +83,7 @@ Per `engine/render-conventions.md#consent-value-semantics`:
 | `--show-ice` | `true` | bool | Suffix ICE score on solution nodes (drop if zero). |
 | `--show-confidence` | `false` | bool | Suffix confidence on solution nodes. |
 | `--no-identifiers` | `false` | bool | Force all name references to redact to anon-labels regardless of consent state. |
+| `--audience` | `cohort` | `founder` \| `cohort` \| `external` | Who the render is for, per `engine/render-conventions.md#audience-tier-maps-to-consent-tier`. Decides what an absent registry does (Preflight step 2). |
 
 ## Workflow
 

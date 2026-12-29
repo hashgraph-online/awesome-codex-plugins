@@ -106,7 +106,11 @@ and after text and offer to restore it or to record the new direction.
    reads the Methods- and Results-like sections every sentence and lists each one it could not restate (a term
    before its definition, a sentence it cannot parse, a number without its reason), and `scripts/comprehension.py
    scan PAPER` lists the same kinds over the whole text for the stage to read
-   ([reader-panel.md](references/reader-panel.md)). Each stop is a Comprehension finding the prose stage fixes:
+   ([reader-panel.md](references/reader-panel.md)). Each stop is a Comprehension finding. When the prose stage comes
+   after this one, it fixes them. When it has already run, as in manuscript-improve, where this stage follows the
+   prose and deslop stages, pass `--owner none` to `check` and fix each stop in this stage as a recorded routine edit
+   (the definition brought to the first use, the sentence split, the reason the paper or its sources give); a reason
+   only the authors know goes to them as the edit's comment, never invented:
 
    ```bash
    uv run --script scripts/comprehension.py scan PAPER.md --md RUN/manuscript-story/comprehension-scan.md
@@ -222,7 +226,8 @@ or an acceptance chance.
 
 Besides its findings and proposals, the stage's `findings.json` gives a `story` object, which the dashboard's
 Story tab shows: the direction, whether the authors confirmed it, any drift, every story test with its result,
-and the direction options.
+and the direction options. `stage_findings.py` writes it from a `story:` key of the items file, or from a file of
+its own with `--object story=FILE`.
 
 ```json
 "story": {

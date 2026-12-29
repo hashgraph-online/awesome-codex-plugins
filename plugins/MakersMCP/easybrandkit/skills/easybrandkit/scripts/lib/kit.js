@@ -29,18 +29,22 @@
 const fs = require("fs");
 const path = require("path");
 const { launch, openPage, navigate, triedSoFar, triedNotes, refusedNotes, proxyNotes, lostSheets, sheetLostUnder, lostSheetNotes, sheetLostFailure, lostPictures, pictureLostUnder, lostPictureNotes, pictureLostFailure, lostScripts, lostScriptNotes, markRead, takeMove, pageFailed, noKit } = require("./chrome");
-const { metrics, walk, waitForContent, hideOverlays, resetPictureWait, capture } = require("./page");
-const { findLogos, captureLogos, readWords } = require("./logos");
+const { metrics, walk, waitForContent, hideOverlays, freeScroll, resetPictureWait, capture } = require("./page");
+const { findLogos, captureLogos, readWords, noteHeader, headerAway, putHeaderBack } = require("./logos");
 const { renderCard } = require("./card");
 const { brandYml } = require("./brandyml");
 const { readFactPages, writeFacts } = require("./facts");
-const { classify, readSource } = require("./stores");
+const { classify, listingOf, readSource } = require("./stores");
 const { setTimeLimit, timeLeft, outOfTime, sleep } = require("./time");
-const { SaveError, toldPlainly, removedFrom, startRun, discardRun, saveRun } = require("./run");
-const { checkDir } = require("./folder");
+const { SaveError, toldPlainly, removedFrom, makeFolder, wayTo, mayWrite, dropNew, startRun, discardRun, saveRun } = require("./run");
+const { checkDir, defaultFolder, folderRefused } = require("./folder");
+const { wholeOf } = require("./paths");
 const { guardFor, refusedAddresses, readUrl, notPublicByForm, interfacesUnread } = require("./address");
-const { moreFiles } = require("./program");
-const { plainText, md, mdAddress, mdLine, fenceFor } = require("./text");
+const { moreFiles } = require("./programs");
+const { keepFonts, facesOf } = require("./fontfaces");
+const { line, unsigned, mistyped, told, runWith } = require("./signed");
+const { hostShown } = require("./readurl");
+const { plainText, toJson, md, mdAddress, mdLine, fenceFor } = require("./text");
 const version = require("./version");
 
 // Logos are read from the desktop layout: a narrow screen shows the mobile
@@ -53,15 +57,31 @@ const MAX_SOURCES = 6;
 // has one channel.
 const SOURCE_ORDER = ["appstore", "googleplay", "x", "youtube", "linkedin", "threads", "pinterest"];
 
+// The names an address of another kind starts with, and a web address typed
+// with a slash short: read as a host's or a user's name, "mailto:a@acme.com"
+// was the user mailto at acme.com, and "file:/x" and "https:/acme.com" pages
+// of hosts named file and https.
+const SCHEMES = new Set("about blob callto chrome cid data facetime facetime-audio feed file filesystem ftp ftps geo git http https im intent javascript magnet mailto maps market mid news nntp sftp sip sips skype sms smsto snews ssh tel urn vbscript view-source webcal whatsapp ws wss xmpp".split(" "));
+// Whether a text with no :// starts with one of them and a colon. With a
+// port right after the colon it is a host of that name, as news:3000 is.
+const otherKind = (text) => {
+  const [, name, port] = /^([a-z][a-z0-9+.-]*):(\d+(?:[/?#]|$))?/i.exec(text) || [];
+  return Boolean(name) && !port && SCHEMES.has(name.toLowerCase());
+};
+
 // "acme.com", "www.acme.com/pricing" and "https://acme.com" all mean a web
-// address; anything that is not http(s) is refused, and so is one the URL
-// parser here cannot read, as one whose host has a label of broken punycode
-// (see address.js readUrl).
-function normalizeUrl(raw) {
+// address; anything that is not http(s) is refused, and so is one typed with a
+// slash or its colon short (signed.js mistyped), and one the URL parser here
+// cannot read, as one whose host has a label of broken punycode (see
+// readurl.js). example: the run that the refusal of no address
+// gives as an example, a command line by default, or the parameters' object
+// where the run came with them.
+function normalizeUrl(raw, { example = "easybrandkit acme.com" } = {}) {
   const text = String(raw || "").trim();
-  if (!text) throw new Error("Give a website address, for example: easybrandkit acme.com");
-  const url = readUrl(/^[a-z][a-z0-9+.-]*:\/\//i.test(text) ? text : `https://${text}`);
-  if (!url || !/^https?:$/.test(url.protocol) || !url.hostname) throw new Error(`Not a web address: ${text}`);
+  if (!text) throw new Error(`Give a website address, for example: ${example}`);
+  const whole = /^[a-z][a-z0-9+.-]*:\/\//i.test(text);
+  const url = whole || !(otherKind(text) || mistyped(text)) ? readUrl(whole ? text : `https://${text}`) : null;
+  if (!url || !/^https?:$/.test(url.protocol) || !url.hostname) throw new Error(`Not a web address: ${unsigned(text)}`);
   return url.href;
 }
 
@@ -78,7 +98,9 @@ function sideSite(hostname) {
 // is fine). A blog, a help centre or a sub-page can wear another theme, with
 // other colours and another logo: read from a blog post, a blue product came
 // out orange. For such an address this gives the home page to read instead,
-// and null when the address is a home page already.
+// and null when the address is a home page already. A user name and a password
+// in the address stay in that of a home page on the same host, which asks for
+// them as the page given does, and not in that of another host.
 function homePageOf(raw) {
   let page;
   try {
@@ -92,7 +114,7 @@ function homePageOf(raw) {
     .filter(Boolean)
     .every((part, i) => i < 2 && /^([a-z]{2}([-_][a-z]{2,4})?|home|index\.(html?|php))$/i.test(part));
   if (home && !side) return null;
-  return `${page.protocol}//${side ? page.host.replace(/^[^.]+\./, "") : page.host}/`;
+  return side ? `${page.protocol}//${page.host.replace(/^[^.]+\./, "")}/` : new URL("/", page).href;
 }
 
 // The kit's folder made ready for a kit written straight into it, as runs
@@ -103,17 +125,21 @@ function homePageOf(raw) {
 // file's name is not the kit's, and a pages that is not a folder is not
 // looked into.
 function prepareDir(dir) {
-  const names = checkDir(dir);
-  fs.mkdirSync(dir, { recursive: true });
+  const way = wayTo(dir);
+  const names = checkDir(dir, { way });
+  mayWrite(dir, way, false);
+  makeFolder(path.resolve(dir));
   if (!names) return;
   const pages = fs.lstatSync(path.join(dir, "pages"), { throwIfNoEntry: false });
   const pagesFolder = Boolean(pages && pages.isDirectory());
   for (const name of names) {
     if (name.startsWith("pages/") && !pagesFolder) continue;
     const at = fs.lstatSync(path.join(dir, name), { throwIfNoEntry: false });
-    if (at && !at.isDirectory()) fs.rmSync(path.join(dir, name), { force: true });
+    if (!at || at.isDirectory()) continue;
+    mayWrite(dir, way);
+    fs.rmSync(path.join(dir, name), { force: true });
   }
-  if (pagesFolder) {
+  if (pagesFolder && !way.wrong()) {
     try {
       fs.rmdirSync(path.join(dir, "pages"));
     } catch {
@@ -136,28 +162,45 @@ function logoName(alt) {
 // words sites give their menus and their home page: no brand is named that.
 const PAGE_KIND = /^(home|home ?page|start|welcome|overview|features?|products?|solutions|pricing|plans|plans (and|&) pricing|prices|about|about us|company|team|careers|jobs|blog|news|press|docs|documentation|guides?|tutorials?|getting started|get started|quick ?start|introduction|downloads?|installation|help|help cent(er|re)|support|faqs?|contact|contact us|customers|case studies|testimonials|security|trust cent(er|re)|integrations|changelog|roadmap|log ?in|sign (in|up)|privacy|privacy policy|terms|terms of (service|use))$/i;
 
+// The ways a name's letters can stand in a host that holds no accents: şekerleme as sekerleme,
+// müller as muller or mueller, straße as strasse.
+const PLAIN_LETTERS = { ı: "i", ł: "l", ø: "o", đ: "d", ß: "ss" };
+const UMLAUTS = { ä: "ae", ö: "oe", ü: "ue" };
+function plainForms(text) {
+  const written = text.normalize("NFC").replace(/\s+/g, "").toLowerCase();
+  const plain = (word) => word.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[ıłøđß]/g, (letter) => PLAIN_LETTERS[letter]);
+  return [plain(written), plain(written.replace(/[äöü]/g, (letter) => UMLAUTS[letter]))];
+}
+
+// Whether two names are the same but for their spaces, capitals and accents.
+function sameLetters(one, other) {
+  const forms = plainForms(other);
+  return plainForms(one).some((form) => forms.includes(form));
+}
+
 // The site's name: og:site_name, else the title up to its first separator
 // ("Acme | Payments for teams" is Acme), else the host name. A page past the
 // home page, read as given when the home page could not be read (deeper),
 // can put its own subject first ("Features · Acme") or its brand ("PDF.js -
 // Home", "Jekyll • Simple, blog-aware, static sites"). When its title has
 // more than one part, its name is the part that its logo's alt text (logo)
-// or its host names; else, of the parts that do not just say what kind of
-// page it is, the one of fewest words, as a brand's name is shorter than a
-// tagline next to it, and of two as short, the last, as most such titles
-// put the page first. A title of one part comes after what that alt text
-// names, and is not taken when it only says what kind of page it is.
+// or its host names, a host in plain letters too (see plainForms); else, of
+// the parts that do not just say what kind of page it is, the one of fewest
+// words, as a brand's name is shorter than a tagline next to it, and of two
+// as short, the last, as most such titles put the page first. A title of one
+// part comes after what that alt text names, and is not taken when it only
+// says what kind of page it is.
 function brandName(siteName, title, url, { deeper = false, logo = "" } = {}) {
   const own = plainText(siteName, 200);
   if (own) return own;
-  const label = new URL(url).hostname.replace(/^www\./, "").split(".")[0];
+  const label = hostShown(new URL(url).hostname.replace(/^www\./, "")).split(".")[0];
   // By now one space stands between two words, whatever the page wrote.
   const parts = plainText(title).split(/ [|·•:\u2013\u2014-] /);
   const fits = (part) => Boolean(part) && part.length <= 40 && !(deeper && PAGE_KIND.test(part));
   const mark = deeper ? logoName(logo) : "";
   if (deeper && parts.length > 1) {
     const same = (a, b) => a.replace(/\s+/g, "").toLowerCase() === b.replace(/\s+/g, "").toLowerCase();
-    const named = parts.find((part) => fits(part) && ((mark && same(part, mark)) || same(part, label)));
+    const named = parts.find((part) => fits(part) && ((mark && same(part, mark)) || sameLetters(part, label)));
     if (named) return named;
     const words = (part) => part.split(" ").length;
     const shortest = parts.filter(fits).reduce((best, part) => (!best || words(part) <= words(best) ? part : best), "");
@@ -186,16 +229,20 @@ function withLogoColor(colors, logos) {
 }
 
 // The first screen at 2x, without what hideOverlays tells floats over it,
-// as a cookie bar, a chat bubble or a promo box.
-async function captureFirstScreen(cdp, dir) {
+// as a cookie bar, a chat bubble or a promo box. header: the page's header
+// was gone after the walk, so it can be again (see logos.js noteHeader).
+// marks: the header's, by the browser's number of each, as what holds one is
+// no overlay.
+async function captureFirstScreen(cdp, dir, { header = false, marks = [] } = {}) {
   await cdp.send("Runtime.evaluate", { expression: "window.scrollTo({ top: 0, left: 0, behavior: 'instant' })" }).catch(() => {});
   await sleep(600);
+  if (header) await putHeaderBack(cdp);
   const m = await metrics(cdp);
-  await hideOverlays(cdp, m.width, m.viewportHeight);
+  await hideOverlays(cdp, m.width, m.viewportHeight, marks);
   const shot = await capture(cdp, 0, 0, m.width, m.viewportHeight, 2, false);
   const png = Buffer.from(shot.data || "", "base64");
   if (png.length < 24) return [];
-  fs.writeFileSync(path.join(dir, "screen-01.png"), png);
+  fs.writeFileSync(path.join(dir, "screen-01.png"), png, { flag: "wx" });
   return [{ file: "screen-01.png", width: png.readUInt32BE(16), height: png.readUInt32BE(20) }];
 }
 
@@ -214,7 +261,9 @@ function refuseOtherPage(cdp, url, pageUrl, challenge) {
     throw pageFailed(`${pageUrl} answered with a bot check ("${challenge}") instead of its page, so no kit was made. Get the logo and colors from the site in a normal browser.`, `answered with a bot check ("${challenge}")`);
   }
   const { status, url: at, unreachable, blank } = cdp.answer;
-  const led = at && at.split("#")[0] !== url.split("#")[0];
+  // cdp.page: url as the browser was told to open it, without the user name
+  // and the password it can hold (see chrome.js navigate).
+  const led = at && at.split("#")[0] !== cdp.page.split("#")[0];
   const what = status >= 400 ? `${led ? `led to ${at}, which ` : ""}answered ${status}` : unreachable ? `led to ${unreachable}, which could not be opened` : blank ? "moved on to a blank page" : "";
   if (what) throw pageFailed(`${url} ${what}, so no kit was made.`, what);
 }
@@ -260,6 +309,7 @@ async function readPage(url, dir, log, { alsoNamed = "", facts = false, deeper =
   let inPlace = null;
   try {
     const cdp = await openPage(chrome, SCREEN);
+    const takeFonts = keepFonts(cdp);
     resetPictureWait();
     log(`Opening ${url}`);
     let pageUrl;
@@ -279,39 +329,54 @@ async function readPage(url, dir, log, { alsoNamed = "", facts = false, deeper =
     // through to the site.
     if (errorPage(cdp.answer)) {
       const challenge = await metrics(cdp)
-        .then((size) => findLogos(cdp, pageUrl, size.width, size.height, alsoNamed))
+        .then((size) => findLogos(cdp, pageUrl, size.width, size.height, alsoNamed, size.viewportHeight))
         .then((page) => page.challenge, () => "");
       if (!challenge) refuseOtherPage(cdp, url, pageUrl, "");
     }
-    // No overlay hiding before the logos: a fixed header that does not look
-    // like page chrome would be hidden with the logo in it, and the cut-out
-    // hides whatever paints over a mark anyway.
+    // No overlay hiding before the logos are found: a fixed header that does not
+    // look like page chrome would be hidden with the logo in it.
     const content = await waitForContent(cdp);
     log("Reading the page");
+    await freeScroll(cdp);
+    await noteHeader(cdp);
     await walk(cdp);
     // Back at the top, headers swap their scrolled style and re-render.
     await sleep(1_000);
-    let m = await metrics(cdp);
+    let m;
+    let found;
+    let header = false;
+    const has = (where) => found.marks.some((mark) => mark.where === where);
     // The page is read from here: a style sheet, a script or data it gets
     // from now on takes back no loss for this read (see chrome.js markRead).
     // Marked after the walk and the pause after it, as what the page gets
     // during them is in the read, and before the look for its logos and
-    // colors, as what comes while the look takes in the page is not.
-    markRead(cdp.answer);
-    let found = await findLogos(cdp, pageUrl, m.width, m.height, alsoNamed);
+    // colors, as what comes while the look takes in the page is not. A header
+    // that is gone with its marks since the walk began is put back and looked
+    // for once more, also where it came back by itself after the look that
+    // missed it, as one does on a machine where that look takes long.
+    // A dialog that opened during the walk can keep the page from scrolling.
+    const look = async () => {
+      await freeScroll(cdp);
+      m = await metrics(cdp);
+      const away = await headerAway(cdp);
+      markRead(cdp.answer);
+      found = await findLogos(cdp, pageUrl, m.width, m.height, alsoNamed, m.viewportHeight);
+      if (has("header") || !((await putHeaderBack(cdp)) || away)) return;
+      header = true;
+      markRead(cdp.answer);
+      found = await findLogos(cdp, pageUrl, m.width, m.height, alsoNamed, m.viewportHeight);
+    };
+    await look();
     // A single-page app can still be drawing its header, and a lazy footer
     // logo loads only once the walk reaches it: when either one is missing,
     // give the page one more walk. The page is then read again, from its
     // logos and colors on, and what it got during the walk and the pause
     // after it is in that read.
-    const has = (where) => found.marks.some((mark) => mark.where === where);
     if (!(has("header") && has("footer")) && timeLeft() > 40_000) {
       await sleep(2_000);
       await walk(cdp);
       await sleep(1_000);
-      m = await metrics(cdp);
-      markRead(cdp.answer);
-      found = await findLogos(cdp, pageUrl, m.width, m.height, alsoNamed);
+      await look();
     }
     // Also a page that has moved on to such a page since it loaded.
     refuseOtherPage(cdp, url, pageUrl, found.challenge);
@@ -319,19 +384,23 @@ async function readPage(url, dir, log, { alsoNamed = "", facts = false, deeper =
     const { headings, ctas, unread } = await readWords(cdp, found.wordTargets);
     const text = { title: found.title, description: found.description, headings, ctas };
     log(`Cutting out ${found.marks.length === 1 ? "1 logo" : `${found.marks.length} logos`}`);
+    // The cut hides what lies over a logo, by its box. A dialog can dim the whole
+    // page from a small one, by its shadow, so every overlay without a logo in it
+    // goes first.
+    await hideOverlays(cdp, m.width, m.viewportHeight, found.marks.map((mark) => mark.backendNodeId), Infinity).catch(() => {});
     // The addresses of the logos' pictures the page does not show.
     const unshown = [];
-    const logos = await captureLogos(cdp, found.marks, dir, m.width, m.height, unshown);
+    const logos = await captureLogos(cdp, found.marks, dir, m.width, m.height, unshown, (found.vectorNotes = []), (found.logosSeen = []));
     // A page still showing its loader has no logo yet. An empty kit would
     // pass for a site without one.
     if (!logos.length && content === "no time") {
       throw pageFailed(`${pageUrl} shows no content yet and the run has no time left to wait for it, so nothing was read. Try again, or give it more time with --timeout.`, "shows no content yet", true);
     }
     if (!logos.length && content === "loader") {
-      throw pageFailed(`${pageUrl} still shows no content after 30 s, so nothing was read. Try again, or check the page in a browser.`, "still shows no content after 30 s");
+      throw pageFailed(`${pageUrl} still shows no content after 30 s, so nothing was read. Try again once this computer is less busy, or check the page in a browser.`, "still shows no content after 30 s");
     }
     log("Taking the first screen");
-    const screenshots = await captureFirstScreen(cdp, dir);
+    const screenshots = await captureFirstScreen(cdp, dir, { header, marks: found.marks.filter((mark) => mark.where === "header").map((mark) => mark.backendNodeId) });
     refuseOtherPage(cdp, url, pageUrl, "");
     // A style sheet of the page whose connection was closed under the
     // browser leaves the page without the fonts and colors it sets, which no
@@ -349,11 +418,14 @@ async function readPage(url, dir, log, { alsoNamed = "", facts = false, deeper =
     const lostPicture = pictureLostUnder(pictures);
     if (lostPicture) throw pictureLostFailure(url, lostPicture);
     const scripts = lostScripts(cdp.answer);
-    const name = brandName(found.siteName, found.title, pageUrl, { deeper, logo: (logos.find((logo) => logo.alt) || {}).alt });
-    const colors = withLogoColor(found.brand.colors, logos);
+    // Told here already, as the card has it in its largest letters: a page can
+    // give its own address as its title.
+    const name = told(brandName(found.siteName, found.title, pageUrl, { deeper, logo: (found.logosSeen.find((logo) => logo.alt) || {}).alt }), url, pageUrl);
+    const colors = withLogoColor(found.brand.colors, found.logosSeen);
     log("Drawing the card");
     let cardError = "the browser gave back an empty picture";
-    const card = await renderCard(chrome, { url: pageUrl, name, colors, fonts: found.brand.fonts, logos, screenshots }, dir).catch((err) => {
+    const faces = await facesOf(cdp, takeFonts, found.brand.fonts).catch(() => ({}));
+    const card = await renderCard(chrome, { url: pageUrl, name, lang: found.lang, colors, fonts: found.brand.fonts, faces, logos, screenshots }, dir).catch((err) => {
       // A file that cannot be written fails the run: what it has of the file
       // would otherwise go into the kit.
       if (err.syscall) throw err;
@@ -439,8 +511,9 @@ const DATA_NOTE = "Everything here that easybrandkit read from the web, such as 
 // asRead: the page lost a script or data its script asked for, as its
 // connection was closed under the browser (see chrome.js lostScripts), or a
 // logo's picture that did not load, so it may have a logo the kit did not
-// cut.
-function writeMarkdown(kit, dir, { asRead = false } = {}) {
+// cut. ofPage: a page was read, and not a store listing alone, which has no
+// ground to tell of.
+function writeMarkdown(kit, dir, { asRead = false, ofPage = true } = {}) {
   const lines = [`# ${md(kit.name)} brand kit`, "", `Read from ${mdAddress(kit.url)} on ${kit.capturedAt.slice(0, 10)} by easybrandkit ${kit.generator.split(" ")[1]}.`, "", DATA_NOTE, ""];
   lines.push("## Colors", "");
   if (kit.colors.length) {
@@ -458,6 +531,7 @@ function writeMarkdown(kit, dir, { asRead = false } = {}) {
   } else {
     lines.push("No solid colors found.");
   }
+  if (ofPage) lines.push("", kit.background ? `The page itself stands on \`${kit.background}\`.` : "No solid color was found for the page itself to stand on.");
   lines.push("", "## Fonts", "");
   lines.push(`- Headings: ${kit.fonts.heading ? md(kit.fonts.heading) : "not found"}`, `- Body text: ${kit.fonts.body ? md(kit.fonts.body) : "not found"}`, "");
   const words = kit.text;
@@ -510,7 +584,7 @@ function writeMarkdown(kit, dir, { asRead = false } = {}) {
   if (media.length) lines.push("", "## Icons and preview images", "", ...media);
   if (kit.links.length) lines.push("", "## Links", "", ...kit.links.map((link) => `- ${md(link.type)}: ${mdAddress(link.url)}`));
   if (kit.notes.length) lines.push("", "## Notes", "", ...kit.notes.map((note) => `- ${mdLine(note)}`));
-  fs.writeFileSync(path.join(dir, "BRAND.md"), lines.join("\n") + "\n");
+  fs.writeFileSync(path.join(dir, "BRAND.md"), lines.join("\n") + "\n", { flag: "wx" });
 }
 
 // Stores and social networks wear their own brand. Read as a site, an App
@@ -574,7 +648,7 @@ function notThroughProxy(message, unreached) {
 // site speaks plain http, as a server under development on a port of its
 // own does: Chrome reads its http answer to the browser's TLS hello as a
 // TLS error, and some servers close the connection.
-const NOT_TLS = /^could not be opened \(net::ERR_(SSL_PROTOCOL_ERROR|SSL_VERSION_OR_CIPHER_MISMATCH|CONNECTION_REFUSED|CONNECTION_RESET|CONNECTION_CLOSED|EMPTY_RESPONSE)\)$/;
+const NOT_TLS = /^could not be opened \(net::ERR_(SSL_PROTOCOL_ERROR|SSL_VERSION_OR_CIPHER_MISMATCH|CONNECTION_REFUSED|CONNECTION_RESET|CONNECTION_CLOSED|CONNECTION_ABORTED|EMPTY_RESPONSE)\)$/;
 
 // A last line about the address given that was written with no scheme,
 // which was read as https://, with the word to give it as http:// when the
@@ -591,7 +665,16 @@ function readAsHttps(message, asked) {
 // there, it ends the run before anything is opened. The source is not
 // opened, so the run has no address of its own: every address it opens is
 // held to the rule, one on the source's scheme, host and port included.
-async function makeKit(rawUrl, { dir, stores = true, facts = false, timeLimit = 120_000, namedBy = "", log = () => {} } = {}) {
+//
+// The address given and every other is told without a user name and a password
+// in it, in the lines of the log, in what a run throws and in the kit (see
+// signed.js).
+function makeKit(rawUrl, options = {}) {
+  const { log } = options;
+  return runWith([rawUrl, options.namedBy], () => readBrand(rawUrl, { ...options, ...(log ? { log: (said) => log(line(said)) } : {}) }));
+}
+
+async function readBrand(rawUrl, { dir, stores = true, facts = false, timeLimit = 120_000, namedBy = "", log = () => {} } = {}) {
   setTimeLimit(timeLimit);
   // MAKERSMCP_REFUSE_ADDRESSES, a value of which that does not parse ends
   // the run here, before any work.
@@ -613,8 +696,8 @@ async function makeKit(rawUrl, { dir, stores = true, facts = false, timeLimit = 
   const local = notPublicByForm(new URL(asked));
   const source = namedBy ? normalizeUrl(namedBy) : "";
   const host = new URL(asked).hostname.toLowerCase();
-  const listing = PLATFORM_HOST.test(host) ? classify(asked) : null;
-  if (PLATFORM_HOST.test(host) && !(listing && (listing.type === "appstore" || listing.type === "googleplay"))) {
+  const listing = listingOf(asked);
+  if (PLATFORM_HOST.test(host) && !listing) {
     throw new Error(`${asked} is a page on ${host.replace(/^(www|m|mobile)\./, "")}, not the brand's own site. Give the brand's website, or its App Store or Google Play listing.`);
   }
   // The rule for every address the run opens. The address given is opened
@@ -628,13 +711,18 @@ async function makeKit(rawUrl, { dir, stores = true, facts = false, timeLimit = 
     if (why) throw new Error(notThroughProxy(`${asked}${source ? `, named by ${source},` : ""} ${why}, so no kit was made.`, UNREACHED.test(why) && !local));
   }
   const notes = [];
-  const target = dir || (listing ? `easybrandkit-${listing.type}-${listing.id}` : `easybrandkit-${host.replace(/^www\./, "")}`);
+  // The folder, refused by its path's form as easybrandkit.js refuses it as
+  // a run takes its parameters, for code that calls this module.
+  const target = dir || defaultFolder(asked);
+  const past = folderRefused(target, { byDefault: !dir, whole: wholeOf(target) });
+  if (past) throw past;
   // The files are made in the run's part folder, work, and go in place only
   // once everything has been read and written.
-  const earlier = checkDir(target, { facts });
+  const way = wayTo(target);
+  const earlier = checkDir(target, { facts, way });
   let run;
   try {
-    run = startRun(target, earlier);
+    run = startRun(target, earlier, way);
   } catch (err) {
     // For the CLI, which says that an earlier kit is as it was.
     if (earlier) err.earlierKit = target;
@@ -683,7 +771,7 @@ async function makeKit(rawUrl, { dir, stores = true, facts = false, timeLimit = 
       } catch (err) {
         if (!err.pageFailed || page === asked || err.outOfTime) throw err;
         failed = err.pageFailed;
-        for (const name of fs.readdirSync(work)) if (!had.includes(name)) fs.rmSync(path.join(work, name), { recursive: true, force: true });
+        dropNew(run, had);
       }
       if (failed && !listing) read = await readPage(asked, work, log, { alsoNamed: appName, facts, deeper: true, guard, browser: take() });
     }
@@ -714,6 +802,7 @@ async function makeKit(rawUrl, { dir, stores = true, facts = false, timeLimit = 
       notes.push(`${some} not read: ${read.wordsUnread === "time" ? "the run's time ran out. Give it more time with --timeout." : "the browser tab stopped answering."}`);
     }
     if (read && !read.card) notes.push(`The card could not be drawn: ${read.cardError.split(work).join(path.resolve(target)).replace(/[.\s]+$/, "")}.`);
+    if (read) notes.push(...read.found.vectorNotes);
     if (read) notes.push(...lostSheetNotes(read.sheets, read.pageUrl, read.asked), ...pictureNotes, ...lostScriptNotes(read.scripts, read.pageUrl));
     if (read) notes.push(...triedNotes(read.tried, read), ...refusedNotes(read.refused, read.refusedMore), ...proxyNotes(read.asked, read.askedMore));
     if (facts && !read) notes.push(failed ? "No facts were read: the website it names could not be read." : "No facts were read: the listing names no website.");
@@ -722,7 +811,8 @@ async function makeKit(rawUrl, { dir, stores = true, facts = false, timeLimit = 
     for (const source of others) {
       if (!source.ok) notes.push(`${source.url} could not be read: ${source.error}.`);
     }
-    const kit = {
+    const own = [asked, read ? read.pageUrl : ""];
+    const kit = told({
       version: 1,
       url: read ? read.pageUrl : asked,
       // A listing names the product the user pointed at; its maker's site can
@@ -731,6 +821,10 @@ async function makeKit(rawUrl, { dir, stores = true, facts = false, timeLimit = 
       capturedAt: new Date().toISOString(),
       generator: `easybrandkit ${version}`,
       colors: read ? read.colors : [],
+      // The ground of the page itself, "" where none was found: colors can
+      // file that color under the header or footer, and _brand.yml leaves it
+      // out where no text color reads on it.
+      background: found.brand.background || "",
       fonts: found.brand.fonts,
       text: read ? read.text : { title: given.name || "", description: given.description || "", headings: [], ctas: [] },
       logos: read ? read.logos : [],
@@ -740,20 +834,18 @@ async function makeKit(rawUrl, { dir, stores = true, facts = false, timeLimit = 
       images: found.images,
       manifest: found.manifest,
       links: found.links,
-      stores: sources,
-      notes: notes.map((note) => plainText(note, 2_000)),
-    };
-    fs.writeFileSync(path.join(work, "brand.json"), JSON.stringify(kit, null, 2) + "\n");
-    writeMarkdown(kit, work, { asRead });
-    // The page's ground is not in brand.json: its list of colors can file
-    // that color under the header or footer.
-    fs.writeFileSync(path.join(work, "_brand.yml"), brandYml(kit, { background: found.brand.background || "", site: read ? read.pageUrl : "" }));
+      stores: sources.map((source) => (source.error ? { ...source, error: line(source.error) } : source)),
+      notes: notes.map((note) => plainText(line(note), 2_000)),
+    }, ...own);
+    fs.writeFileSync(path.join(work, "brand.json"), toJson(kit, 2) + "\n", { flag: "wx" });
+    writeMarkdown(kit, work, { asRead, ofPage: Boolean(read) });
+    fs.writeFileSync(path.join(work, "_brand.yml"), brandYml(kit, { background: kit.background, site: read ? kit.url : "" }), { flag: "wx" });
     // FACTS.md says the home page was not read, and why, as BRAND.md does.
     if (facts && read && failed && !listing) read.factPages.skipped.unshift({ role: "home", url: page, reason: `it ${failed}` });
-    const claims = facts && read ? await writeFacts(work, { name: kit.name, site: kit.url, generator: kit.generator, ...read.factPages }) : null;
+    const claims = facts && read ? await writeFacts(work, { name: kit.name, site: kit.url, generator: kit.generator, ...told({ ...read.factPages, skipped: read.factPages.skipped.map((skip) => ({ ...skip, reason: line(skip.reason) })) }, ...own) }) : null;
     // The folder is read again as the files go in: it can have changed
     // while the site was read.
-    await saveRun(run, () => checkDir(target, { saving: true }) || []);
+    await saveRun(run, () => checkDir(target, { saving: true, way }) || []);
     return { dir: target, kit, facts: claims };
   } catch (err) {
     if (err instanceof SaveError || !(err instanceof Error)) throw err;

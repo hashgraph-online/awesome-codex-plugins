@@ -1,6 +1,6 @@
 ---
 name: clinical-reports
-description: 'Generates fail-closed draft JSON templates and runs local deterministic structure and consistency checks for clinical reports: CARE case reports, radiology, pathology and lab scaffolds, CONSORT 2025, SPIRIT 2025, ICH E3 CSRs, aggregate adverse-event tables, provenance manifests, terminology schemas, and de-identification process checklists. Use when drafting a case report for publication from a verified source-fact manifest. Use when checking a trial results manuscript, protocol, or CSR draft against its reporting structure. Use when building an aggregate safety table from synthetic or de-identified data. Use when routing an artifact to the right guideline. Not for diagnosis, treatment advice, individual case safety report creation, or filing and submission.'
+description: 'Generates fail-closed draft JSON templates and runs local deterministic structure and consistency checks for clinical reports: CARE case reports, radiology, pathology and lab scaffolds, CONSORT 2025, SPIRIT 2025, ICH E3 CSRs, aggregate adverse-event tables, provenance manifests, terminology schemas, and de-identification process checklists. Use when drafting a case report for publication from a verified source-fact manifest. Use when checking a trial results manuscript, protocol, or CSR draft against its reporting structure. Use when building an aggregate safety table from synthetic or de-identified data. Use when routing an artifact to the right guideline. Not for diagnosis, treatment advice, individual case safety report creation, or filing and submission. Also covers the former treatment-plans skill: formatting and structure-checking clinician-supplied treatment-plan documentation (never clinical decision-making).'
 license: MIT
 compatibility: Requires Python 3.11+ only for optional dependency-free local scripts; no network access, credentials, external models, or image services.
 metadata:
@@ -248,6 +248,18 @@ State:
 6. the draft/non-submission warning.
 
 Never say “compliant,” “HIPAA-safe,” “validated clinically,” “approved,” “ready to file,” or “ready to submit.”
+
+## Folded skill: treatment-plans
+
+The former `treatment-plans` skill (formatting and structurally validating local treatment-plan documentation after clinical decisions were already supplied and verified by authorized licensed professionals) now lives in references. It is documentation formatting only, never clinical decision-making: do not propose, change or recommend any intervention.
+
+| Need | Read |
+|---|---|
+| Hard safety boundary, required visible notice, data gate, workflow, verification | `references/treatment-plans.md` |
+| Scope, privacy, source traceability, shared-decision and handoff rules | `references/treatment-plans/safety_scope.md`, `privacy_governance.md`, `source_boundaries.md`, `shared_decision_handoff.md`, `documentation_workflow.md` |
+| JSON templates (clinician-authored intervention, goals and checkpoints, shared decision, reconciliation, source-fact manifest) | `assets/treatment-plans/` |
+
+Stop if the request asks what treatment to choose; say it is outside this skill and needs a licensed clinician.
 
 ## Related skills
 

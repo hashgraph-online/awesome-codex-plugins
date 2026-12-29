@@ -677,8 +677,8 @@ def main(original: Annotated[Path, typer.Argument(exists=True, dir_okay=False, h
              "revision marks"))],
          inventory: Annotated[Path, typer.Argument(exists=True, dir_okay=False, help=(
              "The adjudicated inventory, RUN/manuscript-dashboard/findings.json (or its newest attempt)"))],
-         output_dir: Annotated[Path, typer.Option("--output-dir", help=(
-             "RUN/manuscript-improve/revision; a second attempt goes to revision.2"))],
+         output_dir: Annotated[Path | None, typer.Option("--output-dir", help=(
+             "RUN/manuscript-improve/revision; a second attempt goes to revision.2"))] = None,
          choices: Annotated[Path | None, typer.Option(help=(
              "revision-choices.json: prefer, hold (with the reason) and anchor, e.g. " + CHOICES_EXAMPLE))] = None,
          supplement_original: Annotated[Path | None, typer.Option(exists=True, dir_okay=False, help=(
@@ -688,7 +688,12 @@ def main(original: Annotated[Path, typer.Argument(exists=True, dir_okay=False, h
              "The supplement now, with its applied edits, clean"))] = None,
          supplement_document: Annotated[str | None, typer.Option(help=(
              "The supplement's file name as the inventory's changes name it (`document`), or its path as the project "
-             "lists it (supplementary/x.md); default: the only other file they name"))] = None) -> None:
+             "lists it (supplementary/x.md); default: the only other file they name"))] = None,
+         check: Annotated[bool, typer.Option("--check", help=(
+             "Build the corrected version in memory and list every change it could not place, held or left as a "
+             "note, all at once; write nothing. Exits 1 while a change is not placed"))] = False) -> None:
+    if output_dir is None and not check:
+        raise typer.BadParameter("Give --output-dir (or --check, which writes nothing).")
     suffix = original.suffix or ".md"
     names = (f"revised{suffix}", f"proposed{suffix}", "changes.md", "revision.json")
     if (supplement_original is None) != (supplement_working is None):
@@ -696,7 +701,8 @@ def main(original: Annotated[Path, typer.Argument(exists=True, dir_okay=False, h
                                  "(--supplement-original and --supplement-working).")
     sup_suffix = (supplement_original.suffix or ".md") if supplement_original else ""
     sup_names = (f"supplement-revised{sup_suffix}", f"supplement-proposed{sup_suffix}", "supplement-changes.md")
-    if any((output_dir / name).exists() for name in names + (sup_names if supplement_original else ())):
+    if output_dir is not None and not check and any(
+            (output_dir / name).exists() for name in names + (sup_names if supplement_original else ())):
         raise typer.BadParameter(f"Output files already exist in {output_dir.name}; write this attempt to "
                                  f"{viz.next_attempt(output_dir, folder=True).name} to keep the previous one.")
     try:
@@ -724,6 +730,16 @@ def main(original: Annotated[Path, typer.Argument(exists=True, dir_okay=False, h
             supplement = (sup_name, sup_source, sup_revised, *build(sup_source, sup_revised, data, decided, sup_name))
     except ValueError as exc:
         raise typer.BadParameter(str(exc)) from exc
+    if check:  # every miss at once, so a long list is fixed in one pass, not one refusal at a time
+        report = {key: record[key] for key in ("not_placed", "held", "notes_in_working_copy")}
+        report["counts"] = {key: len(record[key]) for key in ("applied", "restored", "proposed_in_this_version",
+                                                               "held", "not_placed")}
+        if supplement is not None:
+            report["supplement"] = {key: supplement[4][key] for key in ("not_placed", "held")}
+        typer.echo(json.dumps(report, ensure_ascii=False, indent=2))
+        missed = record["not_placed"] or (supplement is not None and supplement[4]["not_placed"])
+        raise typer.Exit(1 if missed else 0)
+    assert output_dir is not None
     proposed = document.current()
     body, edits = track_changes(document, original.suffix.lower(), [working.resolve().parent, original.resolve().parent])
     asked: dict[str, list[str]] = {}

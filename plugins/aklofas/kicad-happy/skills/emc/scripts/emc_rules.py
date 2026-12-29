@@ -34,20 +34,23 @@ from emc_formulas import (
     parallel_cap_impedance, polygon_area,
 )
 from kicad_core.parts import (
+    is_instrumentation_amp,
     lookup_switching_freq as _estimate_switching_freq,
     default_switching_freq as _default_switching_freq,
 )
 from kicad_core.classify import classify_component
-from kicad_core.netnames import (is_ground_name, is_power_net_name, net_leaf,
-                                 RAIL_SIGNAL_SUFFIXES)
+from kicad_core.netnames import (is_ground_name, is_power_net_name, is_rail_signal_name,
+                                 net_leaf, shown_leaf, unbracket)
 from kicad_core.netquery import build_net_id_map
 from kicad_core.diagnostics import record
 from kicad_core.hotloop import triangle_loop_area
 from kicad_core.project import existing_source_dir
 from kicad_core.render import normalize_severity
 from kicad_core.sexp import unescape_string
+from detector_helpers import is_fitted
 from finding_schema import Det, get_findings
-from pcb.geometry import outline_edge_distance, outline_loops, point_in_outline
+from pcb.geometry import (_outline_shape_points, outline_edge_distance, outline_loops,
+                          point_in_outline)
 
 try:
     import _core_path  # noqa: F401
@@ -103,7 +106,7 @@ def _is_power_or_ground(name: str) -> bool:
     if is_ground_name(name) or is_emc_ground_name(name) or is_power_net_name(name):
         return True
     leaf = net_leaf(unescape_string(name)).upper()
-    if leaf.rsplit('_', 1)[-1] in RAIL_SIGNAL_SUFFIXES:
+    if is_rail_signal_name(re.sub(r'\s+', '_', leaf.strip())):
         return False
     return _is_power_or_ground_prefix(name)
 
@@ -123,7 +126,7 @@ def is_emc_ground_name(name: str) -> bool:
     # Strip hierarchical sheet path prefix (e.g., "/Power Supply/GND" → "GND")
     if "/" in name:
         name = name.rsplit("/", 1)[-1]
-    low = name.lower()
+    low = unbracket(name).lower()
     if low in ('gnd', 'vss', 'agnd', 'dgnd', 'pgnd', 'gnda', 'gndd',
                'earth', 'vee', 'gndpwr', '0v'):
         return True
@@ -364,7 +367,7 @@ _USB_OR_SS_TOKEN = re.compile(r'(^|[^A-Z])(USB|SS)')
 def _is_superspeed_net(name: str) -> bool:
     """A SuperSpeed lane name. A bare TX/RX lane counts only when its own name (not its
     sheet path, which typed the pair USB) says USB or SS: ETH_TX_P under a USB sheet is not."""
-    leaf = net_leaf(name or '').upper()
+    leaf = shown_leaf(name or '').upper()
     return bool(_SUPERSPEED_LANE.search(leaf)
                 or (_TX_RX_LANE.search(leaf) and _USB_OR_SS_TOKEN.search(leaf)))
 
@@ -997,7 +1000,7 @@ def check_connector_filtering(pcb: Dict, schematic: Optional[Dict] = None) -> Li
                             for n in (c.get('pin_nets') or {}).values()}
             conn_nets = {n for n in set(_connector_net_names(conn)) | sch_pin_nets
                          if n and not _is_power_or_ground(n)}
-            dnp = {c.get('reference') for c in schematic.get('components', []) if c.get('dnp')}
+            dnp = {c.get('reference') for c in schematic.get('components', []) if not is_fitted(c)}
             if conn_nets:
                 for pd in get_findings(schematic, Det.PROTECTION_DEVICES):
                     # A fuse or a reverse-polarity diode does not filter or clamp an I/O line.
@@ -2731,6 +2734,45 @@ def check_trace_near_board_edge(pcb: Dict,
     return findings
 
 
+def _edge_sample_points(edge: Dict, interval: float) -> List[tuple]:
+    """Points about every *interval* mm along one board outline edge, following its shape: a
+    rect's four sides, a circle's circumference, an arc's sweep, a polygon's or curve's points.
+    An edge shorter than 1 mm, or one with no usable shape, gives none."""
+    shape = _outline_shape_points(edge)
+    if shape is None:
+        return []
+    pts, closed = shape
+    if closed:
+        pts = list(pts) + [pts[0]]
+    seglens = []
+    for a, b in zip(pts, pts[1:]):
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        seglens.append(math.sqrt(dx * dx + dy * dy))
+    # a running sum, not sum(): Python 3.12 compensates sum() of floats and 3.10 does not
+    run = [0.0]
+    for sl in seglens:
+        run.append(run[-1] + sl)
+    length = run[-1]
+    if length < 1.0:
+        return []
+    # cumulative fraction of the length at each point; a line keeps t = k / (n - 1) exactly
+    cum = [r / length for r in run]
+    n = max(2, int(length / interval) + 1)
+    # a closed shape's last sample would repeat its first
+    div = n if closed else n - 1
+    out = []
+    i = 0
+    for k in range(n):
+        f = k / div
+        while i < len(seglens) - 1 and f > cum[i + 1]:
+            i += 1
+        span = cum[i + 1] - cum[i]
+        t = (f - cum[i]) / span if span > 0 else 0.0
+        a, b = pts[i], pts[i + 1]
+        out.append((a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])))
+    return out
+
+
 def check_ground_pour_ring(pcb: Dict) -> List[Dict]:
     """BE-002: Check for ground pour coverage at board edges."""
     # EQ-039: Edge coverage from GND zone bounding box sampling
@@ -2751,19 +2793,7 @@ def check_ground_pour_ring(pcb: Dict) -> List[Dict]:
     SAMPLE_INTERVAL = 5.0  # mm
 
     for edge in edges:
-        start = edge.get('start', [0, 0])
-        end = edge.get('end', [0, 0])
-        dx = end[0] - start[0]
-        dy = end[1] - start[1]
-        length = math.sqrt(dx * dx + dy * dy)
-        if length < 1.0:
-            continue
-
-        n_samples = max(2, int(length / SAMPLE_INTERVAL) + 1)
-        for k in range(n_samples):
-            t = k / max(n_samples - 1, 1)
-            px = start[0] + t * dx
-            py = start[1] + t * dy
+        for px, py in _edge_sample_points(edge, SAMPLE_INTERVAL):
             total_samples += 1
 
             # Check if any ground zone bbox covers this point (with 2mm margin)
@@ -3062,14 +3092,14 @@ _FERRITE_MAX_HENRY = 10e-3
 def _input_lc_filter(schematic: Dict, input_rail: str, *, exclude=()) -> tuple:
     """(found, lowest fc in Hz) of series-L / shunt-C filters on a regulator input rail.
 
-    C_in is every non-DNP capacitor from input_rail to ground; the inductor has
+    C_in is every fitted capacitor from input_rail to ground; the inductor has
     one pin on input_rail and the other on a different power net, so a boost
     inductor to the switch node is not a filter; nets in `exclude` (the regulator's
     own switch and output nets) are never the far side. fc = 1 / (2 pi sqrt(L C_in)).
     """
     if not input_rail:
         return False, None
-    parts = [c for c in schematic.get('components', []) if not c.get('dnp')]
+    parts = [c for c in schematic.get('components', []) if is_fitted(c)]
 
     c_in = 0.0
     for c in parts:
@@ -3220,6 +3250,7 @@ def check_esd_protection_path(pcb: Dict,
         return findings
 
     net_id_map = build_net_id_map(pcb)
+    net_class = (schematic.get('design_analysis') or {}).get('net_classification') or {}
     footprints = pcb.get('footprints', [])
     # DNP connectors stay in the proximity search: a device placed for an
     # unfitted connector must not be paired with a farther, fitted one.
@@ -3295,6 +3326,9 @@ def check_esd_protection_path(pcb: Dict,
         # ES-002: Check ground via count near TVS. A discrete TVS diode or a varistor
         # clamping to a supply rail or another line has no ground return to count.
         clamp_net = pd.get('clamp_net')
+        # The device's own return net is its ground when the schematic classes it so
+        # (GLV-, AVSS, -BATT), whatever its name.
+        clamp_is_ground = bool(clamp_net) and net_class.get(clamp_net) == 'ground'
         if all_vias and not (ptype in ('diode', 'varistor') and clamp_net
                              and not is_emc_ground_name(clamp_net)):
             gnd_vias_near = 0
@@ -3308,7 +3342,8 @@ def check_esd_protection_path(pcb: Dict,
                         net_name = net_id_map.get(net_id, '')
                     else:
                         net_name = via.get('net_name', '') if isinstance(via.get('net_name'), str) else ''
-                    if is_emc_ground_name(net_name):
+                    if is_emc_ground_name(net_name) or (
+                            clamp_is_ground and net_leaf(net_name) == net_leaf(clamp_net)):
                         gnd_vias_near += 1
 
             if gnd_vias_near == 0:
@@ -4622,7 +4657,8 @@ def check_inductor_leakage(pcb: Dict, schematic: Dict) -> List[Dict]:
     """ML-001: Flag unshielded switching inductors near sensitive circuits.
 
     Checks proximity of unshielded/unknown-shielding power inductors to
-    sensitive analog components (ADCs, opamps, crystals, RF chains).
+    sensitive analog components (ADCs, opamps, instrumentation amps, crystals,
+    RF chains).
     Uses magnetic dipole H-field estimate to quantify coupling risk.
 
     Ref: Ott, "EMC Engineering" Ch. 11 — near-field coupling from
@@ -4683,11 +4719,18 @@ def check_inductor_leakage(pcb: Dict, schematic: Dict) -> List[Dict]:
         r = adc.get('ic', {}).get('ref') or adc.get('reference', '')
         if r:
             sensitive_refs.add(r)
-    # Opamps
+    # Opamps, and instrumentation amps (not reported as op-amp stages)
     for op in get_findings(schematic, Det.OPAMP_CIRCUITS):
         r = op.get('ic', {}).get('ref') or op.get('reference', '')
         if r:
             sensitive_refs.add(r)
+    for comp in schematic.get('components', []):
+        lib_id = comp.get('lib_id') or ''
+        if comp.get('type') == 'ic' and comp.get('reference') and is_instrumentation_amp(
+                comp.get('mpn'), comp.get('value'), lib_id.split(':', 1)[-1],
+                library=lib_id.split(':', 1)[0] if ':' in lib_id else '',
+                description=comp.get('description')):
+            sensitive_refs.add(comp['reference'])
     # Crystal oscillators
     for xtal in get_findings(schematic, Det.CRYSTAL_CIRCUITS):
         r = xtal.get('reference', '')
@@ -4723,6 +4766,8 @@ def check_inductor_leakage(pcb: Dict, schematic: Dict) -> List[Dict]:
 
     for ind in sw_inductors:
         for sens in sensitive:
+            if sens['ref'] == ind['ref']:
+                continue
             # EQ-106: Proximity gate — emit ML-001 when d_mm <= 15mm.
             #   The H_field_A_per_m estimate (from EQ-105, assuming I_peak = 1A,
             #   package = 5mm) is reported in the finding, not gated on.

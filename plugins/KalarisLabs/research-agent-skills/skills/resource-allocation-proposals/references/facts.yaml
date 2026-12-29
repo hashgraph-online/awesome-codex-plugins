@@ -1,0 +1,28 @@
+# Verified 2026-12-22. Secondary sources are marked; the current call document always overrides.
+facts:
+  - key: access.project_types
+    value: "ACCESS project types: Explore (overview), Discover (1-page proposal), Accelerate (3-page maximum), Maximize (10-page maximum, requests every 6 months, 12-month duration). Credit limits: Explore 400,000, Discover 1,500,000, Accelerate 3,000,000; Maximize is awarded in resource units."
+    source: https://allocations.access-ci.org/project-types
+    quote: "Requirements and review process | Overview | 1-page proposal | 3-page proposal (max. length) | 10-page proposal (max. length)"
+    verified: 2026-12-22
+    expires: 2027-03-22
+  - key: access.credit_release
+    value: "Projects awarded in ACCESS Credits receive half of the type's credit limit at approval; a brief progress report releases the other half"
+    source: https://allocations.access-ci.org/project-types
+    quote: "you receive half of the project type\u2019s ACCESS Credit limit when the request is approved; a brief progress report releases the other half."
+    verified: 2026-12-22
+    expires: 2027-03-22
+  - key: alma.cycle13.science_case_pages
+    value: "ALMA Cycle 13: science case 4 pages (regular) / 7 pages (large programs); deadline was 2026-04-23 15:00 UTC (passed). Technical justification limit not found."
+    source: https://almascience.eso.org/proposing/call-for-proposals
+    quote: "The Cycle 13 proposal submission deadline is 15:00 UTC on Thursday, 23 April 2026."
+    verified: 2026-12-22
+    expires: 2027-03-22
+    note: "SECONDARY for the page limits (conference slide deck cited in a search summary). Confirm in the Cycle Proposer's Guide for the cycle you apply to."
+  - key: eso.p118.rationale_pages
+    value: "ESO P118 (observations 2027-05-01 to 2028-04-30): Scientific rationale 2 pages (Normal) / 5 pages (Large), figures and references included. Regular cycle call closed at the time of reading."
+    source: https://mailman.sydney.edu.au/pipermail/asa/Week-of-Mon-20260824/007647.html
+    quote: "the maximum total length of the \"Scientific rationale\" section for Normal and Large Programmes being 2 pages and 5 pages, respectively (including figures and references)"
+    verified: 2026-12-22
+    expires: 2027-03-22
+    note: "SECONDARY (newsletter). Confirm in the ESO Call for Proposals document and P1 help for the period you apply to."

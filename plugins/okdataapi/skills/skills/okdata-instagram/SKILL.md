@@ -1,6 +1,6 @@
 ---
 name: okdata-instagram
-description: "Public Instagram data through okdata: accounts, posts, comment replies, hashtags, reels, locations. 16 endpoints, $0.0025–$0.022 a call. Use when a task needs Instagram data. 通过 okdata 取Instagram公开数据：账号、帖子、评论回复、话题、reels、locations。16 个接口，每次 $0.0025–$0.022。"
+description: "Public Instagram data through okdata: accounts, posts, comment replies, hashtags, reels, locations, music, highlights, cities, explore. 28 endpoints, $0.0025–$0.022 a call. Use when a task needs Instagram data. 通过 okdata 取Instagram公开数据：账号、帖子、评论回复、话题、reels、locations、music、highlights、cities、explore。28 个接口，每次 $0.0025–$0.022。"
 license: MIT
 ---
 
@@ -8,7 +8,7 @@ license: MIT
 
 > Profiles, posts and reels, comments, hashtags and what a reel says. (Instagram：账号、帖子和 Reels、评论、话题，以及 Reel 里说了什么。)
 
-16 endpoints, $0.0025–$0.022 a call. Nothing here needs an Instagram account, cookie or QR login.
+28 endpoints, $0.0025–$0.022 a call. Nothing here needs an Instagram account, cookie or QR login.
 
 ## Which endpoint answers which question
 
@@ -24,12 +24,24 @@ license: MIT
 | Instagram account search (Instagram 账号搜索): Find Instagram accounts by keyword, about 20 in one answer and no further pages: handle, name, avatar, verification and whether it is private. | `instagram.search.users` | `query` | $0.0025 per call · about 20 accounts per page |
 | Instagram post and reel files (Instagram 帖子/Reel 文件地址): Where an Instagram post or reel can be downloaded, by shortcode or link: the video file (each version where several are given), every picture of a carousel at full size, the cover and length. The links expire, mostly within hours: download soon after asking. | `instagram.get.post_media` | `id` or `url` | $0.005 per call |
 | Instagram Reels search (Instagram Reels 搜索): Instagram Reels matching a keyword, about 20: caption, plays, likes, comments, length, publish time and the account with its badge. | `instagram.search.reels` | `query` | $0.022 per call · about 20 posts per page |
-| Instagram hashtag search (Instagram 话题搜索): Instagram hashtags matching a keyword, the closest few in rank order: name, link and post count. Use the name with instagram.hashtags.posts.list for its posts. | `instagram.hashtags.search` | `query` | $0.0025 per call · about 5 results per page |
+| Instagram hashtag search (Instagram 话题搜索): Instagram hashtags matching a keyword, up to 55 in rank order: name, link and post count. Use the name with instagram.hashtags.posts.list for its posts. | `instagram.hashtags.search` | `query` | $0.005 per call · about 55 results per page |
 | Instagram posts at a place (Instagram 地点帖子): Public Instagram posts tagged at one place, newest first, about 12 a page: caption, picture or video, likes, comments, publish time and the place name. The location ID is the number in an instagram.com/explore/locations/ link. | `instagram.list.location_posts` | `id` | $0.0025 per call · about 12 posts per page |
 | Instagram place detail (Instagram 地点详情): One Instagram place by its location ID: name, category, address, city, phone, coordinates and how many posts are tagged there. | `instagram.get.location` | `id` | $0.0025 per call |
 | Instagram related accounts (Instagram 相似账号): The accounts Instagram suggests as similar to one public account, up to about 80: username, name, picture and verification. Private accounts are left out. | `instagram.related.users` | `username` | $0.005 per call · about 80 accounts per page |
 | Instagram account stories (Instagram 账号快拍): A public account's live stories (the last 24 hours): picture or video file, length, link stickers, time posted and when it expires. People tagged in a story are left out. | `instagram.list.user_stories` | `username` | $0.005 per call · about 10 posts per page |
 | Instagram posts tagging an account (Instagram 账号被标记的帖子): Public posts that tag one account (its Tagged tab), about 20 a page: caption, picture or video, likes, comments, time and who posted. Shows who features a brand. | `instagram.list.user_tagged_posts` | `username` | $0.005 per call · about 20 posts per page |
+| Instagram Reels using a track (Instagram 同音乐 Reels): The Reels that use one audio track, by its audio ID (music.audio_id of a Reel, as in instagram.com/reels/audio/<ID>/) or the audio page link, 12 a page: caption, plays, likes, comments, length and the account. | `instagram.list.audio_reels` | `id` or `url` | $0.0025 per call · about 12 posts per page |
+| Instagram recommended Reels (Instagram 推荐 Reels): The Reels Instagram recommends to a visitor who is not signed in, 10 a page: caption, likes, comments, shares, length and the account. Plays are not in this feed. | `instagram.list.recommended_reels` | nothing | $0.0025 per call · about 10 posts per page |
+| Instagram account reposts (Instagram 账号转发): The posts an account has reposted, 12 a page: each post's caption, pictures, likes, comments and its own account. Instagram shows the time only roughly, so published_at is an estimate (ext.published_approx). | `instagram.list.user_reposts` | `username` | $0.0025 per call · about 12 posts per page |
+| Instagram story highlights (Instagram 精选快拍): An account's story highlights (the circles under its bio): title, cover and link. id is what instagram.highlights.stories.list takes. | `instagram.list.user_highlights` | `username` | $0.0035 per call · about 10 results per page |
+| Instagram stories in a highlight (Instagram 精选里的快拍): The stories saved in one highlight, by highlight ID or link: picture or video file (ext.video_url), length, time posted and link stickers (ext.links). The file links expire after a while: download what you need soon. | `instagram.list.highlight_stories` | `id` or `url` | $0.0025 per call · about 10 posts per page |
+| Instagram cities in a country (Instagram 国家下的城市): The cities and city districts Instagram's place directory lists for a country, 96 a page: name, city ID and page link. instagram.list.city_locations takes the ID. | `instagram.list.cities` | `country` | $0.0025 per call · about 96 results per page |
+| Instagram places in a city (Instagram 城市里的地点): The places Instagram's place directory lists in a city, 96 a page, by city ID or city page link: name, location ID and page link. instagram.get.location and instagram.list.location_posts take the ID. | `instagram.list.city_locations` | `id` or `url` | $0.0025 per call · about 96 results per page |
+| Instagram places nearby (Instagram 附近的地点): Up to 20 places near an Instagram place, by location ID or link, in one page: name, category, coordinates, how many posts are tagged there, price range, whether it is open and a picture. | `instagram.related.locations` | `id` or `url` | $0.0025 per call · about 20 results per page |
+| Instagram place search (Instagram 地点搜索): Instagram places by name, or the places around a point, about 30 in one page: name, location ID, address and coordinates, and from a point how far each is (ext.distance). instagram.get.location and instagram.list.location_posts take the ID. | `instagram.search.locations` | nothing | $0.005 per call · about 30 results per page |
+| Instagram music search (Instagram 音乐搜索): Tracks in Instagram's music library by keyword, about 10 in one page: title, artist, length, cover and a link to the audio file (it expires), with explicit and lyrics flags under ext. instagram.list.audio_reels takes the ID. | `instagram.search.music` | `query` | $0.005 per call · about 10 results per page |
+| Instagram Explore posts (Instagram 探索页内容): What Instagram's Explore page shows, 12 posts a page: caption, author, likes, comments, views, pictures or video and when it was posted. | `instagram.list.explore_posts` | nothing | $0.0025 per call · about 12 posts per page |
+| Instagram account engagement (Instagram 账号互动数据): How a public Instagram account's latest posts perform, by handle: its name, followers and badge, and under ext the posts counted and the span they cover, posts a week, average and median likes, average comments and views, average interactions per post, the engagement rate (interactions as a percent of followers), the mix of reels, photos and carousels, when it posts (by UTC hour and weekday) and its top posts. | `instagram.metrics.user` | `username` | $0.0025 per call |
 
 ## How to call it
 
@@ -87,4 +99,4 @@ Not connected yet? Follow https://okdata.online/agents.md.
 
 Every Instagram endpoint with its full contract: https://okdata.online/apis/instagram/?src=skill-okdata-instagram
 
-Generated from okdata catalog fdcca9fa405aa33c, price book 5197ac121284f070.
+Generated from okdata catalog 6311e58fc702b2d6, price book f6ec566496f6121a.

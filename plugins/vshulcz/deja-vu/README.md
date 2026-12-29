@@ -5,8 +5,8 @@
   </picture>
 </p>
 
-<p align="center"><b>Instant local memory for Claude Code, Codex, Cursor, OpenCode, Gemini CLI (+50 more) — reads the session logs already on your disk.</b><br>
-Cross-agent handoff &middot; encrypted SSH sync across machines &middot; <b>0</b> LLM calls, <b>$0</b> API cost &middot; SQLite FTS5 &middot; one Go binary.</p>
+<p align="center"><b>Instant local memory for Claude Code, Codex, Cursor, OpenCode, Gemini CLI (+52 more) — reads the session logs already on your disk.</b><br>
+Cross-agent handoff &middot; encrypted SSH sync across machines &middot; <b>0</b> LLM calls, <b>$0</b> API cost &middot; local inverted index &middot; one Go binary.</p>
 
 <!-- lang-switcher:start -->
 <p align="center">English | <a href="docs/readme/README.zh.md">简体中文</a> | <a href="docs/readme/README.zh-TW.md">繁體中文</a> | <a href="docs/readme/README.ja.md">日本語</a> | <a href="docs/readme/README.ko.md">한국어</a> | <a href="docs/readme/README.es.md">Español</a> | <a href="docs/readme/README.pt.md">Português</a> | <a href="docs/readme/README.fr.md">Français</a> | <a href="docs/readme/README.de.md">Deutsch</a> | <a href="docs/readme/README.ru.md">Русский</a> | <a href="docs/readme/README.tr.md">Türkçe</a> | <a href="docs/readme/README.hi.md">हिन्दी</a></p>
@@ -41,7 +41,7 @@ sh -c 'installer=$(curl -fsSL https://raw.githubusercontent.com/vshulcz/deja-vu/
 <!-- install-hero:end -->
 
 ```sh
-$ deja "jwt refresh token"             # lexical + structural search across 55 coding agents
+$ deja "jwt refresh token"             # lexical + structural search across 57 coding agents
 $ deja handoff --to codex              # transfer goal, decisions & open work across agents
 $ deja sync ssh devbox                 # encrypted session & memory sync across machines
 $ deja restore internal/auth/jwt.go    # recover an edit span replaced before git commit
@@ -52,7 +52,7 @@ $ deja blame internal/auth/jwt.go:42   # trace which agent session wrote or repl
 
 Coding agents already persist transcripts to local JSONL and SQLite stores (`~/.claude`, `~/.codex`, Cursor `state.vscdb`, OpenCode, Gemini CLI, Hermes, and the remaining supported harnesses). `deja` indexes those transcripts in place into an append-only inverted index under `~/.cache/deja` and exposes history through a terminal TUI, CLI, MCP server, and lifecycle hooks.
 
-- **Works retroactively from day one.** Existing transcripts across all [fifty-five agents](#supported-harnesses) are searchable immediately without capture daemons or API keys.
+- **Works retroactively from day one.** Existing transcripts across all [fifty-seven agents](#supported-harnesses) are searchable immediately without capture daemons or API keys.
 - **Survives `/compact` and context resets.** Captures pre-compaction tasks, settled decisions, files, and verification commands and injects a bounded recovery packet on the next turn ([details](docs/compaction.md)).
 - **Cross-agent handoff (`deja handoff`).** Transfers goal, standing constraints, touched files, passed checks, and open work between harnesses.
 - **Cross-machine SSH sync (`deja sync ssh`).** Syncs encrypted session deltas, pinned memories, and tombstones between workstations and remote devboxes over SSH.
@@ -75,7 +75,7 @@ Coding agents already persist transcripts to local JSONL and SQLite stores (`~/.
 
 | Tool | Existing history (day zero) | Needs LLM / key | MCP schema tax / turn | Build 19,195 sessions | Runtime footprint |
 | --- | --- | --- | --- | --- | --- |
-| **deja-vu** | **Yes** — 55 agents (`36/100` hit@5) | **No** (`$0`) | **477 tokens** (1 tool) | **13.6 s** (`97 ms` p50) | **18.6 MB** Go binary, no daemon |
+| **deja-vu** | **Yes** — 57 agents (`36/100` hit@5) | **No** (`$0`) | **477 tokens** (1 tool) | **13.6 s** (`97 ms` p50) | **18.6 MB** Go binary, no daemon |
 | [claude-mem](https://github.com/thedotmack/claude-mem) | No — starts empty (`0/100`) | Yes (model observer) | 2,307 tokens (15 tools) | — (forward-only) | Bun worker + SQLite + Chroma |
 | [MemPalace](https://github.com/MemPalace/mempalace) | Via `mine` (`20/100` hit@5) | Local embeddings | 8,183 tokens (45 tools) | ≈3 h (`2.6 s` p50) | 312 MB + 168 MB model + Chroma |
 | [agentmemory](https://github.com/rohitg00/agentmemory) | Claude JSONL import (`34/100`) | Optional (keyless BM25) | 745 tokens (7 tools) | 95 s (`145 ms` p50) | 689 MB npm + 28 MB engine, 4 ports |
@@ -130,7 +130,7 @@ Using the binary alone for indexing, search, `show`, `ctx`, and `blame` works wi
 <details>
 <summary>User-level guidance targets</summary>
 
-Install also writes user-level guidance for the harnesses it detects: Claude Code, Codex, opencode, Gemini CLI, Antigravity, Qwen, GigaCode CLI, Kimi Code, pi, Senpi, Copilot, VS Code Copilot Chat, Goose, OpenClaw, Hermes, Roo Code, omp, Amp, prime-agent, DeepSeek Harness, Continue, Crush, CodeBuddy Code, WorkBuddy, Zed, TRAE CLI, TRAE IDE, Muse Code, CodeWhale, ZCode, Junie and FreeHand each get it in their own guidance file (or under the configured `XDG_CONFIG_HOME`). Re-run rewrites deja's skill or marked block without changing surrounding user content. Use `deja install --all --no-guidance` to opt out; Grok Build, Devin CLI and Ante get the shared skill in `~/.agents/skills`, which is what they read; the `~/.grok/GROK.md` written beside it is for the unrelated community CLI that shares that directory. Cursor has no user-level instructions file, so it gets the shared skill in `~/.agents/skills` — one of the four places Cursor reads skills from — read only when something looks relevant rather than every session. Kilo Code, gajae-code, Kimchi, Command Code, Cherry Studio and Reasonix get the skill, MiniMax Code gets it inside the plugin package, and Kiro the skill and a steering file, from their own install target.
+Install also writes user-level guidance for the harnesses it detects: Claude Code, Codex, opencode, Gemini CLI, Antigravity, Qwen, GigaCode CLI, Kimi Code, pi, Senpi, Copilot, VS Code Copilot Chat, Goose, OpenClaw, Hermes, Roo Code, omp, Amp, prime-agent, DeepSeek Harness, Continue, Crush, CodeBuddy Code, WorkBuddy, Zed, TRAE CLI, TRAE IDE, Muse Code, CodeWhale, ZCode, Junie, FreeHand and Qoder each get it in their own guidance file (or under the configured `XDG_CONFIG_HOME`). Re-run rewrites deja's skill or marked block without changing surrounding user content. Use `deja install --all --no-guidance` to opt out; Grok Build, Devin CLI and Ante get the shared skill in `~/.agents/skills`, which is what they read; the `~/.grok/GROK.md` written beside it is for the unrelated community CLI that shares that directory. Cursor has no user-level instructions file, so it gets the shared skill in `~/.agents/skills` — one of the four places Cursor reads skills from — read only when something looks relevant rather than every session. Kilo Code, gajae-code, Kimchi, Command Code, Cherry Studio and Reasonix get the skill, MiniMax Code gets it inside the plugin package, and Kiro the skill and a steering file, from their own install target.
 
 </details>
 
@@ -189,7 +189,7 @@ $ deja "jwt refresh token"
 | --- | --- |
 | `deja context <query\|id>` | Markdown digest with changed code spans, formatted for prompt injection (alias `deja ctx`). |
 | `deja recall <words>` | Same ~4 KB scoped snippet page returned by the MCP `recall` mode (`DEJA_RECALL_GLOBAL=1` removes project bias). |
-| `deja orient` | Recent commands run and files touched in the current project. |
+| `deja orient` | Recent commands, touched files and recurring errors. Use `--since 7d --json` for the past week with session citations. |
 | `deja resume <id>` | Reopen a session in its native agent (`--app` opens Codex desktop). |
 | `deja restore <path>` | Recover an uncommitted `old_string` edit span replaced by an agent without overwriting automatically. |
 | `deja remember "<fact>"` | Store a durable local or team note (`--scope`, `--kind`, `--topic`, `--tag`, `--project`). |
@@ -212,16 +212,17 @@ Reference: [CLI commands](https://vshulcz.github.io/deja-vu/guide/commands.html)
 
 | Tool | Arguments | Returns |
 | --- | --- | --- |
-| `deja` | `mode`, `q`, `scope?`, `kind?`, `topic?`, `body?`, `harness?`, `project?`, `limit?` | Mode-specific bounded payload below. |
+| `deja` | `mode`, `q`, `scope?`, `kind?`, `topic?`, `body?`, `harness?`, `project?`, `since?`, `limit?`, `offset?`, `role?` | Mode-specific bounded payload below. |
 
-| Mode | `q` | Optional args | Returns |
+| Mode | `q` | Other args | Returns |
 | --- | --- | --- | --- |
 | `recall` | 1–3 exact terms (path, error, flag, symbol) | `harness?`, `scope?`, `limit?`, `offset?` | Compact snippets capped at 4 KB. |
-| `context` | 1–3 exact terms | `harness?` | Markdown session digest with modified code spans. |
+| `context` | Terms or session ID | `harness?` | Bounded digest with modified code spans. |
+| `show` | Exact session ID | `harness` (required), `role?`, `offset?`, `limit?` | [Indexed dialogue](docs/INTEGRATING.md#reading-a-session-over-mcp). Pass `next_offset` as `offset` until null. |
 | `blame` | File path (optional `:line`), commit, or `rev..rev` range | `harness?`, `project?`, `scope?`, `since?`, `limit?`, `all?` | Sessions, line attribution, or commit origin. |
 | `fix` | Verbatim failing output | `scope?`, `limit?` | Prior successful commands after the same error. |
 | `how` | Command or tool name (e.g. `go test`) | `project?`, `scope?`, `limit?` | Observed invocations and flags here. |
-| `orient` | Empty or project topic | `project?`, `scope?`, `limit?` | Frequent project commands and active files. |
+| `orient` | Empty or project topic | `project?`, `scope?`, `since?`, `limit?` | Frequent project commands, active files and recurring errors. |
 | `remember` | Fact or decision | `project?`, `scope?`, `kind?`, `topic?`, `body?`, `tags?` | Persists a durable local note or team memory card. |
 | `handoff` | Session id, harness name, or empty for active stop point | `harness?`, `project?`, `scope?` | Structured task packet or active project stop point to resume work. |
 | `review` | Working tree, diff, or revision | `harness?`, `project?`, `scope?`, `limit?` | Past sessions and personal notes for changed files. |
@@ -230,10 +231,10 @@ Reference: [CLI commands](https://vshulcz.github.io/deja-vu/guide/commands.html)
 
 ## Supported harnesses
 
-All fifty-five supported coding agents share one index, CLI, and MCP server (`DEJA_*_ROOT` and upstream relocation env vars are honored; [session format registry](https://vshulcz.github.io/deja-vu/registry/README.html)). TRAE IDE transcripts live in an encrypted database, so `deja install trae-ide` wires MCP and skills (plus hooks under `trae-ide-auto` once enabled in IDE settings) without transcript ingestion.
+All fifty-seven supported coding agents share one index, CLI, and MCP server (`DEJA_*_ROOT` and upstream relocation env vars are honored; [session format registry](https://vshulcz.github.io/deja-vu/registry/README.html)). TRAE IDE transcripts live in an encrypted database, so `deja install trae-ide` wires MCP and skills (plus hooks under `trae-ide-auto` once enabled in IDE settings) without transcript ingestion.
 
 <!-- matrix:start -->
-Claude Code &middot; Codex CLI &middot; Cursor &middot; opencode &middot; Gemini CLI &middot; Antigravity &middot; OpenClaw &middot; Hermes &middot; Zed &middot; aider &middot; Amp &middot; Ante &middot; FreeHand &middot; Cherry Studio &middot; Claw Code &middot; Cline &middot; CodeArts Desktop &middot; CodeBuddy Code &middot; CodeWhale &middot; Command Code &middot; Continue &middot; Copilot CLI &middot; VS Code Copilot Chat &middot; Crush &middot; DeepSeek Harness &middot; Devin CLI &middot; Doubao &middot; gajae-code &middot; Goose &middot; Grok Build &middot; JetBrains AI Assistant &middot; Junie &middot; Kilo Code &middot; Kimchi Coding &middot; Kimi Code &middot; Kiro &middot; MiniMax Code &middot; MiMo-Code &middot; Muse Code &middot; TeleAgent &middot; Omnigent &middot; omp (Oh My Pi) &middot; Orca &middot; pi &middot; prime-agent (PrimeIntellect) &middot; Qoder &middot; Qwen Code &middot; GigaCode CLI &middot; Reasonix &middot; Roo Code &middot; Senpi &middot; TRAE CLI &middot; Windsurf / Devin Desktop &middot; ZCode &middot; Zenflow.
+Claude Code &middot; Codex CLI &middot; Cursor &middot; opencode &middot; Gemini CLI &middot; Antigravity &middot; OpenClaw &middot; Hermes &middot; Zed &middot; aider &middot; Amp &middot; Ante &middot; FreeHand &middot; Cherry Studio &middot; Claw Code &middot; Cline &middot; CodeArts Desktop &middot; CodeBuddy Code &middot; CodeWhale &middot; Command Code &middot; Continue &middot; Copilot CLI &middot; VS Code Copilot Chat &middot; Crush &middot; DeepSeek Harness &middot; Devin CLI &middot; Doubao &middot; gajae-code &middot; Goose &middot; Grok Build &middot; JetBrains AI Assistant &middot; Junie &middot; Kilo Code &middot; Kimchi Coding &middot; Kimi Code &middot; Kiro &middot; MiniMax Code &middot; MiMo-Code &middot; Muse Code &middot; TeleAgent &middot; Omnigent &middot; omp (Oh My Pi) &middot; Orca &middot; pi &middot; PI-Desktop &middot; Pi Roam &middot; prime-agent (PrimeIntellect) &middot; Qoder &middot; Qwen Code &middot; GigaCode CLI &middot; Reasonix &middot; Roo Code &middot; Senpi &middot; TRAE CLI &middot; Windsurf / Devin Desktop &middot; ZCode &middot; Zenflow.
 
 <details>
 <summary>What each one supports</summary>
@@ -283,8 +284,10 @@ Claude Code &middot; Codex CLI &middot; Cursor &middot; opencode &middot; Gemini
 | opencode | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | sqlite3 |
 | Orca | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | sqlite3 |
 | pi | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | — |
+| PI-Desktop | — | — | — | — | — | paste | sqlite3 (project metadata) |
+| Pi Roam | — | — | — | — | ✕ | paste | sqlite3 |
 | prime-agent (PrimeIntellect) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | — |
-| Qoder | — | — | — | — | — | paste | none |
+| Qoder | ✅ | ✅ | ✅ | — | ✅ | paste | none |
 | Qwen Code | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | — |
 | GigaCode CLI | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | — |
 | Reasonix | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | zstd for 1.x sessions |
@@ -332,6 +335,12 @@ Claude Code &middot; Codex CLI &middot; Cursor &middot; opencode &middot; Gemini
 | CC Switch | 1-click import (`ccswitch://`) | [Add MCP to CC Switch](ccswitch://v1/import?resource=mcp&apps=claude,codex,gemini,opencode&config=eyJtY3BTZXJ2ZXJzIjp7ImRlamEiOnsiY29tbWFuZCI6Im5weCIsImFyZ3MiOlsiLXkiLCJAdnNodWxjei9kZWphLXZ1Iiwic2VydmUiXX19fQ==) |
 <!-- packages:end -->
 
+**Optional per-turn recall for OpenClaw.** OpenClaw 2026.8.1 and later require `hooks.allowConversationAccess` for the plugin’s `before_prompt_build` hook. This permission lets deja match the current prompt against its local session index and supply relevant history to the model. Session-start recall works without this permission. To opt in, run
+
+```sh
+openclaw config set plugins.entries.deja-vu.hooks.allowConversationAccess true
+```
+
 Standalone agent skills (`npx skills add https://github.com/vshulcz/deja-vu --skill deja-search`, `openclaw skills install @vshulcz/deja-search`, `hermes skills install vshulcz/deja-vu/skills/deja-search`) drive the installed `deja` binary.
 
 </details>
@@ -358,7 +367,7 @@ Vectors live beside `index.db` in `.vectors.bin`. Float32 vectors cost roughly 4
 
 ## Benchmarks
 
-88.9% hit@1 on the 470-question LongMemEval-S cleaned set (`88.2% hit@1`, `97.2% R@5` on all 500 questions), LoCoMo `71.9% hit@1`, `58%` token reduction on repeated repository tasks, and `0.7–0.8 ms` in-process lookups (`deja bench recall`). Reproducible drivers ship in the repository ([benchmarks guide](https://vshulcz.github.io/deja-vu/guide/benchmarks.html)).
+88.9% hit@1 on the 470-question LongMemEval-S cleaned set (`88.2% hit@1`, `97.2% R@5` on all 500 questions), LoCoMo `71.9% hit@1`, `58%` token reduction on repeated repository tasks, and `0.7–0.8 ms` in-process lookups (`go run ./scripts/bench recall`). Reproducible drivers ship in the repository ([benchmarks guide](https://vshulcz.github.io/deja-vu/guide/benchmarks.html)).
 
 <!-- metrics:start -->
 <table align="center">
@@ -371,12 +380,12 @@ Vectors live beside `index.db` in `.vectors.bin`. Float32 vectors cost roughly 4
 <!-- metrics:end -->
 
 ```sh
-deja bench recall     # 100-query bilingual ranking regression gate
-deja bench context    # 30 seeded task chains + negative controls
-deja bench block      # compaction & session-start conclusion survival
-deja bench prompt     # per-prompt trigger precision/false-positive suite
-deja bench ingest     # incremental append, rewrite, and rename cost
-deja bench read       # SQLite store parser scaling benchmark
+go run ./scripts/bench recall     # 100-query bilingual ranking regression gate
+go run ./scripts/bench context    # 30 seeded task chains + negative controls
+go run ./scripts/bench block      # compaction & session-start conclusion survival
+go run ./scripts/bench prompt     # per-prompt trigger precision/false-positive suite
+go run ./scripts/bench ingest     # incremental append, rewrite, and rename cost
+go run ./scripts/bench read       # SQLite store parser scaling benchmark
 ```
 
 <details>
@@ -388,7 +397,7 @@ deja bench read       # SQLite store parser scaling benchmark
 
 | Model | History before install | Capture step | Runtime dependency | File recovery |
 | --- | --- | --- | --- | --- |
-| **deja-vu** (transcript index) | Full existing stores across 55 harnesses | None | Single Go binary | `deja restore <path>` |
+| **deja-vu** (transcript index) | Full existing stores across 57 harnesses | None | Single Go binary | `deja restore <path>` |
 | Record-forward MCP servers | Starts empty from install | Explicit writes / observer hooks | Background worker / LLM calls | No |
 | Raw transcript grep | Full logs | None | Manual search, high noise | No |
 

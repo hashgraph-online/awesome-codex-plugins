@@ -13,6 +13,8 @@ Keep manual validation scratch in one private, review-named temporary directory 
 
 ## Workflow
 
+For multiple reviews, resolve the approved scope in each Git root and keep separate review artifacts.
+
 1. Based on the user's specific request, resolve what string you need to pass to `scripts/run_reviewers.py` in order to precisely specify the target review scope:
    - Use `uncommitted changes (staged + unstaged + untracked)` when the user does not provide a specific request.
    - Pass all user-provided scope text through to the script, for example `last two commits`, `HEAD~2..HEAD`, or `PR 123`.
@@ -47,21 +49,23 @@ Keep manual validation scratch in one private, review-named temporary directory 
      The helper supports only that exact default scope. It writes to `review.diff` the concatenated diffs of the staged tracked changes, unstaged tracked changes, and untracked non-ignored files (meaning that files can appear more than once in `review.diff`). It does not request binary patch payloads; binary changes appear only as compact Git diff markers.
 
    - For any other custom review scope, choose the matching Git diff command yourself, write the result to `$LOUPE_ARTIFACT_DIR/review.diff`, and record its byte count with `wc -c`. Avoid `--binary` and `--text`. Include untracked non-ignored file diffs automatically when the user's custom scope simply asks for `unstaged changes`.
+   - If the disclosure approval limits which files reviewers may read, use the approved snapshot in a read-only export. Verify its scope and fingerprint. Put the runner, its login shell, and its reviewer processes inside the same verified filesystem boundary. The runner uses `bash -lc`, which can reset `PATH`. Verify provider executable resolution and file access from that actual login-shell environment. Check that the real checkout, linked documents, and unrelated home data cannot be reached. Give each provider process only the authentication it needs and keep credentials outside reviewer tool access. Pause before sending review material if you cannot verify the boundary. If the boundary fails during review, stop the run and report the confirmed access and remaining uncertainties.
 
-4. Run the bundled reviewer script exactly once with escalated sandbox permissions. Save the results directly to the artifact:
+4. Run the bundled reviewer script exactly once per approved scope with escalated sandbox permissions. Save the results directly to the artifact:
 
    ```bash
    <absolute path to>/scripts/run_reviewers.py "<target review scope>" --artifact-only --output "$LOUPE_ARTIFACT_DIR/reviewers.json" [--effort KEY=VALUE ...]
    ```
 
-   - Request `sandbox_permissions: "require_escalated"` for this command, using the justification that the launched child `codex` and `claude` processes need to read and write their normal state to their respective home directory locations (`~/.codex` and `~/.claude`).
+   - Request `sandbox_permissions: "require_escalated"` for this command. For an ordinary launch, explain that the child CLIs need their normal user-level state in `~/.codex` and `~/.claude`. For a restricted review, describe the provider state needed within the verified runner boundary and keep that boundary in place when requesting permission.
    - Launch with `exec_command`. If it returns a `session_id`, use empty `write_stdin` calls with the longest supported `yield_time_ms` that higher-priority instructions permit (normally up to `300000`). If the process is still running, go straight to the next wait. Keep routine waits silent in chat. Speak up only if the user needs to act before the batch can finish. Allow the runner's own timeout to trigger (30 minutes by default).
    - In code mode, keep polling in one cell and return the runner's exit status and any output when it exits. If the cell yields, use the cell's wait tool on the same cell. Use the longest permitted cell wait, and continue silently while the cell is running.
    - After exit, including a nonzero exit, run `<absolute path to>/scripts/read_review_results.py "$LOUPE_ARTIFACT_DIR/reviewers.json"` without escalation for the reviewer summary.
+   - Rerun reviewers only after an explicit user request. Preserve completed results and recover only the missing coverage where possible. If the results report that Claude needs sign-in or that its OAuth token expired or was revoked, pause queued reviews in the current chat that depend on that sign-in. Ask the user to type `/login` in Claude Code or run `claude auth login` in a terminal and finish in the browser.
    - If the runner reports an artifact write failure, use the `reviewers_artifact_fallback` path from its JSON notice with the same reader. If both writes failed, use the results available in the runner's stdout. Report the write failure and any truncated evidence, and retain every available artifact with its path.
    - If the full summary is truncated or exceeds the reader's budget, retry with `--max-bytes 512` and follow `next_offset` with `--offset` until it is `null`. If a summary page is still truncated, retry that offset with `--max-bytes 384`.
    - Read each `stdout` or `partial_messages` in full with `--reviewer N --field FIELD`. Read `partial_message_annotations` when present. Its indices are zero-based, and aborted or unknown-origin text needs independent verification. Read `diagnostics` and `stderr` where relevant and Claude session metadata for transcript recovery. Follow `next_offset` with `--offset` until it is `null`. Retry truncated pages at the same offset with a smaller `--max-bytes` (256 to 4096).
-   - If a needed page stays unavailable, report the coverage limit, retain the artifacts, and continue with usable results. If no artifact or emergency stdout is usable, stop and report the artifact directory. Never automatically rerun the reviewers.
+   - If a needed page stays unavailable, report the coverage limit, retain the artifacts, and continue with usable results. If no artifact or emergency stdout is usable, stop and report the artifact directory.
 
 5. Decide how to use the diff artifact:
 

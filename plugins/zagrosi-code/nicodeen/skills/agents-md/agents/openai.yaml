@@ -1,0 +1,5 @@
+interface:
+  display_name: "nicodeen agent instructions"
+  short_description: "Keep AGENTS.md and docs true"
+  brand_color: "#E8551E"
+  default_prompt: "Use $nicodeen:agents-md to check that AGENTS.md, CLAUDE.md and the README still match the code."

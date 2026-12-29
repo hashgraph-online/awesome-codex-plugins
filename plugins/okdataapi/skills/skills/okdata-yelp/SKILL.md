@@ -1,6 +1,6 @@
 ---
 name: okdata-yelp
-description: "Public Yelp data through okdata: places. 3 endpoints, $0.0035 a call. Use when a task needs Yelp data. 通过 okdata 取Yelp公开数据：places。3 个接口，每次 $0.0035。"
+description: "Public Yelp data through okdata: places. 2 endpoints, $0.0035 a call. Use when a task needs Yelp data. 通过 okdata 取Yelp公开数据：places。2 个接口，每次 $0.0035。"
 license: MIT
 ---
 
@@ -8,14 +8,13 @@ license: MIT
 
 > Local businesses in the US and beyond: search by keyword and city, ratings, price level and customers' reviews. (Yelp：美国等地的本地商家：按关键词和城市搜索，评分、价位和顾客评论。)
 
-3 endpoints, $0.0035 a call. Nothing here needs a Yelp account, cookie or QR login.
+2 endpoints, $0.0035 a call. Nothing here needs a Yelp account, cookie or QR login.
 
 ## Which endpoint answers which question
 
 | Question | Endpoint | Needs | Price |
 |---|---|---|---|
 | Yelp business search (Yelp 商家搜索): Local businesses on Yelp by keyword and city: name, star rating, number of reviews, price level, categories and photo. | `yelp.places.search` | `query`, `location` | $0.0035 per call · about 10 results per page |
-| Coming soon, not callable yet: Yelp business details (Yelp 商家详情): One business on Yelp: rating, number of reviews, price level, categories, address, phone, website and opening hours. | `yelp.places.get` | `url` | $0.0035 per call |
 | Yelp reviews (Yelp 评论): Customers' reviews of a business on Yelp: stars, text, date, "useful" votes and the number of photos. No reviewer names. | `yelp.places.reviews.list` | `url` | $0.0035 per call · about 10 reviews per page |
 
 ## How to call it
@@ -65,4 +64,4 @@ Not connected yet? Follow https://okdata.online/agents.md.
 
 Every Yelp endpoint with its full contract: https://okdata.online/apis/yelp/?src=skill-okdata-yelp
 
-Generated from okdata catalog fdcca9fa405aa33c, price book 5197ac121284f070.
+Generated from okdata catalog 6311e58fc702b2d6, price book f6ec566496f6121a.

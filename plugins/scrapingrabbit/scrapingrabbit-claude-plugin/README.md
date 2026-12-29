@@ -1,8 +1,8 @@
 # ScrapingRabbit plugin for Claude Code
 
-Gives Claude real public web data through the [ScrapingRabbit](https://scrapingrabbit.com) API: YouTube, TikTok and X video transcripts, YouTube comments, tags and channels, Instagram, TikTok and Snapchat profiles and username checks, Amazon and Walmart products and keywords, App Store apps and reviews, Google News, Maps businesses, Trends and autocomplete, domain age, authority and traffic, email verification, plus Spotify, SoundCloud, Pinterest, Twitch, Bluesky, Telegram, Airbnb, Yahoo Finance, GitHub and research papers: 144 endpoints in all.
+Gives Claude real public web data through the [ScrapingRabbit](https://scrapingrabbit.com) API: YouTube, TikTok and X video transcripts, YouTube comments, tags and channels, Instagram, TikTok, Snapchat, Facebook and LinkedIn profiles, username checks, Facebook and LinkedIn ad libraries, Facebook Marketplace, LinkedIn jobs, Amazon and Walmart products and keywords, App Store apps and reviews, Google News, Maps businesses, Trends and autocomplete, domain age, authority and traffic, email verification, plus Spotify, SoundCloud, Pinterest, Twitch, Bluesky, Telegram, Airbnb, Yahoo Finance, GitHub and research papers: 190+ endpoints in all.
 
-It adds the [ScrapingRabbit MCP server](https://github.com/scrapingrabbit/scrapingrabbit-mcp) (one read-only tool per endpoint; the plugin always starts its latest version, so new endpoints show up without a plugin update) and a short skill that tells Claude when to use the tools and how to handle costs and errors.
+It adds the [ScrapingRabbit MCP server](https://github.com/scrapingrabbit/scrapingrabbit-mcp) (one read-only tool per endpoint; the plugin starts one exact, published version of it, so new endpoints arrive with plugin updates) and a short skill that tells Claude when to use the tools and how to handle costs and errors.
 
 ## Install
 
@@ -12,6 +12,8 @@ It adds the [ScrapingRabbit MCP server](https://github.com/scrapingrabbit/scrapi
 ```
 
 Claude Code asks for your API key when you enable the plugin and keeps it in secure storage. Create a key at [scrapingrabbit.com/login](https://scrapingrabbit.com/login): new accounts get 1,000 free credits, no card needed. The server runs locally with `npx`, so Node.js 18 or newer is required.
+
+To get new endpoints later, update the plugin in your terminal: `claude plugin marketplace update scrapingrabbit`, then `claude plugin update scrapingrabbit@scrapingrabbit`.
 
 ### Codex
 
@@ -30,7 +32,7 @@ Ask in plain words, for example:
 - "What do Amazon shoppers search for when they type 'standing desk'?"
 - "How much traffic does example.com get, and how old is the domain?"
 
-Calls cost credits only when they return data (see [scrapingrabbit.com/pricing](https://scrapingrabbit.com/pricing) for credits per call); failed calls are free. Ask "how many ScrapingRabbit credits do I have?" to check your balance (free).
+You pay only for successful calls. Failed calls are free, and so is a 404 (not found). A successful call with an empty result, such as a profile without posts, is charged like any other. See [scrapingrabbit.com/pricing](https://scrapingrabbit.com/pricing) for credits per call. Ask "how many ScrapingRabbit credits do I have?" to check your balance (free).
 
 ## Privacy
 
@@ -39,6 +41,10 @@ The plugin sends only the inputs you ask about (links, usernames, domains, searc
 ## Also available
 
 [MCP server for other clients](https://github.com/scrapingrabbit/scrapingrabbit-mcp) · [Agent skill](https://github.com/scrapingrabbit/scrapingrabbit-skills) · [Python](https://github.com/scrapingrabbit/scrapingrabbit-python) and [Node.js](https://github.com/scrapingrabbit/scrapingrabbit-node) clients · [API docs](https://scrapingrabbit.com/docs)
+
+## Develop
+
+The server version is pinned in `.claude-plugin/plugin.json` and `mcp.json`. A daily workflow opens a pull request (or an issue that links the branch, if Actions may not open pull requests here) when npm has a newer one. By hand: `node scripts/bump-mcp.mjs <version>`, then `node --test scripts/*.test.mjs`. A new pin always needs a new plugin version, or installed plugins do not update.
 
 ## License
 

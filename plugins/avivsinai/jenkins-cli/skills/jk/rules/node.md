@@ -31,7 +31,7 @@ jk node cordon <name> [flags]
 
 | Flag | Short | Description |
 |---|---|---|
-| `--message` |  | Offline message to display |
+| `--message` |  | Offline message to display; replaces the message of a node that is already cordoned |
 
 ### Inherited Flags
 

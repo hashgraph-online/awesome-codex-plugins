@@ -326,4 +326,3 @@ the wet-lab method.
 ## Related skills
 
 - `pylabrobot`: Develop and review PyLabRobot lab-automation resources, liquid-handling plans, offline simulations, and supported-device integrations.
-- `protocolsio-integration`: Reads, validates, and exports protocols.io data using the documented REST v3/v4 endpoints and the official MCP endpoint, and builds non-exe…

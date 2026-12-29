@@ -9,7 +9,7 @@ Real-estate video inside Claude. Upload listing photos, a floor plan or architec
 /plugin install bull-estate@bull-estate
 ```
 
-Claude.ai, Claude Desktop, ChatGPT and Codex: see the [install guide](https://bullestate.co/how-to-connect/).
+ChatGPT and Codex: install it from [Bull Estate's plugin page](https://chatgpt.com/plugins/plugin_asdk_app_6b0edeb69b008191afe67ebc1ea4ab97). Claude.ai and Claude Desktop: see the [install guide](https://bullestate.co/how-to-connect/).
 
 ## Connect
 

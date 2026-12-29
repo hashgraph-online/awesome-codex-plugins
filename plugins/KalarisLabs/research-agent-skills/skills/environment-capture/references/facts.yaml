@@ -1,0 +1,26 @@
+# Time-sensitive facts for environment-capture. Re-check each at its source before quoting it.
+facts:
+  - key: uv.lockfile
+    value: "uv writes uv.lock next to pyproject.toml; it is a universal, cross-platform lockfile"
+    source: https://docs.astral.sh/uv/concepts/projects/layout/
+    quote: "uv.lock is a universal or cross-platform lockfile that captures the packages that would be installed across all possible Python markers"
+    verified: 2026-12-22
+    expires: 2027-06-22
+  - key: uv.locked_flag
+    value: "uv run --locked errors if the lockfile is out of date; --frozen uses it without checking"
+    source: https://docs.astral.sh/uv/concepts/projects/sync/
+    quote: "To disable automatic locking, use the --locked option: $ uv run --locked ... If the lockfile is not up-to-date, uv will raise an error instead of updating the lockfile."
+    verified: 2026-12-22
+    expires: 2027-06-22
+  - key: pep751.status
+    value: "PEP 751 (pylock.toml lock file format) status: Final, resolved 2025-03-31"
+    source: https://peps.python.org/pep-0751/
+    quote: "Status: Final Type: Standards Track Topic: Packaging Created: 24-Jul-2024 ... Resolution: 31-Mar-2025"
+    verified: 2026-12-22
+    expires: 2027-12-22
+  - key: docker.digest_pin
+    value: "Pin a base image by digest (image:tag@sha256:...) so a re-pushed tag cannot change the build"
+    source: https://docs.docker.com/build/building/best-practices/
+    quote: "By pinning your images to a digest, you're guaranteed to always use the same image version, even if a publisher replaces the tag with a new image."
+    verified: 2026-12-22
+    expires: 2027-06-22

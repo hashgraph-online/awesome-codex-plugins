@@ -1,6 +1,6 @@
 ---
 name: suede-ci-gate
-description: "Suede CI Gate Skills. Use when asked to \"fix a required check stuck pending\" or set up branch protection and path-aware CI, runtime/lockfile pinning and one aggregator gate from the real repository. Returns workflows and settings. NOT FOR: reviewing implementation (suede-code), designing AI evals (suede-ai-eval), or release packaging (suede-launch-packaging)."
+description: "Suede CI Gate Skills. Use when asked to \"fix a required check stuck pending\" or set up branch protection and path-aware CI, runtime/lockfile pinning and one aggregator gate from the real repository. Returns workflows and settings. NOT FOR: reviewing implementation (suede-code), designing AI evals (suede-ai-eval), or release packaging (release preparation)."
 metadata:
   display-name: "Suede CI Gate Skills"
 ---
@@ -130,5 +130,5 @@ Generate; don't enforce. This skill writes workflow files and tells you the prot
 - The gate is failing on real defects → **suede-code** to review and grade the change (`--findings-only` when the caller wants no letter grade)
 - The repo ships an MCP server → add a job that runs a full stdio session (`initialize`, `notifications/initialized`, then list and call) and wire it into the aggregator
 - AI features need eval jobs in the pipeline → **suede-ai-eval** to design the cases, then wire them in here
-- Rollout needs flags, staged lanes, or a rollback tree → **suede-agent-teams**
-- Gate holds and the release goes public → **suede-launch-packaging**
+- Rollout needs flags, staged lanes, or a rollback tree → **multi-agent coordination**
+- Gate holds and the release goes public → **release preparation**

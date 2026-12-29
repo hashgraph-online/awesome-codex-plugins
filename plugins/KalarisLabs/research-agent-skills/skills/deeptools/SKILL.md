@@ -416,5 +416,5 @@ Response approach:
 ## Related skills
 
 - `pydeseq2`: Runs differential expression analysis on bulk RNA-seq count data with PyDESeq2, the Python port of DESeq2.
-- `gtars`: Inspects and plans work with Gtars, the Rust/Python/CLI toolkit for genomic intervals: BED RegionSet set algebra (reduce, setdiff, intersec…
 - `scanpy`: Standard single-cell RNA-seq analysis pipeline.
+- `gtars`: Inspects and plans work with Gtars, the Rust/Python/CLI toolkit for genomic intervals: BED RegionSet set algebra (reduce, setdiff, intersec…

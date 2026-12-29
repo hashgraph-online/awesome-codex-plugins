@@ -1,6 +1,6 @@
 ---
 name: feedmcp-data
-description: Query public social media, creator marketing, ad library, and search trend data across 21 global and Chinese platforms (193 endpoints: Xiaohongshu, Douyin, WeChat Official Accounts/Channels/Search, Weibo, Bilibili, Zhihu, Kuaishou, TikTok, YouTube, X, Instagram, Reddit, LinkedIn, Meta/Google Ads) via the FeedMCP MCP server. Always check endpoint price with free `find`/`describe` first and show max spend before calling `call`.
+description: Query public social media, creator marketing, ad library, and search trend data across 21 global and Chinese platforms (190+ endpoints: Xiaohongshu, Douyin, WeChat Official Accounts/Channels/Search, Weibo, Bilibili, Zhihu, Kuaishou, TikTok, YouTube, X, Instagram, Reddit, LinkedIn, Meta/Google Ads) via the FeedMCP MCP server. Always check endpoint price with free `find`/`describe` first and show max spend before calling `call`.
 ---
 
 # FeedMCP Social & Market Data Skill (Codex)

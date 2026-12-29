@@ -43,6 +43,7 @@ clients never read it.
 | AWS SQS | `@logbrew/sdk`, `@logbrew/node`, `@logbrew/aws-sqs` from npm, with `@aws-sdk/client-sqs` | [AWS SQS](https://docs.logbrew.co/guides/aws-sqs) | [`@logbrew/aws-sqs`](https://github.com/LogBrewCo/sdk/tree/main/js/logbrew-aws-sqs) |
 | BullMQ | `@logbrew/sdk`, `@logbrew/node`, `@logbrew/bullmq` from npm, with `bullmq` | [BullMQ](https://docs.logbrew.co/guides/bullmq) | [`@logbrew/bullmq`](https://github.com/LogBrewCo/sdk/tree/main/js/logbrew-bullmq) |
 | KafkaJS | `@logbrew/sdk`, `@logbrew/node`, `@logbrew/kafkajs` from npm, with `kafkajs` | [KafkaJS](https://docs.logbrew.co/guides/kafka) | [`@logbrew/kafkajs`](https://github.com/LogBrewCo/sdk/tree/main/js/logbrew-kafkajs) |
+| Prisma | `@logbrew/sdk`, `@logbrew/node`, `@logbrew/prisma` from npm, with `@prisma/client` 7 or later (`@logbrew/prisma@0.1.4` for Prisma 5 or 6) | [Prisma](https://docs.logbrew.co/guides/prisma) | [`@logbrew/prisma`](https://github.com/LogBrewCo/sdk/tree/main/js/logbrew-prisma) |
 | Python | `logbrew-sdk` from PyPI | [Python](https://docs.logbrew.co/guides/python-logging) | [`logbrew-sdk`](https://github.com/LogBrewCo/sdk/tree/main/python/logbrew_py) |
 | FastAPI | `logbrew-fastapi` from PyPI | [FastAPI](https://docs.logbrew.co/guides/fastapi) | [`logbrew-fastapi`](https://github.com/LogBrewCo/sdk/tree/main/python/logbrew_fastapi) |
 | Django | `logbrew-sdk`, `logbrew-django` from PyPI | [Django](https://docs.logbrew.co/guides/django) | [`logbrew-django`](https://github.com/LogBrewCo/sdk/tree/main/python/logbrew_django) |
@@ -52,11 +53,14 @@ clients never read it.
 | OpenAI Agents SDK (Python) | `logbrew-sdk`, `openai-agents-logbrew` from PyPI, with `openai-agents` 0.2.0+ | [OpenAI Agents SDK](https://docs.logbrew.co/guides/openai-agents) | [`openai-agents-logbrew`](https://github.com/LogBrewCo/sdk/tree/main/python/openai_agents_logbrew) |
 | Go | Go module `github.com/LogBrewCo/sdk/go/logbrew` | [Go](https://docs.logbrew.co/guides/go) | [`go/logbrew`](https://github.com/LogBrewCo/sdk/tree/main/go/logbrew) |
 | Gin | Go module `github.com/LogBrewCo/sdk/go/logbrew/gin` | [Gin](https://docs.logbrew.co/guides/gin) | [`go/logbrew/gin`](https://github.com/LogBrewCo/sdk/tree/main/go/logbrew/gin) |
+| Go OpenTelemetry bridge | Go module `github.com/LogBrewCo/sdk/go/logbrew/otel` (Go 1.26.0 or later) | [OpenTelemetry](https://docs.logbrew.co/guides/opentelemetry), [Go](https://docs.logbrew.co/guides/go) | [`go/logbrew/otel`](https://github.com/LogBrewCo/sdk/tree/main/go/logbrew/otel) |
+| Go Asynq | Go module `github.com/LogBrewCo/sdk/go/logbrew/asynq` (Go 1.26.0 or later) | [Go](https://docs.logbrew.co/guides/go) | [`go/logbrew/asynq`](https://github.com/LogBrewCo/sdk/tree/main/go/logbrew/asynq) |
 | Ruby and Rails | `logbrew-sdk` gem in the Gemfile | [Ruby](https://docs.logbrew.co/guides/ruby), [Rails](https://docs.logbrew.co/guides/rails) | [`logbrew-sdk`](https://github.com/LogBrewCo/sdk/tree/main/ruby/logbrew-ruby) |
 | PHP, Laravel, Symfony | `logbrew/sdk` from Packagist | [PHP](https://docs.logbrew.co/guides/php), [Laravel](https://docs.logbrew.co/guides/laravel), [Symfony](https://docs.logbrew.co/guides/symfony) | [`logbrew/sdk`](https://github.com/LogBrewCo/sdk/tree/main/php/logbrew-php) |
 | Rust | `logbrew` crate with the `http` feature (and opt-in `persistence` for durable disk queueing) | [Rust](https://docs.logbrew.co/guides/rust) | [`logbrew`](https://github.com/LogBrewCo/sdk/tree/main/rust/logbrew) |
 | Java and Spring | `co.logbrew:logbrew-sdk` from Maven Central | [Java](https://docs.logbrew.co/guides/java) | [`logbrew-java`](https://github.com/LogBrewCo/sdk/tree/main/java/logbrew-java) |
 | Kotlin and Android | `co.logbrew:logbrew-kotlin` from Maven Central (current 0.2.5; 0.2.4 or later for Android crash and ANR reporting) | [Kotlin](https://docs.logbrew.co/guides/kotlin), [Android](https://docs.logbrew.co/guides/android) | [`logbrew-kotlin`](https://github.com/LogBrewCo/sdk/tree/main/kotlin/logbrew-kotlin) |
+| Kotlin OkHttp | `co.logbrew:logbrew-kotlin-okhttp` from Maven Central (current 0.2.7) | [Kotlin](https://docs.logbrew.co/guides/kotlin) | [`logbrew-kotlin-okhttp`](https://github.com/LogBrewCo/sdk/tree/main/kotlin/logbrew-kotlin-okhttp) |
 | .NET | `LogBrew` from NuGet | [SDK guide](https://docs.logbrew.co/guides/sdk-ingestion) | [`LogBrew`](https://github.com/LogBrewCo/sdk/tree/main/dotnet/logbrew-dotnet) |
 | ASP.NET Core | `LogBrew.AspNetCore` from NuGet | [ASP.NET Core](https://docs.logbrew.co/guides/aspnetcore) | [`LogBrew.AspNetCore`](https://github.com/LogBrewCo/sdk/tree/main/dotnet/logbrew-dotnet/src/LogBrew.AspNetCore) |
 | Swift and Apple apps | Add `https://github.com/LogBrewCo/sdk.git` with SwiftPM and use the `LogBrew` product | [Swift](https://docs.logbrew.co/guides/swift) | [`logbrew-swift`](https://github.com/LogBrewCo/sdk/tree/main/swift/logbrew-swift) |
@@ -264,6 +268,69 @@ export function App() {
   );
 }
 ```
+
+## Prisma
+
+**Ask first** before installing packages, creating keys, or editing database
+client files. Show each install command and code change, ask a direct
+question, and wait for a yes.
+
+Install `@logbrew/sdk`, `@logbrew/node`, `@logbrew/prisma`, and `@prisma/client`:
+
+```bash
+npm install @logbrew/sdk @logbrew/node @logbrew/prisma @prisma/client
+```
+
+`@logbrew/prisma` supports Prisma ORM 7 and later, which connects through a
+driver adapter such as `@prisma/adapter-better-sqlite3`. On Prisma 5 or 6,
+install `@logbrew/prisma@0.1.4`. Load a project-scoped server ingest key from
+`LOGBREW_SERVER_API_KEY`:
+
+```ts
+import { createLogBrewNodeClient } from "@logbrew/node";
+import { instrumentLogBrewPrismaClient } from "@logbrew/prisma";
+import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
+import { PrismaClient } from "./generated/prisma/client";
+
+const logbrew = createLogBrewNodeClient({
+  serverApiKey: process.env.LOGBREW_SERVER_API_KEY,
+  sdkName: "checkout-api",
+  sdkVersion: process.env.LOGBREW_RELEASE
+});
+
+const prisma = new PrismaClient({
+  adapter: new PrismaBetterSqlite3({ url: process.env.DATABASE_URL }),
+  log: ["info", "warn", "error"].map((level) => ({ emit: "event", level }))
+});
+const prismaTracing = instrumentLogBrewPrismaClient(prisma, {
+  client: logbrew,
+  databaseName: "app",
+  metadata: {
+    release: process.env.LOGBREW_RELEASE,
+    service: "checkout-api"
+  }
+});
+
+await prismaTracing.client.order.findMany();
+```
+
+- Uses Prisma Client extensions (`isInstalled()` and `uninstall()`), so LogBrew
+  does not patch Prisma globally or manage database connections. Use
+  `createLogBrewPrismaExtension()` to attach the extension yourself or
+  `prismaOperationWithLogBrewSpan()` to wrap one operation.
+- Each operation emits 1 database span (`dbSystem: "prisma"`, `prismaAction`,
+  `prismaModel`, duration, status, and row count when available), 1
+  `db.client.operation.duration` histogram in milliseconds, and 1 breadcrumb.
+  A failed operation creates 1 handled issue with the exception type and stack
+  frames on the active trace.
+- Privacy defaults: captures Prisma `info`, `warn`, and `error` log events on
+  the active trace, and never captures Prisma `query` events, SQL text, Prisma
+  `args`, result objects, connection details, exception messages, baggage, or
+  tracestate.
+
+Verify delivery with `logbrew traces --project "$PROJECT_ID" --service "$SERVICE" --since 1h --json`
+and `logbrew read logs --project "$PROJECT_ID" --search "$MARKER" --since 1h --json`
+before reporting success.
 
 ## FastAPI
 
@@ -502,6 +569,124 @@ func must(err error) {
   }
 }
 ```
+
+## Go OpenTelemetry bridge
+
+**Ask first** before adding Go modules, creating keys, or editing service
+startup files. Show each command and code change, ask a direct question, and
+wait for a yes.
+
+Use `github.com/LogBrewCo/sdk/go/logbrew/otel` only when a Go 1.26.0 or newer
+app already uses OpenTelemetry Go and you want ended OTel spans, recorded
+errors, metrics, or active OTel contexts to flow into an app-owned LogBrew
+client. Keep the base `github.com/LogBrewCo/sdk/go/logbrew` module installed:
+
+```bash
+go get github.com/LogBrewCo/sdk/go/logbrew/otel@latest
+```
+
+```go
+client, err := logbrew.NewClient(logbrew.Config{
+  APIKey: os.Getenv("LOGBREW_SERVER_API_KEY"),
+})
+if err != nil {
+  return err
+}
+
+exporter, err := logbrewotel.NewSpanExporter(client, logbrewotel.SpanExporterConfig{
+  EventIDPrefix: "checkout_otel",
+  Metadata:      map[string]any{"service": "checkout-api"},
+})
+if err != nil {
+  return err
+}
+provider := sdktrace.NewTracerProvider(sdktrace.WithSpanProcessor(sdktrace.NewSimpleSpanProcessor(exporter)))
+defer provider.Shutdown(context.Background())
+
+metricExporter, err := logbrewotel.NewMetricExporter(client, logbrewotel.MetricExporterConfig{
+  EventIDPrefix: "checkout_otel",
+})
+if err != nil {
+  return err
+}
+meterProvider := sdkmetric.NewMeterProvider(sdkmetric.WithReader(sdkmetric.NewPeriodicReader(metricExporter)))
+defer meterProvider.Shutdown(context.Background())
+```
+
+- `NewSpanExporter` queues ended spans into the app-owned LogBrew client. When
+  `span.RecordError(err, trace.WithStackTrace(true))` records an exception
+  event, it creates 1 correlated issue with mechanism
+  `opentelemetry.record_error` and turns earlier span events into breadcrumbs.
+  Set `user.id` to an opaque app ID (never an email or name). Server spans with
+  `url.query` or `http.request.header.referer` map `utm_source`, `utm_medium`,
+  `utm_campaign`, and `referrer_domain`.
+- `NewMetricExporter` maps gauges and non-monotonic sums to `gauge`, monotonic
+  sums to `counter`, and histograms to `<name>.count` and `<name>.sum` using
+  delta temporality (cumulative for up-down counters). Shut down the tracer and
+  meter providers before `client.Shutdown`.
+- Copy an active OTel trace context into LogBrew with
+  `logbrewotel.TraceContextFromContext` and `logbrew.ContextWithLogBrewTrace`.
+- Privacy defaults: drops full source paths, full URLs, non-campaign query
+  parameters, non-referrer headers, cookies, payloads, SQL statements,
+  exception messages, raw stack text, span event attributes, baggage, and
+  tracestate.
+
+Verify delivery with `logbrew traces --project "$PROJECT_ID" --service "$SERVICE" --since 1h --json`
+and `logbrew read metrics --project "$PROJECT_ID" --service "$SERVICE" --since 1h --json`
+before reporting success.
+
+## Go Asynq
+
+**Ask first** before adding Go modules, creating keys, or editing producer and
+worker files. Show each command and code change, ask a direct question, and
+wait for a yes.
+
+Install `github.com/LogBrewCo/sdk/go/logbrew/asynq` (requires Go 1.26.0 or
+newer) for producer-to-worker trace propagation, queue spans, attempt duration
+metrics, and terminal failure issues:
+
+```bash
+go get github.com/LogBrewCo/sdk/go/logbrew/asynq@latest
+```
+
+Enqueue through `logbrewasynq.EnqueueContext` so tasks carry the producer
+span's W3C `traceparent` header, and register `logbrewasynq.NewMiddleware`
+before application middleware:
+
+```go
+info, err := logbrewasynq.EnqueueContext(ctx, asynqClient, "receipt:email", payload,
+  logbrewasynq.EnqueueConfig{
+    Client: logbrewClient,
+    Queue:  "mailers",
+  },
+  asynq.MaxRetry(5),
+)
+
+instrumentation, err := logbrewasynq.NewMiddleware(logbrewasynq.Config{
+  Client: logbrewClient,
+})
+if err != nil {
+  return err
+}
+mux.Use(instrumentation)
+```
+
+- Retryable returned errors stay error spans without creating an issue on every
+  attempt. The last returned error, `asynq.SkipRetry`, `asynq.RevokeTask`, and
+  unhandled panics create 1 correlated issue (`DisableIssues` turns issues off).
+- Each attempt emits 1 `messaging.process.duration` histogram in milliseconds
+  with queue, task, attempt counts, and `status` (`DisableMetrics` turns
+  metrics off).
+- Call `logbrew.SetLogBrewUser` in the handler context for an opaque user ID;
+  core slog logs written with the handler context become breadcrumbs on the
+  attempt's issue.
+- Privacy defaults: never copies task payloads, headers, or error messages into
+  telemetry. The app keeps ownership of Redis, Asynq lifecycle, retries, and
+  `client.Shutdown`.
+
+Verify delivery with `logbrew traces --project "$PROJECT_ID" --service "$SERVICE" --since 1h --json`
+and `logbrew read issues --project "$PROJECT_ID" --since 1h --json` before
+reporting success.
 
 ## Rails
 
@@ -790,6 +975,66 @@ class ShopApplication : Application() {
 
 To verify, trigger a test crash in a debug build, open the app again, and read
 issues back with `logbrew read issues`.
+
+## Kotlin OkHttp
+
+**Ask first** before adding Gradle or Maven dependencies, creating keys, or
+editing `OkHttpClient` setup files. Show each dependency and code change, ask a
+direct question, and wait for a yes.
+
+Install `co.logbrew:logbrew-kotlin-okhttp:0.2.7` only when the app already owns
+an `OkHttpClient` (it depends on `co.logbrew:logbrew-kotlin:0.2.7` and OkHttp
+`5.5.1`). Use a `browser` key on Android or `LOGBREW_SERVER_API_KEY` on a JVM
+server service:
+
+```kotlin
+dependencies {
+    implementation("co.logbrew:logbrew-kotlin-okhttp:0.2.7")
+}
+```
+
+```kotlin
+import co.logbrew.sdk.LogBrewClient
+import co.logbrew.sdk.LogBrewTrace
+import co.logbrew.sdk.okhttp.LogBrewOkHttpCallFactory
+import co.logbrew.sdk.okhttp.LogBrewOkHttpInterceptor
+import co.logbrew.sdk.okhttp.LogBrewOkHttpPhaseTimings
+import co.logbrew.sdk.okhttp.LogBrewOkHttpRouteTemplates
+import okhttp3.OkHttpClient
+import okhttp3.Request
+
+val okHttp = OkHttpClient.Builder()
+    .addInterceptor(LogBrewOkHttpInterceptor(client))
+    .eventListenerFactory(LogBrewOkHttpPhaseTimings.eventListenerFactory())
+    .build()
+
+val request = LogBrewOkHttpRouteTemplates.tag(
+    Request.Builder().url("https://api.example.com/api/checkout?cart=123").build(),
+    "/api/checkout/{cart_id}",
+)
+okHttp.newCall(request).execute().close()
+```
+
+- `LogBrewOkHttpInterceptor` writes 1 normalized W3C `traceparent` header,
+  records outbound request spans (plus bounded `okhttp.priorResponseCount`,
+  `okhttp.redirectCount`, and `okhttp.retryCount`), adds an `http` breadcrumb,
+  and sends an `http.client.duration` histogram in milliseconds. Non-cancelled
+  exceptions create 1 linked issue with exception type and stack frames.
+- Add `LogBrewOkHttpPhaseTimings.eventListenerFactory()` for bounded DNS,
+  connect, and header phase durations (pass an existing `EventListener.Factory`
+  as a delegate to preserve it). Set `finishSpanOnResponseBodyClose = true` to
+  include response-body consumption time.
+- For async `enqueue(...)` calls, wrap the client with
+  `LogBrewOkHttpCallFactory(okHttp)` (or `LogBrewOkHttpCallbacks.wrap(callback)`)
+  so the active trace survives dispatcher threads. Tag call sites with
+  `LogBrewOkHttpRouteTemplates.tag` to keep span names low-cardinality.
+- Privacy defaults: never captures request or response bodies, arbitrary
+  headers, full URLs, query strings, fragments, cookies, exception messages,
+  baggage, or tracestate.
+
+Verify delivery with `logbrew traces --project "$PROJECT_ID" --service "$SERVICE" --since 1h --json`
+and `logbrew read issues --project "$PROJECT_ID" --since 1h --json` before
+reporting success.
 
 ## Campaign visit source attribution
 

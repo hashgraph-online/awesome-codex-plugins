@@ -1,6 +1,6 @@
 ---
 name: discovery
-description: Use this skill when running systematic quality discovery and issue detection. Runs modular probes adapted to the project's tech stack, presents findings interactively for user triage, and creates VCS issues for confirmed problems. Invoked standalone via /discovery or embedded in session-end.
+description: 'Use to search a project for quality problems with probes that fit its stack (code, infra, UI, docs, tests), sort the findings with the user and file the confirmed ones as issues. Triggers: /discovery, "find quality issues". Also runs at session-end.'
 metadata:
   user-invocable: 'true'
   argument-hint: '[all|code|infra|ui|arch|session|audit|vault|feature] [--since <git-ref>] [--full]'

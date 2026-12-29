@@ -1,6 +1,6 @@
 ---
 name: okdata-imdb
-description: "Public IMDb data through okdata: titles, charts, streaming, news. 18 endpoints, $0.022 a call. Use when a task needs IMDb data. 通过 okdata 取IMDb公开数据：titles、charts、streaming、news。18 个接口，每次 $0.022。"
+description: "Public IMDb data through okdata: titles, charts, streaming, news. 17 endpoints, $0.022 a call. Use when a task needs IMDb data. 通过 okdata 取IMDb公开数据：titles、charts、streaming、news。17 个接口，每次 $0.022。"
 license: MIT
 ---
 
@@ -8,7 +8,7 @@ license: MIT
 
 > Film and TV titles: ratings, credits, plot, box office, awards, the Top 250 and entertainment news. (IMDb：影视条目：评分、演职员、剧情、票房、奖项、Top 250 榜单和娱乐新闻。)
 
-18 endpoints, $0.022 a call. Nothing here needs an IMDb account, cookie or QR login.
+17 endpoints, $0.022 a call. Nothing here needs an IMDb account, cookie or QR login.
 
 ## Which endpoint answers which question
 
@@ -27,7 +27,6 @@ license: MIT
 | IMDb box office (IMDb 票房): An IMDb title's reported box office: budget, opening weekend and gross, domestic and worldwide (ext.box_office). | `imdb.titles.box_office.get` | `id` | $0.022 per call |
 | IMDb release expectation (IMDb 上映预期): Release information for an IMDb title: release date and where, and how anticipated it is (ext.release). | `imdb.titles.release.get` | `id` | $0.022 per call |
 | IMDb countries of origin (IMDb 出品国家): Countries of origin of an IMDb title (countries). | `imdb.titles.countries.get` | `id` | $0.022 per call |
-| Coming soon, not callable yet: IMDb contribution questions (IMDb 待补充信息): The data IMDb asks contributors to add for a title: which facts are missing (ext.questions). | `imdb.titles.contribution_questions.get` | `id` | $0.022 per call |
 | IMDb "More like this" (IMDb 相似推荐): Titles IMDb recommends alongside a title: title, type, year, rating and poster. | `imdb.titles.similar.list` | `id` | $0.022 per call · about 12 results per page |
 | IMDb Top 250 (IMDb Top 250 榜单): IMDb's Top 250 films or TV series, ranked: title, year, rating, votes, runtime, genres and poster. | `imdb.charts.titles.list` | nothing | $0.022 per call · about 250 results per page |
 | IMDb streaming picks (IMDb 流媒体精选): Titles IMDb picks on Prime Video right now: title, type, year, rating and poster. | `imdb.streaming.titles.list` | nothing | $0.022 per call · about 20 results per page |
@@ -78,4 +77,4 @@ Not connected yet? Follow https://okdata.online/agents.md.
 
 Every IMDb endpoint with its full contract: https://okdata.online/apis/imdb/?src=skill-okdata-imdb
 
-Generated from okdata catalog fdcca9fa405aa33c, price book 5197ac121284f070.
+Generated from okdata catalog 6311e58fc702b2d6, price book f6ec566496f6121a.

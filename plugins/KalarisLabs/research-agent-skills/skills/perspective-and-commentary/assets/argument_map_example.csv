@@ -1,0 +1,6 @@
+id,kind,text,source,supports,status
+P0,position,Funders should require data-sharing plans to be checked at the final report stage.,none,,verified
+P1,premise,A sample of funded projects with sharing plans released no data at the end of the award.,https://doi.org/10.1000/example.1,P0,verified
+P2,opinion,Checking at the final report is cheaper than auditing during the award.,none,P0,verified
+C1,counter,Final-stage checks may burden small labs more than large ones.,https://doi.org/10.1000/example.2,P0,verified
+R1,reply,The check can be a one-line repository link; the burden falls on labs that did not share.,none,C1,verified

@@ -9,25 +9,28 @@
 Offline, local CLI tools with zero network calls and zero account requirements:
 
 1. **`.NET` (`MidpointRounding.ToEven`) vs SQL Server (`ROUND()`) batch tie-out** for CSV, TSV, JSON, or stdin.
-2. **Release artifact `MANIFEST.sha256` generator and offline verifier** for arbitrary folders, using symlink-safe POSIX descriptor-relative reads (`dir_fd` + `O_NOFOLLOW`).
+2. **Release artifact `MANIFEST.sha256` generator and offline verifier** for arbitrary folders, using reads that never follow a link (`dir_fd` + `O_NOFOLLOW`, or the Windows equivalent).
 3. **QuorumProof evidence bundle verifier** checking `MANIFEST.sha256` file digests, hash-chain continuity, summary parity, and optional Ed25519 signature envelopes.
 
 Core rounding and SHA-256 manifest commands use the Python 3.10+ standard library only (zero required runtime dependencies). Optional Ed25519 manifest signing (`--sign-key`) and verification (`--pubkey`) use the `cryptography` extra.
 
 ## Installation
 
+Install from GitHub:
+
 ```bash
 # Core CLI (stdlib-only Python >= 3.10: rounding tie-out + SHA-256 manifest + unsigned bundle verification)
-pip install quorumproof-verify
+pip install "git+https://github.com/Quorum-Proof/quorumproof-verify.git"
 
 # Optional Ed25519 signing and signature verification support
-pip install "quorumproof-verify[cryptography]"
+pip install "quorumproof-verify[cryptography] @ git+https://github.com/Quorum-Proof/quorumproof-verify.git"
 ```
 
-When installing from source before a tagged PyPI release:
+On Windows, with Python from [python.org](https://www.python.org/downloads/windows/) and without Git, run this in PowerShell:
 
-```bash
-pip install "git+https://github.com/Quorum-Proof/quorumproof-verify.git"
+```powershell
+py -m pip install "quorumproof-verify[cryptography] @ https://github.com/Quorum-Proof/quorumproof-verify/archive/refs/heads/main.zip"
+py -m quorumproof_verify.cli bundle .\evidence_bundle --pubkey .\quorumproof-bundle-signing-key.pem --strict
 ```
 
 ## 1. `.NET` vs SQL Server Rounding Batch Tie-Out
@@ -82,10 +85,11 @@ quorumproof-verify manifest verify ./dist-release --pubkey release-ed25519.pub.p
 # Offline SHA-256 and hash-chain verification (reports INTEGRITY_OK_UNSIGNED when unsigned)
 quorumproof-verify bundle ./evidence-dir --json
 
-# Signed integrity verification (exits 0 when crypto/chain integrity holds; gate CI on JSON verdict == PASS_READY_FOR_RELEASE)
+# Signed integrity verification (exits 0 when crypto/chain integrity holds). The JSON verdict PASS_READY_FOR_RELEASE is about the evidence.
+# It does not allow a release: release_authorized stays false until --release-policy can verify the tripwire anchor.
 quorumproof-verify bundle ./evidence-dir --pubkey trusted-ed25519.pub.pem --strict --json
 
-# Dual classical + Category-5 FIPS-205 SLH-DSA witness verification (uses trusted system OpenSSL 3.5+)
+# Dual classical + Category-5 FIPS-205 SLH-DSA witness verification (no OpenSSL needed: the check is part of this package)
 quorumproof-verify bundle ./evidence-dir \
   --pubkey trusted-ed25519.pub.pem \
   --slh-dsa-pubkey trusted-slh-dsa.pub.pem \
@@ -109,7 +113,7 @@ docker run -i --rm quorumproof-verify-mcp
 
 Exposed offline tools:
 - `compare_rounding`: Exact decimal comparison of `.NET` (`MidpointRounding.ToEven`) vs SQL Server (`ROUND()`) for single pairs or batches.
-- `verify_manifest_directory`: Symlink-safe offline `MANIFEST.sha256` verification using `dir_fd` + `O_NOFOLLOW`.
+- `verify_manifest_directory`: Link-safe offline `MANIFEST.sha256` verification on Linux, macOS and Windows.
 - `reconcile_multiset_rows`: Exact multiset (`GROUP BY` / `EXCEPT ALL`) comparison detecting swapped duplicate rows.
 
 ### Connecting from Codex CLI & Claude Code
@@ -155,7 +159,8 @@ View [Quorum-Proof/quorumproof-verify on Glama](https://glama.ai/mcp/servers/Quo
 ## Requirements & Platform Notes
 
 - Python `>= 3.10`.
-- Directory verification (`bundle` and `manifest`) requires POSIX `dir_fd` and `O_NOFOLLOW` support (Linux, macOS, BSD). `rounding` works on any Python 3.10+ platform.
+- Directory verification (`bundle` and `manifest`) works on Linux, macOS, BSD and Windows. It opens every folder and file relative to its open parent and never follows a link. A platform that cannot do that gets `BUNDLE_PLATFORM_UNSUPPORTED`. `rounding` works on any Python 3.10+ platform.
+- On Windows the check also refuses junctions and mounted folders, names that differ from the disk in upper or lower case, 8.3 short names, alternate data streams (`file:stream`), device names such as `NUL`, and names that end in a dot or a space. Paths longer than 260 characters work without a system setting. Extra streams on a listed file, such as the mark Windows puts on downloads, are not part of its digest.
 
 ## License
 
