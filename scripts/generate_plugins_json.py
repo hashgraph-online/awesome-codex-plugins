@@ -119,6 +119,8 @@ EXTRA_MIRROR_PATHS = {
         "worker",
     ),
     "yuyu5333/codex-git-graph": ("panel", "viewer"),
+    # norepeat hooks and skills start the programs in bin/.
+    "zhoskicoder/norepeat": ("bin",),
     # Found Issues' hooks and skills start the bundled program in bin/, which
     # picks the one for this computer from programs/; fixes read agents/.
     # Each file is named, so that a new one is not published by itself.
