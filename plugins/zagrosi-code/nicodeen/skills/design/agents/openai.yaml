@@ -1,0 +1,5 @@
+interface:
+  display_name: "nicodeen design"
+  short_description: "Design pages and screens worth remembering"
+  brand_color: "#E8551E"
+  default_prompt: "Use $nicodeen:design to design and build this page: tell its story as people scroll, take its pictures as one shoot, and prove it in a browser at every width."

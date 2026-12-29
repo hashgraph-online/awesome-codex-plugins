@@ -23,17 +23,20 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+from detector_helpers import is_fitted, part_label
 from finding_schema import make_finding, compute_trust_summary, assign_finding_ids, show_decoded_names
 from kicad_core.fileio import atomic_write_text, json_load
 from kicad_core.fields import merge_unit_fields
-from kicad_core.netnames import (RAIL_SIGNAL_SUFFIXES, _VOLTAGE_SIGNAL_SUFFIXES, is_ground_name,
-                                 is_pin_guarded_signal, is_power_net_name, net_leaf)
+from kicad_core.netnames import (RAIL_SIGNAL_SUFFIXES, _VOLTAGE_SIGNAL_SUFFIXES,
+                                 _clean_hierarchical_name, is_ground_name,
+                                 is_pin_guarded_signal, is_power_net_name, net_leaf, unbracket)
 from kicad_core.netquery import build_net_id_map as _build_net_id_map
 from kicad_core.pairing import pair_by_path
+from schematic.erc_pins import pin_kind
 from envelopes.cross_analysis import CrossAnalysisEnvelope
 from schema_codec import emit_schema
 from inputs_builder import build_inputs, build_upstream_artifact, build_compat
-from capability_mode import get_capability_mode_ref
+from capability_mode import get_capability_mode_ref, analysis_cache_dir
 from kicad_core.cli import (add_only_deterministic_arg, add_output_arg, add_schema_arg,
                             add_stage_audience_args, add_text_arg, envelope_type_error,
                             utf8_text_stdout)
@@ -48,13 +51,13 @@ def is_cross_analysis_ground_name(name: str) -> bool:
     """Ground net: the shared schematic rule (kicad_core.netnames.is_ground_name) plus EARTH and CHASSIS."""
     if not name:
         return False
-    return is_ground_name(name) or net_leaf(name).upper() in ('EARTH', 'CHASSIS')
+    return is_ground_name(name) or unbracket(net_leaf(name)).upper() in ('EARTH', 'CHASSIS')
 
 
 def _is_power_net(name: str) -> bool:
     if not name:
         return False
-    n = name.upper()
+    n = unbracket(name).upper()
     if is_cross_analysis_ground_name(name):
         return True
     # A signal about a rail (VBUS_DET, VIN_EN, +5V_SENSE, 5VEN) is not the rail.
@@ -361,6 +364,9 @@ def check_esd_coverage_gaps(schematic: dict, pcb: dict | None, recorder=None) ->
     connectors = [c for c in components if c.get('type') == 'connector']
     comp_type = {c.get('reference'): c.get('type') for c in components}
     all_nets = schematic.get('nets') or {}
+    # The schematic gives every net it reads as ground a 0 V rail entry, also one whose name
+    # does not say so (the SPICE ground 0, a board ground a label renames).
+    zero_volt = {n for n, v in (schematic.get('rail_voltages') or {}).items() if v == 0}
     # A clamp behind one series resistor, ferrite or inductor still protects the pin; the
     # far side must be a clamped signal (a pull-up to a clamped rail protects nothing, and a
     # fuse or a reverse-polarity diode is no ESD clamp).
@@ -369,8 +375,7 @@ def check_esd_coverage_gaps(schematic: dict, pcb: dict | None, recorder=None) ->
     # The pin's own net must reach no IC, or that IC sits in front of the clamp.
     via_series: set[str] = set()
     for c in components:
-        if (c.get('type') not in ('resistor', 'ferrite_bead', 'inductor')
-                or c.get('dnp') or c.get('on_board') is False):
+        if c.get('type') not in ('resistor', 'ferrite_bead', 'inductor') or not is_fitted(c):
             continue
         ends = {n for n in (c.get('pin_nets') or {}).values() if n}
         if len(ends) != 2:
@@ -399,10 +404,11 @@ def check_esd_coverage_gaps(schematic: dict, pcb: dict | None, recorder=None) ->
         pin_nets = conn.get('pin_nets') or {}
         for _, net in sorted(pin_nets.items()):
             if (not net or _is_power_net(net) or is_cross_analysis_ground_name(net)
-                    or is_ground_name(net) or (is_power_net_name(net) and net not in pin_signals)):
+                    or is_ground_name(net) or _clean_hierarchical_name(net) in zero_volt
+                    or (is_power_net_name(net) and net not in pin_signals)):
                 continue
             nc_pins = (all_nets.get(net) or {}).get('pins') or []
-            if nc_pins and all(p.get('pin_type') == 'no_connect' for p in nc_pins):
+            if nc_pins and all(pin_kind(p.get('pin_type')) == 'no_connect' for p in nc_pins):
                 continue  # an unused pin typed no-connect, alone on its net
             if net not in protected_nets and net not in via_series:
                 unprotected_nets.append(net)
@@ -416,7 +422,7 @@ def check_esd_coverage_gaps(schematic: dict, pcb: dict | None, recorder=None) ->
                 category='esd_protection',
                 summary=f'Connector {ref}: {len(unprotected_nets)} unprotected signal pin(s)',
                 description=(
-                    f'External connector {ref} ({conn.get("value", "")}) has '
+                    f'External connector {ref} ({part_label(conn)}) has '
                     f'{len(unprotected_nets)} unprotected signal net(s): '
                     f'{", ".join(unprotected_nets[:5])}{"..." if len(unprotected_nets) > 5 else ""}.'
                 ),
@@ -470,9 +476,9 @@ def check_decoupling_adequacy(schematic: dict, pcb: dict | None, recorder=None) 
         _record(recorder, 'DA-001', False, 'no decoupling detector findings in schematic analysis', 0, findings)
         return findings
 
-    # A DNP or excluded-from-board IC is not fitted, so it needs no decoupling.
+    # An IC that is not fitted (DNP, off the board or valued as not fitted) needs no decoupling.
     ics = [c for c in schematic.get('components', [])
-           if c.get('type') == 'ic' and not c.get('dnp') and c.get('on_board') is not False]
+           if c.get('type') == 'ic' and is_fitted(c)]
     by_ref = _units_by_ref(schematic)
     for rail in rails:
         rail_name = rail.get('rail', '')
@@ -980,15 +986,26 @@ def check_trace_width_power(schematic, pcb, recorder=None):
     regulators = [f for f in schematic.get('findings', [])
                   if f.get('detector') == 'detect_power_regulators']
     net_current = {}
+    unestimated = []
     for reg in regulators:
         output_rail = reg.get('output_rail', '')
         iout = _reg_iout(reg)
         if output_rail and iout > 0:
             net_current[output_rail] = max(net_current.get(output_rail, 0), iout)
+        elif output_rail:
+            unestimated.append(output_rail)
         input_rail = reg.get('input_rail', '')
         iin = _reg_iin(reg)
         if input_rail and iin > 0:
             net_current[input_rail] = net_current.get(input_rail, 0) + iin
+    # a regulator without an estimate carries its output rail's power-budget load
+    budget_rails = (schematic.get('power_budget') or {}).get('rails') or {}
+    from_budget = set()
+    for rail in unestimated:
+        load = ((budget_rails.get(rail) or {}).get('estimated_load_mA') or 0) / 1000.0
+        if load > net_current.get(rail, 0):
+            net_current[rail] = load
+            from_budget.add(rail)
     if not net_current:
         _record(recorder, 'TW-001', False, 'no power regulator current estimates in schematic analysis', 0, findings)
         return findings
@@ -1010,7 +1027,7 @@ def check_trace_width_power(schematic, pcb, recorder=None):
                 detector='check_trace_width_power', rule_id='TW-001',
                 category='current_capacity',
                 summary=f'Power net {net_name}: trace {trace_w:.2f}mm too narrow for ~{current:.1f}A (est.)',
-                description=f'Power net {net_name} carries ~{current:.1f}A (estimated from regulator output capacitance) but narrowest trace is {trace_w:.2f}mm. IPC-2152 recommends >= {min_w:.2f}mm.',
+                description=f'Power net {net_name} carries ~{current:.1f}A (estimated from {"the power budget" if net_name in from_budget else "regulator output capacitance"}) but narrowest trace is {trace_w:.2f}mm. IPC-2152 recommends >= {min_w:.2f}mm.',
                 severity='warning', confidence='heuristic', evidence_source='topology',
                 nets=[net_name],
                 recommendation=f'Widen {net_name} traces to >= {min_w:.1f}mm or use copper pour.',
@@ -1422,7 +1439,7 @@ def main(argv: list[str] | None = None) -> int:
         _analysis_dir = _Path("analysis")
 
     # Resolve capability_mode_ref BEFORE build_inputs so inputs.run_id matches it.
-    _capability_mode_ref = get_capability_mode_ref(_analysis_dir)
+    _capability_mode_ref = get_capability_mode_ref(_analysis_dir, cache_dir=analysis_cache_dir(schematic, pcb))
 
     inputs = build_inputs(
         source_files=_source_files,
@@ -1470,8 +1487,8 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.text:
         from output_filters import format_text
-        print(format_text(result.get('findings', []), args.audience or 'designer', args.stage))
-        return 0
+        print(format_text(result.get('findings', []), args.audience or 'designer', args.stage),
+              flush=True)
 
     if args.output:
         atomic_write_text(args.output, json.dumps(result, indent=2), follow_symlinks=False)
@@ -1481,7 +1498,7 @@ def main(argv: list[str] | None = None) -> int:
         out_path = write_derived_output(args.analysis_dir, json.dumps(result, indent=2), analyzer='cross_analysis')
         if out_path:
             print(f'Cross-analysis: {len(findings)} findings -> {out_path}', file=sys.stderr)
-    else:
+    elif not args.text:
         print(json.dumps(result, indent=2))
 
     return 0

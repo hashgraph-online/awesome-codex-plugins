@@ -46,7 +46,7 @@ hourly-batch pattern). Coverage there is a tripwire (a gate on new code), never 
   same place. Gates are opt-in, never a requirement.
 - Quality runs the item-gate commands from the detected stack in report-only mode to survey existing debt,
   then proposes punch-list items the owner may accept, edit, or decline.
-- The `## Gates` block lives in `punch-list.md` and stays owner-editable between and during shifts;
+- The `## Gates` block lives in `contract.md` and stays owner-editable between and during shifts;
   hooks and the skill re-read it, so an edit takes effect from the next item. Only the agent is
   barred from editing it.
 

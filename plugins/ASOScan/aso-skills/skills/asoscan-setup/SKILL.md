@@ -2,7 +2,7 @@
 name: asoscan-setup
 description: ASO skill setup for ASOScan, the complete App Store Optimization platform for the App Store and Google Play. When the user wants to set up ASOScan, for example to connect the ASOScan plugin or connector in ChatGPT or Claude, get an API access key for a coding agent, set up webhooks (including Slack or Microsoft Teams alerts), or connect Google Play Console or App Store Connect. Also use when the user mentions "connect ASOScan", "connect my ASOScan account", "get my API key", "set up webhooks", "send alerts to Slack", "connect my Play Console", "connect my App Store account", or "how do I hook this up". Works with no account and no key.
 metadata:
-  version: 1.3.8
+  version: 1.4.6
 ---
 
 # ASOScan Setup & Connect
@@ -32,13 +32,19 @@ First check: can you call the ASOScan tools (for example `get_usage`)?
 
 - **Yes**: the account is connected. Call `get_usage` (free) and tell the user how many API credits are left. Skip the API key section; it is only for coding agents without the tools.
 - **No, and you are in ChatGPT or Claude**: tell the user to connect their ASOScan account. In ChatGPT, add the ASOScan plugin from the plugin directory. In Claude, add the ASOScan connector or plugin from the directory. Then sign in to ASOScan (or create an account; new accounts start with a free trial) and allow access. Allowing changes lets ASOScan add apps, keywords and competitors, save drafts, and post review replies the user approves.
+<!-- plugin:skip -->
 - **No, and you are in Claude Code**: `claude plugin marketplace add ASOScan/aso-skills`, then `claude plugin install asoscan@asoscan`, then sign in when Claude Code asks. Or use an API key (section 1).
 - **No, and you are in another coding agent**: use an API key (section 1).
+<!-- plugin:end -->
+<!-- plugin:text
+- **No, and you are in Claude Code with this plugin**: the plugin brings the ASOScan connector. Tell the user to run `/mcp`, pick **asoscan**, and sign in to ASOScan in the browser window that opens. This plugin never needs an API key.
+-->
 
 To disconnect an assistant later: ASOScan **Settings → Connected AI apps → Disconnect**.
 
 ---
 
+<!-- plugin:skip -->
 ## 1. Get your ASOScan API key
 
 Copy this checklist and tick each step:
@@ -82,6 +88,13 @@ API key setup
 If the **API access** section isn't visible, the plan may not include API access —
 see **asoscan.com/pricing**. Once the key works, come back and use any data skill.
 
+<!-- plugin:end -->
+<!-- plugin:text
+## 1. API keys
+
+This plugin connects through the ASOScan sign-in above, so it never asks for an API key and never reads one from the computer. An API key is only for coding agents that install the skills without a connector. The repository README explains that setup: <https://github.com/ASOScan/aso-skills#set-up-an-api-key-coding-agents-without-the-connector>.
+
+-->
 ---
 
 ## 2. Webhooks — get pushed events (Slack / Teams / your endpoint)
@@ -92,7 +105,7 @@ your team reacts without polling.
 
 **Where:** ASOScan **dashboard → Settings → Webhooks**. Webhooks are **configured in
 the dashboard, not via the public API** — a skill can't self-register them; guide
-the user, don't `curl` it.
+the user to that page.
 
 **Steps (ASOScan side) — the form is inline on that page:**
 1. Go to **Settings → Webhooks**.

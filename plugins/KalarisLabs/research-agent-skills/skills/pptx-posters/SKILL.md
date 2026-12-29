@@ -285,4 +285,3 @@ Use `assets/poster_quality_checklist.md` for release sign-off.
 
 - `scientific-slides`: Build slide decks and presentations for research talks.
 - `latex-posters`: Creates research posters in LaTeX with beamerposter, tikzposter, or baposter, covering page sizes (A0, A1, 36x48 inch), multi-column layout…
-- `presenting-conference-talks`: Generates conference presentation slides (Beamer LaTeX PDF and editable PPTX) from a compiled paper with speaker notes and talk script.

@@ -1,0 +1,6 @@
+interface:
+  display_name: "The Open Web Foundation by Suede"
+  short_description: "Scan and repair a site's production foundations"
+  default_prompt: "Use $open-web-foundation to audit this website, repair every confirmed missing production foundation, preserve the design and behavior, and show the before-and-after score."
+policy:
+  allow_implicit_invocation: true

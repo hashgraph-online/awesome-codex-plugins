@@ -3,20 +3,29 @@ import { readFile, stat } from 'node:fs/promises';
 import { parsePage, runAudit, renderAudit } from './lib/audit.mjs';
 import { createMetadataSnapshot, compareMetadataSnapshots, renderMetadataDrift } from './lib/metadata-drift.mjs';
 import { clusterSerpOverlap, renderSerpOverlap } from './lib/serp-overlap.mjs';
+import { reconcileSitemap, renderSitemap, compareMaps, renderMaps } from './lib/discovery.mjs';
 import { writeOfflineReports } from './lib/offline-reports.mjs';
 
 const help = `Offline SEO review, Node 22+, no dependencies or network calls.
   node scripts/seo-review.mjs audit --input pages.json --out NEW_DIR [--merchant]
   node scripts/seo-review.mjs drift --before baseline.json --after current.json --out NEW_DIR
   node scripts/seo-review.mjs serp-clusters --input serp.json --context "engine/locale/device/period" --out NEW_DIR [--depth 10] [--threshold 0.3]
+  node scripts/seo-review.mjs sitemap --input inventory.json --snapshot metadata-snapshot.json --out NEW_DIR
+  node scripts/seo-review.mjs maps --input grids.json --out NEW_DIR
 Audit always captures metadata-snapshot.json; supplied inventories are partial.
 Output must be new and outside the working directory or in its reports/ subtree.
 `;
 function options(argv) {
   if (!argv.length || argv.includes('--help') || argv.includes('-h')) return { help: true };
   const result = { command: argv[0] };
-  const allowed = { audit: ['input','out','merchant'], drift: ['before','after','out'], 'serp-clusters': ['input','context','depth','threshold','out'] }[result.command];
-  if (!allowed) throw new Error('Unknown command');
+  const allowed = {
+    audit: ['input','out','merchant'],
+    drift: ['before','after','out'],
+    'serp-clusters': ['input','context','depth','threshold','out'],
+    sitemap: ['input','snapshot','out'],
+    maps: ['input','out']
+  }[result.command];
+  if (!Array.isArray(allowed)) throw new Error('Unknown command');
   for (let i = 1; i < argv.length; i++) {
     const key = argv[i].replace(/^--/, '');
     if (argv[i] !== `--${key}` || !allowed.includes(key) || key in result) throw new Error(`Invalid or duplicate option: ${argv[i]}`);
@@ -27,7 +36,7 @@ function options(argv) {
       result[key] = value;
     }
   }
-  const required = result.command === 'drift' ? ['before','after','out'] : result.command === 'audit' ? ['input','out'] : ['input','context','out'];
+  const required = allowed.filter(key => !['merchant','depth','threshold'].includes(key));
   for (const key of required) if (!result[key]) throw new Error(`Missing --${key}`);
   return result;
 }
@@ -61,6 +70,12 @@ async function main() {
   } else if (o.command === 'drift') {
     const report = compareMetadataSnapshots(await jsonFile(o.before), await jsonFile(o.after));
     files = { 'seo-drift.json': json(report), 'seo-drift.md': renderMetadataDrift(report) };
+  } else if (o.command === 'sitemap') {
+    const report = reconcileSitemap(await jsonFile(o.input), await jsonFile(o.snapshot));
+    files = { 'sitemap.json': json(report), 'sitemap.md': renderSitemap(report) };
+  } else if (o.command === 'maps') {
+    const report = compareMaps(await jsonFile(o.input));
+    files = { 'maps.json': json(report), 'maps.md': renderMaps(report) };
   } else {
     const report = clusterSerpOverlap(await jsonFile(o.input), { context: o.context, depth: o.depth === undefined ? 10 : Number(o.depth), threshold: o.threshold === undefined ? 0.3 : Number(o.threshold) });
     files = { 'serp-clusters.json': json(report), 'serp-clusters.md': renderSerpOverlap(report) };

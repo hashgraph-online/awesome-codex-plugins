@@ -1,0 +1,21 @@
+# Verified 2026-12-22 from the PyPI JSON API (https://pypi.org/pypi/<package>/json). Re-check before relying on any entry.
+facts:
+  - key: llmapp.langchain.latest
+    value: "1.7.1 (2026-12-21)"
+    source: https://pypi.org/pypi/langchain/json
+    quote: '"version": "1.7.1" (upload_time 2026-12-21T06:49:43)'
+    verified: 2026-12-22
+    expires: 2027-03-22
+  - key: llmapp.llama_index.latest
+    value: "0.14.26 (2026-11-13)"
+    source: https://pypi.org/pypi/llama-index/json
+    quote: '"version": "0.14.26" (upload_time 2026-11-13T22:38:11)'
+    verified: 2026-12-22
+    expires: 2027-03-22
+  - key: llmapp.crewai.latest
+    value: "1.15.54 (2026-12-19)"
+    source: https://pypi.org/pypi/crewai/json
+    quote: '"version": "1.15.54" (upload_time 2026-12-19T01:13:42)'
+    verified: 2026-12-22
+    expires: 2027-03-22
+

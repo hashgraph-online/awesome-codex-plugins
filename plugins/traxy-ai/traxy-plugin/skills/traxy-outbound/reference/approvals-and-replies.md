@@ -102,7 +102,7 @@ Then `traxy_get_inbox_conversation` with the `conversationId`: the thread, the s
 
 After you handle a conversation: `traxy_mark_inbox_conversations` (read) or `traxy_archive_inbox_conversations` when the person works that way.
 
-The lead's sequence: `traxy_pause_inbox_sequence` or `traxy_stop_inbox_sequence` (permanent for that enrollment). Read the conversation first to see whether a sequence is still active. You never resume a sequence a person paused. Tell the person they resume it on the Campaigns page. Do not call `traxy_resume_inbox_sequence`. If a call answers `PERSON_ONLY`, give its `reviewUrl` and stop.
+The lead's sequence: `traxy_pause_inbox_sequence` or `traxy_stop_inbox_sequence` (permanent for that enrollment). Read the conversation first to see whether a sequence is still active. Resume a sequence a person paused only when the person asks you to, with `traxy_resume_inbox_sequence`. If it answers `PERSON_ONLY`, give its `reviewUrl` (the Campaigns page) and stop.
 
 ### Booking
 

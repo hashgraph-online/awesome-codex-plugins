@@ -144,6 +144,8 @@ Printing the message is not approval. It is only the readable copy of what the p
 
 **Stop here.**
 
+This output, for a commit or a cancel, ends `/commit`. It does not end the turn when another skill loaded `/commit` through the Skill tool: check whether a skill invoked it and follow its continuation step.
+
 ---
 
 # Error Handling

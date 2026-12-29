@@ -219,7 +219,7 @@ def format_fetched_header(entry: Dict[str, Any]) -> str:
     return f"[Image {entry['id']} fetched original | turn {entry.get('turn', 1)} | {_size_label(entry)}]"
 
 
-def has_cam_tool(request: Dict[str, Any]) -> bool:
+def has_cam_tool(request: Dict[str, Any], api_mode: str = "chat_completions") -> bool:
     """True only when cam_view_image is declared and not blocked by tool_choice."""
     tools = request.get("tools")
     if not isinstance(tools, list) or not tools:
@@ -248,6 +248,24 @@ def has_cam_tool(request: Dict[str, Any]) -> bool:
             fn = choice.get("function")
             chosen = fn.get("name") if isinstance(fn, dict) else choice.get("name")
             return chosen in names
+        if ctype == "allowed_tools":
+            if api_mode not in ("chat_completions", "codex_responses"):
+                return False
+            chat = api_mode == "chat_completions"
+            allowed = choice.get("allowed_tools") if chat else choice
+            if not isinstance(allowed, dict) or allowed.get("mode") not in ("auto", "required"):
+                return False
+            entries = allowed.get("tools")
+            if not isinstance(entries, list):
+                return False
+            for entry in entries:
+                if not isinstance(entry, dict) or entry.get("type") != "function":
+                    continue
+                fn = entry.get("function") if chat else entry
+                name = fn.get("name") if isinstance(fn, dict) else None
+                if isinstance(name, str) and name in names:
+                    return True
+            return False
     return True
 
 
@@ -578,7 +596,7 @@ def rewrite_llm_request(
     """Rewrite an outgoing Hermes api_kwargs payload; returns None when unchanged."""
     if not isinstance(request, dict) or not session_id:
         return None
-    if not has_cam_tool(request):
+    if not has_cam_tool(request, api_mode):
         return None
 
     store = SessionImageStore(cache_root, session_id)

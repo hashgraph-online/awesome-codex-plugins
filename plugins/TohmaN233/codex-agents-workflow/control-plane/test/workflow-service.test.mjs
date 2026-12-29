@@ -1389,8 +1389,8 @@ test('Role build is a direct agent profile while Workflow build keeps the shared
   const catalog=await f.service.call('role_templates');
   assert(catalog.some(item=>item.id==='builtin-role-bounded-code-change'&&item.template_kind==='role'));
   assert(catalog.some(item=>item.id==='builtin-role-judgment-heavy-change'&&item.model==='gpt-6.2-sol'&&item.reasoning_effort==='high'));
-  assert(catalog.some(item=>item.id==='builtin-role-hard-problem-solver'&&item.model==='gpt-6.2-astra'&&item.reasoning_effort==='medium'));
-  assert(catalog.some(item=>item.id==='builtin-role-brainstorm'&&item.model==='gpt-6.2-astra'&&item.reasoning_effort==='medium'));
+  assert(catalog.some(item=>item.id==='builtin-role-hard-problem-solver'&&item.model==='gpt-6.3-astra'&&item.reasoning_effort==='medium'));
+  assert(catalog.some(item=>item.id==='builtin-role-brainstorm'&&item.model==='gpt-6.3-astra'&&item.reasoning_effort==='medium'));
   const builtin=await f.service.call('role_template',{workflow_id:'builtin-role-bounded-code-change',task:'Change one parser function.',context:'Parser module',constraints:'Only parser.mjs',verification:'Run parser tests'});
   assert.match(builtin.instructions,/Change one parser function/);
   assert.equal(builtin.access,'bounded_write');

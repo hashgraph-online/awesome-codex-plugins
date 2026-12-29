@@ -1,0 +1,155 @@
+{
+  "schema_version": 1,
+  "scope": "developer_project",
+  "source": "synthetic",
+  "as_of": "2026-12-21",
+  "flow": "Fictional settings export flow; all judgments are synthetic test data.",
+  "target_locales": [
+    "en",
+    "fa",
+    "ar",
+    "zh-CN",
+    "hi"
+  ],
+  "states": {
+    "action": {
+      "status": "pass",
+      "evidence": "Fictional checker fixture; no real UI was evaluated.",
+      "copy": "Download reviewed settings",
+      "action": "Download settings",
+      "consequence": "Creates a local JSON file only",
+      "recovery": null
+    },
+    "loading": {
+      "status": "pass",
+      "evidence": "Fictional checker fixture; no real UI was evaluated.",
+      "copy": "Preparing preview",
+      "action": null,
+      "consequence": null,
+      "recovery": null
+    },
+    "empty": {
+      "status": "pass",
+      "evidence": "Fictional checker fixture; no real UI was evaluated.",
+      "copy": "No selections yet. Choose a role to continue.",
+      "action": null,
+      "consequence": null,
+      "recovery": null
+    },
+    "error": {
+      "status": "pass",
+      "evidence": "Fictional checker fixture; no real UI was evaluated.",
+      "copy": "Could not prepare the preview. Your selections are unchanged.",
+      "action": "Review choices",
+      "consequence": "No export created",
+      "recovery": "Correct the highlighted setting and retry"
+    },
+    "success": {
+      "status": "pass",
+      "evidence": "Fictional checker fixture; no real UI was evaluated.",
+      "copy": "Settings file created.",
+      "action": null,
+      "consequence": null,
+      "recovery": null
+    },
+    "uncertain": {
+      "status": "pass",
+      "evidence": "Fictional checker fixture; no real UI was evaluated.",
+      "copy": "We're checking whether the file was created.",
+      "action": "Check export state",
+      "consequence": "No second export until state is confirmed",
+      "recovery": "Verify existing file before retry"
+    },
+    "confirmation": {
+      "status": "pass",
+      "evidence": "Fictional checker fixture; no real UI was evaluated.",
+      "copy": "Replace current selections with this policy?",
+      "action": "Replace choices",
+      "consequence": "Current unsaved selection is replaced",
+      "recovery": null
+    },
+    "consent_pricing": {
+      "status": "pass",
+      "evidence": "Fictional checker fixture; no real UI was evaluated.",
+      "copy": "Example optional provider feature: review cost and data sharing before enabling.",
+      "action": "Review optional feature",
+      "consequence": "No provider request before separate approval",
+      "recovery": null
+    }
+  },
+  "checks": {
+    "voice_terms": {
+      "status": "pass",
+      "evidence": "Fictional synthetic condition, not independent verification"
+    },
+    "state_truth": {
+      "status": "pass",
+      "evidence": "Fictional synthetic condition, not independent verification"
+    },
+    "plain_language": {
+      "status": "pass",
+      "evidence": "Fictional synthetic condition, not independent verification"
+    },
+    "accessibility": {
+      "status": "pass",
+      "evidence": "Fictional synthetic condition, not independent verification"
+    },
+    "claim_evidence": {
+      "status": "pass",
+      "evidence": "Fictional synthetic condition, not independent verification"
+    },
+    "consent_clarity": {
+      "status": "pass",
+      "evidence": "Fictional synthetic condition, not independent verification"
+    },
+    "no_dark_patterns": {
+      "status": "pass",
+      "evidence": "Fictional synthetic condition, not independent verification"
+    },
+    "feature_behavior": {
+      "status": "pass",
+      "evidence": "Fictional synthetic condition, not independent verification"
+    }
+  },
+  "locales": {
+    "en": {
+      "status": "pass",
+      "evidence": "Synthetic parity fixture only; no translation review claimed",
+      "placeholder_parity": true,
+      "direction_checked": true
+    },
+    "fa": {
+      "status": "pass",
+      "evidence": "Synthetic parity fixture only; no translation review claimed",
+      "placeholder_parity": true,
+      "direction_checked": true
+    },
+    "ar": {
+      "status": "pass",
+      "evidence": "Synthetic parity fixture only; no translation review claimed",
+      "placeholder_parity": true,
+      "direction_checked": true
+    },
+    "zh-CN": {
+      "status": "pass",
+      "evidence": "Synthetic parity fixture only; no translation review claimed",
+      "placeholder_parity": true,
+      "direction_checked": true
+    },
+    "hi": {
+      "status": "pass",
+      "evidence": "Synthetic parity fixture only; no translation review claimed",
+      "placeholder_parity": true,
+      "direction_checked": true
+    }
+  },
+  "feature": {
+    "problem": "Synthetic user needs to review and export settings",
+    "outcome": "Understand what will be exported",
+    "acceptance": "Fictional assertion: a confirmed export creates exactly one file",
+    "metric": "Illustrative successful task rate",
+    "baseline": "Fictional baseline only; not measured",
+    "stop_condition": "Hold if any synthetic state disagrees with behavior",
+    "evidence": "Invented checker fixture only; no user research or test was performed."
+  }
+}

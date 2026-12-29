@@ -119,7 +119,7 @@ his.** He argues against assuming latent needs, needs customers cannot articulat
 assume customers have latent needs" (*Jobs to be Done: Theory to Practice*). The state is kept here
 as Mycelium's own, and its source is not established.*
 
-- **Met**: Current solutions adequately address this (satisfaction >= 7)
+- **Met**: Current solutions adequately address this (satisfaction >= 7 on the 0-10 scale step 3 uses)
 - **Underserved**: Need exists, current solutions are poor (importance high, satisfaction low)
 - **Overserved**: Too much effort on needs users don't care about (importance low, satisfaction high)
 - **Unrecognized**: Users have this need but don't articulate it (discovered through observation, not interviews)
@@ -147,8 +147,8 @@ Before mapping needs, run `/mycelium:bias-check`. Key biases:
 - **Projection bias**: Assuming users need what YOU would need
 
 ## Theory Citations
-- Allen: User Needs Mapping (dependency mapping from needs to capabilities to components, connection to Wardley and Team Topologies)
-- Ulwick: Outcome-Driven Innovation (Importance/Satisfaction scoring and need state classification)
+- Allen: User Needs Mapping (the packaged seven-step sequence, the canvas with a visibility axis, capability-to-capability dependency mapping, connection to Wardley and Team Topologies)
+- Ulwick: Outcome-Driven Innovation (Importance/Satisfaction scoring, and the Met, Underserved and Overserved need states; Unrecognized is Mycelium's own)
 - Christensen: Jobs to be Done (functional/emotional/social dimensions)
 - Wardley: Value chain mapping (needs as anchor points)
 - Skelton: Team Topologies (needs informing team boundaries)

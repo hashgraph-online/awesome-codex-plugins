@@ -1,14 +1,14 @@
 ---
 name: okdata-substack
-description: "Public Substack data through okdata: publications, posts. 5 endpoints, $0.0035 a call. Use when a task needs Substack data. 通过 okdata 取Substack公开数据：publications、帖子。5 个接口，每次 $0.0035。"
+description: "Public Substack data through okdata: publications, posts. 5 endpoints, $0.0035–$0.005 a call. Use when a task needs Substack data. 通过 okdata 取Substack公开数据：publications、帖子。5 个接口，每次 $0.0035–$0.005。"
 license: MIT
 ---
 
 # Substack data with okdata
 
-> Paid and free newsletters: newsletter search and profiles with subscribers, their latest posts, and post details with likes, comments and restacks. (Substack：付费和免费通讯（newsletter）平台：通讯搜索和资料（含订阅人数）、最新文章，以及带点赞、评论和转发的文章详情。)
+> Paid and free newsletters: post search across all of them, newsletter search and profiles with subscribers, their latest posts, and post details with likes, comments and restacks. (Substack：付费和免费通讯（newsletter）平台：全站文章搜索、通讯搜索和资料（含订阅人数）、最新文章，以及带点赞、评论和转发的文章详情。)
 
-5 endpoints, $0.0035 a call. Nothing here needs a Substack account, cookie or QR login.
+5 endpoints, $0.0035–$0.005 a call. Nothing here needs a Substack account, cookie or QR login.
 
 ## Which endpoint answers which question
 
@@ -18,7 +18,7 @@ license: MIT
 | Substack newsletter profile (Substack 通讯资料): One Substack newsletter by its link: name, description, subscribers, language, custom domain, logo and whether it takes paid subscriptions. | `substack.publications.get` | `url` | $0.0035 per call |
 | Substack newsletter posts (Substack 通讯文章): The latest posts of a Substack newsletter: title, subtitle, opening text, author, likes, comments, restacks, word count, whether it is paid, and date. | `substack.publications.posts.list` | `url` | $0.0035 per call · about 10 posts per page |
 | Substack post details (Substack 文章详情): One Substack post by its link: title, subtitle, opening text, author, newsletter, likes, comments, restacks, word count, audience and date. | `substack.posts.get` | `url` | $0.0035 per call |
-| Coming soon, not callable yet: Substack post comments (Substack 文章评论): The comments under a Substack post: text, likes and date. | `substack.posts.comments.list` | `url` | $0.0035 per call · about 20 comments per page |
+| Substack post search (Substack 全站文章搜索): Public posts across all of Substack matching keywords, up to 12 a page (a short page is not the end): title, excerpt, author, likes, comments, restacks and time; ext has the subtitle, the newsletter's name and link, word count and audience (everyone or paid subscribers). | `substack.search.posts` | `query` | $0.005 per call · about 12 posts per page |
 
 ## How to call it
 
@@ -65,9 +65,10 @@ Not connected yet? Follow https://okdata.online/agents.md.
 
 ## Task skills that run here
 
+- `okdata-brand-mentions`: What are people saying about this brand or keyword on each platform?
 - `okdata-viral-post-breakdown`: Why did this post take off?
 - `okdata-influencer-search`: Which accounts should we work with in this category?
 
 Every Substack endpoint with its full contract: https://okdata.online/apis/substack/?src=skill-okdata-substack
 
-Generated from okdata catalog fdcca9fa405aa33c, price book 5197ac121284f070.
+Generated from okdata catalog 6311e58fc702b2d6, price book f6ec566496f6121a.

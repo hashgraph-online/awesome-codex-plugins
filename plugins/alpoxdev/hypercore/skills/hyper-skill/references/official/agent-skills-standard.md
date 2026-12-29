@@ -66,8 +66,8 @@ record what each vendor adds on top.
   from `SKILL.md`; avoid deeply nested reference chains.
 - implication_for_hyper_skill: the 500-line and 5,000-token figures are the open specification's; this
   repository additionally gates at 300 lines in `scripts/check-sources.sh` (for `instructions/**`) and
-  at 300 lines / 5,500 estimated tokens (`22,000` EN chars / `17,600` KO chars) in
-  `scripts/check-skill-harness.sh` (for `skills/*/SKILL.{md,ko.md}`). Keep the specification budgets
+  at 300 lines / 5,500 estimated tokens (`22,000` characters) in
+  `scripts/check-skill-harness.sh` (for `skills/*/SKILL.md`). Keep the specification budgets
   and repository harness gates distinct rather than presenting 300 as sourced.
 
 ### Validation
@@ -147,14 +147,15 @@ record what each vendor adds on top.
 ## Distribution Through the Skills CLI
 
 - source_url: https://github.com/vercel-labs/skills
-- last_verified_at: 2026-12-10
+- last_verified_at: 2026-12-29
 - applies_to: installing, updating, and removing skills in the shared format across agents
-- summary: Checked at `v1.10.1` (`2026-12-04`). `npx skills add`, `find`, `update`, `remove`, and `init`
-  manage skills across **79 supported agents** (OpenCode, Claude Code, Codex, Cursor, "and 75 more") and
-  require **Node.js `>=22.20.0`**. Many agents share `.agents/skills/` as the canonical project path,
+- summary: Checked at `v1.12.2` (`2026-12-22`). `npx skills add`, `find`, `update`, `remove`, and `init`
+  manage skills across **78 supported agents** (OpenCode, Claude Code, Codex, Cursor, and "74 more") and
+  require **Node.js `>=22.20`**. Many agents share `.agents/skills/` as the canonical project path,
   while global installs (`-g`/`--global`) land in each agent's global directory (for example
   `~/.agents/skills/` for Codex and `~/.cursor/skills/` for Cursor). Duplicate handling differs from
-  Codex: when two skills share a name, the CLI keeps only the first one found.
+  Codex: when two skills share a name, the CLI keeps only the first one found (checked 2026-12-10, not
+  re-checked at `v1.12.2`).
 - implication_for_hyper_skill: the install path differs per agent while the file does not, and
   duplicate-name behaviour is runtime-specific, so never write one rule for both.
 
@@ -169,7 +170,7 @@ record what each vendor adds on top.
 | The test-case shape, `evals/evals.json`, the with-skill/without-skill or `old_skill/` pair, clean context per run, `timing.json`, `grading.json` with evidence, `benchmark.json`, `feedback.json`, the iteration workspace, the 2-3 case start, and the stop conditions | <https://agentskills.io/skill-creation/evaluating-skills> |
 | Trigger rate, 3 runs, the 0.5 threshold, the ~20-query set, the ~60/40 split, train-only feedback, "the best may not be the last", the 1024-character re-check, five iterations, and 5-10 fresh queries | <https://agentskills.io/skill-creation/optimizing-descriptions> |
 | Non-interactive scripts, `--help`, helpful errors, input rejection, stdout/stderr separation, exit codes, idempotency, output bounds, and skill-root-relative paths | <https://agentskills.io/skill-creation/using-scripts> |
-| The skills CLI command set, `v1.10.1` (`2026-12-04`), 79 supported agents, shared `.agents/skills/` project path and per-agent global paths, `Node.js >=22.20.0` requirement, and first-found duplicate handling | <https://github.com/vercel-labs/skills> |
+| The skills CLI command set, `v1.12.2` (`2026-12-22`), 78 supported agents, shared `.agents/skills/` project path and per-agent global paths, and the `Node.js >=22.20` requirement (checked 2026-12-29); first-found duplicate handling (checked 2026-12-10) | <https://github.com/vercel-labs/skills> |
 
 ### Evidence grade
 

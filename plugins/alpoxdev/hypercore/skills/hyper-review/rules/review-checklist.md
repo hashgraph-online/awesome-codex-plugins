@@ -76,6 +76,7 @@ The change does not add a way to do something the caller should not be able to d
 - Secrets: no credential, token, key, or personal value appears in the code, the tests, the fixtures, the logs, or the error message. A secret in a fixture is a blocker unless it is obviously fake and labelled.
 - Data exposure: an error path, a debug endpoint, or a log line does not reveal more than the success path.
 - Injection: a query, a shell command, a template, a path, or a deserializer built from input is parameterized or allow-listed.
+- Model-facing content: where the change feeds external content to a model that can act, name each source and each sink (outbound fetch, message send, file write outside the workspace, credential read, package install, git push or force, permission change, memory write). A sink with no control is a finding; a classifier or delimiter alone is not a control.
 - Defaults: a new default is the safe one; a permissive default is a blocker when the surrounding code is strict.
 - Dependencies: a new dependency is necessary, pinned, and from a source the project already trusts. A new dependency added to fix a one-line problem is a note at minimum.
 
@@ -157,6 +158,7 @@ Any undefined or inconsistent severity word is read as `note`, because an unknow
 |---|---|
 | The eight-item rubric content: goal, constraints, behavior across states, code quality, security, missed context, QA audit, scope | `dbc-hbin/omp-ulw@74df40f review-work` (mechanism reference, re-authored; eight items is this package's grouping) |
 | Requiring an artifact for every claim and rejecting a code reading as proof | same source, re-authored |
+| Source and sink enumeration for model-facing changes (checked 2026-12-10) | `instructions/validation/references/agent-tool-validation.md` §7.1; `instructions/sourcing/references/retrieval-safety.md` §2 |
 | The three severities and their effect on the verdict | this package's chosen design |
 
 ### Evidence grade

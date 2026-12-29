@@ -7,14 +7,11 @@
 - Refresh Policy
 - Prompt Engineering
 - Prompting and Prompt Assets
-- Agent Builder
-- Safety in Building Agents
 - Working with Evals
 - Agent Evals
 - Prompt Caching
 - Conversation State
 - Compaction
-- Prompt Optimizer
 - Reasoning Best Practices
 - Model Pages
 - Moved and Deprecated Surfaces
@@ -28,7 +25,7 @@
   - canonical docs-mode rules need a new OpenAI-specific exception
   - a concrete model string, product status, or capability note becomes stale
   - a reviewer cannot map a canonical provider-sensitive claim to a source below
-- maintenance_note: Keep concrete model strings, deprecation dates, and snapshot-specific examples here, not in canonical core rules.
+- maintenance_note: Keep concrete model strings, deprecation dates, and snapshot-specific examples here, not in canonical core rules. A fact marked "instruction base" was synced from `instructions/**` on its stated date without re-opening the vendor page; it does not move the entry's `last_verified_at`.
 
 ## Prompt Engineering
 - source_url: https://developers.openai.com/api/docs/guides/prompt-engineering
@@ -43,39 +40,23 @@
 - last_verified_at: 2026-11-03
 - applies_to: prompt assets, versioning, prompt caching, publishing prompts with tests
 - refresh_when: prompt-asset or prompt-lifecycle guidance changes
-- summary: Treats prompts as application code: store content in named modules, build dynamic sections with typed arguments, and review prompt changes in the same pull request as the behavior they support. Run prompt tests and evaluation cases on every publish. Reusable prompt objects in the API are being de-emphasized from 2026-06-03, and `v1/prompts` is scheduled to shut down on 2026-11-30, so new work should not create them.
-- implication_for_hyper_docs: Describe a prompt artifact as a versioned file with inputs and a validation path. Do not architect a document around a hosted prompt object, because the surface is being retired.
-
-## Agent Builder
-- source_url: https://developers.openai.com/api/docs/guides/agent-builder
-- last_verified_at: 2026-11-03
-- applies_to: agent workflows as nodes and typed edges
-- refresh_when: the product status changes or the deprecation completes
-- summary: A visual canvas for multi-step agent workflows: nodes carry typed inputs and outputs, each connection is a typed edge, and a workflow is published as a versioned object and then deployed through an integration or as SDK code. **Deprecated**: existing users continue during a transition window, and the product is scheduled to shut down on 2026-11-30.
-- implication_for_hyper_docs: The node-and-typed-edge vocabulary is still the clearest way to describe a workflow, but a document should not promise a lifecycle on a surface that is being retired.
-
-## Safety in Building Agents
-- source_url: https://developers.openai.com/api/docs/guides/agent-builder-safety
-- last_verified_at: 2026-11-03
-- applies_to: prompt injection, private data leakage, approvals, structured outputs
-- refresh_when: approval posture or agent safety guidance changes
-- summary: Names prompt injection and private data leakage as the two central risks. Developer messages take precedence over user and assistant messages, so untrusted input is passed through user messages rather than developer messages. Structured outputs between steps remove freeform channels that attackers use, clear guidance plus examples steers the agent away from unintended actions, and tool approvals stay on. The page also states that even with these mitigations agents can still be tricked.
-- implication_for_hyper_docs: Tool documentation needs approval boundaries and a data-flow constraint, not only capabilities. A document should not claim that a mitigation eliminates the risk.
+- summary: Treats prompts as application code: store content in named modules, build dynamic sections with typed arguments, and review prompt changes in the same pull request as the behavior they support. Run prompt tests and evaluation cases on every publish. Reusable prompt objects and `v1/prompts` shut down on 2026-11-30 (instruction base, checked 2026-12-10).
+- implication_for_hyper_docs: Describe a prompt artifact as a versioned file with inputs and a validation path. Never architect a document around a hosted prompt object.
 
 ## Working with Evals
 - source_url: https://developers.openai.com/api/docs/guides/evals
 - last_verified_at: 2026-11-03
 - applies_to: eval setup and grading
-- refresh_when: the deprecation completes or the successor guidance changes
-- summary: Evals describe a task, run it against test inputs, and analyze results in a loop resembling behavior-driven development. **Deprecated**: existing evals became read-only on 2026-10-31 and the platform is scheduled to shut down on 2026-11-30. The page points new work at datasets instead, and the repository base records Promptfoo as the linked migration path.
-- implication_for_hyper_docs: An eval section should describe cases, graders, and a decision rule in the repository, so a vendor shutdown is a re-run rather than a rewrite. A document that depends on this API carries a dated migration caveat.
+- refresh_when: the successor guidance changes
+- summary: Evals describe a task, run it against test inputs, and analyze results in a loop resembling behavior-driven development. **Retired**: the Evals API and dashboard, Datasets, the prompt optimizer, and eval graders shut down on 2026-11-30, and Promptfoo is the documented migration target (instruction base, checked 2026-12-10).
+- implication_for_hyper_docs: An eval section describes cases, graders, and a decision rule in the repository. Do not point a document at the retired Evals or Datasets surfaces.
 
 ## Agent Evals
 - source_url: https://developers.openai.com/api/docs/guides/agent-evals
 - last_verified_at: 2026-11-03
 - applies_to: agent trajectories, tool choice, handoffs, guardrail behavior
 - refresh_when: agent-eval scope or trace-grading guidance changes
-- summary: Presents a decision path: start with trace grading while behavior is still being debugged, because a trace records model calls, tool calls, guardrails, and handoffs for one run; move to datasets and eval runs when repeatability is needed; use the evals surface when external models or large batches are required. Trace-grading questions are concrete: did the agent pick the right tool, did a handoff happen, did the workflow violate a policy.
+- summary: Start by inspecting traces while behavior is still being debugged, because a trace records model calls, tool calls, guardrails, and handoffs for one run; turn failures into repeatable Promptfoo tests (instruction base, checked 2026-12-10). Trace-grading questions are concrete: did the agent pick the right tool, did a handoff happen, did the workflow violate a policy.
 - implication_for_hyper_docs: Harness documents evaluate behavior across steps, and a trace assertion list is the right artifact for that, not only a final-output check.
 
 ## Prompt Caching
@@ -84,6 +65,7 @@
 - applies_to: shared prompt prefixes, cache hit rate, cost
 - refresh_when: caching mechanics or pricing change
 - summary: Caching is enabled by default on supported models and reuses a matching prefix, with cached input discounted up to 95 percent. The cache holds the full rendered context, including instructions, developer messages, tool definitions, and conversation history, and reuse requires the entire prefix to match, so a change before a breakpoint invalidates what follows. Cached input and cache-write tokens are billed at different rates.
+- numbers (instruction base, `instructions/cache/references/provider-cache-facts.md`, checked 2026-12-10; the GPT-6.3 Astra rate 2026-12-28): on GPT-5.6 and later, lifetime 30 minutes (default) or 12 hours, writes 1.25× or 2.5× the uncached rate, and up to 4 writes per request; reads 0.1×, but 0.05× on GPT-6.3 Astra, GPT-6.2 Astra and Sol, and GPT-6.1 Sol and Terra; minimum cacheable prompt 1,024 visible input tokens.
 - implication_for_hyper_docs: Context layout rules separate a stable prefix from variable input, and a document should not place per-request values ahead of reusable material.
 
 ## Conversation State
@@ -92,6 +74,7 @@
 - applies_to: multi-turn applications, state persistence, reasoning continuity
 - refresh_when: the state model or retained-artifact guidance changes
 - summary: Conversation state is a deliberate design decision, with manual message lists and id-chained turns as the documented options, and it carries text, images, documents, and tool results. The page warns that an integration must preserve the assistant message's `phase` field, because a dropped field can make a model treat an intermediate update as the final answer.
+- instruction_persistence (instruction base, `instructions/context-engineering/references/prompt-authoring.md`, checked 2026-12-28): top-level `instructions` apply to the current response only, while the initial developer message stays in a `previous_response_id` chain. From GPT-6.2, top-level `instructions` are appended after `input` and billed uncached, so reusable guidance goes in the first `developer` message.
 - implication_for_hyper_docs: Harness documents state what persists between turns and what is transient task state, and they name the field that must survive serialization.
 
 ## Compaction
@@ -102,20 +85,12 @@
 - summary: Server-side compaction is enabled with `context_management` and a `compact_threshold`; when the rendered token count crosses it, the server compacts and emits an opaque compaction item in the stream. One either appends output items to a stateless input array or chains by response id, and items before the most recent compaction item may be dropped to reduce latency. With id chaining the history must not be pruned by hand.
 - implication_for_hyper_docs: Require an explicit state-retention policy in long-running harness documentation, and keep the authoritative plan outside the compacted region.
 
-## Prompt Optimizer
-- source_url: https://developers.openai.com/api/docs/guides/prompt-optimizer
-- last_verified_at: 2026-11-03
-- applies_to: prompt iteration workflow
-- refresh_when: the deprecation completes or the optimizer guidance changes
-- summary: A dashboard interface that rewrites a prompt using a dataset of at least three rows with annotations, written critiques, or grader results, and whose quality depends on how narrow the graders are. **Deprecated** together with the Evals platform on the same timeline, and the page itself warns that an optimized prompt can perform worse on specific inputs.
-- implication_for_hyper_docs: A document may describe systematic prompt iteration as a dataset-plus-grader loop, but it must require manual review before adoption and must not depend on this surface surviving.
-
 ## Reasoning Best Practices
 - source_url: https://developers.openai.com/api/docs/guides/reasoning-best-practices
 - last_verified_at: 2026-11-03
 - applies_to: reasoning-model prompts and rationale reporting
 - refresh_when: reasoning-model prompting guidance changes
-- summary: Separates reasoning models (planners) from GPT models (executors) and treats the split as a prompt-design difference rather than a quality ranking, since the two families respond to different instructions.
+- summary: Separates reasoning models (planners) from GPT models (executors) and treats the split as a prompt-design difference rather than a quality ranking, since the two families respond to different instructions. Telling a reasoning model to "think step by step" may not help and can hinder (instruction base, checked 2026-12-10).
 - implication_for_hyper_docs: Do not demand a verbatim hidden chain of thought. Ask for decision evidence, test results, and a short rationale, and isolate per-model steering in a runtime profile.
 
 ## Model Pages
@@ -128,7 +103,7 @@
 
 ## Moved and Deprecated Surfaces
 - `platform.openai.com/docs/guides/*` paths for prompting, prompt engineering, reasoning, and the prompt optimizer now resolve to `developers.openai.com/api/docs/guides/*`. The documentation root is `developers.openai.com/api`.
-- The Evals platform, its graders, the dataset-backed prompt optimizer, Agent Builder, and the reusable prompt objects behind `v1/prompts` are all on the same 2026 deprecation track, with the evals surfaces read-only from 2026-10-31 and 2026-11-30 as the shutdown date.
+- The Evals platform and graders, Datasets, the dashboard prompt optimizer, Agent Builder with its agent-safety guide, and the reusable prompt objects behind `v1/prompts` shut down on 2026-11-30 (instruction base, checked 2026-12-10). The current statement that tool results and other untrusted content carry no authority by default is the Model Spec, <https://model-spec.openai.com/2026-10-29.html>. A document may still describe prompt iteration as a dataset-plus-grader loop with manual review before adoption.
 
 ## Sources
 
@@ -138,14 +113,11 @@
 |---|---|---|
 | Prompt engineering | <https://developers.openai.com/api/docs/guides/prompt-engineering> | 2026-11-03 |
 | Prompting and prompt assets | <https://developers.openai.com/api/docs/guides/prompting> | 2026-11-03 |
-| Agent Builder | <https://developers.openai.com/api/docs/guides/agent-builder> | 2026-11-03 |
-| Safety in building agents | <https://developers.openai.com/api/docs/guides/agent-builder-safety> | 2026-11-03 |
 | Working with evals | <https://developers.openai.com/api/docs/guides/evals> | 2026-11-03 |
 | Agent evals | <https://developers.openai.com/api/docs/guides/agent-evals> | 2026-11-03 |
 | Prompt caching | <https://developers.openai.com/api/docs/guides/prompt-caching> | 2026-11-03 |
 | Conversation state | <https://developers.openai.com/api/docs/guides/conversation-state> | 2026-11-03 |
 | Compaction | <https://developers.openai.com/api/docs/guides/compaction> | 2026-11-03 |
-| Prompt optimizer | <https://developers.openai.com/api/docs/guides/prompt-optimizer> | 2026-11-03 |
 | Reasoning best practices | <https://developers.openai.com/api/docs/guides/reasoning-best-practices> | 2026-11-03 |
 | Model page status and snapshots | <https://developers.openai.com/api/docs/models/gpt-5> | 2026-11-03 |
 

@@ -14,7 +14,7 @@ Runs use the user's agent tokens: each persona takes up to 12 steps, each step i
 Done when `feega_session` answers with this project and `feega_check` returns.
 
 1. Call `feega_session`. If it says no editor runs, start one: `npx feega` in the app folder, in the background (`--no-open` if no browser is wanted), or the VS Code command "Feega: Open from current workspace".
-2. If the MCP tools are missing, the user adds the local server: `claude mcp add feega -- npx -y feega mcp` (Cursor: `.cursor/mcp.json`, Codex: `~/.codex/config.toml`). `feega_editors` lists the editors on this machine.
+2. If the MCP tools are missing, the user adds the local server: `claude mcp add feega -- npx -y feega mcp` (Cursor: `.cursor/mcp.json`, Codex: `~/.codex/config.toml`). `feega_team editors` lists the editors on this machine.
 3. If the dev server is not running, `npx feega` starts it. For an app Feega cannot start, ask the user for the dev command.
 
 ## 2. Routes and flows
@@ -58,11 +58,11 @@ A team is one run: up to 6 personas at once. Vary the mix between teams (other p
 
 For each team:
 
-1. `feega_swarm_start` with `personas`: each has `goal`, and `name`, `device` (`desktop` or `phone`) and `start`, taken from the persona file. Pilot `agent` (the default). Flows must be open in the editor.
-2. Loop `feega_swarm_next`, decide one action as that persona, send it with `feega_swarm_act`, until `feega_swarm_next` says finished. The tool description carries the rules of play: follow them.
-3. `feega_swarm_report` returns the report as markdown.
+1. `feega_swarm start` with `personas`: each has `goal`, and `name`, `device` (`desktop` or `phone`) and `start`, taken from the persona file. Pilot `agent` (the default). Flows must be open in the editor.
+2. Loop `feega_swarm next`, decide one action as that persona, send it with `feega_swarm act`, until `feega_swarm next` says finished. The tool description carries the rules of play: follow them.
+3. `feega_swarm report` returns the report as markdown.
 
-`feega_swarm_stop` ends a run early, on the user's word or when turns stop arriving.
+`feega_swarm stop` ends a run early, on the user's word or when turns stop arriving.
 
 ## 5. Report to the user
 
@@ -71,7 +71,7 @@ Done when every item below is covered, each tied to a page and an element.
 - Blockers: what stopped a persona, with page and element.
 - Per persona: where they got stuck or gave up, and their mood low point.
 - Buy or no buy: `would_buy`, `would_sign_up`, top objection and quote, per persona, then the count across teams.
-- Top fixes, ranked by how many personas they hit. Each names the page, the element and, from `feega_look` on that route, the source `file:line`.
+- Top fixes, ranked by how many personas they hit. Each names the page, the element and, from `feega_screenshot look` on that route, the source `file:line`.
 - Confirm a suspected technical cause with `feega_check` on that route before you list it.
 
 End with the offer: "Fix with agent: I fix the top items in the source, then rerun the same team to compare." Edit only after the user says yes.

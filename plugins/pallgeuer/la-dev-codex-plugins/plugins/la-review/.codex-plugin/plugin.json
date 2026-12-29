@@ -1,6 +1,6 @@
 {
   "name": "la-review",
-  "version": "0.2.5",
+  "version": "0.2.6",
   "description": "Independent multi-reviewer code review with verification and consolidation for Codex.",
   "author": {
     "name": "Philipp Allgeuer",

@@ -1,12 +1,15 @@
 ---
 name: citation-verification
-description: Verify that every reference in a manuscript really exists and matches its metadata, catching hallucinated, corrupted, mismatched or retracted citations before submission. Use when checking a .bib file or reference list, after an AI assistant drafted citations, when a DOI may point to the wrong paper, when a paper may have been retracted, when a dataset or software DOI (Zenodo, DataCite) will not resolve, when adding missing DOIs, marking unverifiable references, checking whether one DOI is real, or before camera-ready. Queries Crossref, DataCite, OpenAlex and arXiv and flags Retraction Watch notices; zero dependencies.
+description: Verify that every reference in a manuscript really exists and matches its metadata, catching hallucinated, corrupted, mismatched or retracted citations before submission. Use when checking a .bib file or reference list, after an AI assistant drafted citations, when a DOI may point to the wrong paper, when a paper may have been retracted, when a dataset or software DOI (Zenodo, DataCite) will not resolve, when adding missing DOIs, marking unverifiable references, checking whether one DOI is real, or before camera-ready. Also resolves PubMed IDs and arXiv IDs and writes a pass/fail gate file other skills can require. Queries Crossref, DataCite, OpenAlex, PubMed and arXiv and flags Retraction Watch notices; zero dependencies. Not for formatting a .bib (use bibtex-hygiene) or finding new papers (use paper-lookup).
 license: MIT
-compatibility: Python 3.9+ standard library; needs network access to api.crossref.org, api.datacite.org, api.openalex.org and export.arxiv.org.
+compatibility: Python 3.9+ standard library; needs network access to api.crossref.org, api.datacite.org, api.openalex.org, eutils.ncbi.nlm.nih.gov and export.arxiv.org.
 metadata:
   version: "1.0"
   category: literature-review
   maintainer: Kalaris Labs
+  last-reviewed: '2026-12-22'
+  review-interval-days: '90'
+  status: active
   author: Kalaris Labs (Sayan Chowdhury)
   tags: citations, hallucination, DOI, Crossref, DataCite, OpenAlex, arXiv, retraction, references, research integrity
 ---
@@ -62,6 +65,48 @@ Each entry gets a status:
 
 Exit code `0` means everything is verified or only missing DOIs; `1` means something needs a human; `2` is bad input.
 
+## PMIDs and arXiv IDs
+
+```bash
+python scripts/verify_citations.py --pmid 23193287 --arxiv 1706.03762
+```
+
+A `.bib` entry with no `doi` but a `pmid` field, or an `eprint`/`arxiv` field holding an arXiv ID
+(`archiveprefix` absent or `arXiv`), is resolved by identifier, then title, first author and year are compared
+as for DOIs. PubMed (NCBI esummary) marks retractions with the publication type `Retracted Publication`. An
+identifier that does not resolve gives `id-not-found`; never "correct" it by guessing a neighbouring number.
+A PMID whose record carries a DOI that your entry lacks gives `found-add-doi`.
+
+## Gate contract for callers
+
+Any skill that cites papers (scientific-writing, grant and review skills, novelty-prior-art-check) MUST run this
+before declaring a reference list final:
+
+```bash
+python scripts/verify_citations.py references.bib --gate citation-gate.json
+```
+
+`citation-gate.json` has this shape; the process exit code is 0 only when `gate` is `pass`:
+
+```json
+{"schema_version": 1, "gate": "pass", "checked": 42, "counts": {"verified": 40, "found-add-doi": 2},
+ "blocking": [{"key": "smith2020", "status": "mismatch", "problems": ["..."]}]}
+```
+
+Rules for the caller: `gate: pass` requires every entry `verified` or `found-add-doi`. An `error` status (network,
+rate limit) blocks the gate: rerun, then report the reference as `[UNVERIFIED: lookup failed]`, never as verified.
+Max 2 fix-and-rerun loops, then list the blocking keys to the user. Include the counts in the final report and
+list references you did not run as "Not checked".
+
+## Retraction signals (shape checked 2026-12-22)
+
+Crossref returns `updated-by` on the *original* record as a list of objects with `DOI` (the notice), `type`
+(`retraction`), `label`, `source` (`retraction-watch` or `publisher`) and `updated`; the notice record carries the
+mirror `update-to`. Publishers also prefix the title with `RETRACTED:`, which the script uses as a fallback.
+See `references/facts.yaml`. Missing `updated-by` does not prove a paper is sound: the script also asks OpenAlex
+(`is_retracted`) and PubMed. If all sources are silent, the status stays `verified`, but say in the report which
+sources were consulted.
+
 ## Handling the hard cases
 
 - **Conference papers without DOIs** (NeurIPS, ICML, ICLR, many CS venues): the script
@@ -85,6 +130,27 @@ Summarize as a table: key, status, problem, and the fix you applied or propose.
 Apply only mechanical fixes automatically (adding a DOI for a `found-add-doi`
 match). Anything `mismatch`, `uncertain` or `not-found` requires the user's
 confirmation because only they know which paper they meant to cite.
+
+## Stop and escalate
+
+| Situation | Action |
+|---|---|
+| Any `not-found`, `id-not-found` or `mismatch` | Do not fix by guessing; ask the user which paper they meant |
+| `retracted` and the user wants it cited anyway | Cite it only as a retracted work, with the notice DOI |
+| All sources `error` (offline or rate-limited) | Report the gate as not run; do not claim verification |
+| More than 20% of entries unresolved | Stop; the list was likely model-generated; rebuild it with paper-lookup |
+
+## Output contract
+
+Report a table: key | status | identifier checked | source | problem | action, followed by the gate JSON path and
+a "Not checked" list (entries skipped, sources that errored, claim-support not confirmed).
+
+## Known traps
+
+- A syntactically valid PMID can be unassigned: PubMed answers `"error": "cannot get document summary"` rather than a 404 (observed 2026-12-22); the script maps it to `id-not-found`.
+- arXiv answers an unknown ID with HTTP 200 and an empty feed (`totalResults` 0), not an error (observed 2026-12-22); the script also treats an entry titled `Error` as unknown.
+- Crossref `updated-by` lists the same notice twice, once per `source`; count it once.
+- A resolving DOI proves nothing about the title, which is why title, author and year are always compared.
 
 ## Related skills
 

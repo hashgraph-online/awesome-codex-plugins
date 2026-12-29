@@ -264,4 +264,3 @@ Before returning Qiskit code:
 
 - `cirq`: Google quantum computing framework.
 - `pennylane`: Hardware-agnostic quantum ML framework with automatic differentiation.
-- `pi-agent`: Build with and use Pi, the minimal terminal coding harness.

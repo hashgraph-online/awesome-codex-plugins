@@ -38,7 +38,7 @@ description: Apply anonymization (Art. 5, XI) and pseudonymization (Art. 13, §4
 ## Anti-padrões
 
 - ❌ "Removemos o nome" e mantemos CPF, e-mail, endereço — **não é anonimização**
-- ❌ Hash de CPF sem salt único — facilmente reversível (~210 milhões de combinações)
+- ❌ Hash de CPF sem salt único — facilmente reversível (espaço de 1 bilhão de combinações válidas / ~210 milhões ativos)
 - ❌ ID interno como "pseudônimo" se está exposto em URLs e logs — não é pseudonimização
 - ❌ Agregação só por região quando dataset tem campos suficientes para inferência cruzada
 

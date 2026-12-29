@@ -1,0 +1,55 @@
+facts:
+  - key: cmdstanpy.pypi_version
+    value: "2.0.0"
+    source: https://pypi.org/pypi/cmdstanpy/json
+    quote: "info.version = 2.0.0, requires_python >=3.10"
+    verified: 2026-12-22
+    expires: 2027-06-22
+  - key: arviz.pypi_version
+    value: "1.4.0"
+    source: https://pypi.org/pypi/arviz/json
+    quote: "info.version = 1.4.0, requires_python >=3.12"
+    verified: 2026-12-22
+    expires: 2027-06-22
+  - key: brms.cran_version
+    value: "2.24.1"
+    source: https://cran.r-project.org/package=brms
+    quote: "Version: 2.24.1 ... Published: 2026-12-09"
+    verified: 2026-12-22
+    expires: 2027-06-22
+  - key: stan.rhat_threshold
+    value: "1.01 (1.1 acceptable in early workflow)"
+    source: https://mc-stan.org/learn-stan/diagnostics-warnings.html
+    quote: "We recommend running at least four chains by default and in general only fully trust the sample if R-hat is less than 1.01. In early workflow, R-hat below 1.1 is often sufficient."
+    verified: 2026-12-22
+    expires: 2027-06-22
+  - key: stan.ess_threshold
+    value: "400 for four chains (20 in early workflow)"
+    source: https://mc-stan.org/learn-stan/diagnostics-warnings.html
+    quote: "when running four chains, this corresponds to having a rank-normalized effective sample size of at least 400. In early workflow, ESS > 20 is often sufficient."
+    verified: 2026-12-22
+    expires: 2027-06-22
+  - key: stan.ebfmi_threshold
+    value: "0.3"
+    source: https://mc-stan.org/cmdstan-guide/diagnose_utility.html
+    quote: "The E-BFMI, 0.06, is below the nominal threshold of 0.30 which suggests that HMC may have trouble exploring the target distribution."
+    verified: 2026-12-22
+    expires: 2027-06-22
+  - key: cmdstan.diagnose_utility
+    value: "bin/diagnose output_*.csv prints treedepth, divergence, E-BFMI, ESS and R-hat checks"
+    source: https://mc-stan.org/docs/cmdstan-guide/diagnose_utility.html
+    quote: "bin/diagnose output_*.csv ... Checking sampler transitions treedepth."
+    verified: 2026-12-22
+    expires: 2027-06-22
+  - key: cmdstanpy.api_methods
+    value: "CmdStanModel.sample(...), CmdStanMCMC.summary(), .diagnose(), .divergences, .max_treedepths"
+    source: https://mc-stan.org/cmdstanpy/api.html
+    quote: "CmdStanMCMC.summary() CmdStanMCMC.divergences CmdStanMCMC.max_treedepths"
+    verified: 2026-12-22
+    expires: 2027-06-22
+  - key: arviz_stats.loo
+    value: "arviz_stats.loo exists in the ArviZ ecosystem (arviz-stats package)"
+    source: https://python.arviz.org/projects/stats/en/latest/api/generated/arviz_stats.loo.html
+    quote: "arviz_stats.loo"
+    verified: 2026-12-22
+    expires: 2027-06-22

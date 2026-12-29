@@ -1,4 +1,4 @@
-// Purpose: the panel's data for a Codex task (v0.11: split from panel/panel-state.ts, docs/v0.11/plan.md): the task's
+// Purpose: the panel's data for a Codex task (v0.11: split from panel/panel-state.ts, docs/history/v0.11/plan.md): the task's
 // rollout, selection, statistics, name, subagents and side chats, and the ids the model's latest reply asked for.
 // v0.1-9 — the task's name (thread-names.ts). v0.1-13 — whether part of the history could not be found. v0.7 — the
 // task's subagents and side chats (children.ts), each with its last request.
@@ -8,11 +8,11 @@
 import { childrenDirOf, dataDir, requestStatsDirOf, selectionDirOf } from "../../core/paths.ts";
 import { readRequestStats, type RequestStats } from "../../core/request-stats.ts";
 import { writeSelection } from "../../core/selection.ts";
-import { askedIn, changedSelection, imageUrl, joinTurns, offKeys, panelStateOf, piece, sendInfo, type ChildInfo, type PanelState, type SelectionChange } from "../../panel/panel-state.ts";
+import { askedIn, changedSelection, imageRevision, imageUrl, joinTurns, offKeys, panelStateOf, piece, sendInfo, type ChildInfo, type PanelState, type SelectionChange } from "../../panel/panel-state.ts";
 import { readChildren } from "./children.ts";
 import { canonicalSelection } from "./recalled.ts";
 import { effectiveSelection } from "./selection.ts";
-import { buildIndex, imageData, readThreadHistory, sessionMetaOf, type ThreadIndex } from "./thread-index.ts";
+import { buildIndex, imageData, readThreadHistory, sessionMetaOf, type Parsed, type ThreadIndex } from "./thread-index.ts";
 import { threadTitle } from "./thread-names.ts";
 
 type Json = Record<string, any>;
@@ -57,7 +57,8 @@ export function codexTurnTexts(history: Record_[]): Record<string, string> {
 // `unchecked`: the keys whose box is not ticked (v0.3: with automatic selection on, every image not pinned).
 export function panelState(threadId: string, history: Record_[], index: ThreadIndex, unchecked: Set<string>, stats: RequestStats | null, title: string | null = null, auto = false): PanelState {
   const requested = new Set(requestedIds(history).map(id => index.aliases?.get(id)?.id ?? id));
-  return panelStateOf(threadId, index, unchecked, stats, title, auto, [...requested], history.length > 0, codexTurnTexts(history));
+  return panelStateOf(threadId, index, unchecked, stats, title, auto, [...requested], history.length > 0,
+    codexTurnTexts(history), index.nativeVideoKeys);
 }
 
 // v0.7: oldest first, as the engine first saw each one.
@@ -75,7 +76,7 @@ function childrenOf(taskId: string, options: PanelOptions): ChildInfo[] {
 
 // A thread with no rollout yet (new, or the panel opened outside a thread) simply has no images. An earlier part of
 // the history that is gone for good is left out and reported.
-function historyOf(threadId: string, sessionsDir: string): { history: Record_[]; missing: string[] } {
+function historyOf(threadId: string, sessionsDir: string): { history: Parsed[]; missing: string[] } {
   const missing: string[] = [];
   try {
     return { history: readThreadHistory(sessionsDir, threadId, missing), missing };
@@ -110,11 +111,23 @@ export function applySelection(threadId: string, change: SelectionChange, option
   return { ...panelState(threadId, history, index, offKeys(index, next), stats, title, !!next.auto), historyMissing, children: childrenOf(threadId, options) };
 }
 
-export function imageFor(threadId: string, id: string, maxSide: number, options: PanelOptions): { id: string; dataUrl: string | null } {
-  const { history } = historyOf(threadId, options.sessionsDir);
+// Consecutive grid reads often use the exact same parsed records. Recheck
+// the thread head and every page on each call. Only reuse the image numbering
+// if *all* visible records still match by identity, never just by size or id.
+let lastGrid: WeakRef<{ history: Parsed[]; index: ThreadIndex }> | undefined;
+function imageIndex(threadId: string, history: Parsed[]) {
+  const previous = lastGrid?.deref();
+  if (previous?.index.threadId === threadId && previous.history.length === history.length &&
+    history.every((record, i) => record === previous.history[i])) return previous.index;
   const index = buildIndex(threadId, history);
+  lastGrid = new WeakRef({ history, index });
+  return index;
+}
+
+export function imageFor(threadId: string, id: string, maxSide: number, options: PanelOptions) {
+  const { history } = historyOf(threadId, options.sessionsDir);
+  const index = imageIndex(threadId, history);
   const image = index.aliases?.get(id) ?? index.images.find((candidate) => candidate.id === id);
   if (!image) throw new Error(`${id} is not an image of this thread`);
-  const items = history.filter((record) => record.type === "response_item").map((record) => record.payload);
-  return { id, dataUrl: imageUrl(image, imageData(items, image), maxSide) };
+  return { id, threadId, revision: imageRevision(threadId, image), dataUrl: imageUrl(image, imageData(index.items!, image), maxSide) };
 }
