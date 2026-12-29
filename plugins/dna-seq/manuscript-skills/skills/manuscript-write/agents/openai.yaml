@@ -1,0 +1,4 @@
+interface:
+  display_name: "Manuscript write"
+  short_description: "Find the paper in a repository's results: findings traced to files, candidate stories with the analyses each still needs, chosen with you"
+  default_prompt: "Use $manuscript-write to list what this repository's results show, build the candidate stories they could tell, and choose one with me."

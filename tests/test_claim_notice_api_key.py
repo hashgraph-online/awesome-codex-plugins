@@ -21,11 +21,18 @@ class MergedCatalogCheckoutTests(unittest.TestCase):
         )
 
     def test_marketplace_sync_writes_only_from_non_pr_job(self):
-        workflow = yaml.safe_load((Path(__file__).resolve().parents[1] / '.github/workflows/validate-plugins.yml').read_text())
+        source = (Path(__file__).resolve().parents[1] / '.github/workflows/validate-plugins.yml').read_text()
+        workflow = yaml.safe_load(source)
         self.assertEqual(workflow['permissions'], {})
-        self.assertEqual(workflow['jobs']['sync']['permissions'], {'contents': 'write'})
-        self.assertEqual(workflow['jobs']['sync']['if'], "github.event_name != 'pull_request'")
-        self.assertNotIn('secrets.GITHUB_TOKEN', Path(__file__).resolve().parents[1].joinpath('.github/workflows/validate-plugins.yml').read_text())
+        validate = workflow['jobs']['validate']
+        sync = workflow['jobs']['sync']
+        self.assertFalse(validate.get('permissions'))
+        self.assertNotIn('secrets.', yaml.safe_dump(validate))
+        self.assertEqual(sync['permissions'], {'contents': 'read'})
+        self.assertEqual(sync['if'], "github.event_name != 'pull_request' && github.ref == 'refs/heads/main'")
+        secret_steps = [step['name'] for step in sync['steps'] if 'secrets.' in yaml.safe_dump(step)]
+        self.assertEqual(secret_steps, ['Publish marketplace artifact pull request'])
+        self.assertNotIn('secrets.GITHUB_TOKEN', source)
 
     def test_closed_event_reads_catalog_after_the_merge(self):
         workflow = yaml.safe_load((Path(__file__).resolve().parents[1] / '.github/workflows/claim-notice.yml').read_text())

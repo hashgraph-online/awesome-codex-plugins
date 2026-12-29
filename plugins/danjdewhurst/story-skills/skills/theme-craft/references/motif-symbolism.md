@@ -1,9 +1,6 @@
 # Motif and Symbolism
 
-A motif is a recurring concrete element — an object, image, phrase, or action —
-that accrues meaning across the story. Unlike theme (an idea), a motif is a
-*thing the reader can see*. This reference covers the structural mechanics:
-planting, varying, and paying off.
+A motif is an object, image, phrase or action that gains meaning through repetition. In a bounded scene, vary the POV character’s attention or gesture. Preserve the object's established use. Cut invented witnesses, history, measurements and changes to its state.
 
 ## Plant-and-vary
 

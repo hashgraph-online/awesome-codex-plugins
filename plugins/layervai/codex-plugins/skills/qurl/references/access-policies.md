@@ -109,9 +109,10 @@ The request to share with the named email addresses authorizes these invitation
 emails. Do not ask again unless the user explicitly requires another approval.
 After successful invitations, report the authorized recipients and consumer
 address, and state that strangers cannot request access. Give a short message
-for recipients: "Open your emailed invitation in a browser, verify your email
-there, and set up your passkey. Keep your email verification code in that flow;
-do not send it to the publisher."
+for recipients: "Open your emailed invitation in a browser and verify your email
+there. You can continue with email or save a passkey for next time. If the
+publisher requires one, the page will ask you to set it up. Keep your email
+verification code in that flow; do not send it to the publisher."
 
 This sends the email that the user asked you to send. Delivery accepted means
 the sender accepted the message; it does not prove receipt or enrollment.
@@ -176,8 +177,8 @@ call it a link or tell the user to send it.
 - Email capture: people verify an email before access, and the publisher
   receives that verified email. Verification proves mailbox control, not
   legal identity.
-- Review: people ask for access at the app address, verify their email,
-  and register a passkey. Tell the publisher: "You see each requester's
+- Review: people ask for access at the app address and verify their email.
+  They can save a passkey for next time, and the publisher can require one. Tell the publisher: "You see each requester's
   verified email and decide who can enter. Nobody can open the app before
   your approval."
 - Keys: if a key opt-in was submitted, report whether an active grant exists.

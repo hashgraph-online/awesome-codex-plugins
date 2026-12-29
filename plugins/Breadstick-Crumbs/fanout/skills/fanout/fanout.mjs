@@ -354,17 +354,22 @@ const missingIgnored = (root, wt) => gitZ(root, ["ls-files", "--others", "--igno
 
 // skip: a branch other than the last that conflicts with those merged before it is left out (SKIP) instead
 // of ending the run, so the last one is still merged and tested (fanout done: the last is this session's).
-export function rehearse(order, { cwd, base = "main", baseLabel = base, test, regen = [], checks = [], tail = 20, prefix = BRANCH_PREFIX, keep = false, skip = false, source = runRoot(cwd), logs = commandLogs(source, "rehearse") }) {
-  const log = [], root = runRoot(cwd), wt = join(root, ".fanout", "rehearse");
+export function rehearse(order, { cwd, base = "main", baseLabel = base, test, regen = [], checks = [], tail = 20, prefix = BRANCH_PREFIX, keep = false, skip = false, source = runRoot(cwd), logs = commandLogs(source, "rehearse"), scratch }) {
+  const log = [], root = runRoot(cwd), wt = scratch ?? join(root, ".fanout", "rehearse");
   let testRuns = 0;
   const sh = (cmd, step) => logs.run(step, (fd) => runPlanCmd(cmd, wt, fd));
   const tailOf = (r) => [failureLines(r.out, tail), `Full output: ${r.logPath}`].filter(Boolean).join("\n");
   const g = (...a) => execFileSync("git", ["-c", "user.name=fanout", "-c", "user.email=fanout@local", ...a],
     { cwd: wt, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
   const drop = () => dropWorktree(root, wt, { force: true });
-  const blocked = drop();
-  if (blocked) return { ok: false, log: [`Cannot clear ${wt}: ${blocked}`, `Logs: ${logs.folder}`], testRuns, logDir: logs.folder, checks: {} };
-  git(["worktree", "add", "--detach", wt, base], root);
+  const setupFailure = (message) => ({ ok: false, log: [message, `Logs: ${logs.folder}`], testRuns, logDir: logs.folder, checks: {}, skipped: [] });
+  const blocked = scratch ? null : drop();
+  if (blocked) return setupFailure(`Cannot clear ${wt}: ${blocked}`);
+  try {
+    git(["worktree", "add", "--detach", wt, base], root);
+  } catch (error) {
+    return setupFailure(`Cannot create rehearsal worktree: ${error.message}`);
+  }
   let ok = true, testPassed, ownershipFailed, probedFailure = false;
   const skipped = [];
   const checkResults = Object.create(null);
@@ -614,7 +619,7 @@ export function checkoutOverlap(cwd, base, { activeHours = 24 } = {}) {
   const root = mainRoot(cwd);
   const trees = git(["worktree", "list", "--porcelain"], root).split(/\n\n+/).filter(Boolean).map((b) => ({
     path: b.match(/^worktree (.+)$/m)?.[1], head: b.match(/^HEAD (\w+)$/m)?.[1], branch: b.match(/^branch refs\/heads\/(.+)$/m)?.[1] ?? null,
-  })).filter((t) => t.path && t.head && !/[\\/]\.fanout[\\/]rehearse$/.test(t.path));
+  })).filter((t) => t.path && t.head && !/[\\/]\.fanout[\\/](?:logs[\\/]rehearse-[^\\/]+[\\/])?rehearse$/.test(t.path));
   const out = [], cutoff = Date.now() / 1000 - activeHours * 3600;
   let idle = 0;
   for (const t of trees) {
@@ -1039,7 +1044,8 @@ export const DONE_EXIT = { ok: 0, broke: 1, conflict: 1, not_ready: 2, broke_oth
 export function doneOutcome(ok, log, branch) {
   if (ok) return { result: "ok", culprit: null, yours: false, failing: null };
   const at = log.findIndex((l) => /^(BROKE after|CONFLICT merging|REGEN FAILED after|CHECK FAILED|FLAKY|BASE FAILS)/.test(l));
-  const head = at < 0 ? "" : log[at], next = log[at + 1] ?? null;
+  if (at < 0) return { result: "not_ready", culprit: null, yours: false, failing: log[0] ?? null };
+  const head = log[at], next = log[at + 1] ?? null;
   if (/^FLAKY/.test(head)) return { result: "flaky", culprit: null, yours: false, failing: next };
   if (/^BASE FAILS/.test(head)) return { result: "base_fails", culprit: null, yours: false, failing: next };
   const culprit = head.match(/^(?:BROKE after|CONFLICT merging|REGEN FAILED after|CHECK FAILED) (\S+?):/)?.[1] ?? null;
@@ -1115,7 +1121,12 @@ function doneRun(cwd, argv) {
   if (!ahead(branch)) { console.error(`fanout done: ${branch} has no commits on top of ${base} yet.`); return res("not_ready", 2); }
   const conflicts = ownConflicts(root, base, branch, others);
   for (const [o, files] of Object.entries(conflicts)) console.log(`CONFLICTS with ${o}: ${files.join(", ")}`);
-  const { ok, log, skipped } = rehearse([...others.filter((o) => !conflicts[o]), branch], { cwd: root, base, test, prefix: "", skip: true });
+  // Several orchestrator jobs can call done at once. Give each its own checkout so
+  // neither the Git merges nor the project checks can touch another run's files.
+  const logs = commandLogs(root, "rehearse");
+  const { ok, log, skipped } = rehearse([...others.filter((o) => !conflicts[o]), branch], {
+    cwd: root, base, test, prefix: "", skip: true, logs, scratch: join(logs.folder, "rehearse"),
+  });
   log.forEach((l) => console.log(l));
   const mergedWith = others.filter((o) => !conflicts[o] && !skipped.some((s) => s.branch === o));
   let outcome = doneOutcome(ok, log, branch);
@@ -1144,7 +1155,8 @@ function doneRun(cwd, argv) {
   } else if (ok) console.log(`fanout done: ${branch} works with ${mergedWith.length ? mergedWith.join(", ") : "nothing else yet (no other session has commits)"} on ${base}${test ? ` (\`${test}\` passes)` : " (no test command: merges only; set one with git config fanout.test \"<cmd>\")"}${left}.`);
   else if (who === branch) console.log(`fanout done: merging ${branch} after ${mergedWith.join(", ") || base} breaks (above). Fix it on your branch.`);
   else if (who) console.log(`fanout done: it already breaks at ${who}, before your branch is merged (above): that session's work, not yours.`);
-  return res(outcome.result, outcome.result === "ok" ? 0 : 1, { mergedWith, test: test || null, uncommitted, ...outcome, ...extra, ...(cc ? { contracts: cc.lines } : {}), log });
+  return res(outcome.result, outcome.result === "ok" ? 0 : outcome.result === "not_ready" ? 2 : 1,
+    { mergedWith, test: test || null, uncommitted, ...outcome, ...extra, ...(cc ? { contracts: cc.lines } : {}), log });
 }
 
 // git pre-commit hook: the same rules on staged files, so agents outside Claude Code are held to the plan

@@ -79,4 +79,4 @@ place to end up in somebody else's voice:
 - `improve_post` takes the whole tweet again on the occasions when the ending is
   weak because the tweet has not decided what it is.
 
-VoiceMoat is at voicemoat.com. The connector needs the Pro or Enterprise plan.
+To connect it in Claude, add the VoiceMoat connector from the Claude directory (Customize > Connectors). It needs a paid VoiceMoat plan on the account it uses.

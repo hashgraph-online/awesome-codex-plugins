@@ -307,17 +307,39 @@ def anchor_plan_dir(directory: PathLike) -> str:
     return resolved
 
 
-def plan_dir_of(path: PathLike) -> Optional[str]:
-    """The plan directory, resolved, that *path* is a file below by its
-    spelling (absolute, not resolved): the deepest anchored one
-    (:func:`anchor_plan_dir`); ``None`` when *path* is below none."""
+def _plan_anchor(path: PathLike) -> Optional[Tuple[str, str]]:
+    """The deepest matching anchored spelling and its resolved directory."""
     spelled = _key(os.fspath(path))
     found: Optional[Tuple[str, str]] = None
     for key, resolved in list(_PLAN_DIRS.items()):
         if spelled.startswith(key.rstrip(os.sep) + os.sep) and (
                 found is None or len(key) > len(found[0])):
             found = (key, resolved)
+    return found
+
+
+def plan_dir_of(path: PathLike) -> Optional[str]:
+    """The plan directory, resolved, that *path* is a file below by its
+    spelling (absolute, not resolved): the deepest anchored one
+    (:func:`anchor_plan_dir`); ``None`` when *path* is below none."""
+    found = _plan_anchor(path)
     return found[1] if found else None
+
+
+def anchored_lock_target(path: PathLike) -> Optional[Tuple[str, Path]]:
+    """A lock's root and target with only its anchored prefix canonicalized.
+
+    Aliases above the anchor (including macOS's temporary folders) are supported, but
+    links below it must remain visible to the descriptor walk. Check the
+    current spelling first so a repointed alias cannot silently lock the old
+    directory. See docs/development/runtime.md#one-writer-per-phase-dir.
+    """
+    found = _plan_anchor(path)
+    if found is None:
+        return None
+    spelled, root = found
+    _checked(path, root, what="lock")
+    return root, Path(root) / Path(_key(os.fspath(path))).relative_to(spelled)
 
 
 def _checked(path: PathLike, root: str, *, what: str) -> Path:

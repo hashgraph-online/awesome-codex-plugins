@@ -1,6 +1,6 @@
 ---
 name: mimikflow
-description: Sets up, rewrites and improves MimikFlow LinkedIn prospecting campaigns through the MimikFlow connector - identity and offer interview, targeting, tone, first message, reminders, the AI that answers prospects, objections, posts - writing each wish in the one field that controls it, diagnosing campaigns that find nobody, get no replies or book no meetings, and pointing to the plan or credits that unblock a real need. Use whenever the user mentions MimikFlow, their prospecting campaign, their target, their cold DMs or first messages, their follow-ups, the AI setter, the tone of their messages, LinkedIn posts in MimikFlow, or says their campaign is not working, even without naming MimikFlow if its connector is available. FR and EN.
+description: Sets up, rewrites and improves MimikFlow LinkedIn prospecting campaigns through the MimikFlow connector - identity and offer interview, targeting, tone, first message, reminders, the AI that answers prospects, objections, posts - writing each wish in the one field that controls it, diagnosing campaigns that find nobody, get no replies or book no meetings, and pointing to the plan or credits that unblock a real need. Use whenever the user mentions MimikFlow, their prospecting campaign, their target, their cold DMs or first messages, their follow-ups, the AI setter, the tone of their messages, LinkedIn posts in MimikFlow, asks to research or prepare something for each prospect (custom agents), or says their campaign is not working or that they are struggling, even without naming MimikFlow if its connector is available. FR and EN.
 ---
 
 # MimikFlow
@@ -144,8 +144,16 @@ Then `toggle_pipeline` on for `lead_scraper`, `connection_sender`,
 it returns no `blocked` finding; if it does, fix that and run it again.
 
 **During a trial**, propose the Pro Plus features that fit while you set up
-(a second campaign, the A/B test, a connected agent, the note-taker): users
+(a second campaign, the A/B test, a custom agent, the note-taker): users
 who try them keep them. See `offers.md` moment A.
+
+**When the user wants more per prospect** (research each one, send them
+something of value, a mini audit, answers from their own documents, their
+own AI or n8n): that is a custom agent, see `agents.md`.
+
+**When the user struggles** (lost in the settings, weeks without meetings,
+no time to follow up): one proposal that takes the weight off, see
+`offers.md` moment G.
 
 **After.** Day 1-2 prospects and invitations, day 2-5 first acceptances and
 first messages, week 1-2 replies and first meetings. Nothing is instant:
@@ -171,8 +179,10 @@ Read only the one the task needs. Each is short and stands alone.
 - `references/diagnosis.md` - nothing found, nothing sent, no replies, no
   meetings, no-shows.
 - `references/posts.md` - LinkedIn posts with the Posts option.
+- `references/agents.md` - custom agents: research, a resource or an audit
+  prepared for each prospect, answers from the user's own documents.
 - `references/offers.md` - when an upgrade, credits or an option really
-  helps, and how to say it.
+  helps, and how to say it; what to propose to a user who is struggling.
 - `references/vocabulary.md` - product words FR and EN for every internal id.
 
 How-to questions about the app's screens, plans and prices: `search_help`.

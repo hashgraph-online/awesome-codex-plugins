@@ -33,11 +33,14 @@ const sessionFile = (root: string, platform: string, key: string) => {
   return join(platformDirOf(root, platform), "sessions", `${key}.json`);
 };
 
-const writeWhole = (file: string, text: string) => {
+const writeWhole = (file: string, text: string | Iterable<string>) => {
   const staged = `${file}.${randomUUID()}.tmp`;
   const fd = openSync(staged, "wx");
   try {
-    try { writeFileSync(fd, text); } finally { closeSync(fd); }
+    try {
+      if (typeof text === "string") writeFileSync(fd, text);
+      else for (const block of text) writeFileSync(fd, block);
+    } finally { closeSync(fd); }
     renameSync(staged, file);
   } catch (error) {
     try { unlinkSync(staged); } catch { /* gone */ }
@@ -79,8 +82,8 @@ export function hasRequestIndex(platform: string, key: string, root: string): bo
 
 // The image's id, given the first time its content is seen (with the turn it was seen in), and the image kept once.
 // `data` is raw base64.
-export function remember(index: RequestIndex, image: { contentId: string; mime: string | null; kind: ImageKind; width: number | null; height: number | null }, data: string, turn: number, root: string): Seen {
-  if (CONTENT_DIGEST.test(image.contentId) && data.length && !hasStoredImage(root, index.platform, image.contentId)) {
+export function remember(index: RequestIndex, image: { contentId: string; mime: string | null; kind: ImageKind; width: number | null; height: number | null }, data: string | Iterable<string>, turn: number, root: string): Seen {
+  if (CONTENT_DIGEST.test(image.contentId) && data && !hasStoredImage(root, index.platform, image.contentId)) {
     const dir = imagesDir(root, index.platform);
     try {
       mkdirSync(dir, { recursive: true });

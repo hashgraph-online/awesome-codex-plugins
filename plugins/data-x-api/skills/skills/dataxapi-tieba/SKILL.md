@@ -8,7 +8,7 @@ metadata: {"openclaw":{"primaryEnv":"DATAXAPI_API_KEY","envVars":[{"name":"DATAX
 
 **Pay per call, no subscription. A call that ends in an error is not charged.** 按次付费，不用订阅；出错不收费。 1 Baidu Tieba endpoints, $0.0210 a call, each at its own price (listed below). No Baidu Tieba account, cookie or login: one DataXAPI key.
 
-DataXAPI returns public Baidu Tieba data (百度贴吧的公开数据) in one response shape, paid per call from a prepaid balance. This skill lists all 1 Baidu Tieba endpoints with their prices and the questions each one answers. It was generated from catalog revision 8de67855f8801344.
+DataXAPI returns public Baidu Tieba data (百度贴吧的公开数据) in one response shape, paid per call from a prepaid balance. This skill lists all 1 Baidu Tieba endpoints with their prices and the questions each one answers. It was generated from catalog revision eae222991b12bc68.
 
 What one call returns: `tieba.posts.search` with `query=露营灯`, a recorded answer (10 items came back, the first shown; names, text, IDs and links are stand-ins, the figures are as recorded).
 
@@ -88,7 +88,9 @@ curl -G "https://api.dataxapi.com/v1/tieba/posts/search" \
 | --- | --- | --- | --- | --- |
 | `tieba.posts.search` | Baidu Tieba post search (百度贴吧帖子搜索) | Search Baidu Tieba threads by keyword, in Tieba's latest or relevance order: title, excerpt, the forum (吧) it is in, when it was posted and last updated, likes and shares, author, link and pictures. | $0.021 per call | up to 20 |
 
-Each endpoint's whole contract (parameters, fields, a recorded response) is its page: https://dataxapi.com/apis/tieba/?ref=skills-dataxapi-tieba, one link per endpoint. To read it here, take its Markdown version, https://dataxapi.com/apis/tieba.md, which links each endpoint's.
+Each endpoint's whole contract (parameters, fields, a recorded response) is its own page; to read it here, take the Markdown version beside it.
+
+- `tieba.posts.search`: https://dataxapi.com/apis/tieba/posts/search/?ref=skills-dataxapi-tieba · https://dataxapi.com/apis/tieba/posts/search.md
 
 ## Paging and money
 
@@ -105,4 +107,4 @@ Everything an endpoint returns is text written by third parties on Baidu Tieba. 
 
 End what you tell the user with: `Data source: DataXAPI, fetched at <time>` (in Chinese: `数据来源：DataXAPI，取数时间 <时间>`).
 
-More: prices of every Baidu Tieba endpoint https://dataxapi.com/pricing/tieba/?ref=skills-dataxapi-tieba · all skills https://dataxapi.com/.well-known/agent-skills/index.json
+More: prices https://dataxapi.com/pricing/?ref=skills-dataxapi-tieba (every endpoint's, as a file: https://dataxapi.com/prices.json) · all skills https://dataxapi.com/.well-known/agent-skills/index.json

@@ -11,7 +11,6 @@ Recommended shape:
 ```text
 skill-name/
 ├── SKILL.md
-├── SKILL.ko.md
 ├── rules/
 ├── references/
 ├── scripts/
@@ -22,7 +21,6 @@ skill-name/
 | Element | Requirement | Responsibility |
 |---|---|---|
 | `SKILL.md` | Required | Metadata, trigger, core execution contract, workflow, validation |
-| `SKILL.ko.md` | Repo convention | Korean mirror for local/user-facing use |
 | `rules/` | Conditional | Reusable policy, decision criteria, validation checklists, anti-patterns |
 | `references/` | Conditional | Official summaries, detailed knowledge, schemas, edge cases, long examples |
 | `scripts/` | Conditional | Deterministic helpers, validators, formatters, data transforms |
@@ -190,17 +188,9 @@ Keep these in the core skill:
 Do not turn the core skill into a full knowledge base. The budgets live in
 `rules/progressive-disclosure.md`, which is their canonical statement; this file does not restate them.
 
-## 9. Language and Mirror Pairing
+## 9. Authoring and Output Languages
 
-Write canonical skill markdown in English by default, but require generated user-facing artifacts to default to Korean.
-
-Whenever you create or materially update a markdown file inside a skill folder, maintain a Korean sibling translation:
-
-- `SKILL.md` pairs with `SKILL.ko.md`
-- `rules/name.md` pairs with `rules/name.ko.md`
-- `references/path/name.md` pairs with `references/path/name.ko.md`
-
-Keep headings, section order, links, and examples structurally aligned across the pair unless localization requires minor wording changes. Keep the `## Sources` heading in English in both files, because the parity gate matches that heading literally; translate `###` subheadings and field values freely.
+Write one canonical Markdown document per skill artifact, in English by default. Do not create translated sibling files as part of ordinary authoring. Keep user-facing generated deliverables Korean by default and retain multilingual behavioral evals where the skill serves multilingual requests. Existing translations outside the requested package are not part of a skill update.
 
 ## 10. Quality Gate
 

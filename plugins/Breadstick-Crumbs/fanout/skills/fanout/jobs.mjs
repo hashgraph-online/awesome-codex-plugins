@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSy
 import { basename, join, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { runJob, units } from "./job-runner.mjs";
+import { replaceStateFile } from "./workspace.mjs";
 
 const HELP = `usage: fanout jobs run <plan.json>
        fanout jobs status <run-id>
@@ -81,7 +82,7 @@ const abortPath = (dir) => join(dir, "abort");
 function save(dir, state) {
   const temp = join(dir, `state-${process.pid}.tmp`);
   writeFileSync(temp, JSON.stringify(state, null, 2) + "\n");
-  renameSync(temp, statePath(dir));
+  replaceStateFile(temp, statePath(dir));
 }
 
 function show(dir, state) {

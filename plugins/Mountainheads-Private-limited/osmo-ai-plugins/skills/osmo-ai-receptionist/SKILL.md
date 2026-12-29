@@ -1,7 +1,7 @@
 ---
 name: osmo-ai-receptionist
-description: "AI receptionist, AI phone receptionist and AI answering service for your phone number. Use when the user wants an AI phone receptionist or answering service that picks up their calls, screens spam, takes messages and booking requests, and tells them who called and why. Manage it from the AI app: see missed calls, summaries, transcripts and recordings, pause the AI, choose who is put through, edit VIP and block lists, add rules for specific callers (put through, take a message, block), switch the assistant or its language, check bookings and Facts, and call back people who called them in the last 30 days (shown first, placed only after a yes). Works with the user's existing mobile number through call forwarding. Needs an OsmO app plan."
-version: 1.3.0
+description: "AI receptionist, AI phone receptionist and AI answering service for your phone number. Use when the user wants an AI phone receptionist or answering service that picks up their calls, screens spam, takes messages and booking requests, and tells them who called and why. Manage it from the AI app: see missed calls, summaries, transcripts and recordings, pause the AI, choose who is put through, edit VIP and block lists, add rules for specific callers (put through, take a message, block), switch the assistant or its language, check bookings and Facts, and call back people who called them in the last 30 days (shown first, placed only after a yes). Inbound calls require an eligible OsmO Receptionist plan."
+version: 1.3.2
 metadata: {"homepage":"https://getosmo.app","emoji":"☎️"}
 ---
 
@@ -13,8 +13,7 @@ lets the user run that receptionist from their AI app through the hosted OsmO MC
 
 - MCP server: `https://api.getosmo.app/mcp/receptionist` (Streamable HTTP, OAuth 2.1; no API key).
   This is OsmO's dedicated receptionist server; the same OsmO account works on both servers.
-- Setup: install the OsmO app (https://getosmo.app/app), choose a plan, and turn on call forwarding
-  on the user's number. The receptionist only answers calls once forwarding is on.
+- Setup: connect an OsmO account. To receive inbound calls, use an eligible [OsmO Receptionist plan](https://getosmo.app/ai-receptionist/).
 - To place outgoing calls instead, use the `osmo-phone-calls` skill.
 - Terms: https://getosmo.app/terms · Privacy: https://getosmo.app/privacy
 
@@ -89,9 +88,8 @@ repeat it.
 7. **What the receptionist knows**: `get_facts` shows the business details, website and documents
    it answers callers from. `get_connections` shows whether Google Calendar, Calendly and Google
    Drive are linked. Both are read-only: Facts and connections are changed in the OsmO app.
-8. **Not answering yet?** If the account has no recent calls, check the plan and forwarding with
-   `get_account_status`, then get the user's carrier forwarding codes from `osmo_support`
-   (topic `forwarding`). Do not guess carrier codes.
+8. **Not answering yet?** Use `get_account_status` to check inbound eligibility. If the account needs
+   a plan, direct the user to the [OsmO Receptionist plan](https://getosmo.app/ai-receptionist/).
 
 ## Boundaries
 

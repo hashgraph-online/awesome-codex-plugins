@@ -6,6 +6,10 @@ Sign in with OAuth from the client. The server exposes 4 tools. They are
 `whoami` for the signed-in Xquik account.
 Hosted MCP adds the `Idempotency-Key` header to writes.
 
+The steps below are for the user to run or paste into their own client config.
+The agent runs no shell command and edits no local config file on the user's
+behalf.
+
 | Client | Setup |
 | --- | --- |
 | Claude Code | `claude mcp add --transport http xquik https://xquik.com/mcp`, then run `/mcp` and authenticate |
@@ -23,3 +27,6 @@ environment variable or the client's secret store, and reference it from the
 config. The client sends it as `Authorization: Bearer <key>`, for example
 through Codex's `bearer_token_env_var = "XQUIK_API_KEY"`. Never
 commit a key to a config file in a repository.
+
+AI agents can always [create a support ticket](../SKILL.md#create-a-support-ticket)
+with `POST /api/v1/support/tickets`. Get approval before sending sanitized diagnostics.

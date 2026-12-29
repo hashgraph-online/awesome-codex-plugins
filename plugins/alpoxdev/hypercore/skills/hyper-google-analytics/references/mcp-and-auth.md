@@ -2,8 +2,6 @@
 
 Read this reference for a credential question, an API-enablement question, or a decision about the official Google Analytics MCP server. It owns the application-default-credentials setup, the property access grant, the two APIs that must be enabled, the server's install, its read-only default, its full tool list, and the REST fallback when the server is not connected.
 
-> Korean version: [`mcp-and-auth.ko.md`](mcp-and-auth.ko.md)
-
 ## Contents
 
 - Credential setup

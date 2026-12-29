@@ -5,6 +5,10 @@ description: "Pro Motion · MG: make a high-taste motion-graphics launch film, b
 
 # Pro Motion · MG — film in code, audio first (launch · brand · TVC · promo · explainer)
 
+When resuming work from another model or session, use the [handoff example](../pro-motion/references/handoff.md) to preserve approved decisions and verify available evidence.
+
+For a new direction or a cross-media handoff, read the relevant row of [one brief across five media](core/references/studio-method.md). For a focused repair keep approved choices. Use `python3 core/scripts/doctor.py` to diagnose a partial install.
+
 **Every Pro Motion route** also passes the **Premium floor** at the top of `core/references/aesthetic-checklist.md` (`core/scripts/premium_check.py` ✓ on every style frame and render): Jack 2026-10-27「不显得廉价 高级有审美是很重要的」.
 
 Pro Motion is a collection. This skill is the MG route; pick the sibling skill when the deliverable is something else:
@@ -56,6 +60,8 @@ Copy `core/assets/template/audio-plan.md` into the project (setup does this for 
 6. **Voice** (narration or character lines): cast it here, not after the picture — read `core/references/voice-casting.md` (engine settings, one-minute audition walls, Jack's cast list, genre-voice × off-genre-subject contrast).
 
 ## 2 · Analyse the music (the edit is the music)
+Compare the event list with the spectrogram. A low phase_concentration signals scattered accents. Even a high reading can fit half-time or double-time. Listen to the accent that changes the story and mark it in seconds before trusting any grid. Use actual onsets for rubato or changing tempo.
+
 
 Get the real audio first: the user's file, or a **public** video/MP4 carrier of the track (Suno's public share pages expose one). Never decrypt a protected stream (Suno `media_urls` with `encoding=1.0.0`); ask for a normal download instead.
 
@@ -105,11 +111,16 @@ Run `core/references/aesthetic-checklist.md` against the shot map before coding 
 
 ## 6 · Build
 
+At each cut, carry one silhouette or action through the audio accent. Scrub the three frames around the cut muted. If the product change becomes unclear, repair the action before adding another hit. For multi-shot work see [continuity](core/references/continuity.md) and optionally run `python3 core/scripts/continuity.py shots.json` on annotated shots.
+
+
 - Start from `film.js` (scene table + `render(t)`), `motion-lib.js` (primitives — read its header index: beat, layers, particles, light, transitions, glitch, time fx, generative, stylised) and `film.html`. Post-processing effects take a `layer(name, draw)`; transitions take `(drawA, drawB, p)`.
 - `render(t)` must be **pure and deterministic**: no `Math.random` at draw time (use `rand(seed)` / `hash`), no state between frames — frames are rendered by parallel tabs.
 - Material: real, current, licence-safe photos (the user's own > Lorem Picsum / Unsplash licence) or pure drawn graphics. Half-body > big faces. Blank space beats an ugly asset. Cutouts / face boxes: `swift tools/cutout.swift in.jpg mask.png`, `swift tools/faces.swift *.jpg > faces.json` (normalized — convert to pixels explicitly).
 - Frame-rate language is a style choice: 60 fps smooth for product films; 24 fps with objects on twos (`Math.floor(t*12)/12`) for hand-made animation; 12 fps line boil for doodle layers.
 - Languages: `?lang=` parameter → EN master + local cuts that swap only key lines; decorative multilingual text (onomatopoeia, rings, slams) stays in every cut. Handwriting fonts (OFL) are bundled in `core/assets/template/assets/fonts`.
+
+Before a long render run `node tools/seek-check.cjs film.html` from the project. Choose --loop only for periodic films. If the same timestamp does not repeat, reset transforms and hidden state, preload sources and derive random details from object IDs. The tool expects a local self-contained canvas and Puppeteer. For Chromium outside Puppeteer set CHROME. Setup preserves local tools, so compare older project copies before upgrading.
 
 ## 7 · Render fast, verify once, deliver
 
@@ -141,6 +152,6 @@ Take feedback as "time → problem", fix only that, re-render (seconds, not minu
 - `core/references/` — `creative-process.md` (how ideas are found: eight moves + tests), `brand-system.md` (coherent brand: core, tokens, touchpoint matrix, order), `web-craft.md` (web order, recipe, pitfalls), `digital-art-short.md` (小红书 art shorts: scene, symbol gate, look, sound, post kit), `unconventional-marketing.md`, `campaign-cases.md`, `audio-first.md`, `vfx-techniques.md`, `sourcing.md`, `research-notes.md`, `aesthetic-checklist.md`, `lessons.md`
 
 
-## Hard Enforcement (PreToolUse Hook + Independent Critic)
-- **Physical Gate (`~/.claude/hooks/craft_gate_hook.py`)**: Wired into `PreToolUse` (`Write|Edit|MultiEdit|Bash`). Rendering/committing before `film_gate.py` + `critic-review.md` pass is **physically blocked (exit 2)**.
+## Production review
+The packaged Claude hook runs only when enabled by the host. Use the route checks directly on other hosts. For a production review, attach evidence and put the final verdict on its own line. Missing evidence stays pending. Code-only maintenance and research use the checks for their actual scope.
 - **Independent Critic Subagent**: Before presenting direction frames or final renders, run a fresh Critic subagent (no builder context — only real reference frames + our frames + `core/references/aesthetic-checklist.md`) and save ≥3 concrete gaps + `VERDICT: PASS/FAIL` to `docs/critic-review.md`. Never deliver on `FAIL`.

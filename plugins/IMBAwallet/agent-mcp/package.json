@@ -2,7 +2,7 @@
   "name": "imba-agent-mcp-docker",
   "version": "0.1.5",
   "private": true,
-  "description": "Stdio Docker images for IMBA Agent MCP. Default: docs (Visa/eSIM/gift playbooks). Spend image needs the operator Ed25519 key.",
+  "description": "Ed25519 MCP server for AI agents (zero crypto withdrawal): virtual Visa/Mastercard prepaid, KYT screening (TRON USDT), travel eSIM & 20k gift cards.",
   "license": "MIT",
   "homepage": "https://imbawallet.com/agent_use_cases_about_en.html",
   "repository": {
@@ -15,8 +15,13 @@
   "keywords": [
     "mcp",
     "imba",
+    "ed25519",
     "agentic-wallet",
+    "virtual-cards",
     "prepaid-visa",
+    "kyt",
+    "tron-usdt",
+    "travel-esim",
     "esim",
     "gift-cards",
     "usdt"

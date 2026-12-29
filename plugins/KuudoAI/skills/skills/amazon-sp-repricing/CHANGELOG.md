@@ -9,6 +9,12 @@ edits) · **minor** = behavioral additions (new sections, rules, triggers) ·
 **major** = contract changes (response shape, output format, scope).
 Every bump also updates `evals/evals.json` `skill_version`.
 
+## [0.4.0] - 2026-12-19
+
+### Changed
+
+- Restore seller and marketplace scope in each live HTTP block.
+
 ## [0.3.0] - 2026-12-04
 
 ### Added

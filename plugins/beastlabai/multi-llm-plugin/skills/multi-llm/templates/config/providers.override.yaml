@@ -185,12 +185,12 @@
 #     max_concurrent: 2
 #     models:
 #       - openai/gpt-6-luna
-#       - deepseek/deepseek-v4.1-flash
+#       - deepseek/deepseek-v4.1-flash-1214
 
 #   dsh:
 #     default_timeout: 1200
 #     models:
-#       - deepseek/deepseek-v4.1-flash-1017:high
+#       - deepseek/deepseek-v4.1-flash-1214:high
 
 #   opencode:
 #     default_timeout: 1200
@@ -201,16 +201,16 @@
 #       - opencode/nemotron-3.5-super-vl-free
 #       - google/gemini-4-carbon
 #       - openai/gpt-6.2-sol
-#       - openai/gpt-6.2-astra
-#       - openrouter/deepseek/deepseek-v4.1-flash-1017
+#       - openai/gpt-6.3-astra
+#       - openrouter/deepseek/deepseek-v4.1-flash-1214
 
 #   codex:
 #     default_timeout: 1800
 #     models:
 #       - gpt-6.2-sol
 #       - gpt-6.2-sol:xhigh
-#       - gpt-6.2-astra
-#       - gpt-6.2-astra:xhigh
+#       - gpt-6.3-astra
+#       - gpt-6.3-astra:xhigh
 #       - gpt-6.1-terra
 #       - gpt-6-luna
 #     sandbox_fallback: auto
@@ -221,17 +221,16 @@
 #     models:
 #       - openrouter/moonshotai/kimi-k3.1-pro:max
 #       - openrouter/nvidia/nemotron-3-ultra-550b-a55b
-#       - openrouter/z-ai/glm-5.3:max
-#       - kilo/z-ai/glm-5.3
-#       - openrouter/minimax/minimax-m3.1-flash
+#       - openrouter/z-ai/glm-5.4:max
+#       - kilo/z-ai/glm-5.4
+#       - openrouter/minimax/minimax-m4
 #       - openrouter/x-ai/grok-4.7
 #       - openrouter/xiaomi/mimo-v2.6-pro
 #       - openrouter/qwen/qwen4-max:xhigh
 #       - openrouter/tencent/hy4:high
-#       - openrouter/stepfun/step-5-preview:high
+#       - openrouter/stepfun/step-5:high
 #       - openrouter/openai/gpt-6.2-astra-pro
-#       - openai/gpt-6.2-astra
-#       - openrouter/nex-agi/nex-n2.6
+#       - openai/gpt-6.3-astra
 #       - openrouter/google/gemini-3.8-flash
 #       - openrouter/google/gemini-4-carbon
 #       - openrouter/google/gemini-4-neon
@@ -245,23 +244,23 @@
 #     default_timeout: 1200
 #     max_concurrent: 2
 #     models:
-#       - openrouter/z-ai/glm-5.3
+#       - openrouter/z-ai/glm-5.4
 #       - openrouter/moonshotai/kimi-k3.1-pro
-#       - openrouter/openai/gpt-6.2-astra
+#       - openrouter/openai/gpt-6.3-astra
 
 #   goose:
 #     default_timeout: 1200
 #     models:
-#       - openrouter/z-ai/glm-5.3
+#       - openrouter/z-ai/glm-5.4
 #       - openrouter/moonshotai/kimi-k3.1-pro
-#       - openrouter/openai/gpt-6.2-astra
+#       - openrouter/openai/gpt-6.3-astra
 
 #   aider:
 #     default_timeout: 1200
 #     models:
-#       - openrouter/z-ai/glm-5.3
+#       - openrouter/z-ai/glm-5.4
 #       - openrouter/moonshotai/kimi-k3.1-pro
-#       - openrouter/openai/gpt-6.2-astra
+#       - openrouter/openai/gpt-6.3-astra
 
 #   agy:
 #     default_timeout: 1200
@@ -292,9 +291,9 @@
 #   pi:
 #     default_timeout: 1200
 #     models:
-#       - openrouter/z-ai/glm-5.3
+#       - openrouter/z-ai/glm-5.4
 #       - openrouter/moonshotai/kimi-k3.1-pro
-#       - openrouter/openai/gpt-6.2-astra
+#       - openrouter/openai/gpt-6.3-astra
 
 #   kimi:
 #     default_timeout: 1200
@@ -306,8 +305,9 @@
 #     default_timeout: 1200
 #     max_concurrent: 2
 #     models:
-#       - qwen/qwen3.8-27b
+#       - qwen/qwen4-35b-a3b
 #       - qwen/qwen4-max
+#       - qwen/qwen3.8-27b
 
 #   copilot:
 #     default_timeout: 1200
@@ -325,16 +325,16 @@
 #     default_timeout: 1200
 #     models:
 #       - openrouter/openai/gpt-6-luna
-#       - openrouter/z-ai/glm-5.3
+#       - openrouter/z-ai/glm-5.4
 #       - openrouter/moonshotai/kimi-k3.1-pro
-#       - openrouter/openai/gpt-6.2-astra
+#       - openrouter/openai/gpt-6.3-astra
 
 #   junie:
 #     default_timeout: 1200
 #     max_concurrent: 2
 #     models:
 #       - openai/gpt-6-luna
-#       - deepseek/deepseek-v4.1-flash
+#       - deepseek/deepseek-v4.1-flash-1214
 
 ## --- default_provider -------------------------------------------------------
 ## Provider used when a model spec has no `provider:` prefix (e.g. bare `opus`).
@@ -418,14 +418,14 @@ defaults:
   models:
 #     - cursor-agent:gemini-4-carbon-high
 #     - cursor-agent:grok-4.7-high
-#     - opencode:openrouter/deepseek/deepseek-v4.1-flash-1017
+#     - opencode:openrouter/deepseek/deepseek-v4.1-flash-1214
 #     - kilocode:openrouter/moonshotai/kimi-k3.1-pro:max
 #     - kilocode:openrouter/nvidia/nemotron-3-ultra-550b-a55b:high
-#     - kilocode:openrouter/z-ai/glm-5.3:max
-#     - kilocode:openrouter/minimax/minimax-m3.1-flash
+#     - kilocode:openrouter/z-ai/glm-5.4:max
+#     - kilocode:openrouter/minimax/minimax-m4
 #     - kilocode:openrouter/xiaomi/mimo-v2.6-pro:high
 #     - kilocode:openrouter/qwen/qwen4-max:xhigh
-#     - codex:gpt-6.2-astra:xhigh
+#     - codex:gpt-6.3-astra:xhigh
 #     - claude-code:claude-fable-5-2:high
 
   ## --- defaults.quick_models ------------------------------------------------
@@ -433,7 +433,7 @@ defaults:
   ## uncommenting rule as defaults.models.
   quick_models:
 #     - cursor-agent:grok-4.7-high
-#     - codex:gpt-6.2-astra:xhigh
+#     - codex:gpt-6.3-astra:xhigh
 #     - claude-code:claude-fable-5-2:high
 
   ## --- defaults.modes -------------------------------------------------------

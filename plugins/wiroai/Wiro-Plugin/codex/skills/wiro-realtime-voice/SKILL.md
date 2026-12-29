@@ -26,7 +26,7 @@ For a finished audio file rather than a live stream, a standard text-to-speech m
 5. Stream microphone frames, play the audio frames that come back, or both.
 6. Send `task_session_end`, wait for `task_postprocess_end`, then close the socket.
 
-Run body for `openai/gpt-realtime-mini` from the docs, sent with `x-api-key: YOUR_API_KEY`:
+Run body for `openai/gpt-realtime-2-1-mini`, sent with `x-api-key: YOUR_API_KEY`:
 
 ```json
 {
@@ -72,7 +72,7 @@ The server sends:
 
 The socket can also send the general task events from https://wiro.ai/docs/websocket (`task_queue`, `task_start` and so on); the examples treat them as information only. Strip the transcript prefix and update the UI on every message; speech-to-text sends partial results as words are recognized.
 
-- **Conversation turns:** keep the microphone streaming. To cut the AI off, stop local playback at once and send `task_session_interrupt`. The server stops that reply, sends a final `task_stream_end` for it, and the session goes on. Models whose provider does its own barge-in (the OpenAI realtime family and ElevenLabs) may also stop on their own when the person starts talking. The example apps rely on that with `gpt-realtime-mini` and silence their local playback.
+- **Conversation turns:** keep the microphone streaming. To cut the AI off, stop local playback at once and send `task_session_interrupt`. The server stops that reply, sends a final `task_stream_end` for it, and the session goes on. Models whose provider does its own barge-in (the OpenAI realtime family and ElevenLabs) may also stop on their own when the person starts talking. The example apps rely on that and silence their local playback.
 - **Text-to-speech:** the stream usually ends by itself once the text is spoken (`task_stream_end`, `task_cost`, `task_end`, `task_postprocess_end`). Let queued audio finish before you close the player. Send `task_session_end` to stop early.
 - **Speech-to-text:** keep sending audio until you end the session. The model returns text only when it hears speech.
 
@@ -106,7 +106,7 @@ function encode(taskToken: string, payload: Uint8Array): Uint8Array {
 
 ## Choose a model and know the cost
 
-- Conversation models in the docs: `openai/gpt-realtime-mini`, `openai/gpt-realtime` and `elevenlabs/realtime-conversational-ai`.
+- Conversation models: `openai/gpt-realtime-2-1-mini`, `openai/gpt-realtime-2-1` and `elevenlabs/realtime-conversational-ai`. The older `openai/gpt-realtime-mini` and `openai/gpt-realtime` stop working on January 20, 2027, when OpenAI ends those models, so move existing code to the 2.1 models before then.
 - Text-to-speech and speech-to-text: browse https://wiro.ai/models with the Realtime TTS or Realtime STT category. The docs use `openmoss/moss-tts-realtime` and `mistralai/voxtral-mini-4b-realtime-2602`; the example apps also offer `openbmb/voxcpm2` for speech.
 - Typical parameters: voice and system instructions for conversation; the text and an optional reference audio clip for voice cloning for TTS; a transcription delay that trades speed for accuracy, and sometimes a language, for STT. Confirm them with `POST /Tool/Detail` before you build the Run body.
 - Each model has its own price, shown on its model page and at https://wiro.ai/product/pricing (`wiro-ai` reads it from the API). A session is charged while it runs; each `task_cost` event gives `turnCost` for the latest turn and the running total in `cumulativeCost`.
@@ -145,7 +145,7 @@ Money rules:
 | [Dart-Realtime](https://github.com/wiroai/Dart-Realtime) | Flutter on Android and iOS | A native echo-cancelling audio package and a session time limit |
 | [ReactNative-Realtime](https://github.com/wiroai/ReactNative-Realtime) | React Native and TypeScript on Android and iOS | The protocol in pure TypeScript, native audio behind one `WiroPcmAudio` TurboModule |
 
-Each app has the same three tabs over one protocol: conversation with barge-in (`openai/gpt-realtime-mini`), live transcription (`mistralai/voxtral-mini-4b-realtime-2602`) and streaming text-to-speech (`openmoss/moss-tts-realtime` or `openbmb/voxcpm2`). Their auth, networking, realtime and audio layers have no UI dependency, so you can lift them into your own app. To run one, you need a Wiro project and API key from https://wiro.ai/panel/project/new.
+Each app has the same three tabs over one protocol: conversation with barge-in on an OpenAI realtime model, live transcription (`mistralai/voxtral-mini-4b-realtime-2602`) and streaming text-to-speech (`openmoss/moss-tts-realtime` or `openbmb/voxcpm2`). Their auth, networking, realtime and audio layers have no UI dependency, so you can lift them into your own app. To run one, you need a Wiro project and API key from https://wiro.ai/panel/project/new.
 
 ## More
 

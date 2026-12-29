@@ -95,4 +95,4 @@ There is also a free browser version of the before and after at
 voicemoat.com/tools/humanize-ai-text, if you want to see the tells highlighted
 without installing anything.
 
-VoiceMoat is at voicemoat.com. The connector needs the Pro or Enterprise plan.
+To connect it in Claude, add the VoiceMoat connector from the Claude directory (Customize > Connectors). It needs a paid VoiceMoat plan on the account it uses.

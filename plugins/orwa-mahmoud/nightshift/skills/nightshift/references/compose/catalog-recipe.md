@@ -5,7 +5,8 @@ catalog can grow without the product growing.
 
 **Adding one is one new file in `shifts/`, copied from `templates/shift-entry.md`, and no edits to
 existing ones.** [Add to a catalog](https://github.com/orwa-mahmoud/nightshift/blob/main/docs/add-to-a-catalog.md)
-walks through the steps for every catalog. Nothing shared changes, so two contributors can add a
+walks through the steps for every catalog. Folders inside `shifts/` group entries, and an entry's
+slug is its path below `shifts/`. Nothing shared changes, so two contributors can add a
 shift the same week and never meet in a diff, and Hunt offers a new file the moment it lands.
 
 Nightshift checks only what it reads from an entry: the title declares the ending, and a text
@@ -62,7 +63,8 @@ owner would choose it, what they wake up to, which projects it supports, and the
 writes. **Item** holds the box ready to paste under `## Items`, in a `text` fence: an imperative
 title ending in a full stop, then one bullet each for how the work is discovered, the working loop,
 what it will never do, the ending condition stated as a test, and the Verify line: the commands
-that must pass before each commit or artifact receipt.
+that must pass before each commit or artifact receipt. An optional **Example** shows what a finished run leaves for review;
+the app shows it as the entry's picture, and an agent reads it as the result to aim for.
 
 ## Narrow entries
 
@@ -74,4 +76,4 @@ than "improve Python code", because a narrow entry can state a specific definiti
 Shifts that read owner-approved URLs or local files and write a cited report inherit
 [`cited-research.md`](../shift/cited-research.md). That contract is not itself a catalog entry: Hunt still
 lists only `shifts/`. Put SEO, documentation-from-sources, and synthesis work in `shifts/` and
-point their Verify line at `ns check-report`.
+point their Verify line at the Verification rules of `cited-research.md`.

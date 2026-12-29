@@ -1,0 +1,36 @@
+{
+  "name": "clawguard",
+  "version": "0.15.3",
+  "description": "Zero-dependency security scanner for AI agent infrastructure: audits harness configs, MCP server definitions, and SKILL.md skills against 26 rules mapped to 2026 incidents.",
+  "author": {
+    "name": "ApatheticMioz",
+    "url": "https://github.com/ApatheticMioz"
+  },
+  "homepage": "https://apatheticmioz.github.io/clawguard/",
+  "repository": "https://github.com/ApatheticMioz/clawguard",
+  "license": "MIT",
+  "keywords": [
+    "security",
+    "audit",
+    "mcp",
+    "skills",
+    "ci",
+    "scanner"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "ClawGuard",
+    "shortDescription": "Security scanner for AI agent infrastructure.",
+    "longDescription": "ClawGuard audits the AI agent infrastructure on disk: harness configs (Claude Code, Codex, Cursor, OpenCode, and more), MCP server definitions, and SKILL.md skills. It flags plaintext credentials, unpinned or typosquatted packages, curl-piped installs, permission wildcards, and risky hooks against 26 rules mapped to the 2026 incident record. Runs as a CLI, an MCP server, a GitHub Action, or a Docker image, with SARIF output and CI drift gating.",
+    "developerName": "ApatheticMioz",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Skills"
+    ],
+    "websiteURL": "https://apatheticmioz.github.io/clawguard/",
+    "privacyPolicyURL": "https://github.com/ApatheticMioz/clawguard",
+    "termsOfServiceURL": "https://github.com/ApatheticMioz/clawguard/blob/main/LICENSE",
+    "brandColor": "#2563EB",
+    "composerIcon": "./assets/icon-512.png"
+  }
+}

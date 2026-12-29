@@ -56,6 +56,8 @@ inside a budget that ends before the abort SIGKILLs the worker.
 
 from __future__ import annotations
 
+from . import run_authority
+
 import asyncio
 import contextvars
 import errno
@@ -500,21 +502,52 @@ class PhaseLock:
         cannot put the lock file outside it (a cascade close-out locks the
         live phase dirs it archives this way).
         """
-        flags = os.O_CREAT | os.O_RDWR
+        # Import late: held_folder uses these process primitives for its
+        # platform support, so importing it at module load would form a cycle.
+        from . import held_folder
+
+        flags = os.O_CREAT | os.O_RDWR | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
         if hasattr(os, "O_BINARY"):  # pragma: no cover - Windows
             flags |= os.O_BINARY
-        if dir_fd is None:
-            fd = os.open(self.path, flags, 0o644)
-        else:
-            fd = os.open(os.path.basename(self.path), flags | getattr(os, "O_NOFOLLOW", 0),
-                         0o644, dir_fd=dir_fd)
+        folder = None
         try:
+            anchored = held_folder.anchored_lock_target(self.path) if dir_fd is None else None
+            if anchored is not None:
+                root, target = anchored
+                if held_folder.OPENS_WITHOUT_FOLLOWING:
+                    folder = held_folder._HeldFolder.open(root, target, resolve_root=False)
+                    dir_fd = folder.fd
+            if dir_fd is None:
+                if os.path.islink(self.path):
+                    raise OSError(errno.ELOOP, "refusing a linked phase lock", self.path)
+                fd = os.open(self.path, flags, 0o644)
+            else:
+                # Darwin can report ENOENT when openat(O_CREAT) races another
+                # creator. Retry only that lookup, through the same held folder
+                # and with the same no-follow flags; never fall back to a path.
+                # docs/development/runtime.md#one-writer-per-phase-dir
+                for attempt in range(3):
+                    try:
+                        fd = os.open(os.path.basename(self.path), flags, 0o644, dir_fd=dir_fd)
+                        break
+                    except OSError as exc:
+                        if sys.platform != "darwin" or exc.errno != errno.ENOENT or attempt == 2:
+                            raise
+        finally:
+            if folder is not None:
+                os.close(folder.fd)
+        try:
+            info = os.fstat(fd)
+            if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+                raise OSError(errno.EINVAL, "phase lock must be a regular file with one link", self.path)
             # PEP 446 already opens it non-inheritable; said here because the
             # rule is load-bearing (see the class docstring).
             os.set_inheritable(fd, False)
             self._lock_fd(fd)
         except (OSError, IOError) as exc:
             os.close(fd)
+            if exc.errno not in LOCK_CONTENTION_ERRNOS:
+                raise
             raise LockUnavailable(self.path, read_lock_holder(self.path)) from exc
         self._fd = fd
         _HELD_PHASE_LOCKS[_phase_lock_key(self.path)] = self
@@ -4477,6 +4510,7 @@ def _open_record(phase_dir: str, run_id: Any, *, write: bool, create: bool = Tru
     the record's descriptor is made blocking again once it passed. ``OSError``
     otherwise (``FileNotFoundError`` for no dir or no record,
     :class:`_PhaseDirNotHeld` for a phase dir that cannot be held)."""
+    phase_dir = str(run_authority.directory(str(phase_dir), create=write and create))
     name = _record_name(run_id)
     if not _records_bound_here():
         raise OSError(errno.ENOTSUP, "a record cannot be opened without following links here")
@@ -4576,14 +4610,10 @@ def _record_launch() -> Optional[str]:
     worker is ending (:func:`refuse_launches`), or when the line cannot be
     written: nothing may be started then.
 
-    A phase dir that cannot be held as the run's own (a symlink, not a
-    directory, another user's: root in a container working in a phase dir an
-    earlier host run made) is no reason to refuse: what the record serves is
-    a later kill's proof, never the CLI's containment. One warning, and from
-    then on the run's launches start unrecorded. Every reader opens the record
-    under the same rule, so it reads incomplete, and a later abort or
-    close-out says it could not confirm the cleanup instead of calling it done
-    (docs/development/runtime.md, "What a detached worker records")."""
+    The protected record must already exist: initialization belongs to the
+    worker startup, never to a launch. A missing or unreadable record refuses
+    the spawn so deletion cannot erase earlier obligations and start anew.
+    """
     if not _CLI_RECORD:
         return None
     phase_dir, run_id = _CLI_RECORD[0]
@@ -4596,7 +4626,7 @@ def _record_launch() -> Optional[str]:
         return None
     token = f"{os.getpid()}.{next(_LAUNCH_COUNT)}"
     try:
-        with _locked_record(phase_dir, run_id) as fd:
+        with _locked_record(phase_dir, run_id, create=False) as fd:
             if _parse_record(_read_fd(fd), run_id).closed:
                 raise LaunchRefused(
                     errno.ECANCELED,
@@ -4607,16 +4637,6 @@ def _record_launch() -> Optional[str]:
             reason = "a short write"
     except LaunchRefused:
         raise
-    except _PhaseDirNotHeld as exc:
-        _RECORD_UNHELD[:] = [run_id]
-        print(
-            f"WARNING: run {run_id}'s phase dir cannot hold its record of the processes "
-            f"it starts ({exc.strerror}); starting them unrecorded. A later abort or "
-            "close-out cannot confirm they stopped and will say so: check by hand "
-            "after one.",
-            file=sys.stderr, flush=True,
-        )
-        return None
     except OSError as exc:
         reason = str(exc)
     raise LaunchRefused(
@@ -4670,19 +4690,19 @@ def close_launch_gate(phase_dir: str, run_id: str) -> Optional[CliRecord]:
     with or without its identity yet. ``complete`` is false when the gate
     could not be closed (the record cannot be opened as the run's own, its
     lock was not had, the line was not written whole): a launch may then still
-    slip past. A phase dir that no longer exists reads as closed with nothing
-    recorded: no launch can write its intent there either. ``None`` where
+    slip past. A missing protected record is incomplete: deletion is not
+    evidence that previously recorded processes stopped. ``None`` where
     nothing is recorded (off the identity kill, :func:`signals_by_identity`),
     the kill by number's ground as before."""
     if not signals_by_identity():
         return None
     try:
-        with _locked_record(phase_dir, run_id) as fd:
+        with _locked_record(phase_dir, run_id, create=False) as fd:
             closed = _write_line(fd, {"run": str(run_id), "gate": "closed"})
             record = _parse_record(_read_fd(fd), str(run_id))
     except FileNotFoundError:
         if _no_phase_dir(phase_dir):
-            return CliRecord([], True, 0, True)
+            return CliRecord([], False, 0, True)
         return read_cli_record(phase_dir, run_id)._replace(complete=False)
     except OSError:
         return read_cli_record(phase_dir, run_id)._replace(complete=False)
@@ -4696,9 +4716,8 @@ def _no_phase_dir(phase_dir: str) -> bool:
 
 def read_cli_record(phase_dir: str, run_id: Any) -> CliRecord:
     """The processes :func:`record_cli_identities` recorded for run *run_id*
-    in *phase_dir*, in order, read through :func:`_open_record`. No record:
-    nothing recorded, complete (and closed when there is no phase dir either:
-    no launch can be recorded there). A record that cannot be opened as the run's
+    for *phase_dir*, in order, read through :func:`_open_record`. A missing
+    protected record is incomplete, never proof of zero launches. A record that cannot be opened as the run's
     own (a link, another user's, not a regular file), cannot be read, a line
     that is not whole or names no run, or an intent with neither an identity
     nor a failure: incomplete (a process may have been started that the
@@ -4715,9 +4734,9 @@ def read_cli_record(phase_dir: str, run_id: Any) -> CliRecord:
     try:
         fd = _open_record(phase_dir, run_id, write=False)
     except FileNotFoundError:
-        # No record: nothing was started. No phase dir either: nothing can
-        # be (no intent can be written there), which is a closed gate.
-        return CliRecord([], True, 0, _no_phase_dir(phase_dir))
+        # Deletion is not evidence of zero launches. Without the initialized
+        # protected record the launch gate cannot admit another process.
+        return CliRecord([], False, 0, _no_phase_dir(phase_dir))
     except OSError:
         return CliRecord([], False)
     try:

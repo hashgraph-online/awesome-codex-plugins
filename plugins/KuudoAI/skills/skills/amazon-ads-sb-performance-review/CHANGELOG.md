@@ -4,6 +4,12 @@ All notable changes to this skill are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com); versions are semver and
 must match `metadata.version` in SKILL.md.
 
+## [0.3.0] - 2026-12-19
+
+### Changed
+
+- Scope live report creation and status checks independently while preserving offline analysis.
+
 ## [0.2.1] - 2026-10-28
 
 ### Added

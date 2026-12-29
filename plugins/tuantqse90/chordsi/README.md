@@ -120,8 +120,8 @@ Stocks and crypto together: the map, the calendar, the odds, the calls and the s
 
 | | Skill | What it does | Cost |
 |---|---|---|---|
-| <img src="skills/market-map/icon.svg" width="40" height="40" alt=""> | [Market Map](skills/market-map) | Where money moved today across stocks and crypto, sector by sector. | Per call |
-| <img src="skills/calendar/icon.svg" width="40" height="40" alt=""> | [Market Calendar](skills/calendar) | Earnings, Fed meetings, data releases and market hours for the days ahead. | Per call |
+| <img src="skills/market-map/icon.svg" width="40" height="40" alt=""> | [Market Map](skills/market-map) | Where money moved today across stock tokens and crypto. | Per call |
+| <img src="skills/calendar/icon.svg" width="40" height="40" alt=""> | [Market Calendar](skills/calendar) | Fed meetings, data releases and market holidays for the days ahead. | Per call |
 | <img src="skills/odds/icon.svg" width="40" height="40" alt=""> | [Prediction Odds](skills/odds) | What prediction markets price for the events that move markets. | Per call |
 | <img src="skills/x-calls/icon.svg" width="40" height="40" alt=""> | [Calls on X](skills/x-calls) | Calls from tracked traders, from their wallets and their posts on X. | Per call |
 | <img src="skills/daily-brief/icon.svg" width="40" height="40" alt=""> | [Daily Brief](skills/daily-brief) | The day's market stories in a few lines, with the assets each one touches. | Per call |

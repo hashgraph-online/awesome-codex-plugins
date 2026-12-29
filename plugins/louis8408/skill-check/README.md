@@ -22,6 +22,8 @@ In Claude Code:
 /plugin install skill-check@skill-check
 ```
 
+To check your skills once from a terminal, without installing anything: `npx @louis8408/skill-check check`.
+
 ## Requirements
 
 [Node.js](https://nodejs.org) 20 or later on your `PATH`. The plugin is one readable JavaScript file with no dependencies, so nothing is installed. Without Node.js, Claude Code shows a `hook error` notice when a skill is used.

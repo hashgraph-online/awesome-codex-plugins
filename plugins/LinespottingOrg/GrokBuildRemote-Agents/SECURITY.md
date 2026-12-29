@@ -6,15 +6,16 @@ Desktop agent: MIT. Mobile apps: separate paid product.
 
 | Version | Supported |
 | ------- | --------- |
-| 0.6.x   | yes |
-| < 0.6.0 | no — upgrade; 0.5.0 has no inject/spawn guards |
+| 1.0.x   | yes |
+| 0.6.x   | security defaults differ; upgrade |
+| < 0.6.0 | no |
 
 Canonical index (FAQ + GitHub + trust): https://grokbuildremote.com/integrations.html
 
 ## Threat model (pairing)
 
 - `gbr-agent pair` binds a **mailbox for this PC**, not a single CLI tab.
-- After `gbr-agent run`, the phone can **list and inject every discovered terminal window** on that machine (roster, soft max 255).
+- After `gbr-agent run`, the phone can list and inject only the terminals the user has shown (roster, soft max 255). New terminals stay hidden.
 - Headless HTTP agents are **not** in that roster. Pointing a sidecar at `127.0.0.1:8788` shows Bot API JSON, not a transcript.
 - Anyone with the mailbox key (phone **Settings → Bot API**) can inject. Treat it like a password. Never commit it.
 - `POST /v1/inject` types **arbitrary text** into listed TTYs and can submit.
@@ -23,11 +24,11 @@ Canonical index (FAQ + GitHub + trust): https://grokbuildremote.com/integrations
 
 | Surface | Bind | Auth |
 |---------|------|------|
-| Bot API on this PC | `http://127.0.0.1:8788` after `gbr-agent run` | **Unauthenticated by default** (MCP/loopback clients). Set `GBR_BOT_REQUIRE_KEY=1` / `true` / `on` to require the mailbox key even on loopback. **Hub and `gbr-agent service install` should set this** — `POST /v1/devices` upserts remote mailbox keys. |
+| Bot API on this PC | `http://127.0.0.1:8788` after `gbr-agent run` | **Mailbox key required by default** on inject and fleet writes. `GET /health` and the local Settings page stay open. Set `GBR_BOT_REQUIRE_KEY=0` to allow loopback control without a key. |
 | HTTPS relay | `https://gbr-relay.ekobrott.workers.dev/v1/mb/{id}/…` | `X-GBR-Key` (or Bearer) on **push / poll / ack / Bot API**. `POST /v1/mb/:id/pair` is **unauthenticated** and throttled (12/hour/mailbox) — that is where the key is issued. See [relay/README.md](relay/README.md). |
 | MCP stdio | `gbr-mcp` on the same machine | Local process; still talks to loopback `:8788` |
 
-“Attach only loopback / stdio” is not the whole story. Anyone local on that PC can inject unless `GBR_BOT_REQUIRE_KEY=1`/`true`/`on`. Felanmälan / QA PC Android titles are hard-denied (bind and inject). Inbox comments inject only from `LinespottingPrivate` (`GBR_INBOX_AUTHORS`). Details: [docs/BOT-API.md](docs/BOT-API.md).
+Loopback inject needs `X-GBR-Key` unless `GBR_BOT_REQUIRE_KEY=0`. GitHub steering is off until `GBR_INBOX_WATCH=1`, `GBR_INBOX_REPO`, and `GBR_INBOX_AUTHORS` are set. Relay trace mirror is off until `GBR_TRACE_REMOTE=1`. A handset is listed online only after it polls. Details: [docs/BOT-API.md](docs/BOT-API.md).
 
 ## Install
 

@@ -34,20 +34,28 @@ def measure(img):
 def frames(path):
     if path.lower().endswith(('.png', '.jpg', '.jpeg', '.webp')):
         yield os.path.basename(path), Image.open(path); return
-    hms = subprocess.run([FF, '-i', path], capture_output=True, text=True).stderr.split('Duration: ')[1].split(',')[0]
+    info = subprocess.run([FF, '-i', path], capture_output=True, text=True).stderr
+    if 'Duration: ' not in info:
+        sys.exit(f"✗ Cannot read duration of {path}")
+    hms = info.split('Duration: ')[1].split(',')[0]
     dur = sum(float(x) * 60 ** i for i, x in enumerate(reversed(hms.split(':'))))
-    ts = [float(t) for t in o.times.split(',') if t] or list(np.arange(.5, max(dur - .2, .6), o.every))
+    ts = [float(t) for t in o.times.split(',') if t] or list(np.arange(min(.5, dur / 2), max(dur - .1, min(.5, dur / 2) + .001), o.every))
+    if not ts or any(not 0 <= t < dur for t in ts):
+        sys.exit(f"✗ Check sampling times against {dur}s")
     with tempfile.TemporaryDirectory() as d:
         for t in ts:
             f = os.path.join(d, f'{t:.2f}.png')
             subprocess.run([FF, '-v', 'error', '-y', '-ss', str(t), '-i', path, '-frames:v', '1', f], check=True)
             yield f'{os.path.basename(path)}@{t:.1f}s', Image.open(f)
 
+if not np.isfinite([o.every, o.flat, o.grain]).all() or o.every <= 0:
+    sys.exit("✗ Need finite thresholds and a positive sample interval")
 bad = []
 print(f"{'frame':28s} flat%  grain")
 for p in o.inputs:
     for name, img in frames(p):
         fl, gr = measure(img); flag = []
+        if not np.isfinite([fl, gr]).all(): flag.append('insufficient pixels')
         if fl > o.flat: flag.append('flat fill')
         if gr < o.grain: flag.append('no grain')
         print(f"{name:28s} {fl:5.1f} {gr:6.1f}  {' · '.join(flag)}")

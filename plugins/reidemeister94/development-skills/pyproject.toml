@@ -1,16 +1,89 @@
+[project]
+name = "development-skills"
+version = "0.12.1"
+description = "Development workflows for Claude Code, Codex and Antigravity"
+requires-python = ">=3.14,<3.15"
+dependencies = []
+
+[tool.uv]
+package = false
+
+[dependency-groups]
+dev = [
+    "commitizen==4.*",
+    "fastapi>=0.115,<1",
+    "httpx==0.*",
+    "markdown-it-py==4.*",
+    "pip-audit==2.*",
+    "pre-commit==4.*",
+    "pydantic-settings==2.*",
+    "pytest==9.*",
+    "pytest-cov>=7,<9",
+    "pytest-randomly==4.*",
+    "pyyaml==6.*",
+    "ruff==0.*",
+    "ty==1.*",
+    "zizmor==1.*",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["scripts", "tests"]
+addopts = "-m 'not live'"
+markers = ["live: requires an external service or a paid agent session"]
+
+[tool.ty.src]
+exclude = ["evals"]
+[tool.ty.environment]
+extra-paths = ["scripts"]
+[tool.ty.rules]
+blanket-ignore-comment = "error"
+[tool.ty.analysis]
+respect-type-ignore-comments = false
+
 [tool.ruff]
 line-length = 100
 extend-exclude = ["evals"]
+extend-include = ["hooks/antigravity"]
+
+[tool.ruff.lint]
+# Existing CLI parsers and reports have many branches and positional inputs.
+# Keep these allowances local to their modules while migrating them.
+
+select = [
+    "E", "W", "F", "I", "N", "UP", "B", "C4", "SIM", "ASYNC", "S", "DTZ",
+    "PT", "LOG", "G", "RET", "PTH", "TID", "FAST", "RUF", "PL", "ANN",
+]
+ignore = ["E501", "ANN401"]
+
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = ["fastapi.Depends"]
+
+[tool.ruff.lint.flake8-annotations]
+mypy-init-return = true
+
+[tool.ruff.lint.per-file-ignores]
+# Fixtures and tests use executable discovery and subprocesses to exercise CLI behavior.
+"**/test_*.py" = ["ANN", "S101", "S603", "S607", "PLR2004", "PT009", "PT018"]
+"scripts/*.py" = ["S603", "S607", "PLR2004"]
+# Eval commands come from trusted, reviewed case files. Randomness is for statistics.
+"scripts/plugin_eval.py" = ["S602", "S311", "PLR0913", "PLR0917"]
+"tests/test_plugin_eval.py" = ["S311"]
+"tests/test_eval_cases.py" = ["S602"]
+"tests/test_hooks.py" = ["S602", "S604"]
+"skills/ai-agent-bench/scripts/run_trial.py" = ["S602"]
+"skills/ai-agent-bench/scripts/*.py" = ["S603", "S607", "PLR0911", "PLR0912", "PLR0913", "PLR0915", "PLR0917", "PLR2004"]
 
 [tool.commitizen]
-version = "0.12.0"
+version_provider = "pep621"
 tag_format = "$version"
 version_files = [
     "VERSION",
     ".claude-plugin/plugin.json:version",
     ".codex-plugin/plugin.json:version",
-    ".claude-plugin/marketplace.json:version"
+    ".antigravity-plugin/plugin.json:version",
+    ".claude-plugin/marketplace.json:version",
 ]
+pre_bump_hooks = ["uv lock", "git add uv.lock"]
 bump_message = "bump: version $current_version → $new_version"
 update_changelog_on_bump = true
 annotated_tag = true

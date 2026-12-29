@@ -131,6 +131,7 @@ from . import review_orchestrator_base
 from . import review_round as _review_round
 from . import write_safety
 from . import write_batch_scheduler
+from . import native_write_lease
 from . import fresh_reset
 from . import process_control
 from . import write_phase_bridge
@@ -1010,6 +1011,29 @@ class ApplyOrchestratorBase(Generic[TItem, TBatch]):
 
     def _run_lifecycle(self) -> int:
         """The five lifecycle phases, in order; see :meth:`run`."""
+        with _detach.PhaseRun() as ownership:
+            plan_path = os.path.abspath(self.args.plan_file)
+            if os.path.isfile(plan_path):
+                directory = find_output_dir(plan_path, guard_double_nesting=self.guard_double_nesting)
+                if not os.path.isdir(directory) and not (
+                    getattr(self.args, "mark_completed", False)
+                    or (self.supports_skip_flag and getattr(self.args, "skip", False))
+                ):
+                    self._stop_error = f"Output directory not found: {directory}"
+                    print(f"ERROR: {self._stop_error}", file=sys.stderr)
+                    return 1
+                phase_dir = os.path.join(directory, self.phase_name)
+                ownership.take(phase_dir, mode=self.confirmation_phase_name or self.phase_name,
+                               plan_file=plan_path, args=self.args)
+                problem = native_write_lease.refusal(phase_dir)
+                if problem:
+                    print(f"ERROR: {problem}", file=sys.stderr)
+                    self._stop_error = problem
+                    return 3
+            return self._run_owned_lifecycle()
+
+    def _run_owned_lifecycle(self) -> int:
+        """The apply stages while this process owns the phase."""
         try:
             self._setup()
             self._load_and_parse_inputs()
@@ -1180,6 +1204,17 @@ class ApplyOrchestratorBase(Generic[TItem, TBatch]):
         except Exception:  # noqa: BLE001 - advisory: the flags are named instead
             return {}
 
+    def _refuse_changed_batch_layout(self) -> None:
+        """Keep batch-bound resume evidence under the layout that produced it."""
+        if self.write_kind:
+            problem = write_phase_bridge.batch_layout_refusal(
+                Path(self.out_dir) / self.phase_name,
+                batching_enabled=not bool(getattr(self.args, "no_batch", False)),
+                fresh=self._fresh_start(),
+            )
+            if problem:
+                raise OrchestratorError(problem, exit_code=3)
+
     def _setup(self) -> None:
         """Phase 1: Environment and argument validation.
 
@@ -1309,6 +1344,8 @@ class ApplyOrchestratorBase(Generic[TItem, TBatch]):
         print(f"Output directory: {self.out_dir}", file=sys.stderr)
         print(f"Prefix: {self.prefix}", file=sys.stderr)
 
+        self._refuse_changed_batch_layout()
+
         # Step 5: pre_validate_hook (subclass-specific setup)
         try:
             self.pre_validate_hook()
@@ -1402,13 +1439,8 @@ class ApplyOrchestratorBase(Generic[TItem, TBatch]):
         self._resolve_scope_policy()
 
         if self._fresh_start():
-            # A run of this phase that holds its lock (a detached worker, a
-            # composite's step) keeps landing batches bound to the inputs it
-            # loaded: a reset under it would void what it lands after, for the
-            # next run to apply again. A foreground apply in another terminal
-            # holds no lock, and a run started between this check and the
-            # reset's save is not seen either: the documented limit
-            # (docs/development/write-scheduler.md).
+            # The entry hold protects the whole reset, including foreground
+            # runs. Keep the local assertion for direct stage callers too.
             self._refuse_fresh_under_a_live_run()
             self._fresh_reset()
 
@@ -3455,18 +3487,10 @@ class ApplyOrchestratorBase(Generic[TItem, TBatch]):
     def _refuse_fresh_under_a_live_run(self) -> None:
         """Exit 3 when another live process holds this phase dir's lock.
 
-        ``--fresh`` resets the phase in ``_setup``, before this run takes the
-        lock; a run that holds it (a detached worker, a composite's step)
-        keeps landing batches bound to the inputs it loaded, and the reset
-        would void each of them for the next run, which applies them again.
-        Not refused: a process that holds the lock itself, and a detached
-        worker holding the lock its launcher handed it but not adopted yet
-        (``detach.handed_lock_is``, matched by file identity). A probe, not a
-        hold: the lock is taken and let go at once
-        (``process_control.lock_is_free``), retried past a ``status`` probe as
-        a run's entry is. Not seen: a foreground apply (it holds no lock) and
-        a run that takes the lock between this probe and the reset's save;
-        both are the documented limit.
+        Normal entry holds the phase lock for the whole operation. This probe
+        also protects direct setup callers from a currently held lock; it is
+        not a substitute for lifetime ownership (docs/development/runtime.md).
+        Reentrant composite holds and inherited worker descriptors are allowed.
         """
         phase_dir = os.path.join(self.out_dir, self.phase_name)
         if _detach.holds_phase_lock(phase_dir):
@@ -3826,6 +3850,7 @@ class ApplyOrchestratorBase(Generic[TItem, TBatch]):
         )
         task_file = write_phase_bridge.write_task_file_for_phase(
             kind=self.write_kind, tasks=tasks, phase_dir=phase_dir,
+            batching_enabled=not bool(getattr(self.args, "no_batch", False)),
             plan_file=self.plan_path,
             tasks_file=tasks_file,
             grouped_file=grouped_file if os.path.exists(grouped_file) else None,
@@ -3964,6 +3989,7 @@ class ApplyOrchestratorBase(Generic[TItem, TBatch]):
             }
         return write_phase_bridge.write_task_file_for_phase(
             kind=self.write_kind, tasks=tasks, phase_dir=phase_dir,
+            batching_enabled=not bool(getattr(self.args, "no_batch", False)),
             plan_file=self.plan_path, tasks_file=tasks_file, grouped_file=grouped,
             native_host=resolve_host_id(explicit=self._host_id()),
             native_run=run,

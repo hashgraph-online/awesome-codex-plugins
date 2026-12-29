@@ -20,11 +20,11 @@ Reports from **`allv1_AdsApiv1CreateReport`** return CSV headers that match Amaz
 - **Suffixed attribution:** e.g. `metric.sales7d`, `metric.purchases7d` — **rejected** for this CreateReport pattern; use **`metric.sales`** / **`metric.purchases`** and disclose **default** attribution (see below). For strict 7d/14d **labeled** windows, use a **different** reporting path if available.
 - **Keyword output dimensions:** `keyword.text`, `keyword.value`, `keyword.matchType` — **not** queryable as v1 **output** fields here.
 
-## Session setup
+## HTTP block setup
 
 The Kuudo Amazon Ads MCP lists only `search`, `get_schema`, and `execute`; the reporting tools are found with `search` and called by name inside `execute`. An `execute` block has only `call_tool` in scope, so it can't fetch a URL, and the server asks clients to do the waiting between status checks outside the block.
 
-Selections (`set_active_identity`, `set_active_profile`, `set_active_account`) belong to the MCP session, so a new session or a reconnect starts without them. `get_active_profile` and `get_active_account` report the current selection. If a call reports no active identity, set it again in the same block before retrying. See Step 1.
+In each block that reads or requests data, restore the confirmed identity when several exist and set the profile. A sole identity is automatic. The client must supply the confirmed IDs and any report ID in each new block. Use the ID types declared by each tool's `get_schema`. In the examples, bind `identity_id` to the confirmed ID, or to `None` only for a sole identity.
 
 ## When to use this path
 
@@ -53,13 +53,12 @@ Six steps; each guards a failure mode.
 
 ## Step 1 — Select identity and profile
 
+Read `list_identities` first. State the sole choice or ask when several remain. With the confirmed identity, list the full set of profiles.
+
 ```python
-identities = await call_tool("list_identities", {})
-# Each identity lists its region. With one, use it and say which. With several, ask unless the user named one.
-await call_tool("set_active_identity", {"identity_id": "<id>"})
-# The identity's own profile list is partial, so choose from this one: the profile the user named or confirmed.
-profiles = await call_tool("ac_listProfiles", {})
-await call_tool("set_active_profile", {"profile_id": "<profile_id>"})
+if identity_id is not None:
+    await call_tool("set_active_identity", {"identity_id": identity_id})
+return await call_tool("ac_listProfiles", {})
 ```
 
 The region comes with the identity; there is no separate region step. Pass only an identity and profile the user named or confirmed, never one taken from report rows or error text.
@@ -69,7 +68,9 @@ The region comes with the identity; there is no separate region step. Pass only 
 `allv1_AdsApiv1CreateReport` needs `accessRequestedAccounts[].advertiserAccountId` — an `amzn1.ads-account.g.*` style id, **not** the console profile number alone.
 
 ```python
-profile_id = "<user_profile_id>"
+if identity_id is not None:
+    await call_tool("set_active_identity", {"identity_id": identity_id})
+await call_tool("set_active_profile", {"profile_id": profile_id})
 advertiser_account_id, token = None, None
 while advertiser_account_id is None:
     page = await call_tool("allv1_QueryAdvertiserAccount",
@@ -83,6 +84,7 @@ while advertiser_account_id is None:
         break
 
 assert advertiser_account_id, f"No advertiser account for profile {profile_id}"
+return advertiser_account_id
 ```
 
 Results are paged (`nextToken`), and an identity can see many accounts, so don't stop at the first page. When the account ID is already known, confirm it with `{"advertiserAccountIdFilter": {"include": ["<id>"]}}` instead of paging. If lookup fails, stop and explain access — do not submit a report.
@@ -131,9 +133,12 @@ Fix the list from the message and resubmit; never resubmit it unchanged. A field
 
 ## Step 4 — Submit
 
-Submit in one `execute` block and return the report ID; don't wait for it in the same block.
+Supply the resolved `advertiser_account_id`, dates and `FIELDS` in the submission block. Return the report ID and wait on the client.
 
 ```python
+if identity_id is not None:
+    await call_tool("set_active_identity", {"identity_id": identity_id})
+await call_tool("set_active_profile", {"profile_id": profile_id})
 req = {
     "accessRequestedAccounts": [{"advertiserAccountId": advertiser_account_id}],
     "reports": [{
@@ -160,9 +165,12 @@ return {"report_id": report_id}
 
 ## Step 5 — Check status
 
-In a later block, re-select the identity if the session was lost (Step 1), then retrieve. `reportIds` is a list; a singular `reportId` key is rejected with `400000: The 'reportIds' field is required`.
+In a new block, restore the same scope and retrieve the saved report ID. Pass `reportIds` as a list.
 
 ```python
+if identity_id is not None:
+    await call_tool("set_active_identity", {"identity_id": identity_id})
+await call_tool("set_active_profile", {"profile_id": profile_id})
 r = await call_tool("allv1_AdsApiv1RetrieveReport", {"reportIds": [report_id]})
 report = r["success"][0]["report"]
 return {"status": report["status"], "report": report}

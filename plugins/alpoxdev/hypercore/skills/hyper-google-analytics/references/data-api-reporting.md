@@ -2,8 +2,6 @@
 
 Read this reference for an `analyze` run that answers a question from report data. It owns the method choice, the name checks that run before a request is sent, the request recipes for the common questions, the row limit, the quota budget, and the data-quality flags every result must carry.
 
-> Korean version: [`data-api-reporting.ko.md`](data-api-reporting.ko.md)
-
 ## Contents
 
 - Method choice

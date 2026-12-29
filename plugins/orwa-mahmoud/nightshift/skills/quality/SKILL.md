@@ -23,7 +23,8 @@ Before scanning, read
 `$NIGHTSHIFT_PLUGIN_ROOT/skills/nightshift/references/compose/execution-modes.md` — the state map, who
 selects work, when the clock starts, the tooling policy, and how several entries become one
 shift — and every applicable entry under
-`$NIGHTSHIFT_PLUGIN_ROOT/skills/nightshift/references/compose/shifts/`.
+`$NIGHTSHIFT_PLUGIN_ROOT/skills/nightshift/references/compose/shifts/`. Group folders hold the
+entries; a folder's `README.md` names the group and is not an entry.
 
 Quality includes: lint, types, tests, flaky tests, coverage, dead code, TODO/FIXME debt,
 accessibility, localization, API contract drift, documentation drift, CI warnings, direct
@@ -71,7 +72,7 @@ For the third question, read `$NS/run/work-mode` and the remembered project defa
 `"$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns" shift-policy defaults-get`,
 run `"$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns" preflight-needs` against the areas this
 compose would select, fold every gap into the same question, and write the resolved policy with
-`shift-policy.sh … set --from-json -` before compose,
+`ns shift-policy set --from-json -` before compose,
 cut, or arm. Review-first writes only that policy; run-direct arms as soon as it lands.
 Artifact mode refuses repository-tool policies
 (`auto-add` and `review-missing`) and explains why; only existing-tools is valid there.
@@ -92,7 +93,7 @@ findings — including after auto-add authorization. Under existing-tools, skip 
 required capabilities are unavailable and do not pause to provision.
 
 In repository mode detect the stack from `ns catalog-index --catalog gates` (monorepo-aware) and
-read only the stacks that matched. An owner's stack of the same key replaces the shipped one;
+read only the stacks that matched, the deepest matching one under each. An owner's stack of the same key replaces the shipped one;
 say where the proposal came from. Include a plugin or
 marketplace manifest at the work-target root or under `plugins/<name>/`, and inspect
 repository-owned tooling and evidence. In artifact mode inspect the persistent folder's files and
@@ -115,11 +116,9 @@ Then apply the discovery rules from every relevant quality entry.
 Run the project's own tool first. If present,
 `"$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns" normalize-output --format <fmt> --input <file>` turns a supported format
 into one compact, comparable summary — feed that into the receipt and the ledger instead of the raw
-output; otherwise read the raw output directly. Both helpers here are optional: nothing here
-requires them, and `unavailable` from one means the summary is missing, never that the tool found
-nothing. `ns inventory` is the other one: if present, optional, it prints one table per
-workspace package — manager, lockfile, declared scripts, config files, and each named tool as
-`declared`, `runnable` or `absent`. Automatic never depends on either.
+output; otherwise read the raw output directly. The helper is optional: nothing here
+requires it, and `unavailable` from it means the summary is missing, never that the tool found
+nothing. Automatic never depends on it.
 In review-first mode use report-only commands:
 no fix flags and no writes. If `$NS/` does not exist, review-first may report, but any run-direct
 request must stop and point to Setup (`/nightshift:setup` on Claude Code, or ask Nightshift to set
@@ -145,10 +144,10 @@ numbers, then show the exact ordered work order. Offer three answers:
  the punch list first. Preserve every entry's contract. Apply the one deadline chosen for the
  combined shift. Follow Start's entire preflight before cutting or arming, exactly as run
  directly does.
-- **draft for later** — append them to `$NS/staging/drafting-table.md` and arm nothing. The
- drafting table is staging: it is never read by the gate, which is exactly why proposals can wait
- there safely. Tell the owner they can promote what they want into the punch list and run Start
- after promotion (`/nightshift:start` on Claude Code, or ask Nightshift to start on Codex), or
+- **draft for later** — write each with `"$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns" draft new
+ --title "<title>" --body -`, its lines on standard input, and arm nothing. The gate never reads a
+ draft, which is exactly why proposals can wait there safely. Tell the owner they can add what they
+ want to a plan (`ns draft plan <id> --plan <name>`) and start that plan (`/nightshift:start` on Claude Code, or ask Nightshift to start on Codex), or
  compose it later through Hunt.
 - **ignore** — write nothing at all; fully respected. A finding the owner does not care about is
  not a defect.
@@ -173,8 +172,11 @@ Only after it passes, cut the order and arm one shift with
 `New-Item -ItemType File -Force (& "$NIGHTSHIFT_PLUGIN_ROOT\runtime\windows\ns.ps1" path armed)` in native
 Windows PowerShell; log the start, run the binding probe
 (`: nightshift-binding-probe` on POSIX, `$null = 'nightshift-binding-probe'`
-on native Windows), run `ns start-preflight --phase bind` and act on its verdicts as the Start skill
-does before arming the watchman or beginning item work, and arm the watchman exactly as the Start skill requires, with
+on native Windows), record the project once with
+`"$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns" projects add` (native Windows:
+`& "$NIGHTSHIFT_PLUGIN_ROOT\runtime\windows\ns.ps1" projects add`), run `ns start-preflight --phase bind`
+and act on its verdicts as the Start skill does before arming the watchman or beginning item work,
+and arm the watchman exactly as the Start skill requires, with
 `ns start-watchman` for this host; never begin item work unless it reports the watchman armed.
 
 Implement and verify the selected entry contracts, and continue

@@ -30,6 +30,8 @@ Works with Claude Code, Cursor, Codex, and other [Agent Skills](https://agentski
 
 All seven use one key (`FETCHPROOF_API_KEY`) and Python 3.8+ with no dependencies.
 
+Looking for outlier finding, competitor ad diffs over time, comment mining and batch transcripts across YouTube, TikTok and Facebook? See [fetchproof/social-research-skills](https://github.com/fetchproof/social-research-skills).
+
 ## creator-teardown
 
 ![Real creator-teardown run on YouTube @MrBeast from a new account: 529M subscribers, top 10 of the last 30 videos by views, charged 3 credits, 94 remaining](examples/teardown-mrbeast.png)
@@ -65,7 +67,16 @@ A typical YouTube or TikTok teardown costs about 3 credits — the MrBeast examp
 
 New accounts get 100 free credits at signup, plus 100 more for saying how you found us. Credits are prepaid and never expire. There is no subscription.
 
-Packs: $27 for 25,000 credits, or $297 for 500,000 credits. [fetchproof.com/pricing](https://fetchproof.com/pricing?utm_source=fetchproof-skill&utm_medium=skill&utm_content=result)
+One-time packs:
+
+| Pack | Price | Credits | Per 1,000 credits |
+|---|---|---|---|
+| Freelance | $27 | 25,000 | $1.08 |
+| Pro | $79 | 100,000 | $0.79 |
+| Studio | $149 | 250,000 | $0.60 |
+| Business | $297 | 500,000 | $0.59 |
+
+Errors, blocked or timed-out requests, invalid requests and cache hits cost nothing. A not-found or empty result is charged only where that operation's published cost says so. [fetchproof.com/pricing](https://fetchproof.com/pricing?utm_source=fetchproof-skill&utm_medium=skill&utm_content=result)
 
 ## viral-hooks
 
@@ -178,9 +189,9 @@ python3 scripts/sponsor_discovery.py @mkbhd --last 15 --plan          # calls + 
 python3 scripts/sponsor_discovery.py @mkbhd --last 15 --max-credits 16 --json
 ```
 
-It reads each video's paid-promotion flag, description and transcript, then groups the brands it finds by how many videos they appear in. The report has a ranked sponsor table, the evidence behind each brand, and a `Gaps:` line for videos it couldn't check.
+It checks each video's paid-promotion flag and description, then groups the brands it finds by how many videos they appear in. The report has a ranked sponsor table, the evidence behind each brand, and a `Gaps:` line for videos it couldn't check.
 
-Sponsors are inferred from public evidence (paid-promotion flag, description, transcript), not official YouTube data. Treat the list as "most likely", and open the linked videos to confirm anything that matters. The paid-promotion flag is set by creators and is often missing.
+Sponsors are inferred from YouTube's paid-promotion flag and the video description, not official YouTube data. Treat the list as "most likely", and open the linked videos to confirm anything that matters. The paid-promotion flag is set by creators and is often missing.
 
 A channel scan costs 1 credit for the video list plus 1 per video. A single video costs 1, even when no sponsor evidence turns up. The default cap is 8 credits (`--max-credits`), which scans the newest 7 videos; raise it to scan more. Want to try one video first without a key? [fetchproof.com/tools/sponsor-discovery](https://fetchproof.com/tools/sponsor-discovery) is a free web version.
 
@@ -206,6 +217,32 @@ It reads each Linktree page and sorts the links into contact and booking, possib
 "Possible brand deals" is a guess from titles and URLs. Check anything that matters by hand. Want to know who pays for the creator's YouTube videos next? Run `sponsor-discovery` on their channel, or try one video free at [fetchproof.com/tools/sponsor-discovery](https://fetchproof.com/tools/sponsor-discovery).
 
 Each page costs 1 credit. Pages your account fetched in the last 7 days come back from cache for 0. The default cap is 10 credits per run (`--max-credits`). Only Linktree for now.
+
+## Meta and Google Ad Library
+
+Fetchproof gives you programmatic access to the Meta Ad Library and the Google Ad Library (Ads Transparency Center) with just an API key: no Meta identity verification and no subscription. `meta-ad-spy` ([source](skills/meta-ad-spy/SKILL.md)) builds a teardown from a brand's active Meta ads, and `competitor-ad-diff` ([source](https://github.com/fetchproof/social-research-skills/tree/main/skills/competitor-ad-diff)) in social-research-skills tracks Meta and Google ads across runs.
+
+**Meta Ad Library (Facebook and Instagram ads)**
+
+- `GET /v1/facebook/adLibrary/search/ads`: search ads by keyword, with country, language, status, media type, ad type, sort and date-range filters
+- `GET /v1/facebook/adLibrary/search/companies`: find an advertiser's Ad Library page id by name
+- `GET /v1/facebook/adLibrary/company/ads`: one advertiser's ads by `pageId` or `companyName`, with the same filters
+
+**Google Ad Library (Ads Transparency Center)**
+
+- `GET /v1/google/adLibrary/advertisers/search`: find an advertiser id by name (`region` for non-US advertisers)
+- `GET /v1/google/company/ads`: an advertiser's ads by `domain` or `advertiser_id`, with first-shown and last-shown dates where Google publishes them
+
+All paths are on `https://api.fetchproof.com` and take the `x-api-key` header. Walkthroughs: [Facebook Ad Library API guide](https://fetchproof.com/guides/facebook-ad-library-api) and [Google Ads Transparency API guide](https://fetchproof.com/guides/google-ads-transparency-api).
+
+## MCP and status
+
+Fetchproof also runs a hosted MCP server at `https://api.fetchproof.com/mcp` (send the key as `Authorization: Bearer <key>` or `x-api-key`). The unscoped endpoint lists one tool per published operation. Add `?platforms=` to load only the platforms you use, plus the account and job tools, which keeps the tool list small and saves context tokens:
+
+- `https://api.fetchproof.com/mcp?platforms=tiktok,instagram`
+- `https://api.fetchproof.com/mcp?platforms=facebook,google`
+
+Each tool result includes `credits_charged` and `cache_hit`. Setup for Claude, Cursor and Codex is in the [MCP docs](https://docs.fetchproof.com/mcp). The daily endpoint checks are on the [status page](https://fetchproof.com/status).
 
 ## Get an API key
 
@@ -246,7 +283,7 @@ Yes. `npx skills add fetchproof/skill` works with Claude Code, Cursor, Codex, an
 Yes. Pass a profile URL, or a bare handle with `--platform instagram` or `--platform x`. A bare handle defaults to TikTok.
 
 **How much does a creator teardown cost?**
-About 3 credits for a typical run. New accounts get 100 free credits, plus 100 for saying how you found us. Credits are prepaid, never expire, and failed requests cost nothing. Packs are $27 for 25,000 credits and $297 for 500,000 credits.
+About 3 credits for a typical run. New accounts get 100 free credits, plus 100 for saying how you found us. Credits are prepaid, never expire, and failed requests cost nothing. One-time packs are Freelance ($27, 25,000 credits), Pro ($79, 100,000), Studio ($149, 250,000) and Business ($297, 500,000).
 
 **How do I get a Fetchproof API key?**
 Create an account at [app.fetchproof.com](https://app.fetchproof.com/?utm_source=fetchproof-skill&utm_medium=skill&utm_content=result) and copy the key. Keep it in your environment, not in a chat.
@@ -264,7 +301,7 @@ Use `meta-ad-spy` with the brand name, for example "what ads is Gymshark running
 Use `reddit-pain-points` with a topic and the subreddits where your customers post, for example "what do freelancers hate about invoicing? use r/freelance and r/smallbusiness". You get linked quotes grouped into complaints, requests, price, and switching.
 
 **How do I find out who sponsors a YouTube creator?**
-Use `sponsor-discovery` with the channel handle, for example "who sponsors @mkbhd's last 15 videos?". It checks each video's paid-promotion flag, description and transcript and ranks the brands that most likely paid to appear. The results are inferred, not official. To check a single video without a key, use the free tool at [fetchproof.com/tools/sponsor-discovery](https://fetchproof.com/tools/sponsor-discovery).
+Use `sponsor-discovery` with the channel handle, for example "who sponsors @mkbhd's last 15 videos?". It checks each video's paid-promotion flag and description and ranks the brands that most likely paid to appear. The results are inferred, not official. To check a single video without a key, use the free tool at [fetchproof.com/tools/sponsor-discovery](https://fetchproof.com/tools/sponsor-discovery).
 
 **How do I pull the links or business email from a creator's Linktree?**
 Use `link-in-bio` with the username or URL, or a file of them. It returns every link grouped into contact, shop, newsletter, socials and possible brand deals, and the email if the page lists one. `--csv` writes one row per link.

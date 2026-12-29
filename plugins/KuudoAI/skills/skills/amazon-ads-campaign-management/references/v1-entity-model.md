@@ -15,8 +15,8 @@ How campaign management works on the unified v1 API through the Kuudo Amazon Ads
 
 ## Calling tools
 
-- Tools run inside `execute` as `await call_tool("allv1_QueryCampaign", {...})`. A block allows at most 50 `call_tool` calls. Pass the request fields at the top level of the arguments: a `body` wrapper or an extra `skill` key is dropped without an error, so a filter inside `body` is silently ignored.
-- **Account scope is session state.** Read it with `get_active_profile` and `get_active_account`. Sponsored ads (SP, SB, SD, ST) run under the selected profile; DSP runs under the selected DSP advertiser account. Changing the selection affects every later call in the session; do it only for the account the user confirmed, through `amazon-ads-accounts`.
+- Run up to 50 `await call_tool(name, args)` calls per `execute` block. Use only the top-level fields declared by `get_schema`. Omit `body` and `skill`. Account discovery rejects those keys. Check returned campaign rows against the intended filters even when a call succeeds.
+- **Scope each HTTP block.** In every `execute` block, select the confirmed identity with `set_active_identity` if there are several. Then use `set_active_profile` for sponsored ads or `set_active_account` for the DSP advertiser, as the tool requires. Verify the target before writing. Restore the same scope for later reads, including verification after a write.
 - If a block fails partway, earlier calls in it may have succeeded. Query before retrying any write. On `OUTBOUND_RATE_WAIT_EXCEEDED`, wait `retry_after_seconds` and continue in smaller chunks.
 
 ## Entities and hierarchy

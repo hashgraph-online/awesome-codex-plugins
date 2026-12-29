@@ -5,20 +5,23 @@
 import { join } from "node:path";
 import { bindThread, isUserThread, newThreads, resolveThread } from "./adapters/codex/binding.ts";
 import { codexHome } from "./adapters/codex/codexconfig.ts";
+import { PLUGIN_ID } from "./adapters/codex/install.ts";
 import { currentLang, rememberLang } from "./adapters/codex/language.ts";
 import { applySelection, imageFor, loadPanelState } from "./adapters/codex/panel.ts";
 import { effectiveSelection } from "./adapters/codex/selection.ts";
 import { connectDirectly, useEngine, usesEngine } from "./adapters/codex/setup.ts";
-import { hasRollout, loadThreadIndex, readThreadHistory, sessionMetaOf, sideChatOrigin } from "./adapters/codex/thread-index.ts";
+import { hasRollout, loadVerifiedThreadIndex, readThreadHistory, sessionMetaOf, sideChatOrigin, verifiedImages, type ThreadIndex } from "./adapters/codex/thread-index.ts";
 import { threadTitle } from "./adapters/codex/thread-names.ts";
 import { codexPlatform } from "./adapters/codex/update.ts";
+import { hasRef, makeReceipt } from "./core/handoff/receipt.ts";
 import type { Lang } from "./core/lang.ts";
 import { langOf } from "./core/language.ts";
 import { say } from "./core/messages.ts";
 import { dataDir, pixelCacheDirOf, selectionDirOf } from "./core/paths.ts";
 import { setPixelCache } from "./core/pixels.ts";
-import { ensureAutoDefault } from "./core/selection.ts";
+import { ensureAutoDefault, THREAD_ID } from "./core/selection.ts";
 import { changeUpdate, startUpdater, updateView } from "./core/update.ts";
+import { readUsage, recordUsage } from "./core/usage.ts";
 import { fetchedLabel, fetchWords } from "./core/words.ts";
 import { DEFAULT_PORT, versionOf } from "./engine.ts";
 import { fetchToolFor, logMcp, type Json, type McpHost } from "./mcp-core.ts";
@@ -81,6 +84,13 @@ export function toolsFor(lang: Lang) {
       inputSchema: { type: "object", properties: { ...shared, auto: { type: "boolean" }, seen: { type: "string" } } },
       _meta: APP_ONLY,
     },
+    {
+      name: "cam_stats",
+      title: say(lang, "tool.stats.title"),
+      description: say(lang, "tool.stats.description"),
+      inputSchema: { type: "object", properties: langArg, additionalProperties: false },
+      _meta: APP_ONLY,
+    },
     // For the model (no app-only visibility); its words are text for the model, so they live in core/words.ts.
     fetchToolFor(lang),
   ];
@@ -116,6 +126,25 @@ export function threadOf(args: Json, meta: Json | undefined): string | null {
   return args.threadId ?? meta?.threadId ?? meta?.thread_id ?? meta?.["x-codex-turn-metadata"]?.thread_id ?? null;
 }
 
+// Only the model's own main thread can request a receipt. Neither a panel binding nor
+// a tool argument can supply a missing claim. itemId identifies the response item,
+// while callId can identify a nested Code Mode execution unrelated to its call_id.
+function codexReceipt(args: Json, meta: Json | undefined): string | null {
+  const turn = meta?.["x-codex-turn-metadata"];
+  if (!meta || !turn || typeof turn !== "object" || Object.keys(args).some(key => key !== "ids") || meta.threadId !== turn.thread_id) return null;
+  if ("plugin_id" in meta && meta.plugin_id !== PLUGIN_ID) return null;
+  for (const source of [meta, turn]) {
+    for (const key of ["threadId", "thread_id", "sessionId", "session_id"]) {
+      if (key in source && source[key] !== meta.threadId) return null;
+    }
+    for (const key of ["turnId", "turn_id"]) if (key in source && source[key] !== turn.turn_id) return null;
+    for (const key of ["forked_from_thread_id", "parent_thread_id", "subagent_kind", "x-codex-parent-thread-id", "x-openai-subagent"]) {
+      if (source[key] != null) return null;
+    }
+  }
+  return makeReceipt(dataDir(), "codex", meta.threadId, turn.turn_id, args.ids, meta.itemId);
+}
+
 const summary = (lang: Lang, state: PanelState) => say(lang, "call.summary", { images: state.totals.images, unchecked: state.totals.unchecked });
 
 // A conflict with the user's settings comes with a message key (codexconfig.ts): said in the panel's language.
@@ -136,6 +165,19 @@ function newTasks(sessionsDir: string, shown: unknown): Json[] {
 export function callTool(name: string, args: Json, meta: Json | undefined, sessionsDir = join(codexHome(), "sessions")): Json {
   // The panel sends the language it shows; calls without one (Codex's first call, the model's) get the remembered one.
   const lang = langOf(args.lang) ?? currentLang();
+  if (name === "cam_stats") {
+    // Usage spans all tasks. Require the panel's host metadata and keep it out of the ordinary panel result.
+    const ids = [meta?.threadId, meta?.thread_id].filter(id => id !== undefined);
+    if (fromModel(meta) || typeof ids[0] !== "string" || !THREAD_ID.test(ids[0]) ||
+        ids.some(id => id !== ids[0]) || Object.keys(args).some(key => key !== "lang")) {
+      throw new Error(say(lang, "call.statsDenied"));
+    }
+    return { content: [], _meta: { stats: readUsage() } };
+  }
+  if (name === "cam_view_image" && hasRef(args)) {
+    const text = codexReceipt(args, meta);
+    return { content: [{ type: "text", text: text ?? fetchWords(lang).unavailable("REF") }], isError: !text };
+  }
   // v0.13: about the plugin, not a task.
   if (name === "cam_update") {
     if (fromModel(meta)) throw new Error(say(lang, "call.modelSetup"));
@@ -146,7 +188,8 @@ export function callTool(name: string, args: Json, meta: Json | undefined, sessi
   const own = threadOf(args, meta);
   if (!own) throw new Error(say(lang, "call.noThread"));
   // A panel switched to a new thread (v0.1-10) keeps sending its own thread id; its calls are about the new one.
-  const threadId = resolveThread(own, sessionsDir);
+  // The model's bare image numbers belong to its task. A panel binding is UI state.
+  const threadId = name === "cam_view_image" ? own : resolveThread(own, sessionsDir);
   const options = { sessionsDir };
   const panel = (state: PanelState, extra: Json = {}) => ({ ...state, engineRunning, setup: setupState(), update: updateView("codex", versionOf()), ...(threadId === own ? {} : { switchedFrom: own }), ...extra });
   if (name === "cam_panel") {
@@ -181,28 +224,39 @@ export function callTool(name: string, args: Json, meta: Json | undefined, sessi
   if (name === "cam_view_image") {
     const words = fetchWords(lang);
     const ids: string[] = Array.isArray(args.ids) ? args.ids.map(String) : typeof args.id === "string" ? [args.id] : [];
+    const unavailable = () => ({ content: ids.map(id => ({ type: "text", text: words.unavailable(id) })), isError: true });
+    const claims = [meta?.threadId, meta?.thread_id, meta?.["x-codex-turn-metadata"]?.thread_id].filter(id => id != null);
+    if (!claims.length || claims.some(id => id !== threadId)) return unavailable();
     // v0.7: a side chat's images are those of the task it came from.
     const origin = sideChatOrigin(threadId, meta?.["x-codex-turn-metadata"]?.forked_from_thread_id, sessionsDir);
     const dir = selectionDirOf(dataDir());
-    // Only where the user switched automatic selection on; otherwise images come back only when the user checks them.
-    if (!origin && !effectiveSelection(threadId, sessionsDir, dir).auto) {
-      logMcp({ event: "fetch", threadId, ...(origin ? { from: origin } : {}), ids, refused: "automatic selection is off" });
-      return { content: [{ type: "text", text: words.off }], isError: true };
+    let index: ThreadIndex;
+    try {
+      // Only where the user switched automatic selection on; otherwise images come back only when the user checks them.
+      if (!origin && !effectiveSelection(threadId, sessionsDir, dir).auto) {
+        logMcp({ event: "fetch", threadId, ids, refused: "automatic selection is off" });
+        return { content: [{ type: "text", text: words.off }], isError: true };
+      }
+      index = loadVerifiedThreadIndex(sessionsDir, origin ?? threadId);
+    } catch {
+      logMcp({ event: "fetch", threadId, ...(origin ? { from: origin } : {}), ids, refused: "unverified history" });
+      return unavailable();
     }
-    const source = origin ?? threadId;
-    const index = loadThreadIndex(sessionsDir, source);
     const content: Json[] = [];
     const found: string[] = [];
+    let afterCompaction = 0;
+    const originals = verifiedImages(index);
     for (const asked of ids) {
       const id = asked.trim().toUpperCase();
-      const image = index.images.find((candidate) => candidate.id === id);
+      const image = index.aliases?.get(id) ?? index.images.find((candidate) => candidate.id === id);
       if (!image) { content.push({ type: "text", text: words.missing(asked) }); continue; }
-      const { dataUrl } = imageFor(source, id, Number.MAX_SAFE_INTEGER, options);
-      const parts = dataUrl ? /^data:([^;,]+);base64,(.*)$/s.exec(dataUrl) : null;
-      if (!parts) { content.push({ type: "text", text: words.unavailable(id) }); continue; }
-      content.push({ type: "text", text: fetchedLabel(image, lang) }, { type: "image", data: parts[2], mimeType: parts[1] });
+      const data = originals.data(image);
+      if (!data) { content.push({ type: "text", text: words.unavailable(id) }); continue; }
+      content.push({ type: "text", text: fetchedLabel(image, lang) }, { type: "image", data, mimeType: image.mime });
       found.push(id);
+      if (image.compacted) afterCompaction++;
     }
+    recordUsage({ fetched: found.length, afterCompaction });
     logMcp({ event: "fetch", threadId, ...(origin ? { from: origin } : {}), ids, found });
     return { content, isError: ids.length > 0 && !found.length };
   }
