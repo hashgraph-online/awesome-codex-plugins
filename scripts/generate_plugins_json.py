@@ -63,6 +63,9 @@ METADATA_ONLY_MIRROR_REPOS = {
     "mturac/everything-openai-codex",
 }
 EXTRA_MIRROR_PATHS = {
+    # Skills call the bundled CLI, which loads compiled validators and guides.
+    # Its doctor command also checks the root manifest and hook assets.
+    "MageByte-Zero/spec-superflow": ("scripts", "dist", "templates", "plugin.json", "hooks"),
     # Agent Harness Skills shares root references and templates across skills.
     # Its package commands also need validation scripts and runtime entrypoints.
     "yfge/agent-harness-skills": (
@@ -87,6 +90,9 @@ EXTRA_MIRROR_PATHS = {
     # ./src/plugin-server.ts; the MCP server, engine and panel all live in src/.
     "chipfighter/codex-attachment-manager": ("scripts", "src"),
     "chipfighter/context-attachment-manager": ("scripts", "src"),
+    # Attachment Memory's .codex-plugin/mcp.json and hooks/hooks.json both start
+    # ./scripts/attachment-memory, which no manifest field references.
+    "hulagerushikesh/attachment-memory": ("hooks", "scripts"),
     # Cohesivity's .mcp.json starts its local stdio server from
     # ./mcp/project-bootstrap.mjs, which no manifest field references.
     "cohesivity-org/cohesivity-plugin": ("mcp",),
@@ -113,6 +119,19 @@ EXTRA_MIRROR_PATHS = {
         "worker",
     ),
     "yuyu5333/codex-git-graph": ("panel", "viewer"),
+    # Found Issues' hooks and skills start the bundled program in bin/, which
+    # picks the one for this computer from programs/; fixes read agents/.
+    # Each file is named, so that a new one is not published by itself.
+    "AltDoug/found-issues": (
+        "agents/checker.md",
+        "agents/fixer.md",
+        "bin/found-issues",
+        "bin/found-issues.exe",
+        "programs/linux-arm64/found-issues",
+        "programs/linux-x64/found-issues",
+        "programs/mac-arm64/found-issues",
+        "programs/mac-x64/found-issues",
+    ),
 }
 
 
@@ -540,6 +559,10 @@ def mirror_plugin_bundle(
     if use_subpath and plugin_root_relative:
         marketplace_path = f"{marketplace_path}/{plugin_root_relative}"
 
+    # A legacy package may also ship a root plugin.json for another host.
+    plugin["install_url"] = build_raw_manifest_url(
+        plugin, plugin_root_relative, "plugin.json" if portable else ".codex-plugin/plugin.json",
+    )
     return mirrored_manifest, marketplace_path, plugin_root_relative
 
 
@@ -628,16 +651,11 @@ def main() -> None:
     for plugin in plugins:
         owner_repo = f"{plugin['owner']}/{plugin['repo']}"
         try:
-            manifest, marketplace_path, plugin_root_relative = mirror_plugin_bundle(plugin)
+            manifest, marketplace_path, _ = mirror_plugin_bundle(plugin)
         except Exception as e:
             print(f"WARNING: Skipping {owner_repo} — {e}", file=sys.stderr)
             skipped.append(owner_repo)
             continue
-        portable_path = PLUGINS_ROOT / marketplace_path.removeprefix("./plugins/") / "plugin.json"
-        plugin["install_url"] = build_raw_manifest_url(
-            plugin, plugin_root_relative,
-            "plugin.json" if portable_path.is_file() else ".codex-plugin/plugin.json",
-        )
 
         # Determine icon path if available and actually mirrored
         icon_path: str | None = None
