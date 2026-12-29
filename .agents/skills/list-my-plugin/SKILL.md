@@ -34,7 +34,7 @@ Optional preflight, from the plugin's own repository, with the reviewed
 scanner release pinned in `CONTRIBUTING.md`:
 
 ```bash
-pipx run --spec "plugin-scanner==3.60.0" plugin-scanner scan . --format text
+pipx run --spec "plugin-scanner==3.63.0" plugin-scanner scan . --format text
 ```
 
 The pull request runs a required source scan; it needs a score of at least 75.
@@ -90,6 +90,6 @@ in the claim link.
 2. **From the dashboard:** add the verified badge to the README (HOL opens the
    pull request, the owner merges it) and publish a short story about the
    plugin.
-3. **Optional, paid:** [HOL Blue or HOL Gold](https://hol.org/checkmark?utm_source=github&utm_medium=skill&utm_campaign=agent_handoff&utm_content=skill)
-   adds a checkmark beside the listing name and full owner insights.
-   Paid plans and sponsored placements do not change trust score or ranking.
+3. **Optional, free:** [download HOL Guard](https://hol.org/guard/download?utm_source=github&utm_medium=skill&utm_campaign=agent_handoff&utm_content=skill).
+   It asks the owner before a coding agent runs a risky command and can cut token use.
+   Installing Guard does not change trust score or ranking.

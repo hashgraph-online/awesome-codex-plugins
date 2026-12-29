@@ -1,13 +1,14 @@
 {
   "name": "dryforge",
-  "version": "1.3.8",
+  "version": "1.3.11",
   "description": "Intent to implementation: ready, then go.",
   "author": {
-    "name": "prekuter",
-    "email": "prekuter@dryforge.dev"
+    "name": "Dryforge",
+    "email": "contact@dryforge.ai",
+    "url": "https://dryforge.ai"
   },
-  "homepage": "https://github.com/prekuter/dryforge",
-  "repository": "https://github.com/prekuter/dryforge",
+  "homepage": "https://github.com/dryforge-ai/dryforge-plugin",
+  "repository": "https://github.com/dryforge-ai/dryforge-plugin",
   "license": "Apache-2.0",
   "keywords": [
     "agent-harness",

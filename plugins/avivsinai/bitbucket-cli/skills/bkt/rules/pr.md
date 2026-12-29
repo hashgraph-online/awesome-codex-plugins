@@ -80,7 +80,7 @@ bkt pr approve <id> [flags]
 |---|---|---|
 | `--context` | `-c` | Active Bitbucket context name |
 | `--format` |  | Output format: json or yaml (alias for --json/--yaml) |
-| `--jq` |  | Apply a jq expression to JSON output (requires --json or --format json) |
+| `--jq` |  | Apply a jq expression (implies JSON when no output format flag is set) |
 | `--json` |  | Output in JSON format when supported |
 | `--template` |  | Render output using Go templates |
 | `--yaml` |  | Output in YAML format when supported |
@@ -149,7 +149,7 @@ bkt pr auto-merge disable <id> [flags]
 |---|---|---|
 | `--context` | `-c` | Active Bitbucket context name |
 | `--format` |  | Output format: json or yaml (alias for --json/--yaml) |
-| `--jq` |  | Apply a jq expression to JSON output (requires --json or --format json) |
+| `--jq` |  | Apply a jq expression (implies JSON when no output format flag is set) |
 | `--json` |  | Output in JSON format when supported |
 | `--template` |  | Render output using Go templates |
 | `--yaml` |  | Output in YAML format when supported |
@@ -165,8 +165,11 @@ bkt pr auto-merge disable <id> [flags]
 
 Enable auto-merge for a pull request on Data Center. The pull request will be
 merged automatically when all preconditions are satisfied. You can optionally
-specify a merge strategy, a custom merge commit message, and whether the
-source branch should be closed after merge.
+specify a merge strategy and a custom merge commit message.
+
+If every merge check already passes, Data Center merges the pull request at
+once instead of waiting. If auto-merge is already requested, Data Center keeps
+the existing request and its message.
 
 ### Usage
 
@@ -178,7 +181,6 @@ bkt pr auto-merge enable <id> [flags]
 
 | Flag | Short | Description |
 |---|---|---|
-| `--close-source` |  | Close source branch when auto-merge completes |
 | `--message` |  | Custom merge commit message |
 | `--project` |  | Bitbucket project key override |
 | `--repo` |  | Repository slug override |
@@ -190,7 +192,7 @@ bkt pr auto-merge enable <id> [flags]
 |---|---|---|
 | `--context` | `-c` | Active Bitbucket context name |
 | `--format` |  | Output format: json or yaml (alias for --json/--yaml) |
-| `--jq` |  | Apply a jq expression to JSON output (requires --json or --format json) |
+| `--jq` |  | Apply a jq expression (implies JSON when no output format flag is set) |
 | `--json` |  | Output in JSON format when supported |
 | `--template` |  | Render output using Go templates |
 | `--yaml` |  | Output in YAML format when supported |
@@ -203,14 +205,11 @@ bkt pr auto-merge enable <id> [flags]
 
   # Enable with a specific merge strategy and message
   bkt pr auto-merge enable 42 --strategy squash --message "Squash merge feature X"
-
-  # Enable but keep the source branch
-  bkt pr auto-merge enable 42 --close-source=false
 ```
 
 ## bkt pr auto-merge status
 
-Show the current auto-merge configuration for a pull request on Data Center, including whether it is enabled, the merge strategy, commit message, and close-source-branch setting.
+Show the current auto-merge configuration for a pull request on Data Center, including whether it is enabled, the merge strategy, and commit message.
 
 ### Usage
 
@@ -231,7 +230,7 @@ bkt pr auto-merge status <id> [flags]
 |---|---|---|
 | `--context` | `-c` | Active Bitbucket context name |
 | `--format` |  | Output format: json or yaml (alias for --json/--yaml) |
-| `--jq` |  | Apply a jq expression to JSON output (requires --json or --format json) |
+| `--jq` |  | Apply a jq expression (implies JSON when no output format flag is set) |
 | `--json` |  | Output in JSON format when supported |
 | `--template` |  | Render output using Go templates |
 | `--yaml` |  | Output in YAML format when supported |
@@ -275,7 +274,7 @@ bkt pr checkout <id> [flags]
 |---|---|---|
 | `--context` | `-c` | Active Bitbucket context name |
 | `--format` |  | Output format: json or yaml (alias for --json/--yaml) |
-| `--jq` |  | Apply a jq expression to JSON output (requires --json or --format json) |
+| `--jq` |  | Apply a jq expression (implies JSON when no output format flag is set) |
 | `--json` |  | Output in JSON format when supported |
 | `--template` |  | Render output using Go templates |
 | `--yaml` |  | Output in YAML format when supported |
@@ -335,7 +334,7 @@ bkt pr checks <id> [flags]
 |---|---|---|
 | `--context` | `-c` | Active Bitbucket context name |
 | `--format` |  | Output format: json or yaml (alias for --json/--yaml) |
-| `--jq` |  | Apply a jq expression to JSON output (requires --json or --format json) |
+| `--jq` |  | Apply a jq expression (implies JSON when no output format flag is set) |
 | `--json` |  | Output in JSON format when supported |
 | `--template` |  | Render output using Go templates |
 | `--yaml` |  | Output in YAML format when supported |
@@ -360,8 +359,10 @@ bkt pr checks <id> [flags]
 
 Add a comment to a pull request. Comments can be general (activity-level),
 threaded replies (via --parent), or inline on a specific file and line in the
-diff (via --file with --from-line or --to-line). Use --pending to create a
-draft review comment that is not visible until submitted.
+diff (via --file with --from-line or --to-line). Add --start-line to cover a
+range of lines on the same side of the diff; --from-line or --to-line is then
+the last line of the range. Data Center needs 9.2 or later for ranges. Use
+--pending to create a draft review comment that is not visible until submitted.
 
 Works on both Data Center and Cloud.
 
@@ -381,6 +382,7 @@ bkt pr comment <id> --text <message> [flags]
 | `--pending` |  | Create the comment as pending (draft review feedback) |
 | `--project` |  | Bitbucket project key override |
 | `--repo` |  | Repository slug override |
+| `--start-line` |  | First line of a multi-line range on the same side; --from-line or --to-line is the last line (Data Center 9.2+) |
 | `--text` |  | Comment text |
 | `--to-line` |  | Line in the new file (added/destination side) |
 | `--workspace` |  | Bitbucket Cloud workspace override |
@@ -391,7 +393,7 @@ bkt pr comment <id> --text <message> [flags]
 |---|---|---|
 | `--context` | `-c` | Active Bitbucket context name |
 | `--format` |  | Output format: json or yaml (alias for --json/--yaml) |
-| `--jq` |  | Apply a jq expression to JSON output (requires --json or --format json) |
+| `--jq` |  | Apply a jq expression (implies JSON when no output format flag is set) |
 | `--json` |  | Output in JSON format when supported |
 | `--template` |  | Render output using Go templates |
 | `--yaml` |  | Output in YAML format when supported |
@@ -407,6 +409,9 @@ bkt pr comment <id> --text <message> [flags]
 
   # Add an inline comment on a specific line in the new file
   bkt pr comment 42 --text "Nit: rename this variable" --file src/main.go --to-line 55
+
+  # Add an inline comment on lines 50-55 of the new file
+  bkt pr comment 42 --text "Extract this block" --file src/main.go --start-line 50 --to-line 55
 
   # Add a pending (draft) inline comment
   bkt pr comment 42 --text "Consider error handling here" --file api.go --to-line 30 --pending
@@ -445,7 +450,7 @@ bkt pr comments <command> [flags]
 |---|---|---|
 | `--context` | `-c` | Active Bitbucket context name |
 | `--format` |  | Output format: json or yaml (alias for --json/--yaml) |
-| `--jq` |  | Apply a jq expression to JSON output (requires --json or --format json) |
+| `--jq` |  | Apply a jq expression (implies JSON when no output format flag is set) |
 | `--json` |  | Output in JSON format when supported |
 | `--template` |  | Render output using Go templates |
 | `--yaml` |  | Output in YAML format when supported |
@@ -516,7 +521,7 @@ bkt pr comments delete <id> <comment-id> [flags]
 |---|---|---|
 | `--context` | `-c` | Active Bitbucket context name |
 | `--format` |  | Output format: json or yaml (alias for --json/--yaml) |
-| `--jq` |  | Apply a jq expression to JSON output (requires --json or --format json) |
+| `--jq` |  | Apply a jq expression (implies JSON when no output format flag is set) |
 | `--json` |  | Output in JSON format when supported |
 | `--template` |  | Render output using Go templates |
 | `--yaml` |  | Output in YAML format when supported |
@@ -559,7 +564,7 @@ bkt pr comments reopen <id> <comment-id> [flags]
 |---|---|---|
 | `--context` | `-c` | Active Bitbucket context name |
 | `--format` |  | Output format: json or yaml (alias for --json/--yaml) |
-| `--jq` |  | Apply a jq expression to JSON output (requires --json or --format json) |
+| `--jq` |  | Apply a jq expression (implies JSON when no output format flag is set) |
 | `--json` |  | Output in JSON format when supported |
 | `--template` |  | Render output using Go templates |
 | `--yaml` |  | Output in YAML format when supported |
@@ -602,7 +607,7 @@ bkt pr comments resolve <id> <comment-id> [flags]
 |---|---|---|
 | `--context` | `-c` | Active Bitbucket context name |
 | `--format` |  | Output format: json or yaml (alias for --json/--yaml) |
-| `--jq` |  | Apply a jq expression to JSON output (requires --json or --format json) |
+| `--jq` |  | Apply a jq expression (implies JSON when no output format flag is set) |
 | `--json` |  | Output in JSON format when supported |
 | `--template` |  | Render output using Go templates |
 | `--yaml` |  | Output in YAML format when supported |
@@ -649,7 +654,7 @@ bkt pr comments view <id> <comment-id> [flags]
 |---|---|---|
 | `--context` | `-c` | Active Bitbucket context name |
 | `--format` |  | Output format: json or yaml (alias for --json/--yaml) |
-| `--jq` |  | Apply a jq expression to JSON output (requires --json or --format json) |
+| `--jq` |  | Apply a jq expression (implies JSON when no output format flag is set) |
 | `--json` |  | Output in JSON format when supported |
 | `--template` |  | Render output using Go templates |
 | `--yaml` |  | Output in YAML format when supported |
@@ -669,6 +674,13 @@ bkt pr comments view <id> <comment-id> [flags]
 Create a new pull request. The source branch defaults to the current git branch,
 and the target branch defaults to the remote's default branch (e.g. main).
 The title defaults to the first unique commit subject on the source branch.
+
+In a terminal, choose a committed template from the local source branch
+and edit it before submission. Use --body "" to skip templates. In CI,
+with redirected streams or with structured output, only an explicit
+--pr-template is used and its contents are submitted without editing.
+If a filename matches multiple templates, specify a repository-relative path
+(use ./ for a root file). VISUAL or EDITOR can include arguments such as --wait.
 
 Reviewers can be added with repeatable --reviewer flags.
 --with-default-reviewers merges the repository's configured default reviewers
@@ -696,6 +708,7 @@ bkt pr create [flags]
 | `--description` |  | Pull request description |
 | `--destination` |  | Target branch (alias for --target) |
 | `--draft` | `-d` | Create pull request as a draft (DC 8.18+, Cloud always supported) |
+| `--pr-template` | `-T` | Template file to use as starting body text |
 | `--project` |  | Bitbucket project key override |
 | `--repo` |  | Repository slug override |
 | `--reviewer` |  | Reviewer username or {UUID} (repeatable) |
@@ -713,7 +726,7 @@ bkt pr create [flags]
 |---|---|---|
 | `--context` | `-c` | Active Bitbucket context name |
 | `--format` |  | Output format: json or yaml (alias for --json/--yaml) |
-| `--jq` |  | Apply a jq expression to JSON output (requires --json or --format json) |
+| `--jq` |  | Apply a jq expression (implies JSON when no output format flag is set) |
 | `--json` |  | Output in JSON format when supported |
 | `--template` |  | Render output using Go templates |
 | `--yaml` |  | Output in YAML format when supported |
@@ -726,6 +739,10 @@ bkt pr create [flags]
 
   # Create with an explicit title and description
   bkt pr create --title "Add OAuth2 support" --description "Implements RFC 6749"
+
+  # Start with a template from the source branch
+  bkt pr create --pr-template .bitbucket/pull_request_template.md
+  bkt pr create -T bugfix.md
 
   # Create with reviewers and close source branch on merge
   bkt pr create --title "Fix login bug" --reviewer alice --reviewer bob --close-source
@@ -772,7 +789,7 @@ bkt pr decline <id> [flags]
 |---|---|---|
 | `--context` | `-c` | Active Bitbucket context name |
 | `--format` |  | Output format: json or yaml (alias for --json/--yaml) |
-| `--jq` |  | Apply a jq expression to JSON output (requires --json or --format json) |
+| `--jq` |  | Apply a jq expression (implies JSON when no output format flag is set) |
 | `--json` |  | Output in JSON format when supported |
 | `--template` |  | Render output using Go templates |
 | `--yaml` |  | Output in YAML format when supported |
@@ -823,7 +840,7 @@ bkt pr diff <id> [flags]
 |---|---|---|
 | `--context` | `-c` | Active Bitbucket context name |
 | `--format` |  | Output format: json or yaml (alias for --json/--yaml) |
-| `--jq` |  | Apply a jq expression to JSON output (requires --json or --format json) |
+| `--jq` |  | Apply a jq expression (implies JSON when no output format flag is set) |
 | `--json` |  | Output in JSON format when supported |
 | `--template` |  | Render output using Go templates |
 | `--yaml` |  | Output in YAML format when supported |
@@ -870,7 +887,7 @@ bkt pr edit <id> [flags]
 |---|---|---|
 | `--context` | `-c` | Active Bitbucket context name |
 | `--format` |  | Output format: json or yaml (alias for --json/--yaml) |
-| `--jq` |  | Apply a jq expression to JSON output (requires --json or --format json) |
+| `--jq` |  | Apply a jq expression (implies JSON when no output format flag is set) |
 | `--json` |  | Output in JSON format when supported |
 | `--template` |  | Render output using Go templates |
 | `--yaml` |  | Output in YAML format when supported |
@@ -942,7 +959,7 @@ bkt pr list [flags]
 |---|---|---|
 | `--context` | `-c` | Active Bitbucket context name |
 | `--format` |  | Output format: json or yaml (alias for --json/--yaml) |
-| `--jq` |  | Apply a jq expression to JSON output (requires --json or --format json) |
+| `--jq` |  | Apply a jq expression (implies JSON when no output format flag is set) |
 | `--json` |  | Output in JSON format when supported |
 | `--template` |  | Render output using Go templates |
 | `--yaml` |  | Output in YAML format when supported |
@@ -1002,7 +1019,7 @@ bkt pr merge <id> [flags]
 |---|---|---|
 | `--context` | `-c` | Active Bitbucket context name |
 | `--format` |  | Output format: json or yaml (alias for --json/--yaml) |
-| `--jq` |  | Apply a jq expression to JSON output (requires --json or --format json) |
+| `--jq` |  | Apply a jq expression (implies JSON when no output format flag is set) |
 | `--json` |  | Output in JSON format when supported |
 | `--template` |  | Render output using Go templates |
 | `--yaml` |  | Output in YAML format when supported |
@@ -1050,7 +1067,7 @@ bkt pr mergeability <id> [flags]
 |---|---|---|
 | `--context` | `-c` | Active Bitbucket context name |
 | `--format` |  | Output format: json or yaml (alias for --json/--yaml) |
-| `--jq` |  | Apply a jq expression to JSON output (requires --json or --format json) |
+| `--jq` |  | Apply a jq expression (implies JSON when no output format flag is set) |
 | `--json` |  | Output in JSON format when supported |
 | `--template` |  | Render output using Go templates |
 | `--yaml` |  | Output in YAML format when supported |
@@ -1095,7 +1112,7 @@ bkt pr publish <id> [flags]
 |---|---|---|
 | `--context` | `-c` | Active Bitbucket context name |
 | `--format` |  | Output format: json or yaml (alias for --json/--yaml) |
-| `--jq` |  | Apply a jq expression to JSON output (requires --json or --format json) |
+| `--jq` |  | Apply a jq expression (implies JSON when no output format flag is set) |
 | `--json` |  | Output in JSON format when supported |
 | `--template` |  | Render output using Go templates |
 | `--yaml` |  | Output in YAML format when supported |
@@ -1163,7 +1180,7 @@ bkt pr reaction add <id> <comment-id> [flags]
 |---|---|---|
 | `--context` | `-c` | Active Bitbucket context name |
 | `--format` |  | Output format: json or yaml (alias for --json/--yaml) |
-| `--jq` |  | Apply a jq expression to JSON output (requires --json or --format json) |
+| `--jq` |  | Apply a jq expression (implies JSON when no output format flag is set) |
 | `--json` |  | Output in JSON format when supported |
 | `--template` |  | Render output using Go templates |
 | `--yaml` |  | Output in YAML format when supported |
@@ -1198,7 +1215,7 @@ bkt pr reaction list <id> <comment-id> [flags]
 |---|---|---|
 | `--context` | `-c` | Active Bitbucket context name |
 | `--format` |  | Output format: json or yaml (alias for --json/--yaml) |
-| `--jq` |  | Apply a jq expression to JSON output (requires --json or --format json) |
+| `--jq` |  | Apply a jq expression (implies JSON when no output format flag is set) |
 | `--json` |  | Output in JSON format when supported |
 | `--template` |  | Render output using Go templates |
 | `--yaml` |  | Output in YAML format when supported |
@@ -1234,7 +1251,7 @@ bkt pr reaction remove <id> <comment-id> [flags]
 |---|---|---|
 | `--context` | `-c` | Active Bitbucket context name |
 | `--format` |  | Output format: json or yaml (alias for --json/--yaml) |
-| `--jq` |  | Apply a jq expression to JSON output (requires --json or --format json) |
+| `--jq` |  | Apply a jq expression (implies JSON when no output format flag is set) |
 | `--json` |  | Output in JSON format when supported |
 | `--template` |  | Render output using Go templates |
 | `--yaml` |  | Output in YAML format when supported |
@@ -1273,7 +1290,7 @@ bkt pr reopen <id> [flags]
 |---|---|---|
 | `--context` | `-c` | Active Bitbucket context name |
 | `--format` |  | Output format: json or yaml (alias for --json/--yaml) |
-| `--jq` |  | Apply a jq expression to JSON output (requires --json or --format json) |
+| `--jq` |  | Apply a jq expression (implies JSON when no output format flag is set) |
 | `--json` |  | Output in JSON format when supported |
 | `--template` |  | Render output using Go templates |
 | `--yaml` |  | Output in YAML format when supported |
@@ -1337,7 +1354,7 @@ bkt pr reviewer-group add <group> [flags]
 |---|---|---|
 | `--context` | `-c` | Active Bitbucket context name |
 | `--format` |  | Output format: json or yaml (alias for --json/--yaml) |
-| `--jq` |  | Apply a jq expression to JSON output (requires --json or --format json) |
+| `--jq` |  | Apply a jq expression (implies JSON when no output format flag is set) |
 | `--json` |  | Output in JSON format when supported |
 | `--template` |  | Render output using Go templates |
 | `--yaml` |  | Output in YAML format when supported |
@@ -1372,7 +1389,7 @@ bkt pr reviewer-group list [flags]
 |---|---|---|
 | `--context` | `-c` | Active Bitbucket context name |
 | `--format` |  | Output format: json or yaml (alias for --json/--yaml) |
-| `--jq` |  | Apply a jq expression to JSON output (requires --json or --format json) |
+| `--jq` |  | Apply a jq expression (implies JSON when no output format flag is set) |
 | `--json` |  | Output in JSON format when supported |
 | `--template` |  | Render output using Go templates |
 | `--yaml` |  | Output in YAML format when supported |
@@ -1407,7 +1424,7 @@ bkt pr reviewer-group remove <group> [flags]
 |---|---|---|
 | `--context` | `-c` | Active Bitbucket context name |
 | `--format` |  | Output format: json or yaml (alias for --json/--yaml) |
-| `--jq` |  | Apply a jq expression to JSON output (requires --json or --format json) |
+| `--jq` |  | Apply a jq expression (implies JSON when no output format flag is set) |
 | `--json` |  | Output in JSON format when supported |
 | `--template` |  | Render output using Go templates |
 | `--yaml` |  | Output in YAML format when supported |
@@ -1447,7 +1464,7 @@ bkt pr suggestion <id> <comment-id> <suggestion-id> [flags]
 |---|---|---|
 | `--context` | `-c` | Active Bitbucket context name |
 | `--format` |  | Output format: json or yaml (alias for --json/--yaml) |
-| `--jq` |  | Apply a jq expression to JSON output (requires --json or --format json) |
+| `--jq` |  | Apply a jq expression (implies JSON when no output format flag is set) |
 | `--json` |  | Output in JSON format when supported |
 | `--template` |  | Render output using Go templates |
 | `--yaml` |  | Output in YAML format when supported |
@@ -1520,7 +1537,7 @@ bkt pr task complete <id> <task-id> [flags]
 |---|---|---|
 | `--context` | `-c` | Active Bitbucket context name |
 | `--format` |  | Output format: json or yaml (alias for --json/--yaml) |
-| `--jq` |  | Apply a jq expression to JSON output (requires --json or --format json) |
+| `--jq` |  | Apply a jq expression (implies JSON when no output format flag is set) |
 | `--json` |  | Output in JSON format when supported |
 | `--template` |  | Render output using Go templates |
 | `--yaml` |  | Output in YAML format when supported |
@@ -1533,7 +1550,18 @@ bkt pr task complete 42 99
 
 ## bkt pr task create
 
-Create a task on a pull request
+Create a task on a pull request. To anchor it to a line in the diff, use
+--file with exactly one of --from-line (source side) or --to-line (destination side).
+Add --start-line to anchor it to a range of lines on the same side; the
+line flag is then the last line of the range (Data Center 9.2 or later).
+
+Data Center creates an anchored blocker comment in one request. Cloud creates
+an inline comment with the task text, then attaches the task to it. If the
+task request fails, bkt reports the inline comment ID so you can inspect it
+on the pull request.
+
+For anchored writes, bkt skips its automatic request retries. On Cloud, it
+refreshes expiring saved OAuth credentials before the first write.
 
 ### Usage
 
@@ -1545,9 +1573,13 @@ bkt pr task create <id> [flags]
 
 | Flag | Short | Description |
 |---|---|---|
+| `--file` |  | File path in the diff (requires --from-line or --to-line) |
+| `--from-line` |  | Line in the old file (removed/source side) |
 | `--project` |  | Bitbucket project key override (DC) |
 | `--repo` |  | Repository slug override |
+| `--start-line` |  | First line of a multi-line range on the same side; --from-line or --to-line is the last line (Data Center 9.2+) |
 | `--text` |  | Task text |
+| `--to-line` |  | Line in the new file (added/destination side) |
 | `--workspace` |  | Bitbucket Cloud workspace override |
 
 ### Inherited Flags
@@ -1556,7 +1588,7 @@ bkt pr task create <id> [flags]
 |---|---|---|
 | `--context` | `-c` | Active Bitbucket context name |
 | `--format` |  | Output format: json or yaml (alias for --json/--yaml) |
-| `--jq` |  | Apply a jq expression to JSON output (requires --json or --format json) |
+| `--jq` |  | Apply a jq expression (implies JSON when no output format flag is set) |
 | `--json` |  | Output in JSON format when supported |
 | `--template` |  | Render output using Go templates |
 | `--yaml` |  | Output in YAML format when supported |
@@ -1565,6 +1597,10 @@ bkt pr task create <id> [flags]
 
 ```bash
 bkt pr task create 42 --text "Add unit tests"
+
+  bkt pr task create 42 --text "Add a nil check here" --file src/main.go --to-line 55
+
+  bkt pr task create 42 --text "Split this function" --file src/main.go --start-line 50 --to-line 55
 ```
 
 ## bkt pr task list
@@ -1591,7 +1627,7 @@ bkt pr task list <id> [flags]
 |---|---|---|
 | `--context` | `-c` | Active Bitbucket context name |
 | `--format` |  | Output format: json or yaml (alias for --json/--yaml) |
-| `--jq` |  | Apply a jq expression to JSON output (requires --json or --format json) |
+| `--jq` |  | Apply a jq expression (implies JSON when no output format flag is set) |
 | `--json` |  | Output in JSON format when supported |
 | `--template` |  | Render output using Go templates |
 | `--yaml` |  | Output in YAML format when supported |
@@ -1626,7 +1662,7 @@ bkt pr task reopen <id> <task-id> [flags]
 |---|---|---|
 | `--context` | `-c` | Active Bitbucket context name |
 | `--format` |  | Output format: json or yaml (alias for --json/--yaml) |
-| `--jq` |  | Apply a jq expression to JSON output (requires --json or --format json) |
+| `--jq` |  | Apply a jq expression (implies JSON when no output format flag is set) |
 | `--json` |  | Output in JSON format when supported |
 | `--template` |  | Render output using Go templates |
 | `--yaml` |  | Output in YAML format when supported |
@@ -1666,7 +1702,7 @@ bkt pr view <id> [flags]
 |---|---|---|
 | `--context` | `-c` | Active Bitbucket context name |
 | `--format` |  | Output format: json or yaml (alias for --json/--yaml) |
-| `--jq` |  | Apply a jq expression to JSON output (requires --json or --format json) |
+| `--jq` |  | Apply a jq expression (implies JSON when no output format flag is set) |
 | `--json` |  | Output in JSON format when supported |
 | `--template` |  | Render output using Go templates |
 | `--yaml` |  | Output in YAML format when supported |
@@ -1683,4 +1719,3 @@ bkt pr view <id> [flags]
   # View a pull request in a different repository
   bkt pr view 10 --repo my-other-repo
 ```
-

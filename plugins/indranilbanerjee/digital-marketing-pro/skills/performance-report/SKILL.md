@@ -2,6 +2,7 @@
 name: performance-report
 description: "Write a stakeholder performance report from data. Sudden spikes → anomaly-scan. \"write the monthly performance report\""
 argument-hint: "[time-period]"
+effort: medium
 ---
 
 # /digital-marketing-pro:performance-report

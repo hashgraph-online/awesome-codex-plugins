@@ -51,7 +51,8 @@ The skills run the tools your AGENTS.md settings name, and ship no services or t
 - `second-opinion-review` runs your Codex CLI, which sends the review prompt, the diff and the files Codex reads to
   OpenAI under your Codex account.
 - `ui-qa-pass` drives a headless Chromium with Playwright against the app URL you give it. If your repository has
-  no browser automation, it shows you the command to install a pinned Playwright version and asks first.
+  no browser automation, it asks before installing a pinned Playwright version by Playwright's own guide. It signs in
+  only as the test users it creates for the pass, never with your own accounts.
 - `session-wrap-up` reads your agent's session transcript from your machine.
 
 Review notes, plans and screenshots are written to the folders your settings name.

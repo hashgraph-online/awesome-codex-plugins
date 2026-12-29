@@ -1,6 +1,6 @@
 # Model Catalog
 
-All prices are in credits. Never convert them to money: what a credit costs depends on the user's plan.
+All prices are in credits; 1 credit is $0.01 on every plan. Quote them to the user in dollars first, credits in brackets: "$0.05 (5 credits)".
 
 > **Catalog snapshot: 2026-10-26.** Models change monthly. Before using a model that is not in the tables below, or if a call fails with "unknown model", check the live index: `https://varg.ai/models/llms.txt` (every model, one line each) and `https://varg.ai/models/<model>.md` (full spec: inputs, durations, resolutions, routes). Prices: `GET https://api.varg.ai/v2/pricing` (public) or price the exact request with `POST /v2/estimate` (same body as the generation call, no job created).
 >
@@ -14,15 +14,17 @@ All prices are in credits. Never convert them to money: what a credit costs depe
 |------|-------|-------------|-----|
 | **Video (default, hero shots)** | `seedance_2_5` | ~210 per 5s 720p, ~480 per 5s 1080p | Top tier in both T2V (#5) and I2V (tied #1). 4-30s, up to 9 image refs, native audio. |
 | Video (best value) | `wan_3` | ~53 per 5s 720p, ~105 per 5s 1080p | **#1 T2V**, top-tier I2V, 2-30s, refs. A quarter of Seedance 2.5's price. |
+| Video (longest in one take) | `happy_wan` | ~50 per 5s 720p, ~100 per 5s 1080p | Alibaba, Dec 2026: up to 45 s with dialogue, music and effects in one generation; first/last frame, up to 50 image + 10 audio refs, video edit. `happy_wan_prime` is 1.4× the price and was 3× faster on varg. Minutes per clip in launch week. New, not ranked yet. |
 | Video (long single shot, multi-shot) | `kling_v4` | ~82 per 5s 720p, ~123 per 5s 1080p | Up to 30s, multi-shot prompts, 7 reference elements, keyframes. New, not ranked yet. |
 | Video (fast drafts) | `minimax_h3_max_turbo` | ~42 per 5s 1080p | Close to H3 Max quality for half the price. Use it to test motion before paying for hero shots. |
 | Video (cheapest with audio) | `grok_imagine_1_5_lite` / `veo_3_1_lite` | ~16 / ~26 per 5s | Previews and throwaway B-roll. |
-| Image (default, gen + edit) | `nano_banana_2_1` | ~6 (1K), ~8 (2K), ~16 (4K) | T2I #4, Edit tied #3. One model for generating and editing: pass `{ text, images }` to edit. |
+| Image (default, gen + edit) | `nano_banana_3` | ~5 (1K), ~7 (2K), ~15 (4K), ~41 (8K) | Google, Dec 2026, not ranked yet. One model for generating and editing: pass `{ text, images }` to edit. Lettering as written, transparent PNGs, up to 8K. `nano_banana_2_1` (T2I #4, Edit tied #3) was the default before it. |
 | Image (top quality) | `gpt_image_2_6` | ~3 low, ~5 medium, ~6 high | OpenAI's newest, the successor of `gpt_image_2_5` (#1 T2I and #1 Edit). Hero stills, ads, dense text; animated GIFs with `output_format: "gif"`. New, not ranked yet. |
+| Image (fastest, precise edits) | `flux_3_1_image` | ~3 (1K), ~6 (2K), ~28 (4K) | Black Forest Labs, Dec 2026: ~3 s an image, edits that change only what you ask, up to 10 consistent references. `flux_3_1_image_fast` is half the price (~2 / 4 / 11). New, not ranked yet. |
 | Image (cheap) | `muse_image` / `grok_imagine_image` | ~1 / ~3 | Muse is #8 T2I for about 1 credit. |
 | Image (logos, SVG) | `ideogram_vector` | ~14+ | Editable SVG output. |
-| Speech (default) | `eleven_v4` | ~84 per typical line | #2 TTS arena (tied with #1), 90+ languages, audio tags. |
-| Speech (fast, cheap) | `eleven_v4_turbo` | ~42 per typical line | **#1 TTS arena**, ~100 ms latency, half the price of v4. |
+| Speech (default) | `eleven_v4` | ~8 per 1,000 characters (a line is 1-2) | #2 TTS arena (tied with #1), 90+ languages, audio tags. |
+| Speech (fast, cheap) | `eleven_v4_turbo` | ~4 per 1,000 characters (a line is about 1) | **#1 TTS arena**, ~100 ms latency, half the price of v4. |
 | Background music | `mureka_9_5` | ~25 | Instrumental only, the best non-Suno model on the instrumental board. Use it as the BGM bed. |
 | Song with vocals/lyrics | `lyria_3_5` | ~11 | Full songs up to ~3 min. Without "instrumental" in the prompt it may add vocals. |
 | Talking head (image + audio) | `veed_fabric_1_0` | ~160-470 | Simplest pipeline; `TalkingHead` component supports it. |
@@ -38,6 +40,7 @@ Use with `varg.videoModel("id")`. Credits are for **5 seconds at 720p without na
 |----------|---------------|----------|-------------|--------------|--------------|
 | `seedance_2_5` | ~210 (1080p ~480) | 4-30s | 480p/720p/1080p | yes | T2V #5, I2V tied #1. Flagship Seedance: up to 9 images, 3 videos and 3 audio refs. **Default.** |
 | `wan_3` | ~53 (1080p ~105) | 2-30s | 480p/720p/1080p | provider option `fal.audio` | **T2V #1**, I2V tied top. First/last frame and refs (≤10 images, ≤5 videos, ≤5 audio). Best value. |
+| `happy_wan` | ~50 (1080p ~100) | 2-45s | 480p/720p/1080p | yes (default on) | Alibaba HappyWan, 2026-12-07. 45 s in one take, cuts and dialogue from one prompt (prompts up to 25,000 characters). 1 image = first frame, 2 = first and last, 3+ or audio = references (≤50 images, ≤10 audio), a video = edit (billed for the source seconds too). `happy_wan_prime`: ~70 per 5s 720p, faster. No extend or reference videos on varg yet. See the `happy-wan` skill. |
 | `heygen_video_1` | ~16 | 5-15s | 480p-2K | built in (see spec) | T2V #4. Strong with people and dialogue, and very cheap. |
 | `flux_3_max` | ~89 | 5-20s | 720p/1080p | yes | T2V #6, I2V tied #1. First/last frame and keyframes. |
 | `flux_3` | ~89 (1080p ~152) | 5-10s | 720p/1080p | yes | T2V #8. Also does video-to-video. `flux_3_draft` is ~1/3 the price for previews. |
@@ -95,7 +98,7 @@ No independent leaderboard exists for lipsync, so these recommendations come fro
 
 **VEED Fabric workflow** (recommended for TSX):
 ```tsx
-const portrait = Image({ model: varg.imageModel("nano_banana_2_1"), prompt: "..." });
+const portrait = Image({ model: varg.imageModel("nano_banana_3"), prompt: "..." });
 const talking = Video({
   model: varg.videoModel("veed_fabric_1_0"),
   keepAudio: true,
@@ -120,7 +123,7 @@ Video({
 })
 ```
 
-**Multi-reference** (several images = references, not a first frame). Only for models that take references: `seedance_2_5` (≤9), `wan_3` (≤10), `kling_v4` (≤7), `omni_flash_1_1`, `grok_imagine_1_5`, `minimax_h3_max`. Other models fail or ignore the extra images.
+**Multi-reference** (several images = references, not a first frame). Only for models that take references: `seedance_2_5` (≤9), `wan_3` (≤10), `happy_wan` (≤50), `kling_v4` (≤7), `omni_flash_1_1`, `grok_imagine_1_5`, `minimax_h3_max`. Other models fail or ignore the extra images.
 ```tsx
 Video({
   model: varg.videoModel("seedance_2_5"),
@@ -170,11 +173,14 @@ Use with `varg.imageModel("id")`. Credits are per image.
 
 | Model ID | Credits (~) | Prompt Format | Rank / notes |
 |----------|-------------|---------------|--------------|
-| `nano_banana_2_1` | ~6 (1K), ~8 (2K), ~16 (4K) | `string` or `{ text, images }` | T2I #4, Edit tied #3. **Default.** Generation and editing in one model: with `images` it edits / keeps the subject consistent. Extreme aspect ratios. |
+| `nano_banana_3` | ~5 (1K), ~7 (2K), ~15 (4K), ~41 (8K); +1 high thinking | `string` or `{ text, images }` | **Default.** Google's newest (2026-12-08), not ranked yet. Lettering comes out as written (covers, labels, neon signs); a transparent PNG with `providerOptions: { varg: { fal: { background: "transparent" } } }`; size with `{ varg: { fal: { resolution: "2K" } } }` (1K default, 2K, 4K, 8K = 10880x6120 at 16:9); up to 10 references; `thinking_level` minimal / medium / high. 15-25 s at 2K on varg, ~35 s at 8K. Google's own Gemini API is the route `google:nano_banana_3` (1K-4K, one image a call, 5 / 6 / 13; options under `google`); the canonical name fails over to it when fal fails, and fal-only options (8K, `num_images`, search) do not carry over. |
+| `nano_banana_2_1` | ~6 (1K), ~8 (2K), ~16 (4K) | `string` or `{ text, images }` | T2I #4, Edit tied #3. The previous default. Generation and editing in one model: with `images` it edits / keeps the subject consistent. Extreme aspect ratios. |
 | `gpt_image_2_6` | ~3 low, ~5 medium, ~6 high (+1 per edit reference) | `string` or `{ text, images }` | OpenAI's newest, not ranked yet. Same strengths as 2.5 for text-heavy designs, ads and hero stills, plus `reasoning_effort` and animated GIFs (`output_format: "gif"`, 2-16 frames). Sunburst tier: pin `fal:openai/gpt-image-2.6/sunburst/text-to-image` (same price, ~50 s). |
 | `gpt_image_2_5` | ~2 low, ~11 medium, ~23 high, ~43 max | `string` or `{ text, images }` | **#1 T2I and #1 Edit.** Best for text-heavy designs, ads and hero stills. |
 | `grok_imagine_image_2` | ~6 (2K ~8) | `string` or `{ text, images }` | T2I #6. Strong text rendering. |
 | `muse_image` | ~1 | `string` or `{ text, images }` | T2I #8 (Meta). Can look things up and run code for charts, QR codes and diagrams. Best quality per credit. |
+| `flux_3_1_image` | ~3 (1K), ~6 (2K), ~28 (4K) | `string` or `{ text, images }` | Black Forest Labs' newest (2026-12-03), the fastest frontier image model: ~3 s an image (7-10 s end to end on varg). BFL ranks it above Nano Banana 2.1. Edits change only what the prompt names; up to 10 references keep a face, product or pet the same across scenes. Resolution 1K / 2K / 4K via `resolution` (720p → 1k, 1080p → 2k, 4k); bounding boxes via `provider_options.fal.bounding_boxes`. No painted-mask edits. |
+| `flux_3_1_image_fast` | ~2 (1K), ~4 (2K), ~11 (4K) | `string` or `{ text, images }` | The fast mode of FLUX 3.1 Image at half the price, same inputs and edits. For drafts and volume. |
 | `flux_3_image` | ~3 (1K) and up, priced per megapixel | `string` or `{ text, images }` | T2I #13. Native 2K/4K, layout control, up to 10 refs. `flux_3_image_klein` is cheaper. |
 | `seedream_5_pro` | ~12-16 | `string` or `{ text, images }` | Edit #8 (stronger at editing than at generation). Up to 10 refs. |
 | `krea_3` | ~3 (2K ~6) | `string` or `{ text, images }` | Edit tied #3 (Ultra mode). Up to 8 input images. |
@@ -199,13 +205,13 @@ Use with `varg.imageModel("id")`. Credits are per image.
 
 **Text-to-image:**
 ```tsx
-Image({ model: varg.imageModel("nano_banana_2_1"), prompt: "a sunset over the ocean", aspectRatio: "16:9" })
+Image({ model: varg.imageModel("nano_banana_3"), prompt: "a sunset over the ocean", aspectRatio: "16:9" })
 ```
 
 **Reference editing / character consistency** (same model, pass the reference in `images`):
 ```tsx
 Image({
-  model: varg.imageModel("nano_banana_2_1"),
+  model: varg.imageModel("nano_banana_3"),
   prompt: { text: "same person in a tropical beach setting", images: [referenceImage] },
   aspectRatio: "9:16"
 })
@@ -229,17 +235,17 @@ Most models support all standard ratios. Veo 3.1 and Omni Flash support only 16:
 
 ## Speech Models
 
-Use with `varg.speechModel("id")`. Speech is billed per character; the credits below are for a typical sentence or two. Use `POST /v2/estimate` with your actual `text` for the real price.
+Use with `varg.speechModel("id")`. Speech is billed per character, at least 1 credit a call. The credits below are per 1,000 characters, about a minute of speech: a typical line costs 1-2. Use `POST /v2/estimate` with your actual `text` for the real price.
 
-| Model ID | Credits (~) | Rank / notes |
+| Model ID | Credits per 1,000 characters | Rank / notes |
 |----------|-------------|--------------|
-| `eleven_v4_turbo` | ~42 | **#1 TTS arena.** ~100 ms latency, half the price of v4. |
-| `eleven_v4` | ~84 | #2 (tied with Turbo). Most expressive: 90+ languages, audio tags such as `[whispers]` and `[laughs]`, voice clones. **Default.** |
-| `gemini_3_8_flash_tts` | ~48 | #5. 130 languages, 30 voices, style instructions, two-speaker dialogue. |
-| `gemini_3_8_flash_lite_tts` | ~32 | Cheap: 101 languages. |
-| `eleven_v3` | ~210 | Previous gen (#20). v4 is better and cheaper. |
-| `eleven_multilingual_v2` | ~210 | Legacy. |
-| `eleven_turbo_v2_5` / `eleven_flash_v2_5` | ~105 | Legacy fast models. Use `eleven_v4_turbo`. |
+| `eleven_v4_turbo` | ~4 | **#1 TTS arena.** ~100 ms latency, half the price of v4. |
+| `eleven_v4` | ~8 | #2 (tied with Turbo). Most expressive: 90+ languages, audio tags such as `[whispers]` and `[laughs]`, voice clones. **Default.** |
+| `gemini_3_8_flash_tts` | ~4.5 | #5. 130 languages, 30 voices, style instructions, two-speaker dialogue. |
+| `gemini_3_8_flash_lite_tts` | ~3 | Cheap: 101 languages. |
+| `eleven_v3` | ~10 | Previous gen (#20). v4 is better and cheaper. |
+| `eleven_multilingual_v2` | ~10 | Legacy. |
+| `eleven_turbo_v2_5` / `eleven_flash_v2_5` | ~5 | Legacy fast models. Use `eleven_v4_turbo`. |
 ### Available Voices
 
 ElevenLabs default (premade) voices. Pass the `voice_id` directly in the `voice` prop.

@@ -230,3 +230,7 @@ even after hosts gain a graphics backend.
 ## License
 
 MIT.
+
+---
+
+To cite this project: Rotariu, V. (2026). *claude-math* [Computer software]. <https://github.com/agentsmith-tools/claude-math>

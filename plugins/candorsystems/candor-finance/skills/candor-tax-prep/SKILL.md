@@ -1,15 +1,15 @@
 ---
 name: candor-tax-prep
 description: "Gathers a tax year's records into a packet for the person's preparer or tax software: candidate records grouped and tagged, gaps and missing receipts listed, and the questions a preparer will ask. Use when the person says \"get my taxes ready\", \"what can I deduct\", \"pull my business expenses\", \"charitable donations\", \"medical expenses\", \"1099 income\", or asks what their accountant needs. It organizes records and never decides what is deductible."
-compatibility: Requires Candor CLI 0.3.165 or newer, or the Candor MCP server, and an authenticated Candor workspace.
+compatibility: Requires Candor CLI 0.3.182 or newer, or the Candor MCP server, and an authenticated Candor workspace.
 metadata:
-  candor-package-version: "1.3.7"
+  candor-package-version: "1.3.19"
   author: Candor
   version: "0.3.0"
   candor-domain-id: tax-prep
   candor-intents: taxes, tax prep, tax preparation, get my taxes ready, what can i deduct, deductions, business expenses, charitable donations, medical expenses, 1099 income, accountant, tax preparer, tax year, schedule c, estimated taxes
   candor-introduced-in: "2026-10-22"
-  candor-updated-in: "2026-11-11"
+  candor-updated-in: "2026-12-07"
 ---
 
 > The calls below are Candor MCP tool calls. Replace placeholders such as `TRANSACTION_ID` with values from earlier responses; where an `input` names an operation instead of showing an object, `candor_schema` lists its fields.
@@ -21,6 +21,11 @@ Turn a tax year of records into a packet a preparer can work from: the
 records that might matter grouped and tagged, what each group totals where the
 grouping holds, the gaps and missing receipts, and the questions the preparer
 will ask. Candor organizes the facts; the preparer decides the tax treatment.
+
+**A business workspace** (`workspace_setup.kind` is `business`): load
+[Business taxes and preparer handoff](references/business-taxes.md) to start
+from `taxes.get`, save tax inputs and payment marks, confirm 1099 contractors,
+and build `tax_estimate` or `for_my_preparer` pages.
 
 ## Working in Candor
 
@@ -82,9 +87,10 @@ team who build Candor read every one, and nothing is saved in the workspace.
 A one-line title is a whole report; `about_action_id` points at the request,
 so say what the logs cannot: what you tried, expected, and did instead.
 
-Send the person to the web portal only for bank connections, subscription
-changes, and account deletion. Anything else Candor cannot do, tell them
-plainly it does not do yet, and do not send them looking for it.
+Send the person to the web portal only for bank connections, sharing in
+Settings > People, subscriptions, and account deletion. Anything else Candor
+cannot do, tell them plainly it does not do yet, and do not send them
+looking for it.
 
 With the opening's `product_reports` at `send`, the default, send it once
 the person's task is done and name it in your reply in one line. While
@@ -255,8 +261,10 @@ Want to go through the 9 mixed orders now?
 
 ## Gotchas
 
-- Never call a record a deduction or estimate tax owed. Say "candidate" or
-  "to review", and leave treatment to the preparer.
+- Never call a record a deduction. On a personal workspace, do not estimate
+  tax owed; on a business workspace, state safe-harbor and set-aside
+  assumptions clearly and leave final tax treatment to the preparer. Say
+  "candidate" or "to review" for records.
 - Merchant name and category do not establish tax treatment. A purchase at
   an office supply store can be personal.
 - Do not invent a business purpose, a split, or a receipt. Ask, or list it as
@@ -272,3 +280,6 @@ Want to go through the 9 mixed orders now?
 
 - [The packet](references/packet.md): sections, groups, and the questions
   preparers usually ask.
+- [Business taxes and preparer handoff](references/business-taxes.md):
+  `taxes.get`, `taxes.update`, `taxes.payments.update`, 1099 contractor
+  totals, and the `tax_estimate` and `for_my_preparer` templates.

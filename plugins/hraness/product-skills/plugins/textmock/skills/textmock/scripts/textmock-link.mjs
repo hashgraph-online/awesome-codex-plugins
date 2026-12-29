@@ -75,6 +75,7 @@ export function conversation(input) {
     if (message.from !== "me" && message.from !== "them") fail('A message sender must be "me" or "them".');
     return { id: `m${index + 1}`, from: message.from, text: text(message.text, LIMITS.text, "message text") };
   });
+  // Older v6 editors need this flag to keep each new message manually authored.
   return { v: 6, dark: input.dark ?? false, name, clock, messages, replies: false };
 }
 

@@ -49,7 +49,7 @@ A course-specific handbook (see `ts/ta-coordinator/templates/ta_handbook_templat
 
 Calibration is not an event; it is a maintenance schedule. The session protocol itself
 lives in `ts/assessment-architect/references/rubric_patterns.md` § TA calibration protocol;
-`calibration_facilitator_agent` operationalizes it.
+`grading_quality_agent` operationalizes it.
 
 1. **Initial norm** — before the first consequential grading of the term, even with
    returning TAs: the course, rubric, or cohort changed even if the people didn't.
@@ -64,7 +64,7 @@ lives in `ts/assessment-architect/references/rubric_patterns.md` § TA calibrati
 
 ## Workload estimation heuristics
 
-Starting constants for `workload_allocator_agent` — every one is shown to the
+Starting constants for `ta_operations_agent` (`workload` mode) — every one is shown to the
 professor as editable, because disciplines and rubrics vary widely.
 
 | Assessment type | Minutes per submission (experienced TA) | Notes |

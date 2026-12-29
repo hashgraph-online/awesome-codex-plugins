@@ -1,6 +1,7 @@
 ---
 name: client-onboarding
 description: "Build a client onboarding pack: kickoff agenda, discovery questions, 30-60-90. \"we just signed a new client\""
+effort: medium
 ---
 
 # /digital-marketing-pro:client-onboarding

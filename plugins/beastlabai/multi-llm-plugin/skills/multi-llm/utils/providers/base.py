@@ -259,6 +259,7 @@ _MOVED: Dict[str, Tuple[str, ...]] = {
         "version_tuple",
         "version_verdict",
         "warn_gate_once",
+        "_warn_probe_failure",
     ),
     "sandbox_rungs": (
         "CODEX_HOME_CHECK_MARKER",
@@ -1502,15 +1503,30 @@ class LLMProvider(ABC):
         """
         delta = dict(child_env.git_env(types.PROFILE_GENERATE))
         delta.update({"TERM": "dumb", "COLUMNS": "1000", "NO_COLOR": "1"})
+        delta.update(self.help_probe_env())
         return child_env.build_child_env(self, provider_env=delta) or dict(os.environ)
+
+    def help_probe_env(self) -> Dict[str, str]:
+        """Variables the help probe adds so it writes nothing of the user's.
+
+        Data, not a second gate: :meth:`gate_probe_env` stays the one
+        composition and merges this in. Empty by default. hermes declares its
+        private home here, because ``hermes chat --help`` writes logs and lock
+        files into ``$HERMES_HOME``, ``~/.hermes`` when unset.
+        """
+        return {}
 
     def flag_tokens(self, *, runnable: bool = False) -> FrozenSet[str]:
         """Every long option this CLI's own help documents, or ``frozenset()``."""
         binary = self.gate_binary(runnable=runnable)
         if not binary:
             return frozenset()
+        try:
+            environment = self.gate_probe_env()
+        except OSError:
+            return frozenset()
         return version_gate.read_help_tokens(
-            binary, help_argv=tuple(self.help_argv), env=self.gate_probe_env()
+            binary, help_argv=tuple(self.help_argv), env=environment
         )
 
     def gate_version(self) -> str:
@@ -1527,9 +1543,13 @@ class LLMProvider(ABC):
         argv = tuple(self.version_cmd or ())
         if not binary or not argv:
             return ""
+        try:
+            environment = self.gate_probe_env()
+        except OSError:
+            return ""
         return version_gate.read_cli_version(
             binary, version_argv=argv[1:], parse=self.parse_version,
-            env=self.gate_probe_env(),
+            env=environment,
         )
 
     def supports_flag(self, flag: str) -> bool:
@@ -1564,8 +1584,13 @@ class LLMProvider(ABC):
         binary = self.gate_binary(runnable=True)
         if not binary:
             return ()
+        try:
+            environment = self.gate_probe_env()
+        except OSError:
+            # An isolated probe that cannot be prepared confirms no required flag.
+            return tuple(flags)
         tokens = version_gate.read_help_tokens(
-            binary, help_argv=tuple(self.help_argv), env=self.gate_probe_env()
+            binary, help_argv=tuple(self.help_argv), env=environment
         )
         exempt = tuple(self.flags_verified_at_floor)
         return tuple(

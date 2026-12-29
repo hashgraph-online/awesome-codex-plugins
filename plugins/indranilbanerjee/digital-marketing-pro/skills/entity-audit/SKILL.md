@@ -1,6 +1,7 @@
 ---
 name: entity-audit
 description: "Audit brand entity facts AI engines trust: Wikidata, Knowledge Panel. \"is our Knowledge Panel accurate\""
+effort: high
 ---
 
 # /digital-marketing-pro:entity-audit

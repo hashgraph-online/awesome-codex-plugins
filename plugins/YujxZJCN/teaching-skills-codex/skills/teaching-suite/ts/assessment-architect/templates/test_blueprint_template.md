@@ -28,8 +28,9 @@ measure — Pedagogy Foundations §3 — or "none"}}
 
 ## Time budget
 
-Heuristics (adjustable — challenge the constants, not just the total): MC ~1–1.5 min ·
-short answer ~3–5 min · problem ~8–15 min · essay ~20–30 min.
+Heuristics from `ts/shared/workload_constants.md` § Exam timing heuristics (adjustable —
+challenge the constants, not just the total): MC ~1–1.5 min · short answer ~3–5 min ·
+problem ~8–15 min · essay ~20–30 min.
 
 | Item type | Count | Est. minutes each | Subtotal |
 |-----------|-------|-------------------|----------|
@@ -40,7 +41,7 @@ Target ≤90% of duration. Status: {{within budget | OVER — cut options listed
 
 ## Versions & accommodations
 
-- **Parallel forms:** {{n_versions and variant strategy per references/item_writing_rules.md bank discipline, or "single form"}}
+- **Parallel forms:** {{n_versions and variant strategy per ts/assessment-architect/references/item_writing_rules.md bank discipline, or "single form"}}
 - **Extra-time variant (Quality Gate U3):** {{how derived — same instrument at {{multiplier}}× clock, or reduced-length variant; who arranges logistics}}
 - **Other anticipated accommodations:** {{from learner_profile.accessibility_needs, or "none recorded — [NEEDS PROFESSOR INPUT if institution requires a plan]"}}
 

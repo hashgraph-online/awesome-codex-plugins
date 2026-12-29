@@ -4,12 +4,12 @@
 
 ## jk log
 
-Display the console log for a Jenkins run. Add --follow to stream live output similar to `gh run view --log`.
+Display the console log for a Jenkins run. When buildNumber is omitted, the job's lastBuild is used. Add --follow to stream live output similar to `gh run view --log`.
 
 ### Usage
 
 ```
-jk log <jobPath> <buildNumber> [flags]
+jk log <jobPath> [buildNumber] [flags]
 ```
 
 #### Flags

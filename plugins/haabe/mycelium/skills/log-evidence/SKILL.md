@@ -51,7 +51,7 @@ See `${CLAUDE_PLUGIN_ROOT}/engine/agent-operating-contract.md` *Canvas writes �
      - **Why not reopen:** the task did complete; reopening it misreports the funnel, and every downstream count (status checks, cadence, reply-owed) then reads a closed conversation as live work.
      - **Why not backfill a new task:** a late recall about a finished conversation is not a new channel. A second `ht` for one exchange splits its `touch_log` across two records, which is the failure `8c(b)` exists to prevent, arriving from the other direction.
      - Say which completed task you are appending to and on what date, so the append is auditable rather than silent. Then proceed to step 2 with that `ht`-ID.
-     - Reported by a plugin consumer 2026-08-31 across six `log-evidence` runs: this was done correctly by improvisation every time, and was nowhere written down. Step 5's framing (*"writing evidence and closing the task are one action"*) does not anticipate a task that closed weeks earlier.
+     - Reported by a plugin consumer 2026-08-31 across six `log-evidence` runs: this was done correctly by improvisation every time, and was nowhere written down. Step 6's framing (*"writing evidence and closing the task are one action"*) does not anticipate a task that closed weeks earlier.
    - **No-matching-task branch (added v0.39.10, symmetric to `8c(b)`).** If the user's notes describe an exchange with a named contributor and NEITHER a pending NOR a completed task plausibly matches (no `target_persona` overlap, no `touch_log` entry for that channel), stop and surface the gap before writing evidence:
      > "I can't find a human-task that covers this exchange. Outreach that produces evidence without a registered task is the symmetric drift of `8c(b)` — it makes the channel invisible to status checks, learning-target coupling, and the attribution registry. Two paths: (a) **backfill** an `ht-XXX` now with a `backfill_note` explaining the channel wasn't pre-registered (good when the outreach was ad-hoc and short — a DM reply, a one-shot reaction); (b) **register-then-log** via `/mycelium:handoff` (good when this is the first touch in a channel that will plausibly have follow-ups). Which fits?"
      - If (a): create the ht with `created_at: today`, `status: pending` (or `completed` if this single exchange closes it), a `backfill_note` field stating "Created retroactively — original [send/inbound] not pre-registered via /mycelium:handoff", and a `touch_log` entry for the exchange. Then proceed to step 2 with the new ht-ID in hand.
@@ -69,7 +69,8 @@ See `${CLAUDE_PLUGIN_ROOT}/engine/agent-operating-contract.md` *Canvas writes �
 3. **Version-anchor recalled friction before classifying it (v0.211.0).** When a user reports friction from memory ("it felt heavy", "too many gates"), ask, or read from the task's touch log, which framework version they last used and when, and write it on the evidence entry as `felt_on_version: <version or date>`. A complaint about a build three releases ago is evidence about that build, not about the shipped one. On 2026-08-18 a churn answer described the framework as "cognitively heavy" across three sessions, two of which ran on a pre-BLUF build; the confound was caught by hand only because a task note happened to carry the update date, and it had already reached a confidence number. Classify on the ladder AFTER the anchor is written, and say in the entry whether the friction is known to survive the versions since.
 
 4. **Classify the evidence** on Gilad's ladder:
-   - Single conversation -> `anecdotal` (0.3)
+   - First, who it was with and how it was held (`${CLAUDE_PLUGIN_ROOT}/engine/confidence-thresholds.yml#confidence_explanations`, the edge cases, v0.337.12): the builder's own account of their own problem, a mocked persona, or an informal chat with a friend stays `speculation` (0.1), whatever the count. The rungs below are for a conversation held on purpose with someone other than the builder who has the problem.
+   - One such conversation -> `anecdotal` (0.3)
    - 2 conversations with consistent signals -> `anecdotal` (0.3), note convergence. "Consistent" means the same need or behaviour read by meaning, each shown by a quote, not the same words (`${CLAUDE_PLUGIN_ROOT}/engine/reading-for-meaning.md`)
    - 3+ triangulated conversations -> `data-supported` (0.5-0.6)
    - Explain the classification: "One conversation is anecdotal evidence. We'd need 2-3 more to call it data-supported."
@@ -80,7 +81,7 @@ See `${CLAUDE_PLUGIN_ROOT}/engine/agent-operating-contract.md` *Canvas writes �
    - If the canvas entry has NO provenance object yet (early project), create one:
      ```yaml
      provenance:
-       evidence_type: anecdotal  # single conversation
+       evidence_type: anecdotal  # one conversation held on purpose with an outside person; see step 4
        evidence_sources:
          - "interview-YYYY-MM-DD-[role-descriptor]"
        source_classes:
@@ -95,8 +96,9 @@ See `${CLAUDE_PLUGIN_ROOT}/engine/agent-operating-contract.md` *Canvas writes �
 
 6. **Close the source task — coupled to the evidence-write, not a separate afterthought** (`.claude/canvas/human-tasks.yml`):
 
-   Writing evidence and closing the task that produced it are *one* action, not two. The drift `/canvas-health` sub-check `8c(b)` catches — "evidence exists but the task is still open" — forms precisely when step 4 lands and this step is skipped. Do not report the evidence as logged until this is done.
-   - **Default (evidence answers the task)**: move the task from `pending_tasks` to `completed_tasks`. Record: `completed_at`, `evidence_logged_to` (the canvas file#anchor from step 4), `key_findings`, `source_class: external_human`.
+   Writing evidence and closing the task that produced it are *one* action, not two. The drift `/canvas-health` sub-check `8c(b)` catches — "evidence exists but the task is still open" — forms precisely when step 5 lands and this step is skipped. Do not report the evidence as logged until this is done.
+   - **Default (evidence answers the task)**: move the task from `pending_tasks` to `completed_tasks`. Record: `completed_at`, `evidence_logged_to` (the canvas file#anchor from step 5), `key_findings`, `source_class: external_human`.
+   - **If the task carries `on_close`, do what it says before this run ends** (v0.337.10). The field is stamped by `derive_closing_path.py --write` on a task that a diamond's closing path watches, and it names the diamond. Run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/derive_closing_path.py" --project-dir . --diamond-id <that-diamond> --write`, read the finding you have just logged against the gate the task was waiting on, and then either run `/mycelium:diamond-progress <that-diamond>` or write `ruling:` and `ruled_at:` under the task's entry in the diamond's `closes_on.fired`, saying why the finding chooses no path. This session is the one that holds the finding; a later session start can only report that the task closed. The post-write hook says the same after any Write or Edit that closes such a task (`CLOSING PATH INPUT LANDED`), also when the close is made by hand outside this skill. Until v0.337.10 nothing read `on_close`: on the dogfood project two tasks closed on 2026-12-02 were raised three days later as `CLOSING PATH FIRED` to a session that had none of their findings in front of it.
    - **If the task carries a `frozen_prediction`, write its score under `prediction_scored:`** (v0.226.3): the verdict against the frozen rule, the date, and where the scoring prose lives. `check_instrument_contract.py` reads that key (and any key starting with `scored`); a score written only into `closure_reason` or a decision field is invisible to it, and the task is then reported every session as closed with no score found. Measured on the dogfood canvas 2026-09-17: eleven of eleven predictions reported DUE had been scored, none under a key the check read, because no skill that writes a score named the key.
    - **Partial (some signal, task not fully answered)**: keep the task in `pending_tasks` but append to its `partial_findings[]` (with `date` + `evidence_logged_to`) AND state out loud why it stays open and what's still missing — otherwise `8c(b)` will flag it next health pass. An un-narrated open task with evidence attached is the drift, not the fix.
    - **Registry sync (prevents `8c(c)` drift)**: if this evidence came from a *named* contributor whose consent or attribution state changed as a result of the conversation (e.g. they granted naming permission), update the canonical attribution registry (`$MYCELIUM_ATTRIBUTION_REGISTRY` or the private companion repo's `.claude/memory/attribution-registry.yml`) in the same pass — the registry is canonical (Check 33 reads it). If the registry isn't accessible in this context, say so and leave a note rather than recording consent only in auto-memory (the mismatch `8c(c)` exists to catch). Never print a `generic_only` / project-name carve-out value into output.
@@ -105,11 +107,11 @@ See `${CLAUDE_PLUGIN_ROOT}/engine/agent-operating-contract.md` *Canvas writes �
 
 If the user reports a task couldn't be completed (contact unavailable, timing didn't work, etc.):
 1. Ask: "Should we cancel this task or reschedule it?"
-2. If cancel: move to `completed_tasks` with `closure_reason: <why>` and a note. **Do NOT write `source_class: cancelled`** — corrected 2026-08-03. `source_class` classifies where EVIDENCE came from, and its shipped enum is `external_human` / `external_data` / `internal_stakeholder` / `internal_desk` / `internal_simulated`. A cancelled task produced no evidence, so it has no source class, and `cancelled` is a task outcome wearing an evidence field's name. This instruction told authors to write a value the framework's own schema rejects — found by a dogfood canvas-health on 9 tasks. Leave `source_class` absent; `closure_reason` carries the meaning.
+2. If cancel: move it to the `closed_without_evidence` list with `status: cancelled` and `closure_reason: <why>` (`completed_tasks` is for tasks that produced evidence). **Do NOT write `source_class: cancelled`** — corrected 2026-08-03. `source_class` classifies where EVIDENCE came from, and its shipped enum is `external_human` / `external_data` / `internal_stakeholder` / `internal_desk` / `internal_simulated`. A cancelled task produced no evidence, so it has no source class, and `cancelled` is a task outcome wearing an evidence field's name. This instruction told authors to write a value the framework's own schema rejects — found by a dogfood canvas-health on 9 tasks. Leave `source_class` absent; `closure_reason` carries the meaning.
 3. If reschedule: update the task's `objective` or `target_persona` if needed, keep in `pending_tasks`
 4. Either way: "The evidence gap still exists. Consider `/mycelium:handoff` to plan an alternative approach."
 
-6. **Check for contradictions — and separate QUALIFIES from FALSIFIES**:
+7. **Check for contradictions — and separate QUALIFIES from FALSIFIES**:
    - Compare findings against existing canvas data.
    - If findings support assumptions: note the confirmation — "This supports [canvas section]. Confidence for [item] can increase."
    - If findings merely QUALIFY an assumption (narrow its scope, add a condition): flag clearly — "This qualifies [assumption]: it holds for [X] but not [Y]" — update the assumption's wording, and continue.
@@ -125,11 +127,11 @@ If the user reports a task couldn't be completed (contact unavailable, timing di
 
    - **Do not report a falsifying run as successful on the strength of the provenance writes alone.** Every write can succeed while the three things above are undone. That is the shape this branch exists to prevent (roadmap dogfood 2026-08-02: `/log-evidence` invoked four times across two days, provenance correct every time, run reported success every time, and the project's largest decision went unrecorded until the user asked).
 
-7. **Recalculate confidence**:
+8. **Recalculate confidence**:
    - Show before/after: "Diamond confidence: 0.45 -> 0.52 (added 1 external_human source)"
    - If this was the first external evidence: "First external human voice recorded. Evidence ratio improved from 0% to [X]%."
 
-8. **Suggest next steps**:
+9. **Suggest next steps**:
    - If more conversations needed: "One conversation is a start. Consider `/mycelium:handoff` for 1-2 more to reach triangulation."
    - If enough evidence: "Evidence looks solid for `/mycelium:diamond-progress` to attempt the next transition."
    - If contradictions found: "Before progressing, resolve the contradiction. Run `/mycelium:devils-advocate` or revisit the canvas."

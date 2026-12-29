@@ -47,7 +47,7 @@ No loop. One request produces one discovery pass, one section plan, one draft, o
 | 1 | Scan project structure and detect shape (`rules/readme/project-discovery.md`) | Project profile |
 | 2 | Read existing README, `AGENTS.md`, `CLAUDE.md`, license, manifests, and entry points | Evidence base |
 | 3 | Pick sections, order, depth, and Korean-by-default language handling (`rules/readme/section-design.md`) | Section plan |
-| 4 | Draft or refactor `README.md` using grounded examples and Korean-default templates from `references/readme/readme-templates.md` / `.ko.md` | Updated README |
+| 4 | Draft or refactor `README.md` using grounded examples and Korean-default templates from `references/readme/readme-templates.md` | Updated README |
 | 5 | Run validation checks (`rules/readme/validation.md`) and write the completion summary | Final README + summary |
 
 ### Phase 4 authoring rules
@@ -91,7 +91,7 @@ No loop. One request produces one discovery pass, one section plan, one draft, o
 | Above the fold | Title, description, install, and quickstart appear within the first screen |
 | No fabrication | No invented APIs, scripts, env vars, or external badges |
 | Lean body | Long content is linked, not inlined |
-| Translation pair | If the skill itself or other markdown was edited, English/Korean files stay aligned |
+| Translation scope | Do not assume a companion must be created; align any translation explicitly in scope |
 
 Must-pass thresholds:
 - [ ] Project shape detected and recorded in the completion summary

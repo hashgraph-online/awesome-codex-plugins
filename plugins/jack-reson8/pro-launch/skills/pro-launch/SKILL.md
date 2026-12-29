@@ -46,7 +46,7 @@ App 屏、官网/落地页、海报、宣传图、"先出几个预览看看"—�
 | 4 | 风格圣经 | `style-bible.md`：规则（可检查的"要/不要"）+ 色字体 token + 3 个反例 | ★≥3 张反推提示词卡；规则可被截图验证，含"反例"；项目 CLAUDE.md 有"审美红线"（D2 D3） | 04 |
 | 5 | 功能策划 | `feature-map.md`：入口层级图、功能优先级表（乘法增量/成本）、"砍掉"清单 | ★写明 aha 及 ≤3 步到达（D4）；每个功能写乘法增量；有"砍掉"清单（D15）；对照"大类即入口、进即编辑器、可直接导出、预览同尺寸"范式，写出选模板步数；单图效果长在画面内（D22 D29）；★新模板先过 `phase_gate.py <项目> cards`（D27） | 05 |
 | 6 | UI/UX 构建循环（含官网、落地页、任何预览） | **先 06b（网页加 06c）**：`technique-sheets.md` + `style-frames.md`（3 个风格帧，各配具名参考与 `-vs-ref.jpg`，有 `Picked:`）；再 `ui-log.md`：每版一节（参考→机制→SwiftUI 能力→截图→"哪里不如它"） | ★`phase_gate.py <项目> frames`（网页 `web`）全过才写 UI 代码（D25 D38）；**先出风格预览给用户选再写真代码；能代码批量生成就做风格实验室网格页（≥12 格），审美方向交 Codex（D23）**；★"哪里不如它"表 ≥3 行、无 N/10；每屏 ≥2 项平台能力；第 3 版仍不满意 → 停下写方案（D5 D7 D16 D17） | 06b · 06 |
-| 7 | 素材生成 | `asset-list.md`：每个素材谁生成、提示词、出处/授权、处理方式 | 素材不用代码画；★每项有来源/授权；去底/矢量化走 `scripts/cutout_vector.sh`；不重复同一张（D11 D19） | 07 |
+| 7 | 素材生成 | `asset-list.md`：每个素材谁生成、提示词、出处/授权、处理方式 | 画面默认代码渲染（程序化/shader/真实渲染，不手写路径凑角色）；★每项有来源/授权；去底/矢量化走 `scripts/cutout_vector.sh`；不重复同一张（D11 D19） | 07 |
 | 8 | 真机与 QA | `qa-walkthrough.md`：新用户走查（每屏截图+问题）、权限被拒/离线/空状态、性能数 | 真机或标明"仅模拟器"；失败不能显示成功（D12）；卡死先量原因再动手（D6）；模拟器 ≤1 台、高负载数据作废（D31）；有相机就过深度清单（D32） | 08 |
 | 9 | 发布视频 | `video-brief.md`：音乐机制、主角、镜头表 + ★`marketing-to-product.md`（卖点→产品位置→状态） | **音频先行**，★写明转场方式（D7）；★片里每个卖点产品里真有，否则进待办或改片（D30）；成片前先抽帧联系表；委托 `pro-motion` | 09 |
 | 10 | GTM 与社媒 | `gtm.md`（渠道/顺序/内容支柱）+ **`manual-tasks.md`（只有用户本人能做的事，一次列全，每项带链接并已预填，D24）** | 账号注册/付款/验证码/发帖/DM 一律用户本人；发布前把内容摆给用户确认一次；文案走 `renhua`，配图走 `post`（D14） | 10 |
@@ -72,7 +72,7 @@ App 屏、官网/落地页、海报、宣传图、"先出几个预览看看"—�
 4. **口味问题必须带可见预览**（图/HTML/截图），给 2–4 个选项加推荐；没有预览先做预览，但预览本身也要先过上面的视觉总闸（先参考、后预览）。
 5. **一个会话一个里程碑，一个产品一个主会话。** 约 300 回合或开始变卡，把红线/结论/未完成项写进 CLAUDE.md，新开会话；其它会话成果写进项目文档，主会话读文档不重读长对话（D34）。
 6. **第 3 版不满意就停。** 写诊断和新方案，不在旧方案上堆补丁。
-7. **美术不靠代码画。** 用真实资产或生成资产；代码只做排版与效果。风格帧 = App 真实渲染/截图 + 排版 + 系统界面外壳（06b）。
+7. **画面默认用代码出。** 实时渲染、shader、程序化建模、Three.js；审美方法见 pro-motion。生图只在用户明确要求时用（2026-10-25 用户：生图审美暂时不如代码生成）。代码出图走程序化和着色器，不手写 SVG 路径一笔笔凑角色。风格帧 = 真实渲染 + 排版 + 系统界面外壳（06b）。
 8. **失败不能伪装成功。** 权限被拒、离线、没识别出人像，都要如实提示并给补救按钮。
 9. **复用优先。** 动手前查已有资产清单，能改就不重写；新增可复用物当天登记。
 10. **读图前先大幅压缩（硬规则，省掉大部分 token）。** 长边 ≤ 800px（联系表 ≤ 1000px），JPEG 质量约 60：`sips -Z 800 -s format jpeg -s formatOptions 60 in.png --out out.jpg`（或 PIL resize 加 quality=60）。风格、元素、设计细节、设计意图和创意在这个尺寸下都看得出来；所谓高清参考，大多也只是低清原片的截屏。同一张图不读第二遍，看完就写进参考卡。只有用户明确要求，或检查自己渲染结果的像素级细节时，才读原图。
@@ -104,3 +104,8 @@ App 屏、官网/落地页、海报、宣传图、"先出几个预览看看"—�
 | 全程 | `skill-skill` | 阶段结束把新坑沉淀成 skill/记忆，并审计本 skill |
 
 **待吸收**（pro-launch 稳定后，反过来读这些 skill 的经验并并入对应阶段细则）：pro-motion 的联系表、技法表、风格帧与"真实渲染+排版"合成法 → 已并入 06b（2026-10-24）；音频先行流程 → 09；post 的网感与系列化 → 10；apple-design 的审查清单 → 06；renhua 的口吻规则 → D14。吸收时只摘可检查的规则，别整段搬。
+
+
+## Hard Enforcement (PreToolUse Hook + Independent Critic)
+- **Physical Gate (`~/.claude/hooks/craft_gate_hook.py`)**: Wired into `PreToolUse` (`Write|Edit|MultiEdit|Bash`). Writing product/site code or deploying before `phase_gate.py` and `docs/critic-review.md` (`VERDICT: PASS`) pass is **physically blocked (exit 2)**.
+- **Independent Critic Subagent**: At every visual phase gate (Style Frames, UI Build, Launch Site/Video), dispatch a fresh Critic subagent with zero builder history (only named reference screenshots + our screenshots + checklist). Write ≥3 concrete gaps + `VERDICT: PASS/FAIL` to `docs/critic-review.md`; `FAIL` blocks shipping.

@@ -18,7 +18,7 @@ Find the people who match the user's ideal customer, show why each one fits, and
 2. If they are not available, stop. Tell the user how to connect LinkMCP:
    - No LinkMCP account yet: sign up at https://linkmcp.io/?utm_source=skills&utm_medium=skill&utm_campaign=linkedin-prospect-search. This skill needs a paid plan with your LinkedIn account connected.
    - Add LinkMCP to the AI app as a remote MCP server (in Claude: a custom connector) with this URL, then sign in: `https://app.linkmcp.io/api/mcp?ref=skill-prospect-search`
-   - Steps for each AI app: https://app.linkmcp.io/docs/quick-start
+   - Steps for each AI app: https://linkmcp.io/docs/quick-start
    - If the LinkMCP plugin is installed: connect the LinkMCP connector of the plugin and sign in.
 
 ## Rules for sending

@@ -1,14 +1,14 @@
 ---
 name: dataxapi-youtube
-description: "Public YouTube data through DataXAPI: videos, posts, channels, comments. 10 endpoints, $0.0020 a call, a failed call is free. Use when the user asks about YouTube content, accounts, comments or trends, or gives a YouTube link, ID or account name. 通过 DataXAPI 取YouTube的公开数据：视频、帖子、频道、评论。10 个接口，一次 $0.0020，失败不收费。用户问到YouTube的内容、账号、评论或热点，或给出YouTube的链接、编号、账号名时使用。"
+description: "Public YouTube data through DataXAPI: videos, posts, channels, comments. 10 endpoints, $0.0010 to $0.0020 a call, a failed call is free. Use when the user asks about YouTube content, accounts, comments or trends, or gives a YouTube link, ID or account name. 通过 DataXAPI 取YouTube的公开数据：视频、帖子、频道、评论。10 个接口，一次 $0.0010 到 $0.0020，失败不收费。用户问到YouTube的内容、账号、评论或热点，或给出YouTube的链接、编号、账号名时使用。"
 metadata: {"openclaw":{"primaryEnv":"DATAXAPI_API_KEY","envVars":[{"name":"DATAXAPI_API_KEY","required":false,"description":"DataXAPI API key. Needed to make calls; finding endpoints and reading prices work without it."}],"requires":{"anyBins":["dataxapi","npx"]},"homepage":"https://dataxapi.com"}}
 ---
 
 # YouTube数据 API · YouTube data API · DataXAPI
 
-**Pay per call, no subscription. A call that ends in an error is not charged.** 按次付费，不用订阅；出错不收费。 10 YouTube endpoints, $0.0020 a call, each at its own price (listed below). No YouTube account, cookie or login: one DataXAPI key.
+**Pay per call, no subscription. A call that ends in an error is not charged.** 按次付费，不用订阅；出错不收费。 10 YouTube endpoints, $0.0010 to $0.0020 a call, each at its own price (listed below). No YouTube account, cookie or login: one DataXAPI key.
 
-DataXAPI returns public YouTube data (YouTube的公开数据) in one response shape, paid per call from a prepaid balance. This skill lists all 10 YouTube endpoints with their prices and the questions each one answers. It was generated from catalog revision dc959672dd18e2d0.
+DataXAPI returns public YouTube data (YouTube的公开数据) in one response shape, paid per call from a prepaid balance. This skill lists all 10 YouTube endpoints with their prices and the questions each one answers. It was generated from catalog revision 81e768470ceac4fe.
 
 What one call returns: `youtube.videos.transcript.get` with `id=dQw4w9WgXcQ`, a recorded answer (one object; names, text, IDs and links are stand-ins, the figures are as recorded).
 
@@ -87,13 +87,13 @@ curl -G "https://api.dataxapi.com/v1/youtube/videos/transcript/get" \
 
 | Capability ID | Name | Returns | Price | A page |
 | --- | --- | --- | --- | --- |
-| `youtube.channels.get` | YouTube channel profile (YouTube 频道资料) | Get a YouTube channel by ID or handle: name, description, subscriber count, video count, total views, verification, the day it was created, the links its About section lists (its website, its other social accounts) and its keywords. | $0.002 per call | one object |
+| `youtube.channels.get` | YouTube channel profile (YouTube 频道资料) | Get a YouTube channel by ID or handle: name, description, subscriber count, video count, total views, and the links its About section lists (its website, its other social accounts). | $0.001 per call | one object |
 | `youtube.channels.search` | YouTube channel search (YouTube 频道搜索) | Find YouTube channels by search terms: name, handle, description, subscriber count, verification. | $0.002 per call | up to 40 |
 | `youtube.channels.videos.list` | YouTube channel videos (YouTube 频道视频) | Get a page of a YouTube channel's videos or Shorts by channel ID or handle, newest or most viewed first: title, description, time published, views, likes, length. | $0.002 per call | up to 60 |
 | `youtube.comments.replies.list` | YouTube comment replies (YouTube 评论回复) | Get a page of the replies to a YouTube comment, by the replies token the comment list gives: text, replier, likes. | $0.002 per call | up to 50 |
 | `youtube.videos.comments.list` | YouTube video comments (YouTube 视频评论) | Get a page of comments on a YouTube video by ID or link, top or newest first: text, commenter, likes, reply count, and the token that gets a comment's replies. | $0.002 per call | up to 20 |
-| `youtube.videos.get` | YouTube video detail (YouTube 视频详情) | Get one YouTube video by ID or link: title, description, channel, time published, view, like and comment counts, length, and the tags its author set, its category and chapters. | $0.002 per call | one object |
-| `youtube.videos.search` | YouTube video search (YouTube 视频搜索) | Find YouTube videos by search terms, by relevance or by views, within a time window: title, channel, views, length. | $0.002 per call | up to 100 |
+| `youtube.videos.get` | YouTube video detail (YouTube 视频详情) | Get one YouTube video by ID or link: title, description, channel, time published, view, like and comment counts, length, and the tags its author set and its category. | $0.001 per call | one object |
+| `youtube.videos.search` | YouTube video search (YouTube 视频搜索) | Find YouTube videos by search terms, by relevance or by views, within a time window: title, channel, views, length. | $0.001 per call | up to 100 |
 | `youtube.videos.transcript.get` | YouTube video transcript (YouTube 视频字幕) | Get the transcript of a YouTube video by ID or link: the whole text and timed segments. lang chooses the language of the captions. | $0.002 per call | one object |
 | `youtube.channels.posts.list` | YouTube channel posts (YouTube 频道帖子) | Get a page of the posts on a YouTube channel's Posts tab (once Community) by channel ID or handle, newest first: text, pictures, likes, the video a post carries. | $0.002 per call | up to 20 |
 | `youtube.posts.get` | YouTube post detail (YouTube 帖子详情) | Get one YouTube channel post (once a Community post) by ID or link: text, channel, pictures, likes, the video it carries. | $0.002 per call | one object |

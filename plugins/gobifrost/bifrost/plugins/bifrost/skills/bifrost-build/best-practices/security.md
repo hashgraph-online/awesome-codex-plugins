@@ -1,6 +1,6 @@
 # Security Practices
 
-Apply these rules to every workflow, form, app, agent, and policy; do not treat "internal" or "admin-only" as an exemption.
+Apply these rules to every workflow, form, app, agent, and policy. Honor only explicit user opt-outs and record the affected boundary.
 
 ## Identity comes from the execution context, never from input
 
@@ -98,7 +98,7 @@ async def device_count() -> dict:
     return {"org": context.org_name, "count": rows.total}
 ```
 
-## Scope overrides are privileged; never derive them from input
+## Authorize scope overrides explicitly
 
 **Rule:** Omit `scope=` on SDK calls so the execution's org applies. Pass an explicit `scope=` or call `context.set_scope()` only in a workflow registered for provider/admin use, with a value from your own code or a validated parameter, never from an untrusted field.
 
@@ -116,7 +116,7 @@ async def invoices() -> dict:
     return await tables.query("invoices")
 ```
 
-Same for `workflows.execute(..., org_id=..., run_as=...)`: the server rejects them for non-admins, so an admin-only workflow that forwards a user-supplied `run_as` is an impersonation hole.
+Treat workflow organization overrides and Run As settings as privileged inputs. Use trusted configuration or explicitly authorize the requested target.
 
 ## Validate and bound every input
 
@@ -223,12 +223,39 @@ async def on_vendor_webhook() -> dict:
 
 **Why:** A "convenient" `{"actions": ["read"], "when": null}` rule gives every authenticated user every row.
 
+Review the effective permissions on each table and file location for each intended role:
+
+- **Writes:** Grant only the actions each role needs. An update must satisfy its policy on both the stored and proposed row. Constrain organization, ownership, and any fields that control access.
+- **Grant and claim tables:** Reserve write access for trusted server-side code that authorizes changes to grants. Apply ordinary table policies to other data.
+- **File writes:** Give users write access only to the prefixes they own. Keep application uploads separate from paths managed by migrations or the system.
+- **Policy expressions:** The right side of `in` accepts a literal list or `{claims: ...}`. To check whether the caller has the role stored on a row, use `{"call": "has_role", "args": [{"row": "role"}]}`.
+
+## Use workflows where the operation requires them
+
+Use the Files and Tables SDKs directly for operations covered by their policies. Use a workflow for server-side orchestration, credential use, or an operation that needs a trusted authority. Prefer Declared Permissions for Solution workflows and grant only the capabilities the operation needs.
+
+A Full Access workflow uses platform-admin policy authority. The standard `admin_bypass` rule therefore applies when present. Declared Permissions (`requested_permissions.mode: restricted`) applies table and file policies under the run user's authority. If Full Access is necessary, authorize the caller, organization, and target records in the workflow before accessing data or making changes. See the Bifrost runbook on zero-trust automation for the current defaults.
+
+- Use the identity the execution context supplies for the trigger. For runs using Run As, verify how the effective run identity and the caller's reach affect access. Use an entry point that provides the authenticated caller when an operation needs that identity.
+- Agent tool calls are gated by access to the agent. Check the required role in each tool that performs a role-restricted operation.
+- In an organization-scoped run, `config.get/set(..., scope=None)` uses the execution's organization. Select `scope="global"` only for intentionally global configuration.
+
+## Verify access with a role matrix
+
+Use a test installation or authorized test identities and fixtures. For each affected role and tenant boundary, sign in as a representative non-admin and verify that the supported Apps, workflows, and SDK operations allow the intended actions and deny out-of-scope actions. Cover reads and writes where applicable, including cross-organization requests when tenancy changes. Record the results, clean up temporary users and fixtures, and report any unverified boundary as incomplete unless the user explicitly opted out for that scope.
+
+## Question inherited constraints
+
+Check whether inherited design assumptions still serve the current build. Raise contradictions early and preserve existing authorization boundaries unless the user explicitly approves a scoped change.
+
 ## Checklist before handoff
 
 - Identity read from `context`, not parameters; trigger type known and handled.
 - Integration results filtered to the caller/org before return; raw payloads never returned.
 - Access tuple is the minimum; verified with a non-admin user who should pass and one who should fail.
-- No `scope=`/`set_scope`/`run_as`/`org_id` sourced from input.
+- Scope and identity overrides use trusted configuration or an explicitly authorized target.
 - Inputs validated for type, allowed values, length, range; filters and paths built from code and IDs.
 - No secret in result, log, error, or App source.
-- Table/file policies written and tested with allowed and denied principals.
+- Files and Tables SDKs used where their policies cover the operation.
+- Each workflow that accesses protected data uses the required permissions and verifies caller, organization, and target constraints where needed.
+- Affected access boundaries verified with allowed and denied cases. Any user-approved exception is recorded with its scope.

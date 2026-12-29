@@ -21,6 +21,23 @@ ports are planned, not implemented. Run all: `python examples/python/recipes/r80
 | [86 Loyalty points](86-loyalty-points.md) | dedup credits, immutable amounts, no overdraft |
 | [87 Service queue](87-service-queue.md) | one position per user, staff call/complete |
 
+## Mini Apps (90-99)
+
+The app side lives in `examples/mini-apps` (kit, coffee app, catalogue, portfolio, gallery, React, server, bot); these recipes run the bot and server side offline (`examples/python/recipes/r90_99_mini_apps.py`). Branch entry: `references/mini-apps/README.md`.
+
+| Recipe | Bot API symbols | Versions |
+|---|---|---|
+| [90. Bot or Mini App: deciding the surface and building the hybrid](90-mini-app-or-bot.md) | `web_app`, `setChatMenuButton`, `MenuButtonWebApp` | 6.7, 7.8 |
+| [91. A minimal Mini App: menu button, startapp, theme, BackButton, MainButton](91-minimal-mini-app.md) | `setChatMenuButton`, `MenuButtonWebApp`, `WebAppInfo`, `web_app` | 6.1, 7.10, 8.0, 9.5 |
+| [92. Verify initData on the server and keep a session](92-init-data-session.md) | `answerWebAppQuery`, `web_app_query_id`, `InlineQueryResultArticle` | 6.0, 8.0 |
+| [93. Mini App shop: catalogue, product, cart, checkout](93-mini-app-shop.md) | `createInvoiceLink`, `successful_payment`, `LabeledPrice` | 6.1, 10.5 |
+| [94. Form and booking in a Mini App, result back to the chat](94-mini-app-form-booking.md) | `web_app_data`, `KeyboardButton`, `remove_keyboard` | 6.0, 6.2, 6.9 |
+| [95. Dashboard and portfolio Mini App (dark-fintech style)](95-mini-app-dashboard.md) | `sendMessage`, `InlineKeyboardButton` | 7.10, 8.0 |
+| [96. Profile and settings in a Mini App, with permission to message](96-mini-app-profile-settings.md) | `write_access_allowed`, `WriteAccessAllowed`, `setChatMenuButton` | 6.9, 7.0 |
+| [97. Fullscreen game or leaderboard, shared to chats](97-mini-app-game-fullscreen.md) | `savePreparedInlineMessage`, `PreparedInlineMessage` | 8.0 |
+| [98. Share a result from a Mini App to a chat](98-mini-app-share-result.md) | `savePreparedInlineMessage`, `answerWebAppQuery`, `savePreparedKeyboardButton` | 8.0, 9.6 |
+| [99. Editor in a Mini App: autosave, conflicts, publish through the bot](99-mini-app-editor.md) | `callback_data`, `style`, `web_app` | 6.2, 6.9, 9.4 |
+
 ## Existing feature and product recipes
 
 Find a recipe by task, API symbol, version or context. Machine-readable: `manifest.json`
@@ -44,9 +61,9 @@ All recipes run offline: `py -3 examples/python/recipes/<file>.py`; TypeScript t
 | [10 Bot settings from code](10-bot-settings.md) | "stop clicking BotFather", "topics in a sidebar", "invite our testers", "buttons stopped working on old messages" | `setMySettings`, `BotFullInfo`, `callback_query_mode`, `has_topic_sidebar`, `active_usernames`, `t.me/botinvite`, `WriteAccessAllowed.inviter` | 10.5 | private; settings apply bot-wide |
 | [Mini-recipes](mini-recipes.md) | welcome, community joins, gift notes, `getUniqueGift`, `deleteBusinessAccountGift`, share themes, managed bot usernames, verification, paid messages waived, card masking, renames | see table | 10.3, 10.4 | mixed |
 
-## Products, publishing, agents, widgets, premium emoji (20-75)
+## Products, publishing, agents, widgets, premium emoji (20-76)
 
-Whole products (20-29, 60-64; index by product type: `references/use-case-playbooks.md`), channel publishing (30-39, `references/publishing-pipeline.md`), an agent that works through its own bot (40-49, `references/agent-operated-bots.md`), HTML widgets (50-56, `references/widget-patterns.md`) and premium emoji packs (70-75, `references/emoji-packs.md`). Same 10-part format, all offline.
+Whole products (20-29, 60-64; index by product type: `references/use-case-playbooks.md`), channel publishing (30-39, `references/publishing-pipeline.md`), an agent that works through its own bot (40-49, `references/agent-operated-bots.md`), HTML widgets (50-56, `references/widget-patterns.md`) and premium emoji packs (70-76, `references/emoji-packs.md`). Same 10-part format, all offline.
 
 ### Product use cases
 
@@ -120,6 +137,7 @@ Whole products (20-29, 60-64; index by product type: `references/use-case-playbo
 | [73 Mixed eligibility: icons in private chats, Unicode in the channel](73-mixed-eligibility.md) | "Same order update goes to customers, a group, our news channel and business replies." | `business_connection_id` | 9.4, 10.4 |
 | [74 Recover after the owner's Premium lapses](74-premium-lapse.md) | "Messages started failing after the owner's Premium expired." | — | 10.4 |
 | [75 Migrate from one pack to another without touching handlers](75-migrate-pack.md) | "Switch our icons to the new solid set." | `getCustomEmojiStickers` | 10.4 |
+| [76 The bot builds its own custom emoji pack and uses it](76-own-emoji-pack.md) | "Make an emoji pack of our own for the bot's icons, from the PNGs our designer sent." | `createNewStickerSet`, `uploadStickerFile`, `addStickerToSet`, `setCustomEmojiStickerSetThumbnail`, `getStickerSet` | 6.2, 6.6 |
 
 Combining features is normal: a group lunch bot = 04 (personal panel) + 03 (form for the order)
 + 06 (poll in private chats); a support assistant = 01 + 08 + 02 (quote the policy line); a news channel = 30 + 35 (approval) + 72 (accents);

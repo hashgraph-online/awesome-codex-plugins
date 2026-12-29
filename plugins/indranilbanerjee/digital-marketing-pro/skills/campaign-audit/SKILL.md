@@ -3,6 +3,7 @@ name: campaign-audit
 description: "Audit all campaigns running for a brand across channels, with 4-tier triage. \"we just inherited this account\""
 user-invocable: true
 allowed-tools: Read Glob Grep Bash(python "${CLAUDE_PLUGIN_ROOT}/scripts/performance-monitor.py" *) Bash(python3 "${CLAUDE_PLUGIN_ROOT}/scripts/performance-monitor.py" *) Bash(python "${CLAUDE_PLUGIN_ROOT}/scripts/recommendation-tracker.py" *) Bash(python3 "${CLAUDE_PLUGIN_ROOT}/scripts/recommendation-tracker.py" *) Bash(python "${CLAUDE_PLUGIN_ROOT}/scripts/seo-executor.py" *) Bash(python3 "${CLAUDE_PLUGIN_ROOT}/scripts/seo-executor.py" *) Bash(python "${CLAUDE_PLUGIN_ROOT}/scripts/crm-sync.py" *) Bash(python3 "${CLAUDE_PLUGIN_ROOT}/scripts/crm-sync.py" *)
+effort: high
 ---
 
 # /digital-marketing-pro:campaign-audit — Cross-Channel Current-State Audit
@@ -93,9 +94,10 @@ python "${CLAUDE_PLUGIN_ROOT}/scripts/seo-executor.py" --brand "{brand}" --actio
 python "${CLAUDE_PLUGIN_ROOT}/scripts/performance-monitor.py" --brand "{brand}" \
     --channel organic_social --action cadence
 
-# AEO / GEO (skip for a fast audit)
+# AEO / GEO (skip for a fast audit; see "How the AEO/GEO answers are gathered" below)
 python "${CLAUDE_PLUGIN_ROOT}/scripts/ai-visibility-checker.py" --brand "{brand}" \
-    --mode api --competitors "{auto-from-profile or --competitors arg}"
+    --mode api --queries "{3 to 5 buyer questions from the brand profile}" \
+    --competitors "{auto-from-profile or --competitors arg}" --brand-domain "{brand website, only if the profile has one}"
 
 # CRM + automation health
 python "${CLAUDE_PLUGIN_ROOT}/scripts/crm-sync.py" --brand "{brand}" --action audit-workflows
@@ -104,6 +106,15 @@ python "${CLAUDE_PLUGIN_ROOT}/scripts/crm-sync.py" --brand "{brand}" --action au
 python "${CLAUDE_PLUGIN_ROOT}/scripts/performance-monitor.py" --brand "{brand}" \
     --channel ga4_health --action diagnostic
 ```
+
+**How the AEO/GEO answers are gathered**, in this order:
+1. If an AI-visibility connector is connected (Profound, Peec AI, Otterly.AI, Scrunch AI, SearchApi, DataForSEO, cloro), use its tools. Save the answers with the Write tool as a JSON list of `{engine, query, answer_text, citations, source}` and run the checker with `--mode score --answers "{answers_file}"` instead of `--mode api`.
+2. Otherwise run the line above. `--mode api` uses whatever keys are set: DataForSEO, SearchApi, OpenRouter, Perplexity, or OpenAI/Anthropic for ChatGPT and Claude only.
+   - `--queries`: write 3 to 5 real buyer questions from the brand profile's industry, product and audience (for example "best payroll software for small restaurants"), comma-separated and with no commas inside a question. Never leave the flag out: the script's built-in template holds placeholders such as "[your industry]", and api mode refuses them with exit code 2 rather than pay to send them.
+   - `--brand-domain`: pass it only when the brand profile has a website. Leave the flag out otherwise.
+   - Calls: one answer call per question for each engine that routes (two for SearchApi's Google AI Overviews). One route reaches at most 6 engines, so 5 questions make at most 30 calls, within the default cap of 30. With several routes set, up to 8 engines can route; if the run stops at `--max-calls` (nothing is sent), run it again with 3 questions (at most 27 calls). If it still stops, report the planned calls and ask before raising the cap.
+   - Exit codes: 2 means a bad call to fix (a flag, a placeholder left in a question, a plan over the cap) and run again; 1 means a runtime failure to report: if the output still has `results`, use them and list the failed rows (each has an `error`) as findings.
+3. If nothing is set, mark AEO/GEO `skipped: no AI-visibility route` and offer to add a connector (`/digital-marketing-pro:add-integration`) or a key, or to run `--mode manual`.
 
 If a script returns `{"error": "..."}` instead of inventory, mark that channel as `skipped: <reason>` and continue. **Never fail the whole audit because one channel is broken** — the broken channel IS a finding.
 

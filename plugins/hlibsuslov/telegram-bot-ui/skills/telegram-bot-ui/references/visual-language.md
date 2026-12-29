@@ -1,9 +1,25 @@
+---
+summary: "Icon systems, emoji discipline, screen anatomy, button label, color and icon rules, audit checklist and the premium pass; read when giving a bot a consistent visual identity."
+verified: "2026-11-12"
+bot_api: "10.4"
+---
+
 # Visual language: icons, emoji and text structure
 
 > Status: **Heuristic** (this skill's design system) unless marked **API**. Verified against
 > Bot API 10.4 on 2026-11-12; §7 added 2026-11-22 (Bot API 10.5). Tools: `scripts/audit_icons.py`, `scripts/audit_copy.py`,
 > `examples/python/icons/build_icon_map.py`, `examples/python/tgkit/icons.py`.
 > Worked example: `case-study-btc-tracker.md`.
+
+## Contents
+
+- [1. Choose one icon system per bot](#1-choose-one-icon-system-per-bot)
+- [2. Picking premium icons (process)](#2-picking-premium-icons-process)
+- [3. Unicode emoji discipline (applies to fallbacks too)](#3-unicode-emoji-discipline-applies-to-fallbacks-too)
+- [4. Screen anatomy (regular messages)](#4-screen-anatomy-regular-messages)
+- [5. Buttons: label, color, icon](#5-buttons-label-color-icon)
+- [6. Audit checklist](#6-audit-checklist)
+- [7. Premium pass: what a person sees and can do](#7-premium-pass-what-a-person-sees-and-can-do)
 
 A professional bot looks like **one product**: the same symbol always means the same thing, icons
 come from one drawing style, every screen has the same anatomy, and decoration never competes
@@ -22,9 +38,26 @@ Rules:
   (outline vs solid), corner radius, color treatment, static vs animated. Packs that imitate
   different platforms (iOS, Android, Unigram, macOS) are different families even when they draw
   the same objects.
-- **Static on buttons.** Animated custom emoji on controls pull the eye from the label; keep
-  animation for one hero moment (a success screen, `<tg-thinking>` with the AIActions set the
-  Bot API recommends).
+- **Static on buttons, always.** A button never carries an animated or video custom emoji:
+  not in `icon_custom_emoji_id`, not inside a rich `<tg-button>`, not as the MainButton's
+  `icon_custom_emoji_id` in a Mini App. Motion on a control pulls the eye from the label and
+  reads as noise. `bot-ui validate` and `validate_keyboard.py` / `validate_rich.py
+  --emoji-library` report `BUTTON_EMOJI_ANIMATED` (error). **[Heuristic, owner decision
+  2026-11-26]**
+- **Chosen by the icon plan.** When you pick the icons, follow the staged plan in
+  [emoji-packs.md](emoji-packs.md) ("The icon plan"): meaning from the label words, one family,
+  legibility at 20 px, a verdict per slot after looking at the review sheet, a record in
+  `emoji/icon-plan.json`.
+- **Static by default everywhere else.** Titles, lists and statuses use static custom emoji;
+  an animated one is a flagged exception (`CUSTOM_EMOJI_ANIMATED`, warning) for one hero moment
+  at most (a success screen, `<tg-thinking>` with the AIActions set the Bot API recommends).
+- **One identity with the Mini App.** The bot's static custom emoji and the Mini App's line
+  icons (`examples/mini-apps/_kit/icons.svg`, stroke 1.8, round caps) are one family: pick a
+  pack whose glyphs are outline, single-colour or adaptive, on a similar grid, from the
+  library at https://telegram-bot-ui.hlixli.com/emoji (filters: style, colour, theme fit, motion = static; `emoji_packs.py
+  library pick --motion static`). The same meaning gets the same picture on both sides (cart,
+  orders, profile, settings). No decorative emoji in labels next to an icon, no mixing of
+  platform styles.
 - **Same id in text and on buttons.** If buttons use custom emoji, screen titles use
   `<tg-emoji emoji-id="…">` with the same id (`IconSystem.title`) — not a Unicode look-alike.
 - **Degrade together.** When eligibility is lost, switch *every* icon to its Unicode fallback (or
@@ -49,7 +82,20 @@ Rules:
 5. **Record the map** (slot → id, set, fallback, animated) in one module; run
    `scripts/audit_icons.py` in CI. Re-resolve after a pack update.
 6. **Check meaning, not just looks:** one id = one meaning; `delete` and `close` must not share
-   an id; the warning symbol is never a decoration.
+   an id; the warning symbol is never a decoration. The icon says what the label says: "Мої
+   замовлення" carries the order icon, not a box, a cart or a home that happens to be in the pack.
+7. **Double check before shipping (required for icons the agent picked):** `bot-ui emoji review
+   --out icon-review.html` renders every button icon next to its label with its slot, pack and
+   format; open it and judge each row on meaning, static, family. `bot-ui validate` flags
+   `ICON_MEANING_MISMATCH` (the label says another slot's words, `data/emoji/slots.json` →
+   `words` in en / ru / uk) and `BUTTON_EMOJI_ANIMATED`. The words catch the obvious; the look
+   is your call.
+
+**Pack policy for icons the agent picks [Heuristic, owner decision 2026-11-26]:** prefer one pack.
+When the main pack has no icon that truly means a slot, take it from another **static** pack of
+the same style (outline or filled, stroke weight, corner radius, colour treatment, adaptive or
+fixed colour), or leave the slot label-only. Never put a wrong-meaning icon on a button to stay
+inside one pack. Icons the user chose themselves are kept as they are.
 
 Automated version of this process (slot vocabulary of 240 meanings, verified pack catalog,
 resolve/suggest/verify/apply CLI, agent decision path): `emoji-packs.md`. Posts and long
@@ -67,7 +113,7 @@ mixes custom icons with Unicode stand-ins.
 
 ### Density and discipline (Heuristic)
 
-- Buttons: one icon per button, a whole group or none; static only.
+- Buttons: one icon per button, a whole group or none; static only (`BUTTON_EMOJI_ANIMATED`).
 - Screen text: ≤ 3 custom emoji, ≤ 1 per line; posts ≤ 8, ≤ 1 per line
   (`density_warnings`, `audit_icons.py --payload`).
 - Adaptive (`needs_repainting`) icons follow the text colour; do not mix them with
@@ -99,6 +145,8 @@ Body                               ← facts: short lines "Label: <b>value</b>",
 <i>Hint or consequence</i>         ← one sentence; for destructive actions say what is lost
 ```
 + keyboard: one primary forward action, secondary actions neutral, Back last.
+Messages the bot sends on its own (alerts, statuses, reports, reminders) use the same anatomy as
+notification patterns, one per type: `message-patterns.md`.
 
 Patterns:
 - **Steps:** "Step 2 of 3 · Wallet name" in the title; keep earlier answers visible.

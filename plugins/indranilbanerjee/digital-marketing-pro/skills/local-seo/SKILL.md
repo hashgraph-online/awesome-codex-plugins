@@ -1,6 +1,7 @@
 ---
 name: local-seo
 description: "Build local SEO strategy: Business Profile, NAP, map pack, location pages, reviews. \"rank for near me searches\""
+effort: medium
 ---
 
 # Local SEO
@@ -34,7 +35,7 @@ Activate this module when the user's request involves any of the following:
 
 ## Context efficiency
 
-Heavy skill. **Grep before Read** any referenced file, then `Read` only matched ranges with `offset` + `limit`. List `${CLAUDE_PLUGIN_DATA}/<brand>/` before opening files. On re-invocation mid-session, skip files already in context.
+Heavy skill. **Grep before Read** any referenced file, then `Read` only matched ranges with `offset` + `limit`. List `~/.claude-marketing/brands/<brand>/` before opening files. On re-invocation mid-session, skip files already in context.
 
 ## 2026 priority — Google Agentic Booking expansion
 

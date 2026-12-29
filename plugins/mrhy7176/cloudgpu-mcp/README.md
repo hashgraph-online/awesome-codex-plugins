@@ -1,6 +1,8 @@
 # CloudGPU MCP
 
-[CloudGPU](https://cloudgpu.app) MCP server: let an AI agent compare GPU compute costs, approve source-specific billing, run a job, bring the results back and shut the GPU down. The same API key and balance also cover CloudGPU's OpenAI-compatible model API, so an agent can call a hosted model without renting anything.
+[Add to Cursor](https://cursor.com/install-mcp?name=CloudGPU&config=eyJ1cmwiOiJodHRwczovL2Nsb3VkZ3B1LmFwcC9tY3AifQ%3D%3D) · [Download for Claude Desktop](https://github.com/cloudgpu-app/cloudgpu-mcp/releases/download/agent-client-downloads-1/cloudgpu-claude-desktop.mcpb) · [Install in Codex and other agents](https://github.com/cloudgpu-app/cloudgpu-mcp/blob/main/integrations/downloads/README.md)
+
+[CloudGPU](https://cloudgpu.app) is a GPU rental MCP server and CLI. In a local MCP client, use `list_regional_offers` to compare GPUs and `quote_compute` to request a free job estimate before connecting an account. To run a GPU job, review its budget and billing terms: some offers bill by the minute, others charge for each started hour. Your agent can run the approved job and download the results. The same API key and balance also cover CloudGPU's OpenAI-compatible model API, so an agent can call a hosted model without renting anything.
 
 > "Fine-tune a 7B base model with LoRA on data/train.jsonl and put the adapter in ./outputs."
 
@@ -10,6 +12,10 @@ It is a local (stdio) MCP server. It works with any MCP client that can start on
 
 ## Install
 
+With GitHub Copilot, [install CloudGPU in VS Code](https://insiders.vscode.dev/redirect/mcp/install?name=cloudgpu&config=%7B%22type%22%3A%22http%22%2C%22url%22%3A%22https%3A%2F%2Fcloudgpu.app%2Fmcp%22%7D) or [VS Code Insiders](https://insiders.vscode.dev/redirect/mcp/install?name=cloudgpu&config=%7B%22type%22%3A%22http%22%2C%22url%22%3A%22https%3A%2F%2Fcloudgpu.app%2Fmcp%22%7D&quality=insiders). Review the server URL in the editor, confirm the installation and sign in to CloudGPU when prompted.
+
+[Open the ComfyUI deployment template](https://cloudgpu.app/deploy?template=comfyui&utm_source=github&utm_medium=referral&utm_campaign=mcp_templates&utm_content=readme) to compare available GPUs and check the billing period before starting an instance.
+
 For the browser-approval flow, add this local MCP server **without** an API key first:
 
 ```bash
@@ -18,8 +24,8 @@ claude mcp add cloudgpu -- npx -y cloudgpu-mcp
 
 For another stdio client, use `command: "npx"` and `args: ["-y", "cloudgpu-mcp"]`; omit the environment key. Ask the Agent to call `connect_account`, open its returned CloudGPU link yourself, approve the account, spending limit, GPU concurrency and expiry, then let it call `finish_connect`. Never paste your password or API key into the conversation. The client must support and configure MCP; the approval link alone does not install tools in an arbitrary assistant. Existing API-key setup remains available below.
 
-1. Create an API key at [cloudgpu.app/api](https://cloudgpu.app/api) and add a prepaid balance (card or USDT).
-2. Add the server to your client. Node.js 18 or newer is required. The key goes in the environment variable `CLOUDGPU_API_KEY`.
+1. Install Node.js 18.3 or newer. You can try the anonymous checks below before connecting a CloudGPU account.
+2. Add the server to your client. If you prefer an existing [CloudGPU API key](https://cloudgpu.app/api), provide it in the server’s `CLOUDGPU_API_KEY` environment variable.
 
 <details open>
 <summary><b>Claude Code</b></summary>
@@ -53,8 +59,7 @@ claude mcp add cloudgpu --env CLOUDGPU_API_KEY='<YOUR_API_KEY>' -- npx -y cloudg
   "mcpServers": {
     "cloudgpu": {
       "command": "npx",
-      "args": ["-y", "cloudgpu-mcp"],
-      "env": { "CLOUDGPU_API_KEY": "<YOUR_API_KEY>" }
+      "args": ["-y", "cloudgpu-mcp"]
     }
   }
 }
@@ -96,9 +101,56 @@ extensions:
 ```
 </details>
 
-3. Optional but recommended: copy [`rules/cloudgpu.md`](rules/cloudgpu.md) into your project as `AGENTS.md`, `.cursor/rules/cloudgpu.md` or `.clinerules/cloudgpu.md`. It tells the agent to quote before renting, download before shutting down, and never leave a GPU running. The server also exposes the same text as the resource `cloudgpu://rules`.
+3. Optional but recommended: copy [`rules/cloudgpu.md`](https://github.com/cloudgpu-app/cloudgpu-mcp/blob/main/rules/cloudgpu.md) into your project as `AGENTS.md`, `.cursor/rules/cloudgpu.md` or `.clinerules/cloudgpu.md`. It tells the agent to quote before renting, download before shutting down, and never leave a GPU running. The server also exposes the same text as the resource `cloudgpu://rules`.
 
-To check the install, ask your agent: "List the GPUs available, then estimate the cost for a 24 GB GPU for one hour. Do not create anything." You should see `list_gpus` and `estimate_cost` calls and a quote, and nothing is rented.
+Check the install before connecting an account. Ask “Call `get_agent_readiness`, then call `list_regional_offers` with a limit of 2. Summarize the current observations.” Both calls work without a key. The readiness response reports `read_only: true`; an empty offers list is a valid result.
+
+For a rental quote, connect your account first. Then ask “Use `list_gpus` to find an available GPU with 24 GB of VRAM, then use `estimate_cost` to quote one hour. Stop after the quote.” These two tools require authorization.
+
+For a 7B LoRA fine-tune, try this after connecting your account. “Check North America with `list_rental_regions`. If enabled, use `estimate_cost` to quote one L40 for one hour with `continent=north_america`. Show the estimated total, minimum charge and billing increment, then stop. If unavailable, tell me.” [Check a single L40 in North America in the GPU selector](https://cloudgpu.app/deploy?raw=1&gpu=L40&count=1&continent=north_america&utm_source=github&utm_medium=referral&utm_campaign=mcp_rental_quotes&utm_content=readme_q13).
+
+## Kiro IDE
+
+[![Add CloudGPU to Kiro](https://kiro.dev/images/add-to-kiro.svg)](https://kiro.dev/launch/mcp/add?name=cloudgpu&config=%7B%22url%22%3A%22https%3A%2F%2Fcloudgpu.app%2Fmcp%22%2C%22oauthScopes%22%3A%5B%22mcp%3Aread%22%2C%22mcp%3Awrite%22%5D%2C%22autoApprove%22%3A%5B%5D%7D)
+
+Open the link on the computer running Kiro. Review the server URL (`https://cloudgpu.app/mcp`), confirm the installation and sign in to CloudGPU in your browser. The configuration requests CloudGPU’s read and write scopes and leaves tool auto-approval empty. For read-only access, keep only `mcp:read` in `oauthScopes` before connecting.
+
+To check the connection without spending, ask Kiro “Use only CloudGPU’s `list_gpus` tool to show the available GPUs.” This reads the catalog. Starting a paid workload requires a separate billing approval.
+
+[Privacy policy](https://cloudgpu.app/en/privacy) · [CloudGPU support](mailto:support@cloudgpu.app)
+
+## Gemini CLI extension
+
+With Node.js and Gemini CLI installed, run:
+
+```bash
+git clone --depth 1 https://github.com/cloudgpu-app/cloudgpu-mcp cloudgpu-gemini
+gemini extensions install ./cloudgpu-gemini
+gemini extensions list
+```
+
+The extension includes the CloudGPU MCP server and the GPU and model API skills.
+Installing from the checkout selects the extension on the default branch. This repository also publishes Python SDK releases.
+Restart Gemini CLI and ask: **“Use CloudGPU's `get_agent_readiness` to show which GPU tasks it supports.”**
+This first check works without a CloudGPU account and incurs no CloudGPU charges. To rent a GPU later,
+use the browser approval flow and review the quote before allocating resources.
+[CloudGPU setup guide](https://cloudgpu.app/docs/mcp?utm_source=gemini_cli&utm_medium=referral&utm_campaign=agent_connect&utm_content=install_guide)
+
+## Install in the ChatGPT desktop app with Codex
+
+**Connect the hosted server.** In **Plugins → Personal → + → Add custom MCP server**, enter **CloudGPU**, set the server URL to `https://cloudgpu.app/mcp` and choose OAuth. Select **Create as a plugin**, install it and follow the authorization prompt. Workspace settings determine whether you can add a custom server and use it in a cloud conversation. [OpenAI's custom MCP setup](https://developers.openai.com/plugins/quickstart)
+
+**Install the local desktop plugin.** In Codex, choose **Add plugin marketplace** and paste the repository URL:
+
+```text
+https://github.com/cloudgpu-app/cloudgpu-mcp
+```
+
+Open **Plugins**, choose the **CloudGPU** marketplace, and install **CloudGPU**. Workspace admins can also use **Admin Console → Plugins → Add → Import marketplace**, use the same URL and leave **Path** empty. If your Plugins menu offers **Upload plugin**, you can upload the [desktop plugin ZIP](https://github.com/cloudgpu-app/cloudgpu-mcp/releases/download/agent-desktop-2026.11.29/cloudgpu-desktop-plugin.zip). [OpenAI's desktop marketplace example](https://github.com/openai/community-plugins#add-it-to-codex) · [Workspace import instructions](https://help.openai.com/en/articles/20001504-importing-and-syncing-plugin-marketplaces-from-github)
+
+Start a **new local Codex conversation**. The local plugin uses Node.js and `npx` on your computer. Try “Use CloudGPU's `get_agent_readiness` to show what is available; do not start a job.” No CloudGPU key is needed for this check. To access your account, use `connect_account`, approve the requested limits in your browser, and use `finish_connect`. Cloud-hosted tasks need their own remote connection. The public OpenAI directory has a separate review process.
+
+On a slow network or behind a company proxy, the first npm download may exceed the desktop startup timeout. Once the dependencies are cached, open a fresh local conversation and retry. The hosted MCP setup above works without Node.js.
 
 ## Codex MCP
 
@@ -124,8 +176,8 @@ The remote and local transports expose different tool sets; consult the [current
 
 The same guidance is available as two [Agent Skills](https://agentskills.io):
 
-- [`skills/cloudgpu/SKILL.md`](skills/cloudgpu/SKILL.md): renting and using a GPU. Claude Code loads it on demand when you ask for a GPU job. It expects the `cloudgpu` MCP tools to be installed (see above).
-- [`skills/cloudgpu-model-api/SKILL.md`](skills/cloudgpu-model-api/SKILL.md): calling the OpenAI-compatible model API at `https://cloudgpu.app/v1` without renting a GPU. It works with the MCP tools or with just a `CLOUDGPU_API_KEY`.
+- [`skills/cloudgpu/SKILL.md`](https://github.com/cloudgpu-app/cloudgpu-mcp/blob/main/skills/cloudgpu/SKILL.md): renting and using a GPU. Claude Code loads it on demand when you ask for a GPU job. It expects the `cloudgpu` MCP tools to be installed (see above).
+- [`skills/cloudgpu-model-api/SKILL.md`](https://github.com/cloudgpu-app/cloudgpu-mcp/blob/main/skills/cloudgpu-model-api/SKILL.md): calling the OpenAI-compatible model API at `https://cloudgpu.app/v1` without renting a GPU. It works with the MCP tools or with just a `CLOUDGPU_API_KEY`.
 
 - **Claude plugin:** both skills are included automatically when you install the CloudGPU Claude plugin from this repo's marketplace:
 
@@ -134,7 +186,7 @@ The same guidance is available as two [Agent Skills](https://agentskills.io):
   /plugin install cloudgpu@cloudgpu
   ```
 
-- **Codex plugin:** the same repository is an Agent Plugins package (`plugin.json`, `mcp.json`, and `skills/`). Codex shows it as CloudGPU. The server reads `CLOUDGPU_API_KEY` from the environment.
+- **Codex plugin:** install the [CloudGPU desktop plugin](#install-in-the-chatgpt-desktop-app-with-codex) or add this marketplace from the CLI.
 
   ```
   codex plugin marketplace add cloudgpu-app/cloudgpu-mcp
@@ -147,6 +199,20 @@ The same guidance is available as two [Agent Skills](https://agentskills.io):
   ```
   npx skills add cloudgpu-app/cloudgpu-mcp
   ```
+
+<a id="antigravity"></a>
+
+## Google Antigravity
+
+Install the plugin from its public Git repository and inspect the installed components:
+
+```bash
+agy plugin install https://github.com/cloudgpu-app/cloudgpu-mcp
+agy plugin list --json
+```
+
+To check the connection without a CloudGPU account, ask Antigravity to call
+`get_agent_readiness`. GPU rentals require a connected account and an approved quote.
 
 ## Tools
 
@@ -297,7 +363,7 @@ node src/cli.js --help
 
 ## License
 
-MIT, see [LICENSE](LICENSE).
+MIT, see [LICENSE](https://github.com/cloudgpu-app/cloudgpu-mcp/blob/main/LICENSE).
 
 
 ### Apply a Workspace to a GPU you already rent
@@ -320,7 +386,7 @@ Agent-first interaction: ask your Agent to run the project again; no separate we
 
 Suggested workflow: resolve references → review model license/files and compatible environment → get quote → obtain explicit budget/time/GPU approval → run once with a stable idempotency key → poll status/cost → prepare a rerun only after success. Output collection remains the user's command's responsibility.
 
-See [`examples/pinned-model-job.mjs`](examples/pinned-model-job.mjs) for a default **dry-run** REST example. Do not enable submission during routine tests. Bounded internal acceptance covered actual MCP, candidate HTTP authentication/MySQL, independent model hashes, two GPU runs and release. A separate ComfyUI image accepted model links and a workflow file. This does not validate arbitrary custom nodes or graph execution.
+See [`examples/pinned-model-job.mjs`](https://github.com/cloudgpu-app/cloudgpu-mcp/blob/main/examples/pinned-model-job.mjs) for a default **dry-run** REST example. Do not enable submission during routine tests. Bounded internal acceptance covered actual MCP, candidate HTTP authentication/MySQL, independent model hashes, two GPU runs and release. A separate ComfyUI image accepted model links and a workflow file. This does not validate arbitrary custom nodes or graph execution.
 
 ## Small Job output snapshots and diagnosis (0.7.0)
 
@@ -421,7 +487,7 @@ With `persist_summary=true`, the Job draft explicitly collects only `pipeline-su
 
 ### Funded connection, storage growth and remote MCP
 
-Version 0.16.0 was verified on npm and the official Registry on 2026-11-13. The current stdio inventory is 57 tools. The remote endpoint at `https://cloudgpu.app/mcp` uses Streamable HTTP JSON responses and OAuth authorization code with S256 PKCE; it exposes 23 tools safe without local filesystem/SSH access. Public discovery needs no login; account and paid operations require scoped owner authorization. Always check live backend capabilities and actual source-specific billing.
+Version 0.16.0 was verified on npm and the official Registry on 2026-11-13. Use MCP `tools/list` to see the tools available in your client. The remote endpoint at `https://cloudgpu.app/mcp` uses Streamable HTTP and OAuth authorization code with S256 PKCE. Local filesystem and SSH tools require the stdio server. The local server can read the public catalog without a key. Sign in with OAuth to connect a client to the remote server. Paid operations also require owner approval. Always check live backend capabilities and actual source-specific billing.
 
 `connect_account` returns a direct Google link and email alternative. Pending connection state is private, origin-bound and survives restart; the server allows 30 minutes for approval. Browser payment does not approve compute. `request_top_up` creates only a short-lived owner link; `wait_for_funds` requires a real credit signal and sufficient live balance. Neither creates a Job.
 
@@ -429,13 +495,13 @@ Dedicated storage budget is a separate, explicitly confirmed wallet reservation,
 
 Multipart resume keeps the same reservation and original file hash. GPU restore renewal is file-scoped, temporary and feature-gated; no general account key is installed on a GPU. Local fixtures do not certify TB-sized transfers. Backend automatic public-model preparation currently has a 600-second deadline: a 9.8GB Wan video case exceeded it on the measured link. Prepared images or explicitly reviewed bounded download commands need their own acceptance; do not promise that every size below the model byte limit loads in time.
 
-The Python SDK and optional framework adapters are under [`python/`](python/README.md). PyPI publication requires an owner-configured Trusted Publisher. Real LangChain Core 1.8.0, OpenAI Agents SDK 0.24.0 and CrewAI 1.6.1 tool/invocation and anonymous HTTP acceptance passed; no paid model or GPU operation was used. See the Python README for exact scope and reproduction.
+The Python SDK and optional framework adapters are under [`python/`](https://github.com/cloudgpu-app/cloudgpu-mcp/blob/main/python/README.md). PyPI publication requires an owner-configured Trusted Publisher. Real LangChain Core 1.8.0, OpenAI Agents SDK 0.24.0 and CrewAI 1.6.1 tool/invocation and anonymous HTTP acceptance passed; no paid model or GPU operation was used. See the Python README for exact scope and reproduction.
 
 The reviewed [Python SDK0.1.0 release](https://github.com/cloudgpu-app/cloudgpu-mcp/releases/tag/python-v0.1.0) has a public wheel, source distribution and SHA256SUMS. The public wheel was downloaded and its checksum and ten SDK tests passed. PyPI is not yet configured; use the exact release URL rather than an unrelated package. Hermes root installation and existing-owner private connection/catalog acceptance passed after packaging/profile fixes in cloudgpu-app/hermes-cloudgpu#5.
 
 ### Reproducible paid task cases
 
-See [environment check, synthetic causal-LM LoRA and tiny ComfyUI video cases](examples/verified-tasks/README.md) for pinned scripts, observed fees, download checksums and release evidence. They preview locally by default; paid submission needs owner approval. Resume an accepted Job by ID to download results without another GPU. For persistent tasks, `assess_task_fit` accepts `expected_output_bytes`; current direct collection and bounded network fallback limits are returned by the live contract.
+See [environment check, synthetic causal-LM LoRA and tiny ComfyUI video cases](https://github.com/cloudgpu-app/cloudgpu-mcp/blob/main/examples/verified-tasks/README.md) for pinned scripts, observed fees, download checksums and release evidence. They preview locally by default; paid submission needs owner approval. Resume an accepted Job by ID to download results without another GPU. For persistent tasks, `assess_task_fit` accepts `expected_output_bytes`; current direct collection and bounded network fallback limits are returned by the live contract.
 
 ### Durable server batches and whole-hour Jobs (0.16.3)
 

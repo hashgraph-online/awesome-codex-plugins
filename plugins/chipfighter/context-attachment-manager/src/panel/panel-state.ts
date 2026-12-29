@@ -84,7 +84,8 @@ const SKIP_REASONS: Array<[RegExp, SkipReason]> = [
 ];
 
 export function sendInfo(stats: RequestStats | null): SendInfo {
-  const latest = stats?.latest ?? null;
+  // A local rejection is reported to the client. The previous HTTP request still supplies sizes, not a new notice.
+  const latest = stats?.latest?.rewrite?.blocked === true ? null : stats?.latest;
   const http = stats?.lastHttp ?? null;
   const bytes = typeof http?.decodedBytes === "number" ? http.decodedBytes : null;
   const rewrite = http?.rewrite ?? null;

@@ -2,6 +2,7 @@
 name: content-decay-scan
 description: "Scan content for decay by script and rank refreshes by recoverable traffic. \"which content is losing traffic\""
 user-invocable: true
+effort: high
 ---
 
 # /digital-marketing-pro:content-decay-scan

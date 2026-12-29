@@ -1,6 +1,7 @@
 ---
 name: focus-group
 description: "Run a simulated focus group of CRM-grounded personas reacting to messaging or pricing. \"run a focus group on this message\""
+effort: high
 ---
 
 # /digital-marketing-pro:focus-group

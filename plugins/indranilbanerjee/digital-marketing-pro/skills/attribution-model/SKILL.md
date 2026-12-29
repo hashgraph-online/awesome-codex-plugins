@@ -1,6 +1,7 @@
 ---
 name: attribution-model
 description: "Design an attribution model and credit rules. Real path data → attribution-report. \"set up multi-touch attribution\""
+effort: high
 ---
 
 # /digital-marketing-pro:attribution-model

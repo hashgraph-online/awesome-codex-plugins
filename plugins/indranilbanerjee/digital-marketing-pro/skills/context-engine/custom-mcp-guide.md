@@ -4,7 +4,7 @@
 
 Model Context Protocol (MCP) servers connect Claude to external services. Each MCP provides **tools** (functions Claude can call), **resources** (data Claude can read), and **prompts** (pre-defined interaction templates). MCP servers run as separate processes that communicate with Claude via JSON-RPC over stdin/stdout.
 
-In this plugin, MCPs are the execution bridge between the agent layer (Claude reasoning about marketing strategy) and external platforms (publishing a blog post, sending an email campaign, querying a CRM). **`.mcp.json` ships empty by design** (`{"mcpServers":{}}` — nothing auto-connects, which keeps Cowork and team installs safe). Vendor-hosted HTTP servers are listed in `.mcp.json.connectors-reference`; `.mcp.json.example` holds runnable entries only for packages the vendor itself publishes on npm, pinned to an exact version. Copy the entries you need into your own `.mcp.json`; this guide shows how to add or build servers beyond the catalog.
+In this plugin, MCPs are the execution bridge between the agent layer (Claude reasoning about marketing strategy) and external platforms (publishing a blog post, sending an email campaign, querying a CRM). **No `.mcp.json` ships, by design** (it is gitignored, so nothing auto-connects, which keeps Cowork and team installs safe). Vendor-hosted HTTP servers are listed in `.mcp.json.connectors-reference`; `.mcp.json.example` holds runnable entries only for packages the vendor itself publishes on npm, pinned to an exact version. Copy the entries you need into your own `.mcp.json`; this guide shows how to add or build servers beyond the catalog.
 
 ---
 
@@ -12,7 +12,7 @@ In this plugin, MCPs are the execution bridge between the agent layer (Claude re
 
 ### Configuration
 
-Your `.mcp.json` (project or user scope) defines the MCP server configurations you have opted into. Claude discovers available MCPs at session start and can call their tools during a session. (The plugin's own `.mcp.json` ships empty — start from `.mcp.json.example`.)
+Your `.mcp.json` (project or user scope) defines the MCP server configurations you have opted into. Claude discovers available MCPs at session start and can call their tools during a session. (The plugin ships no `.mcp.json`: start from `.mcp.json.example`.)
 
 **`.mcp.json` schema:**
 ```json

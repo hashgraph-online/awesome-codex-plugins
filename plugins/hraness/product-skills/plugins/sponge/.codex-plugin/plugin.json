@@ -1,6 +1,6 @@
 {
   "name": "sponge",
-  "version": "0.1.7",
+  "version": "0.1.9",
   "description": "Save articles and PDFs to a reading library captured by a computer you control. Highlight passages, keep notes, and find ideas through search or your coding agent.",
   "author": {
     "name": "Hraness",
@@ -12,7 +12,7 @@
   "requires_local_executor": true,
   "interface": {
     "displayName": "Sponge",
-    "shortDescription": "Reading and notes.",
+    "shortDescription": "Save web articles and PDFs for later.",
     "longDescription": "Save articles and PDFs to a reading library captured by a computer you control. Highlight passages, keep notes, and find ideas through search or your coding agent.\n\nRequires the separately installed @hraness/sponge CLI, Node.js 24.20.0 or later and an initialized local library.",
     "developerName": "Hraness",
     "category": "Productivity",

@@ -1,7 +1,8 @@
 {
   "name": "dchub-mcp-server",
-  "version": "2.12.63",
-  "description": "DC Hub is the orchestration layer for data center and energy intelligence. Start with execute_plan. It also publishes the Data Center Power Index (DCPI).",
+  "version": "2.12.70",
+  "description": "DC Hub is the orchestration layer for data center and energy intelligence. Start with execute_plan for datacenter site selection, colocation, electricity, power grid, interconnection and fiber questions. Publishes the Data Center Power Index (DCPI).",
+  "homepage": "https://dchub.cloud/connect?via=directory&src=npm",
   "keywords": [
     "mcp",
     "model-context-protocol",
@@ -19,10 +20,14 @@
     "site-selection",
     "fiber",
     "colocation",
+    "natural-gas",
+    "gas",
     "data-center-power-index",
     "dchub"
   ],
   "author": "DC Hub (https://dchub.cloud)",
+  "repository": { "type": "git", "url": "git+https://gitlab.com/azmartone671/dchub-mcp-server.git" },
+  "bugs": { "url": "https://gitlab.com/azmartone671/dchub-mcp-server/-/work_items" },
   "type": "module",
   "main": "server.mjs",
   "scripts": {

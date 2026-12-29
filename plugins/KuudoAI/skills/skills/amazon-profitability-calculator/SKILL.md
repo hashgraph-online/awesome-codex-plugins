@@ -11,7 +11,7 @@ compatibility: Amazon SP-API MCP (meta-tool pattern) for live fee estimates, ret
 license: PolyForm-Shield-1.0.0 (see LICENSE.txt)
 metadata:
   display-name: "Amazon Profitability Calculator"
-  version: "0.2.1"
+  version: "0.3.0"
 ---
 
 # Amazon Profitability
@@ -27,6 +27,10 @@ before doing anything else.
 | Reference | `references/formulas.md` | `references/period-pnl.md` |
 | Has | Break-even and target-price solvers | Cancellations, claims, chargebacks, reimbursements, overheads |
 | Lacks | Everything in the column to the right | Any notion of price solving |
+
+Run the appropriate helper in client-side Python 3 for calculated results.
+If execution is unavailable, prepare the inputs and explain the formulas.
+Request the helper output before reporting a solved price or margin.
 
 The period model is **not** the per-unit model summed up. It has revenue lines the
 per-unit model has no concept of, and the per-unit model solves for prices the period
@@ -60,6 +64,11 @@ rate cards that would otherwise go stale within months.
 | **Reconciled** | User wants actuals, or asks why the model disagrees with their books | Settlement and fee reports — what Amazon actually charged |
 
 Reconciled work at any scale beyond one SKU usually belongs in the period P&L instead.
+
+For each live HTTP `execute` block, select the confirmed identity on the
+provider being called if it has several. Then set the seller's marketplace
+for Selling Partner or the required profile or account for Ads. Check that
+the inputs cover the same business, marketplace and period before combining them.
 
 ### Workflow
 
@@ -180,18 +189,6 @@ revenue is the default here; gross sales flatters. Say which was used. `margin.p
 reports `amazon_take` against net revenue and carries the gross-price version alongside
 as `amazon_take_of_gross_price` — in a VAT market the two differ by the VAT rate, and
 quoting the gross one understates what Amazon costs.
-
-## Validating a change
-
-Both worked examples ship as fixtures. After any change to a script or a fee model:
-
-```bash
-python scripts/validate_fixtures.py
-```
-
-It re-runs the per-unit and period examples against the numbers quoted in the
-references, plus a regression case for the whole-price band discontinuity. Exit 0 means
-the documented figures still hold.
 
 ## References
 

@@ -1,15 +1,15 @@
 ---
 name: candor-find-money
 description: "Finds money the person is losing or is owed, gets it back with their okay, and has Candor watch the records until it lands. Use when they ask \"am I overpaying?\", spot a double charge, a fee, a refund or reimbursement that never came, a charge after cancelling, a bill that went up, a subscription they forgot, a free trial about to bill, or a paycheck that is late, short, or missing. For which charges repeat or how they are categorized, use candor-sort-transactions."
-compatibility: Requires Candor CLI 0.3.165 or newer, or the Candor MCP server, and an authenticated Candor workspace.
+compatibility: Requires Candor CLI 0.3.182 or newer, or the Candor MCP server, and an authenticated Candor workspace.
 metadata:
-  candor-package-version: "1.3.7"
+  candor-package-version: "1.3.19"
   author: Candor
   version: "0.3.0"
   candor-domain-id: find-money
   candor-intents: find money, am i overpaying, save money, double charge, duplicate charge, charged twice, bank fee, overdraft fee, missing refund, refund never came, reimbursement, charged after cancelling, price increase, bill went up, forgotten subscription, cancel subscription, free trial, trial ending, missing paycheck, paycheck late, paycheck smaller, money recovery
   candor-introduced-in: "2026-10-22"
-  candor-updated-in: "2026-11-11"
+  candor-updated-in: "2026-12-09"
 ---
 
 > The calls below are Candor MCP tool calls. Replace placeholders such as `TRANSACTION_ID` with values from earlier responses; where an `input` names an operation instead of showing an object, `candor_schema` lists its fields.
@@ -84,9 +84,10 @@ team who build Candor read every one, and nothing is saved in the workspace.
 A one-line title is a whole report; `about_action_id` points at the request,
 so say what the logs cannot: what you tried, expected, and did instead.
 
-Send the person to the web portal only for bank connections, subscription
-changes, and account deletion. Anything else Candor cannot do, tell them
-plainly it does not do yet, and do not send them looking for it.
+Send the person to the web portal only for bank connections, sharing in
+Settings > People, subscriptions, and account deletion. Anything else Candor
+cannot do, tell them plainly it does not do yet, and do not send them
+looking for it.
 
 With the opening's `product_reports` at `send`, the default, send it once
 the person's task is done and name it in your reply in one line. While
@@ -265,10 +266,11 @@ back?"
 
 **6. Act with their okay, then record it.** Canceling, disputing, requesting
 a refund, or emailing a merchant is outside Candor and needs their okay for
-that action. Once you have it, do it with your own tools: sign in through the
-browser they use, send the email, fill in the dispute form. If you do not have
-the tools, give them the exact message or call script, the account and charge
-details, and what to ask for. Never ask for their passwords in chat. See
+that action. Once you have it, do it with your own tools if you have them
+(send the email, submit the support or dispute request in an already-open
+session they authorize); otherwise give them the exact message or call script,
+the account and charge details, and what to ask for. Never sign in to accounts
+on their behalf or ask for passwords or codes in chat. See
 [getting it back](references/getting-it-back.md). Then record what it is
 worth:
 

@@ -27,7 +27,7 @@ ChatGPT and Claude (web and Desktop) can skip the key entirely and sign in over 
 
 ### Plugin packages
 
-This repository includes an [Agent Plugins](https://agent-plugins.org/specification) package for compatible clients such as Cursor (`plugin.json` and `mcp.json`), a Grok Build package (`.grok-plugin/plugin.json` and `.mcp.json`), a Codex plugin and marketplace (`.codex-plugin/plugin.json`, `.agents/plugins/marketplace.json` and `.mcp.json`), a Claude Code plugin and marketplace (`.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json`), and a Gemini CLI extension (`gemini-extension.json`). The `skills/` folder holds one research skill that any package loader which discovers skills picks up, including the Codex and Claude Code plugins and Agent Plugins clients. These files configure the hosted MCP endpoint; they do not contain the server implementation. Marketplace availability is separate from these installable packages.
+This repository includes an [Agent Plugins](https://agent-plugins.org/specification) package for compatible clients such as Cursor (`plugin.json` and `mcp.json`), a Grok Build package (`.grok-plugin/plugin.json` and `.mcp.json`), a Codex plugin and marketplace (`.codex-plugin/plugin.json`, `.agents/plugins/marketplace.json` and `.mcp.json`), a Claude Code plugin and marketplace (`.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json`), a Gemini CLI extension (`gemini-extension.json`), and a Google Antigravity plugin (`.antigravity-plugin/plugin.json` and `mcp_config.json`). The `skills/` folder holds one research skill that any package loader which discovers skills picks up, including the Codex and Claude Code plugins and Agent Plugins clients. These files configure the hosted MCP endpoint; they do not contain the server implementation. Marketplace availability is separate from these installable packages.
 
 The packages use client-managed OAuth through `https://mcp.equibles.com/mcp?auth=oauth`, except the Claude Code plugin, which uses `https://mcp.equibles.com/mcp` to match the Claude directory connector. For the other packages, the query parameter requests authentication during discovery, so the client prompts for sign-in before attempting a data query. Sign in to your Equibles account when prompted. In Gemini CLI, use `/mcp auth equibles` if needed. If your client does not support OAuth, use the API-key configuration below instead.
 
@@ -38,6 +38,14 @@ gemini extensions install https://github.com/daniel3303/stock-market-mcp-server
 ```
 
 For a local checkout of this package, use `gemini extensions link /absolute/path/to/stock-market-mcp-server`. After reviewing the package, Grok Build users can run `grok plugin install /absolute/path/to/stock-market-mcp-server --trust`, then `grok plugin enable equibles` and start a new session.
+
+Install the Google Antigravity plugin from this repository:
+
+```bash
+agy plugin install https://github.com/daniel3303/stock-market-mcp-server
+```
+
+Then open `/plugin`, expand **equibles** under Installed and choose **Sign in**. To add only the server, without the research skill, follow the [Antigravity setup guide](https://equibles.com/docs/mcp/antigravity).
 
 Install the Codex plugin from this repository's marketplace:
 

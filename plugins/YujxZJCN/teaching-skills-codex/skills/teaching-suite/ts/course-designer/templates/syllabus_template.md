@@ -43,7 +43,7 @@ Different assignments have different rules, each chosen for a reason:
 
 | Assignments | Policy | Why |
 |-------------|--------|-----|
-{{tier table from assessment_plan.ai_tier + rationale — see shared/ai_era_integrity.md}}
+{{tier table from assessment_plan.ai_tier + rationale — see ts/shared/ai_era_integrity.md}}
 
 When AI use is permitted with disclosure, append to your submission: which tool, what
 you asked it, and what you changed. Disclosure is never penalized; non-disclosure where

@@ -1,0 +1,26 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "creditable",
+  "version": "1.2.0",
+  "description": "Find pre-seed and seed pitch routes, compare startup credits and explore builder cohorts and hackathons. Validate and submit founder-approved apps, skills or decks to Creditable. No API key required.",
+  "author": {
+    "name": "Creditable",
+    "email": "hello@creditable.vc",
+    "url": "https://creditable.vc"
+  },
+  "homepage": "https://creditable.vc/agents",
+  "repository": "https://github.com/FlicLabs/creditable-mcp",
+  "license": "MIT",
+  "keywords": [
+    "mcp",
+    "startups",
+    "venture-capital",
+    "fundraising",
+    "startup-credits",
+    "founders",
+    "pre-seed",
+    "seed",
+    "pitch-decks",
+    "hackathons"
+  ]
+}

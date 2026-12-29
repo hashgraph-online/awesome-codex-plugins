@@ -132,4 +132,6 @@ changed with what dropped before proposing anything new.
 - Errors: `scope_required` (read-only grant), `not_connected`,
   `owner_confirmation_required`, `pages_required`, `invalid_argument`,
   `not_found`, `conflict`, `rate_limited` (`retry_after_seconds`),
-  `plan_required` (`upgrade_url`).
+  `plan_required` (`apply_fix`, `get_fix_run` and `rollback_fix` need a
+  paid plan; the rest works on Free), `daily_limit` (Free: a scan covers
+  100 pages, 2 scans a day per site).

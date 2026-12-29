@@ -31,7 +31,7 @@ Open the selected name through the runtime’s installed skill catalog, or open 
 | `hyper-execute` | The plan slug and the delivery flag | `.hyper/execute/<slug>/state.json` with `status` of `complete` and the printed completion block | - |
 | `hyper-mass` | The goal, its success criteria, and every upstream artifact path | `.hyper/mass/<run-key>/run.jsonl` ending in a `run.settled` event with `status` of `completed` | - |
 | `hyper-loop` | The user's request unchanged with its goals and their criteria, the loop slug when resuming, the user's constraints, and every upstream artifact path | `.hyper/loop/<slug>/final-gate.json` with `status` of `complete`, `blocked`, or `paused`, and, for `complete`, a `verify-loop-state.sh --final` run that exits 0 | The changed paths when `hyper-git` follows |
-| `hyper-skill` | The user's original request, the target `skills/<name>/` path when it exists, and every upstream artifact path as required reading | `skills/<name>/SKILL.md` and `SKILL.ko.md`, plus the stage's validator run reporting zero errors in its validation handoff | The changed paths, when `hyper-git` follows |
+| `hyper-skill` | The user's original request, the target `skills/<name>/` path when it exists, and every upstream artifact path as required reading | `skills/<name>/SKILL.md`, plus the stage's validator run reporting zero errors in its validation handoff | The changed paths, when `hyper-git` follows |
 | `hyper-documentation` | The user's original request, the target path when it exists, and every upstream artifact path as required reading | The created or updated artifact at the requested path, plus the selected mode's validation handoff and, for a machine-readable prompt artifact, its parse result | The changed paths, when `hyper-git` follows |
 | `hyper-git` | The mode (commit, or workflow for a pull request or a whole-branch merge), the changed paths from the previous stage as the commit scope, the target branches in the user's order, and the user's limits ("커밋만", "main 빼고") unchanged | Each commit SHA it reports found on every remote target (`git fetch origin <target>`, then `git branch -r --contains <sha>` or `git cherry origin/<target> <branch>` with no `+` lines), or the pull request URL with its state from `gh pr view` | - |
 | `hyper-deploy` | The user's request unchanged, the environment name words ("staging", "프로덕션", "preview"), every upstream artifact path as required reading, and the execution completion block when it follows a plan stage | `.hyper/deploy/<slug>/report.md` with its `Result` line naming one of `ready`, `unproven`, `deployed`, `changed`, `fixed`, `exhausted`, `stopped-for-approval`, `blocked`, or `handoff`, and the evidence behind it | Nothing: it is the last stage of the chain |
@@ -70,7 +70,7 @@ For `active`, follow the existing run. For `paused` or `blocked`, record the rea
 
 ## 3. Workflow Record
 
-Write `.hyper/workflows/<slug>.md` before the first stage. `<slug>` is a short kebab-case name of the job; add `-2`, `-3` when the file exists for a different job. Keep it in Korean except for paths, skill names, and flags.
+Initialize `.hyper/workflows/<slug>/state.json` and `.hyper/workflows/<slug>.md` before the first stage (via `bash <skill-dir>/scripts/hyper-workflow-state.sh init --root . --slug <slug> ...`, which ships with this skill, or by writing the equivalent JSON + Markdown pair directly). `<slug>` is a short kebab-case name of the job; add `-2`, `-3` when the file exists for a different job. Keep `.md` prose in Korean except for paths, skill names, and flags.
 
 ```markdown
 # <job title>
@@ -85,7 +85,7 @@ Write `.hyper/workflows/<slug>.md` before the first stage. `<slug>` is a short k
 
 | # | 단계 | 선택 근거 | 상태 | 산출물 |
 |---|---|---|---|---|
-| 1 | hyper-architecture | "폴더 구조 리팩토링" + package.json `next` | done | 단계 메모 1 |
+| 1 | hyper-architecture | "폴더 구조 리팩토링" + package.json `next` | done | stage-note |
 | 2 | hyper-plan | 여러 파일 변경 | running | .hyper/plans/<slug>.md |
 
 ## 단계 메모
@@ -94,7 +94,7 @@ Write `.hyper/workflows/<slug>.md` before the first stage. `<slug>` is a short k
 <routing line and findings with file paths>
 ```
 
-Stage status values: `pending`, `running`, `done`, `skipped`, `stopped`. Update the row when a stage starts and when it ends, before printing the status line.
+Stage status values: `pending`, `running`, `done`, `skipped`, `stopped`. Update `state.json` and `.md` when a stage starts (`enter`) and when it ends (`complete` / `skip` / `stop`), and print `[현재 단계: <#>/<total> <stage> — 진행 중 | 완료 | 중단]` at each transition. Run `bash <skill-dir>/scripts/hyper-workflow-state.sh verify` before the closing report.
 
 ## 4. Stage Results
 

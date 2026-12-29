@@ -73,8 +73,8 @@ When a guard fails, revert or correct that change. Never redefine the brief, the
 
 | File | Written by | Shape |
 |---|---|---|
-| `.hyper/design/<slug>/brief.md` | design, restyle, mockup, brief-only | `assets/design-brief-template.ko.md` |
-| `.hyper/design/<slug>/report.md` | every mode except brief-only | `assets/report-template.ko.md`, checked by `scripts/validate-report.sh` |
+| `.hyper/design/<slug>/brief.md` | design, restyle, mockup, brief-only | `assets/design-brief-template.md` |
+| `.hyper/design/<slug>/report.md` | every mode except brief-only | `assets/report-template.md`, checked by `scripts/validate-report.sh` |
 | `.hyper/design/<slug>/detector-before.json`, `detector-after.json` | modes that run the detector | `scripts/detect-slop.sh --json` output |
 | `.hyper/design/<slug>/captures/` | modes with rendered evidence | screenshots and the validated handoff JSON |
 

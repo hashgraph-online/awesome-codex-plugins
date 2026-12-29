@@ -746,18 +746,37 @@ Response: aggregated run statistics.
 {
   "totalRuns": 100,
   "failRuns": 10,
-  "failRate": 0.1,
+  "failRate": 10,
   "averageDurationSeconds": 29.4,
   "maxDurationSeconds": 158.9,
-  "firstFailRunRemediation": "<hint or null>"
+  "firstFailRunRemediation": "<hint or null>",
+  "lastScannedAt": "2026-12-01T09:12:00Z",
+  "scanStatus": "fresh"
 }
 ```
+
+`failRate` is a whole percent. Rates and durations are `null` when there are no runs.
+`scanStatus` is `fresh` (scanned in the last 48 h), `stale`, `never` or `unknown`: runs after
+`lastScannedAt` are not in the store.
 
 ### `get_store_flow_runs`
 
 Cached run history (default: the last 7 days) with duration, failed actions and
 remediation hints. For failed runs only, pass `status: ["Failed"]` — this
 replaces the hidden `get_store_flow_errors`.
+
+Returns an object, not a list:
+```json
+{
+  "flowKey": "<env>.<flow>",
+  "lastScannedAt": "2026-12-01T09:12:00Z",
+  "scanStatus": "fresh",
+  "note": "<only when stale or never scanned>",
+  "runs": [{ "name": "...", "startTime": "...", "endTime": "...", "status": "Failed",
+             "durationSeconds": 12, "failedActions": "...", "remediation": "...", "url": "..." }]
+}
+```
+An empty `runs` with `scanStatus: "never"` means the flow was never scanned, not that it has no runs.
 
 `get_store_flow_trigger_url` is hidden too: use `get_live_flow` with
 `includeTriggerUrl: true`.

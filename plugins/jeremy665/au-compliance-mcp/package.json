@@ -1,0 +1,67 @@
+{
+  "name": "au-compliance-mcp",
+  "version": "1.6.0",
+  "mcpName": "io.github.jeremy665/au-compliance-mcp",
+  "description": "Zero-dependency MIT Model Context Protocol (MCP) server (stdio + hosted Streamable HTTP at theaiconsultancy.com.au/api/mcp) for Australian ATO Mod-89 ABN & s 29-70 GST validation, Privacy Act APP 1.7-1.9 ADM auditing, 167-org AU ADM Review Register (26/117 customer review, 21 explicit human + 5 review request; 19 query incl. P&N Bank; 23 internal; ANU Commonwealth Privacy Act note), 20-dept QLD Government SME Payment Benchmark (August 2025 policy, fixed 12.43% FY 2026-27 QRO rate independent of financing rate), 46-agency Federal AI Transparency Register (13 PGPA portfolios, 12 DTA Standard v2.2 checks incl. defence_nic scope, 34 named / 12 not named on-page AO titles, 24/46 restrict/no autonomous decision AI), 134 AusTender AI & automation contract notices (RMG 423 max values, GRDC PGPA Rule s 30, 3 verbatim Anthropic PBC vs 2 ASD Anthropic Team T1, 59 AU private/specialist [52 firms], 7/6/4 Copilot split, 12 Appendix A exemptions restored, +15.95% net / +81.52% amended), 133 Queensland Government Digital & IT Projects (21 active depts, Active 129 A$2.24B vs Closed 4 A$336.2M, 0/133 explicit AI, QH blank-cell caveat), active AU AI laws mapping, 6 states and 2 territories, and 13 open CSV/JSON datasets.",
+  "type": "module",
+  "main": "./src/index.js",
+  "exports": {
+    ".": "./src/index.js",
+    "./server": "./src/server.js",
+    "./tools": "./src/tools.js",
+    "./data": "./src/data.js"
+  },
+  "bin": {
+    "au-compliance-mcp": "./bin/au-compliance-mcp.js"
+  },
+  "files": [
+    "bin/",
+    "src/",
+    "skills/",
+    ".claude-plugin/",
+    "glama.json",
+    "README.md",
+    "LICENSE",
+    "CITATION.cff"
+  ],
+  "scripts": {
+    "start": "node bin/au-compliance-mcp.js",
+    "test": "node test/mcp.test.mjs"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "mcp-server",
+    "australia",
+    "australian-compliance",
+    "abn-validator",
+    "gst-invoice",
+    "ato",
+    "privacy-act-1988",
+    "app-1-7",
+    "adm",
+    "ai-governance",
+    "tco",
+    "abs-8165",
+    "xero",
+    "myob",
+    "cin7"
+  ],
+  "author": {
+    "name": "The AI Consultancy Australia",
+    "url": "https://theaiconsultancy.com.au/"
+  },
+  "license": "MIT",
+  "homepage": "https://theaiconsultancy.com.au/mcp-server/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jeremy665/au-compliance-mcp.git"
+  },
+  "bugs": {
+    "url": "https://github.com/jeremy665/au-compliance-mcp/issues"
+  },
+  "dependencies": {}
+}

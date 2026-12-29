@@ -4,7 +4,7 @@
    - **Path A — per-subagent model override available:** **dispatch a subagent on the chosen model** to
      execute Steps 2–4, giving it the reviewer session-less tools (`get_task`, `search_codebase`,
      `get_subsystem_summaries`, `get_task_context`, `search_tasks`, the graph tools, `get_pr_diff`) plus
-     the harness `Read`/`Bash`/`Glob`/`Write`. When Step 0 supplies a `brief_evidence_id` and the
+     the harness `Read`/`Bash`/`Glob`/`Grep`/`Write`. When Step 0 supplies a `brief_evidence_id` and the
      verifier is available, return the other brief sections and one ordered list of `references`
      for both citation sections. The orchestrator verifies the list and saves the brief.
      Without a verifier or an evidence ID, the subagent can save the legacy brief and return
@@ -75,7 +75,9 @@
    **Prepare one ordered list of references.** Keep the retrieval order within each section.
    Each record has `section` (`code` for Relevant code, `test_exemplars` for Test exemplars),
    the exact relative `path`, a positive integer `line` from the visible numbered snippet, and a
-   single-line `reason` explaining why it directly informs the task. Include the blast radius for
+   single-line `reason` explaining why it directly informs the task. Copy the path from the
+   parenthesized `(path:first-last)` range in the fragment header. The preceding `path#symbol`
+   is the node identifier. Include the blast radius for
    code or the useful test pattern where relevant. An optional `role` (`edit` or `read`) adds
    context to the reason. Apply the same relevance test and grounding to every reference,
    regardless of role.
@@ -84,16 +86,19 @@
    `verify_task_brief` accepts `references`, the orchestrator calls
    `verify_task_brief(evidence_id=<brief_evidence_id>, references=<ordered list>)` on the same
    reviewer MCP connection used for Step 0. For an inline brief, call the verifier directly on
-   that connection. Send `references` alone as the citation input. For this path, only fully
+   that connection. After a restart, retry with the same ID on the reconnected reviewer under
+   the same local state directory. Send `references` alone as the citation input. Only fully
    visible rows of the corresponding Step 0 section can enter the rendered block. When the
    verification `status` is `ok`, branch on `render_status` below.
 
    - `render_status` of `ok` or `empty`: copy the `markdown` field as one block without changes
      into the brief between Subsystems (or Related work) and Constraints / open questions. Replace
      both citation-section placeholders with this block. `empty` supplies a valid Relevant code
-     section with no citations. The server's block includes its verification marker. For a rejected
-     reference, correct the anchor from the visible Step 0 rows and retry if appropriate, or use the
-     per-reference verdicts to account for omissions in Constraints / open questions.
+     section with no citations. The server's block includes its verification marker. An anchored
+     record with an unusable reason or path receives `invalid_reason` or `invalid_path` and is omitted
+     from the block. Preserve the confirmed rows. To recover an omitted reference, correct its
+     reason or verify its exact anchor as appropriate, then resubmit the full ordered list.
+     Account for outstanding omissions in Constraints / open questions.
    - `invalid_format`: inspect the submitted records, correct the formatting (for example, make a
      multi-line reason a single line), and retry on the same connection. If rendering still fails,
      record the issue in Constraints / open questions and continue without a rendered citation
@@ -112,8 +117,31 @@
    line consisting exactly of `[...truncated]`, exclude the row immediately before
    `[...truncated]` even if it appears numbered. Also exclude the marker and all subsequent rows
    in that section. Omit unmatched anchors.
+   If Step 0 returned `brief_line_checks` with nonzero `mismatched` or `unavailable` for
+   a section, the printed numbers alone do not suffice for that section. In the fallback,
+   confirm the exact text and line using the Git object at `brief_source_sha`. Omit
+   the citation if you cannot read that snapshot or confirm its anchor.
    In both cases, use the usual Relevant code and Test exemplars headings and the one-line
    `path:line — reason` form. Do not add `<!-- reviewer:verified-citations -->`.
+
+   **Local fallback citations.** Keep working-tree references outside the verifier input.
+   When preserving any reviewer citations, including legacy test citations, place the local
+   citations in `## Local code` after the retrieved sections. For a fully local brief, use
+   `## Relevant code` and the usual `path:line — reason` format. Leave the verification marker
+   to the server.
+
+   **Check local changes in the final Relevant code paths.** The provenance capture below
+   handles this check for verified code citations. If that path is unavailable, including for a
+   legacy brief, deduplicate only the file paths of the final `## Relevant code` entries.
+   For a non-empty list, run this required read-only check once using the resolved local clone:
+   `git --no-optional-locks --literal-pathspecs -C <local-clone> status --porcelain=v1 -z --untracked-files=all --no-renames -- <paths>`.
+   Pass each relative path as a separate quoted argument. Read the path after the three status
+   bytes in each NUL-delimited record and take the exact intersection with the selected paths
+   using the actual command output.
+   When the intersection is non-empty, add one bullet to `## Constraints / open questions`:
+   `- [working_tree] Рабочая копия содержит незакоммиченные изменения в <пути>. Перед правкой сверьте указанные строки с локальным кодом.`
+   List the intersecting paths in backticks. If Git fails, continue normally. Preserve the
+   verified citation blocks verbatim.
 
    **Persist the brief (survivability).** After distilling, save the brief to a file so it
    survives context compaction / a new session and seeds the trace задача→бриф→спека→план→PR.
@@ -145,5 +173,17 @@
      and check that the citation block matches the verifier's `markdown` exactly and appears once.
      If the write changed or omitted the block, replace it with the original response and check
      again before handing off. Treat a remaining mismatch as a failed write.
+   - **Capture Git provenance.** When readback succeeds and Step 0 has an `indexed_sha`, run
+     `reviewer brief-provenance <brief> --path <local-clone> --repo <repo> --branch <branch> --indexed-sha <sha>`.
+     If local fallback filled `## Relevant code`, skip provenance capture and report the
+     working-tree source. A separate `## Local code` section leaves the server block intact.
+     Read `--indexed-sha` from `payload.preflight.indexed_sha` and use the same resolved repo and
+     branch as in Step 0. Prefer the installed reviewer CLI. Use
+     `uvx --from rag-reviewer reviewer brief-provenance ...` when reviewer runs through uvx.
+     The command adds Git blob IDs and checks the final Relevant code paths for working-tree
+     changes. It updates the warning in Constraints and preserves the verified sections.
+     If it is unavailable or reports missing source paths, report the gap and keep the brief.
+     Run the read-only command from Step 5 before using citations from an existing brief;
+     do not stamp an older brief with the current index SHA to repair missing provenance.
    - **Fail-open:** a failed write (read-only FS, no permission) is non-fatal — note it and still
      hand off with the in-context brief.

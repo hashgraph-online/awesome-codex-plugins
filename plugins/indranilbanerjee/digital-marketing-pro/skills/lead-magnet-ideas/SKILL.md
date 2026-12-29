@@ -3,6 +3,7 @@ name: lead-magnet-ideas
 description: "Generate 3-5 lead magnet ideas from the brand's assets, graded by effort and power. \"what should we give away\""
 argument-hint: "[brand-name] [--topic <topic or piece>] [--max-effort low|medium|high]"
 user-invocable: true
+effort: medium
 ---
 
 # /digital-marketing-pro:lead-magnet-ideas

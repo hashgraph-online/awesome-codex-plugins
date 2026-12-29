@@ -2,10 +2,11 @@
 
 # Getting it back
 
-Every step here is outside Candor. Do it only with the person's okay for that
-specific action. Then do it yourself if you have the tools: a browser signed
-in as them, their email, a form. If you do not, hand them a ready message or
-call script. Never ask for passwords or codes in chat.
+Every step here is outside Candor. Do it only with the person's explicit okay
+for that specific action. Carry it out with your own tools if you have them
+(such as sending an email or submitting a form in an already-open session they
+authorize); otherwise hand them a ready message or call script. Never sign in
+to accounts on their behalf or ask for passwords or codes in chat.
 
 ## What to have ready
 

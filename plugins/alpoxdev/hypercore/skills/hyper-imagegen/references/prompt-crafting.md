@@ -2,7 +2,7 @@
 
 Read this whenever a request needs a category, an output format, or the text-render protocol.
 
-Classify the request into one category, read only that category's row, and compose the brief. This file covers category routing, format selection, cut splitting, and the text-render protocol. Vocabulary choice and deadword reduction live in `visual-direction.md`.
+Classify the request into one category, read only that category's row, and compose the brief. This file covers category routing, format selection, cut splitting, and the text-render protocol. For an extended example or hard constraint, read the matching row in [the situation playbook](situation-playbook.md). Vocabulary choice and deadword reduction live in `visual-direction.md`.
 
 ## Request categories
 
@@ -61,8 +61,8 @@ Rendered characters are quote-pinned inside the brief. The string inside quotes 
 - Role labels: every rendered string gets a role — `headline`, `subhead`, `callout`, `caption`.
 - Free-writing zone: scene description outside the quotes is free prose. Do not put non-rendered words inside quotes.
 - Density lever: as text volume grows, prefer a portrait canvas orientation; for dense work consider the 2048 long side (carried via the `canvas` optional key).
-- Chart breakthrough: for complex charts, try coordinate placement (assign each element a 3×3 area), arrow verbalization ("arrow from A to B"), and dual anchoring (position plus role), and retry in that order on failure.
-- Post-generation lettering edits are forbidden. If a character is wrong, fix the brief and regenerate — no compositing or patching.
+- Chart breakthrough: for complex charts, try coordinate placement (assign each element a 3×3 area), arrow verbalization ("arrow from A to B"), and dual anchoring (position plus role), as planning cues; exact chart data and typography require independent verification. This is not permission to retry.
+- Do not silently fix lettering or automatically retry an inspected result. Report the mismatch; in a newly authorized revision, compile a fresh brief or, if requested, use a separate deterministic typesetting workflow.
 
 ## Sources
 

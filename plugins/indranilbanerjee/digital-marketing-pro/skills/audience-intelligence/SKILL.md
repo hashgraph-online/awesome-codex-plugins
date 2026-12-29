@@ -1,6 +1,7 @@
 ---
 name: audience-intelligence
 description: "Research audiences: personas, JTBD maps, RFM segments. One persona doc → audience-profile. \"run a JTBD analysis\""
+effort: high
 ---
 
 # Audience Intelligence

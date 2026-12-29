@@ -2,6 +2,7 @@
 
 [![MCP](https://img.shields.io/badge/MCP-compatible-blue)](https://modelcontextprotocol.io)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![Plumber Score](https://score.getplumber.io/github.com/not-so-fat/agent-deck.svg)](https://score.getplumber.io/github.com/not-so-fat/agent-deck)
 
 Keep the way you work consistent across coding agents and workspaces. Agent Deck gives every agent the right playbooks, tools, and credentials from one governed source of truth.
 
@@ -87,6 +88,25 @@ The repo root is one plugin: one `skills/` folder (`agent-deck-session`, `agent-
 | muse | `agent-deck setup --client muse` (installs the four skills into `~/.config/muse/skills/`), or `muse plugins install <clone path>` (muse imports `.claude-plugin/plugin.json`) | `.claude-plugin/plugin.json` |
 
 Skills are never copied by hand: the muse copies come from root `skills/` via `scripts/copy-muse-skills.mjs` at build time and `agent-deck setup --client muse` at install time.
+
+### Codex: upgrade and local recovery
+
+After a CLI upgrade, sync the plugin:
+
+```bash
+agent-deck setup --client codex   # registers a missing marketplace at the CLI tag; leaves a local registration intact
+agent-deck upgrade                # refreshes Git markets and reinstalls a stale plugin
+```
+
+Verify installed version and enabled state (scoped, local-only):
+
+```bash
+codex plugin list --marketplace agent-deck --json
+```
+
+- Git marketplaces refresh with `codex plugin marketplace upgrade agent-deck`, then `codex plugin remove agent-deck@agent-deck` and `codex plugin add agent-deck@agent-deck`.
+- Local marketplaces stay under your control: update the checkout at the reported root to the target tag first — reinstalling alone re-reads the same stale files — then remove/add. `marketplace upgrade` does not apply to local markets.
+- Optional: to switch a local market to the official release, run `codex plugin marketplace remove agent-deck`, `codex plugin marketplace add https://github.com/not-so-fat/agent-deck.git --ref v<CLI>` and `codex plugin add agent-deck@agent-deck`.
 
 ### Cursor: setup and a test task
 

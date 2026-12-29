@@ -28,3 +28,7 @@ Omit this block when nothing can be checked by counting files.
 ## Never
 
 What must not appear: secrets, tokens, or personal data.
+
+## Example
+
+What the item's evidence folder holds once this kind is collected: the file names and a short excerpt of one. Optional.

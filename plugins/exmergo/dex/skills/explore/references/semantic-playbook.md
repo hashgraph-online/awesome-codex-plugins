@@ -219,8 +219,7 @@ statically with no Cube server. `list` reads the same shape as anywhere else:
   does not cover.
 - **`--api` hands execution to Cube.** The Cube server runs the query over
   `/v1/load` with its own warehouse connection, so it answers on any warehouse
-  Cube supports (Databricks, ClickHouse and Trino included, which `--local`
-  refuses), with no estimate and no ceiling: `execution: vendor`, a `cost guard
+  Cube supports (Databricks included, which `--local` refuses), with no estimate and no ceiling: `execution: vendor`, a `cost guard
   unavailable` warning and `cost.paradigm: hosted` on every result. Prefer
   `--local` where the connector is supported and spend matters. The PII gate
   still runs first, and a Cube Core still has to serve the repository's model.
@@ -253,14 +252,14 @@ anywhere else:
 - **Read `vendor_params` before trusting a metric.** A window or `partition`
   measure is listed as `derived` with its spec there, and is not modelled. The
   view's `filter` is on every metric's `filter`.
-- **`query` and `values` run on the Databricks connector only** (#1362). One
+- **`query` and `values` run on the Databricks connector only**. One
   view per query; `query` needs at least one measure, while `values` reads a
   field alone and takes `--metric` only to scope it. A window or `partition`
   measure, a view declaring `parameters` or a `materialization`, and a measure in
   `--where` are refused by name. On any other connector, use `explore profile` and
   `explore query` on the relations the catalog names.
 - **The answer is the reviewed file's, or none.** The deployed view is read back
-  and held to the file on everything the query relies on (#1363). A refusal for
+  and held to the file on everything the query relies on. A refusal for
   a difference names the member and the field: relay it, and the fix is to
   redeploy the reviewed file or bring the file in line and review it, never to
   query around it. A view that cannot be read back is refused with its coverage
@@ -268,7 +267,7 @@ anywhere else:
 - **A `rely` key is a claim Databricks never checks.** A wrong one returns wrong
   numbers silently, so `explore profile --use-project` and `maintain grain`
   measure it; a duplicate there is a finding to report.
-- **`deployment: databricks_workspace` reads Unity Catalog alone** (#1364): every
+- **`deployment: databricks_workspace` reads Unity Catalog alone**: every
   Metric View the source allowlist holds, with no file needed, and `query` and
   `values` run the same way over it. Nothing is held to a file, so every result
   warns that its definitions were read from Unity Catalog and not checked (and
@@ -310,7 +309,7 @@ shape as anywhere else:
   the repository's file. Report it; redeploying is the maintainer's, never
   Dex's. `explore semantic list --deployed` shows what the account holds, and
   its `coverage` says per view whether the read was full.
-- **`deployment: snowflake_account` reads the account alone** (#1357): every
+- **`deployment: snowflake_account` reads the account alone**: every
   semantic view the source allowlist holds, with no file needed, and `query` and
   `values` run the same way over it. Nothing is held to a file, so every result
   warns that its definitions were read from the account and not checked (and

@@ -1,6 +1,6 @@
 ---
 name: ddd-best-practices
-description: "DDD（领域驱动设计）架构最佳实践指南。当用户在 Java/Spring Boot 项目中遇到分层架构、领域建模、模块边界、代码评审或测试分层问题时使用。包括：纠结是否引入 application/api/querys 模块；设计或审查实体、聚合、仓储、防腐层、领域事件；贫血模型重构（setter 全开、规则全在 Service）；多入口共享用例是否补 application 层；策略模式 Map 注入、责任链、Node 流程编排的取舍；Controller 测试 @WebMvcTest vs @SpringBootTest 选型；MVC 渐进迁移 DDD；DDD 命名规范。仅适用 Java/Spring Boot 生态，Go/Python/Node 等其他语言不适用。"
+description: "DDD（领域驱动设计）架构最佳实践指南。当用户在 Java/Spring Boot 项目中遇到分层架构、领域建模、模块边界、代码评审或测试分层问题时使用。包括：是否引入 application/api/querys 模块；设计或审查实体、聚合、仓储、防腐层（Port/Notifier）、领域事件；贫血模型重构；策略/责任链/Node 流程编排/受控循环的取舍与 xfg-wrench 规则树接入；SSE 流式分层；事务边界归属；Controller 测试 @WebMvcTest vs @SpringBootTest 选型；MVC 渐进迁移 DDD；DDD 命名规范。仅适用 Java/Spring Boot 生态，Go/Python/Node 等其他语言不适用。"
 ---
 
 # DDD Best Practices
@@ -28,22 +28,24 @@ description: "DDD（领域驱动设计）架构最佳实践指南。当用户在
 |---|---|
 | 初始化 / 新模块设计 | [layering-decision-matrix.md](references/layering-decision-matrix.md) → [project-structure.md](references/project-structure.md) |
 | 领域建模 / 聚合 / ACL 设计 | [domain-modeling.md](references/domain-modeling.md) |
-| 快速落地查模板 | [code-templates.md](references/code-templates.md)（~1100 行，用顶部对照表定位） |
+| 快速落地查模板 | [code-templates.md](references/code-templates.md)（~1200 行，用顶部对照表定位） |
 | 命名拿不准 | [naming-conventions.md](references/naming-conventions.md) |
 | 测试策略 / TDD 落地 | [testing-strategy.md](references/testing-strategy.md) |
 | 代码审查 / 边界收紧 | [code-review-checklist.md](references/code-review-checklist.md) → [boundary-smells.md](references/boundary-smells.md) |
 | MVC → DDD 渐进重构 | [refactoring-guide.md](references/refactoring-guide.md) |
-| 复杂规则建模 / 流程编排 | [design-patterns.md](references/design-patterns.md)（~900 行，按目录跳转） |
+| 复杂规则建模 / 流程编排 | [design-patterns.md](references/design-patterns.md)（~1200 行，按目录跳转） |
+| 项目已依赖 xfg-wrench（pom/import 出现 `cn.bugstack.wrench`）的节点/链开发 | [xfg-wrench-integration.md](references/xfg-wrench-integration.md) |
 
 ### Phase 2: 确保最小闭环
 
 在给出建议时，优先检查这 5 条基线是否满足，再考虑引入更多抽象：
 
 1. `domain` 纯净，依赖方向正确
-2. `trigger` 不直接依赖 `repository / mapper / 外部客户端`
+2. `trigger` 不直接依赖 `repository / mapper / 外部客户端`（唯一例外：满足分级投入判据并显式声明的管理直通道，见 layering-decision-matrix.md）
 3. `repository` 接口不暴露 `refreshCache / evictCache / cacheXxx` 等技术语义
 4. ACL / 外部适配器返回领域对象，而不是把外部 DTO 直接带进领域
-5. 关键不变量有领域单元测试，并按职责边界补齐各层测试
+5. 跨多表/多聚合的写路径有明确事务边界（单聚合收仓储实现方法，跨聚合收 application 用例）
+6. 关键不变量有领域单元测试，并按职责边界补齐各层测试
 
 ### Phase 3: 按场景执行
 
@@ -97,6 +99,7 @@ description: "DDD（领域驱动设计）架构最佳实践指南。当用户在
 
 - **为了"像 DDD"而盲目补层**：模块数量不是成熟度的代名词，先满足当前复杂度
 - **Domain 层混入技术细节**：不要在 `domain` 中放 Spring / MyBatis / Redis / HTTP 客户端
+- **多表写无事务包裹**：插入成功、计数更新失败会导致数据永久失真；事务位置见 code-templates.md「事务边界放哪」
 - **先上模式再有场景**：两个 `if-else` 不值得上责任链 / 决策树
 - **用一种测试覆盖所有**：领域规则、编排、HTTP 契约和持久化风险应按责任边界分层测试
 - **`@SpringBootTest` 当默认**：Controller 默认使用切片测试，Repository / Adapter 默认使用真实集成测试
@@ -104,12 +107,13 @@ description: "DDD（领域驱动设计）架构最佳实践指南。当用户在
 
 ## References
 
-- [layering-decision-matrix.md](references/layering-decision-matrix.md) — 分层增减决策矩阵
-- [project-structure.md](references/project-structure.md) — 渐进式项目结构与 Maven 多模块 POM
-- [domain-modeling.md](references/domain-modeling.md) — 领域建模指南 + 速查模板
-- [code-templates.md](references/code-templates.md) — 按层代码模板速查 + 端到端示例（~1100 行，用顶部对照表定位）
+- [layering-decision-matrix.md](references/layering-decision-matrix.md) — 分层增减决策矩阵 + 同工程分级投入
+- [project-structure.md](references/project-structure.md) — 渐进式项目结构、Maven 多模块 POM、package-info 包级规范
+- [domain-modeling.md](references/domain-modeling.md) — 领域建模指南 + 速查模板（Port/Notifier 双向防腐、事件投递分级）
+- [code-templates.md](references/code-templates.md) — 按层代码模板速查 + 端到端示例（~1200 行，用顶部对照表定位）
 - [naming-conventions.md](references/naming-conventions.md) — 包/类/接口/方法/数据库命名速查
-- [design-patterns.md](references/design-patterns.md) — 领域层模式落地范式（~900 行，按目录跳转）
+- [design-patterns.md](references/design-patterns.md) — 领域层模式落地范式（~1200 行，按目录跳转）
+- [xfg-wrench-integration.md](references/xfg-wrench-integration.md) — xfg-wrench 框架接入指南（~220 行，仅限已依赖 cn.bugstack.wrench 的项目）
 - [testing-strategy.md](references/testing-strategy.md) — DDD 测试分层与 Mock 边界
 - [code-review-checklist.md](references/code-review-checklist.md) — DDD 代码审查清单
 - [boundary-smells.md](references/boundary-smells.md) — 常见边界异味与修复策略

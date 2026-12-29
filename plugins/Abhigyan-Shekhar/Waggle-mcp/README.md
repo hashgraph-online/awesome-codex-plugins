@@ -61,6 +61,7 @@ Restart your terminal after the first `pipx ensurepath`, then run:
 ```bash
 waggle-mcp setup --yes
 waggle-mcp doctor
+waggle-mcp demo
 ```
 
 Restart your MCP client to load Waggle. Setup detects supported clients and
@@ -70,6 +71,8 @@ installed hooks, skills, or project instructions.
 To check continuity, ask your agent to remember a project decision, then open
 a fresh session in the same project and ask what was decided. Keep the same
 project identifier across sessions.
+
+For a two-person trial, follow the [on-call handoff pilot](docs/team-pilot.md). It includes a runnable example and a way to measure how long a teammate takes to recover a decision and verify its source.
 
 ### Choose your client
 

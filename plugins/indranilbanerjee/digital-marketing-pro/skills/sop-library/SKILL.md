@@ -1,6 +1,7 @@
 ---
 name: sop-library
 description: "Manage the agency SOP library: templates, assignments, compliance. \"create an SOP for blog publishing\""
+effort: medium
 ---
 
 # /digital-marketing-pro:sop-library

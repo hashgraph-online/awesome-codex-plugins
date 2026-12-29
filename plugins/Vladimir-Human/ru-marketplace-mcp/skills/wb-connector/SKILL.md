@@ -91,6 +91,20 @@ connector warns with `no_prices`. Comparison preserves unknown quantity as
 error is retryable but needs a genuine wait, not a tight retry loop. For known
 SKUs prefer `wb_card`, which is far more tolerant.
 
+**API refusals and `WB_DOM_FALLBACK`.** In default `WB_TRANSPORT=api` mode with
+`WB_DOM_FALLBACK=1` (default), an outright API refusal (HTTP 401, 403, 498, or an
+edge HTML wall) triggers one fallback read through WB's rendered page in local
+Chrome (`dom_fallback` warning; prices and delivery then follow the browser's WB
+region rather than `dest`). Set `WB_DOM_FALLBACK=0` for strict API-only calls: on
+`search.wb.ru` v9 a refusal stops immediately with `transport_down` (no secondary
+HTTP attempt, no legacy fallback, and no Chrome), while HTTP 429 keeps its host
+cooldown.
+
+**`wb_card` input and price integrity.** `wb_card` rejects boolean values
+(`true`/`false`) in `nm_ids` before contacting WB, excludes products with
+unrequested IDs, and warns `price_missing` (uncached, `healthy: false`) when a
+card reports positive stock with no readable price.
+
 **Search and card can disagree on the price, and the card is the one that matches
 the site.** First measured 2026-07-28 on nmId 824935779 within the same minute:
 `wb_card` returned 60 275 — exactly the figure on the product page — while
@@ -155,9 +169,10 @@ admin areas. Use is at your discretion for personal research.
 ## DSH activation
 
 In DeepSeek Harness the default profile mounts `compare-mcp`, which exposes
-exactly 4 tools: `compare_prices`, `compare_sources`, `compare_verify_offer`
-and `compare_browser_snapshot`.
+exactly 9 tools: `compare_prices`, `compare_basket`, `compare_from_url`,
+`compare_price_history`, `compare_review_signals`, `compare_watchlist`, `compare_sources`,
+`compare_verify_offer` and `compare_browser_snapshot`.
 
-The middle `decision-mcp` profile adds `decision_inspect` (5 tools). This
+The middle `decision-mcp` profile adds `decision_inspect` (10 tools). This
 connector's own tools and `marketplace_sources` need `RU_MARKETPLACE_MCP_FULL=1`
 and a profile restart; do not call them in the default mode.

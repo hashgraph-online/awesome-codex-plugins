@@ -83,6 +83,9 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
+from types import SimpleNamespace
+
+from . import detach, native_write_lease
 from . import known_checks as _known_checks
 from .clock import parse_iso
 from . import process_control as _process_control
@@ -1906,12 +1909,28 @@ def main(argv: Optional[List[str]] = None) -> int:
     bootstrap_streams()
     parser = _build_parser()
     args = parser.parse_args(argv)
+    try:
+        pin = phase_dir_pin(Path(args.phase_dir))
+    except OSError:
+        return _main_owned(args)  # Preserve the existing missing/unsafe path diagnostic.
+    try:
+        with _prompt_files.hold_phase(pin) as descriptor, detach.PhaseRun() as ownership:
+            ownership.take(str(args.phase_dir), mode="write-prompt", plan_file="",
+                           args=SimpleNamespace(), dir_fd=descriptor)
+            native_write_lease.pending(args.phase_dir, dir_fd=descriptor)
+            return _main_owned(args, pin=pin)
+    except (OSError, ValueError) as exc:
+        print(f"ERROR: Cannot verify native write ownership: {exc}", file=sys.stderr)
+        return 3
+
+
+def _main_owned(args: argparse.Namespace, *, pin=None) -> int:
     # The phase dir as it is now, before anything is read from it: the
     # prompt, the check's tree record and the pre-batch snapshot are written
     # for this directory or not at all, so a phase dir that is
     # a link or not a directory is refused here, before any side effect.
     try:
-        pin = phase_dir_pin(Path(args.phase_dir))
+        pin = pin or phase_dir_pin(Path(args.phase_dir))
     except OSError as exc:
         if isinstance(exc, FileNotFoundError):
             # No phase dir yet: the render names what is missing.
@@ -2074,6 +2093,7 @@ def _hand_out(
         # The prompt text alone on stdout; the snapshot's markers beside it.
         if not committed():
             return 1
+        native_write_lease.claim(args.phase_dir, args.task_id, pin=pin)
         for line in snapshot_lines:
             print(line, file=sys.stderr)
         sys.stdout.write(text)
@@ -2097,6 +2117,7 @@ def _hand_out(
         return 1
     if not committed():
         return 1
+    native_write_lease.claim(args.phase_dir, args.task_id, pin=pin)
     lines = text.count("\n") + (0 if text.endswith("\n") else 1)
     print(f"{MARKER_PATH} {target}")
     print(f"{MARKER_LINES} {lines}")

@@ -1,6 +1,7 @@
 ---
 name: message-test
 description: "Pretest 2-6 message variants on CRM-grounded synthetic panels. \"which of these headlines will win\""
+effort: high
 ---
 
 # /digital-marketing-pro:message-test

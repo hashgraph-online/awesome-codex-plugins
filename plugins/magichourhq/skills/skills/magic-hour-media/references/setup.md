@@ -14,6 +14,26 @@ codex mcp add magic-hour --url https://mcp.magichour.ai/ --bearer-token-env-var 
 
 Restart the client session if the new tools are not discovered. Follow the user's configuration scope and preserve unrelated MCP servers.
 
+## Use the Magic Hour CLI (`mh`)
+
+When working in a terminal with shell access and MCP tools are not connected (or shell execution is preferred), use the official [Magic Hour CLI](https://github.com/magichourhq/magic-hour-cli):
+
+```sh
+curl -fsSL https://magichour.ai/install.sh | sh
+mh login
+mh whoami
+```
+
+`mh whoami` checks the active account, tier, and credit balance. For non-interactive runs, set `MAGIC_HOUR_API_KEY` in the environment; never print keys or paste them in chat.
+
+Core verified commands:
+
+- Estimate credits: `mh image estimate --tool <tool> ...`, `mh video estimate --tool <tool> ...`, `mh audio estimate --tool <tool> ...` (add `--format json` for machine-readable `estimated_credits`)
+- Generate or edit images: `mh image generate --prompt "..." --output out.png`, `mh image edit --image input.png --prompt "..." --output edited.png`
+- Generate video from text or an image: `mh video generate --prompt "..." --aspect-ratio 16:9`, `mh video generate --image photo.png --prompt "..." --duration 5`
+
+Local paths passed to `--image` upload automatically, and `mh` waits for completion and downloads outputs without overwriting existing files.
+
 ## Use the API without MCP
 
 The base URL is `https://api.magichour.ai`. Read the [current OpenAPI document](https://docs.magichour.ai/api-reference/openapi.json) for the exact request schema and send API requests with `Authorization: Bearer` using the environment value. Keep credentials on the server or local runtime, never in a browser bundle.
@@ -31,7 +51,7 @@ Do not retry a creation POST automatically after an ambiguous network failure. R
 
 Useful maintained references:
 
-- [Create an API key](https://magichour.ai/developer)
+- [Create an API key](https://magichour.ai/developer?tab=api-keys)
 - [Quick start](https://docs.magichour.ai/get-started/quick-start)
 - [Inputs and outputs](https://docs.magichour.ai/integration/inputs-and-outputs)
 - [Postman collection](https://docs.magichour.ai/integration/postman)

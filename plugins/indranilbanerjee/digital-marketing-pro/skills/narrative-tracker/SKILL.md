@@ -1,6 +1,7 @@
 ---
 name: narrative-tracker
 description: "Track the brand narrative in AI engines against desired positioning, flag misstatements. \"is AI misrepresenting our brand\""
+effort: medium
 ---
 
 # /digital-marketing-pro:narrative-tracker

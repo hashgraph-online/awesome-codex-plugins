@@ -1,3 +1,9 @@
+---
+summary: "Message, caption and rich-message limits and a format-aware splitting algorithm: safe boundaries, what never to split, what to preserve; read before sending long or large content."
+verified: "2026-11-12"
+bot_api: "10.5"
+---
+
 # Limits and splitting
 
 > **Pull current limits from official docs — do not hardcode remembered numbers.**
@@ -62,6 +68,10 @@ genuinely over budget or when logical sections are better as separate messages.
   business connection to each part as the project requires.
 - **Meaning:** don't reorder or drop content; keep numbering continuous across
   list splits; repeat table headers if a table must span parts.
+- **One ping (H):** a notification split into parts notifies once: send parts 2..n with
+  `disable_notification: true`, and put the outcome in the first line of part 1. Reports and
+  notifications that would need more than ~3 parts go to a file or a widget page instead
+  (`data-views.md` §4).
 
 ## Splitting algorithm (format-aware)
 

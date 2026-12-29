@@ -147,11 +147,13 @@ Audit the canvas knowledge base for quality, consistency, and completeness. The 
      - If >7 days old: warning ("[source] snapshot is [N] days old — run `/mycelium:metrics-pull` to refresh").
      - If >30 days old: critical (evidence this stale is worse than no metric reference — anchors old state).
      - If missing entirely: info-level ("No snapshots yet for [source]. Run `/mycelium:metrics-pull`.").
-   - Also check per-adapter freshness: for each adapter file in `${CLAUDE_PLUGIN_ROOT}/jit-tooling/metrics-adapters/`, if `last_known_working` is >180 days old, flag as warning suggesting regeneration via `metrics-adapters/GENERATING.md`.
+   - Also check per-adapter freshness: for each adapter file in `.claude/jit-tooling/metrics-adapters/` and `${CLAUDE_PLUGIN_ROOT}/jit-tooling/metrics-adapters/`, if `last_known_working` is >180 days old, flag as warning suggesting regeneration via `metrics-adapters/GENERATING.md`.
    - Source: v0.14 metrics harvesting. Metric evidence has a faster staleness curve than interview evidence because the underlying data changes continuously.
 
 8. **Check cross-reference integrity** (leaf lifecycle):
-   - Every GIST idea with `source_leaf_id` → verify (a) the leaf exists in `opportunities.yml` and is not in `archived-solutions.yml` without the GIST being shelved, AND (b) the leaf's #1 riskiest assumption carries a recorded test **verdict of `validated`** (v0.54.0 — Torres selection: a GIST idea may only trace to a leaf that PASSED its assumption test, not one that merely exists or scored high on ICE). Flag a GIST idea whose source leaf has an untested / `partial` / `invalidated` riskiest assumption as a broken graduation (G-L2 REVIEW blocks it).
+   - Every GIST idea with `source_leaf_id` → verify the leaf exists in `opportunities.yml` and is not in `archived-solutions.yml` without the GIST being shelved.
+   - Every GIST idea an L4 delivers → verify its source leaf's riskiest assumption carries a recorded test **verdict of `validated`** (Torres selection). Flag a missing `source_leaf_id`, or an untested / `partial` / `invalidated` riskiest assumption, as a broken graduation (G-L2 REVIEW blocks it).
+   - Every other GIST idea with no `validated` verdict behind it → count it as **untested**, in one line. That is not a defect: the bank takes any idea (v0.339.0; until then this step flagged it). Do flag an untested idea whose `ice_score` Confidence is above 4.6: on Gilad's meter only test results reach that (`/mycelium:ice-score` Step 2).
    - Every service entry with `gist_id` → verify that GIST idea exists
    - Every threat model entry with `solution_id` → verify that solution exists
    - Every go-to-market `feedback_loop` entry with `source_leaf_id` → verify leaf exists
@@ -187,7 +189,7 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/check_ice_aggregate.py" --project-dir .
 ```
 
    **The rule since 0.319.0: a stored aggregate is the PRODUCT of its factors.** `ice-score` and
-   `docs/errata.md` A7 say ICE is Impact x Confidence x Ease, as Gilad defines it (*Evidence-Guided*,
+   [the errata](https://github.com/haabe/mycelium/blob/main/docs/errata.md) A7 say ICE is Impact x Confidence x Ease, as Gilad defines it (*Evidence-Guided*,
    ch. 3: *"simply the three values multiplied together"*). From v0.238.0 to 0.318.x this step
    checked the opposite, that an aggregate was the **average** (Ellis, *Hacking Growth*: *"those
    ratings are averaged"*; errata A1), because that was the documented rule then.
@@ -273,7 +275,7 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/check_citations.py" --project-dir .
    sources and why they are artefacts at L1-L3 and a confidence band at L4-L5: `engine/diamond-rules.md`,
    Entry locks.
 
-8c. **Check build-mode** (Patton/Cagan — the `/define-done` build-mode gate's unconditional backstop):
+8b-2. **Check build-mode** (Patton/Cagan — the `/define-done` build-mode gate's unconditional backstop):
    - For each diamond in `active.yml` at scale **L0–L3** (build-to-learn), lint its `definition_of_done.outcome` against an earn-verb lexicon (`deploy`, `ship`, `releas`, `production`, `go live`, `roll out`, `launch`, `all users`).
    - **Ignore a match that sits inside a NEGATION** (`not`, `NOT`, `never`, `rather than`,
      `instead of` within ~40 characters before it). Added v0.90.0: this fired on two dogfood
@@ -410,7 +412,7 @@ The failure this catches: the canvas carries open learning needs (ON HOLD / RE-G
 
 8e. **Diamond Definition-of-Done presence** (added with `/mycelium:define-done` — retrofit detector):
 
-The failure this catches: a diamond reaches delivery (or sits at any decision) with no explicit outcome bar, so "done" defaults implicitly to the harshest, least-controllable outcome — wrong for validating purpose and a demotivation engine (see `docs/definition-of-done.md`).
+The failure this catches: a diamond reaches delivery (or sits at any decision) with no explicit outcome bar, so "done" defaults implicitly to the harshest, least-controllable outcome — wrong for validating purpose and a demotivation engine (see [docs/definition-of-done.md](https://github.com/haabe/mycelium/blob/main/docs/definition-of-done.md)).
 
    - Read `.claude/diamonds/active.yml`. For each diamond in `active_diamonds` whose `state` is not one of the closed states `scripts/scale_locks.py` names as `CLOSED` (complete, completed, killed, parked, archived, retargeted), check for a `definition_of_done` block with non-empty `outcome` and `signal`. **A parked diamond is skipped on purpose (v0.328.6):** parking is a ruling that nothing moves it for now, its `resume_conditions` are its way back in, and its bar is written when it resumes. Until 0.328.6 this step and the session-start nudge counted only archived and killed as closed, and a parked diamond was put to its owner as a missing bar he had settled by parking it. A parked diamond with no `resume_conditions` has no way back in; that is a different finding, and it is not this step's.
    - If missing or stub-empty: flag (NUDGE) — "Diamond [id] ([scale], [position]) has no outcome Definition of Done. Run `/mycelium:define-done` to pin what behaviour-change marks it done. Recording `close` will block without it." Do NOT auto-fill — the question is what produces a real bar, not the field.
@@ -418,7 +420,7 @@ The failure this catches: a diamond reaches delivery (or sits at any decision) w
    - NUDGE-tier; names the specific diamond id and the specific action.
 
 9. **Check for boilerplate content**:
-   - Flag canvas files where >50% of content matches the template defaults from ${CLAUDE_PLUGIN_ROOT}/engine/canvas-guidance.yml
+   - Flag canvas files that still hold only what `/mycelium:setup` or the interview's stubs put there (empty lists, null fields, stub text)
    - Flag files with placeholder text ("TBD", "TODO", "fill in later", "placeholder")
 
 9b. **Check `docs/` health** (added 2026-05-08 with the docs restructure):
@@ -435,8 +437,7 @@ The failure this catches: a diamond reaches delivery (or sits at any decision) w
    - **Information scent on links**: scan for "click here", "see [filename](path)" patterns — these violate the scent rule. Flag for review.
    - **Marketing-voice scan**: scan for "powerful", "comprehensive", "robust", "seamless", "best-in-class". Flag occurrences for voice review per `docs/contributing/style.md`.
    - **Receipts case frontmatter**: every file under `docs/receipts/cases/` must have YAML frontmatter with the required fields (id, date, contributor, contributor_link, project, mechanism_or_status, commits, subclass). Flag missing fields.
-   - **Highlights rotation cadence**: if README's "How Mycelium got smarter" section has not changed in >90 days (check git log for last commit touching that section), flag as a rotation candidate per `docs/contributing/style.md#highlights-rotation`. The flag is informational; rotation is a `/mycelium:framework-health` decision, not an automatic move.
-   - **System-card content freshness vs services.yml** (added v0.39.14 — closes the substantive content gap that Check 40's mechanical-token sync doesn't cover): for any project whose `.claude/canvas/services.yml` has a service with an `xai:` block (i.e., AI-component product per `/mycelium:xai-check`), compare key fields in `docs/ai-system-card.md` (or equivalent system card path) against the canvas. Fields to compare: §9 "Last full audit" date vs `xai.last_assessed_at`; §5/§9 eval status references vs `xai.fidelity` block (especially when an eval has closed — `samples_audited` and verdict change but card prose lingers); §1 AI Act risk tier text vs `xai.tier` + `xai.tier_provisional`. NUDGE-tier flag (informational, not failing) on any mismatch >7 days old, with canvas treated as canonical and remediation pointing to a system-card edit OR an extension to `sync_derived.py` if the field is mechanically derivable. Worked failure 2026-06-05: `docs/ai-system-card.md` §5/§9 still cited `2026-05-04-xai-inline-attribution (1/10 sessions)` 24 days after the eval closed 2026-05-12 at session 11 INSTRUMENT FAILED; the 2026-06-04 canvas-health spot-check missed it because no rule existed to compare card content to services.yml. This sub-check closes the gap.
+   - **System-card content freshness vs services.yml** (added v0.39.14 — closes the substantive content gap that Check 40's mechanical-token sync doesn't cover): for any project whose `.claude/canvas/services.yml` has a service with an `xai:` block (i.e., AI-component product per `/mycelium:xai-check`), compare key fields in `docs/ai-system-card.md` (or equivalent system card path) against the canvas. Fields to compare: §9 "Last full audit" date vs `xai.last_assessed_at`; §5/§9 eval status references vs `xai.fidelity` block (especially when an eval has closed — `samples_audited` and verdict change but card prose lingers); §1 AI Act risk tier text vs `xai.tier`. NUDGE-tier flag (informational, not failing) on any mismatch >7 days old, with canvas treated as canonical and remediation pointing to a system-card edit OR an extension to `sync_derived.py` if the field is mechanically derivable. Worked failure 2026-06-05: `docs/ai-system-card.md` §5/§9 still cited `2026-05-04-xai-inline-attribution (1/10 sessions)` 24 days after the eval closed 2026-05-12 at session 11 INSTRUMENT FAILED; the 2026-06-04 canvas-health spot-check missed it because no rule existed to compare card content to services.yml. This sub-check closes the gap.
 
 9c. **Check action-flag timeout handling** (added 2026-05-23 v0.23.43, closes a documented-rule-diverges-from-enforcement instance):
 
@@ -570,9 +571,10 @@ unless `--strict`; exit 2 (UNKNOWN, never a pass) on a missing directory or unpa
 
 ## The checks the session-start NEXT ITEM sends here (added v0.328.5)
 
-The session-start hook raises four advisories whose NEXT ITEM command is `/mycelium:canvas-health`
-(`scripts/next_item.py`, `COMMANDS`): `stale-prose`, `unchecked-handle`, `source-class-fidelity` and
-`published-source-dead`. Run all four on every pass, and report each one's result under its advisory
+The session-start hook raises six advisories whose NEXT ITEM command is `/mycelium:canvas-health`
+(`scripts/next_item.py`, `COMMANDS`): `stale-prose`, `unchecked-handle`, `source-class-fidelity`,
+`published-source-dead`, `idle-opportunities` and `evidence-landing-regressed`. The last two run in
+steps 8c(f) and 8c(e) above; the other four run here. Run all six on every pass, and report each one's result under its advisory
 id, so a person who came here from the NEXT ITEM finds the line they came for.
 
 ```bash

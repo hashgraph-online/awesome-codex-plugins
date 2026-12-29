@@ -1,6 +1,7 @@
 ---
 name: hreflang-check
-description: "Validate hreflang, alternate-language link tags and x-default from pasted HTML or sitemaps, with fixes. \"check our hreflang tags\""
+description: "Check hreflang (alternate-language) links: codes, return links, x-default, with fixes. \"check our hreflang tags\""
+effort: medium
 ---
 
 # /digital-marketing-pro:hreflang-check

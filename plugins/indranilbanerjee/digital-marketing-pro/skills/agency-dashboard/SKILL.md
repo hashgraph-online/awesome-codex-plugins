@@ -2,6 +2,7 @@
 name: agency-dashboard
 description: "Build the agency dashboard across all client brands: health, pacing, risk. \"how are all our clients doing\""
 user-invocable: true
+effort: medium
 ---
 
 # /digital-marketing-pro:agency-dashboard

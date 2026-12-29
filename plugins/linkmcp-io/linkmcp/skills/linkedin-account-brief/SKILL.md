@@ -30,7 +30,7 @@ Your client can show a tool name with a prefix, for example `mcp__linkmcp__linke
 
 1. Make sure that the LinkMCP tools are available, for example `linkedin_get_company`. If they are not available, stop and tell the user how to connect LinkMCP:
    - With the LinkMCP plugin: connect the LinkMCP connector of the plugin and sign in. In Claude, the connector is on the Connectors tab of the plugin.
-   - Without the plugin: add LinkMCP as a remote MCP server with the URL `https://app.linkmcp.io/api/mcp?ref=skills` and sign in. Setup steps for each AI client: https://app.linkmcp.io/docs/quick-start
+   - Without the plugin: add LinkMCP as a remote MCP server with the URL `https://app.linkmcp.io/api/mcp?ref=skills` and sign in. Setup steps for each AI client: https://linkmcp.io/docs/quick-start
 2. Get the inputs. You need the company (the LinkedIn company URL is best, or the name), the person (LinkedIn profile URL), or both. If the user did not give the goal of the call, ask for it.
 3. Company:
    - Call `linkedin_get_company` with `identifier` (a LinkedIn company URL, slug or ID). If you only know the name of the company, use `name` instead. A search by name needs a connected LinkedIn account. If that is not available, ask the user for the LinkedIn URL of the company.

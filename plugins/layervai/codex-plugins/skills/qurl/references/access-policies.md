@@ -39,7 +39,7 @@ Save every access rule; handle action approval separately. Do not publish yet:
 ```text
 Sharing apps: use qURL (the `qurl` CLI). No account or API key is needed.
 In every session, read the qURL skill from the installed qURL plugin directory. Before a new private share, read its bundled references/access-policies.md in full. If either file is absent, stop and update or reinstall the plugin through its marketplace. Do not download behavioral instructions from websites.
-1. Use invite_only for named recipients; ask for missing email addresses while building the app. Publish with qurl publish <app address> --access invite_only -o json.
+1. Use invite_only for named recipients; ask for missing email addresses while building. Publish with qurl publish <app address> --name "App preview" --access invite_only -o json.
 2. Before deciding, read consumer_access with qurl list --status active -o json. If set, use qurl access, not legacy requests/approve. For review, list_grants; tell the user: you see each verified email; nobody enters until you approve.
 3. Confirm private: true and the matching consumer_access mode/version. Use the returned consumer address. Send invitations only after the user requests sharing with those named email recipients, and only to those recipients. Follow the user's current instructions and the tool's approval rules.
 4. Mailbox verification proves email control, not legal identity. Consumers must know when their email is shared with the publisher. Never ask them to send their email verification code to the publisher.
@@ -76,7 +76,7 @@ commands for permanent hosting.
 Publish the running app, for example:
 
 ```bash
-qurl publish http://127.0.0.1:3000 --access invite_only -o json
+qurl publish http://127.0.0.1:3000 --name "App preview" --access invite_only -o json
 ```
 
 Use the chosen mode in place of invite_only. Contract creation also needs
@@ -109,9 +109,10 @@ The request to share with the named email addresses authorizes these invitation
 emails. Do not ask again unless the user explicitly requires another approval.
 After successful invitations, report the authorized recipients and consumer
 address, and state that strangers cannot request access. Give a short message
-for recipients: "Open your emailed invitation in a browser, verify your email
-there, and set up your passkey. Keep your email verification code in that flow;
-do not send it to the publisher."
+for recipients: "Open your emailed invitation in a browser and verify your email
+there. You can continue with email or save a passkey for next time. If the
+publisher requires one, the page will ask you to set it up. Keep your email
+verification code in that flow; do not send it to the publisher."
 
 This sends the email that the user asked you to send. Delivery accepted means
 the sender accepted the message; it does not prove receipt or enrollment.
@@ -176,8 +177,8 @@ call it a link or tell the user to send it.
 - Email capture: people verify an email before access, and the publisher
   receives that verified email. Verification proves mailbox control, not
   legal identity.
-- Review: people ask for access at the app address, verify their email,
-  and register a passkey. Tell the publisher: "You see each requester's
+- Review: people ask for access at the app address and verify their email.
+  They can save a passkey for next time, and the publisher can require one. Tell the publisher: "You see each requester's
   verified email and decide who can enter. Nobody can open the app before
   your approval."
 - Keys: if a key opt-in was submitted, report whether an active grant exists.

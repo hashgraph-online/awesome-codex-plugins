@@ -3,6 +3,7 @@ name: video-packaging
 description: "Package a video: title and thumbnail-text pairs that never repeat words, or critique them. \"why is no one clicking this video\""
 argument-hint: "[brand-name] [--topic <video topic>] [--critique \"<existing title> / <thumb text>\"]"
 user-invocable: true
+effort: medium
 ---
 
 # /digital-marketing-pro:video-packaging

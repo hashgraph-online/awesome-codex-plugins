@@ -49,17 +49,19 @@ source of truth: never edit the copy here. The `Check plugins` workflow
 compares the two every day and on every PR, and fails while they differ. To
 update it:
 
-1. Copy the served file and policy reference, apply `scripts/directory-skill.patch`
-   in a temporary directory, then copy both patched files into the plugin:
+1. Copy the served skill, policy reference and file-sharing guide, apply `scripts/directory-skill.patch`
+   in a temporary directory, then copy all three patched files into the plugin:
 
    ```bash
    source_dir="$(mktemp -d)"
    mkdir -p "$source_dir/references"
    curl -fsSL https://layerv.ai/skills/qurl/SKILL.md -o "$source_dir/SKILL.md"
    curl -fsSL https://layerv.ai/skills/qurl/references/access-policies.md -o "$source_dir/references/access-policies.md"
+   curl -fsSL https://layerv.ai/guides/share-a-file-from-the-terminal.md -o "$source_dir/references/share-a-file-from-the-terminal.md"
    git -C "$source_dir" apply < scripts/directory-skill.patch &&
      cp "$source_dir/SKILL.md" plugins/qurl/skills/qurl/SKILL.md &&
-     cp "$source_dir/references/access-policies.md" plugins/qurl/skills/qurl/references/access-policies.md
+     cp "$source_dir/references/access-policies.md" plugins/qurl/skills/qurl/references/access-policies.md &&
+     cp "$source_dir/references/share-a-file-from-the-terminal.md" plugins/qurl/skills/qurl/references/share-a-file-from-the-terminal.md
    ```
 
 2. Raise `version` in `plugin.json` in the same PR. People get the new files

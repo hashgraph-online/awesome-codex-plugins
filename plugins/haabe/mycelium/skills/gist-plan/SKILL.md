@@ -46,7 +46,8 @@ See `${CLAUDE_PLUGIN_ROOT}/engine/agent-operating-contract.md` *Canvas writes â€
 - Most ideas fail (>80%) -- this is expected and planned for
 - Generate many, hold loosely
 - Store in .claude/canvas/gist.yml idea bank with ICE scores
-- Never commit to an idea until evidence supports it
+- The bank takes any idea, tested or not (v0.339.0). Say "untested" beside an idea with no test result behind it, here and wherever you rank ideas, and let its Confidence come from the meter (step 3): with opinion alone it stays under 1
+- Never commit to an idea until evidence supports it: before an L4 delivers one, its `source_leaf_id` names a leaf whose riskiest assumption was tested and held (G-L2)
 
 ### 3. Score with ICE + Confidence Meter
 Use `/mycelium:ice-score` to prioritize. GIST is Gilad's framework, and the ICE it uses is his: **ICE = Impact x Confidence x Ease**, each 0-10 (*Evidence-Guided*, ch. 3: the ICE score *"is simply the three values multiplied together"*). The three dimensions are Ellis's; the scale from 0, Ease as the effort to build the idea in full, and the Confidence Meter are Gilad's.
@@ -67,7 +68,7 @@ Use `/mycelium:ice-score` to prioritize. GIST is Gilad's framework, and the ICE 
   - **Won't**: Explicitly out of scope for this cycle. Documented for future reference.
 - Steps follow a confidence ladder: assessment -> exploratory experiment -> feature experiment -> launch
 - Each step produces evidence that increases or decreases confidence
-- If evidence is negative: pivot or kill the idea (sunk cost is irrelevant)
+- If evidence is negative: adjust the idea or drop it (sunk cost is irrelevant). An adjusted idea is a new entry in the bank that says which one it came from; it starts untested, because its change has not been tested. The old entry keeps its result
 - For user-facing ideas, frame hypotheses in Lean UX format: "We believe [outcome] for [users] if [change]." (Gothelf)
 - **When a delivery timebox is exceeded**: Flex scope using MoSCoW â€” cut Could/Won't before compromising Must/Should
 

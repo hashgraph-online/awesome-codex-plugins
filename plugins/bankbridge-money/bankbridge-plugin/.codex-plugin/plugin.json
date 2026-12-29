@@ -1,6 +1,6 @@
 {
   "name": "bankbridge",
-  "version": "0.5.3",
+  "version": "0.5.4",
   "description": "Works in any MCP agent, including local models. Read-only access to your own US bank, credit card and investment accounts through the BankBridge hosted MCP server, $5/mo per connected bank. Includes a skill that maps money questions to the right tool.",
   "author": {
     "name": "Great Work LLC",

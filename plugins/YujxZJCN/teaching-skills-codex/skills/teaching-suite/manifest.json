@@ -1,14 +1,18 @@
 {
   "name": "teaching-suite",
-  "adapter_version": "0.2.1",
+  "version": "0.3.0",
+  "adapter_version": "0.3.0",
+  "author": {
+    "name": "Jiaxing Yu"
+  },
   "version_file": "VERSION",
   "generated_for": "codex",
-  "generated_date": "2026-10-03",
+  "generated_date": "2026-12-01",
   "source_repositories": [
     {
       "name": "teaching-skills",
       "url": "https://github.com/YujxZJCN/teaching-skills.git",
-      "commit": "87cc1aa137840465f3ca59ecbea3d0fc5ec2b0ae",
+      "commit": "4aea4999c5694768b8ba5d565bfdc5a09e41fe9a",
       "included_paths": [
         "accreditation-mapper",
         "assessment-architect",
@@ -26,7 +30,7 @@
         "teaching-pipeline",
         "teaching-reflector",
         "shared",
-        "scripts (validators + dashboard + render/LMS)",
+        "scripts (validators + dashboard + render/LMS + score analysis + ingestion)",
         "commands",
         "MODE_REGISTRY.md",
         "assets/icon.svg",
@@ -40,7 +44,10 @@
     ".claude-plugin",
     "skills/ symlinks",
     "scripts/build_codex.py",
+    "scripts/check_links.py",
+    "scripts/check_registry_consistency.py",
     "tests/",
+    "evals/",
     "examples/showcase/*.html"
   ],
   "rename_rule": "every vendored <skill>/SKILL.md -> ts/<skill>/WORKFLOW.md so Codex registers only the root router skill"

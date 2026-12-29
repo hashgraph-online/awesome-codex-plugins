@@ -1,7 +1,13 @@
+---
+summary: "Which Telegram features fit which kind of bot (monitoring, assistant, shop, group, support, wallet, games): core screens, features to use, traps; read when designing a new bot or a major rework."
+verified: "2026-11-15"
+bot_api: "10.4"
+---
+
 # Bot archetypes: which features fit which bot (Bot API 10.4)
 
 > Verified 2026-11-12. Use this when designing a new bot or a major rework, together with the
-> initiative rule in `SKILL.md`. "Prod" = available in production today; "test" = test server
+> capability check in `commands/build.md` step 2. "Prod" = available in production today; "test" = test server
 > only. Recipes: `recipes/README.md`; product playbooks: `use-case-playbooks.md` (recipes 20-29,
 > 60-69, checked 2026-11-15). Visual system: `visual-language.md`.
 
@@ -76,8 +82,8 @@ user's task, and avoid the ✗ traps. Most real bots combine 2–3 archetypes.
 ## Content / documentation / knowledge base
 
 - Core: index · article · search · related · feedback.
-- ✓ Rich Messages with headings, compact tables, expandable quotes, `tg://document` attachments,
-  section-level buttons (`<tg-button-row>`) and in-text buttons (R02).
+- ✓ Rich Messages with headings, compact tables, expandable quotes, `tg://document` attachments; actions on
+  the keyboard, a button inside the document only to change its own element (R02, rich-message-buttons.md).
 - ✓ Read and answer quotes from rich messages (`TextQuote.rich_texts`).
 - ✗ Tables for 2–3 facts; one giant message instead of sections and "show more".
 - Product recipes: [63 search and long lists](../recipes/63-search-and-long-lists.md) (filters,
@@ -127,6 +133,8 @@ user's task, and avoid the ✗ traps. Most real bots combine 2–3 archetypes.
 
 ## Every bot: first run and settings
 
+The first message after `/start`, per bot type and entry: [welcome-message.md](welcome-message.md)
+(§5 has a row for each archetype on this page).
 [23 onboarding and first run](../recipes/23-onboarding.md) (deep links, language, permissions,
 empty states, returning users; background [onboarding-and-first-run.md](onboarding-and-first-run.md))
 and [24 settings](../recipes/24-settings.md) (toggles, back stack, destructive confirm + undo).

@@ -21,15 +21,16 @@
 
 <p align="center">
   <b>An Agent Skill that makes your Telegram bot look, feel and run like a well-designed product.</b><br>
-  The whole bot interface: screens, texts and keyboards · navigation and states · streaming AI answers · HTML widgets · channel publishing · agent-operated bots · premium emoji · bot-ui Studio · the whole Bot API, offline.
+  The whole bot interface: screens, texts and keyboards · navigation and states · streaming AI answers · HTML widgets · Mini Apps · channel publishing · agent-operated bots · premium emoji · bot-ui Studio · the whole Bot API, offline.
 </p>
 
 <p align="center">
-  <a href="https://telegram-bot-ui-site.vercel.app">Website</a> ·
+  <a href="https://telegram-bot-ui.hlixli.com">Website</a> ·
   <a href="#bot-ui-studio">Studio</a> ·
   <a href="#-quick-start">Quick start</a> ·
   <a href="#-what-your-agent-can-do">Capabilities</a> ·
   <a href="#-html-widgets">Widgets</a> ·
+  <a href="#-mini-apps">Mini Apps</a> ·
   <a href="#-install">Install</a> ·
   <a href="#-recipes-and-examples">Recipes</a> ·
   <a href="#-tools-you-can-use-without-an-agent">Tools</a> ·
@@ -43,7 +44,7 @@
 ---
 
 <p align="center">
-  <a href="https://telegram-bot-ui-site.vercel.app"><img alt="Demo: one sentence to the coding agent turns a cluttered bot menu into a clean screen with colored buttons; then bot-ui Studio shows the bot map, the screen editor with premium emoji and a live order-tracker widget" src="docs/assets/demo.gif" width="720"></a>
+  <a href="https://telegram-bot-ui.hlixli.com"><img alt="Demo: one sentence to the coding agent turns a cluttered bot menu into a clean screen with colored buttons; then bot-ui Studio shows the bot map, the screen editor with premium emoji and a live order-tracker widget" src="docs/assets/demo.gif" width="720"></a>
 </p>
 
 ## ⚡ Quick start
@@ -76,17 +77,17 @@ The skill activates on its own — no API names needed. More hosts and options: 
 
 ## bot-ui Studio
 
-<a href="https://telegram-bot-ui-site.vercel.app/studio">
+<a href="https://telegram-bot-ui.hlixli.com/studio">
   <img alt="Pulloa in bot-ui Studio. The bot flow map shows messages and their transitions, with the screen editor, simulated checkout and interactive order tracker below." src="docs/assets/studio-overview.png" width="100%">
 </a>
 
 Use the skill with your coding agent to build the Telegram bot interface. Open the same `bot-ui/` project in Studio to inspect its map and use the simulator to try an order, a declined payment or a first-time visitor.
 
-Edit messages and keyboards, test branching rules and build or preview HTML widgets. Save changes to the `bot-ui/` folder in your bot’s repository and review them in Git. You can also leave a request on a screen and copy a task for your coding agent.
+Edit messages and keyboards, Rich Messages with buttons inside the text (Bot API 10.3), test branching rules and build or preview HTML widgets. Save changes to the `bot-ui/` folder in your bot’s repository and review them in Git. You can also leave a request on a screen and copy a task for your coding agent.
 
 The website demo opens the Pulloa coffee pickup bot in your browser. To work on your own bot, build and run Studio on your computer. It listens on `127.0.0.1` and opens one project at a time. Studio comes from a repository checkout and has its own setup.
 
-[Try the live demo](https://telegram-bot-ui-site.vercel.app/studio) · [Local setup](studio/README.md) · [Project format](studio/docs/contract.md)
+[Try the live demo](https://telegram-bot-ui.hlixli.com/studio) · [Local setup](studio/README.md) · [Project format](studio/docs/contract.md)
 
 ## ✨ What changes in your bot
 
@@ -113,9 +114,10 @@ The website demo opens the Pulloa coffee pickup bot in your browser. To work on 
 | 🛒 **Product flows** | shops, support, bookings, AI assistants, trackers: no stale "Pay" buttons, no double orders, no personal data leaking into groups (15 product recipes) |
 | 📣 **Publish to channels** | compose, validate, preview, approve and schedule channel posts; never post twice after a timeout (`skills/telegram-bot-ui/scripts/tg_post.py`, 10 recipes) |
 | 🤖 **Operate as an agent through a bot** | drive an agent from Telegram with an operator allowlist, approval buttons bound to one action, and inbound messages treated as data, not instructions (`agent_bridge` CLI, MCP server, Claude Code and Codex hooks, 10 recipes) |
-| 🧩 **Build HTML widgets** | Bot API 10.4 widgets inside messages: size limit, production context, caption and text fallback, live cards, shared polls, wallet flows (18 ready widgets, build and preview tools, 7 recipes) |
+| 🧩 **Build HTML widgets** | Bot API 10.4 widgets inside messages: size limit, production context, caption and text fallback, live cards, shared polls, wallet flows (24 ready widgets, build and preview tools, 10 recipes) |
 | 💎 **Premium emoji** | one custom emoji pack across buttons, texts, rich messages and posts: real ids resolved from the pack, all-or-nothing fallback when the bot is not eligible (6 recipes) |
 | 📚 **Look up the whole Bot API** | methods, types and fields from a local catalog; validate a payload before sending; refuse to invent a field (194 methods, 426 types, refreshable from the official docs) |
+| 📱 **Build and rework Mini Apps** | decide bot, widget or Mini App; `Telegram.WebApp` by version; a Telegram-native design system (theme roles, iOS 27 type scale, named styles, Apple system palettes); layout rules for images, titles and prices; Stars payments and gifts drawn the way Telegram draws them; `initData` verification; a lint, a mock client and a staged plan for turning a web-style app into classic Telegram design (10 recipes) |
 | ⚙️ **Bot settings from code** | Bot API 10.5 `setMySettings`: topics with a sidebar, inline placeholder, privacy and the callback mode kept in the repository and applied with one diffed call; `getMe` read as `BotFullInfo`; owner invite links for testers |
 
 It also knows **when not to** use something: no widget for a three-button menu, no table for two
@@ -124,7 +126,7 @@ human's yes.
 
 ## 🧩 HTML widgets
 
-Eighteen ready widgets with light and dark themes, three languages, server handlers and a
+Twenty-four ready widgets with light and dark themes, three languages, server handlers and a
 caption fallback — plus a kit to build your own, a size check that follows the server's algorithm,
 and a local preview.
 
@@ -142,6 +144,47 @@ python skills/telegram-bot-ui/scripts/build_widget.py skills/telegram-bot-ui/exa
 python skills/telegram-bot-ui/scripts/preview_widget.py --gallery -o preview.html   # every widget and state, light and dark
 ```
 
+## 📱 Mini Apps
+
+Web apps that open inside Telegram and look like part of it: Telegram's header, BackButton and MainButton
+instead of an own top bar and a fixed "Buy" button; the user's theme instead of a fixed palette; grouped
+lists, one surface level, SVG icons, no emoji; Stars prices and gifts as Telegram shows them.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/mini-apps/showcase-dark.png">
+  <img alt="Five Mini Apps built with the skill's kit inside Telegram's mock client: gym classes with Stars prices, a book catalogue, a points wallet with quick actions, Telegram gifts with Stars price pills, and an Android coffee menu" src="docs/assets/mini-apps/showcase-light.png" width="100%">
+</picture>
+
+<sub>Real screens of the skill's examples (<code>rework</code>, <code>catalog</code>, <code>portfolio</code>, <code>gallery</code>, <code>vanilla</code>) in its mock client (<code>preview_miniapp.py</code>), not a real Telegram app;
+composed by <code>docs/assets/mini-apps/compose_showcase.py</code>. How a generated web-style app was reworked into the first screen:
+<a href="docs/assets/mini-apps/rework-before.jpg">before</a> · <a href="docs/assets/mini-apps/rework-after.jpg">after</a>, with the agent's log in <code>examples/mini-apps/rework/FRICTION.md</code>.</sub>
+
+```bash
+python skills/telegram-bot-ui/scripts/miniapp_rework.py plan path/to/app   # staged plan, colour and type maps
+python skills/telegram-bot-ui/scripts/miniapp_lint.py path/to/app --strict   # 44 rules: native chrome, theme, emoji, security, accessibility, forms
+python skills/telegram-bot-ui/scripts/preview_miniapp.py path/to/app --serve 8790   # iOS/Android, light/dark, 320-669 px
+```
+
+### 🧪 Preview stand
+
+`preview_miniapp.py` opens your Mini App in a local mock of the Telegram client, with no bot, token or tunnel.
+On the left, how Telegram launches the app (client version, language, `start_param`) and what changes while it
+is open: viewport, theme, network faults, invoice outcome, system back, minimize, close. At the bottom, every
+call to `Telegram.WebApp`, every request of the app and the layout audit of the screen. On the right, what
+Telegram would draw: header and bottom-bar colours, MainButton and SecondaryButton, safe areas, initData and
+storage. Theme and fullscreen reach the running app as events, without a reload; the URL keeps every setting.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/mini-apps/stand-dark.png">
+  <img alt="The Mini App preview stand: launch settings on the left, an iOS device running the paywall example in the middle, the Events panel with chrome calls and mocked API requests at the bottom, and the inspector with lifecycle, viewport, safe areas and the MainButton on the right" src="docs/assets/mini-apps/stand-light.png" width="100%">
+</picture>
+
+<sub>The real stand on the <code>paywall</code> example, captured by <code>docs/assets/mini-apps/capture_stand.py</code>. A mock: a check of
+layout, chrome and flows before you open the app in a real client, not a replacement for it.</sub>
+
+Start in [`references/mini-apps/README.md`](skills/telegram-bot-ui/references/mini-apps/README.md); a whole redesign follows
+[`rework.md`](skills/telegram-bot-ui/references/mini-apps/rework.md).
+
 ## 💬 Ask your agent
 
 No API names needed. In your bot's repository:
@@ -153,10 +196,17 @@ No API names needed. In your bot's repository:
 | Channels | *"Post this release note to our channel tomorrow at 9:00 — show me the preview first."* · *"Every Monday, publish a digest of last week's releases without duplicates."* |
 | Agent through a bot | *"Let me drive my coding agent from Telegram, and only me."* · *"Make the agent ask for approval with buttons before anything risky."* |
 | Widgets | *"Turn the order status into one card that updates."* · *"Our widget is too big to send — make it fit."* |
+| Mini Apps | *"Make a Mini App for booking trainers at our gym."* · *"Rework our Mini App so it looks like Telegram."* · *"Sell the Pro plan for Stars inside the app."* |
 | Bot API lookup | *"Which update tells my bot that the user stopped the answer?"* · *"Can a bot delete a message for just one user?"* |
 
 You can also call it by name: `/telegram-bot-ui` (Claude Code), `$telegram-bot-ui` (Codex), the
 `/` menu (Cursor, Antigravity).
+
+Behind your words the skill picks one of twelve commands: `start`, `audit`, `improve`, `fix`, `build`,
+`post`, `widget`, `mini-app`, `emoji`, `agent-bot`, `map`, `lookup`. You can name one
+(`/telegram-bot-ui audit`), but you never have to. Called with no request, it looks at the project and
+suggests the next two or three steps. It remembers the bot between sessions in `bot-ui/context/`
+(facts, findings, Studio requests), so a second session continues instead of auditing again.
 
 ## 📦 Install
 
@@ -258,13 +308,13 @@ Update: `git pull` in the clone and run the same install command again.
 
 ## 👥 Subagents
 
-Five roles that route into the skill instead of copying it. Claude Code: [`agents/claude/`](agents/claude/)
+Five roles that carry out the skill's commands instead of copying it. Claude Code: [`agents/claude/`](agents/claude/)
 (installed by the plugin or the installer). Codex: [`agents/codex/`](agents/codex/) as custom
 agents (*"Have telegram_bot_reviewer review this diff"*).
 
 | Role | Does | Edits code? |
 |---|---|:---:|
-| `telegram-bot-designer` | screen and state map, real UX defects, exact texts and keyboards | — |
+| `telegram-bot-designer` | screen and state map, real UX defects, exact texts and keyboards; saves the findings | — |
 | `telegram-bot-builder` | implements from recipes, validates payloads, adds tests | ✓ |
 | `telegram-publisher` | composes, validates, previews and publishes channel posts — only after your explicit yes | ✓ |
 | `telegram-widget-builder` | designs and builds HTML widgets, checks size and fallback | ✓ |
@@ -275,7 +325,7 @@ telegram-bot-ui skill."*
 
 ## 🍳 Recipes and examples
 
-66 numbered recipes plus mini-recipes. The eight new product journeys (R80–R87) are
+76 numbered recipes plus mini-recipes. The eight new product journeys (R80–R87) are
 Python offline models with callback demos; their production integrations are explicitly pending.
 
 Agents search a catalog of 40 product families (`skills/telegram-bot-ui/recipes/use-cases.json`), reuse or compose
@@ -312,6 +362,7 @@ example, a composition or planned work.
 | [40–49 · Agent through its bot](skills/telegram-bot-ui/references/agent-operated-bots.md) | deploy approval, live build status, nightly digest, ask and continue, streamed research with Stop, job topics, team group, incident alerts, coding-agent hooks |
 | [50–56 · Widgets](skills/telegram-bot-ui/references/widget-patterns.md) | monitoring dashboard, booking, shop card, shared quiz, job progress, design a widget from words, REST data browser |
 | [70–75 · Premium emoji](skills/telegram-bot-ui/references/emoji-packs.md) | restyle to one pack, icons from zero, channel series, mixed eligibility, Premium lapse, pack migration |
+| [90–99 · Mini Apps](skills/telegram-bot-ui/references/mini-apps/README.md) | bot or Mini App, minimal app, `initData` session, shop with checkout, form and booking, dashboard, profile and subscription, fullscreen game, share a result, editor |
 
 Full index by task, API symbol, version and context: [`recipes/README.md`](skills/telegram-bot-ui/recipes/README.md).
 
@@ -328,12 +379,18 @@ All offline, standard library, and none of them needs a bot token.
 
 | Check before you ship | |
 |---|---|
+| `py -3 skills/telegram-bot-ui/scripts/tgui.py <group>` | one entry point for every tool below, plus `context`, `next`, `doctor` and `check changed` (`python3` outside Windows) |
+| `py -3 skills/telegram-bot-ui/scripts/tgui.py commands audit --root .` | the command menu: handlers in code vs `setMyCommands`, scopes that hide commands, missing languages |
+| `py -3 skills/telegram-bot-ui/scripts/tgui.py emoji library pick --needs home,back,settings` | one premium emoji pack that covers your icons, ranked by real coverage and tags (asks the public emoji library) |
+| `py -3 skills/telegram-bot-ui/scripts/tgui.py mcp` | the same tools as a local MCP server (16 tools; `claude mcp add --transport stdio telegram-bot-ui -- py -3 <skill>/scripts/bot_ui_mcp.py`) |
 | `python skills/telegram-bot-ui/scripts/validate_keyboard.py keyboard.json` | button and keyboard payload rules |
 | `python skills/telegram-bot-ui/scripts/validate_rich.py message.json` | Rich Message limits and rules |
 | `python skills/telegram-bot-ui/scripts/validate_widget.py widget.html` | widget size (server algorithm) and sandbox gaps |
 | `python skills/telegram-bot-ui/scripts/validate_payload.py request.json` | structural check against the Bot API catalog |
 | `python skills/telegram-bot-ui/scripts/audit_icons.py icon-map.json` | one icon family? animated mixed in? |
 | `python skills/telegram-bot-ui/scripts/audit_copy.py strings.json` | translations: placeholders, symbols, label length |
+| `python skills/telegram-bot-ui/scripts/miniapp_lint.py app/ --strict` | Mini App: native chrome, theme roles, emoji, surfaces, payments, `initData` |
+| `python skills/telegram-bot-ui/scripts/miniapp_rework.py plan app/` | Mini App rework plan with colour and type maps |
 
 | Build and explore | |
 |---|---|
@@ -341,6 +398,7 @@ All offline, standard library, and none of them needs a bot token.
 | `python skills/telegram-bot-ui/scripts/tg_post.py preview post.json` | render a channel post (publishing is opt-in) |
 | `python skills/telegram-bot-ui/scripts/build_widget.py src.html --strict` | build a widget from the kit, report its size |
 | `python skills/telegram-bot-ui/scripts/preview_widget.py widget.html` | mock preview page (not a real client) |
+| `python skills/telegram-bot-ui/scripts/preview_miniapp.py app/ --serve 8790` | Mini App in a mock Telegram client (not a real client); `--build` runs the app's own `build.mjs`, for projects you trust |
 | `python skills/telegram-bot-ui/scripts/emoji_packs.py capture` | how to collect real custom emoji ids |
 | `python scripts/install.py --host all --dry-run` | where the skill would be installed |
 | `python scripts/run_checks.py` | every check in this repository |
@@ -403,20 +461,22 @@ Python and TypeScript plus adapters for aiogram and grammY.
 
 ```
 skills/telegram-bot-ui/   the skill; installers copy only this folder
-  SKILL.md          entry point the agent reads first (routing, rules, invariants)
+  SKILL.md          entry point the agent reads first (Start steps, commands, invariants)
+  commands/         one playbook per command, and index.json, the source of the command table
   references/       focused guides, loaded only when a task needs them
   recipes/          end-to-end recipes, registry.json, manifest.json
   examples/         runnable Python/TS code, widgets, fixtures, payloads, SDK adapters
-  scripts/          validators and tools the skill runs (offline)
+  scripts/          tgui.py, validators and tools the skill runs, the bot-ui core (offline)
   data/             offline Bot API catalog, emoji pack registry
   agents/           Codex metadata (openai.yaml)
 scripts/            installer, adapter generator, eval runner, check runner (offline)
-studio/             optional bot-ui CLI and local Studio (clone only; not installed with the skill)
+studio/             local Studio web client and its docs (clone or plugin; the bot-ui core ships with the skill)
 agents/             Claude subagents, Codex custom agents
 adapters/           routing table and generated entry files for other hosts
 .claude-plugin/     Claude Code plugin and marketplace manifests
 llms.txt            index of every document for agents that read files on demand
 docs/hosts.md       how each agent host discovers skills, with sources
+docs/agents/         generated agent page, llms.txt and llms-full.txt for the website
 tests/, evals/      offline tests; activation and behavioural evals
 ```
 

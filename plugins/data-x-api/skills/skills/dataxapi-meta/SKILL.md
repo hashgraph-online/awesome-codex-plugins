@@ -1,14 +1,14 @@
 ---
 name: dataxapi-meta
-description: "Public Meta Ad Library data through DataXAPI: ad library, advertisers. 5 endpoints, $0.0020 a call, a failed call is free. Use when the user asks about Meta Ad Library content, accounts, comments or trends, or gives a Meta Ad Library link, ID or account name. 通过 DataXAPI 取Meta 广告库的公开数据：广告库、广告主。5 个接口，一次 $0.0020，失败不收费。用户问到Meta 广告库的内容、账号、评论或热点，或给出Meta 广告库的链接、编号、账号名时使用。"
+description: "Public Meta Ad Library data through DataXAPI: ad library, advertisers. 7 endpoints, $0.0020 a call, a failed call is free. Use when the user asks about Meta Ad Library content, accounts, comments or trends, or gives a Meta Ad Library link, ID or account name. 通过 DataXAPI 取Meta 广告库的公开数据：广告库、广告主。7 个接口，一次 $0.0020，失败不收费。用户问到Meta 广告库的内容、账号、评论或热点，或给出Meta 广告库的链接、编号、账号名时使用。"
 metadata: {"openclaw":{"primaryEnv":"DATAXAPI_API_KEY","envVars":[{"name":"DATAXAPI_API_KEY","required":false,"description":"DataXAPI API key. Needed to make calls; finding endpoints and reading prices work without it."}],"requires":{"anyBins":["dataxapi","npx"]},"homepage":"https://dataxapi.com"}}
 ---
 
 # Meta 广告库数据 API · Meta Ad Library data API · DataXAPI
 
-**Pay per call, no subscription. A call that ends in an error is not charged.** 按次付费，不用订阅；出错不收费。 5 Meta Ad Library endpoints, $0.0020 a call, each at its own price (listed below). No Meta Ad Library account, cookie or login: one DataXAPI key.
+**Pay per call, no subscription. A call that ends in an error is not charged.** 按次付费，不用订阅；出错不收费。 7 Meta Ad Library endpoints, $0.0020 a call, each at its own price (listed below). No Meta Ad Library account, cookie or login: one DataXAPI key.
 
-DataXAPI returns public Meta Ad Library data (Meta 广告库的公开数据) in one response shape, paid per call from a prepaid balance. This skill lists all 5 Meta Ad Library endpoints with their prices and the questions each one answers. It was generated from catalog revision dc959672dd18e2d0.
+DataXAPI returns public Meta Ad Library data (Meta 广告库的公开数据) in one response shape, paid per call from a prepaid balance. This skill lists all 7 Meta Ad Library endpoints with their prices and the questions each one answers. It was generated from catalog revision f70618362eb41fe9.
 
 What one call returns: `meta.advertisers.ads.list` with `id=182162001806727`, a recorded answer (30 items came back, the first shown; names, text, IDs and links are stand-ins, the figures are as recorded).
 
@@ -99,8 +99,10 @@ curl -G "https://api.dataxapi.com/v1/meta/advertisers/ads/list" \
 | --- | --- | --- | --- | --- |
 | `meta.ads.get` | Meta ad detail (Meta 广告详情) | Get one ad of the Meta Ad Library by its library ID or link: advertiser, text, headline, images and videos, landing page, first and last day shown, the platforms it is delivered on, and whether it is still running. | $0.002 per call | one object |
 | `meta.ads.search` | Meta Ad Library search (Meta 广告库搜索) | Search the ads running now in the Meta Ad Library (Facebook, Instagram and Meta's other apps) by keyword: advertiser, text, headline, images and videos, landing page, first and last day shown; can be limited to a country and to image or video ads, sorted by impressions or newest first. 30 ads a page. | $0.002 per call | up to 30 |
+| `meta.ads.history.search` | Meta Ad Library history search (Meta 广告库历史搜索) | Search running and stopped ads in the Meta Ad Library by keyword. Filter by campaign status, dates shown, country and creative type, or match an exact phrase. Up to 30 ads per page. | $0.002 per call | up to 30 |
 | `meta.ads.transcript.get` | Meta ad video transcript (Meta 广告视频字幕) | Get what is said in the video of a Meta Ad Library ad by its library ID or link, as one text. | $0.002 per call | one object |
 | `meta.advertisers.ads.list` | Meta advertiser's ads (Meta 广告主的广告) | Get the ads an advertiser (a Facebook page) is running now in the Meta Ad Library, by the page's ID: text, headline, images and videos, landing page, first and last day shown; can be limited to a country and to image or video ads, sorted by impressions or newest first. 30 ads a page. | $0.002 per call | up to 30 |
+| `meta.advertisers.ads.history.list` | Meta advertiser ad history (Meta 广告主历史广告) | Find an advertiser's running and stopped ads in the Meta Ad Library by its page ID. Filter by campaign status, dates shown, country and creative type. Up to 30 ads per page. | $0.002 per call | up to 30 |
 | `meta.advertisers.search` | Meta advertiser search (Meta 广告主搜索) | Find advertisers (Facebook pages) in the Meta Ad Library by name: ID, name, picture, category, page likes, the linked Instagram account. The ID is what the advertiser's ads are asked for by. | $0.002 per call | up to 15 |
 
 Each endpoint's whole contract (parameters, fields, a recorded response) is its page: https://dataxapi.com/apis/meta/?ref=skills-dataxapi-meta, one link per endpoint. To read it here, take its Markdown version, https://dataxapi.com/apis/meta.md, which links each endpoint's.

@@ -268,8 +268,13 @@ The round-trip itself:
    receipt. The daemon atomically consumes the receipt before running anything.
 
 A receipt cannot be replayed and expires with its queued preview after 15
-minutes. MCP exposes no tool that can mint a receipt, so an agent cannot turn
-its own plan into an executable request without the separate terminal step.
+minutes. A server started the usual way exposes no tool that can mint a receipt,
+so an agent cannot turn its own plan into an executable request without the
+separate terminal step. An operator can start the server unattended with
+`--dangerously-skip-approval` ([docs/mcp.md](docs/mcp.md#unattended-mode)). Then
+the server mints receipts itself, only for steps it planned, only up to the risk
+ceiling the operator named, and the signed transaction row records that no human
+approved.
 
 This boundary protects against an untrusted MCP agent, not against arbitrary
 malware already running as the same Linux user. A same-user process that can

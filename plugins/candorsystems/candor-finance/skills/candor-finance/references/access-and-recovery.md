@@ -4,9 +4,8 @@
 
 ## Candor tools are missing
 
-If no Candor tools are available in this session, send the person (or
-yourself, if you can install things) to `https://candor.money/START.md`. It
-has the connection details and package for every supported agent.
+If no Candor tools are available in this session, direct the person to
+`https://candor.money/START.md` so they can connect Candor in their client.
 
 ## The opening asks for an account step
 
@@ -37,6 +36,15 @@ account numbers in chat.
 - **Accounts kept by hand:** each is current only through its
   `records_through` date in the opening's coverage. When one runs behind, ask
   for its newer statement or export; there is nothing to refresh.
+
+## Sharing a workspace
+
+A Personal workspace owner can invite up to four other people (five seats
+total) from **Settings > People** on `https://app.candor.money/settings`,
+with `Viewer`, `Member`, or `Manager` access. Each person keeps their own
+sign-in and their own AI agents. When a connection covers multiple
+workspaces, pass the target workspace id on every call and ask the person
+which workspace they mean if the request is ambiguous.
 
 ## An outdated package
 

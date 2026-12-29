@@ -1,0 +1,32 @@
+{
+  "name": "todox",
+  "version": "0.1.10",
+  "description": "The log your next session resumes from: decisions, dead ends, handoffs and open tasks, shared across machines, agents and people over the todox MCP server. Briefs a session with the log at start, and asks once for its handoff before it finishes.",
+  "author": {
+    "name": "Furkan Beydemir",
+    "url": "https://github.com/beydemirfurkan"
+  },
+  "homepage": "https://todox.dev",
+  "repository": "https://github.com/beydemirfurkan/todox",
+  "license": "MIT",
+  "keywords": [
+    "memory",
+    "handoff",
+    "mcp",
+    "todox",
+    "engineering-log"
+  ],
+  "interface": {
+    "displayName": "todox",
+    "shortDescription": "The log your next session resumes from",
+    "longDescription": "Decisions, dead ends, handoffs and open tasks, kept per repository over the todox MCP server. The session starts with a briefing from the log and is asked for its handoff before it finishes.",
+    "developerName": "Furkan Beydemir",
+    "category": "Productivity",
+    "websiteURL": "https://todox.dev",
+    "composerIcon": "./assets/icon.svg",
+    "logo": "./assets/icon.svg"
+  },
+  "skills": "./skills/",
+  "hooks": "./hooks/codex-hooks.json",
+  "mcpServers": "./codex-mcp.json"
+}
