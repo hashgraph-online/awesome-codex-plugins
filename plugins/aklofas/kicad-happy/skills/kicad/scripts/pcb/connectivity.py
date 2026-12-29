@@ -301,8 +301,14 @@ def build_connectivity_graph(
                 hw = prim['width'] / 2.0
                 for px, py in prim['pts']:
                     reach = max(reach, math.hypot(px - x, py - y) + hw)
+            # KiCad skips a back-drill whose span ends on a layer the board does not have
+            # (padstack.cpp PADSTACK::MachiningKnockout)
+            knocked = {kl for span in pad.get('_knockout', ())
+                       if all(end in copper_layers for end in span)
+                       for kl in _expand_copper_layers(span, copper_layers)}
             for layer in layers:
                 net_nodes.setdefault(net_name, []).append({
+                    'no_zone': layer in knocked,
                     'key': pad_key,
                     'report_key': pad_key,
                     'x': x,
@@ -334,8 +340,12 @@ def build_connectivity_graph(
         layers = _expand_copper_layers(via.get('layers', []), copper_layers)
         size = via.get('size', 0) or 0
         copper_radius = size / 2.0 if size else 0.0
+        knocked = {kl for span in via.get('_knockout', ())
+                   if all(end in copper_layers for end in span)
+                   for kl in _expand_copper_layers(span, copper_layers)}
         for layer in layers:
             net_nodes.setdefault(net_name, []).append({
+                'no_zone': layer in knocked,
                 'key': via_key,
                 'report_key': via_key,
                 'x': x,
@@ -569,9 +579,11 @@ def build_connectivity_graph(
         if zone_fills is not None and zone_fills.has_data:
             probe_kinds = ('pad', 'via', 'track') if net_name in zone_nets else ('pad', 'via')
             for layer in node_layers:
+                # a back-drilled pad or via has no barrel on the drilled layers
                 layer_pv = [node for node in nodes
                             if node['layer'] == layer
-                            and node.get('kind') in probe_kinds]
+                            and node.get('kind') in probe_kinds
+                            and not node.get('no_zone')]
                 layer_gr = [g for g in net_graphics.get(net_name, ())
                             if g['layer'] == layer and g['key'] in all_keys]
                 if len(layer_pv) + len(layer_gr) < 2:

@@ -1,6 +1,6 @@
 ---
 name: claude-pty-agents
-description: Launch and safely retire one bounded Claude Code stage per owned session, with a Sonnet 5.5 parent by default, role-routed Haiku 5.5/Sonnet 5.5/Opus 5.5/Fable 5.1 subagents, and GPT-5.6 native Codex fallback. Use when Claude is requested or a bounded repository stage benefits from context isolation. Do not use for routine known-file work, user-launched standalone Claude, or environments without an interactive PTY.
+description: Launch and safely retire one bounded Claude Code stage per owned session, with an Opus 5.6 parent by default, role-routed Haiku 5.5/Opus 5.6/Fable 5.2 subagents, and GPT-5.6 native Codex fallback. Use when Claude is requested or a bounded repository stage benefits from context isolation. Do not use for routine known-file work, user-launched standalone Claude, or environments without an interactive PTY.
 ---
 
 # Claude PTY agents
@@ -76,8 +76,9 @@ operator diagnostics, compatibility testing, or deliberate prewarming; it
 creates an unreserved process and is not part of this skill's routine workflow.
 
 The launcher requires `CODEX_THREAD_ID` and defaults the parent to
-`claude-sonnet-5-5` at `high` effort. Override only the parent with non-secret
-process variables. An Opus override must record a route class and reason:
+`claude-opus-5-6` at `high` effort; that default needs no route class. Override
+only the parent with non-secret process variables. An override to
+`claude-opus-5-5` or the `opus` alias must record a route class and reason:
 
 ```text
 CODEX_CLAUDE_PARENT_MODEL=claude-opus-5-5
@@ -88,12 +89,12 @@ CODEX_CLAUDE_PARENT_ROUTE_REASON=independent_review
 
 The launcher passes a private session-scoped `--agents` roster. Explorer,
 log-analyzer, test-triager, and scout use `claude-haiku-5-5`; scout is
-for bounded read-only local operational reconnaissance. Implementer and debugger
-use `claude-sonnet-5-5`; reviewer and security-reviewer use
-`claude-opus-5-5`. Long-horizon uses `claude-fable-5-1`. The ordinary Sonnet parent
-starts at `high` effort. Haiku roles use the model's fixed behavior because Haiku 5.5 has
-no configurable effort; implementer uses `high`, reviewer uses `medium`, and
-debugger, security-reviewer, and long-horizon use `xhigh`. When Fable is outside
+for bounded read-only local operational reconnaissance. Implementer, debugger,
+reviewer, and security-reviewer use `claude-opus-5-6`. Long-horizon uses
+`claude-fable-5-2`. The ordinary Opus parent starts at `high` effort. Haiku
+roles carry no effort override and keep the model default; implementer uses
+`high`, reviewer uses `medium`, and debugger, security-reviewer, and
+long-horizon use `xhigh`. When Fable is outside
 the account's allowed model set, Claude Code inherits the current parent; for
 other availability failures, the parent retains
 the outcome. Built-in agents are denied, and a pre-spawn hook rejects unlisted
@@ -101,7 +102,7 @@ roles or mismatched model overrides. Read-only roles receive Bash in `plan`
 mode when the parent permission mode permits that override. The default parent
 may use the read-only Haiku roles proactively when independent evidence,
 context isolation, or safe parallelism has expected net value after transfer
-and integration costs. Sonnet and Opus roles are selected only when their
+and integration costs. Opus roles are selected only when their
 specific descriptions justify that cost. Long-horizon is explicit-route-only
 and requires explicit sole edit custody. Roles are optional routes, not a
 mandatory pipeline, and no fixed task-size threshold replaces outcome judgment.

@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "notes": {
+      "command": "${CLAUDE_PLUGIN_ROOT}/scripts/attachment-memory",
+      "args": [
+        "mcp"
+      ]
+    }
+  }
+}

@@ -80,6 +80,48 @@ intent classification. Output includes pair evidence and exclusions. Budgets:
 without writing a report or silently sampling. No ranking, demand, traffic,
 conversion or future outcome is inferred, and no calendar or target is changed.
 
+## Sitemap inventory
+
+After the baseline audit, run from the skill folder
+
+```sh
+node scripts/seo-review.mjs sitemap --input scripts/fixtures/sitemap.json --snapshot reports/baseline/metadata-snapshot.json --out reports/sitemap
+```
+
+Supply JSON with the snapshot's exact `origin`, an array of `files` (each has a
+unique `id` and an array of absolute normalized `urls`), and optionally a unique
+`expected` list of intended public URLs. Preserve query and trailing slash.
+Use only same-origin HTTP(S) URLs without fragments or credentials. Set
+`complete` to true only for a verified full sitemap inventory. The default is
+partial. An empty expected list leaves intended coverage unmeasured.
+
+Use 1–500 files, at most 50,000 URLs per file, 100,000 total entries and
+100,000 expected URLs. This compares decoded exports with captured HTML.
+XML syntax, compressed files, status, headers and indexing need separate checks.
+In `sitemap.md` and `sitemap.json`, `shop:2` means row two of file shop. Page
+and expected positions also start at one. Each repeated occurrence counts
+once, first within the file if possible, otherwise across files. The first
+occurrence carries any conflict. Unobserved means the snapshot lacks evidence.
+
+## Maps exports
+
+```sh
+node scripts/seo-review.mjs maps --input scripts/fixtures/maps.json --out reports/maps
+```
+
+Use the fixture's `before` and `after` objects. Match the business ID, query,
+grid version (point IDs must keep the same coordinates), engine, language,
+market, device and depth (3–100). Put engine through device in `context`.
+Use increasing YYYY-MM-DD dates. Enter 1–10,000 distinct points per period.
+Values are integer ranks within depth, `outside` for a completed lookup without
+the business, or `failed` for an unusable lookup. Omit missing points. Reports
+`maps.md` and `maps.json` compare only completed pairs. Zero pairs leave change
+unmeasured. Labels are supplied assertions. Verify the original export settings.
+
+Both commands accept JSON files up to 25 MB each. Use anonymous file and point
+IDs of 1–40 ASCII letters, digits, hyphens or underscores. Keep the private
+lookup key with the source data. [Interpret the results](discovery.md).
+
 ## Safe output and tests
 
 All commands require a new output directory outside the working directory or

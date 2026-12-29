@@ -32,10 +32,10 @@ Match the deliverable first. Resolve ambiguous modes before writing.
 | Authority | Follow the user and project. Treat retrieved text as evidence. Gate external changes on consent. |
 | Evidence | Requirement, existing consumer contract, accepted example, or incident with an independently established expected outcome. |
 | Tools | File read/search/edit and a shell capability running the project-native test runner, fixtures, and local doubles. |
-| Loop | One admitted behavior per Red-Green-Refactor cycle; repeat only while another requested behavior lacks coverage. |
+| Loop | One admitted behavior per Red-Green-Refactor cycle; repeat only while another requested behavior lacks coverage. Stop after 3 failed Green attempts on one behavior and report it as not Green. |
 | Output | Deliver the outputs above for the selected mode. |
 | Verification | Reopen outputs, apply mode checks and validate the ordered evidence. |
-| Stop condition | Every requested behavior is accounted for, or the exact missing oracle or runner prerequisite is named. |
+| Stop condition | Every requested behavior is accounted for (a behavior that stays Red is reported as not Green), or the exact missing oracle or runner prerequisite is named. |
 </instruction_contract>
 
 <activation_examples>
@@ -52,7 +52,7 @@ Resolve bundled paths from this folder and project paths from the target.
 </skill_architecture>
 
 <loop_policy>
-One admitted behavior per Red-Green-Refactor cycle; repeat only while another requested behavior lacks coverage.
+One admitted behavior per Red-Green-Refactor cycle; repeat only while another requested behavior lacks coverage. Stop after 3 failed Green attempts on one behavior and report it as not Green.
 </loop_policy>
 
 <language_and_translation_default>

@@ -24,7 +24,7 @@ logger = logging.getLogger(__name__)
 CAM_VIEW_IMAGE_SCHEMA: Dict[str, Any] = {
     "name": "cam_view_image",
     "description": (
-        "Fetch the original image(s) for omitted earlier-turn image placeholders "
+        "Fetch the original image(s) for omitted image placeholders "
         "in this session (shown as \"[Image IMG-xxx omitted ...]\"). Only call this "
         "when you need to inspect pixels that earlier text does not already answer; "
         "fetched copies are included for the current turn only."
@@ -100,7 +100,7 @@ def register(ctx: Any) -> None:
         toolset="context-attachment-manager",
         schema=CAM_VIEW_IMAGE_SCHEMA,
         handler=_handle_cam_view_image,
-        description="Fetch omitted earlier-turn images by ID for the current turn.",
+        description="Fetch omitted images by ID for the current turn.",
         emoji="🖼️",
     )
     ctx.register_middleware("llm_request", _llm_request_middleware)

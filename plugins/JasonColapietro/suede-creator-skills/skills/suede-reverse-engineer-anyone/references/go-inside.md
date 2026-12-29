@@ -74,7 +74,7 @@ Compare with `$suede-paywalls` and `$suede-pricing`.
 
 ## The Cancel Flow
 
-On a trial or free plan, start a cancellation or downgrade and screenshot every step: the survey, save offers (discounts, pauses, downgrades), and the confirmation. Stop before final confirmation if the user wants to keep watching messages; cancel at the end. Compare with `$suede-churn-prevention`.
+On a trial or free plan, start a cancellation or downgrade and screenshot every step: the survey, save offers (discounts, pauses, downgrades), and the confirmation. Stop before final confirmation if the user wants to keep watching messages; cancel at the end. Compare with retention planning.
 
 ## The Sales Process
 

@@ -1,6 +1,6 @@
 ---
 name: okdata-ebay
-description: "Public eBay data through okdata: products, shops. 4 endpoints, $0.0025–$0.0035 a call. Use when a task needs eBay data. 通过 okdata 取eBay公开数据：products、shops。4 个接口，每次 $0.0025–$0.0035。"
+description: "Public eBay data through okdata: products. 3 endpoints, $0.0025–$0.0035 a call. Use when a task needs eBay data. 通过 okdata 取eBay公开数据：products。3 个接口，每次 $0.0025–$0.0035。"
 license: MIT
 ---
 
@@ -8,7 +8,7 @@ license: MIT
 
 > Live listings, listing details, what items actually sold for, and sellers' listings. (eBay：在售商品、商品详情、商品的真实成交价，以及卖家的在售商品。)
 
-4 endpoints, $0.0025–$0.0035 a call. Nothing here needs an eBay account, cookie or QR login.
+3 endpoints, $0.0025–$0.0035 a call. Nothing here needs an eBay account, cookie or QR login.
 
 ## Which endpoint answers which question
 
@@ -17,7 +17,6 @@ license: MIT
 | eBay listing search (eBay 商品搜索): Live eBay listings by keyword: title, price, shipping, seller and photo, filtered by condition or price range. | `ebay.products.search` | `query` | $0.0035 per call · about 20 products per page |
 | eBay listing details (eBay 商品详情): One eBay listing by its link or item number: title, price, shipping, brand and model, category path, photos, where it ships from, returns, and the seller with feedback score. | `ebay.products.get` | `url` | $0.0025 per call |
 | eBay sold listings (eBay 已售商品): What actually sold on eBay for a keyword: the sold price, shipping, total, the date it sold, and whether it went by auction, Buy It Now or an accepted offer. Real sale prices, not asking prices. | `ebay.products.sold.list` | `query` | $0.0035 per call · about 20 products per page |
-| Coming soon, not callable yet: eBay seller listings (eBay 卖家在售商品): What an eBay seller has listed: title, price, shipping and photo. | `ebay.shops.products.list` | `seller` | $0.0035 per call · about 20 products per page |
 
 ## How to call it
 
@@ -64,4 +63,4 @@ Not connected yet? Follow https://okdata.online/agents.md.
 
 Every eBay endpoint with its full contract: https://okdata.online/apis/ebay/?src=skill-okdata-ebay
 
-Generated from okdata catalog fdcca9fa405aa33c, price book 5197ac121284f070.
+Generated from okdata catalog 6311e58fc702b2d6, price book f6ec566496f6121a.

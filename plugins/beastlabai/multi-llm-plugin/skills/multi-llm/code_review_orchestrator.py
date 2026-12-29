@@ -40,6 +40,12 @@ from typing import Any, Dict, List, Mapping, NamedTuple, Optional, Sequence, Set
 # Add parent to path for imports
 sys.path.insert(0, str(Path(__file__).parent))
 
+from utils import task_decisions as _decisions
+from utils import review_reports as _review_reports
+from utils.review_reports import (
+    REPORT_OMITTED_SAMPLE as REPORT_OMITTED_SAMPLE, review_scope_report_lines as review_scope_report_lines, _format_issue as _format_issue, _line_number as _line_number, _usable_line_range as _usable_line_range, _LINE_TEXT_RE as _LINE_TEXT_RE
+)
+
 from utils.git_utils import (
     get_files_changed_since_ref,
     intent_to_add_untracked,
@@ -62,7 +68,6 @@ from utils.cli_common import (
     record_next,
     add_scope_policy_argument,
 )
-from utils.report_parser import issue_numbering_footer
 from utils import report_markdown
 # A commit brief's run (its state records
 # `commit_range`) gets the commit template, attribution and report header.
@@ -72,7 +77,6 @@ from utils.commit_attribution import attribute_review_groups
 from utils.atomic_io import atomic_write_text, read_back_text
 from utils.state_manager import (
     load_groups_payload,  # noqa: F401 - the module's name for grouped.json's reader
-    match_issues_to_suggestions,
     stamp_stable_ids,
     CURRENT_FORMAT_VERSION,
 )
@@ -115,8 +119,6 @@ from utils.review_orchestrator_base import (
     reopen_phase_for_validation,
     report_already_completed,
     report_misnamed_result,
-    validation_counts,
-    VALIDATION_COUNT_KEYS,
     record_models_present,
     record_models_salvaged,
     record_review_artifacts,
@@ -159,7 +161,7 @@ from utils.slot_guard import Refused, SlotGuard
 # checkpoint write into a warning.
 from utils.status_file import read_status
 from utils import result_files as _result_files
-from utils.validation_context import RECORD_CUT_REASON, report_header_lines
+from utils.validation_context import RECORD_CUT_REASON
 from utils.validation_sections import batch_code_windows_enabled
 from utils.validation import (
     VALIDATION_CONTEXT_LIMIT,
@@ -240,8 +242,8 @@ from utils.git_utils import (
     write_review_diff,
     run_git,
 )
-from utils.html_report_generator import generate_html_report, write_html_report, model_label, served_model_label, VALIDATION_ORDER, UNKNOWN_STATUS_RANK
-from utils.html_report_generator import failed_models_line, sidecar_json
+from utils.html_report_generator import generate_html_report, write_html_report
+from utils.html_report_generator import sidecar_json
 from utils.commit_paths import (
     commit_review_artifact,
     commit_reviews_folder_rel,
@@ -2364,7 +2366,7 @@ def build_implementation_record(plan_path: Path) -> str:
             # before dispatching it (`not run — …`, racing re-run 3,
             # 2026-10-05) was never decided against: its missing work is
             # exactly the gap to report.
-            not_run = bool(reason) and str(reason).startswith("not run")
+            not_run = _decisions.read(state, task_id).code in ("not-run", "blocked-check")
             if status in ("skipped", "deferred") or (
                 status == "pending" and reason and not not_run
             ):
@@ -2389,7 +2391,7 @@ def build_implementation_record(plan_path: Path) -> str:
             f"{task_id} ({state.get_task_status_reason(task_id)})"
             for task_id, status in sorted(state.implementation_task_statuses().items())
             if status == "completed"
-            and str(state.get_task_status_reason(task_id) or "").startswith("accepted —")
+            and _decisions.read(state, task_id).accepted
         ]
         if accepted:
             lines.append(
@@ -3077,7 +3079,6 @@ def existing_result_reuse(
 
 #: How many omitted paths ``report.md``'s coverage line names before "… and N
 #: more"; ``report_data.json`` and ``review-scope.md`` carry every one.
-REPORT_OMITTED_SAMPLE = 10
 
 
 def review_scope_record(
@@ -3211,64 +3212,6 @@ def reaggregate_review_scope(
     )
 
 
-def review_scope_report_lines(record: Optional[Dict[str, Any]]) -> List[str]:
-    """``report.md``'s header lines for the scope manifest and its coverage."""
-    if not record:
-        return []
-    if record.get("scopeFile"):
-        manifest = f"[`{REVIEW_SCOPE_FILENAME}`]({REVIEW_SCOPE_FILENAME})"
-    else:
-        manifest = f"`{REVIEW_SCOPE_FILENAME}` (not on disk)"
-    base_ref = record.get("baseRef") or ""
-    if base_ref:
-        base = f"base `{base_ref}`"
-        if record.get("baseCommit"):
-            base += f" at `{str(record['baseCommit'])[:12]}`"
-    else:
-        base = "no base ref"
-    line = (
-        f"**Review scope:** {manifest} — scope `{record.get('scopeId')}`, {base}, "
-        f"written by {record.get('writtenBy')}"
-    )
-    if record.get("diffDir"):
-        line += f"; per-file diffs in [`{REVIEW_DIFF_DIRNAME}/`]({REVIEW_DIFF_DIRNAME}/)"
-    if record.get("regenerated"):
-        if record.get("resultsMatch"):
-            line += (
-                ". Regenerated from the current tree, and every result's "
-                "recorded scope matches it, so it is the set the reviewers "
-                "were shown"
-            )
-        else:
-            line += (
-                ". Regenerated from the current tree: the change as it is now, "
-                "not a record of what the reviewers read"
-            )
-    lines = [line]
-    omitted = record.get("omitted") or []
-    if record.get("coverage") == DIFF_COVERAGE_COMPLETE:
-        lines.append(f"**Diff coverage:** {DIFF_COVERAGE_COMPLETE}")
-    else:
-        named = ", ".join(
-            f"`{item['path']}` ({item['reason']})"
-            for item in omitted[:REPORT_OMITTED_SAMPLE]
-        )
-        if len(omitted) > REPORT_OMITTED_SAMPLE:
-            named += f", … and {len(omitted) - REPORT_OMITTED_SAMPLE} more"
-        lines.append(
-            f"**Diff coverage:** {DIFF_COVERAGE_PARTIAL} — {len(omitted)} source "
-            f"and test file(s) have no diff file, so reviewers without a shell "
-            f"could not review them" + (f": {named}" if named else "")
-        )
-    notes = record.get("results") or {}
-    if notes:
-        lines.append(
-            "**Scope notes:** "
-            + "; ".join(f"`{model}` {note}" for model, note in notes.items())
-            + " — their findings stay in this report, but they did not review "
-            "this scope"
-        )
-    return lines
 
 
 def record_review_scope_in_report_data(
@@ -4398,368 +4341,36 @@ def generate_review_report(
     size of the requested set — main()'s ``len(model_specs)``, the
     reaggregate's recorded requested set — never succeeded plus failed.
     """
-    # "Commit brief", never "Plan", for a commit review, through the
-    # one owner of the word.
-    document = (
-        commit_review.get("documentLabel") if commit_review
-        else commit_report.label_title(None)
-    )
-    lines = [
-        # Model text below is escaped; the parser un-escapes descriptions
-        # only under this first line (`report_markdown.has_escaped_text`).
-        # The round line goes under it at publication
-        # (`review_round.publish_report`).
-        report_markdown.ESCAPED_TEXT_MARKER,
-        "# Code Review Report",
-        "",
-        f"**{document}:** {plan_path.name}",
-        f"**Generated:** {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}",
-        f"**Files Changed:** {len(changed_files)}",
-        "",
-    ]
-    if commit_review:
-        lines.extend(commit_report.report_header_lines(commit_review))
-
-    # Collect all issues
-    all_issues = []
-    successful_models = []
-    # F10: `success and issues` misclassified a reviewer that legitimately
-    # returned `[]` as failed — it was listed under "## Failed Reviews" as
-    # "No issues returned" even though `save_model_result` had already
-    # written its (empty) result file and `.status.json.models_completed`
-    # already counted it done. Testing `success` alone, on the caller's
-    # authoritative map when it has one.
     if failed_models is None:
-        failed_models = {
-            model: (error or "No issues returned")
-            for model, (success, issues, error) in results.items()
-            if not success
-        }
-    for model, (success, issues, error) in results.items():
-        if success:
-            successful_models.append(model)
-            # `drop_non_record_entries` because `issue["model"] = model` is an
-            # item assignment: one non-dict element used to raise TypeError here
-            # and lose every model's findings, not just this model's.
-            for issue in drop_non_record_entries(issues, model, noun="issues"):
-                issue["model"] = model
-                all_issues.append(issue)
-
-    lines.append(
-        "**Models:** "
-        + ", ".join(model_label(m, served_models, usage) for m in successful_models)
-    )
-    #  T5.2: the models that produced nothing, directly under the ones
-    # that did (the bottom `## Failed Reviews` section alone left a lost
-    # reviewer below the fold). The salvage answer is computed once and handed
-    # to the HTML report too, so the notice there is this line minus its bold.
+        failed_models = {model: (error or "No issues returned")
+                         for model, (success, _, error) in results.items() if not success}
     salvage_requested = salvage_requested_models(
-        str(phase_dir) if phase_dir is not None else None, list(failed_models)
-    )
-    # A jail-denied slot's `models_served` entry makes the line say "denied by
-    # the plugin's jail: <path>".
-    failure_line = failed_models_line(
-        failed_models, requested_models, salvage_requested,
-        served_models=served_models,
-    )
-    if failure_line:
-        lines.append(failure_line)
-    # A result file read from under the wrong name, or set aside as no
-    # recorded model's (`utils/result_files.py`); absent when neither happened.
-    result_files_line = _result_files.result_notes_line(phase_dir)
-    if result_files_line:
-        lines.append(result_files_line)
-    lines.append(f"**Total Issues:** {len(all_issues)}")
-
-    # The blocks below are per issue (one per model finding) but every count
-    # downstream of grouping — the validation line, grouped.json, report.html's
-    # summary — is per group, so say how many groups there are and which count
-    # is which. Without this the header read "12 issues, 7 valid, 1 invalid,
-    # 1 needs human review" and nothing reconciled 12 with 7+1+1.
-    if validated_groups:
-        lines.append(
-            f"**Groups:** {len(validated_groups)} "
-            "(issues that report the same finding are one group; `group_index` "
-            "in the JSON files counts from 0)"
-        )
-
-    # Add validation summary if available. T6.1: the four counts come from
-    # the base's `validation_counts`, the same helper that records them on the
-    # result line below, so a `validation_failed` group shows here too and the
-    # header and payload agree.
-    if validated_groups:
-        counts = validation_counts(validated_groups) or {
-            key: 0 for key in VALIDATION_COUNT_KEYS.values()
-        }
-        lines.append(
-            f"**Validation:** {counts['valid']} valid, {counts['invalid']} invalid, "
-            f"{counts['needs_human_decision']} needs human review, "
-            f"{counts['validation_failed']} validation failed "
-            f"(of {len(validated_groups)} groups)"
-        )
+        str(phase_dir) if phase_dir is not None else None, list(failed_models))
     if phase_dir is not None:
         record_validation_counts(str(phase_dir), validated_groups)
-    # The published `validation_context`, read from `.status.json`
-    # and never recomputed; absent adds nothing, so the report is unchanged.
-    if phase_dir is not None:
-        lines.extend(
-            report_header_lines(
-                read_status(str(phase_dir)).get("validation_context")
-            )
-        )
-    # Review-scope plan D2.2: the manifest and per-file diffs the reviewers
-    # were pointed at, their coverage, and any result that reviewed another set.
-    lines.extend(review_scope_report_lines(review_scope))
-    # Scope tags: the round's
-    # effective policy and the tag counts over distinct groups, never over the
-    # issue rows below (a consensus finding is one row per model).
     if scope_state is None:
         scope_state = _scope_report.read_state(phase_dir)
-    scope_round = _scope_report.round_info(scope_state, "code-review", validated_groups or [])
-    group_scopes = [
-        (str(g.get("group_hash") or ""), _scope_report.group_scope(g, scope_round))
-        for g in validated_groups or []
-    ]
-    lines.extend(_scope_report.md_header_lines(
-        scope_round, _scope_report.count_entries(group_scopes)))
-    lines.append("")
-
-    lines.append("> **Note:** An interactive HTML report is also available at `report.html`.")
-    lines.append("> If you export selections from the HTML report (`user_selections.json`),")
-    lines.append("> those selections will take precedence over checkboxes in this file.")
-    if validated_groups:
-        lines.append("> Checkboxes act on the whole group: marking one issue marks every")
-        lines.append("> issue listed as the same finding, because there is one fix between them.")
-    lines.append(_scope_report.md_legend_line())
-    lines.append("")
-
-    # Build validation info lookup from validated_groups
-    # Map (title, file) -> {status, reason} for correlation
-    validation_lookup: Dict[Tuple[str, str], Dict[str, str]] = {}
-    if validated_groups:
-        for group in validated_groups:
-            status = group.get("validation_status")
-            reason = group.get("validation_reason", "")
-            if status:
-                info = {"status": status, "reason": reason}
-                # Try to match by theme/title and file
-                theme = group.get("theme", "")
-                title = group.get("title", "")
-                file_path = group.get("file", "")
-
-                # Also look in suggestions for individual issue data
-                suggestions = group.get("suggestions", [])
-                for sugg in suggestions:
-                    if isinstance(sugg, dict):
-                        sugg_title = sugg.get("title", title or theme)
-                        sugg_file = sugg.get("file", file_path)
-                        if sugg_title:
-                            validation_lookup[(sugg_title, sugg_file)] = info
-
-                # Also store by theme/title directly
-                if theme:
-                    validation_lookup[(theme, file_path)] = info
-                if title:
-                    validation_lookup[(title, file_path)] = info
-
-    def get_validation_info(issue: Dict) -> Tuple[Optional[str], Optional[str]]:
-        """Look up validation status and reason for an issue."""
-        title = issue.get("title", "")
-        file_path = issue.get("file", "")
-        # Try exact match first
-        if (title, file_path) in validation_lookup:
-            info = validation_lookup[(title, file_path)]
-            return info.get("status"), info.get("reason")
-        # Try with empty file
-        if (title, "") in validation_lookup:
-            info = validation_lookup[(title, "")]
-            return info.get("status"), info.get("reason")
-        return None, None
-
-    # Build issue-to-global-index mapping (matches grouped.json order)
-    issue_global_index = {}
-    for idx, issue in enumerate(all_issues, 1):
-        issue_global_index[id(issue)] = idx
-
-    # Which group each numbered issue belongs to, and who its siblings are.
-    # The same matcher the apply phase's issue->group map uses, so the report
-    # and the checkbox contract agree — including on a word-identical finding
-    # in two files, which is two groups and must not read "Same finding as".
-    issue_siblings: Dict[int, List[int]] = {}   # id(issue) -> other issue numbers
-    issue_group_models: Dict[int, int] = {}     # id(issue) -> models in its group
-    if validated_groups:
-        placement = match_issues_to_suggestions(all_issues, validated_groups)
-        members: Dict[int, List[Dict]] = {}
-        for idx, issue in enumerate(all_issues, 1):
-            location = placement.get(idx)
-            if location:
-                members.setdefault(location[0], []).append(issue)
-        for group_issues in members.values():
-            if len(group_issues) < 2:
-                continue
-            model_count = len({i.get("model", "") for i in group_issues if i.get("model")})
-            numbers = [issue_global_index[id(i)] for i in group_issues]
-            for issue in group_issues:
-                mine = issue_global_index[id(issue)]
-                issue_siblings[id(issue)] = [n for n in sorted(numbers) if n != mine]
-                issue_group_models[id(issue)] = model_count
-
-    # Each finding names the commit its group was attributed to
-    # (`introduced_by`, decided by `utils/commit_attribution.py`), with the
-    # subject from `commit_range.commits`; an unattributed one shows nothing.
-    issue_introduced: Dict[int, str] = {}
-    if commit_review and validated_groups:
-        commit_placement = match_issues_to_suggestions(all_issues, validated_groups)
-        for idx, issue in enumerate(all_issues, 1):
-            location = commit_placement.get(idx)
-            if not location or not 0 < location[0] <= len(validated_groups):
-                continue
-            introduced = commit_report.group_introduced_by_line(
-                validated_groups[location[0] - 1], commit_review
-            )
-            if introduced:
-                issue_introduced[id(issue)] = introduced
-
-    # Each numbered issue's group scope entry: every member of a group shows
-    # the group's one validated tag, as it shows the group's one verdict.
-    # A cascade stage's re-raise is the group's too, so it rides the same
-    # placement.
-    issue_scope: Dict[int, Dict[str, Any]] = {}
-    issue_reraise: Dict[int, str] = {}
-    if validated_groups:
-        scope_placement = match_issues_to_suggestions(all_issues, validated_groups)
-        for idx, issue in enumerate(all_issues, 1):
-            location = scope_placement.get(idx)
-            if location and 0 < location[0] <= len(group_scopes):
-                issue_scope[id(issue)] = group_scopes[location[0] - 1][1]
-            if location and 0 < location[0] <= len(validated_groups):
-                reraise = validated_groups[location[0] - 1].get("validation_reraise_of")
-                if reraise:
-                    issue_reraise[id(issue)] = reraise
-
-    # Group by importance, read in either case; a value naming no level is
-    # MEDIUM (`utils/importance.py`), so every counted issue lands in a section.
-    high = [i for i in all_issues if _importance.normalize(i.get("importance")) == "HIGH"]
-    medium = [i for i in all_issues if _importance.normalize(i.get("importance")) == "MEDIUM"]
-    low = [i for i in all_issues if _importance.normalize(i.get("importance")) == "LOW"]
-
-    def _issue_sort_key(issue):
-        status, _ = get_validation_info(issue)
-        return (
-            VALIDATION_ORDER.get(status or "", UNKNOWN_STATUS_RANK),
-            issue_global_index.get(id(issue), 0),
-        )
-
-    high.sort(key=_issue_sort_key)
-    medium.sort(key=_issue_sort_key)
-    low.sort(key=_issue_sort_key)
-
-    # HIGH issues
-    lines.append("## HIGH Priority")
-    lines.append("")
-    if high:
-        for issue in high:
-            status, reason = get_validation_info(issue)
-            lines.extend(_format_issue(
-                issue_global_index[id(issue)], issue,
-                validation_status=status, validation_reason=reason,
-                served_models=served_models,
-                siblings=issue_siblings.get(id(issue)),
-                group_model_count=issue_group_models.get(id(issue), 0),
-                introduced_by=issue_introduced.get(id(issue)),
-                group_scope=issue_scope.get(id(issue)),
-                reraise_of=issue_reraise.get(id(issue)),
-            ))
-    else:
-        lines.append("_No high priority issues._")
-        lines.append("")
-
-    # MEDIUM issues
-    lines.append("## MEDIUM Priority")
-    lines.append("")
-    if medium:
-        for issue in medium:
-            status, reason = get_validation_info(issue)
-            lines.extend(_format_issue(
-                issue_global_index[id(issue)], issue,
-                validation_status=status, validation_reason=reason,
-                served_models=served_models,
-                siblings=issue_siblings.get(id(issue)),
-                group_model_count=issue_group_models.get(id(issue), 0),
-                introduced_by=issue_introduced.get(id(issue)),
-                group_scope=issue_scope.get(id(issue)),
-                reraise_of=issue_reraise.get(id(issue)),
-            ))
-    else:
-        lines.append("_No medium priority issues._")
-        lines.append("")
-
-    # LOW issues
-    lines.append("## LOW Priority")
-    lines.append("")
-    if low:
-        for issue in low:
-            status, reason = get_validation_info(issue)
-            lines.extend(_format_issue(
-                issue_global_index[id(issue)], issue,
-                validation_status=status, validation_reason=reason,
-                served_models=served_models,
-                siblings=issue_siblings.get(id(issue)),
-                group_model_count=issue_group_models.get(id(issue), 0),
-                introduced_by=issue_introduced.get(id(issue)),
-                group_scope=issue_scope.get(id(issue)),
-                reraise_of=issue_reraise.get(id(issue)),
-            ))
-    else:
-        lines.append("_No low priority issues._")
-        lines.append("")
-
-    # Everything below sits inside the last issue's block, so a path, a
-    # failure message or a validator's reason is written inert
-    # (`report_markdown`): none of it may read as a header or a ticked box.
-    # Changed files list
-    lines.append("## Changed Files")
-    lines.append("")
-    for f in changed_files:
-        lines.append(f"- `{report_markdown.inline_text(f)}`")
-    lines.append("")
-
-    # Failed models
-    if failed_models:
-        lines.append("## Failed Reviews")
-        lines.append("")
-        for model, error in failed_models.items():
-            lines.append(
-                f"- **{report_markdown.inline_text(model)}**: "
-                f"{report_markdown.neutralize_model_text(error)}"
-            )
-        lines.append("")
-
-    # Add section for items needing human review
-    if validated_groups:
-        needs_human = [g for g in validated_groups if g.get("validation_status") == "needs-human-decision"]
-        if needs_human:
-            lines.append("## Needs Human Review")
-            lines.append("")
-            lines.append("The following issues require human judgment:")
-            lines.append("")
-            for g in needs_human:
-                theme = g.get("theme", "Unknown issue")
-                reason = g.get("validation_reason", "No reason provided")
-                lines.append(
-                    f"- **{report_markdown.inline_text(theme)}**: "
-                    f"{report_markdown.neutralize_model_text(reason)}"
-                )
-            lines.append("")
-
-    # The binding between the `### N.` numbers above and the issues.json the
-    # apply phase resolves them against (`build_issue_to_group_map` reads a
-    # number as a POSITION in that file). A footer comment, so it renders as
-    # nothing and leaves every parser of this report reading what it read
-    # before; `apply-code-fixes` warns when it no longer matches.
-    lines.append(issue_numbering_footer(all_issues))
-    lines.append("")
-
+    rendered = _review_reports.build_code_report(
+        plan_path=plan_path,
+        results=results,
+        changed_files=changed_files,
+        validated_groups=validated_groups,
+        phase_dir=phase_dir,
+        base_ref=base_ref,
+        template_style=template_style,
+        served_models=served_models,
+        usage=usage,
+        failed_models=failed_models,
+        requested_models=requested_models,
+        commit_review=commit_review,
+        review_scope=review_scope,
+        repo_root=repo_root,
+        scope_state=scope_state,
+        salvage_requested=salvage_requested,
+        result_files_note=_result_files.result_notes_line(phase_dir),
+        validation_context=read_status(str(phase_dir)).get("validation_context") if phase_dir is not None else None,
+    )
+    successful_models = rendered.models
     # Generate HTML report if phase_dir provided
     if phase_dir:
         try:
@@ -4788,7 +4399,7 @@ def generate_review_report(
         # D2.2: `diffCoverage` and `reviewScope`, beside what the page shows.
         record_review_scope_in_report_data(phase_dir, review_scope)
 
-    return "\n".join(lines)
+    return rendered.text
 
 
 def pinned_report_kwargs(
@@ -4826,137 +4437,6 @@ def pinned_report_kwargs(
     return {"head_ref": pinned.head, "repo_root": repo_root, "file_labels": labels}
 
 
-def _format_issue(
-    index: int,
-    issue: Dict,
-    validation_status: Optional[str] = None,
-    validation_reason: Optional[str] = None,
-    served_models: Optional[Dict[str, Dict[str, Any]]] = None,
-    siblings: Optional[List[int]] = None,
-    group_model_count: int = 0,
-    introduced_by: Optional[str] = None,
-    group_scope: Optional[Dict[str, Any]] = None,
-    reraise_of: Optional[str] = None,
-) -> List[str]:
-    """Format a single issue for the report.
-
-    Args:
-        index: The issue number for display
-        issue: The issue dict with title, desc, type, file, model, etc.
-        validation_status: The validation status (valid, invalid, needs-human-decision, etc.)
-        validation_reason: The reason for the validation decision (shown for invalid/needs-human-decision)
-        served_models: Optional attribution.  The ``**Model:**`` field is
-            the one place this report credits a finding to a model, so a slot
-            served by a configured fallback is named here too — otherwise the
-            row reads as if the primary produced it.
-        siblings: Issue numbers of the other members of this issue's group.
-            A consensus finding is rendered once per model, so without this
-            line the same bug reads as three unrelated findings with three
-            checkboxes — and the verdict shown on each is the *group's* one
-            verdict, which is why the badge says so when there are siblings.
-        group_model_count: Distinct models behind this issue's group, for the
-            agreement phrase.
-        introduced_by: A commit review's "Introduced by `<sha7>` — <subject>"
-            line for this issue's group. It
-            sits above the metadata line, so the description the parser reads
-            after that line is unchanged, and its subject is escaped so it
-            cannot pass for a checkbox.
-        group_scope: The issue's group scope entry
-            (``scope_report.group_scope``): its validated tag and, under
-            ``preserve``, its policy outcome. The issue's own provisional tag
-            is always shown. Both sit above the metadata line, so
-            ``report_parser.parse_issue_descriptions`` reads the same
-            description as before.
-        reraise_of: A cascade stage's re-raise on the issue's group (the
-            earlier-round entry its validator says it repeats), shown on the
-            metadata line as ``re-raises <id>``. ``None`` keeps the line as it
-            was.
-    """
-    # Both normalised on arrival (`normalize_issue_shapes`); a caller that
-    # hands raw model output still gets a location, never an IndexError.
-    file_ref = str(issue.get("file") or "unknown")
-    line_range = _usable_line_range(issue.get("line_range"))
-    if line_range:
-        file_ref += f":{line_range[0]}-{line_range[1]}"
-
-    # Build explicit validation status string
-    validation_display = {
-        "valid": "Valid",
-        "invalid": "Invalid",
-        "needs-human-decision": "? Needs Review",
-        "validation_failed": "? Validation Failed",
-    }
-    validation_str = validation_display.get(validation_status, "? Unknown") if validation_status else "? Unknown"
-    notes = []
-    if siblings and validation_status:
-        notes.append("group verdict")
-    if reraise_of:
-        notes.append(f"re-raises {report_markdown.inline_text(reraise_of)}")
-    if notes:
-        validation_str += f" ({'; '.join(notes)})"
-
-    # The header and the Skip box are one unit to `report_parser`: it reads the
-    # checkbox off the line *immediately* after `### N.`. A title is model
-    # output and can hold a newline, which pushes the box a line further down
-    # and loses the tick with no warning — so `issue_header` flattens the title
-    # onto its own line rather than the parser being taught to hunt for the
-    # box. The other model text below is one line or escaped line by line
-    # (`report_markdown`), so it can forge neither a header nor a box.
-    rm = report_markdown
-    lines = [
-        rm.issue_header(index, issue.get("title", "Untitled")),
-        rm.checkbox_line(rm.SKIP),
-    ]
-
-    # Add override checkboxes for items needing human review
-    if validation_status in ("needs-human-decision", "validation_failed"):
-        lines.append(rm.checkbox_line(rm.MARK_VALID))
-        lines.append(rm.checkbox_line(rm.MARK_INVALID))
-    # "Let the agent decide" routes this issue to the per-item judge at apply time.
-    # Scoped to needs-human-decision only.
-    if validation_status == "needs-human-decision":
-        lines.append(rm.checkbox_line(rm.LET_AGENT_DECIDE))
-
-    # Name the other members of this issue's group. One finding, one verdict,
-    # one fix — and one checkbox between them, whichever block it is ticked on.
-    if siblings:
-        refs = ", ".join(f"#{n}" for n in siblings)
-        agreement = (
-            f"{group_model_count} models agree"
-            if group_model_count > 1
-            else f"{len(siblings) + 1} findings grouped"
-        )
-        lines.append(f"_Same finding as {refs} ({agreement}); marking any marks all._")
-
-    if introduced_by:
-        lines.append(introduced_by)
-
-    lines.append(_scope_report.md_member_line(issue))
-    if group_scope is not None:
-        lines.extend(_scope_report.md_group_lines(group_scope))
-
-    lines.extend([
-        f"**Validation:** {validation_str} | **File:** `{rm.inline_text(file_ref)}` | **Type:** {rm.inline_text(issue.get('type', 'unknown'))} | **Model:** {rm.inline_text(served_model_label(issue.get('model', 'unknown'), served_models))}",
-        "",
-    ])
-
-    # Include validation reason for invalid or needs-human-decision issues.
-    # Every line of it is quoted, so a reason of several paragraphs, or one
-    # holding a `---` line, stays out of the description the apply phase reads
-    # back (`report_parser.parse_issue_descriptions`).
-    if validation_reason and validation_status in ("invalid", "needs-human-decision", "validation_failed"):
-        first, *rest = rm.neutralize_model_text(validation_reason).split("\n")
-        lines.append(f"> **Validation Reason:** {first}")
-        lines.extend(f"> {line}".rstrip() for line in rest)
-        lines.append("")
-
-    lines.extend([
-        rm.neutralize_model_text(issue.get("desc", "No description")),
-        "",
-        "---",
-        "",
-    ])
-    return lines
 
 
 def pinned_provenance(
@@ -6034,7 +5514,7 @@ def _guard_phase_state(args: argparse.Namespace, plan_path: Path) -> Optional[Pi
             get_phase_dir(plan_path, 'code-review'),
             document=document_label(state_guard.state)))
     elif args.force and state_guard.is_phase_completed("code-review"):
-        state_guard.state.get("phases_completed", {}).pop("code-review", None)
+        state_guard.reopen_phase("code-review")
         if not writes_deferred:
             state_guard.save()
         if _review_lane.fanout_dry_run(args):
@@ -6835,39 +6315,10 @@ async def _group_validate_and_report(
 
 #: A line number, a ``"40-42"`` range (hyphen, en dash or colon) or an
 #: ``"L40-L42"`` one, as text.
-_LINE_TEXT_RE = re.compile(r"\s*L?(\d+)\s*(?:[-\u2013:]\s*L?(\d+))?\s*")
 
 
-def _line_number(value: Any) -> Optional[int]:
-    """*value* as a line number, ``None`` when it is not one."""
-    if isinstance(value, bool):
-        return None
-    if isinstance(value, int):
-        return value
-    if isinstance(value, float) and value.is_integer():
-        return int(value)
-    if isinstance(value, str) and value.strip().isdecimal():
-        return int(value.strip())
-    return None
 
 
-def _usable_line_range(value: Any) -> Optional[List[int]]:
-    """*value* as the ``[start, end]`` the schema asks for, ``None`` when no
-    line can be read from it. One line (``[42]``, ``42``, ``"42"``) is
-    ``[42, 42]``."""
-    if isinstance(value, (list, tuple)):
-        numbers = [_line_number(item) for item in value[:2]]
-        if not numbers or None in numbers:
-            return None
-        return [numbers[0], numbers[-1]]
-    if isinstance(value, str):
-        match = _LINE_TEXT_RE.fullmatch(value)
-        if not match:
-            return None
-        start = int(match.group(1))
-        return [start, int(match.group(2)) if match.group(2) else start]
-    number = _line_number(value)
-    return None if number is None else [number, number]
 
 
 def normalize_issue_shapes(issues: List[Dict[str, Any]], model: str) -> None:

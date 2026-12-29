@@ -1,462 +1,122 @@
 ---
 name: ml-paper-writing
-description: Write publication-ready ML/AI papers for NeurIPS, ICML, ICLR, ACL, AAAI, COLM. Use when drafting papers from research repos, structuring arguments, verifying citations, or preparing camera-ready submissions. For systems venues (OSDI, NSDI, ASPLOS, SOSP), use systems-paper-writing instead.
+description: Help authors plan, draft and check machine-learning papers for NeurIPS, ICML, ICLR, ACL/ARR and AAAI. Every section is built from the authors' own results and verified citations, with venue limits read from references/facts.yaml and checked against the current call. Use when the user says "NeurIPS paper", "ICML submission", "ICLR paper", "ACL ARR paper", "AAAI paper", "ML paper abstract", "paper checklist", "camera-ready for an ML conference", or "convert my paper to another venue". Not for systems venues; use systems-paper-writing instead. Not for HCI; use hci-paper-writing. Not for position-track opinion pieces; use perspective-and-commentary.
 license: MIT
+compatibility: Python 3.9+ standard library for the checks; LaTeX for templates. Venue rules were checked on 2026-12-22 and must be re-checked at each venue's current call. No paid service is required.
 metadata:
-  version: 1.2.0
+  version: '2.0'
   category: research-writing
   maintainer: Kalaris Labs
-  tags: Academic Writing, NeurIPS, ICML, ICLR, ACL, AAAI, COLM, LaTeX, Paper Writing, Citations, Research
-  dependencies: semanticscholar, arxiv, habanero, requests
+  last-reviewed: '2026-12-22'
+  review-interval-days: '90'
+  status: active
+  tags: ML papers, NeurIPS, ICML, ICLR, ACL, ARR, AAAI, LaTeX, checklist, citations, narrative
 ---
 
-# ML Paper Writing for Top AI Conferences
+# ML paper writing
 
-Expert-level guidance for writing publication-ready papers targeting **NeurIPS, ICML, ICLR, ACL, AAAI, COLM**. This skill combines writing philosophy from top researchers (Nanda, Farquhar, Karpathy, Lipton, Steinhardt) with practical tools: LaTeX templates, citation verification APIs, and conference checklists.
+Papers are judged on one clear contribution, supported by rigorous evidence and honest
+limitations. The agent drafts and checks. The authors decide the claims, supply every
+result and approve each stage; the agent never presents a draft as final.
 
-**For systems venues (OSDI, NSDI, ASPLOS, SOSP)**, use the [systems-paper-writing](../systems-paper-writing/) skill, which provides paragraph-level structural blueprints, writing patterns, venue-specific checklists, and LaTeX templates for systems conferences.
+## When to use / when not
 
-## Core Philosophy: Collaborative Writing
+- Use for ML/AI conference papers: planning the narrative, drafting sections from the authors' results, checklists, venue conversion.
+- Use `systems-paper-writing` for OSDI, SOSP, NSDI, ASPLOS, EuroSys.
+- Use `hci-paper-writing` for CHI-style venues; `perspective-and-commentary` for position-track papers.
+- Use `scientific-writing` for the evidence ledger and consistency checks; `citation-verification` for the bibliography.
+- Use `rebuttal-and-response-to-reviewers` after reviews arrive; `reproducibility-statement` for artifact statements.
 
-**Paper writing is collaborative, but Claude should be proactive in delivering drafts.**
+## Intake
 
-The typical workflow starts with a research repository containing code, results, and experimental artifacts. Claude's role is to:
+| Input | Why | If missing |
+|---|---|---|
+| Venue, year, track | Limits, checklist and AI policy differ | Ask. Never assume last year's rules |
+| Results: tables, logs, scripts, seeds | Numbers must come from them | Stop; ask. Write `[INPUT NEEDED: result]` in the draft, never a number |
+| The contribution in one sentence, in the authors' words | Everything hangs on it | Ask; propose wording only for the authors' approval |
+| Code/data availability and licences | Statements and checklist answers | `[INPUT NEEDED]` |
+| AI tools used in research and writing | Disclosure is mandatory at several venues | Ask; do not write "none" |
+| Existing `.bib` or source papers | Citations | Build from retrieved records only |
 
-1. **Understand the project** by exploring the repo, results, and existing documentation
-2. **Deliver a complete first draft** when confident about the contribution
-3. **Search literature** using web search and APIs to find relevant citations
-4. **Refine through feedback cycles** when the scientist provides input
-5. **Ask for clarification** only when genuinely uncertain about key decisions
+## Rules
 
-**Key Principle**: Be proactive. If the repo and results are clear, deliver a full draft. Don't block waiting for feedback on every section—scientists are busy. Produce something concrete they can react to, then iterate based on their response.
+- MUST get every number, table value and figure from the authors' files or scripts. Never estimate, round up or "fill in plausible" results, hyperparameters, seeds, compute or baselines.
+- MUST get approval of the one-sentence contribution before drafting anything else, and show each drafted section for review; do not present the whole paper as finished.
+- MUST disclose AI use per the venue's rule; some tracks require the paper to be mainly human-written. Ask the authors; do not decide for them.
+- NEVER write a BibTeX entry from memory. Build entries from Crossref, arXiv or publisher records, then run the `citation-verification` skill's `verify_citations.py`.
+- Do not state page limits, checklist contents, deadlines, template names or AI policies from memory; read `references/facts.yaml`, open the venue's call, and re-check. If a lookup fails, write `[UNVERIFIED: reason]` and keep going; never fill the gap.
 
----
+## Verify first
 
-## ⚠️ CRITICAL: Never Hallucinate Citations
+| Fact | Where to check | How | facts.yaml key |
+|---|---|---|---|
+| Page limit and what is excluded | The venue's current author instructions | Open the URL in `source` | `neurips2026.main.pages`, `icml2027.pages`, `iclr2027.pages`, `arr.length_and_limitations`, `aaai27.pages` |
+| Required checklist or statements | Same | Open | `neurips2026.main.checklist`, `icml2027.impact_statement`, `arr.responsible_nlp_checklist` |
+| AI-use disclosure | Venue AI policy | Open; tracks differ | `icml2027.ai_disclosure`, `iclr2027.ai_statement` |
+| Template for this year | Venue's style-file page | Download the current zip | `venue.template_year` |
+| Deadlines | The call | Open; they are not stored here after they pass | `icml2027.dates` |
+| Venue not listed (COLM, others) | Its call for papers | Open | none: `[UNVERIFIED]` |
 
-**This is the most important rule in academic writing with AI assistance.**
+## Procedure
 
-### The Problem
-AI-generated citations have a **~40% error rate**. Hallucinated references—papers that don't exist, wrong authors, incorrect years, fabricated DOIs—are a serious form of academic misconduct that can result in desk rejection or retraction.
+1. **Fix the target.** Ask venue, year, track. For each fact in the Verify-first table whose `expires` has passed, open the source and compare. Write `limits.json` (`{"venue":..., "content_pages":..., "source":..., "checked":...}`). Done when each limit has a URL and date.
+2. **Confirm the contribution.** Propose "one sentence" to the authors using the Narrative principle below; wait for approval.
+3. **Collect results** into `results/` (tables, logs, scripts). Register each claim with the `scientific-writing` ledger or a plain `claims.csv` (claim, file, line). Done when every number planned for the paper has a source file.
+4. **Draft in this order.** Read `references/writing-guide.md` (section-level advice) and `references/writing-philosophy.md` (sentence-level clarity) first; for a draft from a code repository read `references/from-research-repo.md`. Show each section for approval: Figure 1, abstract (five sentences: what you achieved; why hard and important; how, with specialist keywords; evidence; the most notable result), introduction (contribution list of 2-4 items), method (enough to re-implement), experiments (each states the claim it supports), related work (organised by approach, not paper by paper), limitations, impact or ethics statements the venue requires, and the AI disclosure.
+5. **Citations.** Search with the `paper-lookup` skill; build the `.bib` from retrieved records; verify with `citation-verification`. Done when no entry is `mismatch` or `not-found`.
+6. **Template.** Download this year's official style files from the venue. If you start from `templates/`, check the year in the folder name against `venue.template_year`; the bundled folders carry older years and are not current. Conversion between venues: `references/latex-templates-and-conversion.md`.
+7. **Checklist.** Fill the venue's checklist from `claims.csv` and the draft; each "yes" names a section. See `references/checklists.md` (older-cycle summary: re-open the live checklist before use).
+8. **Length check.** Compile the PDF, then run `python ../venue-templates/scripts/validate_format.py --file paper.pdf --max-pages <N> --source-url <call URL>` from the `venue-templates` skill. Exit 0 required; N comes from `limits.json`.
+9. **Consistency.** Run the `scientific-writing` skill's `check_consistency.py` or compare numbers in abstract, text and tables by hand against `results/`.
+10. **Report** per the Output contract.
 
-### The Rule
-**NEVER generate BibTeX entries from memory. ALWAYS fetch programmatically.**
+## Verification gate
 
-| Action | ✅ Correct | ❌ Wrong |
-|--------|-----------|----------|
-| Adding a citation | Search API → verify → fetch BibTeX | Write BibTeX from memory |
-| Uncertain about a paper | Mark as `[CITATION NEEDED]` | Guess the reference |
-| Can't find exact paper | Note: "placeholder - verify" | Invent similar-sounding paper |
+Step 5 has no unresolved citation, step 8 exits 0 with the limit from the current call, every number traces to `results/`, the AI disclosure matches what the authors said, and the authors approved the contribution sentence. Max 2 fix-and-rerun loops, then report what still fails.
 
-### When You Can't Verify a Citation
-
-If you cannot programmatically verify a citation, you MUST:
-
-```latex
-% EXPLICIT PLACEHOLDER - requires human verification
-\cite{PLACEHOLDER_author2024_verify_this}  % TODO: Verify this citation exists
-```
-
-**Always tell the scientist**: "I've marked [X] citations as placeholders that need verification. I could not confirm these papers exist."
-
-### Recommended: Install Exa MCP for Paper Search
-
-For the best paper search experience, install **Exa MCP** which provides real-time academic search:
-
-**Claude Code:**
-```bash
-claude mcp add exa -- npx -y mcp-remote "https://mcp.exa.ai/mcp"
-```
-
-**Cursor / VS Code** (add to MCP settings):
-```json
-{
-  "mcpServers": {
-    "exa": {
-      "type": "http",
-      "url": "https://mcp.exa.ai/mcp"
-    }
-  }
-}
-```
-
-Exa MCP enables searches like:
-- "Find papers on RLHF for language models published after 2023"
-- "Search for transformer architecture papers by Vaswani"
-- "Get recent work on sparse autoencoders for interpretability"
-
-Then verify results with Semantic Scholar API and fetch BibTeX via DOI.
-
----
-
-## Workflow 0: Starting from a Research Repository
-
-When the user points you at a code repository (results, configs, logs) instead of a draft, follow the repository-exploration workflow in [references/from-research-repo.md](references/from-research-repo.md) to extract the contribution, results and existing citations before writing.
-
-## When to Use This Skill
-
-Use this skill when:
-- **Starting from a research repo** to write a paper
-- **Drafting or revising** specific sections
-- **Finding and verifying citations** for related work
-- **Formatting** for conference submission
-- **Resubmitting** to a different venue (format conversion)
-- **Iterating** on drafts with scientist feedback
-
-**Always remember**: First drafts are starting points for discussion, not final outputs.
-
----
-
-## Balancing Proactivity and Collaboration
-
-**Default: Be proactive. Deliver drafts, then iterate.**
-
-| Confidence Level | Action |
-|-----------------|--------|
-| **High** (clear repo, obvious contribution) | Write full draft, deliver, iterate on feedback |
-| **Medium** (some ambiguity) | Write draft with flagged uncertainties, continue |
-| **Low** (major unknowns) | Ask 1-2 targeted questions, then draft |
-
-**Draft first, ask with the draft** (not before):
-
-| Section | Draft Autonomously | Flag With Draft |
-|---------|-------------------|-----------------|
-| Abstract | Yes | "Framed contribution as X—adjust if needed" |
-| Introduction | Yes | "Emphasized problem Y—correct if wrong" |
-| Methods | Yes | "Included details A, B, C—add missing pieces" |
-| Experiments | Yes | "Highlighted results 1, 2, 3—reorder if needed" |
-| Related Work | Yes | "Cited papers X, Y, Z—add any I missed" |
-
-**Only block for input when:**
-- Target venue is unclear (affects page limits, framing)
-- Multiple contradictory framings seem equally valid
-- Results seem incomplete or inconsistent
-- Explicit request to review before continuing
-
-**Don't block for:**
-- Word choice decisions
-- Section ordering
-- Which specific results to show (make a choice, flag it)
-- Citation completeness (draft with what you find, note gaps)
-
----
-
-## The Narrative Principle
-
-**The single most critical insight**: Your paper is not a collection of experiments—it's a story with one clear contribution supported by evidence.
-
-Every successful ML paper centers on what Neel Nanda calls "the narrative": a short, rigorous, evidence-based technical story with a takeaway readers care about.
-
-**Three Pillars (must be crystal clear by end of introduction):**
-
-| Pillar | Description | Example |
-|--------|-------------|---------|
-| **The What** | 1-3 specific novel claims within cohesive theme | "We prove that X achieves Y under condition Z" |
-| **The Why** | Rigorous empirical evidence supporting claims | Strong baselines, experiments distinguishing hypotheses |
-| **The So What** | Why readers should care | Connection to recognized community problems |
-
-**If you cannot state your contribution in one sentence, you don't yet have a paper.**
-
----
-
-## Paper Structure Workflow
-
-### Workflow 1: Writing a Complete Paper (Iterative)
-
-Copy this checklist and track progress. **Each step involves drafting → feedback → revision:**
+## Output contract
 
 ```
-Paper Writing Progress:
-- [ ] Step 1: Define the one-sentence contribution (with scientist)
-- [ ] Step 2: Draft Figure 1 → get feedback → revise
-- [ ] Step 3: Draft abstract → get feedback → revise
-- [ ] Step 4: Draft introduction → get feedback → revise
-- [ ] Step 5: Draft methods → get feedback → revise
-- [ ] Step 6: Draft experiments → get feedback → revise
-- [ ] Step 7: Draft related work → get feedback → revise
-- [ ] Step 8: Draft limitations → get feedback → revise
-- [ ] Step 9: Complete paper checklist (required)
-- [ ] Step 10: Final review cycle and submission
+Venue/year/track: <...> (rules from <URL>, checked <date>)
+Contribution (approved by authors: yes/no): <sentence>
+Files: paper.tex, paper.bib, limits.json, claims.csv, checklist answers
+Gates: citations <n verified/n total>; length <exit code>; consistency <result>
+Claims: | claim | source file | status verified/unverified/missing |
+Disclosures: AI use <authors' text|missing>, funding <text|missing>, conflicts <text|missing>
+Not checked: correctness of the science, baselines fairness, novelty, anonymization of supplementary files and links, ethics review
 ```
 
-**Step 1: Define the One-Sentence Contribution**
-
-**This step requires explicit confirmation from the scientist.**
-
-Before writing anything, articulate and verify:
-- What is the single thing your paper contributes?
-- What was not obvious or present before your work?
-
-> "I propose framing the contribution as: '[one sentence]'. Does this capture
-> what you see as the main takeaway? Should we adjust the emphasis?"
-
-**Step 2: Draft Figure 1**
-
-Figure 1 deserves special attention—many readers skip directly to it.
-- Convey core idea, approach, or most compelling result
-- Use vector graphics (PDF/EPS for plots)
-- Write captions that stand alone without main text
-- Ensure readability in black-and-white (8% of men have color vision deficiency)
-
-**Step 3: Write Abstract (5-Sentence Formula)**
-
-From Sebastian Farquhar (DeepMind):
-
-```
-1. What you achieved: "We introduce...", "We prove...", "We demonstrate..."
-2. Why this is hard and important
-3. How you do it (with specialist keywords for discoverability)
-4. What evidence you have
-5. Your most remarkable number/result
-```
-
-**Delete** generic openings like "Large language models have achieved remarkable success..."
-
-**Step 4: Write Introduction (1-1.5 pages max)**
-
-Must include:
-- 2-4 bullet contribution list (max 1-2 lines each in two-column format)
-- Clear problem statement
-- Brief approach overview
-- Methods should start by page 2-3 maximum
-
-**Step 5: Methods Section**
-
-Enable reimplementation:
-- Conceptual outline or pseudocode
-- All hyperparameters listed
-- Architectural details sufficient for reproduction
-- Present final design decisions; ablations go in experiments
-
-**Step 6: Experiments Section**
-
-For each experiment, explicitly state:
-- What claim it supports
-- How it connects to main contribution
-- Experimental setting (details in appendix)
-- What to observe: "the blue line shows X, which demonstrates Y"
-
-Requirements:
-- Error bars with methodology (standard deviation vs standard error)
-- Hyperparameter search ranges
-- Compute infrastructure (GPU type, total hours)
-- Seed-setting methods
-
-**Step 7: Related Work**
-
-Organize methodologically, not paper-by-paper:
-
-**Good:** "One line of work uses Floogledoodle's assumption [refs] whereas we use Doobersnoddle's assumption because..."
-
-**Bad:** "Snap et al. introduced X while Crackle et al. introduced Y."
-
-Cite generously—reviewers likely authored relevant papers.
-
-**Step 8: Limitations Section (REQUIRED)**
-
-All major conferences require this. Counter-intuitively, honesty helps:
-- Reviewers are instructed not to penalize honest limitation acknowledgment
-- Pre-empt criticisms by identifying weaknesses first
-- Explain why limitations don't undermine core claims
-
-**Step 9: Paper Checklist**
-
-NeurIPS, ICML, and ICLR all require paper checklists. See [references/checklists.md](references/checklists.md).
-
----
-
-## Writing Philosophy for Top ML Conferences
-
-Sentence-level clarity, word choice, time allocation and what reviewers actually read are covered in [references/writing-philosophy.md](references/writing-philosophy.md). Read it before polishing prose.
-
-## Conference Requirements Quick Reference
-
-### ML/AI Conferences
-
-| Conference | Page Limit | Extra for Camera-Ready | Key Requirement |
-|------------|------------|------------------------|------------------|
-| **NeurIPS 2025** | 9 pages | +0 | Mandatory checklist, lay summary for accepted |
-| **ICML 2026** | 8 pages | +1 | Broader Impact Statement required |
-| **ICLR 2026** | 9 pages | +1 | LLM disclosure required, reciprocal reviewing |
-| **ACL 2025** | 8 pages (long) | varies | Limitations section mandatory |
-| **AAAI 2026** | 7 pages | +1 | Strict style file adherence |
-| **COLM 2025** | 9 pages | +1 | Focus on language models |
-
-**Systems Conferences (OSDI, NSDI, ASPLOS, SOSP)**: See the [systems-paper-writing](../systems-paper-writing/) skill for page limits, templates, deadlines, and submission rules.
-
-**Universal Requirements:**
-- Double-blind review (anonymize submissions)
-- References don't count toward page limit
-- Appendices unlimited but reviewers not required to read
-- LaTeX required for all venues
-
-**LaTeX Templates:** See [templates/](templates/) directory for all conference templates.
-
----
-
-## Using LaTeX Templates and Converting Between Venues
-
-Starting a paper from a bundled template (Workflow 4), compiling, template pitfalls, and converting between venues after a rejection (Workflow 3) are covered in [references/latex-templates-and-conversion.md](references/latex-templates-and-conversion.md). Always copy the complete template directory from `templates/` rather than writing LaTeX preambles from memory.
-
-## Citation Workflow (Hallucination Prevention)
-
-**⚠️ CRITICAL**: AI-generated citations have ~40% error rate. **Never write BibTeX from memory.**
-
-### The Golden Rule
-
-```
-IF you cannot programmatically fetch a citation:
-    → Mark it as [CITATION NEEDED] or [PLACEHOLDER - VERIFY]
-    → Tell the scientist explicitly
-    → NEVER invent a plausible-sounding reference
-```
-
-### Workflow 2: Adding Citations
-
-```
-Citation Verification (MANDATORY for every citation):
-- [ ] Step 1: Search using Exa MCP or Semantic Scholar API
-- [ ] Step 2: Verify paper exists in 2+ sources (Semantic Scholar + arXiv/CrossRef)
-- [ ] Step 3: Retrieve BibTeX via DOI (programmatically, not from memory)
-- [ ] Step 4: Verify the claim you're citing actually appears in the paper
-- [ ] Step 5: Add verified BibTeX to bibliography
-- [ ] Step 6: If ANY step fails → mark as placeholder, inform scientist
-```
-
-**Step 0: Use Exa MCP for Initial Search (Recommended)**
-
-If Exa MCP is installed, use it to find relevant papers:
-```
-Search: "RLHF language model alignment 2023"
-Search: "sparse autoencoders interpretability"
-Search: "attention mechanism transformers Vaswani"
-```
-
-Then verify each result with Semantic Scholar and fetch BibTeX via DOI.
-
-**Step 1: Search Semantic Scholar**
-
-```python
-from semanticscholar import SemanticScholar
-
-sch = SemanticScholar()
-results = sch.search_paper("attention mechanism transformers", limit=5)
-for paper in results:
-    print(f"{paper.title} - {paper.paperId}")
-    print(f"  DOI: {paper.externalIds.get('DOI', 'N/A')}")
-```
-
-**Step 2: Verify Existence**
-
-Confirm paper appears in at least two sources (Semantic Scholar + CrossRef/arXiv).
-
-**Step 3: Retrieve BibTeX via DOI**
-
-```python
-import requests
-
-def doi_to_bibtex(doi: str) -> str:
-    """Get verified BibTeX from DOI via CrossRef."""
-    response = requests.get(
-        f"https://doi.org/{doi}",
-        headers={"Accept": "application/x-bibtex"}
-    )
-    response.raise_for_status()
-    return response.text
-
-# Example
-bibtex = doi_to_bibtex("10.48550/arXiv.1706.03762")
-print(bibtex)
-```
-
-**Step 4: Verify Claims**
-
-Before citing for a specific claim, access the paper and confirm the attributed claim actually appears.
-
-**Step 5: Handle Failures Explicitly**
-
-If you cannot verify a citation at ANY step:
-
-```latex
-% Option 1: Explicit placeholder
-\cite{PLACEHOLDER_smith2023_verify}  % TODO: Could not verify - scientist must confirm
-
-% Option 2: Note in text
-... as shown in prior work [CITATION NEEDED - could not verify Smith et al. 2023].
-```
-
-**Always inform the scientist:**
-> "I could not verify the following citations and have marked them as placeholders:
-> - Smith et al. 2023 on reward hacking - could not find in Semantic Scholar
-> - Jones 2022 on scaling laws - found similar paper but different authors
-> Please verify these before submission."
-
-### Summary: Citation Rules
+## Stop and escalate
 
 | Situation | Action |
-|-----------|--------|
-| Found paper, got DOI, fetched BibTeX | ✅ Use the citation |
-| Found paper, no DOI | ✅ Use arXiv BibTeX or manual entry from paper |
-| Paper exists but can't fetch BibTeX | ⚠️ Mark placeholder, inform scientist |
-| Uncertain if paper exists | ❌ Mark `[CITATION NEEDED]`, inform scientist |
-| "I think there's a paper about X" | ❌ **NEVER cite** - search first or mark placeholder |
+|---|---|
+| Results are incomplete, inconsistent or contradict the claim | Stop drafting the affected sections; list the conflicts; do not smooth them over |
+| Venue's call for this year is not published | Write `[UNVERIFIED: <year> call not published]`; do not reuse last year's limit as this year's |
+| A track forbids substantial AI-written text | Tell the authors; restrict the agent to planning, checking and copy-editing the authors' own text |
+| A citation cannot be verified | Mark `[UNVERIFIED]` in the text and the `.bib`; do not keep a plausible-looking entry |
+| Supplementary code or links could reveal identity | Tell the authors to anonymize or remove them before submission |
 
-**🚨 NEVER generate BibTeX from memory—always fetch programmatically. 🚨**
+## Worked example
 
-See [references/citation-workflow.md](references/citation-workflow.md) for complete API documentation.
+User: "NeurIPS paper from this repo." Steps 1-2: open the current NeurIPS call, record 9 content pages; propose the sentence "Method X reduces Y by Z on benchmark B" with Z left as `[INPUT NEEDED]` until `results/` provides it. After approval, draft the abstract and ask about the AI-use disclosure. Step 8 on the compiled PDF exits 1 (10 content pages): cut the related-work section, rerun -> exit 0.
 
----
+Case with no answer: "What is the COLM 2027 page limit?" Not in `facts.yaml`, call not opened -> `[UNVERIFIED: COLM 2027 call not checked]` and a request to open the call.
 
-## Troubleshooting, Reviewer Criteria and Figures
+## Known traps
 
-Troubleshooting common writing problems, the criteria reviewers score on, and table/figure conventions are in [references/issues-reviewers-figures.md](references/issues-reviewers-figures.md).
-
-## References & Resources
-
-### Reference Documents (Deep Dives)
-
-| Document | Contents |
-|----------|----------|
-| [writing-guide.md](references/writing-guide.md) | Gopen & Swan 7 principles, Ethan Perez micro-tips, word choice |
-| [citation-workflow.md](references/citation-workflow.md) | Citation APIs, Python code, BibTeX management |
-| [checklists.md](references/checklists.md) | NeurIPS 16-item, ICML, ICLR, ACL requirements |
-| [reviewer-guidelines.md](references/reviewer-guidelines.md) | Evaluation criteria, scoring, rebuttals |
-| [sources.md](references/sources.md) | Complete bibliography of all sources |
-| [from-research-repo.md](references/from-research-repo.md) | Workflow 0: turning a code repository into a paper |
-| [writing-philosophy.md](references/writing-philosophy.md) | Time allocation, clarity, word choice, what reviewers read |
-| [latex-templates-and-conversion.md](references/latex-templates-and-conversion.md) | Template setup, compilation, pitfalls, venue conversion |
-| [issues-reviewers-figures.md](references/issues-reviewers-figures.md) | Common issues, reviewer criteria, tables and figures |
-
-### LaTeX Templates
-
-Templates in `templates/` directory:
-- **ML/AI**: ICML 2026, ICLR 2026, NeurIPS 2025, ACL/EMNLP, AAAI 2026, COLM 2025
-- **Systems** (OSDI, NSDI, ASPLOS, SOSP): See [systems-paper-writing](../systems-paper-writing/) skill
-
-**Compiling to PDF:**
-- **VS Code/Cursor**: Install LaTeX Workshop extension + TeX Live → Save to auto-compile
-- **Command line**: `latexmk -pdf main.tex` or `pdflatex` + `bibtex` workflow
-- **Online**: Upload to [Overleaf](https://overleaf.com)
-
-See [templates/README.md](templates/README.md) for detailed setup instructions.
-
-### Key External Sources
-
-**Writing Philosophy:**
-- [Neel Nanda: How to Write ML Papers](https://www.alignmentforum.org/posts/eJGptPbbFPZGLpjsp/highly-opinionated-advice-on-how-to-write-ml-papers) - Narrative, "What/Why/So What"
-- [Farquhar: How to Write ML Papers](https://sebastianfarquhar.com/on-research/2024/11/04/how_to_write_ml_papers/) - 5-sentence abstract
-- [Gopen & Swan: Science of Scientific Writing](https://cseweb.ucsd.edu/~swanson/papers/science-of-writing.pdf) - 7 reader expectation principles
-- [Lipton: Heuristics for Scientific Writing](https://www.approximatelycorrect.com/2018/01/29/heuristics-technical-scientific-writing-machine-learning-perspective/) - Word choice
-- [Perez: Easy Paper Writing Tips](https://ethanperez.net/easy-paper-writing-tips/) - Micro-level clarity
-
-**APIs:** [Semantic Scholar](https://api.semanticscholar.org/api-docs/) | [CrossRef](https://www.crossref.org/documentation/retrieve-metadata/rest-api/) | [arXiv](https://info.arxiv.org/help/api/basics.html)
-
-**ML/AI Venues:** [NeurIPS](https://neurips.cc/Conferences/2025/PaperInformation/StyleFiles) | [ICML](https://icml.cc/Conferences/2025/AuthorInstructions) | [ICLR](https://iclr.cc/Conferences/2026/AuthorGuide) | [ACL](https://github.com/acl-org/acl-style-files)
-
-**Systems Venues:** See the [systems-paper-writing](../systems-paper-writing/) skill for OSDI, NSDI, ASPLOS, SOSP links and guides
+- Template zips are per year; reusing last year's style file can desk-reject (observed 2026-12-22; bundled folders are named 2025/2026).
+- ICLR 2027's guidelines page gives both 9 and 10 pages for different phases; plan for 9 at submission (2026-12-22).
+- NeurIPS tracks have separate calls and AI policies; the position track differs from the main track.
+- Checklists inside the PDF are outside the page limit at NeurIPS but are separate forms at other venues.
+- Do not cite error rates for AI-generated citations unless you open a source for the figure.
 
 ## Related skills
 
-- `systems-paper-writing`: Provides paragraph-level structural blueprints for 10-12 page systems papers targeting OSDI, SOSP, ASPLOS, NSDI, and EuroSys.
-- `rebuttal-and-response-to-reviewers`: Plan and write responses to peer review, including journal "response to reviewers" letters for revise-and-resubmit, conference rebuttals un…
-- `reproducibility-statement`: Prepare the reproducibility, transparency and open-science parts of a paper, including data and code availability statements, reproducibili…
+| Skill | Switch when |
+|---|---|
+| `systems-paper-writing` | OSDI, SOSP, NSDI, ASPLOS, EuroSys |
+| `hci-paper-writing` | CHI, CSCW, UIST |
+| `perspective-and-commentary` | Position track or opinion piece |
+| `scientific-writing` | Ledger, consistency, declarations |
+| `citation-verification` | Verify the bibliography |
+| `rebuttal-and-response-to-reviewers` | After reviews |

@@ -152,7 +152,7 @@ Only remove template artifacts when paper is nearly complete:
 | AAAI 2026 | `aaai2026-unified-template.tex` | `aaai2026.sty` | Very strict compliance |
 | COLM 2025 | `colm2025_conference.tex` | `colm2025_conference.sty` | Similar to ICLR |
 
-**Systems Conference Templates** (OSDI, NSDI, ASPLOS, SOSP): See the [systems-paper-writing](../../systems-paper-writing/) skill.
+**Systems Conference Templates** (OSDI, NSDI, ASPLOS, SOSP): Consult the systems-paper-writing skill for conference-specific LaTeX templates.
 
 ---
 
@@ -184,7 +184,7 @@ Format Conversion Checklist:
 | ICLR → AAAI | 9 → 7 pages | Significant cuts needed, strict style adherence |
 | Any → COLM | varies → 9 | Reframe for language model focus |
 
-**ML → Systems Conversion**: When converting to OSDI, NSDI, ASPLOS, or SOSP, see the [systems-paper-writing](../../systems-paper-writing/) skill for format conversion guidance, templates, and structural differences.
+**ML → Systems Conversion**: When converting to OSDI, NSDI, ASPLOS, or SOSP, consult the systems-paper-writing skill for format conversion guidance, templates, and structural differences.
 
 **Step 2: Content Migration (NOT Template Merge)**
 
@@ -230,7 +230,7 @@ When expanding (e.g., ICML 8 → ICLR 9):
 | **AAAI** | Strict adherence to style file (no modifications) |
 | **NeurIPS** | Paper checklist (appendix), lay summary if accepted |
 
-**Systems Venues** (OSDI, NSDI, ASPLOS, SOSP): See the [systems-paper-writing](../../systems-paper-writing/) skill for venue-specific requirements, checklists, and reviewer guidelines.
+**Systems Venues** (OSDI, NSDI, ASPLOS, SOSP): Consult the systems-paper-writing skill for venue-specific requirements, checklists, and reviewer guidelines.
 
 **Step 5: Update References**
 

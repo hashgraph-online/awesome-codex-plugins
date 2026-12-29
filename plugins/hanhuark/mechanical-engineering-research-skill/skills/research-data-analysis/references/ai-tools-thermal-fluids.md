@@ -57,6 +57,7 @@ For image/video workflows:
 - Record frame rate, resolution, field of view, lighting, magnification, exposure time, and synchronization.
 - State whether frames, videos, masks, labels, or annotations are used.
 - Define event labels such as departure, coalescence, CHF, film boiling, or regime transition.
+- For projected objects, agree on annotation rules for separately traceable outlines, unresolved groups, and uncertain boundaries. Test the rules on an overlap and a blurred example before scaling up. Projected overlap alone cannot establish physical contact. Record how ambiguous regions are reviewed or excluded from training and scoring so unlabeled uncertainty does not silently become background.
 - Check whether the frame rate is sufficient for tracking; lower frame rates may support per-frame quantities but not reliable dynamics.
 
 For acoustic or sequence workflows:

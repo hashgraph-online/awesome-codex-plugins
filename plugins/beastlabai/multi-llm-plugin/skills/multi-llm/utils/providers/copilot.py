@@ -168,15 +168,6 @@ _MODEL_CATALOG: Dict[str, Tuple[int, int]] = {
     "openai/gpt-4o-mini": (128000, 16384),
 }
 
-#: The vendor's model-id / wire-model split
-#: (``COPILOT_PROVIDER_MODEL_ID`` + ``COPILOT_PROVIDER_WIRE_MODEL``) is a second
-#: route to rung 2 and is **not** taken. It asks us to name "a well-known base
-#: model" for an arbitrary OpenRouter slug, which is a guess wearing a config
-#: key; and the explicit pair below is documented to override *both* the catalog
-#: and the defaults, so it reaches the same end deterministically. Recorded
-#: rather than silently skipped, because the probe recommended it.
-_MODEL_ID_SPLIT_DECLINED = True
-
 #: Prefix under ``TMPDIR``, so a directory leaked by a SIGKILL is sweepable by
 #: name — the rule ``cursor_agent``'s profile isolation, ``kimi``'s config root
 #: and ``qwen-code``'s all follow.
@@ -885,6 +876,8 @@ class CopilotProvider(LLMProvider):
             # The updater would otherwise move the binary underneath a pinned
             # parser whose schema upstream does not version.
             "COPILOT_AUTO_UPDATE": "false",
+            # Explicit limits override the catalog and defaults without guessing
+            # a well-known base model for an arbitrary OpenRouter slug.
             "COPILOT_PROVIDER_MAX_PROMPT_TOKENS": str(max_prompt),
             "COPILOT_PROVIDER_MAX_OUTPUT_TOKENS": str(max_output),
         }

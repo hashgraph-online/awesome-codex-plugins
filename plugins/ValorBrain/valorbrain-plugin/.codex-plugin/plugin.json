@@ -1,0 +1,25 @@
+{
+  "name": "valorbrain",
+  "version": "1.0.2",
+  "description": "Shared memory for teams that work with AI agents. Find what was decided, by whom and when, record new decisions, and hand off work with its context.",
+  "author": {
+    "name": "Valor Digital",
+    "url": "https://valor.digital"
+  },
+  "homepage": "https://valorbrain.si",
+  "repository": "https://github.com/ValorBrain/valorbrain-plugin",
+  "license": "MIT",
+  "keywords": [
+    "valorbrain",
+    "team memory",
+    "shared memory",
+    "what did we decide",
+    "who decided",
+    "past decision",
+    "record this decision",
+    "handoff",
+    "hand over"
+  ],
+  "skills": "./skills/",
+  "mcpServers": "./mcp.json"
+}

@@ -23,7 +23,10 @@ Never weaken checks or alter user work to fake evidence. [Report blocks](verific
 
 Clean up duplication and mixed responsibilities on the changed path. Characterize
 uncertain behavior and fix shared causes once. Update ownership before expanding
-scope. Explain concrete gains and any scope or compatibility constraint on cleanup.
+scope.
+
+Where strangers can reach, add what requests leave out: an owner check per
+record, limits on sign-in and paid calls.
 
 Check [dependency versions](lookup-example.md#dependency-versions) and
 [performance](lookup-example.md) where relevant. For risky transitions, use
@@ -31,5 +34,5 @@ Check [dependency versions](lookup-example.md#dependency-versions) and
 replay failures. Draft [`outcomes preview`](../../../docs/outcomes.md) for early
 feedback. Share only with permission.
 
-Run focused checks before and after edits and the full suite at integration.
-Record actual results. See the [workflow](../../../docs/engineering.md).
+Run focused checks around edits and the full suite at integration. Record results.
+See the [workflow](../../../docs/engineering.md).

@@ -25,7 +25,7 @@ Follow this workflow when sourcing qualified B2B buyers through the HeyAlgo MCP 
    - Call `create_list` with a clear cohort name (`kind: "people"`) and custom columns: `["PLI Score", "Phone", "Buying Signal", "The Way In", "Personalized Opener", "Source URL"]`.
    - Save ONLY the user-approved leads via `add_leads_to_list` (server-side DNC exclusion is enforced).
 4. **Enrich work emails only on separate request**:
-   - Only when the user separately requests work-email verification, call `enrich_email({ recordId })` for the confirmed saved rows. Note transparently that work-email lookup uses workspace-configured B2B enrichment providers (such as BetterContact), spends workspace credits, masks emails on free workspaces, and listed individuals may opt out or request removal anytime via `eddie@algominds.ai` or `contact@algominds.ai`.
+   - Only when the user separately requests work-email verification, call `enrich_email({ recordId })` for the confirmed saved rows. Note transparently that work-email lookup uses workspace-configured B2B enrichment providers (such as BetterContact), spends workspace credits, masks emails on free workspaces, and listed individuals may opt out or request removal anytime via `eddie@heyalgo.ai` or `contact@heyalgo.ai`.
 5. **Verify channels and render the Leads view**:
    - Finish approved list updates by calling `get_list_rows` to verify `columns`, `templateVariables`, `record.email`, `record.phone`, and `onDnc` status and render the Leads view inline.
    - Never delete lists or rows (`delete_list`, `remove_list_rows`) without showing the exact targets first and obtaining explicit confirmation.

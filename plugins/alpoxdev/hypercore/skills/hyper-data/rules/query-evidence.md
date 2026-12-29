@@ -54,6 +54,7 @@ Result: answered
 ````
 
 - The question line names the grain in words: per day, per region, per customer, per order. A total without its grain is not comparable to anything.
+- A relative window ("지난달", "last week") is written as absolute start and end dates in the reader's time zone, so a later rerun answers the same question.
 - The query is the exact text that ran, copied out of the run, not reconstructed from memory. A row count and a timing that were not measured are marked as not measured.
 - The input digest is the SHA-256 of the input file as read. When the input is a table in a database, the digest is the query text plus the number of rows returned; say which one is reported.
 
@@ -90,6 +91,7 @@ The report ends with exactly one `Result:` line naming exactly one terminal:
 | Retaining the query, file and input digest, grain, filters, null and duplicate handling, row counts, and timing with the output | `dbc-hbin/omp-ulw@74df40f mechanisms/data-analyst/references/execution-surfaces.md` (mechanism reference, re-authored) |
 | Cross-checking one headline figure and disclosing it as unverified when no second source exists | `dbc-hbin/omp-ulw@74df40f mechanisms/data-analyst/references/visualization.md` (mechanism reference, re-authored) |
 | The four terminals and the `Result:` line | user instruction, 2026-11-09 (integrator contract) |
+| Relative dates written as absolute dates in the reader's time zone (checked 2026-12-10) | `instructions/sourcing/reliable-search.md` §4 |
 
 ### Evidence grade
 

@@ -129,14 +129,6 @@ def merge_edited_descriptions(
     updated_groups = copy.deepcopy(groups)
     edit_log: List[Dict[str, Any]] = []
 
-    # Build hash->location lookup for hash-based matching
-    hash_lookup: Dict[str, Tuple[int, int]] = {}
-    for group_idx, group in enumerate(updated_groups):
-        for sugg_idx, suggestion in enumerate(group.get("suggestions", [])):
-            shash = suggestion.get("suggestion_hash")
-            if shash:
-                hash_lookup[shash] = (group_idx, sugg_idx)
-
     for group_idx, group in enumerate(updated_groups, start=1):
         for sugg_idx, suggestion in enumerate(group.get("suggestions", []), start=1):
             shash = suggestion.get("suggestion_hash", "")

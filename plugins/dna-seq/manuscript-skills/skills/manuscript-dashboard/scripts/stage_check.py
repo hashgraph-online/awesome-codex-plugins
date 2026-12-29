@@ -208,6 +208,12 @@ def quoted_in_problems(record: dict, folder: Path) -> list[str]:
     return [f"finding {rid}: its quote is not word for word in {named}: {record['quote'][:80]!r}"]
 
 
+def holds(text: str, quote: str) -> bool:
+    """The quote is in the text word for word, a line break in either read as a space (a quote copied from wrapped
+    Markdown, or written on one line from it)."""
+    return quote in text or " ".join(quote.split()) in " ".join(text.split())
+
+
 def placement(doc: dict, skill: str, folder: Path, inputs: list[dict]) -> list[str]:
     """IDs, evidence quotes in their files, finding quotes in the manuscript, proposals' before-texts in theirs."""
     out, seen = [], set()
@@ -226,7 +232,7 @@ def placement(doc: dict, skill: str, folder: Path, inputs: list[dict]) -> list[s
             path = Path(item["path"]) if Path(item["path"]).is_absolute() else folder / item["path"]
             if not path.is_file():
                 out.append(f"{kind} {rid}: its evidence file {item['path']} is not there")
-            elif item["quote"] not in path.read_text(encoding="utf-8", errors="replace"):
+            elif not holds(path.read_text(encoding="utf-8", errors="replace"), item["quote"]):
                 out.append(f"{kind} {rid}: its evidence quote is not word for word in {item['path']}: "
                            f"{item['quote'][:80]!r}")
     if not inputs:
@@ -241,9 +247,9 @@ def placement(doc: dict, skill: str, folder: Path, inputs: list[dict]) -> list[s
         if text(record.get("quoted_in")):  # a reading of a text the run wrote (the corrected version): quoted from it
             out += quoted_in_problems(record, folder)
             continue
-        if any(quote in t for i in inputs for t in i["marked"]):
+        if any(holds(t, quote) for i in inputs for t in i["marked"]):
             continue
-        if any(quote in t for i in inputs for t in i["clean"]):
+        if any(holds(t, quote) for i in inputs for t in i["clean"]):
             out.append(f"finding {rid}: a revision mark sits inside its quote; shorten it to a stretch without one: "
                        f"{quote[:80]!r}")
         else:
@@ -387,7 +393,88 @@ def newest(folder: Path) -> Path | None:
     return max(found)[1] if found else None
 
 
+QUOTED = re.compile(r"“([^“”]+)”|(?<![\w\"])\"([^\"\n]+)\"(?![\w\"])")
+SUGGESTED = re.compile(r"\b(?:write|say|reword\w*|replace\w*|rename\w*|call|change|to|as|for example|such as|e\.g\.|"
+                       r"add|suggested|wording|instead|title)\b[^.;“”\"]{0,40}$", re.IGNORECASE)
+
+
+def _loose(value: str) -> str:
+    """Text for finding a quotation: markup, case and end punctuation aside, so only its words can differ."""
+    value = value.translate(str.maketrans("‘’“”–—−‐‑", "''\"\"-----"))
+    return " ".join(re.sub(r"[*_`^~\\]", "", value).casefold().split()).strip(" .,;:!?")
+
+
+def quotes_missing(report: str, sources: str) -> list[str]:
+    """Each quotation of three words or more in a report that no source holds word for word, with the nearest passage;
+    one that a source holds but for a capital, markup or a stop moved inside the marks is not listed, and one that
+    reads as suggested wording is said to be so."""
+    held = _loose(sources)
+    words = held.split()
+    out = []
+    for m in QUOTED.finditer(report):
+        quote = m.group(1) or m.group(2)
+        parts = [p for p in (_loose(x) for x in re.split(r"\[?(?:\.\.\.|…)\]?", quote)) if p]
+        if len(quote.split()) < 3 or all(p in held for p in parts):
+            continue
+        line = report.count("\n", 0, m.start()) + 1
+        if SUGGESTED.search(report[max(0, m.start() - 60):m.start()]):
+            out.append(f"line {line}: “{quote[:120]}” is in no source; it reads as suggested wording.")
+            continue
+        wanted = _loose(quote).split()
+        near = ""
+        for size in range(len(wanted) - 1, 2, -1):  # the longest run of the quote's words a source holds
+            hit = next((" ".join(wanted[i:i + size]) for i in range(len(wanted) - size + 1)
+                        if " ".join(wanted[i:i + size]) in held), None)
+            if hit:
+                at = len(held[:held.index(hit)].split())
+                near = " Nearest passage: “" + " ".join(words[max(0, at - 6):at + size + 10]) + "”."
+                break
+        out.append(f"line {line}: “{quote[:120]}” is in no source word for word.{near}")
+    return out
+
+
+VENUES = Path(__file__).resolve().parents[2] / "manuscript-integrity-check" / "references" / "venues.yaml"
+
+
+def quoted_elsewhere(run: Path | None) -> str:
+    """What a report quotes besides the manuscript: the sources the run fetched, the passages its claims files copied
+    from them, and the venue catalogue's words."""
+    paths = [VENUES] if VENUES.is_file() else []
+    if run is not None:
+        stage = run / "manuscript-reference-check"
+        paths += [p for p in sorted([*stage.glob("claims*.yaml"), *stage.glob("sources/**/*")])
+                  if p.is_file() and p.suffix.lower() in (".txt", ".md", ".yaml", ".json")]
+    return "\n".join(p.read_text(encoding="utf-8", errors="replace") for p in paths)
+
+
+def quotes(argv: list[str]) -> int:
+    """stage_check.py quotes FILE --run RUN [--source FILE ...]: the quotations of any Markdown report that neither the
+    run's inputs nor the sources given hold. Exit 1 while one is listed that is no suggested wording."""
+    parser = argparse.ArgumentParser(prog="stage_check.py quotes", description=quotes.__doc__)
+    parser.add_argument("file", type=Path)
+    parser.add_argument("--run", type=Path)
+    parser.add_argument("--source", type=Path, action="append", default=[],
+                        help="A further text the report quotes: venue facts, a literature list, a referee's report")
+    args = parser.parse_args(argv)
+    if args.run is None and not args.source:
+        parser.error("give --run, --source or both: the texts the quotations come from")
+    try:
+        texts = [path.read_text(encoding="utf-8") for path in args.source]
+        if args.run is not None:
+            data = json.loads((args.run / "run.json").read_text(encoding="utf-8"))
+            texts += [t for i in input_texts(args.run, data) for t in (*i["clean"], *i["marked"])]
+        found = quotes_missing(args.file.read_text(encoding="utf-8"), "\n".join([*texts, quoted_elsewhere(args.run)]))
+    except (OSError, ValueError) as exc:
+        print(exc, file=sys.stderr)
+        return 2
+    print("\n".join(found) if found else f"Every quotation of {args.file.name} is in its sources.")
+    return 1 if any("suggested wording" not in x for x in found) else 0
+
+
 def main(argv: list[str] | None = None) -> int:
+    given = sys.argv[1:] if argv is None else argv
+    if given[:1] == ["quotes"]:
+        return quotes(given[1:])
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("run", type=Path)
     parser.add_argument("--skill")

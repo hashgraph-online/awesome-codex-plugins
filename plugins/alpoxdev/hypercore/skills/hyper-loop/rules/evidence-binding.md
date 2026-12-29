@@ -36,6 +36,7 @@ Rules for the row:
 
 - Append, never edit. A wrong row is superseded by a newer row for the same criterion; the older row stays as history.
 - `verdict` is `pass`, `fail`, or `blocked`. A `blocked` row means the scenario could not run, which is not a pass.
+- A `pass` is read from the capture against `pass_condition` (exit code, output line, count), never from the implementer's opinion. A condition that needs judgment is judged by someone other than the implementer, or it is not `pass`.
 - `command` is the command that actually produced the evidence, not the command that should have produced it.
 - `evidence` describes what was observed, in concrete terms: the exit code, the output line, the measured value.
 - `artifacts` names files the capture wrote, relative to the repository root or absolute. At least one artifact or the `expected_evidence` file must carry the observation.
@@ -70,6 +71,7 @@ Never do these:
 - Update the row's `tree` and `diff_sha256` while keeping the old output.
 - Attach an old log to a new fingerprint because the change "cannot have affected it".
 - Mark the criterion `pass` in `goals.json` without a row.
+- Delete, skip, or weaken a test or check so a criterion passes; a green run with narrower coverage is not a pass.
 
 If a change genuinely cannot affect a criterion, re-running its scenario is cheap and settles the question; the run will re-run it rather than argue.
 
