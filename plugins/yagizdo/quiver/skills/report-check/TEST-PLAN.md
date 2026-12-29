@@ -19,9 +19,10 @@
 - [ ] Non-existent file path prints error and stops.
 - [ ] Valid report path spawns agent and displays findings.
 - [ ] "Apply fixes" modifies the file and recalculates counts/verdict.
+- [ ] On a report whose finding carries `Verification: confirmed`, a REMOVE with no contradicting quote leaves the finding in place, adds one line under `## Quality Check Notes`, and is not counted as removed in the closing line. On a report with no `Verification:` lines, every REMOVE applies.
 - [ ] "Skip" leaves the report unchanged.
 - [ ] No `{placeholder}` text remains after applying fixes.
 
 **Known gotchas:**
 - The diff reconstruction depends on the branch still existing locally. If the branch was deleted after the review, the agent runs without diff (Phase 2 accuracy checks are limited).
-- The report format parsed here matches the structure produced by `skills/review/SKILL.md` Step 3. If the report format changes, update the parsing in Step 4.
+- The report format parsed here matches the structure produced by `skills/review/synthesis.md`. If the report format changes, update the parsing in Step 4.

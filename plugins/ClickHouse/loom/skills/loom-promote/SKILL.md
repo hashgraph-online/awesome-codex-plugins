@@ -15,7 +15,7 @@ LR="${CLAUDE_PLUGIN_ROOT:-$(ls -d ~/.codex/plugins/cache/loom/loom/*/ 2>/dev/nul
 ```
 
 1. Run `sh "$LN" "$LI" plan`. Print its output. Pass `--memory <id>` only for an id the user gave you. Never pass ids you found by searching: naming a memory adopts it for the user. To promote a topic ("our testing rules"), run `plan` and let Loom choose.
-2. Show `git diff <file>` for the file it names. Nothing is committed.
+2. Show `git diff <file>` for the file it names. Nothing is committed. An `x Left out` line names a memory the plan did not add: never write that rule into the file yourself.
 3. Never commit on the default branch. Branch, commit and open a PR only when the user asks.
 4. "decline N" → `sh "$LN" "$LI" decline N`. "keep N" → `sh "$LN" "$LI" keep N`. "undecline N" (or a `loom:` marker the user pasted) → `sh "$LN" "$LI" undecline N`. "add N anyway" → `sh "$LN" "$LI" plan --memory N`; "add <id>" with an id the user pasted → `plan --memory <id>`. If the output asks for `--namespace`, ask the user which namespace the rule came from and run the command again with `--namespace <ns>`.
 5. "stop suggesting this" → `sh "$LN" "$LI" offer off`.

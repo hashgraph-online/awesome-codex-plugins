@@ -181,7 +181,7 @@ Installing from a checkout instead? Run `node src/cli.js install --json`.
 
 ### Claude Code
 
-Needs Node.js ≥ 22 and Claude Code ≥ 2.1.280 for the pinned Opus 5.5 subagents. From the same repo:
+Needs Node.js ≥ 22 and Claude Code ≥ 2.1.354 for the pinned Opus 5.6 subagents. From the same repo:
 
 ```
 /plugin marketplace add beefiker/superloopy

@@ -1,7 +1,7 @@
 {
   "name": "rankbyai-skills",
-  "version": "1.0.0",
-  "description": "Four free skills for a local business and AI answers, with no account and no key: where answers look for a trade in a place (counts from a public citation index, with its date), a check of the site, the questions buyers ask, and page drafts.",
+  "version": "1.1.0",
+  "description": "Six free skills for a local business and AI answers, with no account and no key: where answers look for a trade in a place (counts from a public citation index, with its date), a check of the site, the questions buyers ask, page drafts, a weekly routine to count by hand how often you are named, and a check of your social profile links.",
   "author": {
     "name": "Rank By AI",
     "url": "https://rankbyai.live"
@@ -21,14 +21,16 @@
   "interface": {
     "displayName": "Rank By AI skills",
     "shortDescription": "Free local AI visibility checks, no key",
-    "longDescription": "Four skills that need no account and no key. See which directories, review sites and platforms come back for a trade in a town, as counts from a public citation index with its date. Check a business site for what AI answers and search lean on. Get the questions buyers ask, in the words of the trade and of the problem. Write page drafts into a folder, with nothing published. AI answers vary from one time to the next: the results are counts from a date, never a promise of a place.",
+    "longDescription": "Six skills that need no account and no key. See which directories, review sites and platforms come back for a trade in a town, as counts from a public citation index with its date. Check a business site for what AI answers and search lean on. Get the questions buyers ask, in the words of the trade and of the problem. Write page drafts into a folder, with nothing published. Count by hand, week by week, how often four assistants name you, and sort the sites they cite into work. Check whether your social profiles exist and link back. AI answers vary from one time to the next: the results are counts from a date, never a promise of a place.",
     "developerName": "Rank By AI",
     "category": "Productivity",
     "capabilities": [
       "Citation index lookup",
       "Site check",
       "Buyer questions",
-      "Page drafts"
+      "Page drafts",
+      "Weekly count by hand",
+      "Social profile check"
     ],
     "websiteURL": "https://rankbyai.live",
     "privacyPolicyURL": "https://rankbyai.live/privacy",

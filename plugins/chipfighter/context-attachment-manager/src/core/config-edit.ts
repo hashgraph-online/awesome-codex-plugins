@@ -1,4 +1,4 @@
-// Purpose: v0.11 — `cam connect --apply` writes a platform's own settings (docs/v0.11/plan.md 3.8): a value at a path
+// Purpose: v0.11 — `cam connect --apply` writes a platform's own settings (docs/history/v0.11/plan.md 3.8): a value at a path
 // in a JSON file, an item in a JSON list, or a NAME=value line in an env file. A file that does not parse as plain JSON
 // (comments, say) is left alone and the command says so. What was written, and what each setting held before, is
 // recorded, and `cam disconnect` puts back only what still holds the value written, so changes the user made since

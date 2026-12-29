@@ -10,7 +10,7 @@ Set CodeNib up for this repository and report each step's result.
    with whichever of these the user already has, in this order:
    `uv tool install "codenib[graph,mcp]"`,
    `pipx install "codenib[graph,mcp]"`, or
-   `python -m pip install "codenib[graph,mcp]"`. CodeNib needs Python 3.10 or
+   `python -m pip install "codenib[graph,mcp]"`. CodeNib needs Python 3.11 or
    later. Ask before installing anything.
 2. From the repository root, install the language providers the code graph
    needs with `codenib toolchain install . --scope graph`, then build the

@@ -9,89 +9,51 @@ AI-powered design review for KiCad. Analyzes schematics, PCB layouts, and Gerber
 
 Works with **[Claude Code](https://docs.anthropic.com/en/docs/claude-code)**, **[OpenAI Codex](https://github.com/openai/codex)**, **[GitHub Copilot CLI](https://docs.github.com/en/copilot)**, **[Google Antigravity](https://antigravity.google)**, and **[opencode](https://github.com/sst/opencode)**, as a **GitHub Action** for automated PR reviews, or as standalone Python scripts you can run anywhere.
 
-These skills turn your AI coding agent into a full-fledged electronics design assistant that understands your KiCad projects at a deep level: parses schematics and PCB layouts into structured data, cross-references component values against datasheets, detects common design errors, and walks you through the full prototype-to-production workflow.
+The skills parse your schematic and PCB into structured data, check component values against datasheets, flag common design errors, and carry the design through sourcing and fab ordering.
 
 ## 🔬 What it looks like in practice
 
 Point your agent at a KiCad project and it does the rest — parses your schematic and PCB files, traces the nets, computes rail voltages from the feedback dividers it finds, and tells you what's wrong before you spend money on boards.
 
-> "Analyze my KiCad project at `hardware/rev2/`"
+> "Review my board before I order it"
 
-Here's a condensed example from an open-source robot controller board. The agent found all of this automatically:
+Here's a condensed **Example** of one review: an 8-layer mixed-signal board from the open-source test corpus.
 
-**It builds your power tree** — tracing each regulator it recognises from input to load, computing output voltages from feedback dividers:
-
-```
-VBUS (USB-C / battery input, fused)
-├── AP63357 buck (500kHz switching) → 5V
-│   └── Feedback: R8/R9 ratio=0.155 → Vout=3.87V
-│       Power dissipation: ~0.15W (85% efficiency assumed)
-└── RT9080-3.3 LDO → 3.3V
-    └── Decoupling: 16 caps, 10.8µF total
-```
-
-**It identifies subcircuits** — not just passives, but the functional blocks and how they connect:
-
-| Subcircuit  | Details                                                                                       |
-| ----------- | --------------------------------------------------------------------------------------------- |
-| Motor drive | 9x P-MOSFET switches (DMG2305UX), transistor-driven H-bridges                                |
-| Filters     | RC signal conditioning at 16Hz, 169Hz, and 1.03kHz (input filtering and debounce)             |
-| Lighting    | WS2812B addressable LED chain on GPIO, 60mA estimated draw                                    |
-| Sensors     | Onboard sensor interface, crystal oscillator with load cap validation                         |
-| Protection  | ESD clamp on USB D+/D-, dual input fuses (0.75A signal, 2.5A motor)                          |
-
-**It audits connectors for ESD protection** — and flags the ones that are exposed:
+**The power tree.** Each output comes from its feedback divider and the regulator's reference voltage. Junction temperatures are estimates from the package, the PCB copper and an assumed load.
 
 ```
-ESD coverage: 19 connectors audited
-
-  USB-C:     ESD clamp on D+/D-  ✓ (partial — 13 signal pins per ground ⚠️)
-  Fuse F1:   2.5A motor input  ✓
-  Fuse F2:   0.75A signal input  ✓
-  ⚠️ 6-pin header:    no protection (exposed signals)
-  ⚠️ Motor outputs:   no protection (exposed to back-EMF)
-  ⚠️ Servo connectors: no protection (exposed signals)
-  ⚠️ Sensor port:     no protection
-  ... 19 of 19 connectors have coverage gaps
+VIN_PROTECTED ── U801  MIC28517 buck   R809 4.99k / R810 681    → 5V    4.996 V   Tj ≈ 27 °C
+5V ──┬────────── U1101 TLV62569 buck   R1101 45.3k / R1102 10k  → 3V3   3.318 V   Tj ≈ 68 °C
+     └────────── U1301 LM27313 boost   R1303 62k / R1302 13.3k  → 7V    6.964 V   Tj ≈ 56 °C
 ```
 
-**It validates your passive networks** — computing actual circuit behavior from component values:
-
-| Detection | Components | Computed Value | What It Means |
-|-----------|-----------|---------------|---------------|
-| RC filter | R21/C31   | fc = 15.9 Hz  | Low-pass for slow analog signal |
-| RC filter | R1/C13    | fc = 169 Hz   | Debounce / noise rejection |
-| RC filter | R2/C14    | fc = 1.03 kHz | Signal conditioning |
-| Feedback  | R8/R9     | ratio = 0.155 | Buck converter output voltage set |
-| Divider   | R42/R43   | ratio = 0.500 | Voltage sensing (half) |
-| Crystal   | Y1        | CL = 14.0 pF  | Load cap status: ok (target: 18 pF, -22%) |
-
-**It suggests applicable certifications** — based on what it detects in the design:
+**Analog circuits, checked in SPICE.** It finds each filter, gain stage and current shunt, works out what it should do, and simulates it in ngspice:
 
 ```
-Suggested certifications:
-  FCC Part 15 Subpart B (US) — unintentional radiator compliance
-  CISPR 32 / CE EMC Directive (EU) — EMC compliance for EU market
+R104 / C104   RC low-pass      159.2 Hz calculated            158.8 Hz simulated
+R110 / C111   RC high-pass      3.39 Hz calculated             3.39 Hz simulated
+U404          inverting amp    gain −2 (R414 2k / R411 1k)    6.02 dB simulated
+R1015         10 mΩ shunt      5 A full scale at 50 mV
 ```
 
-**It checks production readiness** — BOM lock status, connector ground distribution, decoupling adequacy:
+**The crystal.** X301 is a 25 MHz crystal specified for an 8 pF load. Its two 6 pF caps give about 6 pF (3 pF in series plus an assumed 3 pF of stray), 25 % low, so it's flagged as marginal: the oscillator runs slightly fast.
 
-```
-BOM lock: 0% — no MPNs assigned (prototype stage)
-Decoupling: 5 rails, 34 caps total (132µF motor, 110µF logic, 10.8µF 3.3V)
-Connector ground: USB-C has 13:1 signal-to-ground ratio (recommended ≤3:1)
-```
+**The EMC test plan.** It lists the frequency bands to scan and what lands in each: harmonics of the switching regulators from 30 MHz up, and the 25 MHz crystal's harmonics at 50, 75, 100 and 125 MHz. Near-field probe points come with board coordinates: the five switching inductors and the crystal.
+
+**On other boards in the corpus**, each checked by hand against KiCad's own netlist:
+
+- **A rail at the wrong voltage.** A TPS560430 buck feeds the rail named `+5V` through a 10k / 3.16k feedback divider. With the part's 1.0 V reference, the power tree shows 4.17 V; that divider gives 5 V only with a 1.2 V reference.
+- **The wrong crystal load caps.** A 12 MHz crystal specified for a 20 pF load has two 15 pF caps, which give about 10.5 pF, 47.5 % low: the oscillator runs fast and may start poorly.
+- **A core rail wired to ground.** On an RP2040 board, all four capacitors on the 1.1 V core rail are flagged as shorted out, with both pins on one net. The cause: the `+1V1` rail and ground are the same net, so the chip's core supply pins are tied to GND.
 
 For complete examples with all sections, see:
+
 - [Example 1: Robot controller](example-report-1.md) — schematic + PCB + EMC + SPICE, 184 components
 - [Example 2: GNSS disciplined oscillator](example-report-2.md) — full workflow including datasheet sync, 296 components, 10 power rails, Ethernet + USB + SMA
 
 For the end-to-end walkthrough from S-expression parsing through signal detection and datasheet cross-referencing, see [How It Works](how-it-works.md).
 
 ## 🚀 Install
-
-> [!TIP]
-> For detailed installation, upgrade, and troubleshooting guidance across all platforms, have your AI agent read [`install-guidance.md`](install-guidance.md). It covers platform-specific quirks, known bugs, workarounds, and OS-specific issues.
 
 **Claude Code:**
 
@@ -100,49 +62,25 @@ For the end-to-end walkthrough from S-expression parsing through signal detectio
 /plugin install kicad-happy@kicad-happy
 ```
 
-> [!NOTE]
-> `/plugin update` may not detect new versions due to a [known Claude Code issue](https://github.com/anthropics/claude-code/issues/36317).
-> To get the latest version, clear the cache and reinstall:
-> ```
-> rm -rf ~/.claude/plugins/cache/kicad-happy ~/.claude/plugins/marketplaces/kicad-happy
-> /plugin marketplace add aklofas/kicad-happy
-> /plugin install kicad-happy@kicad-happy
-> ```
-
-**OpenAI Codex:**
-
-Use Codex's built-in skill installer first:
+**OpenAI Codex:** use Codex's built-in skill installer.
 
 > "Use $skill-installer to install the kicad-happy skills from https://github.com/aklofas/kicad-happy"
 
-If you prefer a manual install, install the skills into `~/.codex/skills/`.
+**GitHub Copilot CLI** (GitHub CLI 2.90.0 or newer):
+
+```bash
+for skill in kicad spice emc datasheets bom digikey mouser lcsc element14 jlcpcb pcbway; do
+  gh skill install aklofas/kicad-happy $skill
+done
+```
 
 **Google Antigravity CLI (`agy`) / Gemini:**
-
-Install directly from GitHub as an Antigravity plugin:
 
 ```bash
 agy plugin install https://github.com/aklofas/kicad-happy.git
 ```
 
-Or from a local checkout:
-
-```bash
-git clone https://github.com/aklofas/kicad-happy.git
-agy plugin install kicad-happy
-```
-
-Toggle when needed:
-
-```bash
-agy plugin disable kicad-happy   # Disable when not doing electronics review
-agy plugin enable kicad-happy    # Enable when working on KiCad projects
-```
-
-See [install-guidance.md](install-guidance.md#google-antigravity-cli-agy--gemini) for workspace-scope installs, slash commands, and upgrade notes.
-
-
-**opencode:**
+**opencode:** clone the repo and run `opencode` in it. The repo's `.opencode/opencode.json` loads all 11 skills from `./skills/`.
 
 ```bash
 git clone https://github.com/aklofas/kicad-happy.git
@@ -150,74 +88,10 @@ cd kicad-happy
 opencode
 ```
 
-The repo ships `.opencode/opencode.json`, which opencode auto-discovers and uses to load all 11 skills from `./skills/`. For global availability across all projects, see [install-guidance.md](install-guidance.md#opencode).
-
-<details>
-<summary><strong>Manual install & other platforms</strong></summary>
-
-**Claude Code (macOS / Linux):**
-
-```bash
-git clone https://github.com/aklofas/kicad-happy.git
-cd kicad-happy
-mkdir -p ~/.claude/skills
-for skill in kicad spice emc datasheets bom digikey mouser lcsc element14 jlcpcb pcbway; do
-  ln -sf "$(pwd)/skills/$skill" ~/.claude/skills/$skill
-done
-```
-
-**OpenAI Codex — global install (macOS / Linux):**
-
-```bash
-git clone https://github.com/aklofas/kicad-happy.git
-cd kicad-happy
-mkdir -p ~/.codex/skills
-for skill in kicad spice emc datasheets bom digikey mouser lcsc element14 jlcpcb pcbway; do
-  ln -sf "$(pwd)/skills/$skill" ~/.codex/skills/$skill
-done
-```
-
-**Windows PowerShell (Codex):**
-
-```powershell
-git clone https://github.com/aklofas/kicad-happy.git
-cd kicad-happy
-New-Item -ItemType Directory -Force "$HOME\.codex\skills" | Out-Null
-"kicad","spice","emc","datasheets","bom","digikey","mouser","lcsc","element14","jlcpcb","pcbway" | ForEach-Object {
-  New-Item -ItemType SymbolicLink -Path "$HOME\.codex\skills\$_" -Target "$(Get-Location)\skills\$_" -Force | Out-Null
-}
-```
-
-Note: Windows symlinks may require Developer Mode or elevated privileges.
-
-</details>
+> [!TIP]
+> [`install-guidance.md`](install-guidance.md) covers manual symlink installs, Windows, upgrades (including when Claude Code's `/plugin update` misses a new version), release candidates, global opencode installs and troubleshooting. An agent can read it and do the install for you.
 
 The analysis scripts are **pure Python 3.10+** with zero required dependencies. No pip install, no Docker, no KiCad installation needed.
-
-### Release candidates
-
-The stable install commands above always resolve to the latest stable release on `main`. When a release candidate is active, opt in by appending `#<tag>` to the marketplace ref:
-
-**Claude Code:**
-
-```
-/plugin marketplace add aklofas/kicad-happy#vX.Y.Z-rc.N
-/plugin install kicad-happy@kicad-happy
-```
-
-This pins to the RC tag. Stable users on the un-suffixed marketplace are unaffected. To switch back to stable, remove the marketplace and re-add it without the `#` suffix.
-
-**Codex / Gemini CLI / opencode:** clone the repo and check out the RC tag before running the install above:
-
-```bash
-git clone https://github.com/aklofas/kicad-happy.git
-cd kicad-happy
-git checkout vX.Y.Z-rc.N
-# then run the symlink install for your agent
-```
-
-> [!IMPORTANT]
-> Release candidates are pre-release builds intended for evaluation and feedback. They have passed the corpus regression gate and contract test suite but haven't completed extended manual validation. File issues on GitHub if you hit problems.
 
 ## ⚙️ GitHub Action
 
@@ -227,19 +101,19 @@ See the **[GitHub Action setup guide](github-action.md)** for workflow examples,
 
 ## 📦 Skills
 
-| Skill         | What it does                                                                                                                                                                             |
-| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **kicad**     | ⚡ Parse and analyze KiCad schematics, PCB layouts, Gerbers, and PDF reference designs. Automated subcircuit detection, design review, DFM.                                               |
-| **spice**     | 🔬 SPICE simulation — generates testbenches for detected subcircuits, validates filter frequencies, opamp gains, divider ratios. Monte Carlo tolerance analysis. ngspice, LTspice, Xyce; explicit-only PSpice runner for complete external decks. |
-| **emc**       | 📡 EMC pre-compliance — 44 rule checks for radiated emission risks, PDN impedance, diff pair skew, ESD paths. FCC/CISPR/automotive/military.                                             |
-| **datasheets**| 📄 Extract structured specs from datasheet PDFs — pinouts, electrical characteristics, peripherals, topology. Per-MPN caching with quality scoring. Consumed by kicad/emc/spice/thermal. |
-| **bom**       | 📋 Full BOM lifecycle — analyze, source, price, export tracking CSVs, generate per-supplier order files.                                                                                 |
-| **digikey**   | 🔎 Search DigiKey for components and download datasheets via API.                                                                                                                        |
-| **mouser**    | 🔎 Search Mouser for components and download datasheets.                                                                                                                                 |
-| **lcsc**      | 🔎 Search LCSC for components (production sourcing, JLCPCB parts library).                                                                                                               |
-| **element14** | 🔎 Search Newark/Farnell/element14 (one API, three storefronts).                                                                                                                         |
-| **jlcpcb**    | 🏭 JLCPCB fabrication and assembly — design rules, BOM/CPL format, ordering workflow.                                                                                                    |
-| **pcbway**    | 🏭 PCBWay fabrication and assembly — turnkey with MPN-based sourcing.                                                                                                                    |
+| Skill          | What it does                                                                                                                                                                                                                                         |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **kicad**      | ⚡ Parse and analyze KiCad schematics, PCB layouts, Gerbers, and PDF reference designs. Automated subcircuit detection, design review, DFM.                                                                                                           |
+| **spice**      | 🔬 SPICE simulation — generates testbenches for detected subcircuits, validates filter frequencies, opamp gains, divider ratios. Monte Carlo tolerance analysis. ngspice; explicit-only LTspice, Xyce and PSpice runner for complete external decks. |
+| **emc**        | 📡 EMC pre-compliance — 44 rule checks for radiated emission risks, PDN impedance, diff pair skew, ESD paths. FCC/CISPR/automotive/military.                                                                                                         |
+| **datasheets** | 📄 Extract structured specs from datasheet PDFs — pinouts, electrical characteristics, peripherals, topology. Per-MPN caching with quality scoring. Consumed by kicad/emc/spice/thermal.                                                             |
+| **bom**        | 📋 Full BOM lifecycle — analyze, source, price, export tracking CSVs, generate per-supplier order files.                                                                                                                                             |
+| **digikey**    | 🔎 Search DigiKey for components and download datasheets via API.                                                                                                                                                                                    |
+| **mouser**     | 🔎 Search Mouser for components and download datasheets.                                                                                                                                                                                             |
+| **lcsc**       | 🔎 Search LCSC for components (production sourcing, JLCPCB parts library).                                                                                                                                                                           |
+| **element14**  | 🔎 Search Newark/Farnell/element14 (one API, three storefronts).                                                                                                                                                                                     |
+| **jlcpcb**     | 🏭 JLCPCB fabrication and assembly — design rules, BOM/CPL format, ordering workflow.                                                                                                                                                                |
+| **pcbway**     | 🏭 PCBWay fabrication and assembly — turnkey with MPN-based sourcing.                                                                                                                                                                                |
 
 ## 🖐️ Ask about specific circuits
 
@@ -259,11 +133,11 @@ The agent runs the analysis scripts, then autonomously digs deeper — tracing n
 
 | Domain            | What it checks                                                                                                                                                                                                 |
 | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Power**         | Regulator Vout from feedback dividers (~65 Vref families), power sequencing, enable chains, inrush, sleep current                                                                                              |
+| **Power**         | Regulator Vout from feedback dividers (Vref table of 157 regulator families), power sequencing, enable chains, inrush, sleep current                                                                           |
 | **Analog**        | Opamp gain/bandwidth (per-part behavioral models), voltage dividers, RC/LC filters, crystal load caps                                                                                                          |
 | **Protection**    | TVS/ESD mapping, reverse polarity FETs, fuse sizing, clamping voltage                                                                                                                                          |
 | **Digital**       | I2C pull-up validation with rise time calculation, SPI CS counts, UART voltage domains, CAN termination                                                                                                        |
-| **Domain**        | RF chains, Ethernet, HDMI, memory, BMS, motor drivers, sensors, display/touch, audio, LED drivers, debug interfaces, and more (40 detectors total)                                                             |
+| **Domain**        | RF chains, Ethernet, HDMI, memory, BMS, motor drivers, sensors, display/touch, audio, LED drivers, debug interfaces, and more (72 schematic detectors in all, listed in [VALIDATION.md](VALIDATION.md))        |
 | **Derating**      | Capacitor voltage (ceramic 50%/electrolytic 80%), IC abs max, resistor power. Commercial/military/automotive profiles. Over-designed component detection.                                                      |
 | **PCB**           | Thermal via adequacy, zone stitching, trace width vs current, DFM scoring, impedance, proximity/crosstalk                                                                                                      |
 | **Manufacturing** | MPN coverage audit, JLCPCB/PCBWay format export, assembly complexity scoring                                                                                                                                   |
@@ -285,30 +159,15 @@ For op-amps it can resolve (49 in the built-in table, more through distributor A
 
 ```
 Simulation: 14 pass, 1 warn, 0 fail
-  RC filter R5/C3 (fc=15.9kHz): confirmed, <0.3% error
-  Opamp U4A (inverting, gain=-10): 20.0dB confirmed
+  RC filter R5/C3 (fc=15.9kHz): within tolerance, <0.3% error
+  Opamp U4A (inverting, gain=-10): 20.0dB, within tolerance
     Bandwidth 98.8kHz (LM324 behavioral, GBW=1.0MHz)
     Note: signal frequency should stay below 85kHz for <1dB gain error
 ```
 
-**Monte Carlo tolerance analysis** — run N simulations per subcircuit with randomized component values within tolerance bands. Shows which component dominates output variation:
+**Monte Carlo tolerance analysis** runs each subcircuit N times with component values drawn inside their tolerance bands and reports the spread and which part dominates it. **What-if sweeps** show what a value change does to every detected subcircuit before you edit the schematic ("what happens if I change R5 from 10k to 4.7k?").
 
-```
-Monte Carlo (N=100): RC filter R5/C3
-  fc: 15.9kHz ± 1.8kHz (3σ), spread 22.6%
-  Sensitivity: C3 (10%) contributes 68%, R5 (5%) contributes 32%
-```
-
-**What-if parameter sweep** — instantly see the impact of component changes without editing the schematic:
-
-```
-> "What happens if I change R5 from 10k to 4.7k?"
-
-  RC filter R5/C3: cutoff 1.59kHz → 3.39kHz (+112.8%)
-  Voltage divider R5/R6: ratio 0.32 → 0.50 (+56.4%)
-```
-
-Requires ngspice, LTspice, or Xyce (auto-detected; PSpice is available only through the explicit `run_external_deck.py` runner for complete external decks). Without one, simulation is skipped — the rest of the analysis still works. For the full methodology — see **[SPICE Integration Guide](spice-integration.md)**.
+Requires ngspice (auto-detected; LTspice, Xyce and PSpice run only complete external decks, through the explicit `run_external_deck.py` runner). Without it, simulation is skipped — the rest of the analysis still works. For the full methodology — see **[SPICE Integration Guide](spice-integration.md)**.
 
 ## 📡 EMC pre-compliance
 
@@ -318,7 +177,7 @@ Requires ngspice, LTspice, or Xyce (auto-detected; PSpice is available only thro
 
 > "Check my differential pairs for skew-induced common-mode radiation"
 
-The **emc** skill predicts the most common causes of EMC test failures — ground plane voids, insufficient decoupling, unfiltered I/O cables, switching regulator harmonics, differential pair skew, and more. It operates on the schematic and PCB analyzer output using geometric rule checks and analytical emission formulas (Ott, Paul, Bogatin). With `--spice-enhanced` and a simulator, the PDN impedance check runs an AC sweep of the same network (PDN findings stay heuristic) — otherwise analytical models are used.
+The **emc** skill predicts the most common causes of EMC test failures — ground plane voids, insufficient decoupling, unfiltered I/O cables, switching regulator harmonics, differential pair skew, and more. Its 44 rule checks run on the schematic and PCB analyzer output, using geometric checks and analytical emission formulas (Ott, Paul, Bogatin). With `--spice-enhanced` and a simulator, the PDN impedance check runs an AC sweep of the same network (PDN findings stay heuristic) — otherwise analytical models are used.
 
 ```
 EMC risk score: 68.5/100
@@ -336,7 +195,7 @@ Pre-compliance test plan:
   Probe points: L1 (45.2, 32.1)mm, Y1 (62.0, 18.5)mm
 ```
 
-44 rule checks across power integrity, signal integrity, and radiation. Includes full-board PDN impedance with power tree analysis — traces impedance from regulator output through PCB traces to IC load points, and detects cross-rail coupling when a downstream switching regulator injects transients onto the upstream rail. Supports FCC, CISPR, automotive (CISPR 25), and military (MIL-STD-461G) standards. Generates a pre-compliance test plan with frequency band priorities, interface risk rankings, and near-field probe points. For the full methodology — see **[EMC Pre-Compliance Guide](emc-precompliance.md)**.
+It also traces PDN impedance from each regulator through the board to its loads, flags a downstream switching regulator that injects transients onto its upstream rail, and writes a pre-compliance test plan: frequency bands to focus on, interfaces ranked by risk, and near-field probe points. FCC, CISPR, automotive (CISPR 25) and military (MIL-STD-461G) limits are supported. For the full methodology — see **[EMC Pre-Compliance Guide](emc-precompliance.md)**.
 
 ## 📄 Datasheets — sync and extract
 
@@ -346,7 +205,7 @@ Pre-compliance test plan:
 
 Datasheets flow through kicad-happy in two stages:
 
-**Sync (download).** Pulls PDFs for every component with an MPN from DigiKey, LCSC, element14, or Mouser into a local `datasheets/` directory. 96% success rate across 240+ manufacturers. Each PDF is verified against the expected part number.
+**Sync (download).** Pulls PDFs for every component with an MPN from DigiKey, LCSC, element14, or Mouser into a local `datasheets/` directory, and checks each PDF against the expected part number. In a test on 240 components from 8 open-source KiCad projects, 96% of the datasheets downloaded.
 
 **Extract (parse).** The **datasheets** skill turns those PDFs into structured JSON — pinouts, voltage ratings, electrical characteristics, peripherals, topology, SPICE model coefficients. Extractions are cached per-MPN under `<project>/datasheets/extracted/` and scored (typed extractions on a 0–100 pinout/base/category rubric; legacy caches on the older five-dimension rubric). Analyzer skills (`kicad`, `emc`, `spice`, `thermal`) consume the cache through a shared helper API with trust gates — so a schematic finding tagged `confidence: datasheet-backed` means a scored extraction produced the underlying fact, not a keyword match on the part number.
 
@@ -362,17 +221,7 @@ The agent analyzes your schematic to detect which distributor fields are populat
 
 > "I need a 3.3V LDO that can do 500mA in SOT-223, under $1"
 
-```
-AZ1117CH-3.3TRG1 — Arizona Microdevices
-  3.3V Fixed, 1A, SOT-223-3
-  $0.45 @ qty 1, $0.32 @ qty 100
-  In stock: 15,000+
-
-AP2114H-3.3TRG1 — Diodes Incorporated
-  3.3V Fixed, 1A, SOT-223
-  $0.38 @ qty 1, $0.28 @ qty 100
-  In stock: 42,000+
-```
+The distributor skills answer part searches like this one with live price and stock from DigiKey, Mouser, LCSC and element14.
 
 ## 🏭 Manufacturing
 
@@ -413,7 +262,7 @@ Or set up the [GitHub Action](github-action.md) and get automated analysis on ev
 
 ## Optional setup
 
-**SPICE simulator** (for the spice skill): `apt install ngspice` or LTspice or Xyce. Auto-detected.
+**SPICE simulator** (for the spice skill): `apt install ngspice`. Auto-detected.
 
 **API keys** (for distributor skills — falls back to web search without them):
 
@@ -424,56 +273,51 @@ Or set up the [GitHub Action](github-action.md) and get automated analysis on ev
 | element14 | `ELEMENT14_API_KEY`                          | [partner.element14.com](https://partner.element14.com/) |
 | LCSC      | *none*                                       | Free community API                                      |
 
-**Optional**: Python packages `requests` 2.32.2 or newer (some manufacturer sites, such as analog.com, time out over urllib but answer requests; an older `requests` is used only with `datasheets.allow_private_hosts`) and `playwright` (JS-heavy datasheet sites; used only with `datasheets.allow_private_hosts` in `~/.kicad-happy.json`, because the browser resolves each host itself); the `pdftotext` executable (poppler-utils) for PDF text extraction.
+**Optional Python packages and tools:**
+
+- `requests` 2.32.2 or newer: some manufacturer sites, such as analog.com, time out over urllib but answer `requests`. An older `requests` is used only with `datasheets.allow_private_hosts`.
+- `playwright`: for datasheet sites that need JavaScript. It is used only with `datasheets.allow_private_hosts` in `~/.kicad-happy.json`, because the browser resolves each host itself.
+- `pdftotext` (poppler-utils): PDF text extraction.
 
 ## ✅ KiCad version support
 
-| Version  | Schematic                     | PCB  | Gerber |
-| -------- | ----------------------------- | ---- | ------ |
-| KiCad 10 | Full                          | Full | Full   |
-| KiCad 9  | Full                          | Full | Full   |
-| KiCad 8  | Full                          | Full | Full   |
-| KiCad 7  | Full                          | Full | Full   |
-| KiCad 6  | Full                          | Full | Full   |
-| KiCad 5  | Full (legacy `.sch` + `.lib`) | Full | Full   |
+| Version      | Schematic                     | PCB               | Gerber |
+| ------------ | ----------------------------- | ----------------- | ------ |
+| KiCad 11 RC1 | Early (see below)             | Early (see below) | Full   |
+| KiCad 10     | Full                          | Full              | Full   |
+| KiCad 9      | Full                          | Full              | Full   |
+| KiCad 8      | Full                          | Full              | Full   |
+| KiCad 7      | Full                          | Full              | Full   |
+| KiCad 6      | Full                          | Full              | Full   |
+| KiCad 5      | Full (legacy `.sch` + `.lib`) | Full              | Full   |
+
+KiCad 11 is not released yet. Support is early: tested against its first release candidate (RC1), and may change before KiCad 11 ships. Known gaps: KiCad 11 changes a few connectivity rules (a wire end touching the middle of another wire now connects, for example), which changes the nets on 44 of 3,221 corpus designs; this release still reads them the KiCad 10 way. Rule areas that set DNP per variant are not read yet.
 
 ## 🎯 Release notes
 
-**Current release: v3.0.2 — signal over noise.** Fixes only. The analyzers read keep-out areas, `.kicad_dru` rules, bus member names and multi-board files the way KiCad does, and read power and ground net names more carefully; the false findings that came from misreading them go away: `V24.RX` or `EN_VCC` is a signal, not a rail; `COM` is ground only when a power symbol names it; KO-001 tests the keep-out's real outline and the footprint's courtyard (#70), which takes it from 2,271 to 145 findings on the regression corpus. Datasheet downloads connect only to the address the URL check approved (through a proxy, the proxy resolves the host). Upgrading: findings move on most designs (fewer rail findings on signals named like rails, new rail-source warnings on `V-` and `VMOT`, nets that cross a sheet through a bus renamed); a `datasheets/` folder with no PDF gets DS-001 or DS-002; the headless-browser datasheet fallback runs only with `datasheets.allow_private_hosts`; `design_intent.ipc_class` is no longer raised to 3 from an inferred market.
+**Current release: v3.0.3 — close reading.** Fixes only. The analyzers read design files closer to the way KiCad does, with early KiCad 11 reading (tested against KiCad 11 RC1), and read a circuit more carefully before reporting a problem: VM-001 takes a part's logic level from its I/O supply and a net's level from the pins that drive it, so most false 5 V / 3.3 V crossings on FPGAs, SoCs, translators and modules go away (VM-001 errors on the regression corpus fall from 14,294 to 3,335); an LC filter needs a capacitor to ground, RF matching networks start from an antenna connector, and a part valued `DNP`, `DNF` or `NC` is left out of the schematic checks like a DNP part. Datasheet-backed checks skip stale or low-scoring extractions. Upgrading: findings move on most designs (far fewer VM-001, LC and RF matching findings; new USB VBUS capacitance and 3.3 V-into-5 V CMOS warnings); every RF matching `finding_id` changes; `inputs.config_hash` covers every config file that applied; `simulate_subcircuits.py` runs on ngspice only.
 
-**Previous: v3.0.1 — audit fixes.** The fixes from an independent audit of v3.0.0: datasheet downloads limited to public addresses, no writes through symlinks, and SPICE netlists that cannot pick up simulator commands; net names chosen by KiCad's driver priority and tie-break, and pins, DNP, values and KiCad 10 variants read as KiCad reads them, and KiCad 5 pins and sheet connections corrected; fewer false signals (rails named like `VCC_EN`, parallel parts, lifecycle single-source); a new GP-001 check for high-speed traces whose reference plane changes; no-connect-type pins kept on nets of their own, supplies recognised by their pins, net ties joining rail and power-pin audits (#50) and switching hot loops measured from pads (#62); UTF-8 output and LF JSON and reports on Windows; and two contributed tools, a harmonic-limit screen (`analyze_harmonic_limits.py`, #63) and an explicit-only PSpice external-deck runner (`run_external_deck.py`, #64), both by janos-varga. Upgrading: findings move on most designs (net names on hierarchical schematics, rail findings, outer-layer `impedance_ohm`); `fab_release_gate.py` exits 1 on a FAIL verdict; SW-003 grades a hot loop only when `analyze_pcb.py --schematic` measured it from pads; `translate_bom_pnp.py pnp` needs `--units` when the position file states none.
-
-**Previous: v3.0.0 — the v3 refactor.** Same analyzers, same CLIs, same rule IDs; the code behind them is now a stdlib-only core plus `schematic/`, `pcb/` and `distributor_core/` packages. Output changes are additive except: EMC findings drop their duplicate `title`, every envelope gains `diagnostics`, and the datasheet-verification / summary tools use `error`/`warning`/`info`. Scripts that imported `kicad_utils`, `sexp_parser` or the analyzer modules' helpers: see the migration table in the CHANGELOG.
-
-**Previous: v2.3.2 — backport.** AM-001 now reads the `<domain>_max` keys datasheet extractions use, so it fires on real extractions; every datasheets script reads and writes UTF-8; PU-001 and PP-001 stop flagging no-connect pins and gate-driver bootstrap pins; RS-001 says when it recognised a rail by name only; `cross_analysis.py` gives a usage error instead of a traceback on a directory. Upgrading: RS-001 on a name-only rail now carries `heuristic` confidence.
-
-**Previous: v2.3.1 — maintenance batch.** One shared, case-insensitive part-number alias set (`Manufacturer P/N`, `Digikey P/N`, ...) for the schematic analyzer, the PCB analyzer and the BOM manager, with manufacturer-specific names ranked above generic ones; CP-003 and via-in-pad use the real outline of round and oval pads; VM-001 stops flagging a correct GPIO-to-EN connection when an extraction lacks the EN threshold. Upgrading: on symbols with both a manufacturer-specific and a generic part-number field, the manufacturer-specific one now wins.
-
-**Previous: v2.3.0 — correctness batch.** Eighteen verified fixes plus three community contributions: CP-003 touch-pad clearance is measured against real copper (it reported 0.0 mm on most boards and fired on test points), decoupling-distance findings only pair capacitors that actually share a supply net with the IC, the power budget and sleep-current audit stop dropping loads and rails, PD-001 no longer mistakes feedback feedforward caps for decouplers, and the datasheet-authority gates finally receive the project directory. New: **SP-001** catches a two-pin part wired to a single net (invisible to ERC), and `search_lcsc.py` searches the LCSC/JLCPCB catalog from the terminal. Datasheet sync no longer crashes on Windows when it re-saves its manifest. Upgrading: the EMC PD-001 field `transient_amps` is now `transient_a`; everything else is additive.
-
-**Previous: v2.2.1 — maintenance batch.** Twenty-five verified fixes: the GP-001 via-antipad and power-rail-classification false positives from the field are gone, no-connect markers no longer absorb pins into wires passing beneath them (community-contributed, `kicad-cli`-verified), internal-oscillator IC descriptions stop triggering false clock findings, and a whole class of output nondeterminism was eliminated with a CI guard to keep it that way. Skipped or degraded analysis is now visible (`checks_run` manifest, connectivity-error notes, conditional-rule skip counts). Upgrading: GitHub Action users with multi-project repos must set the `schematic`/`pcb` inputs explicitly (auto-detect now fails loudly instead of guessing), and `analyze_pcb.py --schematic analysis/<run_id>/schematic.json` now classifies your declared power rails correctly.
-
-Per-release stories are in [release-notes.md](release-notes.md); line-level detail in the [CHANGELOG](CHANGELOG.md).
+Earlier releases and the full story of each are in [release-notes.md](release-notes.md); line-level detail is in the [CHANGELOG](CHANGELOG.md).
 
 ## 🧪 Test harness
 
-Everything above was run against a [corpus of 5,800+ open-source KiCad projects](https://github.com/aklofas/kicad-happy-testharness) — the kind of designs real engineers actually build. The corpus spans hobby boards, production hardware, motor controllers, RF frontends, battery management systems, IoT devices, audio amplifiers, and everything in between. KiCad 5 through 10. Single-sheet and multi-sheet hierarchical. 2-layer through 6-layer. The corpus checks stability: a change in analyzer output is caught and has to be declared. It does not prove the output is correct. For full methodology and reproducibility instructions, see [VALIDATION.md](VALIDATION.md).
+Everything above was run against a [corpus of 6,100+ open-source KiCad projects](https://github.com/aklofas/kicad-happy-testharness) — the kind of designs real engineers actually build. The corpus spans hobby boards, production hardware, motor controllers, RF frontends, battery management systems, IoT devices, audio amplifiers, and everything in between. KiCad 5 through 10, plus files saved by KiCad 11 development builds. Single-sheet and multi-sheet hierarchical. 2-layer through 6-layer. The corpus checks stability: a change in analyzer output is caught and has to be declared. It does not prove the output is correct. For full methodology and reproducibility instructions, see [VALIDATION.md](VALIDATION.md).
 
 **The numbers:**
 
-| Metric                       | Value                                         |
-| ---------------------------- | --------------------------------------------- |
-| Repos in corpus              | 5,858                                         |
-| Schematic files analyzed     | 36,463                                        |
-| PCB files analyzed           | 18,722                                        |
-| Gerber directories analyzed  | 5,505                                         |
-| EMC pre-compliance analyses  | 36,544                                        |
-| SPICE simulation runs        | 36,544                                        |
-| Components parsed            | 1,304,449                                     |
-| Nets traced                  | 1,882,743                                     |
-| Regression assertions        | 2,714,810 at 100.0% pass rate                 |
-| Bugfix regression guards     | 175 (100% pass — no fixed bugs have returned) |
-| Closed analyzer issues       | 758                                           |
+| Metric                      | Value                                         |
+| --------------------------- | --------------------------------------------- |
+| Repos in corpus             | 6,130                                         |
+| Schematic files analyzed    | 42,100                                        |
+| PCB files analyzed          | 21,224                                        |
+| Gerber directories analyzed | 6,067                                         |
+| EMC pre-compliance analyses | 42,100                                        |
+| SPICE simulation runs       | 42,100                                        |
+| Components parsed           | 1,554,985                                     |
+| Nets traced                 | 2,186,450                                     |
+| Regression assertions       | 3,380,568 at 100.0% pass rate                 |
+| Bugfix regression guards    | 176 (100% pass — no fixed bugs have returned) |
+| Closed analyzer issues      | 1,060                                         |
 
 Three-layer regression testing catches drift at every level:
 
@@ -487,15 +331,11 @@ Three-layer regression testing catches drift at every level:
 
 This project exists because **KiCad is absolutely incredible**. Fully open-source, cross-platform, backed by CERN, with a community that ships features faster than most commercial tools. It's used everywhere from weekend hobby projects to production hardware at real companies.
 
-But what makes KiCad truly special for AI-assisted design — and the entire reason this project can exist — is its **beautifully open file format**. Every schematic, PCB layout, symbol, and footprint is stored as clean, human-readable S-expressions. No proprietary binary blobs. No vendor lock-in. No $500 "export plugin" just to read your own data.
-
-This means your AI agent can read your KiCad files directly, understand every component, trace every net, and reason about your design at the same level a human engineer would. No KiCad export plugins, no export steps, no intermediary formats. Just your KiCad project and a terminal.
-
-Try doing that with Altium or OrCAD. 😉
+What makes this project possible is KiCad's **open file format**. Every schematic, PCB layout, symbol, and footprint is stored as human-readable S-expressions, so your AI agent can read your KiCad files directly, understand every component, trace every net, and reason about your design the way a human engineer would. No export plugins, no export steps, no intermediary formats. Just your KiCad project and a terminal.
 
 ## 📜 License
 
-MIT — see [CHANGELOG.md](CHANGELOG.md) for release history and [CONTRIBUTING.md](CONTRIBUTING.md) for development guidelines.
+MIT — see [LICENSE](LICENSE). Release history is in the [CHANGELOG](CHANGELOG.md); development guidelines are in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ---
 

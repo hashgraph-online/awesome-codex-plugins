@@ -2,7 +2,7 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "logbrew",
   "version": "0.3.24",
-  "description": "Error tracking, logs, APM, OpenTelemetry (OTLP), and product analytics your AI agent can read. Connects the hosted LogBrew MCP server and adds 4 skills to debug a production error, add error tracking to an app, read product analytics, and check a release.",
+  "description": "Error tracking, logs, distributed traces, metrics, OpenTelemetry (OTLP), and product analytics your AI agent can read. Connects the hosted LogBrew MCP server and adds 4 skills to debug a production error, add error tracking to an app, read product analytics, and check a release.",
   "author": {
     "name": "LogBrew",
     "email": "support@logbrew.co",
@@ -15,31 +15,31 @@
     "observability",
     "error-tracking",
     "logging",
-    "tracing",
-    "apm",
+    "distributed-tracing",
+    "metrics",
     "opentelemetry",
-    "otlp",
     "product-analytics",
     "debugging",
-    "mcp"
+    "mcp",
+    "ai-agents"
   ],
   "extensions": {
     "com.openai": {
       "interface": {
         "displayName": "LogBrew",
         "shortDescription": "Find and fix production bugs",
-        "longDescription": "LogBrew is error tracking, logs, APM, and product analytics in one tool, with native OpenTelemetry ingestion over OTLP/HTTP.\n\nConnect LogBrew, then ask what broke after the last release, why a request was slow, or which users hit an error. The agent reads the issue, its stack trace, the logs and trace around the first event, and the affected users, then proposes a fix. The plugin also adds skills to add error tracking or OpenTelemetry OTLP export to an app, read product analytics, and check whether a release is safe.\n\nLogBrew works only on the projects you approve when you sign in.",
+        "longDescription": "LogBrew is error tracking, logs, distributed traces, metrics, and product analytics in one tool, with native OpenTelemetry ingestion over OTLP/HTTP.\n\nConnect LogBrew, then ask what broke after the last release, why a request was slow, or which users hit an error. The agent reads the issue, its stack trace, the logs and trace around the first event, and the affected users, then proposes a fix. The plugin also adds skills to add error tracking or OpenTelemetry OTLP export to an app, read product analytics, and check whether a release is safe.\n\nLogBrew works only on the projects you approve when you sign in.",
         "developerName": "LogBrew",
         "category": "Developer Tools",
         "capabilities": [
-          "Read errors, logs, and traces",
+          "Read errors, logs, traces, and metrics",
           "Read product analytics",
           "Update issues",
           "Add error tracking to an app"
         ],
         "websiteURL": "https://logbrew.co",
         "supportURL": "https://logbrew.co/en/contact",
-        "privacyPolicyURL": "https://logbrew.co/en/privacy",
+        "privacyPolicyURL": "https://logbrew.co/en/privacy-policy",
         "termsOfServiceURL": "https://logbrew.co/en/terms",
         "defaultPrompt": [
           "Why did checkout break after the last deploy?",
@@ -103,7 +103,7 @@
         "commerce_description": "This plugin does not sell products or process payments."
       },
       "publication": {
-        "release_notes": "First public release. Connect LogBrew to read errors, stack traces, logs, traces, and product actions from the projects you approve, and to resolve, assign, or prioritize issues. Each LogBrew action is its own tool, such as issues_list or traces_investigate. The plugin also adds 4 skills: debug a production error, add error tracking to an app, read product analytics, and check whether a release is safe."
+        "release_notes": "First public release. Connect LogBrew to read errors, stack traces, logs, distributed traces, metrics, and product actions from the projects you approve, and to resolve, assign, or prioritize issues. Each LogBrew action is its own tool, such as issues_list or traces_investigate. The plugin also adds 4 skills: debug a production error, add error tracking to an app, read product analytics, and check whether a release is safe."
       }
     }
   }

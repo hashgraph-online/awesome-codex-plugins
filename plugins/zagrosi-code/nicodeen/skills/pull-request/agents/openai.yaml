@@ -1,0 +1,5 @@
+interface:
+  display_name: "nicodeen pull request"
+  short_description: "Ready a PR, answer its review"
+  brand_color: "#E8551E"
+  default_prompt: "Use $nicodeen:pull-request to get this branch ready for review and draft an honest description."

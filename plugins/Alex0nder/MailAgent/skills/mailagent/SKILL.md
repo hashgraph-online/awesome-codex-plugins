@@ -10,7 +10,7 @@ homepage: https://agents.navorina.ai/docs/agents.html
 repository: https://github.com/navorinaai/navorina/tree/main/agents-os/agents/mail-agent
 metadata:
   author: mailagent
-  version: "0.2.16"
+  version: "0.2.17"
   categories: "Email, QA, Agents, MCP"
 ---
 
@@ -54,7 +54,7 @@ Guide: https://agents.navorina.ai/docs/codex.html
 ```bash
 export MAILAGENT_API_URL=https://mail-api.navorina.ai
 export MAILAGENT_API_KEY=ma_…
-npx -y -p @mailagent/mcp@0.2.16 mailagent-mcp
+npx -y -p @mailagent/mcp@0.2.17 mailagent-mcp
 ```
 
 Remote (no subprocess): `POST https://mail-api.navorina.ai/mcp` + Bearer token.
