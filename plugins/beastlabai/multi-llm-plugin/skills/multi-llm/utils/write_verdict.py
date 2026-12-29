@@ -17,69 +17,12 @@ The rows, their order and why: ``docs/development/write-scheduler.md``,
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from enum import Enum
-from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
+from .task_types import ClassifiedWrite, WriteEvidence
+from .task_types import VerdictRule as VerdictRule, OUTCOMES as OUTCOMES
+from typing import Any, Iterable, List, Mapping, Optional, Sequence, Tuple
 
-from .task_dispatch import (
-    STATUS_BATCH_FAILED,
-    STATUS_PARTIAL,
-    STATUS_POLICY_VIOLATION,
-)
-from .retry_ladder import STATUS_OK
-from .batch_reply import (
-    WRITE_APPLIED,
-    WRITE_CLEAN_FAILURE,
-    WRITE_NO_OP,
-    WRITE_PARTIAL,
-    WRITE_POLICY_VIOLATION,
-)
 from .subagent_tasks import SHARED_ARTIFACT_WRITE_KINDS
 from .text_clip import with_closing_mark, without_closing_mark
-
-
-class VerdictRule(Enum):
-    """One member per terminal row of :func:`decide`, in the order it checks
-    them."""
-
-    POLICY_VIOLATION = "policy-violation"
-    REPLACED_TARGET = "replaced-target"
-    JAIL_PARTIAL = "jail-partial"
-    JAIL_FAILED = "jail-failed"
-    CHECK_UNOBSERVED = "check-unobserved"
-    CHECK_MOVED = "check-moved"
-    CHECK_COULD_NOT_RUN = "check-could-not-run"
-    CHECK_FINDINGS = "check-findings"
-    VERIFIED = "verified"
-    PARTIAL = "partial"
-    APPLIED_NO_OP_CLAIMED = "applied-no-op-claimed"
-    FAILED = "failed"
-    NO_OP = "no-op"
-    PARTIAL_OUTSIDE = "partial-outside"
-    APPLIED_OUTSIDE = "applied-outside"
-    NOT_APPLIED = "not-applied"
-    APPLIED = "applied"
-
-
-#: Each row's ``(write_outcome, status)``.
-OUTCOMES: Dict[VerdictRule, Tuple[str, str]] = {
-    VerdictRule.POLICY_VIOLATION: (WRITE_POLICY_VIOLATION, STATUS_POLICY_VIOLATION),
-    VerdictRule.REPLACED_TARGET: (WRITE_CLEAN_FAILURE, STATUS_BATCH_FAILED),
-    VerdictRule.JAIL_PARTIAL: (WRITE_PARTIAL, STATUS_PARTIAL),
-    VerdictRule.JAIL_FAILED: (WRITE_CLEAN_FAILURE, STATUS_BATCH_FAILED),
-    VerdictRule.CHECK_UNOBSERVED: (WRITE_CLEAN_FAILURE, STATUS_BATCH_FAILED),
-    VerdictRule.CHECK_MOVED: (WRITE_PARTIAL, STATUS_PARTIAL),
-    VerdictRule.CHECK_COULD_NOT_RUN: (WRITE_CLEAN_FAILURE, STATUS_BATCH_FAILED),
-    VerdictRule.CHECK_FINDINGS: (WRITE_NO_OP, STATUS_OK),
-    VerdictRule.VERIFIED: (WRITE_NO_OP, STATUS_OK),
-    VerdictRule.PARTIAL: (WRITE_PARTIAL, STATUS_PARTIAL),
-    VerdictRule.APPLIED_NO_OP_CLAIMED: (WRITE_APPLIED, STATUS_OK),
-    VerdictRule.FAILED: (WRITE_CLEAN_FAILURE, STATUS_BATCH_FAILED),
-    VerdictRule.NO_OP: (WRITE_NO_OP, STATUS_OK),
-    VerdictRule.PARTIAL_OUTSIDE: (WRITE_PARTIAL, STATUS_PARTIAL),
-    VerdictRule.APPLIED_OUTSIDE: (WRITE_APPLIED, STATUS_OK),
-    VerdictRule.NOT_APPLIED: (WRITE_CLEAN_FAILURE, STATUS_BATCH_FAILED),
-    VerdictRule.APPLIED: (WRITE_APPLIED, STATUS_OK),
-}
 
 
 # -- the facts -----------------------------------------------------------------
@@ -942,3 +885,11 @@ _CLAIM_REASONS = {
     VerdictRule.NOT_APPLIED: _not_applied,
     VerdictRule.APPLIED: _applied,
 }
+
+
+def classified_write(verdict: Verdict, evidence: WriteEvidence) -> ClassifiedWrite:
+    """The verdict table supplies the outcome; its status cannot be set separately."""
+    value = ClassifiedWrite(rule=verdict.rule, evidence=evidence)
+    if (value.write_outcome, value.status) != (verdict.write_outcome, verdict.status):
+        raise ValueError("Write verdict has contradictory outcome/status")
+    return value

@@ -413,5 +413,5 @@ timeline
 ## Related skills
 
 - `aeon`: This skill should be used for time series machine learning tasks including classification, regression, clustering, forecasting, anomaly det…
-- `statsmodels`: Statistical models library for Python.
 - `segment-anything-model`: Foundation model for image segmentation with zero-shot transfer.
+- `statsmodels`: Statistical models library for Python.

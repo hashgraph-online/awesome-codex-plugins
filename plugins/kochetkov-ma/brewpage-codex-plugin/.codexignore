@@ -1,3 +1,6 @@
 .github/
+.claude/
 brewpage-history.md
+brewpage-recovery.json
+brewpage-reconciliation.json
 *.zip

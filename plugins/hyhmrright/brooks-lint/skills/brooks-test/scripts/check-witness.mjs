@@ -5,6 +5,8 @@ import { realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { decisionEdits } from './decision-ast.mjs';
 import { sourceEdits } from './source-edits.mjs';
+import { validCitation, validMap, validateOpener } from './compact-report.mjs';
+import { screenPaths } from './path-screen.mjs';
 import { scoreFindings } from '../../brooks-health/scripts/score-dashboard.mjs';
 
 function requireThat(ok, message) {
@@ -413,9 +415,9 @@ function discover(data) {
     decisions:ast===undefined?undefined:[...new Set(edits.map(e=>e.id))]};
 }
 
-// Strict English template. Read the actual Markdown rather than a second,
+// Fixed labels with localized prose. Read the actual Markdown rather than a second,
 // separately typed severity and evidence inventory.
-function rendered(text,groups,normalize,collect,allowClean=false) {
+function rendered(text,groups,normalize,collect,allowClean=false,compact) {
   const seen=new Set();
   const scores=[...string(text).matchAll(/^\*\*Health Score:\*\* (\d+)\/100 *$/gm)];
   const sections=text.split(/^## (?:Findings|Summary) *$/m);
@@ -429,7 +431,7 @@ function rendered(text,groups,normalize,collect,allowClean=false) {
   // Reject edits hidden in a correction outside the checked symptom.
   const tupleLike=/\[\s*-?\d+\s*,\s*"(?:[^"\\]|\\.)*"\s*,\s*"/;
   requireThat(!tupleLike.test(header) && !tupleLike.test(sections[2]),'counterexample outside Findings');
-  if (sections[1].trim()==='No findings.' && allowClean) {
+  if (['No findings.','未发现问题。','未發現問題。'].includes(sections[1].trim()) && allowClean) {
     requireThat(!groups?.size,'missing findings');
     return {report:[],score:Number(scores[0][1])};
   }
@@ -438,10 +440,12 @@ function rendered(text,groups,normalize,collect,allowClean=false) {
   for (const line of sections[1].split('\n')) {
     const heading=line.match(/^### (?:🔴 |🟡 |🟢 )?(Critical|Warning|Suggestion) *$/);
     if (heading) { tier=heading[1]; continue; }
+    requireThat(!line.startsWith('### '),
+      'unsupported finding format: use ### Critical, ### Warning or ### Suggestion');
     const title=line.match(/^\*\*\[?(T[1-6])\]? .+ \((Critical|Warning|Suggestion)\)\*\* *$/);
     if (title) {
       requireThat(!tupleLike.test(line),'counterexample in title');
-      requireThat(tier===title[2],'severity mismatch');
+      requireThat(tier===title[2],'severity mismatch: expected ### '+title[2]+' before this finding');
       report.push({code:title[1],severity:tier.toLowerCase(),tuples:[],fields:[]});
       continue;
     }
@@ -449,6 +453,10 @@ function rendered(text,groups,normalize,collect,allowClean=false) {
     const field=line.match(/^(?:\*\*)?(Symptom|Source|Consequence|Remedy):(?:\*\*)?\s*\S/);
     const entry=report.at(-1);
     requireThat(entry && field,'unsupported finding format');
+    if (compact && field[1]==='Source') {
+      const source=line.replace(/^(?:\*\*)?Source:(?:\*\*)?/, '').trim();
+      requireThat(validCitation(source),'expected canonical book — principle in finding '+report.length);
+    }
     entry.fields.push(field[1]);
     if (field[1]==='Symptom' && entry.code==='T5') {
       const outside=line.replace(/\x60([^\x60]*)\x60/g,(_,span)=>{
@@ -532,9 +540,31 @@ function typedEvidence(rows,lines,domain,ast) {
   }).sort((a,b)=>a.index-b.index).map(e=>e.row.tuple);
 }
 
-function inspect(data,generated,normalize,allowClean=false,inventory=false) {
+// The trusted host attests suite runs. Check literal lines before accepting
+// a draft whose normalized evidence can fold alternate edit spellings.
+function checkSuite(data,rows,reported) {
+  fields(data.suite,['site','initial','evidence']);
+  const {site,initial,evidence}=data.suite;
+  requireThat(data.ast?.probes==='paths' && site?.line===data.first &&
+    site.source===data.source.replace(/\r?\n$/,''),'expected one matching paths suite site');
+  requireThat(list(initial).length,'expected initial suite inventory');
+  const edits=new Map();
+  for (const tuple of [...rows.map(row=>row.tuple),...reported])
+    edits.set(JSON.stringify(tuple.slice(0,3)),tuple);
+  const screen=screenPaths(site,initial,[...edits.values()],list(evidence));
+  requireThat(screen.ready,'suite screen blocked: '+screen.blocked.length+
+    ' unconfirmed edits, '+screen.unexplained.length+' unexplained removals');
+}
+
+function inspect(data,generated,normalize,allowClean=false,inventory=false,options={}) {
   if (Object.hasOwn(data,'source')) {
-    fields(data,['source','first','ast','history','domain','range','product','controls','caller','previous','markdown','preset']);
+    fields(data,['source','first','ast','history','domain','range','product','controls','caller','previous','markdown','preset','compact','suite']);
+    if (Object.hasOwn(data,'compact')) {
+      fields(data.compact,['mapOpener']);
+      if (Object.hasOwn(data.compact,'mapOpener')) validateOpener(data.compact.mapOpener);
+      if (data.markdown!==undefined)
+        requireThat(validMap(data.markdown,data.compact.mapOpener),'invalid Test Suite Map or opening line');
+    }
     const {rows,lines,excluded,baseline,equivalents,retention,decisions}=discover(data);
     const previous=data.previous===undefined?[]:list(data.previous).map(key=>
       equivalents.find(e=>e.from===key)?.group??key);
@@ -546,8 +576,12 @@ function inspect(data,generated,normalize,allowClean=false,inventory=false) {
         ['boolean','number'].includes(typeof c[1])).map(c=>JSON.stringify(c[0])));
       return domain.every(args=>direct.has(JSON.stringify(args)));
     })();
+    const reported=[];
+    const suite=Object.hasOwn(data,'suite');
+    const options={compact:data.compact,collect:suite ? tuple=>reported.push(tuple) : undefined};
     const result=inspect({rows,lines,previous,markdown:data.markdown,preset:data.preset},true,
-      data.ast && data.markdown ? typedEvidence(rows,lines,prepare(data).domain,data.ast) : undefined,Boolean(clean),inventory);
+      data.ast && data.markdown ? typedEvidence(rows,lines,prepare(data).domain,data.ast) : undefined,Boolean(clean),inventory,options);
+    if (suite) checkSuite(data,rows,reported);
     const pending=retention.filter(r=>!['survives','caught'].includes(r.status));
     if (pending.length) {
       result.issues.push(['recheck prior evidence',pending]);
@@ -591,7 +625,7 @@ function inspect(data,generated,normalize,allowClean=false,inventory=false) {
   const output={results,groups:Object.fromEntries(groups),added,lost,issues};
   if (data.markdown!==undefined) {
     requireThat(anchored && !Object.hasOwn(data,'report') && !Object.hasOwn(data,'score'),'use numbered lines and Markdown alone');
-    data={...data,...rendered(data.markdown,groups,normalize,undefined,allowClean)};
+    data={...data,...rendered(data.markdown,groups,normalize,options.collect,allowClean,options.compact)};
   }
   if (Object.hasOwn(data,'report')) {
     const remaining=new Map(groups);
@@ -638,6 +672,61 @@ if (process.argv[1] && realpathSync(process.argv[1])===fileURLToPath(import.meta
   }
 }
 
+// Count source edits once even if multiple inputs expose the same change.
+// Replay groups have no automatic mapping to obligations or repair counts.
+export function replayCounts(groups) {
+  const tuples=Object.values(groups).flat();
+  const edits=new Set(tuples.map(tuple=>JSON.stringify(tuple.slice(0,3))));
+  return {tuples:tuples.length,edits:edits.size,groups:Object.keys(groups).length};
+}
+
+// A partial suite can settle a named cutoff without proving full protection.
+// Only generate edits from a literal JS arrow. Never execute project text.
+function cutoffReplay(data) {
+  fields(data,['cutoff','first','range','controls','preset','markdown']);
+  const m=/^(?:export )?const [a-zA-Z_]\w* *= *([a-zA-Z_]\w*) *=> *(\1 *(>=|<=|>|<) *(-?(?:0|[1-9]\d*))) *;? *$/.exec(string(data.cutoff));
+  requireThat(m && !/[\r\n]/.test(data.cutoff) && integer(data.first)>0,'unsupported cutoff source');
+  const [,name,from,op,value]=m;
+  const k=integer(Number(value));
+  const [lo,hi]=list(data.range).map(integer);
+  requireThat(data.range.length===2 && lo<k && k<hi,'expected interior cutoff');
+  const controls=list(data.controls);
+  requireThat(controls.length && controls.every(c=>list(c).length===2 &&
+    list(c[0]).length===1 && integer(c[0][0])>=lo && c[0][0]<=hi &&
+    typeof c[1]==='boolean'),'expected in-domain Boolean controls');
+  const before=['order'+op,'$0',k];
+  const rows=[], caught=[], endpoints=[];
+  function probe(id,to,after,x) {
+    const tuple=[data.first,from,to,[x],compute(before,[x]),compute(after,[x])];
+    const row={id,tuple,before,after,controls};
+    const {status}=replay(row,tuple);
+    requireThat(['caught','survives'].includes(status),status);
+    if (id==='endpoint') endpoints.push({tuple,status});
+    else if (status==='caught') caught.push(to);
+    else rows.push(row);
+  }
+  const accepts=x=>compute(before,[x]);
+  const toggle=op.length===2?op[0]:op+'=';
+  probe(String(k),name+' '+toggle+' '+k,['order'+toggle,'$0',k],k);
+  for (const d of [-1,1]) {
+    const x=accepts(k)!==accepts(k-d)?k:k+d;
+    probe(String(x),name+' '+op+' '+(k+d),['order'+op,'$0',k+d],x);
+  }
+  for (const x of [lo,hi]) {
+    const cmp=accepts(x)?'!==':'===';
+    const condition=['order'+(x===lo?'<=':'>='),'$0',x];
+    probe('endpoint',from+(accepts(x)?' && ':' || ')+name+' '+cmp+' '+x,
+      ['if',condition,!accepts(x),before],x);
+  }
+  if (data.markdown!==undefined) {
+    const header=string(data.markdown).split(/^## Findings *$/m)[0];
+    requireThat(/^## Test Suite Map *$/m.test(header),'missing Test Suite Map');
+  }
+  const {groups,issues,score}=inspect({rows,lines:{[data.first]:data.cutoff},
+    preset:data.preset,markdown:data.markdown},true,undefined,!rows.length);
+  return {scope:'cutoff only',groups,caught,endpoints,issues,score};
+}
+
 function run(input,mode) {
   requireThat([undefined,'--final','--format','--block','--brief','--joint','--proposal'].includes(mode),'unknown mode');
   const joint=mode==='--joint';
@@ -678,6 +767,14 @@ function run(input,mode) {
       data.markdown=input.slice(split+1);
     }
   }
+  if (Object.hasOwn(data,'cutoff')) {
+    requireThat(final || (!mode && !embedded),'use --final for cutoff delivery');
+    const result=cutoffReplay(data);
+    if (result.issues.length) process.exitCode=1;
+    else if (final) result.sha256=createHash('sha256').update(data.markdown.trim()).digest('hex');
+    console.log(JSON.stringify(result));
+    return;
+  }
   const format=mode==='--format' || (final && !Object.hasOwn(data,'source') && !Object.hasOwn(data,'rows'));
   if (format) fields(data,['markdown','preset']);
   const result=format?formatOnly(data.markdown,data.preset):check(data);
@@ -694,7 +791,7 @@ function run(input,mode) {
     if (brief) {
       const excludedCounts={};
       for (const {status} of excluded) excludedCounts[status]=(excludedCounts[status]??0)+1;
-      console.log(JSON.stringify({baseline,groups,excludedCounts,issues,lost,retention}));
+      console.log(JSON.stringify({baseline,groups,counts:replayCounts(groups),excludedCounts,issues,lost,retention}));
     } else console.log(JSON.stringify({baseline,groups,excluded,issues,lost,decisions,retention}));
   } else console.log(JSON.stringify(result));
   if (result.issues.length) process.exitCode=1;

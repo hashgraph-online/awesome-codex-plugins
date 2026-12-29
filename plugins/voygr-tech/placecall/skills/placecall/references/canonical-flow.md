@@ -15,7 +15,8 @@ On the `curl` path:
    pick one: its `phone_e164` + `call_brief` + `suggestion_id` are steps 1-2's
    inputs.
 1. Write a clear `brief` with every detail (or start from the card's
-   `call_brief`).
+   `call_brief`), then confirm the number and the brief with the user: both go
+   to VOYGR's service at api.voygr.tech.
 2. `POST /calls`, then capture the top-level `call_id`; stop if it is empty.
 3. Run the poll loop; answer any `ask_user` promptly, then re-poll.
 4. On outcome, poll `GET /calls/{id}` until `result` is non-null (any

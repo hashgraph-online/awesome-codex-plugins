@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>neougc studio</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='64'%20height='64'%20viewBox='0%200%2064%2064'%3E%3Crect%20width='64'%20height='64'%20rx='14'%20fill='%2314271e'/%3E%3Cg%20transform='translate(8%2010)'%20fill='%23dafa7b'%3E%3Cpath%20d='M24%204h13a5%205%200%200%201%205%205v19a5%205%200%200%201-5%205h-3V14a7%207%200%200%200-7-7h-7a5%205%200%200%201%204-3Z'/%3E%3Cpath%20fill-rule='evenodd'%20d='M12%2011h12a5%205%200%200%201%205%205v19a5%205%200%200%201-5%205H12a5%205%200%200%201-5-5V16a5%205%200%200%201%205-5Zm2%206a1%201%200%200%200-1%201v15a1%201%200%200%200%201%201h8a1%201%200%200%200%201-1V18a1%201%200%200%200-1-1h-8Z'/%3E%3C/g%3E%3C/svg%3E">
+<style>
+:root{--bg:#04060a;--panel:#080b11;--line:#1d2a3a;--text:#d7e0ea;--mute:#6f8098;--dim:#35455a;
+--green:#39ff88;--cyan:#22e4ff;--mag:#ff5ec8;--yellow:#ffd23f;--orange:#ff8a3d;--blue:#5b9dff;--purple:#b38cff;--red:#ff5c6c}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--text);font:14px/1.45 "SF Mono",SFMono-Regular,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}
+body{padding:12px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;overflow:hidden}
+.win{background:var(--panel);border:1px solid var(--line);border-radius:8px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.bar{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);color:var(--mute);font-size:12px;background:#0a0f18}
+.dots{display:flex;gap:7px}.dots i{width:11px;height:11px;border-radius:50%;display:block}
+.dots i:nth-child(1){background:#ff5f56}.dots i:nth-child(2){background:#ffbd2e}.dots i:nth-child(3){background:#27c93f}
+.bar b{flex:1;text-align:center;font-weight:400}
+.c-g{color:var(--green)}.c-c{color:var(--cyan)}.c-m{color:var(--mag)}.c-y{color:var(--yellow)}.c-o{color:var(--orange)}.c-b{color:var(--blue)}.c-p{color:var(--purple)}.c-r{color:var(--red)}.c-d{color:var(--dim)}.c-u{color:var(--mute)}
+.banner{display:flex;gap:26px;align-items:center;padding:14px 18px 10px}
+.logo{font:700 13px/1.12 Menlo,monospace;white-space:pre;background:linear-gradient(100deg,var(--cyan) 5%,var(--blue) 35%,var(--mag) 68%,var(--orange));-webkit-background-clip:text;background-clip:text;color:transparent}
+
+.fetch{font-size:12.5px;line-height:1.55;white-space:pre}.fetch i{font-style:normal;color:var(--cyan);display:inline-block;width:8ch}
+.gates{display:flex;padding:0 18px 12px;border-bottom:1px solid var(--line);font-size:12px;font-weight:700;align-items:center;flex-wrap:wrap;row-gap:6px}
+.gate{padding:3px 9px;background:#111a27;color:var(--mute)}
+.gate.on{color:#03130a}.gate.on::before{content:"✓ "}.gate:not(.on)::before{content:"○ "}
+.gate.on.g0{background:var(--cyan)}.gate.on.g1{background:var(--blue)}.gate.on.g2{background:var(--purple)}.gate.on.g3{background:var(--mag)}.gate.on.g4{background:var(--orange)}.gate.on.g5{background:var(--green)}
+.sep{color:var(--dim);padding:0 3px}
+#log{flex:1;min-height:0;overflow:hidden;padding:12px 18px 6px;font-size:13px;line-height:1.5}
+.cmd{margin:6px 0 2px;color:#fff;font-weight:700;white-space:nowrap}.cmd em{font-style:normal;color:var(--green)}.cmd span{color:var(--mute);font-weight:400}
+.ch{white-space:pre;color:#aab7c8}.ch .t{color:var(--dim);margin-right:1ch}
+.usr{color:#fff;margin:3px 0}.usr::before{content:"you ❯ ";color:var(--mag);font-weight:700}
+.tbl{margin:2px 0 4px;border-left:2px solid var(--blue);padding-left:10px}
+.tbl div{display:grid;grid-template-columns:4ch 9ch 4ch 1fr;gap:1ch;white-space:nowrap;overflow:hidden}
+.tbl .h{color:var(--mute);border-bottom:1px dashed var(--line)}
+.box{margin:5px 0;border:1px solid var(--yellow);padding:6px 12px;position:relative;background:#171303;white-space:pre}
+.box b{color:var(--yellow);font-size:17px}
+.live{padding:7px 18px;border-top:1px solid var(--line);color:var(--orange);white-space:pre;overflow:hidden}
+.live.idle{color:var(--mute)}.live.done{color:var(--green)}
+.prompt{padding:7px 18px;color:#fff;display:flex;justify-content:space-between}
+.prompt .cur{display:inline-block;width:8px;height:15px;background:var(--green);vertical-align:-2px;margin-left:4px}
+.prompt em{font-style:normal;color:var(--yellow)}
+.tmux{display:flex;background:var(--green);color:#03130a;font-size:12px;font-weight:700;white-space:pre}
+.tmux span{padding:3px 10px}.tmux .s{background:var(--cyan)}.tmux .on{background:var(--yellow)}.tmux .r{margin-left:auto;background:var(--mag)}
+.head{padding:10px 14px 4px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.head h2{font:700 18px/1.2 inherit;font-family:inherit;color:#fff}.head h2::before{content:"▌";color:var(--green);margin-right:6px}
+.head span{color:var(--mute);font-size:12px}
+.head .tag{margin-left:auto;color:#171000;background:var(--yellow);padding:2px 9px;font-size:11px;font-weight:700}
+.err{color:var(--red);padding:4px 14px}
+.main{flex:1;min-height:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;padding:6px 14px 10px}
+.stage{position:relative;height:100%;aspect-ratio:9/16;max-width:380px;border-radius:6px;overflow:hidden;background:#0d131d;border:1px solid var(--line)}
+.stage svg,.stage img,.stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.stage .kb{position:absolute;inset:0;transform-origin:50% 40%}
+.scan{position:absolute;left:0;right:0;height:46%;background:linear-gradient(180deg,transparent,#39ff8822 70%,#39ff8866 100%);border-bottom:2px solid var(--green);pointer-events:none}
+.stage.gen{border-color:var(--orange)}.stage.gen .kb{filter:blur(4px) brightness(.6) saturate(.9)}
+.ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#fff;font-weight:700;text-shadow:0 0 8px #000}
+.ov .pct{font-size:40px;color:var(--green)}
+.pill{position:absolute;top:8px;left:8px;background:var(--green);color:#03130a;padding:2px 8px;font-size:12px;font-weight:700}
+.cap{position:absolute;left:0;right:0;bottom:11%;text-align:center;padding:0 14px;font:800 16px/1.25 system-ui,sans-serif;color:#fff;text-shadow:0 2px 8px #000,0 0 2px #000}
+.cap .w.hi{color:#ffe14a}
+.sim{position:absolute;bottom:6px;right:6px;font-size:10px;color:var(--yellow);background:#000c;padding:1px 7px}
+.shots{display:flex;flex-direction:column;gap:5px;min-height:0;overflow:hidden}
+.row{flex:1;min-height:0;display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:10px;align-items:center;background:#0c121c;border:1px solid var(--line);border-left:3px solid var(--rc,var(--dim));padding:3px 10px 3px 7px;position:relative;overflow:hidden}
+.row.act{border-color:var(--orange);background:#1d1209}.row.act::after{content:"";position:absolute;left:0;bottom:0;height:3px;width:var(--p,0%);background:var(--orange)}
+.row .th{width:36px;height:100%;max-height:56px;overflow:hidden;background:#151d2a;position:relative}
+.row .th svg,.row .th img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.row .a{color:#fff;font-weight:700}.row .r{margin-left:8px;font-size:11px;font-weight:700;text-transform:uppercase;color:var(--rc)}.row .sp2{color:var(--mute);margin-left:8px;font-size:12px}
+.row .q{color:#b6c2d4;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st{font-size:12.5px;font-weight:700;text-align:right;color:var(--dim);white-space:pre}.st.done{color:var(--green)}.st.generating{color:var(--orange)}.st.failed{color:var(--red)}
+.r-hook{--rc:var(--blue)}.r-problem{--rc:var(--red)}.r-demo{--rc:var(--orange)}.r-proof{--rc:var(--green)}.r-cta{--rc:var(--yellow)}
+.tracks{padding:8px 14px 10px;border-top:1px solid var(--line);font-size:11px}
+.trk{display:grid;grid-template-columns:7ch 1fr;gap:8px;align-items:stretch;margin-bottom:4px}
+.trk>label{color:var(--cyan);font-weight:700;align-self:center}
+.lane{display:flex;gap:2px;position:relative;min-width:0}
+.seg{min-width:0;overflow:hidden;white-space:nowrap;position:relative}
+.ruler .seg{color:var(--mute);border-left:1px solid var(--dim);padding-left:3px}
+.video .seg{height:62px;background:#111a27 center 28%/cover;border-bottom:4px solid var(--dim);filter:saturate(.25) brightness(.45)}
+.video .seg.done{filter:none;border-color:var(--green)}.video .seg.generating{filter:brightness(.85);border-color:var(--orange)}
+.video .seg b{position:absolute;left:0;top:0;background:#000c;color:var(--rc);padding:0 4px}
+.speech .seg{background:#0f1826;border-left:2px solid var(--rc);color:#aebbd0;padding:2px 4px}
+.cost .seg{height:38px;display:flex;align-items:flex-end;background:#0c121c}
+.cost .seg i{display:block;width:100%;background:var(--green);opacity:.85}.cost .seg.generating i{background:var(--orange)}
+.cost .seg b{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;color:#fff;text-shadow:0 0 4px #000}
+.play{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--mag);box-shadow:0 0 8px var(--mag);z-index:2}
+.foot{padding:8px 14px 10px;border-top:1px solid var(--line);background:#0a0f18}
+.fl{display:flex;justify-content:space-between;white-space:pre;overflow:hidden}.fl b{color:#fff}.fl>span{color:var(--mute)}
+.card{position:fixed;inset:0;background:#03050af2;display:none;align-items:center;justify-content:center;flex-direction:column;gap:18px;text-align:center;z-index:9}
+.card.on{display:flex}.card .logo{font-size:26px;text-align:left}.card .st1{font-size:34px;font-weight:700;color:#fff}
+.card .st2{font-size:17px;color:#aebbd0}.card .st2 b{color:var(--green)}.card .pl{font-size:18px;font-weight:700;color:#03130a;background:var(--green);padding:10px 22px}
+@media(max-height:820px){.banner,.tracks{display:none}.gates{padding-top:10px}}
+@media(max-width:900px){body{grid-template-columns:1fr;overflow:auto}.win{min-height:90vh}}
+</style>
+</head>
+<body>
+<section class="win">
+  <div class="bar"><div class="dots"><i></i><i></i><i></i></div><b id="ttl">neougc@studio: ~/clone-video-ad</b></div>
+  <div class="banner"><div class="logo" id="logo"></div><div class="fetch" id="fetch"></div></div>
+  <div class="gates" id="gates"></div>
+  <div id="log"></div>
+  <div class="live idle" id="live"></div>
+  <div class="prompt"><span><span class="c-g">❯</span><span class="cur"></span></span><em>every spend needs your approval</em></div>
+  <div class="tmux" id="tmux"></div>
+</section>
+<section class="win right">
+  <div class="bar"><div class="dots"><i></i><i></i><i></i></div><b id="path">project</b></div>
+  <div class="head"><h2 id="h2">NeoUGC</h2><span id="meta"></span><span class="tag" id="tag"></span></div>
+  <div class="err" id="err" hidden></div>
+  <div class="main">
+    <div class="stage" id="stage"></div>
+    <div class="shots" id="shots"></div>
+  </div>
+  <div class="tracks" id="tracks"></div>
+  <div class="foot">
+    <div class="fl"><b id="ch"></b><span id="ap"></span></div>
+    <div class="fl"><b id="sp"></b><span id="bal"></span></div>
+  </div>
+</section>
+<div class="card" id="card"><div class="logo" id="logo2"></div><div class="st1">Agent Skills</div>
+  <div class="st2">source ad <b>→</b> adapted script <b>→</b> quote <b>→</b> remake <b>→</b> transcript check</div>
+  <div class="st2">you approve every spend</div>
+  <div class="pl">github.com/neougc/agent-skills</div></div>
+<script>
+const $=id=>document.getElementById(id);
+const q=new URLSearchParams(location.search), at=q.get("at"), CARD=q.has("card");
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const phase=()=>at!==null?parseFloat(at):performance.now()/1000;
+const GATES=[["script","SPOKEN LINE"],["analysis","ANALYSIS"],["quote","QUOTE"],["approve","SPEND"],["launched","LAUNCH"],["rendered","RENDERED"]];
+const LOGO=`███╗   ██╗███████╗ ██████╗ ██╗   ██╗ ██████╗  ██████╗
+████╗  ██║██╔════╝██╔═══██╗██║   ██║██╔════╝ ██╔════╝
+██╔██╗ ██║█████╗  ██║   ██║██║   ██║██║  ███╗██║
+██║╚██╗██║██╔══╝  ██║   ██║██║   ██║██║   ██║██║
+██║ ╚████║███████╗╚██████╔╝╚██████╔╝╚██████╔╝╚██████╗
+╚═╝  ╚═══╝╚══════╝ ╚═════╝  ╚═════╝  ╚═════╝  ╚═════╝`;
+$("logo").textContent=$("logo2").textContent=LOGO;
+const ascii=(f,n)=>{const k=Math.round(Math.max(0,Math.min(1,f))*n);return "█".repeat(k)+"░".repeat(n-k);};
+const mmss=x=>Math.floor(x/60)+":"+String(Math.floor(x%60)).padStart(2,"0");
+
+/* procedural stand-in scene, used only in demo mode (never presented as footage) */
+function scene(i,role){
+  const h=(i*47+205)%360,h2=(h+38)%360,skin=["#e2b99d","#c98f6e","#f0c9ad","#a9714e"][i%4],hair=["#2a1c14","#3b2417","#16110e","#5a3a22"][(i+1)%4];
+  const g=`<defs><linearGradient id="b${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="hsl(${h} 34% 26%)"/><stop offset="1" stop-color="hsl(${h2} 30% 8%)"/></linearGradient>
+  <radialGradient id="l${i}" cx=".25" cy=".15" r=".7"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+  <filter id="f${i}"><feGaussianBlur stdDeviation="1.1"/></filter></defs>
+  <rect width="90" height="160" fill="url(#b${i})"/><rect width="90" height="160" fill="url(#l${i})"/>
+  <rect x="8" y="14" width="30" height="42" rx="2" fill="#fff" opacity=".07" filter="url(#f${i})"/>`;
+  const person=`<path d="M8 160 C10 128 28 118 45 118 C62 118 80 128 82 160Z" fill="hsl(${h} 16% 34%)"/><rect x="39" y="100" width="12" height="20" rx="5" fill="${skin}"/>
+   <ellipse cx="45" cy="84" rx="15.5" ry="19" fill="${skin}"/><path d="M29 82 C28 60 62 58 61 82 C58 70 50 66 45 66 C40 66 32 70 29 82Z" fill="${hair}"/>
+   <circle cx="39.5" cy="85" r="1.2" fill="#2b2320"/><circle cx="50.5" cy="85" r="1.2" fill="#2b2320"/><path d="M40 94 Q45 97 50 94" stroke="#a5564f" stroke-width="1.4" fill="none" stroke-linecap="round"/>`;
+  const bottle=`<rect x="34" y="72" width="22" height="42" rx="5" fill="#f3efe6"/><rect x="40" y="62" width="10" height="12" rx="2" fill="#2a2a2e"/><rect x="38" y="84" width="14" height="16" rx="2" fill="hsl(${h} 50% 45%)"/>
+   <path d="M45 52 C48 57 48 60 45 61 C42 60 42 57 45 52Z" fill="#ffd36a"/><ellipse cx="45" cy="116" rx="20" ry="3" fill="#0006"/>`;
+  const hand=`<path d="M14 160 C16 138 30 128 40 124 L52 126 C62 132 70 140 76 160Z" fill="${skin}"/>`;
+  let body=person;
+  if(role==="demo")body=hand+bottle;
+  else if(role==="proof")body=person+`<g fill="#ffe14a" opacity=".9"><path d="M70 30l1.6 3.8 4 .4-3 2.7.9 4-3.5-2.1-3.5 2.1.9-4-3-2.7 4-.4z"/><path d="M18 48l1.1 2.6 2.8.3-2.1 1.9.6 2.8-2.4-1.5-2.4 1.5.6-2.8-2.1-1.9 2.8-.3z"/></g>`;
+  else if(role==="cta")body=person+`<rect x="18" y="140" width="54" height="11" rx="5.5" fill="#f0875e"/><path d="M42 145.5h8m-3-3l3 3-3 3" stroke="#1a0f0a" stroke-width="1.4" fill="none" stroke-linecap="round"/>`;
+  return `<svg viewBox="0 0 90 160" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">${g}${body}</svg>`;
+}
+function visual(x,demo){return x.thumb?`<img src="${x.thumb}">`:demo?scene(x.idx,x.role):"";}
+
+let last=null;
+function render(s){
+  last=s; const g=s.gates||{}, demo=s.mode==="demo";
+  const on={script:g.script,analysis:g.analysis,quote:g.quoted,approve:g.approved,launched:g.launched,rendered:g.rendered};
+  $("gates").innerHTML=GATES.map(([k,l],i)=>`<span class="gate g${i} ${on[k]?"on":""}">${l}</span>`).join(`<span class="sep">▶</span>`);
+  const p=s.project||{}, shots=s.shots||[], it=s.intent||{}, secs=shots.reduce((a,x)=>a+x.dur,0);
+  $("fetch").innerHTML=[["project",p.id||"-"],["product",it.product||p.title||"-"],["model",it.model||"-"],["output",[it.resolution,it.aspect].filter(Boolean).join(" ")||"-"],["source",shots.length?`${shots.length} shots · ${secs}s`:"reading…"],["status",p.status||"-"]].map(([k,v])=>`<i>${k}</i>${esc(v)}`).join("\n");
+  renderLog(s);
+  $("h2").textContent=it.product||p.title||"NeoUGC";
+  $("meta").textContent=[it.model,it.resolution,it.aspect].filter(Boolean).join(" · ");
+  $("tag").textContent=demo?"DEMO · simulated data, not prices":(p.status||"");
+  $("tag").style.display=(demo||p.status)?"":"none";
+  $("path").textContent=p.id?"projects/"+p.id:"project";
+  const er=$("err");er.hidden=!s.error;er.textContent=s.error||"";
+  $("shots").innerHTML=shots.map(x=>{
+    const label=x.status==="done"?`✓ ${x.cost||""}`:x.status==="generating"?`${ascii(x.prog||0,8)} ${String(Math.round((x.prog||0)*100)).padStart(3)}%`:x.status==="failed"?"✗ failed":x.status==="ready"?"ready":"queued";
+    const style=x.status==="generating"?` style="--p:${Math.round((x.prog||0)*100)}%"`:"";
+    return `<div class="row r-${esc(x.role)} ${x.status==="generating"?"act":""}"${style}><div class="th">${visual(x,demo)}</div>
+      <div style="min-width:0"><span class="a">${esc(x.label)}</span><span class="r">${esc(x.role)}</span><span class="sp2">${x.dur}s</span><div class="q">“${esc(x.spoken)}”</div></div>
+      <div class="st ${x.status}">${esc(label)}</div></div>`}).join("");
+  renderTracks(s,secs);
+  const ch=s.charged||0, ap=g.approved;
+  $("ch").innerHTML=`<span class="c-y">spend </span><span class="${ap!=null&&ch>ap?"c-r":"c-g"}">${ascii(ap?ch/ap:0,30)}</span>  charged ${ch}`;
+  $("ap").textContent="approved "+(ap!=null?ap:"–");
+  const part=shots.filter(x=>x.status==="generating").reduce((a,x)=>a+(x.prog||0),0);
+  $("sp").innerHTML=`<span class="c-y">shots </span><span class="c-b">${ascii(s.total?((s.done||0)+part)/s.total:0,30)}</span>  ${s.done||0} / ${s.total||0}`;
+  $("bal").textContent=s.balance!=null?"balance "+s.balance:"";
+  const stageName=p.status==="analyzing"||p.status==="ready"?0:1;
+  $("tmux").innerHTML=`<span class="s">[neougc]</span><span class="${stageName?"":"on"}">0:analyze${stageName?"":"*"}</span><span class="${stageName&&p.status!=="done"?"on":""}">1:shoot${stageName&&p.status!=="done"?"*":""}</span><span class="${p.status==="done"?"on":""}">2:verify${p.status==="done"?"*":""}</span><span class="r">spend ${ch}/${ap??"–"}</span>`;
+  $("card").className="card"+(CARD?" on":"");
+  animate();
+}
+
+/* terminal transcript, built only from real events and project state */
+function renderLog(s){
+  const out=[], shots=s.shots||[], it=s.intent||{}; let phaseNow=null;
+  const color=t=>esc(t).replace(/\bs\d\d\b/g,'<span class="c-c">$&</span>').replace(/-&gt;/g,'<span class="c-d">→</span>')
+    .replace(/\bdone\b/g,'<span class="c-g">done</span>').replace(/\bgenerating\b/g,'<span class="c-o">generating</span>')
+    .replace(/\b(analyzing|remaking)\b/g,'<span class="c-p">$&</span>').replace(/\bready\b/g,'<span class="c-b">ready</span>')
+    .replace(/\(\+[\d.]+\)/g,'<span class="c-y">$&</span>').replace(/\bfailed\b/g,'<span class="c-r">failed</span>');
+  const cmd=(name,arg)=>out.push(`<div class="cmd"><em>❯</em> studio ${name} <span>${esc(arg)}</span></div>`);
+  for(const e of (s.events||[])){
+    if(e.kind==="gate"){
+      const m=/\[(.+)\]/.exec(e.text), v=m?m[1]:"";
+      if(/quote shown/.test(e.text))out.push(`<div class="box">QUOTE  <b>${esc(v)}</b> credits   ${shots.length} shots · ${shots.reduce((a,x)=>a+x.dur,0)}s · ${esc(it.resolution||"")}   <span class="c-y">approve? [y/N]</span></div>`);
+      else if(/spend approved/.test(e.text))out.push(`<div class="usr">yes, approve ${esc(v)}</div>`);
+      else if(/spoken line/.test(e.text))out.push(`<div class="usr">approved: the spoken line</div>`);
+      else if(/analysis charge/.test(e.text))out.push(`<div class="usr">approved: the analysis charge</div>`);
+      else out.push(`<div class="usr">${esc(e.text)}</div>`);
+      continue;}
+    const ph=/^shot s\d+/.test(e.text)||/remaking/.test(e.text)?"shoot":"analyze";
+    if(ph!==phaseNow){phaseNow=ph;cmd(ph,(s.project&&s.project.id)||"");}
+    out.push(`<div class="ch"><span class="t">${esc(e.t)}</span>${color(e.text.replace(/^shot /,""))}</div>`);
+    if(/shots found/.test(e.text)&&shots.length)out.push(`<div class="tbl"><div class="h"><span>id</span><span>role</span><span>sec</span><span>spoken line</span></div>${shots.map(x=>`<div class="r-${esc(x.role)}"><span class="c-c">${esc(x.label)}</span><span style="color:var(--rc)">${esc(x.role)}</span><span class="c-u">${x.dur}</span><span>${esc(x.spoken)}</span></div>`).join("")}</div>`);
+  }
+  const L=$("log"); L.innerHTML=out.join(""); L.scrollTop=L.scrollHeight;
+}
+
+function renderTracks(s,secs){
+  const shots=s.shots||[], demo=s.mode==="demo", T=$("tracks");
+  if(!shots.length){T.innerHTML=`<div class="c-u">timeline: waiting for the source analysis…</div>`;return;}
+  const max=Math.max(1,...shots.map(x=>x.cost||0));
+  let before=0; shots.forEach(x=>{if(x.status==="done")before+=x.dur; else if(x.status==="generating")before+=x.dur*(x.prog||0);});
+  const lane=(cls,name,fn)=>`<div class="trk ${cls}"><label>${name}</label><div class="lane">${shots.map(x=>fn(x)).join("")}${cls==="video"?`<div class="play" style="left:${before/secs*100}%"></div>`:""}</div></div>`;
+  const w=x=>`flex:${x.dur} 1 0`;
+  let t=0;
+  T.innerHTML=lane("ruler","TIME",x=>{const h=`<div class="seg" style="${w(x)}">${mmss(t)}</div>`;t+=x.dur;return h;})
+    +lane("video","VIDEO",x=>`<div class="seg r-${esc(x.role)} ${x.status}" style="${w(x)};${x.thumb?`background-image:url('${x.thumb}')`:""}"><b>${esc(x.label)}</b></div>`)
+    +lane("speech","SPEECH",x=>`<div class="seg r-${esc(x.role)}" style="${w(x)}">${esc(x.spoken)}</div>`)
+    +lane("cost","COST",x=>`<div class="seg ${x.status}" style="${w(x)}"><i style="height:${x.status==="done"?(x.cost||0)/max*100:x.status==="generating"?(x.prog||0)*100:0}%"></i><b>${x.status==="done"&&x.cost?esc(x.cost):""}</b></div>`);
+}
+
+/* time-driven bits: spinner, scan line, Ken Burns, karaoke caption */
+function animate(){
+  if(!last)return; const s=last, t=phase(), demo=s.mode==="demo", shots=s.shots||[], p=s.project||{};
+  const spin="⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏"[Math.floor(t*10)%10];
+  const act=shots.find(x=>x.status==="generating"||x.status==="kf_done");
+  const L=$("live");
+  if(p.status==="done"){L.className="live done";L.textContent="✓ All shots in. Next: download and verify against the approved script.";}
+  else if(p.status==="failed"){L.className="live c-r";L.textContent="✗ Project failed"+(p.error?": "+p.error:"");}
+  else if(act){L.className="live";L.textContent=`${spin} shooting ${act.label}  ${ascii(act.prog||0,28)} ${Math.round((act.prog||0)*100)}%   (esc to interrupt)`;}
+  else if(p.status==="analyzing"){L.className="live";L.textContent=`${spin} analyzing the source… ${p.stage||""}`;}
+  else{L.className="live idle";L.textContent=`${spin} waiting for the next approval`;}
+  const cur=act||shots.filter(x=>x.status==="done").pop()||shots[0], st=$("stage");
+  if(s.video&&p.status==="done"){ if(!st.querySelector("video")){st.className="stage";st.innerHTML=`<video src="${s.video}" controls autoplay muted loop playsinline></video>`;} return; }
+  if(!cur){st.className="stage";st.dataset.k="";st.innerHTML=`<div class="ov"><div class="pct">${spin}</div><div class="c-u">${p.status==="analyzing"?"analyzing the source…":"ready"}</div></div>`;return;}
+  const key=cur.idx+":"+cur.status; if(st.dataset.k!==key){st.dataset.k=key;
+    st.className="stage"+(act?" gen":"");
+    st.innerHTML=`<div class="kb" id="kb">${visual(cur,demo)||`<div style="position:absolute;inset:0;background:radial-gradient(120% 90% at 50% 20%,hsl(${(cur.idx*47+200)%360} 38% 24%),#101114 70%)"></div>`}</div><div id="dyn"></div>`+(demo?'<div class="sim">simulated</div>':"");}
+  const kb=$("kb"); if(kb)kb.style.transform=`scale(${1+0.06*((t*0.08)%1)})`;
+  let dyn="";
+  if(act){const pr=act.prog||0;
+    dyn=`<div class="scan" style="top:${((t*0.55)%1)*70}%"></div><div class="ov"><div class="pct">${Math.round(pr*100)}%</div><div class="c-g">${ascii(pr,18)}</div><div>${spin} generating ${esc(act.label)}</div></div>`;
+  }else{
+    const words=(cur.spoken||"").split(" "), n=words.length, k=Math.floor(((t*1.6)%(n+2)));
+    dyn=`<div class="pill">✓ ${esc(cur.label)} · ${cur.dur}s</div><div class="cap">${words.map((w,i)=>`<span class="w${i===k?" hi":""}">${esc(w)}</span>`).join(" ")}</div>`;
+  }
+  $("dyn").innerHTML=dyn;
+}
+
+async function tick(){
+  // Same-origin request to the local viewer server on 127.0.0.1 (studio.py); the page contacts no other host.
+  try{const r=await fetch("/api/state"+(at!==null?"?at="+encodeURIComponent(at):"")); render(await r.json());}catch(e){}
+}
+tick();
+if(at===null){setInterval(tick,1500);(function loop(){animate();requestAnimationFrame(loop);})();}
+</script>
+</body>
+</html>

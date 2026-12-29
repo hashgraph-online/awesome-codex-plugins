@@ -41,6 +41,11 @@ interrupted streams - but only a failure it can name, and only where it is safe 
 **It deliberately does not retry everything**, and it fails closed: when unsure it waits rather
 than sends, and never resends a message that may already have been delivered.
 
+**Before you install**
+
+In the standard edition, Codex must have the conversation loaded. After a restart, open it again in the app.
+We have confirmed delivery after real usage limits. Recovery from temporary errors has been confirmed only in tests so far, not yet during a real outage.
+
 This page is the short version. **[The full guide](https://github.com/songyb111-gachon/codex-auto-resume-windows/blob/main/docs/GUIDE.md)** has everything else: every
 setting, the notification, the command line, the safety model and privacy in full.
 
@@ -61,7 +66,7 @@ setting, the notification, the command line, the safety model and privacy in ful
 
 ## Install
 
-**Windows 10/11. Nothing to install first. No administrator rights.**
+**Windows 10 version 1703 or later, or Windows 11. Nothing to install first. No administrator rights.**
 
 It comes in two editions, of which you install one. **Standard**, the default and the one the routes
 below install, keeps every one of the project's standards - every promise on this page among them.
@@ -75,9 +80,9 @@ and installing the other one over it switches, keeping your settings and everyth
 
 Download `CodexAutoResume-Setup-vX.Y.Z.exe` - the link is at the top of every
 [release page](https://github.com/songyb111-gachon/codex-auto-resume-windows/releases/latest) - and double-click it.
-A setup window installs it for your Windows account only, with nothing to unzip. Run over an older version it
-shows what is new before it updates, then restarts the watcher and reopens any Dashboard you had open; run over
-the same version it offers **Repair** or **Remove**. It is not code-signed: if Windows says
+Setup installs for your Windows account only and shows what's new before updating. It restarts the watcher
+unless you stopped it with sign-in start off. Unsaved changes can keep a Dashboard on the old version.
+For the same version choose **Repair** or **Remove**. It is not code-signed. If Windows says
 *Windows protected your PC*, choose **More info**, then **Run anyway**.
 [docs/VERIFY.md](https://github.com/songyb111-gachon/codex-auto-resume-windows/blob/main/docs/VERIFY.md#before-you-run-a-downloaded-setup-program)
 shows how to check it first.
@@ -94,10 +99,10 @@ codex plugin marketplace add songyb111-gachon/codex-auto-resume-windows
 codex plugin add codex-auto-resume@codex-auto-resume-windows
 ```
 
-The plugin's setup script downloads the matching release from this repository over HTTPS, checks
-its SHA-256 against the digest recorded for that version in
+The plugin downloads the matching archive over HTTPS and installs it for your Windows account.
+It checks the SHA-256 against the pin in
 [`scripts/release.json`](https://github.com/songyb111-gachon/codex-auto-resume-windows/blob/main/scripts/release.json),
-and installs it for your Windows account only.
+or against the published `.sha256` if unpinned, as pre-releases are.
 
 </details>
 
@@ -112,7 +117,7 @@ and installs it for your Windows account only.
    (Get-FileHash .\CodexAutoResume-vX.Y.Z-win-x64.zip -Algorithm SHA256).Hash
    ```
 
-   The value must match the `.sha256` file published beside the archive and the digest for that
+   The value must match the `.sha256` file published beside the archive and any pin for that
    version in [`scripts/release.json`](https://github.com/songyb111-gachon/codex-auto-resume-windows/blob/main/scripts/release.json).
    [docs/VERIFY.md](https://github.com/songyb111-gachon/codex-auto-resume-windows/blob/main/docs/VERIFY.md) has the full check.
 3. Extract it and run `Install.cmd`.
@@ -199,8 +204,8 @@ gives the threat model and how to report a vulnerability.
 
 ## Requirements
 
-- Windows 10/11 and the official Windows ChatGPT/Codex desktop app, running.
-- Nothing to install first on either route: the installation is its own Rust and C# programs, with no Python.
+- Windows 10 (version 1703 or later) or Windows 11, and the official Windows ChatGPT/Codex desktop app, running.
+- Nothing to install first on either route. All programs, including the windows, are written in Rust. No Python is installed.
   Building it needs the Rust toolchain, and its tests Python 3.13 or newer; [the guide](https://github.com/songyb111-gachon/codex-auto-resume-windows/blob/main/docs/GUIDE.md#running-it-from-source) says how.
 
 ## Uninstall
@@ -235,7 +240,7 @@ its provenance marker), and Windows registrations that belong to this installati
 
 Built by **songyb111-gachon** with the assistance of two AI development tools, OpenAI Codex and
 Anthropic Claude Code; [CONTRIBUTORS.md](docs/CONTRIBUTORS.md) has the full breakdown. Thanks to everyone who
-reported a problem, suggested a feature, tested a fix or sent one - [@cervinho](https://github.com/cervinho), [@barkshah2002-pixel](https://github.com/barkshah2002-pixel), [@ZionZhang42](https://github.com/ZionZhang42), [@aca22jy](https://github.com/aca22jy), [@Hunweibyn](https://github.com/Hunweibyn), [@TheEleage](https://github.com/TheEleage), [@Zephreo](https://github.com/Zephreo), [@Kdevaulo](https://github.com/Kdevaulo), [@weng-wen-jun](https://github.com/weng-wen-jun), [@kano0222](https://github.com/kano0222), [@CuuuuteBrainGoo](https://github.com/CuuuuteBrainGoo), [@Chen017](https://github.com/Chen017), [@Amin-Tgz](https://github.com/Amin-Tgz), [@7Magicbunny](https://github.com/7Magicbunny), [@a115599663322](https://github.com/a115599663322), [@harshespop](https://github.com/harshespop), [@godadom](https://github.com/godadom), [@umeyir061](https://github.com/umeyir061) and [@wwwcome2026](https://github.com/wwwcome2026) among them;
+reported a problem, suggested a feature, tested a fix or sent one - [@cervinho](https://github.com/cervinho), [@barkshah2002-pixel](https://github.com/barkshah2002-pixel), [@ZionZhang42](https://github.com/ZionZhang42), [@aca22jy](https://github.com/aca22jy), [@Hunweibyn](https://github.com/Hunweibyn), [@TheEleage](https://github.com/TheEleage), [@Zephreo](https://github.com/Zephreo), [@Kdevaulo](https://github.com/Kdevaulo), [@weng-wen-jun](https://github.com/weng-wen-jun), [@kano0222](https://github.com/kano0222), [@CuuuuteBrainGoo](https://github.com/CuuuuteBrainGoo), [@Chen017](https://github.com/Chen017), [@Amin-Tgz](https://github.com/Amin-Tgz), [@7Magicbunny](https://github.com/7Magicbunny), [@a115599663322](https://github.com/a115599663322), [@harshespop](https://github.com/harshespop), [@godadom](https://github.com/godadom), [@umeyir061](https://github.com/umeyir061), [@wwwcome2026](https://github.com/wwwcome2026), [@qiuyu07215](https://github.com/qiuyu07215), [@dombrovsky](https://github.com/dombrovsky) and [@qweenhool](https://github.com/qweenhool) among them;
 [CONTRIBUTORS.md](docs/CONTRIBUTORS.md) says what each of them helped with, and the [changelog](docs/CHANGELOG.md)
 names them beside the changes it led to.
 

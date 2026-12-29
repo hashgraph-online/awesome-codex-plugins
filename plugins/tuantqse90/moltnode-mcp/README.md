@@ -4,7 +4,7 @@
 
 <!-- mcp-name: io.github.tuantqse90/moltnode -->
 
-Read 31 blockchains and swap tokens from any AI agent. One hosted MCP server, no API key, no signup.
+Read many blockchains and swap tokens from any AI agent. One hosted MCP server, no API key, no signup.
 
 - **Read**: JSON-RPC on Ethereum, Base, Arbitrum, Solana, Monad, BNB Chain, Avalanche, Sui and 23 more, through [MoltNode](https://moltnode.ag) (automatic failover across providers).
 - **Trade**: best-route swap quotes from [Chord](https://getchord.xyz) on Ethereum, Base, Monad, BNB Chain, Avalanche, Arbitrum, Robinhood Chain and Arc, with the unsigned transaction, the approval it needs and a simulation run from your wallet. Your agent signs with its own key; nothing is ever held for you.
@@ -21,7 +21,7 @@ https://moltnode.ag/mcp
 claude mcp add --transport http moltnode https://moltnode.ag/mcp
 ```
 
-Or install everything as a plugin (MoltNode + Chord MCP servers and the three skills):
+Or install everything as a plugin (MoltNode + Chord MCP servers and the four skills):
 
 ```
 /plugin install moltnode --marketplace tuantqse90/moltnode-mcp
@@ -79,7 +79,7 @@ The router enforces `minAmountOut` on-chain. Chord's own router answers first; a
 
 Install with the skills CLI (Claude Code, Codex, Cursor, Gemini CLI and more): `npx skills add tuantqse90/moltnode-mcp`, or in Hermes: `hermes skills tap add tuantqse90/moltnode-mcp`. Gemini CLI extension: `gemini extensions install https://github.com/tuantqse90/moltnode-mcp`.
 
-- `skills/moltnode/`: read 31 chains and swap through Chord end to end, with the safety rules (never handle a private key, confirm the quote before signing).
+- `skills/moltnode/`: read many chains and swap through Chord end to end, with the safety rules (never handle a private key, confirm the quote before signing).
 - `skills/chord-swap/`: safe best-route token swaps through Chord on Ethereum, Base, Arbitrum, BNB Chain, Avalanche, Monad, Robinhood Chain, Arc and Solana: finds the right token, checks it for honeypots and taxes, quotes, waits for the user's yes, then returns an unsigned transaction with a simulation for the user's own wallet. Plain HTTP, no key, no scripts.
 - `skills/chord-charts/`: candlestick chart (SVG) with volume for any token on Ethereum, Base, Monad, BNB Chain, Avalanche, Arbitrum, Robinhood Chain, Arc or Solana, from Chord's trade data (`python3 scripts/chart.py --chain base --token AERO --tf 1h`).
 - `skills/chord/`: Chord's trading and market-data skill (quotes, unsigned swaps, token boards, candles, wallet PnL, smart money, holders; SOL swaps on Solana), marketplace edition: no key handling, no environment variables, no installer (generated from Chord's skill at nullterminal `2fc06c40`; the Ask command, which needs a key, is left out). The original with Ask: https://getchord.xyz/docs/skills/chord/

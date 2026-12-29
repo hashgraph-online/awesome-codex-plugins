@@ -42,12 +42,13 @@ const e = r && (r.best ?? r.suggested);
 if (r && !e) return { ask: r.ask };
 const id = ID ?? e.id;
 const assumed = Boolean(r?.suggested), why = r?.suggested?.evidence ?? null;
-const [m, rows, own] = await Promise.all([
+const [m, rows, own, initialAbout] = await Promise.all([
   arcmira.momentum(id),
   arcmira.mentions({ entityId: id, mode: "appearances", after: arcmira.daysAgo(90), limit: 40 }),
   arcmira.search({ query: "AI", speakerIds: [id], after: arcmira.daysAgo(180), limit: 5 }),
+  e ? arcmira.search({ query: e.name, about: [id], after: arcmira.daysAgo(90), limit: 3 }) : null,
 ]);
-const about = await arcmira.search({ query: m.entity.name, about: [id], after: arcmira.daysAgo(90), limit: 3 });
+const about = initialAbout ?? await arcmira.search({ query: m.entity.name, about: [id], after: arcmira.daysAgo(90), limit: 3 });
 const appeared = new Map();
 for (const x of rows.mentions) appeared.set(x.media.video_id, { show: x.media.source_channel?.name ?? null, episode: x.media.title, date: x.media.published_at });
 let fromAppearance = null;   // no speaker-tagged chunks: read their newest appearance instead

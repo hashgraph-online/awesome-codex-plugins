@@ -4,9 +4,9 @@ build-backend = "hatchling.build"
 
 [project]
 name = "research-agent-skills"
-version = "1.2.0"
-description = "Install 280+ AI agent skills for academic writing, literature reviews, citation checking and scientific research across biology, chemistry, medicine, physics and ML."
-readme = "README.md"
+version = "2.0.0"
+description = "Install 250 AI agent skills for academic writing, literature reviews, citation checking and scientific research across biology, chemistry, medicine, physics and ML."
+readme = "src/research_agent_skills/README.md"
 license = "MIT"
 authors = [{ name = "Sayan Chowdhury" }, { name = "Kalaris Labs" }]
 requires-python = ">=3.11"
@@ -61,7 +61,6 @@ packages = ["src/research_agent_skills"]
 [tool.hatch.build.targets.sdist]
 include = [
     "/src",
-    "/README.md",
     "/LICENSE",
 ]
 
@@ -93,5 +92,6 @@ select = ["E", "F", "W", "I", "B", "UP", "S"]
 ignore = ["S603", "S607", "S101", "S310"]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/*" = ["S"]
+"tests/*" = ["S", "E501"]  # long literal fixtures (abstracts, manuscripts) are legitimate in tests
+"tools/build_sitemap.py" = ["E501"]
 "tools/generate_benchmark_graphics.py" = ["E501"]

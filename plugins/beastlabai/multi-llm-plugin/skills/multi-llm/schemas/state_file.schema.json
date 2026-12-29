@@ -35,9 +35,36 @@
         }
       }
     },
+    "task_decision_facts": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["code", "origin", "blocked_on", "outside_scope", "binding"],
+        "properties": {
+          "code": {"enum": ["none", "accepted-failed", "accepted-findings", "completed-manual", "declined", "deferred", "dependent-skip", "blocked-check", "refused-before-dispatch", "half-applied", "unlanded", "not-run"]},
+          "origin": {"enum": ["human", "system", "unknown"]},
+          "blocked_on": {"type": ["string", "null"]},
+          "outside_scope": {"type": "boolean"},
+          "binding": {
+            "type": "object",
+            "required": ["status", "reason", "answer", "reset", "document_reset", "key_resets", "findings", "check_tree"],
+            "properties": {
+              "status": {"type": ["string", "null"]},
+              "reason": {"type": ["string", "null"]},
+              "answer": {"enum": ["done", "skip", null]},
+              "reset": {"type": ["string", "null"]},
+              "document_reset": {"type": ["string", "null"]},
+              "key_resets": {"type": "object", "additionalProperties": {"type": "string"}},
+              "findings": {"type": ["array", "null"], "items": {"type": "string"}},
+              "check_tree": {"type": ["string", "null"]}
+            }
+          }
+        }
+      }
+    },
     "task_status": {
       "type": "object",
-      "additionalProperties": { "type": "string" }
+      "additionalProperties": { "type": "string", "enum": ["pending", "in_progress", "completed", "failed", "skipped"] }
     },
     "task_status_reasons": {
       "type": "object",
@@ -254,15 +281,36 @@
     },
     "phases_completed": {
       "type": "object",
-      "description": "Per phase: when it completed (StateManager.mark_phase_completed)"
+      "description": "Per phase: when it completed (StateManager.mark_phase_completed)",
+      "additionalProperties": {
+        "type": "string"
+      }
     },
     "phases_skipped": {
       "type": "object",
-      "description": "Per phase: skipped_at and reason of its explicit skip (StateManager.mark_phase_skipped)"
+      "description": "Per phase: skipped_at and reason of its explicit skip (StateManager.mark_phase_skipped)",
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "skipped_at",
+          "reason"
+        ],
+        "properties": {
+          "skipped_at": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      }
     },
     "phases_started": {
       "type": "object",
-      "description": "Per phase handed out and not yet finished: when it started; dropped when empty"
+      "description": "Per phase handed out and not yet finished: when it started; dropped when empty",
+      "additionalProperties": {
+        "type": "string"
+      }
     },
     "plan_preamble": {
       "type": "string",
@@ -282,7 +330,27 @@
     },
     "metrics_progress": {
       "type": "object",
-      "description": "Per phase being measured: started_at, total_batches and run_id (metrics.start_phase)"
+      "description": "Per phase being measured: started_at, total_batches and run_id (metrics.start_phase)",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "started_at": {
+            "type": "string"
+          },
+          "total_batches": {
+            "type": "integer"
+          },
+          "run_id": {
+            "type": "string"
+          },
+          "withdrawn": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        }
+      }
     },
     "metrics_left_out": {
       "type": "object",
@@ -302,11 +370,24 @@
     },
     "human_task_decisions": {
       "type": "object",
-      "description": "Per manual task: the --human-task answer recorded for it (state_manager.HUMAN_TASK_DECISIONS_KEY)"
+      "description": "Per manual task: the --human-task answer recorded for it (state_manager.HUMAN_TASK_DECISIONS_KEY)",
+      "additionalProperties": {
+        "type": "string",
+        "enum": [
+          "done",
+          "skip"
+        ]
+      }
     },
     "implement_task_depends_on": {
       "type": "object",
-      "description": "Per implement task: the task ids it depends on (state_manager.IMPLEMENT_TASK_GRAPH_KEY)"
+      "description": "Per implement task: the task ids it depends on (state_manager.IMPLEMENT_TASK_GRAPH_KEY)",
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
     },
     "scope_policy": {
       "type": "object",
@@ -425,7 +506,7 @@
       "additionalProperties": {
         "type": "object",
         "properties": {
-          "status": { "type": "string", "enum": ["applied", "no-op", "skipped", "failed", "declined"] },
+          "status": { "type": "string", "enum": ["applied", "no-op", "skipped", "failed", "declined", "partial"] },
           "details": { "type": "object" },
           "timestamp": { "type": "string", "format": "date-time" }
         },

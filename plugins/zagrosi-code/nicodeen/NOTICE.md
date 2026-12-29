@@ -21,6 +21,14 @@ The following high-level ideas informed this package:
 - encouraging test-first implementation and code review
 - preserving durable workflow artifacts on disk
 
+The [engineering standard](skills/implement/references/engineering.md) follows
+[Ponytail](https://github.com/DietrichGebert/ponytail): trace callers, reuse code, prefer direct flow.
+
+## Data
+
+The well-known names in `known_npm_packages.py` and `known_npm_scopes.py` come from
+[npm-high-impact](https://github.com/wooorm/npm-high-impact), MIT License, copyright Titus Wormer.
+
 ## nicodeen Changes
 
 This package adapts those ideas into shared skills and a verified Python runtime:

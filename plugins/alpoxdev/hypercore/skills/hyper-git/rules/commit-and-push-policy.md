@@ -88,7 +88,7 @@ If the natural draft is past tense, descriptive ("this commit ..."), or vague, r
 
 1. Parse and validate every `&&` target before mutation. Reject empty/duplicate targets, the source branch, detached HEAD, and invalid ref names.
 2. Capture the ordered commit list created by this run. Never propagate unrelated earlier commits merely because they are ahead locally.
-3. Use a clean existing linked worktree or create a temporary linked worktree per target. Do not switch a dirty source checkout or disturb unrelated worktree state.
+3. Use a clean existing linked worktree or create a temporary linked worktree per target under `<repo-root>/.hyper/worktree/` (after the `.hyper/` ignore check). Do not switch a dirty source checkout or disturb unrelated worktree state.
 4. Fetch and fast-forward the target from its configured remote before applying commits. Do not merge the whole source branch or rewrite target history.
 5. Cherry-pick the captured commits in order. This is the application mechanism; conflict resolution may merge the intentional source and target behaviors in the resulting files.
 6. Push a target only after its cherry-pick sequence and relevant validation succeed.

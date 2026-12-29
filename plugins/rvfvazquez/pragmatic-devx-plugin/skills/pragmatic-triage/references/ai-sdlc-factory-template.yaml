@@ -43,7 +43,7 @@ routes:
     path: [pragmatic-reverse-engineer]
 
   - name: bugfix
-    when: Existing behavior is wrong against a documented or clearly intended behavior, and fixing it adds no new contract.
+    when: Existing behavior is wrong against a documented or clearly intended behavior, and fixing it adds no new contract. A production incident, alert or support report of such behavior is a bug report.
     # pragmatic-spec-build takes its Light Path here: a short spec, same checks.
     path: [pragmatic-debug, pragmatic-spec-build, pragmatic-spec-check, pragmatic-pr-review]
 

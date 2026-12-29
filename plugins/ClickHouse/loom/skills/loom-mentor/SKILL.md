@@ -12,8 +12,9 @@ Loom has a few hundred operations; your tool list shows the ones a coding
 session uses most. The mentor reads what your agent called this week and
 names the plane it is not using: a `hint` on a tool result, an `X-Loom-Hint`
 header, a `Loom mentor` line in the session primer. Read a hint once, act on
-it once; the same code is not shown again this session. A hint that already
-names the op to call needs nothing from here: call it or carry on.
+it once; the plugin's hook does not show the same code again this session. A
+hint that already names the op to call needs nothing from here: call it or
+carry on.
 
 This skill routes a situation to the plane and op that fits: code index,
 tracker record, documents, records, working memory, offload, the entity

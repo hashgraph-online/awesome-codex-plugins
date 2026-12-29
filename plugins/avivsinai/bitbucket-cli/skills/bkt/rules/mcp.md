@@ -23,9 +23,9 @@ a named context, otherwise the active context is used. The working directory
 never influences the served target, and configuration changes require a
 restart. Tool calls cannot switch hosts, contexts, or tokens.
 
-For a Cloud OAuth context, the access token is frozen at startup and is not
-refreshed from the credential store. After it expires, tool calls return
-auth_failed until the MCP server is restarted.
+For a Cloud OAuth context, the access token is frozen at startup, after a
+refresh if the stored token has expired. When the frozen token expires, tool
+calls return auth_failed until the MCP server is restarted.
 
 v1 is read-only and registers tools only for capabilities the pinned platform
 supports; call bkt_get_context to discover the target and capabilities.
@@ -78,7 +78,7 @@ Every tool below is available on Data Center and Cloud unless a capability note 
 | Bound | Value | Meaning |
 |---|---:|---|
 | `default_list_limit` | 25 items | default page size for bounded list tools |
-| `max_list_limit` | 100 items | maximum returned items for bounded list and check tools |
+| `max_list_limit` | 100 items | maximum returned items for bounded list and check tools; Bitbucket Cloud pull request lists return at most 50 |
 | `comment_body_limit` | 16 KiB | maximum retained comment body |
 | `pull_request_description_limit` | 16 KiB | maximum retained pull request description |
 | `diff_content_limit` | 256 KiB | maximum retained unified diff content |
@@ -638,7 +638,7 @@ List pull requests related to the authenticated user across repositories. Role i
     },
     "limit": {
       "type": "integer",
-      "description": "maximum pull requests to return; defaults to 25 and is capped at 100"
+      "description": "maximum pull requests to return; defaults to 25 and is capped at 100 (50 on Bitbucket Cloud)"
     }
   },
   "additionalProperties": false
@@ -1027,7 +1027,7 @@ List pull requests in one repository from the pinned Bitbucket context. State an
     },
     "limit": {
       "type": "integer",
-      "description": "maximum pull requests to return; defaults to 25 and is capped at 100"
+      "description": "maximum pull requests to return; defaults to 25 and is capped at 100 (50 on Bitbucket Cloud)"
     }
   },
   "additionalProperties": false

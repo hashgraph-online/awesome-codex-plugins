@@ -14,16 +14,12 @@ import argparse
 import sys
 from pathlib import Path
 
-try:
-    from rdkit import Chem
-    from rdkit.Chem import Descriptors, Lipinski
-except ImportError:
-    print("Error: RDKit not installed. Install with: uv pip install rdkit")
-    sys.exit(1)
-
 
 def calculate_properties(mol):
     """Calculate comprehensive molecular properties."""
+    from rdkit import Chem
+    from rdkit.Chem import Descriptors, Lipinski
+
     if mol is None:
         return None
 
@@ -91,6 +87,8 @@ def calculate_properties(mol):
 
 def process_single_molecule(smiles):
     """Process a single SMILES string."""
+    from rdkit import Chem
+
     mol = Chem.MolFromSmiles(smiles)
     if mol is None:
         print(f"Error: Failed to parse SMILES: {smiles}")
@@ -102,6 +100,8 @@ def process_single_molecule(smiles):
 
 def process_file(input_file, output_file=None):
     """Process molecules from a file."""
+    from rdkit import Chem
+
     input_path = Path(input_file)
 
     if not input_path.exists():
@@ -225,6 +225,12 @@ Examples:
     parser.add_argument('--output', '-o', help='Output CSV file')
 
     args = parser.parse_args()
+
+    try:
+        import rdkit  # noqa: F401
+    except ImportError:
+        print("Error: RDKit not installed. Install with: uv pip install rdkit")
+        sys.exit(1)
 
     if not args.smiles and not args.file:
         parser.print_help()

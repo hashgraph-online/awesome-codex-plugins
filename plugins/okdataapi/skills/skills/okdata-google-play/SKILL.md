@@ -1,6 +1,6 @@
 ---
 name: okdata-google-play
-description: "Public Google Play data through okdata: apps. 3 endpoints, $0.0035 a call. Use when a task needs Google Play data. 通过 okdata 取Google Play公开数据：apps。3 个接口，每次 $0.0035。"
+description: "Public Google Play data through okdata: apps, charts, developers, books, categories. 12 endpoints, $0.0035–$0.035 a call. Use when a task needs Google Play data. 通过 okdata 取Google Play公开数据：apps、charts、developers、books、categories。12 个接口，每次 $0.0035–$0.035。"
 license: MIT
 ---
 
@@ -8,7 +8,7 @@ license: MIT
 
 > Android apps in any country's store: search, app details with installs and star breakdown, and users' reviews. (Google Play：各国家/地区 Google Play 里的安卓应用：应用搜索、带安装量和各星级分布的应用详情，以及用户评论。)
 
-3 endpoints, $0.0035 a call. Nothing here needs a Google Play account, cookie or QR login.
+12 endpoints, $0.0035–$0.035 a call. Nothing here needs a Google Play account, cookie or QR login.
 
 ## Which endpoint answers which question
 
@@ -17,6 +17,15 @@ license: MIT
 | Google Play app search (Google Play 应用搜索): Android apps on Google Play by keyword, in any country's store: name, developer, price, stars, number of ratings and reviews, installs, category, whether it has ads or in-app purchases, version and last update. | `google_play.apps.search` | `query` | $0.0035 per call · about 20 products per page |
 | Google Play app details (Google Play 应用详情): One Android app by package name: name, developer, price, stars and the count of each star rating, reviews, installs, category, content rating, ads and in-app purchases, version, release and update dates, screenshots and the full description. | `google_play.apps.get` | `id` | $0.0035 per call |
 | Google Play reviews (Google Play 用户评论): Users' reviews of an Android app on Google Play, newest or highest rated first, in one language: stars, text, date and thumbs-up votes. No reviewer names or pictures. | `google_play.apps.reviews.list` | `id` | $0.0035 per call · about 40 reviews per page |
+| Google Play top charts (Google Play 热门榜): A Google Play top chart in any country's store, the whole chart (up to 200 apps) in one answer: top free (the default), top grossing or top paid, for all apps (the default), games, family or one category such as PRODUCTIVITY or GAME_PUZZLE. Each app in chart order: name, developer, price, stars, installs, category, content rating, icon and description; ext has the rank. | `google_play.list.chart_apps` | nothing | $0.007 per call · about 200 products per page |
+| Google Play similar apps (Google Play 相似应用): The apps Google Play shows as similar to one app, up to 50 in its order: name, developer, price, stars, installs, category, content rating, icon and description. The competitors the store itself puts next to an app. | `google_play.related.apps` | `id` | $0.007 per call · about 50 products per page |
+| Google Play developer's apps (Google Play 开发者的应用): Every app one developer has on Google Play, by developer ID or exact name, up to 100 a page: name, price, stars, installs, category, content rating, icon and description. | `google_play.list.developer_apps` | nothing | $0.005 per call · about 50 products per page |
+| Google Play data safety (Google Play 数据安全): What one Android app declares in its Google Play data safety section: whether it shares or collects data, each kind of data with its purposes and whether it is optional, its security practices (such as encryption in transit and data deletion) and its privacy policy link. | `google_play.get.app_data_safety` | `id` | $0.007 per call |
+| Google Play app permissions (Google Play 应用权限): The permissions one Android app asks for on Google Play, by group (camera, location, contacts…) and as one flat list. The answer names the app by its package name. | `google_play.get.app_permissions` | `id` | $0.007 per call |
+| Google Play book details (Google Play 图书详情): One ebook or audiobook on Google Play Books by ID or link: title, author, price and sale price, stars and the count of each star rating, reviews, publisher, publish date, pages or length, ISBN, language, categories, description and a sample link. | `google_play.get.book` | `id` | $0.007 per call |
+| Google Play book reviews (Google Play 图书评论): Readers' reviews of one Google Play book, up to 1,000 a page, most relevant (the default) or newest first, optionally one star level only: stars, text, date and thumbs-up votes. No reviewer names or pictures. | `google_play.list.book_reviews` | `id` | $0.035 per call · about 1000 reviews per page |
+| Google Play book categories (Google Play 图书分类): The Google Play Books category tree in one answer: ebooks, audiobooks, comics and children's books, each with its subcategories (ID, name, level, parent). Categories follow the store country; Japan has manga, for example. | `google_play.list.book_categories` | nothing | $0.007 per call · about 70 results per page |
+| Google Play books in a category (Google Play 分类图书): The books on one Google Play Books category page: the first page has the first 20 of each section (top selling, new releases, themed picks), and each later page up to 100 books of one chart or section. Each with title, author, format, price and sale price, stars, cover and description; ext has its section and rank. | `google_play.list.category_books` | `category` | $0.007 per call · about 100 products per page |
 
 ## How to call it
 
@@ -67,4 +76,4 @@ Not connected yet? Follow https://okdata.online/agents.md.
 
 Every Google Play endpoint with its full contract: https://okdata.online/apis/google_play/?src=skill-okdata-google-play
 
-Generated from okdata catalog fdcca9fa405aa33c, price book 5197ac121284f070.
+Generated from okdata catalog 6311e58fc702b2d6, price book f6ec566496f6121a.

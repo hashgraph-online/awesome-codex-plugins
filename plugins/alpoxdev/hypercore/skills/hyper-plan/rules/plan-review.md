@@ -4,7 +4,7 @@ Use this file when the plan file is complete. Review decides whether the plan ma
 
 ## 1. Always-On Gap Analysis
 
-Every plan gets one independent gap-analysis pass over the complete file, including `## TL;DR` and `## Todos`. Prefer a fresh subagent that did not write the plan. When no subagent capability exists, run the structural self-check in §6 plus this checklist yourself, and record `reviewer: self (no subagent capability)` in the draft.
+Every plan gets one independent gap-analysis pass over the complete file, including `## TL;DR` and `## Todos`. Give every reviewer, here and in §2, the request verbatim and the draft's `## Decisions` and `## Open assumptions`, not the planner's own assessment of the plan. Prefer a fresh subagent that did not write the plan. When no subagent capability exists, run the structural self-check in §6 plus this checklist yourself, and record `reviewer: self (no subagent capability)` in the draft.
 
 Check these categories:
 
