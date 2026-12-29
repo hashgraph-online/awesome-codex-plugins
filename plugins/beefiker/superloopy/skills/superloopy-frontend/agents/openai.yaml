@@ -1,4 +1,4 @@
 interface:
   display_name: "Superloopy Frontend"
-  short_description: "Build UI that does not look AI-generated, gated by Superloopy evidence"
-  default_prompt: "Use superloopy-frontend for any UI/visual work: enforce a DESIGN.md token gate, the anti-slop rules, and a real-browser visual-QA evidence artifact."
+  short_description: "Explicit cross-platform application UI workflow"
+  default_prompt: "Use `$superloopy:superloopy-frontend` only after explicit invocation for browser-hosted or interactive content-led Web, desktop, mobile/tablet, embedded/hybrid, Qt, custom-rendered, or mixed application UI; exclude TV, wearable, XR, automotive, game UI, TUI, static media/document artifacts, and non-UI work, and require proportional evidence per owner and target."

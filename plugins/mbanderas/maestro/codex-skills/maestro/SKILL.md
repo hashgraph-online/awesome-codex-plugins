@@ -1,12 +1,13 @@
 ---
 name: maestro
-description: Direct Maestro command hub for Codex slash menu: frontier, settings, terse, and update
+description: Direct Maestro command hub for Codex slash menu: compose or choose a Frontier model panel, settings, terse, and update
 license: MIT
 ---
 
 Use this skill when the user invokes `/maestro`, asks for Maestro slash
-commands in Codex, or gives a Maestro command-shaped request such as
-`frontier off`, `terse ultra`, `settings status`, or `update`.
+commands in Codex, asks to compose or choose a Frontier model panel, or gives a
+Maestro command-shaped request such as `frontier off`, `terse ultra`,
+`settings status`, or `update`.
 
 This is the direct Codex command hub. Enabled Codex skills appear in the slash
 command list, so `/maestro ...` should route here instead of requiring
@@ -43,9 +44,12 @@ use `--scope codex-project` unless the user explicitly names another scope.
 /maestro frontier off
 /maestro frontier status
 /maestro frontier roster
+/maestro frontier catalog
 /maestro frontier single <model>
 /maestro frontier fusion <preset>
 /maestro frontier fusion custom --models <a,b,c> [--judge <model>] [--synth <model>]
+/maestro frontier compose --models <model>,<model> [--judge <model>] [--synth <model>] [--effort <level>] [--save <name>] [--dry-run]
+/maestro frontier effort <auto|low|medium|high|xhigh|max|ultra>
 /maestro frontier preset save <name> --models <a,b,c> [--judge <model>] [--synth <model>]
 /maestro frontier preset list
 /maestro frontier preset delete <name>
@@ -58,24 +62,49 @@ Run:
 node bin/maestro.cjs frontier mode off --scope codex-project
 node bin/maestro.cjs frontier status --scope codex-project
 node bin/maestro.cjs frontier roster
+node bin/maestro.cjs frontier catalog
 node bin/maestro.cjs frontier mode single --model <model> --scope codex-project
 node bin/maestro.cjs frontier mode fusion --preset <preset> --scope codex-project
 node bin/maestro.cjs frontier mode fusion --preset custom --models <a,b,c> --scope codex-project
+node bin/maestro.cjs frontier compose --models <model>,<model> --judge <model> --synth <model> --effort <level> --save <name> --scope codex-project
+node bin/maestro.cjs frontier effort <auto|low|medium|high|xhigh|max|ultra> --scope codex-project
 node bin/maestro.cjs frontier preset save <name> --models <a,b,c> --scope codex-project
 node bin/maestro.cjs frontier preset list --scope codex-project
 node bin/maestro.cjs frontier preset delete <name> --scope codex-project
 node bin/maestro.cjs frontier run "<prompt>" --scope codex-project
 ```
 
-Presets include `opus-duo`, `opus-gpt`, `gpt-duo`, `chatgpt-duo`,
-`frontier-trio`, `fable-duo`, `fable-gpt`, `fable-trio`, `sonnet-duo`,
-`sonnet-gpt`, `sonnet-trio`, `frontier-quad`, `frontier-quint`,
-`budget-trio`, `east-west`, `custom`, and saved user presets.
+Start composition with `frontier catalog`: it is the source of truth for
+selectable models, presets, aliases, readiness, and required configuration.
+Do not invent IDs. `compose` validates one to eight comma-separated models;
+without `--dry-run`, it saves and arms the resolved custom fusion panel.
+Effort persists across panel, judge, and synth stages for selected
+effort-aware Claude and Codex models; `effort auto` returns to provider
+defaults.
 
-Models include `opus`, `fable`, `sonnet-5`, `gpt-5.5`, `gemini`, `glm`,
-`kimi`, and `deepseek`. CN providers use `claude` pointed at each vendor's
-Anthropic-compatible endpoint and read `ZAI_API_KEY`, `MOONSHOT_API_KEY`, and
-`DEEPSEEK_API_KEY` from the environment at spawn time.
+`opus` pins Claude Opus 5.5 (`claude-opus-5-5`), `fable` pins Fable 5.1
+(`claude-fable-5-1`), `sonnet-5` keeps Sonnet 5 (`claude-sonnet-5`), and
+`haiku` adds Haiku 4.5 (`claude-haiku-4-5-20251001`). Claude Code v2.1.280+
+is required for Opus 5.5; v2.1.257+ is required for Fable 5.1.
+Opus, Fable, and Sonnet support `low`, `medium`, `high`, `xhigh`, and `max`;
+Haiku has no effort flag.
+Codex selectors include `astra` (`gpt-6-astra`), `sol` (`gpt-6-sol`),
+`terra` (`gpt-5.6-terra`), and `luna` (`gpt-6-luna`), plus `auto-review` and
+the retained GPT-5.5, GPT-5.4, GPT-5.4 Mini, and GPT-5.3 Codex Spark selectors.
+GPT-6 models support `low`, `medium`, `high`, `xhigh`, and `max` in Maestro’s
+UI, without `none` or `ultra`. Earlier explicit selectors and third-party
+adapters remain available. Existing
+`MAESTRO_FRONTIER_MODEL_TERRA`, `MAESTRO_FRONTIER_MODEL_LUNA`, and
+`MAESTRO_FRONTIER_MODEL_SOL` values are optional model-ID overrides. Codex
+Desktop reads overrides from `~/.codex/.env`; restart and open a new thread
+after changing that file. All panel, judge, and synthesizer subprocesses are
+one-shot and read-only.
+
+Before releasing Codex catalog changes, probe every first-party Codex selector:
+
+```bash
+node frontier/smoke.cjs
+```
 
 ### Settings
 

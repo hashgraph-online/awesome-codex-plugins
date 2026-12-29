@@ -1,0 +1,14 @@
+{
+  "name": "fontego-plugin",
+  "private": true,
+  "description": "Checks for the Fontego plugin's manifests (the plugin itself has no code)",
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "check": "node scripts/check.mjs"
+  },
+  "devDependencies": {
+    "ajv": "8.20.0",
+    "ajv-formats": "3.0.1"
+  }
+}

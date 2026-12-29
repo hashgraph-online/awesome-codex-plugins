@@ -2,7 +2,7 @@
 
 ## Threat Model
 
-Claude Octopus orchestrates external AI CLI tools (Codex CLI, Gemini CLI, Antigravity CLI, and others) with user-provided prompts. This creates the following threat surfaces:
+Claude Octopus orchestrates external AI CLI tools (Codex CLI, Antigravity CLI, and others) with user-provided prompts. This creates the following threat surfaces:
 
 ### Trust Boundaries
 
@@ -12,7 +12,7 @@ Claude Octopus orchestrates external AI CLI tools (Codex CLI, Gemini CLI, Antigr
 | Environment Variables | API keys, workspace paths | Medium |
 | Task Files | JSON files defining parallel execution | Medium |
 | CI/CD Environment | GitHub Actions workflow inputs | High |
-| External CLIs | Codex, Gemini, Antigravity, Copilot, Ollama responses | Low |
+| External CLIs | Codex, Antigravity, Copilot, Ollama responses and tool execution (untrusted model output / prompt injection surface) | High |
 
 ### Attack Vectors and Mitigations
 
@@ -38,12 +38,9 @@ Claude Octopus orchestrates external AI CLI tools (Codex CLI, Gemini CLI, Antigr
 - User prompts passed as single arguments (prevents word splitting)
 - Array-based command execution in `spawn_agent()` and `run_agent_sync()`
 - `set -f` disables glob expansion in subshells
-- `eval` is used only on synthesized variable names that pass through
-  `${var//[^a-zA-Z0-9]/_}` scrubbing (see `scripts/lib/model-resolver.sh` and
-  `scripts/lib/quality.sh`). Never on user-provided strings.
-- `hooks/sysadmin-safety-gate.sh` pattern matching is defense-in-depth, not a
-  security boundary — treat the host permission system as the real control.
-
+- Avoids dynamic `eval` in favor of explicit allowlists, `jq --arg` JSON construction, and safe array-based subprocess execution
+- Scheduled jobs enforce workspace confinement, tool allowlists, job-file SHA-256 integrity checks, and non-privileged defaults (`OCTOPUS_AGY_RESEARCH_ONLY=1`) via `hooks/scheduler-security-gate.sh` and `scripts/scheduler/runner.sh`
+- **Pre-check hook boundary (TOCTOU & Bash path limitation)**: PreToolUse hooks (`hooks/guard.sh`, `hooks/freeze-check.sh`, `hooks/scheduler-security-gate.sh`) canonicalize target paths and resolve symlinks before tool execution, which cannot prevent a time-of-check to time-of-use (TOCTOU) symlink swap between hook approval and file access by a concurrent process; furthermore, Bash tool path arguments cannot be exhaustively confined by regex alone (e.g., via variable indirection, command substitution, or sub-scripts). Strong filesystem isolation requires OS-level sandboxing or containers.
 ### 3. Secrets Management
 
 - API keys read from environment variables only
@@ -62,10 +59,9 @@ Claude Octopus orchestrates external AI CLI tools (Codex CLI, Gemini CLI, Antigr
 
 | Version | Supported |
 |---------|-----------|
-| 9.23.x  | Yes - Full security updates |
-| 9.22.x  | Critical patches only |
-| 9.9-9.21 | Critical patches only |
-| < 9.9   | No |
+| 11.x    | Yes - Full security updates |
+| 10.x    | Critical patches only |
+| < 10.0  | No |
 
 ## Reporting Vulnerabilities
 
@@ -142,7 +138,7 @@ Claude Octopus logs security-relevant events to `~/.claude-octopus/audit.log`:
 
 Claude Octopus depends on:
 - **Codex CLI** (`@openai/codex`)
-- **Gemini CLI** (`@google/gemini-cli`)
+- **Antigravity CLI** (`agy`)
 - **Copilot CLI** (`@github/copilot`) — optional
 - **Ollama** (`ollama`) — optional
 - **jq** (JSON processing)

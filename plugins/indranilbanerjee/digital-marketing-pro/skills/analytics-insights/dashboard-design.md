@@ -1,5 +1,9 @@
 # Marketing Dashboard Design — Architecture & Best Practices
 
+> **Script location.** If your host does not set `${CLAUDE_PLUGIN_ROOT}`, the scripts are in this plugin's `scripts/` folder, next to `skills/`. Run them with Python 3.10 or newer: `python`, or `python3` where `python` is not found (macOS, many Linux systems).
+
+> **Benchmark provenance (as of 2026-08):** Dollar figures in this document are planning priors, not quotes — market and auction rates drift continuously. Before any figure enters a media plan, budget, or client deliverable, refresh it live (platform dashboards and current published reports beat memory) and record it with `python "${CLAUDE_PLUGIN_ROOT}/scripts/benchmark_book.py" --action record ... --source <url>`; quote from the book thereafter (`--action quote`). Never present an unstamped figure as current market fact.
+
 ## Dashboard Hierarchy
 
 Marketing dashboards should exist in three tiers, each serving a different audience, cadence, and depth of detail.
@@ -107,7 +111,7 @@ Enable marketing managers to identify issues, spot opportunities, and make weekl
 | Metric | Visualization | Alert Threshold |
 |--------|--------------|-----------------|
 | Email send volume (weekly) | Bar chart | N/A |
-| Open rate by campaign type | Grouped bar chart | Drop below 15% |
+| Click rate by campaign type (opens only as a directional series: Apple Mail Privacy Protection inflates them) | Grouped bar chart | Drop below the brand's own 30-day baseline |
 | Click rate by campaign type | Grouped bar chart | Drop below 2% |
 | Unsubscribe rate | Line chart | Spike above 0.5% per campaign |
 | List growth rate (net) | Line chart | Negative growth for 2+ weeks |

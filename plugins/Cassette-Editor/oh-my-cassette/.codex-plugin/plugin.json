@@ -1,0 +1,55 @@
+{
+  "name": "oh-my-cassette",
+  "version": "0.8.0",
+  "description": "Edit video with the Cassette desktop app from Codex: open or create a project, import local media, send editing turns, undo them, export.",
+  "author": {
+    "name": "Oh My Cassette contributors",
+    "url": "https://github.com/Cassette-Editor/oh-my-cassette"
+  },
+  "homepage": "https://github.com/Cassette-Editor/oh-my-cassette",
+  "repository": "https://github.com/Cassette-Editor/oh-my-cassette",
+  "license": "MIT",
+  "keywords": [
+    "cassette",
+    "video-editing",
+    "media",
+    "mcp",
+    "codex",
+    "claude"
+  ],
+  "skills": "./skills/",
+  "mcpServers": {
+    "cassette": {
+      "command": "cassette-mcp",
+      "env_vars": [
+        "CASSETTE_DESKTOP_DATA"
+      ],
+      "startup_timeout_sec": 120,
+      "tool_timeout_sec": 600
+    }
+  },
+  "interface": {
+    "displayName": "Oh My Cassette",
+    "shortDescription": "Edit video with the Cassette agent",
+    "longDescription": "Connects Codex to the Cassette editing agent through the Cassette desktop app: open or create a project, import media from this computer, relay the user's editing requests one turn at a time, show each change in Cassette, undo a turn, and export the final video.",
+    "developerName": "Oh My Cassette contributors",
+    "category": "Productivity",
+    "capabilities": [
+      "Interactive",
+      "Read",
+      "Write"
+    ],
+    "websiteURL": "https://github.com/Cassette-Editor/oh-my-cassette",
+    "privacyPolicyURL": "https://cassette-editor.github.io/oh-my-cassette/privacy",
+    "termsOfServiceURL": "https://cassette-editor.github.io/oh-my-cassette/terms",
+    "logo": "./assets/logo-400.png",
+    "composerIcon": "./assets/logo-400.png",
+    "defaultPrompt": [
+      "Edit this project video with Cassette.",
+      "Show me the last change in Cassette.",
+      "Add captions and background music to this clip.",
+      "Undo the last Cassette turn."
+    ],
+    "brandColor": "#6D5EF5"
+  }
+}

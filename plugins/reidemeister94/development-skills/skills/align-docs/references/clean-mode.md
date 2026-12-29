@@ -1,69 +1,87 @@
-# align-docs — `--clean` deep consolidation
+# `align-docs --clean`
 
-Run **SKILL.md Steps 1-7 first**, then the consolidation below.
+Clean mode runs `align-docs` on every first-party document in the repository.
+It also rewrites the main documents so people and agents can read and use them quickly.
+Scope and authorization follow the development loop.
 
-**Prime directive — decision records are immutable.** Chronicles are decision records (the WHY). You **never merge, delete, or edit the body** of one. The truth is the full chain, not the latest record. Compression = a generated **index + status-flip + archive dir**, never destruction. Plans (the HOW) go obsolete on ship — those you archive, because their durable WHY already lives in the chronicle.
+## Inspect
 
-**Lifecycle vocabulary (introduced by `--clean`).** A chronicle's own `> Status:` (`Draft|In Progress|Completed`) is its *work* state — `--clean` never changes it. Decision *validity* is a separate axis `--clean` annotates via blockquote metadata headers: a superseded decision gets `> Superseded-by: NNNN`, its successor `> Supersedes: NNNN`; a decision that no longer applies but has no successor gets `> Obsolete: <date — reason>`. ATLAS derives `active` (no such marker) / `superseded` / `obsolete` from these. Adding these headers is metadata, never a body edit.
+Read every first-party documentation file, and enough evidence to verify it.
+For each document, record its role, owner, validity, archive state, duplicate claims, broken links, and whether the implementation still matches it.
+Keep uncertain content active and report the doubt.
 
-## C1 — Gather
+## Rename numbered records
 
-- `Glob` `docs/chronicles/**`, `docs/plans/**`, `docs/reference/**`, `README.md`, `CLAUDE.md`, `AGENTS.md`, `.agents/rules/**`.
-- Read each record's headers: chronicle `> Status:` (blockquote form; pre-template chronicles may lack it → infer state from content/git) + any `> Superseded-by:`/`> Obsolete:` marker; plan `WORKFLOW STATE` `Status:`.
-- Read the codebase enough to judge: which decisions a later chronicle or the current code has **superseded**; which plans are **shipped**.
+Clean mode gives every `NNNN__` plan, chronicle, and research record a `YYYY-MM-DD__<slug>` name.
+Run `uv run <plugin-root>/scripts/rename_numbered_docs.py <repository-root>`. It changes nothing and lists:
 
-## C2 — Classify
+- `RENAME`: the new name. It drops the number and the `implementation_plan__` infix. Undated research takes the date of its plan or of its oldest commit.
+- `REFERENCE`: each file and line where a full old name will change. Check the lines outside `docs/`: a test fixture or an example can contain a name that is not a link.
+- `CONFLICT` and `UNRESOLVED`: records for you to handle by hand. Give a conflict a distinct slug and commit an untracked record first.
+- `OUTSIDE`: a numbered document elsewhere under `docs/`. Move it into its collection only when it is a plan, chronicle, or research record.
+- `CITATION`: a bare number such as `chronicle 0148`, with the record it names in this repository.
 
-| Item | Buckets | Rule |
-|------|---------|------|
-| **Chronicles** | `active` · `superseded` (newer chronicle/code replaced the decision) · `obsolete` (no longer applies, no successor) | Never merge/delete/body-edit. Annotate validity via the metadata headers above + forward-link. |
-| **Plans** | `active` (In Progress) · `archivable` (`Completed` + work shipped) | Archive only the archivable. |
-| **Reference / rules / README** | stale-vs-code · duplicate · linkrot | Fix in place (dedupe, repoint, prune wrong prose). |
+Put the list in the proposal. After approval, run the script again with `--apply`, before the other moves.
+It moves each record with `git mv`, then replaces every full old name and prints each `REPAIRED` line.
+Exit 1 means some records still need you; the script has moved all the others.
+Read `git diff` outside `docs/`, restore each changed name that was not a reference, and run the project's tests.
+For each listed citation that names a record of this repository, replace only the number with the new file name and keep the rest of the sentence.
+Leave citations of other repositories unchanged.
+Leave a citation with more than one candidate or with `no record here` unchanged, and report it.
+Keep the `--legacy-before` cutoff: it keeps open items in older archived plans as warnings.
 
-Duplicate `NNNN` prefixes (merge artifacts) → list them in the proposal; **do not** auto-renumber (that is `resolve-merge`'s job).
+## Plan the changes
 
-## C3 — Propose (STOP)
+Apply the [documentation contract](../../../shared/documentation.md) and the archive rules of `align-docs` to every file, including plans, chronicles, component docs, and archives.
+Write metadata from what the document says.
+Move legacy lifecycle blockquotes into frontmatter, and remove only those metadata lines.
+Chronicle decision prose never changes: do not merge, delete, or rewrite it.
+Delete a document only with approval, and only when it holds no unique fact, decision, or useful history.
 
-Build a single proposal listing, per item, the exact action:
-- chronicles to mark superseded/obsolete (+ the `Superseded-by` target);
-- chronicles to move → `docs/chronicles/archive/`;
-- plans to move → `docs/plans/archive/` (+ the chronicle each links to);
-- `docs/ATLAS.md` to (re)generate;
-- reference dedupe / linkrot / stale fixes.
+## Rewrite the main documents
 
-Present via `AskUserQuestion`: **Apply (Recommended) / Modify / Cancel**. STOP — mutate nothing until the user approves; all actions are `git`-reversible.
+The main documents are `README.md`, `AGENTS.md`, `.agents/rules/`, and the other docs that people and agents read first.
+Rewrite each one with `development-skills:bro`, and use `development-skills:rethink` to question its structure.
 
-## C4 — Apply (only on Apply)
+- Delete claims that the evidence shows are wrong, outdated, inconsistent, or noise.
+- Shorten what remains, and keep every verified fact, command, and constraint.
+- Give the reader the context the next action needs: what the project is, how to run it, and which rule applies where.
+- Write concrete instructions that a person can follow and an agent can execute.
 
-- **Move** with `git mv` (preserves history): superseded/obsolete chronicles → `docs/chronicles/archive/`; archivable plans → `docs/plans/archive/`.
-- **Annotate validity**: add `> Superseded-by: NNNN` to the superseded chronicle and `> Supersedes: NNNN` to its successor (or `> Obsolete: <date — reason>` when there is no successor). Blockquote metadata headers only — **never edit the decision body, never touch the work `> Status:`**.
-- **(Re)generate `docs/ATLAS.md`** (schema below): one row per record, **including archived** (path points into `archive/`).
-- Apply the reference dedupe / linkrot / stale fixes from C3.
+This step skips plans, chronicles, and archives.
 
-## `docs/ATLAS.md` schema
+## Propose
 
-```markdown
-# Atlas
+Present one exact proposal with:
 
-> Navigable map of project decisions (chronicles) and plans. Generated by `/align-docs --clean`.
+- the fixes of a normal run;
+- the main documents you rewrite, and each fact you remove as wrong or outdated, with its evidence;
+- metadata and lifecycle changes for each file;
+- the renames of numbered records, with their conflicts and citations;
+- every move, merge, archive, and deletion, with its destination or surviving owner;
+- supersession and obsolescence links;
+- the resulting ATLAS sections and entries;
+- conflicts and evidence gaps left unchanged.
 
-## Decisions (chronicles)
-| # | Date | Title | Validity | → |
-|---|------|-------|----------|---|
-| 0055 | 2026-06-08 | Discovery-capture → gate | active | — |
-| 0032 | 2026-06-08 | discovery-capture permeates workflow | superseded | 0055 |
+Use existing approval when it covers the listed operations.
+Ask before other deletions, a change of authority, or an open ownership decision.
 
-## Plans
-| # | Date | Title | Status | WHY |
-|---|------|-------|--------|-----|
-| 0034 | 2026-06-08 | align-docs capture + --clean | active | 0057 |
-```
+## Apply
 
-`→` / `WHY` = forward-link (superseding record / the chronicle holding the rationale). Archived rows keep their entry; link the `archive/` path.
+Apply only the approved proposal. Use `git mv` for moves and keep unknown frontmatter fields.
+For a large migration, apply it to a small representative batch first and verify it. A failed pilot stops the migration.
+Before you remove a legacy index or lifecycle table, move each validity, supersession, or work-status value it records into the target document's frontmatter.
+Rebuild `docs/ATLAS.md` with the `align-docs` rules.
 
-## Invariants (the clean-check — assert before declaring done)
+## Finish
 
-1. No decision record deleted; no decision **body** edited.
-2. Every superseded chronicle carries `> Superseded-by: NNNN` resolving to an existing successor that back-links it via `> Supersedes:`; every obsolete one carries `> Obsolete:`. The work `> Status:` is never altered.
-3. `ATLAS.md` lists **every** record (active + archived) exactly once.
-4. Every change is reversible via `git` (moves done with `git mv`).
+Finish only when:
+
+1. no decision prose was deleted, merged, or rewritten;
+2. supersession links point both ways and every obsolete document has a dated reason;
+3. every document that meets the archive rules is in `archive/`, no current owner is archived, and archive fields match paths;
+4. metadata is meaningful and each legacy lifecycle value has one owner;
+5. ATLAS routes every agreed area, no recorded lifecycle value was lost, and every internal Markdown link resolves;
+6. every deletion is an approved duplicate with no unique information, and Git can recover every move;
+7. every rewritten main document keeps its verified facts, and each removed fact has evidence that it was wrong or outdated;
+8. no plan, chronicle, or research name starts with a number, every citation of a renamed record uses its new name, and the project's tests pass.

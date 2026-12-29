@@ -1,0 +1,49 @@
+{
+  "name": "creditable",
+  "version": "1.2.0",
+  "description": "Find pre-seed and seed pitch routes, compare startup credits and explore builder cohorts and hackathons. Validate and submit founder-approved apps, skills or decks to Creditable. No API key required.",
+  "author": {
+    "name": "Creditable",
+    "email": "hello@creditable.vc",
+    "url": "https://creditable.vc"
+  },
+  "homepage": "https://creditable.vc/agents",
+  "repository": "https://github.com/FlicLabs/creditable-mcp",
+  "license": "MIT",
+  "keywords": [
+    "mcp",
+    "startups",
+    "venture-capital",
+    "fundraising",
+    "startup-credits",
+    "founders",
+    "pre-seed",
+    "seed",
+    "pitch-decks",
+    "hackathons"
+  ],
+  "interface": {
+    "displayName": "Creditable",
+    "shortDescription": "Find pitch routes, check credits and submit approved decks",
+    "longDescription": "Find pre-seed and seed pitch routes, compare startup credits and explore builder cohorts and hackathons. Validate and submit founder-approved apps, skills or decks to Creditable. No API key required.",
+    "developerName": "Creditable",
+    "category": "Productivity",
+    "capabilities": [
+      "Interactive"
+    ],
+    "websiteURL": "https://creditable.vc/agents",
+    "supportURL": "https://creditable.vc/agents",
+    "privacyPolicyURL": "https://github.com/FlicLabs/creditable-mcp/blob/main/SECURITY.md",
+    "defaultPrompt": [
+      "Find direct pre-seed pitch routes with original sources.",
+      "Compare free startup credit routes and explain how to apply with a peer.",
+      "Check a Creditable application draft without submitting it."
+    ],
+    "composerIcon": "./assets/icon.png",
+    "logo": "./assets/icon.png",
+    "screenshots": [],
+    "brandColor": "#10B981"
+  },
+  "skills": "./skills/",
+  "mcpServers": "./mcp.json"
+}

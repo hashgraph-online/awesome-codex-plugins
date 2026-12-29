@@ -1,294 +1,211 @@
-<div align="center">
-
 # Espresso
 
-![Espresso](espresso-hero.jpeg)
+![Espresso](https://raw.githubusercontent.com/mirkobozzetto/espresso/main/espresso-hero.jpeg)
 
-**One install. Full token-saving stack. Works on Claude Code, Codex, and more.**
+**Less filler. Less unnecessary context. Same model, right effort.**
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-amber.svg)](LICENSE)
-[![Claude Code Plugin](https://img.shields.io/badge/Claude_Code-Plugin-blue.svg)](https://github.com/mirkobozzetto/espresso)
+Lightweight workflows for Claude Code, Codex, OMP and Pi. Keep explanations,
+evidence and useful code comments, without repetitive reminders or automatic
+changes to your global settings.
 
-</div>
+## Where the savings come from
 
----
+| Mechanism | What it changes | What we can honestly claim |
+|---|---|---|
+| No ordinary-prompt reminders | Removes Espresso's repeated reminder payload | Eliminates that input overhead compared with Espresso 1.x; total session savings are unmeasured |
+| Concise policy | Asks for direct answers and the smallest correct change | Aims to reduce unnecessary prose and code; output length and quality remain model-dependent |
+| Optional RTK | Filters supported command output before it enters context | Can reduce tool-output volume; RTK reports bytes removed and estimated tokens, not total session or subscription savings |
+| Same-model delegation | Delegated agents keep the session model, except web-only research on Haiku in Claude Code | Avoids the quality loss and retries of cheaper workers on code; each agent still pays its own startup context |
 
-## The Problem
+Espresso does not enlarge the context window or erase existing history.
+Its policy also occupies context. We have verified the integrations, not measured
+an end-to-end token reduction. There is no universal savings percentage.
 
-Every AI coding agent produces verbose output by default.
-"Sure! I'd be happy to help. Let me walk you through this step by step..."
-That's tokens you pay for, time you waste reading, and context window you burn.
+RTK is **off by default** in the OMP/Pi extension. The integration only considers
+simple `git status` and `git log --oneline` commands with a small flag allowlist.
+Diffs, tests, patch logs and scripts stay untouched. Missing RTK or a failed
+rewrite leaves the original command intact. Existing RTK hooks are independent.
+Checked with RTK 0.51.0.
+See [RTK's measurement definition](https://github.com/rtk-ai/rtk/blob/develop/docs/guide/analytics/gain.md).
 
-Fixing it requires configuring multiple tools, writing rules, setting up hooks.
-Most developers don't bother.
+## Smaller code: Ponytail included
 
-## What Espresso Does
+Espresso bundles the real [Ponytail](https://github.com/DietrichGebert/ponytail)
+4.13.0 runtime and all six upstream skills, with its MIT license and pinned
+source commit in `ponytail-upstream.json`. No separate installation or startup
+download is needed. It starts in **full** mode unless an existing Ponytail
+configuration or `PONYTAIL_DEFAULT_MODE` overrides that default.
 
-Installs once. Detects what you already have. Adds only what's missing.
+In OMP and Pi, **`/ponytail` opens a selector**: full, lite, ultra, off or status.
+`/ponytail off` disables it for the session; `/ponytail default off` changes the
+default for future sessions. Use `/ponytail default full` to restore it.
+Headless commands show status instead of opening a menu. Claude/Codex use the
+bundled skills and lifecycle hooks; they do not get the OMP/Pi native selector.
 
-| What gets configured | Savings | How |
-|---------------------|---------|-----|
-| **Output rules** | 40-60% | Enforces 120 char lines, forbidden openers/closers, result-first, no filler |
-| **Global rules** | context savings | Creates `~/.claude/rules/` — Exa search, clean git, GitNexus, project rules |
-| **GitNexus** | fewer file reads | Configures MCP server + auto-reindex hook (if GitNexus binary installed) |
-| **Caveman ultra** | ~75% | Sets compressed conversation mode (if Caveman plugin installed) |
-| **RTK hook** | 60-90% CLI | Adds CLI output compression hook (if RTK binary installed) |
-| **Ponytail** | less code written | Installs the real ponytail plugin: YAGNI ladder, stdlib/native first, no speculative abstraction |
+Also included: `ponytail-review`, `ponytail-audit`, `ponytail-gain`,
+`ponytail-debt` and `ponytail-help`. Use their slash commands in OMP/Pi,
+plugin skill commands in Claude, and skill invocation in Codex.
+Espresso and Ponytail have independent switches. Avoid enabling a second,
+standalone Ponytail extension alongside the bundled one.
 
-**Detection-first**: Espresso checks what's already configured and skips it.
-Never overwrites your existing rules or config. Never installs duplicates.
+Its authors' [agentic benchmark](https://github.com/DietrichGebert/ponytail/blob/main/benchmarks/results/2026-06-18-agentic.md)
+reports less code and fewer tokens on 12 feature tasks with Haiku 4.5, four runs
+per task and condition. Gains are largest where custom code can be replaced by
+native features, and small or absent where the implementation is already minimal.
+These are Ponytail's results, not Espresso measurements.
+The authors also warn that reasoning overhead can increase cost on GPT-5.5.
 
----
+Use it to reduce unnecessary implementation, not to chase the fewest lines.
+Shorter code is not automatically better code; validation, error handling,
+security and accessibility must remain intact.
 
-## Before / After
+## Harness support
 
-```
-Without Espresso:
-  Sure! I'd be happy to help you with that. The issue you're
-  experiencing is likely caused by a misconfiguration in your
-  authentication middleware. Let me explain what's happening and
-  walk you through the solution step by step...
+| Harness | Policy | Delegation |
+|---|---|---|
+| Claude Code | SessionStart hook and skill | Read-only `espresso:scout` and native subagents on the session model; web-only research on Haiku |
+| Codex | Trusted SessionStart hook and skill | Native agents on the session model |
+| OMP | Extension and skill | Native agents and an explicit text-only worker |
+| Pi | Extension and skill | Explicit text-only worker; core Pi has no subagent tool |
 
-With Espresso:
-  Bug in auth middleware. Token expiry check uses `<` not `<=`. Fix:
-```
+In Claude Code, Espresso ships one agent, `espresso:scout`: read-only (no edit
+tools), on the session model (`model: inherit`), at medium effort, in the
+background. Claude picks it for research whose raw output would flood the
+conversation (multi-file search, flow tracing with GitNexus, docs, long logs),
+and you keep talking with the main thread while it works. Below the prompt,
+each running agent shows its model, effort and tokens.
 
-Same information. 70-85% fewer tokens with the full stack.
+One exception: for web-only research (searching and reading pages, no code to
+read), the lead passes `model: haiku` to the scout. With the same research
+brief, Opus 5.5 took 62 s and 55 s, Haiku 5.5 took 55 s and 76 s, and the
+answers were comparable. Haiku 5.5 costs $0.10 / $0.50 per million input /
+output tokens, against $4 / $20 for Opus 5.5
+([pricing](https://platform.claude.com/docs/en/about-claude/pricing)).
+Reading and reviewing code stay on the session model: in a
+[code-review comparison](https://postcutoff.com/v/dubibubi-haiku-5-5-subagents-vs-opus-5-5/),
+Opus 5.5 alone found 122 bugs, Opus 5.5 with Haiku 5.5 workers found 103 and
+reported 14 false positives.
 
-### Two axes, not one
+Espresso no longer routes code work to a cheaper model. With a strong
+session model, adding agents brings no gain or a loss on sequential coding
+work ([260-configuration study](https://arxiv.org/abs/2512.08296)), and cheaper
+workers can cost more per solved task once retries are counted. Delegate only
+substantial read-only research or work whose output would flood the main
+context; keep edits and consequential review on the main thread. Explicit model
+choices and specialist agents are preserved.
 
-Caveman compresses how Claude **talks**. Ponytail compresses how much Claude
-**writes**. Verbose prose is cheap next to the real waste: an agent that builds
-a 120-line cache class, adds a dependency, scaffolds "for later", then iterates
-on its own bloat. Ponytail stops it at the first solution that works, before the
-wrong code is ever written. Espresso installs both so the two axes stack.
-
----
+In OMP/Pi, the text-only worker runs on the session model and follows the
+session thinking level (low on OMP). Use `/espresso effort low|medium|high` to
+set it for this session; `/espresso effort` and `/espresso status` report it.
+This setting applies only to `/espresso worker`, not native named agents.
+Before delegating, announce the agent, resolved model, effort and reason.
 
 ## Install
 
-### Claude Code (in the Claude Code prompt)
+Node.js is required for hooks and the adapter installer. Restart the harness
+after installing or updating.
 
-3 commands. Type them inside Claude Code, not in a regular terminal.
+| Harness | Install | Update |
+|---|---|---|
+| Claude Code | `claude plugin marketplace add mirkobozzetto/espresso`<br>`claude plugin install espresso@espresso` | `claude plugin marketplace update espresso`<br>`claude plugin update espresso@espresso` |
+| Codex | `codex plugin marketplace add mirkobozzetto/espresso`<br>`codex plugin add espresso@espresso` | `codex plugin marketplace upgrade espresso`<br>`codex plugin add espresso@espresso` |
+| Pi | `pi install npm:espresso-agent-tools` | `pi update` |
+| Prime Agent | `prime-agent package install /path/to/espresso` (a checkout) | `git pull` in the checkout |
+| OMP | `node src/hooks/install.js omp --apply` (from a checkout) | `git pull` in the checkout, then refresh the skill copies |
 
+In Claude Code, the same commands work as `/plugin …` inside a session.
+
+**Codex** runs plugin hooks only once you trust them. Review them in Codex
+before starting a new thread, and again after an update: a changed hook gets a
+new hash.
+
+**Pi and Prime Agent** load the extension, the six Ponytail skills and the
+Espresso skill from the package. Pi also accepts a checkout path
+(`pi install /path/to/espresso`). Keep a checkout in place when you install
+from it.
+
+**OMP** needs a permanent checkout:
+```sh
+git clone https://github.com/mirkobozzetto/espresso.git
+cd espresso
+node src/hooks/install.js omp --apply
 ```
-/plugin marketplace add mirkobozzetto/espresso
-/plugin install espresso@espresso
-/reload-plugins
-```
+The OMP extension imports the checkout, so `git pull` updates it. The skills
+are copies: the installer refuses to overwrite a copy that differs, so replace
+`~/.omp/agent/skills/espresso` and `~/.omp/agent/skills/ponytail*` with the
+checkout's `skills/` folders after pulling.
 
-Or from a regular terminal:
+For Codex skills without the marketplace, run `node src/hooks/install.js codex --apply`.
+Omit `--apply` to preview adapter files. Conflicting files are refused;
+settings, credentials and model overrides are untouched.
 
-```bash
-claude plugin marketplace add mirkobozzetto/espresso
-claude plugin install espresso@espresso
-```
+See [INSTALL.md](INSTALL.md) for upgrade and removal precautions. Existing
+Caveman/Ponytail installations and old global rules are not deleted automatically.
 
-Then restart Claude Code. First session auto-configures the full stack.
+## OMP / Pi commands
 
-### Cursor / Windsurf / Copilot / Codex / Others
-
-These agents don't have plugin hooks. One command in your project root:
-
-```bash
-curl -sL https://raw.githubusercontent.com/mirkobozzetto/espresso/main/AGENTS.md > AGENTS.md
-```
-
-Codex, Cursor, Windsurf, Copilot, Amp, and Devin read `AGENTS.md` natively.
-You get the output rules (40-60% savings) but not the full stack auto-install.
-
----
-
-## Exa MCP — Web Search for Your Agent
-
-Espresso rules enforce Exa as the only web search tool. Exa is a free hosted MCP — **no API key required**.
-
-| Agent | Setup |
-|-------|-------|
-| **Claude Code** | `claude mcp add --transport http exa https://mcp.exa.ai/mcp` |
-| **Codex** | Add `exa` MCP in `.codex/config.toml` with URL `https://mcp.exa.ai/mcp` |
-| **Cursor** | Add to `~/.cursor/mcp.json`: `{"mcpServers": {"exa": {"url": "https://mcp.exa.ai/mcp"}}}` |
-| **VS Code** | Add to `.vscode/mcp.json`: `{"servers": {"exa": {"type": "http", "url": "https://mcp.exa.ai/mcp"}}}` |
-| **Claude Desktop** | Settings → Connectors → search "Exa" → click + |
-
-Free plan includes generous rate limits. For production use, add your API key:
-- Get one at [exa.ai/dashboard](https://dashboard.exa.ai/api-keys)
-- Add header: `"x-api-key": "YOUR_KEY"` to MCP config
-
-Docs: [docs.exa.ai/docs/reference/exa-mcp](https://docs.exa.ai/docs/reference/exa-mcp)
-
----
-
-## Optional Companions
-
-Espresso auto-configures these **if already installed**. Install them for maximum savings:
-
-```bash
-npm install -g gitnexus                     # Code intelligence — knowledge graph for your codebase
-brew install rtk-ai/tap/rtk                 # CLI output compression (60-90%)
-```
-```
-/install-plugin JuliusBrussee/caveman       # Conversation compression (~75%)
+```text
+/espresso status
+/espresso on
+/espresso off
+/espresso worker Summarize this supplied text: ...
+/espresso rtk-on
+/espresso rtk-off
 ```
 
-Restart your agent after installing any of these. Espresso detects and configures on next session.
+The worker launches the same CLI on the session model, with no tools or
+recursive extensions. It works only on the supplied text. State is per session:
+concise policy starts on, RTK starts off. `off` stops new policy injection and RTK
+rewriting; it cannot erase messages already sent to the model.
 
-**Ponytail is the exception**: you don't install it yourself. Espresso installs
-the real [ponytail](https://github.com/DietrichGebert/ponytail) plugin for you on
-first run (it runs the same `marketplace add` + `install` commands you would).
-It's the upstream plugin, not a copy, so it updates from its own marketplace
-like any other plugin.
+### OMP automatic research mode
 
-### What each companion does
+`/espresso auto` enables standing authorization for substantial independent
+read-only research. `/espresso manual` returns to explicit delegation;
+`/espresso off` also clears automatic mode. These commands change session state.
+The default is manual. A personal OMP wrapper can opt in on every startup by
+calling the extension factory with `{auto: true}` as its second argument.
+The installer refuses to overwrite such a customized wrapper.
 
-**GitNexus** — builds a knowledge graph of your codebase (functions, classes, call chains, execution flows). Instead of Claude grepping through files to understand code, it queries the graph. Fewer file reads = fewer tokens. Espresso configures the MCP server and adds an auto-reindex hook that keeps the index fresh after every session.
+The lead decides whether delegation is worthwhile after initial inspection.
+Instructions limit it to two workers on the session model, no nested delegation, no edits,
+and no trivial tasks. These are model instructions, not an enforced scheduler
+or read-only sandbox. Explicit choices and stricter skill instructions win;
+skills that require fresh consent may still ask. No workers run while idle.
 
-**RTK** (Rust Token Killer) — transparent proxy that compresses CLI output before it enters context. `git status`, `npm test`, `docker ps` output shrinks 60-90%. You run commands normally — RTK intercepts and compresses automatically via hook.
+[Anthropic’s research system](https://www.anthropic.com/engineering/multi-agent-research-system)
+supports the usefulness of parallel independent research, not a token-saving
+guarantee for Espresso. Espresso’s automatic policy still needs
+task-level evaluation; command and policy-transition checks are not proof of
+reliable delegation decisions.
 
-**Caveman** — compresses Claude's conversation style. Drops articles, filler words, pleasantries, hedging. "Bug in auth middleware. Token expiry uses < not <=. Fix:" instead of 4 paragraphs. ~75% output token reduction.
+### Arsenal and Ship compatibility
 
-**Ponytail** - the lazy senior dev. Before writing code, the agent climbs a
-ladder: does this need to exist (YAGNI), stdlib, native platform feature,
-installed dependency, one line, only then more. Stops at the first rung that
-holds. Never cuts validation, security, or tests. The biggest token drain is an
-agent over-building then iterating on its own bloat; ponytail kills it at the
-source. Espresso installs the real plugin and pins it to ultra.
+Arsenal owns skill selection and transitions. The selected skill owns approval
+gates, solo flags, specialized agents, model assignments, output schemas,
+artifact states, verification and commits. These take precedence over Espresso
+recommendations. Espresso must not create a competing team or extra reviewer,
+or use an external worker CLI to bypass a controlled runtime.
 
----
+Ship currently asks before each delegation: automatic Espresso mode does not
+remove that requirement. Likewise, `--no-agents` and solo mode remain solo.
+Existing workflows do not require Espresso and are not rewritten by it.
+This is instruction-level coexistence, not a verified end-to-end compatibility
+claim for every Arsenal skill or harness.
 
-## What Gets Created
+## Verification scope
 
-On first session (Claude Code / Codex), the install hook creates:
+Local checks for 2.2.0: `claude plugin validate`, every Claude hook run
+directly (per-project Ponytail modes, mode commands, visible status line,
+silence on Codex), the OMP/Pi extension against a simulated host (string, array
+and section prompts, same-model worker), selective RTK rewriting with RTK
+0.51.0, and a Codex 0.160.1 install in an isolated configuration listing the
+three bundled hooks. For 2.3.0: the scout agent passes `claude plugin
+validate`, skips the Ponytail injection, and the agent status rows render from
+sample input. How often Claude picks the scout on its own, and comparative
+token/quality benchmarks, were not measured. For 2.4.1: the hooks inject the
+web-only Haiku rule, the scout still skips Ponytail, and `claude plugin
+validate` passes. The Haiku web-research timings come from two runs per model
+on one brief, not a benchmark.
 
-```
-~/.claude/rules/
-├── exa.md                         # Exa-only web search
-├── git.md                         # Clean commits (no signatures)
-├── gitnexus.md                    # GitNexus first for code exploration
-└── project-rules-suggestion.md    # Suggest rules in new projects
-
-~/.config/caveman/config.json      # {"defaultMode": "ultra"} (if Caveman found)
-~/.config/ponytail/config.json     # {"defaultMode": "ultra"} (Ponytail companion)
-~/.claude.json → mcpServers.gitnexus  # GitNexus MCP server (if binary found)
-~/.claude/settings.json → hooks.Stop  # GitNexus auto-reindex (if binary found)
-~/.claude/.espresso-active         # Mode flag
-~/.claude/.espresso-setup-done     # First-run marker (prevents re-running)
-~/.claude/.espresso-ponytail-done  # Ponytail install marker (install + update)
-```
-
-Nothing is created if it already exists.
-
----
-
-## How It Works
-
-Two hooks fire automatically:
-
-1. **SessionStart** — first run: scans existing setup, installs only what's missing, outputs summary. Every run: injects output rules as system context.
-2. **UserPromptSubmit** — reinforces rules every turn to prevent drift mid-session.
-
-No skills, no extra files loaded in context. Pure hooks.
-
-The ponytail companion has its own one-shot marker (`.espresso-ponytail-done`),
-separate from the main setup flag. New users get it on install; existing users
-get it on their next session after updating espresso. It runs once, then never
-again.
-
-### Cross-Agent Compatibility
-
-| Agent | Method | Auto-install |
-|-------|--------|-------------|
-| **Claude Code** | Plugin hooks (SessionStart + UserPromptSubmit) | Yes — full stack |
-| **Codex** | Plugin hooks (compatible via `CLAUDE_PLUGIN_ROOT`) | Yes — full stack |
-| **Cursor** | `AGENTS.md` or `.cursor/rules/espresso.mdc` | No — rules only |
-| **Windsurf** | `AGENTS.md` | No — rules only |
-| **Copilot** | `AGENTS.md` | No — rules only |
-| **Others** | `AGENTS.md` at project root | No — rules only |
-
-Claude Code and Codex get the full stack (output rules + global rules + RTK hook + Caveman config + Ponytail plugin).
-Other agents get the output rules via `AGENTS.md` — still 40-60% savings.
-
----
-
-## Combined Savings
-
-| Layer | Savings | Installed by Espresso |
-|-------|---------|----------------------|
-| Output rules | 40-60% | Always |
-| Global rules | context savings | Always (Claude Code / Codex) |
-| GitNexus | fewer file reads | If gitnexus binary found |
-| RTK | 60-90% CLI | If RTK binary found |
-| Caveman ultra | ~75% conversation | If Caveman plugin found |
-| Ponytail | 47-77% on code tasks* | Always (real plugin auto-installed) |
-
-**Full stack: 70-85% total token reduction** vs vanilla.
-
-\*Ponytail's figure is measured on code-generation tasks, a different
-denominator than the 70-85% prose number. They compress different things, so
-don't add them together.
-
----
-
-## Troubleshooting
-
-### "Hook load failed: expected record, received undefined"
-
-Cached old version. Full reset:
-
-```
-/plugin uninstall espresso@espresso
-/plugin marketplace remove espresso
-/plugin marketplace add mirkobozzetto/espresso
-/plugin install espresso@espresso
-/reload-plugins
-```
-
-### Update to latest version
-
-```
-/plugin marketplace update espresso
-/reload-plugins
-```
-
-If still broken after update, do the full reset above.
-
-### "1 error during load" after /reload-plugins
-
-Run `/doctor` to see which plugin has the error.
-If it says `espresso@espresso` — do the full reset.
-If it says another plugin — espresso is fine, the error is elsewhere.
-
-### Plugin installed but no effect
-
-Restart Claude Code. Hooks only activate on session start.
-
----
-
-## Uninstall
-
-### Claude Code
-```
-/uninstall-plugin espresso
-```
-
-### Clean up everything Espresso created
-```bash
-rm ~/.claude/rules/exa.md ~/.claude/rules/git.md ~/.claude/rules/gitnexus.md ~/.claude/rules/project-rules-suggestion.md
-rm ~/.claude/.espresso-active ~/.claude/.espresso-setup-done ~/.claude/.espresso-ponytail-done
-rm ~/.config/caveman/config.json ~/.config/ponytail/config.json
-```
-
-The RTK hook in `~/.claude/settings.json` stays (it's useful independently).
-Caveman plugin stays (uninstall separately with `/uninstall-plugin caveman` if wanted).
-Ponytail plugin stays too (uninstall separately with `/uninstall-plugin ponytail` if wanted).
-
-### Cursor / Windsurf / Others
-Delete the `AGENTS.md` you copied, or remove `espresso.mdc` from `.cursor/rules/`.
-
----
-
-<div align="center">
-
-MIT License — [Mirko Bozzetto](https://github.com/mirkobozzetto)
-
-</div>
+MIT License.

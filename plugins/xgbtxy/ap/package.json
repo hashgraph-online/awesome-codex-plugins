@@ -1,0 +1,31 @@
+{
+  "name": "agent-primitives",
+  "version": "3.1.0",
+  "description": "Local CLI and MCP server for coding agents. Run tools, inspect failures and compare workflows on the same input.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/xgbtxy/ap.git"
+  },
+  "keywords": [
+    "rust",
+    "tree-sitter",
+    "pi-package",
+    "agent-skills",
+    "codex",
+    "antigravity",
+    "claude-code",
+    "grok"
+  ],
+  "pi": {
+    "skills": [
+      "./skills/atlas",
+      "./skills/baton",
+      "./skills/guard",
+      "./skills/probe",
+      "./skills/recall",
+      "./skills/sieve",
+      "./skills/splice"
+    ]
+  }
+}

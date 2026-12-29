@@ -1,0 +1,1 @@
+../../pro-motion-aigc/scripts/shot_compiler.py

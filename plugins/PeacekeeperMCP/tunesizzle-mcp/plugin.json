@@ -1,0 +1,47 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "tunesizzle",
+  "version": "1.0.1",
+  "description": "Official remote MCP server for TuneSizzle. Turn text prompts into AI-produced songs and complete music videos, search the public song catalog, read lyrics and style tags, manage your track library, check jobs, and retrieve release packages.",
+  "author": {
+    "name": "Peacekeeper Enterprises, LLC",
+    "email": "mcp@peacekeeper.com",
+    "url": "https://www.peacekeeper.com/"
+  },
+  "homepage": "https://tunesizzle.com/connect",
+  "repository": "https://github.com/PeacekeeperMCP/tunesizzle-mcp",
+  "license": "MIT",
+  "keywords": [
+    "tunesizzle",
+    "ai-music",
+    "song-generation",
+    "music-video"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "TuneSizzle",
+        "shortDescription": "AI songs and music videos",
+        "longDescription": "Official remote MCP server for TuneSizzle. Turn text prompts into AI-produced songs and complete music videos, search the public song catalog, read lyrics and style tags, manage your track library, check jobs, and retrieve release packages.",
+        "developerName": "Peacekeeper Enterprises, LLC",
+        "category": "Creativity",
+        "capabilities": [
+          "Interactive",
+          "Read",
+          "Write"
+        ],
+        "websiteURL": "https://tunesizzle.com",
+        "supportURL": "https://tunesizzle.com/connect",
+        "privacyPolicyURL": "https://tunesizzle.com/privacy",
+        "termsOfServiceURL": "https://tunesizzle.com/terms",
+        "defaultPrompt": [
+          "Search public TuneSizzle songs and inspect lyrics.",
+          "List my generated songs in TuneSizzle."
+        ],
+        "brandColor": "#EB2AAE",
+        "composerIcon": "./assets/icon.svg",
+        "logo": "./assets/icon.svg"
+      }
+    }
+  }
+}

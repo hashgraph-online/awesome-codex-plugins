@@ -1,6 +1,6 @@
 ---
 name: update-aegis
-description: Use when the user says `aegis:update`, asks to update or upgrade an installed Aegis method-pack, wants the latest Aegis version, or asks whether Aegis is current on this host.
+description: "Use when the user says `aegis:update`, asks to update or upgrade an installed Aegis method-pack, wants the latest Aegis version, or asks whether Aegis is current on this host."
 ---
 
 # Update Aegis
@@ -58,6 +58,17 @@ python scripts/aegis-update.py register \
   --reload-hint "restart CodeBuddy"
 ```
 
+Copy synchronization uses the installation registry's scoped file inventory.
+It preserves unrelated files and local edits, and stops on conflicting writes
+before changing the view. An identical legacy copy can be adopted; a differing
+copy needs reconciliation or a separate discovery root. Unknown stale copies
+are retained. Names and prefixes alone never prove ownership; do not delete
+them to make verification pass.
+Source names that collide under Unicode normalization/case folding are rejected
+for portability. A case-only rename with changed contents can require moving
+the conflicting file to a backup outside the discovery root, or selecting a
+separate root. Preserve existing files during reconciliation.
+
 Prefixed direct-child host example:
 
 ```bash
@@ -70,7 +81,26 @@ python scripts/aegis-update.py register \
   --reload-hint "restart Copilot session or reopen the repository"
 ```
 
-Kimi Code CLI direct-child host example:
+Kimi Code CLI automatic installations are plugin-managed. Do not use the Aegis
+updater against Kimi's managed plugin copy. In Kimi, run the native update or
+reinstall flow, verify the selected managed plugin, then reload:
+
+```text
+/plugins install https://github.com/GanyuanRan/Aegis
+/plugins info aegis
+/reload
+```
+
+If Kimi requires confirmation or removal before replacing the managed copy,
+follow its exact plugin-manager prompt. Then locate the managed root from
+`/plugins info aegis` and run:
+
+```bash
+cd <aegis-method-pack-root>
+python scripts/aegis-doctor.py --json --host-profile kimi-code-auto
+```
+
+Kimi Code CLI **Explicit Compatibility Installation** example:
 
 ```bash
 python scripts/aegis-update.py register \
@@ -81,7 +111,9 @@ python scripts/aegis-update.py register \
 
 When `--discovery-root` is omitted for `kimi`, `kimi-code`, or
 `kimi-code-cli`, the updater uses `$KIMI_CODE_HOME/skills` or, when
-`KIMI_CODE_HOME` is unset, `~/.kimi-code/skills`.
+`KIMI_CODE_HOME` is unset, `~/.kimi-code/skills`. Use this updater path only
+when the Aegis Kimi plugin is disabled or uninstalled and the user has selected
+explicit compatibility mode.
 
 Plugin-managed hosts can be registered, but the updater reports that the host
 plugin manager owns the update path:
@@ -146,3 +178,8 @@ Report:
 
 If the updater skips a `plugin-managed` host, state that the host plugin manager
 owns the update path and give the reload or reinstall hint.
+
+For Kimi automatic installations, completion also requires `/plugins info
+aegis`, `/reload` or `/new`, the `kimi-code-auto` doctor profile, and the
+host-native automatic-entry checks from `docs/README.kimi-code.md`. File
+discovery or a generic doctor result alone is not sufficient.

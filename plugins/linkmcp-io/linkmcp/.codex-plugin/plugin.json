@@ -1,0 +1,41 @@
+{
+  "name": "linkmcp",
+  "version": "1.3.0",
+  "description": "Your own LinkedIn account in your AI agent: the hosted LinkMCP server and 7 skills for prospect lists with work emails, hiring signal leads, candidate shortlists, prospect search, call prep briefs, lead lists from post engagement and inbox follow-ups. Three skills can send a LinkedIn message or invitation, and only after you approve its exact text.",
+  "author": {
+    "name": "LinkMCP",
+    "email": "info@linkmcp.io",
+    "url": "https://linkmcp.io"
+  },
+  "homepage": "https://linkmcp.io",
+  "repository": "https://github.com/linkmcp-io/linkmcp",
+  "license": "MIT",
+  "keywords": [
+    "linkedin",
+    "mcp",
+    "sales",
+    "prospecting",
+    "sales-navigator",
+    "skills"
+  ],
+  "interface": {
+    "displayName": "LinkMCP",
+    "shortDescription": "Your own LinkedIn account as tools",
+    "longDescription": "Research people and companies, search LinkedIn and Sales Navigator, read and answer LinkedIn messages, post and comment (also as your company page), manage invitations, and find work emails. Includes 7 skills: a ranked prospect list with work emails, leads from LinkedIn job posts, a candidate shortlist, prospect search with invitations that you approve one by one, a call prep brief, a lead list from post engagement, and inbox follow-ups that you approve one by one. Hosted service; 7-day free trial, and connecting your LinkedIn account needs a paid plan. Not affiliated with LinkedIn.",
+    "developerName": "Third Person Systems LLC",
+    "category": "Sales",
+    "capabilities": [],
+    "defaultPrompt": [
+      "Look up the company linkedin.com/company/stripe on LinkedIn and give me a short brief: what they do, how big they are and what they posted recently."
+    ],
+    "logo": "./assets/logo-512.png",
+    "composerIcon": "./assets/logo-512.png",
+    "screenshots": [],
+    "websiteURL": "https://linkmcp.io",
+    "privacyPolicyURL": "https://linkmcp.io/legal",
+    "termsOfServiceURL": "https://linkmcp.io/legal",
+    "supportURL": "https://github.com/linkmcp-io/linkmcp/issues"
+  },
+  "skills": "./skills/",
+  "mcpServers": "./mcp.json"
+}

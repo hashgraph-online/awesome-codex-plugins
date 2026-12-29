@@ -1,32 +1,23 @@
-# Plan Review Protocol
+# Review
 
-Review for failure modes before creating sections.
+The active agent owns review in either host; a second model CLI is optional.
+For selected external providers/models, follow the shared
+[provider review protocol](../../zagrosi-forge/references/providers.md).
 
-Strong review files are substantial. In `standard` mode, target at least 1,000
-words for a review pass; in `deep` mode, target at least 1,800 words or split
-findings into the six review-board perspectives.
+Review material requirement/ownership gaps, security, data integrity, compatibility,
+concurrency/retry, recovery, test adequacy, and unnecessary complexity. Match
+scrutiny to [depth](depth-standards.md); independent perspectives need a concrete risk.
+Compare assumptions with the unchanged source brief: they cannot narrow its
+promises. For refactors, map promised caller surfaces to baseline regressions.
+Where coverage is uncertain, identify a plausible wrong result and a check that
+distinguishes it; keep this in the existing Contract/Review. Check proposed
+boundaries and any deferral of encountered cleanup.
 
-Check:
+Write `## Review` in the canonical artifact with literal
+`Reviewed: <concrete scope, evidence, and result>`, findings
+(`severity: problem -> fix`), resolutions, and residual risks. Finish with
+`Verdict: pass.` or `Verdict: fixed.`; a verdict alone is insufficient. Blocked
+findings prevent admission. Apply fixes to their owning contracts.
 
-- requirements missed or contradicted
-- ambiguous ownership between modules
-- hidden migrations or data compatibility issues
-- security and authorization gaps
-- concurrency, idempotency, and retry behavior
-- observability and operational gaps
-- missing tests or untestable design
-- section boundaries that would cause merge conflicts
-
-Write findings under `reviews/`. Then create `codex-integration-notes.md` with:
-
-- accepted changes
-- rejected changes with rationale
-- plan edits made
-- residual risk
-
-Update `codex-plan.md` after review. Do not leave important feedback only in
-the review file.
-
-The integration notes should be specific enough that a future reader can tell
-which review findings changed the plan, which were rejected, and which residual
-risks remain accepted.
+Legacy `reviews/codex.md` and separate reviews remain supported; never duplicate
+them merely to satisfy artifact count. Re-review changed risks only.

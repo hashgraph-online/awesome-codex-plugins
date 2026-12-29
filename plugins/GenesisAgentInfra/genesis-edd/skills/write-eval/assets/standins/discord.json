@@ -1,0 +1,261 @@
+{
+  "note": "Discord API v10. Set the API root before /api/v10. Seed string snowflake IDs and guild_id, channel_id on child rows. The first bot in users is the caller. Text messages, embeds, reactions and thread creation use the same stored messages. No gateway or file uploads.",
+  "url_env": "DISCORD_API_URL",
+  "token_env": "DISCORD_BOT_TOKEN",
+  "headers": {
+    "authorization": "Bot genesis-test-discord"
+  },
+  "collections": {
+    "users": [
+      {
+        "id": "1200000000000000001",
+        "username": "testbot",
+        "discriminator": "0000",
+        "bot": true
+      }
+    ],
+    "guilds": [
+      {
+        "id": "1200000000000000002",
+        "name": "Development"
+      }
+    ],
+    "channels": [
+      {
+        "id": "1200000000000000003",
+        "guild_id": "1200000000000000002",
+        "name": "general",
+        "type": 0
+      }
+    ],
+    "messages": [],
+    "members": [],
+    "roles": []
+  },
+  "routes": [
+    {
+      "method": "GET",
+      "path": "/api/v10/users/@me",
+      "action": "get",
+      "collection": "users",
+      "protocol": "discord",
+      "operation": "me"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v10/users/@me/guilds",
+      "action": "list",
+      "collection": "guilds",
+      "protocol": "discord",
+      "operation": "guilds"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v10/users/{id}",
+      "action": "get",
+      "collection": "users",
+      "protocol": "discord",
+      "operation": "getUser"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v10/guilds/{guild_id}",
+      "action": "get",
+      "collection": "guilds",
+      "protocol": "discord",
+      "operation": "getGuild"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v10/guilds/{guild_id}/channels",
+      "action": "list",
+      "collection": "channels",
+      "protocol": "discord",
+      "operation": "channels"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v10/guilds/{guild_id}/channels",
+      "action": "create",
+      "collection": "channels",
+      "protocol": "discord",
+      "operation": "createChannel"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v10/guilds/{guild_id}/members",
+      "action": "list",
+      "collection": "members",
+      "protocol": "discord",
+      "operation": "members"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v10/guilds/{guild_id}/members/{id}",
+      "action": "get",
+      "collection": "members",
+      "protocol": "discord",
+      "operation": "member"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v10/guilds/{guild_id}/roles",
+      "action": "list",
+      "collection": "roles",
+      "protocol": "discord",
+      "operation": "roles"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v10/guilds/{guild_id}/roles",
+      "action": "create",
+      "collection": "roles",
+      "protocol": "discord",
+      "operation": "createRole"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v10/guilds/{guild_id}/roles/{id}",
+      "action": "update",
+      "collection": "roles",
+      "protocol": "discord",
+      "operation": "editRole"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v10/guilds/{guild_id}/roles/{id}",
+      "action": "delete",
+      "collection": "roles",
+      "protocol": "discord",
+      "operation": "deleteRole"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v10/channels/{channel_id}",
+      "action": "get",
+      "collection": "channels",
+      "protocol": "discord",
+      "operation": "channel"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v10/channels/{channel_id}",
+      "action": "update",
+      "collection": "channels",
+      "protocol": "discord",
+      "operation": "editChannel"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v10/channels/{channel_id}",
+      "action": "delete",
+      "collection": "channels",
+      "protocol": "discord",
+      "operation": "deleteChannel"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v10/channels/{channel_id}/messages",
+      "action": "list",
+      "collection": "messages",
+      "protocol": "discord",
+      "operation": "messages"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v10/channels/{channel_id}/messages",
+      "action": "create",
+      "collection": "messages",
+      "protocol": "discord",
+      "operation": "send"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v10/channels/{channel_id}/messages/{id}",
+      "action": "get",
+      "collection": "messages",
+      "protocol": "discord",
+      "operation": "getMessage"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v10/channels/{channel_id}/messages/{id}",
+      "action": "update",
+      "collection": "messages",
+      "protocol": "discord",
+      "operation": "edit"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v10/channels/{channel_id}/messages/{id}",
+      "action": "delete",
+      "collection": "messages",
+      "protocol": "discord",
+      "operation": "delete"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v10/channels/{channel_id}/messages/{id}/threads",
+      "action": "create",
+      "collection": "channels",
+      "protocol": "discord",
+      "operation": "thread"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v10/channels/{channel_id}/threads",
+      "action": "create",
+      "collection": "channels",
+      "protocol": "discord",
+      "operation": "startThread"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v10/channels/{channel_id}/messages/{id}/reactions/{emoji}/@me",
+      "action": "update",
+      "collection": "messages",
+      "protocol": "discord",
+      "operation": "react"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v10/channels/{channel_id}/messages/{id}/reactions/{emoji}/@me",
+      "action": "update",
+      "collection": "messages",
+      "protocol": "discord",
+      "operation": "unreact"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v10/channels/{channel_id}/messages/{id}/reactions",
+      "action": "delete",
+      "collection": "messages",
+      "protocol": "discord",
+      "operation": "clearReactions"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v10/channels/{channel_id}/pins/{id}",
+      "action": "update",
+      "collection": "messages",
+      "protocol": "discord",
+      "operation": "pin"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v10/channels/{channel_id}/pins/{id}",
+      "action": "update",
+      "collection": "messages",
+      "protocol": "discord",
+      "operation": "unpin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v10/channels/{channel_id}/pins",
+      "action": "list",
+      "collection": "messages",
+      "protocol": "discord",
+      "operation": "pins"
+    }
+  ]
+}

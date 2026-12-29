@@ -1,174 +1,62 @@
-# Skills
+# business
 
-[![Release](https://img.shields.io/github/actions/workflow/status/tartinerlabs/skills/release.yml?style=for-the-badge&logo=github&label=release)](https://github.com/tartinerlabs/skills/actions/workflows/release.yml)
-[![Skills](https://img.shields.io/github/actions/workflow/status/tartinerlabs/skills/skills.yml?style=for-the-badge&logo=github&label=skills)](https://github.com/tartinerlabs/skills/actions/workflows/skills.yml)
-[![Version](https://img.shields.io/github/v/release/tartinerlabs/skills?style=for-the-badge)](https://github.com/tartinerlabs/skills/releases)
-[![License](https://img.shields.io/github/license/tartinerlabs/skills?style=for-the-badge)](LICENSE)
+Business skills — monetisation, pricing, idea validation, reporting, fact-checking, and proposals.
 
-Powertools for coding agents: git workflows, GitHub automation, code quality, and project tooling. Each skill ships with modular, independently editable rules for deep, opinionated guidance.
-
-## Why These Skills
-
-- **Modular rules architecture** &mdash; Each skill ships with standalone rule files in `rules/` directories. Rules can be added, removed, or edited independently without touching the main skill logic.
-- **Opinionated audit workflows** &mdash; Skills like `security`, `github-actions`, `tailwind`, and `refactor` produce structured severity-graded reports, then auto-fix issues.
-- **GitLeaks built in** &mdash; The `commit`, `security`, and `setup` skills all enforce GitLeaks secret detection as a first-class concern.
-- **Convention-aware** &mdash; Skills detect your project's existing conventions (language variant, commit format, package manager, project structure) and adapt automatically.
+One of the six [Tartiner Labs skill collections](../../README.md). Once the plugin is installed, invoke a skill through your agent's skill or command interface, for example `/business:monetisation` in Claude Code.
 
 ## Skills
 
-Install the plugin for your agent, then invoke skills through that agent's native skill or command interface.
-
-### Git
-
 | Skill | Description |
 |-------|-------------|
-| [commit](skills/commit) | Clean git commits with conventional commit detection and GitLeaks secret scanning |
-| [create-branch](skills/create-branch) | Create and checkout a branch with naming validation and GitHub issue linking |
+| [monetisation](skills/monetisation) | Choose how a product earns, with the arithmetic and the tests that confirm or stop it |
+| [pricing](skills/pricing) | Set a price, package the plans, and change a price safely |
+| [idea-validation](skills/idea-validation) | Check an idea is worth building, with kill criteria set in advance |
+| [business-report](skills/business-report) | Turn exports from several systems into one sourced, reconciled report |
+| [fact-check](skills/fact-check) | Check a draft's numbers and sources before it goes out |
+| [proposal](skills/proposal) | Write or review a client proposal, statement of work, or sponsorship offer |
 
-### GitHub
+## Examples
 
-| Skill | Description |
-|-------|-------------|
-| [create-pr](skills/create-pr) | Push branch and create a pull request with structured description and auto-assignment |
-| [github-issues](skills/github-issues) | Create, update, query, and comment on GitHub issues with MCP |
-| [github-actions](skills/github-actions) | Create and audit GitHub Actions workflows with SHA pinning, permissions, and caching checks |
+Ask your agent in plain words, or name the skill:
 
-### Code Quality
+- "How should this app make money?"
+- "How much should I charge for the Pro plan?"
+- "Is this idea worth building? Who already does it?"
+- "Turn these Stripe and analytics exports into last month's report."
+- "Fact-check the numbers in this blog post."
+- "Write a proposal for this client from my call notes."
 
-| Skill | Description |
-|-------|-------------|
-| [deps](skills/deps) | Harden npm supply chain with .npmrc flags, version pinning, and Renovate config |
-| [refactor](skills/refactor) | Audit and refactor TypeScript/JavaScript code for dead code, deep nesting, type assertions, and design patterns |
-| [security](skills/security) | OWASP Top 10 security audit with GitLeaks secret detection and dependency vulnerability scanning |
-| [tailwind](skills/tailwind) | Audit and fix Tailwind CSS v4 anti-patterns for spacing, 8px grid, mobile-first, and GPU animations |
-| [testing](skills/testing) | Write and run tests with Vitest and React Testing Library for JS/TS projects |
+## What it runs and sends
 
-### Project
-
-| Skill | Description |
-|-------|-------------|
-| [setup](skills/setup) | Add Biome, Husky, commitlint, lint-staged, GitLeaks, and TypeScript to JS/TS projects |
-| [project-structure](skills/project-structure) | Audit project directory structure for colocation, grouping, and anti-pattern detection |
-| [naming-format](skills/naming-format) | Audit and fix filename and export naming conventions for consistency |
-| [update-project](skills/update-project) | Update and maintain CLAUDE.md, AGENTS.md, README.md, agents, skills, and rules to match current project state |
-
-## Agents
-
-Agents invoke skills autonomously with an isolated worktree. Invoke with `claude agent run <name>`.
-
-| Agent | Description |
-|-------|-------------|
-| [deps](agents/deps.md) | Autonomous supply chain hardening — runs the deps skill in an isolated worktree and outputs a structured summary |
+- Reads the project, notes, drafts and exported files you point it at. `business-report` can save the report as a file; the other skills answer in the conversation.
+- Searches the web and reads public pages: comparable prices, current fees and platform rules, competitors and free alternatives, the sources a draft cites, and a source system's own documentation on how it counts. The search terms go to your agent's web search tool, and pages are fetched from their own sites.
+- Runs no commands and has no connection of its own to payment, analytics or store accounts. Figures come from the exports and files you provide; `business-report` uses a connector or command-line tool for those systems only when your agent already has one.
 
 ## Installation
 
-### [Claude Code Plugin](https://docs.anthropic.com/en/docs/claude-code/plugins)
+In Claude Code:
 
 ```bash
-claude plugin install tartinerlabs/skills
+claude plugin marketplace add tartinerlabs/skills
+claude plugin install business@tartinerlabs
 ```
 
-### Codex Plugin
+For the Claude app, Codex, Cursor, OpenCode, Antigravity and skills.sh, see [Installation](../../README.md#-installation) in the root README.
 
-This repository includes repo-scoped Codex plugin metadata in `.codex-plugin/plugin.json` and `.agents/plugins/marketplace.json`.
+## Troubleshooting
 
-To use it in Codex:
+- **A skill doesn't show up.** Check that the plugin is installed and enabled (`claude plugin list` in Claude Code), then start a new session.
+- **Sources show as unverifiable.** `fact-check` and the other skills need web access in your agent. Turn it on, or give the agent the source pages.
+- **The report's figures don't match a dashboard.** Systems count differently. `business-report` shows the reconciliation behind every figure; export each source for the same date range and time zone.
 
-1. Open this repository in Codex
-2. Restart Codex if needed so it reloads the repo marketplace
-3. Open the plugin directory and install `tartinerlabs` from the repo marketplace
+## Support
 
-### Cursor Plugin
+- Questions and bugs: [open an issue](https://github.com/tartinerlabs/skills/issues).
+- Security problems: [report a vulnerability privately](https://github.com/tartinerlabs/skills/security/advisories/new).
 
-This repository includes Cursor plugin metadata in `.cursor-plugin/plugin.json` and `.cursor-plugin/marketplace.json`.
+## Privacy
 
-For local development, install the plugin with Cursor's plugin flow or copy the repository into Cursor's local plugin directory:
-
-```bash
-mkdir -p ~/.cursor/plugins/local
-ln -s "$(pwd)" ~/.cursor/plugins/local/tartinerlabs
-```
-
-The shared `skills/` directory is exposed to Cursor directly. Claude-specific hooks are intentionally not declared in the Cursor manifest.
-
-### [Skills](https://skills.sh)
-
-Install all skills:
-
-```bash
-pnpm dlx skills add tartinerlabs/skills
-```
-
-Install a single skill:
-
-```bash
-pnpm dlx skills add tartinerlabs/skills/commit
-```
-
-Install a subset for specific workflows:
-
-```bash
-# Git and GitHub workflow skills only
-pnpm dlx skills add tartinerlabs/skills/commit
-pnpm dlx skills add tartinerlabs/skills/create-branch
-pnpm dlx skills add tartinerlabs/skills/create-pr
-pnpm dlx skills add tartinerlabs/skills/github-issues
-
-# Security-focused subset
-pnpm dlx skills add tartinerlabs/skills/security
-pnpm dlx skills add tartinerlabs/skills/commit
-pnpm dlx skills add tartinerlabs/skills/setup
-```
-
-### [Context7](https://context7.com)
-
-```bash
-pnpm dlx ctx7 skills install /tartinerlabs/skills --all --universal
-```
-
-### [OpenCode](https://opencode.ai)
-
-> **Note:** The OpenCode plugin is currently in Beta and might not work.
-
-Add to `opencode.json`:
-
-```json
-{
-  "$schema": "https://opencode.ai/config.json",
-  "plugin": ["@tartinerlabs/skills"]
-}
-```
-
-## Plugin Metadata
-
-Plugin manifests are maintained manually on purpose.
-
-- Codex metadata lives in `.codex-plugin/plugin.json` and `.agents/plugins/marketplace.json`
-- Claude metadata lives in `.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json`
-- Cursor metadata lives in `.cursor-plugin/plugin.json` and `.cursor-plugin/marketplace.json`
-- `package.json.version` is the shared source of truth across plugin manifests; semantic-release syncs manifest versions during release
-
-## Architecture
-
-Skills use a modular rules pattern. Each skill directory contains:
-
-```
-skills/<name>/
-  SKILL.md          # Skill definition with frontmatter
-  rules/            # Independent, editable rule files
-    some-rule.md    # Severity, examples, fix instructions
-
-agents/<name>.md    # Optional Claude Code agents that invoke skills autonomously
-```
-
-This means you can:
-- **Customise** a rule's severity or examples without forking the skill
-- **Add** project-specific rules by dropping a new `.md` file in `rules/`
-- **Remove** rules you disagree with
-
-## Skill Format
-
-Each skill is a directory with a `SKILL.md` file following the [Agent Skills spec](https://agentskills.io).
+The plugin collects no data and has no server of its own: no telemetry, no analytics, and nothing stored outside your project. Web searches go through your agent's own search tool, and the files you share stay with your agent.
 
 ## License
 

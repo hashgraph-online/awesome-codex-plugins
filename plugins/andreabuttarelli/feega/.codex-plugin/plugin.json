@@ -1,0 +1,41 @@
+{
+  "name": "feega",
+  "version": "0.4.0",
+  "description": "Set up a web project for Feega visual editing, start the editor, and write markup Feega can edit back into source. Connects Codex to your Feega projects.",
+  "author": {
+    "name": "Andrea Buttarelli",
+    "url": "https://www.feega.app"
+  },
+  "homepage": "https://docs.feega.app",
+  "repository": "https://github.com/andreabuttarelli/feega",
+  "license": "Apache-2.0",
+  "keywords": [
+    "design",
+    "visual-editor",
+    "vite",
+    "nextjs",
+    "sveltekit",
+    "tailwind",
+    "vscode"
+  ],
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "Feega",
+    "shortDescription": "Design in your codebase",
+    "longDescription": "Select an element in the running app, edit it, and the change lands in the source.",
+    "developerName": "Andrea Buttarelli",
+    "category": "Coding",
+    "capabilities": [
+      "Interactive",
+      "Write"
+    ],
+    "websiteURL": "https://www.feega.app",
+    "privacyPolicyURL": "https://www.feega.app/privacy",
+    "defaultPrompt": [
+      "Set up this project for Feega"
+    ],
+    "composerIcon": "./.claude-plugin/icon.png",
+    "logo": "./.claude-plugin/icon.png"
+  }
+}

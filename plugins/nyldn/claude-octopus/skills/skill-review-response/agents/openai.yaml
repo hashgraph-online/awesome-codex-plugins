@@ -1,3 +1,0 @@
-interface:
-  display_name: "Review Response"
-  short_description: "How to handle code review feedback — verify before implementing, push back when wrong, never agree blindly"

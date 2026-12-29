@@ -1,4 +1,4 @@
-# DMA + Consent Mode v2 — click-through impact diagnostic
+# DMA + Consent Mode v2 - click-through impact diagnostic
 
 EU traffic flowing through Google Search has been subject to the
 **Digital Markets Act** since 2024-03-07. The DMA limits how Google
@@ -24,7 +24,7 @@ GA4 + Ads in EU. The operational effect for SEO audits:
    has `eu_data_collection_disabled` or denies ad_storage by default,
    note "EU traffic counts are conservative; conversion-modelled
    uplift may apply."
-3. **Do not lecture the user on cookie consent UX** — that's a legal
+3. **Do not lecture the user on cookie consent UX** - that's a legal
    team / engineering concern outside SEO scope. Just attach the
    diagnostic note.
 
@@ -54,7 +54,7 @@ For audits as of May 2026:
 ## Primary sources
 
 - DMA enforcement: https://digital-markets-act.ec.europa.eu/
-- Google's third-party cookie reversal: https://privacysandbox.com/news/privacy-sandbox-update-jul-2024
-- Consent Mode v2 spec: https://support.google.com/google-ads/answer/14411014
+- Google's third-party cookie reversal: https://privacysandbox.com/news/privacy-sandbox-update/
+- Consent Mode v2, EEA consent updates: https://support.google.com/google-ads/answer/13695607
 
 Last verified: 2026-05-17.

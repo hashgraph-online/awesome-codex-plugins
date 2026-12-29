@@ -1,400 +1,247 @@
-# oc-codex-multi-auth: ChatGPT OAuth and multi-account Codex routing for OpenCode
+# oc-codex-multi-auth
 
 [![npm version](https://img.shields.io/npm/v/oc-codex-multi-auth.svg)](https://www.npmjs.com/package/oc-codex-multi-auth)
 [![npm downloads](https://img.shields.io/npm/dw/oc-codex-multi-auth.svg)](https://www.npmjs.com/package/oc-codex-multi-auth)
 [![CI](https://github.com/ndycode/oc-codex-multi-auth/actions/workflows/ci.yml/badge.svg)](https://github.com/ndycode/oc-codex-multi-auth/actions/workflows/ci.yml)
 [![MIT license](https://img.shields.io/npm/l/oc-codex-multi-auth.svg)](LICENSE)
 
-`oc-codex-multi-auth` is an OpenCode plugin for ChatGPT Plus/Pro OAuth, Codex and GPT-5 model routing, multi-account rotation, account switching, health checks, quota visibility, diagnostics, and recovery tools. It installs the OpenCode provider/TUI configuration, registers a `codex-*` command toolkit, and routes OpenCode OpenAI SDK requests through the ChatGPT-backed Codex flow with local account state.
+<img width="1227" height="702" alt="oc-codex-multi-auth OpenAI accounts picker in OpenCode — add accounts, check quotas, and per-account health" src="https://github.com/user-attachments/assets/b796eb2f-282e-468a-ba6a-acadf09d731b" />
 
-Use it when you want OpenCode to run Codex-style coding workflows from your own ChatGPT subscription while keeping accounts visible, switchable, health-checked, and recoverable from the terminal.
+`oc-codex-multi-auth` is an OpenCode plugin that runs Codex-style GPT models on your ChatGPT Plus/Pro subscription over OAuth. It keeps a named pool of ChatGPT accounts on your machine, rotates across them per request with health- and quota-aware selection, shows quota in the TUI prompt line, and ships a 25-tool `codex-*` command kit plus a standalone CLI. Account state stays local under `~/.opencode`.
 
-<img width="1227" height="702" alt="oc-codex-multi-auth OpenCode plugin dashboard for ChatGPT OAuth, Codex routing, and multi-account health" src="https://github.com/user-attachments/assets/b796eb2f-282e-468a-ba6a-acadf09d731b" />
+Use it when one ChatGPT account is not enough: you hit rate limits or quota windows, you split work across accounts and projects, or you run unattended agents that need JSON diagnostics and safe repair commands instead of one opaque auth file.
 
+Using the official Codex CLI rather than OpenCode? The sibling project [`codex-multi-auth`](https://github.com/ndycode/codex-multi-auth) manages the same kind of account pool for `codex` itself.
 
+## What it does
 
-> [!NOTE]
-> This package is the supported OpenCode plugin line.
-> Older package names and config entries should be replaced with `oc-codex-multi-auth`.
+- **Account pool** — OAuth login for multiple ChatGPT accounts, stored locally under `~/.opencode`, with a shared global pool by default; set `CODEX_AUTH_PER_PROJECT_ACCOUNTS=1` to opt into per-project pools under `projects/<project-key>/`.
+- **Rotation** — health-scored hybrid selection picks the best enabled account per request, with cooldowns, automatic token refresh, and failover on rate limits.
+- **Model catalog** — 15 base models covering 84 variants: GPT-6.1 Sol/Terra, GPT-6 Astra/Sol/Luna, the GPT-5.6 tiers, GPT-5.5, and more, routed through the stateless Codex contract (`store: false` + `reasoning.encrypted_content`).
+- **Quota in the prompt** — the TUI prompt line shows remaining quota for the serving account, the whole pool, or banked reset credits, with rotating screens.
+- **`codex-*` tools** — 25 in-session tools for switching, labeling, tagging, limits, diagnostics, and repair.
+- **Standalone CLI** — the same package runs `status`, `list`, `limits`, `doctor`, and friends directly — no agent, no token cost.
+- **OpenCode V2** — OpenCode 2.0.16+ loads the plugin through a V2 adapter that shares the account pool and request pipeline.
+- **Keychain option** — `CODEX_KEYCHAIN=1` stores the pool in macOS Keychain, Windows Credential Manager, or Linux libsecret.
 
-## What You Get
+## Install
 
-- OpenCode plugin support for ChatGPT Plus/Pro OAuth and Codex/GPT-5 coding workflows
-- Ready-to-use GPT-5.5, GPT-5.5 Fast, GPT-5.4 Mini, GPT-5.4 Nano, GPT-5.1, and Codex model templates
-- Compact modern OpenCode config with variant-based selectors, plus explicit legacy selector IDs when needed
-- Stateless Codex-compatible request handling with `store: false` and `reasoning.encrypted_content`
-- Multi-account rotation with health-aware selection, cooldowns, automatic token refresh, and failover
-- Explicit saved-account listing, account switching, labeling, tagging, notes, health checks, and diagnostics
-- Per-project account storage under `~/.opencode/projects/<project-key>/...`
-- Guided setup, doctor, next-action, dashboard, export/import, keychain, and troubleshooting tools
-- Optional OS-native keychain backend for stored account pools
-- TUI prompt quota status and quota detail views for OpenCode sessions
-- Request logging, runtime metrics, routing visibility, and redacted diagnostic snapshots for debugging
-- Stable docs for install, configuration, troubleshooting, privacy, architecture, testing, and release history
-
----
-
-## Why Developers Use It
-
-`oc-codex-multi-auth` makes OpenCode's ChatGPT OAuth state understandable and operable. Instead of treating auth as one opaque provider file, you get a local account pool, deterministic account switching, health-aware request selection, visible quota status, JSON-friendly diagnostics, and safe repair commands for stale or damaged state. The plugin is designed for personal development workflows: credentials stay local, OpenCode keeps owning the host runtime, and the plugin only handles the OAuth-backed Codex routing layer it is installed for.
-
----
-
-## Current Architecture At A Glance
-
-`oc-codex-multi-auth` ships four user-visible surfaces:
-
-| Surface | Purpose |
-| --- | --- |
-| `oc-codex-multi-auth` | npm installer bin; updates `~/.config/opencode/opencode.json`, manages `tui.json`, normalizes stale plugin entries, and clears OpenCode plugin cache |
-| OpenCode plugin entry (`index.ts`) | auth loader, OAuth login modes, provider fetch pipeline, account rotation, retry/failover, and `codex-*` tool registry |
-| OpenCode TUI plugin (`tui.ts`) | prompt quota status, quota details, shared quota cache, and active-account-aware display |
-| 21 `codex-*` tools | setup, help, status, list, switch, limits, health, metrics, doctor, dashboard, backup, keychain, diagnostics, and recovery actions |
-
-The plugin does not replace OpenCode. OpenCode remains the host; this package installs provider/TUI config and supplies the OAuth-backed Codex request pipeline that OpenCode calls.
-
----
-
-<details open>
-<summary><b>Terms and Usage Notice</b></summary>
-
-> [!CAUTION]
-> This project is for personal development use with your own ChatGPT Plus/Pro subscription.
->
-> By using this plugin, you acknowledge:
-> - This is an independent open-source project, not an official OpenAI product
-> - It is not intended for commercial resale, shared multi-user access, or production services
-> - You are responsible for your own usage and policy compliance
-> - For production/commercial workloads, use the OpenAI Platform API
-
-</details>
-
----
-
-## Installation
-
-<details open>
-<summary><b>For Humans</b></summary>
-
-### Option A: Standard install
+Requires Node.js `>=22.19` and [OpenCode](https://opencode.ai).
 
 ```bash
 npx -y oc-codex-multi-auth@latest
 ```
 
-### Option B: Full explicit model catalog
 
-Use this when you want direct selector IDs such as `openai/gpt-5.5-medium` in addition to OpenCode variants.
+With no flag, the installer only registers the plugin: it adds the plugin entry to `~/.config/opencode/opencode.json`, enables the TUI quota plugin in `~/.config/opencode/tui.json`, and refreshes the cached package. Your existing `provider.openai` model config is left alone. Add a flag to also install a model catalog:
 
-```bash
-npx -y oc-codex-multi-auth@latest --full
-```
-
-### Option C: Verify wiring
-
-```bash
-opencode --version
-opencode debug config
-opencode auth login
-```
-
-The installer updates `~/.config/opencode/opencode.json`, backs up the previous config, normalizes the plugin entry to `"oc-codex-multi-auth"`, enables the TUI status plugin in `~/.config/opencode/tui.json`, and clears the OpenCode cached plugin copy so OpenCode reinstalls the latest package.
-
-</details>
-
-<details>
-<summary><b>For LLM Agents</b></summary>
-
-### Step-by-step
-
-1. Install or refresh config:
-   - `npx -y oc-codex-multi-auth@latest`
-2. Run first login flow:
-   - `opencode auth login`
-3. Validate config:
-   - `opencode debug config`
-4. Run a smoke request:
-   - `opencode run "Explain this repository" --model=openai/gpt-5.5 --variant=medium`
-5. Inspect plugin state with the OpenCode tool surface:
-   - `codex-status`
-   - `codex-doctor`
-   - `codex-list`
-
-### Verification
-
-```bash
-opencode debug config
-opencode auth login
-opencode run "ping" --model=openai/gpt-5.5 --variant=medium
-```
-
-</details>
-
----
-
-## Quick Start
-
-Install and sign in:
-
-```bash
-npx -y oc-codex-multi-auth@latest
-opencode auth login
-```
-
-Run a prompt with compact modern selectors:
-
-```bash
-opencode run "Summarize the failing test and suggest a fix" --model=openai/gpt-5.5 --variant=medium
-opencode run "Summarize the failing test and suggest a fix" --model=openai/gpt-5.5-fast --variant=medium
-```
-
-Use Codex-focused routing:
-
-```bash
-opencode run "Refactor the retry logic and update the tests" --model=openai/gpt-5-codex --variant=high
-```
-
-If browser launch is blocked, use the alternate login paths in [docs/getting-started.md](docs/getting-started.md#remote-or-headless-login).
-
----
-
-## Command Toolkit
-
-### Start here
-
-| Tool | What it answers |
+| Flag | Effect |
 | --- | --- |
-| `codex-setup` | How do I finish first-run setup safely? |
-| `codex-help` | Which plugin commands exist and what do they do? |
-| `codex-doctor` | What is wrong with auth, config, storage, or routing? |
-| `codex-next` | What should I do next to get unstuck? |
+| (none) / `--plugin-only` | Register the plugin entries only |
+| `--modern` | Also install the compact catalog: 15 base models with 84 variants |
+| `--full` | Also install the compact bases plus 84 explicit selector IDs (`openai/gpt-5.5-medium`) |
+| `--legacy` | Install the explicit-only catalog (84 entries) |
+| `--v2` | Register for OpenCode V2 instead (plugin only; see below) |
+| `--dry-run` | Show what would change without writing |
+| `--no-cache-clear` | Skip clearing the OpenCode plugin cache |
+| `--version` | Print the installed version |
 
-### Daily use
+Both `opencode.json` and `opencode.jsonc` are supported, comments and trailing commas included. Changed files are backed up first, and the installer refuses to overwrite a config it cannot parse.
 
-| Tool | What it answers |
+To update later without touching either config file:
+
+```bash
+npx -y oc-codex-multi-auth@latest update
+```
+
+Removal is manual — see [Uninstall / disable](docs/getting-started.md#uninstall--disable).
+
+## Quick start (5 minutes)
+
+```bash
+# 1. Sign in a ChatGPT account (browser OAuth, loopback callback on localhost:1455)
+opencode auth login            # choose OpenAI, then a Codex OAuth method
+
+# 2. Repeat login per account, then inspect the pool
+oc-codex-multi-auth status
+oc-codex-multi-auth limits
+
+# 3. Diagnose anything off
+oc-codex-multi-auth doctor
+
+# 4. Run a first prompt (catalog installs only)
+opencode run "Explain this repository" --model=openai/gpt-5.5 --variant=medium
+```
+
+Headless or remote shell? Four OAuth methods are available (browser, open URL manually, device code, manual URL paste) — see [Getting Started](docs/getting-started.md).
+
+## OpenCode V2
+
+OpenCode V2 loads the plugin through its `setup` hook; the account pool, OAuth login, and request pipeline are shared with the V1 adapter.
+
+The V2 plugin service does not open a browser. Interactive `opencode auth login` opens the authorization URL; in the TUI, press `o` or open the displayed URL yourself. If the client and service run on different machines, forward the service's callback port 1455 or choose **Device Code** or **Manual URL Paste** before starting login. See [remote login](docs/getting-started.md#remote-or-headless-login).
+
+```bash
+npx -y oc-codex-multi-auth@latest --v2
+opencode service restart
+opencode auth login   # OpenAI -> Codex OAuth (Add account — ChatGPT Plus/Pro)
+```
+
+`--v2` writes only a `plugins` entry and no model catalog. It refuses to run when `opencode.jsonc` exists or when `opencode.json` still has V1 `plugin` registrations. If `opencode.jsonc` exists, edit its `plugins` list manually instead of rerunning. Otherwise move/remove the V1 registrations yourself, then rerun the installer. In V2, tool names normalize to `codex_list`, `codex_switch`, and so on; `/codex-accounts` and the **Codex accounts** palette command list the pool, and **Codex quota details** shows quota. See [Troubleshooting](docs/troubleshooting.md) for V2-specific issues.
+
+Use `/codex-switch` or **Switch Codex account** in the V2 TUI to open the account picker. To select directly, use `/codex-switch 2` with the 1-based number shown by `/codex-accounts`. Both run without a model call. The selection applies to the plugin's account pool; it does not pin a session or override rotation and model-pool rules.
+
+### Subscription image generation
+
+On OpenCode 2.2.7+ hosts with the native `@opencode/ai/providers/openai/images` driver,
+select a **Codex OAuth** connection under OpenAI. When `generate_image` is called
+without a model, the plugin selects `openai/gpt-image-2` and routes generation and
+edits to Codex's subscription endpoint. An explicit image model choice is
+preserved. Images use the host's selected OpenAI account and its token refresh;
+they do not rotate through the chat account pool.
+
+`gpt-image-2` is the built-in subscription model. Additional subscription models
+must be listed in the selected connection's model inventory. API-key connections retain the standard
+image API route and separate API billing. The newer **Sign in with ChatGPT**
+token-sharing flow is separate and currently excludes image generation.
+
+Image requests retain the native provider (including JSON image edits), not
+the plugin's language-model bridge. A subscription image request should use
+`https://chatgpt.com/backend-api/codex`, not `https://api.openai.com/v1`.
+Account and workspace permissions still apply; a rejection is not retried with
+another account or billing route.
+
+References: [Codex image generation](https://developers.openai.com/codex/image-generation),
+[token-sharing limitations](https://developers.openai.com/siwc/token-sharing-open-source/preview-limitations).
+
+## Command map
+
+Two surfaces: **25 `codex-*` tools** inside an OpenCode session, and a standalone CLI for everything else. The full argument reference is in [docs/tools-and-cli.md](docs/tools-and-cli.md).
+
+| Group | Tools | Purpose |
+| --- | --- | --- |
+| Setup | `codex-setup`, `codex-help`, `codex-next` | guided first-run checklist, help by topic, suggested next action |
+| Accounts | `codex-status`, `codex-list`, `codex-switch`, `codex-enable`, `codex-remove` | inspect the pool, pin or switch the active account, re-enable or drop entries |
+| Identity | `codex-label`, `codex-tag`, `codex-note` | name accounts, group them with tags, attach private notes |
+| Quota | `codex-limits`, `codex-warm`, `codex-reset` | per-account and pool quota, open usage windows, banked reset credits |
+| Health | `codex-health`, `codex-doctor`, `codex-diag`, `codex-dashboard`, `codex-metrics`, `codex-refresh` | health view, diagnostics plus safe repairs, redacted snapshots, counters |
+| Routing | `codex-pool` | pin models to preferred accounts |
+| Backup | `codex-export` / `codex-import`, `codex-diff`, `codex-keychain` | export/restore storage (import previews with `dryRun=true`), compare snapshots, manage the credential backend |
+
+Everyday standalone commands:
+
+```bash
+oc-codex-multi-auth status      # pool summary + storagePath
+oc-codex-multi-auth list        # accounts, --tag <name> to filter
+oc-codex-multi-auth limits      # 5h/weekly usage; --sort account|usage|reset --asc|--desc --refresh
+oc-codex-multi-auth warm        # open every enabled account's usage window
+oc-codex-multi-auth doctor      # diagnostics; --deep, --fix
+oc-codex-multi-auth diag        # alias for doctor --deep
+oc-codex-multi-auth health      # local token/account health
+oc-codex-multi-auth dashboard   # dashboard guidance
+```
+
+These accept `--json` and `--config-path <file>` (`install`/`update` reject `--config-path`); `status`/`list`/`limits` redact identifiers unless `--include-sensitive` is passed. Via npx: `npx -y oc-codex-multi-auth@latest status --json`.
+
+## Rotation, in one paragraph
+
+Each request picks the healthiest enabled account (`rotationStrategy`, default `hybrid`): health scores drop on failures and rate limits, cooldowns keep a burned account out of the running, tokens refresh as needed, and failover walks the pool within a bounded retry budget. Logging into the same account again updates its entry rather than duplicating it. The shared global pool is the default. Set `CODEX_AUTH_PER_PROJECT_ACCOUNTS=1` to opt into per-project pools; the plugin then walks up from the working directory looking for a project marker (`.git`, `package.json`, `.opencode`, and friends), stopping at your home directory. Without that opt-in, it uses `~/.opencode/oc-codex-multi-auth-accounts.json`.
+
+Accounts whose plan quota is used up are left alone until it resets, even when they hold Codex credits. Set `spendCredits: true` to spend those credits once no account has plan quota left; a toast names the account and its remaining balance. See [Spending Codex credits](docs/configuration.md#spending-codex-credits).
+
+## Models
+
+`--modern` and `--full` install **15 base models** covering **84 variants** (selectable via `--variant`); `--legacy` installs the 84 as explicit IDs.
+
+Unknown backend-style model IDs are sent unchanged after removing the provider prefix. The backend may reject an unavailable ID, and configured fallback policies can still apply. Known model aliases and their effort suffixes continue to resolve through the model map.
+
+| Base | Notes |
 | --- | --- |
-| `codex-list` | Which accounts are saved and which one is active? |
-| `codex-switch` | How do I move to a different saved account? |
-| `codex-warm` | How do I start every account's usage window now (stagger quota cooldowns)? |
-| `codex-status` | Which account, model family, and routing state are active? |
-| `codex-limits` | What quota or rate-limit state is visible now? |
-| `codex-dashboard` | Can I manage accounts from one interactive surface? |
+| `gpt-6.1-sol` | current workhorse and catalog default |
+| `gpt-6.1-terra` | distinct model with low, medium, high, xhigh, max, and ultra efforts; default low |
+| `gpt-6.3-astra` | GPT-6.3 frontier model; same efforts as 6.2 Astra plus `persistent`. Not yet served to ChatGPT accounts, so requests fall back to `gpt-6.2-astra` until OpenAI enables it. A `persistent` request does not fall back; it returns the unsupported-model error |
+| `gpt-6.2-astra` | GPT-6.2 frontier model; low through max plus the client-side ultra tier |
+| `gpt-6.2-sol` | GPT-6.2 everyday-work model; low through max plus the client-side ultra tier |
+| `gpt-6-astra` | frontier model |
+| `gpt-6-sol` | workhorse coding model |
+| `gpt-6-luna` | fast, affordable |
+| `gpt-5.6-sol`, `gpt-5.6-terra`, `gpt-5.6-luna` | GPT-5.6 tiers; entitlement-gated |
+| `gpt-5.5`, `gpt-5.5-fast` | general-purpose GPT-5.5 models |
+| `gpt-5.4-nano` | |
+| `gpt-5.1` | |
 
-Most of these also run as a **direct CLI** with no agent/model involvement (no token cost) — e.g. `oc-codex-multi-auth warm`, `oc-codex-multi-auth status`, or `npx -y oc-codex-multi-auth@latest warm`. Use `oc-codex-multi-auth warm` to open every enabled account's usage window at the start of a session and stagger the rolling quota cooldowns. Add `--json` for scriptable output.
+GPT-6 and GPT-5.6 models use the responses-lite request shape and the `opencode` client identity; other models use `codex_cli_rs`. Requests stay stateless: `store: false` with `reasoning.encrypted_content` for multi-turn continuity.
 
-### Account management
+The Daybreak-gated tiers (`gpt-daybreak-blue-latest`, `gpt-daybreak-red-latest`, `gpt-5.6-cyber`) are routed but deliberately not shipped; add them by hand if your workspace is approved. Full chain details live in [docs/configuration.md](docs/configuration.md).
 
-| Tool | What it answers |
+## Quota status
+
+The TUI prompt line shows quota for the account that served the current session's last request (OpenCode V2: the last request overall). `quotaStatus.mode` in `~/.opencode/openai-codex-auth-config.json` controls it:
+
+- `active` (default): the serving account's remaining quota
+- `overview`: the whole pool on one line, weighted by plan
+- `resets`: banked rate-limit reset credits
+- `credits`: accounts that still hold Codex credits once plan quota is gone
+
+Pass a list (`["overview", "resets"]`) to rotate screens every `rotateMs` (default 5s). Percentages read as headroom left; set `quotaDisplay: "used"` to show consumption. All layout and forecast options are documented in [docs/configuration.md](docs/configuration.md).
+
+## Where state lives
+
+| File | Path |
 | --- | --- |
-| `codex-label` | How do I name an account? |
-| `codex-tag` | How do I group accounts with tags? |
-| `codex-note` | How do I attach a private note to an account? |
-| `codex-remove` | How do I remove a saved account safely? |
-| `codex-refresh` | How do I refresh or re-login an account? |
-
-### Diagnostics and backup
-
-| Tool | What it answers |
-| --- | --- |
-| `codex-health` | Which accounts look healthy, limited, or disabled? |
-| `codex-metrics` | What runtime counters and request metrics are visible? |
-| `codex-diag` | Can I export a redacted diagnostic snapshot? |
-| `codex-diff` | What changed between account/config snapshots? |
-| `codex-export` | How do I back up account storage? |
-| `codex-import` | How do I restore accounts with a dry-run first? |
-| `codex-keychain` | Which credential backend is active and can I migrate it? |
-
-### Reliability behavior
-
-- stateless request handling forces `store: false`
-- `reasoning.encrypted_content` is preserved for multi-turn continuity
-- account rotation is health-aware and avoids repeatedly selecting cooling accounts
-- 5xx bursts, network failures, and quota responses penalize account health
-- token refresh is queued to avoid refresh races
-- unsupported-model handling is strict by default, with opt-in fallback controls
-- TUI quota status follows the account/workspace used by the latest request
-
----
-
-## Storage Paths
-
-| File | Default path |
-| --- | --- |
-| OpenCode config | `~/.config/opencode/opencode.json` |
-| OpenCode TUI config | `~/.config/opencode/tui.json` |
-| OpenCode auth tokens | `~/.opencode/auth/openai.json` |
-| Plugin config | `~/.opencode/openai-codex-auth-config.json` |
-| Global account storage | `~/.opencode/oc-codex-multi-auth-accounts.json` |
 | Per-project accounts | `~/.opencode/projects/<project-key>/oc-codex-multi-auth-accounts.json` |
-| Flagged accounts | `~/.opencode/oc-codex-multi-auth-flagged-accounts.json` |
-| Backups | `~/.opencode/backups/` or `~/.opencode/projects/<project-key>/backups/` |
-| Logs | `~/.opencode/logs/codex-plugin/` |
-| TUI quota cache | OpenCode state path plus `~/.opencode/oc-codex-multi-auth-tui-quota.json` fallback |
+| Global accounts | `~/.opencode/oc-codex-multi-auth-accounts.json` |
+| Flagged accounts | `oc-codex-multi-auth-flagged-accounts.json`, beside the active accounts file |
+| Pre-write snapshots | `backups/codex-credential-snapshot-*.json`, beside the active accounts file |
+| Plugin config | `~/.opencode/openai-codex-auth-config.json` |
+| OpenCode config | `~/.config/opencode/opencode.json` (or `opencode.jsonc`) |
+| Request logs | `~/.opencode/logs/codex-plugin/`, when logging is enabled |
 
-Per-project storage is enabled by default. The plugin walks up from the current directory to find a project root, then stores account pools under the project-specific key. If no project root is found, it falls back to global storage.
+Plugin settings are re-read per request — most edits need no restart. Boolean env overrides are truthy only for the literal `"1"`. Common ones:
 
----
-
-## Configuration
-
-Primary config files:
-
-- `~/.config/opencode/opencode.json`
-- `~/.config/opencode/tui.json`
-- `~/.opencode/openai-codex-auth-config.json`
-
-Selected runtime/environment overrides:
-
-| Variable | Effect |
+| Setting | Effect |
 | --- | --- |
-| `CODEX_AUTH_REQUEST_TRANSFORM_MODE=legacy` | Re-enable legacy Codex request rewriting |
-| `CODEX_MODE=0/1` | Disable/enable bridge prompt behavior |
-| `CODEX_TUI_V2=0/1` | Disable/enable codex-style tool output |
-| `CODEX_TUI_COLOR_PROFILE=truecolor|ansi256|ansi16` | Force terminal color profile |
-| `CODEX_TUI_GLYPHS=ascii|unicode|auto` | Force terminal glyph style |
-| `CODEX_TUI_MASK_EMAIL=0/1` | Hide account email in TUI quota status only |
-| `CODEX_TUI_MASK_EMAIL_DETAILS=0/1` | Also hide account email in quota details when prompt masking is enabled |
-| `CODEX_AUTH_PER_PROJECT_ACCOUNTS=0/1` | Disable/enable per-project account pools |
-| `CODEX_AUTH_AUTO_UPDATE=0/1` | Disable/enable daily npm update check and cache refresh |
-| `CODEX_AUTH_UNSUPPORTED_MODEL_POLICY=strict|fallback` | Control unsupported-model retry behavior |
-| `CODEX_AUTH_ACCOUNT_ID=<id>` | Force a specific workspace/account id |
-| `CODEX_AUTH_FETCH_TIMEOUT_MS=<ms>` | Request timeout override |
-| `CODEX_AUTH_STREAM_STALL_TIMEOUT_MS=<ms>` | SSE stream stall timeout override |
-| `ENABLE_PLUGIN_REQUEST_LOGGING=1` | Enable request metadata logs |
-| `CODEX_PLUGIN_LOG_BODIES=1` | Include raw request/response bodies in logs; sensitive |
-| `CODEX_KEYCHAIN=1` | Opt in to OS-native keychain account storage |
+| `CODEX_AUTH_PER_PROJECT_ACCOUNTS=1` | Opt into per-project account pools |
+| `CODEX_KEYCHAIN=1` | Store accounts in the OS keychain |
+| `CODEX_AUTH_ROTATION_STRATEGY=hybrid\|sticky\|round-robin\|custom` | Account selection strategy |
+| `CODEX_AUTH_SPEND_CREDITS=1` | Spend Codex credits once no account has plan quota left |
+| `CODEX_AUTH_QUOTA_DISPLAY=free\|used` | Quota percentages as headroom (default) or consumption |
+| `CODEX_RETRY_ALL_UNBOUNDED=1` | Let "wait as long as the backend asks" apply when every account is rate-limited; otherwise capped at 10 minutes |
+| `ENABLE_PLUGIN_REQUEST_LOGGING=1` | Write request metadata logs |
+| `CODEX_PLUGIN_LOG_BODIES=1` | Also log raw bodies (sensitive) |
 
-Validate config after changes:
+Full reference, field by field: [docs/configuration.md](docs/configuration.md).
+
+For trusted JavaScript policies and offline validation, see [Custom account rotation](docs/custom-rotation.md).
+
+## Troubleshooting in 60 seconds
 
 ```bash
-opencode debug config
-opencode run "test" --model=openai/gpt-5.5 --variant=medium
-```
-
-Modern OpenCode versions use [config/opencode-modern.json](config/opencode-modern.json). Older versions can use [config/opencode-legacy.json](config/opencode-legacy.json). See [config/README.md](config/README.md) for the full model template matrix.
-
----
-
-## Credential Storage
-
-<details open>
-<summary><b>Default JSON backend</b></summary>
-
-By default, account pools are stored locally as V3 JSON files. File permissions are restricted where the platform supports them.
-
-Use JSON storage when you want predictable, inspectable local files and easy backup/export behavior.
-
-</details>
-
-<details>
-<summary><b>Optional OS keychain backend</b></summary>
-
-Set `CODEX_KEYCHAIN=1` to store account pools in the OS keychain instead:
-
-- macOS: Keychain
-- Windows: Credential Manager
-- Linux: libsecret, with a running secret service such as GNOME Keyring or KWallet
-
-Manage the backend from OpenCode:
-
-```text
-codex-keychain status
-codex-keychain migrate
-codex-keychain rollback
-```
-
-If the keychain is unavailable, the plugin logs a warning and falls back to JSON storage for that operation. Credentials are never silently deleted.
-
-</details>
-
----
-
-## Troubleshooting
-
-<details open>
-<summary><b>60-second recovery</b></summary>
-
-```text
-codex-doctor --fix
-codex-next
-codex-status format="json"
-```
-
-If still broken:
-
-```bash
+oc-codex-multi-auth doctor --fix
 opencode auth login
 ```
 
-</details>
-
-<details>
-<summary><b>Common symptoms</b></summary>
-
-- Plugin does not load: rerun `npx -y oc-codex-multi-auth@latest`, then restart OpenCode
-- Config looks wrong: run `opencode debug config` and confirm `"plugin": ["oc-codex-multi-auth"]`
-- OAuth callback fails: free port `1455`, then rerun `opencode auth login`
-- Browser launch is blocked: use the remote/headless login path from [docs/getting-started.md](docs/getting-started.md#remote-or-headless-login)
-- Wrong account is selected: run `codex-list`, then `codex-switch`
-- Account pool looks unhealthy: run `codex-health format="json"` and `codex-doctor deep=true format="json"`
-- Import/export feels risky: run `codex-import path="..." dryRun=true` before applying
-- Debugging model fallback: enable `ENABLE_PLUGIN_REQUEST_LOGGING=1` and inspect `~/.opencode/logs/codex-plugin/`
-
-</details>
-
-<details>
-<summary><b>Diagnostics pack</b></summary>
-
-```text
-codex-status format="json"
-codex-limits format="json"
-codex-health format="json"
-codex-next format="json"
-codex-list format="json"
-codex-dashboard format="json"
-codex-metrics format="json"
-codex-doctor deep=true format="json"
-```
-
-</details>
-
----
+Most issues resolve by signing in again or running `codex-doctor fix=true` inside a session. The callback listener needs port 1455 free. Symptom-by-symptom fixes: [docs/troubleshooting.md](docs/troubleshooting.md); common questions: [docs/faq.md](docs/faq.md).
 
 ## Documentation
 
-- Docs portal: [docs/README.md](docs/README.md)
-- Documentation map: [docs/DOCUMENTATION.md](docs/DOCUMENTATION.md)
-- Getting started: [docs/getting-started.md](docs/getting-started.md)
-- Configuration: [docs/configuration.md](docs/configuration.md)
-- Config templates: [config/README.md](config/README.md)
-- Troubleshooting: [docs/troubleshooting.md](docs/troubleshooting.md)
-- FAQ: [docs/faq.md](docs/faq.md)
-- Privacy: [docs/privacy.md](docs/privacy.md)
-- Public architecture: [docs/architecture.md](docs/architecture.md)
-- Maintainer architecture: [docs/development/ARCHITECTURE.md](docs/development/ARCHITECTURE.md)
-- Testing: [docs/development/TESTING.md](docs/development/TESTING.md)
-- Discoverability guide: [docs/development/GITHUB_DISCOVERABILITY.md](docs/development/GITHUB_DISCOVERABILITY.md)
-- Audit index: [docs/audits/INDEX.md](docs/audits/INDEX.md)
+| Doc | What it covers |
+| --- | --- |
+| [docs/index.md](docs/index.md) | Product overview — what it does at runtime and who needs it |
+| [docs/README.md](docs/README.md) | Documentation portal and page inventory |
+| [docs/getting-started.md](docs/getting-started.md) | Install, login methods, first prompt, uninstall |
+| [docs/tools-and-cli.md](docs/tools-and-cli.md) | Full tool/CLI argument reference |
+| [docs/configuration.md](docs/configuration.md) | Every config key and env var |
+| [docs/upgrade.md](docs/upgrade.md) | Updating and removing the plugin |
+| [docs/architecture.md](docs/architecture.md) | How the pieces fit |
+| [docs/troubleshooting.md](docs/troubleshooting.md) / [docs/faq.md](docs/faq.md) | Recovery playbooks and common questions |
+| [docs/privacy.md](docs/privacy.md) | What is stored and where |
+| [config/README.md](config/README.md) | Modern vs. legacy catalog templates |
+| [docs/development/](docs/development/ARCHITECTURE.md) | Maintainer docs |
 
----
 
-## Release Notes
+## Terms and license
 
-- Current package version: `6.1.8`
-- Changelog: [CHANGELOG.md](CHANGELOG.md)
-- Releases are automated with [release-please](https://github.com/googleapis/release-please)
+`oc-codex-multi-auth` uses OAuth account credentials and is intended for personal development use with your own ChatGPT Plus/Pro subscription. It is an independent open-source project, not an official OpenAI product; for production or commercial workloads, use the OpenAI Platform API. "ChatGPT", "Codex", and "OpenAI" are trademarks of OpenAI.
 
-Merging the release-please PR cuts the tagged release and publishes the package through the configured release workflow. Manual `npm publish` is not required for routine releases.
-
-## License
-
-MIT License. See [LICENSE](LICENSE).
-
-<details>
-<summary><b>Legal</b></summary>
-
-- Not affiliated with OpenAI.
-- "ChatGPT", "GPT-5", "Codex", and "OpenAI" are trademarks of OpenAI.
-- You assume responsibility for your own usage and compliance.
-
-</details>
+MIT license — see [LICENSE](LICENSE).

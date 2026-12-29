@@ -1,3 +1,0 @@
-interface:
-  display_name: "Design Lineage"
-  short_description: "Persist design documents with branch tracking, revision chains, and cross-session discovery"

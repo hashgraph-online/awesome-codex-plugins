@@ -1,5 +1,20 @@
 # TikTok Ads — Creative & Campaign Reference
 
+> **Script location.** If your host does not set `${CLAUDE_PLUGIN_ROOT}`, the scripts are in this plugin's `scripts/` folder, next to `skills/`. Run them with Python 3.10 or newer: `python`, or `python3` where `python` is not found (macOS, many Linux systems).
+
+> **Benchmark provenance (as of 2026-08):** Dollar figures in this document are planning priors, not quotes — market and auction rates drift continuously. Before any figure enters a media plan, budget, or client deliverable, refresh it live (platform dashboards and current published reports beat memory) and record it with `python "${CLAUDE_PLUGIN_ROOT}/scripts/benchmark_book.py" --action record ... --source <url>`; quote from the book thereafter (`--action quote`). Never present an unstamped figure as current market fact.
+
+## Upgraded Smart+ and the API cutoff (checked 2026-10-27)
+
+TikTok has folded manual and automated campaign setup into one **Upgraded Smart+** flow: a campaign can run fully automated, partly automated, or fully manual (manual control means the ad group budget option, with budget and bidding set per ad group). For API integrations:
+
+- **From 1 January 2027**, `/campaign/create/`, `/campaign/copy/task/create/`, `/adgroup/create/`, `/ad/create/` and `/ad/aco/create/` stop creating or copying **non-Search Legacy Manual Flow** campaigns (Sales, App Promotion and Lead Generation objectives) and their ad groups and ads. TikTok: "Please migrate affected workflows to the Upgraded Smart+ APIs as soon as possible." Search campaigns are not affected.
+- **Upgraded Smart+ endpoints** (Marketing API v1.3): `/smart_plus/campaign/create/`, `/smart_plus/adgroup/create/`, `/smart_plus/ad/create/`, with matching `get`, `update` and `status/update` paths, plus `/smart_plus/material_report/overview/` and `/breakdown/` for creative reporting.
+- **Existing campaigns keep running.** Status changes on a campaign built in the upgraded flow use `/smart_plus/campaign/status/update/`; Legacy Manual Flow and Search campaigns keep `/campaign/status/update/`. DMP's launch template carries both (`url` and `legacy_flow_url`).
+- The campaign structure below still describes how to organise ad groups and creatives; in the upgraded flow, the manual option is how you keep that control.
+
+Sources: TikTok Marketing API docs (business-api.tiktok.com/portal/docs/marketing-api/v1.3 and the endpoint pages, read through the search index on 2026-10-27, because TikTok's sites are blocked in India) and TikTok's official SDK (github.com/tiktok/tiktok-business-api-sdk). DMP's version table (`scripts/connector_resolver.py` API_VERSIONS) records the cutoff, and `tests/test_api_versions.py` fails 30 days before it if any template still calls an affected endpoint.
+
 ## Campaign Types Overview
 
 | Campaign Objective | Use Case | Optimization Event | Billing Model |
@@ -79,7 +94,7 @@ TikTok's average attention span demands an instant hook. If you don't capture at
 |---|---|
 | Aspect ratio | 9:16 (required for best performance) |
 | Resolution | 1080x1920 minimum |
-| Video length | 15–60 seconds (sweet spot: 21–34 seconds) |
+| Video length | 5–60 seconds (one value for both files: `skills/context-engine/platform-specs.md`, In-Feed Ads) |
 | File size | Max 500 MB |
 | File type | MP4, MOV, MPEG, AVI |
 | Text overlay | Keep within safe zone (leave 150px top/bottom margin) |
@@ -174,10 +189,10 @@ TikTok Creator Marketplace connects brands with creators for sponsored content t
 
 | Tier | Followers | Cost Range | Best For |
 |---|---|---|---|
-| Nano | 1K–10K | $50–$500 | Authentic UGC, niche communities |
-| Micro | 10K–100K | $500–$5,000 | Targeted reach, high engagement |
-| Mid | 100K–1M | $5,000–$25,000 | Balanced reach + credibility |
-| Macro | 1M+ | $25,000–$100,000+ | Mass awareness, trend creation |
+| Nano | 1K–10K | $50–$200 | Authentic UGC, niche communities |
+| Micro | 10K–100K | $200–$2,500 | Targeted reach, high engagement |
+| Mid | 100K–1M | $800–$5,000 | Balanced reach + credibility |
+| Macro | 1M+ | $5,000–$50,000+ | Mass awareness, trend creation |
 
 ## Pixel & Events API Setup
 
@@ -248,7 +263,7 @@ TikTok Creator Marketplace connects brands with creators for sponsored content t
 |---|---|---|---|
 | CTR | 0.8–1.5% | 1.5–3.0% | 12–16% |
 | CPC | $0.50–$2.00 | $0.30–$1.50 | N/A (CPM buy) |
-| CPM | $6–$15 | $5–$12 | $50–$80 |
+| CPM | $6–$15 | $5–$12 | $11–$19 |
 | Video View Rate (6s) | 15–25% | 20–35% | 40–60% |
 | Conv Rate (landing page) | 1–3% | 1.5–4% | 2–5% |
 

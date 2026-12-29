@@ -1,35 +1,35 @@
 {
-  "name": "tartinerlabs",
-  "version": "1.22.2",
-  "description": "Agent skills for git workflows, GitHub automation, security audits, code refactoring, and project tooling",
+  "name": "business",
+  "version": "2.30.0",
+  "description": "Business skills — monetisation, pricing, idea validation, reporting, fact-checking, and proposals",
   "author": {
     "name": "Tartiner Labs",
     "url": "https://github.com/tartinerlabs"
   },
+  "homepage": "https://github.com/tartinerlabs/skills",
   "repository": "https://github.com/tartinerlabs/skills",
   "license": "MIT",
   "keywords": [
-    "git",
-    "github",
-    "security",
-    "refactoring",
-    "testing",
-    "tailwind",
-    "commit",
-    "pull-request",
-    "branch",
-    "naming",
-    "project-structure",
-    "deps",
-    "supply-chain"
+    "monetisation",
+    "monetization",
+    "business-model",
+    "pricing",
+    "revenue",
+    "validation"
   ],
-  "skills": "./skills/",
   "interface": {
-    "displayName": "Tartiner Labs",
-    "shortDescription": "Git, GitHub, security, refactor, and project tooling skills.",
+    "displayName": "Business",
+    "shortDescription": "Business and pricing skills",
+    "longDescription": "Business skills — monetisation, pricing, idea validation, reporting, fact-checking, and proposals.\n\nIncludes 6 skills: monetisation, pricing, idea-validation, business-report, fact-check, proposal.",
     "developerName": "Tartiner Labs",
-    "category": "Coding",
+    "category": "Business & Operations",
     "websiteURL": "https://github.com/tartinerlabs/skills",
+    "capabilities": [
+      "Read project files",
+      "Research prices and fees on the web"
+    ],
+    "logo": "./assets/icon.svg",
     "composerIcon": "./assets/icon.svg"
-  }
+  },
+  "skills": "./skills/"
 }

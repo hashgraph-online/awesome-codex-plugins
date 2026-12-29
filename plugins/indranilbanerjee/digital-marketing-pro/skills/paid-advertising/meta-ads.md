@@ -1,5 +1,9 @@
 # Meta Ads — Facebook & Instagram Reference
 
+> **Script location.** If your host does not set `${CLAUDE_PLUGIN_ROOT}`, the scripts are in this plugin's `scripts/` folder, next to `skills/`. Run them with Python 3.10 or newer: `python`, or `python3` where `python` is not found (macOS, many Linux systems).
+
+> **Benchmark provenance (as of 2026-08):** Dollar figures in this document are planning priors, not quotes — market and auction rates drift continuously. Before any figure enters a media plan, budget, or client deliverable, refresh it live (platform dashboards and current published reports beat memory) and record it with `python "${CLAUDE_PLUGIN_ROOT}/scripts/benchmark_book.py" --action record ... --source <url>`; quote from the book thereafter (`--action quote`). Never present an unstamped figure as current market fact.
+
 ## Campaign Structure Overview
 
 ### Campaign Budget Optimization (CBO) vs Ad Set Budget Optimization (ABO)
@@ -14,11 +18,13 @@
 
 ### Advantage+ Campaigns
 
+> ⚠️ **Marketing API v25 deprecation (in effect):** standalone **Advantage+ Shopping (ASC)** and **Advantage+ App (AAC)** campaigns can no longer be created or updated via the Marketing API — the block started with v25.0 (Feb 2026) and extended to **all API versions on 19 May 2026**. **v26.0** (introduced 29 Jul 2026) blocks edits to every legacy ASC/AAC campaign and pauses the ASC campaigns that use `existing_customer_budget_percentage`. Build new campaigns with the **unified Advantage+ setup** (Advantage+ features on standard campaign types) instead. Sources: [v25 announcement](https://developers.facebook.com/blog/post/2026/02/18/introducing-graph-api-v25-and-marketing-api-v25/) · [Advantage+ campaigns](https://developers.facebook.com/documentation/ads-commerce/marketing-api/advantage-campaigns) (checked 2026-10-27).
+
 | Type | Use Case | Key Difference |
 |---|---|---|
-| Advantage+ Shopping | E-commerce, product catalog | Fully automated targeting + creative |
-| Advantage+ App | App installs | Automated audience, placement, creative |
-| Standard with Advantage+ features | Lead gen, awareness | Selective automation on specific components |
+| Advantage+ Shopping *(legacy — see banner)* | E-commerce, product catalog | Fully automated targeting + creative; being retired in favor of unified Advantage+ |
+| Advantage+ App *(legacy — see banner)* | App installs | Automated audience, placement, creative; being retired in favor of unified Advantage+ |
+| Standard with Advantage+ features **(current path)** | All objectives incl. e-commerce | Selective automation on specific components — this is Meta's go-forward structure |
 
 ### Recommended Account Structure
 ```
@@ -35,7 +41,7 @@ Account
 ├── Retention / Upsell (ABO)
 │   ├── Existing customers — cross-sell
 │   └── Lapsed customers — win-back
-└── Advantage+ Shopping Campaign (if e-commerce)
+└── Unified Advantage+ sales campaign (if e-commerce; standalone ASC is legacy — see banner)
     └── Existing customer budget cap set at 20–30%
 ```
 
@@ -147,7 +153,9 @@ iOS 14.5+ App Tracking Transparency reduced Meta's signal fidelity significantly
 | Collection / Instant Experience | E-commerce, catalog | Full-screen mobile experience |
 | Reels-native video | Prospecting, awareness | Trending audio, fast cuts, vertical only |
 
-## Advantage+ Shopping Campaign Setup
+## Advantage+ Shopping Campaign Setup (legacy — existing campaigns only)
+
+> This section applies to **existing** ASC campaigns. New ASC campaigns can no longer be created via the Marketing API (all versions, since 19 May 2026), and v26.0 (introduced 29 Jul 2026) blocks edits to every legacy ASC/AAC campaign and pauses the ASC campaigns that use `existing_customer_budget_percentage`. For new builds, apply the same checklist principles to the **unified Advantage+ setup** on a standard sales campaign.
 
 ### Pre-Launch Checklist
 - [ ] Product catalog connected and healthy (no disapprovals)

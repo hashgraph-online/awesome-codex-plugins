@@ -1,79 +1,21 @@
-# Cross-Platform Reference (Claude Code ↔ Codex)
+# Claude Code to Codex map
 
-SKILL.md bodies use Claude Code tool names and flow as canonical; translate to Codex via the maps below. Skill bodies carry no inline CC/Codex branching — it lives here.
-
-## Install
-
-Same public GitHub marketplace for both CLIs (prereqs in repo root `README.md`); Codex installs per-plugin interactively only ([docs](https://developers.openai.com/codex/plugins)).
-
-## Tool name map
+Translate older Claude tool names without duplicating platform branches in every skill.
 
 | Claude Code | Codex |
 |---|---|
-| `Task` (dispatch subagent) | `spawn_agent(agent_type=…, message=…)` |
-| Parallel `Task` calls | Multiple `spawn_agent` in the same turn |
-| `Task` returns result | `wait_agent(<id>)` returns result; `close_agent(<id>)` frees the slot |
-| `Skill` | Auto-load on description match; `/skills` or `$skillname` for explicit invocation |
-| `AskUserQuestion` | Numbered list with STOP marker (see below) |
-| `TaskCreate` / `TaskUpdate` / `TaskList` | `update_plan` |
+| `Task` | `spawn_agent(task_name=..., message=...)` |
+| Parallel tasks | Multiple independent agent calls when the current policy allows delegation |
+| Follow-up or status | `followup_task`, `send_message`, `wait_agent`, `list_agents`, or `interrupt_agent` |
+| `Skill` | Automatic description match, `/skills`, or `$skillname` |
+| `TaskCreate`, `TaskUpdate`, `TaskList` | `update_plan` |
+| `AskUserQuestion` | `request_user_input`; when the mode blocks it, `request_user_input_async`, then end the turn if the answer blocks the work, such as plan approval; chat only when neither is exposed |
 
-## Subagent dispatch on Codex
+Claude named agents are Markdown; Codex named agents are TOML. When no named Codex reviewer exists, pass the body of `agents/staff-reviewer.md`, the scope, and the evidence to a general worker as task instructions, not as a persona. For `staff-review`, set `fork_turns="none"` so the reviewer receives no parent conversation history, hand it the diff as an artifact, state in the task that it is read-only (a Codex custom agent inherits the parent turn's live sandbox and approval state, so its own file sets defaults, not isolation), then wait for its verdict.
 
-Codex 0.128+ runs the multi-agent engine (**MultiAgentV2**) by default — there is **no `MultiAgentV2 = true` flag**. `spawn_agent` / `wait_agent` / `close_agent` are built-in when active. Tune budgets via `~/.codex/config.toml`:
+Both clients discover `hooks/hooks.json` automatically. Commands resolve the plugin with `${CLAUDE_PLUGIN_ROOT:-${PLUGIN_ROOT}}`; Codex provides both variables for compatibility. Users must review and trust plugin hooks before Codex runs them.
 
-```toml
-[agents]
-max_threads = 6                  # default
-max_depth = 1                    # default
-job_max_runtime_seconds = 1800   # default
-```
-
-| Claude Code | Codex |
-|---|---|
-| `Task(subagent_type="development-skills:staff-reviewer", prompt=…)` | Read `agents/staff-reviewer.md`, wrap (recipe below), `spawn_agent(agent_type="worker", message=<wrapped>)` |
-| `Task(subagent_type="general-purpose", prompt=…)` | `spawn_agent(agent_type="worker", message=<prompt>)` |
-| `Task(subagent_type="Explore", prompt=…)` | `spawn_agent(agent_type="explorer", message=<prompt>)` |
-
-### Named-agent dispatch recipe (staff-reviewer)
-
-Codex subagents use TOML at `~/.codex/agents/<name>.toml`, not Claude Code's markdown. Dispatch the portable persona through `spawn_agent`: read `plugins/development-skills/agents/staff-reviewer.md`, take the body after the frontmatter and supply the agent's inputs (Task, Git diff, Plan file path, etc. — stated in prose under `## Inputs`), wrap, and spawn a `worker` with the wrapped content as `message`:
-
-```
-Your task is to perform the following. Follow the instructions below exactly.
-
-<agent-instructions>
-[paste body of agents/staff-reviewer.md, with its inputs supplied]
-</agent-instructions>
-
-Execute this now. Output ONLY the structured response following the format specified in the instructions above.
-```
-
-Use task-delegation framing ("Your task is…"), not persona framing — Codex treats `message` as user-level input.
-
-## AskUserQuestion fallback
-
-Claude Code only. On Codex, use a numbered list with an explicit STOP marker, then end your turn:
-
-```
-1. [option A] (Recommended)
-2. [option B]
-3. Other (describe)
-
-Reply with the number or free text. STOP. Wait.
-```
-
-## Hooks
-
-`hooks/hooks.json` ships in `development-skills` for SessionStart context injection (meta-skill body wrapped in `<EXTREMELY-IMPORTANT>`).
-
-- **Claude Code:** auto-loads when the plugin is enabled.
-- **Codex (0.131+, current stable 0.140):** auto-loads when enabled — no feature flag. (Legacy `[features] plugin_hooks` / `codex_hooks` flags from 0.124–0.130 are obsolete; see `.agents/rules/formatting-hooks.md`.)
-
-`hooks/hooks.json` resolves bundled scripts with `${CLAUDE_PLUGIN_ROOT:-${PLUGIN_ROOT}}`: Claude Code sets `CLAUDE_PLUGIN_ROOT`; Codex sets both. The namespaced var is preferred so a stray generic `PLUGIN_ROOT` in the user env can't shadow it; `PLUGIN_ROOT` is the fallback for older Codex that left `CLAUDE_PLUGIN_ROOT` empty. `SessionStart`'s `hookSpecificOutput.additionalContext` shape is identical on both; other events differ — see `.agents/rules/formatting-hooks.md`.
-
-## Marketplace files (for plugin maintainers)
-
-Both catalogs list the same plugin under marketplace `name` `development-skills`; update **both** when the plugin metadata changes (see `.agents/rules/plugin-packaging.md`):
-
-- `.claude-plugin/marketplace.json` — Claude Code schema (`source` bare string, `owner.name` required).
-- `.agents/plugins/marketplace.json` — Codex schema (`source` object `{source:"local", path:"…"}`, `interface.displayName` required).
+Use `request_user_input` only when the current mode permits it.
+Outside Plan mode, Codex permits it only when the user sets `default_mode_request_user_input = true` under `[features]` in `~/.codex/config.toml`.
+Use `request_user_input_async` for missing information when available; continue independent work while its answer is pending.
+A tool name in a skill does not make that tool available or change its permission rules.

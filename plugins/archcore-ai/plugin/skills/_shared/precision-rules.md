@@ -1,8 +1,14 @@
 # Precision Rules — Forbidden Lexicon and Authoring Conventions
 
-Plugin runtime asset. Loaded by skills (`decide`, `capture`) before
-composing documents of type `adr`, `spec`, `rule`, `guide`. See also
-`skills/_shared/adr-contract.md`.
+Plugin runtime asset. Loaded by the `plan`, `document`, `review`, and `init`
+skills before composing any document, together with the produced type's
+content contract. See also `skills/_shared/adr-contract.md`.
+
+The forbidden lexicon in Rule 1 and the line form in Rule 7 mirror the canon the
+Archcore CLI ships in its document templates and measures in its post-tool-use
+hook. This file exists to reach the agent **before** it composes; the hook
+reports **after** it writes. When the two disagree, the CLI is right and this
+file is corrected — one canon with two owners is two canons.
 
 ## Rules
 
@@ -12,8 +18,9 @@ composing documents of type `adr`, `spec`, `rule`, `guide`. See also
    `seamless`, `streamlined`, `world-class`, `cutting-edge`, `оптимальный`,
    `удобный`, `правильный`, `надёжный`, `гибкий`, `современный`, `передовой`,
    `эффективный`, `масштабируемый`. Replace with a concrete fact, version,
-   threshold, or measured outcome. Existing occurrences in pre-existing
-   documents are not flagged.
+   threshold, or measured outcome. The hook reads the whole document rather than
+   the added lines, so editing an older document also surfaces the occurrences
+   that predate the edit.
 
 2. **Imperative phrasing in normative sections.** Documents of type `rule`,
    `spec`, and any contract document MUST use `MUST` / `MUST NOT` / `MAY` for
@@ -102,13 +109,54 @@ composing documents of type `adr`, `spec`, `rule`, `guide`. See also
    requests them or when the format itself is normative (wire protocol,
    config schema, CLI interface).
 
-   This default applies to: `adr`, `rfc`, `doc`, `prd`, `idea`, `plan`, `mrd`,
-   `brd`, `urd`, `brs`, `strs`, `syrs`, `srs`.
+   This default applies to: `adr`, `rfc`, `doc`, `prd`, `idea`, `plan`, `scenario`, `journey`, `mrd`,
+   `brd`, `urd`, `brs`, `strs`, `syrs`, `srs`. A scenario's Examples section holds
+   unfenced Given/When/Then lines; the code-block allowance above does not admit a
+   fenced example or a fenced feature file.
+
+7. **Line form follows the document type.** Two profiles cover every type: one
+   constrains the sentence, one constrains the structure. Both apply everywhere;
+   the type decides which half binds.
+
+   **Normative types** — `spec`, `rule`, `guide`, `task-type`, `brs`, `strs`,
+   `syrs`, `srs`. One requirement per numbered clause, one uppercase BCP 14
+   modal, an active-voice obligated subject, and the trigger before the response
+   (`WHEN <trigger>, the <actor> MUST <response>`; unwanted conditions as
+   `IF <condition>, THEN ...`). A graded clause stays at or under **25 words**; a
+   procedure step stays at or under **20 words** and carries no modal, because a
+   step is an action to take rather than an obligation that holds.
+
+   **Claim-recording types** — `adr`, `rfc`, `doc`, `prd`, `plan`, `idea`, `rnd`,
+   `research`, `evidence`, `cpat`, `scenario`, `journey`, `mrd`, `brd`, `urd`. A numbered clause MUST NOT carry a BCP 14 modal.
+   State the claim with its evidence — `@path/to/file`, a measurement, a commit —
+   or mark it `[assumption]`. An obligation that belongs to one of these
+   documents belongs in a linked `spec` or `rule` instead.
+
+   **Actor-subject steps** — `scenario` (Flows and Examples) and `journey`
+   (Journeys). Line format F6: the actor from the Actors table opens every step,
+   `<Actor> <action>; <system> <observable response>.` or
+   `Given|When|Then|And|But <observation>.`; one action or observation per step,
+   20 words or fewer, no modal; every Flows subsection opens with `Anchors: @path`.
+   Both types stay under the 120-line body cap and split by actor past it
+   (`skills/_shared/scenario-contract.md`, `skills/_shared/journey-contract.md`).
+
+8. **No open-ended list and no ambiguous alternative in a requirement.** `etc.`,
+   `и т.д.`, and `and/or` leave the reader to guess where the obligation ends or
+   which branch binds. State the last member, or name the property that decides
+   membership.
 
 ## Enforcement
 
-- The plugin's `bin/check-precision` PostToolUse hook detects forbidden lexicon
-  words in newly created documents and (in later phases) in additions during
-  `update_document`. Findings are emitted as `additionalContext`. The hook never
-  blocks (always exits 0).
+- The CLI's PostToolUse hook (`archcore hooks <host> post-tool-use`, launched
+  via the plugin's `bin/post-tool-use`) reports the mechanical half: the
+  forbidden lexicon, the mandatory sections of each type, a heading another type
+  owns, the line form and word metrics of Rule 7, the open-ended lists of Rule 8,
+  and the per-type notation each content contract names. Findings are emitted as
+  `additionalContext`. The hook never blocks (always exits 0), and a CLI that
+  predates a check reports nothing for it — this one sentence is the canonical
+  statement; the per-type content contracts do not restate it.
+- The hook reads the whole document rather than the added lines, so an edit to an
+  older document surfaces that document's existing findings too.
+- Rules 3, 4, and 6 carry no automated check. A program finds a missing marker;
+  it does not decide whether a claim needed one.
 - Skills load this asset and the relevant contract before composition.

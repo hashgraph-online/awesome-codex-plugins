@@ -1,56 +1,82 @@
 ---
 name: create-test
-description: "Use when user wants to create tests, generate test coverage, audit test quality, find untested code, or improve weak assertions. Use when user says write tests, test coverage, missing tests, or untested code."
+description: "Use when the user asks to design or write tests or acceptance checks, to build a regression gate for a refactor or behavior change, or to check performance."
 argument-hint: "[file-or-directory-or-goal]"
 user-invocable: true
-allowed-tools: Glob, Grep, Read, Bash, Agent, Edit, Write, AskUserQuestion
+allowed-tools: Glob, Grep, Read, Bash, Edit, Write, AskUserQuestion
 ---
 
-# Create Test — Intelligent Test Design
+# Create test
 
-ultrathink
+An agent stops when its checks pass, so weak checks produce work that only looks done.
+Start from what the system must do for its users and what evidence would show it. Build on the existing checks that already give that evidence.
 
-Apply [Iron Rules](../../shared/iron-rules.md) — Principle 3 (plain pytest before any library), 7 (TDD; tests must find bugs, not just exist), 8 (no claim without fresh test output).
+## Definition of done
 
-Plus: test through the public API, never the internals; strong assertions only (never `assertNotNull(x)` alone); prefer property-based over hardcoded cases; never modify source code (only test files, conftest, fixtures); match existing project conventions.
+Agree on these before the work starts, and record them in the plan or the conversation:
 
-## Argument Routing
+- the observable result, as a user or a downstream system sees it;
+- a check for every behavior, edge case, and error in the agreed design, so the checks cover the whole result;
+- the oracle that decides whether a result is correct: agreed examples, a specification, the previous version, or a property;
+- the commands that check it, with their environment, data, and passing result;
+- what must stay unchanged, and how that is checked;
+- what the checks cannot see.
 
-Parse `$ARGUMENTS`. Use Glob/Bash to check if it matches existing paths:
-- **Existing file(s)/directory** → Mode B for those paths
-- **Natural-language goal** (not a path) → Mode A with the goal; direct analysis toward it
-- **No arguments** → Mode A on the full project
+Ask the user only for what the project cannot settle: business rules, acceptance examples, environments, acceptable differences.
+Done means every agreed check passes and the required review has no open CRITICAL or HIGH finding.
+Evidence is the command, its exit code, and the relevant output. Report the version, environment, and scenarios you checked.
+An agreed check you have not run is an open point: close it as the [development loop](../../shared/development-loop.md#close-every-open-point) says.
+For a request about strategy only, return the proposed checks and their limits and change no code.
 
-## Mode A: Strategic Analysis
+## Choose the oracle
 
-Read `references/explorer-prompt.md`. Spawn an analysis subagent (Agent tool) with its contents as the prompt. If `$ARGUMENTS` carries a goal, append it and instruct the subagent to prioritize strategies serving that objective and explain WHY each helps.
+- **Bug:** reproduce the failure through the entry point where it happened and see it fail, then show the fix resolves it.
+- **Refactor:** the previous version is the oracle. Run the checks on the unchanged code first, then keep them passing.
+- **New behavior:** agree realistic examples with expected results and failure cases, and see the checks fail before the change.
+- **Changed behavior:** the previous version is the oracle for everything else, and each intended difference is declared.
 
-Display the returned analysis inline. The user then selects items (→ Mode B each), asks a follow-up (answer from context), or skips.
+Check each user-visible result through its real entry point (API, UI, job, event, or CLI) with real wiring where it matters. Unit tests alone never show that the system works.
+Mock only beyond the boundary the check claims to verify. Test settings must not change the runtime under test.
+For database or migration work, read [integration patterns](references/integration-patterns.md). For startup, process management, or deployed code identity, prove it in a production-like run of the real image.
 
-## Mode B: Targeted Generation
+## Regression gate
 
-Read `references/testing-strategies.md`.
+A regression gate runs the candidate and a trusted reference version through complete real flows and compares what they do.
+Use it before you merge a large refactor or a significant behavior change into dev, staging, or main.
 
-### Step 0: Verify Test Infrastructure
-Confirm the test framework is installed/configured; if missing, ask before setting up.
+The gate is sufficient when:
 
-### Step 1: Read and Understand
-Read the target completely. For **Python**, also consult `../python-dev/patterns.md` (Test taxonomy) for the team-canonical 4-tier layout and pytest/async/mock conventions.
+1. Both versions run on the same inputs and starting state, from real dev or staging data plus edge cases. Compare the inputs first, so data drift does not look like a code difference. Keep every write away from production.
+2. It covers every entry point, background job, integration, and supported configuration, and reports the flows it does not reach.
+3. It compares everything visible from outside: responses, persisted rows as multisets, messages, external calls, functional logs, errors, and the duration of each flow.
+4. It requires exact equality, except for declared differences and for fields that also change when the reference runs against itself, normalized one by one. A duration fails when it exceeds the variation measured on the reference.
+5. Each declared difference names the change, its reason, and a real before and after.
+6. It fails on an undeclared difference, on a declared difference that does not appear, and on a flow that misses its outcome on either side: matching errors, a success that wrote nothing, or an unreachable side.
+7. It runs as one command that exits 0 only when every check passes, and keeps a report.
 
-### Step 2: Implementation Analysis
-Per public function/method/endpoint, identify: boundaries (every comparison/limit → N-1/N/N+1, type coercion points); state space (branches, error/fallback/retry/timeout paths, states unreachable from current tests); invariants (round-trip, idempotence, monotonicity, ordering; a simpler reference oracle); API surface (schemas, status branches, CRUD lifecycle, error formats).
+Prove the gate before you rely on it, and again after you change it:
 
-### Step 3: Strategy Selection
+- Run the reference against itself and record the noise.
+- Plant a known fault in a copy of the candidate or of a captured output, and see the gate fail.
+- Measure which changed lines the gate runs, and explain each one it does not reach. Coverage finds gaps; it never proves correctness.
 
-Map each characteristic to a strategy via `references/testing-strategies.md` (canonical selection table). For TDD / test-first, confirm with the user which public-API behaviors matter most before writing — concentrate on critical paths and complex logic, not every edge case.
+When the gate compares incompletely or wrongly, fix the gate first and then rerun it.
 
-Also read: `references/refactoring-workflow.md` if refactoring; `references/regression-detection.md` for regression-detection infrastructure.
+## Keep the checks honest
 
-### Step 4: Generate Tests
-Strong assertions only (check `references/weak-assertion-patterns.md`). For golden-fixture / characterization patterns generate BOTH the capture script and the regression test.
+Never weaken, skip, or delete a check, or change an expected value, to make work pass.
+A check changes only with a recorded reason that the reviewer sees. In a refactor, a check changes only to follow a renamed internal name.
+When a check looks wrong or impossible to pass, stop and report it with the evidence.
 
-### Step 5: Run and Verify
-Run, read output, fix the TEST not the source on failure. **Mutation check** each critical assertion: temporarily set the expected value wrong, confirm the test FAILS, restore. A test that passes with a wrong value is tautological — rewrite it.
+## Supervised and autonomous work
 
-### Step 6: Report
-List strategies applied and what each covered, and the functions/paths deliberately NOT tested with justification.
+In supervised work, the user approves the definition of done with the plan and sees the evidence at the end.
+An autonomous run has no one to ask: settle everything above before it starts, and record the proven gate command in the plan.
+On its last commit, the gate must exit 0 with only its declared differences. The [unattended-run rules](../../shared/unattended-runs.md) say how it reports `DONE` or `BLOCKED`.
+
+## Performance
+
+Measure the baseline and the candidate with the same workload, environment, and tools, and report the variation across runs.
+Take thresholds from the requirement or agree them with the user before you measure. Never invent a target.
+For a hard maximum, judge the worst valid sample: an average or median cannot hide an over-limit run.
+Measure every required process or worker, and keep setup time out of the measured interval.

@@ -1,0 +1,16 @@
+<!doctype html>
+<meta charset="utf-8"><title>my video</title>
+<!-- Open this file in a browser with ?play to watch it. Render it: node scripts/render-video.mjs template/index.html --out out/my-video.mp4 --size 720x1280 -->
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+<canvas id="c" width="720" height="1280"></canvas>
+<script src="brief.js"></script>
+<script>window.RS_KIT = '../kit/'; window.RS_SCALE = +(new URLSearchParams(location.search).get('scale') || 1); window.RS_PACK = 'story.js';</script>
+<script src="../kit/pixel-font.js"></script>
+<script src="../kit/story-kit.js"></script>
+<script>
+  if (new URLSearchParams(location.search).has('play')) (async () => {
+    while (!window.__ready) await new Promise((r) => setTimeout(r, 50)); if (window.__error) return alert(window.__error);
+    document.getElementById('c').style.height = '100vh'; const t0 = performance.now();
+    (function tick() { window.renderAt(((performance.now() - t0) / 1000) % window.SHOWCASE.duration); requestAnimationFrame(tick); })();
+  })();
+</script>

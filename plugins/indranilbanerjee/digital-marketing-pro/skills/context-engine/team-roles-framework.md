@@ -1,5 +1,7 @@
 # Team Roles Framework — Permissions, Workflows & Capacity
 
+> **Script location.** If your host does not set `${CLAUDE_PLUGIN_ROOT}`, the scripts are in this plugin's `scripts/` folder, next to `skills/`. Run them with Python 3.10 or newer: `python`, or `python3` where `python` is not found (macOS, many Linux systems).
+
 How the Digital Marketing Pro plugin manages team roles, approval chains, cross-team workflows, regional operations, and capacity planning for agency and in-house marketing teams.
 
 ---
@@ -129,7 +131,7 @@ Regions are organized in a three-tier hierarchy: **Region** → **Market** → *
 - Quiet hours for SMS/push: 9 PM - 8 AM local time (never send during quiet hours)
 - South Korea nighttime marketing restriction: 9 PM - 8 AM local (legal requirement under PIPA)
 - Cross-region campaigns: schedule per-region deliveries at each region's optimal time
-- Use `send-time-optimizer.py --brand {slug} --region {region}` for timezone-adjusted recommendations
+- Use `send-time-optimizer.py --industry {industry} --audience-type {type} --timezone {offset}` for timezone-adjusted recommendations (add `--history {file}` when the region's send log exists — first-party beats baseline)
 
 ---
 
@@ -172,7 +174,8 @@ When assigning tasks, `team-manager.py --action check-capacity` recommends the b
 5. **Historical performance** — Have they completed similar tasks successfully before?
 
 ```bash
-python team-manager.py --action check-capacity --task-type "email-campaign" --region "europe" --weight 4
+# write with the Write tool first: {data_file} holds {"task_type":"email-campaign","region":"europe","weight":4}
+python "${CLAUDE_PLUGIN_ROOT}/scripts/team-manager.py" --brand {slug} --action check-capacity --data "@{data_file}"
 ```
 
 Output: Ranked list of available team members with utilization percentages and fit scores.

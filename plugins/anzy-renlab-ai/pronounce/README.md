@@ -1,14 +1,15 @@
 <h1 align="center">🔊 say-it · Pronounce</h1>
 
-<p align="center"><strong>Stop saying "kub-cuttle". One Bash command pronounces 1,790+ developer jargon names — most with a cited source.</strong></p>
+<p align="center"><strong>Neon, Carbon, Hydrogen, Argon: how to say Google's Gemini 4 model names. "jem in eye four" nee on, carbon, hy druh jen, argon. One Bash command pronounces 2,013 developer jargon names, each tagged with how settled its reading is.</strong></p>
 
 <p align="center">
 <a href="https://github.com/anzy-renlab-ai/pronounce/stargazers"><img src="https://img.shields.io/github/stars/anzy-renlab-ai/pronounce?style=social" alt="GitHub stars"></a>
 <a href="https://pronounce.renlab.ai"><img src="https://img.shields.io/badge/live-pronounce.renlab.ai-7adfbb?logo=safari&logoColor=white" alt="Live site"></a>
 <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License"></a>
-<a href="https://pronounce.renlab.ai/browse"><img src="https://img.shields.io/badge/dictionary-1790%20entries-8fd694" alt="Entries"></a>
-<a href="https://marketplace.visualstudio.com/items?itemName=sayit.pronounce"><img src="https://img.shields.io/visual-studio-marketplace/v/sayit.pronounce?label=VS%20Code&color=007ACC&logo=visualstudiocode" alt="VS Code Marketplace"></a>
-<a href="https://open-vsx.org/extension/sayit/pronounce"><img src="https://img.shields.io/open-vsx/v/sayit/pronounce?label=Open%20VSX&color=8fd694" alt="Open VSX"></a>
+<a href="https://pronounce.renlab.ai/browse"><img src="https://img.shields.io/badge/dictionary-2013%20entries-8fd694" alt="Entries"></a>
+<a href="https://marketplace.visualstudio.com/items?itemName=sayit.pronounce"><img src="https://img.shields.io/badge/VS_Code_Marketplace-install-007ACC?logo=visualstudiocode" alt="Install from VS Code Marketplace"></a>
+<a href="https://open-vsx.org/extension/sayit/pronounce"><img src="https://img.shields.io/badge/Open_VSX-install-8fd694" alt="Install from Open VSX"></a>
+<a href="docs/github-action.md"><img src="https://img.shields.io/badge/GitHub_Action-Pronounce_Docs-2088FF?logo=githubactions&logoColor=white" alt="Pronounce Docs GitHub Action"></a>
 </p>
 
 <p align="center">
@@ -16,11 +17,14 @@
 🇨🇳 <a href="https://pronounce.renlab.ai/zh" hreflang="zh-Hans">中文</a> ·
 📖 <a href="https://pronounce.renlab.ai/browse">Browse</a> ·
 🎯 <a href="https://pronounce.renlab.ai/quiz">Quiz</a> ·
+🎮 <a href="https://pronounce.renlab.ai/daily">Dev Jargon 5</a> ·
 🎤 <a href="https://pronounce.renlab.ai/#hero-search">Voice search</a> ·
-🔌 <a href="mcp-server/">MCP server</a>
+🔗 Short link to any entry: <code>pronounce.renlab.ai/say/&lt;word&gt;</code> ·
+🔌 <a href="mcp-server/">MCP server</a> · 🧩 <a href="skills/pronounce-word/SKILL.md">Claude Code skill</a>
+ · ⚙️ <a href="docs/github-action.md">GitHub Action</a>
 </p>
 
-<p align="center"><img src="https://pronounce.renlab.ai/demo.gif" alt="say-it kubectl — terminal demo" width="720"></p>
+<p align="center"><img src="https://pronounce.renlab.ai/demo.gif" alt='say-it "Gemini 4 Carbon" and "Gemini 4 Hydrogen" — terminal demo' width="720"></p>
 
 <p align="center">
   <a href="https://github.com/anzy-renlab-ai/pronounce/releases/download/v2.5.0/promo.mp4"><strong>▶ Watch the 47-second promo</strong> (with voice)</a> ·
@@ -33,16 +37,27 @@
 ## 🚀 Try it in 30 seconds
 
 ```bash
+curl -fsSL https://pronounce.renlab.ai/install.sh | bash   # one-liner, no clone
+export PATH="$HOME/.local/bin:$PATH"                        # only if ~/.local/bin is not on your PATH yet
+say-it "Gemini 4 Neon"
+```
+
+**Linux:** run `sudo apt install espeak-ng` first. **Windows:** git-bash + PowerShell, or WSL with `espeak-ng`.
+
+or the explicit way:
+
+```bash
 git clone https://github.com/anzy-renlab-ai/pronounce.git
 cd pronounce && ./install.sh
-say-it kubectl
+export PATH="$HOME/.local/bin:$PATH"                        # only if ~/.local/bin is not on your PATH yet
+say-it "Gemini 4 Neon"
 ```
 
 ![say-it CLI demo — kubectl, YAML, TOML, Ghostty](pitch/say-it-cli-demo.gif)
 
-That's it. Now try `say-it GIF`, `say-it nginx`, `say-it Pydantic`, `say-it --why JSON`, or `say-it quiz` for a 10-question challenge. **Linux** users: install `espeak-ng` (`sudo apt install espeak-ng`) and the CLI just works. **Windows**: same CLI under WSL or git-bash + PowerShell. Or skip install and use the browser at **[pronounce.renlab.ai](https://pronounce.renlab.ai)**.
+That's it. Now try `say-it --why "Gemini 4 Carbon"` for the Google video where the name is said (0:59), then `say-it "Gemini 4 Argon"`, `say-it GIF`, `say-it nginx` or `say-it Pydantic`, or `say-it quiz` to test yourself. Or skip install and use the browser at **[pronounce.renlab.ai](https://pronounce.renlab.ai)** — where 60 word pages link the **🎬 moment the creator says the name** (Google's own people on Gemini 4 Carbon, Argon and Hydrogen; Knuth on TeX, Lamport on LaTeX, Evan You on Vite, Stallman on GNU — [example: Gemini 4 Carbon](https://pronounce.renlab.ai/word/gemini-4-carbon)).
 
-> ⭐ If `say-it kubectl` saves you one cringey standup moment — **[star the repo](https://github.com/anzy-renlab-ai/pronounce)**. It nudges more devs to contribute their favorite mispronounced project name.
+> ⭐ If `say-it "Gemini 4 Neon"` saves you one cringey standup moment — **[star the repo](https://github.com/anzy-renlab-ai/pronounce)**. It nudges more devs to contribute their favorite mispronounced project name.
 
 <p align="center"><a href="https://star-history.com/#anzy-renlab-ai/pronounce&Date"><img src="https://api.star-history.com/svg?repos=anzy-renlab-ai/pronounce&type=Date" alt="Star history" width="600"></a></p>
 
@@ -50,85 +65,88 @@ That's it. Now try `say-it GIF`, `say-it nginx`, `say-it Pydantic`, `say-it --wh
 
 ## 🏆 The developer pronunciation scoreboard
 
-**1,790 entries — 1,171 carry a citable source** — **69 settled by the creator themselves**, **163 the community still argues about.** The famous ones:
+**2,013 entries, every one confidence-tagged** — **102 settled by the creator themselves**, **185 the community still argues about**, **1,726 tagged `community-consensus`**: the reading is widely used but no creator is on record. 659 carry no link. The famous ones:
 
-### ✅ Settled — the creator said so
+### ✅ The creator said so
 
 | Word | It's… | …not | Settled by |
 |------|-------|------|-----------|
-| **[GIF](https://pronounce.renlab.ai/word/gif)** | "jif" | "gif" (hard g) | Steve Wilhite (creator), NYT 2013 |
+| **[GIF](https://pronounce.renlab.ai/word/gif)** | "jif" | "ghif" (hard-G speech cue) | Steve Wilhite (creator), NYT 2013 |
 | **[nginx](https://pronounce.renlab.ai/word/nginx)** | "engine X" | "n-jinx" | NGINX official |
-| **[YAML](https://pronounce.renlab.ai/word/yaml)** | "yam-ul" | "yammel" | yaml.org |
+| **[YAML](https://pronounce.renlab.ai/word/yaml)** | "yam-ul" | "yammel" | YAML 1.2.2 spec |
 | **[GNU](https://pronounce.renlab.ai/word/gnu)** | "guh-NEW" (hard g) | "noo" | GNU Project |
 | **[LaTeX](https://pronounce.renlab.ai/word/latex)** | "lay-tek" | "lay-teks" | Lamport / LaTeX project |
-| **[TOML](https://pronounce.renlab.ai/word/toml)** | rhymes with "knoll" | "tom-el" | Tom Preston-Werner (creator) |
-| **[Tcl](https://pronounce.renlab.ai/word/tcl)** | "tickle" | "T-C-L" | John Ousterhout (creator) |
-| **[awk](https://pronounce.renlab.ai/word/awk)** | "auk" (like the bird) | "A-W-K" | Aho / Weinberger / Kernighan |
+| **[etcd](https://pronounce.renlab.ai/word/etcd)** | "et-cee-dee" | "E-T-C-D" (spelled out) | etcd FAQ |
+| **[scrypt](https://pronounce.renlab.ai/word/scrypt)** | "s-crypt" | "script" | Colin Percival (creator), HN 2009 |
+| **[Pkl](https://pronounce.renlab.ai/word/pkl)** | "pickle" | "P-K-L" | Apple Pkl team, launch post |
 
 ### ⚔️ Still contested — both readings are in active use
 
 | Word | Camp A | Camp B |
 |------|--------|--------|
-| **[kubectl](https://pronounce.renlab.ai/word/kubectl)** | "koob-control" | "cube-cuddle" |
 | **[SQL](https://pronounce.renlab.ai/word/sql)** | "sequel" | "S-Q-L" |
 | **[JSON](https://pronounce.renlab.ai/word/json)** | "JAY-son" | "JEE-son" |
 | **[GUI](https://pronounce.renlab.ai/word/gui)** | "gooey" | "G-U-I" |
 | **[JWT](https://pronounce.renlab.ai/word/jwt)** | "jot" (per RFC 7519) | "J-W-T" |
+| **[kubectl](https://pronounce.renlab.ai/word/kubectl)** | "koob-control" | "cube-cuddle" |
 
-Every cell has IPA, audio, and the source. **[Hear all 1,790 →](https://pronounce.renlab.ai/browse)**
+Every cell has IPA, audio and a confidence tag. **[Browse all 2,013 entries →](https://pronounce.renlab.ai/browse)**
 
-> Disagree with one? That's the whole point — [open a PR](CONTRIBUTING.md) with your reading and a source. The argument *is* the dataset.
+> Disagree with one? That's the whole point — [open an issue](https://github.com/anzy-renlab-ai/pronounce/issues/new/choose) with your reading and a source. The argument *is* the dataset.
 
 ---
 
 ## What you're actually getting
 
-- **1,790 entries — 1,171 carry a citable source.** Confidence-tagged (`creator-clarified` / `community-consensus` / `contested`), each with a citable URL where one exists (we'd rather leave it blank than fabricate one). Wilhite said GIF is "jif" at the 2013 Webby Awards. Crockford says JSON is "JAY-son" (RailsConf 2009). RFC 7519 says JWT is "jot". The dictionary cites them.
+- **2,013 entries, every one confidence-tagged.** Tagged `creator-clarified` / `community-consensus` / `contested`. 1,354 entries carry a source link, and many of those links are the project's home page, so a link is not the same as a citation. Where no source exists the field stays empty rather than being filled with a made-up one. Wilhite told the NYT in 2013 that GIF has "a soft 'G,' pronounced 'jif.'" Crockford said in 2011, "There's a lot of argument about how you pronounce that, but I strictly don't care." RFC 7519 says JWT is "jot". The dictionary cites them.
 - **Multi-reading audio.** For words where the debate is real — GIF, SQL, GUI, char, regex — the CLI chains the alternates after the primary with a spoken "or:" so you *hear* the debate without staring at the terminal. `--solo` skips the tail once you've internalized it.
-- **Zero deps. ~250 lines of Bash.** No npm, no sudo, no surprises. Wraps the `say` engine that's already on your Mac. Ships a [Claude Code skill](skills/pronounce-word/SKILL.md) and an [MCP server](mcp-server/) so your AI answers "how do you pronounce X?" with **audio**, not a phonetic guess.
+- **One Bash CLI, no npm runtime.** No framework bootstrap. It detects macOS `say`, Linux `espeak-ng`/`espeak`, or Windows PowerShell `System.Speech`. The repo also ships a [Claude Code skill](skills/pronounce-word/SKILL.md) and an [MCP server](mcp-server/) so your AI answers "how do you pronounce X?" with **audio**, not a phonetic guess.
+- **A docs-native GitHub Action.** Scan Markdown changed by a pull request and emit a pronunciation glossary with each entry's dictionary link in the job summary — no API key, dependency install, or network request.
+- **Canonical website audio.** The site plays each committed canonical MP3 first and uses Web Speech only as a fallback if playback fails.
 
 ```bash
-$ say-it --why JSON
-word              JSON
-ipa               /ˈdʒeɪsən/
-respelling_us     jay son
-source            Douglas Crockford (RailsConf 2009)
-url               https://www.youtube.com/watch?v=-C-JoyNuQJs
+$ say-it --why "Gemini 4 Carbon"
+Gemini 4 Carbon  ┄  jem in eye four carbon  /ˈdʒɛmɪnaɪ ˈfɔːr ˈkɑːrbən/
+  category  product
+  confidence creator-clarified
+  source    Google Cloud Tech @ "How Gemini 4 Argon & Carbon were built" (0:59)
+  url       https://www.youtube.com/watch?v=sUcvhFGc4mw&t=59s
 ```
 
 ---
 
 ## Why not just Google?
 
-Because Google gives you 47 Reddit arguments and a YouTube clip you have to unmute. IPA gives you `/ˈkuːb kənˌtroʊl/` — a reference, not a teacher.
+Because Google gives you 47 Reddit arguments and a YouTube clip you have to unmute. IPA gives you `/ˈdʒɛmɪnaɪ ˈfɔːr ˈniːɑːn/` — a reference, not a teacher.
 
 You don't need a phonetic transcription. You need to **hear** the word. Twice. Maybe three times. Done.
 
-`say-it` ships a community-maintained dictionary of how engineers actually say the names that trip everyone up — and feeds the *intended* respelling to your OS's text-to-speech engine, so `kubectl` comes out as `koob-control`, not whatever your computer guessed from the letters.
+`say-it` ships a community-maintained dictionary of how engineers actually say the names that trip everyone up — and feeds the *intended* respelling to your OS's text-to-speech engine, so `"Gemini 4 Neon"` comes out as `"jem in eye four nee on"`, not whatever your computer guessed from the letters.
+
+After a spoken `say-it <word>` lookup, the CLI prints a one-line `★` nudge at most once per day (only when stdout is a terminal — kept out of pipes, redirects, and `-q` runs; if the cache dir is unwritable it repeats each run). Disable it with `SAY_IT_NO_STAR=1`.
 
 ## Famous moments
 
-Some pronunciations aren't opinions — the creators settled them. The dictionary cites every one:
+Some pronunciations aren't opinions: the people behind the name went on record. The dictionary cites each one:
 
 | Word | Reading | Source |
 |------|---------|--------|
-| `GIF` | "jif" (creator says so) | [Steve Wilhite, Webby Awards 2013](https://www.nytimes.com/2013/05/22/business/media/creator-of-the-gif-says-its-pronounced-jif.html) |
-| `JSON` | "jay-son" | [Douglas Crockford, RailsConf 2009](https://www.youtube.com/watch?v=-C-JoyNuQJs) |
+| `GIF` | "jif" (creator says so) | [Steve Wilhite, NYT 2013](https://web.archive.org/web/20130522145554/http://bits.blogs.nytimes.com/2013/05/21/an-honor-for-the-creator-of-the-gif/) |
+| `JSON` | "jay-son" or "jee-son" — Crockford "strictly [does not] care" | [Douglas Crockford, 2011, via Wikipedia](https://en.wikipedia.org/wiki/JSON#Naming_and_pronunciation) |
 | `GNU` | "g-noo" (hard G, one syllable) | [GNU Project official](https://www.gnu.org/gnu/pronunciation.html) |
 | `Linux` | "LIN-ux" (short i, schwa) | [Linus Torvalds himself](https://www.youtube.com/watch?v=5IfHm6R5le0) |
 | `LaTeX` | "lay-tek" (or "lah-tek") | [Leslie Lamport, official](https://www.latex-project.org/about/) |
-| `Django` | "JANG-go" (silent D) | [Django FAQ](https://www.djangoproject.com/foundation/faq/) |
-| `Vue` | "view" (one syllable) | [Evan You, Vue docs](https://vuejs.org/) |
-| `Vite` | "veet" (French for *quick*) | [Vite docs](https://vitejs.dev/) |
-| `Knative` | "KAY-native" (the K is voiced) | [Knative docs](https://knative.dev/) |
-| `etcd` | "et-cee-dee" (et-cetera-distributed) | [etcd FAQ](https://etcd.io/docs/v3.5/faq/) |
+| `Django` | "JANG-go" (silent D) | [Django FAQ](https://docs.djangoproject.com/en/stable/faq/general/) |
+| `Vue` | "view" (one syllable) | [Vue README, "pronounced /vjuː/, like view"](https://github.com/vuejs/vue#readme) |
+| `Vite` | "veet" (French for *quick*) | [Vite README, "pronounced /viːt/"](https://github.com/vitejs/vite#readme) |
+| `etcd` | "et-cee-dee" (/ˈɛtsiːdiː/) | [etcd FAQ](https://etcd.io/docs/v3.5/faq/) |
 
-Every dictionary entry includes a `source_url`. Run `say-it --why <word>` to see it.
+Run `say-it --why <word>` to see the source link when an entry has a `source_url`; unsourced entries are left blank rather than given a fabricated URL.
 
-## Install (macOS)
+## Install
 
 ```bash
-brew install anzy-renlab-ai/tap/say-it   # Homebrew
+brew install anzy-renlab-ai/tap/say-it   # Homebrew on macOS
 ```
 
 Or the "Try it in 30 seconds" block above. `./install.sh` drops:
@@ -159,9 +177,21 @@ say-it -o /tmp/word.aiff Postgres # save to file instead of playing
 say-it --list                     # all macOS voices
 ```
 
-The default voice is `Samantha` (General American). Pass `-v <voice>` for any other macOS voice — but the dictionary is GenAm-only, by design.
+The default macOS voice is `Samantha` (General American); `-v <voice>` selects another macOS voice. Linux and Windows use their detected backend's English voice. The dictionary is GenAm-only, by design.
 
 ## Claude Code integration
+
+One step, inside a [Claude Code](https://claude.com/claude-code) session — installs the `pronounce-word` skill **and** the `pronounce` MCP server as a plugin:
+
+```bash
+/plugin install pronounce --marketplace anzy-renlab-ai/pronounce
+```
+
+Or install just the cross-tool Agent Skill (works in any [Agent Skills](https://agentskills.io) host) with GitHub CLI:
+
+```bash
+gh skill install anzy-renlab-ai/pronounce pronounce-word
+```
 
 ```
 You:    kubectl 怎么读？
@@ -180,15 +210,45 @@ Your AI replies with **sound**, not just a phonetic guess. Skill file: [`skills/
 
 **Not on Claude?** Same skill drops into [Codex CLI](integrations/codex/) (`codex plugin marketplace add anzy-renlab-ai/pronounce`) and [Kiro](integrations/kiro/) (`~/.kiro/skills/`), and the [MCP server](mcp-server/) covers Claude Desktop, Cursor, Continue, Zed, Cline & friends — full matrix in [`integrations/`](integrations/).
 
+## 🎮 Dev Jargon 5 — daily challenge
+
+Five words a day, same five for everyone: **[pronounce.renlab.ai/daily](https://pronounce.renlab.ai/daily)** — listen, pick the right respelling, share your emoji grid.
+
+## Hosted MCP (no install)
+
+Point any MCP client at `https://pronounce.renlab.ai/mcp` (streamable HTTP):
+
+```bash
+claude mcp add --transport http pronounce https://pronounce.renlab.ai/mcp
+```
+
 [![Add to Kiro](https://kiro.dev/images/add-to-kiro.svg)](https://kiro.dev/launch/mcp/add?name=pronounce&config=%7B%22command%22%3A%22uvx%22%2C%22args%22%3A%5B%22--from%22%2C%22git%2Bhttps%3A%2F%2Fgithub.com%2Fanzy-renlab-ai%2Fpronounce.git%23subdirectory%3Dmcp-server%22%2C%22pronounce-mcp%22%5D%7D)
+
+## GitHub Action — pronunciation guides for docs
+
+Add a pronunciation glossary to every documentation pull request:
+
+```yaml
+- uses: actions/checkout@v7.0.1
+  with:
+    fetch-depth: 0
+- id: pronounce
+  uses: anzy-renlab-ai/pronounce@v2.54.0
+```
+
+`Pronounce Docs` scans changed Markdown/MDX and writes a table containing each
+matched term, its IPA, plain-English respelling, audio page, and creator or
+official source where available. It runs locally from the repository snapshot:
+no token, API key, telemetry, package install, or network request. See the
+[complete setup, inputs, and outputs](docs/github-action.md).
 
 ## VS Code extension
 
-[![Open VSX Version](https://img.shields.io/open-vsx/v/sayit/pronounce?label=Open%20VSX&color=8fd694)](https://open-vsx.org/extension/sayit/pronounce) [![Open VSX Downloads](https://img.shields.io/open-vsx/dt/sayit/pronounce?label=installs)](https://open-vsx.org/extension/sayit/pronounce)
+[![Install from VS Code Marketplace](https://img.shields.io/badge/VS_Code_Marketplace-install-007ACC?logo=visualstudiocode)](https://marketplace.visualstudio.com/items?itemName=sayit.pronounce) [![Install from Open VSX](https://img.shields.io/badge/Open_VSX-install-8fd694)](https://open-vsx.org/extension/sayit/pronounce)
 
 ![Pronounce demo — kubectl, YAML, Ghostty, wagmi](integrations/vscode/media/demo.gif)
 
-Hover over any tech word in any file — see the IPA, hear the pronunciation. Same 1,790-entry dictionary as the CLI, JSON-bundled at build (zero runtime parse cost).
+Hover over any tech word in any file — see the IPA, hear the pronunciation. Same 2,013-entry dictionary as the CLI, JSON-bundled at build (zero runtime parse cost).
 
 ```bash
 # Cursor / VSCodium / Zed / Gitpod / Theia / code-server (Open VSX)
@@ -202,21 +262,21 @@ code --install-extension sayit.pronounce
 - **⌘⇧'** — speak selection.
 - **Status bar** `🔊 sayit` — click to speak the current selection.
 - **Welcome walkthrough** — 4-step onboarding on first install.
-- **`Pronounce: Search dictionary…`** — fuzzy-find all 1,790 entries.
+- **`Pronounce: Search dictionary…`** — fuzzy-find all 2,013 entries.
 
 Source: [`integrations/vscode/`](integrations/vscode/). **Cross-platform as of v0.3** — macOS `say`, Linux `espeak-ng`, Windows PowerShell.
 
 ## Chrome / Edge / Brave extension
 
-Click any tech word on any webpage → popup with IPA + audio. Same 1,790-entry dictionary; same Web Speech API as `pronounce.renlab.ai`. **Sideload only for now** (not yet on Chrome Web Store).
+Click any tech word on any webpage → popup with IPA + audio. Same 2,013-entry dictionary. The extension speaks through Web Speech; `pronounce.renlab.ai` plays the committed MP3 corpus first and reserves Web Speech for fallback. **Sideload only for now** (not yet on Chrome Web Store).
 
-Download `pronounce-chrome-0.1.0.zip` from the [latest release](https://github.com/anzy-renlab-ai/pronounce/releases/latest) → unzip → `chrome://extensions/` → Developer mode → Load unpacked.
+Download [`pronounce-chrome-0.3.1.zip`](integrations/chrome/pronounce-chrome-0.3.1.zip) → unzip → `chrome://extensions/` → Developer mode → Load unpacked.
 
 Source: [`integrations/chrome/`](integrations/chrome/).
 
 ## How the dictionary works
 
-`data/pronunciations.tsv` is the single source of truth — tab-separated, 1,790 entries, covering:
+`data/pronunciations.tsv` is the single source of truth — tab-separated, 2,013 entries, covering:
 
 - **Cloud / DevOps:** `kubectl`, `nginx`, `Kubernetes`, `helm`, `Istio`, `Envoy`, `Prometheus`, `Grafana`, `Terraform`, `Argo`, `Knative`, `etcd`, `containerd`, `runc`, `Podman`, ...
 - **Languages / Frameworks:** `Django`, `Vue`, `Vite`, `Pydantic`, `Bun`, `Deno`, `Hugo`, `Hono`, `Caddy`, `Svelte`, `Astro`, `Pinia`, ...
@@ -224,20 +284,23 @@ Source: [`integrations/chrome/`](integrations/chrome/).
 - **CS jargon / acronyms:** `GIF`, `JSON`, `SQL`, `GUI`, `GNU`, `char`, `regex`, `sudo`, `tmux`, `chmod`, `WYSIWYG`, `ASCII`, `enum`, `NaN`, `SaaS`, `PaaS`, ...
 - **Distros / tools:** `Linux`, `Debian`, `Ubuntu`, `Arch`, `Nix`, `LaTeX`, `TeX`, `emacs`, `zsh`, ...
 
-Each entry has 10 columns: `word | ipa | phon_us | alt_ipa | alt_phon_us | source_url | source_label | category | confidence | notes`. The `phon_us` column is Apple's Speech Synthesis phoneme set, injected into `say` via `[[inpt PHON]]…[[inpt TEXT]]`. This is what gives the *intended* reading rather than whatever the TTS would have inferred from the letters.
+Each entry has 10 columns: `word | ipa | respelling_us | alt_ipa | alt_respelling_us | source_url | source_label | category | confidence | notes`. `respelling_us` is plain English-like input passed to the detected OS TTS backend, so the intended reading is spoken instead of asking the engine to guess from the project name.
 
 Local override: drop a `~/.config/say-it/pronunciations.local.tsv` and it takes precedence.
 
 ## What works today
 
-- ✅ macOS — any word, via the built-in `say` engine. Zero dependencies.
-- ✅ **1,171** of 1,790 entries carry a citable source — the rest are confidence-tagged, no fabricated citations.
+- ✅ macOS — built-in `say`.
+- ✅ Linux — `espeak-ng` (preferred) or `espeak`.
+- ✅ Windows — PowerShell `System.Speech` from the same Bash CLI under Git Bash/MSYS2/Cygwin.
+- ✅ 2,013 entries, every one confidence-tagged; no fabricated citations.
 - ✅ **Audible multi-reading awareness** — contested words audibly chain alternates with "or:".
-- ✅ `--alt [N]`, `--all`, `--solo`, `--why`, `--json`, `--md`, `--no-dict`, `list`, `search`, `quiz`, `repl`, `stream`, `doctor`, `export`, `benchmark`, `badge`, `cheatsheet`.
+- ✅ `--alt [N]`, `--all`, `--solo`, `--why`, `--json`, `--md`, `--no-dict`, `list`, `search`, `quiz`, `repl`, `stream`, `doctor`, `export`, `benchmark`, `badge`, `cheatsheet`, `propose` (draft a new dictionary row + prefilled contribution issue).
 - ✅ Claude Code skill + MCP server for AI-side pronunciation questions.
+- ✅ GitHub Action — pronunciation glossaries for Markdown pull requests, with each entry's link.
 - ✅ Browser PWA — installable, offline-capable, instant search, voice-mic search, interactive quiz.
 - ✅ Editor integrations — Raycast, Alfred, VS Code, Cursor, Codex, Kiro, Continue.
-- ✅ **🌐 Live site** — [pronounce.renlab.ai](https://pronounce.renlab.ai) (every word browsable, audio, source citation) + [/zh](https://pronounce.renlab.ai/zh) (Chinese landing).
+- ✅ **🌐 Live site** — [pronounce.renlab.ai](https://pronounce.renlab.ai) (2,013 entries browsable with audio) + [/zh](https://pronounce.renlab.ai/zh) (Chinese landing).
 
 ## What's coming
 
@@ -247,13 +310,11 @@ See [`DESIGN.md`](DESIGN.md) for the architecture.
 - **📚 Anki export** for vocabulary drills.
 - **🌗 Light theme on the v2 homepage** (already shipped on word/SEO pages).
 
-> Shipped since this list was written: **Windows** (PowerShell) + **Linux** (`espeak-ng`) backends, and **`say-it update`** (now a fast dictionary refresh; `--full` reinstalls the CLI).
-
 ## Contributing
 
 Two things we want most:
 
-1. **Pronunciation entries.** Open a PR adding a row to `data/pronunciations.tsv`. Required columns: `word`, `ipa`, `phon_us`. Highly preferred: `source_url` (creator interview, conf talk, official FAQ — anything verifiable). Contested readings are welcome; put the rival in `alt_*` columns and we'll wire `--alt` through.
+1. **Pronunciation entries.** Open a PR adding a row to `data/pronunciations.tsv`. Required columns: `word`, `ipa`, `respelling_us`. Highly preferred: `source_url` (creator interview, conf talk, official FAQ — anything verifiable). Contested readings are welcome; put the rival in `alt_*` columns and we'll wire `--alt` through.
 2. **Backend quality.** macOS (`say`) is the gold standard; the Linux (`espeak-ng`) and Windows (PowerShell) backends ship but are best-effort — help us close the gap. See `DESIGN.md` §Backends.
 
 Keep it tiny. Keep it dep-free where possible. Keep the defaults opinionated (3 reps, GenAm, Samantha voice).

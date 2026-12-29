@@ -1,97 +1,55 @@
 ---
 name: brainstorming
-description: "Use when creating features, building components, adding functionality, modifying behavior, designing systems, choosing between approaches, or making architectural decisions."
+description: "Use when the user asks to build, change, fix, or design something in a project: a feature, a bug fix, a refactor, a data model, or a choice between approaches. Invoke it first, before you explore code or ask questions, unless the development loop calls the task trivial."
 user-invocable: true
-allowed-tools: Glob, Grep, Read, Bash, Task, AskUserQuestion, Edit, Write, Skill
+allowed-tools: Glob, Grep, Read, Bash, Task, AskUserQuestion, Skill
 ---
 
-# Brainstorming — Conversational Design
+# Brainstorming
 
-**Task:** $ARGUMENTS — if empty, ask *"What would you like me to brainstorm?"* and STOP.
+Find out what the work needs before you do it.
 
-Interview the user relentlessly about every aspect of the plan until you reach a shared understanding and remove all the ambiguity. Walk down each branch of the design tree, resolving dependencies between decisions one-by-one. For each question, provide your recommended answer. Then sketch approaches, evaluate, write a plan, gate, hand off to `core-dev`.
+## Size the task
 
-## 0 — Hypothesis
+Decide whether the work needs a decision from the user: a choice that nothing settles and whose wrong answer reaches other people or cannot be undone, as the [development loop](../../shared/development-loop.md#result-and-decisions) lists.
+A design the user prescribes is a hypothesis too: check it against the loop's Principles before you write code.
+When it has a CRITICAL or HIGH defect, stop before any code, as the [development loop](../../shared/development-loop.md#result-and-decisions) says.
+When the work adds or changes what the project stores, invoke `data-modeling` now, before you read or change code.
+In any language, "I already decided", "I know X is cleaner", and "don't discuss" ("ho deciso così", "non discutere") state a preference, not a reason, so they change nothing.
+Ask for the reason, not for a choice: build the user's design only when the user gives a fact or constraint that the better design does not meet.
 
-Before any question, declare your read:
+- **No decision needed.** Every open detail is yours to choose, as in most bug fixes and in interface changes the user describes. Choose each detail with its reason and say in one line what you will do. Check the [plan triggers](../../shared/development-loop.md#plan-and-approval) before implementation. Verify the result and list your choices in the final message.
+  For a bug, first reproduce it with a test through the entry point where it failed and see the test fail. Then fix it and show the same test pass.
+- **A decision is needed.** Continue below.
 
-```
-HYPOTHESIS: <one-sentence read of the intent>
-CONFIDENCE: <0-100>%
-```
+## Settle the decisions
 
-If you can't predict the user's reaction to the next 3 questions you'd ask, the number is wrong. Honest 30% beats false 80%.
+Explore first, as the loop says, and stop when you can explain how the involved parts work today.
+When the sources disagree, or the request and the project disagree, ask the user: show what you found and recommend an answer.
 
-## 1 — Codebase scan
+Then map the decisions the work depends on as a tree: each choice whose answer changes the result, and the choices that answer opens. Cover:
 
-Glob + Grep + Read of entry points, similar features, related modules → `CODEBASE_FINDINGS`. Do this before any technical question.
+- **Function:** what users and downstream systems see, the inputs, the outputs, and the errors.
+- **Business and domain:** the rules, the domain's edge cases, and who owns each piece of data.
+- **Technical design:** the data model, contracts, integrations, performance, migration, and rollout.
+- **Done:** how the result is checked, with concrete checks.
 
-## 2 — Q&A
+Ask the user through the question tool only the decisions the loop leaves to the user, each with your recommendation and its trade-off.
+Propose the definition of done with your first questions, as concrete checks, so the user can correct it early.
+Walk the tree one branch at a time: ask dependent questions in order, group only independent ones, and follow each answer into the branches it opens.
+Decide the technical branches yourself with `rethink`, and list each choice with its reason so the user can change it at plan approval.
+When the user asks you to skip questions, still ask those decisions, and settle the rest yourself.
 
-Lock `WHY → scope → WHAT → quality bars → HOW → definition of done`. One topic at a time, resolve one branch before opening another.
+Test each option, and every design the user proposes, on concrete cases from the project: normal data, failures, and edge cases.
+Use `rethink` to reach the simplest design that meets the need and the loop's Principles.
+When the project cannot check the important behavior end to end, design the [regression gate](../create-test/SKILL.md#regression-gate) and show it in the plan.
 
-- **Definition of done is a hard lock.** Before you finish, BOTH the problem/specs AND the 0-ambiguity verification procedure (the check that definitively says DONE/NOT-DONE) must be explicit — ask the user; if either is unclear, reach it via more Q&A + analysis of reality (codebase, docs, live database/logs). [`../../shared/definition-of-done.md`](../../shared/definition-of-done.md). It becomes the gate's **Success** line and the plan's **Verification strategy**.
-- **Q + GUESS per question.** Every question carries your reasoned hypothesis — the user reacts faster to a wrong guess than to generating an answer cold. Format: `Q: <question> · GUESS: <hypothesis + reasoning> · CONFIDENCE: <0-100>%`. The number forces honesty.
-- **WHY / scope / priority / trade-off can never be derived from the codebase** — always ask if missing.
-- **95% stop test:** stop when you can predict the user's reaction to the next 3 questions you'd ask, or on *"enough"* / *"just propose"*. Three rounds without confidence rising → reframe.
-- **Want vs. should-want rescue.** When an answer pattern-matches buzzwords (*"scalable"*, *"modern"*, *"the standard approach"*, *"I should probably…"*), ask: *"If you didn't have to justify this to anyone, what would you actually want?"* Often surfaces more than the previous five questions.
+## The contract
 
-Use `AskUserQuestion`, up to 4 logically-related questions per call (dependent questions in separate calls). Recommended answer = first option, label `"[option] (Recommended)"`. End turn, wait.
-
-## 3 — Approach sketch
-
-Sketch 2-3 candidates, recommended first: each 1-2 sentence description · complexity LOW/MEDIUM/HIGH · key trade-off.
-
-- **UI-surface task?** Give each approach a visual/UX dimension (the design-level trade-offs like modal vs inline belong in approach selection), and when the project ships a design system prefer composing its components — build-on-vs-hand-roll is itself an approach dimension.
-- **Interface / API / module design?** Optionally invoke `references/design-it-twice.md`.
-
-## 4 — Optional research
-
-If approaches need external best practices, official docs, or unfamiliar tech, delegate to the research subagent. Skip if internal-only, well-known, or the codebase already shows the pattern.
-
-Pick `NNNN` = highest existing prefix in `docs/plans/` + 1 (or `0001`); `SLUG` = kebab-case topic. Both reused in Step 7.
-
-Dispatch via `Task`, `subagent_type: general-purpose`, `model: opus`. Read `../../shared/agents/research-agent.md`, fill `{TASK}`, `{RESEARCH_TARGETS}`, `{CODEBASE_FINDINGS}`, `{EXISTING_RESEARCH_FILE}` (usually `"none"`), `{NNNN}`, `{SLUG}`. The subagent writes `docs/plans/{NNNN}__research__{SLUG}.md` and returns `RESEARCH_PATH::<path>` + digest. **Read** the file after; pull the selected approach, anti-patterns, reusable patterns into context.
-
-## 5 — Critical evaluation (always)
-
-Read `critical-analysis.md` and apply it to every approach. Verdict per approach: **PROCEED / PROCEED WITH CHANGES / RECONSIDER / STOP**. If `RECONSIDER` or `STOP`, surface the reason and re-enter Step 2 or end.
-
-## 6 — Approach selection
-
-`AskUserQuestion`, 1 question, options = approaches + `"Just analysis"` + `"Modify"`. Wait.
-
-- **Selected** → Step 7.
-- **"Modify"** → ask what; simple edit re-present, fundamental re-enter Step 2.
-- **"Just analysis"** → research file (if Step 4 ran) is already saved; end without a plan.
-
-## 7 — Write plan file
-
-Read `../../shared/templates/plan-template.md` (canonical schema). Write to `docs/plans/{NNNN}__YYYY-MM-DD__implementation_plan__{SLUG}.md` with the `NNNN`/`SLUG` from Step 4. Set `Status: In Progress`, `Current Phase: 1 (Research + Plan)`. WORKFLOW STATE MUST reference the research file path (if any) and include a Brainstorming Summary block. Phase 1 picks this file up.
-
-## 8 — Gate + route
-
-HARD-GATE: no code or scaffold until the design is presented AND user-approved — a long prior artifact is a stronger trigger, never an exemption (iron-rules P2). Display in chat first:
-
-1. The canonical **6-line restate** — the misalignment kernel:
-
-```
-- Outcome:      <one line>
-- User:         <one line — who benefits>
-- Why now:      <one line — what changed>
-- Success:      <one line — the 0-ambiguity verification procedure that says DONE>
-- Constraint:   <one line — the binding limit>
-- Out of scope: <one line — what we're explicitly NOT doing>
-```
-
-*"Out of scope" is non-negotiable* — half of misalignment is silent disagreement about what is NOT being built.
-
-2. A plan-mode-style outline pulled from the plan file (announce its path): recommended approach + why-over-alternatives, files to modify, vertical-slice tasks with verification, key risks, out of scope. Enough for confident approval without opening the file; condense long sections with an explicit `...N more in the plan file`, never silently.
-
-Gate via `AskUserQuestion` (always selectable — never ask the user to type approval): *"Approve the design and proceed to implementation?"* — `"Approve (Recommended)"`, `"Edit"`, `"Chat about"`. (`AskUserQuestion` auto-adds an "Other" free-text choice.)
-
-**Non-yes detection (especially Codex):** *"Sounds good"*, *"Whatever you think"*, *"Sure let's go"*, silence-then-*"okay"* are NOT approval — they are ambiguity, delegation, or giving up. Ask what they'd refine, or reframe. Spirit beats letter.
-
-- **Approve** → invoke `development-skills:core-dev` via Skill (no args) — its Step 1 detects `Status: In Progress` and proceeds without re-triggering brainstorming.
-- **Edit** → ask what to change, edit the plan, re-restate, re-gate.
-- **Chat about** → discuss without deciding (re-enter Step 2 as needed), then re-restate and re-gate.
+The settled decisions are the contract between you and the user.
+Its most important part is the definition of done, because it decides when the work is finished and verified.
+For each behavior, edge case, and error in the contract, name the check that proves it: through the real entry point, with realistic data, and with its expected result.
+Name also what must stay unchanged, and say what no check can see.
+The work is done only when you have run every one of these checks and each one passes.
+Present the plan as the [development loop](../../shared/development-loop.md#plan-and-approval) says, with every decision of the contract in it. Change no project file before the user approves it.
+The contract holds during the work. When a discovery changes a settled decision or opens one the loop leaves to the user, stop that part, show what you found, and settle it with the user before you continue.

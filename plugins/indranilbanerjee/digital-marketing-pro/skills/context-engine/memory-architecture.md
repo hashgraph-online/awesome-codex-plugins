@@ -1,5 +1,7 @@
 # Memory Architecture — Persistent Brand Knowledge System
 
+> **Script location.** If your host does not set `${CLAUDE_PLUGIN_ROOT}`, the scripts are in this plugin's `scripts/` folder, next to `skills/`. Run them with Python 3.10 or newer: `python`, or `python3` where `python` is not found (macOS, many Linux systems).
+
 How the Digital Marketing Pro plugin stores, retrieves, and learns from marketing knowledge across sessions.
 
 ---
@@ -16,6 +18,8 @@ The plugin uses a **5-layer memory architecture**. Each layer serves a different
 | 4 | Universal Agent Memory | Permanent, cloud-hosted | Supermemory API key | Cross-agent knowledge sharing, institutional learning |
 | 5 | Knowledge Base | Permanent, human-editable | Notion or Google Drive credentials | Team documentation, style guides, SOPs |
 
+> **Connectors for these layers.** DMP offers a runnable command only for packages the vendor itself publishes on npm, pinned to an exact version: Pinecone's `@pinecone-database/mcp@0.3.0` (Layer 2). Notion ships a hosted HTTP server (`https://mcp.notion.com/mcp`, in `.mcp.json.connectors-reference`). Qdrant, Zep Graphiti, Supermemory and Google Drive have no vendor-verified npm package: set them up from the vendor's own docs. **DMP bundles no memory MCP** — Layer 1 always works locally; Layers 2-5 only work if you connect your own server.
+
 ---
 
 ## Layer 1: Session Context (Always Available)
@@ -30,7 +34,7 @@ The plugin uses a **5-layer memory architecture**. Each layer serves a different
 - Brand profile (identity, voice, audiences, competitors, goals)
 - Active brand state (`_active-brand.json`)
 
-**Query pattern:** Automatic — loaded at session start via the `SessionStart` hook. No manual retrieval needed.
+**Query pattern:** Loaded at session start by the brand-context step of each skill (`setup.py --summary`); no hook involved — the plugin ships no session hook by design.
 
 **Setup:** Zero config. Works out of the box with `setup.py` and `campaign-tracker.py`.
 
@@ -44,7 +48,7 @@ The plugin uses a **5-layer memory architecture**. Each layer serves a different
 
 ## Layer 2: Brand RAG (Vector Database)
 
-**Services:** Pinecone (`@pinecone-database/mcp`) or Qdrant (`mcp-server-qdrant`)
+**Services:** Pinecone (`@pinecone-database/mcp@0.3.0`) or Qdrant (set up from Qdrant's docs)
 
 **Persistence:** Permanent, cloud-hosted (Pinecone) or self-hosted (Qdrant)
 
@@ -78,15 +82,16 @@ Examples:
 
 **Storage via:**
 ```bash
-python memory-manager.py --brand {slug} --action prepare-store --type campaign-learning --data '{"content": "...", "tags": [...]}'
+# write with the Write tool first: {data_file} holds {"content": "...", "content_type": "campaign-learning", "tags": [...]}
+python "${CLAUDE_PLUGIN_ROOT}/scripts/memory-manager.py" --brand {slug} --action prepare-store --data "@{data_file}"
 ```
-The script prepares the payload, then the MCP store call writes it to the vector database.
+The script prepares the payload, then the MCP store call writes it to the vector database. (Put `content_type` inside `--data`; the `--type` flag is a filter for read actions and is ignored by `prepare-store`.)
 
 ---
 
 ## Layer 3: Temporal Knowledge Graph (Graphiti/Zep)
 
-**Service:** Zep Graphiti (`graphiti-mcp`)
+**Service:** Zep Graphiti (set up from Zep's docs)
 
 **Persistence:** Permanent, cloud-hosted
 
@@ -128,14 +133,16 @@ Examples:
 
 **Storage via:**
 ```bash
-python memory-manager.py --brand {slug} --action prepare-graph --entity-type campaign --data '{"name": "...", "relationships": [...]}'
+# write with the Write tool first: {data_file} holds {"entity_type": "campaign", "name": "...", "relationships": [...]}
+python "${CLAUDE_PLUGIN_ROOT}/scripts/memory-manager.py" --brand {slug} --action prepare-graph --data "@{data_file}"
 ```
+(There is no `--entity-type` flag — put `entity_type` inside `--data`.)
 
 ---
 
 ## Layer 4: Universal Agent Memory (Supermemory)
 
-**Service:** Supermemory (`@supermemoryai/supermemory-mcp`)
+**Service:** Supermemory (set up from Supermemory's docs)
 
 **Persistence:** Permanent, cloud-hosted
 
@@ -158,13 +165,13 @@ Examples:
 
 **Setup:** Set `SUPERMEMORY_API_KEY` in `.env`.
 
-**Shared across:** All 25 agents. When one agent learns something, every other agent can retrieve it.
+**Shared across:** All 24 agents. When one agent learns something, every other agent can retrieve it.
 
 ---
 
 ## Layer 5: Knowledge Base (Notion/Google Drive)
 
-**Services:** Notion (`@notionhq/mcp-server`) or Google Drive (`mcp-google-drive`)
+**Services:** Notion (hosted HTTP server, `https://mcp.notion.com/mcp`) or Google Drive (set up from Google's docs)
 
 **Persistence:** Permanent, human-editable
 

@@ -1,106 +1,43 @@
 # Security Policy
 
-## Supported Versions
+## Reporting
 
-We provide security updates for the latest version of the plugin.
+Report security vulnerabilities privately through GitHub Security Advisories for this repository. Do not open a public issue for a vulnerability, credential leak, token-handling flaw, or exploit proof of concept.
 
-| Version | Supported          |
-| ------- | ------------------ |
-| Latest  | ✅ Active support |
-| < 1.0   | ❌ No longer supported |
+Include:
 
-## Security Considerations
+- the affected package version and OpenCode version;
+- the operating system and Node.js version;
+- a minimal reproduction or affected configuration;
+- whether credentials, request bodies, or local files were exposed.
 
-### OAuth Token Security
+Do not include real access tokens, refresh tokens, account email addresses, or unredacted prompt/response bodies in a report.
 
-This plugin handles sensitive OAuth tokens. To protect your security:
+## Supported versions
 
-✅ **What we do:**
-- Store tokens securely via opencode's credential management
-- Use PKCE-secured OAuth 2.0 flows
-- Never transmit tokens to third parties
-- Implement automatic token refresh
-- Use industry-standard authentication practices
+Security fixes ship on the latest published release line. Update before validating or reporting a bug:
 
-### Credential Storage Backends
+```bash
+npx -y oc-codex-multi-auth@latest update
+```
 
-Two backends are supported. The default has not changed in this release.
+## Credential and data handling
 
-| Backend | Enabled by | Where tokens live | Threat model |
-|---------|-----------|-------------------|--------------|
-| JSON (default) | always on | `~/.opencode/projects/<project-key>/oc-codex-multi-auth-accounts.json`, file mode `0o600`, directory mode `0o700` on POSIX. A `.gitignore` entry is auto-written when the storage path sits inside a git repo. | Plaintext on the local filesystem. Any local user or process that can read the file can read the refresh token. Protect the home directory like you would protect `~/.ssh`. |
-| OS keychain (opt-in) | `CODEX_KEYCHAIN=1` | macOS Keychain / Windows Credential Manager / Linux libsecret, stored under service name `oc-codex-multi-auth` and account key `accounts:<project-storage-key>` (or `accounts:global`). | Token ciphertext is managed by the OS keychain. Unlocked session required to read. Credentials survive loss of the JSON file. Still only as strong as the user's OS login password / keychain unlock. |
+- Account pools live under `~/.opencode` with restrictive local file permissions.
+- Credential writes use temporary files, flush, atomic rename, and parent-directory synchronization.
+- `CODEX_KEYCHAIN=1` stores the account pool in the operating-system keychain. JSON rollback artifacts may remain until explicitly removed.
+- Logs and diagnostics redact credentials and email-like values, but human-facing tool and CLI text can show full account emails unless `maskEmail` is enabled. Enable `maskEmail` (`CODEX_TUI_MASK_EMAIL=1`) before sharing text output or screenshots, and enable `maskEmailInQuotaDetails` (`CODEX_TUI_MASK_EMAIL_DETAILS=1`) when quota details may be visible. Do not pass `--include-sensitive` or enable body logging in shared environments.
+- `CODEX_PLUGIN_LOG_BODIES=1` can expose prompts, responses, and credential-bearing headers. Use it only for local debugging and delete the logs afterward.
+- OAuth uses the registered loopback callback on port `1455`. Keep that port limited to local traffic.
 
-Migration and fallback rules:
+## Dependency scope
 
-- Switching the env var ON migrates the on-disk JSON into the keychain on the next save and renames the JSON file as `<path>.migrated-to-keychain.<timestamp>` for rollback. The original is never deleted automatically.
-- If a keychain call fails (native module missing, keychain locked, permission denied, unsupported Linux without a secret service), the plugin logs a warning and falls back to the JSON backend for that operation. Credentials are never silently lost.
-- Turn the opt-in OFF by unsetting `CODEX_KEYCHAIN` and running `codex-keychain rollback` to restore the JSON file from the most recent `.migrated-to-keychain.<ts>` backup.
+Runtime dependencies are audited in CI with development-only exceptions tracked by `scripts/audit-dev-allowlist.js`. Some upstream OpenCode and npm dependency-chain advisories may remain outside this repository's direct control; the package keeps current compatible upstream versions and records the residual state in CI.
 
-Log redaction applies uniformly to both backends. Refresh tokens, access tokens, and id tokens are replaced before any log line is written.
+## Operational hardening
 
-⚠️ **What you should do:**
-- Never share your `~/.opencode/` directory
-- Do not commit OAuth tokens to version control
-- Regularly review authorized apps at [ChatGPT Settings](https://chatgpt.com/settings/apps)
-- Use `opencode auth logout` when done on shared systems
-- Enable debug logging (`ENABLE_PLUGIN_REQUEST_LOGGING=1`) only when troubleshooting
-
-### Reporting a Vulnerability
-
-If you discover a security vulnerability:
-
-1. **DO NOT open a public issue**
-2. Email the maintainer directly (check GitHub profile for contact)
-3. Include:
-   - Description of the vulnerability
-   - Steps to reproduce
-   - Potential impact
-   - Suggested fix (if any)
-
-We aim to respond to security reports within 48 hours.
-
-### Responsible Disclosure
-
-We follow responsible disclosure practices:
-- Security issues are patched before public disclosure
-- Reporter receives credit (unless anonymity is requested)
-- Timeline for disclosure is coordinated with reporter
-
-### Security Best Practices
-
-When using this plugin:
-
-- **Personal use only:** Do not use for commercial services
-- **Respect rate limits:** Avoid excessive automation
-- **Monitor usage:** Review your ChatGPT usage regularly
-- **Keep updated:** Use the latest version for security patches
-- **Secure your machine:** This plugin is as secure as your development environment
-- **Review permissions:** Understand what the plugin can access via OAuth
-
-### Out of Scope
-
-The following are **not** security vulnerabilities:
-- Issues related to violating OpenAI's Terms of Service
-- Rate limiting by OpenAI's servers
-- Authentication failures due to expired subscriptions
-- OpenAI API or service outages
-
-### Third-Party Dependencies
-
-This plugin keeps its runtime dependency surface small and reviews it regularly:
-
-- `@openauthjs/openauth` for OAuth handling
-- `@opencode-ai/plugin` for the OpenCode plugin interface
-- `hono` for lightweight HTTP routing in auth/server flows
-- `zod` for schema validation
-
-There are no telemetry or analytics dependencies.
-
-## Questions?
-
-For security questions that are not vulnerabilities, open a GitHub issue without sensitive details.
-
----
-
-**Note:** This plugin is not affiliated with OpenAI. For OpenAI security concerns, contact OpenAI directly.
+- Keep Node.js at the version required by `package.json` or newer.
+- Do not share `~/.opencode` across machines or untrusted users.
+- Use per-project pools only when the project boundary is intentional.
+- Review exported account backups before storing or transmitting them; they can contain credentials.
+- Treat custom rotation JavaScript as trusted code and validate it offline before enabling it.

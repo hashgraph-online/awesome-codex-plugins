@@ -1,7 +1,7 @@
 {
   "name": "thermal-fluid-research-workflow",
-  "version": "0.2.0",
-  "description": "Thermal-fluid mechanical engineering research workflow plugin for Codex with CFD review, correlation checks, experiment planning, proposal development, data analysis, and research-writing guidance.",
+  "version": "0.5.0",
+  "description": "Thermal-fluid research skills for domain analysis, experiments, CFD, data, slides, and editable schematics, with a rigor coordinator that pairs with the Technical Research Writing Skills plugin for writing.",
   "author": {
     "name": "Han Hu",
     "email": "72934230+hanhuark@users.noreply.github.com",
@@ -22,15 +22,19 @@
     "literature-review",
     "proposal-development",
     "data-analysis",
+    "research-mentoring",
+    "manuscript-revision",
     "experiment-planning",
     "ai-for-engineering",
-    "codex-skill"
+    "codex-skill",
+    "scientific-schematics",
+    "graphical-abstracts"
   ],
   "skills": "./skills/",
   "interface": {
     "displayName": "Thermal-Fluid Research Workflow",
-    "shortDescription": "Add thermal-fluid rigor to AI-assisted research, writing, CFD, experiments, and code.",
-    "longDescription": "A workflow plugin for thermal-fluid mechanical engineering research. It helps AI agents check heat-transfer and fluid-flow assumptions, correlation validity, CFD credibility, experiment design, uncertainty, research code, literature synthesis, proposal aims, presentations, AI/ML tools, patents, and commercialization with reusable workflow prompts.",
+    "shortDescription": "Focused thermal-fluid research skills plus a cross-cutting rigor and schematic-design layer.",
+    "longDescription": "A modular workflow plugin for thermal-fluid mechanical engineering research. Use focused skills for thermal-fluid analysis, data analysis, slide design, and editable scientific schematic design. The mechanical-engineering-research skill coordinates cross-cutting work and preserves evidence and validity checks. Writing, literature review, proposals, mentor review, and the reviewer-author loop are provided by the companion Technical Research Writing Skills plugin.",
     "developerName": "Han Hu",
     "category": "Productivity",
     "capabilities": [
@@ -45,7 +49,8 @@
       "Check whether this heat-transfer correlation is valid for my regime.",
       "Review this CFD setup and identify unsupported claims.",
       "Design an experiment plan with uncertainty and calibration checks.",
-      "Review this figure and explain the physics."
+      "Review this figure and explain the physics.",
+      "Create an editable publication-quality schematic from this engineering brief."
     ],
     "brandColor": "#0F766E",
     "composerIcon": "./assets/icon.svg"

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Hemmingway">
+  <title>Hemmingway</title>
+  <rect width="512" height="512" rx="112" fill="#141413"/>
+  <g fill="none" stroke="#FAF8F5" stroke-width="44" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M162 132 V380"/>
+    <path d="M350 132 V380"/>
+    <path d="M162 256 H350"/>
+  </g>
+</svg>

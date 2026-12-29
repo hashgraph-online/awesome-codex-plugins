@@ -1,6 +1,6 @@
-# Google SEO Quick Reference (March 2026)
+# Google SEO Quick Reference (July 2026)
 
-Concise reference guide for agents and skills. Not a reproduction of Google's documentation — see Official Documentation Links at the bottom for full details.
+Concise reference guide for agents and skills. Not a reproduction of Google's documentation — see Official Documentation Links at the bottom for full details. Volatile items (surfaces, schema status, algorithm dates) carry a date — re-verify anything older than ~3 months against the official docs and the [Search Status Dashboard](https://status.search.google.com/).
 
 ---
 
@@ -23,7 +23,7 @@ Three stages: **Crawling** (Googlebot discovers pages via links and sitemaps), *
 - No keyword stuffing, link spam (buying links, excessive exchanges)
 - No scraped or auto-generated content without added value
 - No sneaky redirects, thin affiliate pages
-- **Scaled Content Abuse** (March 2024): AI-generated content at scale without unique value — major enforcement since June 2025
+- **Scaled Content Abuse** (March 2024): many pages made mainly to rank, "no matter how it's created" (spam policies, updated 2026-08-28)
 - **Site Reputation Abuse** (November 2024): Third-party content on high-authority domains without editorial oversight
 
 ### Key Best Practices
@@ -47,7 +47,7 @@ Three stages: **Crawling** (Googlebot discovers pages via links and sitemaps), *
 
 **YMYL**: Health, finance, safety, legal topics held to highest E-E-A-T standards.
 
-**December 2025 update**: E-E-A-T evaluation now extends to ALL competitive queries, not just YMYL topics.
+**Updates since late 2025**: Google's Search Status Dashboard (status.search.google.com, read 2026-12-01; review by 2027-02-01) lists the December 2026 core update (from 24 Nov, still rolling out on 2026-12-01), the November 2026 core update (from 10 Nov, 13 days 20 hours), the September 2026 spam update (from 24 Sep, 13 days 16 hours), spam updates in June and August 2026, the May 2026 core update (21 May-1 Jun), the March 2026 spam (24-25 Mar) and core (27 Mar-8 Apr) updates, the December 2025 core update (11-29 Dec) and the August 2025 spam update (26 Aug-21 Sep), none with a description of what changed. Google published no statement that any of them changed how E-E-A-T applies.
 
 ---
 
@@ -67,7 +67,7 @@ Measured at the 75th percentile of real user data (field data).
 
 ---
 
-## Schema Markup Status (March 2026)
+## Schema Markup Status (July 2026)
 
 ### Active and Supported
 Article, BreadcrumbList, Course, Dataset, Event, ItemList, JobPosting, LocalBusiness, Organization, Person, Product, ProductGroup, ProfilePage, Recipe, Review, SoftwareApplication, SoftwareSourceCode, VideoObject, Clip, SeekToAction, BroadcastEvent, Certification, OfferShippingDetails, MerchantReturnPolicy, DiscussionForumPosting
@@ -85,7 +85,7 @@ Google recommends JSON-LD for all structured data. Microdata and RDFa are suppor
 
 ## Image SEO Best Practices
 
-- **Format**: WebP (97%+ support) or AVIF (92%+) over JPEG/PNG
+- **Format**: WebP or AVIF (both supported by every current major browser; check caniuse.com for a given audience) over JPEG/PNG
 - **`<picture>`**: Progressive enhancement with AVIF > WebP > JPEG fallback
 - **LCP image**: `fetchpriority="high"`, NO `loading="lazy"`, NO `decoding="async"`
 - **Non-LCP images**: `loading="lazy"` + `decoding="async"`
@@ -98,12 +98,20 @@ Google recommends JSON-LD for all structured data. Microdata and RDFa are suppor
 
 ## AI Search Optimization (GEO/AEO)
 
-### Key Surfaces (2026)
-- Google AI Overviews
-- ChatGPT web search
+### Canonical surfaces (6, mid-2026)
+The plugin scores AI visibility across six surfaces (the `PLATFORMS` constant in `scripts/geo-tracker.py`; scored with the rubric in `/digital-marketing-pro:aeo-audit`):
+- **Google AI Mode** — conversational search tab; 1B+ monthly users and Gemini 3.5 Flash as its default model; AI Overviews stay the default surface (see the AI Mode note in `skills/aeo-geo/SKILL.md`). **Distinct from AI Overviews** — different citation pattern for the same query; audit it separately.
+- **Google AI Overviews** — summary block above classic SERP results
+- ChatGPT (web search mode)
 - Perplexity
-- Microsoft Copilot
 - Gemini
+- Microsoft Copilot
+
+### What's new since March 2026
+- **GSC AI Performance Report (3 Jun 2026, UK-first then global):** actual impressions in AI Overviews + AI Mode for verified properties, plus a property-level **AI opt-out toggle** (no AI-specific robots directive needed). Excludes click data. See `/digital-marketing-pro:gsc-ai-performance`.
+- **GA4 `AI Assistant` channel group (13 May 2026):** captures `Medium=ai-assistant` referrals from ChatGPT / Gemini / Claude — the click-side complement to the GSC report.
+- **Official Google position (AI features guide, last updated 2026-07-10):** no `llms.txt`, no AI-specific schema, no separate AI eligibility gate — pages eligible for snippets in classic Search are eligible for AI features.
+- **`Google-Extended`** (robots.txt) still controls Google's *other* AI systems (Gemini training, Vertex grounding), distinct from the in-Search-Console AI Overviews/AI Mode toggle.
 
 ### Optimization Signals
 - **Entity consistency**: Brand name, descriptions, key claims consistent across website, social profiles, directories, third-party mentions

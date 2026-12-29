@@ -1,55 +1,14 @@
 {
-  "name": "@tartinerlabs/skills",
-  "version": "1.22.2",
-  "description": "Agent skills for git workflows, GitHub automation, security audits, code refactoring, and project tooling",
-  "author": "ruchern.chong@tartinerlabs.com",
+  "name": "tartinerlabs-business",
+  "version": "2.30.0",
+  "private": true,
+  "description": "Business skills — monetisation, pricing, idea validation, reporting, fact-checking, and proposals",
   "license": "MIT",
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/tartinerlabs/skills.git"
-  },
-  "homepage": "https://github.com/tartinerlabs/skills#readme",
-  "bugs": {
-    "url": "https://github.com/tartinerlabs/skills/issues"
-  },
   "type": "module",
-  "main": "./dist/index.js",
   "exports": {
-    ".": "./dist/index.js"
+    ".": "./opencode.js"
   },
-  "files": [
-    "dist/",
-    "skills/",
-    "CHANGELOG.md",
-    "LICENSE"
-  ],
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
-    "build": "tsc",
-    "check": "biome check",
-    "format": "biome check --write",
-    "prepare": "husky",
-    "prepublishOnly": "pnpm run build"
-  },
-  "dependencies": {
-    "@opencode-ai/plugin": "1.14.24"
-  },
-  "devDependencies": {
-    "@biomejs/biome": "2.4.13",
-    "@commitlint/cli": "20.4.1",
-    "@commitlint/config-conventional": "20.4.1",
-    "@semantic-release/changelog": "6.0.3",
-    "@semantic-release/git": "10.0.1",
-    "@types/node": "22.19.17",
-    "husky": "9.1.7",
-    "lint-staged": "16.4.0",
-    "semantic-release": "25.0.3",
-    "typescript": "6.0.3"
-  },
-  "packageManager": "pnpm@11.0.6",
-  "lint-staged": {
-    "*": [
-      "biome check --write --no-errors-on-unmatched"
-    ]
+    "plugin:validate": "claude plugin validate --strict ."
   }
 }

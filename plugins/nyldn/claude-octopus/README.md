@@ -1,565 +1,239 @@
 # 🐙 Claude Octopus
 
-Every AI model has blind spots. Claude Octopus puts up to nine of them on every task, so blind spots surface before you ship — not after. It orchestrates Codex, Gemini, Antigravity CLI, Copilot, Qwen, Ollama, Perplexity, OpenRouter, and OpenCode alongside Claude Code, with consensus gates that flag any disagreements.
-
-**Claude-native first, Octopus for escalation.** Use Claude-native `/init`, `/review`, and `/security-review` when Claude is enough. Use Octopus when you want multiple model opinions, adversarial review, or stricter multi-LLM workflows.
-
 <p align="center">
-  <img src="docs/assets/demo.gif" alt="Claude Octopus Demo — debate and research with multiple AI providers" width="720">
+  <strong>Don't trust one model. Ship with consensus.</strong><br/>
+  English · <a href="i18n/README.zh-CN.md">简体中文</a> · <a href="i18n/README.ja.md">日本語</a> · <a href="i18n/README.ko.md">한국어</a>
 </p>
 
 <p align="center">
-  <a href="https://claude.ai"><img src="https://img.shields.io/badge/Claude-Built_with_AI-c96442?logo=data:image/svg%2bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZmlsbD0iI2ZmZiIgZD0iTTEyIDJhMTAgMTAgMCAxIDAgMCAyMCAxMCAxMCAwIDAgMCAwLTIwbTAgMS44YTEuMiAxLjIgMCAwIDEgLjg1LjM1bDEuNSA0LjVhLjYuNiAwIDAgMCAuMzUuMzVsNC41IDEuNWExLjIgMS4yIDAgMCAxIDAgMi4yN2wtNC41IDEuNWEuNi42IDAgMCAwLS4zNS4zNWwtMS41IDQuNWExLjIgMS4yIDAgMCAxLTIuMjcgMGwtMS41LTQuNWEuNi42IDAgMCAwLS4zNS0uMzVsLTQuNS0xLjVhMS4yIDEuMiAwIDAgMSAwLTIuMjdsNC41LTEuNWEuNi42IDAgMCAwIC4zNS0uMzVsMS41LTQuNUExLjIgMS4yIDAgMCAxIDEyIDMuOCIvPjwvc3ZnPg==&labelColor=333" alt="Built with Claude"></a>
   <a href="https://github.com/nyldn/claude-octopus/actions/workflows/test.yml"><img src="https://github.com/nyldn/claude-octopus/actions/workflows/test.yml/badge.svg" alt="Tests"></a>
-  <img src="https://img.shields.io/badge/Tests-117_suites_passing-brightgreen" alt="117 suites passing">
-  <img src="https://img.shields.io/badge/Version-9.48.0-blue" alt="Version 9.48.0">
-  <img src="https://img.shields.io/badge/Claude_Code-v2.1.14+_required-blueviolet" alt="Requires Claude Code v2.1.14+">
+  <img src="https://img.shields.io/badge/Version-12.0.0-blue" alt="Version 12.0.0">
+  <img src="https://img.shields.io/badge/Claude_Code-v2.1.346+_required-blueviolet" alt="Requires Claude Code v2.1.346+">
   <img src="https://img.shields.io/badge/License-MIT-green" alt="MIT License">
 </p>
 
-🐙 **Research, build, review, and ship — with nine AI providers checking each other's work.** Say what you need, and the right workflow runs. Claude-native handles the ordinary path; Octopus handles the escalated path. A 75% consensus gate catches disagreements before they reach production. No single model's blind spots slip through.
+Every AI model has blind spots. Claude Octopus supports twelve external provider integrations — Codex, Antigravity CLI, Copilot, Qwen, Ollama, Perplexity, OpenRouter, OrcaRouter, OpenCode, Cursor CLI, Grok, and Kimi Code — alongside the built-in Claude Code host, with consensus gates that flag disagreements before you ship.
 
-🧠 **Remembers across sessions.** Integrates with [claude-mem](https://github.com/thedotmack/claude-mem) for persistent memory — past decisions, research, and context survive session boundaries.
+**Claude-native first, Octopus for escalation.** Use Claude-native `/init`, `/review`, and `/security-review` for ordinary single-model work. Reach for Octopus (`/octo:*`) when you want 3+ model-family consensus (Claude + Codex + Antigravity + 8+ providers), adversarial PR gates, or structured multi-LLM engineering.
 
-⚡ **Spec in, software out.** Dark Factory mode takes a spec and autonomously runs the full pipeline — research, define, develop, deliver. You review the output, not every step.
+> Independent open-source project (`@nyldn/octopus`) — not affiliated with, endorsed by, or sponsored by Anthropic.
+> 🆕 Looking for detailed release history? Read **[What's New](docs/WHATS-NEW.md)** or the full **[CHANGELOG](CHANGELOG.md)**.
 
-🔄 **Four-phase methodology, not just tools.** Every task moves through Discover → Define → Develop → Deliver, with quality gates between phases. Other orchestrators give you infrastructure. Octopus gives you the workflows.
+![OctoBench Multi-Model Consensus Benchmark](assets/octobench-hero.svg)
 
-🐙 **32 specialized personas** (role-specific AI agents like security-auditor, backend-architect), **49 commands** (slash commands you type), **54 skills** (reusable workflow modules). Say "audit my API" and the right expert activates. Don't know the command? The smart router figures it out.
-
-🐙 **Works with just Claude. Scales to nine.** Zero providers needed to start. Add them one at a time — each activates automatically when detected.
-
-💰 **Five providers cost nothing extra when you already have access.** Codex, Gemini, Antigravity CLI, and Copilot use existing subscriptions or local auth. Ollama runs locally for free. Qwen now requires API-key or Coding-Plan auth; its free OAuth tier ended on 2026-04-15.
+*Self-reported, unverified live 24-task blind A/B benchmark (Opus-synthesized from `claude-sonnet-5-5` + `gpt-6.2-sol` + `gemini-4-neon`, dual-judge scored by `gpt-6.3-astra` + `claude-opus-5-5`: 88.1% vs 81.1%, +7.0 pts; offline `--stub` harness also included). See [docs/BENCHMARKS.md](docs/BENCHMARKS.md).*
 
 ---
-
-## What's New
-
-> 🆕 **v9.41 — Multi-LLM Council.** `/octo:council` runs a structured 3/5/7-persona deliberation across Claude, Codex, Gemini, and OpenCode with goal modes (`advice`, `decision`, `plan`, `implement`, `review`), styles (`balanced`, `adversarial`, `red-team`, `executive`, `implementation`), benchmark-aware role routing, quorum + critical-veto gates, budget caps, and gated worktree handoff for approved plans. Use it when one model's opinion isn't enough.
->
-> ```bash
-> /octo:council --goal decision --style adversarial "Should this service stay monolithic?"
-> /octo:council --goal implement --implement plan-only "Refactor the auth flow"
-> ```
-
-| Version | Best Features |
-|---------|--------------|
-| **v9.41** (new) | **`/octo:council`** promoted to first-class workflow — structured multi-LLM deliberation with goal modes, adversarial/red-team styles, benchmark-aware persona routing, quorum and critical-veto gates, budget preflight, and gated worktree handoff for approved implementation plans. |
-| **v9** (current) | Up to 9 providers (Codex, Gemini, Antigravity CLI, Copilot, Qwen, Ollama, Perplexity, OpenRouter, OpenCode). Structured provider debates and configurable multi-LLM councils. Smart router — just say what you need. Agent summary tables show which providers actually contributed. Provider-aware prompt preflight prevents silent oversize failures. Research breadth modes fan out light, standard, or exhaustive investigations. Setup aliases and fuzzy `/octo:*` corrections reduce command friction. Discipline mode with 8 auto-invoke gates. Two-stage review. Circuit breakers with automatic provider recovery. Cursor + OpenCode + Codex cross-compatibility. Token compression: `bin/octo-compress` pipe + auto PostToolUse hook save ~7,300 tokens/session. PostCompact context recovery. `bin/octopus` CLI. 175+ CC feature flags through v2.1.157, including Opus 4.8 and dynamic workflow awareness. |
-| **v8** | Multi-LLM code review with inline PR comments. Parallel workstreams in isolated git worktrees. Reaction engine — auto-responds to CI failures. 32 specialized personas. Dark Factory autonomous pipeline. |
-| **v7** | Double Diamond workflow. Multi-provider dispatch. Quality gates and consensus scoring. Configurable sandbox modes. |
-
-[Full changelog →](CHANGELOG.md)
 
 ## Quickstart
 
-```bash
-# Terminal (not inside a Claude Code session):
-claude plugin marketplace add https://github.com/nyldn/plugins.git
-claude plugin install octo@nyldn-plugins
+Install persistently via npm (`@nyldn/octopus`, or preview with `npx @nyldn/octopus install --dry-run`) or directly as a Claude Code plugin:
 
-# Then inside Claude Code:
-/octo:setup
+```bash
+# Option 1 — Persistent cross-host CLI & installer (Node 20+)
+npm install -g @nyldn/octopus && octopus install --host auto --apply && octopus setup
+# Preview first without installing: npx @nyldn/octopus install --dry-run
+
+# Option 2 — Claude Code plugin marketplace (inside Claude Code: /plugin install octo@nyldn-plugins)
+claude plugin marketplace add https://github.com/nyldn/plugins.git && claude plugin install octo@nyldn-plugins
 ```
 
-That's it. Setup detects installed providers, shows what's missing, and walks you through configuration. You need **zero** external providers to start — Claude is built in.
+You need **zero** external providers to start — Claude is built in, and each additional CLI or API key activates automatically once detected.
 
-Claude Code **v2.1.14+** is the minimum supported runtime. Newer Claude Code releases unlock additional Octopus diagnostics and release checks automatically; the current plugin tracks feature flags through **Claude Code v2.1.157**.
+- **Dormant by default:** Every command and skill uses explicit manual invocation (`/octo:*`). Ordinary prompts never auto-dispatch paid providers unless you opt in to natural language routing (`OCTOPUS_AUTO_ROUTER_MODE=suggest|invoke`) or call `/octo:auto`.
+- **Visual Indicators & transparency:** Launches show a 🐙 banner and provider markers (🔴 🧭 🟣 🔵) so you always know which models ran. Flags like `--dry-run`, `--verbose`, and `--quality` keep runs auditable.
+- **Native Windows (Node 20+) & POSIX:** Linux, macOS, and native Windows (`bin/octopus.cmd`, Node 20+ `runtime/hooks/guard.mjs`) run natively — see [Using Claude Code from Windows](#using-claude-code-from-windows) for WSL setup and generated wrappers for Octopus script entry points. Verify installation health anytime with `octopus doctor`, `octopus cache-check --json`, or `octopus repair --dry-run`.
+- **Lean hook-free starter:** Need zero shell hooks for security-conscious teams or hook-free hosts? Use [`config/starter-hook-free-manifest.json`](config/starter-hook-free-manifest.json) (10 core commands, `"hooks": {}`) or run `octopus install --hook-free --apply` (preview: `npx @nyldn/octopus install --hook-free --dry-run`).
+- **Runtime compatibility:** Claude Code **v2.1.346+** is the minimum supported runtime; the current plugin tracks 185 Claude Code capability flags through **Claude Code v2.1.284**.
 
 <details>
-<summary>Install for Codex CLI</summary>
+<summary>Other hosts: Codex CLI, Cursor, Factory AI Droid, OpenCode, and MCP Server</summary>
 
-```bash
-git clone --depth 1 https://github.com/nyldn/claude-octopus.git ~/.codex/claude-octopus && mkdir -p ~/.agents/skills && ln -sf ~/.codex/claude-octopus/skills ~/.agents/skills/claude-octopus
-```
+- **Codex CLI (zero bundled hooks):** `codex plugin marketplace add https://github.com/nyldn/plugins.git && codex plugin add claude-octopus@nyldn-plugins` (invoke via `$skill-doctor`, `$flow-parallel`, etc.).
+- **Cursor IDE (hook-free native plugin):** Load `.cursor-plugin/plugin.json` or install from Cursor Marketplace (`/octo-setup`, `/octo-review`, `/octo-council`).
+- **Factory AI Droid (hook-free adapter):** `droid plugin marketplace add https://github.com/nyldn/claude-octopus.git && droid plugin install claude-octopus@nyldn-plugins`.
+- **OpenCode / Kilo & Rule-File Hosts:** `octopus adapt opencode --user` (also supports Windsurf, Cline, Antigravity, Goose, Kiro, Zed, Amp, Junie, Jules — see [docs/PLUGIN-COMPATIBILITY.md](docs/PLUGIN-COMPATIBILITY.md)).
+- **Standalone MCP Server:** Build `mcp-server/` (`npm install && npm run build`) to expose 12 Octopus tools (`octopus_embrace`, `octopus_review`, `octopus_council`, etc.) to any MCP client.
 
-Restart Codex. Skills appear automatically — invoke with `$skill-doctor`, `$skill-debug`, etc.
-</details>
-
-<details>
-<summary>Install for Cursor IDE</summary>
-
-Cursor uses Octopus as an **MCP server** (not a plugin — Cursor doesn't have Claude Code's plugin system). You get MCP tools like `octopus_discover`, `octopus_review`, etc. instead of `/octo:*` slash commands.
-
-> **Important:** Just cloning the repo is not enough. You must complete all three steps below — install dependencies and configure the MCP server — for Cursor to pick up Octopus tools.
-
-```bash
-# 1. Clone the repo
-git clone --depth 1 https://github.com/nyldn/claude-octopus.git ~/.cursor/claude-octopus
-
-# 2. Install MCP server dependencies
-cd ~/.cursor/claude-octopus/mcp-server && npm install
-
-# 3. Configure Cursor — add to ~/.cursor/mcp.json (global) or .cursor/mcp.json (per-project):
-```
-
-```json
-{
-  "mcpServers": {
-    "claude-octopus": {
-      "command": "npx",
-      "args": ["tsx", "${userHome}/.cursor/claude-octopus/mcp-server/src/index.ts"],
-      "env": {
-        "OCTO_CLAW_ENABLED": "true",
-        "OPENAI_API_KEY": "${env:OPENAI_API_KEY}",
-        "GEMINI_API_KEY": "${env:GEMINI_API_KEY}"
-      }
-    }
-  }
-}
-```
-
-Restart Cursor. Tools appear in Cursor's AI chat — invoke by asking e.g. "use octopus_discover to research X".
-
-<details>
-<summary>Using Cursor on WSL?</summary>
-
-If you're running Cursor on Windows with WSL, clone the repo inside WSL and point the MCP config through `wsl.exe`:
-
-```json
-{
-  "mcpServers": {
-    "claude-octopus": {
-      "command": "wsl",
-      "args": ["npx", "tsx", "/home/<user>/.cursor/claude-octopus/mcp-server/src/index.ts"],
-      "env": {
-        "OPENAI_API_KEY": "${env:OPENAI_API_KEY}",
-        "GEMINI_API_KEY": "${env:GEMINI_API_KEY}"
-      }
-    }
-  }
-}
-```
-
-Replace `<user>` with your WSL username. Make sure `node` and `npm` are installed inside WSL.
-</details>
-
-See [docs/IDE-INTEGRATION.md](docs/IDE-INTEGRATION.md) for the full guide including `ide-attach.sh` auto-setup.
-</details>
-
-<details>
-<summary>Install for OpenCode</summary>
-
-```bash
-git clone --depth 1 https://github.com/nyldn/claude-octopus.git ~/.opencode/claude-octopus
-mkdir -p ~/.agents/skills
-ln -s ~/.opencode/claude-octopus/skills ~/.agents/skills/claude-octopus
-```
-</details>
-
-<details>
-<summary>Other install methods (Claude Code)</summary>
-
-**From the Claude Code UI:** Type `/plugin` in a session → **Marketplace** tab → install **octo**.
-
-**Factory AI (Droid):**
-```bash
-droid plugin marketplace add https://github.com/nyldn/claude-octopus.git
-droid plugin install octo@nyldn-plugins
-```
-</details>
-
-<details>
-<summary>Update / Troubleshooting</summary>
-
-```bash
-# Update
-claude plugin marketplace update nyldn-plugins
-claude plugin update octo@nyldn-plugins
-
-# Clean reinstall (if update fails)
-claude plugin uninstall claude-octopus 2>/dev/null
-claude plugin uninstall octo 2>/dev/null
-rm -rf ~/.claude/plugins/cache/nyldn-plugins/octo
-claude plugin marketplace remove nyldn-plugins
-claude plugin marketplace add https://github.com/nyldn/plugins.git
-claude plugin install octo@nyldn-plugins
-```
-
-Run focused diagnostics after updating:
-
-```bash
-/octo:doctor config   # install path, version, manifest, Claude Code feature flags
-/octo:doctor skills   # skill loading, skillOverrides, plugin zip/URL capability notes
-```
-
-For Anthropic-compatible gateways, Claude Code v2.1.129+ requires an explicit opt-in before `/model` discovers models from `/v1/models`:
-
-```bash
-export ANTHROPIC_BASE_URL=https://your-gateway.example/v1
-export CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1
-```
-
-Claude Code v2.1.129+ also supports `skillOverrides` in Claude settings. Use it to keep rarely used Octopus skills installable while reducing context load, for example by setting niche skills to `name-only` or `user-invocable-only`.
 </details>
 
 ---
 
-## Claude Code Web and Remote Sessions
+## 3 Flagship Workflows
 
-When Claude Code is running in a hosted, web, or remote-control environment, set `OCTOPUS_REMOTE_SESSION=true` in that environment. If Claude Code itself exports `CLAUDE_CODE_REMOTE=true` or `CLAUDE_CODE_WEB=true`, Octopus detects that automatically. Remote sessions are treated as unattended by default:
-
-- `CLAUDE_OCTOPUS_AUTONOMY=autonomous` / `OCTOPUS_AUTONOMY=autonomous` unless already set
-- provider smoke tests and Codex tier probes are skipped
-- the statusline uses a lightweight remote-safe display
-
-Set `OCTOPUS_REMOTE_STATUSLINE=full` to opt back into the full local HUD, or `OCTOPUS_REMOTE_STATUSLINE=off` to suppress statusline output entirely.
-
-Cloud environment setup should install provider CLIs and expose only the credentials required for the workflow. Paste this into the cloud environment setup script:
+### 1. `/octo:review` & Turnkey GitHub PR Consensus Gate
+Cross-check code and pull requests across Claude, Codex, and Antigravity before merge — catching logic bugs, security gaps, and edge cases any single model misses.
 
 ```bash
-#!/usr/bin/env bash
-set -e
-
-npm install -g @openai/codex @google/gemini-cli @qwen-code/qwen-code 2>/dev/null || true
-
-echo "Octopus cloud setup:"
-command -v codex >/dev/null 2>&1 && echo "  Codex CLI: installed" || echo "  Codex CLI: missing"
-command -v gemini >/dev/null 2>&1 && echo "  Gemini CLI: installed" || echo "  Gemini CLI: missing"
-command -v agy >/dev/null 2>&1 && echo "  Antigravity CLI: installed" || echo "  Antigravity CLI: missing"
-command -v qwen >/dev/null 2>&1 && echo "  Qwen CLI: installed" || echo "  Qwen CLI: missing"
-command -v gh >/dev/null 2>&1 && echo "  GitHub CLI: installed" || echo "  GitHub CLI: optional, install if Sentinel needs GitHub"
+/octo:review --staged                       # Local multi-model adversarial diff review
 ```
 
-Set environment variables in the cloud environment, not in the script:
+Drop the turnkey multi-model consensus gate directly into GitHub Actions so PRs require multi-family model agreement before merge — see **[docs/PR-GATE.md](docs/PR-GATE.md)**:
+
+```yaml
+# .github/workflows/octo-pr-gate.yml (see docs/PR-GATE.md for full setup)
+- name: Multi-Model Consensus PR Gate
+  uses: nyldn/claude-octopus/.github/actions/octo-pr-gate@v12.0.0
+  with:
+    findings-path: "./pr-findings"
+    threshold-pct: "75"
+```
+
+### 2. `/octo:council` — Multi-LLM Persona Deliberation
+Convene a structured 3/5/7-seat panel across independent model families with goal modes (`advice`, `decision`, `plan`, `implement`, `review`), quorum rules, critical-veto gates, and budget ceilings.
 
 ```bash
-OPENAI_API_KEY=...
-GEMINI_API_KEY=...
-PERPLEXITY_API_KEY=...   # optional
-OPENROUTER_API_KEY=...   # optional
+/octo:council --goal decision --style adversarial "Should we split auth into its own service?"
+/octo:council --goal implement --implement plan-only "Migrate session store to Redis"
 ```
 
-Provider API calls require internet access from the hosted environment.
+### 3. `/octo:embrace` & `octopus map` — Consensus-Gated Delivery
+Run the full Double Diamond lifecycle (Discover → Define → Develop → Deliver) with 75% consensus gates between phases, grounded by **`octopus map`** structural codebase mapping so every participating model shares an accurate repository map.
 
-For scheduled Claude Code tasks, run `/octo:sentinel` for triage and `/octo:security` for recurring audits. Keep jobs read-only by default and route fixes through `/octo:debug`, `/octo:review`, or `/octo:embrace` after triage.
-
-Set `OCTO_TIER=prototype|mvp|production` as a project hint. It does not hard-block behavior; it helps setup, doctor, and workflow prompts recommend the right amount of verification and provider spend.
+```bash
+octopus map --budget 4000                   # Compact structural codebase map for multi-model context
+/octo:embrace "Add OAuth2 PKCE login flow"  # Full 4-phase workflow with quality & consensus gates
+```
 
 ---
 
-## 9 Commands That Matter Most
+## 10 Commands That Matter Most
 
-Nine high-traffic commands cover the common Octopus workflows: lifecycle execution, councils, debate, research, design, quality, and specs.
+Octopus ships **31 specialized personas**, **49 commands**, and **64 skills** ([complete command reference](docs/COMMAND-REFERENCE.md) · [All 64 skills](docs/COMMAND-REFERENCE.md)). Start with these ten:
 
-```bash
-/octo:embrace build stripe integration     # Full lifecycle: research → define → develop → deliver
-/octo:factory "build a CLI that converts CSV to JSON"  # Autonomous pipeline — spec in, software out
-/octo:council --goal decision "Should we keep this service monolithic?"  # Persona council with budget/veto gates
-/octo:debate monorepo vs microservices     # Structured provider debate with consensus
-/octo:research --breadth=standard htmx vs react in 2026  # Attributed multi-provider research
-/octo:design mobile checkout redesign       # UI/UX design with BM25 style intelligence
-/octo:tdd create user auth                 # Red-green-refactor with test discipline
-/octo:security                              # OWASP vulnerability scan + remediation
-/octo:prd mobile checkout redesign          # AI-optimized PRD with 100-point scoring
-```
+| Command | Purpose |
+|---------|---------|
+| `/octo:setup` | Detect installed providers, auth status, and configure cost/routing defaults |
+| `/octo:embrace <task>` | Full 4-phase lifecycle (Discover → Define → Develop → Deliver) with consensus gates |
+| `/octo:review [target]` | Multi-model adversarial code and PR review with finding consolidation |
+| `/octo:council <topic>` | Multi-LLM persona panel with quorum, critical-veto, and budget controls |
+| `/octo:debate <a vs b>` | Structured multi-provider debate with 75% agreement synthesis |
+| `/octo:research <query>` | Attributed multi-provider research (`--breadth=light\|standard\|exhaustive`) |
+| `/octo:security` | Multi-model OWASP vulnerability audit and prioritized remediation |
+| `/octo:debug <issue>` | Root-cause debugging with optional second-opinion escalation |
+| `/octo:tdd <feature>` | Test-driven red-green-refactor workflow with verification gates |
+| `/octo:auto <goal>` | Natural language intent router that picks the right workflow without guessing |
 
-`/octo:council` uses the real runner by default. Single-model simulation is only used when explicitly requested with `--simulate` or `--single-model`; `--research-first` writes a research artifact before fanout, and `--corpus-mode append|require` preserves synthesis and plans in project corpus workflows.
+*Inspect provider attribution with `octopus agent-summary`, check token/spend records with `/octo:usage`, or run `octopus doctor` for offline diagnostics.*
 
-Plus 40+ more: review, debug, extract, deck, docs, schedule, parallel, sentinel, optimize, brainstorm, claw, doctor, and [the full set](docs/COMMAND-REFERENCE.md).
+### Essential CLI Commands (`@nyldn/octopus`)
 
-Don't remember the command name? Just describe what you need:
-
-```
-/octo:auto research microservices patterns    -> routes to discover phase
-/octo:auto build user authentication          -> routes to develop phase
-/octo:auto compare Redis vs DynamoDB          -> routes to debate
-```
-
-The smart router parses your intent and selects the right workflow.
-
-Multi-provider runs also write an agent status ledger. Use `octopus agent-summary` to see which providers contributed, which ran degraded, and which failed before synthesis.
-
----
-
-## Pick a Command by Goal
-
-Not sure which command to use? Pick by goal:
-
-| I want to... | Use |
-|--------------|-----|
-| Research a topic thoroughly | `/octo:research` or `/octo:discover` |
-| Get a panel recommendation or gated implementation plan | `/octo:council` |
-| Debate two approaches | `/octo:debate` |
-| Build a feature end-to-end | `/octo:embrace` |
-| Design a UI or style system | `/octo:design` |
-| Review existing code | `/octo:review` |
-| Write tests first, then code | `/octo:tdd` |
-| Scan for vulnerabilities | `/octo:security` |
-| Write a product spec | `/octo:prd` |
-| Go from spec to shipping code | `/octo:factory` |
-| Debug a tricky issue | `/octo:debug` |
-| Reduce token usage | `/octo:doctor` (includes RTK install + token tips) |
-| Just run something quick | `/octo:quick` |
-
-Or skip the table — type `/octo:auto <what you want>` or just say `octo <what you want>`, and the smart router picks for you. 🔍
-
-<details>
-<summary><strong>How does this compare to Superpowers or plain Claude Code?</strong></summary>
-
-| | Claude Code alone | [Superpowers](https://github.com/obra/superpowers) | Claude Octopus |
-|---|---|---|---|
-| **Core idea** | One model, your prompts | Structured methodology for one agent | Up to 9 providers cross-checking each other |
-| **Providers** | Claude only | Claude only | Codex, Gemini, Antigravity CLI, Copilot, Qwen, Ollama, Perplexity, OpenRouter, OpenCode |
-| **Workflow** | Ad-hoc | Spec → plan → subagent-driven dev | Discover → Define → Develop → Deliver (Double Diamond) |
-| **Strength** | Simple, no setup | Long autonomous runs with discipline | Multiple perspectives catching blind spots |
-| **Consensus gates** | No | No | Yes — 75% agreement threshold |
-| **Best for** | Quick tasks, simple features | Large builds with clear specs | Research, review, debates, multi-provider validation |
-| **Setup** | Nothing | Install plugin | Install plugin, optionally add providers |
-
-**tl;dr:** Superpowers makes one agent work really well for hours. Octopus makes multiple agents check each other's work. They solve different problems.
-
-</details>
+| CLI Command | Purpose |
+|-------------|---------|
+| `octopus install --host auto [--hook-free] [--apply]` | Cross-host setup planner and stable plugin-root installer (preview: `npx @nyldn/octopus install --dry-run`) |
+| `octopus map [--budget 4000]` | Generate a compact structural codebase map for multi-model context |
+| `octopus doctor [--json]` | Offline diagnostics for plugin root, providers, and host state |
+| `octopus repair --dry-run \| --apply` | Inspect or repair the stable `~/.claude-octopus/plugin` link |
+| `octopus capabilities --json` | Machine-readable provider readiness and host interface report |
+| `octopus agent-summary` | Show which providers contributed, degraded, or failed on the last run |
 
 ---
 
 ## How It Works
 
-### How 9 Providers Work Together
+### Why 3+ Model-Family Consensus?
 
-Claude Octopus coordinates up to nine AI providers:
+Single-model reviews share correlated blind spots. Octopus dispatches independent model families in parallel (for example **Claude** + **Codex** + **Antigravity**), collects attributed verdicts, and applies a **75% consensus gate** before advancing:
 
-| Provider | Role |
-|----------|------|
-| 🔴 Codex (OpenAI, GPT-5.4) | Code review + implementation — edge-case hunting, terminal-heavy execution, patch/test loops |
-| 🟡 Gemini (Google) | Ecosystem breadth — alternatives, research synthesis |
-| 🧭 Antigravity CLI (`agy`) | Google Antigravity perspective via native stdin print-mode dispatch |
-| 🟣 Perplexity | Live web search — CVE lookups, dependency research, current docs |
-| 🌐 OpenRouter | Alternative model routing — access 100+ models via single API |
-| 🟢 Copilot (GitHub) | Zero-cost research — uses existing GitHub Copilot subscription |
-| 🟤 Qwen (Alibaba) | Qwen3-Coder research via API-key or Coding-Plan auth |
-| ⚫ Ollama (Local) | Zero-cost local LLM — offline, privacy-sensitive, fallback |
-| 🔵 Claude (Anthropic, Opus 4.8 + Sonnet 4.6) | Architecture, strategy, security review, orchestration, consensus, final synthesis |
-
-Providers run in parallel for research, sequentially for problem scoping, and adversarially for review. A 75% consensus quality gate prevents questionable work from shipping. Only Claude is required — all others are optional and auto-detected.
-
-**Premium Claude routing** defaults `architect`, `strategist`, `security-reviewer`, and opt-in `implementer-heavy` to the current Opus family. On Claude Code v2.1.154+ that is Opus 4.8; older supported hosts fall back to Opus 4.7 and then 4.6. `code-reviewer` and `implementer` default to GPT-5.4 (Terminal-Bench and edge-case review). Opt out with `OCTOPUS_LEGACY_ROLES=1` to restore the v9.28 mapping. See [CHANGELOG](CHANGELOG.md) and [GPT-5.4 prompting guide](docs/GPT-5.4-PROMPTING.md).
-
-**Native dynamic workflows:** Claude Code v2.1.154+ can run native dynamic workflows for huge single-Claude migrations. Use that path when one Claude workflow is enough; use Octopus when you need multi-provider disagreement, councils, adversarial review, external model validation, or blind-spot coverage.
+- **Cross-family fault detection:** Disagreements between model families surface directly in review and council reports instead of silently passing.
+- **Fail-closed attribution:** Every run records which providers actually contributed, degraded, or timed out (`octopus agent-summary`).
+- **Budget & escalation controls:** Set `OCTOPUS_MAX_COST_USD` or `/octo:model-config` cost modes (`budget`, `standard`, `premium`) to cap spend before dispatch.
 
 ### Four Phases: Discover, Define, Develop, Deliver
 
-Four structured phases adapted from the UK Design Council's methodology:
-
 | Phase | Command | What happens |
 |-------|---------|-------------|
-| Discover | `/octo:discover` | Multi-AI research and broad exploration |
-| Define | `/octo:define` | Requirements clarification with consensus |
-| Develop | `/octo:develop` | Implementation with quality gates |
-| Deliver | `/octo:deliver` | Adversarial review and go/no-go scoring |
+| Phase 1: Discover | `/octo:discover` | Parallel multi-AI research (`probe`) with saved synthesis for downstream phases |
+| Phase 2: Define | `/octo:define` | Requirements clarification and architecture framing (`grasp`) with consensus |
+| Phase 3: Develop | `/octo:develop` | Scoped implementation (`tangle`) with quality gates and isolated worktrees |
+| Phase 4: Deliver | `/octo:deliver` | Adversarial validation (`ink`), security review, and go/no-go consensus scoring |
 
-Run phases individually or all four with `/octo:embrace`. Configure autonomy: supervised (approve each phase), semi-autonomous (intervene on failures), or autonomous (run all four).
+### How 12 External Providers Work Together
 
-### 32 Specialist Personas
+Claude Octopus coordinates twelve external provider integrations alongside the built-in Claude Code host (with twelve external providers checking the host's work and a 75% consensus gate):
 
-Specialized agents that activate automatically based on your request. When you say "audit my API for vulnerabilities," security-auditor activates. When you say "design a dashboard," ui-ux-designer takes over.
+| Provider | Primary Role | Auth / Cost Notes |
+|----------|-------------|-------------------|
+| 🔵 Claude (Opus 5.5 / Sonnet 5.5) | Architecture, security reasoning, orchestration, final synthesis | Built into Claude Code (optional `claude-sdk` 1M-context seat) |
+| 🔴 Codex (GPT-6.2 Sol / 6.1 Terra) | Independent implementation, edge-case hunting, adversarial review | `codex login` (ChatGPT sub) or `OPENAI_API_KEY` |
+| 🧭 Antigravity CLI (`agy`) | Google Antigravity cross-family review and research seat | Local `agy` auth (included with existing subscriptions) |
+| 🟢 Copilot · 🟪 Cursor CLI (`agent`) | Zero-extra-cost subscription review, debate, and council seats | Existing Copilot / Cursor subscriptions |
+| 🟣 Perplexity · 🌐 OpenRouter · 🐋 OrcaRouter | Live web/CVE research and 100+ policy-routed model fallbacks | API keys (`PERPLEXITY_API_KEY`, `OPENROUTER_API_KEY`, etc.) |
+| 🟤 Qwen · 🟠 OpenCode · ⚡ Grok · 🌙 Kimi Code · ⚫ Ollama | Alternate frontier coding seats plus free offline local LLMs | API key / local auth; Ollama runs free locally |
 
-Categories: Software Engineering (11), Specialized Development (6), Documentation & Communication (5), Research & Strategy (3), Business & Compliance (3), Creative & Design (4).
+### 31 Specialist Personas
 
-[Full persona reference](docs/AGENTS.md) | [All 54 skills](docs/COMMAND-REFERENCE.md)
+Explicit workflows select from all 31 personas (for example, `security-auditor` in `/octo:security` or `ui-ux-designer` in `/octo:design-ui-ux`). Ordinary prompts never delegate to Octopus personas on keyword match.
 
-### Built-in Reaction Engine
+Categories span Software Engineering, Specialized Development, Documentation & Communication, Research & Strategy, Business & Compliance, and Creative & Design.
 
-When agents create PRs, the reaction engine monitors what happens next — CI failures, review comments, stale agents — and responds automatically. No new commands to learn. It fires transparently inside workflows you already use:
+### Open Ecosystem & Hook-Free Standards
 
-| Integration Point | When It Fires |
-|-------------------|---------------|
-| `/octo:parallel` | Between poll cycles while monitoring work packages |
-| `/octo:sentinel` | After triage scan completes |
-| `agent-registry.sh health --react` | On-demand health check |
+Octopus aligns with the **Agent Plugins v1.0.0** open `plugin.json` specification and ships hook-free adapters for Codex, Cursor, Factory AI Droid, GitHub Copilot CLI, OpenCode, and `skills.sh`. Teams requiring zero shell hooks on Claude Code can deploy [`config/starter-hook-free-manifest.json`](config/starter-hook-free-manifest.json). See **[docs/MARKETPLACE-SUBMISSIONS.md](docs/MARKETPLACE-SUBMISSIONS.md)** for submission checklists across Cursor Marketplace, `claude-plugins-official`, `openai/plugins`, and `skills.sh`.
 
-**What it auto-handles:**
+<details>
+<summary>Release roster, model defaults, pricing assumptions, and comparison</summary>
 
-| Event | Reaction | Limits |
-|-------|----------|--------|
-| CI failure | Collects failure logs into agent inbox | 3 retries, escalates after 30m |
-| Changes requested | Collects review comments into agent inbox | 2 retries, escalates after 60m |
-| Agent stuck | Escalates to human | After 15m with no progress |
-| PR approved + CI green | Notifies you it's ready to merge | — |
-| PR merged | Marks agent complete | — |
+<!-- BEGIN CURRENT RELEASE -->
+> 🆕 **v12.0.0 — Structural codebase mapping (octopus map), OctoBench 24-task consensus harness, turnkey GitHub PR consensus gate, @nyldn/octopus installer with hook-free starter, and 10-command core surface trim.**
+>
+> **Default roster:** Claude Opus 5.5 leads architecture, planning, security reasoning, and final judgment; GPT-6.2 Sol is the independent implementation/review peer; Claude Sonnet 5.5 is the standard Claude seat; Fable 5.1 remains an opt-in judgment escalation. Existing model pins and provider configuration still win, except for the saved Codex model migration that `/octo:model-config` describes; it also lists the settings and files you must update yourself. See [the routing strategy](docs/MODEL-ROUTING-STRATEGY.md).
+<!-- END CURRENT RELEASE -->
 
-**Override defaults per project** by creating `.octo/reactions.conf`:
+<!-- BEGIN CURRENT MODEL DEFAULTS -->
+- Current fresh configurations use **GPT-6.2 Sol** for Codex implementation/review, **Claude Opus 5.5** for premium Claude work, and **Claude Sonnet 5.5** for the standard Claude seat. Some saved Codex model settings, including GPT-5.6 Sol and Terra pins (retiring 2026-12-23), move to current models; `/octo:model-config` lists which fields migrate and which settings, files and models you must update yourself. `OCTOPUS_LEGACY_ROLES=1` restores the pre-frontier role mapping.
+<!-- END CURRENT MODEL DEFAULTS -->
 
-```
-# EVENT|ACTION|MAX_RETRIES|ESCALATE_AFTER_MIN|ENABLED
-ci_failed|forward_logs|5|45|true
-changes_requested|forward_comments|3|90|true
-stuck|escalate|0|10|true
-```
+| Version | Best Features |
+|---------|--------------|
+| **v12.0.0** (new) | Structural codebase mapping (octopus map), OctoBench 24-task consensus harness, turnkey GitHub PR consensus gate, @nyldn/octopus installer with hook-free starter, and 10-command core surface trim. |
+| **v9** | Up to 10 external provider integrations (Codex, Antigravity CLI, Copilot, Qwen, Ollama, Perplexity, OpenRouter, OrcaRouter, OpenCode, and Grok) — expanded to 12 in v11. See [What's New](docs/WHATS-NEW.md). |
 
-Reactions track 13 agent lifecycle states: `running` → `pr_open` → `ci_pending` → `ci_failed` / `review_pending` → `changes_requested` / `approved` → `mergeable` → `merged` → `done`.
+| | Claude Code alone | [Superpowers](https://github.com/obra/superpowers) | Claude Octopus |
+|---|---|---|---|
+| **Core idea** | One model, your prompts | Structured methodology for one agent | Built-in Claude plus up to 12 external integrations cross-checking each other |
+| **Providers** | Claude only | Claude only | Claude host; Codex, Antigravity CLI, Copilot, Qwen, Ollama, Perplexity, OpenRouter, OrcaRouter, OpenCode, Cursor CLI, Grok, and Kimi Code |
+| **Consensus gates** | No | No | Yes — 75% agreement threshold across model families |
 
----
+**Pricing & explicit-only escalations:** API rate cards checked 2026-11-26 ([GPT-6.2 Sol](https://developers.openai.com/api/docs/models/gpt-6.2-sol) $2/$10, [Sonar Pro](https://docs.perplexity.ai/docs/getting-started/pricing) $3/$15 plus $6–$14/1K request fee, Opus 5.5 $4/$20 per MTok). OAuth/subscription seats (Codex via ChatGPT, Antigravity, and Copilot) bill nothing extra; Ollama is free. Long-context and provider-specific rate rules can increase costs on large runs — check `/octo:usage`. Explicit-only Fable 5.1 host pins require Claude Code v2.1.255 or newer (`CLAUDE_SDK_API_KEY` + `claude-agent` for the independent SDK seat); Exact model-qualified Fable security seats fail closed.
 
-## Providers and What They Cost
+</details>
 
-### Authentication
-
-| Method | Codex | Gemini | Antigravity | Claude |
-|--------|-------|--------|-------------|--------|
-| OAuth/subscription (recommended) | `codex login` — included in ChatGPT subscription | Google account — included in AI subscription | `agy` auth — included with Antigravity access | Built into Claude Code |
-| API key | `OPENAI_API_KEY` — per-token billing | `GEMINI_API_KEY` — per-token billing | n/a | Built into Claude Code |
-
-OAuth users pay nothing beyond their existing subscriptions. Qwen is the exception: its free OAuth tier ended on 2026-04-15, so use `QWEN_API_KEY` or Coding-Plan (`OPENAI_API_KEY` + `OPENAI_BASE_URL`).
-
-### What You Get With Just Claude
-
-Everything except multi-AI features. You get all 32 personas, structured workflows, smart routing, context detection, and every skill. Multi-AI orchestration (parallel analysis, debate, consensus) activates when external providers are configured.
+**Trust & Uninstall:** `claude plugin uninstall octo` removes the plugin and its hooks but **does not delete** retained local artifacts in `~/.claude-octopus/results/`, `~/.claude-octopus/logs/`, `~/.claude-octopus/`, or project state in `.octo/`. See [uninstall and retained-data guidance](docs/TROUBLESHOOTING.md#uninstall-the-plugin-and-keep-local-data). Optional persistent memory companions such as [agentmemory](https://github.com/rohitg00/agentmemory) can be configured via `OCTOPUS_MEMORY_BACKEND=agentmemory`.
 
 ---
 
-## Trust, Safety, and Limits
+## Claude Code Web and Remote Sessions
 
-**Command namespace** — Slash commands are namespaced under `/octo:*` and the `octo` natural-language prefix routes through the plugin's intent detection. Lifecycle hooks (session start/end, prompt submit, tool use, compaction, plan mode, worktrees, task lifecycle, idle, config change, permission events) also attach to Claude Code so multi-provider routing, freeze/discipline modes, and the work-queue watcher can function. See `.claude-plugin/hooks.json` for the full list. Uninstall removes every hook.
+Remote sessions remain dormant unless explicitly enabled with `OCTOPUS_REMOTE_SESSION=true` alongside your chosen autonomy mode (see [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) for session handoff and `/octo:resume`).
 
-**Data locations** — Results in `~/.claude-octopus/results/`, logs in `~/.claude-octopus/logs/`, project state in `.octo/`. Nothing hidden.
+### Using Claude Code from Windows
 
-**Provider transparency** — Every command shows a 🐙 activation indicator on launch. Provider markers such as 🔴 🟡 🧭 🟣 🔵 show exactly which providers are running and when external APIs are called. You always know what's happening.
-
-**Session provider controls** — Temporarily disable exhausted providers without uninstalling them. For example, `/octo:model-config disable codex --session` keeps Codex out of provider detection and multi-LLM fanout for the current session; `/octo:model-config clear-allowlist --session` restores the default.
-
-**Clean uninstall** — Run `claude plugin uninstall octo` from your terminal. If you see a scope error, add `--scope project`. No residual config changes.
-
----
-
-## Works With OpenClaw
-
-Claude Octopus ships with a compatibility layer for [OpenClaw](https://github.com/openclaw/openclaw), the open-source AI assistant framework. This lets you expose Octopus workflows to messaging platforms (Telegram, Discord, Signal, WhatsApp) without modifying the Claude Code plugin.
-
-### Architecture
-
-```
-Claude Code Plugin (unchanged)
-  └── .mcp.json ─── MCP Server ─── orchestrate.sh
-                                        ↑
-OpenClaw Extension ─────────────────────┘
-```
-
-Three components, zero changes to the core plugin:
-
-| Component | Location | Purpose |
-|-----------|----------|---------|
-| MCP Server | `mcp-server/` | Exposes 10 Octopus tools via Model Context Protocol |
-| OpenClaw Extension | `openclaw/` | Wraps workflows for OpenClaw's extension API |
-| Skill Schema | `mcp-server/src/schema/skill-schema.json` | Universal skill metadata format |
-
-### MCP Server
-
-The MCP server is **opt-in** — it does not start automatically. This prevents a permanent `✘ failed` status in Claude Code's `/mcp` panel for users who don't need it.
-
-To enable it, add the server to your project's `.mcp.json` or global Claude Code settings:
-
-```json
-{
-  "mcpServers": {
-    "octo-claw": {
-      "command": "node",
-      "args": ["--require", "./mcp-server/check-node-version.js", "./mcp-server/dist/index.js"],
-      "cwd": "<path-to-claude-octopus>",
-      "env": {
-        "OCTO_CLAW_ENABLED": "true"
-      }
-    }
-  }
-}
-```
-
-Once enabled, it exposes:
-
-- `octopus_discover`, `octopus_define`, `octopus_develop`, `octopus_deliver` — Individual phases
-- `octopus_embrace` — Full Double Diamond workflow
-- `octopus_debate`, `octopus_council`, `octopus_review`, `octopus_security` — Specialized workflows
-- `octopus_list_skills`, `octopus_status` — Introspection
-
-Any MCP-compatible client can connect to the server.
-
-### OpenClaw Extension
-
-Install in an OpenClaw instance from git:
-
-```bash
-npm install github:nyldn/claude-octopus#main --prefix openclaw
-```
-
-Or clone and link locally:
-
-```bash
-cd openclaw && npm install && npm run build
-```
-
-The extension registers as an OpenClaw plugin with configurable workflows, autonomy modes, and Claude Code path resolution.
-
-### Build & Validate
-
-```bash
-./scripts/build-openclaw.sh          # Regenerate skill registry from frontmatter
-./scripts/build-openclaw.sh --check  # CI mode — exits non-zero if out of sync
-./tests/validate-openclaw.sh         # 13-check validation suite
-```
-
----
-
-## FAQ
-
-**Do I need every AI provider?**
-No. One external provider plus Claude gives you multi-AI features. No external providers still gives you personas, workflows, and skills.
-
-**Will this break my existing Claude Code setup?**
-No. Activates only with the `octo` prefix. Results stored separately. Uninstalls cleanly.
-
-**What happens if a provider times out?**
-The workflow continues with available providers. You'll see the status in the visual indicators.
-
-**Why "octopus"?**
-🐙 *Fun fact: a real octopus has three hearts, blue blood, and 500 million neurons — two-thirds of which live in its eight arms.* Each arm can taste, touch, and act independently. Claude Octopus works the same way: each tentacle (command) operates autonomously with its own squeeze of logic, then ink flows back as the final deliverable. The crossfire review? That's the squeeze — adversarial pressure that untangles everything before it ships.
-
-**How do I debug when something goes wrong?**
-Run commands with the `--verbose` flag to get detailed debugging output. Logs are stored in `~/.claude-octopus/logs/` for inspection. You can also use `/octo:doctor` to run diagnostics and identify potential issues.
-
----
-
-## Community
-
-Join [r/ClaudeOctopus](https://www.reddit.com/r/ClaudeOctopus/) for help, workflow tips, showcases, and updates.
-
-[![Star History Chart](https://api.star-history.com/image?repos=nyldn/claude-octopus&type=date&legend=top-left)](https://www.star-history.com/?repos=nyldn%2Fclaude-octopus&type=date&legend=top-left)
-
-### Contributing
-
-1. [Report issues](https://github.com/nyldn/claude-octopus/issues)
-2. Submit PRs following existing code style
-3. `git clone https://github.com/nyldn/claude-octopus.git && make test`
-
-See [CONTRIBUTING.md](docs/CONTRIBUTING.md) for details.
+Node 20+ runtime commands (`octopus doctor`, `octopus map`, `octopus install`, `runtime/hooks/guard.mjs`) run natively on Windows via `bin/octopus.cmd`. Full Bash orchestration workflows (`scripts/orchestrate.sh`) require WSL2 on Windows (`wsl --install`, then install Claude Code and Octopus inside WSL).
 
 ---
 
 ## Documentation
 
-- [Documentation Guide](docs/README.md) — Start here
-- [Command Reference](docs/COMMAND-REFERENCE.md) — Commands, triggers, and provider indicators
-- [Feature Gap Analysis](docs/FEATURE-GAP.md) — CC feature adoption tracker
-- [Architecture](docs/ARCHITECTURE.md) — Provider flow and execution model
-- [Plugin Architecture](docs/PLUGIN-ARCHITECTURE.md) — Internal plugin structure
-- [Agents & Personas](docs/AGENTS.md) — All 32 personas
-- [CLI Reference](docs/CLI-REFERENCE.md) — Direct CLI usage, debug mode, async, and tmux
-- [Changelog](CHANGELOG.md)
+- **[OctoBench Benchmarks](docs/BENCHMARKS.md)** — Multi-model consensus benchmark scores & methodology
+- **[GitHub PR Consensus Gate](docs/PR-GATE.md)** — Turnkey multi-model CI review workflow
+- **[Documentation Guide](docs/README.md)** · **[Command Reference](docs/COMMAND-REFERENCE.md)** · **[What's New](docs/WHATS-NEW.md)**
+- **[Architecture](docs/ARCHITECTURE.md)** · **[Agents & Personas](docs/AGENTS.md)** (All 31 personas) · **[Providers](docs/PROVIDERS.md)**
+- **[Marketplace Submissions](docs/MARKETPLACE-SUBMISSIONS.md)** — Agent Plugins v1.0.0, Cursor, `claude-plugins-official`, `openai/plugins`, `skills.sh`
+- **[Installation Health](docs/INSTALLATION-HEALTH.md)** · **[Troubleshooting](docs/TROUBLESHOOTING.md)** · **[Privacy](docs/PRIVACY.md)** · **[Security](SECURITY.md)** · **[Changelog](CHANGELOG.md)**
 
 ---
 
 ## Attribution
 
-- **[wolverin0/claude-skills](https://github.com/wolverin0/claude-skills)** — AI Debate Hub. MIT License.
-- **[obra/superpowers](https://github.com/obra/superpowers)** — Discipline skills patterns, verification-before-completion philosophy, two-stage review approach, and review response patterns. MIT License.
-- **[nextlevelbuilder/ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill)** — BM25 design intelligence databases. MIT License.
-- **[UK Design Council](https://www.designcouncil.org.uk/our-resources/the-double-diamond/)** — Double Diamond methodology.
+Selected workflow methods adapt patterns from [mattpocock/skills](https://github.com/mattpocock/skills) (MIT — see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)), [wolverin0/claude-skills](https://github.com/wolverin0/claude-skills) (AI Debate Hub, MIT), [obra/superpowers](https://github.com/obra/superpowers) (discipline & two-stage review patterns, MIT), [nextlevelbuilder/ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) (BM25 design intelligence, MIT), and the [UK Design Council](https://www.designcouncil.org.uk/our-resources/the-double-diamond/) (Double Diamond).
 
 ---
 
+## Contributing
+
+See [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md), [docs/REPOSITORY.md](docs/REPOSITORY.md), and join [r/ClaudeOctopus](https://www.reddit.com/r/ClaudeOctopus/). Report bugs at [GitHub Issues](https://github.com/nyldn/claude-octopus/issues).
+
 ## License
 
-MIT — see [LICENSE](LICENSE)
-
-<p align="center">
-  <a href="https://github.com/nyldn">nyldn</a> | MIT License | <a href="https://www.reddit.com/r/ClaudeOctopus/">r/ClaudeOctopus</a> | <a href="https://github.com/nyldn/claude-octopus/issues">Report Issues</a>
-</p>
+MIT — see [LICENSE](LICENSE).

@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "cassette": {
+      "command": "cassette-mcp",
+      "timeout": 600000
+    }
+  }
+}

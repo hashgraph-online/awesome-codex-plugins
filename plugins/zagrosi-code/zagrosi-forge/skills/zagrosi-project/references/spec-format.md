@@ -1,18 +1,14 @@
-# Split Spec Format
+# Split Spec
 
-Each split directory gets a `spec.md` file.
+Name the source and owned `REQ-*` IDs. State outcome/acceptance, scope/non-goals,
+dependencies, owned contracts, verification, and material risks/assumptions/rollback.
+Log this split's triaged choices under `## Decisions` as a
+[decision log](../../zagrosi-forge/references/elicitation.md#log).
+Copy these manifest declarations exactly:
 
-Write each spec as if it will be read in a fresh session. Include:
+```text
+Dependencies: <split IDs or none>
+Boundary: <exact Owns/boundary cell>
+```
 
-- title and purpose
-- user-visible outcomes
-- in scope and out of scope
-- relevant context from the original requirements and interview
-- dependencies on earlier splits
-- files, systems, or packages likely involved
-- risks and open questions
-- acceptance criteria
-- testing expectations
-
-Do not merely point back to the original requirements. Copy the needed context
-into the spec.
+Link shared facts; omit background, sibling prose, and implementation design.

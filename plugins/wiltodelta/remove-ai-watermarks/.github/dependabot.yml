@@ -1,0 +1,57 @@
+version: 2
+
+updates:
+  - package-ecosystem: "uv"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 10
+    labels:
+      - "dependencies"
+      - "python"
+    groups:
+      minor-and-patch:
+        update-types:
+          - "minor"
+          - "patch"
+    # The `all` extra must remain jointly resolvable. PaddleX 3.7 (the OCR
+    # extra) requires NumPy <2.4, mirrored by `constraint-dependencies` in
+    # pyproject.toml, while tokenizers stays below 0.24, transformers below 6,
+    # and huggingface-hub below 3 across extras. Mirror the manifest bounds.
+    # PaddleX pins the contrib build; headless must match its shared cv2 files.
+    # Grouped updates force one C2PA version across every platform, and
+    # C2PA 0.39 breaks signature and signer validation (manifest bound <0.39).
+    ignore:
+      - dependency-name: "c2pa-python"
+        versions:
+          - "==0.38.1"
+          - "==0.38.2"
+          - ">=0.39"
+      - dependency-name: "opencv-python-headless"
+        versions:
+          - ">4.10.0.84"
+      - dependency-name: "numpy"
+        versions:
+          - ">=2.4"
+      - dependency-name: "transformers"
+        versions:
+          - ">=6"
+      - dependency-name: "huggingface-hub"
+        versions:
+          - ">=3"
+      - dependency-name: "tokenizers"
+        versions:
+          - ">=0.24"
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+      - "github-actions"
+    groups:
+      actions:
+        patterns:
+          - "*"

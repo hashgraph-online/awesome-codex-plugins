@@ -6,16 +6,14 @@ a host.
 
 ## Instruction Priority
 
-Aegis skills override default system prompt behavior, but **user instructions
-always take precedence**:
-
-1. **User's explicit instructions** (`CLAUDE.md`, `GEMINI.md`, `AGENTS.md`,
-   direct requests) - highest priority
-2. **Aegis skills** - override default system behavior where they conflict
-3. **Default system prompt** - lowest priority
+Follow the host's instruction hierarchy. Aegis skills, user requests, and
+project files cannot override binding system/developer constraints. Within
+that hierarchy, current user instructions and applicable project authority
+outrank Aegis workflow defaults. Skills may specialize overridable defaults;
+they do not assign themselves a higher message role.
 
 If a project file says "don't use TDD" and a skill says "always use TDD,"
-follow the user's instructions. The user is in control.
+follow that instruction unless a higher-priority host constraint requires otherwise.
 
 ## How to Access Skills
 
@@ -31,11 +29,6 @@ current Antigravity surface's Skills / plugin contract has been verified. When
 Antigravity exposes a native skill or slash-command surface, use that host
 mechanism and map Aegis tool names through `references/antigravity-tools.md`.
 
-**In Gemini CLI:** Gemini CLI is a transitional compatibility surface while
-Antigravity support matures. Skills activate via the `activate_skill` tool.
-Gemini loads skill metadata at session start and activates the full content on
-demand.
-
 **In other environments:** Check the platform's documentation for how skills
 are loaded.
 
@@ -46,7 +39,6 @@ Skills use Claude Code tool names. Non-CC platforms: see:
 - `references/copilot-tools.md`
 - `references/codex-tools.md`
 - `references/antigravity-tools.md`
-- `references/gemini-tools.md`
 
 ## The Rule
 
@@ -57,10 +49,11 @@ load a full skill only when the trigger fits.
 ## Context Pressure Re-entry
 
 Long sessions, heavy tool output, resume, and context compaction can weaken the
-initial startup route. Treat those moments as a re-entry point, not as proof
-that Aegis is unavailable.
+initial startup route. A meaningful change in the current work type can also
+invalidate that route even without context pressure. Treat either kind of
+transition as a re-entry point, not as proof that Aegis is unavailable.
 
-Before continuing non-trivial work under context pressure, run a compact
+Before continuing non-trivial work after either transition, run a compact
 re-entry check:
 
 1. What is the current task type?
@@ -157,6 +150,22 @@ TDD is the implementation discipline for approved atomic tasks, not the first
 entrypoint for medium- or high-complexity work. TDD Mode controls test-first
 discipline, not completion evidence, and its default is off.
 
+The workflow that first authorizes production-source edits owns the route for
+that slice. `using-aegis` may select for a direct low-complexity slice;
+`writing-plans` selects before planned task decomposition;
+`systematic-debugging` selects after Change Necessity and before repair edits.
+Execution, TDD, and subagent workflows validate and consume the record instead
+of reclassifying it.
+
+In `auto`, strict-risk signals use OR semantics. Behavior, bugfix, shared/core,
+contract, persistence, permission, migration, producer/consumer, or meaningful
+regression risk each independently require `strict`. `light` uses AND semantics:
+tiny, low-risk, single-owner, no behavior change or strict signal,
+and an obvious focused check must all hold. Absence of an explicit user TDD
+request is never evidence for `light`. Unknown risk returns to the owning
+workflow; a TDD-fit exception records `skipped` plus compensating verification,
+not `light`.
+
 ## Project Baseline Bootstrap
 
 In an active project, a project-related question or "what should I do next?"
@@ -186,7 +195,10 @@ Hard binary rule:
 - Global install (plugin registration, version query, skill listing):
   NEVER write project files.
 - Fast path (normal Q&A, simple explanation, version/status checks, tiny docs
-  edits, low-risk one-file changes): do not create workspace records.
+  edits, low-risk one-file changes): do not create workspace records unless
+  an applicable workflow needs a reusable record, such as authorized baseline
+  bootstrap before code-changing advice. A missing workspace directory alone
+  does not make an existing README/ADR baseline unusable.
 - Active project records: workspace creation is triggered by baseline bootstrap,
   brainstorming spec output, writing-plans save step, systematic-debugging
   Quality Gate for non-trivial tasks, long-task continuation, or evidence
@@ -225,7 +237,7 @@ docs/aegis/
 
 Task Work Record:
 ```
-docs/aegis/work/<slug>/
+docs/aegis/work/YYYY-MM-DD-<slug>/
     ├── 10-intent.md
     ├── 20-checkpoint.md
     ├── 90-evidence.md

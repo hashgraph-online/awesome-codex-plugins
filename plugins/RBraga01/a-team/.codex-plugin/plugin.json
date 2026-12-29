@@ -1,7 +1,7 @@
 {
   "name": "a-team",
-  "version": "1.3.0",
-  "description": "A complete engineering team in one folder. 26 pre-configured specialists, 19 enforced workflow skills, a lead orchestrator, and a Pipeline Auditor — for Claude Code, Codex CLI, Cursor, and OpenCode.",
+  "version": "1.4.1",
+  "description": "A complete engineering team in one folder: 26 specialist agents, 20 skills, orchestrated workflows and quality gates.",
   "author": {
     "name": "RBraga01",
     "url": "https://github.com/RBraga01"
@@ -9,22 +9,22 @@
   "homepage": "https://rbraga01.github.io/a-team/",
   "repository": "https://github.com/RBraga01/a-team",
   "license": "MIT",
+  "keywords": [
+    "agent-orchestration",
+    "claude-code",
+    "codex",
+    "cursor",
+    "opencode",
+    "tdd",
+    "code-review"
+  ],
   "websiteURL": "https://rbraga01.github.io/a-team/",
   "privacyPolicyURL": "https://github.com/RBraga01/a-team/blob/main/SECURITY.md",
   "termsOfServiceURL": "https://github.com/RBraga01/a-team/blob/main/LICENSE",
-  "keywords": [
-    "multi-agent",
-    "ai-agents",
-    "workflow",
-    "tdd",
-    "code-review",
-    "orchestration",
-    "claude-code",
-    "codex"
-  ],
-  "skills": "../skills/",
+  "hooks": "./hooks/hooks.json",
   "interface": {
-    "composerIcon": "../assets/ATeam.png",
+    "composerIcon": "./assets/icon.svg",
+    "logo": "./assets/icon.svg",
     "displayName": "A Team",
     "shortDescription": "Complete pre-configured engineering team. Not a marketplace.",
     "longDescription": "A Team enforces structured development workflows: design before code, TDD before implementation, code review after every change, and hard gates that block completion without verified evidence. Drop it into any project to get an immediately operational team of specialists.",
@@ -44,5 +44,6 @@
     "termsOfServiceURL": "https://github.com/RBraga01/a-team/blob/main/LICENSE",
     "brandColor": "#3b82f6",
     "screenshots": []
-  }
+  },
+  "skills": "./skills/"
 }

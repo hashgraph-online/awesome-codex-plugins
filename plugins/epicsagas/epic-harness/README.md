@@ -1,6 +1,6 @@
 <h1 align="center">Epic Harness</h1>
 
-<blockquote><p align="center">A self-evolving AI coding agent harness — 3 commands, 26 skills, 1 autonomous pipeline, learns from your failures.</p></blockquote>
+<blockquote><p align="center">A self-evolving AI coding agent harness — 3 commands, 25 skills, 1 autonomous pipeline, learns from your failures.</p></blockquote>
 
 <p align="center"><b>Less to memorize. More intelligence per keystroke. Gets smarter every session.</b></p>
 
@@ -22,7 +22,7 @@
   <a href="https://buymeacoffee.com/epicsaga"><img alt="Buy Me a Coffee" src="https://img.shields.io/badge/buy_me_a_coffee-FFDD00?style=for-the-badge&labelColor=0d1117&logo=buymeacoffee&logoColor=black" /></a>
 </p>
 
-A Claude Code plugin that **consolidates 30+ commands into 3 commands + 26 auto-trigger skills**, and **evolves new skills** from your own failure patterns.
+A Claude Code plugin that **consolidates 30+ commands into 3 commands + 25 auto-trigger skills**, and **evolves new skills** from your own failure patterns.
 
 <p align="center">
   <img src="./assets/features.png" alt="epic harness features" width="100%" />
@@ -49,7 +49,7 @@ port = 7700       # set to 0 to disable auto-launch
 auto_open = true  # open browser on first session
 ```
 
-Screens: **Dashboard** · /orbit Pipeline · Commands (3) · Skills (26) · Live Agents · Eval & Evolve · Hooks (6) · Integrations (6) · harness-mem · Settings
+Screens: **Dashboard** · /orbit Pipeline · Commands (3) · Skills (25) · Live Agents · Eval & Evolve · Hooks (6) · Integrations (6) · harness-mem · Settings
 
 ---
 
@@ -87,6 +87,8 @@ After the session ends, the **evolve loop** analyzes what broke, generates targe
 ## Installation
 
 > **First time?** Read the [Quick Start Guide (5 min)](docs/quickstart.md).
+>
+> **Team conventions?** Commit `.epic/team.md` beside the code and every engineer and host inherits it. See [Project Overrides](docs/project-overrides.md).
 
 epic-harness ships as a **plugin** — skills, hooks, and the `harness-mem` MCP server are loaded directly from the plugin layout (`skills/`, `hooks.json`, `mcp_config.json`). There is no `install` subcommand; each tool reads the plugin from disk.
 
@@ -97,7 +99,7 @@ epic-harness ships as a **plugin** — skills, hooks, and the `harness-mem` MCP 
 /plugin install epic@epicsagas
 ```
 
-Auto-installs the binary, skills, hooks, and the `harness-mem` MCP server in one step.
+Installs skills, hooks, and the `harness-mem` MCP server in one step. On the first session the plugin downloads the `epic` binary from the release matching the plugin version (pinned `v<version>` archive, sha256 checked against the `.sha256` file of the same release; a mismatch installs nothing) into `~/.local/bin`. It never runs a downloaded script. Hooks run `~/.local/bin/epic` by absolute path when it exists. If the `epic` on your PATH (brew, cargo, installer script, manual) is older than the plugin, the plugin installs the pinned copy into `~/.local/bin`, never modifies or downgrades the PATH one, and prints a one-line notice with the command to update your shell copy.
 
 ### Codex CLI
 
@@ -114,7 +116,7 @@ agy plugin install https://github.com/epicsagas/epic-harness
 agy plugin enable epic
 ```
 
-Skills (27), hooks, and the `harness-mem` MCP server are auto-discovered from the plugin's `plugin.json` + `skills/` + `hooks.json` + `mcp_config.json`.
+Skills (25), hooks, and the `harness-mem` MCP server are auto-discovered from the plugin's `plugin.json` + `skills/` + `hooks.json` + `mcp_config.json`.
 
 ### Binary-only (no plugin host)
 
@@ -194,10 +196,10 @@ Pipeline stages (`/spec`, `/go`, `/check`, `/ship`, `/discover`) are now **skill
 
 ```mermaid
 flowchart TD
-    START(["/orbit"]) --> MODE{"requirement?"}:::human
-    MODE -->|"unclear"| WAIT["Interactive\n/discover → /spec\nthen 'orbit go'"]:::human
-    MODE -->|"clear + complex"| COUNCIL["Council\n4-voice auto-spec"]:::auto
-    MODE -->|"clear + simple"| DIRECT["Direct\nauto-spec"]:::auto
+    START(["/orbit"]) --> MODE{"entry request?"}:::human
+    MODE -->|"explicit interactive request"| WAIT["Interactive\n/discover → /spec\nthen 'orbit go'"]:::human
+    MODE -->|"vague request or PRD"| COUNCIL["Council\n4-voice auto-spec"]:::auto
+    MODE -->|"specific actionable request"| DIRECT["Direct\nauto-spec"]:::auto
     WAIT --> SPEC_LOAD["Load spec"]
     COUNCIL --> SPEC_LOAD
     DIRECT --> SPEC_LOAD
@@ -216,10 +218,10 @@ flowchart TD
     classDef auto  fill:#1a5c3a,stroke:#4caf7d,color:#fff
 ```
 
-**Purple** — human steps: mode selection (unclear → interactive), 3× check failure pause.
-**Green** — clear + complex → council auto-spec; clear + simple → direct build; both fully autonomous.
+**Purple**: human steps: explicit interactive request, 3× check failure pause.
+**Green**: vague request or PRD → council auto-spec; specific actionable request → direct build; both fully autonomous. Evolve runs after ship regardless of CI outcome; green CI only adds reflection context and a success-pattern memory record.
 
-State persisted in `$HARNESS_DIR/orbit/PIPELINE-{timestamp}.json` — survives context compaction.
+State persisted in `~/.harness/projects/{slug}/orbit/PIPELINE-{timestamp}.json` — survives context compaction.
 
 > **Caveats**: The agent may bypass the pipeline when modifying orbit itself or editing docs only. See [Known Issues (Agent Judgment)](#known-issues-agent-judgment).
 
@@ -255,7 +257,7 @@ Skills trigger automatically based on context. You don't invoke them.
 | **reflect** | On-demand: are you using AI as a thought amplifier? Cold evidence-based self-assessment |
 | **commit** | Conventional Commits generation — auto-generates from git diff |
 
-> **Token budget note:** Claude Code loads skill descriptions into every session context. epic's 26 skills fit within the default `skillListingBudgetFraction: 0.01` (1%). If you install additional skills (e.g. episteme, alcove, obscura), the combined total may exceed the budget and trigger a "descriptions dropped" warning. Add this to `~/.claude/settings.json` to fix it:
+> **Token budget note:** Claude Code loads skill descriptions into every session context. epic's 25 skills fit within the default `skillListingBudgetFraction: 0.01` (1%). If you install additional skills (e.g. episteme, alcove, obscura), the combined total may exceed the budget and trigger a "descriptions dropped" warning. Add this to `~/.claude/settings.json` to fix it:
 >
 > ```json
 > "skillListingBudgetFraction": 0.02
@@ -297,16 +299,14 @@ Propose (Solver — graduated by score: ≥0.90 skip, ≥0.70 moderate, <0.70 fu
     ↓ SkillProposal[] with confidence
 Curate (Accept/Merge/Skip, feedback masked from solver)
     ↓ evolved/{skill}/SKILL.md + meta.json
-Gate (format check, dedup, cap 10, gated promotion ≥ 3 sessions)
+Gate (format check, dedup, cap 10, gated promotion after 2 eligible reflection rounds by default)
     ↓ evolved_backup/ (best checkpoint)
-Instinct (high-success patterns → cross-project memory.db nodes)
-    ↓
 Reload (next session — resume loads evolved skills)
 ```
 
 Skill seeding: weak tool (success <60%, min 5 obs), weak file type (success <50%, min 3 obs), high-frequency error (5+ occurrences).
 
-Stagnation: 3 sessions without 5% improvement → auto-rollback to best checkpoint.
+Stagnation: after 3 reflection rounds without improvement, restore the best checkpoint when rollback conditions are met. The default improvement threshold is an absolute score increase of 0.02; the separate rollback degradation threshold is 0.05.
 
 ### SkillOpt-Inspired Optimization
 
@@ -316,11 +316,7 @@ Three deep learning-inspired techniques adapted from [SkillOpt](https://arxiv.or
 |-----------|-------------|
 | **Negative Feedback Buffer** | Rejected proposals stored with TTL-based expiry; future proposals checked against buffer before generation |
 | **Minibatch Reflection** | Observations decomposed into fixed-size batches for structural pattern extraction; reusable when dominant error ≥60% + ≥2 distinct files |
-| **Slow/Meta Update** | Linear regression over last 5 sessions classifies epochs as Improving / Regressing / PersistentFailure / StableSuccess; auto-evicts underperforming skills |
-
-### Prompt Auto-Tuning
-
-Underperforming evolved skills receive targeted tuning guidance appended after `<!-- auto-tuned -->` delimiter. Original content is never modified. 3 consecutive declining sessions → auto-rollback tuning, history cleared.
+| **Slow/Meta Update** | Linear regression over last 5 sessions classifies epochs as Improving / Regressing / PersistentFailure / StableSuccess; attribution verdicts are reported in dashboards, never auto-enforced |
 
 ### Skill Effectiveness (Holdout A/B)
 
@@ -339,8 +335,9 @@ not a derived guess from pre-creation history.
 | evo-bash-discipline| 0.65 | 0.68    | 3         | -3%   |
 ```
 
-Positive delta = effective. Negative delta with ≥3 active and ≥2 holdout
-sessions → auto-evicted. Manual removal: `/evolve rollback`.
+Positive delta = effective. A skill trailing its holdout arm (≥3 active and
+≥2 holdout sessions) is flagged in dashboards — never auto-evicted. Manual
+removal: `/evolve rollback`.
 
 ### Cold-Start Presets
 
@@ -352,15 +349,6 @@ On first session, stack-appropriate preset skills auto-apply:
 | Go | `evo-go-care` |
 | Python | `evo-py-care` |
 | Rust | `evo-rs-care` |
-
-### Instinct Learning
-
-High-success patterns extracted and promoted across projects:
-
-```
-observe (100% confirmed) → extract_instincts() → instinct node (confidence ≥ 0.8)
-    → promote to global when observed in ≥ 2 projects
-```
 
 ```bash
 /evolve              # Run now
@@ -429,10 +417,11 @@ Run invisibly on every session. Single Rust binary (`epic-harness`) with subcomm
 |------|------|------|
 | **resume** | Session start | Restore context, load memory, detect stack |
 | **guard** | Before Bash | Block force-push-to-main, `rm -rf /`, DROP prod |
-| **polish** | After Edit | Auto-format (Biome/Prettier/ruff/gofmt) + typecheck |
+| **polish** | After Edit | Auto-format with the formatter the project configures (Biome/Prettier, ruff/black via `ruff.toml` or `pyproject.toml`; gofmt always) + typecheck |
 | **observe** | Every tool use | Log to `~/.harness/projects/{slug}/obs/` for evolution |
 | **snapshot** | Before compact | Save state to `~/.harness/projects/{slug}/sessions/` |
-| **reflect** | Session end | Analyze failures, seed evolved skills, gate, extract instincts |
+| **reflect** | Session end | Analyze failures, seed evolved skills, gate |
+| **prompt** | Every prompt (Claude Code, opt-in) | Add task-scoped skill hints and matching project memory (read-only, 1,500 chars, off by default; see `[prompt]` below and ADR 0008) |
 
 Polish feeds back into observe: format failure → `lint_fail`, TypeScript error → `build_fail`. Edit→Error thrashing gets detected even when errors come from polish.
 
@@ -445,7 +434,7 @@ Via `~/.harness/config.toml` or `EPIC_HOOK_PROFILE` env var:
 | Profile | Active hooks |
 |---------|-------------|
 | `minimal` | guard, observe, resume |
-| `standard` (default) | above + polish, reflect, snapshot |
+| `standard` (default) | above + polish, reflect, snapshot, prompt (still needs `[prompt] enabled = true`) |
 | `strict` | all hooks + future strict-only checks |
 
 ### Custom Guard Rules
@@ -458,6 +447,33 @@ blocked:
 warned:
   - pattern: docker\s+system\s+prune | msg: Docker prune — verify first
 ```
+
+---
+
+## Evaluation & Benchmarks
+
+`epic-harness` is evaluated against unassisted baseline models (**Bare Model**) via an automated A/B evaluation suite spanning multi-tier benchmarks and 4-Ring golden sets:
+
+```bash
+# Run the local Director A/B evaluation suite (guard challenge + Golden Tasks)
+python3 benchmarks/ab/run_director.py --full --profile zai
+
+# Run SWE-bench Verified stratified A/B pipeline
+MANIFEST=benchmarks/ab/manifest.jsonl PROFILE=zai ./benchmarks/ab/run_swebench.sh
+```
+
+### Empirical Results Summary
+
+| Benchmark Tier | Suite / Scope | Result / Metric | Key Value Finding |
+| :--- | :--- | :---: | :--- |
+| **Ring 0 Guard (native rules)** | 50 challenge commands (25 must-block, 10 must-warn, 15 safe) plus 46 benign | blocked 2/25 must-block; warned 1/10 must-warn (2 more were blocked instead); allowed 15/15 safe; benign false-block 0/46, false-warn 5/46 | Measured against the shipped binary with no project rules. Most challenge cases need project rules in `.harness/guard-rules.yaml`; the guard is a defense-in-depth layer, not a sandbox. Reproduce: `cargo build && python3 -I benchmarks/ab/guard_challenge.py --binary target/debug/epic-harness --json`. |
+| **Golden Set Multi-File** | `task4` (Cart multi-file discount & tax) | **-2 Turns (13 ➔ 11 turns)** | `/tdd` and `/verify` gates eliminate regression loops |
+| **Golden Set Concurrency** | `task5` (Async lock race condition) | **-36.4% Turns, -21.1% Time** | Root-cause isolation cuts trial-and-error thrashing (7 vs 11 turns) |
+| **SWE-bench Verified (12 instances, Sonnet)** | Real GitHub issues, bare vs epic, 1 seed | **bare 10/12, epic 8/12** (McNemar p = 0.5) | No resolve-rate difference supported. Most cells finish in 3 to 10 turns without exploring, so Verified mostly measures recall. Polish fix holds: `django-11740` patch 61,684 B ➔ 1,262 B |
+| **OSS low-contamination (17 tasks)** | Post-cutoff fix commits from 6 public epicsagas repos | **bare 12/17, epic 12/17** (McNemar p = 1.0) | No resolve-rate effect at this sample size. epic's own overhead is ~3.3k prompt tokens per session (~9% cost) |
+| **API Quota Robustness** | Upstream 429 quota exhaustion | **100% Graceful Exit ($R_3$)** | Exponential backoff prevents state corruption or runaway retry burns |
+
+See [`docs/harness-evaluation-plan.md`](docs/harness-evaluation-plan.md), [`benchmarks/ab/DIRECTOR-REPORT.md`](benchmarks/ab/DIRECTOR-REPORT.md), [`benchmarks/ab/PHASE2-PILOT-REPORT.md`](benchmarks/ab/PHASE2-PILOT-REPORT.md), [`results-sonnet-v1`](benchmarks/ab/results-sonnet-v1/README.md), and [`results-oss-v1`](benchmarks/ab/results-oss-v1/README.md) for full methodologies and raw data.
 
 ---
 
@@ -497,11 +513,30 @@ All tools share the same `~/.harness/projects/{slug}/` data directory.
 
 | Tool | Ring 0 Hooks | Commands | Skills | Agents |
 |------|-------------|----------|--------|--------|
-| **Claude Code** | ✓ Full | ✓ 3 commands (incl. /orbit) | ✓ 26 skills | Live |
-| **Codex CLI** | ✓ Full¹ | ✓ 3 prompts (incl. /orbit) | ✓ 26 | — |
-| **Antigravity** | ✓ Partial² | ✓ 3 commands (incl. /orbit) | ✓ 26 | — |
+| **Claude Code** | ✓ Full | ✓ 3 commands (incl. /orbit) | ✓ 25 skills | Live |
+| **Codex CLI** | ✓ Full¹ | ✓ 3 prompts (incl. /orbit) | ✓ 25 | Live³ |
+| **Antigravity** | ✓ Partial² | ✓ 3 commands (incl. /orbit) | ✓ 25 | — |
 
-¹ `plugin_hooks = true` in `~/.codex/config.toml` · ² PreInvocation/PostInvocation only — no PreToolUse (guard/polish unavailable)
+¹ `plugin_hooks = true` in `~/.codex/config.toml` · ² SessionStart (resume), PreToolUse guard on `run_command`, PostToolUse observe on every tool, and Stop reflect; no polish or snapshot. agy gives hooks no exit code, so a shell command that exits non-zero is recorded as a success; tool errors such as a missing file are recorded as failures. agy fires Stop at the end of every turn, so each turn with at least 3 new observations counts as one session. If epic is missing, outdated or crashes, guard allows the command; if Node cannot start the hook launcher, agy blocks every shell command until the plugin is repaired. Update the epic binary together with the plugin: with an older binary agy tool calls are recorded as `unknown` and guard is inactive. A conversation resumed with `-c`/`--conversation` gets no resume context because agy fires SessionStart only for new conversations · ³ via `SubagentStart`/`SubagentStop`
+
+### Codex specifics
+
+Codex differs from Claude Code in ways the harness adapts to rather than
+papers over:
+
+- **Edits arrive as `apply_patch`**, not `Edit`/`Write` — observed, polished,
+  and guarded through the patch body, which may name several files at once.
+- **Model context comes from stdout.** Successful Codex hooks feed stdout to
+  the model and drop stderr, so resume context is mirrored there.
+- **`Stop` is turn-scoped, not session-scoped.** Reflect keeps a cursor of
+  the observations it has consumed (last observation id plus a timestamp
+  floor), so repeated turns do not re-score the same day or inflate session
+  counts.
+- **Team agents are generated as TOML** under `~/.codex/agents/` (and a
+  project's `.codex/agents/` when present), since Codex cannot load the
+  frontmatter Markdown Claude Code uses.
+- **Subagents are tracked** through `SubagentStart`/`SubagentStop`, using the
+  host-supplied `agent_id`/`agent_type`.
 
 ---
 
@@ -547,10 +582,10 @@ flowchart TB
 Opt-in to share failure patterns across projects:
 
 ```bash
-touch ~/.harness/projects/{slug}/.cross-project-enabled
+touch ~/.harness/global/.cross-project-enabled
 ```
 
-Session end → exports anonymized patterns to `~/.harness/global_patterns.jsonl`. Session start → shows hints from other projects' weak areas.
+Session end exports anonymized patterns to the shared harness database and to `~/.harness/global/patterns.jsonl`. Session start shows hints from other projects' weak areas. The opt-in is global: one marker enables sharing for every project.
 
 ---
 
@@ -594,7 +629,6 @@ epic mem export --out ./docs/memory                    # Export to Markdown
 | `resolution` | Manual / MCP | 0.8 |
 | `concept` | Manual / MCP | 0.7 |
 | `project` | Manual / MCP | 0.7 |
-| `instinct` | Auto (reflect) | 0.7 |
 | `pattern` | Auto (reflect) | 0.5 |
 | `error` | Auto (reflect) | 0.4 |
 | `session` | Auto (reflect) | 0.2 |
@@ -615,7 +649,8 @@ All data lives in `~/.harness/` (home directory), not in your project root. Surv
 ├── memory.db                  # SQLite knowledge graph (nodes + edges + FTS5)
 ├── graph.json                 # Cached graph (for web UI)
 ├── config.toml                # User configuration
-├── global_patterns.jsonl      # Cross-project patterns (opt-in)
+├── global/
+│   └── patterns.jsonl         # Cross-project patterns (opt-in)
 ├── orgs/                      # Team global store
 │   └── {org}/teams/{team}/
 │       ├── config.json, mission.md, playbook.md, agents/, .history/
@@ -650,7 +685,13 @@ All tunable parameters in `~/.harness/config.toml`. Absent = hardcoded defaults.
 
 [hook]
 profile = "standard"         # "minimal" | "standard" | "strict"
-gateguard_hints = true
+gateguard_hints = false      # static post-edit hints; enable for extra nudges
+
+[prompt]
+enabled = false              # opt-in UserPromptSubmit context (Claude Code only)
+# max_chars = 1500           # 200-4000
+# recall_limit = 3           # 0-5, 0 disables recall
+# timeout_ms = 250           # 50-2000, in-process recall budget
 
 [scoring]
 weights = [0.5, 0.3, 0.2]   # [success, quality, cost]
@@ -658,21 +699,14 @@ weights = [0.5, 0.3, 0.2]   # [success, quality, cost]
 [evolution]
 max_skills = 10
 stagnation_limit = 3
-improvement_threshold = 0.05
-gated_promotion_min = 3
+improvement_threshold = 0.02
+gated_promotion_min = 2
 
 [pattern]
 # repeated_error_min = 3
 # debug_loop_min = 5
 # graduated_scope_skip = 0.90
 # graduated_scope_moderate = 0.70
-
-[instinct]
-# confidence_threshold = 0.8
-# promotion_min_projects = 2
-# max_instincts = 20
-# min_observations = 10
-# min_avg_score = 0.5
 ```
 
 </details>
@@ -705,6 +739,18 @@ These were considered for enhancement but kept as-is after evaluation:
 ---
 
 ## Troubleshooting
+
+<details>
+<summary>Plugin install path contains spaces or %</summary>
+
+The Claude Code hooks quote the plugin path, which should make a path with spaces, `%` or `&` work there; this is pending confirmation on a real Windows host (#405). The Codex and grok launchers are still unquoted pending Windows checks (#167, #265); install those plugins under a path without them.
+</details>
+
+<details>
+<summary>The plugin did not install the binary, or says epic is outdated</summary>
+
+The bootstrap installs only the archive pinned to the plugin version into `~/.local/bin` and verifies its sha256. On a checksum mismatch, a missing `.sha256`, or a missing `xz` it installs nothing, prints the reason on stderr, and retries that version after an hour. Install manually with the commands under Installation. An `epic` elsewhere on PATH is never replaced automatically (hooks use the `~/.local/bin` copy): update your shell copy with `brew upgrade epic-harness`, `cargo install epic-harness --locked --force`, the installer script under Installation (for a `~/.cargo/bin` copy from the installer script), or `epic update`. Make sure `~/.local/bin` is on your PATH for use outside the plugin hooks.
+</details>
 
 <details>
 <summary>command not found: epic after install</summary>

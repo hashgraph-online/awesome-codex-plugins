@@ -26,6 +26,8 @@ NO FIXES WITHOUT ROOT CAUSE INVESTIGATION FIRST. Symptom fixes are whack-a-mole 
 
 **Why**: Precise observation prevents misdiagnosis. Most debug loops start from skimming the error instead of reading it fully.
 
+**Flaky or visual failures**: make the failure reproducible before hypothesizing. Pin the seed, clock and timezone; capture the failing state as text (state dump, snapshot diff, HTTP transcript, text profiler output) instead of describing a screen. A failure you cannot replay twice is not yet observed.
+
 ### 2. Hypothesize
 Form 2-3 possible causes. Rank by likelihood.
 

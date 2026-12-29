@@ -215,7 +215,7 @@ Per-channel tone and format rules that may differ from the base brand voice.
 ## Instagram
 - **Tone**: Warm, visual-first, formality 4/10
 - **Format**: Caption max 2200 chars, hook in first line (before "more")
-- **Hashtags**: 15-20 in first comment, 3-5 in caption
+- **Hashtags**: 3-5 at the end of the caption; Instagram allows 5 (platform_specs.json: instagram.hashtags_cap), and whether first-comment tags count toward that is undocumented
 - **Emoji**: Yes, 2-3 per post, relevant not decorative
 - **Content types**: Behind-the-scenes, tips, user stories, reels
 - **Avoid**: Long text blocks, corporate jargon
@@ -257,8 +257,8 @@ Additional guideline files that don't fit the standard categories. Examples:
 
 ## How Guidelines Are Applied
 
-### At Session Start (via hooks)
-1. `guidelines-manager.py --brand {slug} --action summary` runs alongside `setup.py --summary`
+### At Session Start (skill-driven — the plugin ships no session hook by design)
+1. Skills that load brand context run `guidelines-manager.py --brand {slug} --action summary` alongside `setup.py --summary`
 2. If guidelines exist, summary output includes: category count, total rules, restriction count, template count
 3. This primes the session with awareness that guidelines exist
 
@@ -277,8 +277,8 @@ Every command loads guidelines alongside the brand profile:
 3. Check `templates/_manifest.json` — if a custom template exists for this command, use it
 4. Check `sops/_manifest.json` — if an SOP applies to this workflow, follow it
 
-### In PreToolUse Hook (Content Check)
-When writing marketing content:
+### Before Writing Content (agent-enforced check)
+When writing marketing content, the drafting skill must:
 1. Check restrictions — scan for banned words and restricted claims
 2. Verify mandatory disclaimers are included when required
 3. Log violations to campaign-tracker

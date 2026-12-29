@@ -1,21 +1,64 @@
 # Langfuse MCP Server
 
+<!-- mcp-name: io.github.avivsinai/langfuse-mcp -->
+
 [![PyPI](https://badge.fury.io/py/langfuse-mcp.svg)](https://badge.fury.io/py/langfuse-mcp)
+[![GitHub stars](https://img.shields.io/github/stars/avivsinai/langfuse-mcp)](https://github.com/avivsinai/langfuse-mcp/stargazers)
+[![PyPI downloads](https://img.shields.io/pypi/dm/langfuse-mcp)](https://pypistats.org/packages/langfuse-mcp)
 [![Downloads](https://static.pepy.tech/badge/langfuse-mcp)](https://pepy.tech/projects/langfuse-mcp)
 [![Python 3.10–3.14](https://img.shields.io/badge/python-3.10–3.14-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-Agent-facing [Model Context Protocol](https://modelcontextprotocol.io) server and skill for [Langfuse](https://langfuse.com) observability.
+**Usage:** [12,518 PyPI downloads last month](https://pypistats.org/packages/langfuse-mcp) ([pypistats](https://pypistats.org/api/packages/langfuse-mcp/recent), 2026-08-19). [v0.10.1](https://pypi.org/project/langfuse-mcp/0.10.1/).
 
-Use `langfuse-mcp` from Claude Code, Codex, Cursor, or any MCP client to query traces, inspect generations, debug exceptions, analyze sessions, manage prompts, browse datasets, and understand what your AI agents did in production.
+Local [MCP](https://modelcontextprotocol.io) server and skill for [Langfuse](https://langfuse.com). Debug traces, sessions, and exceptions from Claude Code, Codex, Cursor, or any MCP client.
 
-## What You Can Do
+## Why this instead of native Langfuse MCP?
 
-- Debug failing agent runs from Langfuse traces and observations.
-- Find exceptions, slow generations, high-latency spans, and affected users.
-- Inspect sessions and user journeys without leaving your agent workflow.
-- Manage prompt versions, labels, datasets, annotation queues, and scores.
-- Install the included [`langfuse` agent skill](skills/langfuse/SKILL.md) for ready-made debugging playbooks.
+Use this for local debug: first-class traces, sessions, and exceptions; route-decision tools; compact / file-dump output; plus the included [`langfuse` skill](skills/langfuse/SKILL.md).
+
+Use official [Langfuse MCP](https://langfuse.com/docs/api-and-data-platform/features/mcp-server) for hosted, zero-install access to the broader API (score writes, comments, models, media).
+
+As of June 2026:
+
+| | langfuse-mcp | Native Langfuse MCP |
+|-|--------------|---------------------|
+| **Primary fit** | Local debug: traces, sessions, exceptions | Hosted, zero-install API surface |
+| **Deployment** | Local `stdio` or HTTP, via the Langfuse Python SDK | Native streamable HTTP at `/api/public/mcp` |
+| **Trace / session / exception tools** | First-class | Observation/API-oriented access |
+| **Route-decision tools** | Yes | No |
+| **Token & output control** | Compact summaries, truncation, file-dump mode, tool-group gating | Hosted tool response + client |
+| **Metrics & dataset runs** | Yes | Yes |
+| **Prompt, dataset, queue & score reads** | Yes | Yes |
+| **Score writes, comments, models, media** | No | Yes |
+
+`langfuse-mcp` for local debug. Native MCP for hosted breadth.
+
+## See a failing trace in 2 minutes
+
+Install is `uvx langfuse-mcp` plus Langfuse API keys — [Quick Start](#quick-start) for Claude Code, Codex, Cursor, or Docker.
+
+After the client restarts, ask:
+
+```text
+find exceptions in the last day
+```
+
+That maps to existing tools:
+
+```text
+find_exceptions(age=1440, group_by="file")
+find_exceptions_in_file(filepath="<file from the grouping>", age=1440)
+get_exception_details(trace_id="<trace_id from the file results>")
+```
+
+`find_exceptions` returns `{group, count, observation_id, trace_id}` (top 50 groups) — each group carries a representative observation/trace ID, and `find_exceptions_in_file` also yields full error records. Then optionally:
+
+```text
+fetch_trace(trace_id="<trace_id>", include_observations=true)
+```
+
+The exception tools detect errors by observation `level == "ERROR"` (strict; a non-empty `status_message` alone does not count). Counts describe error-level observations, not individual exception events — `get_error_count.exception_count` is the same error-observation total reported by `find_exceptions.metadata.observation_count` (including groups beyond the top 50). Exception details come from recorded metadata (`exception.type` / `exception.message` / `exception.stacktrace`, top-level or under `metadata.attributes`); absent values are null. Results are not a point-in-time snapshot.
 
 ## Project Links
 
@@ -25,25 +68,6 @@ Use `langfuse-mcp` from Claude Code, Codex, Cursor, or any MCP client to query t
 - [Selective Tool Loading](#selective-tool-loading)
 - [Read-Only Mode](#read-only-mode)
 - [Other Clients](#other-clients)
-
-## Why langfuse-mcp?
-
-Langfuse is where your traces live. `langfuse-mcp` makes that telemetry directly usable by agents that need to answer questions like "what failed?", "why was this slow?", "which prompt version ran?", or "what happened in this user's session?"
-
-Positioning relative to the [native Langfuse MCP](https://langfuse.com/docs/api-and-data-platform/features/mcp-server) (as of June 2026):
-
-| | langfuse-mcp | Native Langfuse MCP |
-|-|--------------|---------------------|
-| **Primary fit** | Local, debugging-first MCP server + agent skill | Hosted, zero-install endpoint backed by Langfuse |
-| **Deployment** | Local `stdio` or HTTP, via the Langfuse Python SDK | Native streamable HTTP at `/api/public/mcp` |
-| **Trace / session / exception tools** | First-class | Observation/API-oriented access |
-| **Route-decision tools** | Yes | No |
-| **Token & output control** | Compact summaries, truncation, file-dump mode, tool-group gating | Depends on the hosted tool response + client |
-| **Metrics & dataset runs** | Yes | Yes |
-| **Prompt, dataset, queue & score reads** | Yes | Yes |
-| **Score writes, comments, models, media** | Not yet | Yes |
-
-This project does not mirror every native Langfuse MCP tool. It focuses on agent debugging ergonomics — compact trace inspection, exception triage, session analysis, routing-decision workflows, local tool-group gating, and an included skill with ready-made investigation playbooks. Use the native MCP for the broad hosted API surface; use `langfuse-mcp` as a local, token-disciplined layer.
 
 ## Quick Start
 
@@ -120,17 +144,16 @@ The MCP server provides the tools; the skill provides the agent-facing workflow.
 | Metrics | `query_metrics`, `get_metrics_schema` |
 | Schema | `get_data_schema` |
 
+On Observations API v2, traces are built from root observations. `fetch_traces` omits traces without a root observation, and `fetch_trace` cannot find traces with no observations.
+
+Dataset-run reads use the experiments API when the installed Langfuse SDK exposes it (Python SDK 4.13.1+). The older routes remain a fallback for self-hosted servers that do not serve experiments. `delete_dataset_run` uses the legacy delete route while it works; after that route is removed, it deletes the run's traces only when you pass `delete_traces=True`. Trace deletion also removes observations and related scores. `create_dataset_run_item` still uses the legacy link API; when that API is gone, create experiment data through the SDK experiment runner or OTel ingestion.
+
 ## Dataset Item Updates (Upsert)
 
 Langfuse uses upsert for dataset items. To edit an existing item, call `create_dataset_item` with `item_id`. If the ID exists, it updates; otherwise it creates a new item.
 
 ```python
-create_dataset_item(
-  dataset_name="qa-test-cases",
-  item_id="item_123",
-  input={"question": "What is 2+2?"},
-  expected_output={"answer": "4"}
-)
+create_dataset_item(dataset_name="qa-test-cases", item_id="item_123", input={"question": "What is 2+2?"}, expected_output={"answer": "4"})
 ```
 
 ## Metrics Queries
@@ -139,11 +162,10 @@ create_dataset_item(
 
 ```python
 query_metrics(
-  view="observations",
-  metrics=[{"measure": "totalCost", "aggregation": "sum"},
-           {"measure": "latency", "aggregation": "p95"}],
-  dimensions=["providedModelName"],
-  age=1440,  # last 24h; or pass from_timestamp / to_timestamp
+    view="observations",
+    metrics=[{"measure": "totalCost", "aggregation": "sum"}, {"measure": "latency", "aggregation": "p95"}],
+    dimensions=["providedModelName"],
+    age=1440,  # last 24h; or pass from_timestamp / to_timestamp
 )
 ```
 
@@ -223,6 +245,59 @@ docker run --rm -i \
   ghcr.io/avivsinai/langfuse-mcp:latest
 ```
 
+### Multiple projects with profiles (stdio)
+
+For local clients (Claude Code, Codex, Cursor), keep the credentials of each Langfuse
+project in a profiles file and register one MCP server per project. Each server
+starts with `--profile <name>`.
+
+The file is TOML at `$XDG_CONFIG_HOME/langfuse-mcp/profiles.toml` (or
+`~/.config/langfuse-mcp/profiles.toml` when `XDG_CONFIG_HOME` is not set). Use
+`--profiles-file PATH` or `LANGFUSE_MCP_PROFILES_FILE` to read a different file.
+
+```toml
+[profiles.prod]
+host = "https://cloud.langfuse.com"
+public_key = "pk-lf-..."
+secret_key_env = "LANGFUSE_PROD_SECRET_KEY"   # read the secret from this env var
+
+[profiles.staging]
+host = "https://langfuse.staging.example.com"
+public_key = "pk-lf-..."
+secret_key = "sk-lf-..."                       # or give the value directly
+```
+
+Each of `public_key`, `secret_key` and `host` takes a literal value, or a
+`<field>_env` key that names the environment variable that holds the value.
+`host` defaults to `https://cloud.langfuse.com`.
+
+```bash
+claude mcp add langfuse-prod -- uvx langfuse-mcp --profile prod
+claude mcp add langfuse-staging -- uvx langfuse-mcp --profile staging
+```
+
+```json
+{
+  "mcpServers": {
+    "langfuse-prod": {
+      "command": "uvx",
+      "args": ["langfuse-mcp", "--profile", "prod"]
+    },
+    "langfuse-staging": {
+      "command": "uvx",
+      "args": ["langfuse-mcp", "--profile", "staging"]
+    }
+  }
+}
+```
+
+Precedence is CLI flags (`--public-key`, `--secret-key`, `--host`) > environment
+variables (`LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_HOST`) > the
+selected profile > defaults. When an environment variable overrides a profile
+value, the server logs a warning. An unknown profile name or a missing profiles
+file stops the server with an error that names the file and the available
+profiles. `LANGFUSE_MCP_PROFILE` selects a profile when `--profile` is not given.
+
 ### HTTP transport — shared server for multiple projects
 
 Run one persistent server instance and route each MCP client to its own Langfuse
@@ -273,6 +348,8 @@ silent fallback to a different project.
 | Variable | Default | Description |
 |---|---|---|
 | `LANGFUSE_MAX_AGE_DAYS` | `7` | Caps the lookback window for time-based tools (`fetch_traces`, `fetch_observations`, etc.). Set to match your Langfuse instance's data retention — e.g. `30` if your retention is 30 days. |
+| `LANGFUSE_MCP_PROFILE` | unset | Profile to load from the profiles file; same as `--profile`. See [Multiple projects with profiles](#multiple-projects-with-profiles-stdio). |
+| `LANGFUSE_MCP_PROFILES_FILE` | `$XDG_CONFIG_HOME/langfuse-mcp/profiles.toml` | Path of the profiles file; same as `--profiles-file`. |
 | `LANGFUSE_MCP_TRACE_TIMEOUT_SECONDS` | `120` | Per-request read timeout (seconds) for single-trace fetches (`fetch_trace`). Raise it if large traces with `include_observations=True` time out. Must be a positive integer. |
 
 ## Development

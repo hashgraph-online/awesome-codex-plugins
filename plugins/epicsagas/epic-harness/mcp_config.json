@@ -2,7 +2,10 @@
   "mcpServers": {
     "harness-mem": {
       "command": "epic",
-      "args": ["mem", "mcp"]
+      "args": [
+        "mem",
+        "mcp"
+      ]
     }
   }
 }

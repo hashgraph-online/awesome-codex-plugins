@@ -1,42 +1,57 @@
 # villagesql-skills
 
 Agent skills for working with [VillageSQL](https://villagesql.com). Skills run
-in Claude Code, Gemini CLI, agy, Codex, Cursor, Amp, Kiro, OpenCode, and OpenClaw.
+in Claude Code, agy, Codex, Cursor, Amp, Kiro, OpenCode, and OpenClaw.
 
 ## Skills
 
 | Skill | What it does |
 |---|---|
+| [`vsql-install-server`](skills/vsql-install-server/) | Gets a working VillageSQL server on your machine — install, start, connect, load an extension, verify. Start here if you do not have a server yet. |
+| [`vsql-docs`](skills/vsql-docs/) | Answers VillageSQL questions from the published docs, for the version of your server. |
 | [`vsql-extension-builder`](skills/vsql-extension-builder/) | Builds a VillageSQL extension end-to-end through a 7-phase persona-driven workflow. Discovers the current VEF API from live SDK headers — no hardcoded API names. |
 
 More skills will be added here over time.
+
+## Prerequisites
+
+The skills drive a live VillageSQL server on your machine. Install one as a
+prebuilt binary or a source build with the server installer. The
+[Quickstart](https://villagesql.com/docs/en/quickstart) gives the install
+command.
+
+The `villagesql/server` Docker image carries the extension SDK, a C++
+toolchain, and a `vsql-build-extension.sh` helper, so you can build and
+install an extension inside a container. What it does not carry is
+`mysql-test-run.pl`, the MTR orchestrator, so `vsql-extension-builder` cannot
+complete its test phase there — that phase needs an installer or source build
+on the host. See each skill's README for its full requirements.
 
 ## Installing
 
 ### Quick install
 
-```bash
-curl -sSL https://villagesql.com/skills | bash
-```
+The skills installer on [Agent Skills](https://villagesql.com/agent-skills)
+detects which agents are installed and configures each one. It supports
+Claude Code, agy, Codex, Cursor, Amp, Kiro, OpenCode, and OpenClaw, and
+re-running it updates in place. To override locations, set
+`VILLAGESQL_SKILLS_SRC` (the skills checkout) and `CLAUDE_SKILLS_DIR` (the
+Claude Code skills directory) before you run it.
 
-Detects which agents are installed and configures each one. Supports Claude
-Code, Gemini CLI, agy, Codex, Cursor, Amp, Kiro, OpenCode, and OpenClaw.
-Re-running updates in place.
+### Claude plugin
 
-Override locations with env vars:
-
-```bash
-VILLAGESQL_SKILLS_SRC=~/code/villagesql-skills \
-CLAUDE_SKILLS_DIR=~/.claude/skills \
-  curl -sSL https://villagesql.com/skills | bash
-```
+Add **VillageSQL Skills** from the plugin directory in Claude. This repo is
+also a Claude Code plugin marketplace named `villagesql`, with one plugin,
+`villagesql`. To add it, follow the Claude Code instructions for adding a
+marketplace from a GitHub repository, and use `villagesql/villagesql-skills`.
 
 ### Manual install (recommended for contributors)
 
 #### Claude Code
 
+Clone this repository to `~/code/villagesql-skills`, then link the skill:
+
 ```bash
-git clone https://github.com/villagesql/villagesql-skills.git ~/code/villagesql-skills
 mkdir -p ~/.claude/skills
 ln -s ~/code/villagesql-skills/skills/vsql-extension-builder ~/.claude/skills/vsql-extension-builder
 ```
@@ -44,38 +59,27 @@ ln -s ~/code/villagesql-skills/skills/vsql-extension-builder ~/.claude/skills/vs
 Verify the skill is loaded by typing `/` in Claude Code — the skill name
 should appear in the slash command list.
 
-#### Gemini CLI
-
-```bash
-git clone https://github.com/villagesql/villagesql-skills.git ~/code/villagesql-skills
-mkdir -p ~/.gemini/extensions
-ln -s ~/code/villagesql-skills ~/.gemini/extensions/villagesql
-```
-
-Gemini CLI reads `gemini-extension.json` and loads `GEMINI.md` as context.
-
 #### agy
 
-```bash
-git clone https://github.com/villagesql/villagesql-skills.git ~/code/villagesql-skills
-mkdir -p ~/.gemini/antigravity-cli/plugins
-ln -s ~/code/villagesql-skills ~/.gemini/antigravity-cli/plugins/villagesql
-```
-
-agy reads `plugin.json` and discovers skills from the `skills/` subdirectory.
+Install this repo as an agy plugin, following the agy instructions for
+installing a plugin from a GitHub URL. agy reads `plugin.json`, discovers
+skills from the `skills/` subdirectory, and adds the VillageSQL docs MCP
+server from `mcp_config.json`. Check it with `agy plugin list`.
 
 #### OpenCode
 
+Clone this repository to `~/code/villagesql-skills`, then link the skill:
+
 ```bash
-git clone https://github.com/villagesql/villagesql-skills.git ~/code/villagesql-skills
 mkdir -p ~/.config/opencode/skills
 ln -s ~/code/villagesql-skills/skills/vsql-extension-builder ~/.config/opencode/skills/vsql-extension-builder
 ```
 
 #### OpenClaw
 
+Clone this repository to `~/code/villagesql-skills`, then link the skill:
+
 ```bash
-git clone https://github.com/villagesql/villagesql-skills.git ~/code/villagesql-skills
 mkdir -p ~/.openclaw/workspace/skills
 ln -s ~/code/villagesql-skills/skills/vsql-extension-builder ~/.openclaw/workspace/skills/vsql-extension-builder
 ```
@@ -136,9 +140,8 @@ ln -s ~/code/villagesql-skills/skills/vsql-extension-builder ~/.claude/skills/vs
 Branch switches are then live immediately. When you're done, re-running the
 quick installer restores the managed copy.
 
-If you add a new file to `references/`, also update the install script in
-`villagesql-website/src/skills` so it gets included for users of the quick
-installer.
+If you add a new file to `references/`, call it out in your PR description —
+a maintainer will update the quick-install script to include it.
 
 ## License
 

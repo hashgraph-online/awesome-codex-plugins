@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="256" height="256">
+  <title>ion7 Logo</title>
+  <rect width="32" height="32" rx="7" fill="#07111f"/>
+  <g fill="none" stroke="#38bdf8" stroke-linecap="round">
+    <path d="M3.5 25.5 13 16" stroke-width="3" opacity=".3"/>
+    <path d="M7 28 16 19" stroke-width="2.5" opacity=".55"/>
+  </g>
+  <path d="m19.2 3.8 2.25 6.15 6.15 2.25-6.15 2.25-2.25 6.15-2.25-6.15-6.15-2.25 6.15-2.25 2.25-6.15Z" fill="#38bdf8"/>
+  <circle cx="11" cy="21" r="2" fill="#38bdf8" opacity=".8"/>
+</svg>

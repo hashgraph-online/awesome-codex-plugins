@@ -1,25 +1,22 @@
 ---
 name: maestro-frontier
-description: Maestro Frontier local multi-CLI fusion engine - arm, disarm, inspect, roster adapters, save presets, configure CN providers, or debug-run the panel
+description: Maestro Frontier local multi-CLI fusion engine - compose or choose a read-only model panel, inspect the catalog, arm, disarm, or run it
 license: MIT
 ---
 
-Drive the **Maestro Frontier** engine: a zero-dependency local multi-CLI fusion
-engine where a parallel panel of local CLIs feeds a judge model's analysis and a
-grounded synthesis.
+Drive the **Maestro Frontier** engine: a local multi-CLI fusion engine where a
+parallel panel feeds a judge and grounded synthesis. When a user asks to
+compose or choose a model panel, route the request to `frontier compose` after
+consulting `frontier catalog`; never guess a model or preset ID.
 
-When the Maestro Codex plugin hook is installed, enabled, and trusted, arming a
-non-`off` mode makes normal later Codex prompts auto-run through Frontier until
-you turn it off. Users should not need to type `maestro frontier run "<prompt>"`
-for normal use.
-
-Map the user's request to one engine CLI call and run it from the repo root.
-Do not edit the engine's state file by hand.
+When the trusted Maestro Codex plugin hook is installed, arming a non-`off`
+mode makes normal later Codex prompts auto-run through Frontier. `run` remains
+an advanced, manual one-off. Do not edit Frontier state files by hand.
 
 ## Command launcher
 
-Use `maestro` when it is on `PATH`. If it is not, and this skill is loaded
-from the Maestro Codex plugin, locate the plugin root by walking up from this
+Use `maestro` when it is on `PATH`. If it is not, and this skill is loaded from
+the Maestro Codex plugin, locate the plugin root by walking up from this
 `SKILL.md` until `.codex-plugin/plugin.json` is present, then run:
 
 ```bash
@@ -27,105 +24,88 @@ node "<maestro-plugin-root>/bin/maestro.cjs" frontier ...
 ```
 
 In the examples below, `maestro frontier ...` means either the bare command or
-that plugin-root `node .../bin/maestro.cjs frontier ...` form.
+that plugin-root launcher.
 
-## 1. Switch mode
+## Catalog and compose a panel
 
-Project/workspace scope is the default recommendation. Use `--scope
-codex-project` from the repository root; the CLI expands it to the same
-`codex-<8hex>` workspace scope the Codex plugin hook resolves from
-`PLUGIN_ROOT` / `PLUGIN_DATA`. Default mode is `off`.
+Use project scope from the repository root for state-changing commands:
+
+```bash
+maestro frontier catalog
+maestro frontier catalog --json
+maestro frontier compose --models <model>,<model> --dry-run --scope codex-project
+maestro frontier compose --models <model>,<model> --judge <model> --synth <model> --effort <level> --scope codex-project
+maestro frontier compose --models <model>,<model> --save <name> --scope codex-project
+maestro frontier effort <auto|low|medium|high|xhigh|max|ultra> --scope codex-project
+```
+
+`frontier catalog` is the source of truth for models, presets, aliases,
+readiness, and required configuration. `compose` accepts one to eight
+comma-separated models. Judge and synth default to the first panel model.
+`--dry-run` changes nothing; a non-dry run saves and arms the resolved custom
+fusion panel. `--effort` persists one validated level across panel, judge, and
+synth stages for selected effort-aware Claude and Codex models. `effort auto`
+returns the armed panel to provider defaults.
+
+## Modes, inspection, and saved presets
 
 ```bash
 maestro frontier mode off --scope codex-project
 maestro frontier mode single --model <model> --scope codex-project
-maestro frontier mode fusion --preset chatgpt-duo --scope codex-project
-maestro frontier mode fusion --preset budget-trio --scope codex-project
-maestro frontier mode fusion --preset east-west --scope codex-project
-maestro frontier mode fusion --preset frontier-trio --judge chatgpt --synth chatgpt --scope codex-project
-maestro frontier mode fusion --preset custom --models <a,b,c> --scope codex-project
-```
-
-Models: `opus` (Claude Opus 4.8), `fable` (Claude Fable 5), `sonnet-5`
-(Claude Sonnet 5) — all need `claude`; `gpt-5.5` (needs `codex`), `gemini`
-(needs `gemini`); `glm` (GLM 5.2), `kimi` (Kimi K2.7 Code), and `deepseek`
-(DeepSeek V4 Pro) ride `claude` pointed at each vendor's
-Anthropic-compatible endpoint. Presets: `opus-duo`, `opus-gpt`, `gpt-duo`,
-`frontier-trio`, `fable-duo`, `fable-gpt`, `fable-trio`, `sonnet-duo`,
-`sonnet-gpt`, `sonnet-trio`, `frontier-quad`, `frontier-quint`,
-`budget-trio`, `east-west`, `custom`, plus saved user presets. Friendly
-aliases are accepted: `chatgpt` maps to `gpt-5.5`, and `chatgpt-duo` maps to
-`gpt-duo`. The `gpt-duo`, `fable-*`, `sonnet-*`, and `budget-trio` presets
-self-judge/synth; `frontier-quad`, `frontier-quint`, and `east-west` keep the
-global Opus judge/synth. Fable 5 is subscription-covered only through
-2026-07-07, then draws Usage Credits — a non-blocking `[frontier] …` stderr
-advisory fires past the cutoff; relay it to the user.
-
-Judge + synth default to Opus except for presets with explicit stage defaults.
-Override them for mixed panels with `--judge <model>` and `--synth <model>`;
-for example, `--judge chatgpt --synth chatgpt`.
-
-## 2. Inspect readiness and saved presets
-
-```bash
-maestro frontier roster
-maestro frontier preset save my-duo --models kimi,gpt-5.5 --judge deepseek --scope codex-project
-maestro frontier preset list --scope codex-project
-maestro frontier preset delete my-duo --scope codex-project
-```
-
-`roster` shows each adapter's binary and key availability. It prints env-var
-names and set/missing status only, never secret values. CN adapters need:
-`ZAI_API_KEY` for `glm`, `MOONSHOT_API_KEY` for `kimi`, and
-`DEEPSEEK_API_KEY` for `deepseek`.
-
-For Codex CLI launched from a terminal, exported env vars are enough. Codex
-Desktop / IDE sessions may not inherit shell env vars; put required values
-and binary overrides such as `MAESTRO_CLAUDE_BIN` in `~/.codex/.env`, then
-restart the app and open a new thread:
-
-```bash
-export ZAI_API_KEY=
-export MOONSHOT_API_KEY=
-export DEEPSEEK_API_KEY=
-export MAESTRO_CLAUDE_BIN=
-```
-
-## 3. Show current mode/preset
-
-```bash
+maestro frontier mode fusion --preset <preset> --scope codex-project
+maestro frontier mode fusion --preset custom --models <model>,<model> --scope codex-project
 maestro frontier status --scope codex-project
+maestro frontier roster
+maestro frontier preset save <name> --models <model>,<model> --judge <model> --synth <model> --scope codex-project
+maestro frontier preset list --scope codex-project
+maestro frontier preset delete <name> --scope codex-project
 ```
 
-If you intentionally want one shared Codex state across unrelated repos, choose
-an explicit global name such as `--scope codex-global`. Do not use global scope
-unless that cross-repo behavior is what you want.
+Use `catalog` before selecting any model or preset. `roster` reports only
+readiness and configuration names, never secret or configured model values.
 
-## 4. Normal use after arming
+## Current models, overrides, and release gate
 
-After mode is non-`off`, type ordinary Codex prompts. The trusted Codex hook
-auto-runs Frontier and injects the synthesized answer as context for the live
-reply. Turn it off with:
+`opus` pins Claude Opus 5.5 (`claude-opus-5-5`), `fable` pins Fable 5.1
+(`claude-fable-5-1`), `sonnet-5` keeps Sonnet 5 (`claude-sonnet-5`), and
+`haiku` adds Haiku 4.5 (`claude-haiku-4-5-20251001`). Claude Code v2.1.280+
+is required for Opus 5.5; v2.1.257+ is required for Fable 5.1.
+Opus, Fable, and Sonnet support `low`, `medium`, `high`, `xhigh`, and `max`;
+Haiku has no effort flag.
+Codex selectors include `astra` (`gpt-6-astra`), `sol` (`gpt-6-sol`),
+`terra` (`gpt-5.6-terra`), and `luna` (`gpt-6-luna`), plus `auto-review` and
+the retained GPT-5.5, GPT-5.4, GPT-5.4 Mini, and GPT-5.3 Codex Spark selectors.
+GPT-6 models support `low`, `medium`, `high`, `xhigh`, and `max` in Maestro’s
+UI, without `none` or `ultra`. Earlier explicit selectors and third-party
+adapters remain available.
+Use `frontier catalog` for exact aliases and supported effort levels.
+`MAESTRO_FRONTIER_MODEL_TERRA`, `MAESTRO_FRONTIER_MODEL_LUNA`, and
+`MAESTRO_FRONTIER_MODEL_SOL` remain optional model-ID overrides. Codex Desktop
+/ IDE sessions read those overrides from `~/.codex/.env`; restart the app and
+open a new thread after changing it.
+
+Before releasing Codex catalog changes, probe every first-party Codex selector:
+
+```bash
+node frontier/smoke.cjs
+```
+
+This explicit release gate invokes those selectors through the normal
+read-only dispatch path.
+
+## Normal and debug use
+
+After mode is non-`off`, use ordinary Codex prompts; the trusted hook supplies
+the Frontier result. Turn it off or run one manual prompt with:
 
 ```bash
 maestro frontier mode off --scope codex-project
-```
-
-## 5. Advanced/debug one-off run
-
-Manual one-off execution remains available for debugging:
-
-```bash
 maestro frontier run "<prompt>" --scope codex-project
 ```
 
-- `off`: prints a notice, spawns nothing.
-- `single`: dispatches the one selected CLI, prints its answer.
-- `fusion`: runs the panel in parallel, then judge, then synthesizer; prints
-  the final answer (a one-line run meta goes to stderr). Report stdout verbatim.
-
-On error the engine prints `ERROR [<reason>]: <detail>` to stderr and exits
-non-zero; relay the reason.
+All panel, judge, and synthesizer subprocesses are one-shot and read-only:
+they return text only and never edit the workspace, commit, or run autonomous
+loops. On `ERROR [<reason>]: <detail>`, relay the reason.
 
 ## Indicator instruction
 
@@ -141,21 +121,8 @@ Parse the returned JSON `mode` field:
 
 - If `mode` is not `off`, make the **first line** of your reply exactly:
   `Maestro Frontier ON (<label>)`
-  where `<label>` is formed as follows:
-  - single mode -> `single - <model>` (e.g. `single - opus`)
-  - fusion mode -> `fusion - <preset>` (e.g. `fusion - frontier-trio`);
-    for a custom preset use `fusion - custom (<model1>, <model2>, ...)`
+  where `<label>` is `single - <model>` or `fusion - <preset>`; for a custom
+  preset use `fusion - custom (<model1>, <model2>, ...)`.
 - If `mode` is `off`, output no indicator line.
 
 <!-- END INDICATOR INSTRUCTION -->
-
-## Notes
-
-- Real `single`/`fusion` runs spawn local CLIs and cost tokens; `off` is free.
-- The autorun hook no-ops when `FUSION_DEPTH >= 1`, so child `codex`, `claude`,
-  and `gemini` panel processes do not recursively run Frontier.
-- Each model's CLI must be on `PATH`, or point at a specific build with
-  `MAESTRO_CLAUDE_BIN` / `MAESTRO_CODEX_BIN` / `MAESTRO_GEMINI_BIN`.
-- Requires `node` on `PATH`. The bare `maestro` command is optional when the
-  skill is loaded from the Maestro Codex plugin; use the plugin-root launcher
-  above.

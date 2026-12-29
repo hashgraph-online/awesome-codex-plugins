@@ -32,6 +32,7 @@ Do **not** use this skill as the primary skill for adjacent intents:
 | Define pack style, batch size, rollback boundaries, naming/separator discipline | `curating-bgs-modpack` |
 | Enable/disable/reorder plugins or edit `plugins.txt` | `writing-bgs-load-order` |
 | Inspect records, conflicts, or override winners | `xedit-conflict-audit` / `xedit-automation` |
+| “What did **this mod** change in the picture?” | `comparing-bgs-mod-visuals` for a fixed-camera OFF/ON comparison. Without authorized T3, report the limitation and offer a read-only winner lookup instead. A render is not a stability test. |
 
 Terminal handoff: if proactive testing finds a failure signal, stop calling it "testing" and hand off to `diagnosing-bgs-problems`. A failed verification pass is not an invitation to improvise a fix inside this skill.
 

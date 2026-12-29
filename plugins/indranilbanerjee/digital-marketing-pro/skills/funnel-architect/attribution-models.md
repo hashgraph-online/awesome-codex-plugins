@@ -9,7 +9,7 @@
 | **Linear** | Equal credit to all touchpoints | Balanced overview | Over-credits low-impact touches |
 | **Time-Decay** | More credit to touches closer to conversion | Long sales cycles, B2B | Under-credits awareness |
 | **Position-Based (U-shape)** | 40% first, 40% last, 20% split among middle | Balanced with emphasis on intro/close | Somewhat arbitrary splits |
-| **Data-Driven** | ML model allocates based on actual impact | Large datasets (300+ conversions/month) | Requires significant data volume |
+| **Data-Driven** | ML model allocates based on actual impact | Accounts with steady conversion volume (Data volume decides how stable the model is; Google publishes no fixed minimum for data-driven attribution, so neither do we) | Unstable on thin data |
 | **Marketing Mix Modeling** | Econometric model using aggregate data | Budget allocation across channels | Slow, requires historical data |
 
 ---
@@ -17,13 +17,14 @@
 ## Model Selection Decision Tree
 
 ```
-START: How many conversions per month?
-├── < 300 → Use Position-Based or Time-Decay
-│   ├── Short sales cycle (< 7 days)? → Last-Click or Linear
-│   └── Long sales cycle (> 30 days)? → Time-Decay
-├── 300-1000 → Consider Data-Driven
-│   └── Is your analytics platform capable? → Use Data-Driven
-└── > 1000 → Use Data-Driven + MMM for budget planning
+START: Where is attribution computed?
+├── In GA4 or Google Ads → only data-driven and last click exist there
+│   ├── Steady conversion volume? → Data-driven, compared with last click
+│   └── Thin or lumpy volume? → Last click, and read data-driven as directional
+├── In your own warehouse or CRM → any model, including position-based and time-decay
+│   ├── Short sales cycle (< 7 days)? → Last-click or linear
+│   └── Long sales cycle (> 30 days)? → Time-decay or W-shaped (needs CRM stages)
+└── Budget planning across channels → add MMM; no click-path model answers that alone
 
 BUSINESS MODEL OVERRIDES:
 - eCommerce / DTC → Last-Click baseline, upgrade to Data-Driven when possible
@@ -39,9 +40,10 @@ BUSINESS MODEL OVERRIDES:
 ### Google Analytics 4 (GA4)
 
 - **Default**: Data-driven attribution (cross-channel)
-- **Setup**: Admin → Attribution Settings → Choose model and lookback window
+- **Configurable models**: Since 2023, GA4's Admin → Attribution Settings exposes **only `data-driven` and `last-click` (paid & organic channels)** — the old menu of linear / time-decay / position-based / first-click was removed. To apply linear, time-decay, position-based, or any custom credit rule, model it in your **warehouse / BI layer** (BigQuery export + SQL, or a BI tool) — not in GA4's UI.
 - **Lookback windows**: 30 days for acquisition, 90 days for other conversions
-- **Reports**: Advertising → Attribution → Model comparison
+- **Reports**: Advertising → Attribution → Model comparison (compares the two available models)
+- **AI Assistant channel**: GA4's default channel grouping now includes an **"AI Assistant"** channel that isolates referral traffic from AI assistants (ChatGPT, Gemini, Copilot, Perplexity, etc.). Include it in channel breakdowns so AI-sourced conversions are not misfiled under "Referral" or "Direct".
 - **Limitation**: Only tracks Google-visible touchpoints, cannot see all walled garden data
 
 ### Meta (Facebook) Attribution
@@ -54,8 +56,8 @@ BUSINESS MODEL OVERRIDES:
 
 ### Google Ads
 
-- **Default**: Last-click within Google Ads
-- **Data-driven**: Available in conversion settings when sufficient data
+- **Default**: Data-driven for most conversion actions ("The Data-driven model is the default attribution model for most conversion actions", support.google.com/google-ads/answer/6259715, undated, read 2026-10-27). Last click is still available; first click, linear, time decay and position-based are no longer supported
+- **Compare**: put data-driven beside last click to see which campaigns assist conversions
 - **Cross-campaign**: Attribution applies across Search, Display, YouTube, Shopping
 - **Recommendation**: Enable data-driven attribution, set appropriate conversion windows
 

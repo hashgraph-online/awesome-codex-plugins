@@ -1,8 +1,14 @@
 # Industry Profiles Reference
 
+> **Script location.** If your host does not set `${CLAUDE_PLUGIN_ROOT}`, the scripts are in this plugin's `scripts/` folder, next to `skills/`. Run them with Python 3.10 or newer: `python`, or `python3` where `python` is not found (macOS, many Linux systems).
+
+> **Benchmark provenance (as of 2026-08):** Dollar figures in this document are planning priors, not quotes — market and auction rates drift continuously. Before any figure enters a media plan, budget, or client deliverable, refresh it live (platform dashboards and current published reports beat memory) and record it with `python "${CLAUDE_PLUGIN_ROOT}/scripts/benchmark_book.py" --action record ... --source <url>`; quote from the book thereafter (`--action quote`). Never present an unstamped figure as current market fact.
+
 > **Purpose:** Machine-readable reference for marketing modules. Each profile provides benchmarks, channel priorities, compliance notes, and strategic context so the agent can tailor recommendations to the client's industry without hallucinating numbers.
 >
 > **Last updated:** 2026-02-11
+>
+> **Email open rates** in these profiles are directional only: Apple Mail Privacy Protection inflates opens (see `platform-specs.md`, Open tracking). Judge email on click, conversion and complaint rates.
 >
 > **Usage:** When a workflow or module needs industry-specific data, look up the relevant profile below. All KPI ranges represent typical mid-market performance (not top-decile or bottom-decile). Adjust recommendations based on company maturity and budget.
 
@@ -1277,7 +1283,7 @@
 
 **Seasonal Peaks:**
 - Holiday season (November-December): Major title releases and gifting
-- Summer: E3 / Summer Game Fest announcements
+- Summer: Summer Game Fest / Gamescom announcement season
 - Back-to-school (August-September)
 - Spring break
 - Aligned with major release calendars and platform sale events

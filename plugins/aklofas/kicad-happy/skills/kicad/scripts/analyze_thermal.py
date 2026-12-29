@@ -13,7 +13,7 @@ Usage:
     python3 analyze_thermal.py -s analysis.json -p pcb.json --ambient 40
 
 Requires both schematic and PCB JSON (schematic for power data, PCB for copper
-and thermal via data). Zero dependencies — Python 3.8+ stdlib only.
+and thermal via data). Zero dependencies — Python 3.10+ stdlib only.
 """
 
 import argparse
@@ -24,6 +24,21 @@ import re
 import sys
 import time
 
+from envelopes.thermal import ThermalEnvelope
+from schema_codec import emit_schema
+from inputs_builder import build_inputs, build_upstream_artifact, build_compat
+from kicad_core.fileio import atomic_write_text, json_load
+from kicad_core.render import summary_or_title, wrap_lines
+from capability_mode import get_capability_mode_ref
+from kicad_core.cli import (add_config_arg, add_only_deterministic_arg, add_output_arg, add_schema_arg,
+                            add_stage_audience_args, add_text_arg, envelope_type_error,
+                            utf8_text_stdout)
+from lookup_detectors import detect_tj_exceeds_max
+from kicad_core.project import extraction_project_dir
+from datasheet_types.cache_reader import safe_extract_dir
+from datasheet_types.trust_gating import finite_score
+
+ANALYZER_SOURCE = "thermal"
 
 # ---------------------------------------------------------------------------
 # Constants
@@ -61,9 +76,9 @@ PACKAGE_THERMAL_RESISTANCE = [
     (r"TO-252|DPAK", 40.0),
     (r"TO-220", 25.0),
     (r"TO-92", 200.0),
-    (r"SOT-223", 60.0),
+    (r"SOT-?223(?!\d)", 60.0),
     (r"SOT-89", 100.0),
-    (r"SOT-23", 250.0),  # SOT-23-3, SOT-23-5, SOT-23-6
+    (r"SOT-?23(?!\d)", 250.0),  # SOT-23-3, SOT-23-5, SOT23-5; not the IPC SOT230P... (a SOT-223)
     (r"SOT-363|SC-70", 300.0),
     # QFN/DFN — size matters
     (r"(?:QFN|DFN).*7[xX×]7", 20.0),
@@ -80,15 +95,16 @@ PACKAGE_THERMAL_RESISTANCE = [
     (r"[TL]QFP.*48", 50.0),
     (r"[TL]QFP.*32", 60.0),
     (r"[TL]QFP", 50.0),
-    # SOIC/SOP
-    (r"SOIC.*16|SOP.*16", 80.0),
-    (r"SOIC.*8|SOP.*8", 120.0),
+    # MSOP/TSSOP/SOIC/SOP — families before the generic SOP row; VSSOP is the
+    # MSOP body. Exposed-pad variants fall through to the generic value.
+    (r"(?:MSOP|VSSOP)(?!.*-\d*EP)", 200.0),
+    (r"TSSOP[-_]?(?:20|24|28)(?![\d.x])(?!.*-\d*EP)", 80.0),
+    (r"TSSOP[-_]?(?:14|16)(?![\d.x])(?!.*-\d*EP)", 100.0),
+    (r"TSSOP[-_]?8(?![\d.x])(?!.*-\d*EP)", 150.0),
+    (r"TSSOP(?!.*-\d*EP)", 100.0),
+    (r"(?:SOIC|(?<![A-Z])SOP)[-_]?16(?![\d.x])", 80.0),
+    (r"(?:SOIC|(?<![A-Z])SOP)[-_]?8(?![\d.x])", 120.0),
     (r"SOIC|SOP", 100.0),
-    # TSSOP/MSOP
-    (r"TSSOP.*(?:20|24|28)", 80.0),
-    (r"TSSOP.*(?:14|16)", 100.0),
-    (r"TSSOP.*8", 150.0),
-    (r"MSOP", 200.0),
     # BGA
     (r"BGA.*(?:256|324|400)", 20.0),
     (r"BGA", 25.0),
@@ -136,36 +152,42 @@ def _classify_package(library_str: str) -> tuple:
 # Datasheet thermal data lookup
 # ---------------------------------------------------------------------------
 
-def _sanitize_mpn(mpn: str) -> str:
-    """Sanitize MPN for filesystem lookup."""
-    return re.sub(r'[^\w\-.]', '_', mpn.strip())
+def _extraction_trusted(data: dict) -> bool:
+    """The datasheet readers' trust gate: a v1.4 ``extraction.quality_score`` of at least
+    60, else a v1.3 ``extraction_metadata`` (or hand-made ``meta``) ``extraction_score``
+    of at least 6.0. An extraction with no usable score is not trusted."""
+    block = data.get("extraction")
+    v14 = block.get("quality_score") if isinstance(block, dict) else None
+    if isinstance(v14, (int, float)):
+        score = finite_score(v14)
+        return score is not None and score >= 60
+    for name in ("extraction_metadata", "meta"):
+        meta = data.get(name)
+        v13 = meta.get("extraction_score") if isinstance(meta, dict) else None
+        if isinstance(v13, (int, float)):
+            score = finite_score(v13)
+            return score is not None and score >= 6.0
+    return False
 
 
 def _get_datasheet_thermal(mpn: str, extract_dir: str) -> dict:
     """Look up thermal data from datasheet extraction cache.
 
-    Returns dict with optional keys: tj_max_c, temp_max_c.
-    Rejects extractions with quality score < 6.0 (matches the trust
-    gate used by datasheet_verify.py and spice_spec_fetcher.py).
+    Finds the extraction as the other datasheet readers do (find_extraction: the
+    manifest, then the files named after the part), taking the v1.3 entry whose
+    fields this reads. Returns dict with optional keys: tj_max_c, temp_max_c.
+    Rejects extractions below the trust gate (_extraction_trusted).
     """
     if not mpn or not extract_dir:
         return {}
 
-    safe = _sanitize_mpn(mpn)
-    path = os.path.join(extract_dir, f"{safe}.json")
-    if not os.path.isfile(path):
-        return {}
-
-    try:
-        with open(path) as f:
-            data = json.load(f)
-    except (json.JSONDecodeError, OSError):
-        return {}
-
-    # Trust gate: reject low-quality extractions (matches
-    # datasheet_verify.py and spice_spec_fetcher.py threshold)
-    meta = data.get("meta", {})
-    if meta.get("extraction_score", 0) < 6.0:
+    ds_scripts = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                               "..", "..", "datasheets", "scripts"))
+    if ds_scripts not in sys.path:
+        sys.path.insert(0, ds_scripts)
+    from datasheet_extract_cache import find_extraction
+    data = find_extraction(extract_dir, mpn, v14_first=False)[0]
+    if not isinstance(data, dict) or not _extraction_trusted(data):
         return {}
 
     result = {}
@@ -188,13 +210,21 @@ def _get_datasheet_thermal(mpn: str, extract_dir: str) -> dict:
 # Power dissipation estimators
 # ---------------------------------------------------------------------------
 
-def _estimate_all_power_dissipation(schematic: dict) -> list:
+def _estimate_all_power_dissipation(schematic: dict) -> tuple:
     """Build list of all components with estimated power dissipation.
 
-    Returns list of dicts with ref, value, type, pdiss_w, pdiss_source, etc.
-    Only includes components with P > MIN_PDISS_W.
+    Returns (results, skipped): results is a list of dicts with ref, value,
+    type, pdiss_w, pdiss_source, etc. (only components with P > MIN_PDISS_W);
+    skipped is a list of {"ref", "value", "reason"} dicts for power
+    components (regulators and current-sense shunts) that could not be
+    assessed, with reason drawn from a fixed vocabulary: "no_load_estimate",
+    "no_vout", "below_min_pdiss" (so a dropped component is never absent
+    from the report without a trace), "no_pdiss_estimate" (LDO with no
+    upstream power_dissipation estimate at all), or "no_operating_current"
+    (current-sense shunt: only the sense range is known, not the load).
     """
     results = []
+    skipped = []
     regulators = [f for f in schematic.get("findings", [])
                   if f.get("detector") == "detect_power_regulators"]
     power_budget = schematic.get("power_budget", {})
@@ -206,9 +236,16 @@ def _estimate_all_power_dissipation(schematic: dict) -> list:
         topology = reg.get("topology", "").lower()
         pdiss = reg.get("power_dissipation", {})
 
-        if topology in ("ldo", "linear") and isinstance(pdiss, dict):
-            p_w = pdiss.get("estimated_pdiss_W", 0)
-            if p_w and p_w > MIN_PDISS_W:
+        if topology in ("ldo", "linear"):
+            p_w = pdiss.get("estimated_pdiss_W") if isinstance(pdiss, dict) else None
+            if p_w is None:
+                # The upstream regulator detector never produced an
+                # estimate (no power_dissipation block, or no estimated_pdiss_W
+                # in it) — distinct from a real sub-threshold estimate.
+                skipped.append({"ref": ref, "value": reg.get("value", ""),
+                                 "reason": "no_pdiss_estimate"})
+                seen_refs.add(ref)
+            elif p_w > MIN_PDISS_W:
                 results.append({
                     "ref": ref,
                     "value": reg.get("value", ""),
@@ -222,6 +259,10 @@ def _estimate_all_power_dissipation(schematic: dict) -> list:
                     "vout_v": pdiss.get("vout_V"),
                     "iout_a": pdiss.get("estimated_iout_A"),
                 })
+                seen_refs.add(ref)
+            else:
+                skipped.append({"ref": ref, "value": reg.get("value", ""),
+                                 "reason": "below_min_pdiss"})
                 seen_refs.add(ref)
 
     # 2. Switching regulators — estimate from efficiency
@@ -242,11 +283,17 @@ def _estimate_all_power_dissipation(schematic: dict) -> list:
                 break
 
         vout = reg.get("estimated_vout")
-        if not vout or not iout_a or iout_a <= 0:
+        if not vout:
+            skipped.append({"ref": ref, "value": reg.get("value", ""),
+                             "reason": "no_vout"})
+            continue
+        if not iout_a or iout_a <= 0:
+            skipped.append({"ref": ref, "value": reg.get("value", ""),
+                             "reason": "no_load_estimate"})
             continue
 
         eta = SWITCHING_EFFICIENCY.get(topology, 0.85)
-        p_out = vout * iout_a
+        p_out = abs(vout) * iout_a  # a negative (inverting) output delivers |Vout| x Iout
         p_in = p_out / eta
         p_loss = p_in - p_out
 
@@ -262,8 +309,13 @@ def _estimate_all_power_dissipation(schematic: dict) -> list:
                 "iout_a": iout_a,
             })
             seen_refs.add(ref)
+        else:
+            skipped.append({"ref": ref, "value": reg.get("value", ""),
+                             "reason": "below_min_pdiss"})
 
-    # 3. Current sense shunt resistors — P = I²R
+    # 3. Current sense shunt resistors: the detector only knows the sense
+    # range's full-scale current, not the load, so there is no operating
+    # current to cost.
     current_sense = [f for f in schematic.get("findings", [])
                      if f.get("detector") == "detect_current_sense"]
     for cs in current_sense:
@@ -273,24 +325,11 @@ def _estimate_all_power_dissipation(schematic: dict) -> list:
         ref = shunt.get("ref", "")
         if ref in seen_refs:
             continue
-        r_ohms = shunt.get("ohms", 0)
-        i_max = cs.get("max_current_100mV_A", 0)
-        if not r_ohms or not i_max:
-            continue
+        skipped.append({"ref": ref, "value": shunt.get("value", ""),
+                        "reason": "no_operating_current"})
+        seen_refs.add(ref)
 
-        p_w = i_max * i_max * r_ohms
-        if p_w > MIN_PDISS_W:
-            results.append({
-                "ref": ref,
-                "value": shunt.get("value", ""),
-                "type": "shunt_resistor",
-                "pdiss_w": round(p_w, 4),
-                "pdiss_source": f"{i_max:.3f}A² × {r_ohms}Ω",
-                "pdiss_confidence": "deterministic",
-            })
-            seen_refs.add(ref)
-
-    return results
+    return results, skipped
 
 
 # ---------------------------------------------------------------------------
@@ -433,8 +472,11 @@ def _compute_junction_temps(power_comps: list, pcb: dict,
             "rule_id": "TH-DET",
             "category": "thermal",
             "severity": "info",
-            "confidence": "heuristic" if rtheta_source == "default" else "deterministic",
-            "evidence_source": "datasheet" if rtheta_source == "package_table" else "heuristic_rule",
+            "confidence": "heuristic" if rtheta_source in ("default", "package_table") else "deterministic",
+            # rtheta_source is only ever "package_table" (footprint regex matched the
+            # generic PACKAGE_THERMAL_RESISTANCE average) or "default" — neither is
+            # per-MPN datasheet data, so neither may claim datasheet provenance.
+            "evidence_source": "heuristic_rule",
             "summary": f"Thermal: {ref} Tj={round(tj, 1)}C (margin {round(margin, 1)}C)",
             "description": f"Component {ref} in {pkg_name} package: Tj={round(tj, 1)}C, margin {round(margin, 1)}C to Tj_max ({tj_max}C).",
             "components": [ref],
@@ -455,7 +497,11 @@ def _compute_junction_temps(power_comps: list, pcb: dict,
 
 def _thermal_confidence(assessment: dict) -> str:
     """Determine confidence level from assessment data sources."""
-    if assessment.get("rtheta_ja_source") == "default":
+    # Both rtheta_ja_source values ("package_table", "default") are generic
+    # package averages, not per-MPN datasheet data — same reasoning as the
+    # evidence_source of the assessment built in _compute_junction_temps.
+    # Neither may claim datasheet-backed confidence.
+    if assessment.get("rtheta_ja_source") in ("default", "package_table"):
         return "heuristic"
     if assessment.get("tj_max_source") == "default_125":
         return "heuristic"
@@ -475,8 +521,9 @@ def _generate_findings(assessments: list) -> list:
         pdiss = a["pdiss_w"]
         pkg = a["package"]
         confidence = _thermal_confidence(a)
-        ev_source = ("datasheet" if a.get("rtheta_ja_source") == "package_table"
-                     else "heuristic_rule")
+        # Both rtheta_ja_source values ("package_table", "default") are generic
+        # package averages, not per-MPN datasheet data (see _thermal_confidence).
+        ev_source = "heuristic_rule"
 
         label = f"{ref} ({val})" if val else ref
 
@@ -618,7 +665,6 @@ def _generate_findings(assessments: list) -> list:
 def _check_thermal_proximity(assessments: list, pcb: dict) -> list:
     """Check for temperature-sensitive components near hot spots."""
     findings = []
-    fp_map = _get_footprint_map(pcb)
 
     # Find hot components (Tj > 70°C) with known positions
     hot_comps = [a for a in assessments
@@ -735,6 +781,22 @@ def compute_thermal_score(findings: list) -> int:
     return max(0, min(100, 100 - penalty))
 
 
+_NO_COMPONENTS_REASON = (
+    "No components had quantifiable power dissipation data "
+    "(missing MPNs or no datasheet extraction cache)"
+)
+
+
+def _resolve_score(findings: list, assessments: list):
+    """Return (score, skipped_reason). Score is None when no components were
+    assessable — a 100/100 default in that case would falsely suggest a clean
+    thermal pass when the analyzer had no data to evaluate."""
+    if not assessments:
+        return None, _NO_COMPONENTS_REASON
+    return compute_thermal_score(
+        [f for f in findings if not f.get("suppressed")]), None
+
+
 # ---------------------------------------------------------------------------
 # Board thermal summary
 # ---------------------------------------------------------------------------
@@ -777,15 +839,20 @@ def format_text_report(result: dict) -> str:
     lines = []
     summary = result.get("summary", {})
     findings = result.get("findings", [])
-    assessments = result.get("thermal_assessments", [])
+    assessments = result.get("assessments") or result.get("thermal_assessments", [])
+    by_sev = summary.get("by_severity") or {}
 
     lines.append("=" * 60)
     lines.append("THERMAL HOTSPOT ANALYSIS")
     lines.append("=" * 60)
     lines.append("")
 
-    score = summary.get("thermal_score", 0)
-    lines.append(f"Thermal score:   {score}/100")
+    score = summary.get("thermal_score")
+    if score is None:
+        reason = summary.get("skipped_reason") or "no components analyzed"
+        lines.append(f"Thermal score:   SKIPPED ({reason})")
+    else:
+        lines.append(f"Thermal score:   {score}/100")
     lines.append(f"Ambient temp:    {summary.get('ambient_c', 25)}°C")
     total_p = summary.get("total_board_dissipation_w", 0)
     lines.append(f"Total dissipation: {total_p:.3f}W")
@@ -793,11 +860,16 @@ def format_text_report(result: dict) -> str:
 
     lines.append(f"Total findings:      {summary.get('total_findings', 0)}")
     lines.append(f"Components assessed: {summary.get('components_assessed', 0)}")
-    lines.append(f"  CRITICAL:    {summary.get('critical', 0)}")
-    lines.append(f"  HIGH:        {summary.get('high', 0)}")
-    lines.append(f"  MEDIUM:      {summary.get('medium', 0)}")
-    lines.append(f"  LOW:         {summary.get('low', 0)}")
-    lines.append(f"  INFO:        {summary.get('info', 0)}")
+    if by_sev:
+        lines.append(f"  ERROR:       {by_sev.get('error', 0)}")
+        lines.append(f"  WARNING:     {by_sev.get('warning', 0)}")
+        lines.append(f"  INFO:        {by_sev.get('info', 0)}")
+    else:
+        lines.append(f"  CRITICAL:    {summary.get('critical', 0)}")
+        lines.append(f"  HIGH:        {summary.get('high', 0)}")
+        lines.append(f"  MEDIUM:      {summary.get('medium', 0)}")
+        lines.append(f"  LOW:         {summary.get('low', 0)}")
+        lines.append(f"  INFO:        {summary.get('info', 0)}")
     lines.append("")
 
     # Component thermal table
@@ -824,12 +896,10 @@ def format_text_report(result: dict) -> str:
         lines.append("-" * 60)
 
         for f in findings:
-            sev = f["severity"]
-            lines.append(f"  [{sev}] {f['rule_id']}: {f['title']}")
+            sev = f.get("severity", "")
+            lines.append(f"  [{sev}] {f.get('rule_id', '')}: {summary_or_title(f)}")
             desc = f.get("description", "")
-            for i in range(0, len(desc), 70):
-                prefix = "    " if i == 0 else "      "
-                lines.append(prefix + desc[i:i + 70])
+            lines.extend(wrap_lines(desc))
             if f.get("recommendation"):
                 lines.append(f"    -> {f['recommendation']}")
             lines.append("")
@@ -843,104 +913,92 @@ def format_text_report(result: dict) -> str:
 # Main
 # ---------------------------------------------------------------------------
 
-def main():
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="Thermal hotspot estimator for KiCad designs"
     )
     parser.add_argument("--schematic", "-s",
-                        help="Schematic analyzer JSON (from analyze_schematic.py)")
+                        help="Schematic analyzer JSON (from analyze_schematic.py). "
+                             "Auto-resolved from --analysis-dir current run when omitted.")
     parser.add_argument("--pcb", "-p",
-                        help="PCB analyzer JSON (from analyze_pcb.py)")
-    parser.add_argument("--output", "-o",
-                        help="Output JSON file path (default: stdout)")
-    parser.add_argument("--text", action="store_true",
-                        help="Print human-readable text report")
+                        help="PCB analyzer JSON (from analyze_pcb.py). "
+                             "Auto-resolved from --analysis-dir current run when omitted.")
+    add_output_arg(parser, help="Output JSON file path (default: stdout)")
+    add_text_arg(parser, help="Print human-readable text report")
     parser.add_argument("--ambient", type=float, default=DEFAULT_AMBIENT_C,
                         help=f"Ambient temperature in °C (default: {DEFAULT_AMBIENT_C})")
     parser.add_argument("--datasheets", "-d",
                         help="Path to datasheets/extracted/ directory")
-    parser.add_argument("--config", default=None,
-                        help="Path to .kicad-happy.json project config file")
+    add_config_arg(parser)
     parser.add_argument("--analysis-dir",
-                        help="Write thermal.json to this directory (analysis folder convention)")
-    parser.add_argument("--schema", action="store_true",
-                        help="Print JSON output schema and exit")
-    parser.add_argument('--stage', default=None,
-                        choices=['schematic', 'layout', 'pre_fab', 'bring_up'],
-                        help='Filter findings by review stage')
-    parser.add_argument('--audience', default=None,
-                        choices=['designer', 'reviewer', 'manager'],
-                        help='Audience level for summaries and --text output')
-    args = parser.parse_args()
+                        help="Write thermal.json into the current run of this analysis directory (analysis folder convention)")
+    add_schema_arg(parser)
+    add_stage_audience_args(parser)
+    add_only_deterministic_arg(parser)
+    args = parser.parse_args(argv)
+    if args.text:
+        utf8_text_stdout()
 
     if args.schema:
-        schema = {
-            "analyzer_type": "string — always 'thermal'",
-            "schema_version": "string — semver (currently '1.3.0')",
-            "summary": {
-                "total_findings": "int",
-                "components_assessed": "int",
-                "active": "int — non-suppressed findings",
-                "suppressed": "int",
-                "critical": "int — deprecated, retained for consumer compat",
-                "high": "int — deprecated, retained for consumer compat",
-                "medium": "int — deprecated, retained for consumer compat",
-                "low": "int — deprecated, retained for consumer compat",
-                "info": "int — deprecated, retained for consumer compat",
-                "by_severity": "{error: int, warning: int, info: int}",
-                "thermal_score": "float (0-100)",
-            },
-            "findings": "[{detector, rule_id, category, severity, confidence, evidence_source, summary, description, components, nets, pins, recommendation, report_context}] — TS-001..005, TP-001..002, TH-DET assessments",
-            "trust_summary": {
-                "total_findings": "int",
-                "trust_level": "'high' | 'mixed' | 'low'",
-                "by_confidence": "{deterministic: int, heuristic: int, datasheet-backed: int}",
-                "by_evidence_source": "{datasheet|topology|heuristic_rule|symbol_footprint|bom|geometry|api_lookup: int}",
-                "provenance_coverage_pct": "float",
-            },
-            "elapsed_s": "float — analysis wall-clock time",
-            "missing_info": "OPTIONAL — {default_rtheta_ja: [ref], default_tj_max: [ref]} when any component used default thermal parameters",
-        }
-        print(json.dumps(schema, indent=2))
-        sys.exit(0)
+        emit_schema(ThermalEnvelope)
+
+    if args.analysis_dir and (not args.schematic or not args.pcb):
+        from analysis_cache import get_current_run
+        from pathlib import Path as _AutoPath
+        _current = get_current_run(args.analysis_dir)
+        if _current is not None:
+            _run_dir, _ = _current
+            if not args.schematic:
+                _sch = _AutoPath(_run_dir) / "schematic.json"
+                if _sch.is_file():
+                    args.schematic = str(_sch)
+            if not args.pcb:
+                _pcb = _AutoPath(_run_dir) / "pcb.json"
+                if _pcb.is_file():
+                    args.pcb = str(_pcb)
 
     if not args.schematic or not args.pcb:
-        parser.error("the --schematic and --pcb arguments are required (except with --schema)")
+        parser.error("the --schematic and --pcb arguments are required "
+                     "(or pass --analysis-dir with a current run containing schematic.json and pcb.json)")
 
     # Load inputs
     try:
-        with open(args.schematic) as f:
-            schematic = json.load(f)
+        with open(args.schematic, encoding="utf-8") as f:
+            schematic = json_load(f)
     except (json.JSONDecodeError, OSError) as e:
         print(f"Error reading schematic: {e}", file=sys.stderr)
-        sys.exit(1)
+        return 1
+    _type_error = envelope_type_error('--schematic', args.schematic, schematic, 'schematic',
+                                      'analyze_schematic.py')
+    if _type_error:
+        parser.error(_type_error)
 
     if 'signal_analysis' in schematic and 'findings' not in schematic:
         print(f'Error: {args.schematic} uses the pre-v1.3 '
               f'signal_analysis wrapper format.\n'
               f'Re-run analyze_schematic.py to produce the current '
               f'findings[] format.', file=sys.stderr)
-        sys.exit(1)
+        return 1
 
     try:
-        with open(args.pcb) as f:
-            pcb = json.load(f)
+        with open(args.pcb, encoding="utf-8") as f:
+            pcb = json_load(f)
     except (json.JSONDecodeError, OSError) as e:
         print(f"Error reading PCB: {e}", file=sys.stderr)
-        sys.exit(1)
+        return 1
+    _type_error = envelope_type_error('--pcb', args.pcb, pcb, 'pcb', 'analyze_pcb.py')
+    if _type_error:
+        parser.error(_type_error)
 
     # Resolve datasheets directory
     extract_dir = args.datasheets
     if not extract_dir:
-        # Prefer directory of actual input file over path stored inside JSON
-        input_path = args.schematic if hasattr(args, 'schematic') and args.schematic else None
-        search_base = os.path.dirname(os.path.abspath(input_path)) if input_path else None
-        if not search_base:
-            sch_file = schematic.get("file", "")
-            search_base = os.path.dirname(sch_file) if sch_file else None
-        if search_base:
-            candidate = os.path.join(search_base, "datasheets", "extracted")
-            if os.path.isdir(candidate):
+        # Only the project the schematic analysis names: the JSON's own folder
+        # may be a shared directory such as /tmp.
+        project_dir = extraction_project_dir(schematic)
+        if project_dir is not None:
+            candidate = os.path.join(project_dir, "datasheets", "extracted")
+            if os.path.isdir(candidate) and safe_extract_dir(candidate) is not None:
                 extract_dir = candidate
 
     # Load project config
@@ -964,10 +1022,44 @@ def main():
     if args.ambient == DEFAULT_AMBIENT_C and project.get("ambient_temperature_c"):
         args.ambient = project["ambient_temperature_c"]
 
+    # Build inputs provenance block.
+    from pathlib import Path as _Path
+    _sch_path = _Path(args.schematic)
+    _pcb_path = _Path(args.pcb)
+    _upstream_artifacts = {
+        "schematic": build_upstream_artifact(_sch_path, schematic),
+        "pcb": build_upstream_artifact(_pcb_path, pcb),
+    }
+    _cfg_path = _Path(args.config) if args.config else None
+    if _cfg_path and not _cfg_path.is_file():
+        _cfg_path = None
+
+    # Resolve the canonical analysis_dir once, including the --analysis-dir
+    # branch, so capability mode lands with the outputs, not in the
+    # ./analysis fallback.
+    if hasattr(args, "analysis_dir") and args.analysis_dir:
+        _analysis_dir = _Path(args.analysis_dir)
+    elif args.output:
+        _analysis_dir = _Path(args.output).parent
+    else:
+        _analysis_dir = _Path("analysis")
+
+    # Resolve capability_mode_ref BEFORE build_inputs so inputs.run_id ==
+    # capability_mode_ref.run_id.
+    _capability_mode_ref = get_capability_mode_ref(_analysis_dir)
+
+    inputs = build_inputs(
+        source_files=[_sch_path, _pcb_path],
+        upstream_artifacts=_upstream_artifacts,
+        config_path=_cfg_path,
+        run_id=_capability_mode_ref["run_id"],
+    )
+    compat = build_compat()
+
     t0 = time.monotonic()
 
     # Estimate power dissipation
-    power_comps = _estimate_all_power_dissipation(schematic)
+    power_comps, skipped_components = _estimate_all_power_dissipation(schematic)
 
     # Compute junction temperatures
     assessments = _compute_junction_temps(
@@ -977,20 +1069,30 @@ def main():
     findings = _generate_findings(assessments)
     findings.extend(_check_thermal_proximity(assessments, pcb))
 
+    # TJ-001: recompute TJ via facts.base.thermal[theta_ja] and compare to
+    # facts.base.absolute_max[TJ_SYNONYMS]. Soft-skip when
+    # cache miss or below trust gate.
+    diagnostics: list = []
+    findings.extend(detect_tj_exceeds_max(
+        assessments,
+        source=ANALYZER_SOURCE,
+        cache_dir=extract_dir,
+        diagnostics=diagnostics,
+    ))
+
     # Apply suppressions
     try:
         apply_suppressions(findings, config.get("suppressions", []))
     except NameError:
         pass  # project_config not available
 
-    # Score (only active findings)
-    score = compute_thermal_score(
-        [f for f in findings if not f.get("suppressed")])
+    # Score (only active findings). Returns (None, reason) when no components
+    # were assessable, so a missing-data run reports "skipped" rather than a
+    # misleading 100/100.
+    score, skipped_reason = _resolve_score(findings, assessments)
 
-    # Severity counts over the rule findings (thermal_assessments are
-    # merged into findings[] further down and contribute info-level
-    # entries — a final recompute below keeps summary in sync with the
-    # merged list).
+    # Severity counts over the rule findings only; assessments stay in their
+    # own list and are not counted here.
     counts = {"error": 0, "warning": 0, "info": 0}
     suppressed_count = 0
     for f in findings:
@@ -1007,67 +1109,63 @@ def main():
 
     elapsed = time.monotonic() - t0
 
-    # Missing information — components with default thermal parameters
-    missing_info = {}
+    # Missing information — components with default thermal parameters.
+    # Always include both keys (with [] when nothing missing) so the
+    # ThermalMissingInfo schema is satisfied whenever the block is
+    # emitted. The outer `if missing_info:` guard below still
+    # gates whether to emit the block at all.
     default_rtheta = [a["ref"] for a in assessments
                       if a.get("rtheta_ja_source") == "default"]
-    if default_rtheta:
-        missing_info["default_rtheta_ja"] = default_rtheta
     default_tjmax = [a["ref"] for a in assessments
                      if a.get("tj_max_source") == "default_125"]
-    if default_tjmax:
+    missing_info = {}
+    if default_rtheta or default_tjmax:
+        missing_info["default_rtheta_ja"] = default_rtheta
         missing_info["default_tj_max"] = default_tjmax
 
     result = {
         "analyzer_type": "thermal",
-        "schema_version": "1.3.0",
+        "schema_version": "1.4.0",
+        "inputs": inputs,
+        "compat": compat,
+        "diagnostics": diagnostics,
         "summary": {
             "total_findings": len(findings),
             "components_assessed": len(assessments),
+            "components_skipped": len(skipped_components),
             "active": len(findings) - suppressed_count,
             "suppressed": suppressed_count,
-            # Standardized severity rollup (single source — raw
-            # per-severity aliases were removed in v1.3 Batch 20).
+            # Standardized severity rollup (single source; there are no raw
+            # per-severity alias keys).
             "by_severity": dict(counts),
             "thermal_score": score,
+            **({"skipped_reason": skipped_reason} if skipped_reason else {}),
             **board,
         },
         "findings": findings,
-        "thermal_assessments": assessments,
+        "assessments": assessments,
         "elapsed_s": round(elapsed, 3),
     }
     if missing_info:
         result["missing_info"] = missing_info
-
-    # Merge thermal_assessments into findings (TH-DET entries)
-    result["findings"] = result.get("findings", []) + result.pop("thermal_assessments", [])
-
-    # Recompute summary from the merged findings list — the earlier
-    # `counts` block only saw rule findings, not the TH-DET assessments
-    # we just appended. Keep the envelope consistent with findings[].
-    _merged = result.get("findings", [])
-    _merged_counts = {"error": 0, "warning": 0, "info": 0}
-    _merged_suppressed = 0
-    for _f in _merged:
-        if not isinstance(_f, dict):
-            continue
-        _s = str(_f.get("severity", "info")).lower()
-        if _s in _merged_counts:
-            _merged_counts[_s] += 1
-        else:
-            _merged_counts["info"] += 1
-        if _f.get("suppressed"):
-            _merged_suppressed += 1
-    result["summary"]["total_findings"] = len(_merged)
-    result["summary"]["by_severity"] = _merged_counts
-    result["summary"]["active"] = len(_merged) - _merged_suppressed
-    result["summary"]["suppressed"] = _merged_suppressed
+    if skipped_components:
+        result["skipped_components"] = skipped_components
 
     from finding_schema import compute_trust_summary
     result["trust_summary"] = compute_trust_summary(result["findings"])
 
     from output_filters import apply_output_filters
-    apply_output_filters(result, args.stage, args.audience)
+    apply_output_filters(result, args.stage)
+
+    # Guarantee every finding carries a stable finding_id (Layer 2 merge keys
+    # on it). Runs after filtering; before any output branch.
+    from finding_schema import assign_finding_ids
+    assign_finding_ids(result.get("findings", []), "thermal")
+
+    # Wire capability_mode_ref.
+    from pathlib import Path as _Path
+    # capability_mode_ref already resolved early — reuse to keep run_id stable.
+    result["capability_mode_ref"] = _capability_mode_ref
 
     # Determine output path
     output_path = args.output
@@ -1077,33 +1175,17 @@ def main():
 
     # Output
     if analysis_dir_mode:
-        # Route into the current run folder via the manifest. Falls back to
-        # writing at the analysis-dir root if nothing is tracked yet (first
-        # ever run — shouldn't happen since schematic/pcb precede thermal,
-        # but be defensive).
-        import tempfile
-        from analysis_cache import overwrite_current, CANONICAL_OUTPUTS, get_current_run
-        analysis_dir = args.analysis_dir
-        if not os.path.isabs(analysis_dir):
-            analysis_dir = os.path.abspath(analysis_dir)
-        filename = CANONICAL_OUTPUTS.get("thermal", "thermal.json")
-        with tempfile.TemporaryDirectory() as tmp_dir:
-            tmp_out = os.path.join(tmp_dir, filename)
-            with open(tmp_out, "w") as f:
-                json.dump(result, f, indent=2)
-            overwrite_current(analysis_dir, tmp_dir, source_hashes=None)
-        current = get_current_run(analysis_dir)
-        if current:
-            out_path = os.path.join(current[0], filename)
-        else:
-            out_path = os.path.join(analysis_dir, filename)
-        print(f"Thermal analysis complete: {len(findings)} findings "
-              f"(score {score}/100) -> {out_path}", file=sys.stderr)
+        from output_io import write_derived_output
+        out_path = write_derived_output(args.analysis_dir, json.dumps(result, indent=2), analyzer="thermal")
+        if out_path:
+            score_str = "SKIPPED" if score is None else f"{score}/100"
+            print(f"Thermal analysis complete: {len(findings)} findings "
+                  f"(score {score_str}) -> {out_path}", file=sys.stderr)
     elif output_path:
-        with open(output_path, "w") as f:
-            json.dump(result, f, indent=2)
+        atomic_write_text(output_path, json.dumps(result, indent=2), follow_symlinks=False)
+        score_str = "SKIPPED" if score is None else f"{score}/100"
         print(f"Thermal analysis complete: {len(findings)} findings "
-              f"(score {score}/100) -> {output_path}", file=sys.stderr)
+              f"(score {score_str}) -> {output_path}", file=sys.stderr)
     elif args.text:
         if args.audience:
             from output_filters import format_text
@@ -1113,7 +1195,10 @@ def main():
     else:
         json.dump(result, sys.stdout, indent=2)
         print(file=sys.stdout)
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    from kicad_core.cli import utf8_stdio
+    utf8_stdio()
+    sys.exit(main())

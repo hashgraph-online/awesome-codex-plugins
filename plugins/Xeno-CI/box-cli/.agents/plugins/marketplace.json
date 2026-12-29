@@ -1,0 +1,20 @@
+{
+  "name": "xenoci",
+  "interface": {
+    "displayName": "box by IDEALAB"
+  },
+  "plugins": [
+    {
+      "name": "box",
+      "source": {
+        "source": "local",
+        "path": "./"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_USE"
+      },
+      "category": "Developer Tools"
+    }
+  ]
+}
