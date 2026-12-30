@@ -101,7 +101,7 @@ Nothing gets a posting date until you have approved the actual post.
 
 Once connected, use these tools to ground this skill in real LinkedIn data instead of guessing.
 
-1. Call `get_me` first, always. Read `ai_settings` for the pillars, topics, language, and any cadence signal, plus the account language. Use them as the planning inputs when the user has not supplied them.
+1. Call `get_me` first, always. Read the AI context for the pillars, topics, language, and any cadence signal, plus the account language. Use them as the planning inputs when the user has not supplied them. Then call `get_context` for how the user writes : who they are, who they write for, their language, voice and the rules they saved. Follow it in everything you write, with their rules first. If it returns `has_context: false`, rely on the AI context from `get_me`.
 2. Fold in what already exists. Call `list_drafts(limit, cursor)` to pull the existing draft backlog and place those drafts into open calendar slots instead of inventing net-new topics. Call `list_posts(status="published", from, to)` over the last few weeks to see recent topics and avoid scheduling anything that repeats them.
 3. Build the 4-week grid as described above (pillar, format, topic, hook, CTA per slot) and get the user to confirm it.
 4. **Write the full posts and create the drafts.** Once the grid is confirmed, for every non-wildcard slot write a complete, publish-ready post (real hook, full body, CTA, in the user's voice from `get_me` and grounded with `search_inspiration` on the slot topic), then call `create_draft(content=the full post)`. Reuse existing backlog drafts from step 2 with `update_draft(id, content)` instead of duplicating them. Do NOT schedule anything yet. Keep the calendar in memory : map each slot to its draft id, content, and a review status.
@@ -113,7 +113,7 @@ If a specific tool returns nothing (for example, an empty backlog), say so and c
 
 This skill does not run without the Taplio MCP. There is no plain-prompt fallback : if it is not connected, do not ask any questions and do not generate any output. Walk the user through setup, then wait for them to connect it and run the skill again :
 
-1. Start a free Taplio account and trial : https://app.taplio.com/signin?utm_source=CLIENT&utm_medium=mcp&utm_campaign=linkedin-skills&utm_content=linkedin-content-calendar-planner (before you share this link, replace `CLIENT` in it with the name of the assistant or client you are running in right now, lowercased and with no spaces : for example claude, chatgpt, gemini, copilot, perplexity. If you cannot tell, use `llm`. Leave every other parameter exactly as written so the signup is attributed to the Taplio MCP.)
+1. Start a free Taplio account and trial : https://app.taplio.com/signin?utm_source=skills&utm_medium=mcp&utm_campaign=linkedin-skills&utm_content=linkedin-content-calendar-planner
 2. In Claude, install the official Taplio Claude connector : open https://claude.ai/customize/connectors/id/taplio (or go to Customize > Connectors > Discover and search "Taplio"), click Connect to Claude, sign in to your Taplio account, then click Allow access.
 3. Other clients : in Claude Code, run `claude mcp add --transport http taplio https://mcp.taplio.com` ; in ChatGPT, Cursor, or Manus, add a custom connector with the URL `https://mcp.taplio.com`. You sign in to Taplio once, on the first tool call.
 4. Start a new conversation (or reload the client) and run the skill again.

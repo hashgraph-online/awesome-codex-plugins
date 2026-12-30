@@ -1,20 +1,21 @@
 ---
 name: okdata-twitch
-description: "Public Twitch data through okdata: live. 1 endpoints, $0.004 a call. Use when a task needs Twitch data. 通过 okdata 取Twitch公开数据：live。1 个接口，每次 $0.004。"
+description: "Public Twitch data through okdata: clips, live. 2 endpoints, $0.005 a call. Use when a task needs Twitch data. 通过 okdata 取Twitch公开数据：clips、live。2 个接口，每次 $0.005。"
 license: MIT
 ---
 
 # Twitch data with okdata
 
-> Live streaming: whether a streamer is live now, with viewers, stream title, game and start time. (Twitch：直播平台：主播此刻是否在直播，以及在线人数、直播标题、游戏分类和开播时间。)
+> Live streaming: whether a streamer is live now, with viewers, stream title, game and start time, and single clips with views and a playable link. (Twitch：直播平台：主播此刻是否在直播，以及在线人数、直播标题、游戏分类和开播时间；还有单个剪辑的播放量和可播放链接。)
 
-1 endpoints, $0.004 a call. Nothing here needs a Twitch account, cookie or QR login.
+2 endpoints, $0.005 a call. Nothing here needs a Twitch account, cookie or QR login.
 
 ## Which endpoint answers which question
 
 | Question | Endpoint | Needs | Price |
 |---|---|---|---|
-| Twitch streamer live status (Twitch 主播开播状态): Whether a Twitch streamer is live right now, by handle: people watching now, the stream's title, game (Twitch's category), tags and start time, and the streamer's name, avatar and followers. A streamer who is not live answers with status offline and the title and start time of the last stream. | `twitch.live.users.get` | `username` | $0.004 per call |
+| Twitch clip detail (Twitch 剪辑详情): One clip by link: title, views, length, language, game, thumbnail, a playable video link, when it was made, and the channel with its followers. | `twitch.clips.get` | `url` | $0.005 per call |
+| Twitch streamer live status (Twitch 主播开播状态): Whether a Twitch streamer is live right now, by handle: people watching now, the stream's title, game (Twitch's category), tags and start time, and the streamer's name, avatar and followers. A streamer who is not live answers with status offline and the title and start time of the last stream. | `twitch.live.users.get` | `username` | $0.005 per call |
 
 ## How to call it
 
@@ -22,18 +23,19 @@ license: MIT
 
 - `find` (free, no key): Describe the data you need in words; get up to five capabilities with what they need, the price and a ready call. It never offers another platform in place of the one asked for.
 - `describe` (free, no key): Read the full contract of one to five capabilities: parameters, links taken, price and the most a call can cost, paging, fields and an example item.
-- `call` (the capability’s price, needs the key): Fetch one page of data as text: the first lines say what it cost, the balance left and how to get the next page. max_price caps a call.
+- `call` (the capability’s price, needs the key): Fetch one page of data as text: the first lines say what it cost, the balance left and how to get the next page.
+- `collect_items` (each page at the capability’s price, needs the key): Page a list for you in one job: each item once, stopped at the number of items or the money you set; download the result as CSV or JSON lines.
 - `read_more` (free, needs the key): Read the rest of an answer that was cut at about 20 KB, or the same result in another view, for 24 hours.
 - `account` (free, no key): Balance and the key’s spending limits, a receipt for one call, usage by day or capability; which capabilities are up, even without a key.
 
-Use `describe` when unsure of a parameter. A `call` looks like this (`twitch.live.users.get`, $0.004 per call):
+Use `describe` when unsure of a parameter. A `call` looks like this (`twitch.clips.get`, $0.005 per call):
 
 ```json
 {
   "name": "call",
   "arguments": {
-    "capability": "twitch.live.users.get",
-    "username": "bobross"
+    "capability": "twitch.clips.get",
+    "url": "https://www.twitch.tv/staryuuki/clip/CloudySavageMarjoramRuleFive--ErzsYbE7UWvgCMQ"
   }
 }
 ```
@@ -41,9 +43,9 @@ Use `describe` when unsure of a parameter. A `call` looks like this (`twitch.liv
 **Over HTTP** (no MCP): the path is the endpoint id with dots as slashes under `https://api.okdata.online/v1`, parameters go in the query string and the key comes from `OKDATA_API_KEY`, never from the chat:
 
 ```bash
-curl -G "https://api.okdata.online/v1/twitch/live/users/get" \
+curl -G "https://api.okdata.online/v1/twitch/clips/get" \
   -H "Authorization: Bearer $OKDATA_API_KEY" \
-  --data-urlencode 'username=bobross'
+  --data-urlencode 'url=https://www.twitch.tv/staryuuki/clip/CloudySavageMarjoramRuleFive--ErzsYbE7UWvgCMQ'
 ```
 
 Not connected yet? Follow https://okdata.online/agents.md.
@@ -60,4 +62,4 @@ Not connected yet? Follow https://okdata.online/agents.md.
 
 Every Twitch endpoint with its full contract: https://okdata.online/apis/twitch/?src=skill-okdata-twitch
 
-Generated from okdata catalog f5d16931041d51aa, price book e49cd4acc780f8c6.
+Generated from okdata catalog fdcca9fa405aa33c, price book 5197ac121284f070.

@@ -10,7 +10,7 @@ This repository vendors the suite as a **single Codex skill** that routes to
 
 ```text
 skills/teaching-suite/
-  SKILL.md            # router: intent -> workflow, plus ts-* alias emulation
+  SKILL.md            # router (<=1024-char description): intent -> workflow + ts-* aliases
   manifest.json       # adapter metadata + upstream commit pin
   VERSION
   agents/openai.yaml
@@ -42,10 +42,11 @@ python3 "$HOME/.codex/skills/.system/skill-installer/scripts/install-skill-from-
   --method git
 ```
 
-To update, remove the installed copy and reinstall:
+To update an existing installation safely, move the old directory aside as a backup
+(or delete it via your file manager) before rerunning the installer:
 
 ```bash
-rm -rf "$HOME/.codex/skills/teaching-suite"
+mv "$HOME/.codex/skills/teaching-suite" "$HOME/.codex/skills/teaching-suite.bak-$(date +%Y%m%d)"
 python3 "$HOME/.codex/skills/.system/skill-installer/scripts/install-skill-from-github.py" \
   --repo YujxZJCN/teaching-skills-codex \
   --ref main \
@@ -58,33 +59,28 @@ substitute it.
 
 ## Use
 
-Ask in natural language ("design a course on machine learning for 90 students"),
-or use a Claude-style alias as a mode shortcut: `ts-course`, `ts-exam`,
-`ts-rubric`, `ts-feedback`, `ts-cohort`, `ts-dashboard`, and more. The router
+Ask in natural language ("design a course on machine learning for 90 students",
+"帮我设计一门中国高校 16 周的数据结构课程"), or use a Claude-style alias as a mode
+shortcut: `ts-course`, `ts-exam`, `ts-rubric`, `ts-feedback`, `ts-case`,
+`ts-grades`, `ts-cohort`, `ts-dashboard`, and more. The router
 (`skills/teaching-suite/SKILL.md`) dispatches to the right workflow and enforces
-the suite's non-negotiables (professor checkpoints, no invented context,
-evidence-bound person-affecting output, integrity-by-design, no student data in
-the passport).
+the suite's non-negotiables.
 
-**How this works in Codex.** Codex does not register Claude Code slash commands.
-The `ts-*` names are *emulated aliases*: the vendored `ts/commands/*.md` files are
-prompt recipes the router reads to pick a workflow and mode — they are not
-installed commands. Type `ts-exam ...` (with or without a leading slash) and the
-router treats it as a mode shortcut. If anything looks wrong after an upstream
-change, recover by reinstalling (the update step above) — the skill is a
-regenerated build product, so a clean reinstall always restores a consistent state.
-
-The deterministic validators travel too:
+The deterministic tooling travels too (runnable from any course directory after install):
 
 ```bash
-python3 skills/teaching-suite/ts/scripts/check_passport.py course_passport.yaml
-python3 skills/teaching-suite/ts/scripts/build_dashboard.py course_passport.yaml
+python3 "$HOME/.codex/skills/teaching-suite/ts/scripts/check_passport.py" course_passport.yaml
+python3 "$HOME/.codex/skills/teaching-suite/ts/scripts/check_alignment_gate.py" course_passport.yaml
+python3 "$HOME/.codex/skills/teaching-suite/ts/scripts/check_quality_gate.py" course_passport.yaml
+python3 "$HOME/.codex/skills/teaching-suite/ts/scripts/build_dashboard.py" course_passport.yaml
+python3 "$HOME/.codex/skills/teaching-suite/ts/scripts/analyze_scores.py" --mode grades grades.csv
+python3 "$HOME/.codex/skills/teaching-suite/ts/scripts/ingest_materials.py" --mode syllabus old_syllabus.docx
 ```
 
 ## Versioning
 
-Codex package `0.2.1`. Vendored from
-`YujxZJCN/teaching-skills@87cc1aa13784` on 2026-10-03. The package version tracks
+Codex package `0.3.0`. Vendored from
+`YujxZJCN/teaching-skills@4aea4999c569` on 2026-12-01. The package version tracks
 the adapter independently of the upstream suite version; see `manifest.json`.
 
 ## License

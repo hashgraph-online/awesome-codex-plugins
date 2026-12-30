@@ -4,7 +4,7 @@
    - **Path A — per-subagent model override available:** **dispatch a subagent on the chosen model** to
      execute Steps 2–4, giving it the reviewer session-less tools (`get_task`, `search_codebase`,
      `get_subsystem_summaries`, `get_task_context`, `search_tasks`, the graph tools, `get_pr_diff`) plus
-     the harness `Read`/`Bash`/`Glob`/`Write`. When Step 0 supplies a `brief_evidence_id` and the
+     the harness `Read`/`Bash`/`Glob`/`Grep`/`Write`. When Step 0 supplies a `brief_evidence_id` and the
      verifier is available, return the other brief sections and one ordered list of `references`
      for both citation sections. The orchestrator verifies the list and saves the brief.
      Without a verifier or an evidence ID, the subagent can save the legacy brief and return
@@ -124,6 +124,25 @@
    In both cases, use the usual Relevant code and Test exemplars headings and the one-line
    `path:line — reason` form. Do not add `<!-- reviewer:verified-citations -->`.
 
+   **Local fallback citations.** Keep working-tree references outside the verifier input.
+   When preserving any reviewer citations, including legacy test citations, place the local
+   citations in `## Local code` after the retrieved sections. For a fully local brief, use
+   `## Relevant code` and the usual `path:line — reason` format. Leave the verification marker
+   to the server.
+
+   **Check local changes in the final Relevant code paths.** The provenance capture below
+   handles this check for verified code citations. If that path is unavailable, including for a
+   legacy brief, deduplicate only the file paths of the final `## Relevant code` entries.
+   For a non-empty list, run this required read-only check once using the resolved local clone:
+   `git --no-optional-locks --literal-pathspecs -C <local-clone> status --porcelain=v1 -z --untracked-files=all --no-renames -- <paths>`.
+   Pass each relative path as a separate quoted argument. Read the path after the three status
+   bytes in each NUL-delimited record and take the exact intersection with the selected paths
+   using the actual command output.
+   When the intersection is non-empty, add one bullet to `## Constraints / open questions`:
+   `- [working_tree] Рабочая копия содержит незакоммиченные изменения в <пути>. Перед правкой сверьте указанные строки с локальным кодом.`
+   List the intersecting paths in backticks. If Git fails, continue normally. Preserve the
+   verified citation blocks verbatim.
+
    **Persist the brief (survivability).** After distilling, save the brief to a file so it
    survives context compaction / a new session and seeds the trace задача→бриф→спека→план→PR.
    - **Directory:** `docs/superpowers/briefs/` — create it if missing (`mkdir -p`). Committed like
@@ -156,10 +175,13 @@
      again before handing off. Treat a remaining mismatch as a failed write.
    - **Capture Git provenance.** When readback succeeds and Step 0 has an `indexed_sha`, run
      `reviewer brief-provenance <brief> --path <local-clone> --repo <repo> --branch <branch> --indexed-sha <sha>`.
+     If local fallback filled `## Relevant code`, skip provenance capture and report the
+     working-tree source. A separate `## Local code` section leaves the server block intact.
      Read `--indexed-sha` from `payload.preflight.indexed_sha` and use the same resolved repo and
      branch as in Step 0. Prefer the installed reviewer CLI. Use
      `uvx --from rag-reviewer reviewer brief-provenance ...` when reviewer runs through uvx.
-     The command adds Git blob IDs to the brief without rewriting the verified sections.
+     The command adds Git blob IDs and checks the final Relevant code paths for working-tree
+     changes. It updates the warning in Constraints and preserves the verified sections.
      If it is unavailable or reports missing source paths, report the gap and keep the brief.
      Run the read-only command from Step 5 before using citations from an existing brief;
      do not stamp an older brief with the current index SHA to repair missing provenance.

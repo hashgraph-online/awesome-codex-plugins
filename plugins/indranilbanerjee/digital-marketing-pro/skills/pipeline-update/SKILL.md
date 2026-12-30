@@ -3,6 +3,7 @@ name: pipeline-update
 description: "Update CRM pipeline deals with forecast impact, behind a typed approval gate. \"move this deal to negotiation\""
 disable-model-invocation: true
 argument-hint: "[deal-name or stage]"
+effort: medium
 ---
 
 # /digital-marketing-pro:pipeline-update

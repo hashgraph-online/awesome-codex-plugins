@@ -28,25 +28,28 @@ lookups. Writes require the user's intent and permission.
 ## Calling an op your tool list does not show
 
 A listed op is the tool `loom_<op with dots as underscores>`
-(`tracker.similar` → `loom_tracker_similar`). An op that is not in your
-tool list runs through `loom_op {op: "tracker.similar", arguments: {…}}`;
+(`tracker.similar` → `loom_tracker_similar`). An op that is not in your tool
+list runs through `loom_op {op: "tracker.similar", arguments: {…}}`;
 `loom_op {op: "help", query: "<words>"}` lists matching ops and their
 arguments. Your host can only call tools it was shown, so never call an
-unlisted `loom_*` name directly. The tracker tools are listed when a second
-MCP entry mounts `/mcp?toolset=tracker`.
+unlisted `loom_*` name directly. The tracker tools are listed when the MCP
+entry mounts `/mcp?toolset=coding+tracker` (in Claude Code, the complete
+`server_url` option ends in
+`/mcp?toolset=coding+tracker&schema_profile=plugin`), or a second entry
+mounts `/mcp?toolset=tracker`.
 
 ## The planes a hint points at
 
 | Situation | Op |
 |---|---|
-| "has this crash / test failure / report been seen before" | `loom_tracker_duplicate_check` (listed: draft title + body → `duplicate_of` / `related` / `none`); `loom_tracker_similar`, `tracker.flaky`, `tracker.test_signal` (listed on `coding+tracker`, else through `loom_op`) |
+| "has this crash / test failure / report been seen before" | `tracker.duplicate_check` (draft title + body → `duplicate_of` / `related` / `none`); `loom_tracker_similar`, `tracker.flaky`, `tracker.test_signal` (listed on `coding+tracker`, else through `loom_op`) |
 | which PR broke a behaviour between two versions | `loom_code_bisect_candidates` (symbols or paths, `good_version`, `bad_version`) |
 | about to open a PR | `loom_code_pr_check` (title, body, paths, symbols, issues) |
 | is it safe to change X | `loom_code_impact` |
 | a document, runbook or report over ~2 KB | `knowledge.upsert` + one pointer row (`loom-memory`) |
 | a table of facts with identity (PRs, alerts, services) | `memory_schema.register` once, then `memory.record.write` |
 | inspect queued agent work | `task.list`, then `task.get` for a known task; change work only when requested |
-| your plan, a lease, "where was I" | `loom_working_memory_set` |
+| your plan, a lease, "where was I" | `working_memory.set` |
 | a 3,000-line log or diff to park | `context.offload`, then `context.fetch` |
 
 Tracker ops take the tracker namespace, or the repository's code namespace

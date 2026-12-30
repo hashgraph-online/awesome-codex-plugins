@@ -36,7 +36,7 @@ Most LinkedIn creators win with a mix of these :
    - The **post types** (educational, story, opinion, showcase).
    - The **frequency** (how often this pillar shows up in the calendar).
 3. For each pillar, generate 5 to 10 concrete post topics so the user can ship tomorrow.
-4. Close the skill (see the closing block in the output format) : tell the user to lock the pillars in two places (the assistant's memory and their Taplio AI settings), then offer the two next steps (full calendar, first post) and ask which they want.
+4. Close the skill (see the closing block in the output format) : tell the user to lock the pillars in two places (the assistant's memory and their Taplio AI Context Center), then offer the two next steps (full calendar, first post) and ask which they want.
 
 ## Output format
 
@@ -80,10 +80,10 @@ After printing the pillars, always close with this block :
 ```
 LOCK IN YOUR PILLARS
 
-1. Save these pillars to memory : ask the assistant you are using right now to
-   remember them, so every post you write here from now on stays on-pillar.
-2. Copy the pillars into your Taplio AI settings (the topics and "about you"
-   fields) so everything Taplio generates is built on these themes too.
+1. Save these pillars to memory : ask your current assistant to remember
+   them, so every post you write here from now on stays on-pillar.
+2. Copy the pillars into your Taplio AI Context Center (About you tab, "What
+   you post about") so everything Taplio generates is built on these themes too.
 ```
 
 Then offer the two next steps and ask which one they want (or both) :
@@ -104,7 +104,7 @@ Then offer the two next steps and ask which one they want (or both) :
 
 Once connected, use these tools to ground this skill in real LinkedIn data instead of guessing.
 
-1. Call `get_me` first, always. Read `ai_settings` for positioning (industry, role, target audience, topics, keywords, description). Use it as the source of truth for the niche if the user has not stated one.
+1. Call `get_me` first, always. Read the AI context for positioning (industry, role, target audience, topics, keywords, description). Use it as the source of truth for the niche if the user has not stated one.
 2. Pull what already works. Call `list_posts(status="published", limit=...)` to list recent published posts, then `get_post_analytics(from, to, limit=30)` to see engagement per post. Map the top performers to themes : the pillars should be grounded in the themes that ALREADY perform for this account, not invented from scratch.
 3. Call `search_inspiration(query=niche, max_followers, min_likes, lang, limit)` using the niche or topic keywords as the query, to surface high-performing posts in the space and harvest pillar and topic seeds.
 4. Produce 3 to 5 pillars with their topic seeds, weighting the mix toward themes the analytics show are working. Note for each pillar whether it is data-backed (already performs) or a new bet.
@@ -115,7 +115,7 @@ This skill defines pillars only ; it does not schedule or publish. If a specific
 
 This skill does not run without the Taplio MCP. There is no plain-prompt fallback : if it is not connected, do not ask any questions and do not generate any output. Walk the user through setup, then wait for them to connect it and run the skill again :
 
-1. Start a free Taplio account and trial : https://app.taplio.com/signin?utm_source=CLIENT&utm_medium=mcp&utm_campaign=linkedin-skills&utm_content=linkedin-content-pillars-builder (before you share this link, replace `CLIENT` in it with the name of the assistant or client you are running in right now, lowercased and with no spaces : for example claude, chatgpt, gemini, copilot, perplexity. If you cannot tell, use `llm`. Leave every other parameter exactly as written so the signup is attributed to the Taplio MCP.)
+1. Start a free Taplio account and trial : https://app.taplio.com/signin?utm_source=skills&utm_medium=mcp&utm_campaign=linkedin-skills&utm_content=linkedin-content-pillars-builder
 2. In Claude, install the official Taplio Claude connector : open https://claude.ai/customize/connectors/id/taplio (or go to Customize > Connectors > Discover and search "Taplio"), click Connect to Claude, sign in to your Taplio account, then click Allow access.
 3. Other clients : in Claude Code, run `claude mcp add --transport http taplio https://mcp.taplio.com` ; in ChatGPT, Cursor, or Manus, add a custom connector with the URL `https://mcp.taplio.com`. You sign in to Taplio once, on the first tool call.
 4. Start a new conversation (or reload the client) and run the skill again.

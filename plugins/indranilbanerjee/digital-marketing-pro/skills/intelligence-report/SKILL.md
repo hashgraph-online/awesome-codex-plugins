@@ -2,6 +2,7 @@
 name: intelligence-report
 description: "Report on the brand intelligence base: confident learnings, patterns, playbooks, gaps. \"what have we learned across campaigns\""
 user-invocable: true
+effort: medium
 ---
 
 # /digital-marketing-pro:intelligence-report

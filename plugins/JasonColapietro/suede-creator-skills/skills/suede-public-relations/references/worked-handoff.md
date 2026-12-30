@@ -30,3 +30,7 @@ Count the pitch words, reopen the cited article and release note, and check that
 the angle includes actual news rather than an unsupported “first” claim. Every
 media-list row needs a beat source and date. Verify that nothing was sent and
 that no coverage, backlink, or AI citation is reported as earned before it exists.
+
+## Decision check
+
+Write a release only for a verifiable change with a date, clear beneficiary and a named source. Separate the owned newsroom record, the distribution submission and independently earned coverage. Syndicated copies are not separate earned endorsements; a press wire is not a substitute for a reporter-specific pitch.

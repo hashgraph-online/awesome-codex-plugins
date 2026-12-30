@@ -51,8 +51,8 @@
     ],
     "brandColor": "#111111",
     "brandColorDark": "#F5F5F5",
-    "logo": "./assets/logo.png",
-    "composerIcon": "./assets/logo.png"
+    "logo": "./.claude-plugin/icon.png",
+    "composerIcon": "./.claude-plugin/icon.png"
   },
   "skills": "./skills/",
   "mcpServers": "./mcp.json"

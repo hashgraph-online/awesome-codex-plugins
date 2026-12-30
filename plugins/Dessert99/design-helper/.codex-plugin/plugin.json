@@ -1,7 +1,7 @@
 {
   "name": "design-helper",
-  "version": "0.5.0",
-  "description": "Settle design decisions by eye, one at a time: every candidate is drawn on your real screens side by side and you pick. Six skills: values and layouts (applied to code), a design system, syncing it to code, feature UX flows, icon sets and logos, and library motion (GSAP, Motion).",
+  "version": "0.6.0",
+  "description": "기존 화면의 개선안과 새 화면의 설계 방향을 탐색합니다. 프로젝트의 디자인 시스템과 스타일로 여러 시안을 실제 화면처럼 구현해 같은 조건에서 비교하고 디자이너의 검수를 돕습니다.",
   "author": {
     "name": "Dessert99",
     "url": "https://github.com/Dessert99"
@@ -19,15 +19,14 @@
     "icons",
     "logo",
     "motion",
-    "gsap",
     "comparison",
     "frontend"
   ],
   "skills": "./skills/",
   "interface": {
     "displayName": "design-helper",
-    "shortDescription": "Settle design decisions by eye, one at a time",
-    "longDescription": "Instead of describing options in prose or handing over a finished design, these skills draw every candidate for one decision on your real screens, side by side, and you pick a letter in chat. design-helper settles one value or layout and applies it to your code. design-system, design-ux, design-brand and design-motion record decisions about the design system, a feature's flow, icons and logos, and library motion; design-sync brings the record into the code. Replies and sheet labels are in Korean by default.",
+    "shortDescription": "실제 화면처럼 구현한 시안을 나란히 보는 디자인 검수",
+    "longDescription": "기존 화면의 개선안과 새 화면의 설계 방향을 탐색합니다. 프로젝트의 디자인 시스템과 스타일로 여러 시안을 실제 화면처럼 구현해 같은 조건에서 비교하고 디자이너의 검수를 돕습니다. 프로젝트 코드는 건드리지 않고, 프로젝트가 없어도 HTML 시안으로 비교합니다. 요청하면 레퍼런스를 찾아 제안하고 고른 요소를 시안에 반영합니다.",
     "developerName": "Dessert99",
     "category": "Design",
     "capabilities": [
@@ -36,9 +35,8 @@
       "Write"
     ],
     "defaultPrompt": [
-      "Show me 5 versions of the button radius",
-      "Use $design-ux to decide how this feature should work",
-      "Use $design-motion to decide how this moment should move"
+      "전시 일정 화면 시안을 만들어줘. 시간이 겹칠 때도 비교하고 싶어.",
+      "지금 검색 결과 화면에서 제목과 설명이 구분되지 않아. 현재안 옆에 위계를 다듬은 개선안 세 개를 보여줘."
     ],
     "websiteURL": "https://github.com/Dessert99/design-helper",
     "screenshots": [],

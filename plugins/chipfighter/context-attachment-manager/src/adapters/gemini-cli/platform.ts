@@ -4,7 +4,7 @@
 // is `security.auth.selectedType` in ~/.gemini/settings.json; Vertex AI is not handled. Gemini CLI loads the first .env
 // it finds from the project folder upward, then ~/.gemini/.env. Its requests name no session the engine knows, so
 // sessions are told apart by their first prompt. MCP servers go under "mcpServers" in ~/.gemini/settings.json; shell
-// commands run with GEMINI_CLI=1. Not tested live.
+// commands run with GEMINI_CLI=1. Tested live with API-key auth (Google Code Assist wrapping is covered by unit tests).
 // Input: the environment, the settings files. Output: the platform's entry (core/platform.ts).
 
 import { join } from "node:path";

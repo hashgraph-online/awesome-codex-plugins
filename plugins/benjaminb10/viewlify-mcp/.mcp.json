@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "viewlify": {
+      "type": "http",
+      "url": "https://viewlify.app/api/mcp",
+      "headers": {
+        "Authorization": "Bearer ${user_config.api_key}"
+      }
+    }
+  }
+}

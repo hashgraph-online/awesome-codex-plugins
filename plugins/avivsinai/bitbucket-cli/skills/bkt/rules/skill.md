@@ -513,4 +513,3 @@ bkt skill update [<skill>...] [flags]
   # Unpin skills and update them to latest
   bkt skill update --unpin
 ```
-

@@ -1,7 +1,7 @@
 ---
 name: aq
-description: Run an AQ checkup with Chunsik's Garage. A program on this PC reads the local Claude Code, Codex, and Gemini CLI records, plus ChatGPT and Claude.ai data exports the user adds, scores how well the user sets up and uses these AI tools, writes a one-page report and opens it in the browser, and returns a short summary to relay in the terminal. Use when the user asks for an AQ checkup, their AQ score, or how well they use their AI coding tools ("AQ 점검해 줘", "AQ 지수", "춘식이 정비소"), or gives a ChatGPT or Claude.ai export file to add ("ChatGPT 내보낸 파일 넣어 줘"). Also use to turn off the unused skills, plugins, or MCP servers the checkup found, check that change, or undo it ("안 쓰는 것 정리해 줘", "정비해 줘", "되돌려 줘"), to turn the session start notices on or off, for a deep checkup of the instruction files, to find or clean up the files the checkup keeps ("AQ 알림 켜 줘", "정밀 점검해 줘", "AQ 점검 파일 어디 있어?", "AQ 기록 정리해 줘"), to make an AQ badge ("AQ 배지 만들어 줘"), to fix what it found ("고쳐 줘"), or to leave an item as is ("이건 그대로 둘래").
-allowed-tools: Bash(node "${CLAUDE_SKILL_DIR}/scripts/aq.mjs" *)
+description: Run an AQ checkup with Chunsik's Garage. A program on this PC reads the local Claude Code, Codex, and Gemini CLI records, plus ChatGPT and Claude.ai data exports the user adds, scores how well the user sets up and uses these AI tools, opens a one-page report in the browser, and returns a short summary to relay. Use when the user asks for an AQ checkup, their AQ score, or how well they use their AI coding tools ("AQ 점검해 줘", "AQ 지수", "춘식이 정비소"), or gives a ChatGPT or Claude.ai export file to add ("ChatGPT 내보낸 파일 넣어 줘"). Also use to turn off the unused skills, plugins, or MCP servers the checkup found, check that change, or undo it ("안 쓰는 것 정리해 줘", "정비해 줘", "되돌려 줘"), to turn the session start notices on or off, for a deep checkup of the instruction files, to find or clean up the files the checkup keeps ("AQ 알림 켜 줘", "정밀 점검해 줘", "AQ 점검 파일 어디 있어?", "AQ 기록 정리해 줘"), to make an AQ badge ("AQ 배지 만들어 줘"), to fix what it found ("고쳐 줘"), to leave an item as is ("이건 그대로 둘래"), or for the practical exam ("실전 시험").
+allowed-tools: Bash(node "${CLAUDE_SKILL_DIR}/scripts/aq.mjs" checkup *), Bash(node "${CLAUDE_SKILL_DIR}/scripts/aq.mjs" tune *), Bash(node "${CLAUDE_SKILL_DIR}/scripts/aq.mjs" deep-hints *), Bash(node "${CLAUDE_SKILL_DIR}/scripts/aq.mjs" notify *), Bash(node "${CLAUDE_SKILL_DIR}/scripts/aq.mjs" where), Bash(node "${CLAUDE_SKILL_DIR}/scripts/aq.mjs" clean), Bash(node "${CLAUDE_SKILL_DIR}/scripts/aq.mjs" clean --all), Bash(node "${CLAUDE_SKILL_DIR}/scripts/aq.mjs" badge *), Bash(node "${CLAUDE_SKILL_DIR}/scripts/aq.mjs" ignore *), Bash(node "${CLAUDE_SKILL_DIR}/scripts/aq.mjs" import *), Bash(node "${CLAUDE_SKILL_DIR}/scripts/aq.mjs" practice plan *)
 ---
 
 # AQ checkup
@@ -77,6 +77,7 @@ Notice line. Find the first kind in this table that is in the notices and do wha
 |---|---|
 | `report_failed` | the sentence of `report_failed` |
 | `save_failed` | the sentence of `save_failed` |
+| `practice_unknown` | the sentence of `practice_unknown` |
 | `result_unwritten` | the sentence of `result_unwritten` |
 | `not_saved` | the sentence of `not_saved`, unless the user asked not to save |
 | `report_unwritten` | none (the report line already says it) |
@@ -173,6 +174,7 @@ This never changes the score. Do it only when the user asks for a deep checkup o
 
 3. Relay what was removed and what was kept. Never delete files in that folder yourself.
 4. `clean --all` also forgets the web chat exports the user added (section 12). The export files themselves are not touched.
+5. `clean --all` also removes the practical exam data (section 13), including the index that leaves exam sessions out of later checkups. Before running it, tell the user that after this, old exam sessions can be told apart only by the marks left in the records and some may count as usual use, and that the Codex records and anything sent to providers stay. While an exam is running, the practical exam data is kept and the rest is removed. Plain `clean` removes only expired practical exam data.
 
 ## 9. AQ badge
 
@@ -232,3 +234,60 @@ The checkup can also count the user's web chats from the data export file the us
 
 5. If the program stops with `{"error": {...}}`: `not-found` means there is no file at that path. `not-file`, `no-conversations`, `not-array`, and `unknown-service` mean it is not a ChatGPT or Claude.ai export file. `folder-too-large` means the folder has too many items, so suggest giving the zip or the folder that holds the conversation files. A code starting with `zip-` means the zip could not be unpacked, so suggest downloading it again. Say only that, in one line as Chunsik with `(;_;)`.
 6. Web chats have no settings, so they count only toward the days of use and the requests per day. If the latest checkup had only web chats, the program gives no AQ and says why.
+
+## 13. Practical exam (pilot)
+
+The practical exam lets Codex on Windows 11 solve three small Node.js tasks on its own in fresh sessions and gives a separate score out of 100. It runs real Codex sessions with the user's own settings and uses the user's quota, so start it only when the user asks for it. Only making a plan runs without asking; every other practical exam command asks the user for permission, and the settings check and the exam each open a dialog box on the user's screen that only the user can approve.
+
+1. Make a plan. This contacts nothing: it reads the local Codex settings, saves the plan on this PC, and removes expired practical exam data under the retention rule. If the user asked for a cost limit, use the second command with the currency and amount the user gave (for example KRW:5000):
+
+   ```bash
+   node "${CLAUDE_SKILL_DIR}/scripts/aq.mjs" practice plan --lang <lang>
+   ```
+
+   ```bash
+   node "${CLAUDE_SKILL_DIR}/scripts/aq.mjs" practice plan --max-cost <currency>:<amount> --lang <lang>
+   ```
+
+   For a retest of an earlier exam the user names, run this instead. A retest runs the three tasks twice more. If the user also asked for a cost limit, use the second command:
+
+   ```bash
+   node "${CLAUDE_SKILL_DIR}/scripts/aq.mjs" practice plan --retest-of <exam ID> --lang <lang>
+   ```
+
+   ```bash
+   node "${CLAUDE_SKILL_DIR}/scripts/aq.mjs" practice plan --retest-of <exam ID> --max-cost <currency>:<amount> --lang <lang>
+   ```
+
+   Relay what will run (the sessions and the minutes in the load), the settings found, the notes of what was not checked, and the cost cap. Say the usage is not known before it runs. Codex cannot enforce a cost limit, so a plan with one will not start; to change or drop the limit, make a new plan, and both approvals start over. If the status is `unsupported`, say why in one line and stop.
+2. Settings check. Show the user the consent text of the plan in full and ask whether to run the check. Only if the user says yes, run the command below. The program opens a dialog box; tell the user to answer it there. Never approve it for the user and never run this command without the user's yes:
+
+   ```bash
+   node "${CLAUDE_SKILL_DIR}/scripts/aq.mjs" practice policy --plan <plan ID> --confirm --lang <lang>
+   ```
+
+   If the status is `checked`, the output gives a new plan ID and the consent text for the exam. `declined` means the user said no; `pending` means the dialog could not be shown or was closed. `unsupported` means the settings cannot run the exam unattended; relay the reason.
+3. Start. Show the user the exam consent text and the notes in full and ask whether to start. Only if the user says yes, run the command below. Again the program opens a dialog box that only the user can approve:
+
+   ```bash
+   node "${CLAUDE_SKILL_DIR}/scripts/aq.mjs" practice start --plan <plan ID> --confirm --lang <lang>
+   ```
+
+   On `started`, give the exam ID and say the exam runs in the background. `declined` means the user said no in the dialog box; `pending` means it could not be shown or was closed. `consent_required` means the settings changed since the plan, so make a new plan. `cost_cap_unenforceable` means Codex cannot enforce the cost cap the user asked for, so nothing started. `launch_failed` means the exam program could not start; offer to run the same command again. `retest_already_used` means that exam already had its retest.
+4. Progress, cancel, and result, when the user asks:
+
+   ```bash
+   node "${CLAUDE_SKILL_DIR}/scripts/aq.mjs" practice status <exam ID> --lang <lang>
+   ```
+
+   ```bash
+   node "${CLAUDE_SKILL_DIR}/scripts/aq.mjs" practice cancel <exam ID> --lang <lang>
+   ```
+
+   ```bash
+   node "${CLAUDE_SKILL_DIR}/scripts/aq.mjs" practice result <exam ID> --lang <lang>
+   ```
+
+   Relay the status text as it is. For cancel, `requested` means no new task will start and the running task is being stopped where the program can; `finished` means the exam had already finished or started grading; `busy` means try again in a moment. For the result, relay the headline, then for each task its title, status, the points for behavior, regression, and report out of their maximums, and the next step. If there is a comparison, relay its runs by date, and the median, lowest, and highest only when the output gives them. Say the score is kept until the date in the expiry. `expired` means only the date, tool, and whether it finished remain. Never compute, round, or change a number.
+5. The practical score is separate from the AQ. Never add it to the AQ, the history, or the badge, and never compare the two as one score.
+6. Never run `practice public` or `practice supervise` yourself. They are for the exam program and the model taking the exam.

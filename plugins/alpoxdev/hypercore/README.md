@@ -1,7 +1,7 @@
 # Hypercore Agent Skills
 
 <p align="center">
-  <img src="assets/readme/hypercore-agent-skills.webp" alt="Hypercore Agent Skills — Build once. Run anywhere." width="100%">
+  <img src="assets/readme/hypercore-agent-skills.webp" alt="코드베이스 분석부터 릴리스까지, 에이전트가 읽는 Hypercore 스킬 파일 묶음과 앞표지의 SKILL.md" width="100%">
 </p>
 
 > 파일을 읽는 AI 에이전트에서 사용할 수 있는 한국어 우선 스킬 모음입니다.
@@ -10,7 +10,7 @@ Hypercore는 코드베이스 분석부터 릴리스까지의 반복 작업을 �
 
 - **설치 경로**: 설치 도구가 지원하는 에이전트는 `npx skills`로 설치합니다. Claude Code와 Cursor의 플러그인도 같은 스킬 폴더를 사용합니다.
 - **파일로 직접 실행**: 전용 스킬 명령이 없는 에이전트에는 사용할 스킬의 `SKILL.md` 경로를 알려줍니다.
-- **한국어 우선**: 모든 스킬에 한국어 사양이 정렬되어 있으며 영어 원본도 함께 유지.
+- **한국어 우선**: 스킬이 만드는 사용자용 결과물은 기본적으로 한국어이며, 스킬 자체는 영어 정본 한 벌로 유지합니다.
 - **검증 가능한 결과물**: 각 스킬은 evidence/validation/stop-condition 계약을 따라 결과를 남깁니다.
 
 [Vercel Skills](https://github.com/vercel-labs/skills) 구조 위에 만들어졌습니다.
@@ -33,7 +33,7 @@ omp, Horon, jcode는 `npx skills`의 agent 대상 표에 없어 `-a omp`처럼 �
 | Horon | `npx skills add alpoxdev/hypercore -a codex` | omp와 같은 이유로 `-a codex`를 씁니다. 프로젝트 `.agents/skills` 사본을 Horon이 읽는 것을 확인했습니다(2026-11-10) |
 | pi | `npx skills add alpoxdev/hypercore -a pi` | `npx skills` 표준 대상. 프로젝트 `.agents/skills`에 설치 |
 | jcode | `npx skills add alpoxdev/hypercore -a codex` | omp·Horon과 같은 프로젝트 `.agents/skills` 경로. jcode의 로딩은 이 기기에 없어 미확인(`not_run`) |
-| 기타 | 설치 도구가 지원하면 `npx skills add alpoxdev/hypercore`, 그 밖에는 스킬 폴더의 `SKILL.md`를 직접 엽니다. | 파일로 실행할 때는 `rules/`, `references/`, `assets/` 등 스킬 폴더 전체가 필요합니다. 환경별 도구 대응표는 [`skills/hyper/references/runtime-tool-map.ko.md`](skills/hyper/references/runtime-tool-map.ko.md)를 참고합니다. |
+| 기타 | 설치 도구가 지원하면 `npx skills add alpoxdev/hypercore`, 그 밖에는 스킬 폴더의 `SKILL.md`를 직접 엽니다. | 파일로 실행할 때는 `rules/`, `references/`, `assets/` 등 스킬 폴더 전체가 필요합니다. 환경별 도구 대응표는 [`skills/hyper/references/runtime-tool-map.md`](skills/hyper/references/runtime-tool-map.md)를 참고합니다. |
 
 스킬별 실행 호환은 아래 [스킬 카탈로그](#스킬-카탈로그)의 **호환** 컬럼 또는 각 `SKILL.md`의 `compatibility` 필드에서 확인합니다.
 
@@ -244,7 +244,7 @@ flowchart LR
 | 스킬 | 설명 | 호환 |
 |------|------|------|
 | `hyper-skill` | 재사용할 에이전트 스킬을 만들거나 기존 스킬의 지침, 예제, 검증 절차를 정리합니다. | All |
-| `hyper-documentation` | 요청한 산출물에 맞춰 다섯 모드 중 하나로 작업: `readme`(코드베이스 기반 README), `agents-md`(영어 `AGENTS.md` + 한국어 `AGENTS.ko.md`, `CLAUDE.md`는 만들지 않음), `prompt`(재사용 프롬프트·템플릿/팩·eval 픽스처), `docs`(AI가 읽기 좋은 문서·런북·룰 팩), `memory`(에이전트 메모리 파일: 색인·주제 파일 구조, 크기 예산, 저장 금지 항목, 갱신·만료·삭제 규칙) | All |
+| `hyper-documentation` | 요청한 산출물에 맞춰 다섯 모드 중 하나로 작업: `readme`(코드베이스 기반 README), `agents-md`(`AGENTS.md`, 번역 미러나 `CLAUDE.md`는 만들지 않음), `prompt`(재사용 프롬프트·템플릿/팩·eval 픽스처), `docs`(AI가 읽기 좋은 문서·런북·룰 팩), `memory`(에이전트 메모리 파일: 색인·주제 파일 구조, 크기 예산, 저장 금지 항목, 갱신·만료·삭제 규칙) | All |
 | `hyper-prd` | 웹·iOS·Android·데스크톱 PRD를 `prd.md` 한 파일로 작성·갱신·검토 — 규모별 질문 상한, EARS 테스트 가능한 요구사항, 인수 시나리오, 핸드오프 블록 | All |
 | `hyper-report` | 완성된 문서로서의 보고서(브리핑·업무·리서치·제안·상태·분석·1쪽 요약)를 Markdown 정본 하나에서 HTML·인쇄 PDF·쪽별 PNG/JPG·DOCX·Markdown으로 렌더. 대상·결정을 먼저 고정하고 모든 수치와 주장을 출처에 묶으며, 표·그림이 독자를 위해 쓰일 때만 넣고 쪽 나눔·넘침·그림 잘림을 측정해 확인 | bash 3.2+ & awk; Chromium 계열 헤드리스 브라우저(HTML·PDF·PNG), `sips` 또는 ImageMagick(JPG), `textutil`(DOCX) |
 
@@ -371,7 +371,7 @@ hypercore/
 ├── assets/                # 플러그인 아이콘, README 이미지 등 저장소 수준 정적 asset
 ├── instructions/          # 프로젝트 LLM 작업 베이스 (context/harness/loop/graph/mcp/sourcing/validation 등)
 ├── scripts/               # source/lifecycle/plugin manifest 검증 및 보조 스크립트
-└── skills/                # 41개 스킬의 단일 원본 (각 폴더에 SKILL.md / SKILL.ko.md)
+└── skills/                # 41개 스킬의 단일 원본 (각 폴더에 SKILL.md 정본)
 ```
 
 스킬 한 개의 표준 구조:
@@ -379,7 +379,6 @@ hypercore/
 ```text
 skills/<name>/
 ├── SKILL.md               # 영어 정본 — 트리거, 워크플로, 검증
-├── SKILL.ko.md            # 한국어 번역
 ├── rules/                 # 재사용 가능한 정책/체크리스트 (옵션)
 ├── references/            # 외부 도큐먼트, 스키마, 깊은 디테일 (옵션)
 ├── scripts/               # 결정적 실행 헬퍼 (옵션)
@@ -391,7 +390,7 @@ skills/<name>/
 직접 스킬을 만들고 싶다면:
 
 1. `/hyper-skill "<설명>"` — 빈 폴더부터 lean한 `SKILL.md`까지 한 번에.
-2. 영어 정본(`SKILL.md`) 옆에 한국어 번역(`SKILL.ko.md`)을 함께 유지하세요.
+2. 영어 정본(`SKILL.md`)과 필요한 보조 Markdown만 작성하고, 번역 미러는 만들지 않습니다.
 3. PR이 반영되면 `npx skills add alpoxdev/hypercore --list`로 저장소의 `skills/` 원격 source에서 발견되는지 확인합니다.
 
 세부 설계 가이드는 [`skills/hyper-skill/SKILL.md`](skills/hyper-skill/SKILL.md)와 [`instructions/`](instructions/)를 참고하세요.
@@ -400,7 +399,7 @@ skills/<name>/
 
 `instructions/` 폴더에는 모든 스킬이 따르는 공통 작업 원칙이 정리되어 있습니다.
 
-문서는 `skills/`와 동일하게 **이중 언어 쌍**으로 관리합니다 — `X.md`가 영어, `X.ko.md`가 한국어입니다. 한쪽만 고치면 안 되며, 두 파일은 같은 계약을 담아야 합니다.
+`instructions/` 문서는 `skills/`와 달리 **이중 언어 쌍**으로 관리합니다 — `X.md`가 영어, `X.ko.md`가 한국어입니다. 한쪽만 고치면 안 되며, 두 파일은 같은 계약을 담아야 합니다.
 
 | 영역 | 위치 | 목적 |
 |---|---|---|
@@ -456,7 +455,7 @@ PR 환영합니다. 작업 흐름:
 
 1. 이슈를 열거나 기존 이슈에 의도를 적습니다 (한국어/영어 모두 환영).
 2. 새 브랜치에서 변경 후 `hyper-git`으로 Conventional Commits를 생성합니다.
-3. 스킬 변경은 `SKILL.md`(영어 정본)와 `SKILL.ko.md`(한국어 번역)을 함께 갱신합니다.
+3. 스킬 변경은 `SKILL.md` 및 필요한 보조 Markdown의 영어 정본만 갱신합니다.
 4. 가능하면 `bash scripts/verify.sh` 검증 결과를 PR 본문에 첨부해 주세요.
 5. 큰 구조 변경은 [AGENTS.md](AGENTS.md)의 작업 원칙(작은 변경, 요청 범위 준수, 전역 환경 비의존)을 따릅니다.
 

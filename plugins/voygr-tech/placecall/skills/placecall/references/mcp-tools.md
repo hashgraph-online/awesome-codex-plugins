@@ -7,8 +7,8 @@ What the MCP tools cannot do. These need the key path:
 - Recording and the opening notice. `place_call` takes `target_phone`,
   `brief` and `language`, and three optional arguments: `escalation` (how the
   agent may reach the account holder mid-call, the same object as on
-  `POST /calls`), `on_behalf_of` (the client's name; in English and Spanish
-  the notice says "calling for <name>" instead of "calling for a client")
+  `POST /calls`), `on_behalf_of` (the client's name; the notice says
+  "calling on behalf of <name>" instead of "calling on behalf of a client")
   and `items` (the things the call must find out or get done; see
   [Items](items.md)). Every call it places is recorded and opens with the
   default notice, naming the client when `on_behalf_of` is set. If the user

@@ -499,11 +499,13 @@
           "restyle our Mini App",
           "Telegram.WebApp",
           "validate initData",
-          "where do the photo, title and price go"
+          "where do the photo, title and price go",
+          "review our Mini App by Apple's HIG"
         ],
         "ru": [
           "сделай мини-апп",
-          "переделай Mini App в стиле Telegram"
+          "переделай Mini App в стиле Telegram",
+          "проверь мини-апп по гайдлайнам Apple"
         ],
         "uk": [
           "зроби міні-застосунок"
@@ -518,6 +520,7 @@
         "references/mini-apps/webapp-api.md",
         "references/mini-apps/design-system.md",
         "references/mini-apps/design-sources.md",
+        "references/mini-apps/apple-design.md",
         "references/mini-apps/telegram-design-guidelines.md",
         "references/mini-apps/components.md",
         "references/mini-apps/layout-rules.md",
@@ -539,7 +542,7 @@
       "recipes": "90-99",
       "tools": [
         "webapp show|search|since|gates|theme",
-        "miniapp lint|rework|layout|style|preview",
+        "miniapp lint|rework|layout|style|hig|preview",
         "check miniapp"
       ],
       "smoke": [

@@ -1,208 +1,169 @@
 /**
  * How the band and the pane look. Pure drawing: each function takes the surface's element kit
- * (`$.ui.resolve(e)`), the model from model.ts and a set of actions, and returns a tree. No engine
- * calls live here, so the same trees are drawn in the terminal, in the desktop app and in tests.
+ * (`$.ui.resolve(e)`), the model from model.ts, what is expanded and a set of actions, and returns a
+ * tree. No engine calls live here, so the same trees are drawn in the terminal, the desktop app and
+ * in tests.
  *
- * Design: Joxo's own language (theme.ts). People are lime, the agents are amber, a blocker or an
- * unreachable Joxo is red, idle and offline are quiet grey. Plain words, no boxes inside boxes:
- * sections are separated by space and a small caps heading, never by frames. Where the surface has
- * `Svg` (the desktop app, VS Code, mobile) people get an avatar tile with a presence dot; the
- * terminal gets the same facts in glyphs. Anything a teammate wrote is a Text child: text, never
- * markup, and never a prompt.
+ * Joxo's own language (theme.ts): lime is people and "for you", amber is an agent waiting on you,
+ * red is Joxo out of reach, grey is quiet. Sections are space and a small caps heading, never
+ * frames. Nothing is cut off for good: long text wraps, and a long list or message opens in place.
+ * Anything a teammate wrote is a Text child: text, never markup, and never a prompt.
  */
 import type { UiPressArgument } from 'claude-code'
 
-import { plain } from './model.ts'
-import type { BoardRow, ComputerRow, EventRow, Group, PaneModel, PersonRow, Presence, SessionRow, UsageRow } from './model.ts'
-import { brand, toneColor } from './theme.ts'
+import type { ComputerRow, ItemRow, Need, PaneModel, PersonRow, Seg, SessionRow, TaskRow } from './model'
+import { brand, toneColor } from './theme'
 
 // The kit is the surface's table; each element is called with props, the way JSX does.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- one call shape for every surface's table
 type Part = (props: any) => any
-export type Kit = { Box: Part; Text: Part; Button: Part; Svg?: Part }
+export type Kit = { Box: Part; Text: Part; Button: Part }
 
 export type Actions = {
-  take: (taskId: string) => void
-  invite: (press: UiPressArgument) => void
+  toggle: (key: string) => void
   openWeb: () => void
+  openPhone: () => Promise<void>
   refresh: () => void
   close: () => void
   hide: () => void
   open: () => void
+  invite: (press: UiPressArgument) => void
 }
 
-const PRESENCE_WORD: Record<Presence, string> = { waiting: 'waiting on a person', working: 'working', online: 'online', offline: 'offline' }
-const PRESENCE_COLOR: Record<Presence, string> = { waiting: brand.amber, working: brand.limeDeep, online: brand.faint, offline: brand.muted }
+/** Messages longer than this show their start and a More button that opens the rest in place. */
+export const BODY_PREVIEW = 220
+/** Handoffs and messages shown before "Show all". */
+export const ITEMS_SHOWN = 5
 
-// ---- the band --------------------------------------------------------------------------------
+// ---- the band ----------------------------------------------------------------------------------
 
-/** One quiet line above the prompt, and the two buttons that act on it. */
-export function bandView(kit: Kit, groups: Group[], actions: Actions) {
+/** One line above the prompt, only while something waits on you. */
+export function bandView(kit: Kit, segs: Seg[], actions: Actions) {
   const { Box, Text, Button } = kit
-  const parts = groups.flatMap((group, index) => [
-    ...(index ? [<Text key={`sep${index}`} color={brand.muted}>{' · '}</Text>] : []),
-    ...group.segs.map((seg, i) => seg.tone === 'brand'
-      ? <Text key={`g${index}s${i}`} backgroundColor={brand.lime} color={brand.ink} bold>{seg.text}</Text>
-      : <Text key={`g${index}s${i}`} color={toneColor(seg.tone)} bold={seg.isBold === true}>{seg.text}</Text>),
-  ])
   return (
     <Box flexDirection="row" columnGap={2}>
-      <Box flexDirection="row" flexShrink={1}>{parts}</Box>
+      <Box flexDirection="row" flexShrink={1}>
+        {segs.map((seg, i) => seg.tone === 'brand'
+          ? <Text key={`s${i}`} backgroundColor={brand.lime} color={brand.ink} bold>{seg.text}</Text>
+          : <Text key={`s${i}`} color={toneColor(seg.tone)} bold={seg.isBold === true}>{seg.text}</Text>)}
+      </Box>
       <Button key="open" label="Open" hotkey="o" plain onPress={actions.open} />
       <Button key="hide" label="Hide" hotkey="h" plain dimColor onPress={actions.hide} />
     </Box>
   )
 }
 
-// ---- small pieces ----------------------------------------------------------------------------
+// ---- pieces ------------------------------------------------------------------------------------
 
 function heading(kit: Kit, text: string, note?: string) {
   const { Box, Text } = kit
   return (
-    <Box flexDirection="row" columnGap={2} marginTop={1}>
+    <Box key={`h-${text}`} flexDirection="row" columnGap={2} marginTop={1}>
       <Text bold color={brand.muted}>{text.toUpperCase()}</Text>
       {note ? <Text color={brand.muted} dimColor>{note}</Text> : null}
     </Box>
   )
 }
 
-/** The avatar tile of the desktop pane: initials on charcoal, a presence dot in the corner. */
-export function avatarSvg(initials: string, presence: Presence): string {
-  const letters = initials.replace(/[^A-Za-z0-9·]/g, '').slice(0, 2) || '·'
-  const dot = PRESENCE_COLOR[presence]
-  const ring = presence === 'offline' ? `fill="none" stroke="${dot}" stroke-width="1.6"` : `fill="${dot}" stroke="${brand.charcoal}" stroke-width="2"`
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36"><rect width="36" height="36" rx="11" fill="${brand.tile}"/><text x="18" y="23" text-anchor="middle" font-family="system-ui, sans-serif" font-size="14" font-weight="600" fill="${presence === 'offline' ? brand.muted : brand.lime}">${letters}</text><circle cx="30" cy="30" r="5" ${ring}/></svg>`
+function quiet(kit: Kit, key: string, text: string) {
+  const { Text } = kit
+  return <Text key={key} color={brand.muted}>{text}</Text>
 }
 
-function sessionLine(kit: Kit, session: SessionRow) {
+function needLine(kit: Kit, need: Need) {
   const { Box, Text } = kit
-  const glyph = session.state === 'idle' ? '◇' : '◆'
-  const color = session.state === 'waiting' ? brand.amberBright : session.state === 'working' ? brand.amber : brand.muted
   return (
-    <Box flexDirection="row" columnGap={1} paddingLeft={4}>
-      <Text color={color}>{glyph}</Text>
-      <Text>{`${session.agent}${session.where ? ` in ${session.where}` : ''}`}</Text>
-      <Text color={brand.muted}>{session.note}</Text>
+    <Box key={`need-${need.key}`} flexDirection="row" columnGap={1}>
+      <Text color={brand.amberBright}>●</Text>
+      <Text wrap="wrap">{`${need.label} on ${need.computer} ${need.ask === 'permission' ? 'needs your OK' : 'has a question'}`}</Text>
     </Box>
   )
 }
 
-function computerLines(kit: Kit, computer: ComputerRow) {
-  const { Box, Text } = kit
-  const count = computer.sessions === 'hidden' ? 'agents hidden by its owner' : `${computer.sessions.length} agent${computer.sessions.length === 1 ? '' : 's'}`
-  return (
-    <Box flexDirection="column">
-      <Box flexDirection="row" columnGap={1} paddingLeft={2}>
-        <Text color={brand.muted}>{`${computer.name} · ${computer.presence === 'offline' ? computer.seen : count}`}</Text>
-      </Box>
-      {computer.workingOn ? (
-        <Box flexDirection="row" columnGap={1} paddingLeft={4}>
-          <Text color={brand.amber}>▸</Text>
-          <Text>{`on “${computer.workingOn}”`}</Text>
-        </Box>
-      ) : null}
-      {Array.isArray(computer.sessions) ? computer.sessions.map(session => sessionLine(kit, session)) : null}
-    </Box>
-  )
-}
+const STATE_COLOR: Record<SessionRow['state'], string> = { waiting: brand.amberBright, working: brand.amber, idle: brand.muted }
 
-function personGlyphRow(kit: Kit, person: PersonRow) {
+function sessionLine(kit: Kit, row: SessionRow) {
   const { Box, Text } = kit
-  const dot = person.presence === 'offline' ? '○' : '●'
   return (
-    <Box flexDirection="column">
-      <Box flexDirection="row" columnGap={1}>
-        <Text color={PRESENCE_COLOR[person.presence]}>{dot}</Text>
-        <Text bold>{person.name}</Text>
-        <Text color={PRESENCE_COLOR[person.presence]}>{PRESENCE_WORD[person.presence]}</Text>
-      </Box>
-      {person.computers.map(computer => computerLines(kit, computer))}
-    </Box>
-  )
-}
-
-function personRow(kit: Kit, person: PersonRow) {
-  const { Box, Text, Svg } = kit
-  if (!Svg) return personGlyphRow(kit, person)
-  return (
-    <Box flexDirection="row" columnGap={2} alignItems="flex-start" marginTop={1}>
-      <Svg source={avatarSvg(person.initials, person.presence)} alt={`${person.name}, ${PRESENCE_WORD[person.presence]}`} width={36} height={36} />
-      <Box flexDirection="column" flexGrow={1}>
-        <Box flexDirection="row" columnGap={2}>
-          <Text bold>{person.name}</Text>
-          <Text color={PRESENCE_COLOR[person.presence]}>{PRESENCE_WORD[person.presence]}</Text>
-        </Box>
-        {person.computers.map(computer => computerLines(kit, computer))}
+    <Box key={row.key} flexDirection="row" columnGap={1} paddingLeft={2}>
+      <Text color={STATE_COLOR[row.state]}>{row.state === 'idle' ? '◇' : '◆'}</Text>
+      <Box flexDirection="row" columnGap={1} flexShrink={1}>
+        <Text wrap="wrap">{row.label}</Text>
+        <Text color={row.state === 'idle' ? brand.muted : STATE_COLOR[row.state]}>{row.note}</Text>
       </Box>
     </Box>
   )
 }
 
-const STATE_TEXT: Record<BoardRow['state'], string> = { mine: 'yours', claimed: 'claimed', lapsed: 'lease lapsed', open: 'open' }
-const STATE_COLOR: Record<BoardRow['state'], string | undefined> = { mine: brand.limeDeep, claimed: undefined, lapsed: brand.amber, open: brand.muted }
+function computerBlock(kit: Kit, row: ComputerRow) {
+  const { Box, Text } = kit
+  return (
+    <Box key={`c-${row.id}`} flexDirection="column">
+      <Text bold={row.isThis}>{row.name}</Text>
+      {row.workingOn ? <Box paddingLeft={2}><Text color={brand.amber} wrap="wrap">{`▸ on “${row.workingOn}”`}</Text></Box> : null}
+      {row.sessions.length ? row.sessions.map(s => sessionLine(kit, s)) : <Box paddingLeft={2}>{quiet(kit, 'none', 'no agents running')}</Box>}
+    </Box>
+  )
+}
 
-function boardLine(kit: Kit, row: BoardRow, actions: Actions) {
+function taskLine(kit: Kit, row: TaskRow) {
+  const { Box, Text } = kit
+  return (
+    <Box key={`t-${row.id}`} flexDirection="row" columnGap={1}>
+      <Text color={brand.limeDeep}>●</Text>
+      <Box flexDirection="row" columnGap={2} flexShrink={1}>
+        <Text wrap="wrap">{row.title}</Text>
+        <Text color={brand.muted}>{row.note}</Text>
+      </Box>
+    </Box>
+  )
+}
+
+const KIND_COLOR: Record<ItemRow['kind'], string> = { message: brand.muted, handoff: brand.limeDeep, decision: brand.amber, blocker: brand.red }
+
+function itemBlock(kit: Kit, row: ItemRow, expanded: ReadonlySet<string>, actions: Actions) {
   const { Box, Text, Button } = kit
+  const key = `item:${row.id}`
+  const isLong = row.body.length > BODY_PREVIEW
+  const isOpen = expanded.has(key)
+  const body = isLong && !isOpen ? `${row.body.slice(0, BODY_PREVIEW).trimEnd()}…` : row.body
   return (
-    <Box flexDirection="row" columnGap={2}>
-      <Box flexDirection="row" columnGap={1} flexGrow={1} flexShrink={1}>
-        <Text color={STATE_COLOR[row.state]}>{row.state === 'open' ? '○' : '●'}</Text>
-        <Text wrap="truncate-end">{row.title}</Text>
-      </Box>
-      <Text color={STATE_COLOR[row.state]}>{row.holder ? `${STATE_TEXT[row.state]} · ${row.holder}` : STATE_TEXT[row.state]}</Text>
-      {row.canTake ? <Button key={`take-${row.id}`} label="Take" variant="primary" onPress={() => actions.take(row.id)} /> : null}
-    </Box>
-  )
-}
-
-const KIND_COLOR: Record<EventRow['kind'], string | undefined> = { message: brand.muted, handoff: brand.limeDeep, decision: brand.amber, blocker: brand.red }
-
-function eventLine(kit: Kit, row: EventRow) {
-  const { Box, Text } = kit
-  return (
-    <Box flexDirection="column" marginBottom={1}>
+    <Box key={key} flexDirection="column" marginBottom={1}>
       <Box flexDirection="row" columnGap={1}>
         <Text color={row.isUnread ? brand.limeDeep : brand.muted}>{row.isUnread ? '●' : '○'}</Text>
-        <Text bold>{row.from}</Text>
-        <Text color={KIND_COLOR[row.kind]}>{row.kind}</Text>
-        <Text color={brand.muted}>{row.when}</Text>
+        <Text bold wrap="wrap">{row.from}</Text>
+        <Text color={KIND_COLOR[row.kind]}>{row.isToMe ? `${row.kind} for you` : row.kind}</Text>
+        {row.when ? <Text color={brand.muted}>{row.when}</Text> : null}
       </Box>
-      <Box paddingLeft={2}><Text wrap="wrap">{plain(row.body, 160)}</Text></Box>
+      <Box paddingLeft={2} flexDirection="column">
+        <Text wrap="wrap">{body}</Text>
+        {isLong ? <Button key={`more-${row.id}`} label={isOpen ? 'Less' : 'More'} plain dimColor onPress={() => actions.toggle(key)} /> : null}
+      </Box>
     </Box>
   )
 }
 
-function usageLine(kit: Kit, row: UsageRow) {
+function personLine(kit: Kit, row: PersonRow) {
   const { Box, Text } = kit
   return (
-    <Box flexDirection="row" columnGap={2}>
-      <Text bold>{row.label}</Text>
-      {row.parts.map((part, i) => (
-        <Text key={`p${i}`} color={part.leftPercent !== null && part.leftPercent <= 10 ? brand.red : part.leftPercent !== null && part.leftPercent <= 25 ? brand.amber : undefined}>
-          {`${part.name} ${part.leftPercent === null ? 'not shared' : `${Math.round(part.leftPercent)}% left`}${part.resets ? ` · resets ${part.resets}` : ''}`}
-        </Text>
-      ))}
-      {row.reported ? <Text color={brand.muted} dimColor>{row.reported}</Text> : null}
+    <Box key={`p-${row.name}`} flexDirection="row" columnGap={1}>
+      <Text color={row.isOnline ? brand.limeDeep : brand.muted}>{row.isOnline ? '●' : '○'}</Text>
+      <Box flexDirection="row" columnGap={1} flexShrink={1}>
+        <Text bold>{row.name}</Text>
+        <Text color={brand.muted} wrap="wrap">{row.note}</Text>
+      </Box>
     </Box>
   )
 }
 
-// ---- the pane --------------------------------------------------------------------------------
+// ---- the pane ----------------------------------------------------------------------------------
 
-/** The full roster, the board, what was said, usage, and the things you can do. */
-export function paneView(kit: Kit, model: PaneModel, actions: Actions) {
+/** What needs you, your agents, your tasks, what your team handed over, and who is around. */
+export function paneView(kit: Kit, model: PaneModel, expanded: ReadonlySet<string>, actions: Actions) {
   const { Box, Text, Button } = kit
-  const counts = model.boardCounts
-  const boardNote = `${counts.open} open · ${counts.claimed} claimed · ${counts.mine} yours${counts.done ? ` · ${counts.done} done` : ''}`
-  const people = model.people.length
-    ? model.people.map(person => personRow(kit, person))
-    : [<Text key="nobody" color={brand.muted}>Nobody else is connected yet.</Text>]
-  const board = model.board.length
-    ? model.board.map(row => boardLine(kit, row, actions))
-    : [<Text key="notasks" color={brand.muted}>No open tasks.</Text>]
-  const events = model.events.length
-    ? model.events.map(row => eventLine(kit, row))
-    : [<Text key="nothing" color={brand.muted}>Nothing yet.</Text>]
+  const allItems = expanded.has('items')
+  const items = allItems ? model.items : model.items.slice(0, ITEMS_SHOWN)
+  const showOffline = expanded.has('offline')
   return (
     <Box flexDirection="column" paddingX={1}>
       <Box flexDirection="row" columnGap={2}>
@@ -210,20 +171,38 @@ export function paneView(kit: Kit, model: PaneModel, actions: Actions) {
         <Text bold>{model.project}</Text>
         <Text color={model.isStale ? brand.red : brand.muted}>{`${model.isStale ? '○' : '●'} ${model.syncNote}`}</Text>
       </Box>
+
+      {heading(kit, 'Needs you', model.needs.length ? String(model.needs.length) : undefined)}
+      {model.needs.length ? model.needs.map(n => needLine(kit, n)) : quiet(kit, 'noneeds', 'Nothing waits on you.')}
+
+      {heading(kit, 'Your agents')}
+      {model.computers.map(c => computerBlock(kit, c))}
+      {model.offline.length ? (
+        <Box key="offline" flexDirection="column">
+          {showOffline ? model.offline.map((c, i) => quiet(kit, `off${i}`, `${c.name} · offline${c.seen ? `, seen ${c.seen} ago` : ''}`)) : null}
+          <Button key="toggle-offline" label={showOffline ? 'Hide offline computers' : `${model.offline.length} offline computer${model.offline.length === 1 ? '' : 's'}`} plain dimColor onPress={() => actions.toggle('offline')} />
+        </Box>
+      ) : null}
+
+      {heading(kit, 'Your tasks', model.tasks.length ? String(model.tasks.length) : undefined)}
+      {model.tasks.length ? model.tasks.map(t => taskLine(kit, t)) : quiet(kit, 'notasks', 'You hold no tasks. Say /take and a task to claim one.')}
+
+      {heading(kit, 'Handoffs and messages')}
+      {items.length ? items.map(row => itemBlock(kit, row, expanded, actions)) : quiet(kit, 'noitems', 'Nothing handed to you yet.')}
+      {model.items.length > ITEMS_SHOWN ? <Button key="toggle-items" label={allItems ? 'Show fewer' : `Show all ${model.items.length}`} plain dimColor onPress={() => actions.toggle('items')} /> : null}
+
       {heading(kit, 'Team')}
-      {people}
-      <Box marginTop={1}><Text color={brand.muted} dimColor>{model.selfLine}</Text></Box>
-      {heading(kit, 'Board', boardNote)}
-      {board}
-      {heading(kit, 'Recent')}
-      {events}
-      {model.usage.length ? heading(kit, 'Your usage', 'this computer') : null}
-      {model.usage.map(row => usageLine(kit, row))}
-      {heading(kit, 'Invite')}
-      <Text color={brand.muted}>Tell your agent “invite name@email to Joxo”, or run joxo invite.</Text>
+      {model.team.length ? model.team.map(p => personLine(kit, p)) : quiet(kit, 'noteam', 'Nobody else yet. Tell your agent “invite name@email to Joxo”.')}
+
       <Box flexDirection="row" columnGap={2} marginTop={1}>
-        <Button key="invite" label="Copy invite command" hotkey="i" onPress={actions.invite} />
+        <Text color={brand.muted}>{model.open ? `${model.open} open on the board` : 'The board is clear'}</Text>
+      </Box>
+      <Box flexDirection="row" columnGap={2} marginTop={1}>
         <Button key="web" label="Open on web" hotkey="w" onPress={actions.openWeb} />
+        <Button key="phone" label="Open on phone" hotkey="p" onPress={actions.openPhone} />
+      </Box>
+      <Box flexDirection="row" columnGap={2}>
+        <Button key="invite" label="Invite" hotkey="i" dimColor onPress={actions.invite} />
         <Button key="refresh" label="Refresh" hotkey="r" dimColor onPress={actions.refresh} />
         {/* oxlint-disable-next-line jsx-a11y/aria-role -- `role` is this Button's own prop (dismiss), not an ARIA role. */}
         <Button key="close" label="Close" role="dismiss" hotkey="x" dimColor onPress={actions.close} />
@@ -239,7 +218,7 @@ export function emptyPaneView(kit: Kit, message: string, actions: Actions) {
     <Box flexDirection="column" paddingX={1}>
       <Box flexDirection="row" columnGap={2}>
         <Text backgroundColor={brand.lime} color={brand.ink} bold>{' Joxo '}</Text>
-        <Text>{message}</Text>
+        <Text wrap="wrap">{message}</Text>
       </Box>
       <Box flexDirection="row" columnGap={2} marginTop={1}>
         <Button key="refresh" label="Try again" hotkey="r" onPress={actions.refresh} />

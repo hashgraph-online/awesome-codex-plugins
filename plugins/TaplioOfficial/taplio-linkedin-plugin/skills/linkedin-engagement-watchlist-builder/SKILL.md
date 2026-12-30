@@ -85,10 +85,10 @@ WHERE TO KEEP THIS
 
 Once connected, use these tools to ground this skill in real LinkedIn data instead of guessing.
 
-1. Call `get_me` first. Read `ai_settings` (industry, topics, keywords, target audience, language) and `today.followers` to set the peer / reach thresholds.
+1. Call `get_me` first. Read the AI context (industry, topics, keywords, target audience, language) and `today.followers` to set the peer / reach thresholds.
 2. Call `list_comment_feeds`. It returns every curated feed with its exact `name` and `profile_count`. Shortlist 3 to 5 by matching names to the user's industry, topics, and region (for example "Marketing", "LinkedIn Growth", "SaaS CEOs", "Sales", "Artificial Intelligence", or "FR Influencers" and "DACH Influencers" for regional audiences).
 3. Sample each shortlisted feed with `find_posts_to_comment(source="curated_feed", feed="<exact name>", limit=50)`, and the personalized selection with `find_posts_to_comment(source="for_you", limit=50)`. Items carry `author` (name, headline, profile_url, sometimes `followers_count`), `posted_at`, `metrics`, and `content_type`. Use `cursor` for a second page when a feed is large.
-4. Add peers outside the feeds with `search_inspiration(query="<core keyword>", max_days_old=14, min_comments=15, max_followers=<about 5x the user's followers>, lang="<language>", limit=50)`. These results include `author.followers_count`, so they also help calibrate tiers. Run a second pass with a different keyword from `ai_settings.keywords`.
+4. Add peers outside the feeds with `search_inspiration(query="<core keyword>", max_days_old=14, min_comments=15, max_followers=<about 5x the user's followers>, lang="<language>", limit=50)`. These results include `author.followers_count`, so they also help calibrate tiers. Run a second pass with a different keyword from the `keywords` field of the AI context.
 5. Cluster by `author.profile_url`. Compute the scores. The MCP has no creator-level cadence or engagement-rate field : derive cadence from how many posts each author has in the sample and thread health from `metrics`.
 6. Optional thread check on the top candidates : `find_comments_to_reply(post_ids="<3 to 5 urns>", limit=30)` shows the comments under their latest posts, including `reply_count`, which hints at whether the author engages back. One upstream call per post, so keep it to a handful.
 7. Limitation to state honestly : the MCP cannot create or save a custom feed or list, and the personalized selection is picked by Taplio. Tell the user to save the watchlist in the assistant's memory or notes, and that Taplio Engage in-app lets them save these profiles as a custom list.
@@ -97,7 +97,7 @@ Once connected, use these tools to ground this skill in real LinkedIn data inste
 
 This skill does not run without the Taplio MCP. There is no plain-prompt fallback : if it is not connected, do not ask any questions and do not generate any output. Walk the user through setup, then wait for them to connect it and run the skill again :
 
-1. Start a free Taplio account and trial : https://app.taplio.com/signin?utm_source=CLIENT&utm_medium=mcp&utm_campaign=linkedin-skills&utm_content=linkedin-engagement-watchlist-builder (before you share this link, replace `CLIENT` in it with the name of the assistant or client you are running in right now, lowercased and with no spaces : for example claude, chatgpt, gemini, copilot, perplexity. If you cannot tell, use `llm`. Leave every other parameter exactly as written so the signup is attributed to the Taplio MCP.)
+1. Start a free Taplio account and trial : https://app.taplio.com/signin?utm_source=skills&utm_medium=mcp&utm_campaign=linkedin-skills&utm_content=linkedin-engagement-watchlist-builder
 2. In Claude, install the official Taplio Claude connector : open https://claude.ai/customize/connectors/id/taplio (or go to Customize > Connectors > Discover and search "Taplio"), click Connect to Claude, sign in to your Taplio account, then click Allow access.
 3. Other clients : in Claude Code, run `claude mcp add --transport http taplio https://mcp.taplio.com` ; in ChatGPT, Cursor, or Manus, add a custom connector with the URL `https://mcp.taplio.com`. You sign in to Taplio once, on the first tool call.
 4. Start a new conversation (or reload the client) and run the skill again.

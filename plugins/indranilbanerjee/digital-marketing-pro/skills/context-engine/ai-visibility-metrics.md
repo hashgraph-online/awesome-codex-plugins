@@ -4,13 +4,13 @@ Every DMP skill and script that reports AI visibility uses these definitions and
 
 ## The unit: a run
 
-A **run** is one answer from one engine (ChatGPT, Perplexity, Gemini, Copilot, Claude, Google AI Overviews, Google AI Mode) to one prompt. AI answers vary from run to run, so one run proves little: measure across repeated runs. A request that failed (an API error, a timeout) is not a run: it is counted under `errors` and left out of every rate.
+A **run** is one answer from one engine (ChatGPT, Perplexity, Gemini, Copilot, Claude, Google AI Overviews, Google AI Mode) to one prompt. AI answers vary from run to run, so one run proves little: measure across repeated runs. A request that failed (an API error, a timeout, an empty answer from a chat engine) is not a run: it is counted under `errors` and left out of every rate. A search page that showed no AI answer (an empty Google AI Overview, AI Mode or Bing Copilot answer) is not a run either: it is counted under `no_ai_answer`.
 
 ## Metrics
 
 ### Mention rate
 - **Formula:** runs whose answer names the brand ÷ runs answered, per engine.
-- **Report with:** n (runs answered) and the engine. With no answered runs there is no rate (the checker reports `null` and an error, never 0%).
+- **Report with:** n (runs answered) and the engine. With no answered runs there is no rate (the checker reports `null`, never 0%, and an error when every request failed).
 
 ### Citation rate
 - **Formula:** runs whose cited sources include the brand's own domain ÷ runs answered, per engine.

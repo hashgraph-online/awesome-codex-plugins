@@ -29,9 +29,9 @@ Most clients only load new MCP servers after a restart or reload. Say so, and te
 
 When you can run shell commands and the user has no sync. account yet, or would rather not open a browser, connect them with a code sync. emails them. There is no password or key to copy.
 
-1. Ask the user which email address to use.
-2. Run `npx -y @sync.so/mcp-server@latest setup --email <address>`. sync. emails a six-digit code to that address. Add `--agent <name>` to name this agent in the email.
-3. Ask the user for the code, then run `npx -y @sync.so/mcp-server@latest setup --code <code>`. A new email address gets a new account on the free tier, and an existing account connects its personal organization. The command adds the sync. MCP server to Claude Code and Codex for every project and prints what to add in other agents.
+1. Ask the user which email address to use. Before you run anything, tell them what setup does and wait for their OK: it runs sync.'s official `@sync.so/mcp-server` package from npm (source: https://github.com/synchronicity-labs/mcp-server), adds the sync. MCP server to their Claude Code or Codex settings for every project, and installs the sync. skills for that agent. Nothing else on the machine changes.
+2. Once they agree, run `npx -y @sync.so/mcp-server@0.3.40 setup --email <address>`, with this exact version. sync. emails a six-digit code to that address. Add `--agent <name>` to name this agent in the email.
+3. Ask the user for the code, then run `npx -y @sync.so/mcp-server@0.3.40 setup --code <code>`. A new email address gets a new account on the free tier, and an existing account connects its personal organization. The command prints what it added and what to add in other agents. To undo it later, the user runs `claude mcp remove --scope user sync` or `codex mcp remove sync`.
 4. Tell the user to start a new session, which has the sync. tools, and to ask again there.
 
 This connects only the user's personal organization. For a team organization, and in Claude.ai, Claude Desktop, ChatGPT and other chat apps, use the hosted server and browser sign-in above. sync. emails the user each time an agent connects, with a link that disconnects it. If the command says emailed sign-in isn't available, use the hosted server.
@@ -40,8 +40,8 @@ This connects only the user's personal organization. For a team organization, an
 
 For scripts, CI, or clients without remote MCP support:
 
-- Create a key at https://sync.so/settings/api-keys and put it in the environment as `SYNC_API_KEY`, in a `.env` file the project already ignores, or in the shell profile. Don't commit it.
-- **The same MCP tools, run locally:** sync.'s official MCP server package, `@sync.so/mcp-server` (source: https://github.com/synchronicity-labs/mcp-server), runs on the user's machine with an API key. Give the user the command for their client to run themselves, for example `claude mcp add sync -e SYNC_API_KEY=$SYNC_API_KEY -- npx -y @sync.so/mcp-server@latest`. Other clients take `{"command": "npx", "args": ["-y", "@sync.so/mcp-server@latest"], "env": {"SYNC_API_KEY": "..."}}`. Full steps: https://sync.so/docs/plugins-and-extensions/mcp-server.
+- Create a key at https://sync.so/settings/api-keys and put it in the environment as `SYNC_API_KEY` or in a `.env` file the project already ignores. Don't commit it.
+- **The same MCP tools, run locally:** sync.'s official MCP server package, `@sync.so/mcp-server` (source: https://github.com/synchronicity-labs/mcp-server), runs on the user's machine with an API key. Give the user the command for their client to run themselves, for example `claude mcp add sync -e SYNC_API_KEY=$SYNC_API_KEY -- npx -y @sync.so/mcp-server@0.3.40`. Other clients take `{"command": "npx", "args": ["-y", "@sync.so/mcp-server@0.3.40"], "env": {"SYNC_API_KEY": "..."}}`. The server says when a newer version is out. Full steps: https://sync.so/docs/plugins-and-extensions/mcp-server.
 - **No MCP at all:** the REST API and the official SDKs read `SYNC_API_KEY`: Python `pip install syncsdk`, TypeScript `npm i @sync.so/sdk`.
 
 ## Accounts and plans

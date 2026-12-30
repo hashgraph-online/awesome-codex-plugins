@@ -25,7 +25,7 @@ sees…" with data in its examples.
 - A wanted outcome with a metric → `prd`
 - A concept and the opportunity it opens → `idea`
 - A rule or an obligation → `spec`
-- A persona and usability requirement on the Sources track → `urd`
+- A persona and usability requirement → `prd` Stakeholders
 
 ## Mandatory sections
 

@@ -2,6 +2,7 @@
 name: performance-check
 description: "Check live performance KPIs from connected analytics: RAG status, trends, actions. \"quick performance snapshot\""
 user-invocable: true
+effort: low
 ---
 
 # /digital-marketing-pro:performance-check

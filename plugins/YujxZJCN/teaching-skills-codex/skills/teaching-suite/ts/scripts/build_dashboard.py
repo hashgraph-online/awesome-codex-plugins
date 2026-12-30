@@ -14,9 +14,13 @@ regenerate freely at every checkpoint — the passport is the source of truth,
 the dashboard is a build product.
 
 Sections: at-a-glance cards (grade composition, Bloom distribution, semester
-strip) · gates with live re-check · alignment matrix · outcomes · assessment
-plan · schedule with week resources · policies · artifacts ledger · learners,
-workload & iteration history. No external dependencies; prints cleanly.
+strip) · gates with live re-check (Gate 1.5, Gate 3.5, and unresolved content
+markers) · term calendar · alignment matrix · outcomes · assessment plan ·
+schedule with week resources · policies · artifacts ledger · learners,
+workload, staged iteration evidence & iteration history.
+
+Dependencies: PyYAML (to parse course_passport.yaml). Generated HTML is
+self-contained with zero runtime browser dependencies; prints cleanly.
 
 Exit codes: 0 = written · 2 = error
 """
@@ -29,8 +33,10 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from check_passport import load_passport, crossref_findings  # noqa: E402
+from check_passport import load_passport, crossref_findings, grading_model, NON_WEIGHTED_MODELS  # noqa: E402
 from check_alignment_gate import gate_findings, suppress_dismissed  # noqa: E402
+from check_quality_gate import gate_findings as qg_findings, suppress_dismissed as qg_suppress  # noqa: E402
+from check_content_markers import artifact_paths, scan as scan_markers  # noqa: E402
 
 e = html.escape
 
@@ -156,7 +162,15 @@ def week_num(wid):
 
 # --- at-a-glance cards --------------------------------------------------------
 
-def card_weights(plan):
+def card_weights(plan, gmodel="weighted"):
+    if gmodel in NON_WEIGHTED_MODELS and (any(a.get("weight") is None for a in plan) or sum(a.get("weight") or 0 for a in plan) == 0):
+        items = "".join(
+            f"<div><b>{e(a['id'])}</b> {e(a.get('title','')[:34])} "
+            f"<span class=dim>({e(str(a.get('stakes') or a.get('type','')))})</span></div>"
+            for a in plan
+        )
+        return (f"<div class=card><h3>Grade composition ({e(gmodel)})</h3>"
+                f"<div class=legend>{items or '<span class=dim>none</span>'}</div></div>")
     stops, legend, cum = [], [], 0.0
     for i, a in enumerate(plan):
         w = a.get("weight") or 0
@@ -173,23 +187,28 @@ def card_weights(plan):
                       f"unallocated — {round(100 - cum, 1)}%</div>")
     total = round(cum, 1)
     total_txt = f"{int(total) if total == int(total) else total}%"
+    grad = ",".join(stops) if stops else "#e2e8f0 0% 100%"
     return (f"<div class=card><h3>Grade composition</h3><div class=dwrap>"
-            f"<div class=donut style='background:conic-gradient({','.join(stops)})'>"
+            f"<div class=donut style='background:conic-gradient({grad})'>"
             f"<i>{total_txt}</i></div><div class=legend>{''.join(legend)}</div></div></div>")
 
 
 def card_bloom(los):
     counts = {b: 0 for b in BLOOM_ORDER}
+    non_cog = 0
     for o in los:
         if o.get("bloom_level") in counts:
             counts[o["bloom_level"]] += 1
+        elif (o.get("domain") or "cognitive") != "cognitive":
+            non_cog += 1
     mx = max(counts.values()) or 1
     rows = "".join(
         f"<div class=bb><span class=lbl>{b}</span><span class=tr>"
         f"<i style='width:{counts[b]/mx*100:.0f}%;background:{BLOOM[b]}'></i></span>"
         f"<span class=dim>{counts[b]}</span></div>" for b in BLOOM_ORDER)
+    extra = f" · {non_cog} affective/psychomotor" if non_cog else ""
     return (f"<div class=card><h3>Outcomes by Bloom level</h3>{rows}"
-            f"<div class=dim style='margin-top:8px'>{len(los)} outcomes total</div></div>")
+            f"<div class=dim style='margin-top:8px'>{len(los)} outcomes total{extra}</div></div>")
 
 
 def card_strip(weeks, a_by_id):
@@ -217,9 +236,36 @@ def sec_glance(p):
     los = p.get("learning_outcomes") or []
     weeks = p.get("schedule") or []
     a_by_id = {a.get("id"): a for a in plan}
+    gmodel = grading_model(p)
     return section("glance", "Course at a glance",
-                   f"<div class=cards>{card_weights(plan)}{card_bloom(los)}"
+                   f"<div class=cards>{card_weights(plan, gmodel)}{card_bloom(los)}"
                    f"{card_strip(weeks, a_by_id)}</div>")
+
+
+# --- term calendar ------------------------------------------------------------
+
+def sec_calendar(p):
+    cal = p.get("term_calendar") or {}
+    if not cal:
+        return ""
+    hols = cal.get("holidays") or []
+    hol_txt = "; ".join(
+        f"{h.get('date','')} ({h.get('name','')})" if isinstance(h, dict) else str(h)
+        for h in hols
+    ) or "—"
+    rows = [
+        ("Start date", np_mark(str(cal.get("start_date") or "—"))),
+        ("End date", np_mark(str(cal.get("end_date") or "—"))),
+        ("Holidays / breaks", np_mark(hol_txt)),
+        ("Exam weeks", chips(cal.get("exam_weeks"))),
+        ("Add / drop deadline", np_mark(str(cal.get("add_drop_deadline") or "—"))),
+        ("Withdrawal deadline", np_mark(str(cal.get("withdrawal_deadline") or "—"))),
+    ]
+    tbl = "<table>" + "".join(
+        f"<tr><td style='width:180px'><b>{e(lbl)}</b></td><td>{val}</td></tr>"
+        for lbl, val in rows
+    ) + "</table>"
+    return section("calendar", "Term calendar", tbl, open_=False)
 
 
 # --- alignment matrix ---------------------------------------------------------
@@ -232,16 +278,17 @@ def sec_matrix(p):
         return ""
     head = "".join(f"<th>{ref_chip(a['id'])}</th>" for a in plan)
     rows = []
-    for i, o in enumerate(los):
+    for o in los:
         assessed = set(o.get("assessed_by") or [])
+        lvl = o.get("bloom_level") or o.get("domain_level") or ""
+        clr = BLOOM.get(o.get("bloom_level"), "#64748b")
         cells = "".join(
-            f"<td>{'<span class=hit style=background:' + BLOOM.get(o.get('bloom_level'), '#64748b') + '>✓</span>' if a['id'] in assessed else '<span class=dim>·</span>'}</td>"
+            f"<td>{'<span class=hit style=background:' + clr + '>✓</span>' if a['id'] in assessed else '<span class=dim>·</span>'}</td>"
             for a in plan)
         taught = set(o.get("taught_in") or [])
         strip = "".join(f"<span class='mxw{' on' if w in taught else ''}' title='{e(w)}'></span>"
                         for w in weeks)
-        rows.append(f"<tr><td>{ref_chip(o['id'])} "
-                    f"{badge(o.get('bloom_level',''), BLOOM.get(o.get('bloom_level'), '#64748b'))}"
+        rows.append(f"<tr><td>{ref_chip(o['id'])} {badge(lvl, clr)}"
                     f"<div style='margin-top:3px'>{strip}</div></td>{cells}</tr>")
     body = (f"<table class=mx><tr><th>outcome · taught-in weeks</th>{head}</tr>"
             + "".join(rows) + "</table>"
@@ -257,15 +304,17 @@ def sec_matrix(p):
 def sec_outcomes(p):
     rows = []
     for o in p.get("learning_outcomes") or []:
-        bl = o.get("bloom_level", "")
+        bl = o.get("bloom_level") or o.get("domain_level") or ""
+        dom = o.get("domain")
+        dom_tag = f" <span class=dim>({e(dom)})</span>" if dom and dom != "cognitive" else ""
         rows.append(
             f"<tr id='{e(o['id'])}'><td><b>{e(o['id'])}</b></td>"
             f"<td>{e(o.get('statement',''))}</td>"
-            f"<td>{badge(bl, BLOOM.get(bl, '#64748b'))}</td>"
+            f"<td>{badge(bl, BLOOM.get(o.get('bloom_level'), '#64748b'))}{dom_tag}</td>"
             f"<td>{chips(o.get('assessed_by'), 'unassessed')}</td>"
             f"<td>{chips(o.get('taught_in'), 'untaught')}</td></tr>")
     return section("outcomes", "Learning outcomes",
-                   "<table><tr><th>id</th><th>statement</th><th>Bloom</th>"
+                   "<table><tr><th>id</th><th>statement</th><th>Bloom / level</th>"
                    "<th>assessed by</th><th>taught in</th></tr>" + "".join(rows) + "</table>")
 
 
@@ -276,15 +325,20 @@ def sec_assessments(p, base):
         for aid in w.get("assessments_due") or []:
             weeks_due.setdefault(aid, []).append(w["id"])
     for a in p.get("assessment_plan") or []:
-        w = a.get("weight") or 0
+        w = a.get("weight")
+        if w is None:
+            w_cell = f"<span class=dim>{e(str(a.get('stakes') or 'unweighted'))}</span>"
+        else:
+            w_cell = (f"<div class=bar><i style='width:{min(w,100)}%'></i></div>"
+                      f"<span class=dim>{w}%</span>")
         air = a.get("ai_resilience", "not_reviewed")
         air_color = {"reviewed": "#16a34a", "redesigned": "#2563eb"}.get(air, "#d97706")
+        tier = f" · Tier {e(str(a['ai_tier']))}" if a.get("ai_tier") else ""
         due = chips(weeks_due.get(a["id"]))
         rows.append(
             f"<tr id='{e(a['id'])}'><td><b>{e(a['id'])}</b></td><td>{e(a.get('title',''))}"
-            f"<div class=dim>{e(a.get('type',''))} · {e(str(a.get('week') or ''))}</div></td>"
-            f"<td><div class=bar><i style='width:{min(w,100)}%'></i></div>"
-            f"<span class=dim>{w}%</span></td>"
+            f"<div class=dim>{e(a.get('type',''))}{tier} · {e(str(a.get('week') or ''))}</div></td>"
+            f"<td>{w_cell}</td>"
             f"<td>{chips(a.get('outcomes_assessed'))}</td><td>{due}</td>"
             f"<td>{badge(air, air_color)}</td>"
             f"<td>{file_cell(base, a.get('artifact_ref'))}</td></tr>")
@@ -313,12 +367,12 @@ def sec_schedule(p, base):
 
 def sec_policies(p):
     pol = p.get("policies") or {}
-    labels = [("grading_scheme", "Grading scheme"), ("late_policy", "Late work"),
-              ("ai_use_policy", "AI use"), ("integrity_policy", "Academic integrity"),
-              ("attendance_policy", "Attendance")]
+    labels = [("grading_model", "Grading model"), ("grading_scheme", "Grading scheme"),
+              ("late_policy", "Late work"), ("ai_use_policy", "AI use"),
+              ("integrity_policy", "Academic integrity"), ("attendance_policy", "Attendance")]
     rows = []
     for key, label in labels:
-        val = (pol.get(key) or "").strip()
+        val = str(pol.get(key) or "").strip()
         cell = np_mark(val) if val else '<span class="dim">not set</span>'
         rows.append(f"<tr><td style='width:170px'><b>{e(label)}</b></td><td>{cell}</td></tr>")
     extra = {k: v for k, v in pol.items() if k not in dict(labels) and v}
@@ -349,35 +403,51 @@ def sec_artifacts(p, base):
                    "<th>stage</th><th>status</th></tr>" + "".join(rows) + "</table>")
 
 
-def sec_gates(p):
+def sec_gates(p, passport_path=None):
     out = []
     for name, gate in (p.get("gates") or {}).items():
         color, label = GATE.get((gate or {}).get("status", "not_run"), GATE["not_run"])
+        rnd = (gate or {}).get("round")
+        rnd_txt = f" · round {rnd}" if rnd is not None else ""
         out.append(f"<p><b>{e(name.replace('_', ' '))}</b> {badge(label, color)} "
-                   f"<span class=dim>last run: {e(str((gate or {}).get('last_run') or '—'))}</span></p>")
+                   f"<span class=dim>last run: {e(str((gate or {}).get('last_run') or '—'))}{rnd_txt}</span></p>")
         fnds = (gate or {}).get("findings") or []
         if fnds:
             rows = []
             for f in fnds:
-                st = (f'<span class=dim>dismissed: {e(f["dismissed"])}</span>'
-                      if f.get("dismissed") else "open")
+                if f.get("resolved"):
+                    st = f'<span class=dim>resolved: {e(str(f["resolved"]))}</span>'
+                elif f.get("dismissed"):
+                    st = f'<span class=dim>dismissed: {e(str(f["dismissed"]))}</span>'
+                else:
+                    st = "open"
                 rows.append(
                     f"<tr><td>{badge(f.get('severity',''), SEV.get(f.get('severity'), '#64748b'))}</td>"
                     f"<td><b>{e(f.get('check_id',''))}</b></td><td>{e(f.get('detail',''))}</td>"
                     f"<td>{st}</td></tr>")
             out.append("<table><tr><th></th><th>check</th><th>finding</th>"
                        "<th>status</th></tr>" + "".join(rows) + "</table>")
-    # live re-check, so the dashboard never shows a stale green
+    # live re-check: Gate 1.5 + passport invariants + Gate 3.5 + content markers
     live, _ = gate_findings(p)
     live, _ = suppress_dismissed(live, p)
     live += [f for f in crossref_findings(p)]
-    if live:
+    qg_live = []
+    marker_count = 0
+    if passport_path:
+        q_raw, _ = qg_findings(p, passport_path)
+        qg_live, _ = qg_suppress(q_raw, p)
+        marker_count = len(scan_markers(artifact_paths(passport_path)))
+    all_live = live + qg_live
+    if all_live:
         items = "".join(f"<li>{badge(f['severity'], SEV.get(f['severity'], '#64748b'))} "
-                        f"<b>{e(f['check_id'])}</b> {e(f['detail'])}</li>" for f in live)
+                        f"<b>{e(f['check_id'])}</b> {e(f['detail'])}</li>" for f in all_live)
         out.append(f"<div class=note><b>Live re-check found open issues "
-                   f"(passport changed since the gate last ran?):</b><ul>{items}</ul></div>")
+                   f"(passport or artifacts changed since gates last ran?):</b><ul>{items}</ul></div>")
     else:
-        out.append('<p class="dim">Live re-check: structure and alignment checks are clean right now.</p>')
+        out.append('<p class="dim">Live re-check: structure, alignment (Gate 1.5), and quality (Gate 3.5) checks are clean right now.</p>')
+    if passport_path:
+        out.append(f"<p class=dim>Content markers scan: <b>{marker_count}</b> unresolved marker(s) across indexed artifacts "
+                   "(drafts may carry markers; <code>check_content_markers.py --strict</code> requires 0 before student release).</p>")
     return section("gates", "Gates", "".join(out))
 
 
@@ -395,10 +465,38 @@ def sec_learners(p):
         parts.append(f"<p><b>Known difficulties</b></p><ul>{kd}</ul>")
     ce = lp.get("cohort_evidence")
     if ce:
+        entries = ce if isinstance(ce, list) else [ce]
+        ce_items = []
+        for item in entries:
+            if isinstance(item, dict):
+                hdr = " · ".join(
+                    e(str(item[k])) for k in ("date", "instrument") if item.get(k)
+                )
+                n_txt = f" (N={e(str(item['n']))})" if item.get("n") is not None else ""
+                rest = "; ".join(
+                    f"{e(str(k))}: {e(', '.join(str(x) for x in v) if isinstance(v, list) else str(v))}"
+                    for k, v in item.items() if k not in ("date", "instrument", "n") and v not in (None, "", [])
+                )
+                ce_items.append(f"<li><b>{hdr or 'Diagnostic'}</b>{n_txt}{(': ' + rest) if rest else ''}</li>")
+            else:
+                ce_items.append(f"<li>{e(str(item))}</li>")
         parts.append("<p><b>Cohort evidence</b> <span class=dim>(aggregates from "
                      "cohort-analyst — no individual data)</span></p>"
-                     f"<pre class=dim style='white-space:pre-wrap'>{e(str(ce))}</pre>")
+                     f"<ul>{''.join(ce_items)}</ul>")
     return section("learners", "Learner profile", "".join(parts), open_=False)
+
+
+def _fmt_change(c):
+    if isinstance(c, dict):
+        primary = c.get("change") or c.get("action") or c.get("description") or c.get("summary")
+        if not primary:
+            primary = ", ".join(f"{k}: {v}" for k, v in c.items() if v)
+        txt = e(str(primary or ""))
+        src = e(str(c.get("source_skill") or c.get("target") or ""))
+        ref = e(str(c.get("evidence_ref") or c.get("rationale") or ""))
+        meta = " · ".join(x for x in (src, ref) if x)
+        return f"{txt} <span class=dim>({meta})</span>" if meta else txt
+    return e(str(c))
 
 
 def sec_misc(p):
@@ -412,13 +510,26 @@ def sec_misc(p):
           f"{e(str(tgt))} — {badge(wa.get('status', 'not_audited'), '#16a34a' if wa.get('status') == 'within_range' else '#d97706')}</p>{gauge}")
     if wa.get("constants_used"):
         wl += f"<p class=dim>{e(str(wa['constants_used']))}</p>"
+
+    ev_items = "".join(
+        (
+            f"<li><b>{e(str(ev.get('date','')))}</b> "
+            f"<span class=tag>{e(str(ev.get('source_skill','')))}</span> "
+            f"{e(str(ev.get('summary','')))}"
+            f"{(' <span class=dim>(' + e(str(ev['evidence_ref'])) + ')</span>') if ev.get('evidence_ref') else ''}</li>"
+        ) if isinstance(ev, dict) else f"<li>{e(str(ev))}</li>"
+        for ev in p.get("iteration_evidence") or []
+    )
+    ev_block = (f"<p><b>Staged iteration evidence</b> <span class=dim>(awaits Stage 6 iteration_coach)</span>:</p>"
+                f"<ul>{ev_items}</ul>") if ev_items else ""
+
     its = "".join(
-        f"<li><b>{e(i.get('term',''))}</b>: "
-        f"{'; '.join(e(c) for c in i.get('changes') or [])}"
-        f"<div class=dim>{e(i.get('evidence',''))}</div></li>"
+        f"<li><b>{e(str(i.get('term','')))}</b>: "
+        f"{'; '.join(_fmt_change(c) for c in i.get('changes') or [])}"
+        f"<div class=dim>{e(str(i.get('evidence','')))}</div></li>"
         for i in p.get("iteration_history") or []) or "<li class=dim>none yet</li>"
     return section("more", "Workload & iteration",
-                   wl + f"<p><b>Iteration history:</b></p><ul>{its}</ul>")
+                   wl + ev_block + f"<p><b>Iteration history:</b></p><ul>{its}</ul>")
 
 
 def build(passport_path, out_path=None):
@@ -430,26 +541,32 @@ def build(passport_path, out_path=None):
     c = p.get("course") or {}
     arts = p.get("artifacts") or []
     confirmed = sum(1 for a in arts if a.get("confirmed_by_professor"))
+    gmodel = grading_model(p)
     chips_html = "".join(f'<span class="chip">{e(x)}</span>' for x in [
         f"{len(p.get('learning_outcomes') or [])} outcomes",
         f"{len(p.get('assessment_plan') or [])} assessments",
         f"{len(p.get('schedule') or [])} weeks",
         f"{confirmed}/{len(arts)} artifacts confirmed",
+        str(c.get("term") or ""),
+        f"preset: {c['region_preset']}" if c.get("region_preset") else "",
+        f"grading: {gmodel}" if gmodel != "weighted" else "",
         str(c.get("modality") or ""),
         f"{c.get('class_size') or '?'} students",
         f"{c.get('contact_hours_per_week') or '?'} h/wk contact",
         ("prereq: " + ", ".join(c.get("prerequisites") or [])) if c.get("prerequisites") else "",
     ] if x)
 
-    body = (sec_glance(p) + sec_gates(p) + sec_matrix(p) + sec_outcomes(p)
-            + sec_assessments(p, base) + sec_schedule(p, base) + sec_policies(p)
-            + sec_artifacts(p, base) + sec_learners(p) + sec_misc(p))
+    body = (sec_glance(p) + sec_gates(p, passport_path) + sec_calendar(p) + sec_matrix(p)
+            + sec_outcomes(p) + sec_assessments(p, base) + sec_schedule(p, base)
+            + sec_policies(p) + sec_artifacts(p, base) + sec_learners(p) + sec_misc(p))
     stamp = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
-    nav = "".join(f'<a href="#{sid}">{label}</a>' for sid, label in [
-        ("glance", "Glance"), ("gates", "Gates"), ("matrix", "Matrix"),
-        ("outcomes", "Outcomes"), ("assessments", "Assessments"),
-        ("schedule", "Schedule"), ("policies", "Policies"),
-        ("artifacts", "Artifacts"), ("learners", "Learners"), ("more", "More")])
+    nav_items = [("glance", "Glance"), ("gates", "Gates")]
+    if p.get("term_calendar"):
+        nav_items.append(("calendar", "Calendar"))
+    nav_items += [("matrix", "Matrix"), ("outcomes", "Outcomes"), ("assessments", "Assessments"),
+                  ("schedule", "Schedule"), ("policies", "Policies"),
+                  ("artifacts", "Artifacts"), ("learners", "Learners"), ("more", "More")]
+    nav = "".join(f'<a href="#{sid}">{label}</a>' for sid, label in nav_items)
     doc = f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{e(c.get('code',''))} — Course Dashboard</title><style>{CSS}</style></head><body>

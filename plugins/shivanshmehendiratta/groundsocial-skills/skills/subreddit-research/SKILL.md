@@ -25,18 +25,19 @@ asking, so the user can participate without getting removed.
 This skill reads public data through the [Groundsocial](https://groundsocial.dev) API.
 
 - **MCP connected?** If tools named like `reddit_search_posts` or `prism_mentions_get` are available, the
-  Groundsocial MCP server (`https://api.groundsocial.dev/mcp`) is connected. Call the tool with the same name as the
-  endpoint id below (dots become underscores) and the same parameters.
+  Groundsocial MCP server (`https://api.groundsocial.dev/mcp`) is connected. Call the MCP tool listed for each
+  call in the Endpoints table at the end, with the same parameters.
 - **Otherwise use REST.** Needs `GROUNDSOCIAL_API_KEY` (100 free credits at
-  https://groundsocial.dev/app/sign-in?new=1, or see the `groundsocial-api` skill for agent self-signup). Define:
+  https://groundsocial.dev/app/sign-in?new=1), set by the user as an environment variable, never in repo files.
+  Agent signup only with the user's explicit OK; see the `groundsocial-api` skill. Define:
 
 ```bash
 gs() { curl -sS -G "https://api.groundsocial.dev$1" -H "Authorization: Bearer $GROUNDSOCIAL_API_KEY" "${@:2}"; }
-# usage: gs /v1/reddit/search/posts --data-urlencode "q=my product" -d sort=new
+# usage: gs /v1/reddit/search/posts --data-urlencode "q=my product" -d sort=top -d t=week
 ```
 
-Errors come back as `{"error": {"code", "message", "hint", "retryable"}}`. Follow the `hint`; failed calls are not
-charged. Tell the user before a run that will cost more than about 200 credits.
+Errors come back as `{"error": {"code", "message", "hint", "retryable"}}`. Use the `hint` to correct the request;
+failed calls are not charged. Tell the user before a run that will cost more than about 200 credits.
 
 ## Workflow
 
@@ -80,3 +81,32 @@ gs /v1/prism/audience-questions -d topic="self hosting" -d max_questions=20    #
 - **Pain points and questions:** grouped, with links and short quotes.
 - **How to post:** a draft title and angle per top subreddit that follows its rules. Never suggest vote manipulation
   or posting the same thing across many subreddits at once.
+
+## Worked example (run live on 2026-12-04, 3 credits)
+
+r/selfhosted: 879,178 members, 473,302 weekly visitors, 7,440 weekly contributions. The week's top 25 posts by
+flair: "Need Help" 9, "Release (AI)" 4, "Release (No AI)" 1, and one each for Media Serving, Cloud Storage, Guide and
+others. The sub labels AI-built releases separately, which tells a maker exactly how to flair a launch. Top posts
+were personal setups and help threads ("Wife and kids refuse to use tailscale and authelia just to play music", 534
+upvotes, 834 comments), not announcements. The rules call returned only Reddit's site-wide rules this time; when
+`rules` is empty, read the sidebar (`public_description`) and the pinned posts before posting.
+
+## Cost
+
+1 credit per subreddit, rules call or page of posts; 1 for subreddit search, 2 for post search. Comparing 5
+subreddits is about 15 to 25 credits.
+
+## Endpoints
+
+Generated from the live catalogue (https://api.groundsocial.dev/v1/platforms) by `scripts/validate.py --write`. Metered calls charge for the work done, usually well under the maximum.
+
+| Endpoint | MCP tool | Method and path | Credits |
+|---|---|---|---|
+| `reddit.search.subreddits` | `reddit_search_subreddits` | `GET /v1/reddit/search/subreddits` | 1 |
+| `reddit.search.posts` | `reddit_search_posts` | `GET /v1/reddit/search/posts` | 2 |
+| `reddit.subreddit.get` | `reddit_subreddit_get` | `GET /v1/reddit/subreddits/{name}` | 1 |
+| `reddit.subreddit.rules` | `reddit_subreddit_rules` | `GET /v1/reddit/subreddits/{name}/rules` | 1 |
+| `reddit.subreddit.posts` | `reddit_subreddit_posts` | `GET /v1/reddit/subreddits/{name}/posts` | 1 |
+| `reddit.subreddit.batch` | `reddit_subreddit_batch` | `POST /v1/reddit/subreddits/batch` | 5 |
+| `prism.audience_questions.get` | `prism_audience_questions_get` | `GET /v1/prism/audience-questions` | up to 30 (metered) |
+| `reddit.post.get` | `reddit_post_get` | `GET /v1/reddit/posts/{id}` | 1 |

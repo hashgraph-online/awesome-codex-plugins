@@ -4,6 +4,12 @@ All notable changes to this skill are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com); versions are semver and
 must match `metadata.version` in SKILL.md.
 
+## [0.6.0] - 2026-12-19
+
+### Changed
+
+- Reapply identity and profile in each HTTP report block.
+
 ## [0.5.0] - 2026-11-25
 
 Measured on the Kuudo Amazon Ads MCP on 2026-11-25, after a client run reported the first report request failing.

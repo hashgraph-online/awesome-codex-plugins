@@ -107,7 +107,7 @@ One bounded loop per change set: run the checks, read the failures, repair only 
 
 <language_and_translation_default>
 
-Deliver user-facing text in Korean by default: the report, decisions, caveats, and residual risks. Keep code identifiers, commands, paths, package and API names, and quoted source lines in their original form. This package is maintained as English/Korean pairs (`X.md` ↔ `X.ko.md`); read one language version per run and update both when a rule changes.
+Deliver user-facing text in Korean by default: the report, decisions, caveats, and residual risks. Keep code identifiers, commands, paths, package and API names, and quoted source lines in their original form. Use the canonical package Markdown regardless of the output language.
 
 </language_and_translation_default>
 
@@ -127,7 +127,7 @@ Deliver user-facing text in Korean by default: the report, decisions, caveats, a
 
 <support_file_read_order>
 
-Read one language version per run, in this order. Paths are relative to this skill directory.
+Read the canonical files in this order. Paths are relative to this skill directory.
 
 1. Read `stacks/expo/architecture-rules.md` for rule classes and blocking gates.
 2. Read the rule files for the topics the change touches, choosing them with `<reference_routing>`.
@@ -191,7 +191,7 @@ Read one language version per run, in this order. Paths are relative to this ski
 - [ ] `web.output`, API routes, and `asyncRoutes` are consistent with the app's actual hosting model.
 - [ ] Android/iOS changes are checked independently where behavior or config differs.
 - [ ] Relevant typecheck, lint, tests, Expo diagnostics, resolved config, and build checks ran or are explicitly reported as unavailable.
-- [ ] English/Korean skill files retain equivalent trigger, authority, workflow, safety, and completion semantics.
+- [ ] The canonical skill files agree on trigger, authority, workflow, safety, and completion semantics.
 - [ ] Current official claims cite the dated reference; source dates are not in the future.
 - [ ] Completion records `Claim -> Risk -> Evidence -> Verification -> Result -> Caveat` and decides ship, iterate, caveated ship, or block.
 

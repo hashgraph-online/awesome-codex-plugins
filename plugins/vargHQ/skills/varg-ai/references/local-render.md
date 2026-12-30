@@ -11,7 +11,7 @@ Local rendering is faster than cloud rendering, supports custom npm packages, Re
 Run through this before your first render in any project:
 
 1. **Check runtime**: `bun --version` (>= 1.0) and `ffmpeg -version` (>= 6.0)
-2. **Check API key**: `grep VARG_API_KEY .env` -- must be set. Get one at https://varg.ai
+2. **Check API key**: `grep VARG_API_KEY .env` -- must be set. Get one at https://varg.ai. After a browser sign-in (SKILL.md step 1a) there is no key in `.env`, and its token must stay out of it (it expires within the hour): start each `bun` / `bunx` command with `VARG_API_KEY=$(VARG_API_KEY= npx -y @vargai/mcp token) && export VARG_API_KEY &&` instead, so a failed sign-in stops before the render
 3. **Create directories**: `mkdir -p output .cache/ai`
    **SDK version**: if the project has a `package.json`, pin a current SDK with `bun add vargai@0.4.0-alpha124` (≥ 0.4.0-alpha124). The npm `latest` tag still points to an older build that talks to the legacy v1 API and has no `audio: "native"`. Always run the CLI as `bunx vargai@0.4.0-alpha124`.
 4. **JSX pragma**: First line of every `.tsx` file must be `/** @jsxImportSource vargai */`
@@ -48,7 +48,7 @@ import { createVarg } from "vargai/ai"
 const varg = createVarg({ apiKey: process.env.VARG_API_KEY! })
 
 const img = Image({
-  model: varg.imageModel("nano_banana_2_1"),
+  model: varg.imageModel("nano_banana_3"),
   prompt: "a cozy cabin in mountains at sunset, warm golden light",
   aspectRatio: "16:9"
 })
@@ -70,7 +70,7 @@ import { createVarg } from "vargai/ai"
 const varg = createVarg({ apiKey: process.env.VARG_API_KEY! })
 
 const hero = Image({
-  model: varg.imageModel("nano_banana_2_1"),
+  model: varg.imageModel("nano_banana_3"),
   prompt: "cinematic portrait of a warrior princess, golden hour lighting",
   aspectRatio: "9:16"
 })

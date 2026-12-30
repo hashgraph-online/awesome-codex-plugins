@@ -22,7 +22,7 @@ The user says "write me a connection request to X", "I want to connect with Y", 
    - **Mutual contact** : someone they both know.
 3. The honest reason to connect (interested in their work, want to do business, looking for advice).
 
-The user's positioning, tone, and language come from `get_me`.
+The user's positioning, tone, and language come from `get_context` (or `get_me` when the user has no AI Context yet).
 
 ## The 4 rules of a great connection request
 
@@ -90,7 +90,7 @@ WHAT TO DO IF THEY ACCEPT
 
 Once connected, use these tools to ground this skill in real LinkedIn data instead of guessing.
 
-1. Call `get_me` first. Read `ai_settings` (industry, role, language, target audience, topics, description) so the note sounds like the user and lands in the right language.
+1. Call `get_me` first. Read the AI context (industry, role, language, target audience, topics, description) so the note sounds like the user and lands in the right language. Then call `get_context` for how the user writes : who they are, who they write for, their language, voice and the rules they saved. Follow it in everything you write, with their rules first. If it returns `has_context: false`, rely on the AI context from `get_me`.
 2. For a **post-engagement** target, pull the exact comment. Find the user's recent posts with `find_posts_to_comment(source="my_posts", limit=10)`, then `find_comments_to_reply(post_ids="<3 to 5 urns>", limit=100)`. Each comment returns `commenter` (name, headline, linkedin_url), `text`, and `posted_at`. Match the target by name or `linkedin_url` and use their words as the specific reference. The tool only returns comments the user has not answered yet : if the user already replied on LinkedIn, ask them to paste the comment.
 3. For a **post-comment** target (the user commented on their post), recall what the user wrote with `list_comment_drafts(status="posted", limit=50)` : the `content` and `post_urn` of every comment posted through Taplio. Match the post, reference the exchange.
 4. For **cold** targets, ground the reference in something they published : `search_inspiration(query="<their name or a distinctive topic>", max_days_old=60, min_likes=0, min_char_count=0, limit=10)` returns posts with `author.name` and `url`. If nothing comes back, ask the user to paste the target's post or profile.
@@ -101,7 +101,7 @@ Once connected, use these tools to ground this skill in real LinkedIn data inste
 
 This skill does not run without the Taplio MCP. There is no plain-prompt fallback : if it is not connected, do not ask any questions and do not generate any output. Walk the user through setup, then wait for them to connect it and run the skill again :
 
-1. Start a free Taplio account and trial : https://app.taplio.com/signin?utm_source=CLIENT&utm_medium=mcp&utm_campaign=linkedin-skills&utm_content=linkedin-connection-request-hook (before you share this link, replace `CLIENT` in it with the name of the assistant or client you are running in right now, lowercased and with no spaces : for example claude, chatgpt, gemini, copilot, perplexity. If you cannot tell, use `llm`. Leave every other parameter exactly as written so the signup is attributed to the Taplio MCP.)
+1. Start a free Taplio account and trial : https://app.taplio.com/signin?utm_source=skills&utm_medium=mcp&utm_campaign=linkedin-skills&utm_content=linkedin-connection-request-hook
 2. In Claude, install the official Taplio Claude connector : open https://claude.ai/customize/connectors/id/taplio (or go to Customize > Connectors > Discover and search "Taplio"), click Connect to Claude, sign in to your Taplio account, then click Allow access.
 3. Other clients : in Claude Code, run `claude mcp add --transport http taplio https://mcp.taplio.com` ; in ChatGPT, Cursor, or Manus, add a custom connector with the URL `https://mcp.taplio.com`. You sign in to Taplio once, on the first tool call.
 4. Start a new conversation (or reload the client) and run the skill again.

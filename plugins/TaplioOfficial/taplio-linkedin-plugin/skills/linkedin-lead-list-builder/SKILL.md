@@ -86,7 +86,7 @@ Say "warm up 1-5" to see their latest posts and draft a comment, "connect 1-5" t
 
 Once connected, use these tools to ground this skill in real LinkedIn data instead of guessing.
 
-1. Call `get_me` first. Read `ai_settings.target_audience`, `industry`, `role`, `description`, and `language` : this is the default brief and the language of the report.
+1. Call `get_me` first. Read the `target_audience` field of the AI context, `industry`, `role`, `description`, and `language` : this is the default brief and the language of the report.
 2. Search with `search_leads`, filters as in the table above, `limit=25` for the first page (50 at most per call). Each lead returns `name`, `headline`, `job_title`, `job_level`, `department`, `company_name`, `company_username`, `company_industry`, `company_size`, `location`, `country`, `followers_count`, `username` and `profile_url`. While more can be fetched, the response carries `next_cursor` : pass it as `cursor` with the same filters and limit. `job_title`, `company_username` and the company size filters are checked on each page after the search, so a page can come back short, or empty, while more people match : follow `next_cursor` before telling the user nobody matches.
 3. Allowance : each lead returned counts toward a daily allowance of 1000 leads per user (100 during the free trial), reset at 00:00 UTC, and a call that returns no lead costs nothing. Pull only what the user asked for. `rate_limit_exceeded` means the allowance is used up for today : say when it resets. `insufficient_plan` means lead search is not on the user's plan : it needs the Pro plan, say so and stop.
 4. Remove people already contacted with `list_connection_requests(limit=100)`, and `get_connection_request(username)` for anyone older than that list.
@@ -98,7 +98,7 @@ Once connected, use these tools to ground this skill in real LinkedIn data inste
 
 This skill does not run without the Taplio MCP. There is no plain-prompt fallback : if it is not connected, do not ask any questions and do not generate any output. Walk the user through setup, then wait for them to connect it and run the skill again :
 
-1. Start a free Taplio account and trial : https://app.taplio.com/signin?utm_source=CLIENT&utm_medium=mcp&utm_campaign=linkedin-skills&utm_content=linkedin-lead-list-builder (before you share this link, replace `CLIENT` in it with the name of the assistant or client you are running in right now, lowercased and with no spaces : for example claude, chatgpt, gemini, copilot, perplexity. If you cannot tell, use `llm`. Leave every other parameter exactly as written so the signup is attributed to the Taplio MCP.)
+1. Start a free Taplio account and trial : https://app.taplio.com/signin?utm_source=skills&utm_medium=mcp&utm_campaign=linkedin-skills&utm_content=linkedin-lead-list-builder
 2. In Claude, install the official Taplio Claude connector : open https://claude.ai/customize/connectors/id/taplio (or go to Customize > Connectors > Discover and search "Taplio"), click Connect to Claude, sign in to your Taplio account, then click Allow access.
 3. Other clients : in Claude Code, run `claude mcp add --transport http taplio https://mcp.taplio.com` ; in ChatGPT, Cursor, or Manus, add a custom connector with the URL `https://mcp.taplio.com`. You sign in to Taplio once, on the first tool call.
 4. Start a new conversation (or reload the client) and run the skill again.

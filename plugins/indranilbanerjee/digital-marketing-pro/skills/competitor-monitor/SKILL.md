@@ -1,6 +1,7 @@
 ---
 name: competitor-monitor
 description: "Monitor competitors over time: baseline sites, pricing and ads by script, flag changes. \"track our competitors over time\""
+effort: medium
 ---
 
 # /digital-marketing-pro:competitor-monitor

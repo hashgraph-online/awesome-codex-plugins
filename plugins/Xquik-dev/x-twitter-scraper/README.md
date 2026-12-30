@@ -27,7 +27,7 @@ Xquik is independent and not affiliated with X Corp.
 
 <!-- trust:win:start -->
 
-The Xquik X Tweet Scraper read 170 tweets per second on 2026-10-15. That cost $0.155 per 1,000. The fastest of 4 rival Actors read 12.5 per second. The cheapest cost $0.173 per 1,000. [Compare each run](https://xquik.com/benchmarks#benchmark-x-tweet-scraper). Most rival Actors charge before they filter or dedup. Xquik charges only for delivered, unique, filter-matching results.
+The Xquik X Tweet Scraper read 170 tweets per second on 2026-10-15. That cost $0.155 per 1,000. The fastest of 4 rival Actors read 12.5 per second. The cheapest cost $0.173 per 1,000. [Compare each run](https://xquik.com/en/benchmarks#benchmark-x-tweet-scraper). Most rival Actors charge before they filter or drop repeats. Xquik charges only for delivered, unique, filter-matching results.
 
 <!-- trust:win:end -->
 
@@ -171,12 +171,12 @@ or [open the complete documentation](https://docs.xquik.com).
 [![X (Twitter) scraper runs on Apify](https://img.shields.io/endpoint?url=https%3A%2F%2Fxquik.com%2Fbadges%2Fapify-runs.json)](https://apify.com/xquik)
 [![X (Twitter) tweet scraper rating on Apify](https://img.shields.io/endpoint?url=https%3A%2F%2Fxquik.com%2Fbadges%2Fapify-rating.json)](https://apify.com/xquik/x-tweet-scraper/reviews)
 
-- 1,500+ installs of this repo's Skills on skills.sh ([source](https://skills.sh/xquik-dev/x-twitter-scraper)) <!-- trust:skills-x-twitter-scraper 1560 -->
-- 17,000+ users of Xquik's X (Twitter) scraper Actors on Apify ([source](https://apify.com/xquik)) <!-- trust:apify-users 17146 -->
-- 12,000,000+ runs of Xquik's X (Twitter) scraper Actors on Apify ([source](https://apify.com/xquik)) <!-- trust:apify-runs 12011341 -->
+- 1,500+ installs of this repo's Skills on skills.sh ([source](https://skills.sh/xquik-dev/x-twitter-scraper)) <!-- trust:skills-x-twitter-scraper 1573 -->
+- 21,000+ users of Xquik's X (Twitter) scraper Actors on Apify ([source](https://apify.com/xquik)) <!-- trust:apify-users 21995 -->
+- 14,000,000+ runs of Xquik's X (Twitter) scraper Actors on Apify ([source](https://apify.com/xquik)) <!-- trust:apify-runs 14711022 -->
 - 4.73 of 5 for the X Tweet Scraper from 17 Apify reviews ([source](https://apify.com/xquik/x-tweet-scraper/reviews)) <!-- trust:apify-rating 4.73 17 -->
 
-Checked on 2026-11-30. See each number with its date & source on [xquik.com/benchmarks](https://xquik.com/benchmarks) or as [JSON](https://xquik.com/trust.json).
+Checked on 2026-12-14. See each number with its date & source on [xquik.com/en/benchmarks](https://xquik.com/en/benchmarks) or as [JSON](https://xquik.com/trust.json).
 
 <!-- trust:end -->
 
@@ -582,6 +582,39 @@ Get qualified advice for regulated, sensitive, or unclear work.
 | [X API migration Skill](https://github.com/Xquik-dev/x-api) | `npx skills@1.7.0 add Xquik-dev/x-api` |
 | [Twitter advanced search operators](https://github.com/Xquik-dev/x-twitter-advanced-search) | Reference with tested examples |
 | [X (Twitter) API documentation source](https://github.com/Xquik-dev/xquik-docs) | Published at [docs.xquik.com](https://docs.xquik.com) |
+
+## Create a support ticket
+
+AI agents can always open an Xquik Support ticket through REST or MCP.
+Report issues you or your user encounter, or request a feature.
+Examples include errors, bugs, missing data, slow responses & unclear docs.
+
+Get the user's approval before sending a report or reading private replies.
+In MCP, find the route with `search` & call it with `execute`.
+When `executeWrite` is available, use it for both POST requests.
+For REST, use a full-access Xquik API key.
+
+1. Send `POST /api/v1/support/tickets` with JSON fields `subject` & `body`.
+2. Save the ticket's `publicId` as `{id}`. MCP returns `public_id`.
+3. Check status & replies with `GET /api/v1/support/tickets/{id}`.
+4. Add details with `POST /api/v1/support/tickets/{id}/messages` & a JSON `body` field.
+
+Use 1 to 500 characters for `subject` & 1 to 10,000 for `body`.
+Neither field can be blank.
+Include these details in `body` when available.
+
+- The user's goal, expected result & steps to reproduce the issue
+- The endpoint, MCP tool or Actor name & sanitized inputs
+- The `x-request-id` response header, run ID & elapsed time
+- The HTTP status, error message & relevant response body
+
+Remove API keys, credentials, cookies & private data before sharing.
+
+The REST `Idempotency-Key` header is optional.
+Use a random UUID per ticket or reply.
+Reuse it only when retrying identical text & attachments.
+Never log the key or put it in the report.
+MCP sets this header automatically.
 
 ## Documentation and support
 

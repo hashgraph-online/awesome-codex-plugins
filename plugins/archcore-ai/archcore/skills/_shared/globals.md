@@ -125,7 +125,7 @@ that declares the source reads the change.
 1. WHEN the user asks for a project-specific change on a topic a global covers, create or edit the **local** document (an override).
 2. IF the request does not say whether the change is local or goes to the source, THEN ask the user before the write.
 3. WHEN the user asks to change the global document itself, write it in its source project: pass the row's `source_root` as `project`, and the path relative to that root, starting with `.archcore/`.
-4. IF a global row carries no `source_root`, THEN do not write the document; name its `source_id` and report that the CLI needs `archcore update` (0.15.0+).
+4. IF a global row carries no `source_root`, THEN do not write the document; name its `source_id` and report that the CLI needs `archcore update` (0.15.0+); if the version does not change after `archcore update`, reinstall: `curl -fsSL https://archcore.ai/install.sh | bash` (Windows: `irm https://archcore.ai/install.ps1 | iex`).
 5. Never pass a row path that starts with `../` to a write tool. The CLI refuses it and names the source.
 6. Keep both endpoints of `add_relation` and `remove_relation` in one project. Never join a local document and a global one; a relation between two documents of a source is written with that source's `project`.
 7. After a write to a source, read the `source` field of the response and name it in the report, for example `written to source "company" (shared by every project that declares it)`.

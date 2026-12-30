@@ -1,6 +1,7 @@
 ---
 name: loop-detect
 description: "Detect growth loops in the business and model each loop's amplification by script. \"what growth loops do we have\""
+effort: high
 ---
 
 # /digital-marketing-pro:loop-detect

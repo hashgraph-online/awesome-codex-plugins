@@ -1,6 +1,8 @@
 ---
 name: flow-develop
 description: "Multi-AI implementation using available external providers (Double Diamond Develop phase). DO NOT use for simple code edits, reading/reviewing code, built-in commands, or trivial single-file changes."
+metadata:
+  short-description: "Implement an agreed plan and verify the changes"
 disable-model-invocation: true
 ---
 
@@ -46,27 +48,28 @@ Use stable task IDs and metadata when present. The parent resolves paths, depend
 
 ## Pre-Development: State Check
 
-Before starting development:
+If the project root has Markdown state, check it before starting development:
 1. Read `.octo/STATE.md` to verify Define phase complete
-2. Update STATE.md:
-   - current_phase: 3
-   - phase_position: "Development"
-   - status: "in_progress"
+2. Mark phase 3 in progress. Stop if the update fails or the state already
+   records a later phase.
 
 ```bash
+project_state_tool="${CLAUDE_PLUGIN_ROOT:-${CODEX_PLUGIN_ROOT:-${HOME}/.claude-octopus/plugin}}/scripts/octo-state.sh"
+project_dir=$("$project_state_tool" project_root) || exit 1
+cd -- "$project_dir" || exit 1
 # Verify Define phase is complete
 if [[ -f ".octo/STATE.md" ]]; then
-  define_status=$("${CLAUDE_PLUGIN_ROOT:-${CODEX_PLUGIN_ROOT:-${HOME}/.claude-octopus/plugin}}/scripts/octo-state.sh" get_phase_status 2)
+  define_status=$("$project_state_tool" get_phase_status 2)
   if [[ "$define_status" != "complete" ]]; then
     echo "⚠️ Warning: Define phase not marked complete. Consider running definition first."
   fi
-fi
 
-# Update state for Development phase
-"${CLAUDE_PLUGIN_ROOT:-${CODEX_PLUGIN_ROOT:-${HOME}/.claude-octopus/plugin}}/scripts/octo-state.sh" update_state \
-  --phase 3 \
-  --position "Development" \
-  --status "in_progress"
+  "$project_state_tool" update_state \
+    --phase 3 \
+    --max-current-phase 3 \
+    --position "Development" \
+    --status "in_progress" || exit 1
+fi
 ```
 
 
@@ -111,36 +114,18 @@ When `frontend-ui` subtype is detected, do TWO things:
 Self-contained files preferred. Accessibility: ARIA labels, keyboard nav, 44px touch targets (WCAG 2.5.5). Safe DOM: createElement over innerHTML. Progressive enhancement: feature-detect APIs (navigator.share, localStorage) with fallbacks. Persist user prefs via localStorage.
 
 **B. Pull design intelligence from BM25 (if available):**
-
-Before calling orchestrate.sh, check if the design intelligence engine exists and query it for relevant design context:
-
 ```bash
 SEARCH_PY="${CLAUDE_PLUGIN_ROOT:-${CODEX_PLUGIN_ROOT:-${HOME}/.claude-octopus/plugin}}/vendors/ui-ux-pro-max-skill/src/ui-ux-pro-max/scripts/search.py"
 if [[ -f "$SEARCH_PY" ]]; then
-    # Detect relevant domains from the prompt
     design_context=""
-    # Style query — what visual style fits this task?
     style_hit=$(python3 "$SEARCH_PY" "<user's task description>" --domain style --top 1 2>/dev/null || true)
     [[ -n "$style_hit" ]] && design_context+="Design style suggestion: $style_hit\n"
-    # UX query — relevant UX patterns
     ux_hit=$(python3 "$SEARCH_PY" "<user's task description>" --domain ux --top 1 2>/dev/null || true)
     [[ -n "$ux_hit" ]] && design_context+="UX pattern: $ux_hit\n"
-    # Append to prompt if hits found
-    if [[ -n "$design_context" ]]; then
-        # Append design intelligence to the orchestrate.sh prompt
-        prompt="${prompt}\n\nDesign intelligence (from BM25 search):\n${design_context}"
-    fi
+    [[ -n "$design_context" ]] && prompt="${prompt}\n\nDesign intelligence (from BM25 search):\n${design_context}"
 fi
 ```
-
-This gives providers concrete design guidance (style direction, UX patterns) without requiring the user to run `$octopus-ui-ux-design` separately. If the search engine isn't installed, implementation proceeds with the quality supplement only.
-
-**How to apply:** When calling orchestrate.sh in Step 4, append the quality supplement (and design intelligence if available) to the prompt:
-```
-orchestrate.sh develop "<user prompt>\n\nQuality requirements for this deliverable:\n<supplement text>\n<design intelligence if found>"
-```
-
-**DO NOT PROCEED TO STEP 2 until context determined.** Context type (Dev vs Knowledge) and dev subtype determine which quality supplements and design intelligence to inject — wrong context wastes provider credits on irrelevant analysis.
+Append the quality supplement (and design intelligence when found) to the Step 4 `orchestrate.sh develop` prompt. Do not proceed to Step 2 until context type and dev subtype are determined.
 
 
 ### STEP 2: Display Visual Indicators (MANDATORY - BLOCKING)
@@ -154,7 +139,6 @@ bash "${CLAUDE_PLUGIN_ROOT:-${CODEX_PLUGIN_ROOT:-${HOME}/.claude-octopus/plugin}
 **Use the ACTUAL results below. PROHIBITED: Showing only "🔵 Claude: Available ✓" without listing all providers.**
 
 If `OCTO_ALLOWED_PROVIDERS` is set, treat it as the source of truth for which providers may participate. Providers filtered out by that allowlist are intentionally reported as unavailable; do not invoke or recommend them in the workflow.
-
 
 **Display this banner BEFORE orchestrate.sh execution:**
 
@@ -171,6 +155,7 @@ Provider Availability:
 
 💰 Estimated Cost: 0.02-0.10 USD
 ⏱️  Estimated Time: 3-7 minutes
+📋 Session: ${CLAUDE_SESSION_ID}
 ```
 
 **For Knowledge Context:**
@@ -186,6 +171,7 @@ Provider Availability:
 
 💰 Estimated Cost: 0.02-0.10 USD
 ⏱️  Estimated Time: 3-7 minutes
+📋 Session: ${CLAUDE_SESSION_ID}
 ```
 
 **DO NOT PROCEED TO STEP 3 until banner displayed.** The banner shows users which providers will run and what costs they'll incur — starting API calls without this visibility violates cost transparency.
@@ -206,8 +192,8 @@ Provider Availability:
 prior_decisions=$("${CLAUDE_PLUGIN_ROOT:-${CODEX_PLUGIN_ROOT:-${HOME}/.claude-octopus/plugin}}/scripts/state-manager.sh" get_decisions "all")
 
 # Get context from discover and define phases
-discover_context=$("${CLAUDE_PLUGIN_ROOT:-${CODEX_PLUGIN_ROOT:-${HOME}/.claude-octopus/plugin}}/scripts/state-manager.sh" get_context "discover")
-define_context=$("${CLAUDE_PLUGIN_ROOT:-${CODEX_PLUGIN_ROOT:-${HOME}/.claude-octopus/plugin}}/scripts/state-manager.sh" get_context "define")
+discover_context=$("${CLAUDE_PLUGIN_ROOT:-${CODEX_PLUGIN_ROOT:-${HOME}/.claude-octopus/plugin}}/scripts/state-manager.sh" get_context "discover") || exit 1
+define_context=$("${CLAUDE_PLUGIN_ROOT:-${CODEX_PLUGIN_ROOT:-${HOME}/.claude-octopus/plugin}}/scripts/state-manager.sh" get_context "define") || exit 1
 
 # Display what you found (if any)
 if [[ "$discover_context" != "null" ]]; then
@@ -350,371 +336,11 @@ Read the synthesis file and present:
 ```
 
 
-# Develop Workflow - Develop Phase 🛠️
+**Agent Teams continuation (CC v2.1.77+):** When `orchestrate.sh` emits `AGENT_TEAMS_RESUME:${agent_id}:${task_id}:${role}:${phase}`, resume the existing agent with `SendMessage({to: "${agent_id}", message: "<iteration prompt>"})` (never `Agent(resume: ...)`), falling back to a new agent if GC'd, and record the agent via `bridge_store_agent_id(task_id, agent_id)`.
 
-## ⚠️ MANDATORY: Context Detection & Visual Indicators
+## Reference & Templates
 
-**BEFORE executing ANY workflow actions, you MUST:**
-
-### Step 1: Detect Work Context
-
-Analyze the user's prompt and project to determine context:
-
-**Knowledge Context Indicators** (in prompt):
-- Deliverable terms: "PRD", "proposal", "presentation", "report", "strategy document", "business case"
-- Business terms: "market entry", "competitive analysis", "stakeholder", "executive summary"
-
-**Dev Context Indicators** (in prompt):
-- Technical terms: "API", "endpoint", "function", "module", "service", "component"
-- Action terms: "implement", "code", "build", "create", "develop" + technical noun
-
-**Also check**: Does the project have `package.json`, `Cargo.toml`, etc.? (suggests Dev Context)
-
-**Step 1b: Detect Dev Subtype** — see EXECUTION CONTRACT Step 1b above for subtype table and quality supplements. Append the matching supplement to the prompt before calling orchestrate.sh.
-
-### Step 2: Output Context-Aware Banner
-
-**For Dev Context:**
-```
-🐙 **CLAUDE OCTOPUS ACTIVATED** - Multi-provider implementation mode
-🛠️ [Dev] Develop Phase: [Brief description of what you're building]
-📋 Session: ${CLAUDE_SESSION_ID}
-
-Providers:
-🔴 Codex CLI - Code generation and patterns
-🟡 Antigravity CLI - Alternative approaches
-🔵 Claude - Integration and quality gates
-```
-
-**For Knowledge Context:**
-```
-🐙 **CLAUDE OCTOPUS ACTIVATED** - Multi-provider implementation mode
-🛠️ [Knowledge] Develop Phase: [Brief description of deliverable]
-📋 Session: ${CLAUDE_SESSION_ID}
-
-Providers:
-🔴 Codex CLI - Structure and framework application
-🟡 Antigravity CLI - Content and narrative development
-🔵 Claude - Integration and quality review
-```
-
-{{VISUAL_INDICATORS}}
-
-
-**Part of Double Diamond: DEVELOP** (divergent thinking)
-
-```
-       DEVELOP (tangle)
-
-        \         /
-         \   *   /
-          \ * * /
-           \   /
-            \ /
-
-       Diverge with
-        solutions
-```
-
-## What This Workflow Does
-
-The **develop** phase generates multiple implementation approaches using external CLI providers:
-
-1. **🔴 Codex CLI** - Implementation-focused, code generation, technical patterns
-2. **🟡 Antigravity CLI** - Alternative approaches, edge cases, best practices
-3. **🔵 Claude (You)** - Integration, refinement, and final implementation
-
-This is the **divergent** phase for solutions - we explore different implementation paths before converging on the best approach.
-
-
-## When to Use Develop
-
-Use develop when you need:
-
-### Dev Context Examples
-- **Feature Implementation**: "Build a user authentication system"
-- **Code Generation**: "Create an API endpoint for user registration"
-- **Complex Builds**: "Implement a caching layer with Redis"
-- **Architecture Implementation**: "Create a microservice for payment processing"
-- **Integration Work**: "Integrate Stripe payment processing"
-
-### Knowledge Context Examples
-- **PRD Creation**: "Build a PRD for the mobile onboarding feature"
-- **Strategy Documents**: "Create a market entry strategy for APAC"
-- **Business Cases**: "Build a business case for migrating to cloud"
-- **Presentations**: "Create an executive presentation on Q2 results"
-- **Research Reports**: "Build a competitive analysis report"
-
-**Don't use develop for:**
-- Simple one-line code changes (use Edit tool)
-- Bug fixes (use debugging skills)
-- Code review tasks (use deliver-workflow or review skills)
-- Reading or exploring code (use Read tool)
-- Simple document edits (use Write tool)
-
-
-## Visual Indicators
-
-Before execution, you'll see:
-
-```
-🐙 **CLAUDE OCTOPUS ACTIVATED** - Multi-provider implementation
-🛠️ Develop Phase: Building and developing solutions
-
-Providers:
-🔴 Codex CLI - Code generation and patterns
-🟡 Antigravity CLI - Alternative approaches
-🔵 Claude - Integration and refinement
-```
-
-
-## How It Works
-
-### Step 1: Invoke Tangle Phase
-
-```bash
-"${CLAUDE_PLUGIN_ROOT:-${CODEX_PLUGIN_ROOT:-${HOME}/.claude-octopus/plugin}}/scripts/orchestrate.sh" develop "<user's implementation request>"
-```
-
-### Step 2: Multi-Provider Implementation
-
-The orchestrate.sh script will:
-1. Call **Codex CLI** with the implementation task
-2. Call **Antigravity CLI** with the implementation task
-3. You (the host model) contribute implementation analysis
-4. Synthesize approaches and recommend best path
-
-### Step 3: Review Quality Gates
-
-The tangle phase includes automatic quality validation:
-- Code quality checks
-- Security scanning
-- Best practice validation
-- Implementation completeness
-
-### Step 3b: Handle Agent Continuation (v9.5 / CC v2.1.77+)
-
-When orchestrate.sh output contains `AGENT_TEAMS_RESUME:${agent_id}:${task_id}:${role}:${phase}`:
-
-1. Send a message to the existing agent using `SendMessage({to: "${agent_id}", message: "<iteration prompt>"})` — this auto-resumes a stopped agent automatically (CC v2.1.77+)
-2. Read the iteration prompt from the resume instruction JSON at `~/.claude-octopus/agent-teams/${task_id}.json`
-3. If SendMessage returns an error (agent GC'd or not found), fall back to creating a new agent with the full prompt from the instruction file
-4. After the agent responds, store its agentId via: `bridge_store_agent_id(task_id, agent_id)` in the bridge ledger
-
-Note: The `Agent(resume: ...)` parameter was removed in CC v2.1.77. Always use `SendMessage` for agent continuation.
-
-### Step 4: Read Results
-
-Results are saved to:
-```
-~/.claude-octopus/results/${SESSION_ID}/tangle-validation-<timestamp>.md
-```
-
-### Step 5: Implement Solution
-
-After reviewing all perspectives, implement the final solution using Write/Edit tools.
-
-
-## Implementation Instructions
-
-When this skill is invoked, follow the EXECUTION CONTRACT above exactly. The contract includes:
-
-1. **Blocking Step 1**: Detect work context (Dev vs Knowledge)
-2. **Blocking Step 2**: Check providers, display visual indicators
-3. **Blocking Step 3**: Execute orchestrate.sh develop via native shell command tool
-4. **Blocking Step 4**: Verify synthesis file exists
-5. **Step 5**: Present implementation plan, get user confirmation
-6. **After confirmation**: Implement the solution using Write/Edit tools
-
-Each step is **mandatory and blocking** - you cannot proceed to the next step until the current one completes successfully.
-
-### Task Management Integration
-
-Create tasks to track execution progress:
-
-```javascript
-// At start of skill execution
-TaskCreate({
-  subject: "Execute develop workflow with multi-AI providers",
-  description: "Run orchestrate.sh develop for implementation",
-  activeForm: "Running multi-AI develop workflow"
-})
-
-// Mark in_progress when calling orchestrate.sh
-TaskUpdate({taskId: "...", status: "in_progress"})
-
-// Mark completed ONLY after implementation finished
-TaskUpdate({taskId: "...", status: "completed"})
-```
-
-### Error Handling
-
-If any step fails:
-- **Step 1 (Context)**: Default to Dev Context if ambiguous
-- **Step 2 (Providers)**: If all external providers are unavailable, suggest `$sys-configure` and STOP
-- **Step 3 (orchestrate.sh)**: Show bash error, check logs, report to user
-- **Step 4 (Validation)**: If synthesis missing, show orchestrate.sh logs, DO NOT substitute with direct implementation
-
-Never fall back to direct implementation if orchestrate.sh execution fails. Report the failure and let the user decide how to proceed.
-
-### Implementation Plan Format
-
-After successful execution, present implementation plan with:
-   ```
-   # Implementation Plan: <task>
-
-   ## Recommended Approach
-   [Your strategic recommendation based on all perspectives]
-
-   ## Implementation Steps
-   1. [Step-by-step implementation plan]
-   2. ...
-
-   ## Code Overview
-
-   ### Codex Approach
-   [Key implementation details from Codex]
-
-   ### Antigravity Approach
-   [Alternative considerations from Antigravity]
-
-   ### Final Implementation
-   [Your integrated solution]
-
-   ## Quality Gates
-   - [ ] Security validation: PASSED/FAILED
-   - [ ] Best practices: PASSED/FAILED
-   - [ ] Code quality: PASSED/FAILED
-
-   Would you like me to proceed with implementation?
-   ```
-
-6. **Implement the solution**
-   After user confirms, use Write/Edit tools to create the implementation:
-   - Create necessary files
-   - Write code based on synthesized approach
-   - Add tests if applicable
-   - Document the implementation
-
-
-## Example Usage
-
-### Example 1: Build Authentication System
-
-```
-User: Build a user authentication system with JWT
-
-Claude:
-🐙 **CLAUDE OCTOPUS ACTIVATED** - Multi-provider implementation mode
-🛠️ Develop Phase: Building authentication system
-
-[Executes: "${CLAUDE_PLUGIN_ROOT:-${CODEX_PLUGIN_ROOT:-${HOME}/.claude-octopus/plugin}}/scripts/orchestrate.sh" develop "Build a user authentication system with JWT"]
-
-[After completion, reads synthesis and presents:]
-
-# Implementation Plan: User Authentication System
-
-## Recommended Approach
-
-Based on multi-provider analysis, I recommend a layered approach:
-1. Auth middleware for JWT validation
-2. Login/register endpoints
-3. Token refresh mechanism
-4. Secure password hashing (bcrypt)
-
-## Implementation Steps
-
-1. Create `src/auth/middleware.ts` - JWT validation middleware
-2. Create `src/auth/controller.ts` - Login/register endpoints
-3. Create `src/auth/service.ts` - Business logic
-4. Create `src/auth/utils.ts` - Token generation/validation
-5. Update `src/routes.ts` - Register auth routes
-
-## Code Overview
-
-### Codex Approach
-- Modern TypeScript with strict types
-- Express middleware pattern
-- Redis for token blacklisting
-- Comprehensive error handling
-
-### Antigravity Approach
-- Passport.js integration suggestion
-- Rate limiting on auth endpoints
-- Multi-factor auth consideration
-- Session management alternatives
-
-### Final Implementation
-- Hybrid: Modern TypeScript + Express patterns
-- JWT with refresh tokens
-- bcrypt password hashing
-- Rate limiting included
-- Optional MFA hooks for future
-
-## Quality Gates
-- ✅ Security validation: PASSED (bcrypt, secure tokens)
-- ✅ Best practices: PASSED (TypeScript, error handling)
-- ⚠️  Code quality: WARNING (consider adding request validation)
-
-Would you like me to proceed with implementation?
-
-[User: Yes, proceed]
-
-[Claude creates files and implements the solution]
-```
-
-### Example 2: Create API Endpoint
-
-```
-User: Create an API endpoint for fetching user notifications
-
-Claude:
-🐙 **CLAUDE OCTOPUS ACTIVATED** - Multi-provider implementation mode
-🛠️ Develop Phase: Creating API endpoint
-
-[Executes tangle workflow]
-
-[Presents implementation plan with multi-provider perspectives]
-[Implements the endpoint after user confirmation]
-```
-
-
-## Quality Gates Integration
-
-The tangle phase automatically runs quality checks via `.claude/hooks/quality-gate.sh`:
-
-```bash
-# Triggered after tangle execution (PostToolUse hook)
-./hooks/quality-gate.sh
-```
-
-{{QUALITY_GATES}}
-
-
-## Integration with Other Workflows
-
-Tangle is the **third phase** of the Double Diamond:
-
-```
-PROBE (Discover) → GRASP (Define) → TANGLE (Develop) → INK (Deliver)
-```
-
-After tangle completes, you may continue to:
-- **Ink**: Validate and deliver the implementation
-
-Or use standalone for implementation tasks.
-
-
-## Before Implementation Checklist
-
-Before writing code, ensure:
-
-- [ ] All providers responded with implementation approaches
-- [ ] Quality gates evaluated (security, best practices, code quality)
-- [ ] User confirmed the implementation plan
-- [ ] File structure and architecture are clear
-- [ ] Dependencies identified and available
-- [ ] Tests planned (if applicable)
+See [`references/reference.md`](references/reference.md) for context-aware banners, How It Works, Implementation Plan Format template, worked examples, workflow integration, pre-implementation checklist, and cost awareness.
 
 
 ## After Implementation: Auto Code Review & E2E Verification (MANDATORY)
@@ -783,48 +409,58 @@ After writing code, ensure:
 - [ ] Suggest running ink-workflow for validation
 
 
-## Cost Awareness
-
-**External API Usage:**
-- 🔴 Codex CLI uses your OPENAI_API_KEY (costs apply)
-- 🟡 Antigravity CLI uses your AGY_AUTH_TOKEN (costs apply)
-- 🔵 Claude analysis included with Claude Code
-
-Tangle workflows typically cost 0.02-0.10 USD per task depending on complexity and code length.
-
-
 ## Post-Development: Checkpoint
 
 After development completes:
 1. Run fresh targeted tests for the changed behavior through
    `skill-verification-gate`; stop if they fail.
 2. Create checkpoint: `git tag octo-checkpoint-post-develop-$(date +%Y%m%d-%H%M%S)`
-3. Update `.octo/STATE.md` with completion and add a history entry with files modified.
-Stop this block if checkpoint creation or either state write fails. Preserve any
-created tag and inspect the recorded state before retrying.
+3. If project persistence is enabled or its state or roadmap already exists,
+   record phase 3 completion and the modified files in `.octo/STATE.md`.
+
+Stop before creating the checkpoint if required project state is missing, its
+saved phase is invalid, or it already records a later phase. The state update
+checks the phase again while holding the writer lock. If it fails after tagging,
+preserve the checkpoint and inspect the project state before retrying.
 
 ```bash
 # Enter this block only after fresh targeted tests pass.
+project_state_tool="${CLAUDE_PLUGIN_ROOT:-${CODEX_PLUGIN_ROOT:-${HOME}/.claude-octopus/plugin}}/scripts/octo-state.sh"
+project_dir=$("$project_state_tool" project_root) || exit 1
+cd -- "$project_dir" || exit 1
+project_state_required=false
+if [[ "${OCTOPUS_PROJECT_PERSISTENCE:-false}" == true ||
+      -e ".octo/STATE.md" || -L ".octo/STATE.md" ||
+      -e ".octo/ROADMAP.md" || -L ".octo/ROADMAP.md" ]]; then
+  if [[ ! -f ".octo/STATE.md" ]]; then
+    printf '%s\n' 'Develop project state is missing or is not a regular file: .octo/STATE.md' >&2
+    exit 1
+  fi
+  "$project_state_tool" check_current_phase 3 || exit 1
+  project_state_required=true
+fi
+
 checkpoint_tag="octo-checkpoint-post-develop-$(date +%Y%m%d-%H%M%S)"
 git tag "$checkpoint_tag" -m "Post-develop checkpoint from embrace workflow" || exit 1
 echo "📌 Created checkpoint: $checkpoint_tag"
 
-# Update state only after verification and checkpoint creation succeed.
-"${CLAUDE_PLUGIN_ROOT:-${CODEX_PLUGIN_ROOT:-${HOME}/.claude-octopus/plugin}}/scripts/octo-state.sh" update_state \
-  --status "complete" \
-  --history "Develop phase completed" || exit 1
-
-# Record files modified in this phase
-modified_files=$(git diff --name-only HEAD~1 2>/dev/null || echo "See git log")
-"${CLAUDE_PLUGIN_ROOT:-${CODEX_PLUGIN_ROOT:-${HOME}/.claude-octopus/plugin}}/scripts/octo-state.sh" update_state \
-  --history "Files modified: $modified_files" || exit 1
+if [[ "$project_state_required" == true ]]; then
+  modified_files=$(git diff --name-only HEAD~1 2>/dev/null || echo "See git log")
+  "$project_state_tool" update_state \
+    --phase 3 \
+    --max-current-phase 3 \
+    --position "Development" \
+    --status "complete" \
+    --history "$(printf 'Develop phase completed\nFiles modified: %s' "$modified_files")" || exit 1
+fi
 ```
 
 
 ## Terminal State
 
 The Develop phase is complete ONLY when the implementation exists, the post-develop
-checkpoint tag is created, and targeted tests pass fresh (see `skill-verification-gate`).
+checkpoint tag is created, targeted tests pass fresh (see `skill-verification-gate`),
+and any required Markdown state update succeeds.
 Then invoke `flow-deliver` for validation. Do NOT declare the work done from here —
 completion claims belong to the Deliver phase after review.
 

@@ -221,7 +221,7 @@ flowchart TD
 **Purple**: human steps: explicit interactive request, 3× check failure pause.
 **Green**: vague request or PRD → council auto-spec; specific actionable request → direct build; both fully autonomous. Evolve runs after ship regardless of CI outcome; green CI only adds reflection context and a success-pattern memory record.
 
-State persisted in `$HARNESS_DIR/orbit/PIPELINE-{timestamp}.json` — survives context compaction.
+State persisted in `~/.harness/projects/{slug}/orbit/PIPELINE-{timestamp}.json` — survives context compaction.
 
 > **Caveats**: The agent may bypass the pipeline when modifying orbit itself or editing docs only. See [Known Issues (Agent Judgment)](#known-issues-agent-judgment).
 

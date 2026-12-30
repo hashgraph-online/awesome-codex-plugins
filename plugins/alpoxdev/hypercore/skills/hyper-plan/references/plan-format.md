@@ -80,14 +80,14 @@ One `### Wave <N>` block per wave, each listing the todo numbers that run in it,
 | 1 | none | 1 | src/auth/login.ts |
 ```
 
-Todos in one wave either have disjoint write scopes or run in sequence. Target five to eight todos per wave; fewer than three in a non-final wave means under-splitting.
+List dependencies and success-table todo IDs as comma-separated numbers. Copy the exact fields into the matrix. Use `Depends on` to serialize overlapping writes. Attach every `GAP-` ID to at least one todo title.
 
 ## 7. Todos
 
 Every executable item is a column-zero row, numbered with a unique positive integer:
 
 ```markdown
-- [ ] <N>. <title>
+- [ ] <N>. <title> (GAP-1)
   Wave: <wave number>
   Depends on: <todo numbers or none>
   Write scope: <exact paths or globs>
@@ -181,20 +181,20 @@ Affected user: a person signing in through a load balancer.
 - `bun test src/auth` for unit and integration, `bun run typecheck`, `curl -i` for the real-surface check.
 ## Execution strategy
 ### Wave 1
-- Todos 1 to 3.
+- Todos 1, 2, 3
 | Todo | Depends on | Wave | Write scope |
 |---|---|---|---|
 | 1 | none | 1 | src/util/rate-limit.ts |
 | 2 | 1 | 1 | src/auth/login.ts |
-| 3 | 2 | 1 | src/auth/login.test.ts |
+| 3 | 2 | 1 | src/auth/login.ts |
 ## Todos
-- [ ] 1. Add a shared per-IP counter
+- [ ] 1. Add a shared per-IP counter (GAP-1)
   Wave: 1
   Depends on: none
   Write scope: src/util/rate-limit.ts
   References: src/redis.ts:12
   Acceptance: `bun test src/util` exits 0 with 3 passing
-  QA happy: `bun -e "..."` prints `ok 1..5`; evidence: .hyper/qa/login-rate-limit/1-happy.txt
+  QA happy: `bun test src/util` passes the per-IP counter case; evidence: .hyper/qa/login-rate-limit/1-happy.txt
   QA failure: the same script with a stopped Redis exits non-zero; evidence: .hyper/qa/login-rate-limit/1-failure.txt
   Commit: feat(auth): add shared per-IP counter
   Tier: low - one utility module
@@ -204,7 +204,7 @@ Affected user: a person signing in through a load balancer.
   Write scope: src/auth/login.ts
   References: src/auth/login.ts:40
   Acceptance: `bun test src/auth/login.test.ts` exits 0 with 4 passing
-  QA happy: `curl -i` five times returns 200 then 429; evidence: .hyper/qa/login-rate-limit/2-happy.txt
+  QA happy: `for n in 1 2 3 4 5 6; do curl -is -X POST http://localhost:3000/login; done` returns five 200s then 429; evidence: .hyper/qa/login-rate-limit/2-happy.txt
   QA failure: a malformed IP header returns 400, not 500; evidence: .hyper/qa/login-rate-limit/2-failure.txt
   Commit: feat(auth): enforce per-IP login limit
   Tier: medium - one handler plus the shared limiter
@@ -238,7 +238,7 @@ One commit per todo, conventional commits, no evidence files committed, wave 1 l
 
 ## Sources
 
-> Checked 2026-11-03.
+> Checked 2026-12-12.
 
 | Claim | Source |
 |---|---|

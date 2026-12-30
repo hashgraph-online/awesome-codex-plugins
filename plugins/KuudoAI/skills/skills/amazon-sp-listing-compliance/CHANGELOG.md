@@ -4,6 +4,12 @@ All notable changes to this skill are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com). Versions are semver and must
 match `metadata.version` in SKILL.md.
 
+## [0.2.0] - 2026-12-19
+
+### Changed
+
+- Resolve verified seller IDs before Pricing fallback and restore marketplace scope for restriction checks.
+
 ## [0.1.3] - 2026-11-02
 
 ### Added

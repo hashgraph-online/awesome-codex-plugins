@@ -1,0 +1,7 @@
+interface:
+  display_name: "Antigravity Critique"
+  short_description: "Adversarial design & risk critique"
+  icon_small: "../../../assets/agy-icon.svg"
+  icon_large: "../../../assets/agy-icon.svg"
+  brand_color: "#4285F4"
+  default_prompt: "Use $agy-critique to challenge the design choices and failure modes of my current changes."

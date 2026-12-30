@@ -1,10 +1,10 @@
 ## Example Output
 
-**Scenario:** *Subject or programme: "Wellbeing, REAL School Budapest" / Developmental bands: "Bands A–D (approximately ages 5–15)" / Intended outcomes: "Students develop self-regulation, agency, care for others, and the scientific literacy to understand their own wellbeing" / Existing units or competencies: "Existing competencies: Self-Awareness & Regulation, Health Literacy & Habits, Reflective Thinking & Decision-Making, Social Awareness & Empathy, Communication & Collaboration. New competency being added: Wellbeing Science & Literacy (hierarchical knowledge of neuroscience, stress response, habits science)"*
+**Scenario:** *Subject or programme: "Wellbeing, Whole-School Programme (ages 5–15)" / Developmental bands: "Bands A–D (approximately ages 5–15)" / Intended outcomes: "Students develop self-regulation, agency, care for others, and the scientific literacy to understand their own wellbeing" / Existing units or competencies: "Existing competencies: Self-Awareness & Regulation, Health Literacy & Habits, Reflective Thinking & Decision-Making, Social Awareness & Empathy, Communication & Collaboration. New competency being added: Wellbeing Science & Literacy (hierarchical knowledge of neuroscience, stress response, habits science)"*
 
 ---
 
-## Scope and Sequence: Wellbeing, REAL School Budapest
+## Scope and Sequence: Wellbeing, Whole-School Programme (Ages 5–15)
 
 **Programme:** Wellbeing — self-regulation, agency, care for others, scientific literacy for understanding own wellbeing
 **Developmental bands:** Bands A–D (approximately ages 5–15)

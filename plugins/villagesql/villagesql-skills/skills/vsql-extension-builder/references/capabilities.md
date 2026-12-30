@@ -70,6 +70,17 @@ the first time, and record results in `.claude/tracking/limitations.md`.
   `AVG`. If they fail, only `COUNT(DISTINCT)`, `MIN`, `MAX`, and
   `GROUP_CONCAT` are safe — document this constraint.
 
+- **A rejected input value.** For a custom type, insert a string that its
+  encode function rejects, once in the default `sql_mode` and once after
+  `SET SESSION sql_mode=''`, and pass the same string to a function that
+  takes the type. On 0.0.8-dev, the strict `INSERT` fails with
+  `ERROR 1366 (HY000): Incorrect <type> value: '<input>' for column
+  '<col>' at row 1`, the function call fails with `ERROR 1525 (HY000):
+  Incorrect <type> value: '<input>'`, and the non-strict `INSERT` gives
+  warning 1366 and stores the type's intrinsic default, not NULL. Write
+  acceptance criteria and README text from what the probe shows, and
+  amend any criterion that expects NULL for invalid input.
+
 - **Extension upgrade path.** The in-place upgrade statement is
   `ALTER EXTENSION <name> VERSION '<version>' AT RESTART` — the `VERSION`
   and `AT RESTART` clauses are required, so a bare `ALTER EXTENSION <name>`

@@ -29,13 +29,14 @@ dependencies = [
     # Web Framework
     # =========================================================================
     "fastapi",
+    "starlette>=1.3.1",  # Security floor for the ASGI runtime
     "uvicorn[standard]",
-    "python-multipart>=0.0.26",  # Form data handling (CVE fixes through 0.0.26)
+    "python-multipart>=0.0.31",  # Security floor for form parsing
 
     # =========================================================================
     # Database (PostgreSQL)
     # =========================================================================
-    "sqlalchemy[asyncio]",
+    "sqlalchemy[asyncio]>=2.0.50",
     "asyncpg>=0.31.0",  # Async PostgreSQL driver (CVE-2024-25737 RCE fixed in 0.29.0)
     "alembic",  # Database migrations
     "greenlet",  # Required by SQLAlchemy async
@@ -100,8 +101,8 @@ dependencies = [
     "croniter",  # CRON expression parsing
     "tzdata",  # IANA timezone data for zoneinfo in slim runtime images
     "defusedxml>=0.7.1",  # Safe XML/SVG parsing — strips scripts/event-handlers from uploads
-    "Pillow",  # Decode, resize, and encode bounded entity-logo thumbnails
-    "CairoSVG",  # Rasterize sanitized SVG logos before thumbnail encoding
+    "Pillow>=13.0.0",  # Decode, resize, and encode bounded entity-logo thumbnails
+    "CairoSVG>=2.9.1",  # Rasterize sanitized SVG logos before thumbnail encoding
     "reportlab>=4.4.0",  # Typed PDF artifacts through Platypus flow layout
     "python-docx>=1.2.0",  # Typed DOCX artifacts
     "openpyxl>=3.1.5",  # Typed XLSX artifacts
@@ -122,7 +123,7 @@ dependencies = [
     # Git Integration
     # =========================================================================
     "PyGithub",
-    "GitPython>=3.1.62",  # Patched repository metadata discovery
+    "GitPython>=3.2.1",  # Includes upstream security fixes
 
     # =========================================================================
     # Background Jobs
@@ -137,7 +138,7 @@ dependencies = [
     # =========================================================================
     # Object Storage (S3-compatible)
     # =========================================================================
-    "awscrt==0.38.2",  # Official SigV4 signer/checksums for the narrow HTTPX S3 transport
+    "awscrt==0.38.3",  # Official SigV4 signer/checksums for the narrow HTTPX S3 transport
     "azure-storage-blob>=12.27,<13",  # Opt-in native Azure Blob transport
     "azure-identity>=1.25,<2",  # Explicit managed identity (no developer credential fallback)
 
@@ -146,8 +147,8 @@ dependencies = [
     # =========================================================================
     # Exact pins are intentional: the Harness API is still pre-1.0 and is the
     # execution boundary for every Bifrost agent surface.
-    "pydantic-ai-slim[openai,anthropic,google,retries]==2.76.0",
-    "pydantic-ai-harness==0.76.0",
+    "pydantic-ai-slim[openai,anthropic,google,retries]==2.80.0",
+    "pydantic-ai-harness==0.80.0",
     "pydantic-monty==1.7.0",  # Local language sandbox for Automatic CodeMode
 
     # =========================================================================

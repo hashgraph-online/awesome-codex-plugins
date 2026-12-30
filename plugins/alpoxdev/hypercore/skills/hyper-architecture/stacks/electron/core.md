@@ -113,7 +113,7 @@ Activate when the target is an Electron package or the request names Electron, e
 
 <language_and_translation_default>
 
-Write findings, remediation summaries, and validation notes in Korean. Keep identifiers, paths, package names, config keys, fuse names, and the labels `official`, `hypercore-default`, and Safety in their source form. `stacks/electron/core.ko.md` mirrors this file section by section; a rule changed here is changed there in the same edit.
+Write findings, remediation summaries, and validation notes in Korean. Keep identifiers, paths, package names, config keys, fuse names, and the labels `official`, `hypercore-default`, and Safety in their source form.
 
 </language_and_translation_default>
 

@@ -57,7 +57,7 @@ Define **1–3 `actions`** per screen (`"dismiss"` is a reserved action `id` for
 
 ### Reusable Templates, Drafts & CLI Attestation
 
-- Pass `dry_run: true` to validate with the certifier, inspect a phone-width text `preview`, and get a single-use `draft_id` that can be sent directly without re-sending the full JSON payload.
+- Pass `dry_run: true` to validate with the certifier, inspect a phone-width text `preview`, and get a single-use `draft_id` (`drf_...`) that can be sent directly without re-sending the full JSON payload. Visible content (`title`, `presentation`, `screen`) is frozen on `draft_id` redemption and `requires_auth` / `sensitive` cannot be downgraded; omit `draft_id` if any visible content changes.
 - Pre-register an inline layout once and get its content-addressed `tpl_...` ID:
   `nb screen register ./my-screen.json --mode strict`
 - Subsequent runs can pass `{ "screen": { "templateId": "tpl_...", "labels": {...}, "data": {...} } }`.
@@ -84,7 +84,7 @@ Pass flat named `screen.slots` for any built-in slug. Look up exact slot names a
 ### Verifying Settled Screen Replies
 
 Only act after verifying:
-1. `status === "resolved"`
-2. `answer.action` matches your approving action ID (either semantic inline `id` like `"promote"` or `"a0"`/`"a1"` ordinal—never `"dismiss"` or a decline/cancel button)
-3. `answer.authenticated === true` when `requireBio: true` or `requires_auth: true` was set
-4. Any submitted `answer.form` / `answer.checklists` fields match your preconditions.
+1. `status === "resolved"` (cryptographic P-256 device signature & request/settlement verification already passed)
+2. `decoded.action.id` matches your approving action ID (either semantic inline `id` like `"promote"` or built-in preset `"a0"`/`"a1"`—never compare raw wire `answer.action` on custom semantic-ID screens and never `"dismiss"` or a decline/cancel button)
+3. `answer.authenticated === true` independently whenever `requireBio: true` or `requires_auth: true` was set
+4. Any submitted `decoded.fields` / `decoded.checklists` values match your preconditions.

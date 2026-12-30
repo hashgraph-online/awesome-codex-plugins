@@ -30,7 +30,7 @@ WebView only from the markup.
 
 Labels:
 - **[WCAG]** WCAG 2.2, level AA.
-- **[HIG]** Apple Human Interface Guidelines, Accessibility.
+- **[HIG]** Apple Human Interface Guidelines, Accessibility (bundled: `tgui.py miniapp hig show accessibility`).
 - **[M3]** Material Design 3, Accessibility.
 - **[Official]** https://core.telegram.org/bots/webapps.
 - **[Heuristic]** this skill's rule.

@@ -3,6 +3,7 @@ name: send-email-campaign
 description: "Send an email campaign via a connected ESP with spam and compliance checks, approval-gated. \"send this newsletter to the active list\""
 disable-model-invocation: true
 argument-hint: "[campaign-name]"
+effort: medium
 ---
 
 # /digital-marketing-pro:send-email-campaign

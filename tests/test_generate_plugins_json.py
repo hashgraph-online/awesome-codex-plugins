@@ -1,6 +1,7 @@
 import importlib.util
 import io
 import json
+import os
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -86,6 +87,61 @@ class ActeraNativeBundleTests(unittest.TestCase):
             self.assertEqual(root.as_posix(), "archive/openai-directory")
 
 
+class NicodeenPackageTests(unittest.TestCase):
+    manifest_path = ".codex-plugin/plugin.json"
+    inventory_path = ".codex-plugin/package-files.json"
+    helper_path = "scripts/zagrosi_skills.py"
+
+    def archive(self, members, *, symlink=None):
+        payload = {
+            self.manifest_path: b'{"name":"nicodeen","skills":"./skills/"}',
+            self.inventory_path: json.dumps(members).encode(),
+            self.helper_path: b"print('ready')",
+            "skills/plan/SKILL.md": b"Use the helper",
+            "skills/plan/draft.md": b"Not part of the package",
+        }
+        raw = io.BytesIO()
+        with MODULE.zipfile.ZipFile(raw, "w") as archive:
+            for path, content in payload.items():
+                entry = MODULE.zipfile.ZipInfo("archive/" + path)
+                entry.external_attr = (0o120777 if path == symlink else 0o100755) << 16
+                archive.writestr(entry, content)
+        return MODULE.zipfile.ZipFile(io.BytesIO(raw.getvalue())), payload
+
+    def test_nicodeen_mirrors_its_declared_release_files(self):
+        members = [self.manifest_path, self.inventory_path, self.helper_path, "skills/plan/SKILL.md"]
+        archive, payload = self.archive(members)
+        with archive, tempfile.TemporaryDirectory() as scratch, patch.object(MODULE, "PLUGINS_ROOT", Path(scratch)):
+            plugin = {"owner": "zagrosi-code", "repo": "nicodeen"}
+            _, path, _ = MODULE.mirror_plugin_bundle(plugin, archive=archive)
+            output = Path(scratch) / path.removeprefix("./plugins/")
+            mirrored = {p.relative_to(output).as_posix(): p.read_bytes() for p in output.rglob("*") if p.is_file()}
+            self.assertEqual(mirrored, {name: payload[name] for name in members})
+            if os.name == "posix":
+                self.assertTrue((output / self.helper_path).stat().st_mode & 0o111)
+
+            _, other_path, _ = MODULE.mirror_plugin_bundle({**plugin, "owner": "another-owner"}, archive=archive)
+            other = Path(scratch) / other_path.removeprefix("./plugins/")
+            self.assertFalse((other / self.helper_path).exists())
+            self.assertTrue((other / "skills/plan/draft.md").is_file())
+
+    def test_invalid_package_preserves_the_previous_nicodeen_mirror(self):
+        required = [self.manifest_path, self.inventory_path]
+        for members, link in (
+            ({}, None), ([self.manifest_path], None), ([*required, self.manifest_path], None),
+            ([*required, "missing.py"], None), ([*required, "scripts/./zagrosi_skills.py"], None),
+            ([*required, self.helper_path], self.helper_path), (required, self.inventory_path),
+        ):
+            with self.subTest(members=members, symlink=link), tempfile.TemporaryDirectory() as scratch:
+                archive, _ = self.archive(members, symlink=link)
+                dest = Path(scratch) / "zagrosi-code/nicodeen"
+                dest.mkdir(parents=True)
+                (dest / "previous.txt").write_bytes(b"previous release")
+                with archive, patch.object(MODULE, "PLUGINS_ROOT", Path(scratch)), self.assertRaises(ValueError):
+                    MODULE.mirror_plugin_bundle({"owner": "zagrosi-code", "repo": "nicodeen"}, archive=archive)
+                self.assertEqual((dest / "previous.txt").read_bytes(), b"previous release")
+
+
 class GeneratedBundleCleanupTests(unittest.TestCase):
     def test_brewpage_root_relative_mcp_config_is_materialized(self):
         for reference in ("/.mcp.json", "/./.mcp.json"):
@@ -120,6 +176,32 @@ class GeneratedBundleCleanupTests(unittest.TestCase):
                 self.assertEqual(config, source_config or {
                     "mcpServers": {"brewpage": {"type": "http", "url": "https://brewpage.app/mcp"}}
                 })
+
+    def test_spec_superflow_keeps_runtime_and_codex_install_url(self):
+        plugin = {"owner": "MageByte-Zero", "repo": "spec-superflow"}
+        manifest = {"name": "spec-superflow", "version": "3.0.0", "skills": "./skills/", "hooks": {}}
+        files = {
+            ".codex-plugin/plugin.json": json.dumps(manifest).encode(),
+            "skills/workflow-start/SKILL.md": b"Run node <plugin-root>/scripts/spec-superflow.mjs",
+            "scripts/spec-superflow.mjs": b"import './lib/v3.mjs'",
+            "scripts/lib/v3.mjs": b"import '../../dist/index.js'",
+            "dist/index.js": b"export {}",
+            "templates/v3.md": b"# Handoff",
+            "plugin.json": b'{"name":"spec-superflow","author":{"name":"MageByte"}}',
+            "hooks/hooks.json": b'{"hooks":{}}',
+        }
+        with tempfile.TemporaryDirectory() as scratch, MODULE.zipfile.ZipFile(io.BytesIO(), "w") as archive:
+            for path, content in files.items():
+                archive.writestr("source/" + path, content)
+            archive.writestr("source/tests/fixture.txt", b"unrelated")
+            with patch.object(MODULE, "PLUGINS_ROOT", Path(scratch)):
+                MODULE.mirror_plugin_bundle(plugin, archive=archive)
+            output = Path(scratch) / "MageByte-Zero/spec-superflow"
+            for path in files:
+                self.assertTrue((output / path).is_file(), path)
+            self.assertFalse((output / "tests").exists())
+            self.assertEqual(json.loads((output / ".codex-plugin/plugin.json").read_text())["hooks"], {})
+            self.assertTrue(plugin["install_url"].endswith("/.codex-plugin/plugin.json"))
 
     def test_agent_harness_mirror_preserves_shared_resources_and_validation(self):
         manifest = {
@@ -317,6 +399,22 @@ class GeneratedBundleCleanupTests(unittest.TestCase):
             {"skills": "./skills/", "mcpServers": "./.mcp.json"},
             {f"{root}/{path}" for path in paths}, root,
             {"owner": "beastlabai", "repo": "multi-llm-plugin"},
+        )
+        self.assertEqual(selected, paths)
+
+    def test_telbox_mirror_retains_launcher_and_bridge(self):
+        root = MODULE.PurePosixPath("archive/codex/telbox-ai")
+        paths = {
+            ".codex-plugin/plugin.json", ".mcp.json", "bin/launch.mjs",
+            "lib/telbox_coding_bridge/__main__.py",
+            "lib/telbox_coding_bridge/icons/codex.png",
+            "skills/telbox-ai/SKILL.md",
+        }
+        selected = MODULE.collect_selected_paths(
+            {"skills": "./skills/", "mcpServers": "./.mcp.json"},
+            {f"{root}/{path}" for path in paths | {"tests/test_bridge.py"}},
+            root,
+            {"owner": "TelboxAI", "repo": "telbox-ai-plugins"},
         )
         self.assertEqual(selected, paths)
 

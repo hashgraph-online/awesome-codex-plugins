@@ -17,7 +17,9 @@
 // scripts and data, its WebSockets, a service worker's fetch, a prefetch,
 // the fetch of a certificate's issuer and a page's WebAuthn check all go
 // through the kit's own proxy (see proxy.js), which judges each by it and
-// connects only to an address it took.
+// connects only to an address it took. What the browser asks the host of
+// Chrome's own reports for ends inside it instead, and the rule takes no
+// address on that host (see REPORTS_HOST).
 //
 // MAKERSMCP_REFUSE_ADDRESSES, a comma list of IP addresses and CIDR ranges,
 // names more addresses that the host the kit runs on refuses, as a server's
@@ -223,7 +225,7 @@ function ownIp(raw) {
 // brand.json, and a site that sent its visitors there had the kit saved as
 // that service's, with no word.
 //
-// The proxy judges every address of every request the browser makes, and
+// The proxy judges every address of every request the browser sends it, and
 // each reading takes longer the more interfaces the machine has, as a
 // Docker host has one for each container: read at each judgement, as
 // easyscreenshotkit first read them, they were read 4001 times for one load
@@ -668,6 +670,19 @@ const UNRESOLVED = "is on a host whose name could not be looked up";
 // whose host has a label of broken punycode (xn--a, see readUrl), which the
 // browser reads all the same: where it leads cannot be judged.
 const UNREADABLE = "is not an address easybrandkit can read";
+// The host Chrome's own reports go to. Google Chrome 155 asked the kit's
+// proxy for https://update.googleapis.com/service/update2/json within a
+// quarter of a second of its start in each run that was measured, and again
+// a minute later: a request of its updater that names one of Chrome's
+// components and the browser's version. No switch, feature or preference
+// of Chrome's was found that keeps it from asking. So the kit's browser
+// sends what it asks that host for past the proxy, where its own lookup
+// fails the name and the request ends inside the browser (see launch in
+// chrome.js), and the run's rule takes no address on that host, whatever
+// its port and the address given included, since the browser can read
+// nothing there.
+const REPORTS_HOST = "update.googleapis.com";
+const ON_REPORTS_HOST = `is on ${REPORTS_HOST}, where easybrandkit's browser opens nothing because Chrome's own reports go there`;
 const onPort = (port) => `is on port ${port}, not 80 or 443`;
 const atNotPublic = (address) => `is at ${address}, an address not on the public internet`;
 const atRefused = (address) => `is at ${address}, an address ${SETTING} refuses`;
@@ -816,9 +831,13 @@ function guardFor(givenRaw, { refused = refusedAddresses("") } = {}) {
     const url = readUrl(raw);
     if (!url) return { why: webScheme(raw) ? UNREADABLE : "", addresses: [] };
     if (!/^https?:$/.test(url.protocol)) return { why: "", addresses: [] };
+    const host = bare(url);
+    // Nothing on the host of Chrome's own reports, which the kit's browser
+    // cannot open (see REPORTS_HOST): refused before anything else, so the
+    // address given and every port of that host end with this reason.
+    if (host === REPORTS_HOST) return { why: ON_REPORTS_HOST, addresses: [] };
     const mine = own(url);
     if (!mine && !WEB_PORTS.has(portOf(url))) return { why: onPort(portOf(url)), addresses: [] };
-    const host = bare(url);
     if (!mine && (localName(host) || linkName(host))) return { why: NOT_PUBLIC, addresses: [] };
     // An IP address away from the address given that is not on the public
     // internet, by its form, or that is this machine's own.
@@ -857,4 +876,4 @@ function guardFor(givenRaw, { refused = refusedAddresses("") } = {}) {
   return { given: given ? given.href : "", refused, judge, route, found, inside, addressesFor };
 }
 
-module.exports = { isPublicAddress, heldIpv4, ownIp, kernel, interfacesUnread, notPublicByForm, sameHost, portOf, refusedAddresses, guardFor, readUrl, atRefused, awayWhy, mixedAnswers, UNRESOLVED };
+module.exports = { isPublicAddress, heldIpv4, ownIp, kernel, interfacesUnread, notPublicByForm, sameHost, portOf, refusedAddresses, guardFor, readUrl, atRefused, awayWhy, mixedAnswers, UNRESOLVED, REPORTS_HOST, ON_REPORTS_HOST };

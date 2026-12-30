@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "eu-b2b-compliance": {
+      "type": "http",
+      "url": "https://compliance.bltech.tech/mcp"
+    }
+  }
+}

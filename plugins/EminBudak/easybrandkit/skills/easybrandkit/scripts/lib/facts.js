@@ -21,14 +21,14 @@ const https = require("https");
 const path = require("path");
 const zlib = require("zlib");
 const { Worker } = require("worker_threads");
-const { navigate, inOwnWorld, takeMove } = require("./chrome");
+const { navigate, inOwnWorld, takeMove, lostForFacts, markRead } = require("./chrome");
 const { guardFor, sameHost, portOf, notPublicByForm } = require("./address");
 const { judgedRequest } = require("./dial");
 const { metrics, walk, waitForContent, hideOverlays } = require("./page");
 const { CHALLENGE_TITLE } = require("./logos");
 const { findClaims, pageOf, textOf, lineOf, regionOf, tidy } = require("./claims");
 const { sleep, timeLeft } = require("./time");
-const { noControls, plainText, noEndSlashes } = require("./text");
+const { withoutHidden, siteText, cutText, plainText, md, mdAddress, noEndSlashes, fenceFor } = require("./text");
 const version = require("./version");
 
 // The page as data, read once it has settled, in a JavaScript world of the
@@ -36,12 +36,16 @@ const version = require("./version");
 // own world and so switch off what is done here: the elements a visitor can
 // see, each with its tag, the few attributes the rules read and its text,
 // plus the page's JSON-LD. Scripts, styles, frames and form fields are left
-// out, and so are characters that do not show (control characters, zero
-// width, bidi controls, Unicode tags), which can hide words from a reader.
+// out, and so are characters that do not show (control characters, and
+// those text.js withoutHidden leaves out, as that very function runs here,
+// on each text node as a whole), which can hide words from a reader. A text
+// cut to its length is cut as text.js cutText cuts it, which runs here too.
 const PAGE_MODEL = `(() => {
   const SKIP = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "TEMPLATE", "IFRAME", "OBJECT", "EMBED", "CANVAS", "VIDEO", "AUDIO", "SELECT", "TEXTAREA", "INPUT", "HEAD"]);
-  const INVISIBLE = /[\\u0000-\\u0008\\u000E-\\u001F\\u007F-\\u009F\\u00AD\\u200B-\\u200F\\u202A-\\u202E\\u2060-\\u2064\\u2066-\\u2069\\uFEFF]|[\\u{E0000}-\\u{E007F}]/gu;
-  const clean = (s) => String(s || "").replace(INVISIBLE, "").replace(/\\s+/g, " ");
+  const CONTROLS = /[\\u0000-\\u0008\\u000E-\\u001F\\u007F-\\u009F]/g;
+  const withoutHidden = ${withoutHidden};
+  const clean = (s) => withoutHidden(String(s || "").replace(CONTROLS, "")).replace(/\\s+/g, " ");
+  const cutAt = ${cutText};
   const abs = (v) => { try { const u = new URL(v, document.baseURI); return /^https?:$/.test(u.protocol) ? u.href : ""; } catch (e) { return ""; } };
   const docHeight = Math.max(document.documentElement.scrollHeight, document.body ? document.body.scrollHeight : 0);
   let count = 0;
@@ -77,7 +81,7 @@ const PAGE_MODEL = `(() => {
       const own = regionOf(el, role);
       if (own) region = node.region = own;
     }
-    const attr = (name, key) => { const v = clean(el.getAttribute(name)).trim(); if (v) node[key || name] = v.slice(0, 300); };
+    const attr = (name, key) => { const v = clean(el.getAttribute(name)).trim(); if (v) node[key || name] = cutAt(v, 300); };
     attr("class", "cls");
     attr("id");
     attr("aria-label", "label");
@@ -100,7 +104,7 @@ const PAGE_MODEL = `(() => {
       } else {
         node.tag = "svg";
         const title = [...el.children].find((c) => c.tagName === "title");
-        if (title && clean(title.textContent).trim()) node.title = clean(title.textContent).trim().slice(0, 300);
+        if (title && clean(title.textContent).trim()) node.title = cutAt(clean(title.textContent).trim(), 300);
       }
       return node;
     }
@@ -180,6 +184,16 @@ async function evaluate(cdp, expression, timeoutMs = 20_000) {
   return result ? result.value : undefined;
 }
 
+// The page's text as the kit reads it, once it has finished the page's
+// animations, opened its closed <details> and waited for its figures to
+// hold still (see SETTLE). The page is read from the mark before its text
+// is taken: a style sheet, a script or data it gets from then on takes back
+// no loss for this read (see chrome.js markRead), so what readFactPages
+// notes of it is what the text was read without. What the page gets before
+// the mark, as the kit settles it, is in the text. Marked before the kit
+// settled the page, on Chrome 155, a menu page whose loader added its lost
+// style sheet again as its <details> was opened was named in FACTS.md as
+// read without that sheet, though its text was read with it.
 async function readModel(cdp) {
   await evaluate(cdp, SETTLE).catch(() => {});
   let before = await evaluate(cdp, FIGURES).catch(() => "");
@@ -189,6 +203,7 @@ async function readModel(cdp) {
     if (now === before) break;
     before = now;
   }
+  markRead(cdp.answer);
   return evaluate(cdp, PAGE_MODEL, 30_000);
 }
 
@@ -432,10 +447,20 @@ const PAGE_TIME = 45_000;
 // the home page, or under role, "given" for an address deeper in the site
 // that was read as given because its home page could not be read. guard is
 // the run's rule for the addresses it opens (see address.js): a page is
-// opened or read only where it lets it.
+// opened or read only where it lets it. A page read whose own style sheet,
+// script or data its script asked for the browser lost as their connections
+// were closed under it is read all the same, and named in lost with those
+// files (see lostLine): its text can then hold what a lost sheet hides, or
+// lack what a lost script puts on the page.
 async function readFactPages(cdp, home, log, { role = "home", guard = guardFor(home) } = {}) {
   const pages = [];
   const skipped = [];
+  const lost = [];
+  // What the page the tab shows lost so, as it is read.
+  const noteLost = (page, url) => {
+    const one = lostEntry(page, url, lostForFacts(cdp.answer));
+    if (one) lost.push(one);
+  };
   // A page that tried to move on to an address the run's rule refused, and
   // so shows the browser's error page (see chrome.js takeMove), or one the
   // server answered with an error, or that the browser could not open, also
@@ -487,13 +512,14 @@ async function readFactPages(cdp, home, log, { role = "home", guard = guardFor(h
   // where the tab is, and where the text read came from, are looked at before
   // and after its text is read.
   const left = notThePage() || away([await tabAt(), cdp.answer.url]);
-  if (left) return { pages, skipped: [{ role, url: home, reason: left }] };
+  if (left) return { pages, skipped: [{ role, url: home, reason: left }], lost };
   const model = await readModel(cdp).catch(() => null);
   const notHome = notThePage() || away([model && model.url, await tabAt(), cdp.answer.url]) || (model && model.tree ? "" : "its text could not be read");
-  if (notHome) return { pages, skipped: [{ role, url: home, reason: notHome }] };
+  if (notHome) return { pages, skipped: [{ role, url: home, reason: notHome }], lost };
   pages.push({ role, url: home, readAt: new Date().toISOString(), model });
+  noteLost(role, home);
   const picks = pickPages(model, home, { local });
-  if (!picks.length) return { pages, skipped };
+  if (!picks.length) return { pages, skipped, lost };
   const robots = await readRobots(homeUrl.origin, guard);
   const pause = Math.min(10, Math.max(1, robots.delay || 1)) * 1000;
   // Once the tab's connection has closed, no page can be read in it: each
@@ -573,6 +599,7 @@ async function readFactPages(cdp, home, log, { role = "home", guard = guardFor(h
         continue;
       }
       pages.push({ role: pick.role, url: at, readAt: new Date().toISOString(), model: read });
+      noteLost(pick.role, at);
     } catch (err) {
       // A call that a closed connection left unanswered: the pages after
       // this one are not read.
@@ -585,18 +612,39 @@ async function readFactPages(cdp, home, log, { role = "home", guard = guardFor(h
       skipped.push({ ...pick, reason });
     }
   }
-  return { pages, skipped };
+  return { pages, skipped, lost };
 }
+
+// A page read for its facts, at url under role, and the files of its own
+// that the browser lost as their connections were closed under it (see
+// chrome.js lostForFacts), as lost keeps them: the first three by address,
+// and how many more. Null when it lost none.
+function lostEntry(role, url, files) {
+  if (!files.length) return null;
+  const sorted = [...files].sort((a, b) => (a.file < b.file ? -1 : a.file > b.file ? 1 : 0));
+  return { role, url, files: sorted.slice(0, 3), more: sorted.length - Math.min(3, sorted.length) };
+}
+
+// What FACTS.md and the summary say of a page read for its facts without
+// files the browser lost as their connections were closed under it (see
+// readFactPages): the page and those files, what its facts may hold or
+// lack, and to run it again. link and text set the page's address and the
+// rest of the line as each place writes them.
+function lostLine({ role, url, files, more }, { link = (address) => address, text = (words) => words } = {}) {
+  const named = files.map(({ kind, file, error }) => (kind === "data" ? `the data ${file} its script asked for (${error})` : `its ${kind} ${file} (${error})`));
+  if (more) named.push(`${more} more of its files`);
+  const one = named.length === 1;
+  const list = one ? named[0] : `${named.slice(0, -1).join(", ")} and ${named[named.length - 1]}`;
+  return `The ${role} page, ${link(url)}, ${text(`was read without ${list}, as ${one ? "its connection was" : "their connections were"} closed under the browser, so its facts may lack what ${one ? "that file brings" : "those files bring"} or hold text ${one ? "it hides" : "they hide"}. Run it again.`)}`;
+}
+
+// The notes the summary gives of the facts read, as facts.json holds them:
+// each page not read and why, each page read without files the browser lost
+// (see lostLine), and rules that did not finish.
+const factsNotes = (facts) => [...facts.skipped.map((skip) => `Did not read ${skip.url}: ${skip.reason}.`), ...(facts.lost || []).map((one) => lostLine(one)), ...(facts.claimsError ? [`Could not list the claims of ${facts.site}: ${facts.claimsError}.`] : [])];
 
 // ---- Writing them down ----
 
-// Page text set into Markdown as plain text: no link, emphasis, HTML or
-// table cell of its own can come out of it.
-const md = (text) =>
-  noControls(text)
-    .replace(/\s+/g, " ")
-    .trim()
-    .replace(/[\\`*_[\]<>|#~]/g, "\\$&");
 const quoted = (text) => `“${md(text)}”`;
 
 // A page's text with its headings, list items and quotes marked, and its
@@ -658,10 +706,8 @@ function pageLines(model) {
 
 function pageMarkdown(page, generator) {
   // The page model has no control characters in it, but it is still the page's.
-  const body = noControls([`Title: ${page.model.title || ""}`, "", ...pageLines(page.model)].join("\n"));
-  let longest = 2;
-  for (const [ticks] of body.matchAll(/`+/g)) longest = Math.max(longest, ticks.length);
-  const fence = "`".repeat(longest + 1);
+  const body = siteText([`Title: ${page.model.title || ""}`, "", ...pageLines(page.model)].join("\n"));
+  const fence = fenceFor(body);
   return [
     `# Page text: ${page.role}`,
     "",
@@ -695,11 +741,13 @@ function factsMarkdown(facts) {
   lines.push("## Pages read", "");
   if (facts.pages.length) {
     lines.push("| Page | Address | Text |", "| --- | --- | --- |");
-    for (const page of facts.pages) lines.push(`| ${page.role} | <${page.url}> | ${page.file} |`);
+    // An address keeps a | of its path as it is, which would end the cell.
+    for (const page of facts.pages) lines.push(`| ${page.role} | ${mdAddress(page.url).replace(/\|/g, "%7C")} | ${page.file} |`);
   } else {
     lines.push("No page could be read.");
   }
   for (const skip of facts.skipped) lines.push("", `Not read: the ${skip.role} page, <${skip.url}>: ${md(skip.reason)}.`);
+  for (const one of facts.lost || []) lines.push("", lostLine(one, { link: (address) => `<${address}>`, text: md }));
   if (facts.claimsError) lines.push("", `The claims could not be listed: ${md(facts.claimsError)}. No claim was taken from any page, so pages/ is all there is: its files hold the text of each page read.`);
   const empty = [];
   const section = (title, list, write) => {
@@ -780,13 +828,13 @@ function claimsOf(pages) {
 }
 
 // facts.json, FACTS.md and the text of each page read, in pages/.
-async function writeFacts(dir, { name, site, generator, pages = [], skipped = [] }) {
+async function writeFacts(dir, { name, site, generator, pages = [], skipped = [], lost = [] }) {
   const listed = [];
   if (pages.length) fs.mkdirSync(path.join(dir, "pages"), { recursive: true });
   for (const page of pages) {
     const file = `pages/${page.role}.md`;
     fs.writeFileSync(path.join(dir, file), pageMarkdown(page, generator));
-    listed.push({ role: page.role, url: page.url, readAt: page.readAt, title: noControls(page.model.title || ""), file });
+    listed.push({ role: page.role, url: page.url, readAt: page.readAt, title: siteText(page.model.title || ""), file });
   }
   // With no page read there is nothing for the rules to go through, and so
   // nothing to tell of them.
@@ -802,6 +850,7 @@ async function writeFacts(dir, { name, site, generator, pages = [], skipped = []
     note: NOTE,
     pages: listed,
     skipped,
+    ...(lost.length ? { lost } : {}),
     ...(error ? { claimsError: error } : {}),
     ...(error ? findClaims([]) : claims),
   };
@@ -815,4 +864,4 @@ async function writeFacts(dir, { name, site, generator, pages = [], skipped = []
 // pages/ is not one of them.
 const FACT_FILES = ["FACTS.md", "facts.json", ...PAGE_FILES.map((name) => `pages/${name}`)];
 
-module.exports = { readModel, readFactPages, pickPages, robotsRules, robotsAllow, readRobots, pageLines, writeFacts, FACT_FILES };
+module.exports = { readModel, readFactPages, lostEntry, lostLine, factsNotes, pickPages, robotsRules, robotsAllow, readRobots, pageLines, writeFacts, FACT_FILES };

@@ -55,7 +55,7 @@ function cardHtml(kit, dir) {
   <div class="body">
     <div class="screen">${screen ? `<img src="${image(screen.file)}">` : ""}</div>
     <div class="facts">
-      <div><div class="label">Logos</div>${logos.length ? `<div class="logos">${logos.map((logo) => `<img src="${image(logo.file)}">`).join("")}</div>` : `<div class="none">No logo found on the page</div>`}</div>
+      <div><div class="label">Logos</div>${logos.length ? `<div class="logos">${logos.map((logo) => `<img src="${image(logo.file)}">`).join("")}</div>` : `<div class="none">No logo found</div>`}</div>
       <div><div class="label">Colors</div>${colors.length ? `<div class="swatches">${colors.map((color) => `<div class="swatch" style="background:${color.hex};color:${inkOn(color.hex)}"><b>${color.hex}</b><span>${escape(ROLE_NAMES[color.role] || color.role)}</span></div>`).join("")}</div>` : `<div class="none">No solid colors found</div>`}</div>
       <div><div class="label">Fonts</div><div class="fonts">${fonts.length ? fonts.map(escape).join("<br>") : "Not found"}</div></div>
     </div>

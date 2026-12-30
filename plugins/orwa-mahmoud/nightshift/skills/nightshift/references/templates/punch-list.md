@@ -4,20 +4,21 @@
 > while any item in the **Items** list below is an open `- [ ]`. Everything above that heading is
 > the contract — binding for the duration of the shift. Only the Items list changes: tick boxes to
 > `- [x]` as work finishes.
-> Owner-approved active work belongs here. The owner stages known later work in
-> `drafting-table.md`; findings go to `snag-log.md`; unresolved owner decisions belong in
-> `parking-lot.md`; timed Hunt orders belong in `work-orders.md`.
+> Owner-approved active work belongs here. The owner keeps known later work as
+> drafts; findings go to `snag-log.md`; unresolved owner decisions are decision
+> files; timed Hunt orders belong in `work-orders.md`.
 
 ## Never idle, never ask, never wait
 
 - During a shift, asking the user is denied — park, don't ask. A decision that is genuinely the
-  owner's goes in `parking-lot.md` in plain language, with the most sensible production-grade
-  default chosen so work continues. Never block the run waiting for an answer.
+  owner's is a decision file, in plain language, with the most sensible production-grade
+  default chosen so work continues. A fact only the owner knows, such as a price, a date or a
+  policy, is one too: use a sensible value and park it. Never block the run waiting for an answer.
 - A bug found while working is fixed on this shift and recorded in `snag-log.md` with the fix as its
   disposition — never staged for later, never left for the owner to decide. Only a fix that would
-  change behaviour users rely on is the owner's: park it in `parking-lot.md` with the default
-  chosen, apply that default, and keep working. The drafting table is the owner's; write it only
-  when the owner asks.
+  change behaviour users rely on is the owner's: park it as a decision file, with the default
+  chosen, apply that default, and keep working. The drafts are the owner's; write one only when
+  the owner asks.
 - There is always a next concrete edit. A walkthrough cycle that finds nothing new is success, not
   idleness.
 
@@ -43,16 +44,12 @@
 - Effort is never a reason to defer. "This deserves a focused session" — this IS the focused
   session. Size, difficulty, or hours already spent never justify a stub, a narrowed scope, or
   splitting an item for later. Only correctness does.
-- Run the item gate (the `## Gates` block below) right before each commit or artifact receipt; it must be green to tick.
+- Run the checks, the commands of the `## Gates` block below, when this run's checks are due: as
+  `## Run` says when the plan has one, else as the resolved policy does. `ns punch-list next` says
+  which, with each item. A check that runs must be green.
 - No suppression — fix root causes. No lint disables without a written reason next to them.
 - One conventional commit per item in repository mode; one artifact receipt per item in artifact mode under `$RUN/receipts/`. Local only. Never fake a tick.
-<!-- Helpers: work alone unless a line here allows helpers. To let the shift hand independent items
-     to a helper worker, each in a worktree of its own, replace this comment with a line such as:
-     - Use at most one helper.
-     A helper runs on the shift's own host unless a line names others, for example:
-     - Helpers may use Codex or Cursor.
-     A finished item can get a review by a separate worker before it is ticked, for example:
-     - Review each finished item with Codex, after its evidence, before ticking it. -->
+- Work alone, unless a line here names other workers.
 
 ## Site discipline
 
@@ -72,14 +69,14 @@ item. Only the Items list changes.
 ## Gates
 
 <!-- Nightshift Setup fills this from your stack, or leaves it empty (no automated checks).
-     Item gate: runs every item, right before its commit or artifact receipt — must be green to tick.
+     Item gate: the quick checks, run as often as this run's checks are due; one that runs must be green.
      Site inspection: the heavier batch (coverage, dead code, Sonar), every N items or H hours. -->
 
 _None configured._
 
 ## Items
 
-<!-- Empty until you promote work here from drafting-table.md — while this is empty the gate stays
+<!-- Empty until you put work here, from a draft or by hand — while this is empty the gate stays
      inert. One top-level open checkbox per task (a dash, a space, then a bracketed space), each
      with its own sub-bullets, a Verify line, and a Commit line (repository) or receipt (artifact). Tick to a bracketed x when done.
      An optional Budget line limits one item: "Budget: soft 30m / 1M tokens, hard 45m / 2M tokens",
@@ -87,5 +84,5 @@ _None configured._
      dash and a Stopped line, and is never ticked. An optional Evidence line names what shows the
      work to a reviewer. check off leaves the tick alone, report names a missing file, and block
      keeps the stop open.
-     drafting-table.md carries the exact shape. Keep the illustration out of this file: any
+     The plugin's plan/item-shape.md carries the exact shape. Keep the illustration out of this file: any
      bracketed-space checkbox here, even in a comment, counts as an open item. -->

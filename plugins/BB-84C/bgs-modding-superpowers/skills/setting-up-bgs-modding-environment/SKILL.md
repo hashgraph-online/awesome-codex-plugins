@@ -69,12 +69,18 @@ step 2.
 Persist the confirmed install root in conversation context as `MO2_Root`. All
 subsequent steps reference this variable.
 
-**Also surface the `BGS_MO2_ROOT` env-var requirement.** The `xedit` MCP server
-needs to know `MO2_Root` so it can resolve `<MO2_Root>/tools/xEdit/xEdit.exe`
-and `<MO2_Root>/profiles/<profile>/plugins.txt`. Without it, the MCP either
-falls back to a stale dev-sandbox path (silent wrong-answer on dev clones) or
-errors with a "MO2 sandbox root is not configured" message (on end-user
-installs). Tell the user where to set it for their harness:
+**Choose target configuration for the actual host.** On DSH, use the existing
+`bgs-mo2` and `bgs-xedit` entries. Inspect with `mo2_session({})`, bind via
+`mo2_session({ mo2Root, profile })` if needed, and pass the complete xEdit
+selection on each launch. Keep the instance paths and profile as data. Do not
+set a default game or install another copy of either server. Follow the
+[DSH adapter guide](../../scripts/dsh/README.md) only if the generic entries
+are not installed.
+
+On hosts configured for a fixed instance, `BGS_MO2_ROOT` and the other matching
+xEdit environment defaults can provide the selection for an argument-free
+start. Check the full tuple, not just `BGS_MO2_ROOT`. These are optional defaults,
+not a substitute for a new target's paths:
 
 - **OpenCode**: add to the `xedit` MCP entry's env block in `opencode.json`:
   ```json
@@ -88,13 +94,10 @@ installs). Tell the user where to set it for their harness:
 - **Claude Code**: set the env var in the shell that launches Claude Code, or
   edit `<plugin-root>/.mcp.json` to add an `env` block on the `xedit` entry.
 
-After the user sets it, the user must restart their harness session so the
-MCP server picks up the new env. Confirm by calling `xedit_status({})` and
-checking that the returned hint no longer mentions BGS_MO2_ROOT.
-
-Per-call override is also available: `xedit_start({ moRoot: "<MO2_Root>", ... })`.
-Useful for one-off testing, but the env-var path is what makes restarts and
-subsequent sessions work without re-passing it.
+After a fixed-target host changes its server environment, reconnect its MCP
+through the host's supported mechanism and use the readback in step 10. On a
+multi-instance deployment, pass the entire intended target rather than a
+partial override that could fall back to another instance.
 
 ### Step 2 - If MO2 absent: branch the user
 
@@ -268,28 +271,61 @@ errors, stop and surface it; do not continue.
 
 ### Step 5 - Start MO2 visibly
 
+**For Starfield, use the user's original Windows shortcut.** If the intended
+Organizer is already running, verify and reuse it. Otherwise, coordinate a
+single cold launch from the original shortcut; do not use the direct launcher
+with `-p` as a fallback. Use PowerShell 7 on the interactive Windows desktop.
+
+```powershell
+$launcher = '<plugin-root>/scripts/start-mo2.ps1'
+$mo2 = @{
+    MO2Root         = '<absolute MO2 install root>'
+    Profile         = '<expected active profile>'
+    DesktopShortcut = '<absolute path to the original MO2 .lnk>'
+}
+& $launcher @mo2   # Attach only; no launch or profile switch.
+```
+
+`-Profile` is a check of the live profile in shortcut mode, not a switch. Use
+the original shortcut targeting this install, with no arguments, the install
+root as **Start in**, a normal window, and no **Run as administrator** override.
+Only when no Organizer is running and this cold launch has been coordinated:
+
+```powershell
+$receipt = '<existing caller-owned directory>/mo2-start-01.json'
+& $launcher @mo2 -AllowColdLaunch -DispatchReceipt $receipt
+```
+
+Reserve a new absolute receipt path outside the MO2 install, shortcut directory,
+and drive root. A receipt records launch intent, not successful startup. If
+launch or identity is unconfirmed, keep the receipt and re-observe in attach-only
+mode. Do not delete or rename the receipt to retry, start another instance,
+kill a process, change the profile, elevate, or change security settings.
+
+For other setups that intentionally use the legacy direct executable route:
+
 ```powershell
 & "<plugin-root>/scripts/start-mo2.ps1" -MO2Root "<MO2_Root>" -Profile "<Profile>"
 ```
 
-The launcher script:
+The direct route passes `-p <Profile>` and opens a normal window. It is not the
+shortcut route. Its stale-process options do not apply in shortcut mode.
 
-- Refuses to start if a visible MO2 is already running (use that one).
-- If a zombie MO2 (running but no window) is detected, surfaces it and asks
-  before killing — use `-KillStale` to skip the prompt.
-- Starts MO2 with `-WindowStyle Normal` so the GUI is visible.
-- Waits up to 30s for the main window to appear and reports its title.
-
-Verify after launch: the user should see the MO2 GUI on their desktop. The
+Verify the intended live instance and active profile before proceeding. The
 plugin's bootstrap runtime files should appear at
-`<MO2_Root>/plugins/Mo2AgentControl/bootstrap/runtime/` within a few seconds:
+`<MO2_Root>/plugins/Mo2AgentControl/bootstrap/runtime/`:
 
 - `status.json` -> `{ schemaVersion, state: "ok", mo2Pid }`
 - `endpoint.json` -> `{ transport: "named-pipe", endpoint: "mo2-control-plane-<pid>" }`
 - `capabilities.json` -> lists `launch.*`, `system.*` methods.
 
-If those don't appear, the Python plugin didn't load. Check MO2's plugin
-settings to confirm `mo2_agent_control` is enabled.
+Check that these files identify the same new process, not a previous run. If
+those don't appear, check whether `mo2_agent_control` is enabled. Starting or
+attaching to MO2 does not prove that xEdit has launched or loaded anything.
+For xEdit, continue to Step 10 through the existing MCP entry. For a read-only
+check, verify the intended executable, Data and loaded plugins, confirm mutation
+consent is off, and read a known record. A launch acknowledgment or an MO2
+window alone is not a successful readback.
 
 ### Step 6 - Ask the user whether they want xEdit
 
@@ -368,25 +404,25 @@ wait — that will time out. Instead:
 1. **Kick off the daemon launch.**
    ```
    xedit_start({
-     dataPath: "<gamePath>\\Data",   // from step 0 above
+     moRoot: "<MO2_Root>",
+     moProfile: "<confirmed live profile>",
+     launcherPath: "<installed xEdit executable>",
+     gameMode: "<xEdit game mode>",
+     dataPath: "<gamePath>\\Data"
    })
    ```
-   Without an explicit `dataPath`, xEdit will discover the game via registry
-   and may open the wrong Data directory.
+   Inspect `xedit_status` first. If already running, verify this exact target
+   instead of treating `ready` as proof. Verify the matching running Organizer
+   profile independently of the disk binding.
 
    Expect `{ ok: true, data: { status: "starting" } }` (or `"ready"` if it was
-   already up). If you want to use a custom subset of plugins (load-order
-   experimentation), also pass `pluginsFile`:
-   ```
-   xedit_start({
-     dataPath: "<gamePath>\\Data",
-     pluginsFile: "<agent-owned-artifacts-path>/plugins.txt",
-   })
-   ```
-   The `writing-bgs-load-order` skill explains how to author the file.
+   already up). To use a custom subset, add `pluginsFile` to that same complete
+   selection. The `writing-bgs-load-order` skill explains how to author a
+   roster under an agent-owned artifacts path without editing the live profile.
 
-2. **Poll `xedit_status` until ready.** The first launch takes 60-240s because
-   xEdit must parse the active load order. Sleep 5-15s between polls.
+2. **Poll `xedit_status` at spaced intervals.** The first launch can take
+   several minutes to parse the active load order. The DSH bundle configures a
+   900-second readiness window independent of the MCP handshake and RPC timeout.
    ```
    xedit_status({})  -> { status: "starting", elapsedSeconds: N }
    xedit_status({})  -> { status: "starting", elapsedSeconds: N+5 }
@@ -394,10 +430,11 @@ wait — that will time out. Instead:
    xedit_status({})  -> { status: "ready", pid: N, readySince: timestamp }
    ```
 
-   If `status: "failed"`, surface `data.error` exactly and STOP. Do not declare
-   success. Common reasons: MO2 not running, MO2 not loading the Python plugin,
-   xEdit binary missing, xEdit's automation-serve mode tripping on the active
-   load order.
+   If `status: "failed"`, report `data.error` and check launcher presence, the
+   live Organizer/profile, Data, and the requested roster. Correct a confirmed
+   mismatch and rerun through the same entry. If a daemon may already be running,
+   verify its identity and disposition before retrying. Do not declare success
+   without fresh readback.
 
 3. **Confirm with `xedit_health`** — sends a real `system.ping` to the daemon
    to catch zombies. Expect `{ status: "ready", responsive: true }`.

@@ -21,6 +21,7 @@ Labels: **[Official]** core.telegram.org/bots/webapps; **[iOS27]** Apple iOS and
 | Live `themeParams` | at runtime | every surface, text and accent colour | — |
 | Telegram Mini Apps UI Kit | yes; the three template apps read 2026-11-24 ([native-anatomy.md](native-anatomy.md) §9) | `themeParams` role names, component inventory, iOS/Android pairs, cell slots, list layouts | chrome, radii, type scale: it predates the 2025-26 Liquid Glass redesign |
 | iOS and iPadOS 27 kit | yes; components re-read page by page 2026-11-24 ([native-anatomy.md](native-anatomy.md)) | Liquid Glass placement, capsule shapes, tab bar, sheets, list rows, type scale, system colours as fallbacks | Mini App chrome (Telegram draws it); icons and images (Apple licence) |
+| Apple Human Interface Guidelines | yes; 66 pages bundled 2026-12-03 ([apple-design.md](apple-design.md)) | the reasons: hierarchy, component behaviour, feedback, writing, accessibility | chrome Telegram draws; anything the kit or G1-G7 already decides |
 | Telegram UI (community 1348989725141777736) | **no** | — | — |
 | Appetite UI | **no** (no access; paid kit) | the general dark-fintech direction only, never its values | tokens, screens, screenshots: licence forbids redistribution |
 

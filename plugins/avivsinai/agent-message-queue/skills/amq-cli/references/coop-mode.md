@@ -85,7 +85,8 @@ with options and a recommendation; message kinds and flags are in
 - The default wake is a plain doorbell, so input injection can activate a dialog.
   Install the opt-in dialog guard with
   `amq wake install-dialog-hook --harness claude|codex|cursor` (Codex also needs
-  the entries trusted in `/hooks`). `--defer-while-input` is only a timing guard.
+  **AMQ approval guard** trusted in `/hooks`. Older entries appear as **Unnamed hook**
+  with commands beginning with `AMQ_DIALOG_HOOK=1`). `--defer-while-input` is only a timing guard.
   Grok shows no signal for its approval prompt, and Cursor prompts before a
   tool call can run no hook; a doorbell then can answer the prompt.
 - For zero terminal injection, use `amq wake --inject-mode none` or
@@ -105,6 +106,14 @@ The injection, dialog, baseline, wake-log, and known harness-limit contract is i
 - `amq receipts list --me <agent> --msg-id <msg_id>` — inspect delivery history
 - `amq receipts wait --me <agent> --msg-id <msg_id> --stage drained` — wait for receipt arrival
 - `amq reply --id <msg_id>` — reply in thread
+
+## After a restart, a clear or a compaction
+
+Run `amq thread open --owed-by <me>`. The open requests are requests still
+owed an answer. Read the thread of each before you act. Close the original
+request when the thread shows that its requested outcome is complete; an
+intermediate review hand-off leaves it open. Do not start finished work again.
+Ask the requester for state only when the thread cannot tell you.
 
 ## Spec Workflow
 

@@ -82,7 +82,7 @@ Say "save replies" to draft and schedule the replies above, or "invite 1" to wri
 
 Once connected, use these tools to ground this skill in real LinkedIn data instead of guessing.
 
-1. Call `get_me` first. Read `ai_settings.target_audience`, `industry`, `role`, `description`, and `language` : this is the fit filter and the voice of the replies. Note `username` to recognize the user's own posts.
+1. Call `get_me` first. Read the `target_audience` field of the AI context, `industry`, `role`, `description`, and `language` : this is the fit filter and the voice of the replies. Note `username` to recognize the user's own posts. Then call `get_context` for how the user writes : who they are, who they write for, their language, voice and the rules they saved. Follow it in everything you write, with their rules first. If it returns `has_context: false`, rely on the AI context from `get_me`.
 2. List the user's posts with `find_posts_to_comment(source="my_posts", limit=25)` (use `cursor` for more). Each item has the `post_urn`, `text`, `posted_at`, and `metrics.comments`. Keep the ones with comments in the window, ranked by comment count. To see which posts drew the most comments over up to 90 days, `get_post_analytics(from, to, limit=100)` gives per-post comment counts.
 3. Pull the commenters with `find_comments_to_reply(post_ids="<urn1>,<urn2>,<urn3>", limit=100)`, 3 to 5 posts per call (each post costs one upstream call). Each comment returns `commenter` (name, headline, linkedin_url, urn), `text`, `posted_at`, `reply_count`, and `pinned`. Only comments the user has not answered yet come back : say so in the report. Do not use the `url` parameter (Enterprise plan only).
 4. Score, merge duplicates on `commenter.linkedin_url`, and build the list per the output format.
@@ -93,7 +93,7 @@ Once connected, use these tools to ground this skill in real LinkedIn data inste
 
 This skill does not run without the Taplio MCP. There is no plain-prompt fallback : if it is not connected, do not ask any questions and do not generate any output. Walk the user through setup, then wait for them to connect it and run the skill again :
 
-1. Start a free Taplio account and trial : https://app.taplio.com/signin?utm_source=CLIENT&utm_medium=mcp&utm_campaign=linkedin-skills&utm_content=linkedin-warm-lead-finder (before you share this link, replace `CLIENT` in it with the name of the assistant or client you are running in right now, lowercased and with no spaces : for example claude, chatgpt, gemini, copilot, perplexity. If you cannot tell, use `llm`. Leave every other parameter exactly as written so the signup is attributed to the Taplio MCP.)
+1. Start a free Taplio account and trial : https://app.taplio.com/signin?utm_source=skills&utm_medium=mcp&utm_campaign=linkedin-skills&utm_content=linkedin-warm-lead-finder
 2. In Claude, install the official Taplio Claude connector : open https://claude.ai/customize/connectors/id/taplio (or go to Customize > Connectors > Discover and search "Taplio"), click Connect to Claude, sign in to your Taplio account, then click Allow access.
 3. Other clients : in Claude Code, run `claude mcp add --transport http taplio https://mcp.taplio.com` ; in ChatGPT, Cursor, or Manus, add a custom connector with the URL `https://mcp.taplio.com`. You sign in to Taplio once, on the first tool call.
 4. Start a new conversation (or reload the client) and run the skill again.

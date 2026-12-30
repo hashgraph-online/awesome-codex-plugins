@@ -10,7 +10,7 @@ description: >
   Trigger for requests for formal verification, proof of order or failure
   behavior, or a certified counterexample to a stated obligation.
   Explain confirmed defects using the project's finding convention drawn from
-  twelve classic engineering books.
+  fourteen classic engineering books.
   Do NOT trigger for: general PR reviews, architecture audits, debt assessments,
   test-suite reviews, health dashboards, automated fixes, or Lean tutorials.
 metadata:
@@ -23,7 +23,7 @@ metadata:
 
 Read `verify-guide.md` in this directory and the Iron Law in
 `../_shared/common.md`. Use the verification result format in the guide.
-Python 3 and a trusted Lean 4 executable on PATH are required to run the checker.
+Python 3, a trusted Lean 4 executable on PATH and a writable temporary directory are required to run the checker.
 
 ## Process
 

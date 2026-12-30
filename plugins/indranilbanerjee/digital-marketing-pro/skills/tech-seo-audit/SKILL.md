@@ -2,6 +2,7 @@
 name: tech-seo-audit
 description: "Audit technical SEO site-wide by script: crawl, indexation, Web Vitals. A single page → page-seo-analysis. \"why isn't Google indexing my pages\""
 argument-hint: "[URL]"
+effort: high
 ---
 
 # /digital-marketing-pro:tech-seo-audit
@@ -18,7 +19,7 @@ Run a comprehensive technical SEO audit that covers the infrastructure and code-
 
 ### Technical SEO and algorithm updates
 
-**Status as of 2026-10-04 (time-boxed — re-check after ~2026-12):** per the [Google Search Status Dashboard](https://status.search.google.com/summary), the most recent **core** update began **21 May 2026** (completed after ~12 days). Since then Google has run only **spam** updates: the **August 2026 spam update** (18–21 Aug) and the **September 2026 spam update** (started 24 Sep; not yet marked complete on 2026-10-04). **There was no September 2026 core update** — several SEO blogs reported one; the dashboard lists none. Attribute only to updates the dashboard lists. Separately, Google's **site reputation abuse** policy has split at the EEA border since 30 Aug 2026: outside the EEA a manual action demotes the affected section; inside the EEA the section is separated and ranks on its own instead ([Search Central](https://developers.google.com/search/blog/2026/08/update-site-reputation-policy)) — word audit findings on third-party/"parasite" sections per region.
+**Status as of 2026-12-01 (review by 2027-02-01):** per the [Google Search Status Dashboard](https://status.search.google.com/summary), Google has run two **core** updates in a row: the **November 2026 core update** (started 10 Nov, 13 days 20 hours) and the **December 2026 core update** (started 24 Nov; no duration listed on 2026-12-01, so treat it as still rolling out). Before them came the **September 2026 spam update** (started 24 Sep, 13 days 16 hours), the **August 2026 spam update** (18–21 Aug) and the **May 2026 core update** (started 21 May, about 12 days). **There was no September 2026 core update**: several SEO blogs reported one, but the dashboard lists none. Attribute only to updates the dashboard lists, and re-read it before naming one. An audit run in December 2026 falls inside the December core update's rollout, and a drop since 10 Nov may belong to either core update. Separately, Google's **site reputation abuse** policy has split at the EEA border since 30 Aug 2026: outside the EEA a manual action demotes the affected section; inside the EEA the section is separated and ranks on its own instead ([Search Central](https://developers.google.com/search/blog/2026/08/update-site-reputation-policy)) — word audit findings on third-party/"parasite" sections per region.
 
 Algorithm updates are quality/policy reweightings, not technical signal changes. When a brand asks about ranking volatility that coincides with a listed update:
 

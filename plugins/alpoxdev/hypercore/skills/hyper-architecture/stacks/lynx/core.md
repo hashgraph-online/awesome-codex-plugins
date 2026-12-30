@@ -115,7 +115,7 @@ Arguments change scope, not the rules.
 
 <language_and_translation_default>
 
-Write findings, remediation summaries, and validation notes in Korean. Keep identifiers, paths, package names, directives, and the labels `official` and `hypercore-default` in their source form so a report maps one-to-one onto the rule files. `stacks/lynx/core.ko.md` mirrors this file section by section; a rule changed here is changed there in the same edit.
+Write findings, remediation summaries, and validation notes in Korean. Keep identifiers, paths, package names, directives, and the labels `official` and `hypercore-default` in their source form so a report maps one-to-one onto the rule files.
 
 </language_and_translation_default>
 

@@ -32,7 +32,7 @@ institution mandates another; record the scale's definitions here}}
 | **HOLLOW** | Claimed, but the evidence chain breaks (empty `assessed_by`, missing assessment, or the assessment does not actually target this LO) |
 
 Strength ({{strength_scale}}) is the professor's claim; evidence status is computed by
-`matrix_builder_agent` from the Course Passport. Neither substitutes for the other.
+`mapping_auditor_agent` from the Course Passport. Neither substitutes for the other.
 
 ## Hollow-cell register
 

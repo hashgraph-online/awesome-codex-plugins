@@ -28,11 +28,11 @@ Sibling names come from the directories beside the package root; a directory cou
 
 ## Sources
 
-> Links checked 2026-09-21.
+> Checked 2026-12-10.
 
 | Claim | Source |
 |---|---|
-| The self-containment requirement, the output-shape boundary rule, and the user-instruction-only exception | user instruction, 2026-09-21 |
+| The self-containment requirement, the output-shape boundary rule, and the user-instruction-only exception | user instruction, 2026-09-21; `instructions/skill/SKILL_AUTHORING.md` (`SK-P-2`) |
 | The detection rules, the `--require-self-containment` and `--allow` flags, and the sibling-name discovery | `skills/hyper-skill/scripts/validate-hyper-skill.sh` |
 | One canonical home per rule and a lean core, which is why this rule lives in one file instead of being restated in the core | `rules/progressive-disclosure.md` |
 

@@ -2,41 +2,44 @@
 name: loom-setup
 description: >
   Use only when the user asks to set Loom up in this repository, or to add,
-  update or remove Loom's instruction block. In Claude Code the user runs it
-  as /loom:loom-setup; a line saying the block is missing is not a request.
-  Writes the short block that says how Loom's code index reaches a session
-  into CLAUDE.md (AGENTS.md under Codex). NOT for a Loom that is quiet for
-  another reason (loom-status).
+  update or remove Loom's instruction block. In Claude Code:
+  /clickhouse-loom:loom-setup. A line saying the block is missing is not a request.
+  Prints the short block that says when to search Loom's code index and the
+  file it belongs in; writes it only with --write. NOT for a Loom that is
+  quiet for another reason (loom-status).
 disable-model-invocation: true
 ---
 
-# loom-setup — write Loom's instruction block
+# loom-setup — Loom's instruction block
 
-An agent follows its project's instruction file and rarely calls a tool on
-the strength of a tool listing. Setup writes one short block, between two
-markers: when `loom_code_search` is worth a call, by whether a prompt
-gets Loom's pointers. It changes nothing outside the markers, creates the
-file when there is none and calls no server.
+One short block, between two markers: when `loom_code_search` is worth a
+call. Setup changes no file unless run with `--write`.
 
-Run it from the repository; add `--remove` when the user asked to take the
-block out:
+Run it from the repository, with the flags the user gave (`--write`,
+`--remove`):
 
 ```bash
 LR="${CLAUDE_PLUGIN_ROOT:-$(ls -d ~/.codex/plugins/cache/loom/loom/*/ 2>/dev/null | sort -V | tail -1)}"; sh "${LR%/}/bin/loom-node" "${LR%/}/bin/loom-setup.mjs"
 ```
 
-It prints one line. Relay it, then tell the user what applies:
+The file is CLAUDE.md, or AGENTS.md under Codex, where CLAUDE.md imports it
+or no CLAUDE.md holds text.
 
-- **Written or updated:** which file changed, and that committing it is
-  their call: teammates get the block only from a committed file. Do not
-  commit it unasked. The block applies from the next session; this one read
-  the file at its start.
-- **Nothing written:** the install runs in memory mode, whose hooks already
-  bring Loom's memory into the session, or no index holds this checkout.
-  Nothing to fix; once the repository is indexed, run it again.
-- **A marker without its pair:** setup left the file alone. The user deletes
-  the stray marker line; do not edit their file unasked.
+Relay its `loom:` lines, and the block in a fenced code block, then:
 
-The file is CLAUDE.md (at the root, or under `.claude/`), or AGENTS.md under
-Codex and where CLAUDE.md imports it with a line `@AGENTS.md`. A block that
-one of those files already holds stays there.
+- **No `--write`:** the user makes the change, or asks you to: then run
+  setup with `--write`. Never add `--write` or edit the file unasked.
+- **Written, updated or removed:** committing is their call, never yours. It
+  applies next session.
+- **Block moved out of a CLAUDE.md, or `@AGENTS.md` added:** it kept
+  AGENTS.md unread.
+- **A file left empty:** setup deletes no file; it is theirs to delete.
+- **No block:** memory mode, an unindexed checkout (rerun once indexed),
+  or an invalid `server_url` (`/clickhouse-loom:loom-status`).
+- **`prompt_pack` named:** search pointers say when to search; setup
+  adds no block and shows any to remove.
+- **A marker without its pair:** setup changed nothing. The user deletes
+  the stray marker.
+- **Repository documents off:** relay that `loom:` line as it is; the user
+  runs its command in their terminal. Never run it or call
+  `code.repo.set_documents`.

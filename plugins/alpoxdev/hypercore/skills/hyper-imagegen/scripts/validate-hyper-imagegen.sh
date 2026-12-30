@@ -254,21 +254,14 @@ def terminal_prompt($in;$pre;$tok;$bd;$hist;$rt;$art):
   end;
 
 def section_tags: [ split("\n")[] as $line | (try ($line | capture("^<(?<t>[a-z_]+)>[[:space:]]*$") | .t) catch empty) ];
-def tag_errors($file;$en;$ko;$required):
-  ($en|section_tags) as $et
-  | ($ko|section_tags) as $kt
-  | ([ $required[] as $t | select((($et|index($t)) == null)) | "E_REQUIRED_TAG:"+$file+":"+$t ]
-     + [ $required[] as $t | select((($kt|index($t)) == null)) | "E_REQUIRED_TAG:"+($file|sub("\\.md$";".ko.md"))+":"+$t ]
-     + (if $et != $kt then ["E_PAIR_TAG_MISMATCH:"+$file] else [] end)
-     + (if ($et|length) != ($et|unique|length) then ["E_DUPLICATE_TAG:"+$file] else [] end));
-def heading_levels: [ split("\n")[] as $line | (($line|match("^(#{1,6}) ")) // null) | select(. != null) | .captures[0].string | length ] | join(",");
+def tag_errors($file;$text;$required):
+  ($text|section_tags) as $tags
+  | ([ $required[] as $t | select((($tags|index($t)) == null)) | "E_REQUIRED_TAG:"+$file+":"+$t ]
+     + (if ($tags|length) != ($tags|unique|length) then ["E_DUPLICATE_TAG:"+$file] else [] end));
 def heading_set: [ split("\n")[] | select(test("^#{1,6} ")) | trim_str ] | unique;
-def heading_errors($file;$en;$ko;$required):
-  ($en|heading_set) as $ep
-  | ($ko|heading_set) as $kp
-  | ([ $required.en[] as $h | select((($ep|index($h)) == null)) | "E_REQUIRED_HEADING:"+$file+":"+$h ]
-     + [ $required.ko[] as $h | select((($kp|index($h)) == null)) | "E_REQUIRED_HEADING:"+($file|sub("\\.md$";".ko.md"))+":"+$h ]
-     + (if (($en|heading_levels) != ($ko|heading_levels)) then ["E_PAIR_HEADING_MISMATCH:"+$file] else [] end));
+def heading_errors($file;$text;$required):
+  ($text|heading_set) as $headings
+  | [ $required[] as $h | select((($headings|index($h)) == null)) | "E_REQUIRED_HEADING:"+$file+":"+$h ];
 # Only the generation-category table (the "## Request categories" section) must hold exactly
 # twelve complete rows; other tables in the same file are not counted.
 def prompt_table_errors($label):
@@ -848,44 +841,76 @@ exact_match() { # actual-json oracle-json
 # ---------------------------------------------------------------------------
 
 REQUIRED_FILES=(
-  "SKILL.md" "SKILL.ko.md"
-  "rules/capability-and-output.md" "rules/capability-and-output.ko.md"
-  "rules/prompt-compilation.md" "rules/prompt-compilation.ko.md"
-  "references/visual-direction.md" "references/visual-direction.ko.md"
-  "references/prompt-crafting.md" "references/prompt-crafting.ko.md"
-  "references/runtime-capability-and-drift.md" "references/runtime-capability-and-drift.ko.md"
+  "SKILL.md"
+  "rules/capability-and-output.md"
+  "rules/prompt-compilation.md"
+  "references/visual-direction.md"
+  "references/prompt-crafting.md"
+  "references/runtime-capability-and-drift.md"
+  "references/situation-playbook.md"
+  "references/research-ledger.tsv"
   "scripts/validate-hyper-imagegen.sh" "assets/evals/hyper-imagegen-cases.jsonl"
 )
 
 HEADING_SPEC='{
-  "rules/capability-and-output.md": {
-    "en": ["# Capability, Delivery, and Stop Rules","## ChatGPT native-image override","## Typed inputs and policy origin","## Resolver order","## Attempts, terminals, and evidence","## Safe output and source handling"],
-    "ko": ["# 기능, 전달 및 중단 규칙","## ChatGPT 네이티브 이미지 우선 규칙","## 형식화된 입력과 정책 출처","## 해결 순서","## 시도, 종료 상태 및 증거","## 안전한 출력과 원본 처리"]
-  },
-  "rules/prompt-compilation.md": {
-    "en": ["# Prompt Compilation Rules","## Resolve the request","## Build one complete brief per image","## Use observable constraints","## Series and variants","## Compilation boundary"],
-    "ko": ["# 프롬프트 컴파일 규칙","## 요청 해소","## 이미지마다 하나의 완전한 브리프","## 관찰 가능한 제약 사용","## 시리즈와 변형","## 컴파일 경계"]
-  },
-  "references/visual-direction.md": {
-    "en": ["# Visual Direction Playbook","## Load when","## Establish the visual promise","## Build the scene deliberately","## Maintain a series","## Inspect before making visual claims","## Vocabulary and deadwords","## Brief record"],
-    "ko": ["# 시각 방향 설정 플레이북","## 로드 조건","## 시각적 약속 정하기","## 장면을 의도적으로 구성하기","## 시리즈 유지하기","## 시각적 주장을 하기 전 검사하기","## 어휘집과 죽은 단어","## 브리프 기록"]
-  },
-  "references/prompt-crafting.md": {
-    "en": ["# Prompt crafting reference","## Request categories","## Format selection","## One row, one cut, one call","## Text rendering"],
-    "ko": ["# 프롬프트 작성 레퍼런스","## 요청 카테고리","## 형식 선택","## 한 행, 한 컷, 한 호출","## 텍스트 렌더링"]
-  },
-  "references/runtime-capability-and-drift.md": {
-    "en": ["# Runtime Capability and Drift Guidance","## Load when","## Observe the current run","### ChatGPT observation","## Select an action from evidence","## Record provider-sensitive statements","## Reject drift and provenance failures","## Stop and block behavior"],
-    "ko": ["# 런타임 기능과 드리프트 지침","## 로드 조건","## 현재 실행 관찰하기","### ChatGPT 관찰","## 증거에서 동작 선택하기","## 제공자 관련 주장 기록하기","## 드리프트와 출처 실패 거부하기","## 중단 및 차단 동작"]
-  }
+  "rules/capability-and-output.md": ["# Capability, Delivery, and Stop Rules","## ChatGPT native-image override","## Typed inputs and policy origin","## Resolver order","## Attempts, terminals, and evidence","## Safe output and source handling"],
+  "rules/prompt-compilation.md": ["# Prompt Compilation Rules","## Resolve the request","## Build one complete brief per image","## Use observable constraints","## Series and variants","## Compilation boundary"],
+  "references/visual-direction.md": ["# Visual Direction Playbook","## Load when","## Establish the visual promise","## Build the scene deliberately","## Maintain a series","## Inspect before making visual claims","## Vocabulary and deadwords","## Brief record"],
+  "references/prompt-crafting.md": ["# Prompt crafting reference","## Request categories","## Format selection","## One row, one cut, one call","## Text rendering"],
+  "references/runtime-capability-and-drift.md": ["# Runtime Capability and Drift Guidance","## Load when","## Observe the current run","### ChatGPT observation","## Select an action from evidence","## Record provider-sensitive statements","## Reject drift and provenance failures","## Stop and block behavior"],
+  "references/situation-playbook.md": ["# Situation playbook","## Compose and verify","## Scenario recipes","## Edit and references","## Exact text, transparency and no magic flags","## Examples","## Sources"]
 }'
 
-# SKILL.md and its mirror follow the repository skill contract: the ordered section tags must
-# match between languages, and every required section must be present in both.
+# Canonical instructions have required sections and direct supporting references.
 REQUIRED_SKILL_TAGS='["output_language","purpose","routing_rule","instruction_contract","activation_examples","trigger_conditions","skill_architecture","loop_policy","language_and_translation_default","reference_routing","support_file_read_order","workflow","required","forbidden","validation"]'
 
+# Validate the checked-in evidence index only. Availability and actual review
+# are provenance claims, not things a build can verify by contacting providers.
+audit_research_ledger() { # tsv path -> failure lines
+  LC_ALL=C awk -F '\t' '
+    function valid_date(d, year, month, day, limit) {
+      if (d !~ /^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]$/) return 0
+      year = substr(d, 1, 4) + 0
+      month = substr(d, 6, 2) + 0
+      day = substr(d, 9, 2) + 0
+      if (year == 0 || month < 1 || month > 12 || day < 1) return 0
+      limit = 31
+      if (month == 2) limit = 28 + (year % 4 == 0 && (year % 100 != 0 || year % 400 == 0))
+      else if (month == 4 || month == 6 || month == 9 || month == 11) limit = 30
+      return day <= limit
+    }
+    NR == 1 {
+      if ($0 != "id\tscope\turl\ttakeaway\tchecked_kst\tstatus") print "E_RESEARCH_LEDGER_HEADER"
+      next
+    }
+    {
+      if (NF != 6 || $1 !~ /^[A-Za-z0-9_-]+$/ || $2 !~ /[^[:space:]]/ ||
+          $4 !~ /[^[:space:]]/ || $6 != "opened_primary") {
+        print "E_RESEARCH_LEDGER_ROW:" NR
+        next
+      }
+      if (seen_id[tolower($1)]++) print "E_RESEARCH_LEDGER_DUPLICATE_ID:" $1
+      if (!valid_date($5)) print "E_RESEARCH_LEDGER_DATE:" NR
+      if ($3 !~ /^https:\/\/[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+(\/[^[:space:][:cntrl:]]*)?$/) {
+        print "E_RESEARCH_LEDGER_URL:" NR
+        next
+      }
+      url = $3
+      sub(/#.*/, "", url)
+      sub(/\/$/, "", url)
+      match(url, /^https:\/\/[^\/]+/)
+      url = tolower(substr(url, 1, RLENGTH)) substr(url, RLENGTH + 1)
+      if (seen_url[url]++) print "E_RESEARCH_LEDGER_DUPLICATE_URL:" NR
+      else distinct++
+    }
+    END {
+      if (distinct < 101) print "E_RESEARCH_LEDGER_COVERAGE:" (distinct + 0)
+    }
+  ' "$1" || printf '%s\n' E_RESEARCH_LEDGER_READ
+}
+
 audit_package() { # root
-  local root="$1" errors=() file text ko rule_pair direction_pair finding
+  local root="$1" errors=() file text core rule_body direction_body finding
   for file in "${REQUIRED_FILES[@]}"; do
     if [ ! -f "$root/$file" ] || [ -L "$root/$file" ]; then
       errors+=("E_PACKAGE_FILE:$file")
@@ -905,11 +930,11 @@ audit_package() { # root
   [ -n "$finding" ] && errors+=("$finding")
   finding="$(jq -cn -r --arg t "$text" 'if ($t | test("<!--\\s*hyper-imagegen-provider-claim:"; "i")) then "E_PROVIDER_LEDGER" else empty end')"
   [ -n "$finding" ] && errors+=("$finding")
-  ko="$(cat "$root/SKILL.ko.md")"
-  for file in rules/capability-and-output.ko.md rules/prompt-compilation.ko.md references/visual-direction.ko.md references/prompt-crafting.ko.md references/runtime-capability-and-drift.ko.md; do
-    case "$ko" in
+  core="$(cat "$root/SKILL.md")"
+  for file in rules/capability-and-output.md rules/prompt-compilation.md references/visual-direction.md references/prompt-crafting.md references/runtime-capability-and-drift.md references/situation-playbook.md; do
+    case "$core" in
       *"]($file)"*|*"@$file"*) ;;
-      *) errors+=("E_KO_LINK:$file") ;;
+      *) errors+=("E_CORE_LINK:$file") ;;
     esac
   done
   for file in README.md CHANGELOG.md QUICK_REFERENCE.md; do
@@ -919,42 +944,38 @@ audit_package() { # root
   done
   while IFS= read -r finding; do
     [ -n "$finding" ] && errors+=("$finding")
-  done < <(jq -rn --rawfile en "$root/SKILL.md" --rawfile ko "$root/SKILL.ko.md" \
+  done < <(jq -rn --rawfile en "$root/SKILL.md" \
     --argjson req "$REQUIRED_SKILL_TAGS" \
-    "$JQ"' tag_errors("SKILL.md"; $en; $ko; $req)[]')
+    "$JQ"' tag_errors("SKILL.md"; $en; $req)[]')
   while IFS= read -r file; do
     [ -z "$file" ] && continue
     while IFS= read -r finding; do
       [ -n "$finding" ] && errors+=("$finding")
-    done < <(jq -rn --rawfile en "$root/$file" --rawfile ko "$root/${file%.md}.ko.md" \
+    done < <(jq -rn --rawfile en "$root/$file" \
       --argjson req "$(printf '%s' "$HEADING_SPEC" | jq -c --arg f "$file" '.[$f]')" \
-      "$JQ"' heading_errors($f; $en; $ko; $req)[]' --arg f "$file" 2>/dev/null || true)
+      "$JQ"' heading_errors($f; $en; $req)[]' --arg f "$file" 2>/dev/null || true)
   done < <(printf '%s' "$HEADING_SPEC" | jq -r 'keys[]')
-  for file in references/prompt-crafting.md references/prompt-crafting.ko.md; do
-    while IFS= read -r finding; do
-      [ -n "$finding" ] && errors+=("$finding")
-    done < <(jq -rn --rawfile t "$root/$file" "$JQ"' ($t|prompt_table_errors($f))[]' --arg f "$file")
-  done
-  rule_pair="$(cat "$root/rules/prompt-compilation.md")"$'\n'"$(cat "$root/rules/prompt-compilation.ko.md")"
-  local mirror_missing=0
+  while IFS= read -r finding; do
+    [ -n "$finding" ] && errors+=("$finding")
+  done < <(jq -rn --rawfile t "$root/references/prompt-crafting.md" "$JQ"' ($t|prompt_table_errors("references/prompt-crafting.md"))[]')
+  rule_body="$(cat "$root/rules/prompt-compilation.md")"
   for finding in "no invented glyphs" "no watermark"; do
-    case "$rule_pair" in
+    case "$rule_body" in
       *"$finding"*) ;;
-      *) mirror_missing=1 ;;
+      *) errors+=("E_RULE_CONTENT:rules/prompt-compilation:$finding") ;;
     esac
   done
-  [ "$mirror_missing" = "1" ] && errors+=("E_MIRROR_DRIFT:rules/prompt-compilation")
-  direction_pair="$(cat "$root/references/visual-direction.md")"$'\n'"$(cat "$root/references/visual-direction.ko.md")"
-  direction_pair="$(printf '%s' "$direction_pair" | LC_ALL=C tr '[:upper:]' '[:lower:]')"
-  mirror_missing=0
+  direction_body="$(LC_ALL=C tr '[:upper:]' '[:lower:]' <"$root/references/visual-direction.md")"
   while IFS= read -r finding; do
     [ -z "$finding" ] && continue
-    case "$direction_pair" in
+    case "$direction_body" in
       *"$finding"*) ;;
-      *) mirror_missing=1 ;;
+      *) errors+=("E_REFERENCE_CONTENT:references/visual-direction:$finding") ;;
     esac
   done < <(jq -rn '[ "멋지게","고급스럽게","beautiful","stunning","masterpiece","8k","4k","uhd","trending on artstation","(word:1.3)","--ar","--v" ][]')
-  [ "$mirror_missing" = "1" ] && errors+=("E_MIRROR_DRIFT:references/visual-direction")
+  while IFS= read -r finding; do
+    [ -n "$finding" ] && errors+=("$finding")
+  done < <(audit_research_ledger "$root/references/research-ledger.tsv")
   [ "${#errors[@]}" -gt 0 ] && printf '%s\n' "${errors[@]}"
   return 0
 }
@@ -990,14 +1011,14 @@ embedded_tests() { # with-audit-fixture(1/0) -> lines of failure codes
 
   local skill_req
   skill_req="$(printf '%s' "$REQUIRED_SKILL_TAGS")"
-  out="$(jq -n --argjson req "$skill_req" "$JQ"' tag_errors("SKILL.md"; "<purpose>\n<workflow>\n"; "<purpose>\n<workflow>\n"; $req)[]')"
+  out="$(jq -n --argjson req "$skill_req" "$JQ"' tag_errors("SKILL.md"; "<purpose>\n<workflow>\n"; $req)[]')"
   case "$out" in
     *E_REQUIRED_TAG:SKILL.md:validation*) ;;
     *) failures+=("E_SELF_TAG_CHECK") ;;
   esac
-  out="$(jq -n --argjson req "$skill_req" "$JQ"' tag_errors("SKILL.md"; "<purpose>\n<workflow>\n"; "<purpose>\n<required>\n"; $req)[]')"
+  out="$(jq -n --argjson req "$skill_req" "$JQ"' tag_errors("SKILL.md"; "<purpose>\n<workflow>\n<purpose>\n"; $req)[]')"
   case "$out" in
-    *E_PAIR_TAG_MISMATCH:SKILL.md*) ;;
+    *E_DUPLICATE_TAG:SKILL.md*) ;;
     *) failures+=("E_SELF_TAG_CHECK") ;;
   esac
   out="$(jq -n "$JQ"' "| head |\n| --- |\n| only one row |\n" | prompt_table_errors("fixture.md")[]')"
@@ -1005,12 +1026,6 @@ embedded_tests() { # with-audit-fixture(1/0) -> lines of failure codes
     *E_PROMPT_TABLE:fixture.md*) ;;
     *) failures+=("E_SELF_TABLE_CHECK") ;;
   esac
-  out="$(jq -n 'if ("nothing canonical here" | contains("canonical-needle")) then empty else "E_MIRROR_DRIFT:fixture" end')"
-  case "$out" in
-    *E_MIRROR_DRIFT:fixture*) ;;
-    *) failures+=("E_SELF_MIRROR_CHECK") ;;
-  esac
-
   if [ "$with_audit" != "1" ]; then
     printf '%s\n' ${failures[@]+"${failures[@]}"} | sed '/^$/d'
     return 0
@@ -1025,7 +1040,7 @@ embedded_tests() { # with-audit-fixture(1/0) -> lines of failure codes
     printf '%s\n' ${failures[@]+"${failures[@]}"} | sed '/^$/d'
     return 0
   fi
-  local skill_path skill_text skill_ko_path skill_ko_text table_path rule_path direction_path
+  local skill_path skill_text table_path rule_path direction_path ledger_path
   skill_path="$audit_fixture/SKILL.md"
   skill_text="$(cat "$skill_path")"
   sed 's/<purpose>/<intent>/' "$skill_path" >"$skill_path.tmp" && mv "$skill_path.tmp" "$skill_path"
@@ -1034,34 +1049,33 @@ embedded_tests() { # with-audit-fixture(1/0) -> lines of failure codes
     *) failures+=("E_SELF_AUDIT_RED_TAG") ;;
   esac
   printf '%s' "$skill_text" >"$skill_path"
-  skill_ko_path="$audit_fixture/SKILL.ko.md"
-  skill_ko_text="$(cat "$skill_ko_path")"
-  sed 's/<purpose>/<intent>/' "$skill_ko_path" >"$skill_ko_path.tmp" && mv "$skill_ko_path.tmp" "$skill_ko_path"
-  case "$(audit_package "$audit_fixture")" in
-    *E_REQUIRED_TAG:SKILL.ko.md:purpose*) ;;
-    *) failures+=("E_SELF_AUDIT_RED_KO_TAG") ;;
-  esac
-  printf '%s' "$skill_ko_text" >"$skill_ko_path"
   table_path="$audit_fixture/references/prompt-crafting.md"
   awk '!/^\| beauty \|/' "$table_path" >"$table_path.tmp" && mv "$table_path.tmp" "$table_path"
   case "$(audit_package "$audit_fixture")" in
     *E_PROMPT_TABLE*) ;;
     *) failures+=("E_SELF_AUDIT_RED_TABLE") ;;
   esac
-  for rule_path in rules/prompt-compilation.md rules/prompt-compilation.ko.md; do
-    awk '{gsub(/no watermark/,"watermark-free"); gsub(/no invented glyphs/,"glyph-free"); print}' "$audit_fixture/$rule_path" >"$audit_fixture/$rule_path.tmp" && mv "$audit_fixture/$rule_path.tmp" "$audit_fixture/$rule_path"
-  done
+  rule_path="$audit_fixture/rules/prompt-compilation.md"
+  awk '{gsub(/no watermark/,"watermark-free"); gsub(/no invented glyphs/,"glyph-free"); print}' "$rule_path" >"$rule_path.tmp" && mv "$rule_path.tmp" "$rule_path"
   case "$(audit_package "$audit_fixture")" in
-    *E_MIRROR_DRIFT:rules/prompt-compilation*) ;;
-    *) failures+=("E_SELF_AUDIT_RED_RULE_MIRROR") ;;
+    *E_RULE_CONTENT:rules/prompt-compilation*) ;;
+    *) failures+=("E_SELF_AUDIT_RED_RULE_CONTENT") ;;
   esac
-  for direction_path in references/visual-direction.md references/visual-direction.ko.md; do
-    awk '{gsub(/trending on artstation/,"platform-trending"); print}' "$audit_fixture/$direction_path" >"$audit_fixture/$direction_path.tmp" && mv "$audit_fixture/$direction_path.tmp" "$audit_fixture/$direction_path"
-  done
+  direction_path="$audit_fixture/references/visual-direction.md"
+  awk '{gsub(/trending on artstation/,"platform-trending"); print}' "$direction_path" >"$direction_path.tmp" && mv "$direction_path.tmp" "$direction_path"
   case "$(audit_package "$audit_fixture")" in
-    *E_MIRROR_DRIFT:references/visual-direction*) ;;
-    *) failures+=("E_SELF_AUDIT_RED_VISUAL_MIRROR") ;;
+    *E_REFERENCE_CONTENT:references/visual-direction*) ;;
+    *) failures+=("E_SELF_AUDIT_RED_VISUAL_CONTENT") ;;
   esac
+  ledger_path="$audit_fixture/references/research-ledger.tsv"
+  awk -F '\t' 'BEGIN {OFS="\t"} NR <= 3 {if (NR == 2) {id=$1; url=$3} if (NR == 3) {$1=id; $3=url "/#duplicate"; $5="2025-02-29"} print}' "$ledger_path" >"$ledger_path.tmp" && mv "$ledger_path.tmp" "$ledger_path"
+  out="$(audit_package "$audit_fixture")"
+  for code in E_RESEARCH_LEDGER_DUPLICATE_ID E_RESEARCH_LEDGER_DUPLICATE_URL E_RESEARCH_LEDGER_DATE E_RESEARCH_LEDGER_COVERAGE; do
+    case "$out" in
+      *"$code"*) ;;
+      *) failures+=("E_SELF_AUDIT_RED:$code") ;;
+    esac
+  done
   rm -rf "$audit_fixture"
 
   out="$(jq -cn --argjson g "$good" "$JQ"' prompt_syntax($g + {compiled_brief:"a blue square poster with \"밤 산책\" as the headline"})')"

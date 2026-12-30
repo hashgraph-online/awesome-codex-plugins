@@ -22,7 +22,9 @@
     }
   },
   "scripts": {
-    "test": "node --test integrations/pi/amq-bridge.test.ts"
+    "test": "npm run test:unit && npm run test:e2e",
+    "test:unit": "node --test integrations/pi/amq-bridge.test.ts",
+    "test:e2e": "node --test integrations/pi/amq-bridge-gate.e2e.test.ts"
   },
   "devDependencies": {
     "@earendil-works/pi-tui": "1.5.2"

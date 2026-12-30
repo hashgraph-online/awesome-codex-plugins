@@ -17,11 +17,15 @@
 !/staging/plans/
 !/staging/records/
 !/staging/decisions/
+# Drafts and ideas stay the runner's. Take the # off these two lines to share them.
+#!/staging/drafts/
+#!/staging/drafting-table.md
 
-# Each run's punch list, rules, receipts, parking lot and snag log. Raw evidence beside a receipt,
+# Each run's punch list, rules, receipts, parking lot, snag log and overview. Raw evidence beside a receipt,
 # private messages and the run's runtime folder stay with the runner.
 !/runs/
 /runs/*/*
+!/runs/*/README.md
 !/runs/*/.shift-id
 !/runs/*/punch-list.md
 !/runs/*/rules.json

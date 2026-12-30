@@ -13,7 +13,7 @@ description: >-
 license: MIT
 metadata:
   author: vargHQ
-  version: "1.0.0"
+  version: "1.0.1"
   openclaw:
     requires:
       anyBins:
@@ -43,7 +43,7 @@ searchable by agents (the varg MCP `search_skills`, `varg.ai/how-to/api/search`)
 - **Where does it live?** The listing links a public https source (GitHub tree URL preferred). Local only → ask the
   person to push it first.
 - **How will you send it?** The varg MCP `publish_skill` tool if it is connected (best). Otherwise the API with
-  `VARG_API_KEY` (step 6). Neither → tell the person: `claude mcp add --transport http varg https://mcp.varg.ai/mcp`,
+  `VARG_API_KEY` or a browser sign-in (`npx -y @vargai/mcp login`, step 6). Neither → tell the person: `claude mcp add --transport http varg https://mcp.varg.ai/mcp`,
   or the form at https://varg.ai/how-to/publish.
 
 ## 1. Read the skill
@@ -107,6 +107,7 @@ With the varg MCP: call `publish_skill` with the card fields. Without it:
 
 ```bash
 KEY="${VARG_API_KEY:-$(grep -o '"api_key"[^,}]*' ~/.varg/credentials 2>/dev/null | head -1 | cut -d'"' -f4)}"
+[ -n "$KEY" ] || KEY=$(VARG_API_KEY= npx -y @vargai/mcp token 2>/dev/null)   # a browser sign-in (npx -y @vargai/mcp login)
 curl -s -X POST https://api.varg.ai/v2/skills/submissions \
   -H "Authorization: Bearer $KEY" -H 'content-type: application/json' \
   -d '{"name":"…","summary":"…","source_url":"https://…","install":"…","use_when":["…"],"category":"…","tags":["…"],"via":"api"}'

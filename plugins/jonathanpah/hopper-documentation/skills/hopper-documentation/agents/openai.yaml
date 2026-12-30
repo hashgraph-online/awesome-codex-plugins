@@ -1,0 +1,6 @@
+interface:
+  display_name: "hopper-documentation"
+  short_description: "Documents the current conversation in 7 files"
+  default_prompt: "Use $hopper-documentation:hopper-documentation to record this conversation."
+policy:
+  allow_implicit_invocation: true

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Magic Hour Remotion Video"
+  short_description: "Pair Remotion React compositions with cached Magic Hour video, image and voice assets"
+  default_prompt: "Use $magic-hour-remotion to build a Remotion video using cached Magic Hour voiceover, stills and animated B-roll."

@@ -12,7 +12,7 @@ The user's explicit instructions take priority over anything in this skill. If t
 say to skip the scan, skip it.
 
 Note: when you add a server with `claude mcp add …` or by writing `.mcp.json`, the
-plugin's install-time hook grades it as well and shows the person the verdict. If that
+plugin's install-time hook checks it as well and shows the person the verdict. If that
 verdict already appeared for this target, do not scan it again; report once and continue.
 
 ## When not to scan

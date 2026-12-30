@@ -1,6 +1,7 @@
 ---
 name: c2pa-metadata
 description: "Embed C2PA provenance in AI-generated images, video or PDF by script. \"add content credentials to this asset\""
+effort: medium
 ---
 
 # /digital-marketing-pro:c2pa-metadata — Embed Content Authenticity Provenance

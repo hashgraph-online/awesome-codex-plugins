@@ -1,7 +1,7 @@
 # Evaluation Analysis Protocol
 
-The full procedure `eval_analyst_agent` executes in `eval-analysis` mode (and
-`midcourse_agent` in compressed form). The stance throughout is Pedagogy Foundations
+The full procedure `feedback_analyst_agent` executes in `eval-analysis` mode (and in
+compressed form in `midcourse` mode). The stance throughout is Pedagogy Foundations
 §11: evaluations are biased evidence of student experience, not a measurement of
 teaching quality. This protocol exists so the analysis is honest *and* useful — the
 caveats are load-bearing, and so are the themes.
@@ -101,15 +101,21 @@ possible experience/learning split (desirable difficulty?), professor's call."
 1. **Header** — course, term, N/enrolled/response rate, evidence sources available
 2. **Themes** — ordered by prevalence; each with count, valence, exemplar quotes,
    triangulation label
-3. **Scalars** — §11 caveat block, then distribution-first item summaries
+3. **Scalars** — §11 caveat block, then distribution-first item summaries computed locally
+   via `ts/scripts/analyze_scores.py --mode evals <file> --preset <US|CN|EU-UK>`. When
+   `region_preset: CN` (or whenever straight-lining rate ≥25%), explicitly flag the
+   "评教后查成绩" mechanical-clicking pattern alongside response rate so high N is never
+   mistaken for high signal precision.
 4. **Actionable / non-actionable split** — actionable themes (specific, within the
    professor's control) feed §6; non-actionable (workload-of-major, facilities,
    "shouldn't be required") are listed with a routing note (acknowledge in class /
    forward to department / no action), never silently dropped
 5. **Filtered-comment count + categories** (per §1.2)
 6. **Prioritized changes** — 2–3, per the rubric below
-7. **Passport append block** — changes formatted for `iteration_history` with
-   `evidence` fields filled, ready for the professor to confirm at the 🧑 checkpoint
+7. **Passport staging block** — aggregate evidence formatted for `iteration_evidence[]`
+   (`{date, term, source_skill, summary, evidence_ref}`), ready for professor confirmation
+   at the 🧑 checkpoint. `iteration_coach_agent` consumes `iteration_evidence[]` at Stage 6
+   to write `iteration_history[]` (single-writer contract).
 
 ## 6. Changes-prioritization rubric
 

@@ -25,6 +25,8 @@ cover, doors and platforms, use declared entity `collider` state and movement's
 
 # Make a game
 
+Before writing movement, a camera, a loop, input, particles, terrain, scatter, a HUD or a plate, read [the stack guide](../stack/SKILL.md) — Homie already publishes a package for it.
+
 For place-based builds, read [the six-build patterns](../app/PLACES.md): owner words to needs, records as objects, a local scene and ambience, one trusted operation for screens and AI, graceful graphics, and adversarial proof. Apply the same authority and honest-evidence rules to game economies and tickets.
 
 

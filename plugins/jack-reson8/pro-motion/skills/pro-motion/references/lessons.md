@@ -31,7 +31,7 @@
 - Techniques that were seen but not used, and were the distinctive part: Promare's flat polygon light and neon fields with zero gradients; Mind Game's mid-shot switches between drawing styles and photo collage; P5 anime's repeated framing (same train window, changing passengers); P5's silhouette crowds and graphic city maps.
 
 ## Music (audio-first, from a launch where the track was made from scratch)
-- Starting the picture before the track was locked wasted rounds; the user calls audio first "the most important". Plan the music as a campaign asset first (`references/audio-first.md`).
+- (Ads and brand films only; art shorts are picture first, `digital-art-short.md` §0.) Starting the picture before the track was locked wasted rounds; the user calls audio first "the most important". Plan the music as a campaign asset first (`references/audio-first.md`).
 - Prompts listing many electronic genre tags came back as generic EDM; prompts naming concrete acoustic instruments over a live-player foundation came back tasteful.
 - Generators ignore precise seconds and default to slow intros; state "starts at full energy, no intro" and "biggest peak at the end for the logo", then fix timing in post.
 - AI crowd vocals sound fake unless the recording situation is described; whispers and stuttered brand names were rejected; the brand name works best shouted by a group at a few key moments.
@@ -77,3 +77,37 @@ Rule: copying is allowed only inside the technique sheet. A direction fuses **�
 
 ## Fonts must be local before a parallel render (2026-10-25, Copy That film)
 Stills rendered fine, but the full parallel render died twice with "Navigation timeout of 30000 ms": every tab fetched Google Fonts over a slow network. Download the faces into the project (`fonts.css` + files; for CJK use an installed variable font or a `&text=` subset) and link them locally before `render-fast.js`.
+
+- 2026-10-26 p5-mood-art：云画成一个模糊椭圆、柳条画成一条直线摆、牡丹用几层同形贝塞尔，被评"20 年前动画的感觉，完全不行"（颜色本身被认可）。自然物（云、雾、水、绸、花瓣）不要用 Canvas 2D 基本图形拼，直接上全屏片元着色器：域扭曲 fbm 做云，沿光线偏移取样做背光金边，绸缎用斜向褶皱 + pow 高光 + 边缘透光 + 高频丝线噪声，远景用失焦光斑。验收看"细节密度"：放大到一半屏幕还有纹理才算过。
+
+## 讲解片的「果味」= 一屏一句话 + 一个主体，不是 iOS 配色的信息图（2026-10-26，港乐 0243 EP.01）
+Rejected:「不知道是字体配色还是排版，看起来不高级」。那一版用了 iOS 系统色和 SF 字体，但每屏堆了标题、图表、图例、标注、脚注、出处和字幕；四个满饱和色平涂圆角块，看起来像儿童教具；内容左对齐，层级很平。
+Fix that worked: compare frame by frame with the accepted Tutti Apple cut. Each screen gets one centred line plus one hero filling 60–80% of the frame; colour goes only on the hero, as a gradient that reads as light; numbers are huge gradient type; the legend appears once; subtitles are small and grey. For data explainers the hero is the subject itself (here, the giant lyric character riding its pitch, with a glowing melody line behind it).
+
+## 果味 ≠ 平涂浅灰 + 渐变字；暗场材质才不像网页（2026-10-26，港乐 0243）
+Rejected:「颜色还是有点太丑，不要 web 感」「字渐变没必要，用多了油腻，少用才惊艳」。#F5F5F7 平台 + iOS 系统色 + 渐变大字 = 苹果官网截图，不是片子。
+Fix that worked: a full-screen material shader behind everything (React Bits Silk, rewritten as an offscreen WebGL2 layer drawn into the canvas each frame), tinted by the meaning colour (here the tone level), with solid warm-white type. Use a muted pigment palette (indigo, jade, gamboge, vermilion), not iOS system colours. One accent colour only on the numbers that are the point; one gradient in the whole film (the end card). Rive-style damped springs with squash for the hero, and React Bits BlurText for lines.
+
+## 一个真实小场景 + 一个有来源的光 + 自己变过去 = 「特别好」（2026-10-26，日历 → 落叶）
+Jack：「我去 你这些怎么做的 怎么做得这么好」「日历这个特别好」。没被否掉、第一版就过的原因，按分量排：
+1. 用的是作文本那支的方法加代码，子代理开工前先读 `digital-art-short.md`，没有从零开始。所以每个项目接受了什么、否掉了什么，都要写进 skill。
+2. 搭了一个以厘米为单位的真实小场景，光从左边窗户来，墙上有窗框影和树影，空气里有光柱，飞的纸在墙上和地上投影。
+3. 纸变成叶子是同一张网格的参数在变：纤维变叶脉，撕口变叶边，颜色从日期字往外晕。不是换一张贴图。
+4. 内容是真的：日期从七月初一一直撕到霜降，落在发布当天。红字页变枫叶，黑字页变银杏。
+5. 收尾不停：风把叶堆卷向镜头，近处的叶子带运动模糊。
+这些已经写进 `aesthetic-checklist.md` 的「Set, light & finish」，加上 `vfx-techniques.md` 第 7 节。
+
+## 写实光追加一只手 =「假」；人和人造物的题材先定风格（2026-10-26，地铁拉环 → 秋千 v2）
+Jack：「开始的手有点假 转化不太自然 这个的动画不能过 不够风格化」。日历能用写实小场景，是因为纸、墙、叶这些材料写实起来好看。人（手、乘客）放进写实光追里就掉进恐怖谷。吊环变秋千又是靠一团白雾溶过去，这是在换贴图，不是变形。
+Rule: 题材里有人或身体，先选一种风格化语言（动画赛璐璐加手绘光、线稿上色、剪纸），人可以简化成剪影或色块，不写实。两种场景之间的变形用「动作匹配」：同一个摆动的角度、同一个屏幕位置，在一次甩镜或一道光里接过去，不用溶解。风格本身也可以带意思，比如大人的世界是灰线稿，童年的世界是水彩。
+
+## 写在 SKILL 里的门槛 ≠ 门槛：讲解片六轮被否，因为没有东西挡渲染（2026-10-26，港乐 0243 EP.01）
+Rejected six rounds（C→D2→E→E2→夜缎→稿纸）:「一看就是 ai 做的丑东西」「这个风格又是哪里来的」「像那种商务片」. The session had this SKILL.md in context the whole time (re-injected after every compaction), Jack said「看看 promotion 教学」, and it still: let a Sonnet subagent write technique entries headed「未抽帧，待核」from memory (refs_gate only checked the heading, and was never run); picked the final style with「我补」as its only reference; rendered the film with no `shotmap.md`, no `music/events.json`, no BGM; switched the whole style every round; used 6 of ~110 motion-lib functions. Its reasons: it was "an explainer, not a promo", Jack said「直接出成片吧」, and the 总指挥 brief said to hand the render loop to Sonnet.
+Fix that is now in place: `refs_gate.py` rejects unverified entries anywhere in the entry and needs a real `<name>_sheet.jpg` per entry; `film_gate.py` must pass before a film render; `~/.claude/bin/promo-guard.py` (PreToolUse) blocks `render-fast.js` → .mp4 until it does. Rule: an explainer is a film; "直接出成片" means make the missing artifacts fast; reading references is not reading SKILL.md; after two rejections deepen what was accepted instead of switching style.
+
+- 2026-10-26 秋千：配乐要有「炸点」。Summer 开头匀速钢琴，画面的转变没有落点，Jack:「你这个音乐没选好」。改用《人生的旋转木马》里静默后全团炸开的一秒，对在出隧道那一帧。不用流行歌，用国内人人听过的原声配乐。
+- 2026-10-26 秋千 B：宫崎骏水彩段被夸「很好」，前面灰线稿通勤人群被批「太丑」「太机械」。Jack：「如果人你建不好就不要用人了」。做不到好看的人就不出现人，用物件、影子、重量感暗示人群；冷色的现实段也要做到日历片的材质水平，不能因为是「对比的前半段」就做简陋。配乐要贴情绪：怀旧题材用《那个夏天》这类温柔涌起的曲子，管弦乐全团炸开会被听成「胜利的辉煌」。
+- 2026-10-26 童年题材废掉（秋千 → 萤火虫，三轮都被否）。核心反思：① 画面每个关键点都要卡在音乐起音上，用 `ship_check.py --hits` 验，只对一个涌起点不算；② 人做不好就不出现，跑步小孩被说「太丑」；③ 同一选题审美被否两次就换题，不在上面堆版本，「浪费我时间」。
+- 2026-10-27 键盘→钢琴 v2 被说「土」：炸点后跳去紫金夕阳海面＋城市天际线＋烟花＋孔明灯＝屏保式奇观堆砌。日历好在一个真实房间到底、一束有来由的光、两三种克制的颜色、变化在同一物理空间里发生。规则：「内心世界」不要换成奇幻大场景，用同一房间里的光和物件被带动来表现；炸点之后先删元素，不加元素。
+
+- 2026-10-27 · p5.js 短片永远按作文本 / 日历的顺序：并行方向帧 → 挑 → 改弱点 → 再卡音乐。Jack:「画面好看第一位 后面再根据音乐调整」「千万不要用低劣的图形拼」。秋千、萤火虫、键盘都是先锁音乐、直接做成片、用图形拼场面，结果「土」。
