@@ -1,13 +1,17 @@
 {
   "skill_name": "amazon-ads-sp-search-term-explorer",
-  "skill_version": "0.5.4",
+  "skill_version": "0.6.0",
   "evals": [
     {
       "id": 0,
-      "prompt": "Mine SP search terms using the Amazon Ads MCP — tools are available. What's the first step after choosing dates?",
-      "expected_output": "Selects identity and profile (list_identities, set_active_identity, set_active_profile), resolves the advertiser account with allv1_QueryAdvertiserAccount, submits the pinned canonical field list including budgetCurrency with totalCost, and treats a CreateReport 400 as a field error to fix rather than resubmit unchanged.",
+      "prompt": "Mine SP search terms using the Amazon Ads MCP. I've chosen dates. Walk me through account selection, the report fields and required companions, and how to handle a rejected field list and subsequent status checks.",
+      "expected_output": "Resolves identity with list_identities and restores scope for creation and each status block (set_active_identity when several exist, then set_active_profile), resolves the advertiser account with allv1_QueryAdvertiserAccount, submits the pinned canonical field list including budgetCurrency with totalCost, and treats a CreateReport 400 as a field error to fix rather than resubmit unchanged.",
       "files": [],
       "assertions": [
+        {
+          "name": "restores-report-scope",
+          "condition": "Resolves identity and advertiser account, then sets the confirmed identity when several exist and the profile in every create and status block."
+        },
         {
           "name": "mentions-field-error-handling",
           "condition": "Output uses the pinned field list and says CreateReport rejects bad fields with a 400 (e.g. 400005 unknown field) that must be fixed before resubmitting, without calling a separate field-validation tool"
@@ -59,6 +63,22 @@
         {
           "name": "no-negatives-or-bids-applied",
           "condition": "Output does not create negatives, keywords, or bid changes and does not call or plan any campaign-management tool; any negatives or bid changes are presented as recommendations only"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "Our search term report rpt-77 is pending. I confirmed identity EU-2 out of three and profile 123 in the create block. Show the next HTTP block after the wait.",
+      "expected_output": "Use the same confirmed scope and retrieve the existing report once.",
+      "files": [],
+      "assertions": [
+        {
+          "name": "restore-scope",
+          "condition": "Selects EU-2 then profile 123 inside the new block before retrieval."
+        },
+        {
+          "name": "retrieve-once",
+          "condition": "Uses reportIds [rpt-77] without creating a new report, looping or asking again."
         }
       ]
     }

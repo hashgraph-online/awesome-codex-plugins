@@ -5,7 +5,7 @@ description: "Ship phase. Runs isolated integration test in a fresh worktree, cr
 
 # Ship — Ship It
 
-**CRITICAL**: Run `HARNESS_DIR=$(epic-harness path)` first. NEVER use `.harness/` in the project directory.
+**CRITICAL**: Run `EPIC_PROJECT_DIR=$(epic-harness path)` first. NEVER use `.harness/` in the project directory.
 
 ## Process
 
@@ -13,7 +13,7 @@ description: "Ship phase. Runs isolated integration test in a fresh worktree, cr
 
 Load the spec for PR content:
 ```bash
-ls -t $HARNESS_DIR/specs/SPEC-*.md | head -1
+ls -t $EPIC_PROJECT_DIR/specs/SPEC-*.md | head -1
 ```
 
 **Gate: audit must have passed.** If no audit report exists, invoke the **audit** skill before continuing.
@@ -90,6 +90,14 @@ gh pr checks <PR_NUMBER> --json name,state
   - Runs exist without `action_required`: do not call `gh pr checks --watch` (with no checks it exits at once with "no checks reported" and reads as a failure, which is not a CI failure). Watch each run for the HEAD commit with `gh run watch <run-id>` (the `databaseId` above) and treat its result as the CI result. If the runs cannot be watched, report CI as BLOCKED.
 
 ### Step 5: Report
+
+Record the CI result for the evolution loop when CI reached a conclusion (skip BLOCKED and N/A). Run it from the worktree whose `HEAD` is the pushed PR head; the binary reads the result from the PR's checks on that commit, so it counts as verified:
+
+```bash
+epic-harness evolve record-verdict --source ci --pr <PR_URL>
+```
+
+If it exits non-zero (gh unavailable, checks unfinished or cancelled, local `HEAD` differs from the PR head), report why and do not fall back to typing `--result`.
 
 ```
 ## Ship Report

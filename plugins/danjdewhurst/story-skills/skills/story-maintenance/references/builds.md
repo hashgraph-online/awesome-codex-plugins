@@ -13,8 +13,8 @@ A matter page with `permission: pending`, a misspelt `permission` key, or any va
 `build --format html` when the user wants a review or reading copy for people who never open a terminal: a single HTML file with a table of contents and a paragraph label on every paragraph, shown faintly in the margin as a link labelled `ch03-p12` (chapter 3, paragraph 12), that reviewers cite in notes.
 
 - A label is the paragraph's position in that build, so any earlier edit renumbers it; add `--stamp <round or date>` so notes can name the build, and ask reviewers to quote each paragraph's first few words.
-- `--note-url <url>` adds a Note link beside each label, prefilled with `title`, `anchor`, `build`, and `quote` query parameters for the reader-note issue form.
-- The `feedback-triage` skill sets up the GitHub Pages workflow that publishes it, and the issue form.
+- `--note-url <url>` adds a Note link beside each label. It prefills the GitHub reader-note form with `title`, `anchor`, `build` and `quote`. With a Story Skills release after 0.27.0, GitLab URLs that end in `/-/work_items/new` or `/-/issues/new` get the same details in the issue title and description. Check who can see the issues before sharing quotes.
+- The `feedback-triage` skill covers GitHub and GitLab Pages setup, access and reader notes.
 
 ## print
 
@@ -45,7 +45,7 @@ See the `publishing` skill.
 
 `build --format post` when the user posts a serial to a site such as Royal Road, Wattpad, or AO3, or sends it as a newsletter. It writes two files for each chapter to `dist/posts/`: `NN-<chapter-id>.html`, an HTML fragment with no `<head>`, page wrapper, heading, class, or style, that keeps italics, bold, scene breaks (`<hr>`), block quotes, and hard line breaks, and `NN-<chapter-id>.txt`, the same episode as plain text. The number has leading zeros to the width of the highest chapter number, so the files sort in reading order.
 
-- On a release day, build only the episode due: `story build . --format post --chapter <id-or-number>`. A number is the chapter's `number` field, not the printed number after an unnumbered prologue. `story next . --json` gives it as `data.release.next.chapter`, which is `null` when that episode has no chapter yet. `--from` and `--to` build a range. These flags are an error with any other format.
+- On a release day, build only the episode due: `story build . --format post --chapter <id-or-number>`. A number is the chapter's `number` field, not the printed number after an unnumbered prologue. `story next . --json` gives it as `data.release.next.chapter`, which is `null` when that episode has no chapter yet. `--from` and `--to` build a range. For manuscript samples, these flags also work with `markdown`, `epub`, `docx`, `print` and `shunn`. Use `--max-words <n>` to cap chapter prose at a complete paragraph. Check the retained front and back matter before delivery. Never use a sample with `story apply`.
 - A chapter's `author-note` (markdown text in its frontmatter) prints after the episode under the `author-note` label. No other build prints it, and no word count includes it. Write only a note the user gives you.
 - Footnotes are numbered after the episode, before the author's note, and linked in the HTML. Images are left out with an `image-left-out` warning: tell the user to upload each one through the site's own editor. A verse chapter keeps its line and stanza breaks.
 - The heading is not in the files, because serial sites take the title in their own field. Links print as their text, as in every build, so tell the user to write a web address in full.

@@ -1,3 +1,9 @@
+---
+summary: "InlineKeyboardMarkup: button types, callback_data design, answering callbacks, edit versus new message, layout, pagination, screen recipes, limits; read when building or fixing inline keyboards."
+verified: "2026-11-23"
+bot_api: "10.5"
+---
+
 # Inline keyboards
 
 `InlineKeyboardMarkup` = `inline_keyboard`: an array of rows, each an array of
@@ -18,6 +24,7 @@ interactive surface of most bots.
 | `copy_text` | Copies text to the clipboard (`CopyTextButton.text`, **1–256 chars**) | Use for codes/addresses instead of asking users to select text |
 | `callback_game` | Launches a game — **must be the first button in the first row** | |
 | `pay` | Pay button — **must be the first button in the first row**, invoice messages only | `XTR`/star substrings become the Star icon |
+| `disabled` | Nothing: `DisabledButton` (`{}`, 10.3) — "the button is disabled and does nothing"; counts as the button's only action | Show a choice that is no longer available (`buttons-and-styles.md`) |
 
 `text`, `style`, and `icon_custom_emoji_id` are presentation and do not count as
 the action.
@@ -62,9 +69,10 @@ data that is visible on screen, edit the message so the screen reflects it.
 - **Send a new message** when the event is genuinely new (a notification, a
   receipt, a result the user should keep in history).
 - Editing a message with identical content raises `message is not modified` —
-  compare before editing (`errors-and-fallbacks.md`).
-- Removing a keyboard from a finished screen (`reply_markup` omitted / empty)
-  prevents double submissions on stale messages. Pair it with server-side
+  compare before editing (`errors-and-fallbacks.md`). The error text is not in the method
+  docs **[Unverified]**.
+- Removing a keyboard from a finished screen (`reply_markup` omitted / empty; the method
+  docs do not state this **[Unverified]**) prevents double submissions on stale messages. Pair it with server-side
   idempotency; never trust the UI alone.
 
 ## Layout
@@ -102,6 +110,10 @@ row 4: [ ← Back ]                     [ Delete ]
   state only, so old messages still work.
 - At the edges, either disable movement (drop the button) or keep it and answer
   with a toast — pick one convention and apply it bot-wide.
+- **Page size follows the row** (heuristic): about 5 items when each is a two-line card in the
+  text, about 9 one-line rows, about 15 short tokens (codes, dates) laid out 3-5 per row.
+- **No dead pager:** with one page, or an empty list, drop the pager row entirely and show the
+  empty state instead (`microcopy-and-labels.md`).
 - Consider `switch_inline_query_current_chat` for search instead of paging
   through hundreds of items.
 
@@ -131,6 +143,26 @@ being deleted.
 
 The label shows the **current** state; the payload carries the **next** one.
 Document which convention the project uses — mixing them causes real bugs.
+
+**Multi-select (collect silently, submit explicitly)**
+
+```json
+{"inline_keyboard": [
+  [{"text": "✓ Wi-Fi", "callback_data": "flt:t:wifi"}, {"text": "Parking", "callback_data": "flt:t:park"}],
+  [{"text": "✓ Terrace", "callback_data": "flt:t:terr"}, {"text": "Pets allowed", "callback_data": "flt:t:pets"}],
+  [{"text": "Clear all", "callback_data": "flt:none"}],
+  [{"text": "Show 12 places", "callback_data": "flt:apply", "style": "primary"}],
+  [{"text": "← Back", "callback_data": "menu"}]
+]}
+```
+
+A tap toggles the mark and edits only the keyboard (plus at most a toast): no new message per
+tap. Pickers with more than a handful of options (categories, topics, tags; the surface by
+option count, the Rich Message checkbox list, never ⚪/✅ emoji as the state):
+[selection-lists.md](selection-lists.md). The marked state is in the label; "Select all" becomes "Clear all" once anything is
+marked. The apply button says the outcome ("Show 12 places") and is `disabled` with the reason
+in the text while the selection is invalid. Offer "Other…" with `force_reply` when the list
+can't be complete.
 
 **Wizard step**
 

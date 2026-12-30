@@ -10,7 +10,9 @@ growing.
 skills/nightshift/references/evidence/kinds/<key>.md
 ```
 
-The file name is the key. Nothing shared changes — not the index, not a test file someone else
+The key is the file's path below the folder: <name>.md at any depth, or a folder `<name>/`
+holding general.md with one file per proof beside it, each a kind of its own. A folder's
+`README.md` names its group. Nothing shared changes — not the index, not a test file someone else
 is also editing — so two contributors can add an entry the same week and never meet in a diff.
 `ns catalog-index --catalog evidence` lists the directory, so a new file is offered the moment
 it lands.
@@ -27,6 +29,10 @@ The H1 is `# <Title> — <which items this entry fits>`. The body is five sectio
 3. **How to generate.** The steps, tools, and settings that produce each piece, and the file name it gets in the item's evidence folder, `receipts/<NN>-<slug>-<id>/`.
 4. **How to verify.** What to check when reviewing the evidence. For screenshots: the named widths, both themes, no overflow, and no placeholder text.
 5. **Never.** What must not appear. Secrets, tokens, and personal data are never in a screenshot, a recording, or a log.
+
+An optional sixth section, **Example**, shows what the evidence folder holds once the kind is
+collected: the file names and a short excerpt. The app shows it as the entry's picture, and an
+agent reads it as the shape to produce.
 
 ## The evidence-check block
 
@@ -54,8 +60,8 @@ An unknown key, a missing key, or any other `type:` is rejected. The block says 
 An owner adds an entry without a pull request: in this project's `.nightshift/catalogs/evidence/`,
 in the user folder for every project (`$XDG_CONFIG_HOME/nightshift/catalogs/evidence` on POSIX,
 `%APPDATA%\nightshift\catalogs\evidence` on Windows), or in a folder named by
-`catalogs.evidence.paths`. `ns catalog-new --catalog evidence --key <key>` starts one from the
-template in force, `catalogs.evidence.template` names the owner's own template, and
+`catalogs.evidence.paths`. A new one starts as a copy of the template in force
+(`ns catalog-index --catalog evidence --template`) named `<key>.md`, `catalogs.evidence.template` names the owner's own template, and
 `ns catalog-index --catalog evidence --check-draft FILE` checks what Nightshift reads from a draft.
 [Owner knobs](https://github.com/orwa-mahmoud/nightshift/blob/main/docs/knobs.md#catalogs) lists the precedence.
 A project entry wins over a configured folder, which wins over a user entry, which wins over the

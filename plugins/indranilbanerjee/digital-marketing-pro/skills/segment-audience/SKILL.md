@@ -3,6 +3,7 @@ name: segment-audience
 description: "Build audience segments in CRM, email or ad platforms with consent checks, approval-gated. \"create a segment of lapsed customers\""
 disable-model-invocation: true
 argument-hint: "[segment-name or criteria]"
+effort: medium
 ---
 
 # /digital-marketing-pro:segment-audience

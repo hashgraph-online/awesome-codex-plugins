@@ -1,0 +1,20 @@
+{
+  "name": "fetchdelta-tools",
+  "interface": {
+    "displayName": "FetchDelta"
+  },
+  "plugins": [
+    {
+      "name": "fetchdelta",
+      "source": {
+        "source": "local",
+        "path": "./"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

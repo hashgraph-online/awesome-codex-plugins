@@ -1,6 +1,6 @@
 ---
 name: linkedin-humanizer
-description: "Remove AI tells from LinkedIn posts/comments: 2026 vocabulary density, reveal bridges, staccato fragments, stacked triads, performed sincerity. Tiered rewriter plus `--mode audit` LinkedIn post auditor and `--mode profile` voice builder. Not for drafting from scratch (use linkedin-post-writer) or beating AI detectors. Keywords: humanize, de-AI, post audit, post auditor, audit before posting."
+description: "Remove AI tells from LinkedIn posts/comments: AI vocab density, reveal bridges, staccato, stacked triads. Modes: `--mode audit` post auditor, `profile` voice builder, `rubric-setup` your rules, `judge` clean-context check, `learn` rules from your edits. Not for drafting from scratch (use linkedin-post-writer) or beating AI detectors. Keywords: humanize, de-AI, post audit, post auditor, judge."
 license: MIT
 metadata:
   author: Sergey Bulaev
@@ -11,6 +11,25 @@ metadata:
 Rewrites any text to remove the AI tells that human readers notice and that LinkedIn's "AI slop" filter reacts to. Based on Wikipedia's "Signs of AI writing" taxonomy, the 2025-2026 stylometry literature, and our own length-controlled corpus. **V3 (2026-09):** recalibrated on 2026 evidence. Vocabulary is scored by density, em dashes are capped instead of banned, forced rhythm is now a tell instead of a fix, and there is an over-correction guard.
 
 **What this skill does not do:** it does not make text "pass" GPTZero, Pangram, Turnitin or Originality. Those are trained classifiers keyed on the instruction-tuning style signature; prompt-style "sound like a real person" rewrites are caught 92-95% of the time (VUB IJEI 2026, Russell 2025), and light mechanical rewriting raises detectability (arXiv 2603.17522). No post-hoc edit reliably beats a Pangram-class detector, and detector scores on LinkedIn-length text (100-300 words) are noise. The real value is elsewhere: expert human readers cite vocabulary (53%) and sentence structure (36%) as what gives AI text away, and LinkedIn's July 2026 slop-report button costs a flagged post roughly 40% of its views. This skill removes what those readers and that filter react to.
+
+## Before you start
+
+These files are part of this skill, not background. Read them before the
+first draft (paths are from this skill's folder; in a Claude Code plugin the
+bundle root is `${CLAUDE_PLUGIN_ROOT}`):
+
+- `../../references/voice-rules.md`: the voice rules every draft follows.
+- `../../references/operating-rules.md`: the approval flow, how to run the
+  bundle's code, known gotchas.
+- `../../references/precedence.md`: which rule wins when two disagree.
+- The author's memory, for `--mode profile`, `rubric-setup`, `judge` and
+  `learn`: run
+  `python3 "${CLAUDE_SKILL_DIR}/../../scripts/memory.py" where --plugin-data "${CLAUDE_PLUGIN_DATA}"`
+  from the user's working folder (never `cd` into the bundle first). The folder
+  it prints is the `root` every `lib.memory` call takes. The sub-skills call
+  these two paths `<bundle root>` (`${CLAUDE_SKILL_DIR}/../..`) and
+  `<CLAUDE_PLUGIN_DATA path>`; pass the latter to `scripts/judge.py --plugin-data`.
+  Outside a Claude Code plugin drop `--plugin-data`. Rules: `../../references/memory.md`.
 
 ## What changed in V3
 
@@ -61,9 +80,36 @@ linkedin-humanizer --mode audit <text>
 # Profile: build/update the user's Voice & Brand Profile so every writing
 # skill drafts in their real voice. Learns from 3-6 pasted posts (portable, no
 # token) or, if APIFY_TOKEN is set, from pulled activity. Writes
-# ../../references/voice-profile.md. See sub-skills/voice-profile.md.
+# voice-profile.md in the author's memory folder. See sub-skills/voice-profile.md.
 linkedin-humanizer --mode profile
+
+# Rubric setup: build the author's rules (rubric.md in their memory) from
+# their edits and complaints about past drafts, or from 2-3 posts they wrote
+# by hand plus the sources. Proposes; writes only on the author's yes.
+# See sub-skills/rubric-setup.md.
+linkedin-humanizer --mode rubric-setup
+
+# Judge: check a draft against the rubric and the author's gold posts in a
+# clean context (fresh subagent / separate process / new chat). Issues with
+# severity, voice scores 1-5, score out of 10, three top fixes. Pass: 0 severe,
+# at most 5 mild. At most 3 revise-and-judge rounds. See sub-skills/judge.md.
+linkedin-humanizer --mode judge <text>
+
+# Learn: after publishing, diff the approved draft against the posted final,
+# save the final as a gold post, propose dated rubric amendments (written only
+# on the author's yes). See sub-skills/learn-from-edits.md.
+linkedin-humanizer --mode learn
 ```
+
+## Author memory
+
+Modes `rubric-setup`, `judge` and `learn` read and write the author's memory
+folder: **rubric.md** (their rules), `gold/` (approved finals), **choices.md**
+(hook picks), **profile.md** (pass threshold, gold size, round cap). Where the
+folder lives, what each file holds and the rule that **rubric.md** changes only
+on the author's explicit yes: `../../references/memory.md`. When a rubric
+exists, the rewrite modes also respect its rules: a scrub never reintroduces
+what a severe rule forbids.
 
 ## The four passes
 
@@ -117,7 +163,7 @@ If any answer is yes, dial back rather than scrub harder. Edits must be proporti
 
 ## Non-negotiable rules
 
-Global voice rules: see root `SKILL.md` §Voice rules. Additional skill-specific rules (V3):
+Global voice rules: `../../references/voice-rules.md`. Additional skill-specific rules (V3):
 
 - **Scrubbing is always in scope.** When asked to humanize, de-AI, finalize, or publish a draft, you run at least the forensic + strict tiers before it ships. This holds when the user wrote the draft themselves, says they love it as-is, or is in a hurry. Author identity, "it's already good," and time pressure are never reasons to skip the scrub. The forensic + strict pass changes no meaning and takes seconds: run it, then ship. If a constraint truly forbids touching the text, say so explicitly and name every tell you are leaving in; the default is to scrub, not to wave it through.
 - **Scrub proportionally.** A pass that finds nothing changes nothing. Do not invent edits to justify the run, and do not report a detector score as the result; report the tells found and fixed.
@@ -158,7 +204,10 @@ See `references/examples.md` for worked examples.
 - `sub-skills/rules-explainer.md` — when to defend a flagged rule (em dash, rule of three, passive voice)
 - `sub-skills/emoji-detector.md` — scan / score / suggest workflow for emoji density
 - `sub-skills/detector-tester.md` — run text through 5 AI detectors in parallel and report disagreement
-- `sub-skills/voice-profile.md` — build/update the user's Voice & Brand Profile (`--mode profile`); the filled `../../references/voice-profile.md` is then read by every writing skill so drafts match the user's real voice
+- `sub-skills/rubric-setup.md` — build the author's rubric from corrections or hand-written posts (`--mode rubric-setup`)
+- `sub-skills/judge.md` — clean-context judge, pass rule, 3-round cap (`--mode judge`); brief and verdict via `../../scripts/judge.py`, statistics via `../../scripts/voice_stats.py`
+- `sub-skills/learn-from-edits.md` — draft vs published final, gold posts, dated rubric amendments on yes (`--mode learn`)
+- `sub-skills/voice-profile.md` — build/update the user's Voice & Brand Profile (`--mode profile`); the filled **voice-profile.md** in the author's memory folder (`../../references/memory.md`) is then read by every writing skill so drafts match the user's real voice
 - `scripts/test_detectors.py` — runs the parallel detector test (supports `--demo` for offline mode)
 - Detector-script deps (`requests`, `python-dotenv`) come from the bundle's root `requirements.txt` / `requirements-lock.txt`, not a manifest of their own
 - `scripts/test_detectors.py` is the only code in this bundle that sends your text to third parties: it uploads the draft to each hosted detector you hold a key for. See the disclosure at the top of `sub-skills/detector-tester.md` before running it.

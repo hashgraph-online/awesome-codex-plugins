@@ -1,0 +1,21 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "aymu",
+  "version": "1.0.0",
+  "description": "Search and install Astro website templates and sections from the Aymu library into your project.",
+  "author": {
+    "name": "Aymu",
+    "url": "https://aymu.dev"
+  },
+  "homepage": "https://aymu.dev/docs/mcp",
+  "repository": "https://github.com/aymu-dev/aymu-agent-kit",
+  "license": "MIT",
+  "keywords": [
+    "astro",
+    "tailwindcss",
+    "website-templates",
+    "sections",
+    "landing-page",
+    "mcp"
+  ]
+}

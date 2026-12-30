@@ -1,0 +1,14 @@
+{
+  "note": "Slides v1, base before /v1. Seed presentations with title and optional requests. Supports text-oriented slides, shape creation, insertion, deletion, replace-all and reordering. Layout geometry, tables, images and rendering are unavailable.",
+  "url_env": "GOOGLE_SLIDES_API_URL",
+  "token_env": "GOOGLE_SLIDES_TOKEN",
+  "headers": {"authorization":"Bearer genesis-test-google-slides"},
+  "seed_protocol":"google-slides",
+  "collections":{"presentations":[]},
+  "routes":[
+    {"method":"POST","path":"/v1/presentations","action":"create","collection":"presentations","key":"presentationId","protocol":"google-slides"},
+    {"method":"GET","path":"/v1/presentations/{presentationId}","action":"get","collection":"presentations","key":"presentationId","protocol":"google-slides"},
+    {"method":"GET","path":"/v1/presentations/{presentationId}/pages/{pageObjectId}","action":"get","collection":"presentations","key":"presentationId","protocol":"google-slides"},
+    {"method":"POST","path":"/v1/presentations/{presentationId}","action":"update","collection":"presentations","key":"presentationId","protocol":"google-slides","note":"Append :batchUpdate to the ID."}
+  ]
+}

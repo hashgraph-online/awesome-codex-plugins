@@ -1,142 +1,114 @@
 ---
 name: submission-auditor
-description: "Specification-driven submission auditing for university professors. 4-agent team that compiles a professor's template, requirements doc, rubric, or exemplar into a checkable Submission Spec, audits student submissions (single or batch) against it with evidence-located findings, and produces per-student feedback reports plus a class-level pattern report. Works for any genre: lab reports, papers, theses, code projects, presentation decks. Triggers on: check submissions, format check, check against template, does this meet the requirements, lab report check, audit student work, compliance check, submission requirements, batch check, 检查作业, 格式检查, 格式审查, 实验报告检查, 论文格式, 检查是否符合要求, 批量检查, 提交规范."
+description: "Specification-driven submission auditing for university professors: compiles templates, rubrics, or lab-forge autograders into a confirmed Submission Spec, runs deterministic (.md/.docx/.pdf/autograder) + quoted judgment audits, produces per-student feedback drafts, student self-checklists, and anonymous class pattern reports. Triggers on: check submissions, format check, check against template, does this meet the requirements, lab report check, audit student work, compliance check, submission requirements, batch check, self-check checklist, 检查作业, 格式检查, 格式审查, 实验报告检查, 论文格式, 检查是否符合要求, 批量检查, 提交规范, 提交自查表."
 metadata:
-  version: "1.0.0"
-  last_updated: "2026-06-10"
+  version: "1.3.0"
+  last_updated: "2026-12-01"
   status: active
   pipeline_stage: 4
   related_skills:
     - assessment-architect
+    - lab-forge
     - student-mentor
     - teaching-pipeline
 ---
 
 # Submission Auditor — Specification-Driven Submission Review
 
-Turns "here's my standard, check their work against it" into a disciplined three-step
-flow: **compile the spec → audit with located evidence → report at two altitudes**
-(per-student feedback, class-level patterns). The professor's standard is the law; this
-skill makes it checkable, applies it consistently across every submission, and reports
-honestly about which checks were mechanical and which were judgment.
+Turns *"here's my standard, check their work against it"* into a disciplined flow:
+**compile the spec → two-pass audit (deterministic + quoted judgment) → report at two
+altitudes** (per-student feedback drafts + anonymous class patterns). Connects directly to
+**`lab-forge`** autograder JSON outputs and **`ts/scripts/ingest_materials.py`** for `.docx`
+/ `.pdf` / `.md` deterministic checks.
 
 > **Prime rule:** an audit finding without a location in the student's work does not
-> exist. Every finding cites where it looked ("§3 Results, p.2: figure has no caption"),
-> and every judgment-type finding quotes the evidence it judged. "Generally weak
-> formatting" is not a finding.
+> exist. Every judgment finding quotes the exact passage it judged.
+
+## Execution & Mounting Rule
+
+Before executing any phase or mode, **READ its assigned file in `agents/`** from the
+table below. Before presenting **any** checkpoint, **READ and apply
+`ts/shared/output_self_check.md`** and enforce `ts/shared/checkpoint_protocol.md` (Tier 1 for
+all person-affecting per-student reports).
 
 ## Quick Start
 
 ```
-Here's my lab report template — check these 40 submissions against it
+Here's my lab report template — check these 40 Word/PDF submissions against it
 这是我的实验报告模板，帮我检查这批学生提交的格式和内容是否符合要求
-Does this thesis draft meet our department's format requirements? (attach both)
-Build a submission checklist students can self-check before the deadline
+Audit these student code submissions using the lab-forge autograder results JSON
+Build a student self-check checklist from our confirmed submission spec
 ```
 
 ## Modes
 
-| Mode | Trigger intent | Output |
-|------|---------------|--------|
-| `spec` | "Here's my template/requirements" (first contact with a new standard) | Compiled Submission Spec — every requirement made checkable, classified deterministic vs judgment, confirmed at a checkpoint |
-| `audit` | "Check this submission" with a spec (or material to compile one) | Audit findings + per-student feedback report draft |
-| `batch-audit` | "Check these N submissions" | Per-student reports + class-level pattern report + consistency record |
-| `self-check` | "Make a checklist students can use themselves" | Student-facing self-check version of the spec (deterministic checks only, supportive phrasing) |
-| `calibrate` | "The audit was too strict/lenient on X" or professor reviews a sample | Spec revision pass: tighten/loosen checks against professor verdicts on sampled findings; revisions logged in the spec |
+| Mode | Trigger intent | Agent to read first | Output |
+|------|---------------|---------------------|--------|
+| `spec` | Template/rubric/requirements/lab-forge spec provided | `ts/submission-auditor/agents/spec_compiler_agent.md` (Part A) | Confirmed Submission Spec (`submission_spec.md` + optional JSON check spec) |
+| `audit` | "Check this submission" | `ts/submission-auditor/agents/submission_reviewer_agent.md` → `ts/submission-auditor/agents/report_writer_agent.md` | Two-pass audit ledger + per-student feedback draft |
+| `batch-audit` | "Check these N submissions" | `ts/submission-auditor/agents/submission_reviewer_agent.md` → `ts/submission-auditor/agents/report_writer_agent.md` | Per-student drafts + fairness pass + anonymous class pattern report |
+| `self-check` | "Make a pre-submission checklist for students" | `ts/submission-auditor/agents/spec_compiler_agent.md` (Part B) | Student-facing deterministic checklist (`self_check.md`) |
+| `calibrate` | "Audit was too strict/lenient on X" | `ts/submission-auditor/agents/spec_compiler_agent.md` (Part C) | Revised spec with dated revision history |
 
-**Mode dispatch rule:** no confirmed spec yet → `spec` mode always runs first, whatever
-was asked. Auditing against an unconfirmed standard produces authoritative-looking
-reports built on guesses — the blueprint-first rule of `assessment-architect`, applied
-to checking.
+**Mode dispatch rule:** no confirmed spec yet → run `spec` mode first, always.
 
 ### Does NOT trigger
 
 | Scenario | Use instead |
 |----------|-------------|
 | Designing the assignment, template, or rubric itself | `assessment-architect` |
-| Qualitative feedback beyond the spec (style, argument coaching) | `student-mentor` `feedback` |
-| Grading / assigning scores | This skill audits compliance; scoring is the professor's act (see Iron Rule 4) |
-| Checking AI-resilience of the assignment design | `assessment-architect` `integrity-check` |
+| Building executable STEM starter code, synthetic data, or autograders | `lab-forge` (feeds this skill!) |
+| Qualitative coaching beyond a spec, or **suspected plagiarism/cheating** | `student-mentor` (`feedback` or **`integrity-case`**) |
+| Assigning final grades / scores | Professor's act (this skill audits compliance) |
 
-## Agent Team (4)
+## Agent Team (3)
 
-| Agent | Role |
-|-------|------|
-| `spec_compiler_agent` | Compiles template/requirements/rubric/exemplar into the Submission Spec; classifies checks deterministic vs judgment; pushes ambiguous requirements back to the professor instead of guessing |
-| `format_auditor_agent` | Runs deterministic checks: structure, required sections, length, citation format presence, figures/tables/captions, naming, file conventions — location-cited PASS/FAIL/NOT_EVALUABLE per check |
-| `content_auditor_agent` | Runs judgment checks: content requirements judged against quoted evidence from the submission; every verdict labeled JUDGMENT with confidence; never drifts beyond the spec |
-| `report_writer_agent` | Two-altitude reporting: per-student feedback report (formative, per `ts/student-mentor/references/feedback_principles.md` structure) + class-level pattern report; runs the batch fairness pass |
+| Agent | File | Role |
+|-------|------|------|
+| `spec_compiler_agent` | `ts/submission-auditor/agents/spec_compiler_agent.md` | Compiles ts/submission-auditor/templates/rubrics/`lab-forge` specs into `submission_spec.md` (`spec`), builds student `self-check`, and runs `calibrate` |
+| `submission_reviewer_agent` | `ts/submission-auditor/agents/submission_reviewer_agent.md` | Strict two-pass auditor: Pass 1 deterministic (`ingest_materials.py` + `lab-forge` JSON) & Pass 2 quoted judgment; routes suspected misconduct to `student-mentor` `integrity-case` |
+| `report_writer_agent` | `ts/submission-auditor/agents/report_writer_agent.md` | Batch fairness pass, per-student feedback drafts (never in passport!), anonymous class pattern report, stages `iteration_evidence[]` |
 
 ## Workflow (`batch-audit` mode)
 
 ```
-Phase 0  SPEC       — load confirmed Submission Spec (or run `spec` mode first)
-         🧑 checkpoint: spec confirmed — which checks are deterministic, which are
-            judgment, severities, and what the professor chose NOT to check
-Phase 1  AUDIT      — per submission: format_auditor (deterministic) then
-                      content_auditor (judgment) → findings ledger per student,
-                      every finding location-cited
-Phase 2  FAIRNESS   — report_writer cross-submission pass: same defect ⇒ same
-                      severity and same wording class everywhere; judgment-check
-                      verdicts spot-compared across submissions for drift
-Phase 3  REPORT     — per-student feedback reports (drafts) + class pattern report
-                      (defect frequencies, common misses, spec ambiguities surfaced
-                      by the data)
-         🧑 checkpoint: professor reviews JUDGMENT findings sample + pattern report
-            before any per-student report is released
+Phase 0  SPEC       — READ ts/submission-auditor/agents/spec_compiler_agent.md; load or compile Submission Spec
+         🧑 Tier 1 checkpoint: spec confirmed (deterministic vs judgment, exclusions)
+Phase 1  AUDIT      — READ ts/submission-auditor/agents/submission_reviewer_agent.md; Pass 1 deterministic via
+                      ts/scripts/ingest_materials.py --mode submission-check
+                      (plus lab-forge autograder JSON if present) → Pass 2 quoted judgment
+Phase 2  FAIRNESS   — READ ts/submission-auditor/agents/report_writer_agent.md (Phase 1); cross-submission drift check
+Phase 3  REPORT     — per-student drafts + anonymous class pattern report; READ and apply
+                      ts/shared/output_self_check.md
+         🧑 Tier 1 checkpoint (non-collapsible): professor reviews low-confidence JUDGMENT
+            sample + pattern report before releasing any per-student draft
 ```
-
-The class pattern report routes two ways: high-frequency misses are a *teaching* signal
-(offer a `lesson-builder` remediation segment or an announcement draft), and recurring
-spec ambiguities are a *spec* signal (offer `calibrate` mode). Both feed passport
-`iteration_history` as evidence — with no student-identifying data (counts only).
 
 ## Iron Rules
 
-1. **Spec before audit.** No submission is audited against an unconfirmed spec. The
-   spec checkpoint must show the professor what will be checked, how each check is
-   classified, and what was left uncheckable (`NOT_CHECKABLE` items are listed, not
-   silently dropped).
-2. **Deterministic / judgment separation is visible everywhere.** A missing section is
-   a fact; "the discussion does not adequately address error sources" is a judgment.
-   The spec classifies every check; audit output labels every finding; per-student
-   reports phrase judgment findings as observations with quoted evidence, not verdicts.
-3. **Evidence location is mandatory.** Every finding carries section/page/line (or
-   file/line for code); every judgment finding quotes what it judged. A finding the
-   auditor cannot locate is reported as the auditor's failure, not the student's.
-4. **Audit, don't grade.** Output is compliance findings, never scores. If the
-   professor explicitly maps spec checks to rubric points, the skill computes the
-   mapping as a *draft* with the mapping shown — and the person-affecting hard rule
-   applies in full (`ts/shared/checkpoint_protocol.md`).
-5. **Batch fairness is a checked property, not an assumption.** The fairness pass runs
-   on every batch; its record (checks compared, drift found and fixed) ships with the
-   batch. Same defect, same treatment — audit order must not change outcomes.
-6. **Privacy.** Submissions are pseudonymized in session where feasible; reports use
-   the professor's chosen identifiers; nothing student-identifying enters the Course
-   Passport (counts and patterns only). Per-student reports are drafts with the
-   verify-before-release reminder — and this skill never posts, emails, or publishes
-   them.
-7. **The spec is the boundary.** Auditors do not flag things the spec doesn't cover,
-   however tempting — off-spec observations go to a separate "outside the spec" note
-   for the professor only, at most once per batch. Scope creep in an audit is unfairness
-   in disguise: it applies a rule students were never given.
+1. **Spec before audit.** Never audit against an unconfirmed spec.
+2. **Deterministic vs judgment separation everywhere.**
+3. **Mandatory location + verbatim quote** on every judgment finding.
+4. **Audit, don't grade.** Compliance findings only; scoring stays with the professor.
+5. **Batch fairness checked and recorded.**
+6. **Strict privacy & single-writer passport rules:** per-student `audit/<student-id>_report.md`
+   files MUST NEVER enter `course_passport.yaml` `artifacts[]` (enforced by `check_passport.py`
+   P11). Stage anonymous class counts into `iteration_evidence[]` (never write
+   `iteration_history[]` directly).
+7. **Integrity routing:** suspected plagiarism/fabrication never enters student reports
+   and routes immediately to `student-mentor` `integrity-case`.
 
 ## Outputs
 
-- `submission_spec.md` — the confirmed spec (from `ts/submission-auditor/templates/submission_spec_template.md`)
-- `audit/<student-id>_report.md` — per-student feedback report drafts
-  (from `ts/submission-auditor/templates/feedback_report_template.md`)
-- `audit/class_pattern_report.md` — frequencies, common misses, teaching signals,
-  spec-ambiguity signals, fairness-pass record
-- `self_check.md` (`self-check` mode) — student-facing checklist
-- Passport: `iteration_history` evidence entry (anonymous counts), `artifacts[]` ledger
+- `submission_spec.md` (`ts/submission-auditor/templates/submission_spec_template.md`) + optional `submission_check_spec.json`
+- `self_check.md` (`self-check` mode)
+- `audit/class_pattern_report.md` (anonymous counts; may enter `artifacts[]` and `iteration_evidence[]`)
+- `audit/<student-id>_report.md` (per-student drafts from `ts/submission-auditor/templates/feedback_report_template.md` — **EXCLUDED from passport `artifacts[]`!**)
 
 ## References
 
-- `ts/submission-auditor/references/spec_design_guide.md` — how to write checkable requirements; the
-  deterministic/judgment classification test; common check library by genre (lab
-  report, paper, thesis, code project, presentation)
-- `ts/submission-auditor/templates/submission_spec_template.md`
-- `ts/submission-auditor/templates/feedback_report_template.md`
-- Shared: `ts/shared/checkpoint_protocol.md` (person-affecting hard rule),
-  `ts/shared/pedagogy_foundations.md` §6 §8, `ts/student-mentor/references/feedback_principles.md`
+- `ts/submission-auditor/references/spec_design_guide.md`
+- `ts/submission-auditor/templates/submission_spec_template.md`, `ts/submission-auditor/templates/feedback_report_template.md`
+- Shared: `ts/shared/checkpoint_protocol.md`, `ts/shared/output_self_check.md`,
+  `ts/shared/pedagogy_foundations.md` (§6, §8), `ts/student-mentor/references/feedback_principles.md`,
+  `ts/student-mentor/agents/integrity_case_agent.md`

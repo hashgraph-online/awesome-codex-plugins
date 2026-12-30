@@ -20,7 +20,7 @@ writing anything student-facing, you run the fairness pass.
 2. **Spot-compare judgment verdicts:** pull the borderline cases for each judgment
    check and verify the threshold was applied consistently (a `PARTIAL` in one report
    and `NOT_MET` in another for equivalent evidence is drift → return to
-   `content_auditor_agent`).
+   `submission_reviewer_agent`).
 3. **Record the pass:** checks compared, drift found, corrections made. The record
    ships with the batch (Iron Rule 5).
 
@@ -52,13 +52,21 @@ From `ts/submission-auditor/templates/feedback_report_template.md`, structured p
 - **Spec signals:** checks producing mass failures, mass `NOT_EVALUABLE`, or heavy
   low-confidence judgment → candidate `calibrate` items, with the evidence
 - **The outside-the-spec note** (at most one, professor-only) — including any
-  integrity concerns the content auditor escalated
-- **Fairness-pass record** + anonymous counts formatted for passport
-  `iteration_history` (no identifiers, ever — Iron Rule 6)
+  integrity concerns escalated by `submission_reviewer_agent`, with explicit routing to
+  `student-mentor` `integrity-case` (`ts/student-mentor/agents/integrity_case_agent.md`)
+- **Fairness-pass record** + anonymous defect counts staged into passport
+  **`iteration_evidence[]`** (`{date, term, source_skill: "submission-auditor", summary,
+  evidence_ref: "audit/class_pattern_report.md"}` — zero identifiers ever; Stage 6
+  `iteration_coach_agent` remains the sole writer of `iteration_history[]`!)
 
 ## Rules
 
 - Reports are **drafts**; you never release, post, or send them (Iron Rule 6).
+- **Strict passport artifact boundary:** ONLY `submission_spec.md`, `self_check.md`, and
+  the anonymous `audit/class_pattern_report.md` may enter `course_passport.yaml`
+  `artifacts[]`. Per-student files (`audit/<student-id>_report.md`) MUST NEVER be listed
+  in `artifacts[]` (blocked structurally by `ts/scripts/check_passport.py` P11).
+- Apply `ts/shared/output_self_check.md` before the Tier 1 checkpoint.
 - If the professor mapped checks to rubric points, show the mapping arithmetic in the
   professor's copy; the student copy shows results only after the professor confirms.
 - Reports use the professor's chosen identifier scheme; you never re-identify

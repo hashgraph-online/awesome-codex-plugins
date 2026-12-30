@@ -1,0 +1,47 @@
+{
+  "name": "worklittle-jobs",
+  "version": "1.2.1",
+  "description": "Search 7.5M+ jobs from company career pages and apply to them for the person, through the hosted Worklittle MCP server.",
+  "author": {
+    "name": "Worklittle",
+    "url": "https://worklittle.com"
+  },
+  "homepage": "https://docs.worklittle.com/mcp",
+  "repository": "https://github.com/worklittle/jobs-mcp",
+  "license": "MIT",
+  "keywords": [
+    "jobs",
+    "job-search",
+    "careers",
+    "apply",
+    "resume",
+    "mcp"
+  ],
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "Worklittle Jobs",
+    "shortDescription": "Search 7.5M+ jobs and apply to them for the person.",
+    "longDescription": "Worklittle searches 7.5M+ open jobs from over 52,000 company career pages by role, place, distance, pay, remote, job type and visa sponsorship. Every job links to the employer's own posting. Search needs no sign-in or API key. Once the person connects their free Worklittle account with OAuth, Codex can write resumes and cover letters, apply to jobs on the employer's own form and track applications. Codex should confirm each job with the person before applying.",
+    "developerName": "Worklittle",
+    "category": "Productivity",
+    "capabilities": [
+      "Interactive",
+      "Read",
+      "Write"
+    ],
+    "websiteURL": "https://worklittle.com",
+    "privacyPolicyURL": "https://worklittle.com/privacy",
+    "termsOfServiceURL": "https://worklittle.com/terms-of-use",
+    "defaultPrompt": [
+      "Find remote customer support jobs that sponsor visas",
+      "Find part-time jobs near Oakland paying over $20 an hour",
+      "How many nursing jobs are open in Texas right now?"
+    ],
+    "brandColor": "#111111",
+    "composerIcon": "./assets/logo.png",
+    "logo": "./assets/logo.png",
+    "logoDark": "./assets/logo.png",
+    "screenshots": []
+  }
+}

@@ -1,6 +1,6 @@
 ---
 name: sponge
-description: Find sources and answer questions from a Sponge reading library, or save and annotate reading when asked. Use for tasks involving saved articles, PDFs, highlights, and notes in Sponge.
+description: Find sources and answer questions from a Sponge reading library, or save and annotate reading when asked. Use for tasks involving saved articles, PDFs, highlights, notes, or imported photos in Sponge.
 ---
 
 # Work with a Sponge library

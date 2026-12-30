@@ -18,7 +18,7 @@ claude mcp add --transport http --scope user tweetapi https://mcp.tweetapi.com/m
 claude mcp login tweetapi
 ```
 
-Cursor, in `~/.cursor/mcp.json`:
+Grok Build desktop app, in `~/.cursor/mcp.json`:
 
 ```json
 {
@@ -28,6 +28,12 @@ Cursor, in `~/.cursor/mcp.json`:
     }
   }
 }
+```
+
+Grok Build terminal. Sign-in opens in the browser the first time the server is used:
+
+```bash
+grok mcp add --transport http tweetapi https://mcp.tweetapi.com/mcp
 ```
 
 Plugin hosts that read this repository's `.mcp.json` connect to the same server and ask the user to sign in.

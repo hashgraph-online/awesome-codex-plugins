@@ -18,7 +18,7 @@ A company that hires for a role often needs tools and services for that role now
 2. If they are not available, stop. Tell the user how to connect LinkMCP:
    - No LinkMCP account yet: sign up at https://linkmcp.io/?utm_source=skills&utm_medium=skill&utm_campaign=linkedin-hiring-signal-leads. The free trial can run this skill with job links.
    - Add LinkMCP to the AI app as a remote MCP server (in Claude: a custom connector) with this URL, then sign in: `https://app.linkmcp.io/api/mcp?ref=skill-hiring-signals`
-   - Steps for each AI app: https://app.linkmcp.io/docs/quick-start
+   - Steps for each AI app: https://linkmcp.io/docs/quick-start
    - If the LinkMCP plugin is installed: connect the LinkMCP connector of the plugin and sign in.
 3. Some AI apps (for example ChatGPT) do not show `linkedin_get_job`. If the other LinkMCP tools are there but `linkedin_get_job` is not, ask the user to paste the job text and the company link of each job. Then skip the hiring team in step 5.
 

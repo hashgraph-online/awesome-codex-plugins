@@ -1,0 +1,48 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "movekit",
+  "version": "2.1.0",
+  "description": "Search 3D exercise animations, view looping workout cards, and integrate MoveKit clips into apps.",
+  "author": {
+    "name": "MoveKit",
+    "email": "hello@movekit.com",
+    "url": "https://movekit.com"
+  },
+  "homepage": "https://movekit.com/docs/agents",
+  "repository": "https://github.com/movekit-dev/agent-skills",
+  "license": "MIT",
+  "keywords": [
+    "exercise-animations",
+    "fitness",
+    "workouts",
+    "3d-video",
+    "developer-tools"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "MoveKit",
+        "shortDescription": "3D exercise loops & workouts",
+        "longDescription": "Browse MoveKit's 3D exercise animation library, display interactive looping workout cards with audited form cues, check catalogue coverage, and integrate MoveKit clips into fitness apps.",
+        "developerName": "MoveKit",
+        "category": "Developer Tools",
+        "capabilities": [
+          "Interactive",
+          "Read"
+        ],
+        "websiteURL": "https://movekit.com",
+        "supportURL": "https://movekit.com/contact",
+        "privacyPolicyURL": "https://movekit.com/privacy",
+        "termsOfServiceURL": "https://movekit.com/terms",
+        "defaultPrompt": [
+          "Build a 30-minute dumbbell upper-body workout and show the MoveKit 3D workout card.",
+          "Open the MoveKit exercise browser for back and shoulder exercises.",
+          "Check which of these exercises MoveKit covers: Barbell Bench Press, Goblet Squat, Cable Face Pull."
+        ],
+        "brandColor": "#111827",
+        "composerIcon": "./assets/icon.png",
+        "logo": "./assets/logo.png"
+      }
+    }
+  }
+}

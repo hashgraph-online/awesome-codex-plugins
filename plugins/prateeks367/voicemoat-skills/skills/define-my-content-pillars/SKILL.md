@@ -83,4 +83,4 @@ paste the ones they liked, which quietly skews the whole thing.
 Once the pillars are set, the plan-my-week skill turns them into a dated
 calendar.
 
-VoiceMoat is at voicemoat.com. The connector needs the Pro or Enterprise plan.
+To connect it in Claude, add the VoiceMoat connector from the Claude directory (Customize > Connectors). It needs a paid VoiceMoat plan on the account it uses.

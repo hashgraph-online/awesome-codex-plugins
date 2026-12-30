@@ -1,24 +1,46 @@
+---
+summary: "Inline mode: bot settings, flow, chosen_inline_result, editing inline messages, switch buttons, prepared inline messages for Mini Apps; read when a bot answers @bot queries."
+verified: "2026-11-22"
+bot_api: "10.5"
+---
+
 # Inline mode
+
+## Contents
+
+- [Bot settings](#bot-settings)
+- [Flow and state](#flow-and-state)
+- [`chosen_inline_result`](#chosen_inline_result)
+- [Editing inline messages](#editing-inline-messages)
+- [Switch buttons (opening inline mode from a keyboard)](#switch-buttons-opening-inline-mode-from-a-keyboard)
+- [Prepared inline messages (Mini Apps)](#prepared-inline-messages-mini-apps)
+- [What the user sees](#what-the-user-sees)
+- [Common mistakes](#common-mistakes)
+- [Error handling](#error-handling)
 
 Users type `@yourbot query` in **any** chat and pick a result; the message is sent
 by the user "via @yourbot". Also covers the switch buttons that open inline mode,
 `chosen_inline_result`, editing inline messages by `inline_message_id`, and prepared
-inline messages for Mini Apps. Checked against Bot API 10.4 on **2026-11-15**:
+inline messages for Mini Apps. Checked against Bot API 10.5 on **2026-11-22**:
 https://core.telegram.org/bots/api#inline-mode, https://core.telegram.org/bots/inline.
 Every JSON block passes `scripts/validate_payload.py`.
 
 Labels: **[API]** spec; **[Official]** Telegram's guides; **[Heuristic]** this skill's advice.
 
-## Bot settings (BotFather)
+## Bot settings
 
-| Command | Effect |
-|---|---|
-| `/setinline` | turns inline mode on and sets the input placeholder **[Official]** |
-| `/setinlinegeo` | the client asks the user for location; `InlineQuery.location` filled **[Official]** |
-| `/setinlinefeedback` | enables `chosen_inline_result`; a sampling probability (1/10, 1/100, 1/1000) limits load **[Official]** |
+| BotFather | `setMySettings` (10.5) | Effect |
+|---|---|---|
+| `/setinline` | `supports_inline_queries`, `inline_query_placeholder` (`""` = default) | turns inline mode on and sets the input placeholder **[API]** |
+| `/setinlinegeo` | `needs_inline_query_location` | the client asks the user for location; `InlineQuery.location` filled **[API]** |
+| `/setinlinefeedback` | `inline_feedback_share_denominator`: 1, 10, 100, 1000; 0 = off | enables `chosen_inline_result` for 1 of N chosen results **[API]** |
 
-Without `/setinline` nobody can invoke the bot inline; without feedback there are no
-`chosen_inline_result` updates at all.
+`getMe` (`BotFullInfo`, 10.5) reads back `supports_inline_queries`,
+`inline_query_placeholder` and `needs_inline_query_location`; the feedback share is
+write-only. Settings from code: `bot-settings.md#inline-mode-settings`.
+
+Without inline mode on (`/setinline` or `supports_inline_queries`) nobody can invoke the bot
+inline; without feedback there are no `chosen_inline_result` updates at all.
 
 ## Flow and state
 
@@ -128,9 +150,10 @@ The bot is not a member of the chat where the inline message lives; it has no
 
 - **[API]** `editMessageText`, `editMessageCaption`, `editMessageMedia`,
   `editMessageReplyMarkup`, `editMessageLiveLocation`, `stopMessageLiveLocation`,
-  `setGameScore`, `getGameHighScores` and `editMessageWidgetData` (10.4) accept
+  `setGameScore` and `editMessageWidgetData` (10.4) accept
   `inline_message_id` (use it **instead of** `chat_id` +
-  `message_id`) and return **`True`**, not a `Message`, for inline messages.
+  `message_id`) and return **`True`**, not a `Message`, for inline messages. `getGameHighScores`
+  also takes `inline_message_id` and returns an array of `GameHighScore`.
 - **[API]** `editMessageMedia` on an inline message cannot upload a new file — use a
   `file_id` or URL.
 - **[API]** Not available for inline messages: `deleteMessage`, `stopPoll`,
@@ -167,7 +190,7 @@ with a friend" with only private chats allowed. **[Heuristic]**
   returns `PreparedInlineMessage` with `id` and `expiration_date`. Expired ids are
   unusable — create one per share action. See `mini-apps-bridge.md`.
 - **[API]** `answerWebAppQuery(web_app_query_id, result)` sends a message on behalf of the
-  user from an inline-mode Mini App; returns `SentWebAppMessage` (with
+  user to the chat the Mini App's query came from; returns `SentWebAppMessage` (with
   `inline_message_id` only when the result has an inline keyboard).
 
 ```json

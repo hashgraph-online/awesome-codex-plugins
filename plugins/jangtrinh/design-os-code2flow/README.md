@@ -14,6 +14,8 @@ Three adapters are registered in `src/parser/ingest.ts` today: Next.js App Route
 
 FREE + source-available ([PolyForm Shield 1.0.0](LICENSE)). It runs locally, with no telemetry. See [PRIVACY.md](PRIVACY.md).
 
+[![HOL trust score](https://img.shields.io/endpoint?url=https%3A%2F%2Fhol.org%2Fapi%2Fregistry%2Fbadges%2Fplugin%3Fslug%3Ddesign-os%252Fdesign-os-code2flow%26metric%3Dtrust)](https://hol.org/registry/plugins/design-os%2Fdesign-os-code2flow)
+
 <p>
   <a href="#quickstart">Quickstart</a> · <a href="#what-it-makes">What it makes</a> · <a href="#how-it-works">How it works</a> · <a href="#commands">Commands</a> · <a href="#install-for-your-agent">Install</a> · <a href="#limits">Limits</a>
 </p>

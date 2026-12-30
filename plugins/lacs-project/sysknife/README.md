@@ -102,7 +102,10 @@ wire behaviour.
 transaction ID and stops there. The receipt `sysknife_execute` demands comes
 from `sysknife approve <transaction-id>`, typed in your terminal, on a channel
 the model does not sit on. Missing, expired, mismatched and replayed receipts
-are all refused.
+are all refused. Only you can change that, when you start the server: with
+`--dangerously-skip-approval`, its environment key and a `--max-risk` ceiling,
+the server approves steps up to that ceiling itself, from the daemon's record of
+each step ([unattended mode](docs/mcp.md#unattended-mode)).
 
 Prefer to stay in the shell? [The CLI](#prefer-the-terminal-the-cli-is-a-first-class-path)
 is the same engine with no client in front of it.
@@ -307,7 +310,8 @@ reach SysKnife:
 
 - **MCP:** a plan from an AI client needs a receipt from
   `sysknife approve <transaction-id>`, typed in your terminal, so the client
-  cannot approve its own plan.
+  cannot approve its own plan. A server you start unattended approves up to
+  your `--max-risk` ceiling instead.
 - **The standalone CLI:** `sysknife "<intent>"` asks about each step at its own
   prompt, or approves up to `--max-risk` under `--yes`. It never calls
   `sysknife approve`.
@@ -526,4 +530,8 @@ The [LACS specification](https://github.com/lacs-project/specification) is
   Built by <a href="https://github.com/vladimirrott">Vladimir Rotariu</a>.
   ·
   Issues, ideas, war stories — <a href="https://github.com/lacs-project/sysknife/discussions">come say hi</a>.
+</p>
+
+<p align="center">
+  To cite this project: Rotariu, V. (2026). <em>SysKnife</em> [Computer software]. <a href="https://github.com/lacs-project/sysknife">https://github.com/lacs-project/sysknife</a>
 </p>

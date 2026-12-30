@@ -6,7 +6,8 @@
 // the plugin's MCP service. Not tested live.
 // Input: the environment, the settings files. Output: the platform's entry (core/platform.ts).
 
-import { join } from "node:path";
+import { homedir } from "node:os";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { jsonAt } from "../../core/config-edit.ts";
 import type { CorePlatform } from "../../core/platform.ts";
@@ -18,6 +19,13 @@ const DEFAULTS: Record<string, string> = {
   deepseek: "https://api.deepseek.com",
 };
 const extension = () => fileURLToPath(new URL("./extension.ts", import.meta.url));
+export const PI_MCP_SETTINGS = "contextAttachmentManager";
+
+export function piSettingsFile(home = homedir(), env = process.env): string {
+  const configured = env.PI_CODING_AGENT_DIR;
+  const dir = configured ? resolve(configured.replace(/^~(?=$|[\\/])/, () => home)) : join(home, ".pi", "agent");
+  return join(dir, "settings.json");
+}
 
 export const pi: CorePlatform = {
   name: "pi",
@@ -25,23 +33,28 @@ export const pi: CorePlatform = {
   upstream: null,
   detect: (env) => !!(env.PI_SESSION_ID || env.PI_PROVIDER),
   setup: ({ home, env, provider }) => {
-    const dir = join(home, ".pi", "agent");
+    const settings = piSettingsFile(home, env);
     const name = provider ?? env.PI_PROVIDER?.trim() ?? null;
     if (!name) throw new Error("pi: name the provider whose requests should go through the engine, e.g. --provider anthropic");
-    const models = join(dir, "models.json");
+    const models = join(dirname(settings), "models.json");
     const set = jsonAt(models, ["providers", name, "baseUrl"]);
     return {
       current: typeof set === "string" ? set : null,
       fallback: DEFAULTS[name] ?? null,
-      edits: ({ url }) => [
+      edits: ({ url, mcp }) => [
         { file: models, json: ["providers", name, "baseUrl"], value: url },
-        { file: join(dir, "settings.json"), add: ["extensions"], value: extension() },
+        { file: settings, add: ["extensions"], value: extension() },
+        { file: settings, json: [PI_MCP_SETTINGS], value: mcp.env },
       ],
     };
   },
-  connect: ({ url }) => [
-    `In ~/.pi/agent/models.json, set your provider's "baseUrl": "${url}"`,
-    `In ~/.pi/agent/settings.json, add to "extensions": ${JSON.stringify(extension())}`,
-    "Restart pi.",
-  ],
+  connect: ({ url, mcp }) => {
+    const settings = piSettingsFile();
+    return [
+      `In ${join(dirname(settings), "models.json")}, set your provider's "baseUrl": "${url}"`,
+      `In ${settings}, add to "extensions": ${JSON.stringify(extension())}`,
+      `In the same settings, add: "${PI_MCP_SETTINGS}": ${JSON.stringify(mcp.env)}`,
+      "Restart pi.",
+    ];
+  },
 };

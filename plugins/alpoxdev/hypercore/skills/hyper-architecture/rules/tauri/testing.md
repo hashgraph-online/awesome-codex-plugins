@@ -13,7 +13,7 @@
 | Rust command, state, filesystem, plugin, or authorization | Rust unit/integration test for validation, authorization, state transition, and error form | Native E2E through `@wdio/tauri-service` in a disposable profile for OS integration, windows, dialogs, filesystem, updater, or plugin behavior |
 | Packaged Tauri navigation or deep links | Native E2E from the packaged test build: launch, navigate between generated routes, open a supported deep link, and reload the active route | Test platform-specific protocol registration and a denied or malformed deep-link payload |
 | Capabilities, permissions, scopes, CSP, asset policy, secrets | Static security review against the manifest and the least-privilege contract | Native E2E that proves an allowed path works and a denied path fails safely |
-| This skill package | Skill-focused validation: frontmatter/links, bilingual rule parity, source-ledger date/version fields, and relevant eval cases | Full repository skill validation when the parent workflow requests it |
+| This skill package | Skill-focused validation: frontmatter/links, source-ledger date/version fields, and relevant eval cases | Full repository skill validation when the parent workflow requests it |
 
 A test is not evidence when it bypasses the altered boundary. For example, a component mock does not prove Rust authorization; a successful Vite build does not prove packaged navigation or deep-link handling; and a successful allowed IPC call does not prove denial is enforced.
 
@@ -77,7 +77,7 @@ After the second failed pass, stop changing code. Report the two observed failur
 When this skill package changes, run these repository-root checks in order:
 
 ```bash
-node -e "const fs=require('node:fs'); const p='skills/hyper-architecture/assets/evals/tauri-cases.jsonl'; fs.readFileSync(p,'utf8').trim().split(/\\n/).forEach((line,index)=>{try{JSON.parse(line)}catch(error){throw new Error(`${p}:${index+1}: ${error.message}`)}});"
+node -e "const fs=require('node:fs'); const p='<skill-dir>/assets/evals/tauri-cases.jsonl'; fs.readFileSync(p,'utf8').trim().split(/\\n/).forEach((line,index)=>{try{JSON.parse(line)}catch(error){throw new Error(`${p}:${index+1}: ${error.message}`)}});"
 bash scripts/check-sources.sh --offline
 bash scripts/verify.sh
 ```

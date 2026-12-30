@@ -1,0 +1,41 @@
+{
+  "name": "llm-api-purity-check",
+  "version": "1.4.1",
+  "description": "Zero-dependency CLI to audit third-party LLM API proxies for hidden/conditional prompt injection, model substitution (1-355 numerical fingerprinting), downgrade, fake Prompt Caching, instruction/tools tampering, and output token inflation.",
+  "type": "module",
+  "bin": {
+    "llm-api-purity-check": "bin/cli.mjs"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "start": "node bin/cli.mjs",
+    "sync-bank": "node scripts/sync-bank.mjs"
+  },
+  "keywords": [
+    "llm",
+    "ai-api",
+    "openai",
+    "anthropic",
+    "claude",
+    "prompt-caching",
+    "fingerprinting",
+    "benchmark",
+    "api-audit",
+    "aiapipk"
+  ],
+  "author": "AIAPIPK (https://www.aiapipk.com)",
+  "license": "MIT",
+  "homepage": "https://www.aiapipk.com/detect/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yiios/llm-api-purity-check.git"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org/",
+    "access": "public"
+  },
+  "dependencies": {}
+}

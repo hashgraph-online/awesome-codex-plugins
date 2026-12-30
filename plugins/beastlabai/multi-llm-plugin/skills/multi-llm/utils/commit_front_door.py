@@ -55,6 +55,7 @@ from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 from .cli_common import EXIT_ERROR as _EXIT_ERROR
 from .cli_common import EXIT_NEEDS_HUMAN as _EXIT_NEEDS_HUMAN
 from .cli_common import (
+    refuse_unsupported_batch_size,
     EXIT_OK as _EXIT_OK,
     record_error,
     dispatcher_prefix,
@@ -613,6 +614,10 @@ def _parse_door(mode: str, argv: Sequence[str], *, door: str) -> _Typed:
         if flag in parser._option_string_actions:  # noqa: SLF001
             placeholders += [flag, _PLACEHOLDER]
     namespace, extras = parser.parse_known_args(placeholders + list(argv))
+    if parser.get_default("max_batch_size") is not None:
+        # apply-commit-fixes: refused here, before the range is recorded,
+        # as the phase's own parse refuses it.
+        refuse_unsupported_batch_size(parser, namespace)
     forwarded, own = _split_door_tokens(argv, parser)
     _check_range_after_flags(door, argv, namespace, extras, parser, own)
     return _Typed(
@@ -1617,6 +1622,17 @@ def _prepare(mode: str, argv: List[str], *, util: bool, door: str) -> Prepared:
 
     stage: Optional[Path] = None
     try:
+        if mode == "apply-commit-fixes":
+            # The apply bridge is heavy; help and review-only entry keep it lazy.
+            from . import native_write_lease, write_phase_bridge
+
+            problem = native_write_lease.refusal(out / "apply-fixes")
+            problem = problem or write_phase_bridge.batch_layout_refusal(
+                out / "apply-fixes", batching_enabled=not bool(typed.flag("no_batch")),
+                fresh=bool(typed.flag("fresh")) and not bool(typed.flag("resume")),
+            )
+            if problem:
+                raise _stop(problem, _EXIT_NEEDS_HUMAN)
         # -- step 5: write (or stage) the brief ------------------------------
         dropped_line: Optional[str] = None
         for attempt in range(2):

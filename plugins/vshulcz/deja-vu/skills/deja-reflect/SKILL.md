@@ -21,8 +21,8 @@ Run an end-of-session reflection over the current task and record only durable, 
 ## Workflow
 
 1. **Inspect what was already recorded or hit in this project:**
-   - Run `deja notes` to check existing promoted decisions so you do not duplicate or contradict an active rule. (If `deja` is not on PATH, run `npx -y @vshulcz/deja-vu ...`.)
-   - Run `deja friction` to see recurring command failures across sessions.
+   - Run `deja orient` to check existing notes, active team decisions, and touched files so you do not duplicate or contradict an active rule. If `deja` is not on PATH, tell the user it is not installed and point them to `brew install deja-vu` or `npm install -g @vshulcz/deja-vu` rather than downloading it automatically.
+   - Run `deja fix "<error>"` to look up commands that fixed recurring failures across sessions.
 2. **Distill durable findings from this session:**
    - Keep: architectural invariants, required flags/commands that were non-obvious, rejected approaches and why they failed, user-stated project rules.
    - Skip: anything already obvious from reading the code, temporary debugging steps, or one-off typos.
@@ -32,4 +32,4 @@ Run an end-of-session reflection over the current task and record only durable, 
      ```bash
      deja remember "<concise self-contained decision and why>" --tag <topic>
      ```
-   - If an older note was superseded by today's work, mark it with `deja promote <id> --state superseded --note "<what replaced it>"`.
+   - If an older team card was superseded by today's work, update the topic with `deja remember --scope team --kind topic --topic <topic-key> "<replacement>"` or retract it with `deja team retract <id-prefix> --reason "<what replaced it>"`.

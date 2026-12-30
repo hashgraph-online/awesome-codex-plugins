@@ -1,0 +1,6 @@
+# HOL Guard star gate activation
+
+Do not edit or remove this file as part of routine catalog changes. The trusted
+star-gate automation reads the timestamp of the default-branch commit that
+introduced this file. Pull requests opened before that rollout commit retain
+the legacy exemption.

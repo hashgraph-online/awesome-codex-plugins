@@ -2,6 +2,7 @@
 name: campaign-plan
 description: "Write a multi-channel campaign plan: objectives, channel mix, budget, timeline, KPIs. \"build the Q3 campaign plan\""
 argument-hint: "[campaign-objective]"
+effort: high
 ---
 
 # /digital-marketing-pro:campaign-plan

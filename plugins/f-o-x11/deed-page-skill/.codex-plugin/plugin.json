@@ -1,7 +1,7 @@
 {
   "name": "deed-page",
-  "version": "1.8.1",
-  "description": "Publish files to a public deed.page URL only when the user asks to publish, deploy, host, or share a link. Create-only stays local. No account.",
+  "version": "1.9.0",
+  "description": "Publish files to a public deed.page URL only when the user asks to publish, deploy, host, or share a link, and check, buy and connect a custom domain for it. Create-only stays local. No account.",
   "author": {
     "name": "Avatar 8 LLC",
     "email": "ops@avatar33.com",

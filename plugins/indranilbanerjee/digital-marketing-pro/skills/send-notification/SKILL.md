@@ -3,6 +3,7 @@ name: send-notification
 description: "Send a team notification to Slack or Intercom by urgency tier, approval-gated. \"ping the team that the campaign launched\""
 disable-model-invocation: true
 argument-hint: "[channel or recipient]"
+effort: medium
 ---
 
 # /digital-marketing-pro:send-notification

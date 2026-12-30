@@ -37,6 +37,11 @@
       "title": "Affiliate Programs",
       "url": "https://telegram.org/blog/affiliate-programs-ai-sticker-search",
       "supports": "Native referral commissions for Stars purchases; distinct from a custom loyalty ledger."
+    },
+    "webapps": {
+      "title": "Telegram Mini Apps",
+      "url": "https://core.telegram.org/bots/webapps",
+      "supports": "Launch points, the Telegram.WebApp API, initData validation and the Mini App design guidelines."
     }
   },
   "use_cases": [
@@ -75,6 +80,11 @@
         "R20",
         "R25"
       ],
+      "guides": [
+        "references/payments-pipeline.md",
+        "examples/python/tgkit/payments.py",
+        "references/payments-and-stars.md"
+      ],
       "contexts": [
         "private"
       ],
@@ -82,7 +92,7 @@
       "coverage": "existing-example",
       "priority": "P0",
       "priority_reason": "Correct entitlement handling is reusable across paid bots.",
-      "gap": "Persistent paid entitlement and refund reconciliation.",
+      "gap": "Paid media recipe (sendPaidMedia, purchased_paid_media) and the Gram rail are planned; entitlement, refunds and reconciliation are in tgkit.payments.",
       "sources": [
         "stars"
       ]
@@ -97,6 +107,10 @@
         "R25",
         "R29"
       ],
+      "guides": [
+        "references/payments-pipeline.md",
+        "examples/python/tgkit/payments.py"
+      ],
       "contexts": [
         "private",
         "group"
@@ -105,7 +119,7 @@
       "coverage": "composition",
       "priority": "P1",
       "priority_reason": "Payment and access must have separate lifecycles.",
-      "gap": "Join/leave entitlement synchronization and reconciliation.",
+      "gap": "Join/leave synchronization for channel subscriptions; bot subscriptions, renewals and failed states are in tgkit.payments.",
       "sources": [
         "stars",
         "api"
@@ -942,11 +956,13 @@
       "id": "stickers",
       "title": "Sticker, emoji and media creation tools",
       "intent": [
-        "sticker emoji media creation стикер эмодзи пак медиа"
+        "sticker emoji media creation стикер эмодзи пак медиа",
+        "own custom emoji pack create sticker set createNewStickerSet свой пак эмодзи создать набор"
       ],
       "recipes": [
         "R71",
         "R75",
+        "R76",
         "R83"
       ],
       "contexts": [
@@ -956,7 +972,7 @@
       "coverage": "composition",
       "priority": "P2",
       "priority_reason": "Pack styling differs from creating user media.",
-      "gap": "Media pipeline, ownership, pack management and moderation.",
+      "gap": "Media pipeline for user uploads, ownership across users and moderation; a bot's own custom emoji pack is R76.",
       "sources": [
         "features",
         "api"
@@ -973,6 +989,10 @@
         "R21",
         "R64"
       ],
+      "guides": [
+        "references/payments-pipeline.md",
+        "examples/python/tgkit/payments.py"
+      ],
       "contexts": [
         "private"
       ],
@@ -980,10 +1000,131 @@
       "coverage": "composition",
       "priority": "P1",
       "priority_reason": "Post-purchase state must remain linked to the original order.",
-      "gap": "Refund reconciliation and provider-specific return workflow.",
+      "gap": "Provider-specific physical returns; Stars refunds per charge and reconciliation are in tgkit.payments.",
       "sources": [
         "stars",
         "business"
+      ]
+    },
+    {
+      "id": "mini-app-storefront",
+      "title": "Mini App storefront: catalogue, product cards, cart and checkout (books, goods, food)",
+      "intent": [
+        "mini app shop catalog cart bookstore магазин книг каталог корзина мини-апп"
+      ],
+      "recipes": [
+        "R93",
+        "R90",
+        "R92"
+      ],
+      "contexts": [
+        "private",
+        "mini-app"
+      ],
+      "surface": "Mini App + bot receipts",
+      "coverage": "composition",
+      "priority": "P0",
+      "priority_reason": "Catalogues with photos and filters are the most common reason to build a Mini App.",
+      "gap": "Real catalogue API, stock reservation and provider payments.",
+      "sources": [
+        "webapps",
+        "intro"
+      ]
+    },
+    {
+      "id": "mini-app-booking",
+      "title": "Mini App booking: trainers, classes, appointments, tables",
+      "intent": [
+        "book trainer gym class appointment slot запись к тренеру спортзал расписание слот мини-апп"
+      ],
+      "recipes": [
+        "R94",
+        "R92",
+        "R90"
+      ],
+      "contexts": [
+        "private",
+        "mini-app"
+      ],
+      "surface": "Mini App + bot confirmations and reminders",
+      "coverage": "composition",
+      "priority": "P0",
+      "priority_reason": "Slot grids and specialist choice do not fit buttons; reminders stay in the bot.",
+      "gap": "Availability API, holds and calendar sync.",
+      "sources": [
+        "webapps",
+        "features"
+      ]
+    },
+    {
+      "id": "mini-app-saas",
+      "title": "SaaS in a Mini App: dashboard, portfolio, loyalty, settings and plans",
+      "intent": [
+        "saas dashboard metrics portfolio loyalty settings subscription plans дашборд личный кабинет тарифы мини-апп"
+      ],
+      "recipes": [
+        "R95",
+        "R96",
+        "R92"
+      ],
+      "contexts": [
+        "private",
+        "mini-app"
+      ],
+      "surface": "Mini App + bot alerts with startapp links",
+      "coverage": "composition",
+      "priority": "P1",
+      "priority_reason": "Dense data and settings belong in an app; alerts open the exact screen.",
+      "gap": "Your data API and billing provider.",
+      "sources": [
+        "webapps"
+      ]
+    },
+    {
+      "id": "mini-app-games",
+      "title": "Mini App games and leaderboards shared to chats",
+      "intent": [
+        "game leaderboard fullscreen share score игра лидерборд поделиться результатом"
+      ],
+      "recipes": [
+        "R97",
+        "R98"
+      ],
+      "contexts": [
+        "private",
+        "group",
+        "mini-app"
+      ],
+      "surface": "fullscreen Mini App + prepared inline messages",
+      "coverage": "composition",
+      "priority": "P2",
+      "priority_reason": "Fullscreen, gestures and sharing are Mini App-only capabilities.",
+      "gap": "The game itself and anti-cheat on the server.",
+      "sources": [
+        "webapps"
+      ]
+    },
+    {
+      "id": "mini-app-editor",
+      "title": "Mini App editor and admin tools with publish confirmation",
+      "intent": [
+        "editor admin moderation drafts publish редактор модерация черновик публикация"
+      ],
+      "recipes": [
+        "R99",
+        "R92"
+      ],
+      "contexts": [
+        "private",
+        "mini-app"
+      ],
+      "surface": "Mini App + bot confirmation",
+      "coverage": "new-offline-model",
+      "priority": "P2",
+      "priority_reason": "Long text with autosave and conflicts needs an app; publishing needs a bound approval.",
+      "gap": "Rich text editing and media upload.",
+      "sources": [
+        "webapps"
       ]
     }
   ]

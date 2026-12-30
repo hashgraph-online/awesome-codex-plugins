@@ -1,6 +1,7 @@
 ---
 name: language-config
 description: "Configure brand languages: secondary languages, do-not-translate terms, locale formats. \"never translate our product name\""
+effort: low
 ---
 
 # /digital-marketing-pro:language-config

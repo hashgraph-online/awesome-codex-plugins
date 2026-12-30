@@ -1,6 +1,7 @@
 ---
 name: pricing-test
 description: "Test 3-8 price points on CRM-grounded synthetic panels by script, find the optimum. \"test these price points\""
+effort: high
 ---
 
 # /digital-marketing-pro:pricing-test

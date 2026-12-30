@@ -2,6 +2,7 @@
 name: email-sequence
 description: "Design an ESP-ready email sequence: subjects, copy, timing, branching, deliverability. \"build a welcome sequence\""
 argument-hint: "[sequence-type]"
+effort: medium
 ---
 
 # /digital-marketing-pro:email-sequence

@@ -1,12 +1,12 @@
 ---
 name: suede-churn-prevention
-description: "Suede AI Churn Prevention Skills. Use when asked to \"reduce subscription churn\" or design cancel flows, reason-matched save offers, failed-payment recovery and win-back measurement. NOT FOR: lifecycle email copy (suede-emails), pricing architecture (suede-pricing), paywalls (suede-paywalls), or tracking implementation (suede-analytics)."
+description: "Suede Churn Prevention Skills. Use when asked to \"reduce subscription churn\" or design cancel flows, reason-matched save offers, failed-payment recovery and win-back measurement. NOT FOR: lifecycle email copy (suede-emails), pricing architecture (suede-pricing), paywalls (suede-paywalls), or tracking implementation (suede-analytics)."
 metadata:
-  display-name: "Suede AI Churn Prevention Skills"
+  display-name: "Suede Churn Prevention Skills"
   version: 2.1.0
 ---
 
-# Suede AI Churn Prevention Skills
+# Suede Churn Prevention Skills
 
 Read [the worked delivery contract](references/worked-contract.md) for a concrete
 input, expected artifact, failure response and validation example.
@@ -218,11 +218,11 @@ Track these leading indicators of churn:
 | Billing page visits increase | High | Days before cancel |
 | Team seats removed | High | 1-2 weeks before cancel |
 | Data export initiated | Critical | Days before cancel |
-| NPS score drops below 6 | Medium | 1-3 months before cancel |
+| Individual recommendation rating is 0–6 | Medium | 1-3 months before cancel |
 
 ### Health Score Model
 
-Build a simple health score (0-100) from weighted signals:
+Normalize observed components to 0–100, with higher always healthier. Define the freshness and coverage thresholds first. For a partial score use sum(weight × score) / sum(observed weights); below minimum coverage return unknown. The example weights for complete data are:
 
 ```
 Health Score = (

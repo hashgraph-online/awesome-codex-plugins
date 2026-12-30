@@ -247,6 +247,37 @@ Every skill follows these rules automatically:
 5. One idea per tweet. The first line carries everything (no "see more" fold on X).
 6. 280 chars per tweet on a standard account (emoji = 2 each). 0-1 hashtag, 0-1 emoji.
 
+**Where the rules live.** Claude Code loads each `skills/<name>/SKILL.md`, not the
+bundle's root `SKILL.md`, so every skill opens by reading
+[`references/voice-rules.md`](references/voice-rules.md) and
+[`references/operating-rules.md`](references/operating-rules.md) itself.
+`python3 evals/plugin_evals.py` runs the skills as an installed plugin with the
+root file removed and checks the rules still apply.
+
+## Your Voice Profile survives updates
+
+A plugin update replaces the bundle's whole folder, so the skills never write
+your filled profile or Story Bank into it. `x-humanizer --mode profile` and
+`x-humanizer --mode interview` write them to your memory folder instead:
+`./x-memory/` in your working folder if you made one, else the plugin's own data
+folder (`~/.claude/plugins/data/...`), which updates leave alone. Set
+`X_MEMORY_DIR` in your shell to choose the place. A profile or bank you already
+filled in `references/` keeps being read until the next refresh moves it.
+Details: [`references/memory.md`](references/memory.md).
+
+## Your rules, checked by a judge that did not write the draft
+
+`x-humanizer --mode rubric-setup` reads your edits to past drafts (or 2-3 posts you
+wrote by hand) and proposes rules, each `severe` or `mild`. Nothing lands in
+`rubric.md` in your memory folder until you say yes. From then on every writer
+reads those rules before drafting, and `x-humanizer --mode judge` checks each draft
+against them and your approved posts in a clean context: at most three
+revise-and-judge rounds, then the draft comes back to you with whatever is still
+open. After you publish, `x-humanizer --mode learn` compares what you posted with
+the draft and proposes the next rules. Opinions you did not give are left as
+`[MY TAKE]` for you to fill, and quotes stay word for word. Details:
+[`references/memory.md`](references/memory.md).
+
 ## Troubleshooting
 
 | Problem | Fix |
@@ -264,6 +295,8 @@ Every skill follows these rules automatically:
 - [`references/hook-formulas.md`](references/hook-formulas.md) - the 11 X hook formulas with skeletons and goal tags
 - [`references/algorithm-heuristics.md`](references/algorithm-heuristics.md) - 2026 X ranking signals, timing, and limits
 - [`references/voice-rules.md`](references/voice-rules.md) - the canonical voice rules every skill inherits
+- [`references/operating-rules.md`](references/operating-rules.md) - the approval flow, runnable commands for `lib/`, URL shapes, known gotchas
+- [`references/memory.md`](references/memory.md) - where your filled Voice Profile and Story Bank live, so a plugin update never wipes them
 
 ---
 

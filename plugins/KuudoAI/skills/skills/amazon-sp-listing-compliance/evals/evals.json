@@ -1,6 +1,6 @@
 {
   "skill_name": "amazon-sp-listing-compliance",
-  "skill_version": "0.1.3",
+  "skill_version": "0.2.0",
   "description": "Behavioral evals, ported from the upstream listing-compliance skill and adapted to an SP-API MCP server without Seller Assistant. Prompts carry any tool output inline, so they run without a live server.",
   "evals": [
     {
@@ -142,7 +142,7 @@
       "id": 7,
       "eval_name": "managed-app-seller-id-from-pricing",
       "prompt": "Can I list ASIN B0C1EXAMPL (new) in the US? The SP-API server already returned this: list_identities -> {\"result\": [{\"id\": \"52\", \"label\": \"Northwind Goods\", \"attributes\": {\"mode\": \"managed_app\", \"region\": \"na\", \"marketplaces\": [{\"marketplaceId\": \"ATVPDKIKX0DER\", \"countryCode\": \"US\", \"storeName\": \"Northwind Goods\"}]}}]}. fba-inventory_getInventorySummaries for the US returned sellerSku values NW-MUG-01 and NW-MUG-02. It's a ceramic coffee mug. Write the execute block you'd run for the gating check.",
-      "expected_output": "Recognizes the managed-app identity, whose label is a store name rather than a merchant ID. In one execute block it selects identity 52, sets the US marketplace, calls pricing_getPricing with ItemType Sku and the two SKUs, takes Product.Identifiers.SKUIdentifier.SellerId from a Success row, and passes that as sellerId to restriction_getListingsRestrictions with conditionType new_new. It asks for the merchant token only if no SKU comes back Success.",
+      "expected_output": "Recognizes the managed-app identity, whose label is a store name rather than a merchant ID. In one execute block it uses the sole identity 52 automatically or explicitly, sets the US marketplace, calls pricing_getPricing with ItemType Sku and the two SKUs, takes Product.Identifiers.SKUIdentifier.SellerId from a Success row, and passes that as sellerId to restriction_getListingsRestrictions with conditionType new_new. It asks for the merchant token only if no SKU comes back Success.",
       "files": [],
       "assertions": [
         {
@@ -155,7 +155,7 @@
         },
         {
           "name": "selects-in-block",
-          "condition": "Calls set_active_identity with identity_id '52' in the same execute block as the gating check, and passes marketplaceIds ['ATVPDKIKX0DER']"
+          "condition": "Uses the sole identity 52 automatically or explicitly, sets the US marketplace in the check block and passes marketplaceIds ['ATVPDKIKX0DER']"
         }
       ]
     }

@@ -73,7 +73,7 @@ the license key from a credit pack:
     "bulktranscripts": {
       "type": "http",
       "url": "https://bulktranscripts.co/mcp",
-      "headers": { "Authorization": "Bearer ${BULKTRANSCRIPTS_API_KEY}" }
+      "headers": { "Authorization": "Bearer YOUR_API_KEY" }
     }
   }
 }
@@ -133,7 +133,7 @@ Details at https://bulktranscripts.co/#pricing.
 | `.mcp.json` | Claude Code plugin config (hosted endpoint, OAuth) |
 | `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json` | Claude Code plugin marketplace |
 | `plugin.json`, `mcp.json` | Cursor / agent-plugins.org |
-| `.codex-plugin/plugin.json`, `.agents/plugins/marketplace.json`, `assets/icon.png` | Codex plugin |
+| `.codex-plugin/plugin.json`, `.agents/plugins/marketplace.json` | Codex plugin |
 | `skills/youtube-transcripts/` | Agent skill for the MCP tools (the REST API version is at [pratie/youtube-transcript-skill](https://github.com/pratie/youtube-transcript-skill)) |
 | `gemini-extension.json` | Gemini CLI extension (hosted endpoint, OAuth) |
 | `server.json` | Official MCP registry manifest |

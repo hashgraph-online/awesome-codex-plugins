@@ -247,15 +247,23 @@ async function build() {
   addLights(scene, bounds);
   addGround(scene, bounds);
 
-  const composer = new EffectComposer(renderer);
-  composer.setPixelRatio(1);
-  composer.setSize(W, H);
-  composer.addPass(new RenderPass(scene, camera));
+  // Only attach EffectComposer when post-processing (bloom) is enabled.
+  // Direct renderer.render() preserves native WebGL MSAA and alpha clarity;
+  // when bloom is on, allocate a 4x MSAA HalfFloat render target so edges stay sharp.
+  let composer = null;
   if (SHOT.bloom) {
     const b = SHOT.bloom;
+    const rt = new THREE.WebGLRenderTarget(W, H, {
+      samples: SHOT.msaa ?? 4,
+      type: THREE.HalfFloatType,
+    });
+    composer = new EffectComposer(renderer, rt);
+    composer.setPixelRatio(1);
+    composer.setSize(W, H);
+    composer.addPass(new RenderPass(scene, camera));
     composer.addPass(new UnrealBloomPass(new THREE.Vector2(W, H), b.strength ?? 0.35, b.radius ?? 0.4, b.threshold ?? 0.85));
+    composer.addPass(new OutputPass());
   }
-  composer.addPass(new OutputPass());
 
   function renderAt(t) {
     models.forEach((m) => animateModel(m, t, physics));
@@ -264,7 +272,11 @@ async function build() {
     camera.fov = c.fov;
     camera.updateProjectionMatrix();
     camera.lookAt(c.target);
-    composer.render();
+    if (composer) {
+      composer.render();
+    } else {
+      renderer.render(scene, camera);
+    }
   }
   renderer.compile(scene, camera);
   renderAt(window.__hfThreeTime || 0);

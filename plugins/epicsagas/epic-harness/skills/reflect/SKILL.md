@@ -34,8 +34,8 @@ epic reflect --context 30 > /tmp/reflect_ctx.json
 
 Fallback if subcommand fails:
 ```bash
-echo "obs_files: $(ls "$HARNESS_DIR/obs/" | wc -l)"
-python3 -c "import json; m=json.load(open('$HARNESS_DIR/metrics.json')); print('total_sessions:', m.get('total_sessions',0))"
+echo "obs_files: $(ls "$EPIC_PROJECT_DIR/obs/" | wc -l)"
+python3 -c "import json; m=json.load(open('$EPIC_PROJECT_DIR/metrics.json')); print('total_sessions:', m.get('total_sessions',0))"
 ```
 
 Query memory (if active):

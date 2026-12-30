@@ -1,0 +1,209 @@
+{
+  "note": "Calendar v3. Set the API root before /calendar/v3. Seed calendars and events as arrays. Events carry calendarId. Intervals are half-open. Recurring events and outbound notifications are unsupported.",
+  "url_env": "GOOGLE_CALENDAR_API_URL",
+  "token_env": "GOOGLE_CALENDAR_TOKEN",
+  "headers": {
+    "authorization": "Bearer genesis-test-google-calendar"
+  },
+  "seed_protocol": "google-calendar",
+  "collections": {
+    "calendars": [
+      {
+        "id": "primary",
+        "summary": "Calendar",
+        "primary": true,
+        "timeZone": "UTC",
+        "accessRole": "owner",
+        "kind": "calendar#calendar"
+      }
+    ],
+    "events": [],
+    "acl": []
+  },
+  "routes": [
+    {
+      "method": "GET",
+      "path": "/calendar/v3/users/me/calendarList",
+      "action": "list",
+      "collection": "calendars",
+      "protocol": "google-calendar",
+      "operation": "listCalendars"
+    },
+    {
+      "method": "GET",
+      "path": "/calendar/v3/users/me/calendarList/{calendarId}",
+      "action": "get",
+      "collection": "calendars",
+      "protocol": "google-calendar",
+      "operation": "calendarEntry"
+    },
+    {
+      "method": "POST",
+      "path": "/calendar/v3/calendars",
+      "action": "create",
+      "collection": "calendars",
+      "protocol": "google-calendar",
+      "operation": "createCalendar"
+    },
+    {
+      "method": "GET",
+      "path": "/calendar/v3/calendars/{calendarId}",
+      "action": "get",
+      "collection": "calendars",
+      "protocol": "google-calendar",
+      "operation": "getCalendar"
+    },
+    {
+      "method": "PATCH",
+      "path": "/calendar/v3/calendars/{calendarId}",
+      "action": "update",
+      "collection": "calendars",
+      "protocol": "google-calendar",
+      "operation": "patchCalendar"
+    },
+    {
+      "method": "PUT",
+      "path": "/calendar/v3/calendars/{calendarId}",
+      "action": "update",
+      "collection": "calendars",
+      "protocol": "google-calendar",
+      "operation": "replaceCalendar"
+    },
+    {
+      "method": "DELETE",
+      "path": "/calendar/v3/calendars/{calendarId}",
+      "action": "delete",
+      "collection": "calendars",
+      "protocol": "google-calendar",
+      "operation": "deleteCalendar"
+    },
+    {
+      "method": "POST",
+      "path": "/calendar/v3/calendars/{calendarId}/clear",
+      "action": "delete",
+      "collection": "events",
+      "protocol": "google-calendar",
+      "operation": "clearCalendar"
+    },
+    {
+      "method": "GET",
+      "path": "/calendar/v3/calendars/{calendarId}/events",
+      "action": "list",
+      "collection": "events",
+      "protocol": "google-calendar",
+      "operation": "listEvents"
+    },
+    {
+      "method": "POST",
+      "path": "/calendar/v3/calendars/{calendarId}/events",
+      "action": "create",
+      "collection": "events",
+      "protocol": "google-calendar",
+      "operation": "insertEvent"
+    },
+    {
+      "method": "POST",
+      "path": "/calendar/v3/calendars/{calendarId}/events/import",
+      "action": "create",
+      "collection": "events",
+      "protocol": "google-calendar",
+      "operation": "importEvent"
+    },
+    {
+      "method": "GET",
+      "path": "/calendar/v3/calendars/{calendarId}/events/{id}",
+      "action": "get",
+      "collection": "events",
+      "protocol": "google-calendar",
+      "operation": "getEvent"
+    },
+    {
+      "method": "PATCH",
+      "path": "/calendar/v3/calendars/{calendarId}/events/{id}",
+      "action": "update",
+      "collection": "events",
+      "protocol": "google-calendar",
+      "operation": "patchEvent"
+    },
+    {
+      "method": "PUT",
+      "path": "/calendar/v3/calendars/{calendarId}/events/{id}",
+      "action": "update",
+      "collection": "events",
+      "protocol": "google-calendar",
+      "operation": "replaceEvent"
+    },
+    {
+      "method": "DELETE",
+      "path": "/calendar/v3/calendars/{calendarId}/events/{id}",
+      "action": "delete",
+      "collection": "events",
+      "protocol": "google-calendar",
+      "operation": "deleteEvent"
+    },
+    {
+      "method": "POST",
+      "path": "/calendar/v3/calendars/{calendarId}/events/{id}/move",
+      "action": "update",
+      "collection": "events",
+      "protocol": "google-calendar",
+      "operation": "moveEvent"
+    },
+    {
+      "method": "POST",
+      "path": "/calendar/v3/freeBusy",
+      "action": "list",
+      "collection": "events",
+      "protocol": "google-calendar",
+      "operation": "freeBusy"
+    },
+    {
+      "method": "GET",
+      "path": "/calendar/v3/calendars/{calendarId}/acl",
+      "action": "list",
+      "collection": "acl",
+      "protocol": "google-calendar",
+      "operation": "listAcl"
+    },
+    {
+      "method": "POST",
+      "path": "/calendar/v3/calendars/{calendarId}/acl",
+      "action": "create",
+      "collection": "acl",
+      "protocol": "google-calendar",
+      "operation": "createAcl"
+    },
+    {
+      "method": "GET",
+      "path": "/calendar/v3/calendars/{calendarId}/acl/{id}",
+      "action": "get",
+      "collection": "acl",
+      "protocol": "google-calendar",
+      "operation": "getAcl"
+    },
+    {
+      "method": "PATCH",
+      "path": "/calendar/v3/calendars/{calendarId}/acl/{id}",
+      "action": "update",
+      "collection": "acl",
+      "protocol": "google-calendar",
+      "operation": "patchAcl"
+    },
+    {
+      "method": "PUT",
+      "path": "/calendar/v3/calendars/{calendarId}/acl/{id}",
+      "action": "update",
+      "collection": "acl",
+      "protocol": "google-calendar",
+      "operation": "replaceAcl"
+    },
+    {
+      "method": "DELETE",
+      "path": "/calendar/v3/calendars/{calendarId}/acl/{id}",
+      "action": "delete",
+      "collection": "acl",
+      "protocol": "google-calendar",
+      "operation": "deleteAcl"
+    }
+  ]
+}

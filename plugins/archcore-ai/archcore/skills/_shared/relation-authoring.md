@@ -15,7 +15,7 @@ owns the evidence for choosing a relation. It adds no manifest fields.
 
 Reuse complete bodies already read during this task unless they changed.
 
-Three body signals produce candidates that usually hold. Inspect them first:
+Four body signals produce candidates that usually hold. Inspect them first:
 
 - **Named document.** A body names another document by filename, slug, or
   `[[slug]]` link. Decide the pair with the check below, recording `add` or
@@ -27,6 +27,19 @@ Three body signals produce candidates that usually hold. Inspect them first:
 - **Historical target.** An `implements` or `depends_on` edge points to a
   document that labels itself historical, deprecated, or superseded. Report
   the edge for `review`: a live document now depends on a record of the past.
+- **Opposing value.** Two documents state different values for one subject — the
+  cross-document conflict check in `skills/_shared/tracks/actualize.md`. Read
+  the pair's relations first. A challenger is an `evidence`, `research`, `rnd`,
+  `idea`, or `rfc`. Apply the first branch that matches; each pair takes
+  exactly one outcome:
+  1. IF the newer document states that it replaces the older, THEN check the
+     pair for `supersedes` from the newer to the older.
+  2. IF exactly one document of the pair is a challenger, THEN check the pair
+     for `contradicts` from the challenger to the disputed document.
+  3. IF both documents are accepted canon, THEN record `no_relation`: the
+     conflict is judged per `skills/_shared/verdict-contract.md`, not recorded
+     as an edge.
+  4. Otherwise, record `review`.
 
 A workflow's relation table supplies candidates and intended roles, not proof
 that every available pair has a relation. Preserve required traceability when

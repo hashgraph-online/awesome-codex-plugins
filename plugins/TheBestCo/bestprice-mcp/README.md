@@ -88,7 +88,7 @@ Measured against the live endpoint on 24 September 2026.
   notifications on that stream. Rechecked 29 October 2026. A client loses nothing by not opening it,
   and must not wait for the stream to end.
 - **Capabilities.** `tools` and `resources` are available to compatible clients. The
-  resource surface contains the optional MCP Apps UI at `ui://bestprice/shopping-results-v1.html`,
+  resource surface contains the optional MCP Apps UI at `ui://bestprice/shopping-workspace-v9.html`,
   the server card at `mcp://server-card.json`, and the canonical
   `skill://bestprice-shopping/SKILL.md`. On MCP `2026-07-28` the server also declares the
   final `io.modelcontextprotocol/skills` extension: `skills/list` and `skills/get` return the
@@ -244,7 +244,7 @@ Queries work in Greek or English. Result summaries, catalog data and merchant na
 
 ## Browser-native WebMCP
 
-BestPrice pages register 22 contextual WebMCP tools (contract 2.8) in compatible browsers — each one
+BestPrice pages register 22 contextual WebMCP tools (contract 2.10) in compatible browsers — each one
 reads or acts, never both — covering search with structured results (narrowed by price, stock, deals and
 order) and opening the results page a search returned in the tab, the shopper's shopping list and
 comparisons (read everywhere, added to and removed from on a product page), a price-drop alert dialog, the visible products and loading more, filters and sorting,

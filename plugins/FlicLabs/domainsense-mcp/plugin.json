@@ -1,0 +1,27 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "domainsense",
+  "version": "2.0.0",
+  "description": "Compare domain registration and DNS records, check TLDs and review acquisition plans.",
+  "author": {
+    "name": "DomainSense",
+    "email": "jack@domainsense.org",
+    "url": "https://domainsense.org"
+  },
+  "homepage": "https://domainsense.org/agents",
+  "repository": "https://github.com/FlicLabs/domainsense-mcp",
+  "license": "MIT",
+  "keywords": [
+    "mcp",
+    "domain-lookup",
+    "rdap",
+    "dns",
+    "tld",
+    "iana",
+    "domain-acquisition",
+    "domain-broker",
+    "stripe",
+    "agentic-commerce",
+    "agent-skills"
+  ]
+}

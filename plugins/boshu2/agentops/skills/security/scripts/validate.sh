@@ -78,6 +78,29 @@ assert not any(re.search(p, "TCP 192.168.1.5:5000->203.0.113.9:443") for p in de
 assert '"lsof", "-nP", "-a", "-i", "-p"' in open(sys.argv[1]).read(), "lsof selectors not ANDed"
 PY
 
+# Seeded checklist case: both secret-scan commands in the OWASP checklist must
+# flag a camelCase name. They were case-sensitive and printed nothing for
+# `const apiToken = "..."`, so a reviewer following them recorded Secrets clean.
+seed_dir="$(mktemp -d "${TMPDIR:-/tmp}/security-seed.XXXXXX")"
+printf 'package main\n\nconst apiToken = "seeded-not-a-secret"\n' >"$seed_dir/seed.go"
+seed_commands="$(grep "^grep -rn.* 'password" "$SKILL_DIR/references/owasp-checklist.md" || true)"
+seed_count=0
+while IFS= read -r seed_command; do
+  [[ -n "$seed_command" ]] || continue
+  seed_count=$((seed_count + 1))
+  seed_hits="$(cd "$seed_dir" && bash -c "$seed_command" || true)"
+  if [[ "$seed_hits" != "./seed.go:3" ]]; then
+    rm -rf "$seed_dir"
+    echo "owasp checklist secret scan $seed_count missed a camelCase name (printed: ${seed_hits:-nothing})" >&2
+    exit 1
+  fi
+done <<<"$seed_commands"
+rm -rf "$seed_dir"
+if [[ $seed_count -ne 2 ]]; then
+  echo "owasp checklist has $seed_count secret-scan commands, want 2" >&2
+  exit 1
+fi
+
 # Behavioral redteam: run the attack pack against the live repo surfaces and
 # require verdict PASS. This is what keeps the pack honest — a stale target glob
 # or pattern (the "fails against its own tree" defect) turns this red. It is

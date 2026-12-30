@@ -1,7 +1,7 @@
 ---
 name: plan
 argument-hint: "[topic]"
-description: "Plan future work, investigate before building, research a topic, or compare the alternatives for a choice. Takes optional free text. The skill reads the request, open drafts, accepted canon, branch, and code, then creates only the documents a later reader needs — none for a small fix. Use for 'plan the X redesign', 'create a roadmap', 'plan a new feature', 'plan the onboarding journey', 'investigate X before we plan', 'compare the alternatives for Y', 'REST or a queue? two teams disagree', 'I need market research before we plan', 'we are regulated — trace the requirements'. With no arguments it resumes an open planning draft or offers what to plan next. Not for recording a decision or documenting existing code — use /archcore:document. Not for checking docs against code — use /archcore:review."
+description: "Plan future work, investigate before building, research a topic, or compare the alternatives for a choice. Takes optional free text. The skill reads the request, open drafts, accepted canon, branch, and code, then creates only the documents a later reader needs — none by default. Use for 'plan the X redesign', 'create a roadmap', 'plan a new feature', 'plan the onboarding journey', 'investigate X before we plan', 'compare the alternatives for Y', 'REST or a queue? two teams disagree', 'I need market research before we plan', 'we are regulated — trace the requirements'. With no arguments it resumes an open planning draft or offers what to plan next. Not for recording a decision or documenting existing code — use /archcore:document. Not for checking docs against code — use /archcore:review."
 ---
 
 # /archcore:plan
@@ -19,9 +19,10 @@ precedent.
 - "Plan a new feature for CSV export" → typically one `spec` and one `plan`
 - "Upgrade the HTTP client across three services with a coordinated rollout" → a `plan` alone
 - "Plan the notifications platform" → a `prd`, one `spec` per capability, one `plan`
-- "Fix the typo in the onboarding copy" → no document; implement directly
-- "I need market research before we plan" → acquisition instrument
-- "We must trace these requirements for the auditor" → only the requirement levels that obligation names
+- A request whose claims pass no document-need test → no document; implement directly
+- "I need market research before we plan" → `research`
+- "We must trace these requirements for the auditor" → the `prd` Constraints and Compliance section, and a `spec` per capability
+- Former wording `sources <topic>` or `iso <topic>` → `sdd.require` (`skills/_shared/tracks/sdd.md`): `sources` fills the `prd` sections Stakeholders and Operational Concept; `iso` fills Constraints and Compliance and adds a `spec` per capability. One report line names the `prd` sections that received the requirements.
 - "Investigate X before we plan" → `research`; "Compare the alternatives for Y" → `rnd`
 - "REST or a queue for SAP? Two teams disagree", with the facts of both options recorded → `rfc`
 - `research <topic>` as the first word → the type `research`
@@ -48,8 +49,8 @@ Apply in this order:
 | Any other request | Context resolution, then Selection per `skills/_shared/delta-routing.md` |
 | A decision surfaces at a gate | Record the `adr` through the decision instrument (`skills/_shared/tracks/decision.md`), then return to the open gate |
 
-Research boundary: discovery feeding an `mrd` → `brd` → `urd` requirements
-chain belongs to acquisition. A request naming a pending decision or a set of
+Research boundary: market discovery is `research`; its findings feed a
+`prd`. A request naming a pending decision or a set of
 candidates to choose between produces `rnd` only when the evidence to choose
 is missing; any other investigation produces `research`. WHEN the deciding facts
 are already recorded and the open part is whose weights win — two owners

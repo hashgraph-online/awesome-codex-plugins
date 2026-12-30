@@ -5,7 +5,7 @@ description: "Quality and performance evaluation with baseline comparison. Sub-m
 
 # Eval — Quality & Regression Gate
 
-**CRITICAL**: Run `HARNESS_DIR=$(epic path)` first. Never use `.harness/` in the project directory.
+**CRITICAL**: Run `EPIC_PROJECT_DIR=$(epic path)` first. Never use `.harness/` in the project directory.
 
 ## When to Trigger
 - Before `/ship` creates a PR (automatic if eval.yaml exists)
@@ -23,6 +23,28 @@ description: "Quality and performance evaluation with baseline comparison. Sub-m
 3. **eval:quality** — Lint, code quality, LLM-as-judge
 4. **eval:regression** — Baseline comparison, score deltas
 
+### Performance metric (opt-in)
+
+By default performance passes or fails on the command's exit status only. To gate on a measured value, name the metric in `eval.yaml`:
+
+```yaml
+dimensions:
+  performance:
+    enabled: true
+    command: "node perf.mjs"
+    extra:
+      metric: latency_ms
+      better: lower          # or higher; default lower
+      max_regression_pct: 20 # required with metric, in (0, 1000]
+      trials: 3              # 1..=50, default 3; the median is compared
+```
+
+- The command prints a JSON object on stdout with a top-level numeric field named by `metric`, for example `{"latency_ms": 7.67}`. The last object that has the key wins. Nested keys are not searched, and the command, not eval, does the measuring. Stdout must be strict JSON: a line that mentions the metric key but is not valid JSON (Python's `json.dumps` writes `NaN` by default; pass `allow_nan=False`) makes the metric `metric_invalid` and FAILs.
+- Each eval runs the command `trials` times and compares the median to the median stored in the baseline. FAIL when it is worse than `max_regression_pct` percent (exactly at the limit passes). A metric regression stays FAIL even when `fail_on_regression` is false.
+- `details.metric.status` is one of `compared`, `no_baseline`, `no_baseline_metric` (baseline predates the metric), `baseline_mismatch` (metric name or direction changed), `zero_baseline`, `command_failed`, `metric_missing`, `metric_invalid`, `invalid_config` (metric set without `max_regression_pct`, or no trials ran). `compared` passes or fails by the limit; `no_baseline`, `no_baseline_metric`, `baseline_mismatch` and `zero_baseline` pass and print a stderr note to run `epic eval --baseline-update` and record a baseline median; the last four statuses fail.
+- Use `trials` of 3 or more for timing metrics. A FAIL here loops /orbit Step 5.5, and a noisy metric can fail unchanged code.
+- `--baseline-update` is not guarded: a run whose metric regressed is still saved if you request it, and becomes the new comparison point. Only update the baseline after you accept the result.
+
 ---
 
 ## Process
@@ -30,17 +52,17 @@ description: "Quality and performance evaluation with baseline comparison. Sub-m
 ### Step 0: Prerequisites
 
 ```bash
-HARNESS_DIR=$(epic path)
+EPIC_PROJECT_DIR=$(epic path)
 ```
 
-If `$HARNESS_DIR/eval/eval.yaml` does not exist, run scaffold:
+If `$EPIC_PROJECT_DIR/eval/eval.yaml` does not exist, run scaffold:
 ```bash
 epic eval --init
 ```
 
 Read the config:
 ```bash
-cat $HARNESS_DIR/eval/eval.yaml
+cat $EPIC_PROJECT_DIR/eval/eval.yaml
 ```
 
 ### Step 0.5: Scaffold benchmarks (when no benchmark infrastructure exists)
@@ -124,7 +146,7 @@ If the quality dimension has `llm_judge: true` and CLI marked it SKIPPED:
 ### Step 3: Load Baseline
 
 ```bash
-cat $HARNESS_DIR/eval/baselines/latest.json
+cat $EPIC_PROJECT_DIR/eval/baselines/latest.json
 ```
 
 Without a baseline, the regression dimension reports SKIPPED with reason no_baseline.
@@ -174,13 +196,15 @@ Combine CLI output + LLM-as-judge results into a single report:
 - **SKIPPED**: Report SKIPPED, never PASS.
 - **FAIL or regression detected**: List each failure with fix hint. "Fix with `/go`, then re-run `/eval`."
 
+`epic eval` records its Overall verdict for the evolution loop itself, as a verified verdict (SKIPPED records nothing). Do not also run `record-verdict --source eval`: a typed eval verdict only counts half and would duplicate the measured one.
+
 ### Step 6: Save Results
 
 ```bash
 epic eval --baseline-update  # if user approves this as new baseline
 ```
 
-Results auto-saved to `$HARNESS_DIR/eval/results/EVAL-{timestamp}.json`.
+Results auto-saved to `$EPIC_PROJECT_DIR/eval/results/EVAL-{timestamp}.json`.
 
 ---
 
@@ -201,7 +225,7 @@ Results auto-saved to `$HARNESS_DIR/eval/results/EVAL-{timestamp}.json`.
 - [ ] Baseline comparison performed (or first baseline established)
 - [ ] Each dimension has PASS/WARN/FAIL/SKIPPED verdict
 - [ ] No dimension regressed beyond threshold (or explicit user override)
-- [ ] Results saved to `$HARNESS_DIR/eval/results/`
+- [ ] Results saved to `$EPIC_PROJECT_DIR/eval/results/`
 - [ ] LLM-as-judge scores recorded (if enabled)
 
 ## Red Flags

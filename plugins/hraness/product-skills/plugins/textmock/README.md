@@ -24,7 +24,7 @@ node scripts/textmock-link.mjs conversation.json
 
 Open the printed link and choose **Make a Copy**. Edit the conversation, then choose **Save Image** or **Make Video**. Creating the link and viewing its preview change no saved conversation. Making a copy follows Textmock's usual conversation limit: free use keeps one conversation and adds a badge to exports; Pro allows more conversations and removes the badge. An untouched starter can be replaced by the new copy. An existing edited conversation is preserved if there is no room.
 
-The helper accepts `name`, `messages`, optional `dark` and optional `clock`. Each message has `from` (`me` or `them`) and `text`. It creates one-to-one conversations with replies off, up to 120 messages and 4,000 characters per message, within a 180 KB JSON document limit. Unknown fields are refused. Use the app's agent interface for groups, photos, attachments and rendering.
+Use your own dialogue and identify the sender of each line. The helper accepts `name`, `messages`, optional `dark` and optional `clock`. Each message has `from` (`me` or `them`) and `text`. It creates one-to-one conversations, up to 120 messages and 4,000 characters per message, within a 180 KB JSON document limit. Unknown fields are refused. Use the app's agent interface for groups, photos, attachments and rendering.
 
 The helper encodes conversation content in the fragment after `#`, which browsers omit from navigation requests. Anyone with the complete link can read it. Keep full links out of logs when they contain private material.
 

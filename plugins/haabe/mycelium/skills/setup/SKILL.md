@@ -1,6 +1,6 @@
 ---
 name: setup
-description: First-run setup for the Mycelium plugin. Creates project-state directories (.claude/canvas, .claude/diamonds, .claude/memory, .claude/harness) and minimal starter files in the user's project. Optionally provisions opencode runtime support (a starter scaffold) when opencode is detected or requested, and declares the gates in .vibe/hooks.toml when Mistral Vibe is. Idempotent — re-running on an initialized project is a no-op. Run this once after installing the Mycelium plugin and before invoking other skills.
+description: First-run setup for the Mycelium plugin. Creates project-state directories (.claude/canvas, .claude/diamonds, .claude/memory, .claude/harness) and minimal starter files in the user's project. Optionally provisions opencode runtime support (a starter scaffold) when opencode is detected or requested, and declares the gates in .vibe/hooks.toml when Mistral Vibe is. Idempotent — re-running on an initialized project keeps all project state and only offers the optional steps. Run this once after installing the Mycelium plugin and before invoking other skills.
 metadata:
   framework_dependency: "mycelium"
   framework_dependency_note: "This skill is designed to run within the Mycelium framework (https://github.com/haabe/mycelium). Standalone use will skip the canvas state, theory gates, and harness behavior the skill assumes. Install: /plugin install mycelium@haabe-mycelium."
@@ -21,7 +21,7 @@ When this skill runs, do the following sequence. The skill is designed to be saf
 
 ## Then: can the gates read the canvas? (v0.290.0)
 
-The safety gates read YAML, so they need a Python with PyYAML. Claude Code installs a plugin's Node
+The safety gates read YAML, and so do the other hooks and the scripts the skills run, so they need a Python with PyYAML. Claude Code installs a plugin's Node
 packages but not its Python ones, and documents `${CLAUDE_PLUGIN_DATA}` as the place for a plugin's
 installed dependencies. Check first; install only if it is missing, and only with the user's yes:
 
@@ -43,7 +43,11 @@ python3 -m venv "${CLAUDE_PLUGIN_DATA}/pyenv" \
   && "${CLAUDE_PLUGIN_DATA}/pyenv/bin/python" -c "import yaml; print('installed PyYAML', yaml.__version__)"
 ```
 
-Report the last line verbatim. On a no, say what stays refused, and that `pip3 install pyyaml` for their
+Report the last line verbatim. Since 0.337.9 every hook uses this environment, and from the next
+session start the operating contract gives its path for the scripts the skills run. For the rest
+of this session, run Mycelium's scripts with `${CLAUDE_PLUGIN_DATA}/pyenv/bin/python` in place of
+`python3`. It holds PyYAML only: `validate_canvas.py` also needs jsonschema and referencing, and
+says so when they are missing. On a no, say what stays refused, and that `pip3 install pyyaml` for their
 own `python3` works as well. **Never install without asking**: it downloads a package, and the pin is
 exact (6.0.3, the version `requirements-ci.txt` pins) so what is installed is what CI tested. If
 `${CLAUDE_PLUGIN_DATA}` did not expand (a runtime other than Claude Code), use `pip3 install pyyaml`.
@@ -72,7 +76,13 @@ yes. It rewrites each diamond's phase history as reconstructed decisions, a lear
 reconstructed exposure record, and the old L2/L3 shape as the new fields, and it refuses anything
 the scale locks read as a change. If it prints "nothing to migrate", say nothing about it.
 
-Then exit. Do NOT touch existing files except through that script, on the user's yes.
+**If the user came for one of the optional steps**, run that step alone, on the project as it is, and
+then exit: AGENTS.md (Step 4), opencode (Step 5, also to refresh its copies after a Mycelium update),
+Mistral Vibe (Step 5v, likewise), or the secret scan for commits made by hand (the section before
+Step 6). Each step asks before it writes.
+
+Otherwise exit. Do NOT touch existing files except through that script or one of those steps, on the
+user's yes.
 
 If the file does NOT exist, continue to Step 2.
 
@@ -199,7 +209,7 @@ Empty until the ingestor runs.
 
 ## Step 4: Optionally write AGENTS.md at project root
 
-**Detect BEFORE asking (v0.56.0).** First check whether `<project_root>/AGENTS.md` exists and already mentions Mycelium (`grep -qi mycelium AGENTS.md`). If it does, SKIP this step silently — there is nothing to decide; note "AGENTS.md already covers Mycelium" in the Step 5 confirmation instead. The 2026-07-02 roadmap dogfood run showed the old order (ask first, inspect after) burning a full user exchange only to discover the file already had a more thorough Mycelium section than the append template.
+**Detect BEFORE asking (v0.56.0).** First check whether `<project_root>/AGENTS.md` exists and already mentions Mycelium (`grep -qi mycelium AGENTS.md`). If it does, SKIP this step silently — there is nothing to decide; note "AGENTS.md already covers Mycelium" in the Step 6 confirmation instead. The 2026-07-02 roadmap dogfood run showed the old order (ask first, inspect after) burning a full user exchange only to discover the file already had a more thorough Mycelium section than the append template.
 
 **When /start invoked this setup**: this step is DEFERRED until after the interview brief (see start/SKILL.md Step 2) — do not ask it here.
 
@@ -293,14 +303,14 @@ command -v opencode >/dev/null 2>&1                                          # o
 > - `.opencode/plugin/mycelium.ts` — enforcement plugin with the two clean hooks: preflight context injection + read-before-edit guard
 > - `.opencode/plugins/mycelium/index.ts` — the same enforcement for **opencode 2.x**, which does not load 1.x plugins; adds the reflexion prompt on a failed tool call. Both files are provisioned: each opencode major reads only its own directory
 > - `.opencode/command/mycelium/interview.md` — an example `/mycelium:interview` entry command
-> - **the skills** — vendored into `.claude/skills/` + their reference files into `.claude/mycelium/`, with `${CLAUDE_PLUGIN_ROOT}` paths rewritten so opencode can resolve them (opencode does no variable substitution, so this rewrite is required for the 36 reference-heavy skills to work)
+> - **the skills** — vendored into `.claude/skills/` + their reference files into `.claude/mycelium/`, with `${CLAUDE_PLUGIN_ROOT}` paths rewritten so opencode can resolve them (opencode does no variable substitution, so this rewrite is required for the skills that read reference files to work)
 >
 > Honest caveats:
 > - **The vendored skills/reference files are a SNAPSHOT** — they go stale when the framework updates. Re-run `/mycelium:setup` after a framework upgrade to refresh. (This vendors framework reference into your repo — opencode-only; the trade for opencode's lack of a plugin-cache it can read.)
 > - The enforcement plugin is a **starter skeleton** (runtime-verified on opencode 1.17.7 for the two clean hooks; gate/scope/secret-scan + Stop-relocation are TODO).
 > - **One known gap**: reflexion-on-tool-failure has no clean path until opencode ships `tool.execute.error` (issue #27900). Everything else works.
 > - Skills are discovered natively by opencode 1.17.7 — no `opencode-agent-skills` plugin needed.
-> - Full details, model-size guidance, and the gap table: `docs/integrations/opencode.md`.
+> - Full details, model-size guidance, and the gap table: https://github.com/haabe/mycelium/blob/main/docs/integrations/opencode.md
 >
 > Say no/skip if you're on Claude Code — this adds nothing there."
 
@@ -336,7 +346,7 @@ cp -n "$SRC/plugins-v2/mycelium/index.ts" "$project_root/.opencode/plugins/mycel
 cp -n "$SRC/command/mycelium/interview.md" "$project_root/.opencode/command/mycelium/interview.md"
 
 # Skill provisioning (the load-bearing part): vendor the skills + their referenced
-# engine/harness/jit-tooling/domains files into .claude/ and rewrite ${CLAUDE_PLUGIN_ROOT}
+# framework folders and scripts into .claude/ and rewrite ${CLAUDE_PLUGIN_ROOT}
 # paths to project-relative ones. opencode does NO ${...} interpolation of skill content,
 # so without this the 36 reference-heavy skills load but misfire. Idempotent + re-runnable.
 bash "$SRC/provision-skills.sh" "$project_root"
@@ -348,7 +358,7 @@ and tell the user which keys to merge (`provider`, `instructions`, `permission.s
 After provisioning, remind the user: (1) skills are discovered natively by opencode
 1.17.7 — no `opencode-agent-skills` plugin needed; (2) the vendored copies are a
 SNAPSHOT — **re-run `/mycelium:setup` after any framework upgrade to refresh them**;
-(3) read `docs/integrations/opencode.md`; (4) the enforcement plugin is a starter
+(3) read https://github.com/haabe/mycelium/blob/main/docs/integrations/opencode.md ; (4) the enforcement plugin is a starter
 skeleton (two clean hooks; gate/scope/secret-scan + Stop-relocation are TODO) and
 reflexion (#27900) needs the upstream opencode fix.
 
@@ -384,7 +394,7 @@ python3 "<plugin root>/integrations/vibe/install_hooks.py" "$project_root"
 
 It prints the file it wrote, or why it left the file alone (an existing `hooks.toml` that is
 not valid TOML is never rewritten; the message holds the two entries to add by hand). Tell the
-user to re-run it after updating Mycelium, and point them at `docs/integrations/vibe.md`, which
+user to re-run it after updating Mycelium, and point them at https://github.com/haabe/mycelium/blob/main/docs/integrations/vibe.md , which
 also gives the `AGENTS.md` contract copy that stands in for Vibe's missing session-start hook.
 
 ## Before the confirmation: offer the secret scan for commits made by hand (v0.323.0)
@@ -429,7 +439,7 @@ The output has two parts: a short welcome (closes the install→setup void for u
 > - `.claude/harness/decision-log.md`, `.claude/memory/warnings-log.md` (empty)
 > - `.claude/evals/.gitkeep`, `.claude/jit-tooling/.gitkeep` (empty dirs preserved for git)
 > - `AGENTS.md` at project root  ← include this line ONLY if AGENTS.md was actually written this session
-> - `opencode.json` + `.opencode/` starter scaffold  ← include this line ONLY if the opencode scaffold was provisioned this session (Step 5); add: "see docs/integrations/opencode.md to finish + verify"
+> - `opencode.json` + `.opencode/` starter scaffold  ← include this line ONLY if the opencode scaffold was provisioned this session (Step 5); add: "see https://github.com/haabe/mycelium/blob/main/docs/integrations/opencode.md to finish + verify"
 >
 > Next: run `/mycelium:interview` to start a 10-minute discovery session — one line about the project, 4 questions about your idea, then a one-page brief covering who it's for, the biggest assumption, the biggest risk, and your next concrete move. Or `/mycelium:diamond-assess` if you want to add Mycelium to a project that's already partway through discovery."
 
@@ -437,7 +447,7 @@ The output has two parts: a short welcome (closes the install→setup void for u
 
 - Does NOT modify CLAUDE.md, README.md, CONTRIBUTORS.md, or LICENSE.
 - Does NOT install canvas templates pre-populated with content (canvas files start empty; population skills fill them).
-- Does NOT modify project source code or .git.
+- Does NOT modify project source code, or .git beyond the secret-scan hook, which is written only on an explicit yes.
 - Does NOT run other skills automatically. The user picks the next step.
 
 ## Theory grounding

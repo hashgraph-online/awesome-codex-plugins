@@ -1,6 +1,7 @@
 ---
 name: narrative-landscape
 description: "Map the competitive narrative landscape and score unclaimed positioning gaps. \"find us a differentiated position\""
+effort: high
 ---
 
 # /digital-marketing-pro:narrative-landscape

@@ -5,9 +5,9 @@
   "author": {
     "name": "LinkMCP",
     "email": "info@linkmcp.io",
-    "url": "https://app.linkmcp.io"
+    "url": "https://linkmcp.io"
   },
-  "homepage": "https://app.linkmcp.io",
+  "homepage": "https://linkmcp.io",
   "repository": "https://github.com/linkmcp-io/linkmcp",
   "license": "MIT",
   "keywords": [
@@ -31,9 +31,9 @@
     "logo": "./assets/logo-512.png",
     "composerIcon": "./assets/logo-512.png",
     "screenshots": [],
-    "websiteURL": "https://app.linkmcp.io",
-    "privacyPolicyURL": "https://app.linkmcp.io/legal",
-    "termsOfServiceURL": "https://app.linkmcp.io/legal",
+    "websiteURL": "https://linkmcp.io",
+    "privacyPolicyURL": "https://linkmcp.io/legal",
+    "termsOfServiceURL": "https://linkmcp.io/legal",
     "supportURL": "https://github.com/linkmcp-io/linkmcp/issues"
   },
   "skills": "./skills/",

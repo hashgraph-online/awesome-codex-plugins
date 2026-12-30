@@ -1,20 +1,19 @@
 ---
 name: osmo-call-screening
-description: "Call screening AI for your own phone number: OsmO's AI answers the calls you forward to it, screens spam calls and robocalls, takes the message instead of voicemail, and tells you who called and why. Use when the user wants to screen calls, stop answering spam calls, see missed calls, read a caller's message, or block or let through specific numbers. From the AI app: list missed and screened calls with summaries, transcripts and recordings, edit the block list and VIP list, add rules for a caller (put through, take a message, block), pause the AI, choose who is put through live, and call a caller back. Works with the user's existing mobile number through call forwarding. Needs an OsmO app plan."
-version: 1.0.0
-metadata: {"openclaw":{"homepage":"https://getosmo.app","emoji":"🛡️"}}
+description: "Call screening AI for your own phone number: OsmO's AI answers incoming calls on eligible accounts, screens spam calls and robocalls, takes the message instead of voicemail, and tells you who called and why. Use when the user wants to screen calls, stop answering spam calls, see missed calls, read a caller's message, or block or let through specific numbers. From the AI app: list missed and screened calls with summaries, transcripts and recordings, edit the block list and VIP list, add rules for a caller (put through, take a message, block), pause the AI, choose who is put through live, and call a caller back. Inbound call screening requires an eligible OsmO account."
+version: 1.0.2
+metadata: {"homepage":"https://getosmo.app","emoji":"🛡️"}
 ---
 
 # OsmO Call Screening
 
-OsmO answers calls to the user's own mobile number once the user forwards calls to it (for example
-when busy, unanswered or unreachable). Its AI talks to each caller, screens spam, takes the
+OsmO answers incoming calls for eligible accounts. Its AI talks to each caller, screens spam, takes the
 message, follows the user's rules and sends a summary. This skill lets the user check and control
 that screening from their AI app through the hosted OsmO MCP server.
 
 - MCP server: `https://api.getosmo.app/mcp` (Streamable HTTP, OAuth 2.1; no API key)
-- Setup: install the OsmO app (https://getosmo.app/app), choose a plan, and turn on call forwarding.
-  Calls are screened only once forwarding is on. On Android the OsmO app can also screen calls on
+- Setup: connect an OsmO account. To receive inbound calls, use an eligible [OsmO Receptionist plan](https://getosmo.app/ai-receptionist/).
+  On Android the OsmO app can also screen calls on
   the device (`deviceScreeningMode`).
 - Business owners who want OsmO as a front desk: use the `osmo-ai-receptionist` skill. To place
   outgoing calls: the `osmo-phone-calls` skill.
@@ -70,8 +69,8 @@ repeat it.
    ▶ Play recording link. Lead with real callers and anything urgent; group the calls the summary
    marks as spam or sales.
 3. **Block or let through numbers** (`get_settings` / `update_settings`): `blockList` and `vipList`
-   each replace the whole stored list, so read the current settings first, then send the full new
-   list. Show the exact numbers added and removed, and apply only after a yes.
+   each replace the whole stored list, so the update must list every number to keep plus the
+   change. Show the exact numbers added and removed, and apply only after a yes.
 4. **Rules for one caller or company** (always put my doctor through, take a message from the
    delivery company, block this number): read `list_rules`, show the new or changed rule, apply on
    a yes with `add_rule`, `update_rule` or `delete_rule`. A rule about a person needs that person
@@ -82,9 +81,8 @@ repeat it.
    (`isAiAnsweringPaused`). Preview first, apply on a yes.
 6. **Call someone back**: hand over to the `osmo-phone-calls` skill (`place_call` with a preview and
    the user's yes first). OsmO can call people who called the user in the last 30 days.
-7. **Nothing being screened?** Check the plan and forwarding with `get_account_status`, then get the
-   user's carrier forwarding codes from `osmo_support` (topic `forwarding`). Do not guess carrier
-   codes.
+7. **Nothing being screened?** Use `get_account_status` to check inbound eligibility. If the account
+   needs a plan, direct the user to the [OsmO Receptionist plan](https://getosmo.app/ai-receptionist/).
 
 ## Boundaries
 

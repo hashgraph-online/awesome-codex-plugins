@@ -30,9 +30,10 @@ whether the turn finished instead of reading exit 0 as proof.
 
 ## Before launch
 
-1. **Read the live surface.** The CLI changes faster than skill text.
-   Re-checked on 2026-10-25 against AGY 1.4.7.
-   Run `agy --help` for flags, `agy changelog` for behavior the help omits,
+1. **Read the live surface.** The CLI changes faster than skill text and
+   updates itself between runs. Re-checked on 2026-11-28 against AGY 1.5.19.
+   Run `agy --version` first, `agy --help` for flags, `agy changelog` for
+   behavior the help omits,
    and `agy models` for ids. That list includes Claude and GPT-OSS: a Gemini
    or cross-family run needs a `gemini-*` id.
 2. **Absent means stop.** If `agy` is missing or its help cannot be read,
@@ -114,20 +115,22 @@ start=$(date +%s)
 rc=$?; elapsed=$(( $(date +%s) - start )); echo "exit=$rc elapsed=${elapsed}s pt=${pt}s"
 ```
 
-Flags after `-p <prompt>` are parsed (1.4.7: a bad value there exits 2).
+Flags after `-p <prompt>` are parsed (a bad value there exits 2).
 `--print-timeout` needs a unit such as `300s`; a bare number or an
 unknown flag exits 2. If the host shell tool's cap is under
 `remaining` plus 10 s, handle it as [claude-exec](../claude-exec/SKILL.md#run) does.
 
-**Did it finish?** Exit 0 is not proof: an expired `--print-timeout` returns
-partial output, exits 0 and warns on stderr. The 1.4.11 changelog adds a JSON
-`finished_reason` (`print_timeout`, `interrupted` or `error`; omitted for a
-finished turn); 1.4.7 lacks it. There, exit 0 with `elapsed` under `pt` was
-not cut by that bound; at `pt` or later it is that timeout or a finished turn
-whose background tasks held the run to the bound, so read `$ERR`. Judge a
-finished turn by the expected artifact and the workspace snapshots, else say
-unknown. Exit 3 with an `AGY_ERROR:` line is a model or agent error; other
-non-zero is a failed run; 124, or 137 after the grace, is the outer bound.
+**Did it finish?** Since AGY 1.5.0 an expired `--print-timeout` exits 3. It
+writes a `[agy] print timeout after ...` line and an `AGY_ERROR:` line with
+`"reason":"print_timeout"` to stderr, and the JSON carries `"status":"ERROR"`
+and `"finished_reason":"print_timeout"`: that is a timeout, not a result. Any
+other exit 3 with an `AGY_ERROR:` line is a model or agent error. Exit 0 with
+`"status":"SUCCESS"` and no `finished_reason` is a finished turn; judge it by
+the expected artifact and the workspace snapshots, else say unknown. Before
+1.5.0 an expired bound returned partial output, exited 0 and warned on
+stderr (`finished_reason` exists from 1.4.11), so on an older CLI exit 0 at
+`pt` or later is not proof: read `$ERR`. Other non-zero is a failed run;
+124, or 137 after the grace, is the outer bound.
 Output repeating the packet or pointer is an echo. An `$OUT` of exactly
 10 MiB was cut; its status is the closed pipe.
 

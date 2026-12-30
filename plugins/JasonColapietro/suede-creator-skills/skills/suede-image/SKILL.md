@@ -1,12 +1,12 @@
 ---
 name: suede-image
-description: "Use when asked \"create an Open Graph image\" or to produce marketing heroes, banners, social graphics, mockups or image workflows. Suede AI chooses generation, editing, templates or real screenshots, then specifies layout, rights, export sizes, compression and image SEO. NOT FOR: paid-ad systems (use suede-ad-creative), video (use suede-video), app-store assets (use suede-aso), or social strategy (use suede-social)."
+description: "Use when asked \"create an Open Graph image\" or to produce marketing heroes, banners, social graphics, mockups or image workflows. Suede chooses generation, editing, templates or real screenshots, then specifies layout, rights, export sizes, compression and image SEO. NOT FOR: paid-ad systems (use suede-ad-creative), video (use suede-video), app-store assets (use suede-aso), or social strategy (use suede-social)."
 metadata:
-  display-name: "Suede AI Image Skills"
+  display-name: "Suede Image Skills"
   version: 2.1.0
 ---
 
-# Suede AI Image Skills
+# Suede Image Skills
 
 Produce marketing imagery as a rights-aware, placement-specific system: choose the right production method, protect canonical brand assets, preserve real product truth, and verify the exported result. Use generation models and design tools to create efficient hero, social, mockup, banner, and preview workflows without fabricating interfaces or provenance.
 
@@ -277,6 +277,12 @@ Logos, icons, and illustrations. AI generation has limits here.
 | Social icons | No | Yes | Use platform-provided assets |
 
 ---
+
+## Editorial proof images
+
+Give each image one job: introduce the subject, substantiate a claim, explain a step, or show a result. Capture the actual interface for product instructions and use a reproducible chart for measured data. Reserve decorative illustration for the cover or a visual break; never pass it off as a product screenshot or an observed result.
+
+Before handoff, compare labels, units, dates, and visible interface states against the source. Check the cover and key proof visuals on a real narrow viewport. Record the shipped file's dimensions and bytes, verify responsive markup and meaningful alt text, and check whether a hero image competes with the page's largest visible content for loading time. Scale a local export to fit the page's existing asset budget rather than claiming a universal size target.
 
 ## Image Optimization
 

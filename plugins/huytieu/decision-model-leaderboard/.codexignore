@@ -1,0 +1,13 @@
+# Not part of the Codex plugin: benchmark fixtures, data pipeline and site build.
+bench/
+showcase/
+scripts/
+data/
+site/
+web/
+worker/
+pr-review/
+test/
+usecases/
+areas/
+assets/

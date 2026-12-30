@@ -25,17 +25,40 @@ from typing import Any
 _GPU_MARKERS = ("GPU ", "gpu:")
 # Below this, the CLI predates flags and behavior this skill documents. Raise it in
 # the same change as any reference that names a flag the previous release lacked:
+# 0.68.0 adds the `genspark` visible image mark and full `.gif` metadata parity;
 # 0.64.0 adds `video erase`, `video message detect`, the chunkyseal scheme, and
 # audio --vendor/--audio-vendor cohorts;
 # 0.63.0 added audio commands, text --allow-partial/--rewriter-backend/--rewriter-model
-# (text-mlx), video message, --profile auto/wan21-*, and --method dac/focalcodec;
+# (text-mlx), video message, --profile auto/wan21-*, and --method dac/snac;
 # 0.48.0 added `classify-source`; 0.39.0 added the `liblib_pill` mark and `auto`
 # routing OpenAI provenance to qwen-zimage (`--pipeline auto` 0.36.0;
 # chroma-zimage and the doubao video mark 0.35.0; the `microsoft` mark 0.34.0;
 # `--vendor` 0.32.0), and a stale floor told an agent its CLI was current right
-# before it typed a value that build rejects. tests/test_agent_skill.py pins it
-# against the package version and against every "(since CLI X.Y.Z)" annotation.
-MIN_CLI_VERSION = (0, 64, 0)
+# 0.73.0 unified all 7 video containers and 9 audio output formats, pruned
+# obsolete experimental audio backends, and promoted non-experimental video
+# 0.74.0 adds 5 visible video marks (`pixverse`, `luma`, `heygen`, `sync_labs`,
+# `tiktok_ai`) and default `preserve_hf_hz=14000.0` for SNAC on `>= 44.1 kHz` audio;
+# 0.75.0 adds `--low-memory` on audio/video invisible, all, and batch commands;
+# 0.76.0 promotes guided native-resolution/FPS 2D SynthID to the default,
+# unifies `--backend auto`, `--scheme auto`, `batch --mode all`, and `video audio --stream`,
+# and removes legacy debug/workaround CLI flags;
+# 0.77.0 adds `--encoder` on `video visible|invisible|all|batch`, VFR/PTS preservation
+# on 2D SynthID, `.avi`/`.flv` support in `video audio`, and auto audio inspection on `all`/`batch`.
+# 0.78.0 enables default 44.1 kHz DAC SynthID audio cleaning on video SynthID paths
+# and promotes canonical `seedance`, `wan21-synthid`, and `wan21-seedance` profiles.
+# 0.79.0 adds `mindvideo`, `higgsfield`, `capcut`, `jianying`, and Samsung `en`/`es`/`fr`
+# visible image marks, Udio C2PA recognition, and distinct audio removal outcome fields.
+# 0.80.0 adds the `runway` visible video mark detector.
+# 0.82.0 adds the `mirelo` audio vendor.
+# 0.83.0 adds the `higgsfield` visible video mark, `video identify --invisible` /
+# `--invisible-scheme`, image cohorts `amazon` and `bfl`, audio cohorts `producer`,
+# `inworld`, `bytedance`, `amazon`, `xai`, `alibaba`, and `minimax`, and > 30 s
+# chunked DAC/SNAC stem inference.
+# 0.83.10 adds the `meta_ai`, `dreamina`, and `tiktok_ai` visible image marks.
+# 0.84.0 adds the `vivo_ai` visible image mark.
+# tests/test_agent_skill.py pins it against the package version and against every
+# "(since CLI X.Y.Z)" annotation.
+MIN_CLI_VERSION = (0, 84, 0)
 # Markers a build without the pixel stack prints. The first is the current CLI's own
 # install hint; the rest are what older builds emit before the guard existed, and the
 # legacy Homebrew installs can still contain such a build.

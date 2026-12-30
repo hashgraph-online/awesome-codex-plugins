@@ -13,6 +13,7 @@ Tools on the `fair-value-calculator` MCP server (https://www.fairvalue-calculato
 - A rough look at many stocks: `get_stock_preview` (verdict, distance band and quality, without the exact number).
 - Several stocks side by side: `compare_stocks`.
 - A whole portfolio (list of holdings, e.g. from a broker connection) with a summary: `check_portfolio`.
+- How expensive the market as a whole, a continent or a sector is (gap to fair value in percent, sectors from the most expensive to the cheapest): `get_market_valuation`.
 - Stocks that match criteria (minimum distance to fair value, minimum quality, sector, region, uptrend): `screen_stocks`.
 - The user's watchlist: `get_watchlist`. Changes: `add_to_watchlist`, `remove_from_watchlist`, `set_watchlist_alerts`. Stocks that would fit it: `suggest_watchlist_stocks`.
 

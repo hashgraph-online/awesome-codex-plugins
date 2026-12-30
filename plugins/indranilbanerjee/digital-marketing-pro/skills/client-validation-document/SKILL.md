@@ -3,8 +3,10 @@ name: client-validation-document
 description: "Produce the Part 5 client validation document: evidence-cited findings for client decisions. \"prepare v1 findings for client review\""
 user-invocable: true
 allowed-tools: Read Write Edit Glob Grep Bash(python "${CLAUDE_PLUGIN_ROOT}/scripts/engagement-state.py" *) Bash(python3 "${CLAUDE_PLUGIN_ROOT}/scripts/engagement-state.py" *)
-engagement-part: "5"
-view-preference: v1-only
+metadata:
+  engagement-part: "5"
+  view-preference: v1-only
+effort: high
 ---
 
 # /digital-marketing-pro:client-validation-document — Part 5: The One True Stop
@@ -19,7 +21,7 @@ This skill produces the Part 5 deliverable: the Client Validation Document. It i
 
 ## Context efficiency
 
-Heavy skill. **Grep before Read** any referenced file, then `Read` only matched ranges with `offset` + `limit`. List `${CLAUDE_PLUGIN_DATA}/<brand>/` before opening files. On re-invocation mid-session, skip files already in context.
+Heavy skill. **Grep before Read** any referenced file, then `Read` only matched ranges with `offset` + `limit`. List `~/.claude-marketing/brands/<brand>/` before opening files. On re-invocation mid-session, skip files already in context.
 
 This is the **one true stop** in the 12-Part flow. Nothing in Parts 6+ proceeds until this is signed off.
 

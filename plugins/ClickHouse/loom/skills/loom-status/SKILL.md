@@ -43,27 +43,34 @@ Code; in Codex, the newest `~/.codex/plugins/cache/loom/loom/*/` directory.
    restarts the session: SessionStart hooks cannot rerun in this one.
    An MCP-only client has no hooks and skips this step.
 2. **Server, token, auth, grant.** `sh "<root>/bin/loom-node" "<root>/bin/loom-client-status.mjs"`
-   prints JSON whose `checks` come in this order: `server`, `server version`
-   (only when the server is older), `token`, `source`, `auth`, `namespace`,
-   `flush` (`ok` is false when `server`, `token`, `auth` or `namespace` fails).
-   `source` names the lookup that supplied the token.
-   In Claude Code the server checked is the one the MCP entry calls: the
-   plugin's install URL when a session saved it, else `LOOM_BASE_URL`, else
-   localhost. In Codex, whose entry lives in its own config, it is the
-   hooks' server and `source` only names the lookup.
+   prints JSON `checks` in this order, each where it applies: `server`,
+   `server version`, `session search`, `token`, `source`, `auth`,
+   `namespace`, `out-of-date checks`, `capture review`, `flush`,
+   `instructions`, `hooks`, `pointers`, `prompt recall`, `repository rules`,
+   `native memory`, `decisions block offers` (`ok` is false when `server`,
+   `token`, `auth` or `namespace` fails).
+   `source` names where the token was found (in Codex, only the lookup).
+   It checks the MCP entry's server in Claude Code, the hooks' in Codex
+   (reference.md, `server`).
    It ships with the plugin: do not look for a Loom checkout or install the
-   Python CLI. It sends no test write; a listed grant is evidence of
-   permission, not proof a write landed. If `loom` is already
-   on PATH, `loom doctor --client --json` adds deeper checks.
+   Python CLI. It sends no test write; a listed grant shows permission, not
+   that a write landed. If `loom` is on PATH,
+   `loom doctor --client --json` adds deeper checks.
 3. **Plugin registration.** `claude plugin list` (or `codex plugin list`)
-   shows the `loom` plugin enabled; `/mcp` in the session (or `codex mcp list`)
+   shows `clickhouse-loom` enabled (Codex: `loom`); `/mcp` (or `codex mcp list`)
    shows the `loom` server connected. A missing entry is the cause even when
    every check above passed.
-4. **Stranded captures.** The client check's `flush` line (WARN only).
+4. **WARN only.** `flush`: stranded captures. `instructions`: the block
+   is missing, outdated or not needed here. `code hook: …` (after
+   `pointers`): the line's fix; a named off switch is no fault.
 
 ## Report
 
 One cause — the first failing step — and one next action from
 [reference.md](reference.md). Do not guess at causes no check reported. If
 everything passes, ask what the user expected to find: the memory may never
-have been written.
+have been written. Or `memory.get` shows it reads `stage=undecided`: an idea
+nobody decided, left out of session start. The user decides it by saying so
+in a session, which the capture adopts, or by pinning it. With memories
+waiting (`capture review`), it may wait for the user's keep: say "review
+Loom memories".

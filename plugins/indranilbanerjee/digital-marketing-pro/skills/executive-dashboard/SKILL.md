@@ -1,6 +1,7 @@
 ---
 name: executive-dashboard
 description: "Design an executive dashboard spec: north-star metrics, charts, alert thresholds. \"design a CMO dashboard\""
+effort: medium
 ---
 
 # /digital-marketing-pro:executive-dashboard

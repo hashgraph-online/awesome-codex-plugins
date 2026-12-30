@@ -1,6 +1,7 @@
 ---
 name: competitor-alerts
 description: "Configure competitor alerts: change thresholds per competitor, urgency routing, digests. \"set up competitor alerts\""
+effort: low
 ---
 
 # /digital-marketing-pro:competitor-alerts

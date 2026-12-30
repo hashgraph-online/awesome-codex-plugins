@@ -52,7 +52,16 @@ def _blender(a):
              "samples": a.samples, "look": a.look, "transparent": a.transparent or None,
              "save_blend": a.save_blend}
     cfg.update({k: v for k, v in given.items() if v is not None})
-    return blender.render(P(a.src), P(a.out_dir), mp4=P(a.mp4) if a.mp4 else None, **cfg)
+    return blender.render(P(a.src), P(a.out_dir), mp4=P(a.mp4) if a.mp4 else None, preset=a.preset, **cfg)
+
+
+def _recipe(a):
+    from . import recipes
+    if a.action == "list":
+        return {"recipes": recipes.available()}
+    if not a.name:
+        raise ValueError("recipe run needs a name: b2m3d recipe run loop -- --loop-frames 73")
+    return recipes.run_recipe(a.name, a.args)
 
 
 def _doctor(_a):
@@ -101,11 +110,19 @@ def _add_render(sub) -> None:
     s.add_argument("src"); s.add_argument("out_dir")
     s.add_argument("--mp4"); s.add_argument("--frames", type=int); s.add_argument("--fps", type=int)
     s.add_argument("--width", type=int); s.add_argument("--height", type=int)
+    s.add_argument("--preset", choices=["preview", "animation", "fast-cycles", "hero"],
+                   help="tuned render preset (explicit flags override)")
     s.add_argument("--engine", choices=["cycles", "eevee"]); s.add_argument("--samples", type=int)
     s.add_argument("--look", choices=["studio", "dramatic", "soft"])
     s.add_argument("--transparent", action="store_true", help="alpha output (ProRes 4444 .mov)")
     s.add_argument("--save-blend"); s.add_argument("--config", help="extra JSON config")
     s.set_defaults(fn=_blender)
+
+    s = sub.add_parser("recipe", help="Blender motion recipes (loop, retime, cloth, rigid, fold, walk): list, or run one headless")
+    s.add_argument("action", choices=["list", "run"])
+    s.add_argument("name", nargs="?")
+    s.add_argument("args", nargs=argparse.REMAINDER, help="options for the recipe, after --")
+    s.set_defaults(fn=_recipe)
 
     s = sub.add_parser("doctor", help="report each component as ok or missing, with install commands")
     s.set_defaults(fn=_doctor)
@@ -113,7 +130,7 @@ def _add_render(sub) -> None:
 
 def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(prog="b2m3d", description="Optional 3D pack for brief2mp4: model, "
-                                 "material, optimize, physics, HyperFrames shot, Blender render, doctor.")
+                                 "material, optimize, physics, HyperFrames shot, Blender render, Blender motion recipes, doctor.")
     sub = ap.add_subparsers(dest="cmd", required=True)
     _add_model(sub)
     _add_assets(sub)
