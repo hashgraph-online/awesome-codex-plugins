@@ -4,7 +4,7 @@
   "description": "Codex plugin wrapper for summon-first Registry Broker delegation on top of the canonical HOL Registry skill and CLI.",
   "author": {
     "name": "HOL",
-    "email": "hello@hashgraphonline.com",
+    "email": "support@hol.org",
     "url": "https://github.com/hashgraph-online"
   },
   "homepage": "https://hol.org/registry/plugins/hol%2Fregistry-broker-codex-plugin",
