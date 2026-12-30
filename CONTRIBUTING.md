@@ -55,7 +55,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
       - name: HOL Plugin Scanner
-        uses: hashgraph-online/ai-plugin-scanner-action@03e3ce845dda231f2da28b0ce7e46ef660956d22 # v1.2.831
+        uses: hashgraph-online/ai-plugin-scanner-action@b67168dd3a3bba00275ce5a45c5da190c282cee5 # v1.2.832
         with:
           plugin_dir: "."
           mode: scan
@@ -123,9 +123,9 @@ these optional steps. Do not claim, sign up, or buy anything on their behalf.
    the owner-verified badge and opens the plugin dashboard.
 2. **From the dashboard:** add the verified badge to the README (HOL opens the
    pull request, the owner merges it) and publish a short story about the plugin.
-3. **Optional, paid:** [HOL Blue or HOL Gold](https://hol.org/checkmark?utm_source=github&utm_medium=docs&utm_campaign=agent_handoff&utm_content=contributing)
-   adds a checkmark beside the listing name and full owner insights.
-   Paid plans and sponsored placements do not change trust score or ranking.
+3. **Optional, free:** [download HOL Guard](https://hol.org/guard/download?utm_source=github&utm_medium=docs&utm_campaign=agent_handoff&utm_content=contributing).
+   It asks the owner before a coding agent runs a risky command and can cut token use.
+   Installing Guard does not change trust score or ranking.
 
 The contribution-gate comment on the pull request repeats these steps with the
 exact claim link.
@@ -237,7 +237,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
 
       - name: HOL Plugin Scanner
-        uses: hashgraph-online/ai-plugin-scanner-action@03e3ce845dda231f2da28b0ce7e46ef660956d22 # v1.2.831
+        uses: hashgraph-online/ai-plugin-scanner-action@b67168dd3a3bba00275ce5a45c5da190c282cee5 # v1.2.832
         with:
           plugin_dir: "."
           mode: scan
@@ -269,7 +269,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
 
       - name: HOL Plugin Scanner
-        uses: hashgraph-online/ai-plugin-scanner-action@03e3ce845dda231f2da28b0ce7e46ef660956d22 # v1.2.831
+        uses: hashgraph-online/ai-plugin-scanner-action@b67168dd3a3bba00275ce5a45c5da190c282cee5 # v1.2.832
         with:
           plugin_dir: "."
           mode: scan
@@ -280,7 +280,7 @@ jobs:
 
       - name: Submit to Registry if Eligible
         if: github.ref == 'refs/heads/main'
-        uses: hashgraph-online/ai-plugin-scanner-action@03e3ce845dda231f2da28b0ce7e46ef660956d22 # v1.2.831
+        uses: hashgraph-online/ai-plugin-scanner-action@b67168dd3a3bba00275ce5a45c5da190c282cee5 # v1.2.832
         with:
           plugin_dir: "."
           mode: submit
@@ -308,7 +308,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
 
       - name: HOL Plugin Linter
-        uses: hashgraph-online/ai-plugin-scanner-action@03e3ce845dda231f2da28b0ce7e46ef660956d22 # v1.2.831
+        uses: hashgraph-online/ai-plugin-scanner-action@b67168dd3a3bba00275ce5a45c5da190c282cee5 # v1.2.832
         with:
           plugin_dir: "."
           mode: lint
