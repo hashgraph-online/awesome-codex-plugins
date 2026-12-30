@@ -119,6 +119,6 @@ Do not run planning-local writers.
 Only when diagnosing or extending protocol mechanics, read
 [the complete protocol](detached-protocol.md). Before reading, require a no-follow
 regular single-link file with complete-file SHA-256
-`63fab2d082629bce818e96ab43b7c2b60cd23c670c2e1f41979308786e87ecf8`.
+`9f1f44a61b9fa6e844c7a34bacf0f64e5093c013a61a4a16040d9e60f954103c`.
 It preserves exact schemas, digest domains, transaction states, publication/
 rollback ordering, host checks, and closed errors; those invariants still apply.

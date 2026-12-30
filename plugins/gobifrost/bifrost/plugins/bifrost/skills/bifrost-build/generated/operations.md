@@ -28,6 +28,7 @@ caller's own items.
 | `tables.delete` | `bifrost tables delete` | `bifrost_table_delete` | `tables.readwrite` |
 | `apps.list` | `bifrost apps list` | `bifrost_app_list` | `apps.readbasic` |
 | `apps.get` | `bifrost apps get` | `bifrost_app_get` | `apps.readbasic` |
+| `apps.connection_requirements` | — | — | `apps.readbasic` |
 | `apps.create` | `bifrost apps create` | `bifrost_app_create` | `apps.readwrite` |
 | `apps.update` | `bifrost apps update` | `bifrost_app_update` | `apps.readwrite` |
 | `apps.delete` | `bifrost apps delete` | `bifrost_app_delete` | `apps.readwrite` |
@@ -55,7 +56,7 @@ caller's own items.
 | `workflows.list` | `bifrost workflows list` | `bifrost_workflow_list` | `workflows.read` |
 | `workflows.validate` | `bifrost workflows validate` | `bifrost_workflow_validate` | `workflows.read` |
 | `workflows.register` | `bifrost workflows register` | `bifrost_workflow_register` | `workflows.readwrite`, `repository.read` |
-| `workflows.execute` | `bifrost workflows execute` | `bifrost_workflow_execute` | `workflows.execute` |
+| `workflows.execute` | `bifrost workflows execute` | `bifrost_workflow_execute` | `workflows.execute`, `code.execute` |
 | `workflows.parameters` | — | — | `workflows.execute` |
 | `workflows.get` | `bifrost workflows get` | `bifrost_workflow_get` | `workflows.read` |
 | `workflows.update` | `bifrost workflows update` | `bifrost_workflow_update` | `workflows.readwrite` |
@@ -67,6 +68,10 @@ caller's own items.
 | `integrations.create` | `bifrost integrations create` | `bifrost_integration_create` | `integrations.readwrite` |
 | `integrations.update` | `bifrost integrations update` | `bifrost_integration_update` | `integrations.readwrite` |
 | `integrations.delete` | — | — | `integrations.readwrite` |
+| `integrations.instances.list` | `bifrost integrations list-instances` | `bifrost_integration_instance_list` | `integrations.read` |
+| `integrations.instances.create` | `bifrost integrations create-instance` | `bifrost_integration_instance_create` | `integrations.readwrite` |
+| `integrations.instances.update` | `bifrost integrations update-instance` | `bifrost_integration_instance_update` | `integrations.readwrite` |
+| `integrations.instances.delete` | `bifrost integrations delete-instance` | `bifrost_integration_instance_delete` | `integrations.readwrite` |
 | `integrations.mappings.list` | — | — | `integrations.read` |
 | `integrations.mappings.get` | — | — | `integrations.read` |
 | `integrations.mappings.get_by_org` | — | — | `integrations.read` |
@@ -98,6 +103,9 @@ caller's own items.
 | `roles.create` | `bifrost roles create` | `bifrost_role_create` | `roles.readwrite` |
 | `roles.update` | `bifrost roles update` | `bifrost_role_update` | `roles.readwrite` |
 | `roles.delete` | `bifrost roles delete` | `bifrost_role_delete` | `roles.readwrite` |
+| `roles.inclusions.get` | `bifrost roles inclusions` | `bifrost_role_inclusion_list` | `roles.read` |
+| `roles.inclusions.add` | `bifrost roles include` | `bifrost_role_inclusion_grant` | `roles.readwrite` |
+| `roles.inclusions.remove` | `bifrost roles exclude` | `bifrost_role_inclusion_revoke` | `roles.readwrite` |
 | `roles.users.list` | — | — | `roleassignments.read` |
 | `roles.users.assign` | — | — | `roleassignments.readwrite` |
 | `roles.users.remove` | — | — | `roleassignments.readwrite` |
@@ -119,6 +127,8 @@ caller's own items.
 | `users.list` | — | — | `users.read` |
 | `users.get` | — | — | `users.read` |
 | `users.create` | — | — | `users.readwrite`, `userlifecycle.readwrite` |
+| `users.magic_login_links.create` | — | — | `users.issueloginlinks` |
+| `users.magic_login_links.revoke` | — | — | `users.issueloginlinks` |
 | `users.update` | — | — | `userlifecycle.readwrite` |
 | `users.delete` | — | — | `userlifecycle.readwrite` |
 | `users.bulk_update` | — | — | `userlifecycle.readwrite` |
@@ -155,6 +165,7 @@ caller's own items.
 | `organizations.get` | `bifrost organizations get` | `bifrost_organization_get` | `organizations.read` |
 | `organizations.create` | `bifrost organizations create` | `bifrost_organization_create` | `organizations.readwrite` |
 | `organizations.update` | `bifrost organizations update` | `bifrost_organization_update` | `organizations.readwrite` |
+| `organizations.tags.bulk_update` | — | — | `organizations.readwrite` |
 | `organizations.delete` | `bifrost organizations delete` | `bifrost_organization_delete` | `organizations.readwrite` |
 | `events.sources.list` | `bifrost events list-sources` | `bifrost_event_source_list` | `events.read` |
 | `events.sources.get` | `bifrost events get-source` | `bifrost_event_source_get` | `events.read` |
@@ -186,3 +197,16 @@ caller's own items.
 | `workspace.files.editor.folder.create` | — | — | `repository.readwrite` |
 | `workspace.files.editor.delete` | — | — | `repository.readwrite` |
 | `workspace.files.editor.rename` | — | — | `repository.readwrite` |
+| `identityproviders.domains.list` | — | — | `identityproviders.read` |
+| `identityproviders.domains.create` | — | — | `identityproviders.readwrite` |
+| `identityproviders.domains.verify` | — | — | `identityproviders.readwrite` |
+| `identityproviders.domains.delete` | — | — | `identityproviders.readwrite` |
+| `identityproviders.list` | — | — | `identityproviders.read` |
+| `identityproviders.create` | — | — | `identityproviders.readwrite` |
+| `identityproviders.get` | — | — | `identityproviders.read` |
+| `identityproviders.update` | — | — | `identityproviders.readwrite` |
+| `identityproviders.delete` | — | — | `identityproviders.readwrite` |
+| `identityproviders.token.rotate` | — | — | `identityproviders.readwrite` |
+| `identityproviders.groups.list` | — | — | `identityproviders.read` |
+| `identityproviders.groups.map` | — | — | `identityproviders.readwrite`, `roleassignments.readwrite` |
+| `identityproviders.groups.unmap` | — | — | `identityproviders.readwrite` |

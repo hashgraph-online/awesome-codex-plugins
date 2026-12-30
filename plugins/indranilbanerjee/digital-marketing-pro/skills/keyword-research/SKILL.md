@@ -2,6 +2,7 @@
 name: keyword-research
 description: "Research keywords via the connected data source: intent, gaps. Grouping → keyword-cluster. \"what keywords should we target\""
 argument-hint: "[topic or seed keywords]"
+effort: medium
 ---
 
 # /digital-marketing-pro:keyword-research

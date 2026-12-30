@@ -1,0 +1,5 @@
+{
+  "mcpServers": {
+    "sonnaru": { "type": "http", "url": "https://sonnaru.com/mcp/public" }
+  }
+}

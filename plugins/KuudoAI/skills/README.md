@@ -1,28 +1,22 @@
 ![Kuudo Amazon Skills](kuudo-skills.png)
 
-# Amazon Skills for Advertising, Sellers, and Vendors
+# Amazon Agent Skills for Claude and Codex
 
-**Give your AI agent the know-how to run your Amazon business.**
+Audit Amazon Ads campaigns, review Seller Central listings, or calculate the lowest price that covers your costs. Each Kuudo Skill specifies the data it needs, the steps your agent follows and the result you can check. Some accept exports or figures you supply. Live account work requires the corresponding Amazon MCP connection.
 
-Kuudo is a collection of skills for Amazon advertising, seller and vendor operations. It gives your agent the workflows, reference material, and calculation tools to audit campaigns, improve listings, understand profit, and turn commerce data into clear next steps.
+**Try a Sponsored Products audit in Claude Code** (2.1.275 or later). Install the suite from within Claude Code:
 
-Bring the question. Kuudo helps your agent do the work.
+```text
+/plugin install kuudo-skills --marketplace KuudoAI/skills
+```
 
-> “Find wasted spend in my Sponsored Products search terms.”
->
-> “Review this listing and show me what to improve.”
->
-> “What price does this product need to be profitable?”
+With your [Amazon Ads MCP connected](docs/mcp-configuration.md), ask: “Audit Sponsored Products for my US advertiser over the last 30 complete days. Show the biggest spend concentrations and tell me which campaigns need investigation.”
 
-[Get started](#get-started) · [Explore the skills](#what-you-can-do) · [How it works](#how-it-works) · [Create or request a skill](#creating-skills)
+One example from the audit evaluations: five campaigns account for 82% of spend against an 80% review threshold. The expected finding flags the concentration and asks whether it was intentional. The audit leaves bids and budgets untouched. If the report lacks budget data, the agent should mark utilization unavailable. You can inspect the audit rules, the expected report and the evaluation that checks this exact case. [Audit instructions](skills/amazon-ads-sp-campaign-auditor/SKILL.md) · [Report template](skills/amazon-ads-sp-campaign-auditor/references/report-template.md) · [Evaluation cases](skills/amazon-ads-sp-campaign-auditor/evals/evals.json)
 
-## How it works
+**What was validated?** Repository validation passed on December 11, 2026 for suite v0.13.0, which includes campaign auditor v0.5.0 as a Reference Skill. The evaluation file specifies expected agent behavior. The linked run checks the repository and packages. [Validation run](https://github.com/KuudoAI/skills/actions/runs/48869252526) · [Skill quality](#skill-quality)
 
-Install Kuudo in your AI client, then describe what you want to accomplish. Your agent selects the relevant skill and follows its workflow: gathering the right inputs, checking the data, and working toward a useful result.
-
-For a campaign audit, that means examining campaign structure, budget utilization, and inactive campaigns, then producing a portfolio health report. For profitability, it means working through costs, fees, and advertising to calculate margins and break-even prices. Each skill brings a specific method to the task, so you don't have to explain the process every time.
-
-Some skills work with uploaded reports or figures you provide. Live account analysis and changes need the appropriate Amazon connection in your client. See [Connect your Amazon tools](#connect-your-amazon-tools).
+[Choose a Skill by job](#what-you-can-do) · [Install in your client](#get-started) · [Grok Bot templates for Amazon](#grok-bot-templates-for-amazon) · [Set up Claude step by step](https://www.kuudo.com/guides/claude-skills-for-amazon/) · [Create or request a Skill](#creating-skills)
 
 ## What you can do
 
@@ -32,7 +26,7 @@ Some skills work with uploaded reports or figures you provide. Live account anal
 | Keep spend on plan | [Budget pacing and daily budget proposals](skills/amazon-ads-budget-pacing/) |
 | Get the right advertising data | [Account and marketplace selection](skills/amazon-ads-accounts/), [Amazon Ads reporting](skills/amazon-ads-reporting/) |
 | Go deeper on audiences and attribution | [Amazon Marketing Cloud analysis, SQL, and audiences](skills/amazon-ads-marketing-cloud/) |
-| Build campaigns and creative | [DSP Performance+ and Brand+ setup](skills/amazon-ads-create-dsp-campaign/), [Review Requests campaigns for new-product reviews](skills/amazon-ads-review-requests/), [ad images and copy](skills/amazon-ads-creative-assets/) |
+| Build campaigns and creative | [Campaign, keyword, and bid changes on the v1 API](skills/amazon-ads-campaign-management/), [DSP Performance+ and Brand+ setup](skills/amazon-ads-create-dsp-campaign/), [Review Requests campaigns for new-product reviews](skills/amazon-ads-review-requests/), [ad images and copy](skills/amazon-ads-creative-assets/) |
 | Improve your product pages | [Listing and A+ Content optimization](skills/amazon-sp-listing-optimizer/), [listing compliance checks](skills/amazon-sp-listing-compliance/), [product image creation and review](skills/amazon-product-image/) |
 | Understand what drives sales and returns | [Sales and traffic analysis](skills/amazon-sp-sales-traffic-analyzer/), [refund and return monitoring](skills/amazon-sp-refund-return-monitor/) |
 | Protect your margins | [Profitability and break-even calculations](skills/amazon-profitability-calculator/), [repricing strategy](skills/amazon-sp-repricing/) |
@@ -41,15 +35,37 @@ Some skills work with uploaded reports or figures you provide. Live account anal
 
 Browse the full collection in [`skills/`](skills/). Every skill's instructions are available to read before you install it.
 
+## Grok Bot templates for Amazon
+
+Browse [23 draft templates](bot-templates/README.md) for Amazon Ads, Seller Central, FBA and profitability analysis. Try the [Amazon Margin Calculator](bot-templates/amazon-profitability-calculator/README.md) with your own figures or use the [Amazon Ads Account Finder](bot-templates/amazon-ads-accounts/README.md) to check which profiles you can access.
+
+Each template includes [manual setup instructions](bot-templates/README.md#setup), starter prompts and test cases. The drafts are separate from the plugin and skill releases and have yet to be tested in Grok.
+
 ## Get started
 
-Install the whole suite in **Claude Code, Codex, or Gemini CLI**, or choose **one portable skill** for another compatible client. Use one installation mode per client to avoid duplicate skills.
+Install the whole suite in the **Claude Desktop app or claude.ai, Claude Code, Codex, or Gemini CLI**, or choose **one portable skill** for another compatible client. Use one installation mode per client to avoid duplicate skills.
 
-The commands below use a local copy of this repository. Replace `/absolute/path/to/skills` with its location on your computer. To install straight from GitHub instead, see the [installation guide](docs/plugin-installation.md) for Claude Code, Codex, and Gemini CLI, or install by name with the Skills CLI below.
+### Claude Desktop and claude.ai
+
+No terminal needed. In the Desktop app or at [claude.ai](https://claude.ai/customize/plugins), open **Customize > Plugins**, choose **Add > Add marketplace**, enter `KuudoAI/skills`, and install **kuudo-skills**. The suite is saved to your Claude account, so it is also available on the web, on mobile, in Cowork, and in Claude Code. Then ask a question such as:
+
+```text
+Audit my Sponsored Products campaigns.
+```
+
+In chat, Kuudo's startup instructions are not loaded automatically; name `using-kuudo` or a specific skill when you want it. To upload the suite as a file instead, download [`kuudo-skills.zip`](https://github.com/KuudoAI/skills/releases/latest/download/kuudo-skills.zip), which always serves the newest release, and choose **Customize > Plugins > Add > Upload plugin**; see [updating an upload](docs/plugin-installation.md#whole-suite-in-claude-desktop-and-claudeai). To add a single skill as a ZIP upload instead, see the [installation guide](docs/plugin-installation.md#one-skill-in-claude-desktop-and-claudeai).
 
 ### Claude Code
 
-Launch Claude Code with the suite loaded:
+Install from GitHub in one step (Claude Code 2.1.275 or later):
+
+```text
+/plugin install kuudo-skills --marketplace KuudoAI/skills
+```
+
+The remaining commands use a local copy of this repository. Replace `/absolute/path/to/skills` with its location on your computer. To install straight from GitHub in Codex or Gemini CLI, see the [installation guide](docs/plugin-installation.md), or install by name with the Skills CLI below.
+
+To work from a local copy, launch Claude Code with the suite loaded:
 
 ```bash
 claude --plugin-dir /absolute/path/to/skills
@@ -126,7 +142,11 @@ Kuudo provides Amazon MCP connections for the major surfaces these skills work a
 - [Amazon Vendor Central MCP](https://www.kuudo.com/features/amazon-vendor-central-mcp/) for purchase orders, advance shipment notices, invoices, and vendor analytics.
 - [Amazon Marketing Cloud (AMC)](https://www.kuudo.com/features/amc/) for audiences, attribution, incrementality, and AMC analysis.
 
-Follow the [MCP configuration guide](docs/mcp-configuration.md) for client setup. Each skill describes its requirements; several also support reports or manual inputs, so you can start with data you already have.
+In the Claude Desktop app or claude.ai, add each hosted MCP as a custom connector under **Customize > Connectors**. Follow the [MCP configuration guide](docs/mcp-configuration.md) for other clients. Each skill describes its requirements; several also support reports or manual inputs, so you can start with data you already have.
+
+## Loading skills by MCP provider
+
+MCP servers can sync this repository once and filter [`catalog/skills.json`](catalog/skills.json) by each skill's `providers` array. Use `ads` for Amazon Ads and `sp` for Selling Partner. Shared skills list both. Serve only the paths in each selected skill's `files` array. See the [catalog v2 migration and loader example](catalog/README.md#migrating-from-v1-to-v2).
 
 ## Skill quality
 

@@ -93,4 +93,4 @@ Two limits, stated rather than left to be discovered:
   tools return empty rather than guessing, and the honest answer is to go and
   run it.
 
-VoiceMoat is at voicemoat.com. The connector needs the Pro or Enterprise plan.
+To connect it in Claude, add the VoiceMoat connector from the Claude directory (Customize > Connectors). It needs a paid VoiceMoat plan on the account it uses.

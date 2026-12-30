@@ -87,7 +87,7 @@ How to sound like the professor and not like AI:
   week, is read; five scattered messages are not. The weekly email is the default
   carrier — a separate announcement must justify itself by urgency.
 - **Consolidation rule:** two or more non-urgent items pending → fold them into the
-  next weekly email rather than sending separately. The comms_planner proposes this
+  next weekly email rather than sending separately. The `student_comms_agent` proposes this
   automatically.
 - **Repeat rule for changes:** a change is announced once on its own (ASAP) and echoed
   once in the next weekly email, marked as a repeat. More than two tellings trains

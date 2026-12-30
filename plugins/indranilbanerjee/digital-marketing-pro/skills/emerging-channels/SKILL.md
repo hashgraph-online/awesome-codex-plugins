@@ -1,6 +1,7 @@
 ---
 name: emerging-channels
 description: "Evaluate emerging channels such as voice or social commerce with pilot plans. \"should we open a TikTok Shop\""
+effort: medium
 ---
 
 # Emerging Channels

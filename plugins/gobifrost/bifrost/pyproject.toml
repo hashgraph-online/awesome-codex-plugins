@@ -28,16 +28,15 @@ dependencies = [
     # =========================================================================
     # Web Framework
     # =========================================================================
-    # Upstream CPython 3.16 build fix: python-cffi/cffi#287 (not yet released).
-    "cffi @ https://codeload.github.com/python-cffi/cffi/tar.gz/1285f4647de0d96dba770725af033255760035b9",
     "fastapi",
+    "starlette>=1.3.1",  # Security floor for the ASGI runtime
     "uvicorn[standard]",
-    "python-multipart>=0.0.26",  # Form data handling (CVE fixes through 0.0.26)
+    "python-multipart>=0.0.31",  # Security floor for form parsing
 
     # =========================================================================
     # Database (PostgreSQL)
     # =========================================================================
-    "sqlalchemy[asyncio]",
+    "sqlalchemy[asyncio]>=2.0.50",
     "asyncpg>=0.31.0",  # Async PostgreSQL driver (CVE-2024-25737 RCE fixed in 0.29.0)
     "alembic",  # Database migrations
     "greenlet",  # Required by SQLAlchemy async
@@ -45,7 +44,7 @@ dependencies = [
     # =========================================================================
     # Message Queue (RabbitMQ)
     # =========================================================================
-    "aio-pika==9.6.2",  # Legacy broker recovery; aiormq 7 uses asyncio APIs removed in Python 3.16.
+    "aio-pika>=9.6,<11",  # Recovers work an earlier release left in RabbitMQ (src/services/legacy_broker_drain.py)
 
     # =========================================================================
     # Cache & Sessions (Redis)
@@ -62,6 +61,10 @@ dependencies = [
     "webauthn>=2.7.1",  # WebAuthn/Passkeys support
     "authlib>=1.9.5",  # OIDC relying party: JWKS + id_token claim validation
     "altcha>=2.1.0",  # Self-hosted proof-of-work protection for public forms
+    # SCIM 2.0 (RFC 7643/7644) resource, PatchOp and filter models for the
+    # identity-provider provisioning endpoint. Pre-1.0: pinned to a minor line.
+    "scim2-models>=0.12.4,<0.13",
+    "dnspython>=2.8.0",  # DNS TXT verification of organization domain claims
 
     # =========================================================================
     # Configuration
@@ -72,6 +75,17 @@ dependencies = [
     "packaging",  # PEP 440/SemVer-compatible CLI minimum-version comparisons
     "keyring>=24.0",  # OS-native credential storage; SecretStorage pulled in transitively on Linux
     "email-validator",  # Required by Pydantic for email validation
+
+    # =========================================================================
+    # Observability (OpenTelemetry) — traces + metrics to operator backends.
+    # Default off: telemetry initializes only when OTEL_EXPORTER_OTLP_ENDPOINT
+    # is set. See docs/architecture/otel-observability.md.
+    # =========================================================================
+    "opentelemetry-sdk",  # TracerProvider/MeterProvider; env config is explicit in telemetry.py
+    "opentelemetry-exporter-otlp-proto-http",  # OTLP/HTTP spans + metrics, no grpc dep
+    "opentelemetry-instrumentation-fastapi",  # Request spans (health endpoints excluded)
+    "opentelemetry-instrumentation-httpx",  # Outbound HTTP spans
+    "opentelemetry-instrumentation-system-metrics",  # Runtime CPU/memory meters (pulls psutil)
 
     # =========================================================================
     # HTTP & Async
@@ -87,8 +101,8 @@ dependencies = [
     "croniter",  # CRON expression parsing
     "tzdata",  # IANA timezone data for zoneinfo in slim runtime images
     "defusedxml>=0.7.1",  # Safe XML/SVG parsing — strips scripts/event-handlers from uploads
-    "Pillow",  # Decode, resize, and encode bounded entity-logo thumbnails
-    "CairoSVG",  # Rasterize sanitized SVG logos before thumbnail encoding
+    "Pillow>=13.0.0",  # Decode, resize, and encode bounded entity-logo thumbnails
+    "CairoSVG>=2.9.1",  # Rasterize sanitized SVG logos before thumbnail encoding
     "reportlab>=4.4.0",  # Typed PDF artifacts through Platypus flow layout
     "python-docx>=1.2.0",  # Typed DOCX artifacts
     "openpyxl>=3.1.5",  # Typed XLSX artifacts
@@ -109,7 +123,7 @@ dependencies = [
     # Git Integration
     # =========================================================================
     "PyGithub",
-    "GitPython>=3.1.62",  # Patched repository metadata discovery
+    "GitPython>=3.2.1",  # Includes upstream security fixes
 
     # =========================================================================
     # Background Jobs
@@ -124,7 +138,7 @@ dependencies = [
     # =========================================================================
     # Object Storage (S3-compatible)
     # =========================================================================
-    "awscrt==0.38.1",  # Official SigV4 signer/checksums for the narrow HTTPX S3 transport
+    "awscrt==0.38.3",  # Official SigV4 signer/checksums for the narrow HTTPX S3 transport
     "azure-storage-blob>=12.27,<13",  # Opt-in native Azure Blob transport
     "azure-identity>=1.25,<2",  # Explicit managed identity (no developer credential fallback)
 
@@ -133,9 +147,9 @@ dependencies = [
     # =========================================================================
     # Exact pins are intentional: the Harness API is still pre-1.0 and is the
     # execution boundary for every Bifrost agent surface.
-    "pydantic-ai-slim[openai,anthropic,google,retries]==2.67.0",
-    "pydantic-ai-harness==0.67.0",
-    "pydantic-monty==1.5.0",  # Local language sandbox for Automatic CodeMode
+    "pydantic-ai-slim[openai,anthropic,google,retries]==2.80.0",
+    "pydantic-ai-harness==0.80.0",
+    "pydantic-monty==1.7.0",  # Local language sandbox for Automatic CodeMode
 
     # =========================================================================
     # MCP (Model Context Protocol)
@@ -188,8 +202,7 @@ dev = [
     # Testing (test-runner image + CI lint; pytest-env is currently
     # declared-but-unconfigured, kept for the suite that expects it)
     "pytest",
-    # Upstream Python 3.16 policy removal fix: pytest-dev/pytest-asyncio#1593.
-    "pytest-asyncio @ https://codeload.github.com/pytest-dev/pytest-asyncio/tar.gz/47bbcba3cce21f2a77826d9ca56147b99004166b",
+    "pytest-asyncio",
     "pytest-cov",
     "pytest-env",
     "pytest-timeout",  # Per-test timeout protection (catches infinite hangs)
@@ -202,4 +215,6 @@ dev = [
     # still declares watchdog for laptop installs.
     "debugpy",  # Remote debugging (VS Code attach)
     "watchdog",  # File watching for hot reload (watchmedo command)
+    # RFC 7643/7644 compliance checks against the SCIM endpoint (e2e suite)
+    "scim2-tester>=0.6.4,<0.7",
 ]

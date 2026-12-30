@@ -19,7 +19,7 @@ Premium-priced / reserved names show up as 'free' here but cost a lot: the regis
 Bulk scan (100k+ names): resolve NS via the TLD's root servers over UDP first (~1000/s), then RDAP only the NXDOMAIN hits
 (NXDOMAIN != free: registered domains without NS also return it).
 """
-import argparse, json, urllib.error, urllib.parse, urllib.request
+import argparse, json, subprocess, urllib.error, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 
@@ -31,9 +31,20 @@ def rdap(domain):
         urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "domain-check"}), timeout=15)
         return domain, "taken"
     except urllib.error.HTTPError as e:
-        return domain, "free?" if e.code == 404 else f"?{e.code}"
+        st = "free?" if e.code == 404 else f"?{e.code}"
     except Exception:
-        return domain, "?net"
+        st = "?net"
+    # .io, .co and other registries without RDAP make rdap.org answer 404 even for taken names: live DNS settles it.
+    return domain, "taken" if has_dns(domain) else st
+
+
+def has_dns(domain):
+    try:
+        out = subprocess.run(["dig", "+short", "NS", domain], capture_output=True, text=True, timeout=8).stdout
+        if out.strip(): return True
+    except Exception:
+        pass
+    return False  # no A-record fallback: VPNs in fake-IP mode resolve every name
 
 
 def appstore(name, country):

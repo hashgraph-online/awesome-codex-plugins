@@ -1,6 +1,7 @@
 ---
 name: analytics-insights
 description: "Design the analytics layer with script-backed benchmarks: KPI trees, report templates, MMM, cookieless. \"define our KPIs\""
+effort: high
 ---
 
 # Analytics & Insights

@@ -25,16 +25,30 @@ import type { Notes, Rating } from "./notes.ts";
 
 // notes (v0.8): what the model noted about the image, shown in its placeholder. awaiting (v0.10): an image of an
 // interrupted turn sent once more for its feature line (thread-index.ts, awaitingLine); its label says so.
-export type Described = { id: string; name: string | null; label: string | null; kind: ImageKind; turn: number | null; width: number | null; height: number | null; notes?: Notes; awaiting?: boolean };
+// v0.12: now, an image of the current turn left out in it (core/session.ts inTurnOut): its heading says 本轮.
+export type Described = { id: string; name: string | null; label: string | null; kind: ImageKind; turn: number | null; width: number | null; height: number | null; notes?: Notes; awaiting?: boolean; now?: boolean };
 
 type FetchWords = { title: string; description: string; ids: string; missing: (id: string) => string; unavailable: (id: string) => string; off: string };
+// v0.13, Claude Code only (docs/design.md §14): the fetch tool also gets PDF pages back.
+type ClaudeFetchWords = { description: string; ids: string; pages: string; pdfUnavailable: (id: string) => string };
+// v0.13, Claude Code only: a PDF read in an earlier turn, the notes after the message holding it, the pages the model
+// fetched (as the fetch tool marks them, and as the engine puts them in).
+type PdfWords = {
+  unnamed: string; pages: (count: number) => string; kind: (pages: number, textPages: number) => string; turn: (n: number) => string;
+  heading: (id: string, fields: string[]) => string; said: (start: string) => string; ask: (id: string) => string;
+  listItem: (id: string, name: string) => string; listSeparator: string;
+  fullNote: string; here: (list: string) => string;
+  marker: (id: string, name: string, pages: string | null) => string; some: (pages: string, total: number | null) => string; whole: (total: number | null) => string; rest: (turn: number) => string;
+  fetched: (id: string, fields: string[]) => string; rangeSeparator: string;
+};
 type Words = {
   kind: Record<ImageKind, string>; unnamed: string; turn: (n: number) => string; thisTurn: string; newImage: string;
   // v0.10: the source in a compact line (compactLine), shorter.
   kindShort: Record<ImageKind, string>; sameShort: (id: string) => string;
   omitted: string; notRepeated: string; included: string; separator: string;
-  // v0.10: the label of an image sent once more for its feature line (Described.awaiting).
-  includedAwaiting: string;
+  // v0.10: the label of an image sent once more for its feature line (Described.awaiting). v0.12, Claude: a short note
+  // after the turn's own message naming them (Haiku 5.5 left them out with the label alone, 2026-11-22).
+  includedAwaiting: string; awaitingNote: (ids: string[]) => string;
   heading: (id: string, label: string | null, state: string, fields: string[]) => string;
   plain: (id: string) => string; duplicate: (id: string, where: string) => string; note: string;
   autoPlain: (id: string) => string; autoNote: string; copy: (id: string) => string; fetch: FetchWords;
@@ -47,9 +61,10 @@ type Words = {
   compacted: (count: number, range: string, missing: number, auto: boolean) => string;
   compactHeader: (count: number) => string;
   // v0.10, Codex: the images its compaction did not keep, put back after it: how many, how many sent as originals.
-  codexCompacted: (count: number, resent: number, auto: boolean) => string;
+  codexCompacted: (count: number, resent: number, auto: boolean, grouped: boolean) => string;
   // v0.8: how to write feature lines and note ratings; the placeholder's line with them; how long each may be shown.
   featureNote: string; notes: (line: string | null, ratings: Rating[]) => string;
+  claudeFetch: ClaudeFetchWords; pdf: PdfWords;
 };
 
 // The image sits in the history, so the model concludes it never saw it and takes back what it said about it (user
@@ -69,6 +84,7 @@ const WORDS: Record<Lang, Words> = {
     notRepeated: "未重复提供",
     included: "已提供",
     includedAwaiting: "已提供，还没有特征行",
+    awaitingNote: (ids) => `特征行说明：${ids.join("、")} 在它们那一轮没有写上特征行，原图这一轮再提供一次（前面标着“已提供，还没有特征行”）。请在这一轮最后那条回复的开头，也给它们各写一行。`,
     separator: "，",
     heading: (id, label, state, fields) => `[图片 ${id}${label ? `（${label}）` : ""} ${state}｜${fields.join("｜")}]`,
     // v0.8: shorter; the context management note says why the image is left out (it was "原图被用户省略以节省上下文，情况
@@ -120,10 +136,10 @@ const WORDS: Record<Lang, Words> = {
       ]),
     ].join("\n"),
     compactHeader: (count) => `[压缩之前的图片，这次没有附原图的 ${count} 张：编号｜名称｜来源｜轮次｜特征和评价]`,
-    codexCompacted: (count, resent, auto) => [
+    codexCompacted: (count, resent, auto, grouped) => [
       `上下文管理说明（来自用户安装的上下文素材管理工具）：这个任务压缩过对话。压缩时，之前各轮里工具查看、生成或返回的 ${count} 张图片没有保留下来，这个工具把它们放回了这里。`,
       resent ? `其中用户${auto ? "固定发送" : "勾选要发送"}的 ${resent} 张，原图就在后面，前面标着“[图片 IMG-xxx 已提供…]”：它们现在就在你面前，被问到时直接看图回答，不要说看不到。` : null,
-      count > resent ? `${resent ? "其余" : "这"} ${count - resent} 张这次没有附原图（${auto ? "自动选图开着，之前各轮的图默认不发" : "用户取消了勾选"}，为了节省上下文），在下面的清单里一张一行，写着编号、名称和你当时记下的特征与评价。` : null,
+      count > resent ? `${resent ? "其余" : "这"} ${count - resent} 张这次没有附原图（${auto ? "自动选图开着，之前各轮的图默认不发" : "用户取消了勾选"}，为了节省上下文）${grouped ? "。清单首列并列的编号各代表一张独立截图，共用后面的字段。" : "，在下面的清单里一张一行，写着编号、名称和你当时记下的特征与评价。"}` : null,
       "这些图片在它们出现的那一轮真实存在，你当时看过；你之前对它们的描述，以及据此做出的判断，都是看着原图做出的，仍然有效，不要收回，也不要说成是猜测或编造。现在看不到原图的，不要补充之前没说过的细节。",
       count > resent
         ? auto
@@ -147,24 +163,69 @@ const WORDS: Record<Lang, Words> = {
     // with nothing to note gets no lines (Haiku wrote an empty one). 2026-10-21 (user): the first part is the place, not
     // the "scene": in a user's MV task GPT-6 read 场景 as a film scene and named it after the scene number and what the
     // image was for ("04场店外线稿", "04场店外局部核对"), 28 scenes for 52 images.
+    // v0.12 (docs/v0.12/plan.md §2, user 2026-11-22): the line starts with one of five categories and a name, so the
+    // panel can group by them, lists the characters in the picture, and may stand for a run of screenshots.
     featureNote: [
       "特征行说明（来自用户安装的上下文素材管理工具）：这个任务里的每张图都有编号，写在图前面的“[图片 IMG-xxx …]”里。用户装这个工具，是为了让你以后（包括对话压缩之后）还能认出每张图、记得用户对它们的评价。所以请在每一轮最后那条回复的开头（不要写在中途调用工具时说的话里），先给这一轮新出现的每张图写一行特征，空一行再写正文，格式是：",
-      "[//]: # (cam IMG-015 地点｜看得见的特征)",
-      "- 先写地点，再写看得见的特征（景别、主体、角度、光线、颜色、构图），一共 30 字以内，例如“[//]: # (cam IMG-015 街头｜近景，正脸，雨夜，霓虹反光)”。",
-      "- 地点写这张画面发生在哪儿，具体到能和别处分开，比如“书房”“咖啡店外”“地铁站台”；特写看不出来时，按你知道的写。场次编号、版本、用途（首帧、线稿、检查图之类）都不写进地点；时间、天气写在后面的特征里。",
-      "- 一张图里有好几个地点的（分镜、抽帧拼图）写“多个地点”；不在任何地方的，写它是什么：角色、物品、文档、网页。",
-      "- 同一个地点沿用你之前用过的叫法。",
+      "[//]: # (cam IMG-015 类别:名字｜画面里的角色｜看得见的特征)",
+      "- 类别只用这五个：角色、场景、界面、文档、其他。名字说明这张图属于哪个角色、哪个地点或哪个界面；画面里没有角色时，省掉中间那段。看得见的特征写景别、主体、角度、光线、颜色、构图。整行 40 字以内。例如：",
+      "  [//]: # (cam IMG-015 场景:雨夜街头｜林夏、橘猫｜中景，打红伞，霓虹反光)",
+      "  [//]: # (cam IMG-016 角色:橘猫｜三视图，白底)",
+      "  [//]: # (cam IMG-017 界面:淘宝·订单页｜弹窗，地址未填)",
+      "  [//]: # (cam IMG-018 文档:租房合同 第3页｜扫描件，红章)",
+      "  [//]: # (cam IMG-019 其他:色板｜五色，冷蓝调)",
+      "- 角色：反复出现、长相要保持一致的对象，人、动物、机器人、怪物、吉祥物都算，做产品片时产品也算。名字用用户起的；没起名就按外观叫，比如“橘猫”“红色机器人”。角色的设定图（脸部特写、多视图、全身）类别写角色。",
+      "- 场景：故事里的地点。名字写画面发生在哪儿，具体到能和别处分开，比如“书房”“咖啡店外”“地铁站台”；特写看不出来时，按你知道的写。场次编号、版本、用途（首帧、线稿、检查图之类）都不写进名字；时间、天气写在特征里。",
+      "- 界面：电脑、手机或浏览器上的画面，包括操作截图、网页、App、设计稿。名字写“应用或网站·页面”，比如“淘宝·订单页”“系统设置·网络”；写网站的名字，不写网址。",
+      "- 文档：PDF 页面、扫描件、幻灯片、图纸、表格。名字写文件名或文档名，后面跟页码，比如“租房合同 第3页”。",
+      "- 其他：分镜和抽帧拼图、色板、情绪板、图表、单独拍的物品这类。名字写它是什么，比如“分镜”“色板”。",
+      "- 画面里的角色：写出现在画面里的角色的名字，用“、”隔开；只写反复出现的角色，不写路人。",
+      "- 同一个角色、地点、界面，沿用你之前用过的名字。",
+      "- 同一页面的不同记录、不同版本或不同状态，必须逐张单写一行。先写能区分它们的可见短标识（如订单号），再写不同的状态或选项。遵守用户的保密要求，不记录验证码、密码、支付信息或个人联系方式。看不清不猜。",
+      "- 只有同一记录的连续操作截图且区别不影响回查时，才可以合写编号范围，例如“[//]: # (cam IMG-020~IMG-034 界面:淘宝·订单页｜逐步填写收货地址)”。关键帧、抽帧仍逐张写。",
       "- 只写看得见的东西，不写“好看”“像谁”这类判断。每张图只写一次，以后不改。用户上传的、你生成的、你查看的、工具返回的图都要写；用 cam_view_image 取回的图和没有编号的图不用写。",
-      "- 标着“[图片 IMG-xxx 已提供，还没有特征行…]”的图，是之前那一轮被打断、没来得及写特征行的，这一轮再提供一次：也给它写一行。",
-      "- 写过的特征行有错（比如用户指出了），照同样的格式整行重写，开头加“更正：”，例如“[//]: # (cam IMG-005 更正：角色｜正面近景，左眉有疤)”，它会替换原来那一行。",
+      "- 标着“[图片 IMG-xxx 已提供，还没有特征行…]”的图，是之前那一轮没来得及写特征行的（比如那一轮被打断了），这一轮再提供一次：也给它写一行。",
+      "- 写过的特征行有错（比如用户指出了），照同样的格式整行重写，开头加“更正：”，例如“[//]: # (cam IMG-005 更正：角色:林夏｜正面近景，左眉有疤)”，它会替换原来那一行。",
       "- 用户评价某张图时（包括隔了几轮才说），先确定是哪一张，再照用户的原话记一行，15 字以内，例如“[//]: # (cam IMG-003 评价：太暗)”。评价是用户自己的看法，你不认同也照记。拿不准是哪一张就不记，可以在正文里问用户指的是哪一张，但不要提记录的事。用户只是评价、没有提要求时，正文简短回应评价本身就行，不要说明你记了什么、对应到了哪张图。",
-      "- 这些行写在正文前面，和正文之间空一行，一张图写一行；括号里不要用半角括号。这一轮没有新图、也没有评价时，不写这些行。这些行只给这个工具读，用户在界面上看不到。正文照常回答，不用提到这些行；用户评价图片时，也不用回应记录这件事，比如“记下了”“我会记住”“之后会参考”。",
+      "- 这些行写在正文前面，和正文之间空一行，一张图写一行（合写的连续截图除外）；括号里不要用半角括号。这一轮没有新图、也没有评价时，不写这些行。这些行只给这个工具读，用户在界面上看不到。正文照常回答，不用提到这些行；用户评价图片时，也不用回应记录这件事，比如“记下了”“我会记住”“之后会参考”。",
       "- 以后被省略的图，占位里会带着你写的特征和记下的评价，对话压缩之后也还在。要选图时先看这些；拿不准时，先把原图要回来看（怎么要，见“上下文管理说明”），或者问用户是哪一张。",
     ].join("\n"),
     notes: (line, ratings) => [
       line ? `特征：${line}` : null,
       ratings.length ? `评价：${ratings.map((rating) => `${rating.turn !== null ? `第 ${rating.turn} 轮` : ""}“${rating.text}”`).join("，")}` : null,
     ].filter((part) => part !== null).join("；"),
+    // v0.13 (docs/design.md §14): like the images' wording under automatic selection, said of a PDF; the pages to ask for
+    // are spelled out, since fetching a few costs less than the whole file.
+    claudeFetch: {
+      description: "查看这个任务里被省略的图片的原图，或被省略的 PDF 的页面。被省略的图片在对话里显示为“[图片 IMG-xxx 已省略…]”，PDF 显示为“[PDF PDF-xxx 已省略…]”。只在回答需要看、而你之前说过的内容不够用时调用。取回的图片只在本轮提供；取回的 PDF 页面会留在对话里，之后不用再取。",
+      ids: "要查看的编号，例如 [\"IMG-004\"] 或 [\"PDF-001\"]；几个就一次传几个。",
+      pages: "只用于 PDF：要看的页码，例如 \"3\"、\"2-4\" 或 \"1,5\"；不传就是整份。只取需要的页。",
+      pdfUnavailable: (id) => `${id} 的原文件读不出来。`,
+    },
+    pdf: {
+      unnamed: "未命名",
+      pages: (count) => `${count} 页`,
+      kind: (pages, textPages) => (textPages >= pages ? "文字版" : textPages === 0 ? "扫描件，只有页面图像" : `${textPages} 页有文字，其余是扫描页`),
+      turn: (n) => `第 ${n} 轮读取`,
+      heading: (id, fields) => `[PDF ${id} 已省略｜${fields.join("｜")}]`,
+      said: (start) => `你当时读完它的回答开头：“${start}”`,
+      ask: (id) => `需要再看时，调用 cam_view_image，ids 传“${id}”，pages 传要看的页码（例如 "3" 或 "2-4"），只取需要的页。`,
+      listItem: (id, name) => `${id}（${name}）`,
+      listSeparator: "、",
+      // 2026-11-23, Haiku 5.5 low, headless: with only a short note after the message holding the placeholder, the model
+      // fetched the page and answered right, then "corrected" its earlier summary ("第一次读取时，工具只返回了页数和一段
+      // 占位说明…没有依据"). So, as for images (claudeNote, here), the first message holding one is followed by the full
+      // note. Pages fetched stay where they came (anthropic-messages/documents.ts), which it says too.
+      fullNote: "上下文管理说明（来自用户安装的上下文素材管理工具）：为了节省上下文，之前各轮读进来的 PDF 不再随每次请求重复发送，它们在对话里原来的位置（Read 的工具结果里）换成了“[PDF PDF-xxx 已省略…]”这样的占位文字。这些占位文字是这个工具在这次请求里才换上的，不是 Read 当时的返回：Read 当时返回的是完整的 PDF，你当时读过。你之前对它们的描述、总结，以及据此做出的判断，都是看着原文件做出的，仍然有效。不要因为现在看不到，就认为之前的回答没有依据、是猜测或编造，也不要收回、更正或道歉。之前说过的内容不够用时，调用 cam_view_image 工具，ids 传 PDF 的编号，pages 传要看的页码（例如 \"3\" 或 \"2-4\"；不传就是整份），这几页会出现在这次的工具结果里，之后一直留在那里，不用再取；这比用 Read 重新读整个文件省上下文。现在看不到的内容，不要猜测或补充。",
+      here: (list) => `上下文管理说明：上面这条消息里的 ${list}，当时就是完整的内容，你当时看过；那里的占位文字是这次请求才换上的，不是工具当时的返回。你之前据此做出的描述和判断仍然有效，不要收回或更正。`,
+      marker: (id, name, pages) => `[PDF ${id} 取回的页面｜${name}｜${pages ? `第 ${pages} 页` : "整份"}]`,
+      some: (pages, total) => `原文件第 ${pages} 页${total ? `（共 ${total} 页）` : ""}，按顺序排在下面这份 PDF 里`,
+      whole: (total) => (total ? `整份 ${total} 页` : "整份"),
+      // 2026-11-23, Sonnet 5.5: having fetched page 1 only, it said it had never seen page 2, which it had read whole.
+      rest: (turn) => `其余页你在第 ${turn} 轮读过完整内容，之前说过的仍然有效`,
+      fetched: (id, fields) => `[PDF ${id} 取回的页面｜${fields.join("｜")}]`,
+      rangeSeparator: "、",
+    },
   },
   en: {
     kind: { upload: "uploaded by the user", view: "viewed with a tool", generated: "generated image", tool: "image from a tool result" },
@@ -178,6 +239,7 @@ const WORDS: Record<Lang, Words> = {
     notRepeated: "not repeated",
     included: "included",
     includedAwaiting: "included, no feature line yet",
+    awaitingNote: (ids) => `Feature line note: ${ids.length > 1 ? `${ids.slice(0, -1).join(", ")} and ${ids[ids.length - 1]}` : ids[0]} got no feature line in their turn; their originals are included once more in this turn (marked "included, no feature line yet"). Begin this turn's last reply with a line for each of them too.`,
     separator: ", ",
     heading: (id, label, state, fields) => `[Image ${id}${label ? ` (${label})` : ""} ${state} | ${fields.join(" | ")}]`,
     plain: (id) => `To see it again, write "need ${id}" in your reply.`,
@@ -210,10 +272,10 @@ const WORDS: Record<Lang, Words> = {
       ]),
     ].join("\n"),
     compactHeader: (count) => `[Images from before the compaction, the ${count} not included as originals this time: id | name | source | turn | features and ratings]`,
-    codexCompacted: (count, resent, auto) => [
+    codexCompacted: (count, resent, auto, grouped) => [
       `Context management note (from the context asset manager the user installed): this task's conversation was compacted. The compaction did not keep ${count} images that tools viewed, generated or returned in earlier turns; this tool put them back here.`,
       resent ? `Of them, the ${resent} the user ${auto ? "pinned" : "checked to send"} follow with their originals, each marked "[Image IMG-xxx included…]": they are in front of you now; when asked about one, look at it and answer from it, and do not say you cannot see it.` : null,
-      count > resent ? `${resent ? "The other" : "These"} ${count - resent} are not included as originals this time (${auto ? "automatic image selection is on, so images from earlier turns are left out by default" : "the user unchecked them"}, to save context): they are in the list below, one line each, with the id, name, and the features and ratings you noted.` : null,
+      count > resent ? `${resent ? "The other" : "These"} ${count - resent} are not included as originals this time (${auto ? "automatic image selection is on, so images from earlier turns are left out by default" : "the user unchecked them"}, to save context)${grouped ? ". IDs grouped in the first column refer to separate screenshots and share the remaining fields." : ": they are in the list below, one line each, with the id, name, and the features and ratings you noted."}` : null,
       "These images really existed in the turn where they appeared, and you looked at them then; what you said about them, and the judgments you based on it, were made looking at the original images and remain valid; do not take them back or call them guesses or made up. Do not add details you did not mention before about images you cannot see now.",
       count > resent
         ? auto
@@ -231,22 +293,58 @@ const WORDS: Record<Lang, Words> = {
     },
     featureNote: [
       "Feature line note (from the context asset manager the user installed): every image in this task has an ID, written in the \"[Image IMG-xxx …]\" line before it. The user installed this tool so that you can still tell the images apart later, also after the conversation is compacted, and remember what the user said about each. So begin the last reply of every turn (not what you say between tool calls) with one feature line for each image that is new in this turn, then a blank line, then your reply, in this form:",
-      "[//]: # (cam IMG-015 place | visible features)",
-      "- First the place, then what can be seen (shot size, subject, angle, light, colors, composition), about 15 words at most, for example \"[//]: # (cam IMG-015 street | close-up, facing the camera, rainy night, neon reflections)\".",
-      "- The place is where the picture is set, specific enough to tell it apart, such as \"study\", \"outside the café\" or \"subway platform\"; for a close-up that doesn't show it, write what you know. No scene numbers, versions or what the image is for (first frame, sketch, check); time of day and weather go in the features.",
-      "- An image of several places (a storyboard, a contact sheet) gets \"several places\"; one set nowhere gets what it is: character, object, document, web page.",
-      "- For a place you named before, reuse that name.",
+      "[//]: # (cam IMG-015 category: name | characters in the picture | visible features)",
+      "- Use only these five categories: character, place, screen, document, other. The name says which character, place or screen the image belongs to; leave out the middle part when no character is in the picture. The visible features are shot size, subject, angle, light, colors, composition. About 20 words at most for the whole line. For example:",
+      "  [//]: # (cam IMG-015 place: rainy street | Lin Xia, ginger cat | medium shot, red umbrella, neon reflections)",
+      "  [//]: # (cam IMG-016 character: ginger cat | three views, white background)",
+      "  [//]: # (cam IMG-017 screen: Amazon · checkout | dialog open, address empty)",
+      "  [//]: # (cam IMG-018 document: lease p. 3 | scanned, red stamp)",
+      "  [//]: # (cam IMG-019 other: palette | five colors, cool blue)",
+      "- character: something that keeps coming back and must look the same each time: a person, an animal, a robot, a creature, a mascot, or the product in a product film. Use the name the user gave it; without one, name it by its looks, such as \"ginger cat\" or \"red robot\". A character's design images (face close-ups, turnarounds, full body) get the category character.",
+      "- place: a location in the story. The name says where the picture is set, specific enough to tell it apart, such as \"study\", \"outside the café\" or \"subway platform\"; for a close-up that doesn't show it, write what you know. No scene numbers, versions or what the image is for (first frame, sketch, check); time of day and weather go in the features.",
+      "- screen: what a computer, phone or browser shows: screenshots of using it, web pages, apps, design mockups. The name is \"app or site · page\", such as \"Amazon · checkout\" or \"Settings · Network\"; the site's name, not its address.",
+      "- document: PDF pages, scans, slides, drawings, tables. The name is the file or document, then the page, such as \"lease p. 3\".",
+      "- other: storyboards and contact sheets, palettes, mood boards, charts, a single object on its own, and the like. The name says what it is, such as \"storyboard\" or \"palette\".",
+      "- Characters in the picture: the names of the characters it shows, separated by commas; only characters that keep coming back, no passers-by.",
+      "- For a character, place or screen you named before, reuse that name.",
+      "- For different records, versions or states on the same screen, write one line per image. Lead with a visible distinguishing reference such as an order number, then the differing state or option. Respect confidentiality requests. Omit PINs, passwords, payment and personal contact details. Never guess illegible text.",
+      "- Group only consecutive screenshots of the same record where the changes do not matter for lookup, for example \"[//]: # (cam IMG-020~IMG-034 screen: Amazon · checkout | filling in the address step by step)\". Keep keyframes and video frames separate.",
       "- Only what can be seen; no judgments such as \"beautiful\" or \"looks like someone\". One line per image, written once and never changed. Write one for the images the user uploaded, the ones you generated or viewed, and those in tool results; not for images you fetched with cam_view_image or images without an ID.",
-      "- An image marked \"[Image IMG-xxx included, no feature line yet…]\" is from an earlier turn that was interrupted before you wrote its line; it is included once more in this turn: write its line too.",
-      "- If a feature line you wrote turns out wrong (for example, the user points it out), write the whole line again in the same form, starting with \"corrected:\", for example \"[//]: # (cam IMG-005 corrected: character | front close-up, scar on the left eyebrow)\"; it replaces the old one.",
+      "- An image marked \"[Image IMG-xxx included, no feature line yet…]\" is from an earlier turn that ended without its line (for example, the turn was interrupted); it is included once more in this turn: write its line too.",
+      "- If a feature line you wrote turns out wrong (for example, the user points it out), write the whole line again in the same form, starting with \"corrected:\", for example \"[//]: # (cam IMG-005 corrected: character: Lin Xia | front close-up, scar on the left eyebrow)\"; it replaces the old one.",
       "- When the user rates an image, even turns later, first make sure which one it is, then note the user's own words in a line of about 8 words at most, for example \"[//]: # (cam IMG-003 rated: too dark)\". The rating is the user's own view: note it even if you see it differently. If you are not sure which image it is, do not note it; you may ask the user which one they mean, without mentioning the noting. When the user only rates images and asks for nothing, a short reply to what they said is enough; do not explain what you noted or which image you matched it to.",
-      "- Put these lines before your reply with a blank line after them, one image per line, and no parentheses inside them. In a turn with no new image and no rating, write none of these lines. These lines are for this tool only; the user does not see them on screen. Answer as usual and do not mention these lines; when the user rates an image, do not acknowledge the noting either, such as \"noted\", \"I'll keep that in mind\" or \"I'll refer to this later\".",
+      "- Put these lines before your reply with a blank line after them, one image per line (except a run of screenshots sharing one), and no parentheses inside them. In a turn with no new image and no rating, write none of these lines. These lines are for this tool only; the user does not see them on screen. Answer as usual and do not mention these lines; when the user rates an image, do not acknowledge the noting either, such as \"noted\", \"I'll keep that in mind\" or \"I'll refer to this later\".",
       "- Images left out later carry your feature line and the ratings you noted in their placeholders, also after a compaction. Check them when you pick an image; when unsure, get the original back first (the \"Context management note\" says how) or ask the user which one.",
     ].join("\n"),
     notes: (line, ratings) => [
       line ? `Features: ${line}` : null,
       ratings.length ? `rated: ${ratings.map((rating) => `"${rating.text}"${rating.turn !== null ? ` (turn ${rating.turn})` : ""}`).join(", ")}` : null,
     ].filter((part) => part !== null).join("; "),
+    claudeFetch: {
+      description: "View the originals of omitted images in this task, or pages of an omitted PDF. Omitted images appear in the conversation as \"[Image IMG-xxx omitted…]\", PDFs as \"[PDF PDF-xxx omitted…]\". Call it only when an answer needs to look at one and what you said about it before is not enough. Images you fetch are included only in this turn; PDF pages you fetch stay in the conversation, so you need not fetch them again.",
+      ids: "Ids to view, e.g. [\"IMG-004\"] or [\"PDF-001\"]; pass several at once if you need several.",
+      pages: "PDFs only: the pages to view, e.g. \"3\", \"2-4\" or \"1,5\"; leave it out for the whole file. Fetch only the pages you need.",
+      pdfUnavailable: (id) => `The file of ${id} could not be read.`,
+    },
+    pdf: {
+      unnamed: "unnamed",
+      pages: (count) => `${count} ${count === 1 ? "page" : "pages"}`,
+      kind: (pages, textPages) => (textPages >= pages ? "text" : textPages === 0 ? "scanned, page images only" : `${textPages} with text, the rest scanned`),
+      turn: (n) => `read in turn ${n}`,
+      heading: (id, fields) => `[PDF ${id} omitted | ${fields.join(" | ")}]`,
+      said: (start) => `How your answer after reading it began: "${start}"`,
+      ask: (id) => `To look at it again, call cam_view_image with ids ["${id}"] and pages, e.g. "3" or "2-4"; fetch only the pages you need.`,
+      listItem: (id, name) => `${id} (${name})`,
+      listSeparator: ", ",
+      fullNote: "Context management note (from the context asset manager the user installed): to save context, PDFs read in earlier turns are no longer sent again with every request; where they were in the conversation (in Read's tool results) there is now placeholder text such as \"[PDF PDF-xxx omitted…]\". This tool put those placeholders in for this request; they are not what Read returned at the time: Read returned the whole PDF then, and you read it. What you said about them, your summaries, and the judgments you based on them were made looking at the original files and remain valid. Do not treat your earlier answers as unfounded, guesses or made up because you cannot see the files now, and do not take them back, correct them or apologize. When what you said before is not enough, call the cam_view_image tool with the PDF's id in ids and the pages you need in pages (e.g. \"3\" or \"2-4\"; leave it out for the whole file): those pages come back in that tool result and stay there, so you need not fetch them again. That takes less context than reading the whole file again with Read. Do not guess or add content you cannot see now.",
+      here: (list) => `Context management note: in the message above, ${list} had the full content at the time, and you looked at it then; the placeholder text there was put in only for this request, it is not what the tool returned at the time. What you said and judged from it remains valid; do not take it back or correct it.`,
+      marker: (id, name, pages) => `[PDF ${id} fetched pages | ${name} | ${pages ? `pages ${pages}` : "whole file"}]`,
+      some: (pages, total) => `pages ${pages}${total ? ` of ${total}` : ""} of the file, in this order in the PDF below`,
+      whole: (total) => (total ? `all ${total} pages` : "the whole file"),
+      rest: (turn) => `you read the other pages in full in turn ${turn}; what you said about them stands`,
+      fetched: (id, fields) => `[PDF ${id} fetched pages | ${fields.join(" | ")}]`,
+      rangeSeparator: ", ",
+    },
   },
 };
 
@@ -258,7 +356,7 @@ export const omissionNote = (lang: Lang) => WORDS[lang].note;
 
 function heading(words: Words, image: Described, state: string): string {
   const fields = [image.name ?? words.unnamed, words.kind[image.kind]];
-  if (image.turn !== null) fields.push(words.turn(image.turn));
+  if (image.turn !== null) fields.push(image.now ? words.thisTurn : words.turn(image.turn));
   if (image.width && image.height) fields.push(`${image.width}×${image.height}`);
   return words.heading(image.id, image.label, state, fields);
 }
@@ -272,7 +370,8 @@ const CLIP_AT = /[，。；、！？,.;!?｜|：:\s]/u;
 const WIDE = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}　-〿＀-￯]/u;
 // A rating keeps as much as a feature line: they are the user's own words, and only a few per session (a long replay
 // lost half of one at 15, 2026-10-31).
-const CAPS = { line: 30, rating: 30 };
+// v0.13: said, the start of the reply a PDF placeholder quotes.
+const CAPS = { line: 40, rating: 30, said: 50 };
 export function clip(text: string, max: number): string {
   const chars = [...text.trim()];
   let width = 0;
@@ -318,10 +417,12 @@ export const newImageWord = (lang: Lang) => WORDS[lang].newImage;
 // v0.4, Claude Code only: the note also speaks of tool results, and a short note follows each message holding omitted
 // images, naming them. Codex's words stay as they are.
 export const claudeNote = (lang: Lang, auto = false) => `${auto ? WORDS[lang].autoNote : WORDS[lang].note}\n${WORDS[lang].toolNote}`;
-export function hereNote(images: Described[], lang: Lang = "zh", auto = false): string {
+// v0.12: several, the images were in more than one message above (a batch of this turn's screenshots).
+export function hereNote(images: Described[], lang: Lang = "zh", auto = false, several = false): string {
   const words = WORDS[lang];
   const list = images.map((image) => words.listItem(image.id, image.name, words.kind[image.kind])).join(words.separator);
-  return auto ? words.hereAuto(list) : words.here(list);
+  const text = auto ? words.hereAuto(list) : words.here(list);
+  return several ? text.replace("上面这条消息里的", "上面几条消息里的").replace("in the message above", "in the messages above") : text;
 }
 
 // v0.5, Claude Code only: the note after the message holding a compaction summary, listing the images from before it
@@ -355,13 +456,17 @@ export function compactLine(image: Described, lang: Lang = "zh", same: string | 
 // The images carry what the indexes know of their content (thread-index.ts, IndexedImage): the same digest or pixels
 // is the same picture.
 type Listed = Described & { contentId?: string; pixelSha256?: string | null };
-export function compactList(images: Listed[], lang: Lang = "zh"): string {
+export function compactRows(images: Listed[], lang: Lang): string[] {
   const sameAs = (image: Listed, at: number) => images.slice(0, at).find((other) => (image.contentId !== undefined && other.contentId === image.contentId) || (image.pixelSha256 && other.pixelSha256 === image.pixelSha256))?.id ?? null;
-  return [WORDS[lang].compactHeader(images.length), ...images.map((image, at) => compactLine(image, lang, sameAs(image, at)))].join("\n");
+  return [WORDS[lang].compactHeader(images.length), ...images.map((image, at) => compactLine(image, lang, sameAs(image, at)))];
+}
+
+export function compactList(images: Listed[], lang: Lang = "zh"): string {
+  return compactRows(images, lang).join("\n");
 }
 
 // v0.10, Codex: the note before the images its compaction did not keep (addCodexCompacted).
-export const codexCompactedNote = (count: number, resent: number, auto: boolean, lang: Lang) => WORDS[lang].codexCompacted(count, resent, auto);
+export const codexCompactedNote = (count: number, resent: number, auto: boolean, lang: Lang, grouped = false) => WORDS[lang].codexCompacted(count, resent, auto, grouped);
 
 export function autoPlaceholder(image: Described, lang: Lang = "zh"): string {
   const words = WORDS[lang];
@@ -371,8 +476,86 @@ export function autoPlaceholder(image: Described, lang: Lang = "zh"): string {
 // v0.8: the feature line note, for a task's own requests (not a side chat's or a subagent's).
 export const featureNote = (lang: Lang) => WORDS[lang].featureNote;
 
+// Complete instructions for Codex conversations starting with a batch of uploads.
+// Keep this identical when the first batch is replaced on the next request.
+export const uploadBatchNote = (lang: Lang) => lang === "zh" ? [
+  "上下文素材管理工具已开启自动选图。每轮最后一条回复开头，给每张新图各写一行隐藏记录，之后空一行再回答。示例：",
+  "[//]: # (cam IMG-015 界面:应用·页面｜可见特征)",
+  "[//]: # (cam IMG-016 场景:街道｜小林｜近景，红伞)",
+  "用图前的完整编号。类别用角色、场景、界面、文档或其他，沿用同一名字，角色栏可省。每图不超过40字。近似页面逐张记，名字统一用应用和页面名，在特征栏先写可见的单号等标识，核对末位，再简写有区分度的状态、地区、货号或选项，省略相同的装饰和商品名。遵守保密要求，勿写口令、验证码、支付与个人联系信息。看不清不猜。",
+  "只记这轮首次提供、有编号的上传、查看、生成和工具图，以及标明还没有特征行的图。不要重复记录取回的原图。更正用 [//]: # (cam IMG-015 更正:界面:应用·页面｜新特征)。用户评价明确时另记原话，如 [//]: # (cam IMG-016 评价:太暗)。无记录直接回答，正文勿提记录。",
+  "已提供的图现在可见。旧图默认只留编号和描述，之前看过，原判断仍有效。回答需要核对看不到的细节时才用 cam_view_image，按问题顺序一次传入所需的全部 ids。只在本轮查看。已有信息够用就不要取图，不猜，不让用户重传，不去文件中找旧图。多个版本都匹配单值问题时先请用户明确版本，不要报出候选值。",
+].join("\n") : [
+  "CAM auto-select is on. Start the final reply of each turn with one hidden line per NEW numbered image, then a blank line and your answer. Examples:",
+  "[//]: # (cam IMG-015 screen: app · page | visible features)",
+  "[//]: # (cam IMG-016 place: street | Lin | close-up, red umbrella)",
+  "Use the full IMG ID before each image. Choose character, place, screen, document or other. Reuse names. Omit the characters column if empty. Index similar pages individually using the same app and page name. In the features column write only the visible reference (e.g. order number, checking its last digit) and short distinguishing fields (status, region, SKU or option). Skip repeated decoration and product names. Keep descriptions under 12 words. Honor confidentiality. Omit PINs, passwords, payment and personal contact details. Never guess.",
+  "Cover new uploads, viewed, generated and tool images, and those labeled as missing a feature line. Skip fetched copies. Correct with [//]: # (cam IMG-015 corrected: screen: app · page | new details). Record clear user feedback verbatim, e.g. [//]: # (cam IMG-016 rated: too dark). Otherwise skip the lines. Never mention logging.",
+  "Included originals are visible now. You saw omitted images earlier and your observations still stand. Only for missing visual details, call cam_view_image with all needed ids together in question order. Originals return for this turn only. Use sufficient notes directly. Never guess, request reuploads or open files to recover omitted images. When several versions fit a single-value question, ask which version first and withhold all candidate values.",
+].join("\n");
+
+export function revisionQuestion(ids: string[], lang: Lang): string {
+  const names = ids.slice(0, 12).join(", ");
+  return lang === "zh"
+    ? `同一记录有多张不同的截图（${names}）。如果用户此前和本次都没有指明版本或消歧方式，先简短询问要看哪一批或哪一版，不要取图、默认最新版或透露候选值。`
+    : `Distinct screenshots match this record (${names}). Unless the user has specified a version or how to handle ambiguity, ask which batch or version they mean first. Do not fetch images, assume the latest or give any candidate value while unresolved.`;
+}
+// v0.12, Claude: the note naming the images sent once more for their lines (anthropic-messages/rewrite.ts).
+export const awaitingNote = (ids: string[], lang: Lang) => WORDS[lang].awaitingNote(ids);
+
 // The line cam_view_image puts before each image it returns. Without Codex's own label ("[Image #3]"), which numbers
 // images within their message and means nothing here: GPT-6 Luna once read it as the digit asked about.
 export function fetchedLabel(image: Described, lang: Lang = "zh"): string {
   return heading(WORDS[lang], { ...image, label: null }, FETCHED_STATE[lang]);
+}
+
+// v0.13, Claude Code only (docs/design.md §14): what is known of a PDF the session read. turn: the turn it was read in
+// (null: not known); pages and textPages: from the file (core/pdf.ts), null when it could not be read; said: the reply
+// that ended that turn, whose start the placeholder quotes.
+export type PdfDescribed = { id: string; name: string | null; turn: number | null; pages: number | null; textPages: number | null; said?: string | null };
+export const claudeFetchWords = (lang: Lang): ClaudeFetchWords => WORDS[lang].claudeFetch;
+
+// Page numbers in short: 3, 4, 5, 8 → "3–5、8".
+export function pageRanges(pages: number[], lang: Lang = "zh"): string {
+  const runs: string[] = [];
+  for (let at = 0; at < pages.length; ) {
+    let end = at;
+    while (end + 1 < pages.length && pages[end + 1] === pages[end] + 1) end++;
+    runs.push(end > at ? `${pages[at]}–${pages[end]}` : `${pages[at]}`);
+    at = end + 1;
+  }
+  return runs.join(WORDS[lang].pdf.rangeSeparator);
+}
+
+// A PDF read in an earlier turn, in place of the file: its name, turn, pages and kind, and how to get pages back.
+export function pdfPlaceholder(pdf: PdfDescribed, lang: Lang = "zh"): string {
+  const words = WORDS[lang].pdf;
+  const fields = [pdf.name ?? words.unnamed];
+  if (pdf.turn !== null) fields.push(words.turn(pdf.turn));
+  if (pdf.pages) fields.push(pdf.textPages === null ? words.pages(pdf.pages) : `${words.pages(pdf.pages)}${lang === "zh" ? "，" : ", "}${words.kind(pdf.pages, pdf.textPages)}`);
+  return [words.heading(pdf.id, fields), pdf.said ? words.said(clip(pdf.said, CAPS.said)) : null, words.ask(pdf.id)].filter((line) => line !== null).join("\n");
+}
+
+// The note after a message holding PDF placeholders, naming them as the images' short note does (hereNote); after the
+// first such message of a request, the full note first (`full`), as for images (claudeNote).
+export type PdfNoted = { id: string; name: string | null };
+export function pdfNote(items: PdfNoted[], lang: Lang = "zh", full = false): string {
+  const words = WORDS[lang].pdf;
+  const list = items.map((item) => words.listItem(item.id, item.name ?? words.unnamed)).join(words.listSeparator);
+  return `${full ? `${words.fullNote}\n` : ""}${words.here(list)}`;
+}
+
+// What the fetch tool returns for a PDF; the engine finds it (PDF_MARKER, either language) and puts the pages in its
+// place, in every request from then on.
+export function pdfMarker(pdf: PdfDescribed, pages: string | null, lang: Lang = "zh"): string {
+  const words = WORDS[lang].pdf;
+  return words.marker(pdf.id, pdf.name ?? words.unnamed, pages);
+}
+export const PDF_MARKER = /^\[PDF (PDF-\d{3,}) (?:取回的页面|fetched pages)(?:｜| \|)/;
+
+// The line before the pages the engine puts in: which pages of the file they are (null: the whole file).
+export function pdfFetchedLabel(pdf: PdfDescribed, pages: number[] | null, lang: Lang = "zh"): string {
+  const words = WORDS[lang].pdf;
+  const rest = pages && pdf.turn !== null ? [words.rest(pdf.turn)] : [];
+  return words.fetched(pdf.id, [pdf.name ?? words.unnamed, pages ? words.some(pageRanges(pages, lang), pdf.pages) : words.whole(pdf.pages), ...rest]);
 }

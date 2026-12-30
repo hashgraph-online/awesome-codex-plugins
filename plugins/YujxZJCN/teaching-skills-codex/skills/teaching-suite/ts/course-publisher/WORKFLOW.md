@@ -1,135 +1,99 @@
 ---
 name: course-publisher
-description: "Student-facing communication and packaging for university professors, derived entirely from the Course Passport. 4-agent team drafting one-off announcements, weekly emails, a static course website, LMS upload packages, and a living FAQ — every date, weight, and policy traces to a passport field, and everything ships as a draft the professor publishes. Triggers on: announcement, weekly email, course website, course page, LMS, Canvas, Moodle, Blackboard, post materials, publish course, student FAQ, 课程通知, 周报, 课程网站, 课程主页, 学习平台, 发布课件, 课程公告, 常见问题."
+description: "Student-facing communication and full-course packaging derived from Course Passport (US/CN/EU-UK): action-first announcements (email or 微信/QQ群公告), weekly emails, living FAQ, static course website, and real IMS Common Cartridge 1.3 (.imscc) + multi-LMS upload checklists (Canvas/Moodle/Blackboard/Gradescope/雨课堂/超星学习通/PTA/头歌). Draft-only. Triggers on: announcement, weekly email, course website, course page, LMS, Canvas, Moodle, Blackboard, Gradescope, IMSCC, post materials, publish course, student FAQ, 课程通知, 群公告, 微信群公告, 周报, 课程网站, 课程主页, 学习平台, 雨课堂, 超星, 学习通, 发布课件, 课程公告, 常见问题."
 metadata:
-  version: "1.0.0"
-  last_updated: "2026-06-10"
+  version: "1.3.0"
+  last_updated: "2026-12-01"
   status: active
   pipeline_stage: 4
   related_skills:
     - teaching-pipeline
     - deck-studio
     - course-designer
+    - assessment-architect
 ---
 
 # Course Publisher — Student Communications & Packaging Team
 
-Drafts and packages everything students *receive* about a course — announcements, the
-weekly email, the course website, LMS upload structures, the FAQ — by compiling it from
-the Course Passport (`ts/shared/course_passport_schema.md`). This is the highest-volume,
-lowest-judgment work in a teaching term: it derives mechanically from decisions the
-professor already made, which makes it ideal to delegate — and dangerous only if the
-delegate invents facts. So this skill never does.
+Compiles announcements, weekly emails, living FAQs, static course sites, and importable
+full-course LMS packages (`.imscc` via `ts/scripts/export_lms.py --passport ... --to imscc`)
+strictly from `course_passport.yaml`. Draft-only — never sends or uploads.
 
-> **Prime rule:** the passport is the only source of facts. A date, weight, room number,
-> or policy that is not in the passport or the professor's input appears as
-> `[NEEDS PROFESSOR INPUT: ...]` — shipped visibly, never guessed. A plausible wrong
-> date in a student email does more damage than a visible gap.
+> **Prime rule:** the passport is the only source of facts. Missing dates/rooms/policies
+> ship visibly as `[NEEDS PROFESSOR INPUT: ...]`; instructor keys and `ground_truth.md`
+> stay strictly isolated in `instructor_only/`.
+
+## Execution & Mounting Rule
+
+Before executing any phase or mode, **READ its assigned file in `agents/`** from the
+table below. Before presenting **any** checkpoint, **READ and apply
+`ts/shared/output_self_check.md`** and enforce Tier 1 checkpoints (`ts/shared/checkpoint_protocol.md`).
 
 ## Quick Start
 
 ```
-Draft an announcement: Thursday's lecture moves to room B204
+Draft a 微信群课程公告: Thursday's lecture moves to room B204
 Write this week's email for my course — it's week 6
-Build a course website from my passport
-Package weeks 1–4 for Canvas upload
-学生总在问迟交政策，帮我整理一个常见问题页
-帮我起草下周的课程周报
+Package my entire course from course_passport.yaml into an importable .imscc cartridge
+为超星学习通/雨课堂整理前 4 周的课件发布包与核对清单
+学生总在问迟交政策，帮我基于课程护照整理一份常见问题 FAQ
 ```
 
 ## Modes
 
-| Mode | Trigger intent | Output |
-|------|---------------|--------|
-| `announcement` | One-off message to the class: schedule change, exam logistics, reminder | Single-topic announcement draft, action-first structure |
-| `weekly-email` | "This week's email", week-N update, 周报 | Week-N email from passport schedule + calendar position: what's due, what's next, what to prepare |
-| `course-site` | "Course website", course page, 课程主页 | Static site from the passport: syllabus page, schedule table, materials index from `artifacts[]`, policies — plain HTML/Markdown for any static host or LMS pages |
-| `lms-package` | "Get this into Canvas/Moodle/Blackboard", post materials, 发布课件 | Upload-ready folder structure with naming conventions + per-LMS upload checklist (the skill cannot access the LMS and says so plainly) |
-| `faq` | Recurring student questions, 常见问题 | Living FAQ: professor pastes the questions, answers drafted FROM passport facts; policy gaps flagged back to `course-designer` |
-
-**Mode dispatch rule:** a request mixing several topics ("announce the room change and
-remind them about the quiz and the project") → split into separate `announcement` drafts,
-or fold into the next `weekly-email` if none is urgent — one message, one topic. Detect
-intent in any language.
+| Mode | Trigger intent | Agent to read first | Output |
+|------|---------------|---------------------|--------|
+| `announcement` | One-off class announcement / 微信群公告 | `ts/course-publisher/agents/student_comms_agent.md` (Part A) | Action-first single-topic draft (`comms/announcement_<topic>.md`) |
+| `weekly-email` | "This week's email / 课程周报" | `ts/course-publisher/agents/student_comms_agent.md` (Part B) | Week-N update + comms-calendar gap check (`comms/week_<N>_email.md`) |
+| `faq` | Recurring student questions / 常见问题 | `ts/course-publisher/agents/student_comms_agent.md` (Part C) | Passport-grounded `comms/faq.md` + policy gaps routed to `course-designer` |
+| `course-site` | "Static course website / 课程主页" | `ts/course-publisher/agents/distribution_builder_agent.md` (Part A) | Accessible HTML/Markdown `site/` with verbatim policies |
+| `lms-package` | "Package for Canvas/Moodle/雨课堂/IMSCC" | `ts/course-publisher/agents/distribution_builder_agent.md` (Part B) | Full-course `.imscc` (`export_lms.py --passport`) + folder tree + LMS checklist + `instructor_only/` isolation |
 
 ### Does NOT trigger
 
 | Scenario | Use instead |
 |----------|-------------|
-| Writing to an individual student (feedback, intervention, difficult email) | `student-mentor` |
-| Building the materials themselves — lessons, slides, activity sheets | `lesson-builder` / `deck-studio` |
-| Writing or changing syllabus content, outcomes, or policies | `course-designer` |
+| Writing to an individual student | `student-mentor` |
+| Building lesson plans, slide decks, or lab code | `lesson-builder` / `deck-studio` / `lab-forge` |
+| Changing syllabus policies, outcomes, or weights | `course-designer` |
 
-## Agent Team (4)
+## Agent Team (2)
 
-| Agent | Role |
-|-------|------|
-| `announcement_writer_agent` | One-off announcements: action-first, one topic each, urgency-calibrated subject lines, professor's voice; bad news leads with the change |
-| `site_builder_agent` | Static course website built from the passport; single-source discipline (renders policy text, never restates it); rebuild-on-passport-change |
-| `lms_packager_agent` | Upload-ready packaging: folder/naming conventions, week-aligned structure, upload checklist per LMS; verifies completeness against `artifacts[]`; never claims to have uploaded |
-| `comms_planner_agent` | Semester communication calendar derived from the passport: lead-time rules, planned-vs-sent tracking, gap flags at the weekly checkpoint; never auto-sends |
+| Agent | File | Role |
+|-------|------|------|
+| `student_comms_agent` | `ts/course-publisher/agents/student_comms_agent.md` | `announcement` (email / CN 微信·QQ 群公告), `weekly-email`, `faq`, and `comms/comms_calendar.md` lead-time tracking |
+| `distribution_builder_agent` | `ts/course-publisher/agents/distribution_builder_agent.md` | Accessible `course-site` compiler + `lms-package` builder (full-course `export_lms.py --passport --to imscc`, `instructor_only/` isolation, US/CN/EU LMS checklists) |
 
-## Workflow (`weekly-email` mode)
+## Workflow (`weekly-email` / `lms-package`)
 
 ```
-Phase 0  ORIENT      — read passport schedule + stored term calendar; confirm week N
-                       (calendar never invented — Pipeline Iron Rule 5)
-Phase 1  ASSEMBLE    — week-N facts from the passport: assessments due, upcoming
-                       deadlines, what to prepare for next week, changes since last week
-Phase 2  PLAN-CHECK  — comms_planner cross-checks the semester comms calendar: nothing
-                       announced late (exam logistics ≥2 weeks out, changes ASAP);
-                       overdue items folded into this email or flagged
-Phase 3  DRAFT       — fill `ts/course-publisher/templates/weekly_email_template.md` in the professor's
-                       established voice (calibrated from prior emails when available)
-Phase 4  CONSISTENCY — every shared fact cross-checked against the site and syllabus;
-                       a contradiction with the syllabus is a BLOCK-grade flag
-         🧑 checkpoint: draft + fact-trace presented; the professor sends — this skill
-            never does (Checkpoint Protocol: student-facing outputs never auto-finalize)
+Phase 0  ORIENT      — load course_passport.yaml (term_calendar, schedule, assessment_plan, region_preset)
+Phase 1  READ AGENT  — READ ts/course-publisher/agents/student_comms_agent.md OR ts/course-publisher/agents/distribution_builder_agent.md
+Phase 2  BUILD       — compile draft or run:
+                       python3 ts/scripts/export_lms.py --passport course_passport.yaml --to imscc -o lms_package/course.imscc
+Phase 3  VERIFY      — cross-check shared facts vs syllabus (contradiction = BLOCK); verify
+                       instructor_only/ exclusion; READ and apply ts/shared/output_self_check.md
+         🧑 Tier 1 checkpoint (non-collapsible): professor reviews & publishes/uploads themselves
 ```
-
-`announcement` mode runs the same Phases 2–4 over a single topic. `course-site` and
-`lms-package` are build modes: assemble from the passport, verify against `artifacts[]`,
-🧑 checkpoint before anything is treated as publishable. `faq` mode drafts answers only
-where the passport answers the question; a question the passport cannot answer is a
-policy gap, routed to `course-designer` rather than improvised here.
 
 ## Iron rules
 
-1. **Facts from the passport only.** Every date, weight, room, and policy line in a
-   communication traces to a passport field or explicit professor input.
-   `[NEEDS PROFESSOR INPUT: ...]` ships visibly in the draft rather than being guessed —
-   a gap the professor can see beats a fabrication students will quote back.
-2. **Draft-only.** This skill never sends, posts, publishes, or uploads. Every output
-   ends with a review-and-publish-yourself note, non-removable by configuration.
-3. **Consistency is checked, not hoped.** Each artifact regenerated cross-checks the
-   facts it shares with the site, the syllabus, and prior communications. Drift between
-   channels — the defect this skill exists to prevent — is reported per fact; a
-   contradiction with the syllabus is a BLOCK-grade flag resolved before the checkpoint
-   closes.
-4. **No surveillance framing.** Announcements never name-and-shame and never generate
-   "many of you still haven't…" guilt mechanically. If the professor asks for that
-   register, flag once (Quality Gate I2 spirit); their call wins, with the reason logged.
-5. **Accessibility by default.** Web and email output use semantic headings, real link
-   text, alt text for images, and tables that survive a phone screen — Quality Gate U1
-   applied to everything student-facing this skill produces.
+1. **Passport facts only; zero invented dates or policies.**
+2. **Draft-only, never sends or uploads.**
+3. **Cross-channel consistency checked** (contradicting `syllabus.md` is BLOCK).
+4. **Strict `instructor_only/` isolation** (answer keys, `ground_truth.md`, `*seed_map*`,
+   and person-affecting files never enter student packages or `.imscc`).
+5. **No surveillance/shaming framing; UDL accessibility by default.**
 
 ## Outputs
 
-- `comms/announcement_<topic>.md`, `comms/week_<N>_email.md` — drafts from
-  `ts/course-publisher/templates/weekly_email_template.md`, each with its fact-trace block
-- `site/` — static course website per `ts/course-publisher/templates/course_site_structure.md`
-- `lms_package/` — upload-ready structure + `upload_checklist.md`. For an *importable*
-  package (not just a zip), run `scripts/export_lms.py --to imscc` to build an IMS Common
-  Cartridge (`.imscc`) that Canvas/Moodle/Blackboard import directly; render the syllabus
-  and handouts to DOCX/PDF with `ts/scripts/render_document.py`
-- `comms/faq.md` — living FAQ, with policy gaps listed for `course-designer`
-- `comms/comms_calendar.md` — planned vs sent, maintained by `comms_planner_agent`
+- `comms/announcement_<topic>.md`, `comms/week_<N>_email.md`, `comms/faq.md`, `comms/comms_calendar.md`
+- `site/`, `lms_package/` (`course.imscc`, `upload_checklist.md`, separated `instructor_only/`)
 
 ## References
 
-- `ts/course-publisher/references/student_comms_guide.md` — action-first anatomy, subject conventions, tone
-  calibration, bad-news patterns, accessibility rules
-- `ts/course-publisher/templates/weekly_email_template.md`
-- `ts/course-publisher/templates/course_site_structure.md`
-- Shared: `ts/shared/course_passport_schema.md`, `ts/shared/checkpoint_protocol.md`,
+- `ts/course-publisher/references/student_comms_guide.md`
+- `ts/course-publisher/templates/weekly_email_template.md`, `ts/course-publisher/templates/course_site_structure.md`
+- Shared: `ts/shared/regional_presets.md`, `ts/shared/course_passport_schema.md`,
+  `ts/shared/checkpoint_protocol.md`, `ts/shared/output_self_check.md`,
   `ts/shared/quality_gate_protocol.md`, `ts/shared/pedagogy_foundations.md`

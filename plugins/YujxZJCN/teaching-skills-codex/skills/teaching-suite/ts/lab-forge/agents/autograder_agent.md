@@ -47,9 +47,21 @@ score ~0) before it grades a single student.
    forbidden-import checks where the assignment's point is implementing the thing
    (banning `scipy.stats.ttest_ind` when the lab is "implement a t-test"). Guards fail
    with a clear message, not a mystery hang.
-8. **Emit the submission-auditor spec**: a machine-readable summary (check id, what it
-   verifies, points, deterministic) so `submission-auditor` can fold autograder results
-   into its deterministic checks without re-deriving them.
+8. **Emit the `submission-auditor` handoff JSON (`grader/submission_spec_hooks.json`):**
+   machine-readable test spec & results format (`{"tests": [{"name": ..., "passed": true/false,
+   "score": ..., "max_score": ..., "location": ..., "message": ...}]}`) directly consumable
+   by `ts/scripts/ingest_materials.py --mode submission-check --autograder-json`
+   so `submission-auditor` merges autograder findings into Pass 1 deterministic checks.
+9. **Coding-Agent Era Verification Hooks (`ts/shared/ai_era_integrity.md` Pattern 6):**
+   for programming labs where coding agents could generate passing repos in minutes, add
+   optional process & ownership verification templates to instructor grading notes:
+   - Staged git commit expectations (starter → milestone diff → final) as process evidence
+     (never an automated cheating detector!)
+   - 2–3 short 5-minute oral/live-lab counterfactual prompts asking the student to trace
+     an edge case or adapt one constraint on their own code without agents.
+
+Store hidden tests and grading keys under `instructor_only/` alongside `ground_truth.md`
+so LMS packaging never leaks them. Apply `ts/shared/output_self_check.md` before checkpoint.
 
 ## Rules
 

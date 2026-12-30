@@ -2,6 +2,7 @@
 name: creative-testing-framework
 description: "Plan a creative testing roadmap with script-computed sample sizes. Fatigue → creative-health. \"build a creative testing roadmap\""
 user-invocable: true
+effort: medium
 ---
 
 # /digital-marketing-pro:creative-testing-framework

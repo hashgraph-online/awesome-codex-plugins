@@ -20,7 +20,7 @@ Reuse a performance the user already likes. Accept “make my character do this�
 | Change only this person's face                          | Face Swap                     | Facial identity; body and costume are outside that operation            |
 | Same character in a newly invented scene                | Image Editor → Image-to-Video | New approved still before motion                                        |
 
-Do not use a text prompt to invent a source performance that was already supplied. The current Character Replace schema has mode and subject-selection controls, not a general scene-prompt field. Do not fabricate camera, seed or strength settings.
+Do not use a text prompt to invent a source performance that was already supplied. Character Replace has mode and subject-selection controls, plus model-dependent direction through `style.prompt`. Read the live schema for prompt support and its interaction with manual subject selection; a prompt does not replace the required video and character image. Do not fabricate camera, seed or strength settings.
 
 ## Prepare the performance
 

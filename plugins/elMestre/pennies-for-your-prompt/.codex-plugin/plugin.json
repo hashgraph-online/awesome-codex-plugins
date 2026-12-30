@@ -1,0 +1,55 @@
+{
+  "name": "pennies",
+  "version": "1.0.0",
+  "description": "Shows what each Codex response cost, right under it",
+  "author": {
+    "name": "Carlos Mestre Cebrián",
+    "url": "https://github.com/elMestre"
+  },
+  "homepage": "https://github.com/elMestre/pennies-for-your-prompt",
+  "repository": "https://github.com/elMestre/pennies-for-your-prompt",
+  "license": "MIT-0",
+  "keywords": [
+    "codex",
+    "cost",
+    "pricing",
+    "tokens",
+    "usage",
+    "hooks"
+  ],
+  "interface": {
+    "displayName": "Pennies for your prompt",
+    "shortDescription": "What each Codex response cost, right under it",
+    "longDescription": "After every answer, a line with what it cost, the session total, and the tokens in (with the share served from the prompt cache) and out. The figures are OpenAI's API list prices, long prompts, cache writes, and the fast and flex tiers included; on a ChatGPT plan, read them as what the work would have cost on the API. A Stop hook prices the usage Codex already writes to its session file. Nothing from your sessions leaves your machine: the only network request downloads the price list from the repo. For today, this week and this month per model, run the bundled script with --report.",
+    "developerName": "Carlos Mestre Cebrián",
+    "category": "Productivity",
+    "capabilities": [
+      "Read"
+    ],
+    "websiteURL": "https://github.com/elMestre/pennies-for-your-prompt",
+    "privacyPolicyURL": "https://github.com/elMestre/pennies-for-your-prompt#privacy-and-network",
+    "termsOfServiceURL": "https://github.com/elMestre/pennies-for-your-prompt/blob/main/LICENSE",
+    "brandColor": "#B23A34",
+    "composerIcon": "./assets/icon.svg",
+    "logo": "./assets/icon.png",
+    "screenshots": [
+      "./demo-codex.svg"
+    ]
+  },
+  "hooks": {
+    "hooks": {
+      "Stop": [
+        {
+          "hooks": [
+            {
+              "type": "command",
+              "command": "node \"$PLUGIN_ROOT/pennies.mjs\"",
+              "commandWindows": "node \"%PLUGIN_ROOT%\\pennies.mjs\"",
+              "timeout": 10
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

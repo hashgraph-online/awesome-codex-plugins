@@ -1,6 +1,7 @@
 ---
 name: import-template
 description: "Import a deliverable template as a reusable placeholder template per brand. \"use this proposal structure\""
+effort: medium
 ---
 
 # /digital-marketing-pro:import-template

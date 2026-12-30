@@ -3,6 +3,7 @@ name: launch-ad-campaign
 description: "Launch a paid ad campaign on a connected ad platform, approval-gated. \"launch the Google Ads campaign\""
 disable-model-invocation: true
 argument-hint: "[platform]"
+effort: medium
 ---
 
 # /digital-marketing-pro:launch-ad-campaign

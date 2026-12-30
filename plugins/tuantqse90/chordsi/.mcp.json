@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "chordsi": {
+      "type": "http",
+      "url": "https://chordsi.xyz/mcp"
+    }
+  }
+}

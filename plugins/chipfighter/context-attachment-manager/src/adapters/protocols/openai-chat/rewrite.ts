@@ -21,7 +21,7 @@ const textOf = (part: Json): string => (part?.type === "text" && typeof part.tex
 const hasOwnText = (message: Json) => (typeof message?.content === "string" ? message.content.trim() !== "" : Array.isArray(message?.content) && message.content.some((part: Json) => textOf(part).trim() !== ""));
 
 // turns: how many prompts the request has (the current turn). first: the first prompt's text.
-export function chatImages(messages: Json[]): { images: ChatImage[]; turns: number; first: string } {
+export function chatImages(messages: Json[], allowRef = false): { images: ChatImage[]; turns: number; first: string } {
   const images: ChatImage[] = [];
   let turns = 0;
   let first = "";
@@ -36,7 +36,7 @@ export function chatImages(messages: Json[]): { images: ChatImage[]; turns: numb
       if (!found) return;
       const before = at > 0 ? textOf(message.content[at - 1]) : "";
       const kind: ImageKind = message.role === "user" && hasOwnText(message) ? "upload" : "tool";
-      images.push({ ...imageDigest(part, found[2], found[1]), key: `m${msg}:p${at}`, kind, name: null, label: null, replaceable: true, msg, part: at, turn: Math.max(turns, 1), fetchedOf: before ? fetchedIdIn(before) : null, data: found[2] });
+      images.push({ ...imageDigest(part, found[2], found[1]), key: `m${msg}:p${at}`, kind, name: null, label: null, replaceable: true, msg, part: at, turn: Math.max(turns, 1), fetchedOf: before ? fetchedIdIn(before, allowRef) : null, data: found[2] });
     });
   });
   return { images, turns: Math.max(turns, 1), first };

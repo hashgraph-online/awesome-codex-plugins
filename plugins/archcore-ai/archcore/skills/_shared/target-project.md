@@ -41,7 +41,7 @@ An archcore CLI older than 0.15.0 ignores `project` and serves the session root.
 2. Do not make the call of step 1 before `init_project`; read the `init_project` response instead.
 3. WHEN a call carries `project`, read the `project` field of the response.
 4. IF a successful response to a call with `project` has no `project` field, THEN stop before the next write.
-5. Report that the call reached the session root, and name `archcore update` as the fix.
+5. Report that the call reached the session root, and name `archcore update` as the fix; if the version does not change after `archcore update`, reinstall: `curl -fsSL https://archcore.ai/install.sh | bash` (Windows: `irm https://archcore.ai/install.ps1 | iex`).
 6. IF an error response names `project` or `init_project`, THEN treat the CLI as 0.15.0 or newer and follow the error.
 
 ## Projects without `.archcore/`

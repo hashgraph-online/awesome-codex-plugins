@@ -1,0 +1,33 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "cocomem",
+  "version": "0.1.4",
+  "description": "Search and read the history of past coding-agent sessions on this machine. Needs the cocomem CLI: `uv tool install cocomem` and `cocomem init`. Adds the cocomem skill and MCP server.",
+  "author": {
+    "name": "CocoIndex",
+    "url": "https://cocoindex.io"
+  },
+  "homepage": "https://github.com/cocoindex-io/cocomem",
+  "repository": "https://github.com/cocoindex-io/cocomem",
+  "license": "Apache-2.0",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "cocomem",
+        "shortDescription": "Search past coding-agent sessions on this machine",
+        "composerIcon": "./assets/cocomem-logo.svg"
+      }
+    }
+  },
+  "keywords": [
+    "memory",
+    "session-history",
+    "search",
+    "coding-agents",
+    "claude-code",
+    "codex",
+    "gemini-cli",
+    "mcp",
+    "cocoindex"
+  ]
+}

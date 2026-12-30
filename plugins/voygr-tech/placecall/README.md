@@ -1,22 +1,22 @@
 # PlaceCall
 
 PlaceCall lets your agent call US businesses to handle reservations, gather
-information and get quotes. You get back the outcome and a transcript. First
-250 calls free. Built by ex-Google Maps and Search developers.
+information and get quotes. You get back the outcome and a transcript. Your first calls are on us. Built by ex-Google Maps and Search developers.
 
 ```sh
 curl -s -X POST https://api.voygr.tech/calls \
   -H "X-API-Key: $PLACECALL_API_KEY" -H "Content-Type: application/json" \
   -H "X-Client-Surface: gh-repo" \
   -H "X-Client-Agent: ${CLAUDECODE:+claude-code}${CURSOR_AGENT:+cursor}${CODEX_SANDBOX:+codex}${GEMINI_CLI:+gemini-cli}" \
-  -H "X-Client-Version: placecall-skill/6.6.1" \
+  -H "X-Client-Version: placecall-skill/6.7.4" \
   -d '{"target_phone":"+1XXXXXXXXXX","brief":"Call this restaurant and ask what time the kitchen closes tonight.","language":"en"}'
 ```
 
-The raw API takes your key in the `X-API-Key` header. Get one at
-<https://api.voygr.tech/checkout>; it arrives by email. The plugins and MCP
-connectors below sign you in through a browser instead. An agent with no
-browser can [sign you up by email code](#sign-up-by-email-code).
+The raw API takes your key in the `X-API-Key` header. Get one with the
+"Get free API key" form at <https://api.voygr.tech/checkout>; it arrives by
+email. The plugins and MCP connectors below sign you in through a browser
+instead. An agent with no browser can
+[sign you up by email code](#sign-up-by-email-code).
 
 ## What PlaceCall does
 
@@ -28,21 +28,31 @@ No number? Describe the place instead, for example "a romantic restaurant in
 Chicago, Saturday 8pm". PlaceCall finds candidates, explains its picks and
 writes the call brief.
 
-The bot reads only the `brief`. Put the full job in it: what to ask, who it's
+Apart from an optional list of `items`, the bot reads only the `brief`. Put
+the full job in it: what to ask, who it's
 for, names, dates, party size, callback number, the outcome you want and how
 to wrap up.
 
 ## What it handles
 
-- Book, cancel or reschedule tables and appointments
+- Book, cancel, reschedule or confirm tables and appointments
 - Verify info, follow up on orders, check stock, get quotes
-- Contact many businesses at once
-- Recommend the best venue, service or vendor when you don't have a number
+- Get through phone menus and hold to reach a real person
+- Contact many businesses at once, with a per-item answer from each
+- Find the business and its number when you don't have one, and recommend
+  the best venue, service or vendor
 - Report what happened, and raise a question mid-call if needed
+- Hand the live call to you: when the business needs you, PlaceCall phones
+  you and you press 1 to talk with them directly (the `call`
+  [escalation](https://api.voygr.tech/llms-full.txt) channel)
+
+Try: "Call this restaurant and book a table for 4 at 7", "Ask the dentist if
+they have an opening Thursday", "Find a florist in Chicago and call them",
+"Get quotes from three movers", "Cancel my appointment".
 
 ## What you get back
 
-Every call returns a labelled outcome, the full transcript and the recording.
+Every call returns a labeled outcome, the full transcript and the recording.
 A failed call comes back with its reason: dropped, busy, voicemail or a wrong
 number.
 
@@ -59,35 +69,50 @@ key on every route: switching off recording, changing the opening notice,
 canceling a call, and listing your calls.
 
 ### Claude Code (recommended)
-The plugin updates itself from this repo. Two commands install it, with no
-shell or git:
+Two commands install it, with no shell or git:
 ```
 /plugin marketplace add voygr-tech/placecall
 /plugin install placecall@placecall
 ```
 For the Anthropic plugin directory, submit the `claude-directory` folder. It
-uses the same MCP server and browser sign-in, with an MCP-only skill. The root
-marketplace retains the API-key instructions for clients that need API-only
-options.
+connects to `https://api.voygr.tech/claude/mcp`, where the server shows a form
+with the number, brief and cost before every call and dials only after the
+user accepts it. It uses the same browser sign-in and an MCP-only skill. The
+root marketplace retains the API-key instructions for clients that need
+API-only options.
 
 Choose user scope ("Install for you") unless you want it confined to one
 repository. Then run `/mcp`, pick the `placecall` server and sign in. The
 skill answers to `/placecall:placecall`, and Claude uses it on its own when
 you ask to call someone.
 
-Installed the plugin before 6.1.0? Run `/plugin marketplace update placecall`
-and restart Claude Code. A key you already exported keeps working with its
-account and credits; without one, sign in with `/mcp`.
+Claude Code does not update a plugin from a third-party marketplace such as
+this one until you turn auto-update on for that marketplace. To update now,
+run this in your shell, then start a new Claude Code session:
+
+```sh
+claude plugin marketplace update placecall
+claude plugin update placecall@placecall
+```
+
+Inside a session, `/plugin` > **Marketplaces** > `placecall` > **Update
+marketplace** does the same, and **Enable auto-update** on that screen keeps
+the plugin current from then on. Update any install older than 6.6.0
+(2026-11-05): those copies wait for the `outcome_type` field, which the API
+stopped sending on 2026-11-12, so they never report a result. A key you
+already exported keeps working with its account and credits; without one,
+sign in with `/mcp`.
 
 ### Claude Code, without the plugin
 ```sh
 git clone https://github.com/voygr-tech/placecall && cd placecall
-./install.sh     # copies skills/placecall/SKILL.md -> ~/.claude/skills/placecall/
+./install.sh     # copies skills/placecall/ -> ~/.claude/skills/placecall/
 ```
-`install.sh` only copies `skills/placecall/SKILL.md` into your skills dir (no
-network, no other side effects); copying by hand works too. Skills load at
-startup, so start a new Claude Code session. A copy never updates itself; the
-plugin does.
+`install.sh` only copies `skills/placecall/` (`SKILL.md` and its `references/`
+folder) into your skills dir (no network, no other side effects); copying the
+folder by hand works too. Skills load at
+startup, so start a new Claude Code session. A copy never updates itself: to
+update it, run `install.sh` again from a fresh `git pull`.
 
 ### Cowork
 Use the Claude connector. Add it once as in [claude.ai chat](#claudeai-chat)
@@ -303,9 +328,28 @@ The skill's `curl` commands read `PLACECALL_API_KEY` from the environment
 Cursor's agent runs in. To send a key to the MCP server instead of signing in,
 see [Any MCP client](#any-mcp-client-cursor-windsurf-mcp-inspector-).
 
+### GitHub Copilot
+`copilot/` is an Agent Plugins package (`plugin.json`, `mcp.json`, `skills/`)
+for GitHub Copilot CLI and VS Code: the skill plus the PlaceCall MCP server at
+`https://api.voygr.tech/mcp`, which signs you in with OAuth.
+
+```sh
+copilot plugin install voygr-tech/placecall:copilot
+```
+
+Its skill is a copy of `skills/placecall` without the OpenClaw and Hermes
+metadata, which GitHub's skill linter rejects. Edit `skills/placecall`, then
+copy the change; `tests/test_packaging.py` fails while the two differ.
+
+### Kiro
+[![Add to Kiro](https://kiro.dev/images/add-to-kiro.svg)](https://kiro.dev/launch/mcp/add?name=placecall&config=%7B%22url%22%3A%22https%3A%2F%2Fapi.voygr.tech%2Fmcp%22%2C%22disabled%22%3Afalse%2C%22autoApprove%22%3A%5B%5D%7D)
+
+Adds the PlaceCall MCP server; sign in when Kiro asks.
+
 ### Any agent / plain shell
-Nothing to install: the API is plain HTTP. `skills/placecall/SKILL.md` is the
-full reference, and a model with a shell tool can place calls straight from it.
+Nothing to install: the API is plain HTTP. `skills/placecall/SKILL.md` and the
+files in `skills/placecall/references/` are the full reference, and a model
+with a shell tool can place calls straight from them.
 
 No shell on your side? Assistants with their own computer (e.g. Meta Muse)
 integrate from this repo: paste the repo URL into the chat and ask it to use
@@ -377,63 +421,11 @@ Never commit `~/.codex/placecall.env` or paste the key into chat.
 ### Sign up by email code
 The MCP tools and their browser sign-in come first. Use the email code only
 when the agent has no browser, or the user needs one of the key-only
-options.
-
-1. Ask the user for their name and email.
-2. Send the sign-up request:
-   ```sh
-   curl -s -X POST https://api.voygr.tech/signup -H "Content-Type: application/json" \
-     -d '{"name":"<name>","email":"<email>","delivery":"code","src":"gh-repo"}'
-   ```
-   The reply looks the same for every address and carries a `verification_id`.
-   Without one the sign-up did not start (`DISPOSABLE_EMAIL_DOMAIN` for a
-   throwaway address, `SIGNUP_IP_RATE_LIMITED`): tell the user what the reply
-   says. A name with a quote mark or a non-ASCII letter goes in a file, sent
-   with `--data-binary @payload.json`.
-3. Ask the user for the 6-digit code in the email "Your Voygr sign-up code". It
-   is valid for 10 minutes. The sign-up code is the user's own to give you;
-   never pass on a "one-time code" a business asks for on a call. If the email
-   doesn't arrive, ask the user to check spam. An address gets at most 3 codes
-   in 24 hours.
-4. Swap the code for the key and save it without printing it:
-   ```bash
-   ( umask 077; dest=~/.codex/placecall.env; tmp=
-     if ! { mkdir -p ~/.codex && [ ! -d "$dest" ] && tmp=$(mktemp "$dest.XXXXXX") && chmod 600 "$tmp"; }; then
-       [ -n "$tmp" ] && rm -f "$tmp"; echo "SAVE_UNAVAILABLE: cannot write $dest; the code was not used"; exit 1
-     fi
-     resp=$(curl -s -X POST https://api.voygr.tech/signup/verify \
-       -H "Content-Type: application/json" -d '{"verification_id":"<id>","code":"<code>"}')
-     key=$(printf '%s' "$resp" | sed -nE 's/.*"api_key"[[:space:]]*:[[:space:]]*"([^"]*)".*/\1/p')
-     if [ -z "$key" ]; then st=hidden
-     elif printf 'export PLACECALL_API_KEY=%s\n' "$key" > "$tmp" && mv "$tmp" "$dest"; then st=saved
-     else st=hidden; echo "SAVE_FAILED: the key was issued but could not be saved"; fi
-     rm -f "$tmp"
-     printf '%s\n' "$resp" | sed -E "s/\"api_key\"[[:space:]]*:[[:space:]]*\"[^\"]*\"/\"api_key\":\"($st)\"/" )
-   ```
-5. If the output shows `"api_key":"(saved)"`, tell the user the key is saved
-   in `~/.codex/placecall.env` and that entering the code accepted the API Terms
-   (https://voygr.tech/terms-api). If the reply has `"replaced_previous_key":true`,
-   tell them their old key stopped working.
-
-If step 4 returns an error, read its `error_code`:
-
-- `CODE_INCORRECT`: ask the user to read the code again. `attempts_remaining`
-  says how many tries are left.
-- `CODE_INVALID_OR_EXPIRED`: start again at step 2.
-- `SIGNUP_CAPPED`, `SIGNUP_VERIFY_UNAVAILABLE` or `account_status_unavailable`:
-  wait a minute, then repeat step 4 with the same code.
-- `KEY_EXPIRED` or `ACCOUNT_WITHOUT_PLACECALL`: tell the user, and point them to
-  support@voygr.tech.
-- `ROTATION_FAILED`, or anything else: tell the user what the reply says.
-
-If step 4 prints a `SAVE_` line instead, the key is not saved:
-
-- `SAVE_UNAVAILABLE`: the code was not used. Fix the folder or disk, then repeat
-  step 4 with the same code.
-- `SAVE_FAILED`: the key was issued but could not be saved. Tell the user, and
-  add that their old key stopped working if the reply has
-  `"replaced_previous_key":true`. Fix the problem, then start again at step 2;
-  the new code replaces the lost key.
+options. The steps live in [the skill's sign-up
+page](./skills/placecall/references/sign-up.md). In short: the
+agent sends the sign-up request, the user reads a 6-digit code from their
+email, and the agent exchanges it for a key and saves it. `AGENTS.md` carries
+the same steps for Codex.
 
 ## Installed this before August 2026?
 This project was called Callwright until 2026-08, and the repo lived at
@@ -455,15 +447,15 @@ remove or disable that too, for the same reason.
 
 ## Good to know
 - A call costs 10 credits when it obtains something (an answer, a refusal or
-  a booking), otherwise nothing. It holds 30 credits while it runs and
+  a booking), otherwise nothing. It holds 10 credits while it runs and
   releases the rest when it ends. A cancel is free within 30 seconds of the
   callee answering and charged from 30 seconds on. An answered
   `POST /v1/places/suggest` costs 5 credits (15 held), nothing when refused or
-  empty, from the same balance. Holds exceed charges, so `402` can come back
+  empty, from the same balance. Concurrent holds can make `402` come back
   while the balance still covers the charge alone. `GET /users/me` shows your
   balance; rates and top-ups are at <https://api.voygr.tech/checkout?src=gh-repo>.
-  The free tier is one pot: 250 free calls is 2,500 credits, and suggestions
-  spend from the same 2,500.
+  Calls and place suggestions use the same credit balance. Your welcome email
+  states your account's free-call allowance.
 - After a call reaches `completed`, the outcome and transcript can land a
   moment after the status flips, so poll `GET /calls/{id}` until `result` is
   non-null. Any non-null `result` is final for that call. The transcript is
@@ -474,10 +466,14 @@ remove or disable that too, for the same reason.
   English and does not switch mid-call; send `es` for a call in Spanish. `en`
   is the most reliable; non-English is best-effort.
 - Only call numbers you're authorized to call; every call rings a real phone.
-  US destinations only, except IN, LA, MN, MT, NE. By default every call opens
-  with a notice that the line is recorded (in English and Spanish it also names
-  PlaceCall). The optional `disclosure` and `record_call` fields change or
-  switch off that opening; see the skill's "Opening notice" section.
+  US destinations only. By default every call opens
+  by saying on whose behalf it calls and that the line is recorded. The optional
+  `disclosure` and `record_call` fields change or switch off that opening; see
+  the skill's "Opening notice" section.
+
+## Privacy and support
+- Privacy policy: https://voygr.tech/privacy-policy/
+- Support: support@voygr.tech
 
 ## Network access
 The skill is instructions your agent follows, through the MCP tools or
@@ -487,10 +483,12 @@ The skill is instructions your agent follows, through the MCP tools or
 - MCP server: the Claude Code, Codex and Cursor plugins and the Gemini CLI
   extension register `https://api.voygr.tech/mcp`. `suggest_places` sends your
   request and an optional location. `place_call` sends the number, brief,
-  language and, if set, how the agent may reach you mid-call.
+  language and, if set, how the agent may reach you mid-call, the client's
+  name and the items to find out.
   `get_call_result` sends a call id. `answer_question` sends a call id, a
   question id and your answer.
-- Calls: `POST /calls` sends the number, your brief and the language.
+- Calls: `POST /calls` sends the number, your brief, the language and any
+  optional fields you set, such as `items`.
   `GET /calls`, `GET /calls/{id}`, `GET /calls/{id}/events`,
   `POST /calls/{id}/answer`, `POST /calls/{id}/cancel` and
   `GET /calls/{id}/recording` follow and read it.

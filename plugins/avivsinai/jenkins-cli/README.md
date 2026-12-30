@@ -131,16 +131,42 @@ jk job scan platform/services/auth-relay
 jk run ls team/app/pipeline --filter result=SUCCESS --since 7d --limit 5 --json --with-meta
 jk run ls team/app/pipeline --include-queued   # include queued builds (shown as qN)
 jk run params team/app/pipeline                    # inspect inferred parameter metadata
-jk log team/app/pipeline 128 --follow              # stream logs until completion
+jk log team/app/pipeline 128 --follow              # stream logs, then wait for the final build result
 jk log team/app/pipeline 128 --tail 40 --plain      # last 40 lines of a completed console
 jk log team/app/pipeline 128 --grep '(?i)error|fail' --tail 20 --json # last 20 matching lines
 jk artifact download team/app/pipeline 128 -p "**/*.xml" -o out/
 ```
 
+Artifact downloads stage the file before replacing the destination. An
+existing file must be regular, writable, and have access controls that the
+command can verify on the replacement. Replacement uses a new file, not
+the original inode, and does not promise to copy arbitrary file metadata.
+Network and unsupported filesystems, extra access metadata such as SELinux
+labels, and macOS builds without cgo can cause a refusal. If replacement
+is refused, use a new directory with `--output`.
+
 Mutating commands do not automatically retry transport failures: Jenkins may
 have accepted the action before its reply was lost. Check the server state
 before submitting again. Read retries and one authentication/crumb refresh after
 a 401/403 response remain enabled.
+
+For older runs, pass `nextCursor` from `jk run ls --json` back with `--cursor`.
+If Jenkins history changes during a page request and the command reports an
+error, retry with the same cursor.
+
+### Multiple selections in build parameters
+
+For an Extended Choice checkbox (`PT_CHECKBOX`) or multi-select
+(`PT_MULTI_SELECT`), pass the selected options as a JSON array of strings.
+
+```bash
+jk run start team/app/pipeline -p ENV=staging --param-list 'DOMAINS=["a","b","c"]'
+```
+
+Use each parameter name once. `-p` passes a single value and preserves literal
+commas, so `-p CONFIG=a,b` passes the string `a,b`. Parameter discovery with
+`jk run params <jobPath> --json` reports `"inputFlag": "--param-list"` when it
+identifies a supported parameter from job configuration.
 
 ### Source revisions in run output
 
@@ -227,6 +253,15 @@ contexts:
 By default, `jk` stores API tokens in the OS keychain. `--allow-insecure-store` or `JK_ALLOW_INSECURE_STORE=1` selects the encrypted file backend instead of trying native keyring backends. `KEYRING_BACKEND` remains an explicit backend override for advanced use.
 
 For noninteractive file-backend use, set `JK_KEYRING_PASSPHRASE` before running `jk`; compatible fallback variables are `KEYRING_FILE_PASSWORD` and `KEYRING_PASSWORD`.
+
+### Listing jobs on large controllers
+
+`jk job ls` requests names and URLs. Use `jk job ls --json --with-status` to
+include `color`. Jenkins may need to load build records for every job to return it.
+
+Set `JK_TIMEOUT` to a positive Go duration such as `45s` or `2m` to change the
+30-second timeout per non-streaming request. A timeout ends the request without
+a retry. This setting does not change the wait limit set by `--timeout` on run commands.
 
 ### Headless authentication
 

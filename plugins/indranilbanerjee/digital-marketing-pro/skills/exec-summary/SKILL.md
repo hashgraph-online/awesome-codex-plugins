@@ -1,6 +1,7 @@
 ---
 name: exec-summary
 description: "Write an executive summary from tracked marketing results for CEO, CFO or board. \"summarize this quarter for the CEO\""
+effort: medium
 ---
 
 # /digital-marketing-pro:exec-summary

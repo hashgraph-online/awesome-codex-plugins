@@ -1,0 +1,112 @@
+[
+  {
+    "query": "our nightly benchmark for the query planner takes four hours, find changes that make it faster and prove the speedup",
+    "should_trigger": true,
+    "split": "train"
+  },
+  {
+    "query": "speed up the image resize pipeline in src/imaging, the end-to-end bench is the score we care about",
+    "should_trigger": true,
+    "split": "train"
+  },
+  {
+    "query": "optimize the attention kernel in kernels/attn so it beats the reference implementation on the benchmark suite",
+    "should_trigger": true,
+    "split": "train"
+  },
+  {
+    "query": "the full perf suite is too slow to run after every edit, build a quicker proxy benchmark and iterate on the parser with it",
+    "should_trigger": true,
+    "split": "train"
+  },
+  {
+    "query": "run a few agents in parallel worktrees to cut the compression tool's runtime, each on a different hotspot",
+    "should_trigger": true,
+    "split": "train"
+  },
+  {
+    "query": "make the solver faster without changing its output, it has to pass the whole test suite afterwards",
+    "should_trigger": true,
+    "split": "train"
+  },
+  {
+    "query": "get the geometric mean speedup of our workloads up, the bench harness is in bench/run_all",
+    "should_trigger": true,
+    "split": "validation"
+  },
+  {
+    "query": "I want this codec to encode faster, the output must stay byte-identical",
+    "should_trigger": true,
+    "split": "validation"
+  },
+  {
+    "query": "iterate on the hot loop in the tokenizer until the benchmark improves, and only report gains you confirmed on the real benchmark",
+    "should_trigger": true,
+    "split": "validation"
+  },
+  {
+    "query": "reduce the runtime of the simulation step function, profile it first and go after the biggest share",
+    "should_trigger": true,
+    "split": "validation"
+  },
+  {
+    "query": "our checkout API's p99 got worse this month, figure out what is eating the time and report it, don't change code yet",
+    "should_trigger": false,
+    "belongs_to": "awesome-performance-audit",
+    "split": "train"
+  },
+  {
+    "query": "audit the worker service for event loop blocking and unbounded buffers before the sale",
+    "should_trigger": false,
+    "belongs_to": "awesome-performance-audit",
+    "split": "train"
+  },
+  {
+    "query": "the export job gets OOM-killed under load, find out why",
+    "should_trigger": false,
+    "belongs_to": "awesome-performance-audit",
+    "split": "validation"
+  },
+  {
+    "query": "the sorting function returns the wrong order for duplicate keys, fix it",
+    "should_trigger": false,
+    "belongs_to": "awesome-bug-fix",
+    "split": "train"
+  },
+  {
+    "query": "the benchmark job in CI crashes with a segfault since yesterday's merge, find the cause",
+    "should_trigger": false,
+    "belongs_to": "awesome-bug-fix",
+    "split": "validation"
+  },
+  {
+    "query": "compare the test suite and benchmark results against last week's baseline and tell me if anything regressed",
+    "should_trigger": false,
+    "belongs_to": "awesome-regression-sweep",
+    "split": "train"
+  },
+  {
+    "query": "add characterization tests around the pricing module before someone refactors it",
+    "should_trigger": false,
+    "belongs_to": "awesome-test-writing",
+    "split": "train"
+  },
+  {
+    "query": "review this PR that says it makes the cache 3x faster",
+    "should_trigger": false,
+    "belongs_to": "awesome-code-review",
+    "split": "train"
+  },
+  {
+    "query": "our orders query has no index on the status column, review the schema and query patterns",
+    "should_trigger": false,
+    "belongs_to": "awesome-database-audit",
+    "split": "validation"
+  },
+  {
+    "query": "remove the dead code and narrating comments from the rendering module without changing behavior",
+    "should_trigger": false,
+    "belongs_to": "awesome-code-cleanup",
+    "split": "validation"
+  }
+]

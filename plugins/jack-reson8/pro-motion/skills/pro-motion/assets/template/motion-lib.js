@@ -469,8 +469,37 @@ function startFilm({ dur, setup = async () => {}, render }) {
   if (/render/.test(location.search)) { document.body.classList.add('render'); return; }
   const au = document.getElementById('au'), sc = document.getElementById('scrub'), tl = document.getElementById('tl'), pb = document.getElementById('play');
   if (!sc) return; sc.max = dur; let playing = false;
-  const loop = () => { if (!playing) return; const t = au && au.src ? au.currentTime : (performance.now() - t0) / 1000; if (t >= dur) { playing = false; pb.textContent = '▶ play'; } frame(Math.min(t, dur - .001)); sc.value = t; tl.textContent = t.toFixed(2) + 's'; requestAnimationFrame(loop); };
-  let t0 = 0; pb.onclick = () => { playing = !playing; pb.textContent = playing ? '❚❚ pause' : '▶ play'; if (playing) { const s = +sc.value >= dur - .05 ? 0 : +sc.value; t0 = performance.now() - s * 1000; if (au) { au.currentTime = s; au.play().catch(() => {}); } loop(); } else if (au) au.pause(); };
-  sc.oninput = () => { frame(+sc.value); tl.textContent = (+sc.value).toFixed(2) + 's'; if (playing && au) au.currentTime = +sc.value; };
+  // A missing, blocked or shorter track must never freeze the preview clock.
+  let t0=0, tick;
+  const wall = () => (performance.now()-t0)/1000;
+  const clock = () => {
+    if (au && !au.paused && !au.ended && !au.error && au.readyState>=2) {
+      t0=performance.now()-au.currentTime*1000;
+      return au.currentTime;
+    }
+    return wall();
+  };
+  const stop = () => {
+    playing=false; cancelAnimationFrame(tick); pb.textContent='▶ play';
+    if(au) au.pause();
+  };
+  const loop = () => {
+    if (!playing) return;
+    const t=Math.min(dur,clock());
+    frame(Math.min(t,dur-.001)); sc.value=t; tl.textContent=t.toFixed(2)+'s';
+    if(t>=dur) stop(); else tick=requestAnimationFrame(loop);
+  };
+  const seek = t => {
+    t0=performance.now()-t*1000;
+    if(au && !au.error && au.src){
+      au.currentTime=t;
+      if(playing && au.paused) au.play().catch(()=>{});
+    }
+  };
+  pb.onclick=()=>{
+    if(playing){stop();return;}
+    playing=true;pb.textContent='❚❚ pause';seek(+sc.value>=dur-.05 ? 0 : +sc.value);loop();
+  };
+  sc.oninput=()=>{const t=+sc.value;frame(t);tl.textContent=t.toFixed(2)+'s';if(playing)seek(t);};
   window.READY.then(() => { const q = new URLSearchParams(location.search).get('t'); if (q) { sc.value = q; frame(+q); } });
 }

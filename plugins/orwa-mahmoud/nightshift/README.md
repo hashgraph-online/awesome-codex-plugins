@@ -7,7 +7,7 @@ working time and token usage.
 
 - **Plan:** brainstorm in the plan room while your code stays read-only. The agent shapes the
   conversation into a punch list and offers evidence, an edge-case pass, a pre-mortem, and research.
-- **Execute:** work an agreed list, or give Hunt a goal and the hours. Thirty-two ready-made shifts
+- **Execute:** work an agreed list, or give Hunt a goal and the hours. Ready-made shifts
   mean you don't need a backlog. Decisions are parked with a default so the work keeps going.
 - **Review:** read the morning receipt, follow each item to its receipt, then archive the shift.
   Open items and unanswered decisions stay live for the next one.
@@ -37,6 +37,17 @@ button (the hook icon in the message box) or **Settings → Hooks**.
 Cursor: open **Customize → Add → From GitHub Repository**, paste
 `https://github.com/orwa-mahmoud/nightshift`, choose a scope, and select **Import**. Then select
 Nightshift from the imported marketplace to install it.
+
+Then install Nightshift's core, once, and again when Nightshift says an update needs a newer one.
+It needs Node 22.22 or later:
+
+```sh
+npx nightshift-agents@latest
+```
+
+It installs the core for your computer, checked against the SHA-256 the plugin pins, and opens
+Nightshift's app; close the app if you only use the plugin. Until the core is installed, the
+plugin's commands say so and its hooks stay out of the way.
 
 ## First shift
 

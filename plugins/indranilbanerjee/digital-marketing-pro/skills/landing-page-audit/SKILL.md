@@ -2,6 +2,7 @@
 name: landing-page-audit
 description: "Audit one landing page on six conversion dimensions, incl. ad message match. \"why isn't this page converting\""
 argument-hint: "[URL]"
+effort: high
 ---
 
 # /digital-marketing-pro:landing-page-audit

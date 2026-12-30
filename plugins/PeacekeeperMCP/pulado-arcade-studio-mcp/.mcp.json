@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "pulado-arcade-studio": {
+      "type": "http",
+      "url": "https://www.pulado.com/mcp"
+    }
+  }
+}

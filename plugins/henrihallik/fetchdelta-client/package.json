@@ -1,0 +1,22 @@
+{
+  "name": "fetchdelta-client",
+  "version": "0.33.0",
+  "description": "Budget-capped x402 client for agent card QA, GPU costs, weather, market benchmarks and public pages",
+  "type": "module",
+  "license": "MIT",
+  "engines": { "node": ">=22" },
+  "bin": { "fetchdelta": "./agent-client.mjs", "fetchdelta-mcp": "./mcp-client.mjs" },
+  "exports": { ".": "./agent-client.mjs", "./mcp": "./mcp-client.mjs" },
+  "files": ["agent-client.mjs", "mcp-client.mjs", "README.md", "LICENSE", "SECURITY.md"],
+  "repository": { "type": "git", "url": "https://github.com/henrihallik/fetchdelta-client.git" },
+  "homepage": "https://fetchdelta.com",
+  "bugs": { "url": "https://github.com/henrihallik/fetchdelta-client/issues" },
+  "keywords": ["ai-agents", "x402", "usdc", "gpu-prices", "weather", "mcp", "markdown", "page-monitoring", "fetchdelta"],
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.1",
+    "@x402/core": "2.34.0",
+    "@x402/evm": "2.34.0",
+    "@x402/fetch": "2.34.0",
+    "viem": "2.58.14"
+  }
+}

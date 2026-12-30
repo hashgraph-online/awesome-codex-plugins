@@ -77,13 +77,13 @@ def _issue_headers(content: str) -> List[re.Match]:
     """
     headers = []
     for match in _ISSUE_HEADER_RE.finditer(content):
-        before = content[:match.start()]
-        if not before:
+        start = match.start()
+        if start == 0:
             headers.append(match)  # first thing in the file
             continue
-        # `^` under MULTILINE means `before` ends with the newline that put this
-        # header at column 0; drop it to read the line above.
-        previous = before[:-1].rsplit("\n", 1)[-1]
+        # Inspect only the preceding line; copying the whole prefix for every
+        # header makes large reports quadratic in their number of issues.
+        previous = content[content.rfind("\n", 0, start - 1) + 1:start - 1]
         # Blank (the renderer's own spacing) or the `---` rule that closes the
         # previous issue.
         if previous.strip() in ("", "---"):

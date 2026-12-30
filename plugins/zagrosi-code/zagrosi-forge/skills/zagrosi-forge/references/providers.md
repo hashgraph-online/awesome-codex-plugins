@@ -3,7 +3,9 @@
 Default review uses the active host. Use selected or previously authorized external
 providers when independent analysis addresses a concrete risk. Keep one primary writer;
 provider reviewers receive the same bounded packet and return evidence. No vote counting,
-automatic model substitution, or repeated review loops.
+automatic model substitution, or repeated review loops. Implement's
+[whole-change review](../../zagrosi-implement/references/finish-review.md) re-reviews
+only its own fixes, once.
 
 Use the `plugin_root` resolved by the loaded Forge skill: the directory containing
 `scripts/zagrosi_skills.py`. References are read directly, so nothing here is substituted.
@@ -17,22 +19,67 @@ second CLI sign-in and reads the repository itself. Use Forge's read-only
 `zagrosi-forge:forge-reviewer` agent when the host lists it, as Claude Code does;
 otherwise give a fresh subagent `{plugin_root}/agents/forge-reviewer.md` as its
 instructions, read-only where the host allows. Pass the original request, the
-section contract or cleanup scope, the changed files with their diff, and the
+section or plan contract, or cleanup scope, the changed files with their diff, and the
 checks run with their results. It returns findings with `path:line` and a
 distinguishing check; verify them like provider findings below. Without subagent
 support, `provider-review` with the active provider is a packet-only fallback.
+Pick its model by [tier](#model-tiers).
 
 Use `provider-review` for other providers: Codex or Gemini from Claude Code,
 Claude or Gemini from Codex.
 
 ## Delegated agents
 
-In Claude Code, run every delegated agent (same-host review, check derivation or
-research) in the foreground when `Agent` offers `run_in_background`: pass
-`run_in_background: false` and use the agent's result in the same turn; several
-calls in one message still run concurrently. Headless `claude -p` offers it and
-by default stops background agents still running 10 minutes after the last turn,
-so their work is lost. Without that parameter, the host decides how agents run.
+Wait for every delegated agent (same-host review, check derivation, research,
+user tests or debug escalation) and every background check or capture before
+editing what it inspects, recording its result or finishing. Never record review
+`pass` while that review is pending; its findings decide `pass` or `fixed`. An
+agent that fails, times out or is stopped returned no result: run it again, or
+note the missing review where its result would go. Silence is never a pass.
+
+In Claude Code, run delegated agents in the foreground when `Agent` offers
+`run_in_background`: pass `run_in_background: false` and use the agent's result
+in the same turn; several calls in one message still run concurrently. Headless
+`claude -p` offers it and by default stops background agents still running 10
+minutes after the last turn, so their work is lost. Without that parameter, the
+host decides how agents run.
+
+## Model tiers
+
+Choose each delegated agent's model by its role. The session doing the work
+keeps the model the user chose, and so do roles the table does not name.
+
+| Role | Tier |
+|---|---|
+| Locating code and bounded research questions | Fast |
+| Section review, unless the plan has one section | Mid |
+| The whole-change review and its re-review; the section review of a one-section plan, which replaces it; Debug's `model` escalation; a Debug fix attempt after a failed one; the sealed acceptance-test author | Most capable |
+
+When a Debug fix fails, give the next attempt, with its check and what was
+tried, to a fresh subagent on the most capable tier, unless this session already
+runs on it.
+
+Where the host lets you choose a subagent's model, map each tier to one it
+offers. In Claude Code, pass `Agent` a `model`: `haiku` for Fast, `sonnet` for
+Mid, and the most capable it lists, such as `opus`. `provider-review --model`
+takes only an exact model ID, never an alias. A model the user names for a tier,
+in the request or in agent instructions such as `CLAUDE.md` or `AGENTS.md`,
+replaces the default.
+
+Never swap models silently. If a tier's model is unavailable or refused, keep
+the error, tell the user which tier failed, and ask before running that step on
+another model. Where the host cannot choose a subagent's model, run on its
+default, but ask first if the user named a model for that tier.
+
+Record the model that ran: the ID the host reports, else the model you passed,
+else `host default`. Use `plan-setup --model` for a new plan's planner,
+`implement-record-section --model` for a section's writer, repeated for each if
+several wrote it, and `--review-model` for its reviewer,
+`sealed-tests seal --author` for the test author, the whole-change findings and
+rulings for their reviewer, and `--escalation` for Debug's `model` route.
+State-first plans and detached implementation records keep fixed formats:
+`plan-setup --state-first` and a detached `implement-record-section` refuse the
+model flags.
 
 ## Native authentication
 
@@ -72,6 +119,9 @@ material permitted to be sent to that provider. Never include credentials. Local
 file links are not readable by the reviewer; include their relevant content.
 For refactors, include the original compatibility wording and before/after
 caller-surface evidence; a plan's claim of preservation is insufficient.
+For dependencies the change uses, include the dated registry or upstream
+release evidence, migration notes when applicable, the actual resolved version
+and affected test results. Explain any older selection or prerelease opt-in.
 When delegating [check derivation](../../zagrosi-implement/references/compatibility.md),
 supply original source and callers before replacement code. Record who derived
 the checks and what they saw; a separate model or captured run alone does not

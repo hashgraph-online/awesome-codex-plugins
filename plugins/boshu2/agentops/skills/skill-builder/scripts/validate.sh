@@ -74,6 +74,19 @@ if [[ $build_rc -ne 2 || $heal_rc -ne 2 || -e "$probe_root/skills/build-probe" ]
   exit 1
 fi
 
+# The source template's hand-written example must pass the strict source check:
+# SKILL.md sends a reader there for the required fields, and it once named none.
+mkdir -p "$probe_root/skills/template-probe"
+{
+  sed -n '/^```yaml$/,/^```$/p' "$SKILL_DIR/references/skill-template.md" | sed '1d;$d' \
+    | sed 's/<slug>/template-probe/; s/<[^>]*>/placeholder/g'
+  printf 'Report the changed paths inline and stop on error.\n'
+} > "$probe_root/skills/template-probe/SKILL.md"
+HEAL_REPO_ROOT="$probe_root" bash "$SKILL_DIR/scripts/heal.sh" --check --strict "$probe_root/skills/template-probe" >/dev/null || {
+  echo "skill-builder validate: the source template's example frontmatter fails the strict source check" >&2
+  exit 1
+}
+
 # A projection failure after a clean source check exits 3, not the generator's code.
 mkdir -p "$probe_root/scripts"
 printf 'import sys\nsys.exit(1)\n' > "$probe_root/scripts/generate-skill-mesh.py"

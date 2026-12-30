@@ -1,6 +1,7 @@
 ---
 name: eval-config
 description: "Tune eval thresholds: dimension minimums, weights, auto-reject floors. \"raise the hallucination threshold\""
+effort: low
 ---
 
 # /digital-marketing-pro:eval-config

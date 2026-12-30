@@ -3,23 +3,23 @@ Stack guide inside `hyper-architecture` for Axum. Read it when `rules/stack-dete
 - Scope: Use this skill when building, reviewing, restructuring, or auditing an Axum (Rust) HTTP server architecture: project and module structure, Router composition, handlers and extractors, tower and tower-http middleware, request validation, SQLx persistence and migrations, error handling, OpenAPI/Swagger contracts, testing, and tokio server bootstrap. Do not use it for non-Axum Rust frameworks such as Actix Web, Rocket, Poem, or warp, for client-only Rust code, for copy-only edits that cross no architecture boundary, or for requests that want official crate defaults with no Hypercore conventions.
 - Runtime needs: Requires an Axum project or an explicit request to create one. Version and API claims need the official axum, tower, tower-http, sqlx, utoipa, and validator documentation plus local Cargo.toml and Cargo.lock inspection. No bundled script; `cargo check`, `cargo clippy`, and the project test suite are the verification surface.
 
-@architecture-rules.md
-@../../rules/axum/project-structure.md
-@../../rules/axum/routes.md
-@../../rules/axum/handlers.md
-@../../rules/axum/middleware.md
-@../../rules/axum/validation.md
-@../../rules/axum/database.md
-@../../rules/axum/openapi.md
-@../../rules/axum/errors.md
-@../../rules/axum/testing.md
-@../../rules/axum/platform.md
-@../../rules/axum/conventions.md
-@../../references/official/axum/axum-docs.md
-@../../references/official/axum/tower-docs.md
-@../../references/official/axum/sqlx-docs.md
-@../../references/official/axum/utoipa-docs.md
-@../../references/official/axum/ecosystem-docs.md
+- [architecture-rules.md](architecture-rules.md)
+- [../../rules/axum/project-structure.md](../../rules/axum/project-structure.md)
+- [../../rules/axum/routes.md](../../rules/axum/routes.md)
+- [../../rules/axum/handlers.md](../../rules/axum/handlers.md)
+- [../../rules/axum/middleware.md](../../rules/axum/middleware.md)
+- [../../rules/axum/validation.md](../../rules/axum/validation.md)
+- [../../rules/axum/database.md](../../rules/axum/database.md)
+- [../../rules/axum/openapi.md](../../rules/axum/openapi.md)
+- [../../rules/axum/errors.md](../../rules/axum/errors.md)
+- [../../rules/axum/testing.md](../../rules/axum/testing.md)
+- [../../rules/axum/platform.md](../../rules/axum/platform.md)
+- [../../rules/axum/conventions.md](../../rules/axum/conventions.md)
+- [../../references/official/axum/axum-docs.md](../../references/official/axum/axum-docs.md)
+- [../../references/official/axum/tower-docs.md](../../references/official/axum/tower-docs.md)
+- [../../references/official/axum/sqlx-docs.md](../../references/official/axum/sqlx-docs.md)
+- [../../references/official/axum/utoipa-docs.md](../../references/official/axum/utoipa-docs.md)
+- [../../references/official/axum/ecosystem-docs.md](../../references/official/axum/ecosystem-docs.md)
 
 # Axum Architecture Enforcement
 
@@ -134,7 +134,7 @@ In `전체 수정` mode:
 
 <language_and_translation_default>
 
-Write findings, remediation summaries, and validation notes in Korean. Keep identifiers, paths, crate names, type names, and the labels `official` and `hypercore-only` in their source form so a report maps one-to-one onto the rule files. `stacks/axum/core.ko.md` mirrors this file section by section; a rule changed here is changed there in the same edit.
+Write findings, remediation summaries, and validation notes in Korean. Keep identifiers, paths, crate names, type names, and the labels `official` and `hypercore-only` in their source form so a report maps one-to-one onto the rule files.
 
 </language_and_translation_default>
 
@@ -286,7 +286,7 @@ Step 4 — implementation order:
 | `validator`, `axum-test`, `tower::ServiceExt` capabilities | [validator](https://docs.rs/validator/latest/validator/), [axum-test](https://docs.rs/axum-test/latest/axum_test/), [ServiceExt](https://docs.rs/tower/latest/tower/util/trait.ServiceExt.html) |
 | SQLx 0.9 feature names, query macros, offline mode, migrations, transactions | [sqlx README](https://github.com/launchbadge/sqlx/blob/main/README.md), [sqlx CHANGELOG](https://github.com/launchbadge/sqlx/blob/main/CHANGELOG.md), [SQLx docs](https://docs.rs/sqlx/latest/sqlx/) |
 | utoipa 6, utoipa-axum 0.3, utoipa-swagger-ui 10 behavior and MSRV | [utoipa CHANGELOG](https://github.com/juhaku/utoipa/blob/master/utoipa/CHANGELOG.md), [utoipa-axum](https://docs.rs/utoipa-axum/latest/utoipa_axum/) |
-| The `[Hyper]`-style trigger-first description, the bilingual package shape, and the one-level reference rule | `instructions/skill/SKILL_AUTHORING.md` |
+| The `[Hyper]`-style trigger-first description, the canonical package shape, and the one-level reference rule | `instructions/skill/SKILL_AUTHORING.md` |
 | Keeping the loaded head stable when names and descriptions change | `instructions/cache/CACHE.md` |
 
 ### Evidence grade

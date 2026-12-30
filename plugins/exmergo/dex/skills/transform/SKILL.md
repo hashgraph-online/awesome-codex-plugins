@@ -23,7 +23,7 @@ does not necessarily install a `dex` executable.
 Dex works in one loop: explore, transform, maintain. `dex <command>` below is
 the `dex` CLI; where it is not installed, run the same command through the
 skill's `scripts/run.py` wrapper. Each command prints one JSON envelope: read
-it and decide the next step from it. Step 1 only reads. Steps 2 to 5 change the
+it and decide the next step from it. Step 1 only reads. Steps 2 to 6 change the
 project, so take them only when the task asks for a change; a question about the
 data stops after step 1 and reports what it found. Explore and maintain report
 findings and hand repair work to transform; only the transform workflow performs
@@ -97,11 +97,37 @@ the project edits, migrations and dev builds described below.
    which rows may be `added` and `removed` (`"none"`, `"any"`, or
    `{"where": "<predicate over output columns>"}`, which may test a column
    with `IN (SELECT <column> FROM ref('<model>') WHERE ...)`), the
-   `changed_columns` a kept key may change, and that the key holds.
+   `changed_columns` a kept key may change, and `"key": "unchanged"` (or
+   `"any"` when the key may stop being unique). The same object can come from
+   a file with `--expect-file <f>`; a complete one:
+
+   ```json
+   {"added": {"where": "region = 'emea'"}, "removed": "none",
+    "changed_columns": ["amount"], "key": "unchanged"}
+   ```
+
    `as_expected` is the verdict to relay; `unexpected` is a defect, as
    `different` is: its `findings` and `unexpected_keys` name the rows the
    change reached beyond its statement.
-4. **Apply.** `dex transform apply <plan-id>` writes the plan as a reviewable
+4. **Schedule what has to be ready by a time.** "Ready by 7 in Rome" or "never
+   more than six hours old" is a declaration, not a schedule you write: state it
+   as `freshness` on the model's `role: time` column (`deadline`, `timezone` and
+   optional `days`, or `max_lag`, each with its `basis`; a deadline belongs on a
+   `capture` column, when the rows landed) and plan. Where `orchestration.vendor`
+   is set, `transform plan` derives `dex_schedule.yml` from the declarations in
+   the same plan and loads the code location before storing it, so never edit
+   `dex_schedule.yml` or a `defs.yaml` by hand to schedule a model; an entry a
+   person edited stands and is reported, never overwritten. Relay from
+   `data.orchestration` each changed entry and its `status` (a
+   `hand_edit_stands` row shows what the declarations give, not the person's
+   text the file keeps), the `orphans` no trigger reaches, the `divergences`
+   (`edited`, `removed`, `outside_window`), and always `probe_cost.per_day`:
+   the price production pays each day to observe sources, which the person
+   approves with the plan (`unknown` where it is, never free). A plan whose
+   code location does not load is refused with the reason: fix the declaration
+   or file it names and plan again. With `orchestration.vendor` unset nothing
+   is derived; setting it is a config change, which is the person's.
+5. **Apply.** `dex transform apply <plan-id>` writes the plan as a reviewable
    diff. A `needs_confirmation` here means a file changed since planning:
    plan again against it. Apply refuses a plan whose `change_scope` holds an
    `undeclared` population change, naming each under
@@ -111,7 +137,7 @@ the project edits, migrations and dev builds described below.
    anyway and records the reason on the plan; use it only where the request
    settles the change. A commit carrying files Dex wrote ends with the
    `data.commit_trailer` line, after a blank line.
-5. **Build and verify on dev.**
+6. **Build and verify on dev.**
    `dex transform build --target dev --verify --for-plan <plan-id>`. Read
    `data.completion` first: it leads the payload and is bounded, so it survives
    a cut-off read, and `details` names where the rest is. A required deliverable
@@ -121,8 +147,13 @@ the project edits, migrations and dev builds described below.
    change is still open: `data.completion.unverified` names each model and
    reason (`comparison_not_run`, `comparison_contradicted`,
    `undeclared_population_change`, `introduced_high_finding`,
-   `unattributed_high_finding`, `downstream_population_changed`). It is not
-   done.
+   `unattributed_high_finding`, `downstream_population_changed`,
+   `orchestration_disagrees`, `orchestration_not_built`). It is not done.
+   A plan that touched orchestration builds through Dagster in the component's
+   `dev_build` mode on the dev target: `data.completion.orchestration` holds
+   each selected model as Dagster and dbt ran it (`built`, `skipped`,
+   `failed`, `not_run`, `not_an_asset`, `disagrees`) with the blocking checks
+   that failed; a `skipped` child of a failed blocking check is not built.
    `data.verification.introduced` lists the findings this plan introduced,
    judged against the last `--verify` build before it was applied, and they
    lead `findings`; an `existing` finding predates the plan, an `unattributed`
@@ -167,9 +198,25 @@ the project edits, migrations and dev builds described below.
    re-drive the model from the child table. A change of driving relation or
    parent is `redriven` in `data.change_scope`, settled only at `request` or
    `contract` tier.
-6. **Maintain.** `dex maintain verify` checks the project as it stands;
+7. **Maintain.** When a test fails or a model is wrong, run
+   `dex maintain incidents` first, then `dex maintain diagnose` for an open
+   incident's cause and `dex maintain verify` on the models whose tests they
+   name. Where its `data.sources` reports Elementary `missing` or `refused`,
+   the run history was not read, which is not a clean history: the source's
+   `reason_code` says why, and for a project without the package
+   `data.next_steps` names the install `dex init` offers, which starts it.
+   `dex maintain verify` checks the project as it stands;
    `dex maintain check` compares it with the last `dex maintain snapshot`;
    `dex maintain reconcile` proposes the fix as a plan for `transform apply`.
+   Where `orchestration.instance.url` names a Dagster instance, `maintain
+   incidents` reads its run history as a third source; `dagster: missing` or
+   `refused` is a history not read, never a clean one. With
+   `orchestration.vendor` set, `maintain verify` holds the schedule to the
+   project (`deadline_unreachable`, `root_untriggered`,
+   `schedule_entry_dangling`, `orchestration_unloadable`) and `maintain check`
+   adds `orchestration_stale` and `deadline_at_risk`. Their repairs, like a
+   diagnosis's schedule steps, are plans for the transform workflow
+   (`maintain reconcile orchestration`); Dex never starts a production run.
 
 **Decide, record, continue.** When a decision is ambiguous, do not stop to ask.
 Decide on the best evidence, record it as an `assumptions` entry with its
@@ -185,7 +232,7 @@ implementation detail. Weigh evidence in this order, and never present a
    settle.
 3. `precedent`: how sibling models decide the same thing
    (`dex transform references <model.column> --usage`).
-4. `data`: what profiling showed about the data (see step 5: counts never
+4. `data`: what profiling showed about the data (see step 6: counts never
    establish the intended population).
 5. `default`: the conventional analytics-engineering choice.
 
@@ -427,7 +474,9 @@ fetches the engine's dependencies from PyPI or your configured index.
    `data.indeterminate` and decide yourself rather than treating the resolved
    list as exhaustive. Before writing a filter, `CASE` or aggregation on a
    column, ask how the project already treats it:
-   `transform references <model.column> --usage`.
+   `transform references <model.column> --usage`. That index reads the files;
+   when what you derive from it must hold in the graph dbt or an orchestrator
+   runs, `transform graph-check` compares the two edge for edge.
 3. **Author and plan.** Write the content into an edits file and run
    `transform plan "<intent>" --edits-file <path|->`
    (`--scaffold <table>` drafts a staging model from the `.dex/` cache). The
@@ -454,15 +503,39 @@ fetches the engine's dependencies from PyPI or your configured index.
    `declarations` entry, and re-plan until `missing` holds only what you decided
    to leave open. For a declared mart, also read `data.semantic_proposal`: the
    semantic definition the declaration implies in the repository's own layer
-   (`vendor`: a MetricFlow model, or a SLayer, Cube or Metric View file stored as a
-   second plan whose id is `plan_id`), already planned (`mode: included`) or offered with
+   (`vendor`: a MetricFlow model, or a SLayer, Cube, Metric View or Semantic View
+   file stored as a second plan whose id is `plan_id`), already planned (`mode: included`) or offered with
    the commands that adopt it (`mode: proposed`), with every gap it could not
-   fill named and every declared field it could not carry in `not_carried`. When the user
+   fill named and every declared field it could not carry in `not_carried`. Relay
+   `data.generated_tests` where present: the tests beyond the built-ins that the
+   declaration renders, each with its cadence tag, only where the project's
+   `declarations.render_tests` turns them on. Never set that switch unasked. Relay
+   `data.monitors` where present: the Elementary monitors a declared time column
+   and each small-domain dimension column write when the project sets
+   `monitors.vendor`, and the column monitors a `fraction` or `percent` unit or
+   a measure's additivity write (one per column, its monitor list the union),
+   and the `data_freshness_sla` a time column's declared daily `deadline`
+   writes (a `max_lag` never becomes one; on a `business` time it warns),
+   filtered to the declared population, or why none was
+   written (the package missing, disabled or unknown on `dbt_prod_target`, a
+   filter it cannot write, a dimension over the bound or flagged as personal
+   data, or one the cache has not profiled, with the profile to run); never set that
+   setting unasked either (`${CLAUDE_SKILL_DIR}/references/declarations.md`).
+   Relay `data.pii_tags` where present: the same setting tags each
+   personal-data column and its model for Elementary. Say what
+   `switch.status` reads before saying anything about samples: only with
+   `added` or `already_on` does every test on a tagged model, the project's
+   own included, keep no sample of its failing rows. `withheld` means a later
+   `transform declare` adds the switch; `set_off_by_project`, `unread` and
+   `not_written` mean the tags change no sample yet. Relay the `rule` where
+   the installed release reads less than both tags. When the user
    wants models that already exist declared, run `transform declare <models>`
    (none selects every model, 25 per plan). It proposes only what each model's
    YAML does not state and lists every model it skipped; relay `data.skipped`
    (especially `unprofiled_inputs`, with its `explore profile` command), apply,
    and run it again for the next batch. Never run it unasked.
+   A model that must be ready by a time gets a `freshness` declaration, and the
+   plan derives its schedule (Orchestration, below).
 5. **Read the plan** (rules below), then `transform apply <plan-id>`.
 6. **Build and verify:** `transform build --target dev --verify`.
 7. **Measure the tests** right after you author or scaffold them, and before
@@ -582,7 +655,8 @@ a field, flag, or macro you need is not described here.
   survives. Use `--edits-file` to create, move between, or empty files.
 - `semantic define` refuses a name that exists and `update` one that does not;
   use `semantic plan` for a change that mixes both. A removal is
-  `"op": "delete"` on `update` or `plan`. If a surviving metric still reads what
+  `{"kind": "metric", "op": "delete", "name": "<metric>"}` (the name, and no
+  `content`) on `update` or `plan`. If a surviving metric still reads what
   you remove, add that reader's own delete or update to the same payload.
 - A project with no MetricFlow time spine cannot parse semantic models. Author
   one (a day-grain date model plus a `time_spine:` config) in the same or a
@@ -644,6 +718,11 @@ a field, flag, or macro you need is not described here.
   dropping, redacting or replacing it. Check presence and types with metadata
   and rows with permitted aggregates; keep protected examples out of the diff
   and the report. Redaction needs an applicable instruction or contract.
+- A model the plan creates is stamped with the PII metadata of the flagged
+  columns it passes through (`config.meta.contains_pii`, `pii_category`), with or
+  without a declaration. Relay `data.pii_metadata`: an `unresolved` column (a
+  hash, a concatenation) or a `disagreement` is a person's call, never yours to
+  settle by editing the stamp away.
 - A model pass-through does not authorize a seed export. If the transformation
   itself is prohibited or unsupported, report that limitation without bypassing
   a privacy or dev-target guard. Only a human clears a PII flag.
@@ -652,7 +731,12 @@ a field, flag, or macro you need is not described here.
   looked at: detection reads names and types, never values, so it cannot see
   personal data under a neutral column name.
 - A seed whose header looks like personal data is refused; the refusal names the
-  `pii_overrides` entry a human can add to `.dex/config.yml`. Recommend it. If the
+  `pii_overrides` entry a human can add to `.dex/config.yml`. On a seed file the
+  plan creates, a header-name flag exactly at the threshold (a `*_note` column
+  read as free text, never a column a profile flagged) warns with the same entry
+  instead. Relay the warning and ask the user to review that column's values
+  before applying; never read them yourself, since they may be personal data.
+  Recommend it. If the
   user agrees, propose it with `dex config set pii_overrides '<list>'` (the whole
   list, existing entries included: read them with `dex config get pii_overrides`)
   and let them confirm the diff; never confirm it yourself.
@@ -670,7 +754,12 @@ a field, flag, or macro you need is not described here.
   Dex will not create a database itself.
 - On a billed connector the first call returns `needs_confirmation` with an
   estimate (`per_table_bytes` names which node drives it, and `upper_bounds`
-  names the incremental lines that will likely bill less).
+  names the incremental lines that will likely bill less). `cost.unpriced`
+  marks the estimate a floor where the Elementary package runs hooks or tests
+  no compiled node shows, where a node could not be priced (`build_nodes`, a
+  cold dev target), or where a `--verify` phase could not be (`verification`),
+  and `cost.estimate_quality` is then never `exact`; say so when you relay the
+  estimate.
 - When `.dex/config.yml` commits both `budget.ceiling` and
   `budget.session_ceiling` and the estimate fits `budget.ceiling`, re-issue with
   `--confirm` alone and let `budget.ceiling` bind. Do not pick a `--budget`
@@ -702,6 +791,36 @@ a field, flag, or macro you need is not described here.
 - On ClickHouse, keep the `custom_settings` block in `profiles.yml`, and on Trino
   the `session_properties` block; each is how the confirmed budget becomes a
   server-side cap.
+
+### Orchestration
+
+- "Ready by 7 in Rome", "never more than six hours old" and "run after the
+  shipments land" are declarations: `freshness` (`deadline` with `timezone`, or
+  `max_lag`, with its `basis`) on the model's `role: time` column, and a
+  `loaded_at_field` on the source. Plan them. Where `orchestration.vendor` is
+  set, the plan derives `dex_schedule.yml` from them and loads the code location
+  before it is stored.
+- Never write `dex_schedule.yml` or a `defs.yaml` by hand, or as an
+  `orchestration_yml` edit, to schedule a model. An entry a person edited
+  stands: relay `data.orchestration.divergences` and never overwrite it.
+- Relay from `data.orchestration`: each changed entry (its `trigger`, cron, zone
+  and policy), the `orphans`, the divergences, and `probe_cost.per_day`, the
+  production price of observing sources, with each `unknown` said as unknown.
+  A refused load names the file and the line or the component's code: fix that
+  and plan again.
+- Build an orchestration plan with
+  `transform build --target dev --verify --for-plan <plan-id>`. It runs through Dagster in `dev_build` mode, and
+  `data.completion.orchestration` says what Dagster built. `orchestration_not_built`
+  or `orchestration_disagrees` under `unverified` is not done. It builds only the
+  plan's models and reads their parents from dev: where a model fails because a
+  parent's relation does not exist, build dev first
+  (`transform build --target dev`) and build the plan again; the model's SQL is
+  not the defect.
+- `orchestration.vendor`, `orchestration.instance.url` and `transform
+  orchestration eject` are the person's to choose. Offer them; never run them
+  unasked.
+
+Details: `${CLAUDE_SKILL_DIR}/references/orchestration.md`.
 
 ### Test mutation
 
@@ -756,3 +875,7 @@ a field, flag, or macro you need is not described here.
   models, native Ossie documents, and SLayer model files.
 - `${CLAUDE_SKILL_DIR}/references/macros.md`: the shipped macros and the
   `unpivot_json_object` contract.
+- `${CLAUDE_SKILL_DIR}/references/orchestration.md`: a schedule derived from
+  freshness declarations, the two freshness kinds, `dex_schedule.yml`'s schema,
+  hand edits, `data.orchestration` and the probe price, the load check, and the
+  build through Dagster on dev.

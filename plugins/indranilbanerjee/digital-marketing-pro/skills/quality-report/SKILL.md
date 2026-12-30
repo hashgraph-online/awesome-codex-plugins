@@ -1,6 +1,7 @@
 ---
 name: quality-report
 description: "Report content quality trends from logged evals, with regression alerts. \"is our content quality improving\""
+effort: low
 ---
 
 # /digital-marketing-pro:quality-report

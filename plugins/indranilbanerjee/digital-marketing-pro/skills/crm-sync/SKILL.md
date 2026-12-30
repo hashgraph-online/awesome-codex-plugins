@@ -3,6 +3,7 @@ name: crm-sync
 description: "Sync contacts and deals with a connected CRM, deduped, approval-gated. \"sync deals to Salesforce\""
 disable-model-invocation: true
 argument-hint: "[crm-platform]"
+effort: medium
 ---
 
 # /digital-marketing-pro:crm-sync

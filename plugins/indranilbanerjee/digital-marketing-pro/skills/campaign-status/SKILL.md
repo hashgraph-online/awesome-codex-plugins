@@ -1,6 +1,7 @@
 ---
 name: campaign-status
 description: "Show status of every tracked campaign: health, spend, executions, pending approvals. \"what campaigns are running right now\""
+effort: low
 ---
 
 # /digital-marketing-pro:campaign-status

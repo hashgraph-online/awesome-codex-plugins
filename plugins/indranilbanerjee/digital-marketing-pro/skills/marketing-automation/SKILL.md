@@ -1,6 +1,7 @@
 ---
 name: marketing-automation
 description: "Design marketing automation: workflows, lead scoring, nurture triggers. \"build a lead scoring model\""
+effort: medium
 ---
 
 # Marketing Automation

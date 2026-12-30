@@ -1,0 +1,36 @@
+{
+  "name": "codex-claude-orchestrator",
+  "version": "0.4.0+codex.20261026093713",
+  "description": "Let Codex orchestrate persistent Claude Code workers and role-routed GPT/Claude specialists for fast, verified local development.",
+  "author": {
+    "name": "Nikita Veremeev",
+    "url": "https://github.com/coredo-eu"
+  },
+  "homepage": "https://github.com/coredo-eu/codex-claude-orchestrator#readme",
+  "repository": "https://github.com/coredo-eu/codex-claude-orchestrator",
+  "license": "MIT",
+  "keywords": [
+    "codex",
+    "claude-code",
+    "orchestration",
+    "subagents",
+    "pty"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Codex Claude Orchestrator",
+    "shortDescription": "Codex + Claude, role-routed locally",
+    "composerIcon": "./assets/icon.svg",
+    "longDescription": "Keeps Codex in charge of intent and verification while a persistent Sonnet 5.5 parent routes discovery, implementation, debugging, review, and security work to Haiku 5.5, Sonnet 5.5, Opus 5.5, or Fable 5.1, with GPT-5.6 native fallback roles.",
+    "developerName": "Nikita Veremeev",
+    "category": "Developer Tools",
+    "websiteURL": "https://github.com/coredo-eu/codex-claude-orchestrator",
+    "capabilities": [
+      "Interactive",
+      "Write"
+    ],
+    "defaultPrompt": [
+      "Delegate this bounded local outcome through Claude and verify the result."
+    ]
+  }
+}

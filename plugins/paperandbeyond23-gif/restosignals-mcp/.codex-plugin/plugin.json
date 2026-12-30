@@ -1,0 +1,43 @@
+{
+  "name": "restosignals",
+  "version": "1.1.0",
+  "description": "Find US restaurants and bars 1-6 months before they open: liquor-license, food-permit and new-business filings fused into one venue, scored 0-100, with owner contact from the filings. Also looks up liquor licenses (type, status, expiry). Hosted MCP server plus an agent skill.",
+  "author": {
+    "name": "RestoSignals",
+    "url": "https://restosignals.com"
+  },
+  "homepage": "https://restosignals.com/restoapi",
+  "repository": "https://github.com/paperandbeyond23-gif/restosignals-mcp",
+  "license": "MIT",
+  "keywords": [
+    "restaurants",
+    "lead-generation",
+    "liquor-license",
+    "public-records",
+    "mcp",
+    "sales"
+  ],
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "RestoSignals",
+    "shortDescription": "Restaurants and bars before they open",
+    "longDescription": "Ask for new restaurant openings in a state or city and get scored pre-opening leads built from public liquor-license, food-permit and business filings, with the owner contact where the filings carry it. Look up a liquor license's status and expiry. Coverage: NY, TX, IL and CA with all three sources; OR, CO and WA liquor-only. The coverage tool is free and needs no key.",
+    "developerName": "RestoSignals",
+    "category": "Productivity",
+    "capabilities": [
+      "Read"
+    ],
+    "websiteURL": "https://restosignals.com",
+    "privacyPolicyURL": "https://restosignals.com/privacy/",
+    "termsOfServiceURL": "https://restosignals.com/terms/",
+    "defaultPrompt": [
+      "Which restaurants in Texas are most likely to open in the next few months?",
+      "Show high-score new openings in Chicago with owner contact",
+      "Look up the liquor license for a bar in New York and tell me when it expires"
+    ],
+    "brandColor": "#0A6CCF",
+    "composerIcon": "./assets/icon.png",
+    "logo": "./assets/icon.png"
+  }
+}

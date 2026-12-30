@@ -2,6 +2,7 @@
 name: video-script
 description: "Write a video script: hooks, timestamped dialogue, visual cues. Title/thumbnail → video-packaging. \"write a YouTube script about X\""
 argument-hint: "[topic or format]"
+effort: medium
 ---
 
 # /digital-marketing-pro:video-script

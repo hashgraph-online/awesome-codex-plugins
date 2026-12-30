@@ -2,6 +2,7 @@
 name: content-calendar
 description: "Build a content calendar: topics by platform and date, pillar and funnel tags. \"plan next month's content\""
 argument-hint: "[month or quarter]"
+effort: medium
 ---
 
 # /digital-marketing-pro:content-calendar

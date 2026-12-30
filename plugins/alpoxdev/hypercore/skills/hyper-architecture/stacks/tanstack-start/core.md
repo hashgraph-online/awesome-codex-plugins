@@ -3,22 +3,22 @@ Stack guide inside `hyper-architecture` for TanStack Start. Read it when `rules/
 - Scope: Use this skill when reviewing or changing an existing TanStack Start/Router project architecture, especially routes, loaders, server functions, importProtection, SSR/hydration, and nested shared folders such as src/modules, src/lib, or src/integrations. Do not use for generic React/Vite projects or docs-only summaries.
 - Runtime needs: Works best with repo inspection, official TanStack Start/Router docs verification, and direct code edits in TanStack Start applications.
 
-@architecture-rules.md
-@../../rules/tanstack-start/project-structure.md
-@../../rules/tanstack-start/routes.md
-@../../rules/tanstack-start/services.md
-@../../rules/tanstack-start/hooks.md
-@../../rules/tanstack-start/import-protection.md
-@../../rules/tanstack-start/middleware.md
-@../../rules/tanstack-start/execution-model.md
-@../../rules/tanstack-start/server-routes.md
-@../../rules/tanstack-start/ssr-hydration.md
-@../../rules/tanstack-start/platform.md
-@../../rules/tanstack-start/conventions.md
-@../../rules/tanstack-start/validation.md
-@../../references/official/tanstack-start/tanstack-start-2026-11-04.md
-@../../references/official/tanstack-start/tanstack-router-2026-11-04.md
-@../../references/official/tanstack-start/current-docs-2026-11-04.md
+- [architecture-rules.md](architecture-rules.md)
+- [../../rules/tanstack-start/project-structure.md](../../rules/tanstack-start/project-structure.md)
+- [../../rules/tanstack-start/routes.md](../../rules/tanstack-start/routes.md)
+- [../../rules/tanstack-start/services.md](../../rules/tanstack-start/services.md)
+- [../../rules/tanstack-start/hooks.md](../../rules/tanstack-start/hooks.md)
+- [../../rules/tanstack-start/import-protection.md](../../rules/tanstack-start/import-protection.md)
+- [../../rules/tanstack-start/middleware.md](../../rules/tanstack-start/middleware.md)
+- [../../rules/tanstack-start/execution-model.md](../../rules/tanstack-start/execution-model.md)
+- [../../rules/tanstack-start/server-routes.md](../../rules/tanstack-start/server-routes.md)
+- [../../rules/tanstack-start/ssr-hydration.md](../../rules/tanstack-start/ssr-hydration.md)
+- [../../rules/tanstack-start/platform.md](../../rules/tanstack-start/platform.md)
+- [../../rules/tanstack-start/conventions.md](../../rules/tanstack-start/conventions.md)
+- [../../rules/tanstack-start/validation.md](../../rules/tanstack-start/validation.md)
+- [../../references/official/tanstack-start/tanstack-start-2026-11-04.md](../../references/official/tanstack-start/tanstack-start-2026-11-04.md)
+- [../../references/official/tanstack-start/tanstack-router-2026-11-04.md](../../references/official/tanstack-start/tanstack-router-2026-11-04.md)
+- [../../references/official/tanstack-start/current-docs-2026-11-04.md](../../references/official/tanstack-start/current-docs-2026-11-04.md)
 
 # TanStack Start Architecture Enforcement
 
@@ -30,7 +30,7 @@ Default all user-facing deliverables, saved artifacts, reports, plans, generated
 
 Preserve source code identifiers, CLI commands, file paths, schema keys, JSON/YAML field names, API names, package names, proper nouns, and quoted source excerpts in their required or original language.
 
-Use a different language only when the user explicitly requests it, an existing target artifact must stay in another language for consistency, or a machine-readable contract requires exact English tokens. If a localized template or reference exists (for example `*.ko.md` or `*.ko.json`), prefer it for user-facing artifacts.
+Use a different language only when the user explicitly requests it, an existing target artifact must stay in another language for consistency, or a machine-readable contract requires exact English tokens.
 
 </output_language>
 
@@ -140,7 +140,7 @@ ls src/routes/__root.tsx 2>/dev/null
 
 <language_and_translation_default>
 
-Write reviews, findings, and handoff notes in Korean. Keep identifiers, file paths, route names, API names, and the classification labels `Official`, `Safety policy`, and `Hypercore convention` in their source form so a finding maps onto `stacks/tanstack-start/architecture-rules.md`. `stacks/tanstack-start/core.ko.md` mirrors this file section by section; a rule changed here is changed there in the same edit.
+Write reviews, findings, and handoff notes in Korean. Keep identifiers, file paths, route names, API names, and the classification labels `Official`, `Safety policy`, and `Hypercore convention` in their source form so a finding maps onto `stacks/tanstack-start/architecture-rules.md`.
 
 </language_and_translation_default>
 

@@ -2,6 +2,7 @@
 name: roi-calculator
 description: "Calculate campaign ROI by script: ROAS, CPA, attribution views, LTV payback. \"what's the ROI on this campaign\""
 argument-hint: "[campaign-name]"
+effort: medium
 ---
 
 # /digital-marketing-pro:roi-calculator

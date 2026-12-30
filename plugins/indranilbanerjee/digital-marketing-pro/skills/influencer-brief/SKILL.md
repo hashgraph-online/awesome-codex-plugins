@@ -2,6 +2,7 @@
 name: influencer-brief
 description: "Write an influencer campaign brief: creator criteria, pay, approvals, disclosure. \"write a brief for our influencer campaign\""
 argument-hint: "[campaign-objective]"
+effort: medium
 ---
 
 # /digital-marketing-pro:influencer-brief

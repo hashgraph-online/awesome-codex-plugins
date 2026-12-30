@@ -2,8 +2,6 @@
 
 How to turn an MCP server or client design into running code against `2026-07-28`, prove it works with the reference tooling, and publish it. It owns SDK selection, the minimal skeleton, inspector-based checks, debugging order, and registry publishing; tool and resource design lives in [`server-design.md`](server-design.md).
 
-> Korean version: [`build-test-ship.ko.md`](build-test-ship.ko.md)
-
 ## Contents
 
 - Choose the deployment shape first

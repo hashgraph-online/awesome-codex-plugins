@@ -85,4 +85,4 @@ closing lines are the most copied sentences on both platforms:
 - `improve_post` runs the whole post again when the ending turns out to be
   weak because the post never settled what it was for.
 
-VoiceMoat is at voicemoat.com. The connector needs the Pro or Enterprise plan.
+To connect it in Claude, add the VoiceMoat connector from the Claude directory (Customize > Connectors). It needs a paid VoiceMoat plan on the account it uses.
