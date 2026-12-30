@@ -13,6 +13,10 @@ Keep manual validation scratch in one private, review-named temporary directory 
 
 ## Workflow
 
+An explicit Loupe invocation requests an ordinary review from the target Git root. Run the bundled reviewer script directly from the existing checkout by default, using the requested scope and normal provider configuration. Private repositories and requests for a particular diff, commit, or path use this same workflow. Follow explicit disclosure and access requirements in the request or applicable instructions. If they require filesystem isolation, use the [isolated review workflow](#isolated-reviews) before launching.
+
+For multiple reviews, resolve the approved scope in each Git root and keep separate review artifacts.
+
 1. Based on the user's specific request, resolve what string you need to pass to `scripts/run_reviewers.py` in order to precisely specify the target review scope:
    - Use `uncommitted changes (staged + unstaged + untracked)` when the user does not provide a specific request.
    - Pass all user-provided scope text through to the script, for example `last two commits`, `HEAD~2..HEAD`, or `PR 123`.
@@ -48,20 +52,21 @@ Keep manual validation scratch in one private, review-named temporary directory 
 
    - For any other custom review scope, choose the matching Git diff command yourself, write the result to `$LOUPE_ARTIFACT_DIR/review.diff`, and record its byte count with `wc -c`. Avoid `--binary` and `--text`. Include untracked non-ignored file diffs automatically when the user's custom scope simply asks for `unstaged changes`.
 
-4. Run the bundled reviewer script exactly once with escalated sandbox permissions. Save the results directly to the artifact:
+4. Run the bundled reviewer script exactly once per approved scope with escalated sandbox permissions. Save the results directly to the artifact:
 
    ```bash
    <absolute path to>/scripts/run_reviewers.py "<target review scope>" --artifact-only --output "$LOUPE_ARTIFACT_DIR/reviewers.json" [--effort KEY=VALUE ...]
    ```
 
-   - Request `sandbox_permissions: "require_escalated"` for this command, using the justification that the launched child `codex` and `claude` processes need to read and write their normal state to their respective home directory locations (`~/.codex` and `~/.claude`).
+   - Request `sandbox_permissions: "require_escalated"` for this command. For an ordinary launch, explain that the child CLIs need their normal user-level state in `~/.codex` and `~/.claude`. For a restricted review, describe the provider state needed within the verified runner boundary and keep that boundary in place when requesting permission.
    - Launch with `exec_command`. If it returns a `session_id`, use empty `write_stdin` calls with the longest supported `yield_time_ms` that higher-priority instructions permit (normally up to `300000`). If the process is still running, go straight to the next wait. Keep routine waits silent in chat. Speak up only if the user needs to act before the batch can finish. Allow the runner's own timeout to trigger (30 minutes by default).
    - In code mode, keep polling in one cell and return the runner's exit status and any output when it exits. If the cell yields, use the cell's wait tool on the same cell. Use the longest permitted cell wait, and continue silently while the cell is running.
    - After exit, including a nonzero exit, run `<absolute path to>/scripts/read_review_results.py "$LOUPE_ARTIFACT_DIR/reviewers.json"` without escalation for the reviewer summary.
+   - Rerun reviewers only after an explicit user request. Preserve completed results and recover only the missing coverage where possible. For Claude authentication failures, use the [recovery steps](#claude-authentication-recovery).
    - If the runner reports an artifact write failure, use the `reviewers_artifact_fallback` path from its JSON notice with the same reader. If both writes failed, use the results available in the runner's stdout. Report the write failure and any truncated evidence, and retain every available artifact with its path.
    - If the full summary is truncated or exceeds the reader's budget, retry with `--max-bytes 512` and follow `next_offset` with `--offset` until it is `null`. If a summary page is still truncated, retry that offset with `--max-bytes 384`.
    - Read each `stdout` or `partial_messages` in full with `--reviewer N --field FIELD`. Read `partial_message_annotations` when present. Its indices are zero-based, and aborted or unknown-origin text needs independent verification. Read `diagnostics` and `stderr` where relevant and Claude session metadata for transcript recovery. Follow `next_offset` with `--offset` until it is `null`. Retry truncated pages at the same offset with a smaller `--max-bytes` (256 to 4096).
-   - If a needed page stays unavailable, report the coverage limit, retain the artifacts, and continue with usable results. If no artifact or emergency stdout is usable, stop and report the artifact directory. Never automatically rerun the reviewers.
+   - If a needed page stays unavailable, report the coverage limit, retain the artifacts, and continue with usable results. If no artifact or emergency stdout is usable, stop and report the artifact directory.
 
 5. Decide how to use the diff artifact:
 
@@ -77,6 +82,24 @@ Keep manual validation scratch in one private, review-named temporary directory 
    - Strictly the sole exception to the preceding rule: omit a finding entirely when its only claim is that untracked repository-root files/directories like `.bashrc`, `.zshrc`, `.gitconfig`, `.mcp.json`, or `.claude` may be accidentally staged, but the claimed paths are absent from the captured review diff and final Git status. Claude reviewers can create these transient sandbox-configuration artifacts themselves and then observe them during review; their disappearance after that sandbox exits is not an uncertainty or a repository finding. This exception does not apply when a claimed path is present in the captured review scope or the finding identifies a separate substantive problem.
 
 7. Organize all eligible reviewers' results in chat, then follow step 2 for artifact cleanup or retention. Do not edit repository files or write a persistent report file.
+
+## Isolated reviews
+
+When the request or applicable instructions explicitly restrict reviewer access to approved material, use that snapshot in a read-only export and verify its scope and fingerprint. Put the runner, its login shell, and its reviewer processes inside the same verified filesystem boundary. The runner uses `bash -lc`, which can reset `PATH`. Verify provider executable resolution and file access from that actual login-shell environment. Check that the real checkout, linked documents, and unrelated home data cannot be reached. Give each provider process only the authentication it needs and keep credentials outside reviewer tool access. Pause before sending review material if you cannot verify the boundary. If the boundary fails during review, stop the run and report the confirmed access and remaining uncertainties.
+
+Choose and verify the isolated Claude authentication source before sending review material. A setup token belongs in the Claude process's launch environment only, supplied through a private secret source. Keep `--bare` off because it skips `CLAUDE_CODE_OAUTH_TOKEN`. Use the required tool restrictions, including an empty tool list and strict empty MCP configuration for text-only review. A dedicated native login needs its own writable `CLAUDE_CONFIG_DIR`; keep the default login outside the boundary. Claude needs to lock its profile and atomically replace its credential file. A read-only single-file bind blocks saving a refresh, and even a writable single-file bind can block atomic replacement or stay attached to an old inode. [Claude authentication](https://code.claude.com/docs/en/authentication#generate-a-long-lived-token), [CLI reference](https://code.claude.com/docs/en/cli-reference)
+
+Verify that the runner and Claude resolve the same config root and that the consolidator can access the assigned session transcript within the approved artifact boundary. If paths differ across the isolation boundary, record the mapping for that run before launch and recover only the assigned session.
+
+### Claude authentication recovery
+
+Read Claude's bounded diagnostics for `authentication_failed`, `api_error_status` and terminal details. HTTP 401 establishes that authentication failed. Use the other diagnostics and the configured launch to narrow down the cause. Pause queued reviews that depend on the failing credential.
+
+- **Native login.** Renew it with `/login` or `claude auth login` in the environment that launched Claude.
+- **Setup token.** Replace the token in the configured secret source and check that the Claude launch reads that source.
+- **Dedicated profile.** Renew the login with the exact `CLAUDE_CONFIG_DIR` used for the launch and verify that the profile directory supports atomic credential replacement.
+
+If the auth source is unknown, establish it from trusted launcher metadata before recommending a recovery step. Preserve successful reviewers and wait for an explicit request to recover the missing coverage.
 
 ## Final review
 

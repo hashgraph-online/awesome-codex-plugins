@@ -1,0 +1,31 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "hopbase-api-skill",
+  "version": "0.4.0",
+  "description": "Agent skill and zero-dependency offline/online environment verifier for integrating OpenAI, Anthropic Messages, Gemini, DeepSeek, and async video APIs through HopBase with preflight checks and cost_usd reconciliation.",
+  "author": {
+    "name": "Detong Zhang",
+    "url": "https://github.com/detongz"
+  },
+  "repository": "https://github.com/detongz/hopbase-api-skill",
+  "license": "MIT",
+  "keywords": [
+    "agent-skill",
+    "anthropic-api",
+    "claude-code",
+    "openai-compatible",
+    "llm-gateway",
+    "deepseek",
+    "video-api",
+    "api-debugging"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "HopBase API Skill",
+        "shortDescription": "Integrate & debug HopBase LLM, image, and video APIs with $0 preflight and usage.cost_usd audit.",
+        "composerIcon": "./assets/icon.svg"
+      }
+    }
+  }
+}

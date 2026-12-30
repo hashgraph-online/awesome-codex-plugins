@@ -249,7 +249,7 @@ def gist(title, safe, projects=()):
         text = head.strip(" ()（）-、·")
     if HEADING.match(text) or len(text) < 2:
         return ""
-    if len(text) == 2 and text not in {"热榜", "映稿"}:
+    if len(text) == 2 and text not in {"热榜"}:
         return ""
     if text[0] in "=+-@":
         return ""

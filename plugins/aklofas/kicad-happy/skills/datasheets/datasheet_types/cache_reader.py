@@ -31,6 +31,7 @@ from typing import Optional
 
 from .codec import from_dict
 from .extraction import DatasheetFacts
+from .quality import current_quality
 
 
 # ---------------------------------------------------------------------------
@@ -54,6 +55,18 @@ STALE_PDF_HASH_MISMATCH = "pdf_hash_mismatch"
 MAX_CACHE_BYTES = 10 * 1024 * 1024
 
 
+_WARNED_IDENTITY = False
+
+
+def _note_identity_refusal(path) -> None:
+    global _WARNED_IDENTITY
+    if not _WARNED_IDENTITY:
+        _WARNED_IDENTITY = True
+        print(f"Warning: {path}: the opened datasheet cache file does not match its path "
+              f"(file identity differs on this file system); datasheet extractions here "
+              f"are not read", file=sys.stderr)
+
+
 def read_regular_bytes(path) -> Optional[bytes]:
     """The bytes of one cache file; None when it is missing, a symlink, not a regular file,
     oversized, or unreadable.
@@ -71,8 +84,12 @@ def read_regular_bytes(path) -> Optional[bytes]:
             st = os.fstat(f.fileno())
             if not stat.S_ISREG(st.st_mode) or st.st_size > MAX_CACHE_BYTES:
                 return None
-            if not hasattr(os, "O_NOFOLLOW") and not os.path.samestat(st, os.lstat(path)):
-                return None
+            if not hasattr(os, "O_NOFOLLOW"):
+                lst = os.lstat(path)
+                if not os.path.samestat(st, lst):
+                    if stat.S_ISREG(lst.st_mode):
+                        _note_identity_refusal(path)
+                    return None
             raw = f.read(MAX_CACHE_BYTES + 1)
             return None if len(raw) > MAX_CACHE_BYTES else raw
     except OSError:
@@ -119,7 +136,7 @@ def sanitize_mpn(mpn: str) -> str:
     (crystals like `ABM8G-106-12.000MHZ-T`, hyphenated families like
     `LM2596-ADJ`). `plan_extraction.py` and `merge_results.py`
     name their files with this function too; stripping dots here would miss the cache for dot-containing MPNs. No
-    hash suffix — rare collisions are acceptable.
+    hash suffix; a file recording another MPN is not returned (``records_mpn``).
 
     Examples:
         sanitize_mpn("LM2596-ADJ")             -> "LM2596-ADJ"
@@ -128,6 +145,22 @@ def sanitize_mpn(mpn: str) -> str:
         sanitize_mpn(" ACME 1234 ")            -> "ACME_1234"
     """
     return _UNSAFE_CHAR.sub("_", mpn.strip())
+
+
+def records_mpn(ext, mpn, name):
+    """False when ``<name>.json`` belongs to another part: ``name`` is not the MPN
+    itself (BAV99-215, BAV99.215, BAV99/215 and BAV99 215 all reach ``BAV99_215``)
+    and the extraction records a different MPN (``source.mpn``, else ``mpn``;
+    case and blanks aside). A file that records no MPN is taken by its name."""
+    if name == mpn.strip():
+        return True
+    source = ext.get("source")
+    recorded = source.get("mpn") if isinstance(source, dict) else None
+    if not isinstance(recorded, str):
+        recorded = ext.get("mpn")
+    if not isinstance(recorded, str) or not recorded.strip():
+        return True
+    return "".join(recorded.split()).upper() == "".join(mpn.split()).upper()
 
 
 def cache_path_for(mpn: str, cache_dir: Path) -> Path:
@@ -248,7 +281,8 @@ def lookup(mpn: str, *, cache_dir: Path) -> Optional[DatasheetFacts]:
     typed DatasheetFacts via the codec, verifies PDF staleness
     by comparing sha256 of the on-disk PDF against cached source.sha256,
     attaches a CacheContext carrying (cache_path, pdf_path, is_stale,
-    stale_reason), and returns the instance.
+    stale_reason), and returns the instance. The quality score is re-scored
+    with the current rubric and never raised (``quality.current_quality``).
 
     Returns None when:
         - cache_dir does not exist
@@ -282,7 +316,7 @@ def lookup(mpn: str, *, cache_dir: Path) -> Optional[DatasheetFacts]:
         return None
 
     data = read_json_object(cache_file)
-    if data is None:
+    if data is None or not records_mpn(data, mpn, sanitize_mpn(mpn)):
         return None
 
     try:
@@ -290,6 +324,10 @@ def lookup(mpn: str, *, cache_dir: Path) -> Optional[DatasheetFacts]:
     except (KeyError, TypeError, ValueError):
         # Missing required fields, wrong shape, invalid unit string, etc.
         return None
+
+    quality = current_quality(data)
+    if quality is not None:
+        facts.extraction.quality_score = quality
 
     # Attach cache context with staleness detection.
     pdf_path = _resolve_pdf_path(cache_dir, facts.source.local_path)

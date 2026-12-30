@@ -137,6 +137,54 @@ Set `difftool.kdiff3.path` and `mergetool.kdiff3.path` only when discovery requi
 
 In Tig, Enter opens a selection, Tab switches focus, `s` opens status, `u` stages/unstages the selected file/hunk, `h` shows help and `q` closes a view. Check the installed version's view-specific navigation bindings before customization: Up/Down can change the parent selection rather than scroll the focused pane. Terminal-specific key sequences are not portable defaults.
 
+### Git Cola diff colors
+
+#### Use native settings in a supporting package
+
+[Git Cola 4.21.0](https://github.com/git-cola/git-cola/releases/tag/v4.21.0) is the first upstream release with the [native diff color overrides](https://github.com/git-cola/git-cola/blob/v4.21.0/docs/git-cola.rst#configuration-variables). Use 4.21.0 or later, or a distribution build that backports these keys. Confirm that the packaged launcher shows the requested colors in a disposable repository. Git can store these keys even when the application ignores them. Builds without the overrides use `cola.color.add`, `cola.color.remove`, and `cola.color.text` and their derived colors.
+
+| Keys under `cola.color`                | Color role                                                               |
+|----------------------------------------|--------------------------------------------------------------------------|
+| `addline`, `removeline`                | Backgrounds for entire added and removed lines                           |
+| `wholelinetext`                        | Foreground for the base added and removed line formats                   |
+| `addspan`, `removespan`                | Backgrounds for inserted and deleted spans                               |
+| `preservedoldspan`, `preservednewspan` | Backgrounds for retained text on the old and new sides of an edited line |
+| `replacedoldspan`, `replacednewspan`   | Backgrounds for replaced text on the old and new sides                   |
+| `trailingwhitespace`                   | Warning background for trailing whitespace on added lines                |
+
+Unset or invalid overrides retain their defaults, including colors derived from `add` and `remove`. `cola.color.text` still sets the foreground inside intra-line highlights and is the fallback for `wholelinetext`. Word and character modes use the same span keys. Line-only mode uses the base line formats and can still mark trailing whitespace. When whitespace warnings are enabled, they are drawn over overlapping spans.
+
+Try this example in a disposable repository. It sets dark text for intra-line spans and light text for whole-line changes. The settings apply only to that repository.
+
+```bash
+git config --local cola.color.text '#030303'
+git config --local cola.color.addline '#16483F'
+git config --local cola.color.removeline '#663246'
+git config --local cola.color.wholelinetext '#FFF8EA'
+git config --local cola.color.addspan '#81D9BD'
+git config --local cola.color.removespan '#FF9DA5'
+git config --local cola.color.preservedoldspan '#E2C8B2'
+git config --local cola.color.preservednewspan '#C8D9EC'
+git config --local cola.color.replacedoldspan '#F6C75D'
+git config --local cola.color.replacednewspan '#B9AAF7'
+git config --local cola.color.trailingwhitespace '#FF9F54'
+```
+
+Open the repository in a fresh Git Cola instance. Compare whole-line additions and deletions and edits that insert, delete, preserve, and replace words. Include trailing spaces on a new line and an edited line, then check word, character, and line-only modes. Check foreground contrast with your active theme before selecting colors for everyday use.
+
+If you want the tested palette as your user-wide default, review existing `cola.color.*` values and apply your chosen settings with `--global` in place of `--local`. Repository-local values override the global defaults. Open another repository without palette overrides in a fresh Git Cola instance to check the result.
+
+#### Use a launcher on older Linux packages
+
+The [fallback files](https://github.com/pallgeuer/la-dev-codex-plugins/tree/develop/docs/guides/git-cola) contain `git-cola-palette.py` and `diff-colors.example.json`. The launcher uses the Python interpreter and Qt bindings supplied by the distribution's Git Cola package. It applies the palette to that process and passes the original arguments to the packaged Python launcher. It was checked with the Linux Git Cola 4.20.1 package and uses its private highlighter interface, so repeat the color check after an upgrade. For a build that cannot use this launcher, the base Git config colors remain available.
+
+1. Inspect the packaged Python launcher and its interpreter. The example uses `/usr/bin/git-cola` and `/usr/bin/python3`; edit `PACKAGED_ENTRY_POINT` and the shebang in your copy if the package uses different absolute paths. Confirm that the package imports `cola` and `qtpy` under that interpreter.
+2. Save the example JSON as `git-cola/diff-colors.json` below `$XDG_CONFIG_HOME` (default `~/.config`). Edit the `#RRGGBB` values for whole lines, spans and trailing whitespace. Span foreground still comes from `cola.color.text`. Use `git config --local cola.color.text '#030303'` in the test repository to try the sample light-background spans. A missing or invalid palette or an incompatible highlighter reported by the launcher uses stock formatting and prints a warning.
+3. Inspect any existing user commands and desktop overrides before installing. Copy the launcher as `~/.local/bin/git-cola` with mode `0755`, and put that directory before the package directory on `PATH`. If you use `cola` as an alternate command, a user symlink to `git-cola` can select the same wrapper. Check `git-cola --version`, `git cola --version`, and the same visual cases as the native example. An explicit invocation of the packaged executable bypasses the wrapper.
+4. For application-menu and folder launches, derive user desktop entries from the current same-named package entries under `/usr/share/applications`. Use the absolute wrapper path in `Exec` and `TryExec` where present. Preserve the package arguments and desktop field codes, including the folder entry's `%f`. Validate the entries with `desktop-file-validate` and check each launch path. Refresh the desktop's application index if needed (on KDE Plasma 6, `kbuildsycoca6 --noincremental`).
+
+When a supporting package is available, first verify the native palette using the packaged executable. After previewing the settings and checking for local edits, retire only the wrapper, symlink, palette file, and desktop overrides you installed for this setup. Recheck the terminal, menu, and folder launches through the package.
+
 ### Authentication and LFS
 
 Preserve working Git transport authentication and existing credential stores. Git author identity, Git SSH/HTTPS access and GitHub API authentication are separate. For GitHub, follow [`gh auth login`](https://cli.github.com/manual/gh_auth_login), selecting the intended protocol and completing authentication in the user's own terminal/browser. Check secure credential storage; do not print tokens or silently accept plaintext fallback when a secure store fails.
@@ -163,4 +211,4 @@ Review GUI command previews: explicit pull/push/tag options can override Git def
 
 Verify only the selected features: effective settings and executable paths, normal versus word-level diffs (including unchanged Markdown bullets), staged/unstaged argument forwarding, editor wait behavior and optional tools. Use disposable fixtures for staging/merge/LFS checks, keeping real indexes and existing hooks intact. Confirm pager selection in an actual terminal; redirected output alone cannot establish which pager launches. Commits, remotes, pushes and credential changes used for tests still need applicable authorization.
 
-When using Codex, follow the [user-level instructions template](templates/codex_user_instructions.md) to merge the selected recommendations into your user instructions. The separate [computer workspace recipe](computer_workspace/computer_workspace_recipe.md) can retain machine-specific choices and verification records if you want an administration knowledgebase; this Git setup does not require one.
+Use the [computer workspace recipe](computer_workspace/computer_workspace_recipe.md) if you want an administration knowledgebase for machine-specific choices and verification records.

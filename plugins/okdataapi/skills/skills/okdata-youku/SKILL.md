@@ -1,6 +1,6 @@
 ---
 name: okdata-youku
-description: "Public Youku data through okdata: videos, accounts. 3 endpoints, $0.035 a call. Use when a task needs Youku data. 通过 okdata 取优酷公开数据：视频、账号。3 个接口，每次 $0.035。"
+description: "Public Youku data through okdata: videos, accounts, keywords. 4 endpoints, $0.007–$0.035 a call. Use when a task needs Youku data. 通过 okdata 取优酷公开数据：视频、账号、keywords。4 个接口，每次 $0.007–$0.035。"
 license: MIT
 ---
 
@@ -8,7 +8,7 @@ license: MIT
 
 > Video search, video details and creator accounts. (优酷：视频搜索、视频详情和创作者账号。)
 
-3 endpoints, $0.035 a call. Nothing here needs a Youku account, cookie or QR login.
+4 endpoints, $0.007–$0.035 a call. Nothing here needs a Youku account, cookie or QR login.
 
 ## Which endpoint answers which question
 
@@ -17,6 +17,7 @@ license: MIT
 | Youku video search (优酷视频搜索): Search Youku videos by keyword: title, cover, duration, uploader and when it was posted (as Youku shows it, e.g. 3天前, kept in ext). | `youku.videos.search` | `query` | $0.035 per call · about 30 videos per page |
 | Youku video details (优酷视频详情): One Youku video by ID: title, description, cover, duration, views, likes and comments where shown, uploader and publish time. | `youku.videos.get` | `id` | $0.035 per call |
 | Youku creator account (优酷创作者账号): A Youku creator's public account by UID: name, avatar, bio, followers and video count. | `youku.users.get` | `id` | $0.035 per call |
+| Youku search suggestions (优酷搜索联想词): The suggestions Youku's search box shows for what has been typed, up to 20, in Youku's order. | `youku.related.keywords` | `keyword` | $0.007 per call · about 20 results per page |
 
 ## How to call it
 
@@ -68,4 +69,4 @@ Not connected yet? Follow https://okdata.online/agents.md.
 
 Every Youku endpoint with its full contract: https://okdata.online/apis/youku/?src=skill-okdata-youku
 
-Generated from okdata catalog fdcca9fa405aa33c, price book 5197ac121284f070.
+Generated from okdata catalog e29664c3bcb4cf28, price book d43a02810b4f5b67.

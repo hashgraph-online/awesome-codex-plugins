@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "outprinted": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "outprinted@2026.12.12",
+        "mcp",
+        "--plugin"
+      ],
+      "startup_timeout_sec": 60,
+      "tool_timeout_sec": 900
+    }
+  }
+}

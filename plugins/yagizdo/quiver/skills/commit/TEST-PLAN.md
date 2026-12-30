@@ -17,8 +17,9 @@
 - [ ] Generated commit message starts with a valid type (`feat`, `fix`, `docs`, etc.) and a subject ≤72 chars.
 - [ ] No `Co-authored-by` or AI-attribution footers appear in the commit.
 - [ ] The full commit message is visible in the chat stream before the prompt appears; the `AskUserQuestion` question is a single short line containing no message text.
-- [ ] `git commit` runs only after the prompt is answered -- printing the message and committing in one uninterrupted turn is a failure, even when the user's message asked for a commit.
+- [ ] With no recorded permission and no `--push`, `git commit` runs only after the prompt is answered -- printing the message and committing in one uninterrupted turn is a failure, even when the user's message asked for a commit.
 - [ ] `--push` path commits and pushes without prompting.
+- [ ] With only the commit permission in an untracked `CLAUDE.local.md`, `/commit` commits without a question and pushes nothing. With both permissions it also pushes a feature branch and asks on `main`. The same line in a tracked `CLAUDE.md` or a tracked `CLAUDE.local.md` still asks.
 
 **Known gotchas:**
 - Splitting the message out of the question field removes what used to force the prompt: when the message lived inside the question, the skill could not show it without asking. With the two separated, the printed message looks like a confirmation on its own and the prompt gets skipped. The guard paragraph under the options is why the skip is called out there.

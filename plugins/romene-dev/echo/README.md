@@ -38,7 +38,7 @@ Want Echo to pull straight from Slack, Notion or Google Docs? [Vote for the one 
 
 ## How well it works
 
-See it on a real screen: [a Dieter Rams echo reviews a settings screen, before and after](docs/examples/rams-settings-review.md).
+See it on a real screen: [a Dieter Rams echo reviews a settings screen, before and after](docs/examples/rams-settings-review.md). Or run one locally: [a John Carmack echo reviews a Python file](docs/examples/carmack-code-review/README.md), with the input file and a script that checks its findings.
 
 Same echoes, same tasks, judged blind (1 to 5) against an earlier version of the skill:
 
@@ -164,7 +164,7 @@ Want to see a finished one first? The [samples](samples/README.md) folder shows 
 ## Fine print
 
 - Echoes of real people are AI simulations built from public material, or private material you are authorized to use. They never claim to be the person, and answer honestly if you sincerely ask.
-- Applying a person's principles to work they never saw is an interpretation of how they work, not their actual opinion of your code.
+- A profile is a synthesis of linked sources, not a verified statement of the person's views. Applying it to work they never saw is an interpretation of how they work, not their actual opinion of your code.
 - Echoes keep short excerpts and summaries, not copies of whole articles or transcripts.
 - Video works through captions or transcripts. Audio and voice are not supported yet.
 

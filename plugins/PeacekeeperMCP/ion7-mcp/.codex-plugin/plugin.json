@@ -1,6 +1,6 @@
 {
   "name": "ion7",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Official remote MCP server for ion7. Build, preview, and deploy full-stack Object Pascal (Free Pascal + HTMX) and PHP web apps through your AI assistant. Inspect runtimes and projects, create apps, steer builds, approve plans, ask read-only codebase questions, check live previews, and publish live URLs.",
   "author": {
     "name": "Peacekeeper Enterprises, LLC",

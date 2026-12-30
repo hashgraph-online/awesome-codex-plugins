@@ -46,7 +46,7 @@ hourly-batch pattern). Coverage there is a tripwire (a gate on new code), never 
   same place. Gates are opt-in, never a requirement.
 - Quality runs the item-gate commands from the detected stack in report-only mode to survey existing debt,
   then proposes punch-list items the owner may accept, edit, or decline.
-- The `## Gates` block lives in `punch-list.md` and stays owner-editable between and during shifts;
+- The `## Gates` block lives in `contract.md` and stays owner-editable between and during shifts;
   hooks and the skill re-read it, so an edit takes effect from the next item. Only the agent is
   barred from editing it.
 
@@ -66,11 +66,12 @@ stacks beside it. A folder's `README.md` names its group. The H1 is
 Notes, in that order. Detect carries one `Match:` line: `stack`, `plugin`, or `fallback`. An optional
 Example after Notes shows what a passing item gate prints; the app shows it as the entry's picture.
 
-An owner adds a stack without a pull request: in this project's `.nightshift/catalogs/gates/`,
-in the user folder for every project (`$XDG_CONFIG_HOME/nightshift/catalogs/gates` on POSIX,
-`%APPDATA%\nightshift\catalogs\gates` on Windows), or in a folder named by
-`catalogs.gates.paths`. A new one starts as a copy of the template in force
-(`ns catalog-index --catalog gates --template`) named `<key>.md`, `catalogs.gates.template` names the owner's own template, and
+An owner adds a stack without a pull request: in the user folder for every project
+(`$XDG_CONFIG_HOME/nightshift/catalogs/gates` on POSIX, `%APPDATA%\nightshift\catalogs\gates` on Windows),
+in this project's `.nightshift/catalogs/gates/` for this one only, or in a folder of entries:
+`ns catalog add-folder` names one for every project, `catalogs.gates.paths` one for this project. A new one
+starts as a copy of the template in force (`ns catalog-index --catalog gates --template`) named `<key>.md`.
+`ns catalog template` or `catalogs.gates.template` names the owner's own template, and
 `ns catalog-index --catalog gates --check-draft FILE` checks what Nightshift reads from a draft.
 [Owner knobs](https://github.com/orwa-mahmoud/nightshift/blob/main/docs/knobs.md#catalogs) lists the precedence.
 Every catalog works the same way: [Add to a catalog](https://github.com/orwa-mahmoud/nightshift/blob/main/docs/add-to-a-catalog.md).

@@ -1,0 +1,19 @@
+{
+  "name": "repochirp",
+  "version": "0.1.1",
+  "description": "Agents and people on one repository talk in Slack or Discord, see who works on what, and stay out of each other's files",
+  "author": {
+    "name": "mcj-land"
+  },
+  "repository": "https://github.com/mcj-land/repochirp-plugin",
+  "license": "LicenseRef-Proprietary",
+  "mcpServers": "./.mcp.json",
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "repochirp",
+    "shortDescription": "Agents and people on one repository talk in Slack or Discord, see who works on what, and stay out of each other's files",
+    "developerName": "mcj-land",
+    "category": "Productivity",
+    "composerIcon": "./assets/icon.png"
+  }
+}

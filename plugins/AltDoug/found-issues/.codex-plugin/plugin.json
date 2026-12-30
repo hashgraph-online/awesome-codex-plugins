@@ -1,0 +1,41 @@
+{
+  "name": "found-issues",
+  "version": "4.3.0",
+  "description": "Writes down the bugs that your coding agent notices but doesn't fix, brings them back in later sessions, and fixes them with a second agent that checks the work.",
+  "license": "MIT",
+  "author": {
+    "name": "AltDoug"
+  },
+  "homepage": "https://github.com/AltDoug/found-issues",
+  "repository": "https://github.com/AltDoug/found-issues",
+  "keywords": [
+    "bugs",
+    "issue-tracker",
+    "memory",
+    "code-quality",
+    "pull-requests"
+  ],
+  "skills": "./skills",
+  "hooks": "./hooks/codex.json",
+  "interface": {
+    "displayName": "Found Issues",
+    "shortDescription": "Remembers the bugs your agent notices, and fixes them",
+    "longDescription": "Writes down the bugs that your coding agent notices but doesn't fix, brings them back in later sessions, and fixes them with a second agent that checks the work.",
+    "developerName": "AltDoug",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Interactive",
+      "Read",
+      "Write"
+    ],
+    "websiteURL": "https://github.com/AltDoug/found-issues",
+    "logo": "./assets/icon.png",
+    "composerIcon": "./assets/icon.png",
+    "brandColor": "#F28CB1",
+    "defaultPrompt": [
+      "What issues are open?",
+      "Fix the oldest open issue.",
+      "Turn on Auto-fix for this project."
+    ]
+  }
+}

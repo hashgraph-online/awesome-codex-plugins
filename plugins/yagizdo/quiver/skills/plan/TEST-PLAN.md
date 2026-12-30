@@ -24,10 +24,12 @@
 - [ ] A task that contradicts one of the plan's own Global Constraints is caught by Step 6 Check 7 and resolved as FIX -- the task is rewritten, or the constraint is dropped -- before the plan reaches the user.
 - [ ] A plan whose Task A creates a symbol Task B names by exact identifier carries a `**Provides:**` line on Task A, and a plan where no symbol crosses tasks carries no `**Provides:**` line anywhere.
 - [ ] A plan where Task A creates a symbol Task B names but Task A carries no `**Provides:**` entry is corrected by Step 6 Check 8 as ADD before the plan reaches the user.
+- [ ] A plan whose Task B imports what Task A creates, with no file in common, carries `blockedBy: [A]` on Task B; a docs task that only names the symbol carries none.
 - [ ] The Step 7 and Step 8 user gates appear as `AskUserQuestion` calls, not plain-text prompts.
 - [ ] Agent dispatch and Plan Guard checks execute correctly for Standard/Deep plans.
 - [ ] Step 6.5 agent dispatch follows skip conditions (Light and review-fix plans skip).
-- [ ] Plan Guard Notes subsection appears in the plan's Context section only when NOTE findings exist.
+- [ ] Plan Guard Notes subsection appears in the plan's Context section only when NOTE findings exist or a plan-reviewer finding was not applied.
+- [ ] A plan-reviewer FIX, ADD, or REORDER that the plan, the spec, or a named file contradicts changes nothing in the plan and is listed under Plan Guard Notes with the contradicting line quoted; one that holds is applied.
 - [ ] `codegraph_available` flag detected and passed to agents when `.codegraph/` exists.
 - [ ] In a project with a test framework, every task that produces testable behavior lists its test step before its implementation step, and the plan names `skills/tdd/SKILL.md` for the cycle rather than restating it.
 

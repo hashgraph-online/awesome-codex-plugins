@@ -68,12 +68,13 @@ Sentry 7 for .NET, sentry-java 8 and @sentry/browser 11. Setup per language: htt
 | `runheed_resolve_error` | Marks an error group resolved, with an optional note such as the fixing commit. |
 | `runheed_ignore_error` | Marks an error group ignored, for known or expected errors. |
 | `runheed_unignore_error` | Moves an ignored error group back to unresolved. |
+| `runheed_merge_errors` | Merges error groups that are the same bug into one, and can group future events by a message prefix. |
 | `runheed_get_project_health` | Returns a 0 to 100 health score for a project, with recent issues and recommendations. |
 | `runheed_list_projects` | Lists the workspace's projects with their DSNs. |
 | `runheed_create_project` | Creates a project and returns its DSN, so the agent can add the SDK to the app. |
 | `runheed_send_test_event` | Sends one test error to a project to check that events arrive. |
 
-Read tools are read-only; the three status tools only flip an error's status, which can be flipped back, and the two setup tools create a project or one test event. Choose Read only when you connect to allow reading alone.
+Read tools are read-only; the three status tools only flip an error's status, which can be flipped back, merge moves duplicate groups into one, and the two setup tools create a project or one test event. Choose Read only when you connect to allow reading alone.
 
 ## Pricing
 

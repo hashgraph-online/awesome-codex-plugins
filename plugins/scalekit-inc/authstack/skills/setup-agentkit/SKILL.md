@@ -11,91 +11,104 @@ description: >
 
 # Setup AgentKit
 
-Give this project a dashboard connection, env credentials, and a first connector path. Then stop.
+Get this project to the point where its code can call AgentKit: an account, API credentials in `.env`, and the connections it needs. Then hand off and stop: `integrate-agentkit` writes app-code tool calls, and a complete example's own `AGENTS.md` takes over its run.
 
-## Guardrails
+## How to run it
 
-- **MUST** wait for dashboard credential values. **MUST NOT** invent them.
-- **MUST** record the Connection Name exactly as the dashboard shows it (`github-connect` when the user named no connector).
-- **MUST NOT** write app-code tool calls. **MUST** name `integrate-agentkit` before waiting for credentials.
+Run it as a **wizard** in the chat: you lead, the developer follows, one stage at a time. Open every reply with `Stage N of 5: <name>`.
 
-## Gotchas
+- **Agent stages** run quietly: one short line per action, then the next stage.
+- **Human stages** give the developer one task: the exact URL, the exact click path, and the word to type back (`continue`). Then wait. Take Scalekit dashboard click paths from the docs (`search_docs` on the Scalekit MCP server, or https://docs.scalekit.com/llms.txt). When the docs leave a gap, give the URL and the most likely path, say it may differ slightly, and move on.
+- **Separate terminal:** this terminal is running you, so any command the developer runs goes in a **separate terminal**. Say "Open a new terminal window and run:", give the command in its own code block, and wait for `continue`.
+- **Stop rule:** when something fails, show the exact error, explain it in plain words, and stop at that stage.
+- **Credentials stay with the developer.** The developer pastes credential values into `.env` themselves. You write the names, point to the dashboard, and check that values arrived by counting, never by reading them. This keeps `SCALEKIT_CLIENT_SECRET` out of the chat and out of your context.
+- **Dev first:** every dashboard step uses the developer's Dev environment.
 
-- Read SDK credentials from `SCALEKIT_ENVIRONMENT_URL`, `SCALEKIT_CLIENT_ID`, and `SCALEKIT_CLIENT_SECRET`. Some samples use `SCALEKIT_ENV_URL` for the same URL; use `SCALEKIT_ENVIRONMENT_URL` here.
-- This skill stops after the **connection**. A **connected account** belongs to `integrate-agentkit`.
-- New environments ship one connection: GitHub, Connection Name `github-connect`. Every other connector, Gmail included, needs its own connection in the dashboard before the next skill.
-- Record the dashboard **Connection Name**. Later SDK calls use that exact string, not the connector slug.
-- The Scalekit MCP server at https://mcp.scalekit.com needs no extra env vars. It does not replace the SDK credentials.
-- Look up connectors at https://docs.scalekit.com/agentkit/connectors.md.
-- Wait for the user to supply credentials. Do not invent values.
+## The project's own instructions
 
-## Step 1 — Get API credentials
+Look for an `AGENTS.md` in this folder. When it has a "How to run this example" section and a Connection Name table, it is a complete example: its env names, Connection Names and run steps are the source of truth, and this skill only walks the developer through the dashboard. Otherwise, the defaults below apply.
 
-Open [app.scalekit.com](https://app.scalekit.com) → Developers → Settings → API Credentials.
+- **Env names:** `SCALEKIT_ENVIRONMENT_URL`, `SCALEKIT_CLIENT_ID`, `SCALEKIT_CLIENT_SECRET`. Older samples call the URL `SCALEKIT_ENV_URL`; write `SCALEKIT_ENVIRONMENT_URL`.
+- **Connections:** new environments ship one, GitHub, Connection Name `github-connect`, the default when the developer names no connector. Every other connector, Gmail included, needs its own connection in the dashboard. Code uses the **Connection Name** exactly as the dashboard shows it, not the connector slug.
 
-Collect:
+## Stage 1: Account and Dev environment
+
+Human stage. Ask whether they have a Scalekit account.
+
+- No: send them to https://app.scalekit.com to sign up free and finish onboarding until the dashboard shows. That creates their Dev environment.
+- Yes: have them sign in at https://app.scalekit.com and pick their Dev environment in the environment switcher.
+
+They type `continue`.
+
+**Done when:** the developer has typed `continue` with the Dev environment open.
+
+## Stage 2: Write the env names
+
+Agent stage. Pick the env file: `.env` in this folder. When `.env` is missing and a `.env.example` exists, copy `.env.example` to `.env`. Then add each Scalekit name that is still missing:
 
 ```bash
-SCALEKIT_ENVIRONMENT_URL=https://your-env.scalekit.com
-SCALEKIT_CLIENT_ID=<from dashboard>
-SCALEKIT_CLIENT_SECRET=<from dashboard>
+SCALEKIT_ENVIRONMENT_URL=<paste from dashboard>
+SCALEKIT_CLIENT_ID=<paste from dashboard>
+SCALEKIT_CLIENT_SECRET=<paste from dashboard>
 ```
 
-Before you wait: record Connection Name `github-connect` when the user named no connector. Name `integrate-agentkit` as the next skill after they write `.env`. Then wait.
+Make sure `.gitignore` covers `.env`.
 
-**Done when:** the three names are shown, Connection Name `github-connect` is recorded if no other connector was named, `integrate-agentkit` is named, and you are waiting for the three values.
+**Done when:** all three names are in `.env`, and `git check-ignore -q .env` exits 0 (or the folder isn't a git repo).
 
-## Step 2 — Write project env
+## Stage 3: Paste the API credentials
 
-Put the three variables in the project's env file (`.env` or the existing env file). Keep secrets out of source.
+Human stage. Tell the developer:
 
-**Done when:** the env file contains all three names, and source files do not hardcode the secret.
+1. In the dashboard, open **Developers → Settings → API Credentials**.
+2. Copy the **Environment URL** and **Client ID** from Environment details into `SCALEKIT_ENVIRONMENT_URL` and `SCALEKIT_CLIENT_ID` in `.env`.
+3. Under **Client secrets**, click **Generate new secret**. It is shown once: paste it into `SCALEKIT_CLIENT_SECRET` straight away, and save. Lines copied from `.env.example` may hold sample values; replace those too.
+4. Type `continue`.
 
-## Step 3 — Create the first connection
+Then check without printing any value. With a `.env.example` in the folder, count the Scalekit lines that differ from it:
 
-Ask which connector to start with only when the user has not named one. Default is GitHub, which needs no setup: record Connection Name `github-connect`.
+```bash
+diff <(grep '^SCALEKIT_' .env.example) <(grep '^SCALEKIT_' .env) | grep -c '^>'
+```
 
-If the dashboard already has a row for the named connector, record that **Connection Name** exactly as shown.
+Without one, count the placeholders left: `grep -c '<paste from dashboard>' .env`.
 
-Otherwise have the user create it:
+**Done when:** the first count is at least `3`, or the placeholder count is `0`, and `grep -cE '^SCALEKIT_(ENVIRONMENT_URL|CLIENT_ID|CLIENT_SECRET)=.+' .env` prints `3`. Otherwise, name the line that still needs a value and repeat this stage.
 
-**Scalekit Dashboard → AgentKit → Connections → Add connection** → select the connector → set **Connection Name** → Save.
+## Stage 4: Connections
 
-For OAuth connectors that need a provider app, open the live guide: https://docs.scalekit.com/agentkit/connections/
+List the Connection Names the project needs: the project's Connection Name table, else the connector the developer named, else `github-connect`. `github-connect` already exists in a new environment.
 
-Wait for the user to confirm the row. Do not invent the name.
+Human stage, one connection per reply. For each one that is missing, tell the developer:
 
-**Done when:** a Connection Name that exists in the dashboard is written down (`github-connect` by default).
+**Scalekit dashboard → AgentKit → Connections → Add connection** → select <connector> → set **Connection Name** to `<name>` exactly → Save.
 
-## Step 4 — Record the first connector path
+When the connector needs its own OAuth app (its page under https://docs.scalekit.com/agentkit/connectors.md says so), link that page and have them enter the client ID and secret in the dashboard form. When the dashboard already shows a row for the connector under another name, ask whether to use that name; a complete example's table wins.
 
-Keep these three items for the next skill:
+They type `continue` after each.
 
-- Connector (for example GitHub, Gmail, or Slack)
-- Connection Name
-- Catalog: https://docs.scalekit.com/agentkit/connectors.md
+**Done when:** every Connection Name on the list exists in the dashboard, as the developer confirmed.
 
-**Done when:** those three items are known in this session.
+## Stage 5: Hand off and stop
 
-## Step 5 — Name the next skill and stop
+Agent stage. Show a short summary: the env file, the three names set (names only), and each connector with its Connection Name.
 
-If the user asked for OpenClaw, Hermes, or an always-on host, name `integrate-agentkit-host`.
+- A complete example: return to its `AGENTS.md` "How to run this example" at the step after credentials and connections.
+- OpenClaw, Hermes, or an always-on host: name `integrate-agentkit-host`.
+- Otherwise: name `integrate-agentkit`, which creates a connected account, an authorization link, and one `execute_tool` call.
 
-Otherwise name `integrate-agentkit`. That skill creates a connected account, an authorization link, and one `execute_tool` call.
-
-Do not write those app-code calls here.
-
-**Done when:** `integrate-agentkit` or `integrate-agentkit-host` is named, and this skill has stopped.
+**Done when:** the summary is shown, the next step or skill is named, and this skill has stopped.
 
 ## Reach for
 
-- `npx @scalekit-inc/cli setup -y` if the plugin or CLI is missing
 - `discover-connectors` for the live tool catalog
 - `integrate-agentkit-host` for OpenClaw or Hermes
-- `setup-saaskit` if the user wanted app login
+- `setup-saaskit` if the developer wanted app login
+- If the Scalekit plugin or CLI is missing, give the developer the install guide to follow: https://docs.scalekit.com/agentkit/coding-agents/
 
 ## Live lookups
 
 - Docs index: https://docs.scalekit.com/llms.txt
 - Connector catalog: https://docs.scalekit.com/agentkit/connectors.md
-- MCP: https://mcp.scalekit.com
+- Connections: https://docs.scalekit.com/agentkit/connections/
+- Scalekit MCP server: https://mcp.scalekit.com (needs no env vars; it does not replace the SDK credentials)

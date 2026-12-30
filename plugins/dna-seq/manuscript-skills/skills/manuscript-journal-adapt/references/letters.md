@@ -129,7 +129,8 @@ first.
 
 ## Outputs
 
-Beside the stage report, `RUN/manuscript-journal-adapt/`:
+Beside the stage report, `RUN/manuscript-journal-adapt/`, for one venue or several: the venue is in each file's name.
+Several letters may instead go in `letters/`, or `letters/VENUE/`, there; the dashboard's Journals tab reads both.
 
 - `cover-letter.VENUE.md` or `presubmission-inquiry.VENUE.md`: the letter.
 - `....claims.md`: not for sending. Each sentence about the paper with the manuscript's sentences it rests on (section

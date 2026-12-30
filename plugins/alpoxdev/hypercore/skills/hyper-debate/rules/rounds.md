@@ -20,7 +20,7 @@ Grounding is not a plan. Do not decide the approach, do not sequence work, and d
 
 One round is one wave of five perspective jobs.
 
-1. Dispatch all five at once when the runtime supports parallel subagents. Each job carries the shared request, the grounding, its own perspective brief, the round contract, and its finding-id prefix.
+1. Dispatch all five at once when the runtime supports parallel subagents. Each job carries the shared request, the grounding, its own perspective brief, the round contract, its finding-id prefix, read-only scope, and the stop condition: the round's receipt returned, or a named blocker.
 2. Record every returned job identity against perspective, round, and attempt in the ledger before acting on it.
 3. Advance only when the wave's pending set is empty and all five receipts are valid. A preview, a partial message, or a still-running snapshot is not a completed receipt.
 4. A perspective's logical name is not a transport address. Address a running job only through the identity the runtime returned.

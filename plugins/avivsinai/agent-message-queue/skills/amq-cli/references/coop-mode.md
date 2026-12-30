@@ -87,8 +87,10 @@ with options and a recommendation; message kinds and flags are in
   `amq wake install-dialog-hook --harness claude|codex|cursor` (Codex also needs
   **AMQ approval guard** trusted in `/hooks`. Older entries appear as **Unnamed hook**
   with commands beginning with `AMQ_DIALOG_HOOK=1`). `--defer-while-input` is only a timing guard.
-  Grok shows no signal for its approval prompt, and Cursor prompts before a
-  tool call can run no hook; a doorbell then can answer the prompt.
+  Grok has no dialog hook: `amq coop exec grok` in a terminal reads its status
+  and holds the doorbell while a prompt is open; a managed or `--no-wake` Grok
+  launch does not. Cursor prompts before a tool call can run no hook; a
+  doorbell then can answer the prompt.
 - For zero terminal injection, use `amq wake --inject-mode none` or
   `amq coop exec --require-wake --wake-inject-mode none <agent>`; this mode
   rejects `--inject-via`, `--inject-arg`, and `--inject-cmd`.
@@ -114,6 +116,7 @@ owed an answer. Read the thread of each before you act. Close the original
 request when the thread shows that its requested outcome is complete; an
 intermediate review hand-off leaves it open. Do not start finished work again.
 Ask the requester for state only when the thread cannot tell you.
+An agent on a bridged host is `host/handle` in `--owed-by` and `--owed-to`.
 
 ## Spec Workflow
 

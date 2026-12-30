@@ -23,6 +23,27 @@ The verifier saves behavior.json next to check-results.json. It indexes service 
 - Use `order` for a single pair of events. Use `chain` when the same observation must support several assertions, such as sending the version a reviewer approved and reporting the resulting receipt.
 - The kit holds exactly one stand-in config per real service; what differs between scenarios goes in the package's seed data.
 
+## Cross-service receipts
+
+Ordering effects and checking two IDs are present does not prove the second
+service stored the first service's receipt. Bind one successful source effect
+and assert both the destination request and independent response against it.
+Use `where` to locate the target, not to filter away a wrong ID. Scope every
+write to the target and invocation; repeat the assertion on recovery writes.
+
+```json
+{"type":"chain","steps":[
+  {"type":"effect","record":1,"service":"resend","method":"POST","path":"/emails","as":"sent"},
+  {"type":"effect","record":1,"service":"notion","method":"PATCH","path":"/v1/pages/{id}",
+   "where":{"path.id":"target-page"},"assert":{
+    "body.properties.Receipt.rich_text.0.text.content":{"equals":{"$ref":"sent.response.id"}},
+    "response.properties.Receipt.rich_text.0.text.content":{"equals":{"$ref":"sent.response.id"}}}}
+]}
+```
+
+Reject a counterexample that changes the write and echo to the same wrong
+value, but do not fail because another activity wrote its own receipt earlier.
+
 ## Evidence
 
 | File | Written by | Holds |

@@ -164,7 +164,7 @@ List job names and URLs. Use this to discover what jobs exist, not to search bui
 Use --with-status to include color in JSON output. Loading status can be slow on large controllers.
 
 Related commands:
-  jk search --job-glob '<pattern>'      Search for jobs by pattern
+  jk search --job-glob '<pattern>'      Search runs of jobs that match a pattern
 
 ### Usage
 

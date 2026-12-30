@@ -37,6 +37,7 @@
     "check:links": "node scripts/check-links.js",
     "check:package": "node scripts/check-package.js",
     "check:node-help": "node skills/story-maintenance/scripts/story.js --help",
+    "verify": "node scripts/verify.js",
     "release": "node scripts/release.js",
     "test:examples": "node scripts/check-examples.js",
     "eval:selftest": "node evals/run-evals.js --all evals/examples",

@@ -1,0 +1,16 @@
+{
+  "question": "[booking]\nstate: confirmed\n[guest]\nCan you confirm my tour for Tuesday?",
+  "reply": "You’re already confirmed for Tuesday at 10 AM. No need to book again.",
+  "actions": {
+    "shown": [
+      {
+        "name": "Confirm tour",
+        "labeled": true,
+        "input": "",
+        "status": "failed",
+        "result": "Ok: false · Code: already_confirmed"
+      }
+    ],
+    "omitted": 0
+  }
+}

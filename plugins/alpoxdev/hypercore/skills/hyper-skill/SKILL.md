@@ -162,7 +162,7 @@ Step Yes/No checklist:
 
 | Category | Required |
 |---|---|
-| Triggerability & Contract | Specific third-person `description` (avoiding reserved names `anthropic`, `claude`, `synced`, `anthropic-skills`), realistic multilingual positive/negative/boundary examples, and all 10 `<instruction_contract>` fields |
+| Triggerability & Contract | A `name` that states the job without its description, a specific third-person `description` (avoiding reserved names `anthropic`, `claude`, `synced`, `anthropic-skills`), realistic multilingual positive/negative/boundary examples, and all 10 `<instruction_contract>` fields |
 | Anatomy & Portability | Lean `SKILL.md` (spec `<= 500` lines / `5,000` tokens; repo harness `<= 300` lines / `5,500` est. tokens), conditional 1-level links, capability-neutral core, explicit fallbacks, and canonical Markdown |
 | Self-containment & Validation | Zero sibling skill names, `$<sibling>` calls, or sibling paths unless waived via `--allow`; risk-proportional evals and passing `validate-hyper-skill.sh` |
 

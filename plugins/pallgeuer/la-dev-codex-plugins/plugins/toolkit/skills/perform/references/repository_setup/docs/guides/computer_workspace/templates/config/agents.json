@@ -7,6 +7,6 @@
   "spring_clean": {
     "interval_months": 6,
     "word_change_threshold": 50000,
-    "task_file": "tasks/spring-clean.md"
+    "task_file": "tasks/workspace/spring-clean.md"
   }
 }

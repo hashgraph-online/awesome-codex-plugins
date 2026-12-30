@@ -1,0 +1,13 @@
+{
+  "name": "onefeedapi",
+  "version": "1.7.2",
+  "description": "Analyze saved social research samples or plan price-capped OneFeedAPI queries for WeChat, Douyin and RedNote.",
+  "repository": "https://github.com/onefeedapi/skills",
+  "license": "MIT",
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "OneFeedAPI",
+    "shortDescription": "Compare creator quotes, review comments and edit timed transcripts.",
+    "composerIcon": "./assets/icon.png"
+  }
+}

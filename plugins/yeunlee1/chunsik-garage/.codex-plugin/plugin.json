@@ -1,6 +1,6 @@
 {
   "name": "chunsik-garage",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "AQ checkup for Claude Code and Codex: scores how well you set up and use your AI coding tools, computed on your own PC.",
   "author": {
     "name": "yeunlee1",
@@ -23,7 +23,7 @@
     "shortDescription": "AQ checkup for your AI coding tools",
     "developerName": "yeunlee1",
     "websiteURL": "https://github.com/yeunlee1/chunsik-garage",
-    "longDescription": "Runs a program on your PC that reads the local records and settings of Claude Code, Codex, and Gemini CLI, plus the ChatGPT and Claude.ai data exports you add. It scores how well you set up and use these tools on four criteria (setup, efficiency, fit, intensity) and opens a one-page report that shows how each item was measured. It can also turn off skills, plugins, and MCP servers you have not used for a while, only with your approval and with undo. The program makes no network requests. Limits: Gemini CLI records and web chat exports have fewer measures, and the tool was built and tested on Windows 11.",
+    "longDescription": "Runs a program on your PC that reads the local records and settings of Claude Code, Codex, and Gemini CLI, plus the ChatGPT and Claude.ai data exports you add. It scores how well you set up and use these tools on four criteria (setup, efficiency, fit, intensity) and opens a one-page report that shows how each item was measured. It can also turn off skills, plugins, and MCP servers you have not used for a while, only with your approval and with undo. The program makes no network requests; only the optional practical exam runs your usual Claude Code or Codex, after you approve it. Limits: Gemini CLI records and web chat exports have fewer measures, and the tool was built and tested on Windows 11.",
     "category": "Developer Tools",
     "capabilities": [
       "Read",

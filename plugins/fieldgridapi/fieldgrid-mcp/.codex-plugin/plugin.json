@@ -1,0 +1,47 @@
+{
+  "name": "fieldgrid",
+  "version": "0.1.7",
+  "description": "Key-free remote MCP server with 18 live read-only web data tools and 3 agent skills for App Store, Google Play, Shopify, ATS jobs, Chrome Web Store, Y Combinator, Hacker News, and Bluesky.",
+  "author": {
+    "name": "FieldGrid",
+    "url": "https://fieldgrid-mcp.pages.dev"
+  },
+  "homepage": "https://fieldgrid-mcp.pages.dev",
+  "repository": "https://github.com/fieldgridapi/fieldgrid-mcp",
+  "license": "MIT",
+  "keywords": [
+    "mcp",
+    "web-data",
+    "app-store",
+    "shopify",
+    "ats-jobs",
+    "chrome-web-store",
+    "ycombinator",
+    "hacker-news",
+    "bluesky"
+  ],
+  "interface": {
+    "displayName": "FieldGrid",
+    "shortDescription": "18 key-free read-only web data tools & 3 skills for App Store, Shopify, ATS jobs, YC, HN & Bluesky",
+    "longDescription": "Query live public web data directly from Codex without API keys or browser automation. Includes 18 read-only Streamable HTTP MCP tools and 3 Agent Skills covering Apple App Store & Google Play reviews, Shopify stores & App Store reviews, Greenhouse/Lever/Ashby ATS job boards, Chrome Web Store extensions, Y Combinator companies, Hacker News stories & hiring threads, and Bluesky posts. Free tier includes 50 calls/day; optional Pro key ($19/mo) raises quota to 10,000 calls/month.",
+    "developerName": "FieldGrid",
+    "category": "Developer Tools",
+    "composerIcon": "./assets/icon.png",
+    "logo": "./assets/icon.png",
+    "capabilities": [
+      "Read"
+    ],
+    "websiteURL": "https://fieldgrid-mcp.pages.dev",
+    "supportURL": "https://github.com/fieldgridapi/fieldgrid-mcp/issues",
+    "privacyPolicyURL": "https://fieldgrid-mcp.pages.dev/privacy",
+    "termsOfServiceURL": "https://fieldgrid-mcp.pages.dev/terms",
+    "defaultPrompt": [
+      "Use FieldGrid to pull the latest 1-star and 2-star Apple App Store and Google Play reviews for Notion and summarize top user complaints",
+      "Use FieldGrid to check open engineering roles at Stripe (Greenhouse) and Linear (Ashby) and summarize hiring focus",
+      "Use FieldGrid to research Shopify store metadata and top-rated Shopify App Store reviews for a competitor category"
+    ],
+    "brandColor": "#0f766e"
+  },
+  "skills": "./skills/",
+  "mcpServers": "./mcp.json"
+}

@@ -15,9 +15,9 @@ shows the install command for each package manager.
 Show the person each install command and code change, and wait for a yes
 before you apply it.
 
-The Python, Ruby, Go, PHP, and Java clients read `LOGBREW_SERVER_API_KEY`
-when the code passes no key. A key passed in code wins. Browser and mobile
-clients never read it.
+The Node.js, Python, Ruby, Go, PHP, Java, .NET, Rust, C (`0.2.3`), and C++
+(`0.2.4`) clients read `LOGBREW_SERVER_API_KEY` when the code passes no key. A
+key passed in code wins. Browser and mobile clients never read it.
 
 ## Packages
 
@@ -31,9 +31,9 @@ clients never read it.
 | Next.js | `@logbrew/sdk`, `@logbrew/node`, `@logbrew/next` from npm, with `next`, `react`, `react-dom` | [Next.js](https://docs.logbrew.co/guides/nextjs) | [`@logbrew/next`](https://github.com/LogBrewCo/sdk/tree/main/js/logbrew-next) |
 | React | `@logbrew/sdk`, `@logbrew/browser`, `@logbrew/react` from npm, with `react` | [React](https://docs.logbrew.co/guides/react) | [`@logbrew/react`](https://github.com/LogBrewCo/sdk/tree/main/js/logbrew-react) |
 | Browser | `@logbrew/sdk`, `@logbrew/browser` from npm | [Browser](https://docs.logbrew.co/guides/browser) | [`@logbrew/browser`](https://github.com/LogBrewCo/sdk/tree/main/js/logbrew-browser) |
-| Vue | `@logbrew/sdk`, `@logbrew/vue` from npm | [Vue](https://docs.logbrew.co/guides/vue) | [`@logbrew/vue`](https://github.com/LogBrewCo/sdk/tree/main/js/logbrew-vue) |
+| Vue | `@logbrew/sdk`, `@logbrew/browser`, `@logbrew/vue` from npm, with `vue` | [Vue](https://docs.logbrew.co/guides/vue) | [`@logbrew/vue`](https://github.com/LogBrewCo/sdk/tree/main/js/logbrew-vue) |
 | Nuxt | `@logbrew/nuxt`, `@logbrew/vue`, `@logbrew/browser`, `@logbrew/node`, `@logbrew/sdk` from npm, with Nuxt 4 or later | [Nuxt](https://docs.logbrew.co/guides/nuxt) | [`@logbrew/nuxt`](https://github.com/LogBrewCo/sdk/tree/main/js/logbrew-nuxt) |
-| Angular | `@logbrew/sdk`, `@logbrew/angular` from npm | [Angular](https://docs.logbrew.co/guides/angular) | [`@logbrew/angular`](https://github.com/LogBrewCo/sdk/tree/main/js/logbrew-angular) |
+| Angular | `@logbrew/sdk`, `@logbrew/browser`, `@logbrew/angular` from npm, with `@angular/core` | [Angular](https://docs.logbrew.co/guides/angular) | [`@logbrew/angular`](https://github.com/LogBrewCo/sdk/tree/main/js/logbrew-angular) |
 | Svelte and SvelteKit | `@logbrew/sdk`, `@logbrew/browser`, `@logbrew/svelte` from npm | [Svelte](https://docs.logbrew.co/guides/svelte) | [`@logbrew/svelte`](https://github.com/LogBrewCo/sdk/tree/main/js/logbrew-svelte) |
 | Astro | `@logbrew/astro`, `@logbrew/browser`, `@logbrew/sdk` from npm, with Astro 5 or later. Add `@logbrew/node` for server requests | [Astro](https://docs.logbrew.co/guides/astro) | [`@logbrew/astro`](https://github.com/LogBrewCo/sdk/tree/main/js/logbrew-astro) |
 | React Native | `@logbrew/sdk`, `@logbrew/react-native` from npm | [React Native](https://docs.logbrew.co/guides/react-native) | [`@logbrew/react-native`](https://github.com/LogBrewCo/sdk/tree/main/js/logbrew-react-native) |
@@ -43,6 +43,7 @@ clients never read it.
 | AWS SQS | `@logbrew/sdk`, `@logbrew/node`, `@logbrew/aws-sqs` from npm, with `@aws-sdk/client-sqs` | [AWS SQS](https://docs.logbrew.co/guides/aws-sqs) | [`@logbrew/aws-sqs`](https://github.com/LogBrewCo/sdk/tree/main/js/logbrew-aws-sqs) |
 | BullMQ | `@logbrew/sdk`, `@logbrew/node`, `@logbrew/bullmq` from npm, with `bullmq` | [BullMQ](https://docs.logbrew.co/guides/bullmq) | [`@logbrew/bullmq`](https://github.com/LogBrewCo/sdk/tree/main/js/logbrew-bullmq) |
 | KafkaJS | `@logbrew/sdk`, `@logbrew/node`, `@logbrew/kafkajs` from npm, with `kafkajs` | [KafkaJS](https://docs.logbrew.co/guides/kafka) | [`@logbrew/kafkajs`](https://github.com/LogBrewCo/sdk/tree/main/js/logbrew-kafkajs) |
+| Prisma | `@logbrew/sdk`, `@logbrew/node`, `@logbrew/prisma` from npm, with `@prisma/client` 7 or later (`@logbrew/prisma@0.1.4` for Prisma 5 or 6) | [Prisma](https://docs.logbrew.co/guides/prisma) | [`@logbrew/prisma`](https://github.com/LogBrewCo/sdk/tree/main/js/logbrew-prisma) |
 | Python | `logbrew-sdk` from PyPI | [Python](https://docs.logbrew.co/guides/python-logging) | [`logbrew-sdk`](https://github.com/LogBrewCo/sdk/tree/main/python/logbrew_py) |
 | FastAPI | `logbrew-fastapi` from PyPI | [FastAPI](https://docs.logbrew.co/guides/fastapi) | [`logbrew-fastapi`](https://github.com/LogBrewCo/sdk/tree/main/python/logbrew_fastapi) |
 | Django | `logbrew-sdk`, `logbrew-django` from PyPI | [Django](https://docs.logbrew.co/guides/django) | [`logbrew-django`](https://github.com/LogBrewCo/sdk/tree/main/python/logbrew_django) |
@@ -52,18 +53,21 @@ clients never read it.
 | OpenAI Agents SDK (Python) | `logbrew-sdk`, `openai-agents-logbrew` from PyPI, with `openai-agents` 0.2.0+ | [OpenAI Agents SDK](https://docs.logbrew.co/guides/openai-agents) | [`openai-agents-logbrew`](https://github.com/LogBrewCo/sdk/tree/main/python/openai_agents_logbrew) |
 | Go | Go module `github.com/LogBrewCo/sdk/go/logbrew` | [Go](https://docs.logbrew.co/guides/go) | [`go/logbrew`](https://github.com/LogBrewCo/sdk/tree/main/go/logbrew) |
 | Gin | Go module `github.com/LogBrewCo/sdk/go/logbrew/gin` | [Gin](https://docs.logbrew.co/guides/gin) | [`go/logbrew/gin`](https://github.com/LogBrewCo/sdk/tree/main/go/logbrew/gin) |
+| Go OpenTelemetry bridge | Go module `github.com/LogBrewCo/sdk/go/logbrew/otel` (Go 1.26.0 or later) | [OpenTelemetry](https://docs.logbrew.co/guides/opentelemetry), [Go](https://docs.logbrew.co/guides/go) | [`go/logbrew/otel`](https://github.com/LogBrewCo/sdk/tree/main/go/logbrew/otel) |
+| Go Asynq | Go module `github.com/LogBrewCo/sdk/go/logbrew/asynq` (Go 1.26.0 or later) | [Go](https://docs.logbrew.co/guides/go) | [`go/logbrew/asynq`](https://github.com/LogBrewCo/sdk/tree/main/go/logbrew/asynq) |
 | Ruby and Rails | `logbrew-sdk` gem in the Gemfile | [Ruby](https://docs.logbrew.co/guides/ruby), [Rails](https://docs.logbrew.co/guides/rails) | [`logbrew-sdk`](https://github.com/LogBrewCo/sdk/tree/main/ruby/logbrew-ruby) |
 | PHP, Laravel, Symfony | `logbrew/sdk` from Packagist | [PHP](https://docs.logbrew.co/guides/php), [Laravel](https://docs.logbrew.co/guides/laravel), [Symfony](https://docs.logbrew.co/guides/symfony) | [`logbrew/sdk`](https://github.com/LogBrewCo/sdk/tree/main/php/logbrew-php) |
 | Rust | `logbrew` crate with the `http` feature (and opt-in `persistence` for durable disk queueing) | [Rust](https://docs.logbrew.co/guides/rust) | [`logbrew`](https://github.com/LogBrewCo/sdk/tree/main/rust/logbrew) |
 | Java and Spring | `co.logbrew:logbrew-sdk` from Maven Central | [Java](https://docs.logbrew.co/guides/java) | [`logbrew-java`](https://github.com/LogBrewCo/sdk/tree/main/java/logbrew-java) |
-| Kotlin and Android | `co.logbrew:logbrew-kotlin` from Maven Central (current 0.2.5; 0.2.4 or later for Android crash and ANR reporting) | [Kotlin](https://docs.logbrew.co/guides/kotlin), [Android](https://docs.logbrew.co/guides/android) | [`logbrew-kotlin`](https://github.com/LogBrewCo/sdk/tree/main/kotlin/logbrew-kotlin) |
+| Kotlin and Android | `co.logbrew:logbrew-kotlin` from Maven Central (current 0.2.7; 0.2.4 or later for Android crash and ANR reporting) | [Kotlin](https://docs.logbrew.co/guides/kotlin), [Android](https://docs.logbrew.co/guides/android) | [`logbrew-kotlin`](https://github.com/LogBrewCo/sdk/tree/main/kotlin/logbrew-kotlin) |
+| Kotlin OkHttp | `co.logbrew:logbrew-kotlin-okhttp` from Maven Central (current 0.2.7) | [Kotlin](https://docs.logbrew.co/guides/kotlin) | [`logbrew-kotlin-okhttp`](https://github.com/LogBrewCo/sdk/tree/main/kotlin/logbrew-kotlin-okhttp) |
 | .NET | `LogBrew` from NuGet | [SDK guide](https://docs.logbrew.co/guides/sdk-ingestion) | [`LogBrew`](https://github.com/LogBrewCo/sdk/tree/main/dotnet/logbrew-dotnet) |
 | ASP.NET Core | `LogBrew.AspNetCore` from NuGet | [ASP.NET Core](https://docs.logbrew.co/guides/aspnetcore) | [`LogBrew.AspNetCore`](https://github.com/LogBrewCo/sdk/tree/main/dotnet/logbrew-dotnet/src/LogBrew.AspNetCore) |
 | Swift and Apple apps | Add `https://github.com/LogBrewCo/sdk.git` with SwiftPM and use the `LogBrew` product | [Swift](https://docs.logbrew.co/guides/swift) | [`logbrew-swift`](https://github.com/LogBrewCo/sdk/tree/main/swift/logbrew-swift) |
 | Objective-C | Add `https://github.com/LogBrewCo/sdk.git` with SwiftPM and use the `LogBrewObjC` product, or copy the source files | [Objective-C](https://docs.logbrew.co/guides/objc) | [`logbrew-objc`](https://github.com/LogBrewCo/sdk/tree/main/objc/logbrew-objc) |
 | Unity | `co.logbrew.unity` from OpenUPM | [Unity](https://docs.logbrew.co/guides/unity) | [`logbrew-unity`](https://github.com/LogBrewCo/sdk/tree/main/unity/logbrew-unity) |
-| C | Source and header client | [C and C++](https://docs.logbrew.co/guides/c-cpp) | [`logbrew-c`](https://github.com/LogBrewCo/sdk/tree/main/c/logbrew-c) |
-| C++ | CMake `FetchContent`; `logbrew setup --json` prints the block | [C and C++](https://docs.logbrew.co/guides/c-cpp) | [`logbrew-cpp`](https://github.com/LogBrewCo/sdk/tree/main/cpp/logbrew-cpp) |
+| C | Source and header client (`0.2.3`, tag `c/logbrew-c/v0.2.3`; pass `NULL` or `""` to read `LOGBREW_SERVER_API_KEY`) | [C and C++](https://docs.logbrew.co/guides/c-cpp) | [`logbrew-c`](https://github.com/LogBrewCo/sdk/tree/main/c/logbrew-c) |
+| C++ | CMake `FetchContent` (`0.2.4`, tag `cpp/logbrew-cpp/v0.2.4`; pass `""` to read `LOGBREW_SERVER_API_KEY`); `logbrew setup --json` prints the block | [C and C++](https://docs.logbrew.co/guides/c-cpp) | [`logbrew-cpp`](https://github.com/LogBrewCo/sdk/tree/main/cpp/logbrew-cpp) |
 
 ## Express
 
@@ -133,17 +137,25 @@ app.get("/orders/:orderId", defineHandler((c) => {
 
 ```ts
 // instrumentation.ts
-import { createLogBrewNextRequestErrorHandler } from "@logbrew/next/instrumentation";
+import {
+  createLogBrewNextRegister,
+  createLogBrewNextRequestErrorHandler
+} from "@logbrew/next/instrumentation";
+
+export const register = createLogBrewNextRegister();
 
 export const onRequestError = createLogBrewNextRequestErrorHandler({
-  serverApiKey: process.env.LOGBREW_SERVER_API_KEY,
   onCaptureError(error) {
     console.error("LogBrew request-error capture failed", error);
   }
 });
 ```
 
-Issues get the release and environment from `LOGBREW_RELEASE` and
+Both hooks read `LOGBREW_SERVER_API_KEY` from the environment. In the Node.js
+runtime, `register` sends server `console.warn` and `console.error` calls as
+logs and uncaught exceptions and unhandled rejections as issues. Without a key,
+or in the Edge runtime, `register` does nothing so `next build` needs no key.
+Issues and logs get the release and environment from `LOGBREW_RELEASE` and
 `LOGBREW_ENVIRONMENT`, or from `VERCEL_GIT_COMMIT_SHA` and `VERCEL_ENV`.
 `LOGBREW_SERVICE_NAME` sets the service.
 
@@ -159,8 +171,8 @@ export default defineNuxtConfig({
   modules: ["@logbrew/nuxt"],
   logbrew: {
     clientKey: process.env.NUXT_PUBLIC_LOGBREW_CLIENT_KEY,
-    release: "web@1.2.3",
-    environment: "production",
+    release: process.env.LOGBREW_RELEASE,
+    environment: process.env.LOGBREW_ENVIRONMENT || "production",
     serviceName: "checkout-web"
   }
 });
@@ -178,8 +190,9 @@ export default defineNuxtConfig({
 - In a server route, call `event.context.logbrew?.setUser("user_123")` with
   an ID from your app. Set `captureRequestMetrics: true` to send the
   `http.server.duration` histogram.
-- The auto-imported `useLogBrew()` returns the browser client. Call it only in
-  browser code, such as `onMounted`.
+- The auto-imported `useLogBrew()` returns `LogBrewVueContext`, so send custom
+  events with `useLogBrew().client.log(...)` and flush with
+  `useLogBrew().flush()`. Call it only in browser code, such as `onMounted`.
 
 ## Astro
 
@@ -188,14 +201,16 @@ export default defineNuxtConfig({
 change with all values filled in, ask a direct question, and stop and wait for
 a yes before applying each step.
 
-Use a key of kind `browser` in `clientKey`.
+Use a key of kind `browser` in `clientKey`, loaded from a public environment
+variable such as `process.env.PUBLIC_LOGBREW_CLIENT_KEY` in `astro.config`
+(never hardcode a key or pass a server key).
 
 ```js
 import { defineConfig } from "astro/config";
 import logbrew from "@logbrew/astro";
 
 export default defineConfig({
-  integrations: [logbrew({ clientKey: "LOGBREW_BROWSER_KEY" })]
+  integrations: [logbrew({ clientKey: process.env.PUBLIC_LOGBREW_CLIENT_KEY })]
 });
 ```
 
@@ -228,7 +243,9 @@ export const onRequest = sequence(logbrewMiddleware({ flushOnRequest: true }), y
 
 ## React
 
-Use a key of kind `browser` in `clientKey`.
+Use a key of kind `browser` in `clientKey`, loaded from your bundler's public
+environment variable (such as `import.meta.env.VITE_LOGBREW_CLIENT_KEY` in Vite
+or `process.env.NEXT_PUBLIC_LOGBREW_CLIENT_KEY` in Next.js).
 
 ```js
 import React from "react";
@@ -239,7 +256,7 @@ import {
 } from "@logbrew/react";
 
 const client = createLogBrewReactClient({
-  clientKey: "LOGBREW_CLIENT_KEY"
+  clientKey: import.meta.env.VITE_LOGBREW_CLIENT_KEY
 });
 
 export function App() {
@@ -265,6 +282,76 @@ export function App() {
 }
 ```
 
+## Prisma
+
+**Ask first** before installing packages, creating keys, or editing database
+client files. Show each install command and code change, ask a direct
+question, and wait for a yes.
+
+Install `@logbrew/sdk`, `@logbrew/node`, `@logbrew/prisma`, and `@prisma/client`:
+
+```bash
+npm install @logbrew/sdk @logbrew/node @logbrew/prisma @prisma/client
+```
+
+`@logbrew/prisma` supports Prisma ORM 7 and later, which connects through a
+driver adapter such as `@prisma/adapter-better-sqlite3`. On Prisma 5 or 6,
+install `@logbrew/prisma@0.1.4`. Load a project-scoped server ingest key from
+`LOGBREW_SERVER_API_KEY`:
+
+```ts
+import { createLogBrewNodeClient } from "@logbrew/node";
+import { instrumentLogBrewPrismaClient } from "@logbrew/prisma";
+import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
+import { PrismaClient } from "./generated/prisma/client";
+
+const logbrew = createLogBrewNodeClient({
+  serverApiKey: process.env.LOGBREW_SERVER_API_KEY,
+  context: {
+    schemaVersion: 1,
+    resource: {
+      service: {
+        name: "checkout-api",
+        ...(process.env.LOGBREW_RELEASE ? { version: process.env.LOGBREW_RELEASE } : {})
+      }
+    }
+  }
+});
+
+const prisma = new PrismaClient({
+  adapter: new PrismaBetterSqlite3({ url: process.env.DATABASE_URL }),
+  log: (["info", "warn", "error"] as const).map((level) => ({ emit: "event" as const, level }))
+});
+const prismaTracing = instrumentLogBrewPrismaClient(prisma, {
+  client: logbrew,
+  databaseName: "app",
+  metadata: {
+    release: process.env.LOGBREW_RELEASE,
+    service: "checkout-api"
+  }
+});
+
+await prismaTracing.client.order.findMany();
+```
+
+- Uses Prisma Client extensions (`isInstalled()` and `uninstall()`), so LogBrew
+  does not patch Prisma globally or manage database connections. Use
+  `createLogBrewPrismaExtension()` to attach the extension yourself or
+  `prismaOperationWithLogBrewSpan()` to wrap one operation.
+- Each operation emits 1 database span (`dbSystem: "prisma"`, `prismaAction`,
+  `prismaModel`, duration, status, and row count when available), 1
+  `db.client.operation.duration` histogram in milliseconds, and 1 breadcrumb.
+  A failed operation creates 1 handled issue with the exception type and stack
+  frames on the active trace.
+- Privacy defaults: captures Prisma `info`, `warn`, and `error` log events on
+  the active trace, and never captures Prisma `query` events, SQL text, Prisma
+  `args`, result objects, connection details, exception messages, baggage, or
+  tracestate.
+
+Verify delivery with `logbrew traces --project "$PROJECT_ID" --service "$SERVICE" --since 1h --json`
+and `logbrew read logs --project "$PROJECT_ID" --search "$MARKER" --since 1h --json`
+before reporting success.
+
 ## FastAPI
 
 ```python
@@ -280,6 +367,7 @@ logbrew = init_logbrew(
 )
 client = logbrew.client
 logger = logging.getLogger("checkout-api")
+logger.setLevel(logging.INFO)
 logger.addHandler(logbrew.logging_handler)
 ```
 
@@ -288,7 +376,8 @@ logger.addHandler(logbrew.logging_handler)
 release from `LOGBREW_RELEASE` set by a deployment or build identifier
 environment variable (such as a deploy tag or commit SHA). Never hardcode a
 fixed literal like `1.0.0`, `latest`, or a branch name, even as a local
-default.
+default. Set `logger.setLevel(logging.INFO)` so Python's default `WARNING`
+level does not drop `logger.info(...)` logs.
 
 ## Django
 
@@ -303,20 +392,21 @@ MIDDLEWARE = [
 ```python
 # app startup code, for example at the end of settings.py
 import logging
-import os
 
-from logbrew_django import configure_logbrew, get_active_logbrew_trace
+from logbrew_django import configure_logbrew
 from logbrew_sdk import HttpTransport, LogBrewClient, LogBrewLoggingHandler
 
-client = LogBrewClient.create(
-    api_key=os.environ["LOGBREW_SERVER_API_KEY"],
-)
+client = LogBrewClient.create()
 logger = logging.getLogger("checkout-api")
+logger.setLevel(logging.INFO)
 logger.addHandler(LogBrewLoggingHandler(client, metadata={"service": "checkout-api"}))
 configure_logbrew(client=client, transport=HttpTransport(), service_name="checkout-api")
 ```
 
-Set `LOGBREW_ENVIRONMENT` and `LOGBREW_RELEASE` in the app's environment.
+`LogBrewClient.create()` reads `LOGBREW_SERVER_API_KEY`, `LOGBREW_ENVIRONMENT`,
+and `LOGBREW_RELEASE` from the app's environment. Set
+`logger.setLevel(logging.INFO)` so Python's default `WARNING` level does not
+drop `logger.info(...)` logs.
 
 ## Flask
 
@@ -503,21 +593,258 @@ func must(err error) {
 }
 ```
 
+## Go OpenTelemetry bridge
+
+**Ask first** before adding Go modules, creating keys, or editing service
+startup files. Show each command and code change, ask a direct question, and
+wait for a yes.
+
+Use `github.com/LogBrewCo/sdk/go/logbrew/otel` only when a Go 1.26.0 or newer
+app already uses OpenTelemetry Go and you want ended OTel spans, recorded
+errors, metrics, or active OTel contexts to flow into an app-owned LogBrew
+client. Keep the base `github.com/LogBrewCo/sdk/go/logbrew` module installed:
+
+```bash
+go get github.com/LogBrewCo/sdk/go/logbrew/otel@latest
+```
+
+```go
+client, err := logbrew.NewClient(logbrew.Config{
+  APIKey: os.Getenv("LOGBREW_SERVER_API_KEY"),
+})
+if err != nil {
+  return err
+}
+
+exporter, err := logbrewotel.NewSpanExporter(client, logbrewotel.SpanExporterConfig{
+  EventIDPrefix: "checkout_otel",
+  Metadata:      map[string]any{"service": "checkout-api"},
+})
+if err != nil {
+  return err
+}
+provider := sdktrace.NewTracerProvider(sdktrace.WithSpanProcessor(sdktrace.NewSimpleSpanProcessor(exporter)))
+defer provider.Shutdown(context.Background())
+
+metricExporter, err := logbrewotel.NewMetricExporter(client, logbrewotel.MetricExporterConfig{
+  EventIDPrefix: "checkout_otel",
+})
+if err != nil {
+  return err
+}
+meterProvider := sdkmetric.NewMeterProvider(sdkmetric.WithReader(sdkmetric.NewPeriodicReader(metricExporter)))
+defer meterProvider.Shutdown(context.Background())
+```
+
+- `NewSpanExporter` queues ended spans into the app-owned LogBrew client. When
+  `span.RecordError(err, trace.WithStackTrace(true))` records an exception
+  event, it creates 1 correlated issue with mechanism
+  `opentelemetry.record_error` and turns earlier span events into breadcrumbs.
+  Set `user.id` to an opaque app ID (never an email or name). Server spans with
+  `url.query` or `http.request.header.referer` map `utm_source`, `utm_medium`,
+  `utm_campaign`, and `referrer_domain`.
+- `NewMetricExporter` maps gauges and non-monotonic sums to `gauge`, monotonic
+  sums to `counter`, and histograms to `<name>.count` and `<name>.sum` using
+  delta temporality (cumulative for up-down counters). Shut down the tracer and
+  meter providers before `client.Shutdown`.
+- Copy an active OTel trace context into LogBrew with
+  `logbrewotel.TraceContextFromContext` and `logbrew.ContextWithLogBrewTrace`.
+- Privacy defaults: drops full source paths, full URLs, non-campaign query
+  parameters, non-referrer headers, cookies, payloads, SQL statements,
+  exception messages, raw stack text, span event attributes, baggage, and
+  tracestate.
+
+Verify delivery with `logbrew traces --project "$PROJECT_ID" --service "$SERVICE" --since 1h --json`
+and `logbrew read metrics --project "$PROJECT_ID" --service "$SERVICE" --since 1h --json`
+before reporting success.
+
+## Go Asynq
+
+**Ask first** before adding Go modules, creating keys, or editing producer and
+worker files. Show each command and code change, ask a direct question, and
+wait for a yes.
+
+Install `github.com/LogBrewCo/sdk/go/logbrew/asynq` (requires Go 1.26.0 or
+newer) for producer-to-worker trace propagation, queue spans, attempt duration
+metrics, and terminal failure issues:
+
+```bash
+go get github.com/LogBrewCo/sdk/go/logbrew/asynq@latest
+```
+
+Enqueue through `logbrewasynq.EnqueueContext` so tasks carry the producer
+span's W3C `traceparent` header, and register `logbrewasynq.NewMiddleware`
+before application middleware:
+
+```go
+info, err := logbrewasynq.EnqueueContext(ctx, asynqClient, "receipt:email", payload,
+  logbrewasynq.EnqueueConfig{
+    Client: logbrewClient,
+    Queue:  "mailers",
+  },
+  asynq.MaxRetry(5),
+)
+
+instrumentation, err := logbrewasynq.NewMiddleware(logbrewasynq.Config{
+  Client: logbrewClient,
+})
+if err != nil {
+  return err
+}
+mux.Use(instrumentation)
+```
+
+- Retryable returned errors stay error spans without creating an issue on every
+  attempt. The last returned error, `asynq.SkipRetry`, `asynq.RevokeTask`, and
+  unhandled panics create 1 correlated issue (`DisableIssues` turns issues off).
+- Each attempt emits 1 `messaging.process.duration` histogram in milliseconds
+  with queue, task, attempt counts, and `status` (`DisableMetrics` turns
+  metrics off).
+- Call `logbrew.SetLogBrewUser` in the handler context for an opaque user ID;
+  core slog logs written with the handler context become breadcrumbs on the
+  attempt's issue.
+- Privacy defaults: never copies task payloads, headers, or error messages into
+  telemetry. The app keeps ownership of Redis, Asynq lifecycle, retries, and
+  `client.Shutdown`.
+
+Verify delivery with `logbrew traces --project "$PROJECT_ID" --service "$SERVICE" --since 1h --json`
+and `logbrew read issues --project "$PROJECT_ID" --since 1h --json` before
+reporting success.
+
 ## Rails
 
 ```ruby
 # Gemfile
-gem "logbrew-sdk", "~> 0.1.22"
+gem "logbrew-sdk", "~> 0.1.24"
 ```
 
 ```bash
 export LOGBREW_SERVER_API_KEY="your project-scoped server ingest key"
+export LOGBREW_CAPTURE_RAILS_LOGS="true"
 bin/rails server
 ```
 
 No initializer is needed. Without `LOGBREW_SERVER_API_KEY`, the integration
 stays off. `LOGBREW_SERVICE_NAME`, `LOGBREW_ENVIRONMENT`, and
 `LOGBREW_RELEASE` set the service, environment, and release.
+`LOGBREW_CAPTURE_RAILS_LOGS` defaults to `false`; set it to `true` to ship
+application-owned `Rails.logger` messages emitted under `Rails.root` inside an
+active request or ActiveJob trace.
+
+## PHP and Laravel
+
+Install `logbrew/sdk` (`0.1.29`, requires PHP 8.2 or newer):
+
+```bash
+composer require logbrew/sdk
+```
+
+### Laravel
+
+Add the config-cache-safe channel in `config/logging.php`:
+
+```php
+use LogBrew\LaravelLoggerFactory;
+
+'channels' => [
+    'logbrew' => LaravelLoggerFactory::configuration(
+        apiKey: env('LOGBREW_SERVER_API_KEY'),
+        service: env('LOGBREW_SERVICE_NAME', env('APP_NAME', 'laravel-app')),
+        release: env('LOGBREW_RELEASE'),
+        environment: env('LOGBREW_ENVIRONMENT', env('APP_ENV', 'production')),
+    ),
+],
+```
+
+Keep the existing log channel and opt in through environment variables:
+
+```dotenv
+LOG_CHANNEL=stack
+LOG_STACK=single,logbrew
+LOGBREW_SERVER_API_KEY=
+LOGBREW_SERVICE_NAME=checkout-api
+LOGBREW_ENVIRONMENT=production
+LOGBREW_RELEASE=
+```
+
+Set `LOGBREW_RELEASE` to a non-empty deployment or build identifier (such as a
+deploy tag or commit SHA) before loading `config/logging.php`. When `apiKey` is
+empty in a cached config, the factory reads `LOGBREW_SERVER_API_KEY` from the
+process environment at runtime.
+
+`LaravelLoggerFactory` wraps `LogBrewMonologHandler` in
+`LaravelBufferedHandler`, which buffers accepted records (`level: 'warning'`
+and `bufferSize: 100` by default) and flushes them in 1 batch on application
+termination (after the response under PHP-FPM and Octane), on
+`Queue\Events\Looping`, on PHP shutdown, or when the buffer reaches
+`bufferSize`. Pass `level: 'info'` when shipping `info` verification logs;
+buffered delivery uses a 2-second timeout and 0 retries.
+
+Register queue job spans and failure issues once in `AppServiceProvider::boot()`:
+
+```php
+use Illuminate\Support\Facades\Queue;
+use LogBrew\LaravelLoggerFactory;
+
+$config = config('logging.channels.logbrew');
+if (is_array($config)) {
+    (new LaravelLoggerFactory())->registerQueueTelemetry(
+        Queue::getFacadeRoot(),
+        $config,
+    );
+}
+```
+
+### PHP client and worker persistence
+
+Pass `apiKey: null` so `LogBrewClient::create(...)` reads
+`LOGBREW_SERVER_API_KEY`, `LOGBREW_SERVICE_NAME`, `LOGBREW_ENVIRONMENT`, and
+`LOGBREW_RELEASE` from the environment. Generate a unique event ID per event
+(never reuse a static ID in a request handler or worker loop), and read
+`LOGBREW_PERSISTENCE_KEY` with `getenv('LOGBREW_PERSISTENCE_KEY')` rather than
+`$_ENV` (which is empty under PHP's default `variables_order = "GPCS"`):
+
+```php
+<?php
+
+declare(strict_types=1);
+
+require __DIR__ . '/vendor/autoload.php';
+
+use LogBrew\EncryptedFileEventStore;
+use LogBrew\HttpTransport;
+use LogBrew\LogBrewClient;
+use LogBrew\LogBrewWorkerLifecycle;
+
+$rawKey = getenv('LOGBREW_PERSISTENCE_KEY');
+$key = is_string($rawKey) ? base64_decode($rawKey, true) : false;
+if (!is_string($key) || strlen($key) !== 32) {
+    throw new RuntimeException('LOGBREW_PERSISTENCE_KEY must decode to 32 raw bytes.');
+}
+
+$store = EncryptedFileEventStore::open('/var/lib/checkout-worker/logbrew/worker-0', $key);
+$client = LogBrewClient::create(
+    apiKey: null,
+    sdkName: 'logbrew-php',
+    sdkVersion: '0.1.29',
+    eventStore: $store,
+);
+$lifecycle = LogBrewWorkerLifecycle::create($client, new HttpTransport());
+
+$lifecycle->run(static function () use ($client): void {
+    $client->log(
+        'evt_log_' . bin2hex(random_bytes(8)),
+        gmdate(DATE_ATOM),
+        [
+            'message' => 'job completed',
+            'level' => 'info',
+            'logger' => 'checkout-worker',
+        ],
+    );
+});
+
+$lifecycle->shutdown();
+```
 
 ## ASP.NET Core
 
@@ -549,32 +876,55 @@ process restarts:
 
 ```bash
 cargo add logbrew --features http,persistence
+cargo add time --features formatting
+cargo add uuid --features v4
 ```
 
 ```rust
-use logbrew::{DiskQueueConfig, LogBrewClient, LogEvent};
+use logbrew::{
+    AutomaticDeliveryConfig, DiskQueueConfig, HttpTransport, HttpTransportConfig, LogBrewClient,
+    LogEvent, TelemetryContext, TelemetryDeployment, TelemetryNamedVersion, TelemetryResource,
+};
+use time::{OffsetDateTime, format_description::well_known::Rfc3339};
+use uuid::Uuid;
 
-let api_key = std::env::var("LOGBREW_SERVER_API_KEY")?;
-let mut client = LogBrewClient::builder("checkout-service", "1.2.3")
-    .api_key(api_key)
+let environment =
+    std::env::var("LOGBREW_ENVIRONMENT").unwrap_or_else(|_| "production".to_owned());
+let release = std::env::var("LOGBREW_RELEASE")?;
+let context = TelemetryContext::new().with_resource(
+    TelemetryResource::new()
+        .with_service(TelemetryNamedVersion::new("checkout-service"))
+        .with_deployment(
+            TelemetryDeployment::new()
+                .with_environment(environment)
+                .with_release(release),
+        ),
+);
+let transport = HttpTransport::new(HttpTransportConfig::default())?;
+let mut client = LogBrewClient::builder("logbrew-rust", "0.2.9")
+    .context(context)
     .disk_queue(
         DiskQueueConfig::new("/var/lib/checkout/logbrew-queue")
             .with_max_events(500)
             .with_max_bytes(2 * 1024 * 1024),
     )
-    .build()?;
-client.log(
-    "evt_log_001",
-    "2026-06-02T10:00:00Z",
-    LogEvent::new("worker started", "info"),
-)?;
+    .build_with_owned_transport(transport, AutomaticDeliveryConfig::default())?;
+let event_id = format!("evt_log_{}", Uuid::new_v4().simple());
+let timestamp = OffsetDateTime::now_utc().format(&Rfc3339)?;
+client.log(event_id, timestamp, LogEvent::new("worker started", "info"))?;
+client.shutdown_owned()?;
 ```
 
 When configuring `DiskQueueConfig` (which backs the bounded delivery queue with
 disk storage and zero new dependencies), note these 3 operational behaviors:
 
-- Keys and disk permissions: load the API key from `LOGBREW_SERVER_API_KEY`,
-  never from source code. The queue uses owner-only permissions (`0700`
+- Keys, context, and disk permissions: omit `.api_key(...)` so
+  `LogBrewClient::builder(...)` reads `LOGBREW_SERVER_API_KEY` from the
+  environment, never from source code. Pass the SDK identity
+  (`"logbrew-rust"`, `"0.2.9"`) to `LogBrewClient::builder(...)` and set
+  service, environment, and release via `.context(TelemetryContext::...)` (or
+  through `LOGBREW_SERVICE_NAME`, `LOGBREW_ENVIRONMENT`, and
+  `LOGBREW_RELEASE`). The queue uses owner-only permissions (`0700`
   directory and `0600` event files on Unix) and never writes API keys to disk.
   Before capture returns, the client redacts, serializes, and checksums each
   event atomically.
@@ -752,8 +1102,8 @@ Confirm that `claude_code.api_request` logs and `claude_code.session.count` or
 
 ## Kotlin Android crash and ANR reporting
 
-Add `co.logbrew:logbrew-kotlin:0.2.5` (minimum `co.logbrew:logbrew-kotlin:0.2.4`
-for Android crash and ANR reporting). Call
+Add `co.logbrew:logbrew-kotlin:0.2.7` (0.2.4 or later is required for Android
+crash and ANR reporting). Call
 `LogBrewAndroid.installCrashReporting(...)` 1 time from
 `Application.onCreate`. Use only a key of kind `browser` (`--kind browser`) in
 `apiKey`, never a `server`, `read`, or other key kind. Android apps never read
@@ -790,6 +1140,66 @@ class ShopApplication : Application() {
 
 To verify, trigger a test crash in a debug build, open the app again, and read
 issues back with `logbrew read issues`.
+
+## Kotlin OkHttp
+
+**Ask first** before adding Gradle or Maven dependencies, creating keys, or
+editing `OkHttpClient` setup files. Show each dependency and code change, ask a
+direct question, and wait for a yes.
+
+Install `co.logbrew:logbrew-kotlin-okhttp:0.2.7` only when the app already owns
+an `OkHttpClient` (it depends on `co.logbrew:logbrew-kotlin:0.2.7` and OkHttp
+`5.5.1`). Use a `browser` key on Android or `LOGBREW_SERVER_API_KEY` on a JVM
+server service:
+
+```kotlin
+dependencies {
+    implementation("co.logbrew:logbrew-kotlin-okhttp:0.2.7")
+}
+```
+
+```kotlin
+import co.logbrew.sdk.LogBrewClient
+import co.logbrew.sdk.LogBrewTrace
+import co.logbrew.sdk.okhttp.LogBrewOkHttpCallFactory
+import co.logbrew.sdk.okhttp.LogBrewOkHttpInterceptor
+import co.logbrew.sdk.okhttp.LogBrewOkHttpPhaseTimings
+import co.logbrew.sdk.okhttp.LogBrewOkHttpRouteTemplates
+import okhttp3.OkHttpClient
+import okhttp3.Request
+
+val okHttp = OkHttpClient.Builder()
+    .addInterceptor(LogBrewOkHttpInterceptor(client))
+    .eventListenerFactory(LogBrewOkHttpPhaseTimings.eventListenerFactory())
+    .build()
+
+val request = LogBrewOkHttpRouteTemplates.tag(
+    Request.Builder().url("https://api.example.com/api/checkout?cart=123").build(),
+    "/api/checkout/{cart_id}",
+)
+okHttp.newCall(request).execute().close()
+```
+
+- `LogBrewOkHttpInterceptor` writes 1 normalized W3C `traceparent` header,
+  records outbound request spans (plus bounded `okhttp.priorResponseCount`,
+  `okhttp.redirectCount`, and `okhttp.retryCount`), adds an `http` breadcrumb,
+  and sends an `http.client.duration` histogram in milliseconds. Non-cancelled
+  exceptions create 1 linked issue with exception type and stack frames.
+- Add `LogBrewOkHttpPhaseTimings.eventListenerFactory()` for bounded DNS,
+  connect, and header phase durations (pass an existing `EventListener.Factory`
+  as a delegate to preserve it). Set `finishSpanOnResponseBodyClose = true` to
+  include response-body consumption time.
+- For async `enqueue(...)` calls, wrap the client with
+  `LogBrewOkHttpCallFactory(okHttp)` (or `LogBrewOkHttpCallbacks.wrap(callback)`)
+  so the active trace survives dispatcher threads. Tag call sites with
+  `LogBrewOkHttpRouteTemplates.tag` to keep span names low-cardinality.
+- Privacy defaults: never captures request or response bodies, arbitrary
+  headers, full URLs, query strings, fragments, cookies, exception messages,
+  baggage, or tracestate.
+
+Verify delivery with `logbrew traces --project "$PROJECT_ID" --service "$SERVICE" --since 1h --json`
+and `logbrew read issues --project "$PROJECT_ID" --since 1h --json` before
+reporting success.
 
 ## Campaign visit source attribution
 
@@ -862,12 +1272,12 @@ as the primary read-back check before reporting success.
 the package addition and code changes, ask a direct question, and wait for a
 yes.
 
-Add `https://github.com/LogBrewCo/sdk.git` (from `0.1.28`) in `Package.swift`
+Add `https://github.com/LogBrewCo/sdk.git` (from `0.1.29`) in `Package.swift`
 with both the `LogBrew` and `LogBrewCrash` products:
 
 ```swift
 // Package.swift
-.package(url: "https://github.com/LogBrewCo/sdk.git", from: "0.1.28")
+.package(url: "https://github.com/LogBrewCo/sdk.git", from: "0.1.29")
 // Target dependencies: .product(name: "LogBrew", package: "sdk"), .product(name: "LogBrewCrash", package: "sdk")
 ```
 
@@ -966,6 +1376,22 @@ sign-in when `LOGBREW_SERVER_API_KEY` and a project UUID (`--project`,
 - Read-back verification: after setup completes, verify event delivery in step
   6 with `logbrew read logs --search` (or give the person the read-back command
   and state that delivery is not proven when no CLI read access is configured).
+
+## Workflow and editor integrations
+
+Connect LogBrew to editors, workflow engines, and AI platforms without
+installing an application SDK:
+
+| Integration | Package or source | What it does |
+| --- | --- | --- |
+| [n8n](https://docs.logbrew.co/guides/n8n) | [`n8n-nodes-logbrew`](https://github.com/LogBrewCo/sdk/tree/main/apps/n8n) | Self-hosted community node for issue and alert triggers, log sending, issue resolution, and AI Agent tools. |
+| [VS Code](https://docs.logbrew.co/guides/vscode) | [`logbrew.logbrew`](https://github.com/LogBrewCo/sdk/tree/main/apps/vscode) ([Marketplace](https://marketplace.visualstudio.com/items?itemName=logbrew.logbrew)) | Extension for VS Code, Grok Build (formerly Cursor), Windsurf, and Open VSX editors showing unresolved issues and recent errors. |
+| Zapier | [`apps/zapier`](https://github.com/LogBrewCo/sdk/tree/main/apps/zapier) | Issue and alert triggers, plus actions to send logs and resolve issues. |
+| Make | [`apps/make`](https://github.com/LogBrewCo/sdk/tree/main/apps/make) | Issue and alert triggers, plus modules to send logs, resolve issues, and call the API. |
+| Dify | [`apps/dify`](https://github.com/LogBrewCo/sdk/tree/main/apps/dify) | Read project issues, logs, and traces in Dify agents and workflows with a project read key. |
+| Raycast | [`apps/raycast`](https://github.com/LogBrewCo/sdk/tree/main/apps/raycast) | Search unresolved issues, inspect recent errors, and track new issues in the menu bar. |
+| Hugging Face | [`apps/huggingface`](https://github.com/LogBrewCo/sdk/tree/main/apps/huggingface) | Gradio MCP Space that reads project issues, logs, and traces with a project read key. |
+| Open WebUI | [`apps/open-webui`](https://github.com/LogBrewCo/sdk/tree/main/apps/open-webui) | Chat tool (`logbrew.py`) that reads project issues, logs, and traces with a project read key. |
 
 ## Other runtimes
 

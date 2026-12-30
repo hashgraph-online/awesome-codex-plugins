@@ -42,7 +42,7 @@ Filter behavior depends on the Langfuse API:
 |--------|---------------|
 | `name` | Passed to Langfuse API (behavior varies by endpoint) |
 | `tags` | Comma-separated, passed to Langfuse API |
-| `metadata` | Exact key/value match, top-level keys only |
+| `metadata` | Top-level keys only. Exact JSON value: `1` does not match `true` or `"1"`, and `null` needs the key |
 | `user_id`, `session_id`, `trace_id` | Exact match |
 
 **Note:** `list_prompts` uses exact name matching. Other tools pass filters to the Langfuse API.
@@ -58,6 +58,13 @@ Some tools support pagination via `page` and `limit` parameters. Check individua
 **Tools with pagination:** `fetch_traces`, `fetch_observations`, `find_route_decisions`, `summarize_route_decisions`, `find_low_confidence_route_decisions`, `fetch_sessions`, `list_prompts`, `list_datasets`, `list_dataset_items`, `list_dataset_runs`, `list_dataset_run_items`, `list_annotation_queues`, `list_annotation_queue_items`, `list_scores_v2`
 
 Other tools do not accept `page` and `limit`.
+
+Use `metadata.next_page` to continue. Keep `limit` the same from page to page.
+
+On a server without Observations API v2:
+
+- A metadata filter (`fetch_traces` and the routing tools) searches the newest 5,000 rows. If it needs more, it fails with `ERR_LANGFUSE_V2_SCAN_LIMIT` and says how to get the matches it found.
+- Langfuse 3 returns metadata text that is valid JSON as its JSON value. Text `"1"` comes back as `1` and text `"true"` as `true`, so filter for those values.
 
 **Tip:** For large results, use `output_mode="full_json_file"` to avoid context overflow.
 
@@ -162,7 +169,7 @@ These tools read SPAN observations whose metadata has `schema_version="mcp.route
 |------|------------------------|
 | `find_route_decisions` | List decisions; also accepts `decision_id`, `page=1`, `limit=50`, and `output_mode="compact"`. |
 | `get_route_decision` | Fetch one decision by required `decision_id`; accepts `age` and `output_mode`. |
-| `summarize_route_decisions` | Count decisions by router, provider, capability, and callable state; report confidence. Accepts `max_confidence=0.5`, `page=1`, and `limit=200`. |
+| `summarize_route_decisions` | Count decisions by router, provider, capability, and callable state; report confidence. `total_decisions` counts all of them. Accepts `max_confidence=0.5`. With `limit` it summarizes one page, and `page_decisions` replaces `total_decisions` when that page does not hold all decisions. |
 | `find_low_confidence_route_decisions` | Find decisions at or below `max_confidence=0.5`; `include_uncallable=True` also includes uncallable decisions. Accepts `page=1`, `limit=50`, and `output_mode`. |
 
 ---
@@ -196,7 +203,7 @@ Get detailed session info by ID.
 | `include_observations` | bool | No | false | Add the full observation objects (omitted entirely when false) |
 | `output_mode` | string | No | "compact" | Output format |
 
-**Returns:** Session object with all traces.
+**Returns:** Session object with every trace of the session, `trace_count`, `first_timestamp`, and `last_timestamp`. With `include_observations=true`, only the newest 100 traces carry `observations`; `metadata.observations_omitted` counts the others, and `observations_omitted` marks each of them in the `full_json_*` data; read those with `fetch_trace`.
 
 ---
 
@@ -212,7 +219,7 @@ Get all sessions for a user.
 | `include_observations` | bool | No | false | Add the full observation objects (omitted entirely when false) |
 | `output_mode` | string | No | "compact" | Output format |
 
-**Returns:** List of sessions for the user.
+**Returns:** Every session of the user in the time window, each with its traces from that window, `trace_count`, `first_timestamp`, and `last_timestamp`. With `include_observations=true`, only the newest 100 traces carry `observations`; `metadata.observations_omitted` counts the others, and `observations_omitted` marks each of them in the `full_json_*` data; read those with `fetch_trace`.
 
 ---
 
@@ -299,13 +306,13 @@ Get counts of error-level observations in the lookback window.
     "to_timestamp": "2024-01-15T10:30:00Z",
     "trace_count": 5,
     "observation_count": 12,
-    "exception_count": null
+    "exception_count": 12
   },
   "metadata": {"count_basis": "error_level_observations", "note": "..."}
 }
 ```
 
-**Note:** Does not support `output_mode` parameter. `exception_count` is always null — individual exception events are not retrievable from the standard observation listing; `observation_count` counts error-level observations.
+**Note:** Does not support `output_mode` parameter. `exception_count` equals `observation_count`: both count error-level observations, not individual exception events, which the standard observation listing does not return.
 
 ---
 
@@ -358,11 +365,11 @@ get_prompt(name="chat-system", label="production")
 
 Fetch a prompt WITHOUT resolving dependencies.
 
-Returns raw prompt content with dependency tags intact (e.g., `@@@langfusePrompt:name=xxx@@@`) when the SDK supports `resolve=false`. If the SDK doesn't support this parameter, returns the resolved prompt and sets `metadata.resolved=true` to indicate fallback behavior.
+Returns raw prompt content with dependency tags intact (e.g., `@@@langfusePrompt:name=xxx@@@`).
 
 **Parameters:** Same as `get_prompt`.
 
-**Returns:** Same structure but with dependency tags preserved in prompt content. Check `metadata.resolved` to verify if unresolved content was returned.
+**Returns:** Same structure but with dependency tags preserved in prompt content. `metadata.resolved` is always `false`.
 
 ---
 
@@ -624,7 +631,7 @@ delete_dataset_item(item_id="item-abc-123")
 
 ### Dataset runs and experiments
 
-Dataset-run reads use the experiments API with `langfuse>=4.13.1`; older servers can use the legacy read routes. An older SDK whose legacy read route is gone raises `ERR_LANGFUSE_EXPERIMENTS_SDK_UPGRADE`.
+Dataset-run reads use the experiments API with `langfuse>=4.13.1`; older servers can use the legacy read routes. A server with neither raises `ERR_LANGFUSE_EXPERIMENTS_READ_UNAVAILABLE`.
 
 | Tool | Use and key parameters |
 |------|------------------------|
@@ -661,7 +668,7 @@ Queue writes are disabled in read-only mode.
 
 ## Scores
 
-Score reads use Scores API v3 with `langfuse>=4.8.1`; if an older SDK cannot use v3 and the old route is gone, they raise `ERR_LANGFUSE_SCORES_V2_REMOVED`.
+Score reads use Scores API v3; on a server without it, they use the old v2 route, which needs Langfuse Python SDK 4.
 
 | Tool | Use and key parameters |
 |------|------------------------|
@@ -679,7 +686,7 @@ With `operator="="` and `value`, an omitted `data_type` defaults to `NUMERIC`; p
 | `query_metrics` | Aggregate a required `view` (`observations`, `scores-numeric`, or `scores-categorical`) and required `metrics` list. Optional `dimensions`, `filters`, `age`, `from_timestamp`, `to_timestamp`, `time_granularity`, `order_by`, and `output_mode="compact"`. |
 | `get_metrics_schema` | Read the supported views, measures, dimensions, filter operators, and query shape. |
 
-Use `get_metrics_schema` before building a new query. `query_metrics` defaults to a 24-hour window when no time range is given. The v2 metrics endpoint is Cloud-only; a server that returns 404 can use the legacy metrics route.
+Use `get_metrics_schema` before building a new query. `query_metrics` defaults to a 24-hour window when no time range is given. The v2 metrics endpoint is Cloud-only; a server that returns 404 or 501 can use the legacy metrics route.
 
 ---
 
@@ -691,7 +698,7 @@ Get schema information for response structures.
 
 **Parameters:** None (dummy parameter for compatibility).
 
-**Returns:** Documentation of response schemas for all tools.
+**Returns:** Text that describes the trace, observation, and score fields.
 
 ---
 
@@ -715,9 +722,11 @@ Tools return responses in one of two formats depending on `output_mode`:
 }
 ```
 
+In `compact` mode, `metadata.truncated` appears when the output shortened or omitted values, such as the `observations` of a long trace list. Use `full_json_string` or `full_json_file` to get them in full.
+
 ### For `full_json_string` mode:
 
-Returns a **string** containing serialized JSON (not an object). Parse it if you need structured access.
+Returns a **string** containing serialized JSON (not an object). Parse it if you need structured access. It has no `metadata`. When more rows exist, the list of a paginated tool ends with one note row, `{"_note": "...", "next_page": 2}`. It is not a trace, observation or other item: remove it before you count or save rows. A list without the note row is the last page.
 
 ---
 
@@ -755,13 +764,14 @@ or `page` count.
   "data": [{"id": "trace-abc-123", "...": "truncated"}],
   "metadata": {
     "item_count": 1,
-    "page": 1,
-    "total": 47,
-    "file_path": "/tmp/langfuse_mcp/traces_20240115_103000.json",
+    "next_page": 2,
+    "file_path": "/tmp/langfuse_mcp/traces_20240115_103000_123456.json",
     "file_info": {
-      "size_bytes": 15234,
-      "created_at": "2024-01-15T10:30:05Z"
-    }
+      "status": "success",
+      "message": "Full data saved successfully.",
+      "file_path": "/tmp/langfuse_mcp/traces_20240115_103000_123456.json"
+    },
+    "message": "Full response saved to file."
   }
 }
 ```

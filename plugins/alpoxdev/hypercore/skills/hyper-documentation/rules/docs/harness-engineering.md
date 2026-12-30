@@ -88,6 +88,7 @@ Pattern:
 - Record the model and runtime version, the case-set hash, the grader version, and the benchmark version with every result. Without them the number cannot be compared later, and a grader change silently invalidates the comparison.
 - Report `pass^k` (all k runs succeed) alongside `pass@k` (any run succeeds). Only the first is a reliability claim.
 - Keep the actor and the judge different agents, and give the judge the artifact plus the criteria rather than the worker's summary of its own work.
+- Label live-surface proof and isolated unit checks separately, because neither substitutes for the other, and record a run that could not execute as `SKIP`, never as a pass.
 
 Pattern:
 
@@ -121,6 +122,10 @@ When a docs-mode task changes role prompts or instruction bases, include small r
 - Document what actions require approval, confirmation, or human review.
 - State how prompt injection and data leakage risks are reduced.
 - If MCP or external tools are involved, note the expected approval posture.
+- Authorize each invocation and each composition of tools: an allowed tool does not make the chain allowed.
+- Pin external agents, MCP servers, plugins, prompt templates, and tool descriptors to a version and an authenticated source.
+- Bound cascading failures with chain-depth and runtime limits, validation between plan and execution, and a rollback path.
+- Keep message bodies and tool arguments out of traces by default; capturing them is opt-in and carries a PII warning.
 
 ## 5. Context Ordering and Caching
 
@@ -189,7 +194,9 @@ Pattern:
 - Success criteria: all key claims cite official sources; no stale model literals in the canonical rule file
 - Test set: 5 representative harness-doc sections
 - Graders: source-grounding, clarity, maintainability, rule-boundary hygiene
-- Acceptance threshold: all must-pass checks true
+- Runs per case and aggregation: 3 runs per section, all must-pass checks true in every run
+- Equivalence margin and interval width: no regression on must-pass checks; report the interval three runs buy
+- Recorded versions: model, runtime, case-set hash, grader, benchmark
 - What to change if the eval fails: update references first, then rewrite the dependent rule
 
 ## Context Layout
@@ -286,7 +293,7 @@ metrics:
   - completion
 ```
 
-A case set is composed, not counted. No vendor states a validated minimum case count, so the document declares what each case probes — normal, missing context, boundary, adversarial, and known regression — instead of asserting a number.
+A case set is composed, not counted. No source validates a minimum case count for smoke or capability sets, so the document declares what each case probes — normal, missing context, boundary, adversarial, and known regression — instead of asserting a number. A statistical safety evaluation is the exception, with vendor operating floors of 100 items for multi-turn and 1,000 for single-turn.
 
 ## 15. Parallel / Subagent Trace Rules
 
@@ -314,7 +321,8 @@ Define success → collect baseline cases → run current doc → diagnose failu
 
 | Claim | Source |
 |---|---|
-| The harness boundary, the layered contract, the judgement rules, the trace fields, and the long-horizon recovery rules | `instructions/harness-engineering/HARNESS_ENGINEERING.md` |
+| The harness boundary, the layered contract, the judgement rules, the trace fields, the security minimums, the evidence discipline, and the long-horizon recovery rules | `instructions/harness-engineering/HARNESS_ENGINEERING.md` |
+| The statistical safety-evaluation floors (checked 2026-12-10) | `instructions/harness-engineering/references/evaluation-patterns.md` |
 | Component staleness, the repair-in-the-harness rule, and measured harness cost | `instructions/harness-engineering/references/harness-anatomy.md` |
 | Grader calibration, trial reporting, and the verification-depth scale | `instructions/validation/references/evaluation-design.md`, `instructions/validation/index.md` |
 | Context ordering, clearing, and compaction mechanics | `instructions/context-engineering/references/context-management.md` |
