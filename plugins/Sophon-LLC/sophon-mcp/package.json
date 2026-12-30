@@ -1,0 +1,73 @@
+{
+  "name": "@sophon-llc/sophon-mcp",
+  "version": "1.14.5",
+  "description": "Zero-dependency MIT MCP server (stdio + Streamable HTTP, MCP 2025-06-18 + SEP-1865 + OpenAI ChatGPT Apps SDK) for Copy-Only Deterministic OOXML Sanitization (sanitize_ooxml_for_sharing), Document Redline, Track-Changes & Review-Comment Auditing (audit_document_revisions_and_comments), Safe LLM Document Ingestion & Unified Pre-Flight Firewall (prepare_document_for_llm), Layer-Aware OOXML & PDF Prompt-Injection Firewalling (Zero-Reinjection Defanged), Layer-Aware Document PII & Secret Scanning (Zero-Echo Masked), local PDF redaction/metadata auditing, OOXML (.docx/.xlsx/.pptx) security auditing, Progressive OOXML Context (L0-L2), L3 Semantic Diffing, Deterministic OOXML Quality & Formula-Graph Verification, OOXML Lineage & Impact Tracing, Cross-Document OOXML Numeric & Chart Reconciliation, invisible Unicode scanning, and 17 open voice-agent benchmarks + 25 PDF/OOXML fixtures.",
+  "license": "MIT",
+  "type": "module",
+  "main": "src/index.mjs",
+  "bin": {
+    "sophon-mcp": "src/index.mjs",
+    "sophon-pdf-audit": "bin/audit-pdfs.mjs",
+    "sophon-ooxml-audit": "bin/audit-ooxml.mjs",
+    "sophon-ooxml-context": "bin/ooxml-context.mjs",
+    "sophon-ooxml-diff": "bin/ooxml-diff.mjs",
+    "sophon-ooxml-verify": "bin/ooxml-verify.mjs",
+    "sophon-ooxml-trace": "bin/ooxml-trace.mjs",
+    "sophon-ooxml-reconcile": "bin/ooxml-reconcile.mjs",
+    "sophon-doc-pii-scan": "bin/doc-pii-scan.mjs",
+    "sophon-doc-injection-scan": "bin/doc-injection-scan.mjs",
+    "sophon-doc-prepare": "bin/doc-prepare.mjs",
+    "sophon-doc-redline": "bin/doc-redline.mjs",
+    "sophon-ooxml-sanitize": "bin/sophon-ooxml-sanitize.mjs"
+  },
+  "scripts": {
+    "start": "node src/index.mjs",
+    "start:http": "node src/index.mjs --http --port 3333",
+    "build:ui": "node scripts/build-ui.mjs",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "streamable-http",
+    "pdf-redaction",
+    "metadata-audit",
+    "ooxml",
+    "voice-agent",
+    "benchmarks",
+    "sophon",
+    "cue",
+    "cue-office",
+    "github-action",
+    "pre-commit",
+    "rag-security",
+    "agent-skills",
+    "antigravity",
+    "prompt-injection",
+    "sarif",
+    "excel-audit"
+  ],
+  "homepage": "https://cueoffice.ai/docs/mcp",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Sophon-LLC/sophon-mcp.git"
+  },
+  "files": [
+    "src/",
+    "bin/",
+    "data/",
+    "skills/",
+    "manifest.json",
+    "server.json",
+    "plugin.json",
+    "smithery.yaml",
+    "README.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public"
+  }
+}

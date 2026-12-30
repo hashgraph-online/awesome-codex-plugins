@@ -1,0 +1,32 @@
+# Time-sensitive facts for the CITATION.cff section of reproducibility-statement. Re-check at the source.
+facts:
+  - key: cff.required_keys
+    value: "Required keys: authors, cff-version, message, title"
+    source: https://github.com/citation-file-format/citation-file-format/blob/main/schema-guide.md
+    quote: "A valid CITATION.cff file, that contains only the required keys ... authors ... cff-version: 1.2.0 message: ... title: \"My Research Software\""
+    verified: 2026-12-22
+    expires: 2027-06-22
+  - key: cff.latest_version
+    value: "Latest published release of the Citation File Format is 1.2.0 (2021-08-09)"
+    source: https://github.com/citation-file-format/citation-file-format/releases
+    quote: "GitHub API releases/latest: tag 1.2.0, published 2021-08-09"
+    verified: 2026-12-22
+    expires: 2027-06-22
+  - key: cff.date_released_format
+    value: "date-released is YYYY-MM-DD"
+    source: https://github.com/citation-file-format/citation-file-format/blob/main/schema-guide.md
+    quote: "Format is 4-digit year, 2-digit month, 2-digit day of month, separated by dashes."
+    verified: 2026-12-22
+    expires: 2027-12-22
+  - key: cff.license_spdx
+    value: "license takes SPDX license identifier(s); several licences mean OR"
+    source: https://github.com/citation-file-format/citation-file-format/blob/main/schema-guide.md
+    quote: "The SPDX license identifier(s) for the license(s) under which the work is made available. When there are multiple licenses, it is assumed their relationship is OR, not AND."
+    verified: 2026-12-22
+    expires: 2027-12-22
+  - key: cff.type_values
+    value: "type is 'software' (default) or 'dataset'"
+    source: https://github.com/citation-file-format/citation-file-format/blob/main/schema-guide.md
+    quote: "type: enum (software or dataset) default: software"
+    verified: 2026-12-22
+    expires: 2027-12-22

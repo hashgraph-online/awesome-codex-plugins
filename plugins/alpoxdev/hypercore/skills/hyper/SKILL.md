@@ -54,7 +54,7 @@ Use this skill when the requested output needs one or more stage skills below in
 
 Companion skill: `hyper-browsing` opens blocked sources inside web-sourced `hyper-research` (`rules/workflow-routing.md` §3) without taking a chain slot.
 
-Do not use when: one stage skill is named directly; the change is a single-spot typo/copy/config edit; the request is commit/push/merge/PR only; or the deliverable is a PRD/wireframe (`hyper-prd`), diagram (`hyper-diagram`), or plain answer.
+Do not use when: one stage skill is named directly; the change is a single-spot typo/copy/config edit; the request is commit/push/merge/PR only; the deliverable is a plain answer; or an independent skill owns it, such as a PRD (`hyper-prd`), pre-code screen mockups (`hyper-uiux-design`), or a diagram (`hyper-diagram`). The full list is in [references/routing-examples.md](references/routing-examples.md) §3.
 </routing_rule>
 
 <instruction_contract>
@@ -83,7 +83,7 @@ Deterministic chain-selection decision table (evaluate top to bottom; full signa
 | # | Request signal | Selected chain | Delivery / cap rule |
 |---|---|---|---|
 | 1 | `"이어서"` / `"continue"` with open memo, workflow state, or execute state | Resume lookup order (`memo` -> `workflows/<slug>/state.json` -> `execute/<slug>/state.json`) | Restart at first stage not `done`/`skipped` |
-| 2 | Single-stage domain job (DB, MCP, Decision, Design, Frontend, GA4, GTM, Data, Cleanup, Review, Skill, Docs, Imagegen, Deploy, Handoff write/check) with no multi-module app rewrite | `[hyper-research ->]` `<domain-stage>` `[-> hyper-git]` `[-> hyper-deploy]` | Add `hyper-git` only on commit/push/merge words for non-delivering tails |
+| 2 | Single-stage domain job (DB, MCP, Decision, Design, Frontend, SEO, GA4, GTM, Data, Cleanup, Review, Skill, Docs, Imagegen, Deploy, Handoff write/check) with no multi-module app rewrite | `[hyper-research ->]` `<domain-stage>` `[-> hyper-git]` `[-> hyper-deploy]` | Add `hyper-git` only on commit/push/merge words, after a non-delivering tail whose result is a tracked change |
 | 3 | Runtime failure / flaky test ("왜 실패", "에러 원인") | `[hyper-research ->]` `hyper-debug` `[-> hyper-plan on handoff]` | `hyper-git` only if `fixed` + commit/push words |
 | 4 | Product-language feedback ("피드백 반영", "기획 수정") | `[hyper-research ->]` `hyper-feedback` `[-> hyper-plan on handoff]` | Drop `hyper-git` if `hyper-plan` is appended |
 | 5 | Issue registration or `#1~3` batch | `[hyper-research ->]` `hyper-issue` (`--from-hyper`) `-> hyper-plan` (`-> hyper-execute`) | Stop at `hyper-issue` only on `"등록만"` / `"명세만"` |
@@ -143,6 +143,7 @@ Output template (Korean):
 
 ```text
 [라우팅: <stage-1> -> <stage-2> | 전달: <mode> | 상태 파일: .hyper/workflows/<slug>/state.json]
+근거: <stage-1>=<signal>; <stage-2>=<signal>
 [현재 단계: 1/N <stage-1> — 진행 중]
 [현재 단계: 1/N <stage-1> — 완료 | 산출물: <artifact-path> | 다음: <stage-2|없음>]
 [체크리스트: 1=예 2=예 3=예 4=예 5=예 6=예]
@@ -154,7 +155,7 @@ Output template (Korean):
 </workflow>
 
 <required>
-- Print `[라우팅: ...]` before Stage 1 and `[현재 단계: k/N <stage> — ...]` on every stage entry and exit.
+- Print `[라우팅: ...]` and its `근거:` line before Stage 1 and `[현재 단계: k/N <stage> — ...]` on every stage entry and exit.
 - Keep `.hyper/workflows/<slug>/state.json` and `.hyper/workflows/<slug>.md` synchronized at every transition.
 - Verify every hand-off artifact exists and is non-empty on disk before starting the next stage.
 - Pass delivery and report-only words unchanged to the owning stage, and report one exact unblock action on early stop.
@@ -179,6 +180,6 @@ Receipt fields: `skill`, `target`, `mode`, `steps[{key,evidence}]`, `outputs[{pa
 
 ## Sources
 
-> Checked 2026-12-12.
+> Checked 2026-12-29.
 
 `rules/execution.md`, `assets/runtime/check-steps.jq`, `instructions/harness-engineering/references/skill-common-rules.md` (LOCAL)

@@ -5,6 +5,7 @@ Destek: ### baslik (bold, ortali/sol), **kalin**, *italik*, "> " alinti blogu,
 "- " madde, normal paragraf (iki yana yasli).
 UDF = ZIP( content.xml ). Offsetler CDATA metnindeki karakter indeksleridir;
 her paragraf kendi satir sonu karakterini de kapsar.
+Tirnak disinda uzun tire (U+2014) geciyorsa satir numarasiyla stderr'e UYARI yazar.
 """
 import re, sys, zipfile, os
 
@@ -56,12 +57,31 @@ def parse_inline(s):
     return out or [(s, False, False)]
 
 
+UZUN_TIRE = "—"
+TIRNAK = re.compile(r'"[^"\n]*"|“[^”\n]*”')
+
+
+def uzun_tire_satirlari(lines):
+    """Tirnak disinda uzun tire gecen satirlar: [(satir no, satir)].
+    Karar alintisi birebir kalir; tirnak icindeki uzun tire sayilmaz."""
+    return [(no, s.strip()) for no, s in enumerate(lines, 1)
+            if UZUN_TIRE in TIRNAK.sub("", s)]
+
+
+def uyar(msg):
+    """stderr'e yazar; konsol kodlamasinin tasiyamadigi karaktere ? koyar."""
+    enc = sys.stderr.encoding or "utf-8"
+    print(msg.encode(enc, "replace").decode(enc), file=sys.stderr)
+
+
 def build(md_path, udf_path):
     raw = open(md_path, encoding="utf-8").read().replace("\r", "")
     # UYAP editorunde sorun cikarmamasi icin ozel parantezleri sadelestir
     raw = raw.replace("【", "[").replace("】", "]")
     # yorum/talimat bloklarini at
     lines = raw.split("\n")
+    for no, s in uzun_tire_satirlari(lines):
+        uyar("UYARI uzun tire (—) satir %d: %s" % (no, s[:100]))
     doc = Doc()
 
     buf, mode = [], None

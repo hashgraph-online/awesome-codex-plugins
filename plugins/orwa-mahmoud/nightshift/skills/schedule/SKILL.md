@@ -6,93 +6,81 @@ metadata:
   internal: true
 ---
 
-Get the host-opened project ready to start on a clock, then hand the owner the config. Work through
-these in order; each one is a check the owner would otherwise discover at 4am.
+Get a shift of the host-opened project ready to start on a clock, then hand the owner the config. Work
+through these in order; each one is a check the owner would otherwise discover at 4am.
 
-Resolve the installed plugin root to an absolute `$NIGHTSHIFT_PLUGIN_ROOT` — `${CLAUDE_PLUGIN_ROOT}`
-on Claude Code, `$PLUGIN_ROOT` on Codex when set, otherwise the absolute path this skill was
-attached from (`skills/schedule/SKILL.md`). Run every command below through
-`"$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns"` — native Windows: `& "$NIGHTSHIFT_PLUGIN_ROOT\runtime\windows\ns.ps1"`
-in the PowerShell tool, same verbs — which resolves the host and the workspace; `ns help` lists the
-verbs, and `ns bind` prints the six resolved facts (`TASK_ROOT`, `NIGHTSHIFT_WORKSPACE`, `NS`,
-`NIGHTSHIFT_PLUGIN_ROOT`, `HOST`, `SOURCE`); `$NS` below is that `NS`. Never a bare relative path: the working
-directory persists between calls. Each `$NS/...` path below is where the current layout keeps that file;
-`ns path <key>` prints where this workspace keeps it, and `ns path --list` names every key.
+Resolve `$NIGHTSHIFT_PLUGIN_ROOT` to the copy this host installed, as an absolute path:
+`${CLAUDE_PLUGIN_ROOT}` on Claude Code, `${CURSOR_PLUGIN_ROOT}` on Cursor, `$PLUGIN_ROOT` on Codex when
+set, otherwise the plugin folder this skill was loaded from, which holds `skills/schedule/SKILL.md`. A copy
+another host installed is the wrong runtime. Run every command below through
+`"$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns"`; on native Windows that is
+`& "$NIGHTSHIFT_PLUGIN_ROOT\runtime\windows\ns.ps1"` in the PowerShell tool, with the same verbs. It finds the
+host and the workspace. `ns help` lists the verbs, `ns <verb> --help` explains one, and `ns bind` prints
+the workspace and `$NS`, its `.nightshift/` folder. Set `NIGHTSHIFT_SHIFT=<name>` on a command to say which
+shift it means (native Windows: `$env:NIGHTSHIFT_SHIFT`), and `ns path <key>` prints where a file is. The
+working directory persists between calls, so never use a bare relative path.
 
-## 1. Is there a site at all?
+No `$NS/` — stop and point at Setup (`/nightshift:setup` on Claude Code and Cursor, `$nightshift:setup` on
+Codex).
 
-No `$NS/` — stop and point at Setup (`/nightshift:setup` on Claude Code, or ask Nightshift
-to set up on Codex). Nothing below is meaningful without it.
+## 1. Which shift, and is its work queued?
 
-Read `$NS/run/work-mode`. Artifact mode is a persistent folder, not a Git repository; the scheduled
-agent still starts in that work target. A malformed mode or a scratch work target is a refuse —
-fix it with Setup before installing a job. In artifact mode, refuse to print or install a job when `$NS/receipts` exists but is not a usable directory.
-If `$NS/run/work-mode` is missing and Setup would propose artifact, refuse to print or install a job; a scheduled start will refuse to arm.
-If the work target cannot be resolved, refuse to print or install a job; a scheduled start will refuse to arm.
+A scheduled start works one shift's punch list and **promotes nothing**: plans, orders and drafts stay
+exactly where they are. `ns status` lists the shifts with their open items.
 
-## 2. Is there work queued?
+- **A shift with open work** — that is the one. When several have some, ask which.
+- **A waiting plan** — make its shift now, without starting it:
+  `ns start-shift --plan "<name>" --host <host> --no-offer` moves it into `shifts/` and prepares its
+  worktree. Stop before Start's "Create the marker", and schedule that shift.
+- **Nothing** — say so plainly and offer the ways to fix it: compose a shift with Hunt (answer **later**,
+  not **now**), or put drafts into a plan (`ns draft plan <id> --plan "<name>"`). Never schedule an empty
+  list without saying it will do nothing.
 
-A scheduled start works the punch list it finds and **promotes nothing** — parked work orders and
-drafts stay exactly where they are. So an empty `## Items` means the scheduled run
-does nothing at all, and this is the moment to fix that, not 4am.
+Use `NIGHTSHIFT_SHIFT=<name>` on every command below. The printed entry carries that name, so the start at
+4am finds the same shift.
 
-Count the open `- [ ]` in `$NS/punch-list.md`:
+When the shift is already armed, stop here: it is working or its state is stale. Report that and point the
+owner to Status. Scheduling never arms anything; the scheduled start does.
 
-- **Items present** — say what they are in one line and carry on.
-- **None** — say so plainly and offer the ways to fix it: compose a shift now with
- Hunt (answer **later**, not **now** — a shift started here defeats scheduling it), add
- drafts the owner picks from `ns draft list` (`ns draft plan <id> --punch-list`), imported ones the
- same way, or write an item by hand. Then re-check. Never schedule an empty list without saying it will do nothing.
+## 2. Check, then print
 
-A parked work order is not queued work. If one exists, say so: it must be moved into the punch list
-before the scheduled time, because start will not promote it.
-
-## 3. Will the permissions hold?
-
-A scheduled run is headless and cannot answer a prompt. On Claude Code, the preflight
-(`ns schedule --preflight`) checks the project's Claude Code settings for a frictionless permission
-grant; when it warns that none is granted, pass that warning on once. On Codex the grant travels in the command itself: pass the owner's Codex launch command, as
-the Codex host page (`$NIGHTSHIFT_PLUGIN_ROOT/skills/nightshift/references/hosts/codex.md`)
-spells it, through `--agent`. The generator's preflight warns when a Codex command carries no
-headless grant, and a Codex entry generated without one will stall on the first tool that asks.
-Setup offers the fix.
-
-## 4. Confirm the queued work is unarmed
-
-Open `- [ ]` Items do not activate the clock-out gate by themselves. `.shift-armed` does, and
-scheduling must not create it: the work stays queued until the scheduled Start preflight clears
-stale markers and arms the shift.
-
-If `$NS/run/.shift-armed` already exists, stop here. This workspace has an active or stale shift,
-not merely queued work. Report that state and point the owner to Status (`/nightshift:status` on
-Claude Code, or ask Nightshift for status on Codex); never suggest creating a STOP marker just
-to schedule the list. Continue only after the existing shift has been ended or its stale state has
-been diagnosed.
-
-## 5. Print the config
-
-Ask for the time if the owner has not given one — 24-hour `HH:MM`, local — then run the generator
-and show its output as it comes:
+Ask for the time if the owner has not given one — 24-hour `HH:MM`, local:
 
 ```bash
-"$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns" schedule --preflight
-"$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns" schedule --at <HH:MM>
+NIGHTSHIFT_SHIFT=<name> "$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns" schedule --preflight
+NIGHTSHIFT_SHIFT=<name> "$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns" schedule --at <HH:MM>
 # Codex projects add: --agent '<the Codex launch command from references/hosts/codex.md>'
 # Linux user timers:  --target systemd
 ```
 
-On native Windows the same command prints a Task Scheduler task. `--preflight` checks the agent binary, permissions, resolved workspace, rules, queued work,
-generated paths, and scheduler syntax for Claude Code and Codex. It installs nothing, writes
-nothing under LaunchAgents, and does not enable, start, or register an entry. `--list` shows what
+The preflight checks the agent's program, its permissions, the workspace, the rules, the queued work and
+the entry's syntax. Relay each `FAIL` and `WARN`, and print no entry over a `FAIL`.
+
+**Will the permissions hold?** A scheduled start is headless and cannot answer a prompt. On Claude Code pass
+on the preflight's warning once when no frictionless grant is found; the owner sets permissions in the host.
+On Codex the grant travels in the command itself: pass the owner's Codex launch command, as
+`$NIGHTSHIFT_PLUGIN_ROOT/skills/nightshift/references/hosts/codex.md` spells it, through `--agent`.
+
+Show the output as it comes. On native Windows it is a Task Scheduler task. `--list` shows what
 is already registered for this project; `--remove` prints the command that unregisters it. The
-generator refuses to hand over a second entry where one exists — two scheduled starts on one punch
-list is two agents on one shift.
+generator refuses to hand over a second entry where one exists.
 
 **Install nothing.** The owner runs the command it prints, or does not.
 
-## 6. Close
+## 3. Close
 
-Say where the run's output will land (`$NS/run/scheduled.log`), and
-mention once that the same generator runs from a terminal with no session —
-`ns schedule` spends no model tokens and registers nothing, which is
-what makes it reachable on a day this command is not. The README carries the full offline note.
+Say where the output of each start will land, as the command printed it, and mention once that
+`ns schedule` runs from a terminal with no session and spends no model tokens. An entry printed by an
+earlier version may call a command that is gone: Doctor names it, with what to write instead.
+
+For a cadence kept as a record of its own, `ns schedule add --plan "<name>"` (or `--prompt`, `--clean`) with
+its `--help`; `ns schedule list` shows them and their past runs.
+
+**Run one now.** There is no command for it: do what the schedule does, and record the run. `ns schedule show
+<id>` says what that is, and `ns schedule list --schedule <id>` whether its last run is still going; ask before
+starting a second one beside it. For a plan, start the plan with Start, then
+`ns schedule add --schedule <id> --shift <shift>`. For a prompt, `ns schedule add --schedule <id>` first, do
+the prompt in the schedule's project, then `ns schedule change --start <run> --outcome done --ended <UTC time>`,
+or `failed`. For a cleanup, run `ns clean` with the schedule's own `--preview` or `--apply` and record it with
+`--outcome done`. A schedule of the owner's own, in no project, needs `--scope person` on each. The schedule
+keeps its next time.

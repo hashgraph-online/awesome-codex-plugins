@@ -290,21 +290,21 @@ upgrades, not a fixed policy verdict.
 
 - source_url: https://developers.openai.com/api/docs/deprecations.md
 - last_verified_at: 2026-11-08
-- applies_to: the judge and grader surfaces, which are being retired
+- applies_to: the judge and grader surfaces, retired or being retired
 - volatility: volatile
-- summary: The eval platform and its graders are on a published shutdown path, and self-serve
-  fine-tuning stops accepting new jobs. Neither is a durable recommendation.
+- summary: The eval platform and its eval-workflow graders are shut down, and self-serve
+  fine-tuning stops accepting new jobs. Neither is a recommendation.
 
 | Surface | State |
 | --- | --- |
-| Evals platform | read-only for existing users since 2026-10-31; scheduled to shut down 2026-11-30 |
+| Evals platform, Datasets, prompt optimizer, and eval-workflow graders | shut down on 2026-11-30 (checked 2026-12-28); Promptfoo is the documented migration path |
 | Graders, including `label_model` and `score_model` | deprecated together with evals and fine-tuning; `POST /v1/fine_tuning/alpha/graders/run` still resolves but the guide marks the whole surface deprecated |
 | Self-serve fine-tuning | no new jobs from 2027-01-06; new organizations already could not create jobs from 2026-05-07; GPT-4.1 and 4o fine-tuning base models shut down 2027-01-14 |
 | Reinforcement fine-tuning | does not exist in the current documentation; the guide path redirects into the Graders reference |
 
 `label_model` graders do enforce a closed set ("the labels to assign to each item") and a model that
-supports structured outputs, so they read like a decision API in a code sample. They are a shutdown
-notice, not a recommendation: do not build a new decision path on them.
+supports structured outputs, so they read like a decision API in a code sample. They are a deprecated
+surface, not a recommendation: do not build a new decision path on them.
 
 ## Sources
 

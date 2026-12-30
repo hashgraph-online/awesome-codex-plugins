@@ -341,7 +341,7 @@ def _config_only_detail(provider: Any, ids: Sequence[str], anchor: Optional[str]
     reachable = [i for i in ids if i in rebuilt]
     user_only = [i for i in ids if i not in rebuilt]
     parts = [
-        f"no stored credential; opencode.json declares {', '.join(ids)}; only "
+        f"no stored credential; your opencode config declares {', '.join(ids)}; only "
         f"runners on those providers can dispatch (config-only means a provider "
         f"is declared, not that every runner is cleared)"
     ]
@@ -1349,6 +1349,18 @@ def _landlock_config_warning(path: str) -> str:
     )
 
 
+def _ignored_opencode_config() -> str:
+    """The sentence about an OpenCode 1.x ``config.json`` that 2.x does not
+    read, or "" (``host_routes.npm.ignored_config``: a file check, no spawn)."""
+    try:
+        # Imported here: `doctor` must answer even where the host tables cannot load.
+        from .host_routes.npm import ignored_config
+
+        return ignored_config("opencode")
+    except Exception:  # noqa: BLE001 - a diagnostic must not crash the report
+        return ""
+
+
 # ---------------------------------------------------------------------------
 # The report
 # ---------------------------------------------------------------------------
@@ -1430,6 +1442,10 @@ def collect(
         landlock_config = _global_landlock_config()
         if landlock_config:
             warnings.append(_landlock_config_warning(landlock_config))
+    if (by_name.get("opencode") or {}).get("present"):
+        ignored = _ignored_opencode_config()
+        if ignored:
+            warnings.append(f"opencode: {ignored}")
 
     failures: List[str] = []
     sandbox_broken = False

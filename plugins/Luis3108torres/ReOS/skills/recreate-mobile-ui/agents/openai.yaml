@@ -1,0 +1,7 @@
+interface:
+  display_name: Recreate Mobile UI
+  short_description: Build faithful mobile screens from screenshots
+  default_prompt: Use $recreate-mobile-ui to recreate this mobile app screen from
+    the provided screenshot.
+policy:
+  allow_implicit_invocation: false

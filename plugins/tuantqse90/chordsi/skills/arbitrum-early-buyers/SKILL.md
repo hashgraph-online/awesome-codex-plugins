@@ -59,7 +59,7 @@ address for the real question.)
   bots; how many made their first buy in a shared block, what those wallets made, the one wallet that made most of it
   when there is one, and the 50,000-trade limit when it applies. Say it as written.
 - `walletCoverage`: `pct` of the token's traded dollars (`over` says which trades) whose wallet Chord knows.
-- `summary`: `firstBuyersRead`, `holding`, `soldSome`, `soldAll`, `sold`, `bots`, `inProfit`, `atLoss`,
+- `summary`: `firstBuyersRead`, `holding`, `soldSome`, `soldAll`, `movedOut`, `sold`, `bots`, `inProfit`, `atLoss`,
   `sameBlockGroups`, `sameBlockWallets`, the dollars they bought and sold, realized, paper and total PnL (bots left out
   of every dollar total: `dollarsCover`).
 - `sameBlockGroups`: per block with 2 or more first buys from the list: `block`, `time`, `wallets`, `firstBlockSeen`
@@ -69,7 +69,7 @@ address for the real question.)
 - `tax` (only when the token takes a cut): `fullExitPct`, the share sold at which Chord counts a wallet as "sold all",
   and a `meaning` sentence to repeat once.
 - `buyers` (the first `shown` rows): `order`, wallet, `firstBuy` (UTC), `block`, `firstBuyUsd`, `status` (holding, sold
-  some, sold all, bot), `boughtUsd`, `soldUsd`, buys, sells, `soldPct`, `realizedUsd`, `paperUsd`, `pnlUsd`, `sameBlock`
+  some, sold all, moved out = sold none but the wallet no longer holds it, bot), `boughtUsd`, `soldUsd`, buys, sells, `soldPct`, `realizedUsd`, `paperUsd`, `pnlUsd`, `sameBlock`
   (how many listed wallets first bought in that block, 0 = alone), `lastTrade`, Arbiscan link. A `bot` row (more than
   150 trades of the token: only its first 151 are read) has no PnL and no dollar totals, and a `botNote` says why.
 - `priceUsd`, `updatedAt`, `secondsToAnswer`, `billableCalls`, `notes`.
@@ -104,8 +104,8 @@ address for the real question.)
 ## Cost
 
 One call per run, two when `TOKEN` is a symbol (the token list is read to find the address), one more if Chord's query
-answers "not served" and the script asks again. `billableCalls` says how many it used. 300 calls a month are free; then
-$0.006 a call from your ChordSI credit. If the script exits with code 4, show the person the message: their credit is
+answers "not served" and the script asks again. `billableCalls` says how many it used. 10,000 calls a month are free; then
+$0.0003 a call from your ChordSI credit. If the script exits with code 4, show the person the message: their credit is
 empty or a limit was reached, and chordsi.xyz/me is where they top up.
 
 ## Traps (measured 03/12/2026)

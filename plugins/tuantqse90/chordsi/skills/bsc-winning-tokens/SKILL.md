@@ -57,6 +57,8 @@ Example: `python3 scripts/bsc_winning_tokens.py --limit 10`
   winners' sum and the losers' sum), `volumeUsd`, `marked`, `botsLeftOut` (wallets over 150 trades in the token,
   wash-pool trades included), `soldWithoutCost`, `over1000xLeftOut` (positions in this token left out), `flags`, and a
   line with the numbers for some flags (`fewWalletsLine`, `paperOverVolumeLine`, `smallVsVolumeLine`).
+- Paper profit here is bought minus sold; coins a wallet moved elsewhere are still in it. Ask for the coin itself
+  (`bsc-token-pnl`) to get the checked figure.
 - `flags` (`flagMeaning` says each one in words):
   - `fewWallets`: under 10 % of traders in profit, yet $10,000 or more realized. A few wallets made it; most did not.
   - `unmarked` (`marked: false`): no trustworthy price in the last hour, so holders count as 0 and only sales count.
@@ -106,7 +108,7 @@ Example: `python3 scripts/bsc_winning_tokens.py --limit 10`
 
 One call for the board, plus one call per token read in detail: 3 calls with the defaults (2 flagged tokens), 6 at
 most, 1 with `--detail 0`. `billableCalls` says how many it used (a detail read that did not answer is not counted).
-300 calls a month are free; then $0.006 a call from your ChordSI credit. If the script exits with code 4, show the
+10,000 calls a month are free; then $0.0003 a call from your ChordSI credit. If the script exits with code 4, show the
 person the message: their credit is empty or a limit was reached, and chordsi.xyz/me is where they top up.
 
 ## Traps (measured 03/12/2026)

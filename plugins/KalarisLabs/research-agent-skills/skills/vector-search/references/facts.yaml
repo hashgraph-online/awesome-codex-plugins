@@ -1,0 +1,8 @@
+# Verified 2026-12-22 from the PyPI JSON API (https://pypi.org/pypi/<package>/json). Re-check before relying on any entry.
+facts:
+  - key: quant.pinecone_client.status
+    value: "deprecated; use package `pinecone`"
+    source: https://pypi.org/pypi/pinecone-client/json
+    quote: '"summary": "Pinecone client (DEPRECATED)"'
+    verified: 2026-12-22
+    expires: 2027-06-22

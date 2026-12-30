@@ -399,6 +399,12 @@ To install the full Agent Plugin with its bundled Skills, open **Powers** →
 `plugin.json` and `mcp.json`; see the [Kiro install guide](https://kiro.dev/docs/powers/installation/).
 
 
+## Partner recipes and ecosystem examples
+
+- **GetYouTubeTranscript × Kling AI** — Multi-MCP tutorial-to-visual workflow: [youtube-tutorial-to-kling-visual](https://github.com/tubeagentkit/youtube-transcript-skills/blob/main/README.md#joint-skill-with-kling-ai)
+- **MockCard × Kling AI** — E-commerce demo store and checkout-test blueprint using Kling-generated product media: [mockcard-agent-store-demo](https://github.com/arixevalabs/mockcard-agent-store-demo) ([MockCard docs](https://www.mockcard.io/docs/ci#examples))
+- **Agent Flights × Kling AI** — Travel-preview visual generation joint recipe (`who_am_i` → `query_membership_and_credits` → `query_tasks` flow): [kling-ai-travel-preview.md](https://github.com/lomiafrica/agent-flights-mcp/blob/main/docs/recipes/kling-ai-travel-preview.md)
+
 ## Privacy and support
 
 - [Privacy policy](https://kling.ai/docs/privacy-policy)

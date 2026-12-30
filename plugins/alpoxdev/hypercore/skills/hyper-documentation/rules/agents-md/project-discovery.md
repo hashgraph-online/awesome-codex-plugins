@@ -58,11 +58,11 @@ Evidence signals:
 |---|---|
 | Existing `.claude/` settings or Claude plugin manifests | Claude Code is a target |
 | Existing `AGENTS.md`, `.agents/skills`, `AGENTS.override.md`, `~/.codex` conventions in docs | Codex is a target |
-| `.github/copilot-instructions.md` or `.github/instructions/*.instructions.md` | Copilot is a target; note it outranks `AGENTS.md` |
-| `.cursor/rules` | Cursor is a target |
+| `.github/copilot-instructions.md` or `.github/instructions/*.instructions.md` | Copilot is a target; Copilot Chat on GitHub.com ranks it above `AGENTS.md`, most other surfaces combine them |
+| `.cursor/rules` or `.grok/rules` | Grok Build (formerly Cursor) is a target |
 | `GEMINI.md` or a `context.fileName` setting | Gemini CLI is a target; `AGENTS.md` support is opt-in there |
 
-Record each as confirmed or assumed. Claude Code reads `AGENTS.md` directly from v2.1.277 on, so a confirmed Claude Code target needs no companion artifact and this skill produces none. If an existing `CLAUDE.md`, `.claude/CLAUDE.md`, or `CLAUDE.local.md` sits at or above the working directory, record its path and the suppression consequence for the handoff. When no runtime is determinable, state the assumption in the handoff; no runtime-specific file is produced either way.
+Record each as confirmed or assumed. Claude Code reads `AGENTS.md` directly from v2.1.277 on, so a confirmed Claude Code target needs no companion artifact and this skill produces none. If an existing `CLAUDE.md`, `.claude/CLAUDE.md`, or `CLAUDE.local.md` sits at or above the working directory, record its path and the suppression consequence for the handoff, noting when it imports or symlinks to `AGENTS.md` and so still delivers the content. When no runtime is determinable, state the assumption in the handoff; no runtime-specific file is produced either way.
 
 ## 4. Existing Instruction Audit
 
@@ -104,4 +104,4 @@ Preserve restrictive safety and scope rules until their replacement is proven at
 | Claim | Source |
 |---|---|
 | The discovery order, evidence map, and exit gate in this file | this package's `rules/agents-md/instruction-design.md` and the repository skill-authoring standard under `instructions/skill/` |
-| The runtime detection signals and precedence notes | `instructions/agents-md/AGENTS_MD.md` at the repository root, which carries the vendor checked dates; this file restates them |
+| The runtime detection signals and precedence notes | `instructions/agents-md/AGENTS_MD.md` and `instructions/agents-md/references/discovery-and-precedence.md` (checked 2026-12-28) at the repository root; this file restates them |

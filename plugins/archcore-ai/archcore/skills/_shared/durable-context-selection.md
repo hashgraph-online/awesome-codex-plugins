@@ -87,7 +87,8 @@ that `spec`, even when a test covers the new behavior: the consumer reads the
 | Accepted documents | The current contract and constraints | That the changed code still satisfies them |
 | The user's answer | Intent, status, and removal decisions | A test result that never ran |
 
-- IF the evidence does not record the reasons and alternatives of a choice, THEN do not propose an `adr`; report the rationale as an open gap.
+- IF the evidence states a choice and its reason but no rejected alternative, THEN propose a `rule`, not an `adr`.
+- IF the evidence does not record the reason of a choice, THEN propose no document; report the rationale as an open gap.
 - The practice that a change replaces is not a rejected alternative. A before/after practice shift with its reason takes a `cpat` or a `rule`, and no `adr` beside it.
 - IF the evidence does not record why a code practice changed, THEN do not propose a `cpat`; report the reason as an open gap.
 - IF a new flow has no run report and no user confirmation, THEN label its examples unconfirmed.
@@ -95,7 +96,7 @@ that `spec`, even when a test covers the new behavior: the consumer reads the
 - IF no existing type owns a unit, THEN report the ownership gap; do not force a `cpat` or a `task-type`.
 - IF an experience candidate — `cpat`, `task-type`, or procedural `guide` — lacks a reusable trigger, mechanism, evidence, or limit per the transfer test below, THEN omit it with the missing part as the reason. Two similar edits alone do not prove transfer.
 - An incident-specific failure belongs in the owning `spec`'s Failure Behavior or a procedure's Pitfalls, not in a new experience document. Prefer a focused update to an existing `cpat`, `task-type`, or `guide` that owns the lesson.
-- IF code extends an accepted document without contradicting it, THEN propose the update of that owner; only a contradiction is an authority conflict per `skills/_shared/verdict-contract.md`.
+- IF code extends an accepted document without contradicting it, THEN update that owner: a correction per `skills/_shared/verdict-contract.md` needs no preview, and any other update is a unit of the preview; only a contradiction is an authority conflict per `skills/_shared/verdict-contract.md`.
 - Never select a `journey`. A discovered product goal is reported as an open question for `/archcore:plan`.
 
 ## Transfer test
@@ -128,11 +129,12 @@ Each authorized unit runs through the instrument that owns its type, in callable
 mode with the unit's scope and type pre-filled:
 
 - `spec`, `doc`, `guide` for a module, `scenario` → `skills/_shared/tracks/describe.md`; the pre-filled type settles `describe.draft` without its type question.
-- `adr` → `skills/_shared/tracks/decision.md` with the subject naming `adr` and the evidenced alternatives.
+- `rule`, `adr` → `skills/_shared/tracks/decision.md` with the subject naming the type and, for an `adr`, the evidenced alternatives.
 - `cpat`, `task-type`, a procedural `guide` → `create_document` with the type pre-filled; the preview authorization is the offer for that unit. The body follows the type's `create_document` template; a `guide` follows `skills/_shared/guide-contract.md`. Each names at least one governed path or file kind with `@path` notation or a compound extension.
 - An update of an existing owner → `update_document` on that document; the preview authorization is its confirmation.
 
-A created document starts at `draft`. The same invocation does not offer its
+A created document starts at `draft`, because the agent inferred it from the
+branch. The same invocation does not offer its
 acceptance; the next review's accept gate does. Never copy source bodies,
 generated schemas, or file inventories where an `@path` reference answers the
 reader task.

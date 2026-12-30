@@ -1,8 +1,9 @@
 ---
 name: public-audit
-description: Use this skill when the user requests a public website discoverability audit from an explicit manifest, including HTTP redirects, page metadata, typed JSON-LD requirements, sitemaps, robots policy, crawler responses, head resources, HTML bytes and optional public files. Runs bounded deterministic observations without login, browser automation, account integrations or ranking claims; search visibility and account data remain stage L.
+description: 'Audit public website discoverability from an explicit manifest: redirects, metadata, JSON-LD, sitemaps, robots, crawler responses and HTML bytes. Bounded deterministic HTTP checks only; no login, browser or ranking claims.'
 metadata:
   user-invocable: 'true'
+  disable-model-invocation: 'true'
   argument-hint: '[--manifest <file>] [--json] [--out <file>] [--max-requests-per-host <1..5>]'
   model: inherit
 ---

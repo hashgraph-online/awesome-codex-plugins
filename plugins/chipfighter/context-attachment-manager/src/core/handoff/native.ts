@@ -12,11 +12,13 @@ export type NativeSession = {
   owner?: { user: string; account: string };
   turns: {
     id: string; promptId?: string; prompt: string; complete: boolean; uploads: Upload[]; cam?: boolean;
+    at?: number; reply?: string;
     calls?: { id: string; callId: string; name: string }[];
     receipts?: { marker: string; ids: string[] }[];
   }[];
 };
 export type NativeTurn = NativeSession["turns"][number];
+export const reviewReadBytes = 512 * 1024 ** 2;
 
 // One budget per resolution, shared by the target and every candidate. Even a
 // cache hit must rehash its bytes before the witness can be trusted.

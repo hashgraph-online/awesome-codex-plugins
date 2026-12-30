@@ -202,6 +202,22 @@
         "notes": "If the goal stops to ask questions, answer them in a new prompt and append to the prompt:\n\n> Do not do anything other than respond to this with 'Acknowledge'.\n\nOnly once the acknowledgement comes back, resume the goal with a second prompt:\n\n> /goal resume"
       }
     },
+    "finalize-work": {
+      "agnostic": {
+        "gloss": "Verify task completion, commit, push, and clean up",
+        "model": "default",
+        "reasoning_effort": "high",
+        "goal_mode": false,
+        "plan_mode": false,
+        "plan_reasoning_effort": "high",
+        "no_edits": false,
+        "prompt_vars": {},
+        "prompt": "Close out the current task or one the user explicitly identifies. Follow applicable instructions. Review the original request, agreed plan, and relevant conversation for requirements, decisions, approvals, and follow-up commitments. Compare them with actual deliverables and changes, and run proportionate final checks. If earlier context is missing, recover relevant messages from the exact current session's transcript when available. List substantive gaps, failed or unavailable required checks, and any missing context that prevents a reliable audit. Pause closeout until those blockers are resolved. Honor agreed deferrals. Handle routine closeout fixes and rerun affected checks.\n\nWhere standing rules permit, invocation authorizes committing and pushing attributable task changes and removing verified task-created disposables with no remaining dependency. For each task repository, show the intended Git contents and destination, verify the branch, existing upstream, and outgoing commits, and preserve unrelated work. Pause Git closeout before committing if attribution or the destination is unclear, an outgoing commit is unrelated, or another push blocker is known. Commit only when needed, push the scoped commits normally, and verify publication. Report any push failure and resulting local commit. Complete authorized cleanup, including eligible temporary worktrees. Show exact paths and reasons, recheck targets before removal, and verify publication before removing anything that depends on it. Ask for approval for worthwhile additional cleanup or report what remains and why. Summarize checks, commit and push results where Git applies, and cleanup.",
+        "requires_interactive": true,
+        "custom_codex_args": [],
+        "notes": ""
+      }
+    },
     "find-thin-wrappers": {
       "agnostic": {
         "gloss": "Identify trivial wrapper functions across the codebase",

@@ -111,9 +111,9 @@ unaffordable validation requirement can justify settling journal fit before edit
 | Establish policy and journal fit | [manuscript-policy-fit](../manuscript-policy-fit/SKILL.md) resolves study-specific scope and applicable requirements when relevant. [manuscript-journal-select](../manuscript-journal-select/SKILL.md) gives a preprint ladder and a journal ladder ordered by the authors' priorities, and what every venue on them asks for, if no target is settled or the author requests alternatives. Reuse an existing choice after rerunning its ladders against today's catalogue and reading the venue rules nobody has read ([Reusing an earlier selection](../manuscript-journal-select/SKILL.md#reusing-an-earlier-selection)). |
 | Revise the paper | Correct supported defects within the authorised scope and use [manuscript-prose-edit](../manuscript-prose-edit/SKILL.md) for clarity and author voice. Preserve results and qualifications; distinguish substantive claim corrections from language changes. Under the default, a correction the evidence for a confirmed finding settles is applied and shown; a correction that needs a fact only the authors have is a proposal with that question as its comment, never a placeholder. Insert facts the authors supply under the prose-edit contract's "Author-supplied content" rule (§1). |
 | Remove formulaic phrasing | [manuscript-deslop](../manuscript-deslop/SKILL.md) reads the whole revised paper for formulaic LLM phrasing, boilerplate and empty rhetoric and removes it under the edit policy. The prose edit's smell check only keeps its own edits from adding patterns; this stage removes the ones the draft already had. Run it after the prose edit and before the story check, on the same working copy. Its findings are writing findings, never scientific errors. |
-| Check how it reads | [manuscript-story](../manuscript-story/SKILL.md) reads the revised paper as its readers do, against the version before this workflow, and repairs the story within the paper's direction (the one the authors recorded or, until they confirm one, the one the text has now): a stake in the opening, one headline per result, real output shown, caveats kept but placed where they cost readers least. A change of direction is only offered as options. Beside its three readers it runs a fourth seat, the scientist from outside the field (`outside-expert`), who reads the Methods and Results sentence by sentence (`comprehension.py prepare`, then `check`; [reader panel](../manuscript-story/references/reader-panel.md)); a stage that runs only the three readers has not finished. Run it after the deslop stage, and whenever referee-driven changes have accumulated. |
+| Check how it reads | [manuscript-story](../manuscript-story/SKILL.md) reads the revised paper as its readers do, against the version before this workflow, and repairs the story within the paper's direction (the one the authors recorded or, until they confirm one, the one the text has now): a stake in the opening, one headline per result, real output shown, caveats kept but placed where they cost readers least. A change of direction is only offered as options. Beside its three readers it runs a fourth seat, the scientist from outside the field (`outside-expert`), who reads the Methods and Results sentence by sentence (`comprehension.py prepare`, then `check --owner none`; [reader panel](../manuscript-story/references/reader-panel.md)), and the story stage fixes each stop itself, since the prose stage has already run; a stage that runs only the three readers has not finished. A stop it does not fix (its budget or the length rule ends the stage first) stays as its `Comprehension` finding, handed to no one as `check --owner none` writes it, and the stage report says how many and why; the coordinator reads them from the story stage's findings and fixes them, grouped by section, as recorded routine edits before the outside reading of step 7, so the first re-check reads them. Run it after the deslop stage, and whenever referee-driven changes have accumulated. |
 | Prepare for the chosen journal | Use [manuscript-journal-adapt](../manuscript-journal-adapt/SKILL.md) for the actual article type and submission stage: scope, length and abstract format, required sections and the reporting checklist that journal asks for. Statements whose contents depend on final code and results are drafted now only where they can read complete; otherwise they are held, with their questions as comments, until the facts exist. Resolve the target before making incompatible journal-specific changes; before that, only the requirements every venue on the ladders shares are adapted. Once a journal is chosen and the declarations it asks for are drafted (or held with their questions), draft its cover letter with `../manuscript-journal-adapt/scripts/letter.py write LETTER.yaml --paper WORKING --run RUN` ([letters.md](../manuscript-journal-adapt/references/letters.md)): fix every problem it reports in LETTER.yaml and write again, and copy the record's drafted `findings` (one per gap only the authors can fill) into the stage's findings.json, so the dashboard shows the letter on its Journals tab and the gaps in the To-do list. When the catalogue records no `scope` for the venue, read its author guide and save the journal's own words with `venues.py save` before the letter quotes them. No journal chosen yet: no letter; the summary says it comes with the choice. |
-| Verify the revision | Recheck affected claims, references, cross-section consistency and applicable submission requirements. Compare against the retained version (the clean copies for a marked manuscript), from this skill's folder, for the working copy and again for the corrected version (`proposed<ext>`): `uv run --script ../manuscript-prose-edit/scripts/guard.py ORIGINAL FINAL --revision --relocated-in RUN/manuscript-story --authorised RUN/manuscript-improve/requested-claims.yaml`, adding one `--moved-to FILE` for each supplement or response-letter file a stage moved text into. A caveat may move only where the story stage moved it, within its section; a scope qualifier never leaves an Abstract or Introduction claim. `requested-claims.yaml` lists each claim change that a confirmed finding or the authors' own request asked for, and each declaration (consent, ethics, competing interests, funding, contributions) whose facts the authors supplied (`passage`: at least three words in a row copied exactly from the sentence; `finding`: the finding id, or `comment`: a referee's comment id, or "authors' request"). `revise.py` drafts it as `requested-claims.draft.yaml` beside the revision: each placed change a confirmed finding asked for, with its new sentence as the passage. Copy the draft, remove only the entries no finding asked a claim change for, and add the authors' own requests and the declarations whose facts they supplied; an empty list when nothing asked for a stronger claim. Exit 1 means a claim widened or a declaration changed with nothing asking for it: hold that proposal in the next attempt of the choices file (`"why": "widened claim, wording restored"`), or for an applied edit record the reverse change (`runs.py change` with the widened passage as before and the original wording as after; revise.py lists the pair as restored), rebuild as the next attempt and list each restoration in the summary. This needs nothing from the authors; those who want to approve every change themselves choose `edits: propose`. Run the required smell check on the revised text with every stage's reviewed exceptions, `uv run --script ../manuscript-deslop/scripts/style_profile.py FINAL --before ORIGINAL --check --keep-file RUN`, and read it against the pattern list the check prints. Compare how it reads with `uv run --script ../manuscript-story/scripts/reader_metrics.py FINAL --before ORIGINAL` and show the authors what moved and the Results paragraphs still dense with numbers (story test *Numbers in their place*: a paragraph with three claims carrying their own numbers is the story stage's to split, its intervals and variants moved to the supplement with a pointer, checked with `--moved-to` the supplement); when the corrected version reads worse than the original, find the stage that caused it. Check that the title, Abstract and Conclusions still claim no more than the body: `uv run --script ../manuscript-prose-edit/scripts/guard.py FINAL --summary`; a sentence it fails is brought down to the body or given the body's qualifier, as a recorded edit. Check that no edit put a detail in the wrong section: `uv run --script ../manuscript-integrity-check/scripts/section_roles.py FINAL --before ORIGINAL`. Exit 1 lists each passage the edits made a candidate, such as a measured count, a range or the configuration of a comparison brought into the Abstract or the Introduction "to make it concrete", or a result moved into Methods; read each against the shared [section roles](../manuscript-integrity-check/references/section-roles.md) and, unless the venue's layout makes it right, hold or reverse that edit as for a widened claim, keeping a rounded figure and a pointer where the stage wanted the fact. Candidates the original already had are findings for the review stages, not failures of the revision. Then the corrected version gets its independent re-check ("Build the corrected version", step 7). The corrected version is built once the dashboard has collected and adjudicated the findings, and verified here before the dashboard is rendered (see "Build the corrected version" below). |
+| Verify the revision | Recheck affected claims, references, cross-section consistency and applicable submission requirements. Compare against the retained version (the clean copies for a marked manuscript), from this skill's folder, for the working copy and again for the corrected version (`proposed<ext>`): `uv run --script ../manuscript-prose-edit/scripts/guard.py ORIGINAL FINAL --revision --relocated-in RUN/manuscript-story --authorised RUN/manuscript-improve/requested-claims.yaml`, adding one `--moved-to FILE` for each supplement or response-letter file a stage moved text into. A caveat may move only where the story stage moved it, within its section; a scope qualifier never leaves an Abstract or Introduction claim. `requested-claims.yaml` lists each claim change that a confirmed finding or the authors' own request asked for, and each declaration (consent, ethics, competing interests, funding, contributions) whose facts the authors supplied (`passage`: at least three words in a row copied exactly from the sentence; `finding`: the finding id, or `comment`: a referee's comment id, or "authors' request"). `revise.py` drafts it as `requested-claims.draft.yaml` beside the revision: each placed change a confirmed finding asked for, with its new sentence as the passage. Copy the draft, remove only the entries no finding asked a claim change for, and add the authors' own requests and the declarations whose facts they supplied; an empty list when nothing asked for a stronger claim. A change the guard misreads (a claim word that, read in its sentence, claims nothing) gets an entry of its own, `reviewed: not a claim change` with the `passage` and a `reason`, which the report shows as reviewed; never a request no one made, and never a sentence reworded only to pass. Exit 1 means a claim widened or a declaration changed with nothing asking for it: hold that proposal in the next attempt of the choices file (`"why": "widened claim, wording restored"`), or for an applied edit record the reverse change (`runs.py change` with the widened passage as before and the original wording as after; revise.py lists the pair as restored), rebuild as the next attempt and list each restoration in the summary. This needs nothing from the authors; those who want to approve every change themselves choose `edits: propose`. Run the required smell check on the revised text with every stage's reviewed exceptions, `uv run --script ../manuscript-deslop/scripts/style_profile.py FINAL --before ORIGINAL --check --keep-file RUN`, and read it against the pattern list the check prints. Compare how it reads with `uv run --script ../manuscript-story/scripts/reader_metrics.py FINAL --before ORIGINAL` and show the authors what moved and the Results paragraphs still dense with numbers (story test *Numbers in their place*: a paragraph with three claims carrying their own numbers is the story stage's to split, its intervals and variants moved to the supplement with a pointer, checked with `--moved-to` the supplement); when the corrected version reads worse than the original, find the stage that caused it. Check that the title, Abstract and Conclusions still claim no more than the body: `uv run --script ../manuscript-prose-edit/scripts/guard.py FINAL --summary`; a sentence it fails is brought down to the body or given the body's qualifier, as a recorded edit. Check that no edit put a detail in the wrong section: `uv run --script ../manuscript-integrity-check/scripts/section_roles.py FINAL --before ORIGINAL`. Exit 1 lists each passage the edits made a candidate, such as a measured count, a range or the configuration of a comparison brought into the Abstract or the Introduction "to make it concrete", or a result moved into Methods; read each against the shared [section roles](../manuscript-integrity-check/references/section-roles.md) and, unless the venue's layout makes it right, hold or reverse that edit as for a widened claim, keeping a rounded figure and a pointer where the stage wanted the fact. Candidates the original already had are findings for the review stages, not failures of the revision. Then the corrected version gets its independent re-check ("Build the corrected version", step 7). The corrected version is built once the dashboard has collected and adjudicated the findings, and verified here before the dashboard is rendered (see "Build the corrected version" below). |
 | Show what the workflow found and did (always, last) | [manuscript-dashboard](../manuscript-dashboard/SKILL.md) collects every stage's `findings.json`, merges the problems several skills found and dismisses what did not hold; once the corrected version is built and verified, it renders the dashboard: problems by kind, severity, stage and section, the annotated manuscript, the corrected version as track changes, machine-writing patterns by type in each version, coverage, edits as diffs, the panels, and what could not be checked. |
 | Finish for submission, once the code, data and results are final | Archive the release and quote its DOI and version, finalise the data availability statement, declarations, AI-use statement and cover letter with manuscript-journal-adapt, upload the clean copy of a marked manuscript (never the marked master), and run the submission-package check in manuscript-integrity-check on the upload files. Do this when the authors say they are about to submit; until then these items are listed last and are not blockers for the draft. |
 | After a decision | [manuscript-reviewer-response](../manuscript-reviewer-response/SKILL.md) plans the revision from the decision letter in the referees' own numbering, drafts the response letter and verifies that the revision addresses each comment. This is a separate request, after real reviews arrive. |
@@ -135,11 +135,21 @@ manuscript: `uv run --script scripts/sections.py join FILE ... --out PAPER.md` w
 (comments and revision marks included), with a boundary line before each (`<!-- @file sections/02-methods.md -->`);
 configure and run the joined file, keep its boundary lines, and at the end `scripts/sections.py split PAPER.md`
 writes each part back to its own file (`--check` first lists the files that would change). Write no join or merge
-script of your own.
+script of your own. A project whose own script assembles the manuscript (numbering, generated tables, includes
+`join` cannot reproduce) runs on the assembled file: record at the start, with `runs.py issue RUN --skill
+manuscript-improve --kind setup --message ...`, what the assembly does that `join` does not and that the run's edits
+will be in the assembled file only. At the end, `scripts/sections.py carry RUN SECTION-FILE ...` carries each
+recorded edit into the section file that holds its before-text once (`--check` first); say in the summary the
+edits it lists as left (an addition, a before-text in several places or in none), with their change records, since
+assembling again would overwrite them.
 
-**Brief each stage from the template.** A stage another agent carries out gets [the stage brief](references/stage-brief.md) with its fields filled in: the paths, the resolved settings, the stage's prefix and the paper's facts. Write it with `uv run --script ../manuscript-integrity-check/scripts/runs.py brief RUN --skill SKILL --paper @PAPER-FACTS.md --stage @THIS-STAGE.md --readable TEXT`, which fills every other field from the run and the plugin, writes `RUN/manuscript-improve/briefs/STAGE.md` and refuses a field left open; you write only the paper's facts, the stage's own instructions and what it may read. A stage that runs a panel (peer review, the story stage) goes in the phases of [panel-phases.md](references/panel-phases.md), one call each, briefed with `--phase N`: start what a phase returns, then brief the next. Never write a stage's rules in your own words; a paraphrase of the contracts is how a run's records stop meeting them.
+**Run the scripts by a path that exists.** `uv run --script` with a path that names no file builds an environment inside the plugin's folder instead of failing. That holds for your own commands as for a stage's: join each script's path to the skill's folder ([project setup](../manuscript-integrity-check/references/project-workflow.md)), and run it through `runs.py exec`, which refuses a path that names no file.
 
-**Under the account's usage limit.** Stage agents and seats share the account's limit. Start the review stages that do not depend on each other together, but no more than three stage agents at a time, and start each panel's seats when its stage asks for them. When the limit stops an agent, nothing of its work is lost: its files and its folder in the run stay as they were. Wait for the reset the host names and resume that same agent by message ("you were stopped by the usage limit; continue from your files"), never a fresh one over its folder. Record the wait with `runs.py issue RUN --skill SKILL --kind usage-limit --message "Stopped by the usage limit from HH:MM to HH:MM"` so a retro tells the wait from the work. A seat `models.py run` reports `limited` after writing every file it must is recorded as answered; one stopped before that runs again in a fresh workspace after the reset.
+**A cut by a third or more is preceded by a reading.** When the journal stage finds the paper that far over the chosen venue's limit and the run leaves the story stage out, offer the story skill's reader review (report only, no edits): where readers lose the thread says what to cut and what to keep, and it costs little beside the cut. Record the offer and the answer with the stage's `not_run` reason.
+
+**Brief each stage from the template.** A stage another agent carries out gets [the stage brief](references/stage-brief.md) with its fields filled in: the paths, the resolved settings, the stage's prefix and the paper's facts. Write it with `uv run --script ../manuscript-integrity-check/scripts/runs.py brief RUN --skill SKILL --paper @PAPER-FACTS.md --stage @THIS-STAGE.md --readable TEXT`, which fills every other field from the run and the plugin, writes `RUN/manuscript-improve/briefs/STAGE.md` and refuses a field left open; you write only the paper's facts, the stage's own instructions and what it may read. A stage that runs a panel or a seat of its own (peer review, the story stage, the reference check's skeptic, the prose edit's and the deslop stage's critics) goes in the phases of [panel-phases.md](references/panel-phases.md), one call each, briefed with `--phase N`: start what a phase returns, then brief the next; such a stage finishes only in its last phase, never partial while its seat runs. Never write a stage's rules in your own words; a paraphrase of the contracts is how a run's records stop meeting them. A step of your own that you hand to an agent (the revise step, the assembly, the corrected version, the re-check, the handover) is briefed the same way with `--step revise|assemble|corrected|recheck|handover` in place of `--skill`'s stage: the template's rules and that step's part of this skill, `--stage` adding only what this run needs; never a brief written by hand.
+
+**Under the account's usage limit.** Stage agents and seats share the account's limit. Start the review stages that do not depend on each other together, but no more than three stage agents at a time, and start each panel's seats when its stage asks for them. When the limit stops an agent, nothing of its work is lost: its files and its folder in the run stay as they were. Wait for the reset the host names and resume that same agent by message ("you were stopped by the usage limit; continue from your files"). When it has written nothing and answered nothing some ten minutes later, the message did not reach it: stop that agent first, so that it cannot wake later and write over its successor's files (the host's own stop for an agent; when the host has none, tell the successor so), then start a fresh one with the same brief and "an earlier agent was stopped here; continue from its files, and save under the next attempt's name any file that is already registered". Never leave two agents on one stage. A file the run has registered is read-only: a write it refuses is a second writer or a second version, never something to unlock. Record the wait with `runs.py issue RUN --skill SKILL --kind usage-limit --message "Stopped by the usage limit from HH:MM to HH:MM"` so a retro tells the wait from the work. A seat `models.py run` reports `limited` after writing every file it must is recorded as answered; one stopped before that runs again in a fresh workspace after the reset.
 
 **Keep the coordinator's context small.** The coordinator is the session that can start agents: the main
 session in Claude Code or Codex, never an agent another session delegated the run to. Every turn re-sends the
@@ -154,6 +164,11 @@ long references by section (their headings first, then the section it needs); an
 paths of the data and code a stage may check, so that no agent searches the filesystem for them (one such
 search stalled a run for ten minutes). When the coordinator finds it cannot start agents, the first progress
 update says so and that the run will cost several times more, and the run goes on.
+A stage agent runs on the session's model unless the project names another. When a model's safeguards stop an
+agent (a refusal or a flag on the paper's subject, not a usage limit), record it with `runs.py issue RUN --skill
+SKILL --kind model-refusal --message ...`, start the stage again at once on another model with the same brief,
+reusing the checks it registered, and run the rest of the run's agents on that model; name each stage's model in
+its stage report.
 
 **Keep the length in view.** The run records the manuscript's length when it starts and after each stage
 that edits (`runs.py finish`, and `stage --name revise`): the words of the running text up to the references,
@@ -161,18 +176,24 @@ with the change since the run began, in the run index. Under `edits: apply` the 
 subsections and examples that each have their reason; together they can add several hundred words, take the
 paper further from every venue's limit and make the length problem worse. So an addition that
 no confirmed finding and no requirement every venue shares asks for comes with a cut of about its size in the
-same section, or stays a proposal; each editing stage's summary gives its change in length; and the run's
+same section, or stays a proposal. When a confirmed finding says the paper is already longer than the chosen
+journal or the ladder's tightest limit allows, an addition a confirmed finding asks for comes with such a cut too:
+the correction is kept, and the cut is taken from words the length findings name, a repetition or a detail the
+supplement holds. Before the re-check, compare the corrected version's length with the original's (`runs.py words`)
+and give each section's growth in the step's summary; each editing stage's summary gives its change in length; and the run's
 summary gives the length before and after and, where a journal is chosen or the ladder's tightest limit is
 known, how far it is from it.
 
-**One stage edits the working copy at a time.** The review stages (integrity, references, reporting, figures, policy fit, peer review) may run side by side, so in this workflow they do not edit the working copy: each records the corrections it can settle as proposals in its `findings.json` (`changes`, each with every field of the change record: its id and kind, the section, the before, the after, the why, the finding it rests on, its evidence as a list, and the file it changes when that is the supplement), and the revise stage applies them under the `edits` setting before the prose edit, recording each with `runs.py change`. The editing stages then run one after another on the same working copy.
+**One stage edits the working copy at a time.** The review stages (integrity, references, reporting, figures, policy fit, peer review) may run side by side, so in this workflow they do not edit the working copy: each records the corrections it can settle as proposals in its `findings.json` (`changes`, each with every field of the change record: its id and kind, the section, the before, the after, the why, the finding it rests on, its evidence as a list, and the file it changes when that is the supplement), and the revise stage applies them under the `edits` setting before the prose edit, recording each with `runs.py change`. `uv run --script ../manuscript-integrity-check/scripts/runs.py proposals RUN --out RUN/manuscript-improve/edits.json` gathers every stage's proposals into the list `runs.py apply` takes (a supplement's beside it, applied with `--document`), each naming its findings, and lists apart the ones it leaves to you: those that ask the authors something, those whose passage the working copy does not hold exactly once, and those that change a passage an earlier one changes. Write no helper of your own for this. Renumbering tables, figures, equations or sections is no proposal: once every other proposal is applied, run `uv run --script ../manuscript-integrity-check/scripts/runs.py renumber RUN --skill manuscript-improve --kind KIND --by claude --finding ID` once per kind a finding asks for (`--dry-run` first; `--map 3=2,2=3` when the authors chose the order), which rewrites every caption, heading and mention, records the edits, leaves another work's items as they are and lists each mention it could not decide; a later edit that writes an old number is checked against `RUN/manuscript-improve/renumber-KIND.json`. The editing stages then run one after another on the same working copy.
 
 **Record where the run stands** ([progress records](../manuscript-integrity-check/references/project-workflow.md#progress-records)),
 so the authors can follow a run of several hours without asking. Start the run with `--skill manuscript-improve`
 and one `--plan` for each stage it means to run, in order, with your own steps among them (`revise` before the
 prose edit; `corrected`, `recheck` and `handover` at the end); when you choose the stages only after reading
 the paper, give the plan with `runs.py begin RUN --skill manuscript-improve --plan ...`. Run
-`runs.py begin RUN --skill SKILL` as each stage starts, before you brief its agent, and record your own steps
+`runs.py begin RUN --skill SKILL` when the stage's agent starts, not when its brief is written: `runs.py brief`
+records nothing, so the next stage's brief may be written while the one before is still running, and the stage's
+time then holds no wait. Record your own steps
 with `runs.py stage RUN --name revise|corrected|recheck|handover --status running`, then `completed` (or
 `partial`, `blocked` or `not_run` with `--reason`). A report-only run records `revise`, `corrected` and
 `recheck` as `not_run` with the reason, and a planned stage the run leaves out is finished `not_run` with its
@@ -238,7 +259,8 @@ the whole improved paper to read, and can accept it in one step. It is built fro
 inventory, so the end of a run goes in this order:
 
 1. Every stage has recorded its applied edits (`runs.py change`, routine ones grouped per paragraph or
-   section), with any question for the authors in `--comment`, never in the text.
+   section), with any question for the authors in `--comment`, never in the text, and the findings each answers
+   (`--finding ID`, or `finding_ids` in `runs.py apply`'s list), which the dashboard links to it.
 2. Collect the draft inventory (`RUN/manuscript-dashboard/findings.draft.json`), once every finding a stage
    handed to another has its answer: `uv run --script ../manuscript-dashboard/scripts/stage_check.py RUN
    --handoffs` lists those that have none. For each, run the owning stage again, or answer it in a next attempt
@@ -253,24 +275,62 @@ inventory, so the end of a run goes in this order:
    holding the proposal or recording the reverse change; when a change was recorded, collect again as
    `findings.2.json` and rebuild into `revision.2`. Then `stage --name corrected --status completed`; a
    rebuild after the re-check sets it `running` again.
-7. Re-check it independently, between `stage --name recheck --status running` and `completed`. The stages' own agents are the ones most inclined to see their fixes as
+7. Read the run's passages from outside the field, then re-check it independently, between `stage --name recheck
+   --status running` and `completed`.
+
+   First, the passages the run wrote are read from outside the field. The re-check asks whether an
+   edit is accurate, not whether a reader can follow it, and a passage written for the simulated referees can be
+   accurate and still lose a co-author outside the sub-field. A fresh agent,
+   the story stage's scientist from outside the field, reads each paragraph of the corrected version with two or
+   more new sentences (from this skill's folder):
+
+   ```bash
+   uv run --script ../manuscript-story/scripts/comprehension.py prepare RUN/manuscript-improve/revision/proposed<ext> \
+       --original ORIGINAL --passages-only --into RUN/manuscript-improve/comprehension
+   uv run --script ../manuscript-story/scripts/comprehension.py check RUN/manuscript-improve/comprehension/answer.json \
+       --out RUN/manuscript-improve/comprehension.json --prefix IM --start N --owner none \
+       --findings RUN/manuscript-improve/findings.json
+   ```
+
+   registered with `runs.py add --role seat --seat outside-expert`; register the findings file too. Collect
+   again with the merge file extended (merge each `IM` finding with an earlier finding on the same passage, as
+   collect's `merge_candidates.new` lists them) before anything reads the inventory, so no problem counts twice and
+   the re-check judges each once. Fix each stop with a recorded routine edit (the
+   definition brought to the first use, the sentence split, the reason the paper or its sources give), and
+   rebuild; a reason only the authors know goes to them as the edit's `--comment`, never invented. These
+   fixes are new sentences that no stage's own check has read, so check them before the re-check: rebuild, then
+   run `uv run --script scripts/recheck.py numbers --original BEFORE --proposed AFTER --json
+   RUN/manuscript-improve/comprehension-fixes.json`, where BEFORE is the corrected version before the fixes and AFTER the
+   rebuilt one. Undo each fix it names as introducing a number, reference or section-roles candidate or a sentence
+   harder to read, or rewrite it until the comparison names none, and rebuild. The first re-check, below, then reads
+   these fixes with every other edit, from the new inventory, and the second reads only the first's fixes. When
+   nothing in the corrected version is new by two sentences, `prepare` exits 2 and the step is skipped, said in the
+   stage's note.
+
+
+
+   The stages' own agents are the ones most inclined to see their fixes as
    done, so one fresh agent that took no part in the review or the edits reads each confirmed problem against
    the corrected version, and the number, reference and section-roles checks run again on it, with a reading
    check: a sentence the edits made dense (over 35 words, two subordinate clauses or a parenthesis mid-clause,
    new or longer than before) counts as harder to read, so as worse (from this skill's folder):
 
    ```bash
-   uv run --script scripts/recheck.py prepare --inventory RUN/manuscript-dashboard/findings.json \
+   uv run --script scripts/recheck.py prepare --inventory RUN/manuscript-dashboard/findings.N.json \
        --revision RUN/manuscript-improve/revision --original ORIGINAL --into RUN/manuscript-improve/recheck \
        [--supplement-original SUPPLEMENT_ORIGINAL]
    uv run --script scripts/recheck.py numbers --original ORIGINAL \
        --proposed RUN/manuscript-improve/revision/proposed<ext> --json RUN/manuscript-improve/recheck/numbers.json
    uv run --script scripts/recheck.py check RUN/manuscript-improve/recheck/answer.json \
        --numbers RUN/manuscript-improve/recheck/numbers.json --out RUN/manuscript-improve/recheck.json \
-       --inventory RUN/manuscript-dashboard/findings.json
+       --inventory RUN/manuscript-dashboard/findings.N.json
    ```
 
-   `prepare` writes the agent's folder: the reviewed text, the corrected version, the content changes between
+   (`findings.N.json` is the newest inventory, the one collected after the outside reading.) `numbers` matches a
+   candidate by its numbers as well as its words, so a reworded or split sentence that keeps the original's numbers
+   in its section is no new candidate (`same_content`); a candidate read and kept goes in a YAML list given to
+   `check --dismiss` (`{contains, why}`), listed in the result under `set_aside`, never reworded away. `prepare` writes the
+   agent's folder: the reviewed text, the corrected version, the content changes between
    them, each confirmed problem with its quote, what would settle it and who raised it, and `brief.md`, its
    whole prompt. No change reasons, summaries or adjudication go in. Start the agent as
    [Independent readers and referees](../manuscript-integrity-check/references/project-workflow.md#independent-readers-and-referees)
@@ -284,7 +344,8 @@ inventory, so the end of a run goes in this order:
    introduced problem down to the stage whose change wrote its passage, counted by stage and kind
    (`introduced_by_stage`); name the largest group in the run's retro, since the check that would have caught it
    belongs in that stage's own pass; `../manuscript-integrity-check/scripts/runs.py times RUN` says how long each
-   stage and each step run through `exec` took (every rebuild's collect, revise and checks), for the same retro.
+   stage, each step run through `exec` and each seat session took (every rebuild's collect, revise and checks),
+   for the same retro. The coordinator's own edits count under `improve`.
    Reversing an applied correction that a
    confirmed finding asked for would bring the error back: keep it, fix a slip it left (a tense, a missing
    abbreviation) with a recorded routine edit, and list what remains for the authors with the end-of-run
@@ -302,25 +363,6 @@ inventory, so the end of a run goes in this order:
    version unless that reason is recorded. The dashboard reads the newest `recheck*.json` beside the revision
    folder.
 
-   Within the same stage, the passages the run wrote are read from outside the field. The re-check asks whether an
-   edit is accurate, not whether a reader can follow it, and a passage written for the simulated referees can be
-   accurate and still lose a co-author outside the sub-field. A fresh agent,
-   the story stage's scientist from outside the field, reads each paragraph of the corrected version with two or
-   more new sentences (from this skill's folder):
-
-   ```bash
-   uv run --script ../manuscript-story/scripts/comprehension.py prepare RUN/manuscript-improve/revision/proposed<ext> \
-       --original ORIGINAL --passages-only --into RUN/manuscript-improve/comprehension
-   uv run --script ../manuscript-story/scripts/comprehension.py check RUN/manuscript-improve/comprehension/answer.json \
-       --out RUN/manuscript-improve/comprehension.json --prefix IM --start N
-   ```
-
-   registered with `runs.py add --role seat --seat outside-expert`. Fix each stop with a recorded routine edit (the
-   definition brought to the first use, the sentence split, the reason the paper or its sources give), rebuilt with
-   the re-check's fixes; a reason only the authors know goes to them as the edit's `--comment`, never invented. No
-   second reading follows; what stays unfixed is listed with the end-of-run items. When nothing in the corrected
-   version is new by two sentences, `prepare` exits 2 and the step is skipped, said in the stage's note.
-
    Then finish the spelling-out, which needs no one: `uv run --script ../manuscript-story/scripts/comprehension.py
    scan RUN/manuscript-improve/revision/proposed<ext> --before ORIGINAL --check` lists each abbreviation the corrected
    version still uses before it is spelled out (the note before the Abstract, the Abstract and the body each counted
@@ -329,9 +371,10 @@ inventory, so the end of a run goes in this order:
    named in the stage's note, or written once into a file the project keeps, passed with `--known-file`. Spelling out only the Abstract's first use is not enough: readers of the body ask for
    the rest.
 8. Render the dashboard and the Word file from the same attempts.
-9. Write the summary, run the smell check on it and register it; `finish` every stage, run
-   `validate --final`, then `runs.py handover` (between `stage --name handover --status running` and
-   `completed`) and, when `keep` is `results`, `pack`.
+9. Write the summary, naming the handed-over files as `runs.py handover RUN --dry-run` prints them (a dated
+   name when an earlier copy lies beside the manuscript), run the smell check on it and register it; `finish` every
+   stage, run `validate --final`, then `runs.py handover` the same day (between `stage --name handover --status
+   running` and `completed`) and, when `keep` is `results`, `pack`.
 
 Write `RUN/manuscript-improve/revision-choices.json`: for each group of competing proposals, the one you
 recommend (`prefer`); the proposals to hold back with the reason (`hold`: a held decision such as a
@@ -369,6 +412,10 @@ uv run --script scripts/revise.py ORIGINAL WORKING RUN/manuscript-dashboard/find
   --choices RUN/manuscript-improve/revision-choices.json --output-dir RUN/manuscript-improve/revision \
   [--supplement-original SUPPLEMENT_ORIGINAL --supplement-working SUPPLEMENT_WORKING]
 ```
+
+With `--check` in place of `--output-dir` it writes nothing and lists, all at once, every change it could not
+place and every one held (exit 1 while one is not placed): fix the choices file in one pass, never by a
+script of your own.
 
 A change to the supplement names it (`document`), and the manuscript's corrected version leaves it alone. With
 the supplement's clean texts, revise.py builds the supplement's corrected version from its own changes by the

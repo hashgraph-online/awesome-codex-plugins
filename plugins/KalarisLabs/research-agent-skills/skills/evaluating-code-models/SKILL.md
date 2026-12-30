@@ -431,4 +431,3 @@ docker pull ghcr.io/bigcode-project/evaluation-harness-multiple
 ## Related skills
 
 - `evaluating-llms-harness`: Evaluates LLMs across 60+ academic benchmarks (MMLU, HumanEval, GSM8K, TruthfulQA, HellaSwag).
-- `nemo-evaluator-sdk`: Evaluates LLMs across 100+ benchmarks from 18+ harnesses (MMLU, HumanEval, GSM8K, safety, VLM) with multi-backend execution.

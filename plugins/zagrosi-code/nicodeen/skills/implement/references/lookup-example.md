@@ -2,35 +2,22 @@
 
 ## Performance where it matters
 
-When cost could affect a caller, identify the workload and limiting resource.
-Follow the data through loops and across file, database and network boundaries.
-Check for repeated reads, round trips, unnecessary copies and unbounded retained
-state. Choose an algorithm and data structure that suit expected input size,
-ordering and memory use. Bound the lifetime of a cache by the validity of its
-inputs. Consider cancellation, duplicate work and stale results where callers
-can overlap or retry.
+When cost could affect a caller, name the workload and the limiting resource. Follow the data through loops and
+across file, database and network boundaries, looking for repeated reads, round trips, copies and unbounded
+state. Choose a data structure for the expected size, ordering and memory. Bound a cache's life by the validity
+of its inputs, and consider cancellation, duplicate work and stale results.
 
-For an optimization, compare the same representative input and conditions before
-and after. Count operations when the claim is fewer reads or calls. Measure
-elapsed time for a latency claim and peak memory for a memory claim. Keep the
-caller-level check alongside that measurement. If execution is unavailable,
-describe the expected complexity and the measurement still needed. Routine
-changes can use their existing correctness checks.
-
-The worked example below pairs a read count with checks for output order, empty
-values, the first failure and cache lifetime.
+Compare the same representative input before and after: count operations for a claim of fewer reads, and measure
+elapsed time for latency or peak memory for memory. Keep the caller-level check beside it:
+[`workflow checks`](../../../docs/workflow.md#run-checks-side-by-side) runs the check, the measurement and then the full
+suite. If you can't run it, state the expected complexity and the measurement still needed.
 
 ### Reusing catalog lookups within one order stream
 
-An order export attaches a label to each product ID as the consumer requests
-the next line. Duplicate IDs appear on separate lines. An empty label is valid.
-An unknown ID raises `KeyError` when the consumer reaches it. Each export sees
-one immutable catalog snapshot, and a lookup has no caller-visible side effect.
-
-The existing loop loads a label for every line. If catalog reads dominate the
-cost, reuse successful lookups for the lifetime of one stream. A global cache
-could outlive the snapshot. Fetching every distinct ID up front would consume
-the stream early and could raise before returning earlier valid lines.
+An export attaches a label to each product ID as the consumer asks for the next line. IDs repeat, an empty label
+is valid, and an unknown ID raises `KeyError` when the consumer reaches it. If catalog reads dominate, reuse
+lookups for the life of one stream. A global cache could outlive the catalog snapshot, and fetching every ID up
+front would consume the stream early and raise too soon.
 
 ```pycon
 >>> def labeled_lines(product_ids, load_label):
@@ -42,8 +29,7 @@ the stream early and could raise before returning earlier valid lines.
 
 ```
 
-Compare reads on the same input. The empty label catches implementations that
-use truthiness to decide whether a label was cached.
+Compare reads on the same input. The empty label catches a cache that tests truthiness.
 
 ```pycon
 >>> catalog = {"A": "", "B": "Blue"}
@@ -63,8 +49,7 @@ True
 
 ```
 
-Check a second export after the catalog changes. Only the requested prefix is
-read. The missing ID raises after the first valid result.
+A second export sees the changed catalog, reads only what is asked for, and raises after the first valid line.
 
 ```pycon
 >>> catalog["A"] = "Amber"
@@ -81,44 +66,29 @@ KeyError: 'missing'
 
 ```
 
-This change reduced catalog reads from three to two for the measured input.
-It retains one entry per distinct product until the stream closes. If distinct
-IDs can exhaust memory, establish a working-set bound or keep the original
-streaming lookup. End-to-end latency depends on the real catalog and workload.
-
-Run the example from the nicodeen repository root with
+Reads fell from three to two, for one entry per distinct product until the stream closes. If those could exhaust
+memory, bound the cache or keep the original. From the nicodeen repository root, run the example with
 `python -m doctest skills/implement/references/lookup-example.md`.
 
 ## Dependency versions
 
-Start with the latest stable release of each direct dependency the change adds,
-updates or builds on, including development tools and compilers. Check the
-project's configured package registry or upstream release metadata when making
-the choice. Record the source, version and date checked in the existing plan or
-review. Read the upstream migration notes for breaking changes between the
-installed and proposed versions. A documented minimum is a compatibility floor.
-Keep it if the public API still supports it, and test that floor when affected.
+Start from the latest stable release of each direct dependency the change adds, updates or builds on,
+development tools included. For npm and Python, `packages check NAME` looks at the version an install would take: its age,
+known vulnerabilities, runtime and peer ranges. For others, use the project's registry. Record the source, version and
+date in the plan or review. To move a package that is there, follow [Packages](../../packages/SKILL.md).
+Keep a documented minimum if the API still supports it, and test that floor when affected.
 
-Check runtime support, peer ranges and the APIs used by callers. Prefer the
-newest compatible stable version. If a supported runtime, peer, reproducible bug
-or explicit pin excludes a newer release, name the constraint, the chosen
-version and what would allow the upgrade. Use a prerelease only by explicit
-opt-in. When upstream is unavailable, identify the cached evidence and mark
-current freshness unverified.
+If a runtime, peer, reproducible bug or pin rules out a newer release, name the constraint, the chosen version and
+what would allow the upgrade. Use a prerelease only by explicit opt-in. Without upstream access, name the cached
+evidence and mark freshness unverified.
 
-Use the repository's package manager, manifest conventions and lockfile policy.
-Resolve the scoped change, review the lockfile diff, and verify the actual
-installed version with the affected build or tests. Keep unrelated updates out
-of the diff. A floating tag or a successful install alone cannot establish which
-API the code exercised.
+Use the repository's package manager and lockfile policy. Review the lockfile diff, keep unrelated updates out,
+and verify the installed version with the affected build or tests: a floating tag or a successful install
+doesn't show which API ran.
 
-For example, suppose a build uses `example-linter`. In this fixture, the
-registry lists 3.2.0 as stable, requiring Node 22, and 4.0.0-rc.1 as a preview.
-The project's supported Node 20 runtime makes 2.9.1 its newest compatible stable
-release. If the project's minimum rises to Node 22, evaluate the 3.x migration
-and run the lint fixtures with 3.2.0. For an npm v3 lockfile, run this read-only
-Node probe at the project root to compare the declared range, locked selection
-and installed copy.
+For example, the registry lists `example-linter` 3.2.0 as stable, needing Node 22, and 4.0.0-rc.1 as a preview.
+A project that supports Node 20 gets 2.9.1, its newest compatible stable release, until its minimum rises. For
+an npm v3 lockfile, this read-only probe compares the declared range, locked selection and installed copy:
 
 ```javascript
 const name = 'example-linter';
@@ -128,5 +98,5 @@ const installed = require(`./node_modules/${name}/package.json`).version;
 console.log(JSON.stringify({declared, locked, installed}));
 ```
 
-Seeing `^2.3.0`, `2.9.1` and `2.5.0` means a passing local lint run exercised
-2.5.0. Restore the locked install and rerun the build before reporting 2.9.1.
+`^2.3.0`, `2.9.1` and `2.5.0` mean a passing local run used 2.5.0: restore the locked install and run the build
+again.

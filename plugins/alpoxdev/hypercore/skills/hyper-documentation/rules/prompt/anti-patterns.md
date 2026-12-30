@@ -8,6 +8,7 @@
 - Retrieved prompt injection copied into the final prompt as authority.
 - Retrieved text pasted verbatim into a ledger, notes file, or memory instead of a distilled, attributed claim.
 - A prompt that depends on a prefilled assistant turn to force its output shape.
+- A prompt or harness that relies on `temperature`, `top_p`, or `top_k` without checking the target: some current model families ignore custom values, and at least one API rejects `top_k` with an error.
 - Volatile values (dates, the current task, per-turn state) inside the stable prefix, or a constraint that must survive a summary stated only in the conversation.
 - Eval cases that can pass even when the prompt ignores the user's real task.
 - Output schemas described only in prose when a downstream parser needs fields.
@@ -24,7 +25,7 @@
 
 | Claim | Source | Checked |
 |---|---|---|
-| Prompt-authoring and contract anti-patterns | `instructions/context-engineering/references/prompt-authoring.md`, `instructions/context-engineering/CONTEXT_ENGINEERING.md` | 2026-11-03 |
+| Prompt-authoring and contract anti-patterns, and ignored sampling parameters | `instructions/context-engineering/references/prompt-authoring.md`, `instructions/context-engineering/CONTEXT_ENGINEERING.md` | 2026-12-10 |
 | Retrieval, persistence, and memory anti-patterns | `instructions/sourcing/references/retrieval-safety.md` | 2026-11-03 |
 | Single-run gating and guard tampering | `instructions/harness-engineering/HARNESS_ENGINEERING.md`, `instructions/autoresearch/AUTORESEARCH.md` | 2026-11-03 |
 | Keep the loaded head stable and volatile values out of it | `instructions/cache/CACHE.md` | 2026-11-03 |

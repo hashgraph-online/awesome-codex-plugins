@@ -1,0 +1,85 @@
+# requirements.yaml - one per proposal. Copy, then replace every value from the fetched call.
+# Rules (validate_requirements.py enforces them):
+#  - every limit has source (an id below), a verbatim quote that contains the number, and a locator
+#  - a limit you could not find: status: unverified, reason: ..., and NO value
+#  - title = the exact heading you will use in the draft (check_limits/check_sections match on it)
+# Example below: an NIH R01-style application. The quotes are real (verified 2026-12-18) but the
+# call_id and deadline are placeholders; the NOFO you fetch overrides the application guide.
+target:
+  funder: NIH
+  programme: "Parent R01 (example)"
+  call_id: "PA-XX-XXX"          # replace with the NOFO number
+  mechanism: R01
+  stage: full                   # loi | pre-proposal | full | resubmission | renewal | revision | white-paper | invited
+  deadline: "2027-06-05"        # from the NOFO; record time zone in notes
+  notes: "5:00 PM local time of the applicant organization"
+sources:
+  - id: S1
+    title: "NIH Page Limits (application guide)"
+    url: https://grants.nih.gov/grants/how-to-apply-application-guide/format-and-write/page-limits.htm
+    retrieved: "2026-12-18"
+    path: sources/S1-nih-page-limits.html   # saved copy; sha256 is checked when present
+    sha256: ""
+  - id: S2
+    title: "NOT-OD-25-132 Supporting Fairness and Originality in NIH Research Applications"
+    url: https://grants.nih.gov/grants/guide/notice-files/NOT-OD-25-132.html
+    retrieved: "2026-12-18"
+  - id: S3
+    title: "NOT-OD-24-010 Simplified Review Framework"
+    url: https://grants.nih.gov/grants/guide/notice-files/NOT-OD-24-010.html
+    retrieved: "2026-12-18"
+ai_policy:
+  mode: assist                  # assist | draft-allowed | unknown
+  source: S2
+  quote: "NIH will not consider applications that are either substantially developed by AI, or contain sections substantially developed by AI, to be original ideas of applicants."
+ordered: false
+sections:
+  - id: project_summary
+    title: "Project Summary"
+    required: true
+    limit: {value: 30, unit: lines}
+    source: S1
+    quote: "Project Summary/Abstract | For all Activity Codes | 30 lines of text"
+    locator: "table 'For R01, R03, R21, RP1, S10, U01, and all other Applications'"
+  - id: project_narrative
+    title: "Project Narrative"
+    required: true
+    limit: {value: 3, unit: sentences}
+    source: S1
+    quote: "Project Narrative | For all Activity Codes excluding C06, UC6, and G20. | three sentences"
+    locator: "same table"
+  - id: specific_aims
+    title: "Specific Aims"
+    required: true
+    limit: {value: 1, unit: pages}
+    source: S1
+    quote: "Specific Aims | For all Activity Codes that use an application form with the Specific Aims section (including each component of a multi-component application) | 1 page"
+    locator: "same table"
+  - id: research_strategy
+    title: "Research Strategy"
+    required: true
+    limit: {value: 12, unit: pages}
+    source: S1
+    quote: "For Activity Codes ... R01 ... | 12 pages"
+    locator: "same table, Research Strategy row"
+    headings: ["Significance", "Innovation", "Approach"]
+  - id: data_sharing
+    title: "Data Management and Sharing Plan"
+    required: true
+    status: unverified
+    reason: "new DMS format page (NOT-OD-26-046) - read the current format page before setting a limit"
+criteria:
+  - id: NIH.F1
+    name: "Importance of the Research (Significance, Innovation)"
+    source: S3
+    quote: "Factor 1: Importance of the Research (Significance, Innovation), scored 1-9"
+    keywords: [significance, innovat]
+  - id: NIH.F2
+    name: "Rigor and Feasibility (Approach)"
+    source: S3
+    quote: "Factor 2: Rigor and Feasibility (Approach), scored 1-9"
+    keywords: [rigor, power, alternative]
+  - id: NIH.F3
+    name: "Expertise and Resources (Investigator, Environment)"
+    source: S3
+    quote: "Factor 3: Expertise and Resources(Investigator, Environment), to be evaluated with a selection from a drop-down menu"

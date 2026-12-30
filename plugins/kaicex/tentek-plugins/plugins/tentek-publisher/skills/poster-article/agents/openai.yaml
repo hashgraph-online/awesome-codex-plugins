@@ -1,0 +1,4 @@
+interface:
+  display_name: "Черновик статьи"
+  short_description: "Подготовь статью для Дзена или vc.ru"
+  default_prompt: "Use $poster-article. Собери из заметок статью для vc.ru и выдели вопросы, которые нужно уточнить до сохранения."

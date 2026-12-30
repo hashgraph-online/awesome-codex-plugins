@@ -1,7 +1,7 @@
 {
   "name": "nightshift",
-  "version": "0.60.0",
-  "description": "Accountable, time-bounded Codex shifts. Hand it your punch list, or let it research the product and ship complete improvements until quitting time. Progress stays on disk through compaction and resume. The morning is reviewable commits or artifact receipts, per-item token usage and time, a shift log, and the decisions that were made. When you are done reviewing the run, archive it dated so the live session stays lean.",
+  "version": "0.70.0",
+  "description": "Accountable, time-bounded Codex shifts. Hand it your punch list, or let it research the product and ship complete improvements until quitting time. Progress stays on disk through compaction and resume. The morning is reviewable commits or artifact receipts, per-item token usage and time, a shift log, and the decisions that were made. When you have reviewed the shift, archive it: its folder is filed whole, and open work carries forward.",
   "author": {
     "name": "Orwa Mahmoud",
     "url": "https://github.com/orwa-mahmoud"
@@ -26,20 +26,19 @@
     "Evidence-backed product evolution",
     "Mechanical safety rules",
     "Question parking",
-    "Reviewable run history",
+    "Reviewable shift history",
     "Interrupted-session recovery",
     "archive",
-    "archived long run",
-    "run history",
+    "shift history",
     "shift archive",
-    "Dated archive of finished runs"
+    "Archive of finished shifts"
   ],
   "skills": "./skills/",
   "hooks": "./hooks/codex/hooks.json",
   "interface": {
     "displayName": "Nightshift",
     "shortDescription": "Run accountable coding shifts",
-    "longDescription": "Nightshift gives Codex accountable, time-bounded coding shifts. Hand it your punch list, or let it research the product, rank opportunities, and ship complete improvements until quitting time. Progress stays on disk—goals, remaining work, parked decisions, and the exact next action—so compaction or resume cannot quietly clock out with open boxes. Hooks enforce your safety rules. The morning is reviewable commits or artifact receipts, per-item token usage and time, a shift log, and the decisions that were made. When you are done reviewing the run, archive it dated so the live session stays lean. Open a persistent project in Codex — a Git repository or a local folder — or connect its GitHub repository; a temporary ChatGPT scratch workspace is the wrong place for a night.",
+    "longDescription": "Nightshift gives Codex accountable, time-bounded coding shifts. Hand it your punch list, or let it research the product, rank opportunities, and ship complete improvements until quitting time. Progress stays on disk—goals, remaining work, parked decisions, and the exact next action—so compaction or resume cannot quietly clock out with open boxes. Hooks enforce your safety rules. The morning is reviewable commits or artifact receipts, per-item token usage and time, a shift log, and the decisions that were made. When you have reviewed the shift, archive it: its folder is filed whole, and open work carries forward. Open a persistent project in Codex — a Git repository or a local folder — or connect its GitHub repository; a temporary ChatGPT scratch workspace is the wrong place for a night.",
     "developerName": "Orwa Mahmoud",
     "category": "Developer Tools",
     "capabilities": [
@@ -49,9 +48,9 @@
       "Evidence-backed product evolution",
       "Mechanical safety rules",
       "Question parking",
-      "Reviewable run history",
+      "Reviewable shift history",
       "Interrupted-session recovery",
-      "Dated archive of finished runs"
+      "Archive of finished shifts"
     ],
     "defaultPrompt": [
       "Set up Nightshift and show me the highest-value work it can do in this project.",

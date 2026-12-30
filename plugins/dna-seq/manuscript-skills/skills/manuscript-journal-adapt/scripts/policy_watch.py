@@ -565,6 +565,37 @@ def apply(outcomes: list[Outcome], index: dict[str, dict[str, Any]], today: date
 
 # ------------------------------------------------------------------------------------------------ commands
 
+@app.command("fetch")
+def fetch_cmd(url: Annotated[str, typer.Argument(help="Any page: a provider's terms, a journal's guide for referees "
+                                                     "or figures")],
+              into: Annotated[Path, typer.Option("--into", help="The folder for the saved page (in the run)")],
+              routes: Annotated[str, typer.Option(help="Routes in order, comma separated: httpx, chrome, wayback")]
+              = "httpx,chrome,wayback") -> None:
+    """Save one page as served and as text, by the same routes the catalogue's pages are read: the bytes (page.html,
+    or page.txt for a PDF or text), its readable text (page.md) and fetch.json with the route, the status and whether
+    the page was a challenge or a script shell. Any stage that must quote a page word for word uses it."""
+    chosen = [r.strip() for r in routes.split(",") if r.strip()]
+    if bad := [r for r in chosen if r not in ROUTE_LABEL]:
+        raise typer.BadParameter(f"unknown route(s) {', '.join(bad)}; use {', '.join(ROUTE_LABEL)}")
+    got = fetch(url, chosen, None)
+    into.mkdir(parents=True, exist_ok=True)
+    record: dict = {"url": url, "route": got.route, "status": got.status, "reason": got.reason,
+                    "fetched_at": date.today().isoformat()}
+    if got.html is None:
+        record["result"] = "not read"
+    else:
+        blocks = blocks_of(got)
+        raw_name = "page.txt" if got.plain else "page.html"
+        (into / raw_name).write_text(got.html, encoding="utf-8")
+        (into / "page.md").write_text("\n\n".join(t for _, t in blocks) + "\n", encoding="utf-8")
+        record |= {"result": "read", "raw": raw_name, "text": "page.md", "readable": readable(blocks),
+                   "challenge": bool(not got.plain and _challenged(got.html))}
+    (into / "fetch.json").write_text(json.dumps(record, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    typer.echo(json.dumps(record, indent=2, ensure_ascii=False))
+    if got.html is None:
+        raise typer.Exit(1)
+
+
 @app.command("list")
 def list_cmd(venue: Annotated[Optional[list[str]], typer.Option(help="Only these venue keys")] = None) -> None:
     """Every watched URL with the venues that cite it and when it was last read."""

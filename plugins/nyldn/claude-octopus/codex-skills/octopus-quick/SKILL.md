@@ -126,7 +126,8 @@ Quickly assess:
 Inspect the existing index and working-tree diff before editing. Select only
 task-owned paths. If a selected file already contains unrelated changes, use a
 deliberate partial-commit workflow instead of quick mode. Leave unrelated files
-and their staged changes intact.
+and their staged changes intact. Do not use quick mode if a path contains a line
+break or matches the closing marker in Step 3.
 
 ### Step 2: Make the Change
 
@@ -140,9 +141,31 @@ Implement directly using appropriate tools:
 **Always create a descriptive commit:**
 
 ```bash
-# Replace this array with the exact task-owned paths, including deletions.
-QUICK_FILES=("path/to/task-file")
-git --literal-pathspecs add -- "${QUICK_FILES[@]}" || exit 1
+# Replace the example line with the exact task-owned paths, one per line, including
+# deletions. Paste them unquoted and unescaped; this block never expands them.
+QUICK_FILES=()
+while IFS= read -r quick_file; do
+    QUICK_FILES+=("$quick_file")
+done <<'OCTO_QUICK_PATHS'
+path/to/task-file
+OCTO_QUICK_PATHS
+quick_stage_paths=()
+for quick_file in "${QUICK_FILES[@]}"; do
+    if [[ ! -e "$quick_file" && ! -L "$quick_file" ]]; then
+        deletion_status=0
+        git --literal-pathspecs diff --cached --no-renames --diff-filter=D --quiet -- "$quick_file" ||
+            deletion_status=$?
+        case "$deletion_status" in
+            0) ;;
+            1) continue ;; # The deletion is already staged.
+            *) exit "$deletion_status" ;;
+        esac
+    fi
+    quick_stage_paths+=("$quick_file")
+done
+if [[ -n "${quick_stage_paths[0]+set}" ]]; then
+    git --literal-pathspecs add -- "${quick_stage_paths[@]}" || exit 1
+fi
 
 # Commit only those paths; preserve unrelated staged files in the index.
 git --literal-pathspecs commit --only -m "quick: [brief description]
@@ -191,19 +214,38 @@ using the same commit SHA. If the decision was saved, resume with the metric.
 ### Step 5: Generate Summary
 
 Use the SHA recorded in Step 3 and set the task description to the user's
-request. Pass the description as a safely quoted shell string.
+request. Pass the description as a safely quoted shell string. The summary
+filename identifies the commit and the individual save so tasks and retries
+completed in the same second keep separate records.
 
 ```bash
 QUICK_COMMIT="<quick-commit-sha>"
 TASK_DESCRIPTION="user task description"
+case "$QUICK_COMMIT" in
+    ''|-*) printf '%s\n' 'Expected the Quick Mode commit SHA.' >&2; exit 1 ;;
+esac
+QUICK_COMMIT=$(git rev-parse --verify "$QUICK_COMMIT^{commit}") || exit 1
 quick_subject="$(git show --no-show-signature -s --format=%s "$QUICK_COMMIT" --)" || exit 1
 quick_stat="$(git show --no-show-signature --format= --stat "$QUICK_COMMIT" --)" || exit 1
 quick_files="$(git show --no-show-signature --format= --name-only "$QUICK_COMMIT" --)" || exit 1
 
-mkdir -p .claude-octopus/quick || exit 1
-summary_file=".claude-octopus/quick/$(date +%Y%m%d-%H%M%S)-summary.md"
-
-cat > "$summary_file" <<EOF || exit 1
+summary_dir=.claude-octopus/quick
+summary_time=$(date +%Y%m%d-%H%M%S) || exit 1
+summary_created_at=$(date -u +%Y-%m-%dT%H:%M:%SZ) || exit 1
+mkdir -p "$summary_dir" || exit 1
+(
+    summary_stage=''
+    summary_name=''
+    trap 'if [[ -n "$summary_stage" ]]; then
+        rm -f -- "$summary_stage/$summary_name"
+        rmdir -- "$summary_stage"
+    fi' EXIT
+    trap 'exit 129' HUP
+    trap 'exit 130' INT
+    trap 'exit 143' TERM
+    summary_stage=$(mktemp -d "$summary_dir/.summary.XXXXXX") || exit 1
+    summary_name="$summary_time-$QUICK_COMMIT-${summary_stage##*.}-summary.md"
+    cat > "$summary_stage/$summary_name" <<EOF || exit 1
 # Quick Task: $quick_subject
 
 ## Task Description
@@ -219,12 +261,17 @@ $quick_files
 $QUICK_COMMIT
 
 ## Timestamp
-$(date -u +%Y-%m-%dT%H:%M:%SZ)
+$summary_created_at
 
 *Executed in Quick Mode - minimal overhead execution*
 EOF
-
-echo "📝 Summary saved to: $summary_file"
+    mv -n -- "$summary_stage/$summary_name" "$summary_dir/" || exit 1
+    if [[ -e "$summary_stage/$summary_name" ]]; then
+        printf '%s\n' 'A Quick Mode summary with this name already exists. Retry the save.' >&2
+        exit 1
+    fi
+    echo "📝 Summary saved to: $summary_dir/$summary_name"
+) || exit 1
 ```
 
 
@@ -261,15 +308,17 @@ $octopus-quick "fix typo in README - change 'recieve' to 'receive'"
    state writes succeed.
 
 5. **Generate summary**
-   ```bash
-   Created: .claude-octopus/quick/20260129-143045-summary.md
+
+   ```text
+   Created: .claude-octopus/quick/20260129-143045-<task-commit-sha>-<save-id>-summary.md
    ```
 
 6. **Report to user**
+
    ```
    ✅ Fixed typo in README.md
    📝 Commit: abc123f
-   📋 Summary: .claude-octopus/quick/20260129-143045-summary.md
+   📋 Summary: .claude-octopus/quick/20260129-143045-<task-commit-sha>-<save-id>-summary.md
    ```
 
 

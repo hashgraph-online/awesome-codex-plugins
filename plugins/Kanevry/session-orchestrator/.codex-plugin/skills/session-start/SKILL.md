@@ -1,6 +1,6 @@
 ---
 name: session-start
-description: Use this skill when initializing a session for any project repo. Autonomously analyzes git state, VCS issues, SSOT files, branches, environment, and cross-repo status. Then presents structured findings with recommendations before development wave planning, or an operations contract for explicitly requested time-bounded operational work. Triggered by /session [housekeeping|feature|deep] or a direct session-start request.
+description: 'Use to start a session in a repo: reads git, issues, CI, docs and earlier sessions, then recommends what to work on before any plan. Also runs time-boxed operational work. Triggers: /session [housekeeping|feature|deep], "start a session".'
 metadata:
   user-invocable: 'false'
   tags: orchestration, initialization, analysis, alignment

@@ -145,7 +145,7 @@ Repeatedly selecting winners against one benchmark overfits the evaluator even w
 - When no equivalent exists, skip the optional branch with an explicit caveat or block the required branch; never silently shrink scope or invent a tool.
 - Tool and subagent outputs remain evidence. The parent owns integration, conflict resolution, final verification, and completion claims.
 
-Capability availability never grants authorization. For each required capability, state inputs, expected output, guard, usage condition, approval boundary, and fallback:
+Capability availability never grants authorization, and authorization is judged per **composition**, not only per tool: reading private files and sending a network request can each be allowed while the chain is not (`HE-S-1`). For each required capability, state inputs, expected output, guard, usage condition, approval boundary, and fallback:
 
 | Capability | Conservative fallback when unavailable |
 |---|---|
@@ -203,7 +203,7 @@ Validation must include trace assertions for bounded spawn, independent or seque
 
 When the delegation is fan-out with a join - several workers whose results are merged - also declare the join's output shape, a fan-out cap per node and per run, what a missing branch means (missing is not empty), and checkpoint trust boundaries (`GE-D-3`: never load checkpoints from untrusted or potentially tampered sources). Read `instructions/graph-engineering/GRAPH_ENGINEERING.md` (when present) before writing such a workflow, and first check its "when not to use a graph" screen: a single bounded loop is the default.
 
-Account for runtime delegation and instruction-surface caveats (`instructions/context-engineering/references/runtime-profiles.md`): custom Codex subagents (`.codex/agents/*.toml`) inherit the parent turn's `sandbox_mode` and `approval_policy` rather than enforcing an independent read-only sandbox, and Grok Build (formerly Cursor) splits Agents Window rules (`.cursor/rules/*.mdc`, ignores plain `.md`) from Terminal UI rules (`.grok/rules/*.md`, ignores `.mdc`), so shared cross-surface rules belong in `AGENTS.md`.
+Account for runtime delegation and instruction-surface caveats (`instructions/context-engineering/references/runtime-profiles.md`): custom Codex subagents (`.codex/agents/*.toml`) inherit the parent turn's `sandbox_mode` and `approval_policy` rather than enforcing an independent read-only sandbox, and Grok Build (formerly Cursor) splits Agents Window rules (`.cursor/rules/*.mdc`, ignores plain `.md`) from Terminal UI rules (`.grok/rules/*.md`, plus plain `.md` and `.mdc` files sitting directly in `.cursor/rules/`, not in its subfolders), so shared cross-surface rules belong in `AGENTS.md`.
 
 ## 12. Completion Report
 
@@ -230,7 +230,7 @@ Do not hide skipped verification; state the reason and the next-best check used.
 
 | Claim | Source |
 |---|---|
-| The `HE-J-*` judgement rules, `pass^k` alongside `pass@k`, the equivalence margin, the case-set-hash, grader-version, and benchmark-version records, and added context as an intervention - the basis of §5 | `instructions/harness-engineering/HARNESS_ENGINEERING.md` |
+| The `HE-J-*` judgement rules, `pass^k` alongside `pass@k`, the equivalence margin, the case-set-hash, grader-version, and benchmark-version records, and added context as an intervention - the basis of §5; per-composition tool authorization (`HE-S-1`) in §9 | `instructions/harness-engineering/HARNESS_ENGINEERING.md` |
 | Shared skill execution guardrails and weak-model harness gate | `instructions/harness-engineering/references/skill-common-rules.md`, `scripts/check-skill-harness.sh` |
 | `MIN_RUNS` as a floor for seeing a spread rather than a significance threshold | `instructions/harness-engineering/references/measurement.md` |
 | Agent transcripts and observability viewers as untrusted input (`2026-10-06`) and verifier isolation (`2026-11-09`, 44 verifiers hardened via RewardKit's isolated `Worker`) | <https://metr.org/blog/2026-10-06-ai-systems-could-cover-up-misbehavior/>, <https://www.tbench.ai/news/terminal-bench-4-1> |
@@ -240,7 +240,7 @@ Do not hide skipped verification; state the reason and the next-best check used.
 | The capability/fallback contract, the `background`/`loop`/`schedule` obligations, and the `[Decision]`/`[Impact]`/`[Options]` question shape | <https://github.com/alpoxdev/hypercore/blob/01be78de5973eb75a616e5156058621a6fabbc97/instructions/cli/capability-contract.md> |
 | Outer-loop requirements, checker cost budgeting, and Claude Code `/loop` 30-day recurring-task expiry (`v2.1.330+`) | `instructions/loop-engineering/LOOP_ENGINEERING.md`, `instructions/loop-engineering/references/cost-and-safety.md`, `instructions/loop-engineering/references/runtime-primitives.md` |
 | The join shape, fan-out caps, missing-is-not-empty, checkpoint trust boundary (`GE-D-3`), and the screen before building a graph | `instructions/graph-engineering/GRAPH_ENGINEERING.md` |
-| Codex custom subagent sandbox/approval inheritance and Grok Build (formerly Cursor) Agents Window vs Terminal UI rule split | `instructions/context-engineering/references/runtime-profiles.md` |
+| Codex custom subagent sandbox/approval inheritance and Grok Build (formerly Cursor) Agents Window vs Terminal UI rule split | `instructions/context-engineering/references/runtime-profiles.md`, <https://docs.grok.com/build/features/project-rules> (checked 2026-12-29) |
 | Install-time trust gating and recorded provenance | <https://github.com/alpoxdev/hypercore/blob/01be78de5973eb75a616e5156058621a6fabbc97/instructions/cli/hermes-agent/SKILLS.md> |
 | The seven-row artifact audit referenced from the eval gate | `instructions/skill/references/prompt-loop-eval.md`, <https://platform.claude.com/docs/en/agents-and-tools/agent-skills/enterprise> |
 

@@ -157,7 +157,7 @@ Write the validated design as a spec document. Scale section depth to complexity
 - Success Criteria: how we know it is done and working.
 - Design Principles Applied (Standard + Deep): YAGNI (features deferred and why), Single Responsibility (each unit's role), Interface Clarity (communication interfaces).
 - No placeholders -- every included section must have real content. Remove sections you cannot fill.
-- Always write in English unless the user explicitly requests another language.
+- Always write in English unless the user explicitly requests another language. A language recorded in the user's instructions counts as an explicit request; headings, field names, and frontmatter keys stay as the templates write them.
 
 ### Save the spec:
 

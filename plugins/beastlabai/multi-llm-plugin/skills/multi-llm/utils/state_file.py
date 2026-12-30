@@ -34,13 +34,17 @@ from __future__ import annotations
 import contextlib
 import copy
 import json
+from pathlib import Path
 import os
 import threading
 import time
+import uuid
 from typing import Any, Callable, Dict, Iterator, List, Optional, Tuple, TypedDict, Union
 
 from . import process_control
-from .held_folder import anchor_plan_dir, remove_in_plan_dir, write_in_plan_dir
+from .task_decisions import DecisionRecord
+from .task_types import TaskStatus
+from .held_folder import anchor_plan_dir, anchored_lock_target, remove_in_plan_dir, write_in_plan_dir
 
 PathLike = Union[str, "os.PathLike[str]"]
 
@@ -143,7 +147,11 @@ def locked(state_path: PathLike) -> Iterator[None]:
         )
     try:
         folder = os.path.dirname(os.path.abspath(str(state_path)))
-        key = os.path.realpath(os.path.join(folder, STATE_LOCK_FILENAME))
+        spelled_lock = os.path.join(folder, STATE_LOCK_FILENAME)
+        # Reentry must retain the root established before the outer read.
+        # Refuse a changed ancestor before even creating a second lock file.
+        anchored_lock_target(spelled_lock)
+        key = os.path.realpath(spelled_lock)
         if key in _HELD_STATE_LOCKS or not os.path.isdir(folder):
             yield
             return
@@ -192,7 +200,7 @@ def read_document(path: PathLike) -> Optional[Dict[str, Any]]:
 
 
 def write_document(path: PathLike, document: Dict[str, Any], *,
-                   temp_prefix: str = STATE_TEMP_PREFIX) -> str:
+                   temp_prefix: str = STATE_TEMP_PREFIX, partial: bool = False) -> str:
     """Replace *path* with *document*; the JSON text written.
 
     ``indent=2``, ``\\n`` newlines, UTF-8, owner-only (0600), by ``atomic_io``'s
@@ -209,9 +217,34 @@ def write_document(path: PathLike, document: Dict[str, Any], *,
     the one recorded when the run located its outputs, or else by
     :func:`locked` before the read; a write made without either records it
     here (:func:`_anchor_plan_dir_of`)."""
-    text = json.dumps(document, indent=2)
-    write_bytes(path, text.encode("utf-8"), temp_prefix=temp_prefix)
-    return text
+    # Validation reads the schema only on publication; readers stay I/O-free.
+    from .state_contract import StateContractError, validate_publication
+
+    with locked(path):
+        try:
+            previous = read_document_strict(path)
+        except (FileNotFoundError, StateDocumentError):
+            previous = None
+        try:
+            completed = document.get("phases_completed", {})
+            old_completed = (previous or {}).get("phases_completed", {})
+            if isinstance(completed, dict) and any(
+                phase == "implement" or phase.startswith("apply-")
+                for phase, stamp in completed.items()
+                if stamp != (old_completed.get(phase) if isinstance(old_completed, dict) else None)
+            ):
+                require_reconciled_work(path)
+            validate_publication(document, previous, partial=partial)
+        except StateContractError as exc:
+            exc.candidate = copy.deepcopy(document)
+            raise
+        except Exception as exc:
+            failure = StateContractError([f"<schema>: validator failed: {exc}"])
+            failure.candidate = copy.deepcopy(document)
+            raise failure from exc
+        text = json.dumps(document, indent=2, allow_nan=False)
+        write_bytes(path, text.encode("utf-8"), temp_prefix=temp_prefix)
+        return text
 
 
 def write_bytes(path: PathLike, data: bytes, *,
@@ -310,7 +343,8 @@ class StateDoc(TypedDict, total=False):
     implement_human_task_ids: List[str]
     implement_task_depends_on: Dict[str, Any]
     implement_task_reset_at: Dict[str, Any]
-    task_status: Dict[str, Any]
+    task_decision_facts: Dict[str, DecisionRecord]
+    task_status: Dict[str, TaskStatus]
     task_status_reasons: Dict[str, Any]
     task_titles: Dict[str, Any]
     task_check_findings: Dict[str, Any]
@@ -333,3 +367,86 @@ STATE_KEY_PREFIXES: Tuple[str, ...] = (
     "processed_",
     "progress_",
 )
+
+
+def recovery_file(state_path: PathLike) -> Path:
+    """Evidence that file edits finished but their state publication was refused."""
+    return Path(state_path).with_name("state.publication-refused.json")
+
+
+def _recovery_json(value: object, seen: Optional[set[int]] = None) -> object:
+    """Keep JSON facts intact and label values whose bad type caused refusal."""
+    seen = set() if seen is None else seen
+    if value is None or isinstance(value, (str, bool, int)):
+        return value
+    if isinstance(value, float):
+        try:
+            json.dumps(value, allow_nan=False)
+            return value
+        except ValueError:
+            return {"non_json_type": "float", "representation": repr(value)}
+    if isinstance(value, (dict, list, tuple)):
+        if id(value) in seen:
+            return {"non_json_type": "cycle"}
+        seen.add(id(value))
+        try:
+            if isinstance(value, dict):
+                return {str(k): _recovery_json(v, seen) for k, v in value.items()}
+            return [_recovery_json(v, seen) for v in value]
+        finally:
+            seen.remove(id(value))
+    return {"non_json_type": type(value).__name__, "representation": repr(value)}
+
+
+def retain_rejected_work(state_path: PathLike, details: Dict[str, Any]) -> Path:
+    """Append durable accounting under the state lock; keep unresolved evidence."""
+    target = recovery_file(state_path)
+    # Publication-only dependency: raw readers do not load validation here.
+    from .state_contract import StateContractError
+    with locked(state_path):
+        document = _recovery_json(details)
+        if target.exists():
+            try:
+                previous = read_document_strict(target)
+            except (OSError, StateDocumentError):
+                # Preserve corrupt evidence byte for byte and publish this refusal
+                # alongside it. Both names block admission until reconciled.
+                target = target.with_name(target.name + "." + uuid.uuid4().hex)
+            else:
+                if not isinstance(previous.get("additional_refusals", []), list):
+                    document = {"previous_record": previous, "additional_refusals": [document]}
+                else:
+                    previous.setdefault("additional_refusals", []).append(document)
+                    document = previous
+        payload = json.dumps(document, indent=2, allow_nan=False).encode("utf-8")
+        _anchor_plan_dir_of(state_path)
+        try:
+            write_in_plan_dir(target, payload, make=True, mode=0o600, fsync=False,
+                              temp_prefix=".state-recovery_")
+        except OSError as exc:
+            fallback = recovery_file(state_path).with_name(recovery_file(state_path).name + "." + uuid.uuid4().hex)
+            try:
+                write_in_plan_dir(fallback, payload, make=True, mode=0o600, fsync=False,
+                                  temp_prefix=".state-recovery_")
+            except OSError as failed:
+                # If the entire directory is unwritable no durable local marker
+                # is possible. Keep all accounting on the handled error for the
+                # host to retain; never turn the refusal into an unhandled crash.
+                raise StateContractError([f"Recovery could not be saved: {exc}; {failed}. "
+                                          f"Retain this evidence before retrying: {payload.decode('utf-8')}"]) from failed
+            return fallback
+    return target
+
+
+def require_reconciled_work(state_path: PathLike) -> None:
+    """Refuse another dispatch while rejected batch accounting needs reconciliation."""
+    # Only dispatch admission needs the publication refusal type.
+    from .state_contract import StateContractError
+    target = recovery_file(state_path)
+    records = [target] if target.exists() else sorted(target.parent.glob(target.name + ".*"))
+    if records:
+        target = records[0]
+        raise StateContractError([
+            f"{target}: reconcile the recorded batch outputs and current files with "
+            "state.json, then remove this recovery record before dispatching again"
+        ])

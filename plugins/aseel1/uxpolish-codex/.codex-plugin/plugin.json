@@ -1,0 +1,53 @@
+{
+  "name": "uxpolish",
+  "version": "1.3.7",
+  "description": "Review and polish existing storefronts and app interfaces. Trace product choices, cart totals, delivery and checkout. Check navigation, forms, keyboard access, RTL and mobile layouts. Choose a read-only review or scoped edits.",
+  "author": {
+    "name": "Aseel Shaheen",
+    "url": "https://github.com/aseel1"
+  },
+  "homepage": "https://github.com/aseel1/uxpolish-codex",
+  "repository": "https://github.com/aseel1/uxpolish-codex",
+  "license": "MIT",
+  "keywords": [
+    "ux",
+    "ui",
+    "usability",
+    "ux-review",
+    "design-review",
+    "accessibility",
+    "wcag",
+    "forms",
+    "checkout",
+    "e-commerce",
+    "storefront",
+    "rtl",
+    "mobile",
+    "frontend"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "UXPolish",
+    "shortDescription": "Polish storefront and app UX",
+    "longDescription": "UXPolish helps you review and refine an existing website or online shop, from product page to checkout. It follows a shopper's choices, keeps working navigation, and checks that the total shown before payment matches the amount submitted. It never invents prices, stock, reviews, shipping or returns promises.\n\nUse it in three ways: ask for UI work in plain words and the guidance loads when relevant; pick the ux-review skill for a read-only report with file and line evidence; or pick the ux-polish skill with light, balanced or redesign for scoped edits that keep your brand and design system.\n\nCovers 259 rules, most checked against published UX research, across product variants, cart and totals, delivery, payment recovery, forms and validation, keyboard access, contrast, RTL and mobile layouts.",
+    "developerName": "Aseel Shaheen",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Interactive",
+      "Read",
+      "Write"
+    ],
+    "defaultPrompt": [
+      "Review the checkout flow in this project for UX problems, read-only.",
+      "Polish the product page: swatches, add-to-cart feedback and mobile layout.",
+      "Check that cart totals and delivery costs add up through checkout."
+    ],
+    "websiteURL": "https://github.com/aseel1/uxpolish-codex",
+    "supportURL": "https://github.com/aseel1/uxpolish/issues",
+    "privacyPolicyURL": "https://github.com/aseel1/uxpolish-codex#privacy",
+    "termsOfServiceURL": "https://github.com/aseel1/uxpolish-codex/blob/main/LICENSE",
+    "brandColor": "#131C2F",
+    "composerIcon": "./assets/composer-icon.png",
+    "logo": "./assets/logo.png"
+  }
+}

@@ -79,6 +79,8 @@ Example: `python3 scripts/robinhood_token_pnl.py 0xb862389bf1ad271c70edbc2249bf1
   `reading`: within 2 hours = "pattern worth flagging", 2 to 6 hours = "unclear", 6 hours or more = "common size".
 - `tax` (only when the token takes a cut): `fullExitPct`, the share sold at which Chord counts a wallet as exited, and
   a `meaning` sentence to repeat once.
+- `balances`: `wallets` with coins left, and how many of them had their balance `read` on the chain (the largest first).
+  The others count as bought minus sold; no wallet that was not read is among the winners or losers.
 - `leftOut`: `botsLeftOut`, `soldWithoutCost`, `over1000xLeftOut`, `walletsCapped`. `window`, `updatedAt`,
   `billableCalls`, `notes`.
 
@@ -111,7 +113,7 @@ Example: `python3 scripts/robinhood_token_pnl.py 0xb862389bf1ad271c70edbc2249bf1
 ## Cost
 
 One billable call per run. The token list (when `TOKEN` is a symbol) and Robinhood's stock-token list are free.
-`billableCalls` says how many it used. 300 calls a month are free; then $0.006 a call from your ChordSI credit. If the
+`billableCalls` says how many it used. 10,000 calls a month are free; then $0.0003 a call from your ChordSI credit. If the
 script exits with code 4, show the person the message: their credit is empty or a limit was reached, and
 chordsi.xyz/me is where they top up.
 

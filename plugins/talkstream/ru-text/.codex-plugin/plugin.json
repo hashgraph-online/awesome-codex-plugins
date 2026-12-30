@@ -1,7 +1,7 @@
 {
   "name": "ru-text",
-  "version": "2.10.10",
-  "description": "Russian text quality for AI agents — neuroslop cleanup, typography, information style, editorial standards, UX writing, business correspondence. Scores text 0–10. 2,000+ linguistic atoms.",
+  "version": "3.1.0",
+  "description": "Russian text quality for AI agents, when you ask: typography, bureaucratic register, seventeen tells of machine-written text, information style, UX writing, business correspondence. Scores text 0–10. Over 2,000 linguistic atoms.",
   "author": {
     "name": "Arseniy Kamyshev",
     "email": "nafigator@gmail.com",
@@ -13,7 +13,6 @@
   "keywords": [
     "russian",
     "neuroslop",
-    "ai-text-detection",
     "typography",
     "proofreading",
     "editorial",
@@ -24,24 +23,41 @@
   ],
   "skills": "./skills/",
   "interface": {
-    "composerIcon": "./assets/icon.png",
-    "logo": "./logo-round.png",
+    "composerIcon": "./assets/brand/icon-512.png",
+    "composerIconDark": "./assets/brand/icon-512-dark.png",
+    "logo": "./assets/brand/icon-512.png",
+    "logoDark": "./assets/brand/icon-512-dark.png",
+    "brandColor": "#c4261d",
+    "brandColorDark": "#f0564a",
     "displayName": "ru-text",
     "shortDescription": "Proofread Russian text",
-    "longDescription": "ru-text proofreads Russian text for AI agents. It sets Russian typography (guillemets, em dashes, non-breaking spaces, digit grouping), removes bureaucratic register and seventeen tells of machine-written Russian (neuroslop), and covers UX copy and business correspondence. Every edit comes with a quote and the rule behind it.\n\nThree skills: ru-text applies the always-on typography table and loads the reference files on demand; ru-check runs a full check against the whole corpus and returns the corrected text with a list of changes; ru-score rates a text 0–10 on five scales, with a quote and a rule for each remark.\n\nFor anyone who writes in Russian with an AI agent: developers, editors, product and marketing teams.\n\nLimitations: Russian only. The corpus holds 2,000+ linguistic atoms in ten reference files. Its rules are defaults: an explicit style request (colloquial, academic, legal, SEO, literary) overrides them. ru-text does not rewrite a file unless asked, keeps quotations and code as they are, and does not check factual accuracy. It makes no network calls and collects no data.",
+    "longDescription": "ru-text proofreads Russian text for AI agents. Its rules cover Russian typography (guillemets, em dashes, non-breaking spaces, digit grouping), bureaucratic register, seventeen tells of machine-written Russian (neuroslop), UX copy and business correspondence. Every edit comes with a quote and the rule behind it.\n\nThree skills, each called when you ask: ru-text proofreads and edits, returning the corrected text with a list of changes, and loads the reference files on demand; ru-check runs a full check against the whole corpus and returns findings, each with its rule and a proposed replacement, without editing anything; ru-score rates a text 0–10 on five scales, with a quote for each remark.\n\nFor anyone who writes in Russian with an AI agent: developers, editors, product and marketing teams.\n\nLimitations: Russian only. The corpus holds 2,000+ linguistic atoms in fourteen reference files. Its rules are defaults: an explicit style request (colloquial, academic, legal, SEO, literary) overrides them. ru-text does not rewrite a file unless asked, keeps quotations and code as they are, and does not check factual accuracy. It makes no network calls and collects no data.",
     "developerName": "Arseniy Kamyshev",
     "category": "Productivity",
     "capabilities": [
       "Read"
     ],
     "websiteURL": "https://ru-text.org",
-    "privacyPolicyURL": "https://github.com/talkstream/ru-text/blob/main/PRIVACY_POLICY.md",
-    "supportURL": "https://github.com/talkstream/ru-text/issues",
-    "termsOfServiceURL": "https://github.com/talkstream/ru-text/blob/main/TERMS.md",
+    "privacyPolicyURL": "https://ru-text.org/en/privacy/",
+    "supportURL": "https://ru-text.org/en/support/",
+    "termsOfServiceURL": "https://ru-text.org/en/terms/",
     "defaultPrompt": [
       "Вычитай этот текст",
-      "Убери из текста нейрослоп",
-      "Оцени качество текста по десятибалльной шкале"
+      "Прогони ru-text по этому письму",
+      "Оцени текст от 0 до 10"
     ]
+  },
+  "extensions": {
+    "com.openai": {
+      "publication": {
+        "release_notes": "Version 3.1. The rules name the cases where the author's dash after a pronoun stays: a contrast («Ты — повар, я — официант»), «не …, а …», a noun put first, a question of surprise, stress. Elsewhere a pronoun takes no dash: «Он врач», also where «является» was cut. The three skills still run when you ask and make no network calls.",
+        "translations": {
+          "ru-RU": {
+            "subtitle": "Вычитка русского текста",
+            "description": "ru-text вычитывает русский текст для ИИ-агентов. Его правила охватывают типографику (кавычки-ёлочки, тире, неразрывные пробелы, разряды чисел), канцелярит, 17 признаков ИИ-текста (нейрослоп), UX-тексты и деловую переписку. На каждую правку он даёт цитату и правило, по которому она сделана.\n\nТри навыка, и каждый работает по вашей просьбе. ru-text вычитывает и правит: возвращает исправленный текст со списком правок, справочники загружает по мере надобности. ru-check проверяет текст по всему корпусу и возвращает замечания, у каждого — правило и предложенная замена; файл он не правит. ru-score оценивает текст от 0 до 10 по пяти шкалам, с цитатой к каждому замечанию.\n\nДля всех, кто пишет по-русски с ИИ-агентом: разработчиков, редакторов, продуктовых и маркетинговых команд.\n\nОграничения: только русский язык. В корпусе более 2 000 лингвистических атомов в четырнадцати справочниках. Его правила — умолчания: явная просьба о стиле (разговорном, научном, юридическом, поисковом, художественном) их отменяет. Без просьбы ru-text файл не переписывает, цитаты и код оставляет как есть, факты не проверяет. В сеть он не обращается и данных не собирает."
+          }
+        }
+      }
+    }
   }
 }

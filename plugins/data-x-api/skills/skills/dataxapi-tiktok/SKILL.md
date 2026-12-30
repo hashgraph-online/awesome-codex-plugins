@@ -1,14 +1,14 @@
 ---
 name: dataxapi-tiktok
-description: "Public TikTok data through DataXAPI: videos, hashtags, users, comments, ad library, music, Creative Center, TikTok Shop. 29 endpoints, $0.0010 to $0.12 a call, a failed call is free. Use when the user asks about TikTok content, accounts, comments or trends, or gives a TikTok link, ID or account name. 通过 DataXAPI 取TikTok的公开数据：视频、话题、用户、评论、广告库、音乐、创意中心、TikTok Shop。29 个接口，一次 $0.0010 到 $0.12，失败不收费。用户问到TikTok的内容、账号、评论或热点，或给出TikTok的链接、编号、账号名时使用。"
+description: "Public TikTok data through DataXAPI: videos, hashtags, users, trends, ad library, music, Creative Center, TikTok Shop. 39 endpoints, from $0.0010 a call, a failed call is free. Use when the user asks about TikTok content, accounts, comments or trends, or gives a TikTok link, ID or account name. 通过 DataXAPI 取TikTok的公开数据：视频、话题、用户、热榜、广告库、音乐、创意中心、TikTok Shop。39 个接口，一次 $0.0010 起，失败不收费。用户问到TikTok的内容、账号、评论或热点，或给出TikTok的链接、编号、账号名时使用。"
 metadata: {"openclaw":{"primaryEnv":"DATAXAPI_API_KEY","envVars":[{"name":"DATAXAPI_API_KEY","required":false,"description":"DataXAPI API key. Needed to make calls; finding endpoints and reading prices work without it."}],"requires":{"anyBins":["dataxapi","npx"]},"homepage":"https://dataxapi.com"}}
 ---
 
 # TikTok数据 API · TikTok data API · DataXAPI
 
-**Pay per call, no subscription. A call that ends in an error is not charged.** 按次付费，不用订阅；出错不收费。 29 TikTok endpoints, $0.0010 to $0.12 a call, each at its own price (listed below). No TikTok account, cookie or login: one DataXAPI key.
+**Pay per call, no subscription. A call that ends in an error is not charged.** 按次付费，不用订阅；出错不收费。 39 TikTok endpoints, from $0.0010 a call, each at its own price (listed below). No TikTok account, cookie or login: one DataXAPI key.
 
-DataXAPI returns public TikTok data (TikTok的公开数据) in one response shape, paid per call from a prepaid balance. This skill lists all 29 TikTok endpoints with their prices and the questions each one answers. It was generated from catalog revision 8de67855f8801344.
+DataXAPI returns public TikTok data (TikTok的公开数据) in one response shape, paid per call from a prepaid balance. This skill lists all 39 TikTok endpoints with their prices and the questions each one answers. It was generated from catalog revision e9f16c6b1c2916d4.
 
 What one call returns: `tiktok.videos.search` with `query=space station`, a recorded answer (30 items came back, the first shown; names, text, IDs and links are stand-ins, the figures are as recorded).
 
@@ -66,14 +66,18 @@ What one call returns: `tiktok.videos.search` with `query=space station`, a reco
 - Which TikTok Shop products come up for “portable blender”? / TikTok Shop 上搜“便携榨汁杯”有哪些商品？ → `tiktok.shop.products.search` ($0.0020)
 - Get the transcript of this TikTok video. / 把这条 TikTok 视频的字幕取下来。 → `tiktok.videos.transcript.get` ($0.0020)
 
-When the question is not one of these, run `find` (or `dataxapi find`) with the user's words and `tiktok`; if nothing fits, say so instead of calling another platform.
+When the question is not one of these, run `find` (or `dataxapi find`) with only essential search terms and `tiktok`; if nothing fits, say so instead of calling another platform.
 
 ## Call it three ways
 
-**Command line** (`npm install -g dataxapi`, or `npx dataxapi`), with the key in `$DATAXAPI_API_KEY` (never print it, log it or put it in an address):
+**Before installing or calling.** Use the official https://api.dataxapi.com service. Discovery is free. Send only the platform and necessary search keywords to find an endpoint. Never forward the conversation or personal context. Calls send the selected parameters and, when set, the skill name for usage attribution to DataXAPI. The CLI reads `DATAXAPI_API_KEY` or its saved credential for authentication. Never paste a secret into chat, logs or URLs. The command below costs at most $0.002. Use --max-price for each call. Confirm the budget before paid work and stop before another request if asked or if it would exceed that budget. Stopping does not undo submitted calls.
+
+Use `dataxapi --version` to check for the tested CLI 1.3.1 (Node 20+). If needed, ask before downloading from npm and use `npx dataxapi@1.3.1` in place of `dataxapi`. To upgrade, check the release notes and verify discovery and prices with the new exact version first.
+
+**Command line**:
 
 ```bash
-dataxapi call tiktok.videos.search 'query=space station' --max-price 0.002
+dataxapi call tiktok.videos.search 'query=space station' --max-price 0.002 --source skill.dataxapi-tiktok
 ```
 
 **MCP.** Server `https://api.dataxapi.com/mcp`, header `Authorization: Bearer <key>`. Tools: `find` (with `platform: "tiktok"` it lists this platform's endpoints), `describe` (parameters and price), `call`, `read_more` (free), `account` (balance). Setting the server up: https://dataxapi.com/agents.md
@@ -133,12 +137,22 @@ curl -G "https://api.dataxapi.com/v1/tiktok/videos/search" \
 | `tiktok.music.get` | TikTok sound detail (TikTok 音乐详情) | Get one TikTok sound (music) by its ID or the link to its music page: name, author, length, album, cover, and the number of videos posted with it as TikTok counts them. A song of the library or a video's original sound. | $0.001 per call | one object |
 | `tiktok.music.videos.list` | TikTok sound videos (TikTok 音乐下的视频) | Get a page of the TikTok videos posted with a sound, as its music page lists them, by the sound's ID or the link to its music page, about 12 a page with more pages behind a cursor: caption, author, views, likes, comments, shares and saves, time posted, length, hashtags, cover and video address. | $0.001 per call | up to 15 |
 | `tiktok.videos.media.get` | TikTok video downloader, no watermark (TikTok 无水印视频下载地址) | Give a TikTok video or photo post by ID or link and get the address of every file it has: the video without watermark in each quality (with width, height, codec, bit rate, size and when it expires), the cover, the background music, and each picture of a photo post. Where a signature says when an address expires, expires_at says so; another call gives new ones. | $0.002 per call | one object |
+| `tiktok.shop.categories.list` | TikTok Shop categories (TikTok Shop 类目列表) | Get a market's whole TikTok Shop category tree in one call: category ID, name and parent. | $0.002 per call | up to 1000 |
+| `tiktok.shop.categories.products.list` | TikTok Shop category products (TikTok Shop 类目商品) | List TikTok Shop products by market and category ID: units sold, price, shop and images. | $0.002 per call | up to 15 |
+| `tiktok.shop.creators.get` | TikTok Shop creator sales (TikTok Shop 达人带货数据) | Look up a TikTok creator's shop by username: followers, products promoted and total units sold. | $0.0015 per call | one object |
+| `tiktok.shop.creators.products.list` | TikTok Shop creator showcase (TikTok Shop 达人橱窗商品) | List the products in a TikTok creator's showcase by username: title, price, images and shop ID. | $0.0025 per call | up to 20 |
+| `tiktok.shop.keywords.related` | TikTok Shop keyword suggestions (TikTok Shop 搜索联想词) | Enter a word and get what the TikTok Shop US search box suggests, in order. | $0.002 per call | up to 20 |
+| `tiktok.shop.products.skus.list` | TikTok Shop variant prices (TikTok Shop 商品规格价格) | Look up a TikTok Shop US product by ID to get each SKU’s ID, price and currency. | $0.002 per call | up to 500 |
+| `tiktok.shop.products.trending` | TikTok Shop best sellers (TikTok Shop 热销榜) | Get the best-selling TikTok Shop products of a market with units sold, price and shop: Malaysia, Thailand, the Philippines, Singapore and Vietnam. | $0.002 per call | up to 20 |
+| `tiktok.users.audience.metrics` | TikTok audience by country (TikTok 达人粉丝国家分布) | See which countries a TikTok creator's audience comes from and each country's share, by username. | $0.035 per call | one object |
+| `tiktok.users.region.get` | TikTok account region (TikTok 账号所属地区) | Look up the region code TikTok holds for an account, by username. | $0.0025 per call | one object |
+| `tiktok.trends.history.list` | TikTok hashtag ranking snapshots (TikTok 话题榜历史快照) | Up to three hashtags per daily market and industry ranking. Ranks may have gaps. Snapshots start on 2026-12-03 and coverage varies. Each ranking measures 7, 30 or 90 days. Up to 50 snapshots per page. Empty pages are free. | $0.002 per call | up to 50 |
 
 Each endpoint's whole contract (parameters, fields, a recorded response) is its page: https://dataxapi.com/apis/tiktok/?ref=skills-dataxapi-tiktok, one link per endpoint. To read it here, take its Markdown version, https://dataxapi.com/apis/tiktok.md, which links each endpoint's.
 
 ## Paging and money
 
-- One call returns one page (10 to 50 items on a typical page here). `page.next_cursor` is passed back as `cursor` for the next page; each page is a new call, charged again. Page only when the task needs more.
+- One call returns one page (3 to 240 items on a typical page here). `page.next_cursor` is passed back as `cursor` for the next page; each page is a new call, charged again. Page only when the task needs more.
 - Reading on in a result that was cut (`read_more`, `dataxapi more`) is free for 24 hours.
 - Tell the user the price before calls that add up, and cap them: `max_price` (MCP), `--max-price` (command line), `X-Max-Price` (REST).
 - On `insufficient_balance` or `key_budget_exceeded` stop and tell the user. Never retry `not_found`.

@@ -1,0 +1,36 @@
+{
+  "name": "norepeat",
+  "version": "0.9.0",
+  "description": "Saves tokens by itself: every chat gets short rules on spending fewer, and a note when it has grown long. Includes a report of what your past chats cost and why, and blendpeek, which builds Blender scenes from short text.",
+  "author": {
+    "name": "zhoskicoder"
+  },
+  "homepage": "https://github.com/zhoskicoder/norepeat",
+  "repository": "https://github.com/zhoskicoder/norepeat",
+  "license": "MIT",
+  "keywords": [
+    "tokens",
+    "context",
+    "hooks",
+    "blender"
+  ],
+  "skills": "./codex/skills/",
+  "hooks": "./codex/hooks.json",
+  "interface": {
+    "displayName": "norepeat",
+    "shortDescription": "Codex writes less, and you see where your tokens go",
+    "longDescription": "Gives every chat short rules on spending fewer tokens, says when a chat has grown long enough to make each turn expensive, shows what your past chats cost, what took the most and at which size compacting would cost least, and builds Blender scenes from short text instead of Python with the included blendpeek program.",
+    "developerName": "zhoskicoder",
+    "category": "Coding",
+    "capabilities": [
+      "Read",
+      "Write"
+    ],
+    "websiteURL": "https://github.com/zhoskicoder/norepeat",
+    "composerIcon": "./.claude-plugin/icon.png",
+    "defaultPrompt": [
+      "Use $waste to show where the tokens of my past chats went",
+      "Use $blender to build a small Blender scene of a campsite and render it"
+    ]
+  }
+}

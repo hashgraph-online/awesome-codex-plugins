@@ -114,7 +114,7 @@ Check the real output against the requirements above first. The filter checks st
 |---|---|
 | Merging README, `AGENTS.md`, prompt, and AI-readable document workflows into one output-routed skill | user instruction, 2026-11-07 |
 | Mode contracts, loops, and gates (`readme`, `agents-md`, `prompt`, `docs`, `memory`) | `rules/readme/mode-contract.md`, `rules/agents-md/mode-contract.md`, `rules/prompt/mode-contract.md`, `rules/docs/mode-contract.md`, `rules/memory/*.md`, `references/memory/evidence-ledger.md` (2026-11-09, issue 47) |
-| `SKILL.md` section set, `[Hyper]` trigger-first description, one-level reference rule, and progressive disclosure budgets | `instructions/skill/SKILL_AUTHORING.md`, `instructions/skill/references/progressive-disclosure.md`, <https://agentskills.io/specification> |
+| `SKILL.md` section set, trigger-first description, one-level reference rule, and progressive disclosure budgets | `instructions/skill/SKILL_AUTHORING.md`, `instructions/skill/references/progressive-disclosure.md`, <https://agentskills.io/specification> |
 
 ### Evidence grade
 

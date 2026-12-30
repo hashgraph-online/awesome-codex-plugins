@@ -1,0 +1,61 @@
+facts:
+  - key: pyfixest.pypi_version
+    value: "0.70.1 (requires Python >=3.11)"
+    source: https://pypi.org/pypi/pyfixest/json
+    quote: "info.version = 0.70.1, requires_python >=3.11"
+    verified: 2026-12-22
+    expires: 2027-06-22
+  - key: pyfixest.did_functions
+    value: "pf.event_study(), pf.did2s(), pf.lpdid(), pf.panelview(), SaturatedEventStudy"
+    source: https://pyfixest.org/reference/
+    quote: "Difference in differences pf.event_study() pf.did2s() pf.lpdid() pf.panelview() SaturatedEventStudy LPDID"
+    verified: 2026-12-22
+    expires: 2027-06-22
+  - key: diffdiff.pypi_version
+    value: "4.1.0 (requires Python >=3.9,<3.16)"
+    source: https://pypi.org/pypi/diff-diff/json
+    quote: "Difference-in-Differences causal inference with sklearn-like API. Callaway-Sant'Anna, Synthetic DiD, Honest DiD, event studies, parallel trends."
+    verified: 2026-12-22
+    expires: 2027-06-22
+  - key: diffdiff.estimators
+    value: "CallawaySantAnna, SunAbraham, ImputationDiD, TwoStageDiD, ChaisemartinDHaultfoeuille, SyntheticDiD, HonestDiD, PreTrendsPower"
+    source: https://diff-diff.readthedocs.io/en/stable/
+    quote: "SunAbraham Sun & Abraham (2021) interaction-weighted estimator ImputationDiD Borusyak, Jaravel & Spiess (2024) imputation estimator ... HonestDiD Rambachan & Roth (2023) sensitivity analysis ... PreTrendsPower Roth (2022)"
+    verified: 2026-12-22
+    expires: 2027-06-22
+  - key: did.cran_version
+    value: "2.5.1"
+    source: https://cran.r-project.org/package=did
+    quote: "Version: 2.5.1 ... Published: 2026-07-08"
+    verified: 2026-12-22
+    expires: 2027-06-22
+  - key: did.att_gt_usage
+    value: "att_gt(yname, gname, idname, tname, xformla, data, est_method); aggte(out, type = 'dynamic') for event study"
+    source: https://bcallaway11.github.io/did/
+    quote: 'att_gt ( yname = "lemp" , gname = "first.treat" , idname = "countyreal" , tname = "year" , xformla = ~ 1 , data = mpdta , est_method = "reg" )'
+    verified: 2026-12-22
+    expires: 2027-06-22
+  - key: did.control_group
+    value: 'control_group = "notyettreated" is suggested when the never-treated group is too small'
+    source: https://bcallaway11.github.io/did/articles/did-basics.html
+    quote: 'att_gt stops and suggests setting control_group = "notyettreated"'
+    verified: 2026-12-22
+    expires: 2027-06-22
+  - key: fixest.cran_version
+    value: "0.14.2"
+    source: https://cran.r-project.org/package=fixest
+    quote: "Version: 0.14.2 ... Published: 2026-06-26"
+    verified: 2026-12-22
+    expires: 2027-06-22
+  - key: fixest.sunab
+    value: "fixest provides sunab() for the Sun and Abraham staggered DiD estimator"
+    source: https://lrberge.github.io/fixest/articles/fixest_walkthrough.html
+    quote: "fixest provides the sunab function for implementing the unbiased method of Sun and Abraham (2020)"
+    verified: 2026-12-22
+    expires: 2027-06-22
+  - key: honestdid.cran_version
+    value: "0.2.8"
+    source: https://cran.r-project.org/package=HonestDiD
+    quote: "Version: 0.2.8 ... Published: 2026-04-12"
+    verified: 2026-12-22
+    expires: 2027-06-22

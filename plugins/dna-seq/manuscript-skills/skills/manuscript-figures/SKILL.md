@@ -121,7 +121,10 @@ for the supplement's items:
 - **Its content**: the one message a reader should take from it, and whether the figure shows it first;
   the caption says what is shown, n, what error bars or bands show, the test, units and abbreviations;
   every number read off the figure agrees with the text and the tables that give it; it is cited in order,
-  and each citing sentence claims what the figure shows.
+  and each citing sentence claims what the figure shows. Items cited out of order are one finding for the whole
+  kind, never a proposal per sentence: its action is `runs.py renumber RUN --skill manuscript-improve --kind table`
+  (or `figure`, `equation`, `section`; `uv run --script ../manuscript-figures/scripts/numbering.py plan PAPER --kind
+  table` shows the mapping first), which the revise step runs once after every other edit.
 - **Each caption sentence against the figure, as a reader reads it**: look at the image while reading the
   caption one sentence at a time and ask what a reader who has not seen the code takes from each. A sentence
   that is true for the authors and opaque to a reader ("Only a dot's horizontal position is data", "height is the
@@ -219,7 +222,8 @@ Beside it, `findings.json` follows [stage findings](../manuscript-dashboard/refe
 IDs `FG-1`, `FG-2`..., category "Figures and tables", the quote the caption or the citing sentence
 verbatim (an absence has `quote: null` and `looked_in`). It also gives a `figures` object, which the
 dashboard's Figures tab shows with each figure's image, main text first. Each item says its `kind`
-(`figure` or `table`) and its `part` (`main` or `supplement`); a table has no image:
+(`figure` or `table`) and its `part` (`main` or `supplement`); a table has no image. `stage_findings.py` writes it
+from a `figures:` key of the items file, or from a file of its own with `--object figures=FILE`:
 
 ```json
 "figures": {

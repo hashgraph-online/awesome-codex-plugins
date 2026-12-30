@@ -1,14 +1,14 @@
 ---
 name: okdata-lemon8
-description: "Public Lemon8 data through okdata: posts, trending board, topics. 5 endpoints, $0.0025–$0.005 a call. Use when a task needs Lemon8 data. 通过 okdata 取Lemon8公开数据：帖子、热榜、topics。5 个接口，每次 $0.0025–$0.005。"
+description: "Public Lemon8 data through okdata: posts, trending board, topics, accounts. 6 endpoints, $0.0025–$0.005 a call. Use when a task needs Lemon8 data. 通过 okdata 取Lemon8公开数据：帖子、热榜、topics、账号。6 个接口，每次 $0.0025–$0.005。"
 license: MIT
 ---
 
 # Lemon8 data with okdata
 
-> The lifestyle app from TikTok's maker: post search, posts with views and saves, comments and hot searches. (Lemon8：TikTok 母公司的生活方式种草 App：帖子搜索、带浏览和收藏数的帖子、评论和热搜。)
+> The lifestyle app from TikTok's maker: post search, posts with views and saves, comments, accounts and hot searches. (Lemon8：TikTok 母公司的生活方式种草 App：帖子搜索、带浏览和收藏数的帖子、评论、账号信息和热搜。)
 
-5 endpoints, $0.0025–$0.005 a call. Nothing here needs a Lemon8 account, cookie or QR login.
+6 endpoints, $0.0025–$0.005 a call. Nothing here needs a Lemon8 account, cookie or QR login.
 
 ## Which endpoint answers which question
 
@@ -19,6 +19,7 @@ license: MIT
 | Lemon8 post comments (Lemon8 帖子评论): The comments on a Lemon8 post, 20 a page: text, time posted, likes and replies. No commenter. Pass author_id (ext.author_id of the post) to skip the post lookup; the price covers it either way. | `lemon8.posts.comments.list` | `id` | $0.005 per call · about 20 comments per page |
 | Lemon8 hot searches (Lemon8 热搜): Lemon8's hot search terms right now, about 10, in rank order. No heat number is shown. | `lemon8.trends.list` | nothing | $0.0025 per call · about 10 board entries per page |
 | Lemon8 topic (Lemon8 话题): One Lemon8 topic by its ID: name, description, link, total views and followers (in ext). | `lemon8.topics.get` | `id` | $0.0025 per call |
+| Lemon8 account (Lemon8 账号信息): A Lemon8 account by its user ID (a post's author.id): name, handle, bio, avatar, followers, following, posts, likes received, and saves received (ext.saves, view=full). | `lemon8.get.user` | `id` | $0.0025 per call |
 
 ## How to call it
 
@@ -69,4 +70,4 @@ Not connected yet? Follow https://okdata.online/agents.md.
 
 Every Lemon8 endpoint with its full contract: https://okdata.online/apis/lemon8/?src=skill-okdata-lemon8
 
-Generated from okdata catalog fdcca9fa405aa33c, price book 5197ac121284f070.
+Generated from okdata catalog e29664c3bcb4cf28, price book d43a02810b4f5b67.

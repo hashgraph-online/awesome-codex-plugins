@@ -1,8 +1,10 @@
+> **Out of date by design.** Venue rules change every cycle. Treat this file as a summary of an older cycle. Open the venue's current call and the dated values in [facts.yaml](facts.yaml) before relying on anything here.
+
 # Conference Paper Checklists
 
 This reference documents the mandatory checklist requirements for major ML/AI conferences. All major venues now require paper checklists—missing them results in desk rejection.
 
-**For systems conference checklists (OSDI, NSDI, ASPLOS, SOSP)**, see the [systems-paper-writing](../../systems-paper-writing/) skill.
+**For systems conference checklists (OSDI, NSDI, ASPLOS, SOSP)**, see the systems-paper-writing skill for conference-specific checklist requirements.
 
 ## Contents
 
@@ -344,4 +346,4 @@ templates/
 └── colm2025/       # COLM 2025
 ```
 
-**Systems conference templates** (OSDI, NSDI, ASPLOS, SOSP) are in the [systems-paper-writing](../../systems-paper-writing/templates/) skill.
+**Systems conference templates** (OSDI, NSDI, ASPLOS, SOSP) are listed in the References section of the systems-paper-writing skill, under its `templates/` directory.
