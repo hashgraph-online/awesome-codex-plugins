@@ -1,6 +1,6 @@
 ---
 name: ecosystem-health
-description: Monitor health across configured service endpoints, CI pipelines, and critical issues. Automatically invoked during session-start when ecosystem-health is enabled in Session Config.
+description: Check health across configured service endpoints, CI pipelines, and critical cross-repo issues. Reads health-endpoints and cross-repos from Session Config (configured by /bootstrap --ecosystem-health).
 metadata:
   user-invocable: 'false'
   tags: reference, health, monitoring, ci, endpoints

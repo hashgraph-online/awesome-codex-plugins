@@ -75,7 +75,7 @@ This is intentionally Bansal et al. (2021) friendly — the test is "answerable 
 **Run only when the product surfaces LLM-generated rationales to users** (e.g., "Recommended because…", "Denied because…", chain-of-thought summaries).
 
 1. Sample N outputs (N=5 minimal, 10 limited, 20 high) from production logs or a representative test set.
-2. Method: blind a reviewer to the rationale. Show input + rationale; ask reviewer to predict the system's actual output. Record predictions.
+2. Method: blind a reviewer to the output. Show input + rationale; ask reviewer to predict the system's actual output. Record predictions.
 3. Compute `blind_prediction_accuracy = correct_predictions / N`.
 4. Verdict thresholds: `pass` ≥ 0.7; `partial` 0.5–0.69; `fail` < 0.5. Below 0.5 means the rationale doesn't actually justify the output — Lanham et al. (2023) faithfulness gap.
 
@@ -113,7 +113,7 @@ This is the Selbst & Barocas (2018) substance check. Without recourse, the rest 
 
 ## Postflight: Verify-After-Write (write-narration-verification discipline)
 
-**Hard rule** (per the operating contract's Communication Rules, anti-pattern #7 Stage 2 graduation — v0.39.18). Before the user-facing summary claims "✅ updated `services.yml :: xai.*`" / "✅ refreshed Stage 3 fidelity" / similar, verify the write actually changed the targeted fields below — not just `_meta.last_validated`. Use the **Read tool** on `services.yml` after the edits to confirm `xai.tier` / `xai.surfaces.*` / `xai.recourse.*` / `xai.fidelity.*` / `xai.system_card.*` / `xai.remediation_history` hold the new values. If only `_meta` or `last_assessed_at` changed and value fields stayed stale, the narration is a state-claim on a state the skill did not achieve (parallel to AP#7 instance #18 worked failure, 2026-06-05). Validator Check 42 enforces preamble presence.
+**Hard rule** (per the operating contract's Communication Rules, anti-pattern #7 Stage 2 graduation — v0.39.18). Before the user-facing summary claims "✅ updated `services.yml :: xai.*`" / "✅ refreshed Stage 3 fidelity" / similar, verify the write actually changed the targeted fields below — not just `_meta.last_validated`. Use the **Read tool** on `services.yml` after the edits to confirm `xai.tier` / `xai.surfaces.*` / `xai.recourse.*` / `xai.fidelity.*` / `xai.system_card.*` hold the new values. If only `_meta` or `last_assessed_at` changed and value fields stayed stale, the narration is a state-claim on a state the skill did not achieve (parallel to AP#7 instance #18 worked failure, 2026-06-05). Validator Check 42 enforces preamble presence.
 
 ## Output
 
@@ -144,7 +144,7 @@ services:
         verdict: partial
       fidelity:
         samples_audited: 10
-        blind_prediction_accuracy: 0.65
+        blind_prediction_accuracy: 0.60
         verdict: partial
         last_audited_at: "2026-05-04T12:00:00Z"
       system_card:
@@ -170,7 +170,7 @@ XAI check — <service name> — tier: limited
 Findings:
   ✓ Stage 1 (tier classification) — pass (provisional, /mycelium:regulatory-review not run)
   △ Stage 2 (matrix) — 2 cells fail: end_user.how_to_be_that, end_user.why_not
-  △ Stage 3 (fidelity) — partial (0.65 — 5 of 10 sampled rationales did not predict the output)
+  △ Stage 3 (fidelity) — partial (0.60 — 4 of 10 sampled rationales did not predict the output)
   ✗ Stage 4 (system card) — fail (4 of 8 required sections missing)
   △ Stage 5 (recourse) — partial (path exists but no SLA documented)
 

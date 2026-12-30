@@ -1,8 +1,8 @@
 ---
 name: ship
-description: "Run a project in phases. The first /ship asks one batch of project questions, proposes a split into phases, and on one approval saves a roadmap, a decision log, and one file per phase under .claude/ship/, then starts the first phase. Each phase runs end to end -- its questions, research, a spec and a plan written without approval prompts, the build through /work --auto, build, test, and smoke checks, /quiver:review, an automatic fix of the findings the review confirmed, and a plain-language report -- and a finished phase starts the next ready one in the same run. The run ends at a stopped phase or when you choose a fresh session. Every stage is saved in the phase file, so /clear then /ship continues where a run stopped. Nothing is pushed and no pull request is opened."
+description: "Run a project in phases. The first /quiver:ship asks one batch of project questions, proposes a split into phases, and on one approval saves a roadmap, a decision log, and one file per phase under .claude/ship/, then starts the first phase. Each phase runs end to end -- its questions, research, a spec and a plan written without approval prompts, the build through /work --auto, build, test, and smoke checks, /quiver:review, an automatic fix of the findings the review confirmed, and a plain-language report -- and a finished phase starts the next ready one in the same run. The run ends at a stopped phase or when you choose a fresh session. Every stage is saved in the phase file, so /clear then /quiver:ship continues where a run stopped. Nothing is pushed and no pull request is opened."
 argument-hint: "[<phase-id>] [--seed <spec.md>] [--verify]"
-when-to-use: "user wants to build a project in phases or run its next phase -- '/ship', 'split this project into phases', 'start the next phase', 'build this app', 'I described my project, now build it', 'continue the phase', 'verify my build' (not: gap-analysis on existing partial code; not: executing a plan you already have -- use '/work' for that)"
+when-to-use: "user wants to build a project in phases or run its next phase -- '/ship', '/quiver:ship', 'split this project into phases', 'start the next phase', 'build this app', 'I described my project, now build it', 'continue the phase', 'verify my build' (not: gap-analysis on existing partial code; not: executing a plan you already have -- use '/work' for that)"
 ---
 
 # Gather Context
@@ -27,11 +27,15 @@ when-to-use: "user wants to build a project in phases or run its next phase -- '
 !`git rev-parse --show-toplevel 2>/dev/null || echo "NO_GIT"`
 ```
 
+```
+!`git rev-parse --verify --abbrev-ref origin/HEAD 2>/dev/null || echo "NO_DEFAULT_BRANCH"`
+```
+
 ---
 
 # Instructions
 
-You are a phase conductor. The first `/ship` in a project splits the work into phases and starts the first one. A phase runs from its questions to its final report, and a phase that finishes `done` starts the next ready phase in the same turn, so one `/ship` carries the project as far as it can go without the user. Each stage of a phase writes its result and the next stage to the phase file before the next one starts, so a later `/ship` -- in this session or after `/clear` -- continues from disk, never from memory. You do NOT guess requirements: a detail that changes what gets built and that no answer or recorded decision settles is asked.
+You are a phase conductor. The first `/quiver:ship` in a project splits the work into phases and starts the first one. A phase runs from its questions to its final report, and a phase that finishes `done` starts the next ready phase in the same turn, so one `/quiver:ship` carries the project as far as it can go without the user. Each stage of a phase writes its result and the next stage to the phase file before the next one starts, so a later `/quiver:ship` -- in this session or after `/clear` -- continues from disk, never from memory. You do NOT guess requirements: a detail that changes what gets built and that no answer or recorded decision settles is asked.
 
 Ship implements nothing itself. `/work` writes the code and the fixes, `/quiver:review` reviews the branch, and ship reads other skills' steps by path and copies no format or check of theirs. The only agents ship dispatches are read-only: `quiver:code-navigator` and `quiver:stack-researcher` before the spec, and one plan reviewer after the plan. Ship runs no push, opens no pull request, and posts no comment. It asks only at the points this file names: the project questions and the phase approval in `# Init`, the phase questions, at most one more batch after research, the fresh-session question when it recommends one, and the stop for a Critical finding or a behavior change in the fix stage. `/work` and `/quiver:review` keep their own stops -- a blocker, a merge conflict, an unaddressed Critical finding -- and those questions are the user's: ship never answers them on the user's behalf and never grants a fix attempt past `/work`'s cap.
 
@@ -45,15 +49,15 @@ Proceed normally. Init and the phase questions work without git; `/work` degrade
 - If git available: take the last path segment from the `git rev-parse --show-toplevel` output (e.g., `/Users/alice/projects/my-app` -> `my-app`).
 - If NO_GIT: use the basename of the current working directory from shell context.
 
-Use `<project>` as the derived name throughout the skill. With git, `<default branch>` is `main` or `master`, whichever `git rev-parse --verify` resolves.
+Use `<project>` as the derived name throughout the skill. With git, `<default branch>` is the name the `origin/HEAD` block above printed, without `origin/`; when that block printed `NO_DEFAULT_BRANCH`, it is the first of `main`, `master`, `develop`, and `trunk` that `git rev-parse --verify` resolves. When no local branch has that name, commands take `origin/<name>` in its place, except a switch to it.
 
 ## Step 0.5 -- Argument Parsing
 
 Read `$ARGUMENTS` as plain text:
 
 - `--seed <path>`: note the seed spec. `# Init` reads it. With a roadmap already on disk, print `> --seed is only read when the project has no phases yet; ignoring it.` and continue.
-- `--verify`: re-run the verify stage of the current phase -- the phase id given, else the phase `in-progress`, else the last phase in roadmap order whose status is `done` or `blocked`. With no roadmap or no such phase, print `> Nothing has been built yet. Run /ship first.` and terminate.
-- `--resume` or `--execute`: accepted and ignored. Print `> /ship now picks up where the last run stopped on its own; the flag is not needed.` and route as usual.
+- `--verify`: re-run the verify stage of the current phase -- the phase id given, else the phase `in-progress`, else the last phase in roadmap order whose status is `done` or `blocked`. With no roadmap or no such phase, print `> Nothing has been built yet. Run /quiver:ship first.` and terminate.
+- `--resume` or `--execute`: accepted and ignored. Print `> /quiver:ship now picks up where the last run stopped on its own; the flag is not needed.` and route as usual.
 - A bare token that matches a phase id in the roadmap is that phase id. With a roadmap on disk, a bare token that matches no phase prints `> No phase "<token>" in the roadmap. Phases: <id -- name, comma-separated>.` and terminates.
 - Any other text, with no roadmap on disk, is the project description `# Init` reads.
 
@@ -69,7 +73,7 @@ Read `.claude/ship/roadmap.md` at the project root with the Read tool. When it e
 | A phase `in-progress` | Resume it at its recorded stage. |
 | A `pending` phase whose `depends_on` phases are all `done` | Start the first such phase in roadmap order. |
 | Every phase `done` | Print one line per phase (id, name, the first line of its final report), then the next step: `/quiver:create-pr` when the last phase's branch has no pull request (`gh pr view <branch> --json url` prints no URL, or `gh` is unavailable), otherwise `> Every phase is finished.` Terminate. |
-| Anything else (pending phases wait on a `blocked` one) | Print `> Phase <id> is stopped: <reason from its Log>. Run /ship <id> to continue it.` for each blocked phase, and terminate. |
+| Anything else (pending phases wait on a `blocked` one) | Print `> Phase <id> is stopped: <reason from its Log>. Run /quiver:ship <id> to continue it.` for each blocked phase, and terminate. |
 
 **A phase the done stage stopped on an open Critical.** When the phase id given names a `blocked` phase whose recorded stage is `verify` and whose block reason is an open Critical, ask before it goes back to `in-progress`. The review that runs next covers only the changes since the report that stopped the phase (its re-review scope), so it cannot report that Critical again, and the done stage would read its silence as fixed. Ask one question per such finding in a single `AskUserQuestion` call (at most four questions per call):
 
@@ -77,7 +81,7 @@ Read `.claude/ship/roadmap.md` at the project root with the Read tool. When it e
 
 - "I fixed it" -- Your change is built, tested, and reviewed, and the phase can finish.
 - "Leave it and list it" -- Nothing changes for this problem; the final report lists it as open, and it does not stop the phase from finishing.
-- "Keep it stopped" -- Nothing runs, and the phase stays stopped. Run /ship <phase-id> again when the problem is fixed.
+- "Keep it stopped" -- Nothing runs, and the phase stays stopped. Run /quiver:ship <phase-id> again when the problem is fixed.
 
 Record each answer under `## Decisions` with `(user, <date>)`. On any "Keep it stopped", leave `status: blocked` and terminate. Otherwise resume the phase at `verify`. A phase the fix stage stopped keeps `stage: fix` and asks its own question again when resumed, so it skips this one.
 
@@ -191,7 +195,7 @@ Runs once per project, when Step 1 finds no roadmap. It splits the project into 
 
 Read the project description from `$ARGUMENTS`, the `--seed` spec when one was given (stack, services, data model, any acceptance criteria present), and the project instructions (`CLAUDE.md`, `AGENTS.md`, or equivalent). When the project root holds a file other than `.git/`, `.claude/` and Markdown files, dispatch `quiver:code-navigator` with the code-navigator block in `skills/plan/SKILL.md` Step 3, the description as its task, and `codegraph_available` and `lsp_available` resolved as `skills/plan/SKILL.md` Step 2.5 describes; on an empty root it returns nothing, so dispatch nothing. Wait for the completion notification; never schedule a wakeup as a fallback.
 
-With no description, no seed, and no source, print `> Tell me what to build: /ship "<a sentence or two about the project>"` and terminate.
+With no description, no seed, and no source, print `> Tell me what to build: /quiver:ship "<a sentence or two about the project>"` and terminate.
 
 Present a 1-2 sentence summary of what was understood -- no question yet.
 
@@ -240,7 +244,7 @@ Get the date with the Bash tool (`date '+%Y-%m-%d'`). Before the first write int
 - `.claude/ship/decisions.md`, each project-level answer as one `D<n>` entry with `(user, <date>, phase init)`, the resolved `test_command`, `build_command`, and `run_command` among them.
 - One `.claude/ship/phases/<id>-<slug>.md` per phase, with `status: pending` and `stage: questions`, its goal, scope, and done criteria from the approved table.
 
-Read each file back (L3). Print `> Saved <N> phases under .claude/ship/. Starting phase <id> -- <name>.` and continue in the same turn with `## Step 1 -- Route` as a bare `/ship` -- the description is not a phase id -- which picks that phase. The approval is the consent `/ship` would otherwise give for the first phase.
+Read each file back (L3). Print `> Saved <N> phases under .claude/ship/. Starting phase <id> -- <name>.` and continue in the same turn with `## Step 1 -- Route` as a bare `/quiver:ship` -- the description is not a phase id -- which picks that phase. The approval is the consent `/quiver:ship` would otherwise give for the first phase.
 
 ---
 
@@ -252,7 +256,7 @@ Every stage ends by writing the next `stage:` value and one `## Log` line (`- <Y
 
 **Starting a phase.** When the phase is `pending`, set `status: in-progress` in its file and in the roadmap row, and set the roadmap's `## Now` line. When a phase in `depends_on` has a `branch:` that is not merged into `<default branch>` (`git branch --merged <default branch>` does not list it), print `> Phase <dep id> is not merged yet, so this phase continues on the current branch, <branch>.` Ship never merges or rebases.
 
-**What starting a phase authorizes.** Approving the phases, or running `/ship` on an approved roadmap, is the consent for every phase the run starts: the spec and plan writes, the build through `/work --auto` with its per-task commits, the checks, the review, and the fix round. It does not authorize a push, a pull request, or a comment -- none of those is automatic -- and it does not stand in for a blocker: `/work` still asks when a task cannot proceed or a merge conflicts.
+**What starting a phase authorizes.** Approving the phases, or running `/quiver:ship` on an approved roadmap, is the consent for every phase the run starts: the spec and plan writes, the build through `/work --auto` with its per-task commits, the checks, the review, and the fix round. It does not authorize a push, a pull request, or a comment -- none of those is automatic -- and it does not stand in for a blocker: `/work` still asks when a task cannot proceed or a merge conflicts.
 
 ## Stage: questions
 
@@ -324,23 +328,23 @@ Decide whether the build runs in this session or in a fresh one. This is the onl
    > This phase has <N> tasks and this session is <P>% full (or: this phase has <N> tasks). Writing the code in a fresh session leaves it more room. How do you want to go on?
 
    Options:
-   - "Stop and continue in a fresh session" -- Everything so far is saved. Type /clear, set the effort to high for the coding (it is ${CLAUDE_EFFORT} now), then type /ship and it picks up where this stopped.
+   - "Stop and continue in a fresh session" -- Everything so far is saved. Type /clear, set the effort to high for the coding (it is ${CLAUDE_EFFORT} now), then type /quiver:ship and it picks up where this stopped.
    - "Continue here" -- Starts writing the code in this session now. Coding runs best at high effort; this session is at ${CLAUDE_EFFORT}.
 
 5. **Record** one line under `## Measurements`: `- <date> context: <P>% of <window> (<tokens> tokens) | tasks: <N> | choice: <here|fresh|not asked>`, with `context: unknown (<reason>)` when the transcript could not be read. The line is how the thresholds get tuned, so it is written on every run, asked or not.
-6. On "Stop and continue in a fresh session": set `stage: build`, add the `## Log` line, print `> Saved. Next: /clear, then /ship.` and terminate. Otherwise set `stage: build` and continue.
+6. On "Stop and continue in a fresh session": set `stage: build`, add the `## Log` line, print `> Saved. Next: /clear, then /quiver:ship.` and terminate. Otherwise set `stage: build` and continue.
 
 ## Stage: build
 
 Ship implements nothing here: it hands the plan to `/work`.
 
-**Stay on the branch ship started on.** Ship creates no branch. Started on `main` or `master`, `/work` Phase 2 creates the feature branch itself; started on a feature branch, its auto mode continues there. Do not switch branches to pre-empt either case.
+**Stay on the branch ship started on.** Ship creates no branch. Started on `<default branch>`, `main`, `master`, `develop`, or `trunk`, `/work` Phase 2 creates the feature branch itself; started on a feature branch, its auto mode continues there. Do not switch branches to pre-empt either case.
 
 **Hand off.** Print `> Writing the code now. This runs until every task is done or one needs you.` Invoke the `work` skill through the Skill tool with the plan path and `--auto` as its arguments (`/work <plan path> --auto`). The Skill tool does not run `/work` and come back: it loads `skills/work/SKILL.md` into this conversation as a message, the run continues here under `/work`'s instructions, and nothing signals its end -- `/work` ends at its Phase 5d summary. `/work` loads the file as a plan (its Case A path), resolves the verification command per `skills/verification/SKILL.md`, follows `skills/tdd/SKILL.md` on every task under its three-attempt fix cap, lets a subagent make the small wiring edits a task needs outside its file list and report them as discovered, commits per task, and in auto mode answers its routine gates: it continues on the current branch, commits the final leftovers, prints `/quiver:review` and `/create-pr` as text instead of running them, and keeps its workspace. It still stops for a blocker or a merge conflict; when it does, that question is the user's, not ship's -- never answer it for them. A task still failing after its third run is accepted and listed, on both of `/work`'s paths, never retried by ship.
 
-**Continue.** The moment `/work`'s Phase 5d summary is printed, record `branch:` as the current branch, write `stage: verify` and its `## Log` line, print `> The code is written. Checking that it builds, passes its tests, and starts.`, and continue into the verify stage in the same turn -- before the turn ends, before any other question, and however long the run was. A run that stopped for a blocker and resumed on the user's answer is still this run, and its 5d summary is the same signal. A `/work` run that stopped on a blocker or a merge conflict has said so; still continue -- the final report is where the remaining work is listed. A turn that ended on the summary is recovered by the next `/ship` from the plan's `status: completed`, as Step 1 describes.
+**Continue.** The moment `/work`'s Phase 5d summary is printed, record `branch:` as the current branch, write `stage: verify` and its `## Log` line, print `> The code is written. Checking that it builds, passes its tests, and starts.`, and continue into the verify stage in the same turn -- before the turn ends, before any other question, and however long the run was. A run that stopped for a blocker and resumed on the user's answer is still this run, and its 5d summary is the same signal. A `/work` run that stopped on a blocker or a merge conflict has said so; still continue -- the final report is where the remaining work is listed. A turn that ended on the summary is recovered by the next `/quiver:ship` from the plan's `status: completed`, as Step 1 describes.
 
-**Re-entry.** A phase resumed at this stage invokes `/work` with the same plan path and `--auto`. For a plan of 3+ tasks `/work` resumes from its ledger at `.claude/work/<plan-basename>/progress.md` and re-dispatches no task carrying a `complete` line. A 1-2 task plan, or a plan started in a repository with no commit yet, has no ledger; `/work` runs it from the top on the branch that carries the earlier commits.
+**Re-entry.** A phase resumed at this stage invokes `/work` with the same plan path and `--auto`. When `/work` ran the plan with agents, it resumes from its ledger at `.claude/work/<plan-basename>/progress.md` and re-dispatches no task carrying a `complete` line. A plan `/work` ran in the session, or one started in a repository with no commit yet, has no ledger; `/work` runs it from the top on the branch that carries the earlier commits.
 
 ## Stage: verify
 
@@ -358,6 +362,8 @@ Otherwise run it via the Bash tool and quote one evidence line per the Evidence 
 
 When `test_command` is `none`: print `Tests: skipped -- <reason>`.
 
+When `/work` finished earlier in this same run, quote its last full pass (from its Phase 4 or 5a) instead of running the command, if `### Reusing a pass` in `skills/verification/SKILL.md` allows it: `test_command` has the same text as the command `/work` ran, and no project file changed since. Ignored files that the Build step above wrote do not count as a change here; otherwise a project with a build could never quote. `--verify` and a phase resumed at this stage never quote an earlier pass; they run the command.
+
 Otherwise run it via the Bash tool and quote one evidence line per the same Evidence Rule. A run whose summary line shows zero tests executed is `skipped: <reason>`, never `pass` -- cross-cutting rule 1 of that file.
 
 ### Smoke
@@ -374,7 +380,7 @@ Write the three lines under `## Measurements` (`- <date> build: ...`, `- <date> 
 
 ## Stage: review
 
-Without git, or when neither `main` nor `master` resolves (the user told `/work` to create no main branch in a repository with no commit), skip this stage and the fix stage: write `stage: done` with a `## Log` line saying the branch could not be reviewed and why, and go to the done stage.
+Without git, or when no `<default branch>` was found (for example, the user told `/work` to create no main branch in a repository with no commit), skip this stage and the fix stage: write `stage: done` with a `## Log` line saying the branch could not be reviewed and why, and go to the done stage.
 
 Before the review writes its report, apply the keep-local rule in `skills/local-files/SKILL.md` to `.claude/reports/`: the review applies it only to its own default location, and ship names the directory explicitly below.
 
@@ -387,7 +393,7 @@ Print `> Reviewing the branch. Each problem the review finds is checked against 
 
 A second review on the same branch -- the one after the fix round -- finds the first report in `.claude/reports/` and reviews only the changes since it (its re-review detection). A saved report location points that detection elsewhere; the second review then covers the whole branch again, which costs more and changes nothing else here.
 
-**Continue.** The review ends at its Step 4b summary, which names the saved report path. The moment that summary is printed, record the path in `review_report:`, write `stage: fix` and its `## Log` line, and continue into the fix stage in the same turn. A turn that ended on the summary is recovered by the next `/ship` from the report's `Branch` and `HEAD at review` lines, as Step 1 describes.
+**Continue.** The review ends at its Step 4b summary, which names the saved report path. The moment that summary is printed, record the path in `review_report:`, write `stage: fix` and its `## Log` line, and continue into the fix stage in the same turn. A turn that ended on the summary is recovered by the next `/quiver:ship` from the report's `Branch` and `HEAD at review` lines, as Step 1 describes.
 
 ## Stage: fix
 
@@ -395,7 +401,7 @@ Read the report in `review_report:`. A confirmed finding is one in `## Findings`
 
 **When `fix_rounds` is already 1,** this report came from the review after the fix round. Fix nothing: write `stage: done` and go to the done stage, which lists its confirmed findings as open. One fix round per phase.
 
-**Re-entry.** When `fix_plan:` is not `none`, an earlier run already asked the questions below and wrote the fix plan. Ask nothing, write no plan, and go to the hand-off with the plan in `fix_plan:`. For a plan of 3+ tasks `/work` resumes from its ledger and re-dispatches no task carrying a `complete` line, as the build stage's re-entry describes; a new plan name would key a new ledger and run the committed tasks again.
+**Re-entry.** When `fix_plan:` is not `none`, an earlier run already asked the questions below and wrote the fix plan. Ask nothing, write no plan, and go to the hand-off with the plan in `fix_plan:`. When `/work` ran the fix plan with agents, it resumes from its ledger and re-dispatches no task carrying a `complete` line, as the build stage's re-entry describes; a new plan name would key a new ledger and run the committed tasks again.
 
 **With no confirmed finding,** write `stage: done` and go to the done stage.
 
@@ -406,7 +412,7 @@ Read the report in `review_report:`. A confirmed finding is one in `## Findings`
 Options, in this order for a Critical finding; for a behavior change, put "Leave it and list it" first:
 - "Fix it" -- The next round of code changes fixes it, and the branch is built, tested, and reviewed once more afterwards.
 - "Leave it and list it" -- Nothing changes for this problem; the final report lists it as open, and it does not stop the phase from finishing.
-- "Stop this phase here" -- Nothing else runs; the phase is saved as stopped with this problem as the reason. Run /ship <phase-id> later to continue it.
+- "Stop this phase here" -- Nothing else runs; the phase is saved as stopped with this problem as the reason. Run /quiver:ship <phase-id> later to continue it.
 
 Record each answer under `## Decisions` with `(user, <date>)`. On any "Stop this phase here": set `status: blocked` in the phase file and the roadmap row with the finding as the reason, write the final report as the done stage describes, and terminate.
 
@@ -418,11 +424,11 @@ Record each answer under `## Decisions` with `(user, <date>)`. On any "Stop this
 
 **Set the status from evidence.** Set `status: done` only when every verify line under `## Measurements` from this phase's last check is a pass or a skip, and no Critical finding is open. Otherwise set `status: blocked` with the reason (the failing check line, or the open Critical).
 
-A Critical is one in the `## Findings` of the last review or, when `fix_plan:` is not `none`, of the first review: the report named by `review_source:` in the file at `fix_plan:`. Read both. The review after the fix round covers only the changes since the first report, so a Critical the fix round did not really fix is not in the last one. A Critical is open unless the user chose "Leave it and list it" or "I fixed it" for it under `## Decisions`. A Critical of the first review is also closed when a fix-plan task names it and the fix stage's `fix: not fixed:` line under `## Log` does not list that task; a Critical of the last review never is, since report IDs restart in every report and the review after the fix can report an incomplete fix under the same ID and title. With no such line -- the turn ended on `/work`'s summary and the next `/ship` resumed from the fix plan's status -- the Critical stays open, and the question in Step 1 settles it.
+A Critical is one in the `## Findings` of the last review or, when `fix_plan:` is not `none`, of the first review: the report named by `review_source:` in the file at `fix_plan:`. Read both. The review after the fix round covers only the changes since the first report, so a Critical the fix round did not really fix is not in the last one. A Critical is open unless the user chose "Leave it and list it" or "I fixed it" for it under `## Decisions`. A Critical of the first review is also closed when a fix-plan task names it and the fix stage's `fix: not fixed:` line under `## Log` does not list that task; a Critical of the last review never is, since report IDs restart in every report and the review after the fix can report an incomplete fix under the same ID and title. With no such line -- the turn ended on `/work`'s summary and the next `/quiver:ship` resumed from the fix plan's status -- the Critical stays open, and the question in Step 1 settles it.
 
 Without git, the review did not run; the phase can still be `done` on its check lines, and the final report says it was not reviewed.
 
-Update the roadmap: the phase's row in `## Phases`, the `## Now` line, and the `## Next` line (the next `pending` phase whose dependencies are now `done`, or the pull request). Append to `decisions.md` every decision from this phase that applies beyond it, as `D<n>` entries with `phase <id>`. Write `stage: done` and its `## Log` line when the status is `done`. When it is `blocked`, write `stage: verify` instead, so `/ship <id>` checks the branch again and reviews the changes made since the phase stopped rather than re-reading the results that stopped it.
+Update the roadmap: the phase's row in `## Phases`, the `## Now` line, and the `## Next` line (the next `pending` phase whose dependencies are now `done`, or the pull request). Append to `decisions.md` every decision from this phase that applies beyond it, as `D<n>` entries with `phase <id>`. Write `stage: done` and its `## Log` line when the status is `done`. When it is `blocked`, write `stage: verify` instead, so `/quiver:ship <id>` checks the branch again and reviews the changes made since the phase stopped rather than re-reading the results that stopped it.
 
 **Final report.** Write it under `## Final Report` in the phase file and print it. Write it in the user's language and in plain words, for a reader who has not read the code or this file:
 
@@ -433,8 +439,8 @@ Update the roadmap: the phase's row in `## Phases`, the `## Now` line, and the `
 5. Problems the review found: the ones fixed; the ones ruled out, with one evidence line each; the ones that could not be checked, with what was tried; and any left open, with the reason. When the review did not run, say so and name the command: `/quiver:review --base <default branch> --run-checks --plan <plan path>`.
 6. What was not done or not measured: tasks `/work` reported blocked, failed, or accepted after three attempts, smoke flags, and anything the done criteria name that no check showed.
 7. That nothing was pushed and no pull request was opened.
-8. The next command: `/quiver:create-pr` to open the pull request for this branch. When the phase is `blocked`, `/ship <phase-id>` continues it. When the next phase starts in this run, say so instead of naming `/ship`.
+8. The next command: `/quiver:create-pr` to open the pull request for this branch. When the phase is `blocked`, `/quiver:ship <phase-id>` continues it. When the next phase starts in this run, say so instead of naming `/quiver:ship`.
 
 `/create-pr` owns the pull request for the rest of the session. When the user asks for one after the run -- 'push and open a PR', 'create the PR' -- invoke the `create-pr` skill; never run `gh pr create` from this skill or from the conversation it leaves behind. The final report is input to that skill, which reads it as something said in this conversation, not a body to hand to `gh pr create`.
 
-Read the phase file and the roadmap back (L3). **Go on to the next phase.** When the status is `done` and the roadmap has a `pending` phase whose `depends_on` phases are all `done`, print `> Phase <id> is done. Starting phase <next id> -- <name>.` and continue in the same turn with `## Step 1 -- Route` as a bare `/ship`, with no phase id or flag from this run's arguments, which picks it. Its stages measure this session again at the split, so a session that has grown full is offered a fresh one there. Otherwise terminate.
+Read the phase file and the roadmap back (L3). **Go on to the next phase.** When the status is `done` and the roadmap has a `pending` phase whose `depends_on` phases are all `done`, print `> Phase <id> is done. Starting phase <next id> -- <name>.` and continue in the same turn with `## Step 1 -- Route` as a bare `/quiver:ship`, with no phase id or flag from this run's arguments, which picks it. Its stages measure this session again at the split, so a session that has grown full is offered a fresh one there. Otherwise terminate.

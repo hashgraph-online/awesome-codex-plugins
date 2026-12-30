@@ -65,9 +65,9 @@ def clean_doi(doi: str) -> str:
 def load_records(path: Path) -> list[dict]:
     """Load records from CSV or JSON and normalise the column names."""
     if path.suffix.lower() == ".json":
-        rows = json.loads(path.read_text(encoding="utf-8"))
+        rows = json.loads(path.read_text(encoding="utf-8-sig"))
     else:
-        with path.open(encoding="utf-8", newline="") as fh:
+        with path.open(encoding="utf-8-sig", newline="") as fh:
             rows = list(csv.DictReader(fh))
     if not isinstance(rows, list) or not rows:
         raise ValueError(f"{path} has no records")

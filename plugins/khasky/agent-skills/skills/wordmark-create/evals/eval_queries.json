@@ -1,0 +1,22 @@
+[
+  { "query": "I need a wordmark for Tallow & Finch, a small bookbinding studio. Show me a bunch of different lettering options.", "should_trigger": true, "split": "train" },
+  { "query": "сделай 30 вариантов лого-текста для названия НОЧНАЯ СМЕНА, белым на чёрном, без картинок", "should_trigger": true, "split": "train" },
+  { "query": "Our film is called Harrow Lane. Explore title treatments, letters only, nothing cheerful.", "should_trigger": true, "split": "train" },
+  { "query": "keep 4, 11 and 19 from the logo lettering page, throw out the rest and draw new ideas", "should_trigger": true, "split": "train" },
+  { "query": "Can you try the name Orbeline in lots of different font styles so I can pick one for the logo? I want SVGs.", "should_trigger": true, "split": "train" },
+  { "query": "все варианты названия выглядят как один и тот же шрифт, сделай другие идеи для текстового логотипа", "should_trigger": true, "split": "train" },
+  { "query": "the game needs a logotype, just the word PALE HARBOR, two rows maybe, something severe", "should_trigger": true, "split": "validation" },
+  { "query": "design custom lettering for our bakery's name, a page with numbered options would be ideal", "should_trigger": true, "split": "validation" },
+  { "query": "нужен логотип из букв для студии Vermilode, покажи варианты начертания на одной странице", "should_trigger": true, "split": "validation" },
+  { "query": "Give me twelve typographic takes on the podcast name Second Draft, black on white, vector.", "should_trigger": true, "split": "validation" },
+  { "query": "Does the lettering in our-logo.svg look too close to any existing brand in Germany?", "should_trigger": false, "belongs_to": "image-ip-search", "split": "train" },
+  { "query": "Make a cover image with a big headline for my article about variable fonts.", "should_trigger": false, "belongs_to": "content-image-create", "split": "train" },
+  { "query": "here is the finished logo banner, I need it wide and vertical for my social pages", "should_trigger": false, "belongs_to": "content-image-adapt", "split": "train" },
+  { "query": "animate our title so the letters fall into place, a ten second clip for the launch post", "should_trigger": false, "belongs_to": "content-video-create", "split": "train" },
+  { "query": "come up with a tagline to go under the logo on the landing page", "should_trigger": false, "belongs_to": "copy-write", "split": "train" },
+  { "query": "Which two fonts should I use for headings and body text on my portfolio site?", "should_trigger": false, "split": "train" },
+  { "query": "проверь, хватает ли контраста у текста логотипа в шапке сайта", "should_trigger": false, "belongs_to": "accessibility-audit", "split": "validation" },
+  { "query": "find out who else uses a wordmark with a shared stem between the two middle letters", "should_trigger": false, "belongs_to": "image-ip-search", "split": "validation" },
+  { "query": "suggest ten names for a coffee subscription service", "should_trigger": false, "split": "validation" },
+  { "query": "the logo svg in assets/ is 400 KB, make the file smaller without changing how it looks", "should_trigger": false, "split": "validation" }
+]

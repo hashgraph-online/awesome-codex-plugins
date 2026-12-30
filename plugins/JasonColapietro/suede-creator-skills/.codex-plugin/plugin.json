@@ -1,12 +1,13 @@
 {
   "name": "suede-skills",
-  "version": "0.19.4",
+  "version": "0.20.6",
   "description": "Open-source AI skills for SEO, marketing, and business operations in Claude Code and Codex. Includes code review, app delivery, creator tools, and reusable workflows.",
   "author": {
     "name": "Jason Colapietro",
     "url": "https://github.com/JasonColapietro"
   },
   "homepage": "https://skills.suedeai.ai/",
+  "documentationUrl": "https://skills.suedeai.ai/guide.html",
   "repository": "https://github.com/JasonColapietro/suede-creator-skills",
   "license": "MIT AND BSD-3-Clause",
   "keywords": [

@@ -2,7 +2,7 @@
 name: wallet-pnl
 description: >-
   Measures whether a wallet makes money from its swaps: realized profit (sold) and open profit (still held) per chain
-  and per token at average cost, a day-by-day realized calendar, and its latest swaps with explorer links. Reads a 0x
+  and per token, each sale set against what was held before it, a day-by-day realized calendar, and its latest swaps with explorer links. Reads a 0x
   wallet on Monad, Robinhood Chain, Arc, Avalanche, Base, BNB Chain, Arbitrum and Ethereum at once, adds Solana with
   the wallet's Solana address, or reads a Solana address alone. Counts swaps on every venue Chord indexes, not only
   Chord's own router; transfers, holdings and staking are not trades, so a wallet that never swaps shows no profit.
@@ -14,22 +14,22 @@ compatibility: Needs python3 and HTTPS to api.getchord.xyz. Set CHORD_API_KEY (f
 metadata:
   author: Chord (getchord.xyz)
   homepage: https://chordsi.xyz/s/wallet-pnl
-  version: "1.0.0"
+  version: "1.0.2"
 ---
 
 # Wallet PnL
 
-A wallet's profit from its own swaps, read from Chord's trade index of each chain. Profit uses average cost: realized =
-what sales brought in minus the average buy price of what was sold; open = what is still held from those buys at the
-current price, minus its cost. A token that arrived by transfer has no cost and stays out of profit, and selling tokens
-the index never saw bought is not counted as profit.
+A wallet's profit from its own swaps, read from Chord's trade index of each chain. Realized = what a sale
+brought in minus the average cost of what the wallet held before that sale; open = what is still held at the current
+price, minus its cost. Selling tokens the index never saw bought is not counted as profit. On the EVM chains a token that
+was moved in counts from the last price on record before the hour it arrived; without one it has no cost and stays out of profit. On Solana it has no cost and stays out of profit.
 
 ## What each chain counts
 
 | Chains | What is counted | How far back | "Held" means |
 |---|---|---|---|
 | Monad, Robinhood Chain, Arc | every swap on every venue Chord indexes, by the address that sent it (keeper and relayer fills go to the real trader); swaps under $0.10 skipped | all the history Chord holds for the chain | the live on-chain balance |
-| Avalanche, Base, BNB Chain, Arbitrum, Ethereum | every swap on every venue Chord indexes; a chain may skip small trades (BNB Chain under $100, see `tradesUnderUsdSkipped`) | the window in `counts` (days of raw tape plus archive; Ethereum about 8 weeks, Base a few days) | bought minus sold in the window |
+| Avalanche, Base, BNB Chain, Arbitrum, Ethereum | every swap on every venue Chord indexes; a chain may skip small trades (BNB Chain under $100, see `tradesUnderUsdSkipped`) | the swaps: the window in `counts` (days of raw tape plus archive; Ethereum about 8 weeks, Base a few days); the profit: since `profitFrom`, often fewer days | what the wallet holds now; unread = null, with the reason in `openUnread` |
 | Solana | every swap Chord indexes | the last 1 to 45 days (`--sol-days`) | bought minus sold in the window |
 
 The swap list (`--view trades`) differs on Monad: it holds only swaps through Chord's own router and nad.fun curve trades
@@ -57,11 +57,12 @@ Example: `python3 scripts/wallet_pnl.py 0x3a5e35aff6cad28f17c06995842f150c2d4a5f
 
 ## Read the answer
 
-- `totals`: realized, open, total and held dollars over the chains with swaps; `chainsWithoutSwaps`; `chainsUnread`
+- `totals`: realized, open, total and held dollars over the chains with swaps (`openUnread` = a chain's balances did not answer,
+  so only realized is given: say so); `chainsWithoutSwaps`; `chainsUnread`
   (a chain the API did not answer, left out of the totals).
 - `chains`: per chain, `counts` (what and how far back), realized, open, total, held. Monad, Robinhood Chain and Arc add
   `leftWithoutSale` (tokens bought then gone with no sale on record: sent away or sold through a contract, outcome
-  unknown, kept out of profit). Other chains add `trades`, `volumeUsd` and `soldWithoutCostUsd`.
+  unknown, kept out of profit) and `notes` (what the figure leaves out, in plain sentences). Other chains add `trades`, `volumeUsd` and `soldWithoutCostUsd`.
 - `bestTokens` / `worstTokens` (summary) or `tokens`: chain, symbol, address, realized, open, total, held, amount,
   `avgBuyUsd`, `openRoiPct`, `arrivedByTransferUsd`. A missing symbol means the index has none: show the address.
 - `calendar.calendars`: per chain, first and last trade day, all-time realized, realized in the window, green and red
@@ -73,14 +74,15 @@ Example: `python3 scripts/wallet_pnl.py 0x3a5e35aff6cad28f17c06995842f150c2d4a5f
 1. Lead with total profit, split realized and open, and name the chains it comes from and how far back each one counts.
 2. Name the best and worst tokens with dollars. For the calendar, give the window total, green vs red days, best and
    worst day.
-3. Say what is left out when it matters: `leftWithoutSale`, `arrivedByTransferUsd`, unread chains, short windows.
-4. Zero everywhere = no swaps on record, not a broken wallet. Describe; never advise buying, selling or copying.
+3. `noProfitToTell` names chains where the wallet trades through a contract: there is no total then. Say that chain's note instead of a figure.
+4. Say what is left out when it matters: a chain's `notes`, `leftWithoutSale`, `arrivedByTransferUsd`, unread chains, short windows.
+5. Zero everywhere = no swaps on record, not a broken wallet. Describe; never advise buying, selling or copying.
 
 ## Cost
 
 One call per chain read per view: `summary` or `tokens` on all eight EVM chains is seven calls (Monad and Robinhood Chain
-share one), `calendar` up to three, `trades` one per chain; narrow with `--chains`. 300 calls a month are free; then
-$0.006 a call from your ChordSI credit. If the script exits with code 4, show the person the message: their credit is
+share one), `calendar` up to three, `trades` one per chain; narrow with `--chains`. 10,000 calls a month are free; then
+$0.0003 a call from your ChordSI credit. If the script exits with code 4, show the person the message: their credit is
 empty or a limit was reached, and chordsi.xyz/me is where they top up.
 
 ## Chord endpoints it calls

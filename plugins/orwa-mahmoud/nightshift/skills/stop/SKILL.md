@@ -1,62 +1,56 @@
 ---
 name: stop
-description: Issue a stop-work order and stand down recovery while keeping unfinished items open.
+description: Issue a stop-work order that pauses a shift and stands down recovery; its folder and unfinished items stay, and Start resumes it.
 license: MIT
 metadata:
   internal: true
 ---
 
-Record a stop-work order for the selected run so the owner can review and resume it later.
+Record a stop-work order for a shift, so the owner can review it and resume it later.
 
-Resolve the installed plugin root to an absolute `$NIGHTSHIFT_PLUGIN_ROOT` — `${CLAUDE_PLUGIN_ROOT}`
-on Claude Code, `$PLUGIN_ROOT` on Codex when set, otherwise the absolute path this skill was
-attached from (`skills/stop/SKILL.md`). Run every command below through
-`"$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns"` — native Windows: `& "$NIGHTSHIFT_PLUGIN_ROOT\runtime\windows\ns.ps1"`
-in the PowerShell tool, same verbs — which resolves the host and the workspace; `ns help` lists the
-verbs, and `ns bind` prints the six resolved facts (`TASK_ROOT`, `NIGHTSHIFT_WORKSPACE`, `NS`,
-`NIGHTSHIFT_PLUGIN_ROOT`, `HOST`, `SOURCE`); `$NS` below is that `NS`. Never a bare relative path: the working
-directory persists between calls. Each `$NS/...` path below is where the current layout keeps that file;
-`ns path <key>` prints where this workspace keeps it, and `ns path --list` names every key.
-
-Run the trusted helper. Do not write the stop-work order (`ns path stop`) by hand, do not delete the
-armed marker (`ns path armed`), and do not kill the watchman (`ns path watchman`) yourself — the
-helper selects the run and performs the safe teardown:
+Resolve `$NIGHTSHIFT_PLUGIN_ROOT` to the copy this host installed, as an absolute path:
+`${CLAUDE_PLUGIN_ROOT}` on Claude Code, `${CURSOR_PLUGIN_ROOT}` on Cursor, `$PLUGIN_ROOT` on Codex when
+set, otherwise the plugin folder this skill was loaded from, which holds `skills/stop/SKILL.md`. A copy
+another host installed is the wrong runtime. Run every command below through
+`"$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns"`; on native Windows that is
+`& "$NIGHTSHIFT_PLUGIN_ROOT\runtime\windows\ns.ps1"` in the PowerShell tool, with the same verbs. It finds the
+host and the workspace; `ns bind` prints them, and `ns stop-shift --help` explains the command.
 
 ```bash
-"$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns" stop-shift
+"$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns" stop-shift --shift <name> --reason "<the owner's reason, when they gave one>"
 ```
 
-The helper writes the selected run's stop-work order with a reason and UTC timestamp, appends
-that reason to its shift log (`stopped by owner` when none was given), and kills only a verified
-live Nightshift watchman. It does not
-remove a shift's armed marker. It drops the run's session claim so the same conversation is not a second
-agent on the next Start. Open boxes stay open as the record. Hardhat stays until clock-out writes the
-run's `.ended` marker. Reset is the manual escape. The deadline, punch list, rules, parking lot, work
-orders, receipts, archives, research, opportunities, and shift history stay on disk. Do not wait for
-a later Stop event to write the marker — the helper writes it now.
+The shift is the one the owner names, or the one this conversation works on. Without `--shift` the command
+stops the only shift there is; with several it stops nothing and lists them. Ask which one only when the
+request did not say. Other shifts go on working.
 
-When the workspace holds several runs, Stop acts on one run: the owner's named run with
-`--run <name>`, or the run this conversation works on. With several runs and
-none named it stops nothing and lists them, and an unknown name is refused the same way: ask which
-run the owner means only when the request did not name one, then run Stop for that run. Stopping one
-run leaves every other run working. Stopping a shift also stops each of its helpers: the helper gets
-its own stop-work order, its worker is ended, and what it left in its worktree stays on disk; the
-stop helper prints one `helper <name> <item> <state>` line for each. Stopping the helper's own
-run, with `--run`, ends the worker that run records and waits until the process is gone, then
-closes the run, because that worker will not clock out. The shift stays armed.
+Do not write the stop-work order (`ns path stop`) by hand, delete the armed marker (`ns path armed`) or
+kill the watchman yourself: the command writes the order with its reason and time, stops the shift's agents
+(one `agent <name> <item> <state>` line each) and its watchman, and lets this conversation go. What an
+agent left in its worktree stays on disk. The guard holds until the session clocks out.
 
-Report the helper's `open-items` count and that the deadline was preserved. A second Stop is safe.
+**A stop is gentle.** A running command finishes, the guard refuses anything new but the wrap-up, and then
+the agent ends. Relay each `stopping` line: who still works, on which command and for how long. The shift is
+paused once they have left; do not wait for them. When this conversation works the shift, commit the work in
+hand as a `wip:` commit, then end your turn. When the owner wants no waiting, say which commands would be cut
+off and may be left half done, and only on their yes run the same command with `--now`. That ends the agents
+Nightshift started. A conversation a person opened is only theirs to interrupt, with Stop in it.
 
-Resume later with Start (`/nightshift:start` on Claude Code, or ask Nightshift to start on Codex).
-Start clears the pause markers and begins a new ownership lease. A future preserved deadline
-remains the deadline. An expired preserved deadline is not silently renewed: write a new UNIX epoch
-to the deadline file (`ns path deadline`), or run Reset then Start.
+`clocked out no conversation was at work on it` means nobody was left to do that, so the shift is off
+already. `watchman left to the stop-work order` means that your host's sandbox hides the watchman: it
+stands down by itself.
 
-This works from the bound conversation, from a helper conversation, and when a failed clock-out left a recovery nonce that still fences the recorded conversation.
+**A stop is a pause.** A shift with items left keeps its whole folder, worktrees, branch, deadline and
+receipts, and nothing is filed. Report the `open-items` count, and that Start goes on with it in place
+(`/nightshift:start` on Claude Code and Cursor, `$nightshift:start` on Codex). A deadline still ahead
+holds; one that passes meanwhile is dropped at Start, which takes a new length only from the owner. A
+second Stop is safe and changes nothing.
 
-**Panic form (does not disarm immediately):** from any POSIX terminal,
-`touch "$("$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns" path stop)"`. In native Windows PowerShell, run
-`New-Item -ItemType File -Force (& "$NIGHTSHIFT_PLUGIN_ROOT\runtime\windows\ns.ps1" path stop)`. With
-several runs, set `NIGHTSHIFT_RUN` to the run first (native Windows: `$env:NIGHTSHIFT_RUN`). That
-marker is honored at the next Stop event or watchman wake. Prefer the helper when the model is
-stuck — it does not wait for that event.
+To end one agent and leave the shift working, pass its name as `ns status` prints it:
+`ns stop-shift --shift <agent> --reason "stuck: <what you saw>"`. One stuck in a command needs `--now`.
+
+**From a terminal, without an agent:** the same `stop-shift` command, or, when nothing else answers,
+`touch "$(NIGHTSHIFT_SHIFT=<name> "$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns" path stop)"`. In native Windows
+PowerShell, set `$env:NIGHTSHIFT_SHIFT`, then run
+`New-Item -ItemType File -Force (& "$NIGHTSHIFT_PLUGIN_ROOT\runtime\windows\ns.ps1" path stop)`. That file
+alone is honoured at the next stop event or watchman wake; the command does not wait for either.

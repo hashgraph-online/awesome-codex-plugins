@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-Only the latest release of this plugin and the hosted MCP server at `https://getyoutubetranscript.com/mcp` are supported. Older plugin versions keep working against the hosted server, but fixes land only in the latest version.
+Only the latest release of this plugin and the hosted MCP server at `https://getyoutubetranscript.com/api/mcp` are supported. Older plugin versions keep working against the hosted server, but fixes land only in the latest version.
 
 ## Reporting a vulnerability
 

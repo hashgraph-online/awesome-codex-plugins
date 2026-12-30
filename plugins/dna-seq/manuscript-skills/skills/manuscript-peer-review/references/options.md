@@ -29,7 +29,7 @@ Never iterate rewrites against the panel to reduce its findings.
 ## Model diversity
 
 Seats can also run on other models, through the command-line agents the authors already use (Codex CLI,
-Claude Code, Gemini CLI), with [manuscript-other-models](../../manuscript-other-models/SKILL.md): every
+Claude Code, Gemini CLI, Antigravity), with [manuscript-other-models](../../manuscript-other-models/SKILL.md): every
 seat runs on the host and once more on each chosen model, as `skeptic@codex`, in a fresh session of its
 own. It reduces shared blind spots somewhat; it does not make the seats independent, and the report never
 calls them independent on that basis or counts agreement between models as confirmation. Record the model
@@ -46,4 +46,7 @@ not change between journals, while the bar, the scope and the article type do. A
 journal's review to be independent of the others can ask for a separate panel per journal: three
 referees with only that journal's `venue.md`, and one defence pass over all the findings. It triples the
 whole-paper reads (nine instead of three, plus the defender) and mostly repeats the same concerns, so
-offer it rather than run it.
+offer it rather than run it. Build one journal's panel at a time with that journal's `venue.md` and `--journal`, and
+name each seat with its journal: `--seat evidence-statistics:nar --seat skeptic:nar --seat practitioner:nar`. Each
+keeps its own remit, prefix and the default panel's additions; `workspaces.py merge` takes the folders
+(`skeptic-nar`), keeps the journal in `seat` and renumbers the ids two panels share.

@@ -6,8 +6,12 @@ import { validateData } from './workflow-data-schema.mjs';
 // Keep server runtime dependency-free and compatible with Node >=20. Official
 // browser SDKs are bundled into the resource HTML by the frontend build.
 export const APP_MIME_TYPE = 'text/html;profile=mcp-app';
-export const WORKBENCH_URI = 'ui://codex-agents-workflow/workbench';
-export const SETTINGS_URI = 'ui://codex-agents-workflow/settings';
+const {version} = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+// Hosts can retain the rendered document across plugin upgrades.
+const workbenchBase = 'ui://codex-agents-workflow/workbench';
+const settingsBase = 'ui://codex-agents-workflow/settings';
+export const WORKBENCH_URI = workbenchBase + '/' + version;
+export const SETTINGS_URI = settingsBase + '/' + version;
 const MENTION_PREFIX = 'codex-agents-workflow://mention/';
 const emptySchema = { type: 'object', properties: {}, additionalProperties: false };
 const readOnly = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
@@ -67,7 +71,9 @@ export function appResourceDefinitions() {
 }
 
 export async function readAppResource(uri) {
-  const resource = resources.find(item => item.uri === uri);
+  // Previously opened cards still request the original unversioned URI.
+  const target = uri === workbenchBase ? WORKBENCH_URI : uri === settingsBase ? SETTINGS_URI : uri;
+  const resource = resources.find(item => item.uri === target);
   if (!resource) return null;
   const text = await readFile(new URL(`../web/${resource.file}`, import.meta.url), 'utf8');
   if (!text.includes('<meta name="codex-agents-workflow-app" content="mcp">') || !text.includes(`<meta name="codex-agents-workflow-view" content="${resource.view}">`)) {

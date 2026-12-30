@@ -31,11 +31,11 @@ These are common and rarely remembered. Ask about them only when the amount just
 
 ## Do not recommend (discontinued, closed or materially worse)
 
-Checked 2026-10-29. If one of these comes up from memory or an old article, say it changed.
+Checked 2026-10-29, startups again on 2026-12-30. If one of these comes up from memory or an old article, say it changed.
 
 | Program | What happened | Group |
 |---|---|---|
-| Microsoft for Startups Founders Hub (open ladder up to $150k) | Retired 2025-07-02; no-investor startups get only $1k + $4k Azure; $100k+ needs a VC referral; OpenAI credits via Microsoft gone | Startups |
+| Microsoft for Startups Founders Hub (open ladder up to $150k) | Retired 2025-07-02; no-investor startups start at $200 Azure and grow with verification and usage; the high tiers need a VC referral; OpenAI credits via Microsoft gone | Startups |
 | Anthropic Claude Startups (direct) | Cohort full, applications closed; use partner-VC credits instead | Startups |
 | DigitalOcean Hatch | Paused, relaunch planned early 2027 | Startups |
 | Oracle for Startups (global credits) | Official page no longer offers credits or discounts | Startups |
@@ -59,8 +59,6 @@ Checked 2026-10-29. If one of these comes up from memory or an old article, say 
 
 | Offer | Deadline |
 |---|---|
-| ChatGPT Plus 4 months free for US college students | claim by 2026-10-31 |
-| Gemini 4 Argon introductory API price ($2/$10) | until 2026-11-30, then doubles |
 | Google AI Pro (US) / AI Plus (140+ markets) free year for students | redeem by 2026-12-31 |
 | Gemini 3.8 Flash and 3.6 Flash introductory API price | until 2026-12-31, then doubles |
 | .io wholesale increase $50 to $56 (trade press, unverified on registry page) | 2027-01-19 |

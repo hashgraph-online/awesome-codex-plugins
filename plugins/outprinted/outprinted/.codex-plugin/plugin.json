@@ -1,0 +1,53 @@
+{
+  "name": "outprinted",
+  "version": "2026.12.14",
+  "description": "Describe a part to your coding agent, and print it. It designs the part, shows it to you as it takes shape, checks that it will print, slices it, and sends it to a Bambu Lab printer.",
+  "author": {
+    "name": "outprinted",
+    "url": "https://outprinted.com"
+  },
+  "homepage": "https://outprinted.com",
+  "repository": "https://github.com/outprinted/outprinted",
+  "license": "AGPL-3.0-only",
+  "keywords": [
+    "3d-printing",
+    "cad",
+    "parametric-cad",
+    "text-to-cad",
+    "ai-cad",
+    "build123d",
+    "orcaslicer",
+    "bambu-lab",
+    "mcp",
+    "mcp-server",
+    "stl",
+    "3mf",
+    "step",
+    "slicer",
+    "local-first",
+    "claude-3d-builds"
+  ],
+  "skills": "./skills/",
+  "mcpServers": "./codex.mcp.json",
+  "interface": {
+    "displayName": "outprinted",
+    "shortDescription": "Design parts and 3D print them",
+    "longDescription": "Describe a part to your coding agent, and print it. It designs the part, shows it to you as it takes shape, checks that it will print, slices it, and sends it to a Bambu Lab printer.",
+    "developerName": "outprinted",
+    "category": "Creativity",
+    "capabilities": [
+      "Interactive",
+      "Write"
+    ],
+    "websiteURL": "https://outprinted.com",
+    "privacyPolicyURL": "https://outprinted.com/privacy",
+    "termsOfServiceURL": "https://outprinted.com/terms",
+    "defaultPrompt": [
+      "Design a wall hook for my headphones, 40 mm deep, and check that it prints.",
+      "Design a box with a snap-fit lid for a Raspberry Pi 5.",
+      "Rebuild the broken part in this photo so I can print a new one."
+    ],
+    "composerIcon": "./icon.png",
+    "logo": "./icon.png"
+  }
+}

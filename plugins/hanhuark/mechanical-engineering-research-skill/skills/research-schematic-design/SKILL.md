@@ -45,3 +45,7 @@ When creating a final schematic, deliver:
 - the exact visual and technical checks performed.
 
 Do not call a schematic final when only a concept image exists or when final-size legibility has not been inspected.
+
+## Physical continuity at export
+
+Write the ordered path and direction of each flow, signal and heat input in the brief. For a loop, trace the return path to its origin. Distinguish sensing connections from flow arrows, verify the upstream and downstream ports and confirm any differential sign convention. Group editable labels separately. Inspect both source and export at the intended size in color and grayscale. If installed, the research-data-analysis export helper can flag suspect PDF and SVG labels before visual inspection.

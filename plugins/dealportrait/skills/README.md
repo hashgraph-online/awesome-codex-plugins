@@ -40,6 +40,9 @@ npx skills add dealportrait/skills --skill saas-roi-business-case -g
 
 # End-to-end B2B proposal pipeline + buyer-signal follow-up autopilot (CLI or MCP)
 npx skills add dealportrait/skills --skill proposal-autopilot -g
+
+# 1:1 ABM outbound proposal campaign & Master Blueprint batch builder (5 to 25+ accounts)
+npx skills add dealportrait/skills --skill abm-proposal-campaign -g
 ```
 
 ### Claude Code Plugin Marketplace
@@ -53,6 +56,7 @@ npx skills add dealportrait/skills --skill proposal-autopilot -g
 ```bash
 clawhub install b2b-sales-proposal
 clawhub install proposal-autopilot
+clawhub install abm-proposal-campaign
 ```
 
 ## Included Skills
@@ -64,6 +68,7 @@ clawhub install proposal-autopilot
 | [`audit-to-offer`](./skills/audit-to-offer/SKILL.md) | Agencies and specialists converting free or paid audits into retainers | Evidence-first scorecard, inline SVG architecture/diagnostic visuals, P0/P1/P2 remediation roadmap, and Phase 1 / Phase 2 commercial bridge | [`scorecard-and-svg-guide.md`](./skills/audit-to-offer/references/scorecard-and-svg-guide.md) |
 | [`saas-roi-business-case`](./skills/saas-roi-business-case/SKILL.md) | B2B SaaS AEs, solutions engineers, and Champions selling to CFOs | Grounded Cost-of-Inaction model, conservative/base/upside sensitivity table, transparent ROI formula sliders, and buying-committee role tabs | [`roi-assumptions-playbook.md`](./skills/saas-roi-business-case/references/roi-assumptions-playbook.md) |
 | [`proposal-autopilot`](./skills/proposal-autopilot/SKILL.md) | Agencies, consultancies, founders, and OpenClaw / Claude Code users running recurring outbound & follow-ups | Closed-loop pipeline: account research, 70/30 draft generation, lint + screenshot QA, privacy-redacted buyer-signal monitoring, and human-approved warm follow-up drafts (CLI or MCP) | [`signal-followup-playbook.md`](./skills/proposal-autopilot/references/signal-followup-playbook.md) |
+| [`abm-proposal-campaign`](./skills/abm-proposal-campaign/SKILL.md) | GTM/RevOps agencies, outbound teams, and founders pitching a vertical cohort (5 to 25+ accounts) | Cohort Offer Playbook isolation, verified shortlist gate, 5-tier blocked-site Brand Kit fallback, Master Blueprint sign-off, deterministic batch rendering, Contact Sheet QA, and RFC-4180 sequencer CSV export | [`campaign-blueprint-playbook.md`](./skills/abm-proposal-campaign/references/campaign-blueprint-playbook.md) |
 
 ## See Live Output (No Signup Required)
 

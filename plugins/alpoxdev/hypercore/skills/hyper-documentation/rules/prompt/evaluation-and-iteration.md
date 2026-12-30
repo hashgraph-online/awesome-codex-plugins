@@ -31,7 +31,7 @@ A non-deterministic behavior is not judged from one run.
 - Report `pass^k` (all k runs succeed) alongside `pass@k` (at least one run succeeds). Only the first is a reliability claim. At a 0.75 per-trial success rate, three consecutive successes occur about 42 percent of the time, so `pass@3` looks strong while `pass^3` is already weak.
 - Record the model and runtime version, the case-set hash, the grader version, the benchmark version, and the run count with every result. A result without them cannot be compared later.
 - A run that could not execute is `SKIP`, not a pass. A trial aborted by a harness fault is excluded from the denominator and reported as an error trial, never averaged in as a failure and never counted as a pass.
-- 3 to 5 cases is a starting point for an instruction-only change and 8 to 15 for a standard prompt change; neither is a validated floor. State the target interval width and the run count together.
+- No case count is validated for an instruction-only or prompt change, and the often quoted 3 to 5 is not a floor. State the target interval width and the run count together. An agent, tool, or multi-turn workflow starts from 20 to 50 tasks drawn from real failures (vendor-reported), and a statistical safety evaluation has vendor operating floors of 100 items for multi-turn and 1,000 for single-turn.
 - Cost is a peer of quality. Two prompts at similar accuracy can differ by orders of magnitude in tokens and money, so a change that buys a point for ten times the tokens reports both numbers.
 - A single-digit difference stays unresolved until the grader and the resource configuration are shown to be equivalent. Re-grading unchanged output has moved a published score by about nine points.
 - A saturated case stops producing signal. When a case passes at the ceiling, move it to the regression suite and add a harder case in its place.
@@ -48,6 +48,7 @@ A non-deterministic behavior is not judged from one run.
 - Give the judge an `unknown` verdict so it does not have to guess.
 - Label a small human sample, have the judge label the same set, compute the alignment rate, inspect the disagreements, and revise the judge prompt until the rate clears a stated threshold. Record the judge model, its version, and the achieved rate.
 - A judge that looks good on style is not a judge for correctness. Score dimensions separately instead of averaging several judges.
+- A judge overrates output from a model as strong as or stronger than itself. Calibrate against human labels and cross-check with a different model.
 - A judge that was not calibrated is reported as uncalibrated, not as a pass.
 
 ## Iteration Loop
@@ -74,7 +75,8 @@ Stop optimizing when the target is met, three candidates have been evaluated, a 
 |---|---|---|
 | Judgement rules, the eval case shape, `pass^k` alongside `pass@k`, and the run-count record | `instructions/harness-engineering/HARNESS_ENGINEERING.md` | 2026-11-03 |
 | The noise floor, re-grading movement, cost as an axis, and eval awareness | `instructions/harness-engineering/references/measurement.md` | 2026-11-03 |
-| Grader hierarchy, judge calibration, partial credit, and the reporting rules | `instructions/validation/references/evaluation-design.md` | 2026-11-03 |
+| Grader hierarchy, judge calibration, partial credit, case-set starting points, and the reporting rules | `instructions/validation/references/evaluation-design.md` | 2026-11-03 |
+| Judge strength ceiling and the statistical safety-evaluation floors | `instructions/harness-engineering/references/evaluation-patterns.md` | 2026-12-10 |
 | A candidate may not edit the metric, guards, or log, and a narrower guard set is a stop rule | `instructions/autoresearch/AUTORESEARCH.md`, `instructions/autoresearch/references/core-loop.md` | 2026-11-03 |
 | The with/without baseline and removing assertions that pass in both conditions | `instructions/skill/references/validation.md` | 2026-11-03 |
 

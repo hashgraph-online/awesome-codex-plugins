@@ -2,7 +2,7 @@
 
 These are disclosed analyst conventions, not Amazon ranking or expected-lift models.
 
-These row priorities remain diagnostic details. For multi-query requests, lead with [theme decisions](decision-records.md) using [pooled theme gates](theme-analysis.md). Thin rows remain eligible to contribute to a sufficient theme.
+Apply row priorities only when assessing listing opportunities. Counts-only analysis needs no priority assignment. For advice, use [theme decisions](decision-records.md) and [pooled theme gates](theme-analysis.md). Thin rows can contribute to a sufficient theme.
 
 ## Sufficiency and priority
 

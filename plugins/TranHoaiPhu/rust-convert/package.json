@@ -1,0 +1,131 @@
+{
+  "name": "rust-convert",
+  "version": "1.1.1",
+  "mcpName": "io.github.TranHoaiPhu/rust-convert",
+  "description": "Polyglot Rust migration triage, FFI-boundary analyzer, privacy-preserving 3-loop differential oracle, anti-test-weakening gate, and MCP server for coding agents.",
+  "type": "module",
+  "main": "./src/index.js",
+  "exports": {
+    ".": "./src/index.js",
+    "./assess": "./src/analyzer/assess.js",
+    "./plan": "./src/planner/migration-plan.js",
+    "./guard": "./src/guard/integrity-guard.js",
+    "./oracle": "./src/oracle/diff-oracle.js",
+    "./memory": "./src/memory/ledger.js",
+    "./mcp": "./src/mcp/server.js",
+    "./pi": "./extensions/pi-rust-convert.js"
+  },
+  "bin": {
+    "rust-convert": "bin/rust-convert.js"
+  },
+  "files": [
+    "bin/",
+    "src/",
+    "extensions/",
+    "skills/",
+    "agents/",
+    "commands/",
+    "rules/",
+    "hooks/",
+    "hooks.json",
+    "assets/",
+    "docs/",
+    "plugin.json",
+    "gemini-extension.json",
+    "server.json",
+    "glama.json",
+    "smithery.yaml",
+    ".mcp.json",
+    "mcp.json",
+    "mcp_config.json",
+    "action.yml",
+    ".pre-commit-hooks.yaml",
+    "jsr.json",
+    "AGENTS.md",
+    "GEMINI.md",
+    ".claude-plugin/",
+    ".codex-plugin/",
+    ".cursor-plugin/",
+    ".agents/",
+    "LICENSE",
+    "README.md",
+    "CHANGELOG.md",
+    "SECURITY.md"
+  ],
+  "scripts": {
+    "test": "node --test",
+    "validate": "node bin/rust-convert.js doctor .",
+    "self-check": "node bin/rust-convert.js guard verify . --stateless",
+    "check": "npm run validate && npm test && npm run self-check"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "keywords": [
+    "pi-package",
+    "pi-extension",
+    "claude-code",
+    "claude-code-plugin",
+    "claude-code-skills",
+    "agent-skills",
+    "coding-agent",
+    "mcp",
+    "mcp-server",
+    "rust",
+    "rust-migration",
+    "python-to-rust",
+    "typescript-to-rust",
+    "rewrite-in-rust",
+    "ffi",
+    "pyo3",
+    "napi-rs",
+    "differential-testing",
+    "shadow-traffic",
+    "oracle-testing",
+    "migration-planner",
+    "strangler-fig",
+    "rust-port",
+    "legacy-migration",
+    "test-integrity",
+    "github-action",
+    "pre-commit",
+    "ai-agent",
+    "cursor-plugin",
+    "codex-plugin",
+    "gemini-cli",
+    "gemini-cli-extension",
+    "antigravity",
+    "opencode",
+    "github-copilot"
+  ],
+  "funding": {
+    "type": "github",
+    "url": "https://github.com/sponsors/TranHoaiPhu"
+  },
+  "author": {
+    "name": "Tran Hoai Phu",
+    "url": "https://github.com/TranHoaiPhu"
+  },
+  "license": "MIT",
+  "homepage": "https://github.com/TranHoaiPhu/rust-convert#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/TranHoaiPhu/rust-convert.git"
+  },
+  "bugs": {
+    "url": "https://github.com/TranHoaiPhu/rust-convert/issues"
+  },
+  "pi": {
+    "extensions": [
+      "./extensions/pi-rust-convert.js"
+    ],
+    "skills": [
+      "./skills"
+    ],
+    "prompts": [
+      "./commands"
+    ],
+    "changelogPath": "./CHANGELOG.md",
+    "image": "https://raw.githubusercontent.com/TranHoaiPhu/rust-convert/main/assets/logo-512.png"
+  }
+}

@@ -1,7 +1,15 @@
 version: 2
 updates:
   - package-ecosystem: "gomod"
-    directory: "/"
+    # The nested module repeats some versions of the root module, so one pull
+    # request raises a dependency in both.
+    directories:
+      - "/"
+      - "/cmd/amq-link"
+    groups:
+      each-dependency:
+        patterns: ["*"]
+        group-by: "dependency-name"
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 10

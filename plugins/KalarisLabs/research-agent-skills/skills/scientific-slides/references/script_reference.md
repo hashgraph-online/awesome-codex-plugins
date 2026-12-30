@@ -27,7 +27,7 @@ python scripts/generate_slide_image.py "Combine these into a comparison slide" -
 - `--attach IMAGE`: Attach image file(s) as context for generation (can use multiple times)
 - `--visual-only`: Generate just the visual/figure, not a complete slide
 - `--iterations`: Max refinement iterations (default: 2)
-- `--api-key`: OpenRouter API key (or set OPENROUTER_API_KEY env var)
+- `--api-key`: OpenRouter API key. Setting the `OPENROUTER_API_KEY` env var is safer: a key typed on the command line stays in shell history and shows in process lists
 - `-v, --verbose`: Verbose output
 
 **Attaching Reference Images:**

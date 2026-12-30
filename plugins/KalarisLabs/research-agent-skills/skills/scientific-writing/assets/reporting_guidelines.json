@@ -187,6 +187,43 @@
       "conditions": {},
       "coverage_topics": [
         {
+          "id": "objectives-and-eligibility",
+          "label": "PCC objectives, eligibility criteria, and protocol or registration status"
+        },
+        {
+          "id": "sources-and-search",
+          "label": "Information sources with dates and a full search strategy for at least one database"
+        },
+        {
+          "id": "selection-and-charting",
+          "label": "Selection of sources of evidence, data charting process, and data items"
+        },
+        {
+          "id": "results-mapping",
+          "label": "Selection counts, characteristics of sources, and charted results mapped to the questions"
+        },
+        {
+          "id": "optional-appraisal-and-funding",
+          "label": "Optional critical appraisal (if done), limitations, and funding"
+        }
+      ],
+      "id": "prisma-scr-2018",
+      "name": "PRISMA-ScR",
+      "official_url": "https://www.prisma-statement.org/scoping",
+      "protocol": false,
+      "role": "primary",
+      "source_ids": [
+        "SW-S31"
+      ],
+      "study_designs": [
+        "scoping_review"
+      ],
+      "version": "2018"
+    },
+    {
+      "conditions": {},
+      "coverage_topics": [
+        {
           "id": "design-setting-and-participants",
           "label": "Design, setting, dates, eligibility, selection, and follow-up"
         },

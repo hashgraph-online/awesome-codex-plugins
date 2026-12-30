@@ -1,6 +1,6 @@
 ---
 name: grill
-description: Use when the user wants a plan, design, or PRD stress-tested before any build — relentlessly interrogates one decision at a time, grounds every question in the codebase, hunts contradictions against the domain language and the code, and challenges the load-bearing assumptions. Triggered by "grill me", "stress-test this plan", "poke holes in my design". Composable — run standalone or as an adversarial pass before /plan feature.
+description: Use when a plan, design or PRD needs a stress test before any build. Questions one decision at a time, checked against the code, and challenges weak assumptions. Triggers "grill me", "stress-test this plan", "poke holes in my design".
 metadata:
   user-invocable: 'true'
   argument-hint: '[file-path-or-topic]'

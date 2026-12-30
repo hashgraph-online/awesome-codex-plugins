@@ -1,0 +1,6 @@
+interface:
+  display_name: "Suede Pack Ship Skills"
+  short_description: "Prepare and verify a Suede Skills pack change"
+  default_prompt: "Use $suede-pack-ship to prepare this Suede Skills change for review. Check the directory inventory, version drift, changelog and production theme, then report the tests and outstanding issues."
+policy:
+  allow_implicit_invocation: true

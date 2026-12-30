@@ -144,6 +144,7 @@ def groups_of(buyers, covers_launch):
             "pnlUsd": pnl, "inProfit": sum(1 for b in rows if (b.get("pnlUsd") or 0) > 0),
             "atLoss": sum(1 for b in rows if (b.get("pnlUsd") or 0) < 0),
             "holding": status.get("holding", 0), "soldSome": status.get("sold some", 0), "soldAll": status.get("sold all", 0),
+            "movedOut": status.get("moved out") or None,
             "bots": status.get("bot") or None,
             "reading": reading,
         }))
@@ -207,7 +208,7 @@ def main(argv):
     capped = d.get("afterCapped") is True
     s = d.get("summary") or {}
     N = len(buyers)
-    holding, some, alls = s.get("holding", 0), s.get("soldSome", 0), s.get("soldAll", 0)
+    holding, some, alls, moved = s.get("holding", 0), s.get("soldSome", 0), s.get("soldAll", 0), s.get("movedOut", 0)
     bots = s.get("bots")
     if not num(bots):
         bots = sum(1 for b in buyers if is_bot(b))
@@ -232,7 +233,8 @@ def main(argv):
         tape = (f"{name} was already trading when Chord's raw tape starts ({utc(d.get('rawFromTs'))}): it launched earlier, so these "
                 "are only the first buyers the tape holds, not its real first buyers.")
         who = f"Of the first {N} buyers of {name} that Chord's raw tape holds (it launched before the tape)"
-    line = (f"{who}, {holding} still hold everything they bought, {some} sold part, {alls} sold all"
+    line = (f"{who}, {holding} sold none and still hold, {some} sold part, {alls} sold all"
+            + (f", {moved} moved it elsewhere" if moved else "")
             + ((f" and {bots} {'is a bot' if bots == 1 else 'are bots'} (more than {BOT_TRADES} trades of it, no PnL)") if bots else ""))
     if groups:
         made = f"made {usd(grp_pnl)}" if grp_pnl >= 0 else f"lost {usd(-grp_pnl)}"
@@ -256,7 +258,7 @@ def main(argv):
     notes = [
         "PnL counts each wallet's trades of this token in the tape: realized = what it sold, against its average buy price; "
         "paper = what it still holds at the token's last price. Past profit says nothing about the next trade.",
-        "status: holding = sold none of it, sold some, sold all (the share sold is soldPct), bot = more than 150 trades of the "
+        "status: holding = sold none of it, sold some, sold all (the share sold is soldPct), moved out = sold none of it but the wallet no longer holds it (no PnL), bot = more than 150 trades of the "
         "token (only its first 151 are read, so it has no PnL and its dollars are left out of every total).",
         "sameBlock = how many wallets on this list made their first buy in that block (0 = alone). It counts only the wallets read "
         "(--limit): a group at the end of the list can be bigger. Arbitrum blocks are about a quarter of a second apart, so a "
@@ -289,7 +291,7 @@ def main(argv):
         "walletCoverage": ({"pct": wc.get("pct"), "tradeUsd": r2(wc.get("tradeUsd")), "withWalletUsd": r2(wc.get("withWalletUsd")),
                             "over": "the trades read" if capped else "the token's trades since the tape starts"} if wc else None),
         "summary": clean({
-            "firstBuyersRead": N, "holding": holding, "soldSome": some, "soldAll": alls, "sold": some + alls,
+            "firstBuyersRead": N, "holding": holding, "soldSome": some, "soldAll": alls, "movedOut": moved or None, "sold": some + alls,
             "bots": bots, "inProfit": s.get("inProfit"), "atLoss": s.get("atLoss"),
             "sameBlockGroups": s.get("sameBlockGroups", len(groups)), "sameBlockWallets": sbw,
             "boughtUsd": total(buyers, "boughtUsd"), "soldUsd": total(buyers, "soldUsd"),

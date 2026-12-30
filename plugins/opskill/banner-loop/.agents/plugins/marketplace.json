@@ -1,0 +1,12 @@
+{
+  "name": "opskill",
+  "interface": { "displayName": "opskill" },
+  "plugins": [
+    {
+      "name": "banner-loop",
+      "source": { "source": "local", "path": "./" },
+      "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
+      "category": "Design"
+    }
+  ]
+}

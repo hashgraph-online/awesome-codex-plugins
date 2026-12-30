@@ -205,7 +205,7 @@ The four levers behind those decisions are write, select, compress, and isolate.
 
 Three boundaries belong in the document explicitly:
 
-- **A stable prefix is not a stored prefix.** Instructions supplied for one turn do not carry into later turns when the runtime chains state by an id, and a compaction can drop the turn where a rule was first stated. Anything that must outlive a summary belongs in a file the runtime re-injects, not in a turn-one message.
+- **A stable prefix is not a stored prefix.** Instructions supplied for one turn do not carry into later turns when the runtime chains state by an id, and a compaction can drop the turn where a rule was first stated. Reusable developer guidance for a chain goes in its initial developer message, not in a per-turn instruction parameter, which may also be billed uncached. Anything that must outlive a summary belongs in a file the runtime re-injects, not in a turn-one message.
 - **Clearing is cheaper than rewriting, and both need a log.** Prefer dropping a re-fetchable tool result over rewriting history, and record the trigger: what crossed the threshold, what was dropped, and what had to be re-read.
 - **Isolation is for investigation, not for decisions.** Parallel workers may share a question; they must not each settle a fact that has to stay consistent. A handoff carries the objective, the constraints discovered so far, the output schema, and the stop condition, plus paths to the evidence, not a transcript.
 
@@ -218,7 +218,7 @@ When the document prescribes a prompt layout, the layout is also a cache decisio
 - Put the boundary after the last block that is identical across requests. Content after it is processed normally instead of being written to the cache.
 - Expect the prefix to be read at least twice before caching pays: a cache write costs more than an ordinary input token on every current provider that bills it.
 - Freeze the tool list and the stable instructions within a session. Reordering, re-describing, or adding a tool invalidates the prefix for the rest of the run.
-- Watch settings that render into the prompt: reasoning effort, verbosity, tool choice, or an output-schema change can invalidate what looks unchanged.
+- Watch settings that render into the prompt: a model, tool-list, reasoning-effort, verbosity, or output-schema change can invalidate what looks unchanged.
 - Append instead of rewriting. Where a runtime offers an append-only way to change an instruction or a setting mid-session, prefer it to editing the assembled prefix.
 
 ## 5. Anti-Drift Maintenance
@@ -292,5 +292,6 @@ Ship only when all pass:
 | The context lifecycle, the four levers, the compaction and clearing rules, and the per-runtime parameters | `instructions/context-engineering/CONTEXT_ENGINEERING.md`, `instructions/context-engineering/references/context-management.md` |
 | Degradation with input length across 18 models, and distractors compounding the loss | `instructions/context-engineering/references/core-principles.md` |
 | Cache boundary placement, write costs, and prefix-invalidating settings | `instructions/cache/CACHE.md` |
+| Reusable guidance in the initial developer message (checked 2026-12-28) | `instructions/context-engineering/references/prompt-authoring.md` |
 
 This file is this package's own procedure text. The claims above are its primary evidence, and they are recorded in their own files rather than repeated here.

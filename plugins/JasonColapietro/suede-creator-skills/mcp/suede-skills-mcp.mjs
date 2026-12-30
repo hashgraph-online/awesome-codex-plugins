@@ -110,41 +110,43 @@ function scopedStacks(skills) {
     .filter((stack) => stack.count > 0);
 }
 
+function scopedSpecialties(skills) {
+  return catalog.specialties.map((entry) => {
+    const members = skills.filter((skill) => skill.specialty === entry.key);
+    const lanes = entry.lanes.map((lane) => ({
+      ...lane, count: members.filter((skill) => skill.lane === lane.label).length
+    })).filter((lane) => lane.count > 0);
+    return { ...entry, count: members.length, lanes };
+  }).filter((entry) => entry.count > 0);
+}
+
+function folderInstall(names) {
+  return "python3 ~/.codex/skills/.system/skill-installer/scripts/install-skill-from-github.py " +
+    "--repo JasonColapietro/suede-creator-skills --path " + names.map((name) => "skills/" + name).join(" ");
+}
+
 function profileCatalog() {
   const specialties = profileSpecialties(profile);
-  if (specialties) {
-    const wanted = new Set(specialties);
-    const skills = catalog.skills.filter((skill) => wanted.has(skill.specialty));
-    // A specialty cuts across bundles, so keep whichever plugins actually ship
-    // its skills rather than pinning one bundle per profile.
-    const shipping = new Set(
-      catalog.plugins.filter((plugin) => plugin.skills.some((name) => skills.some((s) => s.name === name)))
-        .map((plugin) => plugin.name)
-    );
-    return {
-      ...catalog,
-      specialties: catalog.specialties.filter((entry) => wanted.has(entry.key)),
-      stacks: scopedStacks(skills),
-      plugins: catalog.plugins.filter((plugin) => shipping.has(plugin.name)),
-      skills
-    };
-  }
   const areas = PROFILE_AREAS[profile];
-  if (!areas) return catalog;
-  const pluginNames = new Set(PROFILE_PLUGINS[profile] || []);
-  const areaSet = new Set(areas);
-  const skills = catalog.skills.filter((skill) => areaSet.has(skill.area));
-  const present = new Set(skills.map((skill) => skill.specialty));
+  const skills = catalog.skills.filter((skill) =>
+    (!specialties || specialties.includes(skill.specialty)) && (!areas || areas.includes(skill.area))
+  );
+  const visible = new Set(skills.map((skill) => skill.name));
+  // Area profiles have a preferred bundle. Specialties can span several.
+  const plugins = catalog.plugins
+    .filter((plugin) => !areas || PROFILE_PLUGINS[profile].includes(plugin.name))
+    .flatMap((plugin) => {
+      const names = plugin.skills.filter((name) => visible.has(name));
+      return names.length ? [{ ...plugin, publicInstall: folderInstall(names) }] : [];
+    });
   return {
-    ...catalog,
-    // Only advertise specialities this profile can actually serve, so a client
-    // does not see a group it can never list.
-    specialties: (catalog.specialties || []).filter((entry) => present.has(entry.key)),
-    stacks: scopedStacks(skills),
-    plugins: catalog.plugins.filter((plugin) => pluginNames.has(plugin.name)),
-    skills
+    ...catalog, skills, plugins,
+    specialties: scopedSpecialties(skills),
+    stacks: scopedStacks(skills)
   };
 }
+
+const activeCatalog = profileCatalog();
 
 function text(content) {
   return { type: "text", text: content };
@@ -155,14 +157,14 @@ function asMarkdownSkillList(data) {
   // One flat list stops being readable somewhere under a hundred entries, so
   // group by specialty and sub-lane in catalog order. A skill with no
   // specialty still renders, ungrouped, rather than disappearing.
-  const order = (profileCatalog().specialties || []).map((s) => s.key);
+  const order = (activeCatalog.specialties || []).map((s) => s.key);
   const groups = new Map(order.map((key) => [key, []]));
   const ungrouped = [];
   for (const skill of data.skills) {
     if (groups.has(skill.specialty)) groups.get(skill.specialty).push(skill);
     else ungrouped.push(skill);
   }
-  const labels = new Map((profileCatalog().specialties || []).map((s) => [s.key, s.label]));
+  const labels = new Map((activeCatalog.specialties || []).map((s) => [s.key, s.label]));
   const blocks = [];
   for (const [key, skills] of groups) {
     if (!skills.length) continue;
@@ -182,7 +184,7 @@ function asMarkdownSkillList(data) {
 }
 
 function isSkillAvailable(name) {
-  return profileCatalog().skills.some((skill) => skill.name === name);
+  return activeCatalog.skills.some((skill) => skill.name === name);
 }
 
 // Read a skill's own instructions off disk. The name is only ever a value that
@@ -211,7 +213,7 @@ function scopeByArea(skills, area) {
 
 // A specialty profile narrows the whole server, the same way an area profile
 // does — so `--profile revenue` and `list_suede_skills` with no arguments
-// return the revenue surface rather than all 73.
+// return just the revenue skills.
 function profileSpecialties(profile) {
   return PROFILE_SPECIALTIES[profile] ?? null;
 }
@@ -347,38 +349,41 @@ function searchSkills(skills, query, limit) {
     .map(({ skill, score }) => ({ ...skill, score }));
 }
 
-function installMarkdown(data, surface = "all") {
+function installOptions(data, surface = "all") {
   const lines = [];
+  const commands = {};
   if (surface === "all" || surface === "codex") {
-    lines.push("## Public Codex skill install");
-    for (const plugin of data.plugins) {
-      if (plugin.publicInstall) lines.push(`- ${plugin.displayName}: \`${plugin.publicInstall}\``);
+    commands.codex = "codex plugin marketplace add JasonColapietro/suede-creator-skills --ref main\ncodex plugin add suede-skills@suede-codex";
+    lines.push("## Codex — full pack", "```sh", commands.codex, "```");
+    if (profile !== "all" && data.skills.length) {
+      commands.profileCodex = folderInstall(data.skills.map((skill) => skill.name));
+      lines.push("", "Or install only the " + profile + " skill folders with the Codex skill installer.",
+        "```sh", commands.profileCodex, "```");
     }
-    lines.push("");
-    lines.push("Restart Codex after installing new public skills.");
+    lines.push("", "Restart Codex after installing new public skills.");
   }
-  if (surface === "all" || surface === "plugin") {
-    lines.push("");
-    lines.push("## Local plugin install");
-    lines.push("Use this only on machines where the local personal marketplace already registers the Suede plugin sources.");
-    for (const plugin of data.plugins) {
-      if (plugin.localPluginInstall) lines.push(`- ${plugin.displayName}: \`${plugin.localPluginInstall}\``);
+  if (surface === "all" || surface === "plugin" || surface === "claude") {
+    commands.plugin = "/plugin marketplace add JasonColapietro/suede-creator-skills\n/plugin install suede-skills@suede";
+    lines.push("", "## Claude Code — full pack", "```", commands.plugin, "```");
+    const local = data.plugins.length === 1 && data.plugins[0].localPluginInstall;
+    if (profile === "marketing" && local) {
+      lines.push("", "For just the marketing plugin, run the marketplace step above, then `" + local + "`.");
     }
   }
   if (surface === "all" || surface === "mcp") {
-    lines.push("");
-    lines.push("## MCP option");
-    lines.push("Use the MCP when structured skill discovery, install options, visibility grading, code grading, SEO/AEO/AI EO copy audits, or QA checklists materially help the task.");
+    commands.mcp = "git clone https://github.com/JasonColapietro/suede-creator-skills.git\n" +
+      "node suede-creator-skills/mcp/suede-skills-mcp.mjs --profile " + profile;
+    lines.push("", "## MCP option", "The plugins already register the server. For a standalone stdio client, use",
+      "```sh", commands.mcp, "```");
     for (const server of new Set(data.plugins.map((plugin) => plugin.mcpServer).filter(Boolean))) {
       lines.push(`- MCP server: \`${server}\``);
     }
   }
   if (surface === "all" || surface === "claude") {
-    lines.push("");
-    lines.push("## Claude Code skill install");
+    lines.push("", "## Claude Code skill install");
     lines.push("Copy the relevant skill folders into a project `.claude/skills` directory or user-level `~/.claude/skills` directory.");
   }
-  return lines.join("\n");
+  return { markdown: lines.join("\n").trim(), commands };
 }
 
 function seoAuditTemplate(args = {}) {
@@ -650,7 +655,7 @@ const tools = [
   {
     name: "suede_install_options",
     title: "Suede Install Options",
-    description: "Return public Codex skill, local plugin, MCP, and skill-copy install options.",
+    description: "Return full-pack Codex and Claude Code commands, profile-specific Codex folders, MCP options and manual steps.",
     inputSchema: {
       type: "object",
       properties: {
@@ -770,10 +775,11 @@ const skillOutputSchema = {
     area: { type: "string" },
     specialty: { type: "string" },
     lane: { type: "string" },
+    line: { type: "string" },
     description: { type: "string" },
     useWhen: { type: "string" }
   },
-  required: ["name", "area", "specialty", "lane", "description", "useWhen"],
+  required: ["name", "area", "specialty", "lane", "line", "description", "useWhen"],
   additionalProperties: false
 };
 
@@ -842,9 +848,10 @@ const toolOutputSchemas = {
     type: "object",
     properties: {
       plugins: { type: "array", items: { type: "object" } },
+      commands: { type: "object", additionalProperties: { type: "string" } },
       surface: { type: "string", enum: ["all", "codex", "plugin", "mcp", "claude"] }
     },
-    required: ["plugins", "surface"],
+    required: ["plugins", "surface", "commands"],
     additionalProperties: false
   },
   suede_copy_seo_audit: {
@@ -1065,7 +1072,7 @@ function complete(params) {
   let pool = [];
   if (ref.type === "ref/resource") {
     if (ref.uri !== resourceTemplates[0].uriTemplate) throw rpcError(`No completions for resource: ${ref.uri}`);
-    if (argument.name === "name") pool = profileCatalog().skills.map((skill) => skill.name);
+    if (argument.name === "name") pool = activeCatalog.skills.map((skill) => skill.name);
   } else if (ref.type === "ref/prompt") {
     const prompt = prompts.find((item) => item.name === ref.name);
     if (!prompt) throw rpcError(`Unknown prompt: ${ref.name}`);
@@ -1175,7 +1182,7 @@ function toolResult(humanText, structuredContent, extra = {}) {
 }
 
 function callTool(name, args = {}) {
-  const data = profileCatalog();
+  const data = activeCatalog;
   const tool = tools.find((item) => item.name === name);
   if (!tool) throw rpcError(`Unknown tool: ${name}`);
   validateToolArguments(tool, args);
@@ -1229,10 +1236,9 @@ function callTool(name, args = {}) {
     });
   }
   if (name === "suede_install_options") {
-    return toolResult(
-      installMarkdown(data, args.surface || "all"),
-      { plugins: data.plugins, surface: args.surface || "all" }
-    );
+    const surface = args.surface || "all";
+    const { markdown, commands } = installOptions(data, surface);
+    return toolResult(markdown, { plugins: data.plugins, surface, commands });
   }
   if (name === "suede_copy_seo_audit") {
     return toolResult(seoAuditTemplate(args), {
@@ -1327,7 +1333,7 @@ function workflowMarkdown(goal, steps) {
 }
 
 function readResource(uri) {
-  const data = profileCatalog();
+  const data = activeCatalog;
   if (uri === "suede://specialties") {
     return { uri, mimeType: "application/json", text: JSON.stringify(data.specialties || [], null, 2) };
   }
@@ -1347,7 +1353,7 @@ function readResource(uri) {
     return { uri, mimeType: "application/json", text: JSON.stringify(data, null, 2) };
   }
   if (uri === "suede://plugins") {
-    return { uri, mimeType: "text/markdown", text: installMarkdown(data, "all") };
+    return { uri, mimeType: "text/markdown", text: installOptions(data).markdown };
   }
   if (uri === "suede://copy-seo-audit") {
     return { uri, mimeType: "text/markdown", text: seoAuditTemplate({ pageType: "Suede public surface" }) };
@@ -1432,7 +1438,7 @@ function getPrompt(name, args = {}) {
     };
   }
   if (name === "suede-full-qa") {
-    const teamRef = isSkillAvailable("suede-agent-teams") ? "$suede-agent-teams" : "the Suede QA checklist MCP template";
+    const teamRef = "the Suede QA checklist MCP template";
     const codeRef = isSkillAvailable("suede-code") ? " and $suede-code" : "";
     return {
       description: "Run multi-lane Suede QA with no-missed quality gates.",

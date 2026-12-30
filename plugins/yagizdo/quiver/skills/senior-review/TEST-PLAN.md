@@ -11,6 +11,7 @@
 4. Diff source selection shows three buttons via AskUserQuestion.
 5. Agent dispatch includes all required context items; no pipeline context passed.
 6. Save report writes with correct timestamp filename format.
+7. In a repository whose default branch is `develop`, "Branch diff" compares with `develop`, also in a clone that has no local `develop`. With no default branch found it prints "Could not find a main branch to compare with." and stops.
 
 **Verification checklist:**
 - [ ] Slash menu shows `/senior-review`.
