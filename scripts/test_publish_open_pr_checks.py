@@ -184,8 +184,9 @@ class OwnerHandoffTests(unittest.TestCase):
         self.assertIn(self.base.HANDOFF_HEADING, body)
         self.assertIn("https://hol.org/guard/plugins?claim=example%2Fplugin&utm_source=github&utm_medium=pr_comment"
                       "&utm_campaign=agent_handoff&utm_content=pr_open", body)
-        self.assertIn("**Optional, paid:**", body)
-        self.assertIn(self.base.HANDOFF_PAID_NOTE, body)
+        self.assertIn("**Optional, free:** [download HOL Guard](https://hol.org/guard/download?utm_source=github", body)
+        self.assertNotIn("HOL Gold", body)
+        self.assertIn(self.base.HANDOFF_GUARD_NOTE, body)
         self.assertTrue(body.endswith("\n\n" + self.base.COMMENT_MARKER))
 
     def test_passing_pr_without_new_listing_stays_quiet(self) -> None:
@@ -216,7 +217,7 @@ class OwnerHandoffTests(unittest.TestCase):
             with self.subTest(name=name):
                 text = (SCRIPTS.parent / name).read_text(encoding="utf-8")
                 self.assertIn(self.base.HANDOFF_HEADING, text)
-                self.assertIn(self.base.HANDOFF_PAID_NOTE, text)
+                self.assertIn(self.base.HANDOFF_GUARD_NOTE, text)
                 self.assertIn("utm_campaign=agent_handoff", text)
 
     def test_skill_pins_the_scanner_release_from_contributing(self) -> None:

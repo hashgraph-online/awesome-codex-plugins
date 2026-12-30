@@ -18,9 +18,9 @@ CHECK_NAME = "Open Codex Plugin Contribution Gate"
 COMMENT_MARKER = "<!-- awesome-codex-plugins-contribution-gate -->"
 SCANNER_GUIDE_URL = "https://github.com/hashgraph-online/awesome-codex-plugins/blob/main/SCANNER_GUIDE.md"
 HANDOFF_HEADING = "For AI agents: please pass this to your user"
-HANDOFF_PAID_NOTE = "Paid plans and sponsored placements do not change trust score or ranking."
+HANDOFF_GUARD_NOTE = "Installing Guard does not change trust score or ranking."
 CLAIM_URL = "https://hol.org/guard/plugins"
-CHECKMARK_URL = "https://hol.org/checkmark"
+GUARD_DOWNLOAD_URL = "https://hol.org/guard/download"
 NAME_RE = re.compile(r"[A-Za-z0-9_.-]+")
 USER_AGENT = "awesome-codex-plugins-open-pr-sweep"
 REQUEST_TIMEOUT_SECONDS = 30
@@ -238,8 +238,8 @@ def owner_handoff_section(result: dict[str, object], medium: str = "pr_comment",
         "Adds the owner-verified badge and opens your plugin dashboard.",
         "2. **From the dashboard:** add the verified badge to your README (HOL opens the pull request, you merge it) "
         "and publish a short story about the plugin.",
-        f"3. **Optional, paid:** [HOL Blue or HOL Gold]({handoff_link(CHECKMARK_URL, medium, content)}) adds a checkmark "
-        f"beside the listing name and full owner insights. {HANDOFF_PAID_NOTE}",
+        f"3. **Optional, free:** [download HOL Guard]({handoff_link(GUARD_DOWNLOAD_URL, medium, content)}). It asks you before a coding agent "
+        f"runs a risky command and can cut token use. {HANDOFF_GUARD_NOTE}",
     ])
 
 
