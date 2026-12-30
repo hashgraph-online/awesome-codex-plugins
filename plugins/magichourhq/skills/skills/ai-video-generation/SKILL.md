@@ -1,10 +1,10 @@
 ---
 name: ai-video-generation
-description: Create finished AI videos with Magic Hour from a prompt, image, face, character, performance or audio. Use for image-to-video, text-to-video, face swaps, talking photos and character remixes when Magic Hour is requested or no different provider is required.
+description: Create finished AI videos when Magic Hour is requested or configured and suitable. Route approved images directly to motion, portraits plus audio to Talking Photo, video plus replacement audio to Lip Sync, and requests to dub a clip into another language to Video Translator. Preserve an explicitly requested alternative provider.
 license: MIT
 metadata:
   author: magichourhq
-  version: "1.2.0"
+  version: "1.2.1"
 ---
 
 # AI video generation with Magic Hour
@@ -27,16 +27,22 @@ Check the existing spending limit before a paid call. If none exists, ask for on
 | Existing clip keeps its body and performance but changes face | Video Face Swap                                         |
 | Existing performance becomes a different whole character      | Character Replace                                       |
 | Portrait speaks supplied audio                                | Talking Photo                                           |
+| Prepared presenter/product image speaks a written script      | Spoken ad with synthesized dialogue                     |
 | Existing speaker matches replacement audio                    | Lip Sync                                                |
+| Existing clip is dubbed into a target language                | Video Translator (`translate_video`)                    |
 | Existing footage changes style or setting                     | Video Editor or Video-to-Video                          |
 
 Read the matching focused skill when installed. Otherwise discover the live tool schema and follow the same boundaries. Do not ask a nontechnical user to select endpoint fields or models.
 
-If the user names a saved character or reference, call `saved_items_list` (or authenticated `GET /v1/saved-items` through the existing API) with the matching type before asking for an upload or generating another anchor. Match the name, paginate with `next_cursor` as needed, and disambiguate multiple matches. Inspect the relevant `IMAGE`, `VIDEO` or `AUDIO` asset; pass its durable `file_path` to a compatible field, not the item ID or expiring preview URL. Supplied references remain authoritative.
+For “Dub this attached video into Spanish,” use the clip’s original speech. Use the full clip if it is within the supported duration, or ask which segment to dub if it is too long. Call `translate_video` with the source clip, its time range and `target_language`. Pass the returned `id` to `wait_for_video_project` and reuse that ID after a timeout. When the project is complete, save the MP4 from the exact download URL.
+
+Video Translator includes translation, preservation of the speaker's voice and synchronized lip movements in one job. Do not add separate voice cloning or lip-sync operations for the same dub. Review the translation, voice likeness and synchronization in the actual result. Use Lip Sync when a replacement recording is already supplied.
+
+If the user names a saved character or reference, call `list_saved_items` (or authenticated `GET /v1/saved-items` through the existing API) with the matching type before asking for an upload or generating another anchor. Match the name, paginate with `next_cursor` as needed, and disambiguate multiple matches. Inspect the relevant `IMAGE`, `VIDEO` or `AUDIO` asset; pass its durable `file_path` to a compatible field, not the item ID or expiring preview URL. Supplied references remain authoritative.
 
 ## Build from a strong first frame
 
-When identity, composition or text matters, create or edit the image first. Separate what must change from what must stay fixed. Inspect the full-resolution still for identity, anatomy, hands, object geometry, crop, lettering, logos and unwanted marks. Animate only an accepted frame.
+Inspect a supplied image for identity, anatomy, hands, object geometry, crop, lettering, logos and unwanted marks. When it already meets the brief, animate it directly with Image-to-Video. Create a starting image only when one is needed; edit a supplied image only for a requested visual change or a source problem that prevents the shot. Separate what must change from what must stay fixed and animate only an accepted frame.
 
 Direct one visible beat per short clip: subject action, camera behavior, environmental motion, protected details and the ending. Avoid redescribing the approved frame in conflicting visual language. Reuse the same accepted identity and style references across shots.
 

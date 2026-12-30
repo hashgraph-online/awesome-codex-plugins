@@ -24,7 +24,7 @@ same week — estimates get corrected; quiet overload doesn't.
 | You own outright | Escalate to {{professor_name}} |
 |------------------|-------------------------------|
 {{boundary table rows confirmed by the professor — starting set in
-references/ta_management_guide.md. The following always escalate: regrade requests,
+ts/ta-coordinator/references/ta_management_guide.md. The following always escalate: regrade requests,
 extensions beyond published policy, integrity suspicions, distressed students (warm
 handoff + institutional resources), grade changes after release, accommodation matters.}}
 
@@ -66,7 +66,7 @@ welcome; it is how the rubric gets better.
 
 ## Confidentiality
 
-{{confidentiality briefing — core content from references/ta_management_guide.md
+{{confidentiality briefing — core content from ts/ta-coordinator/references/ta_management_guide.md
 § Privacy and professionalism, plus: [NEEDS PROFESSOR INPUT: institutional
 student-records policy + any required privacy training]}}
 

@@ -25,7 +25,7 @@ sees…" with data in its examples.
 - A wanted outcome with a metric → `prd`
 - A concept and the opportunity it opens → `idea`
 - A rule or an obligation → `spec`
-- A persona and usability requirement on the Sources track → `urd`
+- A persona and usability requirement → `prd` Stakeholders
 
 ## Mandatory sections
 
@@ -57,7 +57,7 @@ Rules:
 
 ## Body cap
 
-**≤ 120 lines**, counted as the `spec` cap is counted. The Archcore CLI reports the
+**≤ 120 lines** over the whole body, headings and blank lines included. The Archcore CLI reports the
 same cap in `@templates/precision.go` (`MaxBodyLines`).
 
 ### Over the cap — split by actor, never compress

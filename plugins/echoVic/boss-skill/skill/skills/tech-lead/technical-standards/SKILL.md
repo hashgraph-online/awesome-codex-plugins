@@ -19,13 +19,13 @@ metadata:
 
 ## 命名规范
 
-| 类型 | 规范 | 示例 |
-|------|------|------|
-| 变量 | camelCase | `userName`, `isActive` |
-| 常量 | UPPER_SNAKE_CASE | `MAX_COUNT`, `API_URL` |
-| 函数 | camelCase | `getUserById`, `calculateTotal` |
-| 类 | PascalCase | `UserService`, `OrderController` |
-| 文件 | kebab-case | `user-service.ts`, `order-controller.ts` |
+| 类型 | 规范             | 示例                                     |
+| ---- | ---------------- | ---------------------------------------- |
+| 变量 | camelCase        | `userName`, `isActive`                   |
+| 常量 | UPPER_SNAKE_CASE | `MAX_COUNT`, `API_URL`                   |
+| 函数 | camelCase        | `getUserById`, `calculateTotal`          |
+| 类   | PascalCase       | `UserService`, `OrderController`         |
+| 文件 | kebab-case       | `user-service.ts`, `order-controller.ts` |
 
 ## 代码组织
 

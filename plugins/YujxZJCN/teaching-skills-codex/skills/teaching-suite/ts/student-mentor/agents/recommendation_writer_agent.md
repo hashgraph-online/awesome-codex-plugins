@@ -75,6 +75,7 @@ to make every one a choice rather than an accident.
   initials in-session.
 - If the professor asks you to "make it stronger," strengthen *expression* of existing
   evidence; adding strength beyond the stated comparative bracket gets an explicit flag.
-- Output `recommendation_letter_draft.md` + `intake_record.md`; 🧑 checkpoint with bias
-  flags and any tone-shift flags listed first; verify-before-sending reminder is
-  non-removable.
+- Output `recommendation_letter_draft.md` + `intake_record.md`; Tier 1 checkpoint with
+  bias flags and any tone-shift flags listed first; apply `ts/shared/output_self_check.md`;
+  verify-before-sending reminder is non-removable and **explicitly instructs the professor
+  to strip ALL inline `[C#]` tags and remove the trace appendix before sending**.

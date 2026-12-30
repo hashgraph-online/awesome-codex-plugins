@@ -1,0 +1,8 @@
+# Files the Codex plugin bundle does not need.
+docs/
+evals/
+scripts/eval.sh
+scripts/codex-zip.sh
+testing-notes.md
+*.zip
+.DS_Store

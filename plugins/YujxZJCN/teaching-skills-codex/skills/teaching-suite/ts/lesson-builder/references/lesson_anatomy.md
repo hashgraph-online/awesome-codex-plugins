@@ -1,6 +1,6 @@
 # Lesson Anatomy
 
-The class-meeting structure this skill enforces by default. `lesson_planner_agent`
+The class-meeting structure this skill enforces by default. `lesson_architect_agent`
 plans against it; the other build agents inherit it through the confirmed arc. It is a
 default with stated flex points, not dogma — when a professor's format breaks it for a
 reason, record the reason and move on (Checkpoint Protocol).

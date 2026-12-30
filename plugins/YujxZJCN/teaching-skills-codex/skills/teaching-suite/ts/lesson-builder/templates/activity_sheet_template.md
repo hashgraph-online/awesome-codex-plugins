@@ -69,4 +69,4 @@ next segment}}
 **Assumptions made:** {{room/tooling assumptions the designer could not confirm}}
 **Alternative route:** {{equivalent for students who can't participate publicly, if
 participation could ever be graded — Quality Gate U2}}
-**[VERIFY] items in this sheet:** {{or "none"}}
+**Verification items in this sheet:** {{list open items, or "none"}}

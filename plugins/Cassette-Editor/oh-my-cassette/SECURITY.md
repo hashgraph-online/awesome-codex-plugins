@@ -2,60 +2,51 @@
 
 ## Reporting a vulnerability
 
-Report vulnerabilities privately through [GitHub security advisories](https://github.com/Cassette-Editor/oh-my-cassette/security/advisories/new), not a public issue. We will acknowledge the report and coordinate remediation and disclosure.
+Report vulnerabilities privately through [GitHub private vulnerability reporting](https://github.com/Cassette-Editor/oh-my-cassette/security/advisories/new), not a public issue. We acknowledge a report within three working days and coordinate the fix and its disclosure with you.
+
+## Supported versions
+
+| Version | Supported |
+| --- | --- |
+| Latest release (plugin and PyPI) | Yes: fixes ship in the latest release |
+| 0.7.x and earlier | No: their cloud service is retired; update the plugin |
 
 ## Trust boundaries
 
-Everything this repository ships runs on the user's machine and opens no port:
+This repository ships no program that handles your data. The host manifests run the Cassette desktop
+app's `cassette-mcp` command by name, with no arguments and no shell or wrapper in between. Each start of
+the app (0.4.0 or later, on a Mac or Linux) copies its launcher beside its socket and links
+`~/.local/bin/cassette-mcp` to that copy, so the host finds it on its `PATH` wherever the app is installed,
+and starts the launcher as its own child: the launcher's parent process is the host itself.
 
-- Codex, Claude Code, and OpenCode launch a local stdio MCP child process.
-- Hermes retains its gateway integration and `~/.hermes/.env` behavior.
+That matters because of how Cassette admits programs. The launcher relays the host's stdio to the app's
+Unix socket (mode 600, in a folder only the user opens). The app reads the process at the other end from
+the kernel (resolving the `PATH` link to the launcher's copy) and, for its launcher, stands its parent in
+for it: the first time a program connects, the app asks the user whether it may use the tools, and
+remembers the answer, a refusal too. A program signed on a Mac is remembered by its team and identifier,
+any other by its executable's path; Cassette's Settings › Advanced lists them, and removing one there
+disconnects it. A wrapper between the host and the launcher would be the program asked about, and
+allowing it would let every program that runs through the same wrapper or interpreter in. Do not start
+the launcher through one.
 
-The Cassette backend is a separate service that receives credentials, media, agent requests, project
-state, and render requests. Do not treat the local process and the Cassette backend as the same
-service — a report about rendering, storage, or account handling belongs to Cassette, not here.
+Everything past the launcher is Cassette's: the tools, their descriptions and instructions, the account
+they act as, the files they import and the exports they save. A report about the app, its tools or the
+service belongs to Cassette, not here. The host runs whatever `cassette-mcp` its `PATH` names first, as
+it does for any command, so keep the folders on your `PATH` writable only by you.
 
-The browser demo is no longer part of this repository — its network-facing server was moved out, so
-nothing here listens on a socket. The hosted demo at <https://trycassette.online/agent-demo> is
-operated by Cassette; it is unauthenticated and meant for evaluation, not for confidential or
-regulated material, and anything about it goes to Cassette rather than this repository.
+## The retired PyPI package
 
-## Native MCP credentials
+`oh-my-cassette` on PyPI serves one static status tool over stdio, with no network access. It keeps,
+reads and deletes no credentials: signing in and out is the Cassette app's. Earlier versions saved a
+grant for the retired service, which no longer honors it, in the keyring under the services
+`oh-my-cassette.oauth` and `oh-my-cassette.provider-key` (the latter holding the user's own OpenAI key,
+if they saved one), and `connection.json` in `~/.config/oh-my-cassette`; the README's upgrade section
+shows how to delete them.
 
-Run `scripts/setup_local_mcp.py` in a private terminal. The password is collected with `getpass`, verified against `/api/agent-auth/verify`, and written only after successful verification.
+## Agent skill
 
-- Process environment takes precedence over protected local config.
-- macOS config: `~/Library/Application Support/Oh My Cassette/`.
-- Linux config: `${XDG_CONFIG_HOME:-~/.config}/oh-my-cassette/`.
-- App-owned config directories are mode `0700`; credential files are `0600`.
-- Symlinked, non-regular, wrong-owner, and overly permissive credential files are rejected.
-- Access and refresh tokens are cached only in memory. A `401` causes at most one re-authentication and retry; tokens are never written to disk.
-- Existing Hermes credentials are imported only when the operator explicitly runs setup with `--import-hermes`.
-
-The credential file contains the verified account email and password, protected by OS file permissions. Anyone who can read that file can use the account. Use a dedicated account where possible, restrict backups, and rotate credentials immediately after accidental disclosure or live testing with a shared password.
-
-## Media and artifacts
-
-Native MCP ingestion trusts only:
-
-- roots supplied by the active MCP host for the current project;
-- project roots supplied by the Claude plugin environment; and
-- absolute media roots explicitly saved by setup.
-
-Paths are canonicalized before use. Traversal and symlink escapes are rejected. The runtime copies accepted inputs into its private data root before jobs use them.
-
-An exported artifact is returned only when its resolved path is a regular file inside `<data-root>/cassette/exports/<job_id>/`. Results include metadata and resource links, never embedded large media bytes. The MCP server has no generic local-file read tool.
-
-API continuation records contain private thread/run/interrupt metadata so jobs can survive host restarts. Public tool results strip continuation state, prompts, source paths, delivery targets, worker commands, and raw output paths. The shared data root should be treated as private runtime state.
-
-## Repository hygiene
-
-Never commit:
-
-- `.env`, credentials, access/refresh tokens, API keys, or passwords;
-- gateway tokens, account/chat IDs, or raw `wxid` values;
-- protected native config or Hermes `~/.hermes/.env`;
-- downloaded media, exports, manifests, job/continuation state, browser profiles/traces, or runtime caches;
-- live-acceptance output containing private IDs or paths.
-
-Before every PR, inspect staged changes and run a secret scan. Repository secret scanning and push protection should remain enabled. Live acceptance must pass credentials only through ephemeral environment variables or repository secrets, and the test password must be rotated after it has been shared outside the secret store.
+The bundled skill (`skills/cassette-video-edit`) lets an agent offer Cassette for a video-editing
+request even when the user does not name it. Before the first import in a conversation where the user
+did not ask for Cassette, it tells the user that the named files go into a Cassette project. It passes
+only absolute paths of files the user named or that sit in the workspace, and never searches the
+filesystem for media.

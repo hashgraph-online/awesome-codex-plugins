@@ -1,5 +1,14 @@
 # Chapter Template
 
+## Record the finished chapter
+
+1. Use `scene-template.md` for every `scenes/chapter-{NN}-scene-{NN}.md`. Record actual cast, POV, location, arcs, state changes, goal outcomes and chapter `hook`. Set dates (ISO or book calendar), times and travel hours as soon as known. Undated scenes lose clock and route checks.
+2. Mark advanced arc points and set planned events' Chapter in `plot/timeline.md` to `Ch {N}`. Add chronological rows only for new events or revealed backstory. Scene dates drive `story timeline`.
+3. Only now open `continuity/state.md`. Carry forward `current-chapter`, `character-state` (character, location, physical, emotional), `object-state` (artifact, owner, status, since) and `knowledge-state` (character, knows, learned-in) in **frontmatter**. Give series reveals stable `fact` ids per series-continuity. Flag character file changes for the user.
+4. Update each setup once. For promises/clues set `status: planted` and `planted: chapter-{NN}` or `status: paid-off` and `payoff: chapter-{NN}`. For questions set `introduced: chapter-{NN}` or `status: answered` and `resolved: chapter-{NN}`. Create new records with `story add promise '{Title}' --planted chapter-{NN}`, likewise clue, or `story add question '{Title}' --introduced chapter-{NN}`. Only unrecorded hints use arc Foreshadowing rows (chapter and planted/paid-off).
+
+After project edits run `story reindex .`, `story wordcount . --write` and `story check .`.
+
 Use this template when creating a new chapter file at `chapters/chapter-{NN}.md`.
 
 ```yaml
@@ -23,11 +32,7 @@ word-count: {N}
 ---
 ```
 
-`date` and `time` are the chapter's place on the story clock, in the same formats as scene records (see `scene-template.md`); set them when the chapter has no scene records, since `story timeline` and the clock checks in `story continuity` skip undated chapters and scenes.
-
-`hook` is optional but expected once a chapter is drafted: it records how the chapter ends. `story pacing` warns about drafted chapters with no `hook` and about three or more consecutive chapters ending on `resolution`.
-
-`characters` lists characters present in the chapter's scenes. `mentions` is optional and lists characters who are only referenced, remembered, recorded, or seen in flashback - including deceased characters, so `story continuity` does not flag them as posthumous appearances.
+Without scenes set chapter date/time for timeline and clock checks. Drafts need a hook. Three consecutive resolution endings warn. Use `mentions` for references, memories, recordings and flashbacks.
 
 ## Outline
 

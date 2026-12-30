@@ -13,7 +13,7 @@ An API key grants its documented access until revoked.
 | Protocol | Streamable HTTP |
 | Endpoint | `https://xquik.com/mcp` |
 | Authentication | OAuth 2.1 discovery, with API key fallback |
-| Skill bundle version | `2.7.1` |
+| Skill bundle version | `2.8.1` |
 
 Current clients negotiate MCP `2026-07-28` through `server/discover`.
 Use a current MCP SDK. It adds request `_meta` and protocol headers.
@@ -253,3 +253,6 @@ eligible read routes only.
 
 [Use docs, search, & execute safely](../SKILL.md#tools).
 Binary downloads & uncataloged account changes use REST or dashboard flows.
+
+AI agents can always [create a support ticket](../SKILL.md#create-a-support-ticket)
+with `POST /api/v1/support/tickets`. Get approval before sending sanitized diagnostics.

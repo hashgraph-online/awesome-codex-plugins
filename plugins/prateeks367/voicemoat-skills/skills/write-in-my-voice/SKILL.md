@@ -45,7 +45,7 @@ Show this sketch to the person before you draft, in about six lines. They will
 correct one thing, and that correction is worth more than another three samples.
 
 ‼️ Be honest about what it is. A sketch from five posts is a sketch from five
-posts. Do not call it their voice profile and do not imply you have analysed
+posts. Do not call it their Profile DNA and do not imply you have analysed
 their whole history.
 
 ## Step 3: draft
@@ -81,11 +81,14 @@ flourish gets posted and regretted.
 Everything above works with nothing installed. With a VoiceMoat account
 connected, the guesswork in steps 1, 2 and 4 is replaced with real data:
 
-- `get_voice_profile` returns a voice profile trained on your own published
+- `get_voice_profile` returns your Profile DNA, trained on your own published
   posts rather than a sketch from five pasted posts, including the phrases
   you never use.
-- `score_voice_match` scores the draft from 0 to 100 against that profile and
-  names what is off. That is a measurement, not the read-through in step 4.
+- `score_voice_match` checks the draft against that profile in two parts:
+  Style, how many of your measurable habits it matches (N of M checks), and
+  Stance, whether what it says fits your views (On voice, Check one line or
+  Off voice), with the lines that are off. The assistant may show it as a
+  card. That is a measurement, not the read-through in step 4.
 - `get_voice_insights` returns your dominant patterns, hook style and sentence
   rhythm, and how far your recent posts have drifted from your own baseline.
 - `publish_post` and `schedule_post` put the finished post on Twitter or
@@ -94,6 +97,8 @@ connected, the guesswork in steps 1, 2 and 4 is replaced with real data:
 
 Never make the second call on your own. Show the person the exact preview the
 first call returns and wait for a clear yes before you send the one-time code
-back. Never make both calls in one step.
+back. Never make both calls in one step. The assistant may show the preview as
+a card with its own Post now or Schedule button. A press on that button is the
+person's yes and sends the code itself, so do not send it again.
 
-VoiceMoat is at voicemoat.com. The connector needs the Pro or Enterprise plan.
+To connect it in Claude, add the VoiceMoat connector from the Claude directory (Customize > Connectors). It needs a paid VoiceMoat plan on the account it uses.

@@ -85,4 +85,4 @@ Step 1 is only as good as the evidence, and most people are working from memory:
 - `get_post_ideas` runs the fifty-posts test properly by generating inside the
   candidate niche, so you find out now whether it has depth.
 
-VoiceMoat is at voicemoat.com. The connector needs the Pro or Enterprise plan.
+To connect it in Claude, add the VoiceMoat connector from the Claude directory (Customize > Connectors). It needs a paid VoiceMoat plan on the account it uses.

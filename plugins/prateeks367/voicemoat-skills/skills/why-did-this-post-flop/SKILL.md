@@ -86,4 +86,4 @@ the browser extension, so they are only as fresh as its last run. A post that
 looks like it got nothing may simply not have synced yet, and the tools return
 the last sync date so you can tell the difference.
 
-VoiceMoat is at voicemoat.com. The connector needs the Pro or Enterprise plan.
+To connect it in Claude, add the VoiceMoat connector from the Claude directory (Customize > Connectors). It needs a paid VoiceMoat plan on the account it uses.

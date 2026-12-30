@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<!--
+  traxy client report, print-ready shell.
+
+  USE
+    1. Replace every {{TOKEN}}. See the token contract below.
+    2. Delete the "SECTION: name" comment blocks not listed in config.sections.
+       (Written without the literal closing marker on purpose: putting one inside this comment
+       would terminate it early and leak these instructions into the rendered page.)
+    3. Keep config order, renumbering {{NN}} 01..n in final order.
+    4. No colors outside :root. 5. No webfonts, remote images, scripts.
+    6. RENDER IT AND LOOK AT IT. Recurring bugs: bar fills must be display:block or they
+       render as empty tracks; narrow numeric columns collide at print width.
+
+  TOKEN CONTRACT, three different shapes share the {{ }} braces. Read this or you will ship
+  a literal placeholder into a client PDF.
+
+    {{NAME}}              substitute a value.
+    {{NAME|fallback}}     substitute a value; use `fallback` if the config doesn't set it.
+    {{a|b|c}}             CHOOSE ONE of the listed literals. These are alternatives, not
+                          defaults. e.g. class="{{up|down|flat}}" becomes class="up".
+                          Others: {{p|n|z}}, {{1..5}}, {{f1..f5|fs|fd}}, {{dir}}.
+    {{NN}}                the section's number in the final assembled order.
+
+  Distinguish them by content: a `|` between a NAME and one value is a default; a `|` between
+  short lowercase literals is a choice list. When in doubt it is a choice list, a stray
+  "{{up|down|flat}}" in the output is the single most visible failure this template has.
+
+  ROW REPEATING, every table below carries exactly ONE <tbody><tr> as a shape. Clone it per
+  record. A report showing one lead, one account or one post means the row was not repeated.
+
+  GREP BEFORE DELIVERY. Search the finished file for three things, each of which is a bug:
+    "{{"   an unreplaced token
+    "@"    a leaked contact email
+    "—"    an em dash. None belong in a client-facing report. Rewrite the sentence rather
+           than swapping the character for a hyphen. En dashes in numeric ranges are fine
+           ("11-50 people", "1 - 31 July"), and this comment block does not count since it
+           is stripped before delivery.
+
+  BEFORE WRITING THE CONFIG. Diff the fields you are about to write against the fields the
+  agency actually supplied this session. Anything in the first set and not the second:
+    has a documented default  -> write it, tag it "default" in _provenance, and name it in one
+                                 line at handover ("I set the section list and density to
+                                 defaults, say the word if you want them different")
+    has no documented default -> you invented it. Stop and ask.
+  Memory, an earlier transcript, a sibling client's config and a prior report are not the
+  agency supplying a field. See SKILL.md Step 1.
+
+  PROVENANCE: every figure is measured, reported, or modeled. See data-honesty.md.
+    .prov-m  measured  (observed directly in the data)
+    .prov-r  reported  (agency or client supplied it)
+    .prov-x  modeled  (arithmetic over the above), hatched fill in charts, never in a tile
+
+  CONTRAST
+    If {{PRIMARY}} fails 4.5:1 vs white, set --on-primary to {{INK}} and keep primary on fills.
+-->
+<html lang="{{LOCALE|en}}">
+<head>
+<meta charset="utf-8">
+<title>{{CLIENT_NAME}}: {{REPORT_TITLE}}, {{PERIOD_LABEL}}</title>
+<style>
+  :root{
+    --primary:{{PRIMARY|#1F3A5F}}; --accent:{{ACCENT|#2E7D6F}};
+    --ink:{{INK|#16181D}}; --muted:{{MUTED|#6B7280}}; --hairline:{{HAIRLINE|#E3E6EA}};
+    --surface:{{SURFACE|#F7F8FA}}; --paper:{{PAPER|#FFFFFF}};
+    --pos:{{POSITIVE|#2E7D6F}}; --neg:{{NEGATIVE|#9A3B3B}};
+    --on-primary:#FFFFFF; --zero:#6B7280; --track:#EDF0F4;
+    /* ordinal ramp, derived from --primary's OKLCH hue, validated. Never hand-picked. */
+    --ord-1:{{ORD1|#9eb2ce}}; --ord-2:{{ORD2|#7d93b1}}; --ord-3:{{ORD3|#5d7596}};
+    --ord-4:{{ORD4|#3f587b}}; --ord-5:{{ORD5|#223c61}};
+    --deemph:#6B7280;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body{margin:0;background:var(--surface);color:var(--ink);
+    font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    font-variant-numeric:tabular-nums}
+  .page{max-width:860px;margin:0 auto;background:var(--paper);padding:40px 52px 46px}
+  a{color:var(--primary)}
+
+  /* masthead */
+  .mast{display:flex;justify-content:space-between;align-items:flex-start;gap:28px;
+        border-bottom:3px solid var(--primary);padding-bottom:18px}
+  .face{font-size:19px;font-weight:700;color:var(--primary);letter-spacing:-.01em}
+  .face img{max-height:{{LOGO_MAX_HEIGHT|44}}px;max-width:220px;display:block}
+  .face .sub{font-size:11px;font-weight:500;color:var(--muted);letter-spacing:.08em;
+             text-transform:uppercase;margin-top:5px}
+  .mast .meta{text-align:right;font-size:12px;color:var(--muted);line-height:1.7}
+  .mast .meta b{display:block;font-size:16px;color:var(--ink);font-weight:650}
+
+  /* page one: must stand alone for a 90-second read by someone who wasn't briefed */
+  .hero{display:flex;align-items:flex-end;gap:22px;margin:30px 0 6px}
+  .hero .fig{font-size:62px;font-weight:680;line-height:.92;letter-spacing:-.035em;
+             color:var(--primary);font-variant-numeric:proportional-nums}
+  .hero .cap{padding-bottom:7px}
+  .hero .cap b{display:block;font-size:15px;font-weight:650;line-height:1.3}
+  .hero .cap span{font-size:12.5px;color:var(--muted)}
+  .verdict{font-size:14px;line-height:1.6;margin:14px 0 0;max-width:64ch}
+
+  h2{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--primary);
+     margin:0 0 14px;padding-bottom:7px;border-bottom:1px solid var(--hairline)}
+  h2 em{font-style:normal;color:var(--muted);font-weight:400;margin-right:9px}
+  h3{font-size:13px;margin:22px 0 9px}
+  section{margin-top:32px}
+  p{margin:0 0 10px}
+  .note{font-size:12px;color:var(--muted);line-height:1.6;margin:11px 0 0}
+
+  /* provenance chips */
+  .prov{display:inline-block;font-size:9px;font-weight:700;letter-spacing:.07em;
+        text-transform:uppercase;padding:1px 5px;border-radius:2px;vertical-align:1px;
+        margin-left:6px;border:1px solid}
+  .prov-m{color:var(--muted);border-color:var(--hairline);background:var(--surface)}
+  .prov-r{color:#7A5C1E;border-color:#D9C7A0;background:#FBF8F1}
+  .prov-x{color:#5B4A7A;border-color:#C6BBD9;background:#F6F3FB}
+
+  /* tiles, measured only, never modeled */
+  .tiles{display:grid;grid-template-columns:repeat({{TILE_COUNT|4}},1fr);gap:12px}
+  .tile{border:1px solid var(--hairline);border-top:3px solid var(--primary);border-radius:3px;
+        padding:14px 14px 12px;page-break-inside:avoid;background:var(--paper)}
+  .tile .k{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);
+           min-height:26px;display:block}
+  .tile .v{font-size:29px;font-weight:680;letter-spacing:-.03em;line-height:1.05;display:block;
+           margin:5px 0 3px;font-variant-numeric:proportional-nums}
+  .tile .d{font-size:11.5px;font-weight:600}
+  .tile .d span{font-weight:400;color:var(--muted)}
+  .up{color:var(--pos)}.down{color:var(--neg)}.flat{color:var(--muted)}
+
+  /* diverging change chart, sign carried by side of axis + glyph + signed label */
+  .div-row{display:grid;grid-template-columns:152px 1fr 110px;align-items:center;gap:12px;
+           margin-bottom:5px;page-break-inside:avoid}
+  .div-lab{font-size:12.5px;text-align:right}
+  .div-plot{position:relative;height:18px}
+  .div-plot::before{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;
+                    background:var(--zero);opacity:.55}
+  .div-bar{position:absolute;top:2px;height:14px}
+  .div-bar.p{left:50%;background:var(--pos);border-radius:0 4px 4px 0}
+  .div-bar.n{right:50%;background:var(--neg);border-radius:4px 0 0 4px}
+  .div-bar.z{left:calc(50% - 1px);width:3px;background:var(--zero);opacity:.5}
+  .div-val{font-size:12px;font-weight:650;line-height:1.25}
+  .div-abs{display:block;font-size:11px;color:var(--muted);font-weight:400}
+  .div-axis{display:grid;grid-template-columns:152px 1fr 110px;gap:12px;font-size:10px;
+            color:var(--muted);margin-top:2px}
+  .div-axis .ends{display:flex;justify-content:space-between}
+  .legend{display:flex;gap:16px;font-size:11px;color:var(--muted);margin:0 0 12px}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;
+            vertical-align:-1px}
+
+  /* ---- funnel: count printed as a figure, bar encodes stage-to-stage conversion ----
+     Never size these bars by count. Stages span ~3 orders of magnitude (1,284 engaged ->
+     9 meetings), so a proportional bar puts the two most important stages below 2% of the
+     track. Conversion is comparable across stages and is where the insight lives. */
+  .frow{display:grid;grid-template-columns:150px 66px 1fr 54px;align-items:center;gap:12px;
+        margin-bottom:7px;page-break-inside:avoid}
+  .fname{font-size:12.5px}
+  .fcount{font-size:15px;font-weight:650;text-align:right}
+  .ftrack{display:block;background:var(--track);height:16px;border-radius:2px}
+  .ffill{display:block;height:100%;min-width:3px;border-radius:0 3px 3px 0}
+  .fconv{font-size:11.5px;color:var(--muted);text-align:right}
+
+
+
+  /* sparkline, inline SVG, no script. Needs >=3 history points or it is omitted. */
+  .spark{display:block;margin-top:7px;overflow:visible}
+
+  /* density: never changes which figures appear, only how much of the page is picture.
+     At `data` density, OMIT the funnel section at generation time, hiding only its rows leaves an
+     orphaned heading, which reads as a rendering failure. The CSS below is a backstop. */
+  .d-data .spark{display:none}
+  .d-data section.viz{display:none}
+  .d-data section{margin-top:22px}
+  .d-visual .bars{margin-top:14px}
+
+  /* magnitude bars, .fill MUST be block or it renders empty */
+  .bars{margin-top:10px}
+  .bar{display:grid;grid-template-columns:132px 1fr 100px;align-items:center;gap:11px;
+       margin-bottom:6px;page-break-inside:avoid}
+  .bar .lab{font-size:12.5px}
+  .bar .track{display:block;background:var(--track);height:14px;border-radius:2px}
+  .bar .fill{display:block;height:100%;min-width:3px;border-radius:0 4px 4px 0}
+  .bar .amt{font-size:11.5px;color:var(--muted);text-align:right;white-space:nowrap}
+  .f1{background:var(--ord-1)}.f2{background:var(--ord-2)}.f3{background:var(--ord-3)}
+  .f4{background:var(--ord-4)}.f5{background:var(--ord-5)}
+  .fs{background:var(--primary)}.fd{background:var(--deemph)}
+  /* IBCS: modeled/projected series are HATCHED, never solid like a measured one */
+  .fx{background:repeating-linear-gradient(45deg,var(--ord-3) 0 4px,var(--paper) 4px 7px)}
+
+  /* tables */
+  table{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}
+  th{text-align:left;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;
+     color:var(--muted);font-weight:600;padding:0 8px 7px 0;border-bottom:1px solid var(--hairline)}
+  td{padding:9px 8px 9px 0;border-bottom:1px solid var(--hairline);vertical-align:top}
+  tr{page-break-inside:avoid}
+  th.n,td.n{text-align:right;padding-right:0}
+  .who{font-weight:600}
+  .who a{text-decoration:none;border-bottom:1px solid var(--hairline)}
+  .role{color:var(--muted);font-size:11.5px;display:block;margin-top:2px;line-height:1.45}
+  .co{font-size:12.5px}
+  .pill{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.05em;padding:2px 7px;
+        border-radius:2px;background:var(--primary);color:var(--on-primary);white-space:nowrap}
+  .pill.q{background:var(--ord-3)}
+  table.posts th.n,table.posts td.n{width:74px;padding-left:10px}
+  table.posts th:first-child,table.posts td:first-child{width:148px}
+  table.posts td:first-child .who{white-space:nowrap}
+
+  /* callouts */
+  .flag{border:1px solid #D9C7A0;background:#FBF8F1;border-radius:3px;padding:13px 15px;
+        font-size:12.5px;line-height:1.6;page-break-inside:avoid}
+  .flag .t{font-weight:700;display:block;margin-bottom:4px;font-size:11px;
+           letter-spacing:.07em;text-transform:uppercase}
+  .carry{border-left:3px solid var(--ord-3);background:var(--surface);padding:12px 15px;
+         font-size:12.5px;line-height:1.6;border-radius:0 3px 3px 0;page-break-inside:avoid}
+  .carry .t{font-weight:700;font-size:11px;letter-spacing:.07em;text-transform:uppercase;
+            color:var(--muted);display:block;margin-bottom:4px}
+  /* REQUIRED wrapper for any modeled figure */
+  .assume{border:1px dashed var(--muted);border-radius:3px;padding:13px 15px;font-size:12.5px;
+          line-height:1.6;background:var(--surface);page-break-inside:avoid}
+  .assume .t{font-weight:700;font-size:11px;letter-spacing:.07em;text-transform:uppercase;
+             color:var(--muted);display:block;margin-bottom:5px}
+  .assume table{margin-top:9px;font-size:11.5px}
+  .assume td{padding:5px 8px 5px 0;border-bottom:1px solid var(--hairline)}
+  .limits{border-left:3px solid var(--hairline);padding:2px 0 2px 15px;font-size:12.5px;
+          color:var(--muted);line-height:1.65}
+  .limits li{margin-bottom:7px}
+  .limits ul{margin:0;padding-left:16px}
+  .provkey{display:flex;gap:18px;flex-wrap:wrap;font-size:11.5px;color:var(--muted);
+           margin:0 0 14px;padding-bottom:12px;border-bottom:1px solid var(--hairline)}
+
+  footer{margin-top:38px;padding-top:13px;border-top:1px solid var(--hairline);
+         font-size:11px;color:var(--muted);line-height:1.7;page-break-inside:avoid}
+
+  /* ---- repeating page footer -------------------------------------------------
+     Chrome does NOT implement @page margin boxes, and position:fixed misses page 1
+     (verified in headless Chromium). display:table-footer-group is the technique
+     that repeats on EVERY page including the first. The whole body must live in
+     the <tbody> cell or it won't get the footer. See references/branding.md §2. */
+  table.sheet{width:100%;border-collapse:collapse}
+  table.sheet > tfoot{display:table-footer-group}
+  table.sheet > tfoot td{padding:0}
+  .pfoot{padding-top:7px;margin-top:14px;border-top:1px solid var(--hairline)}
+  .pfoot .row{display:flex;align-items:center;justify-content:space-between;gap:16px;
+              font-size:9.5px;color:var(--muted);line-height:1.4}
+  .pfoot .l{display:flex;align-items:center;gap:7px}
+  .pfoot img,.pfoot svg{height:15px;width:auto;display:block}
+  .pfoot .nm{font-weight:600;color:var(--ink)}
+  @media screen{ .pfoot{display:none} }   /* on screen the document footer is enough */
+
+  @page{size:{{PAGE_SIZE|letter}};margin:14mm 13mm}
+  @media print{
+    body{background:var(--paper)}
+    .page{max-width:none;margin:0;padding:0}
+    section{margin-top:25px}
+    .tile,.bar,.div-row,tr,.flag,.assume,.carry,footer,h2,h3,.hero{page-break-inside:avoid}
+    h2,h3{page-break-after:avoid}
+    footer{margin-top:22px}
+    a{text-decoration:none;color:var(--ink)}   /* links print as plain text */
+  }
+</style>
+</head>
+<body>
+<div class="page d-{{DENSITY|balanced}}">
+<!-- everything below sits inside .sheet's tbody so the repeating footer applies -->
+<table class="sheet">
+  <tfoot><tr><td>
+    <!-- omit this block entirely when branding.pageFooter is false -->
+    <div class="pfoot"><div class="row">
+      <span class="l">{{AGENCY_MARK_SMALL}}<span class="nm">{{AGENCY_NAME}}</span>{{PAGE_FOOTER_NOTE}}</span>
+      <span>{{CLIENT_NAME}} &middot; {{PERIOD_LABEL}}</span>
+    </div></div>
+  </td></tr></tfoot>
+  <tbody><tr><td>
+
+  <!-- Masthead. LEFT: agency mark + their own tagline from their website (never a generic
+       phrase like "Client reporting"). RIGHT: exactly three lines: client, fixed title,
+       period. No comparison line: the masthead states what this is, not how it did. -->
+  <div class="mast {{HEADER_LAYOUT|}}">
+    <div class="face">{{AGENCY_MARK}}<span class="sub">{{AGENCY_TAGLINE}}</span></div>
+    <div class="meta">
+      <b>{{CLIENT_NAME}}</b>
+      LinkedIn Performance Report<br>
+      {{MONTH_YEAR}}
+    </div>
+  </div>
+
+  <!-- SECTION: executiveSummary, page one stands alone.
+       HERO_SUBTITLE carries SCALE OR CONTEXT ("across 224 companies"), never a delta.
+       "down 31% from June" must never appear here, see report-craft.md §2/§2b.
+       SUMMARY is a sentiment summary: 3 sentences max, 2 figures max, no verdict on the
+       period, no internal vocabulary. §2c/§2d. -->
+  <div class="hero">
+    <div class="fig">{{HERO_VALUE}}</div>
+    <div class="cap"><b>{{HERO_LABEL}}</b><span>{{HERO_SUBTITLE}}</span></div>
+  </div>
+  <p class="verdict">{{SUMMARY}}</p>
+
+  <!-- SECTION: carryForward -->
+  <section>
+    <div class="carry">
+      <span class="t">Last period we said we would</span>
+      {{PRIOR_RECOMMENDATION}}. <b>{{PRIOR_OUTCOME}}</b>
+      <!-- if a prior estimate is being reconciled: estimate vs actual vs variance -->
+    </div>
+  </section>
+
+  <!-- SECTION: headlines, measured only, never a modeled figure.
+       The .d line renders ONLY when period.comparison is true. With comparison off, the tile
+       is label + value and nothing else, no delta, no "vs last month". -->
+  <section>
+    <h2><em>{{NN}}</em>The period at a glance</h2>
+    <div class="tiles">
+      <div class="tile"><span class="k">{{TILE_LABEL}}</span><span class="v">{{TILE_VALUE}}</span>
+        <span class="d {{up|down|flat}}">{{TILE_DELTA}} <span>vs {{TILE_PRIOR}}</span></span></div>
+    </div>
+    <p class="note">{{HEADLINES_NOTE}}</p>
+  </section>
+
+  <!-- SECTION: changeChart, omit entirely when period.comparison is false -->
+  <section>
+    <h2><em>{{NN}}</em>What moved, and by how much</h2>
+    <div class="legend">
+      <span><i style="background:var(--pos)"></i>Increase vs prior period</span>
+      <span><i style="background:var(--neg)"></i>Decrease vs prior period</span>
+    </div>
+    <div class="div-row"><span class="div-lab">{{MEASURE}}</span>
+      <span class="div-plot"><span class="div-bar {{p|n|z}}" style="width:{{W}}%"></span></span>
+      <span class="div-val {{up|down|flat}}">{{PCT}}<span class="div-abs">{{PRIOR}} → {{CUR}}</span></span></div>
+    <div class="div-axis"><span></span><span class="ends"><span>−{{AX}}%</span><span>0</span><span>+{{AX}}%</span></span><span></span></div>
+  </section>
+
+  <!-- SECTION: bookedMeetings, omit entirely until the API exposes meetings -->
+  <section>
+    <h2><em>{{NN}}</em>Meetings booked<span class="prov prov-m">measured</span></h2>
+    <!-- Render the Status column ONLY when statuses differ. All-identical => drop the column
+         and put "9 booked · 7 held · 2 upcoming" in the subhead instead. Always render it when
+         any meeting was a no-show or cancellation, that case is why the field exists. -->
+    <table>
+      <thead><tr><th>Person</th><th>Company</th><th class="n">Date</th>{{STATUS_TH}}</tr></thead>
+      <tbody>
+        <tr><td class="who"><a href="{{LINKEDIN_URL}}">{{NAME}}</a><span class="role">{{ENGAGEMENT_CONTEXT}}</span></td>
+            <td class="co">{{COMPANY}}</td><td class="n">{{DATE}}</td>{{STATUS_TD}}</tr>
+      </tbody>
+    </table>
+    <!-- ENGAGEMENT_CONTEXT is a COUNT in a disclosed window, "engaged 6 times in the 90 days
+         before booking". Never a share of credit, never a currency figure. -->
+    <p class="note">{{MEETINGS_NOTE}}</p>
+  </section>
+
+  <!-- SECTION: funnel, stages must stay monotonically decreasing.
+       leadHandoff is NOT a stage: it runs parallel to qualification. Mention it in the note. -->
+  <section class="viz">
+    <h2><em>{{NN}}</em>From attention to conversations<span class="prov prov-m">measured</span></h2>
+    <div class="frow">
+      <span class="fname">{{STAGE}}</span>
+      <span class="fcount">{{COUNT}}</span>
+      <span class="ftrack"><span class="ffill f{{1..5}}" style="width:{{CONVERSION_PCT}}%"></span></span>
+      <span class="fconv">{{CONVERSION_PCT}}%</span>
+    </div>
+    <p class="note">Bars show conversion from the previous stage rather than absolute size.
+    The stages span three orders of magnitude, so size-proportional bars would render the
+    deepest and most important stages as invisible slivers. Counts are printed as figures
+    instead. {{FUNNEL_NOTE}}</p>
+  </section>
+
+  <!-- SECTION: qualifiedLeads -->
+  <section>
+    <h2><em>{{NN}}</em>Lead qualification<span class="prov prov-m">measured</span></h2>
+    <table>
+      <thead><tr><th>Tier</th><th class="n">{{PERIOD_SHORT}}</th><th class="n">{{PRIOR_SHORT}}</th><th class="n">Change</th></tr></thead>
+      <tbody><tr><td><span class="pill">{{TIER}}</span></td><td class="n">{{CUR}}</td><td class="n">{{PRIOR}}</td><td class="n {{dir}}">{{DELTA}}</td></tr></tbody>
+    </table>
+    <p class="note">{{LEADS_NOTE}}</p>
+  </section>
+
+  <!-- SECTION: hotLeads, the names are the point; link them -->
+  <section>
+    <h2><em>{{NN}}</em>{{HOT_LEADS_HEADING}}<span class="prov prov-m">measured</span></h2>
+    <table>
+      <thead><tr><th>Person</th><th>Company</th><th class="n">ICP match</th><th class="n">Intent</th></tr></thead>
+      <tbody>
+        <tr><td class="who"><a href="{{LINKEDIN_URL}}">{{NAME}}</a><span class="role">{{HEADLINE_CONDENSED}}</span></td>
+            <td class="co">{{COMPANY}}</td><td class="n">{{ICP}}%</td><td class="n">{{INTENT}}</td></tr>
+      </tbody>
+    </table>
+    <p class="note">Names link to LinkedIn profiles in the digital version of this report.
+    {{HOT_LEADS_NOTE}}</p>
+  </section>
+
+  <!-- SECTION: leadHandoff. HANDOFF_NOTE must describe the partial latest-state
+       selection and its cap; absence does not establish zero historical deliveries. -->
+  <section>
+    <h2><em>{{NN}}</em>Latest known delivery states<span class="prov prov-m">measured</span></h2>
+    <p class="note">{{HANDOFF_NOTE}}</p>
+  </section>
+
+  <!-- SECTION: namedAccounts -->
+  <section>
+    <h2><em>{{NN}}</em>Accounts engaging<span class="prov prov-m">measured</span></h2>
+    <table>
+      <thead><tr><th>Account</th><th class="n">People engaged</th><th class="n">Avg ICP match</th><th class="n">Qualified or better</th></tr></thead>
+      <tbody><tr><td class="co">{{ACCOUNT}}</td><td class="n">{{PEOPLE}}</td><td class="n">{{ICP}}%</td><td class="n">{{QUALIFIED}}</td></tr></tbody>
+    </table>
+    <p class="note">{{ACCOUNTS_NOTE}}</p>
+  </section>
+
+  <!-- SECTION: contentPerformance -->
+  <section>
+    <h2><em>{{NN}}</em>What your team published<span class="prov prov-m">measured</span></h2>
+    <table>
+      <thead><tr><th>Measure</th><th class="n">{{PERIOD_SHORT}}</th><th class="n">{{PRIOR_SHORT}}</th><th class="n">Change</th></tr></thead>
+      <tbody><tr><td>{{MEASURE}}</td><td class="n">{{CUR}}</td><td class="n">{{PRIOR}}</td><td class="n {{dir}}">{{DELTA}}</td></tr></tbody>
+    </table>
+    <h3>Posts that drew the most engagement</h3>
+    <table class="posts">
+      <thead><tr><th>Author &amp; date</th><th>What it was about</th><th class="n">Reactions</th><th class="n">Comments</th></tr></thead>
+      <tbody><tr><td class="who">{{AUTHOR}}<span class="role"><a href="{{POST_URL}}">{{DATE}}</a></span></td>
+        <td class="co">{{PARAPHRASE}}</td><td class="n">{{REACTIONS}}</td><td class="n">{{COMMENTS}}</td></tr></tbody>
+    </table>
+    <p class="note">{{CONTENT_NOTE}}</p>
+  </section>
+
+  <!-- SECTION: audience -->
+  <section>
+    <h2><em>{{NN}}</em>Who is engaging<span class="prov prov-m">measured</span></h2>
+    <p class="note" style="margin:0 0 14px">{{AUDIENCE_WINDOW_CAVEAT}}</p>
+    <div class="bars">
+      <div class="bar"><span class="lab">{{SEGMENT}}</span>
+        <span class="track"><span class="fill {{f1..f5|fs|fd}}" style="width:{{PCT}}%"></span></span>
+        <span class="amt">{{COUNT}} · {{PCT}}%</span></div>
+    </div>
+    <p class="note">{{AUDIENCE_NOTE}}</p>
+  </section>
+
+  <!-- SECTION: coverage, OUTCOME-GATED. Headline down => shrink to one line or omit. -->
+  <section>
+    <h2><em>{{NN}}</em>What was monitored<span class="prov prov-m">measured</span></h2>
+    <p class="note">{{COVERAGE_NOTE}} Data current as of {{DATA_AS_OF}}.</p>
+  </section>
+
+  <!-- SECTION: programToDate, needs >=3 history entries -->
+  <section>
+    <h2><em>{{NN}}</em>Since we started<span class="prov prov-m">measured</span></h2>
+    <div class="tiles">
+      <div class="tile"><span class="k">{{CUM_LABEL}}</span><span class="v">{{CUM_VALUE}}</span>
+        <span class="d flat"><span>across {{PERIOD_COUNT}} periods</span></span></div>
+    </div>
+    <p class="note">Cumulative since this program began. {{PROGRAM_NOTE}}</p>
+  </section>
+
+  <!-- SECTION: pipelineScenario, modeled. Range only. Never a tile, never the hero.
+       Expect this to omit: it needs the client's deal value and close rate. -->
+  <section>
+    <h2><em>{{NN}}</em>Pipeline scenario<span class="prov prov-x">modeled</span></h2>
+    <div class="assume">
+      <span class="t">Estimate, built on your inputs and not measured</span>
+      {{SCENARIO_SENTENCE}} Range: <b>{{LOW}} – {{HIGH}}</b> (base {{BASE}}).
+      <table>
+        <tr><td>{{INPUT_NAME}}</td><td>{{INPUT_VALUE}}</td><td>{{INPUT_SOURCE}}</td></tr>
+      </table>
+      This report measures public LinkedIn engagement and how closely the people engaging match
+      your buyer profile. It does not observe opportunities, CRM records, or closed revenue, and
+      these figures are not a measurement of revenue.
+    </div>
+  </section>
+
+  <!-- SECTION: diagnosis, auto-inserted on a down period. Agency-authored; never invented. -->
+  <section>
+    <h2><em>{{NN}}</em>What happened, and what changes<span class="prov prov-r">reported</span></h2>
+    <div class="flag"><span class="t">Diagnosis</span>{{DIAGNOSIS}}</div>
+    <p style="margin-top:12px"><b>Corrective action:</b> {{CORRECTIVE_ACTION}}</p>
+  </section>
+
+  <!-- SECTION: recommendation -->
+  <section>
+    <h2><em>{{NN}}</em>What we're doing next<span class="prov prov-r">reported</span></h2>
+    <p>{{RECOMMENDATION}}</p>
+  </section>
+
+  <!-- SECTION: methodology, REQUIRED -->
+  <section>
+    <h2><em>{{NN}}</em>How to read this report</h2>
+    <div class="provkey">
+      <span><span class="prov prov-m" style="margin-left:0">measured</span> observed directly</span>
+      <span><span class="prov prov-r" style="margin-left:0">reported</span> supplied by {{AGENCY_NAME}} or you</span>
+      <span><span class="prov prov-x" style="margin-left:0">modeled</span> calculated from the two</span>
+    </div>
+    <div class="limits">
+      <ul>
+        <li><b>Both periods were measured independently.</b> {{COMPARISON_METHOD}}</li>
+        <li><b>Scope.</b> {{FILTER_DISCLOSURE}}</li>
+        <li><b>Omissions.</b> {{OMISSION_DISCLOSURE}}</li>
+        <li><b>Differing windows.</b> {{WINDOW_DISCLOSURE}}</li>
+        <li><b>What this report measures.</b> Public LinkedIn engagement and profile fit. It does not
+        observe opportunities, CRM state, or closed revenue. Engagement is not proven causation.
+        {{DATA_LIMITS}}</li>
+        <li><b>Contact details.</b> {{PRIVACY_DISCLOSURE}}</li>
+      </ul>
+    </div>
+  </section>
+
+  <footer>{{FOOTER_NOTE}}<br>{{PERIOD_FOOTER}} Data retrieved {{RETRIEVED}}.<br>{{CONTACT_LINE}}</footer>
+
+  </td></tr></tbody>
+</table>
+</div>
+</body>
+</html>

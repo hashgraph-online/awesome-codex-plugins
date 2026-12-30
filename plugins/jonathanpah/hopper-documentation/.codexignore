@@ -1,0 +1,7 @@
+# Local files that are not part of the plugin. Same syntax as .gitignore.
+__pycache__/
+*.pyc
+.DS_Store
+.env
+.env.*
+docs-by-hopper-documentation/

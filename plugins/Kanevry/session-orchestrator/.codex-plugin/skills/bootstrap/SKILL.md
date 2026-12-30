@@ -1,14 +1,14 @@
 ---
 name: bootstrap
-description: 'Use this skill when scaffolding the minimum repository structure required by session-orchestrator. Invoked automatically by the Bootstrap Gate when CLAUDE.md, Session Config, or bootstrap.lock is missing. Also available as /bootstrap for manual invocation. Three intensity tiers: fast (demos/spikes), standard (MVPs), deep (production/team).'
+description: 'Use this skill when scaffolding the minimum repository structure required by session-orchestrator. Invoked automatically by the Bootstrap Gate when AGENTS.md, Session Config, or bootstrap.lock is missing. Also available as /bootstrap for manual invocation. Three intensity tiers: fast (demos/spikes), standard (MVPs), deep (production/team).'
 metadata:
   user-invocable: 'true'
   disable-model-invocation: 'true'
-  argument-hint: '[--upgrade <tier>]'
+  argument-hint: '[--fast|--standard|--deep] [--no-interview] [--upgrade <tier>]'
   tags: bootstrap, setup, scaffold, init
   model: sonnet
   model-preference: sonnet
-  model-preference-codex: gpt-5.4-mini
+  model-preference-codex: gpt-6.3-astra
   model-preference-cursor: claude-sonnet-4-6
 ---
 

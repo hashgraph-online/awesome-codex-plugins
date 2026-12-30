@@ -1,0 +1,51 @@
+{
+  "name": "mcpmails",
+  "version": "1.6.0",
+  "description": "Get free USPS quotes and proofs, pay to send mail, or manage email with an agent key.",
+  "author": {
+    "name": "MCPMails",
+    "email": "hello@mcpmails.com",
+    "url": "https://mcpmails.com"
+  },
+  "homepage": "https://mcpmails.com/physical",
+  "repository": "https://github.com/FlicLabs/mcpmails-mcp",
+  "license": "MIT",
+  "keywords": [
+    "mcp",
+    "physical-mail",
+    "usps",
+    "certified-mail",
+    "postcards",
+    "eddm",
+    "direct-mail",
+    "email",
+    "usdc",
+    "stripe",
+    "agentic-commerce"
+  ],
+  "interface": {
+    "displayName": "MCPMails",
+    "shortDescription": "Send real physical USPS mail & email over MCP",
+    "longDescription": "Connect Codex to MCPMails (https://mcpmails.com/mcp) to send both custom-domain emails and real physical USPS mail end-to-end — First-Class & legal letters, Certified Mail with Return Receipt, 4x6/6x9/6x11 photo postcards, MICR checks, bulk CSV drops, and EDDM saturation campaigns — with instant USPS zone routing, CASS verification, PDF proofs, and autonomous HTTP x402 Base Mainnet USDC or Stripe Checkout settlement.",
+    "developerName": "MCPMails",
+    "category": "Productivity",
+    "capabilities": [
+      "Interactive",
+      "Write"
+    ],
+    "websiteURL": "https://mcpmails.com/physical",
+    "supportURL": "https://mcpmails.com/docs",
+    "privacyPolicyURL": "https://mcpmails.com/privacy",
+    "defaultPrompt": [
+      "Quote, verify, and proof a physical USPS Certified Mail letter or photo postcard via MCPMails.",
+      "Plan a hyper-personalized direct-mail ABM postcard campaign with tracked QR pages via MCPMails.",
+      "Scope custom company merch or bulk guerrilla mailers through the MCPMails Bespoke Atelier."
+    ],
+    "composerIcon": "./assets/icon.png",
+    "logo": "./assets/icon.png",
+    "screenshots": [],
+    "brandColor": "#E54524"
+  },
+  "skills": "./skills/",
+  "mcpServers": "./mcp.json"
+}

@@ -53,7 +53,7 @@ defensibility record, the student-facing grading summary's source, and what
   `seed` argument") and test seeded behavior; or test distributional properties over
   many runs with bands wide enough that a correct implementation passes ≥ 99.9% of the
   time. A correct submission failing on grader luck is unfair grading, full stop.
-- Tolerance bands derive from the planted design (dataset_smith's calibration), but the
+- Tolerance bands derive from the planted design (`lab_builder_agent`'s calibration), but the
   *band value* in the test must not telegraph the planted answer — assert against the
   student's own fitted value properties, or use wide sanity bands.
 

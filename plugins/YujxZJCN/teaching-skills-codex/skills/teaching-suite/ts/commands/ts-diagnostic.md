@@ -1,7 +1,10 @@
 ---
-description: TS cohort-analyst `instrument` mode — design a pre-lesson diagnostic
+description: "Ungraded pre-course/pre-lesson diagnostic + analysis plan / 设计摸底前测问卷"
+argument-hint: "[prerequisite concepts, week, minutes (5-10 max)]"
 ---
 
-Trigger the `cohort-analyst` skill in `instrument` mode. Designs an ungraded pre-course diagnostic or pre-lesson questionnaire: prerequisite probes, two-tier misconception items, labeled self-report items — with the analysis plan written before deployment.
+Trigger the `cohort-analyst` skill in `instrument` mode. Designs a 5–10 minute ungraded diagnostic or pre-lesson questionnaire (recall+transfer pairs, two-tier misconception items, separated self-report) with its per-item analysis plan written first.
+
+User arguments: $ARGUMENTS
 
 Mode reference: `ts/MODE_REGISTRY.md`. Skill entry: `ts/cohort-analyst/WORKFLOW.md`.

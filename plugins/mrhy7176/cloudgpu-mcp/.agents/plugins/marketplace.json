@@ -1,0 +1,14 @@
+{
+  "name": "cloudgpu",
+  "interface": {
+    "displayName": "CloudGPU"
+  },
+  "plugins": [
+    {
+      "name": "cloudgpu",
+      "source": { "source": "local", "path": "./" },
+      "policy": { "installation": "AVAILABLE", "authentication": "ON_USE" },
+      "category": "Tools & Integrations"
+    }
+  ]
+}

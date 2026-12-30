@@ -1,0 +1,4 @@
+interface:
+  display_name: "Evaluate Existing App"
+  short_description: "Evaluate an existing app without baseline or implementation loop"
+  default_prompt: "Use $evaluate-only to inspect this existing app and continue its Spec, runtime, eval package and evaluation path without changing business code."

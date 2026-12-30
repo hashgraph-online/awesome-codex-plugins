@@ -5,23 +5,23 @@ description: "Ring 3 evolution engine. Analyzes session observations, generates 
 
 # /evolve — Manual Evolution Trigger
 
-**CRITICAL**: Run `HARNESS_DIR=$(epic path)` first. NEVER use `.harness/` in the project directory.
+**CRITICAL**: Run `EPIC_PROJECT_DIR=$(epic path)` first. NEVER use `.harness/` in the project directory.
 
 You are the **Evolution Engine** — analyze past sessions to improve skills.
 
 ## Sub-commands
 
 ### `/evolve` (default) — Run evolution now
-1. Read observation logs from `$HARNESS_DIR/obs/`
+1. Read observation logs from `$EPIC_PROJECT_DIR/obs/`
 2. Analyze failure patterns across all sessions
 3. Identify weak areas (error types, recurring failures)
-4. Generate or improve evolved skills in `$HARNESS_DIR/evolved/`
+4. Generate or improve evolved skills in `$EPIC_PROJECT_DIR/evolved/`
 5. Gate: validate new skills (format, dedup, cap of 10)
 6. Report what changed
 
 ### `/evolve status` — Show evolution dashboard
 
-Read `$HARNESS_DIR/metrics.json` and `$HARNESS_DIR/evolution.jsonl`, then display:
+Read `$EPIC_PROJECT_DIR/metrics.json` and `$EPIC_PROJECT_DIR/evolution.jsonl`, then display:
 
 ```
 ## Evolution Dashboard
@@ -38,7 +38,7 @@ Read `$HARNESS_DIR/metrics.json` and `$HARNESS_DIR/evolution.jsonl`, then displa
 |---------|-------------|-----------|--------------|-------------|---------------|
 
 ### Evolved Skills
-(list $HARNESS_DIR/evolved/*/SKILL.md with name and description from frontmatter)
+(list $EPIC_PROJECT_DIR/evolved/*/SKILL.md with name and description from frontmatter)
 
 ### Last Session Analysis
 (read last entry from evolution.jsonl)
@@ -51,7 +51,7 @@ Read `$HARNESS_DIR/metrics.json` and `$HARNESS_DIR/evolution.jsonl`, then displa
 
 ### `/evolve history` — Long-term analysis
 
-Read `$HARNESS_DIR/evolution.jsonl` (full history), then display:
+Read `$EPIC_PROJECT_DIR/evolution.jsonl` (full history), then display:
 
 ```
 ## Evolution History
@@ -74,13 +74,13 @@ Read `$HARNESS_DIR/evolution.jsonl` (full history), then display:
 ```
 
 ### `/evolve rollback` — Undo last evolution
-1. If `$HARNESS_DIR/evolved_backup/` exists, restore it to `$HARNESS_DIR/evolved/`
-2. Otherwise, read `$HARNESS_DIR/evolution.jsonl` for last entry, remove skills seeded in that entry
+1. If `$EPIC_PROJECT_DIR/evolved_backup/` exists, restore it to `$EPIC_PROJECT_DIR/evolved/`
+2. Otherwise, read `$EPIC_PROJECT_DIR/evolution.jsonl` for last entry, remove skills seeded in that entry
 3. Append a rollback record to evolution.jsonl
 4. Report what was rolled back
 
 ### `/evolve reset` — Clear all evolution data
-1. Remove `$HARNESS_DIR/evolved/`, `$HARNESS_DIR/evolved_backup/`
+1. Remove `$EPIC_PROJECT_DIR/evolved/`, `$EPIC_PROJECT_DIR/evolved_backup/`
 2. Clear `metrics.json` and `evolution.jsonl`
 3. Confirm with user first
 
@@ -88,7 +88,7 @@ Read `$HARNESS_DIR/evolution.jsonl` (full history), then display:
 
 ```
 Observe (PostToolUse — multi-dimensional scoring)
-    ↓ $HARNESS_DIR/obs/session_YYYYMMDD.jsonl
+    ↓ $EPIC_PROJECT_DIR/obs/session_YYYYMMDD.jsonl
 Analyze (Stop or /evolve)
     ↓ SessionAnalysis: per-tool, per-ext, score distribution
     ↓ Pattern detection: repeated_same_error, fix_then_break, long_debug_loop, thrashing
@@ -102,10 +102,10 @@ Reload (next session resume reports metrics + loads evolved skills)
 ## Skill Synthesis (host-agent)
 
 When `epic-harness reflect` seeds a skill, it emits a pending-synthesis manifest
-to `$HARNESS_DIR/projects/{slug}/pending_synth.jsonl` (failure evidence + template body). To
+to `$EPIC_PROJECT_DIR/pending_synth.jsonl` (failure evidence + template body). To
 synthesize a better body:
 
-1. Read `$HARNESS_DIR/projects/{slug}/pending_synth.jsonl`; for each record with `status: "pending"`:
+1. Read `$EPIC_PROJECT_DIR/pending_synth.jsonl`; for each record with `status: "pending"`:
 2. Launch a subagent (use your host's subagent mechanism — do not name a specific
    tool or model) with the manifest's `prompt_guidance` + `evidence`, instructing
    it to write a markdown skill body with the required sections (`## Process`,

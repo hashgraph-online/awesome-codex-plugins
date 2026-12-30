@@ -1,0 +1,16 @@
+interface:
+  display_name: "Review diff contract addresses (SafeToCall)"
+  short_description: "Check the contract addresses a branch adds"
+  brand_color: "#102A54"
+  default_prompt: "Review this branch: which contract addresses does it add, and which need a closer look?"
+
+policy:
+  allow_implicit_invocation: true
+
+dependencies:
+  tools:
+    - type: "mcp"
+      value: "safetocall"
+      description: "SafeToCall remote MCP server (read-only, no account)"
+      transport: "streamable_http"
+      url: "https://safetocall.xyz/mcp"

@@ -1,9 +1,9 @@
 # Course Terminology Glossary: {{course_code}} — {{course_title}}
 
 **Language pair:** {{lang_A}} ⇄ {{lang_B}} {{e.g. EN ⇄ zh-CN}}
-**Authority hierarchy:** {{per references/emi_conventions.md for EN⇄zh-CN, or the
+**Authority hierarchy:** {{per ts/bilingual-courseware/references/emi_conventions.md for EN⇄zh-CN, or the
 professor-supplied conventions file for other pairs — proposals ranked, professor confirms}}
-**Version:** {{n}} · **Last updated:** {{date}} · **Maintained by:** glossary_keeper_agent
+**Version:** {{n}} · **Last updated:** {{date}} · **Maintained by:** bilingual_producer_agent
 
 > This glossary is the contract. Only `confirmed` entries bind translation; `proposed`
 > entries are open questions and must not be used as settled terms.
@@ -39,8 +39,7 @@ professor-supplied conventions file for other pairs — proposals ranked, profes
 
 The following bind to this glossary's `confirmed` entries — keep the table shape stable:
 
-- `bilingual-courseware`: translator_agent (hard binding), terminology_auditor_agent
-  (violation checks), parallel_sync_agent (delta translation)
+- `bilingual-courseware`: bilingual_producer_agent (glossary maintenance, hard binding, delta translation), terminology_auditor_agent (violation checks)
 - `media-scripter`: transcript_editor (caption and transcript terminology)
 - `course-publisher`: announcement and FAQ drafting in the paired language
 - {{other consumers the professor registers}}

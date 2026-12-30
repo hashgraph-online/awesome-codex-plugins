@@ -67,6 +67,10 @@ Do not paste full chat transcripts, full session history, or unbounded logs into
 `SubagentContextPacket`. Prefer must-read excerpts, file refs, line/window
 hints, and explicit unsafe assumptions.
 
+Start every implementer and reviewer with a fresh context window, not a fork of
+this conversation. Some hosts fork the parent conversation by default; request
+a fresh start explicitly (see the host tool reference, e.g. Codex `fork_turns`).
+
 ### Slice Lifecycle and Result Trust
 
 Choose a route only after the coordinator has read the minimum baseline for the
