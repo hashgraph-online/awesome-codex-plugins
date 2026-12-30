@@ -1,0 +1,2 @@
+result_id,value,decimals,unit,denominator,population,aggregation,uncertainty,calibration,version,source
+r1,12.346,2,W/m2,heated area,run A,time mean,standard uncertainty,cal-A,v1,summary.csv row 2

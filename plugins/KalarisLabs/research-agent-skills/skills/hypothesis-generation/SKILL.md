@@ -1,6 +1,6 @@
 ---
 name: hypothesis-generation
-description: Formulate evidence-bounded scientific questions, candidate hypotheses, rival explanations, causal or associational claims, discriminating predictions, measurements, and preregistration-ready analysis plans. Use when turning observations or preliminary findings into transparent, testable research plans without treating hypotheses as facts.
+description: 'Formulate evidence-bounded scientific questions, candidate hypotheses, rival explanations, causal or associational claims, discriminating predictions, measurements, and preregistration-ready analysis plans. Use when turning observations or preliminary findings into transparent, testable research plans without treating hypotheses as facts. Also covers the former hypogenic skill: planning and auditing HypoGeniC/HypoRefine runs for LLM-assisted hypothesis generation from labeled text datasets (not for manual formulation).'
 license: MIT
 compatibility: Python 3.11+ standard library. Bundled CLIs are deterministic and local-only; they accept bounded JSON, CSV, or Markdown and require no network, credentials, models, image services, or external packages.
 metadata:
@@ -265,7 +265,19 @@ Exit codes are `0` for structurally valid output, `1` for completed validation w
 
 The bundled source ledger is `assets/source_ledger.csv`, verified through **2026-07-23**. Recheck time-sensitive policy and guidance before a later or jurisdiction-specific use.
 
+## Folded skill: hypogenic
+
+The former `hypogenic` skill (planning and auditing runs of the HypoGeniC/HypoRefine package for LLM-assisted hypothesis generation from labeled text datasets) now lives in references. It is one method, not a replacement for the evidence-bounded workflow above: hypotheses it outputs are candidates, never findings.
+
+| Need | Read or run |
+|---|---|
+| Decide whether HypoGeniC fits, safe install, run/cost plan, provider privacy gate | `references/hypogenic.md` |
+| Configs, datasets, evaluation, security notes | `references/hypogenic/configuration.md`, `datasets.md`, `evaluation.md`, `security.md` |
+| Audit a dataset, plan a run, evaluate locally without model calls, inspect outputs | `python scripts/hypogenic/audit_dataset.py --help`, `plan_run.py`, `evaluate_local.py`, `inspect_outputs.py` |
+
+Do local review first (`audit_dataset.py`, `plan_run.py`) and get user consent before any step that sends text to a model provider.
+
 ## Related skills
 
 - `pyvene-interventions`: Provides guidance for performing causal interventions on PyTorch models using pyvene's declarative intervention framework.
-- `scientific-brainstorming`: Facilitates evidence-aware scientific ideation with independent generation, structured discussion, explicit assumptions, transparent evalua…
+- `research-ideation`: Generate, critique and rank research ideas in structured modes: framework-driven ideation (abstraction ladder, problem reformulation, analo?

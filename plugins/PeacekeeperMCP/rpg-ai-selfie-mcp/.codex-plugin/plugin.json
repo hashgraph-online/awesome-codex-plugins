@@ -1,6 +1,6 @@
 {
   "name": "rpg-ai-selfie",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Official remote MCP server for RPG AI Selfie. Create face-locked fantasy RPG portraits from selfies directly in chat, browse 39+ character races, 30 classes and scenes, and 8 poses, manage selfie pools, and monitor portrait orders and job outputs.",
   "author": {
     "name": "Peacekeeper Enterprises, LLC",
@@ -33,7 +33,7 @@
     "termsOfServiceURL": "https://rpgaiselfie.com/terms-and-conditions",
     "defaultPrompt": [
       "List RPG AI Selfie character races, classes, and poses.",
-      "Show my selfie pools and recent portrait generation jobs."
+      "Show my selfie pools, recent portrait jobs, and gold balance."
     ],
     "brandColor": "#FF2E93",
     "composerIcon": "./assets/icon.svg",

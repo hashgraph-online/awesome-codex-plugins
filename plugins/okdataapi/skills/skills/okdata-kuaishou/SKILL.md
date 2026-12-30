@@ -1,6 +1,6 @@
 ---
 name: okdata-kuaishou
-description: "Public Kuaishou data through okdata: videos, comment replies, accounts, trending board, live, hotspots, brands, music. 16 endpoints, $0.0025–$0.06 a call. Use when a task needs Kuaishou data. 通过 okdata 取快手公开数据：视频、评论回复、账号、热榜、live、hotspots、brands、music。16 个接口，每次 $0.0025–$0.06。"
+description: "Public Kuaishou data through okdata: videos, comment replies, accounts, trending board, live, hotspots, brands, music. 18 endpoints, $0.0025–$0.06 a call. Use when a task needs Kuaishou data. 通过 okdata 取快手公开数据：视频、评论回复、账号、热榜、live、hotspots、brands、music。18 个接口，每次 $0.0025–$0.06。"
 license: MIT
 ---
 
@@ -8,7 +8,7 @@ license: MIT
 
 > Videos, accounts, comments, live rooms and the hot list. (快手：视频、账号、评论、直播和热榜。)
 
-16 endpoints, $0.0025–$0.06 a call. Nothing here needs a Kuaishou account, cookie or QR login.
+18 endpoints, $0.0025–$0.06 a call. Nothing here needs a Kuaishou account, cookie or QR login.
 
 ## Which endpoint answers which question
 
@@ -16,7 +16,7 @@ license: MIT
 |---|---|---|---|
 | Kuaishou video search (快手视频搜索): Videos matching keywords, newest or most liked first, filtered by time posted and length: caption, author, plays, likes, comments and shares. | `kuaishou.search.videos` | `query` | $0.022 per call · about 10 videos per page |
 | Kuaishou video detail (快手作品详情): One video by ID or link (a v.kuaishou.com short link works too): caption, author, plays, likes, comments and shares. | `kuaishou.get.video` | `id` or `url` | $0.0025 per call |
-| Kuaishou video comments (快手作品评论): Top-level comments on a video: text, commenter, likes, time posted and IP location. The first page is bigger, often 30 to 40: Kuaishou's featured comments, then the newest; later pages hold about 10 each, newest first. A featured comment can come again on a later page, so dedupe by id. | `kuaishou.list.video_comments` | `id` or `url` | $0.0025 per call · about 20 comments per page |
+| Kuaishou video comments (快手作品评论): Top-level comments on a video: text, commenter, likes, time posted and IP location. The first page is bigger, often 30 to 40: Kuaishou's featured comments, then the newest; later pages hold about 20 each, newest first. A featured comment can come again on a later page, so dedupe by id. | `kuaishou.list.video_comments` | `id` or `url` | $0.0025 per call · about 20 comments per page |
 | Kuaishou comment replies (快手评论回复): The replies under a top-level comment, by the comment's ID and its video's ID: text, replier, likes, time posted and IP location. | `kuaishou.list.comment_replies` | `id`, `post_id` | $0.0025 per call · about 20 comments per page |
 | Kuaishou account profile (快手账号信息): An account by user ID: name, handle, bio, followers, following, video count, total likes, verification and IP location. | `kuaishou.get.user` | `id` | $0.022 per call |
 | Kuaishou account search (快手账号搜索): Find accounts by keyword, optionally only verified ones or those live now, by gender, or ordered by followers: user ID, name, handle, bio, followers and verification. | `kuaishou.search.users` | `query` | $0.022 per call · about 20 accounts per page |
@@ -30,6 +30,8 @@ license: MIT
 | Kuaishou themed hot boards (快手分类热榜): One of Kuaishou's themed boards, about 50 entries with heat: entertainment, society, useful (how-to and knowledge) or challenges. The main hot list is kuaishou.trends.list. | `kuaishou.hotspots.list` | nothing | $0.0025 per call · about 50 board entries per page |
 | Kuaishou brand board (快手品牌榜): Kuaishou's brand board for one industry, up to 50 brands in the board's order, each with its heat. | `kuaishou.brands.trending` | nothing | $0.0025 per call · about 50 board entries per page |
 | Kuaishou music chart (快手音乐榜): Kuaishou's hot music chart in its own order, about 25 a page: music ID, title, artist, length, cover and audio links, and the chart's heat in ext. | `kuaishou.music.trending` | nothing | $0.0025 per call · about 25 results per page |
+| Kuaishou live room search (快手直播搜索): Find Kuaishou live rooms on air by keyword, 10 a page: the room's ID, title, cover, start time and likes, and its host (user ID, the one kuaishou.get.user takes, name and avatar). | `kuaishou.search.live_rooms` | `query` | $0.022 per call · about 10 results per page |
+| Kuaishou hot people board (快手热搜人物榜): Kuaishou's hot people board: the 50 accounts people search for most right now, in board order, each with its user ID (the one kuaishou.get.user takes) and name; ext has the place on the board, the heat and why it is on the board (a new video, a surge in searches). | `kuaishou.trending.users` | nothing | $0.0025 per call · about 50 accounts per page |
 
 ## How to call it
 
@@ -89,4 +91,4 @@ Not connected yet? Follow https://okdata.online/agents.md.
 
 Every Kuaishou endpoint with its full contract: https://okdata.online/apis/kuaishou/?src=skill-okdata-kuaishou
 
-Generated from okdata catalog fdcca9fa405aa33c, price book 5197ac121284f070.
+Generated from okdata catalog 6311e58fc702b2d6, price book f6ec566496f6121a.

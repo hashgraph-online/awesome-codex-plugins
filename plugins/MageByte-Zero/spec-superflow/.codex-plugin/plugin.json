@@ -1,7 +1,7 @@
 {
   "name": "spec-superflow",
-  "version": "2.1.0",
-  "description": "Lean spec workflow with direct or planned execution and evidence-based completion.",
+  "version": "3.0.0",
+  "description": "Opt-in coding skills with recoverable tasks, scoped approvals and evidence-based delivery.",
   "author": {
     "name": "MageByte",
     "url": "https://github.com/MageByte-Zero"
@@ -14,8 +14,6 @@
     "skills",
     "spec-driven-development",
     "tdd",
-    "sdd",
-    "contract-driven",
     "code-review",
     "debugging",
     "spec-sync",
@@ -25,8 +23,8 @@
   "hooks": {},
   "interface": {
     "displayName": "spec-superflow",
-    "shortDescription": "Lean workflow with guarded completion.",
-    "longDescription": "A self-contained Codex workflow with direct or planned execution, optional specifications, one final review by default, recoverable state, and delta spec sync.",
+    "shortDescription": "On-demand skills and recoverable tasks.",
+    "longDescription": "A self-contained Codex workflow with optional requirements, architecture and task documents, independent verification and previewable delta sync.",
     "developerName": "MageByte",
     "category": "Developer Tools",
     "composerIcon": "./assets/icon.svg",
@@ -36,8 +34,8 @@
     ],
     "websiteURL": "https://github.com/MageByte-Zero/spec-superflow",
     "defaultPrompt": [
-      "Start this change with the direct path.",
-      "Create a short proposal and task list, then start planned execution.",
+      "Use spec-superflow to implement and verify this bounded change.",
+      "Use spec-superflow to design this change and plan verifiable tasks.",
       "Recover the current spec-superflow change."
     ],
     "brandColor": "#2563EB"

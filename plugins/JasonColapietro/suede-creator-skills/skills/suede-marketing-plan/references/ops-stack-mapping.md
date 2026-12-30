@@ -35,7 +35,7 @@ The plan's Section 11 makes this thesis explicit by:
 | `suede-analytics` | Set up tracking, GA4, conversion events | Funnel instrumentation |
 | `suede-free-tools` | Plan engineering-as-marketing free tools | Build tools that generate links + leads |
 | `suede-site-alchemy` | Design marketing sites with intention | Pillar/landing page design |
-| `suede-launch-packaging` | Plan and execute launches (Product Hunt, GA, feature launches) | GTM moments: strategy + tactical execution |
+| release preparation | Plan and execute launches (Product Hunt, GA, feature launches) | GTM moments: strategy + tactical execution |
 
 ### Activation skills
 
@@ -54,7 +54,7 @@ The plan's Section 11 makes this thesis explicit by:
 | Skill | What it does | Primary use in Retention |
 |---|---|---|
 | `suede-emails` | Design email sequences | Customer.io / Mailchimp / Resend flow building |
-| `suede-churn-prevention` | Build cancellation flows, save offers, win-back | Reduce churn, recover failed payments |
+| retention planning | Build cancellation flows, save offers, win-back | Reduce churn, recover failed payments |
 | `suede-copy` | Email copy production | Lifecycle email content |
 | `suede-paywalls` | (cross-cuts): upgrade prompts in retention emails | Upsell within lifecycle |
 | `suede-ab-testing` | Test email variants | Subject line, CTA, timing tests |

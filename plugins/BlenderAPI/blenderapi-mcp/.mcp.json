@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "blenderapi": {
+      "type": "http",
+      "url": "https://blenderapi.com/mcp",
+      "bearer_token_env_var": "BLENDERAPI_API_KEY"
+    }
+  }
+}

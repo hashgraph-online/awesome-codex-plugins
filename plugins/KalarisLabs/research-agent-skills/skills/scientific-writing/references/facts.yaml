@@ -1,0 +1,54 @@
+# Time-sensitive facts used by references/types/*.md.
+# Re-check each value at `source` before you rely on it. If `expires` has passed, or the
+# source now says something different, write [UNVERIFIED: <reason>] instead of the value.
+facts:
+  - key: prisma_scr.items
+    value: "20 essential reporting items + 2 optional items"
+    source: https://www.prisma-statement.org/scoping
+    quote: "The checklist contains 20 essential reporting items and 2 optional items to include when completing a scoping review."
+    verified: 2026-12-18
+    expires: 2027-06-16
+  - key: prisma_scr.citation
+    value: "Tricco AC et al. Ann Intern Med. 2018;169(7):467-473. doi:10.7326/M18-0850"
+    source: https://pubmed.ncbi.nlm.nih.gov/30178033
+    quote: "PRISMA Extension for Scoping Reviews (PRISMA-ScR): Checklist and Explanation"
+    verified: 2026-12-18
+    expires: 2027-06-16
+  - key: prisma_scr.optional_items
+    value: "items 12 and 19 (critical appraisal of individual sources and its results)"
+    source: https://www.equator-network.org/wp-content/uploads/2018/09/PRISMA-ScR-Fillable-Checklist.pdf
+    quote: "This term is used for items 12 and 19 instead of \"risk of bias\""
+    verified: 2026-12-18
+    expires: 2027-06-16
+  - key: care.items
+    value: "13-item checklist (2013 CARE checklist)"
+    source: https://www.care-statement.org/checklist
+    quote: "This consensus process involved 27 participants and resulted in a 13-item checklist—a reporting guideline for case reports."
+    quote_source: https://jmedicalcasereports.biomedcentral.com/articles/10.1186/1752-1947-7-223
+    verified: 2026-12-18
+    expires: 2027-06-16
+  - key: sanra.items
+    value: "6 items, each rated 0-2 (maximum 12); no established cut-offs"
+    source: https://doi.org/10.1186/s41073-019-0064-8
+    quote: "The six items which form the revised scale are rated from 0 (low standard) to 2 (high standard)"
+    verified: 2026-12-18
+    expires: 2027-06-16
+  - key: sanra.status
+    value: "critical appraisal tool, not a reporting guideline"
+    source: https://doi.org/10.1186/s41073-019-0064-8
+    quote: "a critical appraisal tool and not a reporting guideline"
+    note: "Quote seen in secondary sources citing the paper; open the paper to confirm before quoting it."
+    verified: 2026-12-18
+    expires: 2027-06-16
+  - key: grade.certainty_levels
+    value: "high, moderate, low, very low (rated per outcome, for a body of evidence)"
+    source: https://www.cochrane.org/authors/handbooks-and-manuals/handbook/current/chapter-14
+    quote: "The GRADE approach specifies four levels of the certainty for a body of evidence for a given outcome: high, moderate, low and very low."
+    verified: 2026-12-18
+    expires: 2027-06-16
+  - key: pci_rr.design_table_mandatory
+    value: "Study design table mandatory for full Stage 1 manuscripts testing hypotheses with quantitative research"
+    source: https://rr.peercommunityin.org/help/guide_for_authors
+    quote: "For full Stage 1 manuscripts (not RR snapshots) describing quantitative research that involves the testing of hypotheses, inclusion of a study design template is a mandatory requirement"
+    verified: 2026-12-18
+    expires: 2027-03-18

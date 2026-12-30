@@ -171,12 +171,21 @@ Route: HyperFrames caption layer timed to word timestamps from `npx hyperframes 
 
 Checks: every caption matches the audio word for word; none on screen when nobody speaks; inside the safe zone for the format.
 
+## Anime movies and sakuga action (anime mode)
+
+Length 5-120 s, 24 fps baseline (1920x1080 or 1080x1920). Route: run `scripts/anime_probe.py` first so the user picks between the built-in zero-GPU anime kit (`anime/sakuga.js`, Character Kit `cel-shaded`, `templates/threejs/vrm-stage.html`, Blender) and any optional local tools that fit their OS and GPU (`references/anime-tools.md`). Follow `references/anime.md` for the 9-stage studio order (pausing at shot list, key pencils, and colour script) and 6-line locked character model sheet.
+
+Beats (for a 6-second sakuga action shot at 24 fps): establish/sprint on twos (frames 0-47), anticipation wind-up (8 frames), tapered smear arc (1 frame), pure two-value impact frame (1-2 frames), hitstop freeze with camera shake on ones (6 frames, preceded by a 4-8 frame pre-hit music gap), ground-slam debris and hair/cloth settle (17+ frames), hold final pose.
+
+Checks: run `scripts/anime_check.py` (distinct drawing cadence on twos/threes, 16-frame action strip around every hit, 160 px greyscale silhouette readability, colour-script strip) plus `scripts/check_delivery.sh --fps 24 --flash-ok <hit_sec>`.
+
 ## Choosing when the brief is vague
 
 | The brief says | Treat it as |
 |---|---|
 | "explain X", "how X works" | 2D explainer |
 | a complete explainer or documentary with a narrator, pictures and maps, from one brief | Explainer and documentary (film mode) |
+| an anime clip, anime movie, sakuga fight or hit scene, anime opening, cel-shaded 3D VRM avatar | Anime movies and sakuga action (anime mode) |
 | an equation, proof, algorithm, graph | Maths and algorithms |
 | "intro for my tutorial", "lower third", "callout" | Tutorial |
 | characters, dialogue, a joke, "a short story" | Storytelling, with the character kit |

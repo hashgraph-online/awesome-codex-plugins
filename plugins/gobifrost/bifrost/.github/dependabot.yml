@@ -3,7 +3,7 @@
 #
 # Auto-merge policy is enforced by .github/workflows/dependabot-maintenance.yml
 # (security + patch + minor merge automatically when CI is green; major + Docker
-# stay open for human review).
+# stay open for independent review under SECURITY.md).
 
 version: 2
 updates:

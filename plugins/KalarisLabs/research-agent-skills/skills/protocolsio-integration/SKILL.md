@@ -234,6 +234,6 @@ webhooks.
 
 ## Related skills
 
+- `dataset-deposit`: Prepare a dataset or code archive for deposit in a research repository.
 - `database-lookup`: Query documented public database APIs with explicit endpoints, filters, pagination, and provenance.
-- `opentrons-integration`: Author, review, migrate, simulate, and troubleshoot official Opentrons Python Protocol API v2 protocols for Flex and OT-2 robots.
 - `pymatgen`: Analyzes, validates, converts, and transforms crystal structures and molecules with pymatgen.

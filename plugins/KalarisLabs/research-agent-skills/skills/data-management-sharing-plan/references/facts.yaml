@@ -1,0 +1,32 @@
+# Verified 2026-12-22 by reading the sources. Re-open the source before relying on a fact past `expires`.
+facts:
+  - key: nih.dms.format_required
+    value: "The 2026 DMS Plan format is required for all applications and progress reports (transition date 2026-05-25)"
+    source: https://grants.nih.gov/grants/forms/all-forms-and-formats/format-pages/data-management-sharing-plan
+    quote: "With the May 25, 2026 transition date behind us, the 2026 DMS Plan format must be used for all applications and progress reports."
+    verified: 2026-12-22
+    expires: 2027-03-22
+  - key: nih.dms.elements_1_to_6
+    value: "Elements 1-3 yes/no (maximum appropriate sharing; shared by publication or end of performance; available as long as repository/journal policy requires). Element 4: limitations, 300 words maximum. Element 5: yes/no/not applicable on human-participant privacy per NOT-OD-22-213. Element 6: table of data types and repositories, 100 words maximum. Genomic Data Sharing elements follow (read the page)."
+    source: https://grants.nih.gov/policy-and-compliance/policy-topics/sharing-policies/dms/writing-dms-plan
+    quote: "If you answered \u201cno\u201d to elements 1, 2, or 3, or if you anticipate that sharing will be limited in some other way, please describe these limitations and the ethical, legal, or technical factors for them. Your response should specify a particular reason(s) for limiting sharing. [300 words maximum]"
+    verified: 2026-12-22
+    expires: 2027-03-22
+  - key: nih.dms.policy_unchanged
+    value: "The 2023 DMS Policy remains; only the plan format changed. Plans are required for NIH-funded or conducted research that will generate scientific data, with limited exceptions."
+    source: https://grants.nih.gov/grants/guide/notice-files/NOT-OD-26-100.html
+    quote: "The planned updates to the DMS Plan format do not constitute a change in NIH policy."
+    verified: 2026-12-22
+    expires: 2027-03-22
+  - key: nih.dms.transition_existing_awards
+    value: "From FY 2027, existing awards and applications subject to the DMS Policy must move to the updated format (at JIT for pending applications, at the next RPPR for active awards)"
+    source: https://grants.nih.gov/grants/guide/notice-files/NOT-OD-26-100.html
+    quote: "Beginning in FY 2027, NIH will require all existing awards and applications subject to the NIH DMS Policy to transition and align with the updated DMS Plan format."
+    verified: 2026-12-22
+    expires: 2027-03-22
+  - key: nsf.dmsp.tool
+    value: "NSF proposals must include a DMSP created in the Research.gov tool (released 2026-04-27); a valid DMSP may state that no detailed plan is needed, with a clear justification; data supporting NSF-funded publications must be shared at publication"
+    source: https://www.nsf.gov/policies/document/pappg24-1-supplement-2
+    quote: "Recipients are required to share all data supporting NSF funded publications at the time of publication."
+    verified: 2026-12-22
+    expires: 2027-03-22

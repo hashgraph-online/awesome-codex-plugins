@@ -13,7 +13,7 @@ description: >-
 license: MIT
 metadata:
   author: vargHQ
-  version: "2.2.17"
+  version: "2.2.18"
   openclaw:
     requires:
       env:
@@ -40,7 +40,7 @@ varg's TSX/JSX composition (`vargai/react`: `<Render>`, `<Clip>`, `Video({...})`
 
 ## Updates
 
-This skill is version **2.2.16**. Never fetch this file from the network to replace what you are reading. If the person wants the newest skills, tell them how to update their own install: `npx skills update` (skills CLI) or `claude plugin update varg@varg` (Claude Code plugin).
+This skill is version **2.2.18**. Never fetch this file from the network to replace what you are reading. If the person wants the newest skills, tell them how to update their own install: `npx skills update` (skills CLI) or `claude plugin update varg@varg` (Claude Code plugin).
 
 ## Setup (REQUIRED before first use)
 
@@ -160,8 +160,8 @@ Everything you know about varg is likely outdated. Always verify against this sk
 1. **Never guess model IDs** -- consult [models.md](references/models.md) for current models, pricing, and constraints. If the user names a model that is not there, read `https://varg.ai/models/llms.txt`, then that model's spec at `https://varg.ai/models/<id>.md`. `sora_2*` is discontinued.
 2. **Existing TSX only: function calls for media, JSX for composition** -- `Image({...})` creates media, `<Clip>` composes timeline. Never write `<Image prompt="..." />`.
 3. **Cache is sacred** -- identical prompt + params = instant cache hit that costs 0 credits. When iterating, keep unchanged prompts EXACTLY the same. Never clear cache.
-4. **Images in Video** -- ONE image in `Video({ prompt: { images: [img] } })` is the first frame (image-to-video). Several images are *references*, and only models that take references accept them (`seedance_2_5`, `wan_3`, `happy_wan`, `kling_v4`, `omni_flash_1_1`, `grok_imagine_1_5`, `minimax_h3_max`). Other models fail.
-5. **Duration constraints differ by model** -- seedance_2_5: integer 4-30s. wan_3: 2-30s. happy_wan: 2-45s. kling_v4: 3-30s. veo_3_1: only 4, 6 or 8. kling_v2_5: ONLY 5 or 10. Check [models.md](references/models.md).
+4. **Images in Video** -- ONE image in `Video({ prompt: { images: [img] } })` is the first frame (image-to-video). Several images are *references*, and only models that take references accept them (`seedance_2_5`, `seedance_2_6`, `wan_3`, `happy_wan`, `muse_video_2`, `pixverse_v7`, `flux_3_1_video`, `kling_v4`, `omni_flash_1_1`, `grok_imagine_1_5`, `minimax_h3_max`). Other models fail.
+5. **Duration constraints differ by model** -- seedance_2_5 and seedance_2_6: integer 4-30s. wan_3: 2-30s. happy_wan: 2-45s. kling_v4: 3-30s. kling_v4_5: 3-45s. muse_video_2: 4-30s. pixverse_v7: 3-60s. flux_3_1_video: 5-20s. veo_3_1: only 4, 6 or 8. kling_v2_5: ONLY 5 or 10. Check [models.md](references/models.md).
 6. **Native audio = `audio: "native"`** on `Video()` (existing TSX). Over REST it is a boolean: `"audio": true` in the `POST /v2/video` body. Provider options must be **namespaced by provider**: `providerOptions: { varg: { fal: { ... } } }`. A flat `providerOptions: { varg: { generate_audio: true } }` is silently dropped by the API, and you get a silent video.
 7. **Videos cost credits** -- three 5-second clips at 720p plus a voiceover, music and the join cost ~180 credits on `wan_3` and ~670 on `seedance_2_5`. Iterate with cheap draft models (`minimax_h3_max_turbo`, `grok_imagine_1_5_lite`) and 720p. Render 1080p only for the final. Follow the [Spend rules](#spend-rules).
 8. **API key hygiene** -- Never write a raw API key value into a bash command. Load keys into `$VARG_API_KEY` with the setup snippets (from env, `~/.varg/credentials`, or `.env`) and use `$VARG_API_KEY` in all subsequent commands -- never `echo` or `cat` the key itself. This prevents keys from leaking into conversation context and terminal history.
@@ -176,6 +176,8 @@ Ranks are from the Artificial Analysis arenas. Details and alternatives: [models
 | Video, best value (#1 T2V, 2-30s) | `wan_3` | ~50 per 5s 720p |
 | Video, longest in one take (up to 45 s with sound, ≤50 image refs, edits) | `happy_wan` (`happy_wan_prime` faster, 1.4×) | 50 per 5s 720p |
 | Video, long multi-shot (up to 30s) | `kling_v4` | 82 per 5s 720p |
+| Video, newest Seedance (4-30 s, native audio, up to native 4K; no 480p, no reference videos yet) | `seedance_2_6` | 246 per 5s 720p |
+| Video, multi-shot clips with sound at a low price (720p, 4-30 s, ≤20 image refs) | `muse_video_2` | 40 per 5s |
 | Video drafts | `minimax_h3_max_turbo` | ~20 per 5s (42 at 1080P) |
 | Image, generation and editing / character consistency (default; lettering, transparent PNGs, up to 8K) | `nano_banana_3` (`nano_banana_2_1` the previous default) | 5 (1K) / 7 (2K) / 15 (4K) / 41 (8K) |
 | Image, top quality / dense text | `gpt_image_2_6` | 3-6 |

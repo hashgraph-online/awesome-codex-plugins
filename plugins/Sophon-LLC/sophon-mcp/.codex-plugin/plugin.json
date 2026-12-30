@@ -1,0 +1,51 @@
+{
+  "name": "sophon-mcp",
+  "version": "1.14.5",
+  "description": "Read-only, zero-dependency Node.js MCP server (MCP 2025-06-18 + SEP-1865 + OpenAI ChatGPT Apps SDK) and Agent Skills for Copy-Only Deterministic OOXML Sanitization (sanitize_ooxml_for_sharing), Document Redline, Track-Changes & Review-Comment Auditing (audit_document_revisions_and_comments), Safe LLM Document Ingestion & Unified Pre-Flight Firewall (prepare_document_for_llm), Layer-Aware OOXML & PDF Prompt-Injection Firewalling, Layer-Aware Document PII & Secret Scanning, offline PDF redaction/metadata auditing, OOXML (.docx/.xlsx/.pptx) security auditing, Progressive OOXML Context (L0-L2), L3 Semantic Diffing, Deterministic OOXML Quality & Formula-Graph Verification, OOXML Lineage & Impact Tracing, Cross-Document OOXML Numeric & Chart Reconciliation, invisible Unicode scanning, OOXML fidelity fixture lookups, and 17 open voice-agent benchmarks.",
+  "author": {
+    "name": "Sophon LLC",
+    "email": "support@sophoninc.com",
+    "url": "https://sophoninc.com"
+  },
+  "homepage": "https://cueoffice.ai/docs/mcp",
+  "repository": "https://github.com/Sophon-LLC/sophon-mcp",
+  "license": "MIT",
+  "keywords": [
+    "pdf",
+    "ooxml",
+    "docx",
+    "xlsx",
+    "pptx",
+    "redaction",
+    "unicode",
+    "security",
+    "privacy",
+    "metadata",
+    "mcp",
+    "agent-skills",
+    "codex",
+    "benchmarks"
+  ],
+  "interface": {
+    "displayName": "Sophon MCP",
+    "shortDescription": "Offline read-only OOXML & PDF sanitizer, redline auditor, RAG prompt-injection firewall, PII scanner & formula-graph gate",
+    "longDescription": "Sophon MCP provides 17 zero-dependency read-only tools (MCP 2025-06-18 + SEP-1865 + OpenAI Apps SDK, <140 KiB interactive Inspector UI with client-side 9/9 SARIF 2.1.0 export, 12 Node+Python CLIs with 100% 4-surface OASIS SARIF 2.1.0 parity) for copy-only deterministic OOXML sanitization, contract redline & legal polarity-flip auditing, unified pre-RAG safe LLM document ingestion, layer-aware prompt-injection & PII/secret scanning, Excel formula-graph verification, cross-document numeric/chart reconciliation, L0-L3 progressive context & diff, ISO 32000-1 CMap PDF redaction auditing, and 17 open voice-agent benchmarks.",
+    "developerName": "Sophon LLC",
+    "category": "Security",
+    "capabilities": [
+      "Interactive",
+      "Read"
+    ],
+    "websiteURL": "https://cueoffice.ai/docs/mcp",
+    "privacyPolicyURL": "https://cueoffice.ai/privacy",
+    "termsOfServiceURL": "https://cueoffice.ai/terms",
+    "defaultPrompt": [
+      "Prepare this incoming PDF or DOCX/XLSX/PPTX safely for LLM/RAG ingestion by dropping hidden layers, neutralizing prompt injections, and masking PII/secrets",
+      "Audit this contract DOCX or PDF for unaccepted tracked changes, unresolved comments, value shifts, legal polarity flips, or fake black-box redactions",
+      "Sanitize a clean copy of this DOCX/XLSX/PPTX for external sharing and verify zero residual macros, beacons, hidden layers, or metadata remain"
+    ],
+    "brandColor": "#0F172A",
+    "screenshots": []
+  },
+  "skills": "./skills/"
+}

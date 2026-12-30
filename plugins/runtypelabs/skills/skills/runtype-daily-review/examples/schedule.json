@@ -1,0 +1,4 @@
+{
+  "question": "How many studio hours are still open this month? Break it down by location.",
+  "reply": "**1,200.5 hours open** across three locations in March.\n\n| Studio | Posted (h) | Booked (h) | Open (h) | Rooms |\n|---|---:|---:|---:|---:|\n| [North](/rooms/1) | 1,250.5 | 700 | 550.5 | 4 |\n| [South](/rooms/2) | 900 | 500 | 400 | 3 |\n| [West](/rooms/3) | 650 | 400 | 250 | 2 |\n| **Total** | **2,800.5** | **1,600** | **1,200.5** | **9** |\n\n**Excluded:** East is closed for repairs."
+}

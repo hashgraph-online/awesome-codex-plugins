@@ -24,7 +24,7 @@ Use this reference when creating or reviewing the result workspace for an SEO au
 └── flow.json            # complex path only (existing)
 ```
 
-Create this directory at the repository root, not inside the skill folder.
+Create this directory at the project root. Simple audits use the report and ledger. A setup plan uses only those files unless an existing build is also being audited. The full tree above is for tracked audits. Use an unambiguous project slug. Keep private values and raw user queries out of the workspace.
 
 Canonical generated assets, where `<skill-dir>` is the folder this skill is installed in (`skills/hyper-seo` inside the authoring repository, the installed skill folder elsewhere):
 
@@ -45,25 +45,27 @@ Canonical generated assets, where `<skill-dir>` is the folder this skill is inst
     { "name": "Technical SEO", "status": "measured", "score": 85, "evidence": "crawl plus robots/header scan", "confidence": "high" },
     { "name": "On-Page SEO", "status": "measured", "score": 72, "evidence": "title/meta/heading sample of 40 pages", "confidence": "high" },
     { "name": "Content SEO", "status": "measured", "score": 68, "evidence": "thin-content and internal-link scan", "confidence": "medium" },
-    { "name": "Core Web Vitals", "status": "measured", "score": 90, "evidence": "Lighthouse lab run, no field data", "confidence": "medium" },
-    { "name": "Structured Data", "status": "measured", "score": 88, "evidence": "schema static scan plus rich results test", "confidence": "high" },
+    { "name": "Core Web Vitals", "status": "measured", "score": 90, "evidence": "URL-level mobile field p75 for a fixed 28-day window, scored with the recorded rubric", "confidence": "medium" },
+    { "name": "Structured Data", "status": "measured", "score": 88, "evidence": "schema syntax and visible-content comparison", "confidence": "high" },
     { "name": "AEO Readiness", "status": "measured", "score": 45, "evidence": "answer-block detector over the top pages", "confidence": "medium" },
     { "name": "GEO Readiness", "status": "measured", "score": 38, "evidence": "citation and entity scan of the top pages", "confidence": "low" }
   ],
   "measurement_methods": {
     "search_console": { "status": "unavailable", "confidence_impact": "medium" },
+    "field_vitals": { "status": "available", "tool": "CrUX", "confidence": "medium" },
     "pagespeed_insights": { "status": "lab-only", "tool": "Lighthouse", "confidence": "medium" },
     "rich_results_test": { "status": "not-run", "fallback_method": "schema_static_scan", "confidence": "medium" },
     "ai_citation_probe": { "status": "not-run", "reason": "no engine access" },
     "crawler_policy_scan": { "status": "completed", "method": "robots/meta/header scan", "confidence": "high" }
   },
   "platform_policy": {
-    "oai_searchbot": { "status": "allowed", "purpose": "ChatGPT Search inclusion", "evidence_grade": "official", "confidence": "high", "source_tier": "official-doc" },
-    "gptbot": { "status": "blocked", "purpose": "OpenAI model training", "evidence_grade": "official", "confidence": "high", "source_tier": "official-doc" },
+    "oai_searchbot": { "status": "allowed in robots.txt", "purpose": "ChatGPT Search inclusion", "evidence_grade": "tool", "confidence": "high", "source_tier": "observed-file" },
+    "gptbot": { "status": "blocked in robots.txt", "purpose": "OpenAI model training", "evidence_grade": "tool", "confidence": "high", "source_tier": "observed-file" },
     "llms_txt": { "status": "missing", "severity": "info", "evidence_grade": "heuristic", "confidence": "medium", "source_tier": "research-backed-heuristic" },
     "naver_yeti": { "status": "unknown", "purpose": "Naver Yeti crawler access to the audited pages", "evidence_grade": "official", "confidence": "medium", "source_tier": "official-doc" },
     "naver_nosourceinfo": { "status": "not-applicable", "purpose": "Naver AI-generated source description exclusion", "evidence_grade": "official", "confidence": "high", "source_tier": "official-doc" },
     "naver_feeds": { "status": "unknown", "purpose": "RSS and sitemap ownership-domain match", "evidence_grade": "official", "confidence": "medium", "source_tier": "official-doc" },
+    "daum_web": { "status": "unknown", "purpose": "Daum fetch and eligibility", "evidence_grade": "official", "confidence": "low", "source_tier": "official-doc" },
     "bing_indexnow": { "status": "unknown", "purpose": "IndexNow change notification for the audited URLs", "http_code": null, "batch_size": 0, "key_location_verified": false, "quota_source": "unknown", "evidence_grade": "official", "confidence": "low", "source_tier": "official-doc" }
   },
   "query_fanout": {
@@ -80,19 +82,19 @@ Canonical generated assets, where `<skill-dir>` is the folder this skill is inst
   "findings": [
     {
       "id": "T1",
-      "severity": "critical",
+      "severity": "info",
       "category": "Technical SEO",
-      "finding": "robots.txt blocks /blog/ path",
+      "finding": "Previously blocked /blog/ now allows crawling",
       "location": "/robots.txt:3",
-      "evidence_grade": "lab",
+      "evidence_grade": "tool",
       "confidence": "high",
       "measurement_method": "static robots.txt scan",
       "source_tier": "observed-file",
-      "recommendation": "Remove Disallow: /blog/ line"
+      "recommendation": "Keep a deployment check for accidental blocks and check index status separately"
     },
     {
       "id": "A1",
-      "severity": "warning",
+      "severity": "info",
       "category": "AEO Readiness",
       "finding": "No direct answer in first paragraph",
       "location": "/blog/what-is-seo.html",
@@ -119,24 +121,26 @@ Canonical generated assets, where `<skill-dir>` is the folder this skill is inst
       "decision": "baseline",
       "evaluator_version": "2026-03-27.1",
       "weights": [20, 20, 15, 15, 10, 10, 10],
+      "guard": "Keep intended exclusions and accessibility checks intact",
       "evidence": "Initial audit before optimization changes"
     },
     {
       "iteration": 1,
-      "score": 78,
-      "grade": "B",
+      "score": 72.2,
+      "grade": "C",
       "critical_count": 0,
       "decision": "kept",
       "evaluator_version": "2026-03-27.1",
       "weights": [20, 20, 15, 15, 10, 10, 10],
       "changed": "Removed robots.txt block for /blog/",
-      "evidence": "Re-audit confirmed indexability restored"
+      "guard": "No regressions in sampled routes, correctness or accessibility",
+      "evidence": "Same sample allows crawl after the change. Index recovery remains unknown."
     }
   ],
   "best_run": {
     "iteration": 1,
-    "score": 78,
-    "grade": "B",
+    "score": 72.2,
+    "grade": "C",
     "reason": "Highest kept score with zero critical findings"
   },
   "validator": {
@@ -147,7 +151,7 @@ Canonical generated assets, where `<skill-dir>` is the folder this skill is inst
     {
       "priority": 1,
       "category": "Technical SEO",
-      "action": "Fix robots.txt blocking blog content",
+      "action": "Verify the next real crawl for the newly allowed blog URLs",
       "impact": "High",
       "effort": "Low"
     },
@@ -186,7 +190,7 @@ When `mode` is `optimize` or the user asked for highest/max/perfect score, add t
 
 - `target_score` — optional user-defined or evaluator-defined goal; record its rationale and do not default to an arbitrary “perfect” threshold.
 - `score_history[]` — ordered iteration log. Each item includes `iteration`, `score`, `grade`, `critical_count`, `decision`, `changed`, `evidence`, `evaluator_version`, `weights`, and `guard`.
-- `best_run` — the highest-scoring kept iteration. Required before completion.
+- `best_run` — highest-scoring kept iteration in the active comparison set. If the unchanged baseline wins, explicitly record its retention as `kept` at iteration zero with a reason. If nothing can be measured, report the blocked comparison, omit `best_run` and never invent a score.
 - `validator` — artifact-gated completion evidence, such as `{ "status": "passed" }` or an architect review verdict.
 - `plateau` — optional object with `consecutive_iterations` and `reason` when completion is due to no further score gains.
 
@@ -264,7 +268,7 @@ Required behavior:
 
 ## `report.md`
 
-Generate it from the existing `assets/report.template.md`. It is a Markdown rendering of the data in `results.json`.
+Use `assets/report.template.md` for audits or `assets/setup.template.md` for setup. Use `assets/sources.template.md` for both. For tracked audits reconcile the final findings, scores and grade with the retained result before rendering. Preserve evidence outside the dashboard: record stable IDs, target scope, missingness, acceptance and monitoring in the Markdown artifacts. Keep the catalog IDs separate from finding IDs (for example, `catalog:S1` versus structured data finding `S1`).
 
 ## `flow.json`
 
@@ -323,7 +327,7 @@ overall_score = Σ(category_score × category_weight) / Σ(category_weight)
 | Recorded | included categories, weights, evaluator version, and evidence availability |
 | Definition change | when the category set, weights, or evaluator version changes, start a new baseline and record a reset instead of reporting a delta |
 
-Apply the thresholds below to the weighted score.
+Report coverage alongside the result: measured weight divided by applicable weight (measured plus unknown). When measured weight is zero, keep scores null and omit the overall grade. When applicable weight is zero, coverage is also undefined. Example: only Technical SEO at 80 and Content SEO at 60 are measured, with all others unknown. The score is (80 × 20 + 60 × 15) / 35 = 71.43 with 35/100 weight covered. Apply thresholds to the unrounded result. Do not report a delta across different coverage.
 
 | Average | Grade |
 |---------|-------|
@@ -342,6 +346,6 @@ open .hyper/seo/my-site/dashboard.html
 
 ## Sources
 
-> No external sources; content checked 2026-09-22.
+> Checked 2026-12-29.
 
 This file specifies this package's own workspace layout, `results.json` schema, dashboard lifecycle, and render order. It states no external claim, so no external source is cited.

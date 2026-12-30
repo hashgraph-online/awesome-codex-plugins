@@ -30,12 +30,12 @@ Approval for one operation does not authorize retries, related operations, or
 future scheduled runs. Stop after policy, authentication, validation, or
 account-state failures.
 
-## Hermes Agent interfaces
+## Runtime interfaces
 
-Hermes Tweet uses the same plugin entry point across Desktop, TUI, CLI,
-dashboard, and gateway sessions. Install and configure the plugin on the Hermes
-runtime host where tools execute. Remote Desktop profiles do not move secrets or
-plugin state from the gateway host.
+Hermes Tweet uses 1 plugin entry point across Desktop, TUI, CLI, dashboard, and
+gateway. Install and configure the plugin on the Hermes runtime host where tools
+execute. Remote Desktop profiles do not move secrets or plugin state from the
+gateway host.
 
 Use active CLI or gateway sessions for `/xstatus` and `/xtrends`. Keep
 `HERMES_TWEET_ENABLE_ACTIONS=false` unless the session intentionally permits an
@@ -48,9 +48,9 @@ hermes plugins list
 hermes tools list
 ```
 
-Confirm that `tweet_explore` remains available without `XQUIK_API_KEY`,
-`tweet_read` appears only with the key, and `tweet_action` remains unavailable
-unless `HERMES_TWEET_ENABLE_ACTIONS=true` is intentionally configured.
+Confirm `tweet_explore` works without `XQUIK_API_KEY`, and `tweet_read` appears
+with the key. Confirm `tweet_action` stays hidden unless
+`HERMES_TWEET_ENABLE_ACTIONS=true` is set.
 
 After environment changes, reload an active CLI session. For gateway use, run
 `hermes gateway restart`, then start a new session.

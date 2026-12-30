@@ -321,10 +321,10 @@ def provider_dispatch_context(
     Adapters without the hook yield an empty context.
 
     ``runner_version`` is the CLI version a caller's preflight already read
-    (the executor's ``_VERSION_CACHE``), handed through so the adapter can gate
-    a version-dependent config key without spawning ``--version`` per dispatch
-    (opencode's ``continue_loop_on_deny``, plan T4.2). It is forwarded only when
-    the caller has one; ``None`` means "no read on this path".
+    (the executor's ``_VERSION_CACHE``), handed through so the adapter can judge
+    it without spawning ``--version`` per dispatch (opencode refuses a release
+    below its floor). It is forwarded only when the caller has one; ``None`` means
+    "no read on this path", and the adapter may take its own cached one.
 
     The whole context is also the dispatch's private-home scope
     (``private_home.dispatch_homes``): a per-slot config root an adapter's
@@ -1627,8 +1627,8 @@ def prepare_dispatch(
     structured_marker = structured_output.MARKER_UNVALIDATED
     # The adapter's run-scoped dispatch context is entered BEFORE argv
     # is built, because argv and env are rendered from the same context state
-    # (opencode's `--pure` pairs with its `XDG_CONFIG_HOME` redirect and neither
-    # is emitted without the other). It rides the same `ExitStack` as the schema
+    # (opencode's redirect and the variables it strips), and because it can refuse
+    # the slot before either exists. It rides the same `ExitStack` as the schema
     # sidecar, so it is left on success, on timeout, on kill-path teardown and on
     # exception alike — the `finally` half of the lifecycle, with the
     # adapter's own `atexit` sweep as the backstop.
@@ -1856,10 +1856,10 @@ def preview_dispatch_context(
     and the run's close-out then rewrites ``$CODEX_HOME/config.toml`` when it
     finds an entry it did not see at arm time, a concurrent run's included),
     opens no private-home scope, and enters no ``hermetic_dispatch`` (opencode
-    and fx make a config home there). An adapter whose argv reads its context
-    declares ``hermetic_preview`` with the same signature minus
-    ``runner_version`` (opencode: the same refusal and ``--pure``, no home);
-    one whose context scopes only its environment (fx's managed ``HOME``)
+    and fx make a config home there). An adapter whose context can refuse a slot
+    over the user's config declares ``hermetic_preview`` with the same signature
+    minus ``runner_version`` (opencode: the same refusal, no home); one whose
+    context scopes only its environment (fx's managed ``HOME``)
     declares none and renders the same argv outside it, since a preview
     composes no environment. Yields a :class:`DispatchContext`
     (docs/development/review-results.md#a-dry-runs-reviewer-plan).

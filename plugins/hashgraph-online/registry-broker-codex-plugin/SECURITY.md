@@ -12,7 +12,7 @@
 We take the security of HOL software seriously. If you discover a security issue in this repository:
 
 1. Do not disclose the issue publicly before the maintainers have had time to assess it.
-2. Send a report to support@hol.org.
+2. Send a report to support@hashgraphonline.com.
 3. Include the following details when possible:
    - a description of the issue
    - impact and affected surfaces
@@ -34,4 +34,4 @@ When working with this plugin:
 
 ## Contact
 
-For security-related inquiries, contact support@hol.org.
+For security-related inquiries, contact support@hashgraphonline.com.

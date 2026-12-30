@@ -1,0 +1,48 @@
+{
+  "name": "podcast-srt-mcp",
+  "version": "0.1.2",
+  "description": "Zero-dependency local MCP Server & CLI for podcast & subtitle post-production: clean SRT/VTT transcripts, rank viral Shorts hooks, shift subtitle sync, convert SRT to 9:16 safe-zone ASS captions, export YouTube chapters, and master -16/-14 LUFS podcast audio via FFmpeg.",
+  "type": "module",
+  "bin": {
+    "podcast-srt-mcp": "./bin/podcast-srt-mcp.mjs"
+  },
+  "files": [
+    "bin/",
+    "src/",
+    "skills/",
+    "manifest.json",
+    "LICENSE",
+    "README.md"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "start": "node ./bin/podcast-srt-mcp.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "keywords": [
+    "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "podcast",
+    "subtitles",
+    "srt",
+    "vtt",
+    "ass",
+    "ffmpeg",
+    "lufs",
+    "youtube-shorts",
+    "claude-code",
+    "codex"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/rhinorescuejason-cpu/podcast-srt-mcp.git"
+  },
+  "homepage": "https://github.com/rhinorescuejason-cpu/podcast-srt-mcp#readme"
+}

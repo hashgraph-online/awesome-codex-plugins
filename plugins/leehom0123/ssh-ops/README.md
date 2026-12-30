@@ -51,7 +51,7 @@ For an agent, follow the [installation guide](docs/install.md) to load the CLI s
 | Document | Purpose |
 |---|---|
 | [CLI skill](SKILL.md) | Agent workflow and command quick reference |
-| [SKILL.mcp.md](SKILL.mcp.md) | MCP registration, 22 static tools, and dynamic alias tools |
+| [SKILL.mcp.md](SKILL.mcp.md) | MCP registration, 23 static tools, and dynamic alias tools |
 | [CLI reference](docs/cli.md) | Exact CLI syntax, options, defaults, and output |
 | [Runtime reference](docs/reference.md) | YAML fields, security, transfer/job semantics, and HTTP protocol |
 | [Installation](docs/install.md) | Agent installation and verification |

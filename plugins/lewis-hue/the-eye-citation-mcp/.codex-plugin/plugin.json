@@ -1,0 +1,50 @@
+{
+  "name": "the-eye-citation-mcp",
+  "version": "0.1.0",
+  "description": "Zero-dependency MIT stdio MCP server for verifying academic DOIs, detecting retracted papers, auditing Markdown/BibTeX/LaTeX references, and formatting APA 7th, IEEE, and BibTeX citations against live Crossref and OpenAlex registries.",
+  "author": {
+    "name": "Lewis Muguna",
+    "url": "https://github.com/lewis-hue"
+  },
+  "homepage": "https://app.anagumai.com/free-tools/citation-verifier",
+  "repository": "https://github.com/lewis-hue/the-eye-citation-mcp",
+  "license": "MIT",
+  "keywords": [
+    "codex",
+    "mcp",
+    "citations",
+    "doi",
+    "bibtex",
+    "crossref",
+    "openalex",
+    "academic-writing",
+    "retraction-detection"
+  ],
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "THE EYE Citation MCP",
+    "shortDescription": "Verify DOIs, detect retractions, and audit citations via Crossref and OpenAlex",
+    "longDescription": "THE EYE Citation MCP is a zero-dependency Python 3.9+ stdio MCP server that checks academic DOIs, flags retracted papers, detects BibTeX author/year drift, audits Markdown/LaTeX/BibTeX citations, and formats verified APA 7th, IEEE, and BibTeX references using live Crossref and OpenAlex APIs with no API key required.",
+    "developerName": "Anagum AI (THE EYE)",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Read",
+      "Citation Verification",
+      "Retraction Detection",
+      "Citation Formatting"
+    ],
+    "websiteURL": "https://app.anagumai.com/free-tools/citation-verifier",
+    "privacyPolicyURL": "https://github.com/lewis-hue/the-eye-citation-mcp/blob/main/SECURITY.md",
+    "termsOfServiceURL": "https://github.com/lewis-hue/the-eye-citation-mcp/blob/main/LICENSE",
+    "defaultPrompt": [
+      "Verify the DOIs in this manuscript and flag any retracted or fabricated references",
+      "Audit this BibTeX file for author or year metadata drift against Crossref and OpenAlex",
+      "Format DOI 10.1038/nature12373 in APA 7th, IEEE, and BibTeX"
+    ],
+    "brandColor": "#1E293B",
+    "composerIcon": "./assets/icon.svg",
+    "logo": "./assets/icon.svg",
+    "screenshots": []
+  }
+}

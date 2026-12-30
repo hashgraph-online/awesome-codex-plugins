@@ -149,4 +149,4 @@ Avoid: "set it and forget it," "fully autonomous marketing," "AI does everything
 - Use `suede-marketing-plan` for one-off tactics and plans, and `suede-ab-testing` for experimentation.
 - Use `suede-analytics` for measurement inputs.
 - Use `suede-content-strategy` for the portfolio decision behind a content loop, which pillars exist, and what should be refreshed, consolidated, or killed. This skill owns the recurring cadence; that skill owns what the cadence operates on.
-- Route channel actions to `suede-ads`, `suede-seo-audit`, `suede-emails`, `suede-social`, `suede-churn-prevention`, `suede-pricing`, or `suede-referrals`.
+- Route channel actions to `suede-ads`, `suede-seo-audit`, `suede-emails`, `suede-social`, retention planning, `suede-pricing`, or `suede-referrals`.
