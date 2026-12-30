@@ -78,7 +78,7 @@ Production handlers also deduplicate on `webhook-id` and process durably: see [r
 2. **Use test mode until go-live.** Pass `environment: 'test_mode'` with a `dodo_test_` key. Switch to live only through [references/testing-go-live.md](references/testing-go-live.md).
 3. **Never put API keys in client code.** Browser bundles, mobile apps, desktop apps and CLIs never hold a Dodo API key, and Dodo has no publishable key. Call Dodo from your server; the client receives only a URL.
 4. **Confirm before any write in live mode.** Before a live refund, cancellation, plan change, charge, delete, or webhook endpoint change, name the resource ID and the effect and wait for the user's yes.
-5. **Grant access only from a verified webhook or a server-side API read**, never from `return_url` query parameters, browser state, or a mobile SDK result.
+5. **Grant access only from a verified webhook or a server-side API read**, never from `return_url` query parameters, browser state, or a mobile SDK result. A license check inside a shipped app is only a deterrent: see [references/license-keys.md](references/license-keys.md).
 
 ## Routing table
 
@@ -98,7 +98,7 @@ Read only the file the task needs.
 | Prices per country or currency, Adaptive Currency, purchasing power parity | [references/localized-pricing.md](references/localized-pricing.md) |
 | Customers, customer portal, saved payment methods, wallets | [references/customers.md](references/customers.md) |
 | Refunds, disputes, revoking and restoring access | [references/refunds-disputes.md](references/refunds-disputes.md) |
-| `@dodopayments/*` adapters for Next.js, Express, Hono, Fastify, Astro, Remix, SvelteKit, Nuxt, TanStack, Bun, Convex | [references/framework-adapters.md](references/framework-adapters.md) |
+| `@dodopayments/*` adapters for Next.js, Express, Hono, Fastify, Astro, Remix, SvelteKit, Nuxt, TanStack, React Router, Bun, Convex | [references/framework-adapters.md](references/framework-adapters.md) |
 | Apps that use Better Auth | [references/better-auth.md](references/better-auth.md) |
 | Pricing tables and billing UI in React (BillingSDK) | [references/billing-sdk.md](references/billing-sdk.md) |
 | Test cards, the Dodo CLI, local webhooks, go-live checklist | [references/testing-go-live.md](references/testing-go-live.md) |

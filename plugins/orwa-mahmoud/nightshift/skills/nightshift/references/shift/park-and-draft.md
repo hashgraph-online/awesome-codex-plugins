@@ -8,7 +8,7 @@ Read this the first time a shift parks a decision, or an owner asks to keep some
 |---|---|
 | A question only the owner can answer | A decision, with a default chosen, applied and ranked |
 | A fact the work needs and only the owner has: a price, a date, a name, a policy | A decision, with the value you used as its default |
-| A bug | Fixed on the shift, and a finding in the snag log with the fix |
+| A bug | Fixed on the shift, and a snag with `ns snag add --as fixed --note <commit>`. With the Bugs setting off, one outside the shift's own work is an open snag with `ns snag add`, and its code stays as it is |
 | A bug whose fix would change what users rely on | A decision, with the default applied |
 | Work the owner wants later | A draft, or an idea when it is not worked out |
 
@@ -20,7 +20,7 @@ One `- ` bullet below the `---` line of the parking lot, in plain language, then
 - <a title of a few words> · priority: <name> · <the question> · Default: <what the shift does meanwhile, and why>
 ```
 
-`ns pages` gives it a file of its own in `inbox/decisions/`, where any later change to it goes.
+`ns pages` gives it a file of its own in `inbox/decisions/`, where any later change to it goes. When `ns pages` warns that a parked decision has no priority or no default, put that right at once, as the warning says.
 
 ## Pick the priority by its words
 
@@ -31,6 +31,12 @@ where everything is urgent ranks nothing. Add `tags: <name>, <name>` from `--cat
 fits, and none otherwise.
 
 `ns decide <id> label --priority <name> --tags <names>` changes either later.
+
+When the owner rejects a decision of a finished shift, ask once whether the correction goes into a plan (`ns decide <id> reject --plan <name>`) or the drafts (`ns decide <id> reject --draft`). The note goes into that item or draft. While the shift still runs, a reject is sent to it and asks nothing.
+
+When Sign what I do is on and the owner answers in a chat, record the answer as always: the command saves
+it, signs that you recorded it for them and prints one question. Write that question last, and wait.
+After a plain yes run `ns sign-ask --answered`, which signs it as them. Never write yes yourself.
 
 ## Keep a draft, when the owner asks
 

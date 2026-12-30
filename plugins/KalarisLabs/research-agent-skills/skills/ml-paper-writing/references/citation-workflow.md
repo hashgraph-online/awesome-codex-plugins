@@ -21,7 +21,7 @@ This reference provides a complete workflow for managing citations programmatica
 ### The Hallucination Problem
 
 Research has documented significant issues with AI-generated citations:
-- **~40% error rate** in AI-generated citations (Enago Academy research)
+- **citation errors in AI-generated references are common; verify every entry (no rate is quoted because no verified source is held)**
 - NeurIPS 2025 found **100+ hallucinated citations** slipped through review
 - Common errors include:
   - Fabricated paper titles with real author names

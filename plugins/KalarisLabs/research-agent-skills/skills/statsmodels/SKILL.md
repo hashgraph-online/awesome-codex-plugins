@@ -264,5 +264,5 @@ For detailed documentation and examples:
 ## Related skills
 
 - `statistical-analysis`: Guided statistical analysis for research data - test selection, assumption checking, effect sizes, power analysis, Bayesian alternatives, a…
+- `matplotlib`: Low-level plotting library for full customization.
 - `timesfm-forecasting`: Zero-shot time series forecasting with Google's TimesFM foundation model.
-- `aeon`: This skill should be used for time series machine learning tasks including classification, regression, clustering, forecasting, anomaly det…

@@ -217,10 +217,10 @@ def blocks(text: str) -> tuple[list[Block], list[dict[str, str]]]:
             flush()
             level = len(md.group(1)) if md else {"section": 1, "subsection": 2, "subsubsection": 3}[tex.group(1)]
             heading = _plain((md or tex).group(2))
-            own = RM._kind(heading)
             while stack and stack[-1][0] >= level:
                 stack.pop()
             parent = stack[-1][1] if stack else None
+            own = RM.section_kind(heading, parent)
             if not seen_body and own in RM.BODY_START:
                 seen_body = True
             if not seen_body:
@@ -298,11 +298,27 @@ def _precise(text: str) -> set[str]:
     return {m.group(1) for m in PRECISE.finditer(text) if not YEAR.match(m.group(1))}
 
 
+POINTER = re.compile(r"\b(?:Supplementa(?:ry|l)\s+|Extended Data\s+)?(Fig(?:ure)?s?\.?|Tables?)\s*([A-Z]{0,2}\d+)([A-Za-z]?)(?![A-Za-z])", re.IGNORECASE)
+DRAWN_IDEA = re.compile(r"\b(?:model|schematic|summar\w+|propos\w+|overview|illustrat\w+|hypothe\w+|graphical|diagram|"
+                        r"framework|workflow)\b", re.IGNORECASE)
+
+
+def _pointers(text: str) -> set[str]:
+    """The display items a text points to, with the panel ("figure s4d", "table 2"); a supplementary one keeps its S."""
+    text = re.sub(r"\]\([^)\s]*\)|[\[\]*]", "", text)
+    return {("table " if m.group(1).lower().startswith("t") else "figure ")
+            + ("s" if m.group(0).lower().startswith("suppl") and m.group(2)[0].isdigit() else "") + m.group(2).lower() + m.group(3).lower()
+            for m in POINTER.finditer(text)}
+
+
 def check(text: str, file: str = "") -> Report:
     """Every candidate in a manuscript, in reading order."""
     found, sections = blocks(text)
     report = Report(file=file, sections=sections)
     known = set()
+    shown = set().union(*(_pointers(b.text) for b in found if b.kind == "results"))
+    shown |= {re.sub(r"(?<=\d)[a-z]$", "", p) for p in shown}  # a panel shown: its figure is known
+    whole = {p for b in found if b.kind == "results" for p in _pointers(b.text) if p[-1].isdigit()}
     for b in found:
         if b.kind in ("methods", "results"):
             known |= _precise(_clean(b.text))
@@ -345,6 +361,11 @@ def check(text: str, file: str = "") -> Report:
                 new = sorted(_precise(plain) - known)
                 if new:
                     add("result-only-late", s, [f"{', '.join(new)} is in no Methods or Results section"])
+                    continue
+                late = sorted(p for p in _pointers(s) - shown if re.sub(r"(?<=\d)[a-z]$", "", p) not in whole)
+                if late and any(k.kind == "results" for k in found) and not DRAWN_IDEA.search(plain) \
+                        and not re.match(r"\W*(?:fig|table|suppl)", s, re.IGNORECASE):  # a caption
+                    add("result-only-late", s, [f"the Results never point to {', '.join(late)}"])
     return report
 
 

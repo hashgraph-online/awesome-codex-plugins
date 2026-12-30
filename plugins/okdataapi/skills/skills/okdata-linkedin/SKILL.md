@@ -22,7 +22,7 @@ license: MIT
 | LinkedIn company posts (LinkedIn 公司动态): A company page's posts, 10 a page, newest first or top: text, images or video cover, publish time, likes, comments and shares, and the company with its followers. | `linkedin.list.company_posts` | `company` | $0.12 per call · about 10 posts per page |
 | LinkedIn post detail (LinkedIn 帖子详情): One public LinkedIn post or article by link or activity number: text, title, hashtags, links, images or video, publish time, likes and comments, and the author with their followers. | `linkedin.get.post` | `id` or `url` | $0.022 per call |
 | LinkedIn post search (LinkedIn 帖子搜索): Public LinkedIn posts and articles by keyword, 10 a page and up to 11 pages, optionally only recent ones: text, images or video, publish time, likes and comments, and who posted with their followers. Found through a web search index, so best effort rather than everything on LinkedIn. | `linkedin.search.posts` | `query` | $0.005 per call · about 10 posts per page |
-| LinkedIn post comments (LinkedIn 帖子评论): Comments under a public LinkedIn post, 10 a page, most relevant or newest first: text, time, reactions (total and by kind) and reply count. Commenters are not named. | `linkedin.list.post_comments` | `id` or `url` | $0.12 per call · about 10 comments per page |
+| LinkedIn post comments (LinkedIn 帖子评论): Comments under a public LinkedIn post, 10 a page, most relevant or newest first: text, time and reactions. Most relevant usually comes as one page, the top 10, with the reactions as a total; newest first goes on page by page, with reactions by kind and reply counts. Commenters are not named. | `linkedin.list.post_comments` | `id` or `url` | $0.12 per call · about 10 comments per page |
 | LinkedIn Ad Library search (LinkedIn 广告库搜索): Search LinkedIn's Ad Library by advertiser name or keyword, 24 a page, optionally by country and run dates: advertiser, headline, copy, image or video, call to action and ad type. | `linkedin.search.ads` | nothing | $0.005 per call · about 24 ads per page |
 | LinkedIn ad detail (LinkedIn 广告详情): One ad in LinkedIn's Ad Library: advertiser, headline, copy, image or video file, call to action, who paid for it and the targeting LinkedIn publishes (language, location, audience). | `linkedin.get.ad` | `id` or `url` | $0.005 per call |
 | LinkedIn video transcript (LinkedIn 视频字幕): What is said in the video of a public LinkedIn post, as plain text (no timestamps). A post without a video or speech comes back not_found and costs nothing. | `linkedin.get.post_transcript` | `id` or `url` | $0.005 per call |
@@ -85,4 +85,4 @@ Not connected yet? Follow https://okdata.online/agents.md.
 
 Every LinkedIn endpoint with its full contract: https://okdata.online/apis/linkedin/?src=skill-okdata-linkedin
 
-Generated from okdata catalog fdcca9fa405aa33c, price book 5197ac121284f070.
+Generated from okdata catalog e29664c3bcb4cf28, price book d43a02810b4f5b67.

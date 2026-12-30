@@ -45,7 +45,7 @@ function object(value, allowed, required, at) {
 
 /** Calculate from an already adjudicated, configured and capped finding ledger. */
 export function calculateDashboard(ledger) {
-  object(ledger, ['strictness', 'hasDiff', 'dimensions', 'suppliedCappedLedger'], ['hasDiff', 'dimensions'], 'ledger');
+  object(ledger, ['strictness', 'hasDiff', 'dimensions', 'suppliedCappedLedger', 'openProductionDefect'], ['hasDiff', 'dimensions'], 'ledger');
   const strictness = own(ledger, 'strictness') ? ledger.strictness : 'balanced';
   if (!isStrictness(strictness)) {
     throw new Error('strictness must be a resolved supported preset');
@@ -53,6 +53,9 @@ export function calculateDashboard(ledger) {
   if (typeof ledger.hasDiff !== 'boolean') throw new Error('hasDiff must be a boolean');
   if (own(ledger, 'suppliedCappedLedger') && typeof ledger.suppliedCappedLedger !== 'boolean') {
     throw new Error('suppliedCappedLedger must be a boolean assertion');
+  }
+  if (own(ledger, 'openProductionDefect') && ledger.openProductionDefect !== true) {
+    throw new Error('openProductionDefect requires a confirmed current defect');
   }
   const keys = DIMENSIONS.map(([key]) => key);
   object(ledger.dimensions, keys, keys, 'dimensions');
@@ -81,7 +84,16 @@ export function calculateDashboard(ledger) {
     const byRisk = new Map();
     const findings = input.findings.map((finding, index) => {
       const at = `${key}.findings[${index}]`;
-      object(finding, ['id', 'risk', 'severity'], ['id', 'severity'], at);
+      const fields = ['id', 'risk', 'severity'];
+      if (finding?.risk === 'T5' && !ledger.suppliedCappedLedger) {
+        for (const field of ['passingTest', 'survivingEdit']) {
+          if (typeof finding[field] !== 'string' || !finding[field].trim()) {
+            throw new Error(`${at}: T5 requires ${field}. Leave absent tests unscored.`);
+          }
+          fields.push(field);
+        }
+      }
+      object(finding, fields, ['id', 'severity'], at);
       if (typeof finding.id !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(finding.id)) {
         throw new Error(`${at}: id must contain only letters, digits, dots, underscores or hyphens`);
       }
@@ -118,7 +130,9 @@ export function calculateDashboard(ledger) {
 /** Render the sole score-bearing block; never accepts model-proposed totals. */
 export function renderScoreBlock(ledger) {
   const result = calculateDashboard(ledger);
-  const lines = [result.composite === null
+  const warning = own(ledger, 'openProductionDefect')
+    ? ['**Open production defect.** The weighted score does not establish correctness.', ''] : [];
+  const lines = [...warning, result.composite === null
     ? '**Composite unavailable:** required dimensions are unassessed.'
     : `**Composite Score:** ${result.composite}/100`, '',
   '| Dimension | Score | Deduction | Retained findings |',

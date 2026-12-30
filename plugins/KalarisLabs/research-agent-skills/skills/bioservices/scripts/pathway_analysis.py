@@ -33,7 +33,6 @@ import os
 import argparse
 import csv
 from collections import Counter
-from bioservices import KEGG
 
 
 def get_all_pathways(kegg, organism):
@@ -263,6 +262,12 @@ Organism codes:
                        help="Limit analysis to first N pathways")
 
     args = parser.parse_args()
+
+    try:
+        from bioservices import KEGG
+    except ImportError as e:
+        print(f"Error: {e}. Install bioservices with: uv pip install bioservices==1.16.1", file=sys.stderr)
+        sys.exit(1)
 
     print("=" * 70)
     print("BIOSERVICES: KEGG Pathway Network Analysis")

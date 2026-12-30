@@ -1,0 +1,80 @@
+# Time-sensitive facts for r-tidyverse-analysis. Re-check each at its source before quoting it.
+facts:
+  - key: r.latest_release
+    value: "4.6.2 (released 2026-10-29)"
+    source: https://cran.r-project.org/banner.shtml
+    quote: "The latest release (2026-10-29, Diversified Portfolio) R-4.6.2.tar.gz"
+    verified: 2026-12-18
+    expires: 2027-03-18
+  - key: renv.cran_version
+    value: "1.3.1"
+    source: https://cran.r-project.org/package=renv
+    quote: "Version: 1.3.1 ... Published: 2026-10-06"
+    verified: 2026-12-18
+    expires: 2027-06-18
+  - key: renv.does_not_pin_r_version
+    value: "renv records but does not install the R version; OS, system libraries and pandoc are also outside renv"
+    source: https://rstudio.github.io/renv/articles/renv.html
+    quote: "R version : renv tracks, but doesn't help with, the version of R used with the project."
+    verified: 2026-12-18
+    expires: 2027-12-18
+  - key: renv.snapshot_types
+    value: "implicit (default), explicit, all, custom"
+    source: https://rstudio.github.io/renv/reference/snapshot.html
+    quote: "\"implicit\" , (the default), uses all packages captured by dependencies() . \"explicit\" uses packages recorded in DESCRIPTION . \"all\" uses all packages in the project library."
+    verified: 2026-12-18
+    expires: 2027-12-18
+  - key: renv.init_bare_argument
+    value: "renv::init(bare = FALSE, restart = interactive(), ...)"
+    source: https://rstudio.github.io/renv/reference/init.html
+    quote: "init ( project = NULL , ... , profile = NULL , settings = NULL , bare = FALSE , force = FALSE , repos = NULL , bioconductor = NULL , load = TRUE , restart = interactive ( ) )"
+    verified: 2026-12-18
+    expires: 2027-12-18
+  - key: dplyr.cran_version
+    value: "1.2.1"
+    source: https://cran.r-project.org/package=dplyr
+    quote: "Version: 1.2.1 ... Published: 2026-04-03"
+    verified: 2026-12-18
+    expires: 2027-06-18
+  - key: tidyr.cran_version
+    value: "1.3.2"
+    source: https://cran.r-project.org/package=tidyr
+    quote: "Version: 1.3.2 ... Published: 2025-12-19"
+    verified: 2026-12-18
+    expires: 2027-06-18
+  - key: modelsummary.cran_version
+    value: "2.6.0"
+    source: https://cran.r-project.org/package=modelsummary
+    quote: "Version: 2.6.0 ... Published: 2026-02-13"
+    verified: 2026-12-18
+    expires: 2027-06-18
+  - key: modelsummary.output_extensions
+    value: ".docx, .html, .tex, .md, .txt, .csv, .xlsx, .png, .jpg"
+    source: https://modelsummary.com/man/modelsummary.html
+    quote: "Supported filename extensions: .docx, .html, .tex, .md, .txt, .csv, .xlsx, .png, .jpg"
+    verified: 2026-12-18
+    expires: 2027-06-18
+  - key: marginaleffects.cran_version
+    value: "1.0.0"
+    source: https://cran.r-project.org/package=marginaleffects
+    quote: "Version: 1.0.0 ... Published: 2026-09-03"
+    verified: 2026-12-18
+    expires: 2027-06-18
+  - key: gt.cran_version
+    value: "1.4.0"
+    source: https://cran.r-project.org/package=gt
+    quote: "Version: 1.4.0 ... Published: 2026-10-15"
+    verified: 2026-12-18
+    expires: 2027-06-18
+  - key: gt.gtsave_extensions
+    value: ".html, .tex, .ltx, .rtf, .docx"
+    source: https://gt.rstudio.com/reference/gtsave.html
+    quote: "Ensure that an extension compatible with the output types is provided ( .html , .tex , .ltx , .rtf , .docx )."
+    verified: 2026-12-18
+    expires: 2027-06-18
+  - key: rscript.invocation
+    value: "Rscript foo.R arg1 arg2; read args with commandArgs(TRUE); set exit status with q(status=)"
+    source: https://cran.r-project.org/doc/manuals/r-release/R-intro.html
+    quote: "Rscript , which can be invoked by Rscript foo.R arg1 arg2"
+    verified: 2026-12-18
+    expires: 2027-12-18

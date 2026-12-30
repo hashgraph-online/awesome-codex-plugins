@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "dealportrait-skills",
-  "version": "1.2.0",
-  "description": "Open Agent Skills for B2B sales proposals, agency retainer pitches, audit-to-offer conversions, SaaS ROI business cases, and end-to-end proposal & buyer-signal autopilot. Works standalone in Markdown or HTML, or publishes live interactive Buyer Rooms via DealPortrait CLI or MCP.",
+  "version": "1.3.0",
+  "description": "Open Agent Skills for B2B sales proposals, agency retainer pitches, audit-to-offer conversions, SaaS ROI business cases, 1:1 ABM outbound proposal campaigns, and end-to-end proposal & buyer-signal autopilot. Works standalone in Markdown or HTML, or publishes live interactive Buyer Rooms via DealPortrait CLI or MCP.",
   "homepage": "https://dealportrait.com/docs/agent-skills/",
   "repository": "https://github.com/dealportrait/skills",
   "license": "MIT",
@@ -22,7 +22,9 @@
     "skills-sh",
     "mcp",
     "cli",
-    "openclaw"
+    "openclaw",
+    "abm",
+    "outbound"
   ],
   "extensions": {
     "com.openai": {

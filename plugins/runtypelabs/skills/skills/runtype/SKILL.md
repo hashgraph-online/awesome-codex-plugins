@@ -1,8 +1,6 @@
 ---
 name: runtype
 description: 'Scope a Runtype project or set up platform access; route implementation to the relevant Runtype skill.'
-user-invocable: true
-argument-hint: '[Runtype goal or setup question]'
 ---
 
 # Runtype
@@ -24,8 +22,8 @@ give schema, catalog, or creation guidance:
 - `get_build_instructions(task="generate-flow")` before you build a flow.
 - `get_platform_documentation(topic=...)` for schemas, surface traits, tool catalogs,
   SDK docs, Persona embed docs, dashboard links, and type definitions.
-- `search_documentation(query=...)` for how-to and conceptual questions. It returns an
-  answer with citations to doc pages.
+- `search_documentation(query=...)` for how-to and conceptual questions. It returns the
+  best-matching excerpts, each with its page title and link.
 
 **If the MCP tools are not available**, check for existing authentication:
 
@@ -57,14 +55,25 @@ your session. A written configuration does not prove that the connection is acti
   `runtype api-keys request --name <name> --scopes <list> --reason <text>` with the
   narrowest scopes the task needs. The user approves the request in the dashboard, and the
   CLI writes the key to a local key file. From MCP, call `request_api_key`, keep the
-  `codeVerifier` it returns, and redeem the approved request with `claim_api_key`. Its
-  default delivery stores the key as a Runtype secret and returns only a `{{secret:KEY}}`
-  reference, so the key is never shown in the conversation.
+  `codeVerifier` it returns, and redeem the approved request with `claim_api_key`. Do not
+  guess when the user decides: with a shell, run
+  `RUNTYPE_KEY_REQUEST_VERIFIER=<codeVerifier> runtype api-keys claim <id> --wait` in the
+  background; it exits once the request is decided. Otherwise call
+  `wait_for_api_key_decision` with the request id (it never needs the verifier), or
+  `wait_for_event` with `runtype.api_key_request.decided`, arguments `{ requestId }` and
+  cursor `"0"`; if no event arrives by the request's `expiresAt`, call `claim_api_key` once
+  and stop. Redeem within 10 minutes of approval. Its default delivery stores the key as a Runtype secret and returns only a `{{secret:KEY}}`
+  reference, so the key is never shown in the conversation. When the key must be collected
+  on a machine with no Runtype login (a fresh sandbox, for example), file the request with
+  `--allow-unauthenticated-claim` (MCP `allow_unauthenticated_claim: true`) and redeem it
+  there with `RUNTYPE_KEY_REQUEST_VERIFIER=<codeVerifier> runtype api-keys claim <id>`.
+  The key is limited to scopes you already hold and lasts at most 7 days. Treat the
+  verifier like the key itself.
 - **MCP.** Run `runtype install-mcp` for the current coding assistant, follow the action
   or restart it reports, then confirm the account with `runtype auth whoami --no-tty`.
 
 For installation or auth recovery, read the public setup script at
-`https://runtype.ai/.well-known/agent.md`. The raw auth protocol is at
+`https://runtype.ai/build.md`. The raw auth protocol is at
 `https://runtype.com/auth.md`.
 
 ## Route to a focused skill
@@ -75,6 +84,7 @@ Use this routing table instead of loading every Runtype detail into context:
 | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
 | Build, deploy, or validate a product with agents, flows, tools, surfaces, records, secrets, schedules, evals, or Agent Skills                                                                      | `runtype-build-product`   |
 | Inspect or modify a live account, debug failures, read logs/traces, compare evals, manage resources                                                                                                | `runtype-admin`           |
+| Find past requests for a behavior, replay specific executions, or estimate and run a simulation on saved traces                                                                                    | `runtype-simulations`     |
 | Embed or theme a Persona chat widget, build fullscreen assistant layouts, use client tokens, or configure WebMCP/browser-side local tools                                                          | `runtype-persona`         |
 | Package a product as a distributable FPO template, handle pending secrets, validate import readiness                                                                                               | `runtype-templates`       |
 | Use the TypeScript/Python SDK, CLI, Marathon, playbooks, sandboxes, or code-first stored/upsert/virtual workflows                                                                                  | `runtype-sdk-marathon`    |
@@ -94,7 +104,7 @@ Use this routing table instead of loading every Runtype detail into context:
   this coding-assistant skill. Read `get_platform_documentation(topic="agent-skills")`.
 - Surface: where users or machines reach the product, such as `chat`, `api`, `mcp`,
   `mcp_code`, `webhook`, `email`, `slack`, `schedule`, `sms`, `imessage`, `discord`,
-  `whatsapp`, `telegram`, `messaging`, `a2a`, and `hosted-page`. For the current list,
+  `whatsapp`, `telegram`, `a2a`, `chrome_extension`, and `hosted-page`. For the current list,
   read `get_platform_documentation(topic="surface-types")`.
 - Record: Runtype state and agent memory. Keep the source of truth for data that already
   lives in another system there.
@@ -103,9 +113,10 @@ Use this routing table instead of loading every Runtype detail into context:
   the dashboard also cover routing and channel formatting end to end.
 - FPO template: the portable distribution format for a product.
 
-When a product has multiple capabilities on one conversational surface, Runtype can
-provision an orchestrator that routes each incoming message to the right capability.
-Surfaces and capabilities are many-to-many.
+When a product has multiple capabilities on one `chat` surface, set
+`behavior.mode: "multi_capability"` to route each message to the right capability. The
+default mode sends every message to one capability. Messaging channels choose a capability
+without a mode. Surfaces and capabilities are many-to-many.
 
 ## Reference files
 

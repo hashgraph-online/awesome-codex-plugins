@@ -2,9 +2,13 @@
 
 > Generated: [DATE] | Scope: [SCOPE_DESCRIPTION]
 
+[Mode, action limit, engine, surface, country, language, device, template groups, window and time zone. List eligible, inspected, excluded and inaccessible URLs. Keep only applicable sections. For setup use the launch template.]
+
 ## Executive Summary
 
-**Overall SEO Health: [A/B/C/D/F]**
+**Overall SEO Health: [grade or unscored with reason]**
+
+[Measured weight / applicable weight, rubric and baseline version, unmeasured categories, critical blockers, decision and limitations]
 
 | Category | Score | Status |
 |----------|-------|--------|
@@ -27,7 +31,7 @@
 | Rich Results / Structured Data | [pass/fail/not-run] | [tool/lab] | [impact] | [notes] |
 | AI Citation Probe | [run/not-run] | [synthetic] | [impact] | [engine/date/sample size] |
 
-> Caveat: If live URL, Search Console, field Core Web Vitals, or AI engine access is unavailable, mark affected scores with lower confidence instead of implying certainty.
+> Retain the lower-grade diagnosis and mark the requested unobserved metric unknown. A lab run cannot fill a field value. Link each finding to its observation and policy IDs in `sources.md`.
 
 ---
 
@@ -208,10 +212,22 @@
 
 | Platform/Bot | Purpose | Status | Evidence Grade | Confidence | Source Tier | Recommendation |
 |--------------|---------|--------|----------------|------------|-------------|----------------|
-| Googlebot | Search crawling/indexing | [status] | [official/observed-file] | [high/medium/low] | [official-doc/observed-file] | [action] |
-| OAI-SearchBot | ChatGPT Search inclusion | [status] | [official/observed-file] | [high/medium/low] | [official-doc/observed-file] | [action] |
-| GPTBot | OpenAI model training | [status] | [official/observed-file] | [high/medium/low] | [official-doc/observed-file] | [action] |
+| Googlebot | Search crawling/indexing | [status] | [live/tool] | [high/medium/low] | [live-observation/observed-file] | [action] |
+| OAI-SearchBot | ChatGPT Search inclusion | [status] | [live/tool] | [high/medium/low] | [live-observation/observed-file] | [action] |
+| GPTBot | OpenAI model training | [status] | [live/tool] | [high/medium/low] | [live-observation/observed-file] | [action] |
 | llms.txt | Optional LLM-facing content map | [present/missing/not-applicable] | [heuristic/lab] | [medium/low] | [research-backed-heuristic/observed-file] | [action] |
+
+## Outcome and monitoring
+
+- Search group [intent, landing and control, baseline, complete dates, denominator, coverage and missingness].
+- Platform [observed access, index, result appearance, click, session and conversion evidence separately].
+- AI panel [engine, surface, prompt IDs, repetitions, valid answers / attempts, linked answers, mentions, verified claim pairs / inspected pairs, failures and volatility].
+- Experiment [hypothesis, allocation, matched control, exposure date, effect with units and uncertainty, guard, decision or inconclusive reason].
+- Alert [metric, minimum sample, tolerance, window, owner, retest and rollback].
+
+## Handoff
+
+For each action include [finding ID → evidence IDs and links → affected URL group → owner and permitted action → observable acceptance check → return artifact]. Flag host-only controls, blocked checks and outstanding decisions. Keep a draft, deployed change, observed recrawl and measured outcome distinct.
 
 ## Prioritized Action Items
 

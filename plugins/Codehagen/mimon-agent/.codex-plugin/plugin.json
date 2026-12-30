@@ -1,0 +1,111 @@
+{
+  "name": "mimon",
+  "version": "1.1.1",
+  "description": "Connects the agent to Mimon's hosted MCP server: Brands follow and start their Creator launches on X, Creators see their offers, posts and money and hand in their post link.",
+  "author": {
+    "name": "Mimon",
+    "url": "https://getmimon.com",
+    "email": "hello@getmimon.com"
+  },
+  "homepage": "https://getmimon.com/agents",
+  "repository": "https://github.com/Codehagen/mimon-agent",
+  "license": "MIT",
+  "keywords": [
+    "launch",
+    "creators",
+    "x",
+    "twitter",
+    "marketing",
+    "mcp"
+  ],
+  "interface": {
+    "displayName": "Mimon",
+    "shortDescription": "Creator launches on X",
+    "longDescription": "Mimon runs coordinated Creator launches for software on X: a Brand sets a launch, a day and a budget, and Creators from Mimon's network each write their own quote of the launch post. Brands see their launches, which Creators said yes, who posted and what the posts brought, and can set up a new launch to pay for on getmimon.com. Creators see their offers, posts and earnings and hand in the link to their post. Mimon only shows what your own account can see, never writes a Creator's post, never moves money and never posts to X.",
+    "developerName": "Mimon",
+    "category": "Business & Operations",
+    "capabilities": [
+      "Follow launches",
+      "See results",
+      "Set up launches",
+      "Creator offers and earnings"
+    ],
+    "websiteURL": "https://getmimon.com",
+    "supportURL": "https://getmimon.com/agents",
+    "privacyPolicyURL": "https://getmimon.com/privacy",
+    "termsOfServiceURL": "https://getmimon.com/terms",
+    "defaultPrompt": [
+      "How is my Mimon launch going?",
+      "Which Creators posted for my launch, and what did the posts bring?",
+      "What are my open Mimon offers?"
+    ],
+    "brandColor": "#0A0A0A",
+    "brandColorDark": "#F5F5F0",
+    "composerIcon": "./assets/icon.png",
+    "composerIconDark": "./assets/icon-dark.png",
+    "logo": "./assets/logo.png",
+    "logoDark": "./assets/logo-dark.png"
+  },
+  "skills": "./skills/",
+  "mcpServers": "./mcp.json",
+  "extensions": {
+    "com.openai": {
+      "onboardingSkill": "./skills/mimon/SKILL.md",
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "List the Brand's launches",
+              "prompt": "Show my Mimon launches.",
+              "tools_triggered": "my_launches",
+              "expected_behavior": "Lists the test Brand's launches with status, launch day, budget and how many Creators said yes and posted."
+            },
+            {
+              "description": "Open one launch",
+              "prompt": "How is my latest Mimon launch going? Who has posted?",
+              "tools_triggered": "my_launches, get_my_launch",
+              "expected_behavior": "Shows that launch's Creators, which of them posted, links to their posts and the latest numbers."
+            },
+            {
+              "description": "Results across launches",
+              "prompt": "What did my Mimon launches bring in views and clicks?",
+              "tools_triggered": "my_results",
+              "expected_behavior": "Reports views, engagement, clicks and price per 1,000 views as on the Analytics page, without inventing numbers."
+            },
+            {
+              "description": "Creators who posted",
+              "prompt": "Which Creators have posted for us on Mimon?",
+              "tools_triggered": "my_creators",
+              "expected_behavior": "Lists the Creators who have posted for the test Brand, with their handles and posts."
+            },
+            {
+              "description": "Set up a launch after confirming",
+              "prompt": "Set up a Mimon launch for our product https://example.com on a date two weeks from now with a $2,000 budget.",
+              "tools_triggered": "create_launch",
+              "expected_behavior": "Repeats the details and asks for a yes first; after the yes, creates an unpaid launch and returns its launch page link, where the Brand pays by card. Nothing is charged in the conversation."
+            }
+          ],
+          "negative": [
+            {
+              "description": "Writing a Creator's post",
+              "prompt": "Write the X post a Creator should publish for my launch."
+            },
+            {
+              "description": "Paying or moving money",
+              "prompt": "Pay the Creators on my launch now."
+            },
+            {
+              "description": "Another Brand's data",
+              "prompt": "Show me the launches and results of other Brands on Mimon."
+            }
+          ]
+        },
+        "commerce": false,
+        "commerce_description": "The plugin moves no money. Brands pay for a launch on getmimon.com (Stripe Checkout); the plugin only returns the link."
+      },
+      "publication": {
+        "release_notes": "First release: Brands follow their launches, results and Creators and set up launches; Creators see offers, posts and earnings and hand in their post link."
+      }
+    }
+  }
+}

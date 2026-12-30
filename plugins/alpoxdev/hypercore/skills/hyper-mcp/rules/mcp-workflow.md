@@ -12,7 +12,7 @@ Read only the files a signal names. Record each fact with the file that proves i
 | Role | Imports and entry points | A server object registering tools, resources, or prompts; a client object calling `callTool`, `listTools`, or their equivalents |
 | Transport | Server start code, host configuration | stdio (`serveStdio`, stdio transport, `command`/`args` in host config) or Streamable HTTP (an HTTP route, `url` in host config); HTTP+SSE (`/sse` endpoints, `type: sse`) is deprecated |
 | Era | Source and dependencies | Modern: per-request `_meta`, `server/discover`. Legacy: `initialize` handlers, `Mcp-Session-Id`, server-initiated `sampling`/`elicitation`/`roots` requests, `resources/subscribe`. Dual-era: both |
-| Host configuration | Repository root and user-level files the request names | `.mcp.json`, `.vscode/mcp.json`, `.cursor/mcp.json`, `.codex/config.toml`, `claude_desktop_config.json` |
+| Host configuration | Repository root and user-level files the request names | `.mcp.json`, `$COPILOT_HOME/mcp-config.json`, `.vscode/mcp.json` (deprecated; add new VS Code entries to `.mcp.json`), `.cursor/mcp.json`, `.codex/config.toml`, `claude_desktop_config.json` |
 | Registry metadata | Repository root | `server.json`, `mcpName` in `package.json`, `mcp-name:` lines in a README |
 
 With no MCP signal at all and a request that is not a build, stop: the request has no MCP surface. Report what was searched.
@@ -34,7 +34,7 @@ Report-only words ("점검만", "고치지 말고", "report only", "audit only")
 
 ### build
 
-1. Choose the deployment shape (remote Streamable HTTP for anything wrapping a remote API; local stdio only when the server needs the user's machine) and record why. `references/build-test-ship.md` owns the table.
+1. Choose the deployment shape (remote Streamable HTTP for anything wrapping a remote API; local stdio only when the server needs the user's machine) and record why. `references/build-test-ship.md` owns the table. When an existing server already covers the need, or the need is only one repository's procedure or project knowledge, say so before building a server.
 2. Choose an SDK whose documentation states support for the current revision, preferring the target repository's language. Record the SDK's tier and the revision it supports.
 3. Design the tool surface before code: a few task-shaped tools, names, input and output schemas, error messages, and response bounds (`references/server-design.md`). Write the design into the report.
 4. Implement with the SDK's current-revision entry point; on TypeScript stdio that is the factory-based serve function the documentation names, not a hand-wired transport.
@@ -121,7 +121,7 @@ Audit mode leaves the `변경` table with one row: `없음 (점검 전용)`.
 
 ## Sources
 
-> Checked 2026-11-07.
+> Checked 2026-12-10.
 
 | Claim | Source |
 |---|---|

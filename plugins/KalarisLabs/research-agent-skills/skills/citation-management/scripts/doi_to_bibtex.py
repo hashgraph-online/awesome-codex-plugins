@@ -4,8 +4,8 @@ DOI to BibTeX Converter
 Quick utility to convert DOIs to BibTeX format using CrossRef API.
 """
 
+import re
 import sys
-import requests
 import argparse
 import time
 import json
@@ -15,6 +15,14 @@ class DOIConverter:
     """Convert DOIs to BibTeX entries using CrossRef API."""
     
     def __init__(self):
+        try:
+            import requests
+        except ModuleNotFoundError as exc:
+            if exc.name != "requests":
+                raise
+            raise SystemExit("Missing requests. Install it with: python -m pip install requests") from None
+
+        self._request_errors = requests.exceptions
         self.session = requests.Session()
         self.session.headers.update({
             'User-Agent': 'DOIConverter/1.0 (Citation Management Tool; mailto:support@example.com)'
@@ -30,14 +38,8 @@ class DOIConverter:
         Returns:
             BibTeX string or None if conversion fails
         """
-        # Clean DOI (remove URL prefix if present)
-        doi = doi.strip()
-        if doi.startswith('https://doi.org/'):
-            doi = doi.replace('https://doi.org/', '')
-        elif doi.startswith('http://doi.org/'):
-            doi = doi.replace('http://doi.org/', '')
-        elif doi.startswith('doi:'):
-            doi = doi.replace('doi:', '')
+        # Clean DOI (remove a URL or doi: prefix, with or without https://)
+        doi = re.sub(r'^(https?://)?((dx\.)?doi\.org/|doi:\s*)?', '', doi.strip(), flags=re.I)
         
         # Request BibTeX from CrossRef content negotiation
         url = f'https://doi.org/{doi}'
@@ -62,10 +64,10 @@ class DOIConverter:
                 print(f'Error: Failed to retrieve BibTeX for {doi} (status {response.status_code})', file=sys.stderr)
                 return None
                 
-        except requests.exceptions.Timeout:
+        except self._request_errors.Timeout:
             print(f'Error: Request timeout for DOI: {doi}', file=sys.stderr)
             return None
-        except requests.exceptions.RequestException as e:
+        except self._request_errors.RequestException as e:
             print(f'Error: Request failed for {doi}: {e}', file=sys.stderr)
             return None
     

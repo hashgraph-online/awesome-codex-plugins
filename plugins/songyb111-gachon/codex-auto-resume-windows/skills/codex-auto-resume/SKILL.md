@@ -169,6 +169,11 @@ continuation already in Codex's queue is withdrawn when the watcher next checks 
 still queued, and a turn already running in Codex is not stopped. What a cancel stopped stays
 stopped. None of this turns off auto resume globally.
 
+`resume_auto_recovery` and `enable_conversation_recovery` answer that recovery is on again. That is
+the switch, not the watcher: call `get_status` after either, and when `watcher_running` is false or
+`enabled` is false, say that nothing is recovered until the watcher is started (`start_watcher`) or
+automatic recovery is on for everything again.
+
 ## Reporting results
 
 Report what the command actually printed. Useful fields from `status` and `pending`:
@@ -189,8 +194,14 @@ Report what the command actually printed. Useful fields from `status` and `pendi
   prefer it to `state` when telling the user what is happening.
 - `overlays`, on a `list_pending` entry — circumstances that change what a waiting recovery
   will do next: `paused`, `thread_disabled`, `held`, `engine_unavailable`,
-  `watcher_not_ticking`, `compatibility_blocked`, `cancel_pending`. A recovery can be waiting
-  exactly as it should and still never run because of one of these, so say which. `held` means
+  `watcher_not_ticking`, `compatibility_blocked`, `compatibility_failed_here`,
+  `app_server_unmatched`, `codex_changed`, `cancel_pending`. A recovery can be waiting
+  exactly as it should and still never run because of one of these, so say which.
+  `compatibility_blocked` means this Codex version is not supported, and
+  `compatibility_failed_here` that its checks failed on this computer. `app_server_unmatched`
+  means the Codex app is running but its server could not be matched, so nothing is sent: ask the
+  user to restart the Codex app. `codex_changed` means Codex changed and recovery cannot work here
+  until an update of this product knows it: no setting cures it. `held` means
   its conversation asks the user first, or only notifies - or its project, or a conversation
   seen for the first time, is set to wait for them: nothing is sent for it until the user lets it
   continue (`release_hold`, or Let it continue on its row in the Dashboard).
@@ -312,7 +323,9 @@ Do not restate the reset time the Codex usage-limit notice already shows.
 - `get_recovery_timeline` — one interruption and everything that continued it, as codes and
   times. No prompt, no reply and no error text is kept there, so there is nothing to quote
   back from it.
-- `list_pending` with `include_finished: true` — finished recoveries as well as waiting ones.
+- `list_pending` with `include_finished: true` — finished recoveries as well as waiting ones: the
+  latest 200 rows of the history view, without the ones hidden from it. When there may be older
+  ones, the reply says so; say so too rather than calling it everything.
 - `clear_recovery_history` — hides finished recoveries from the history view. It deletes
   nothing and cancels nothing, a recovery that may still change stays visible, and hidden
   rows still count for every cap and duplicate check. Nothing brings a hidden row back, and
@@ -320,12 +333,16 @@ Do not restate the reset time the Codex usage-limit notice already shows.
 
 ## Settings
 
-There are three ways to change a setting, and all three write the same file through the same
+These are the ways to change a setting, and all of them write the same file through the same
 validator, so a value set in one is the value the others show:
 
 - `open_settings` — the panel, in this conversation. Best when the user wants to look.
 - `update_settings` — one or more named settings. Only the named ones change, and it accepts
   only the settings described below.
+- `restore_default_settings` — every setting back to its recommended value, except which Codex
+  homes are watched. That includes what only the Dashboard can write: the user's own Custom message
+  texts are erased and no copy is kept. Say so before calling it, and for "reset the notification
+  settings" or any other part use `update_settings` with the names instead.
 - **Start Menu → Codex Auto Resume** — a standalone window that works with Codex closed. It
   has six pages: Overview, Pending, History, Statistics, Diagnostics and Settings. Its
   Diagnostics page is where "Export diagnostics..." lives, which writes a redacted JSON file

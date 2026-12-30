@@ -1,0 +1,34 @@
+facts:
+  - key: osf.api.base
+    value: "OSF API v2 base https://api.osf.io/v2; GET /registrations/<id>/ returns public registrations without a token; registration_responses are keyed by schema question id (e.g. 344-2)"
+    source: https://api.osf.io/v2/registrations/
+    quote: "registration_responses (keys such as 376-8 observed in the API response of GET /v2/registrations/)"
+    verified: 2026-12-22
+    expires: 2027-03-22
+    note: "Observed directly by fetching the endpoint on 2026-12-22 (HTTP 200, 331,784 registrations)."
+  - key: osf.schemas.current
+    value: "Active templates include OSF Preregistration (v4), Registered Report Protocol Preregistration (v5), Secondary Data Preregistration (v3), Qualitative Preregistration (v1), Generalized Systematic Review Registration (v6), AsPredicted template (v4), Open-Ended Registration (v4)"
+    source: https://api.osf.io/v2/schemas/registrations/
+    quote: "OSF Preregistration schema_version 4 active true"
+    verified: 2026-12-22
+    expires: 2027-03-22
+    note: "Template list changes; re-read the endpoint before recommending a template."
+  - key: osf.embargo.max
+    value: "Registrations can be embargoed up to 4 years from submission; once public cannot be re-embargoed"
+    source: https://help.osf.io/article/330-welcome-to-registrations
+    quote: "registrations can be made temporarily Private (Embargoed) for up to 4 years from the date of submission"
+    verified: 2026-12-22
+    expires: 2027-06-22
+  - key: osf.registration.immutable
+    value: "Documents cannot be uploaded or updated in a registration after it is submitted; changes are made through registration updates, and a withdrawal leaves metadata"
+    source: https://help.osf.io/article/330-welcome-to-registrations
+    quote: "Documents cannot be uploaded or updated to any (pre)registration after i"
+    verified: 2026-12-22
+    expires: 2027-06-22
+    note: "Quote truncated by page extraction; page lists 'Update a registration' and 'Withdraw a registration' sections."
+  - key: osf.template.foreknowledge
+    value: "OSF Preregistration asks for foreknowledge of data; first option: data does not yet exist and none generated until after registration"
+    source: https://api.osf.io/v2/schemas/registrations/697b72f611a8e98484c6139b/schema_blocks/
+    quote: "Data does not yet exist. No part of the data that will be used for this analysis plan exists, and no part will be generated until after this plan is registered."
+    verified: 2026-12-22
+    expires: 2027-03-22

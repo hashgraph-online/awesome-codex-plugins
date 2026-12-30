@@ -24,7 +24,7 @@ Type `/brewpage-publish` with your request or ask in plain language.
 | Compose and publish | “Create and publish an unlisted RSVP page that saves replies.” | A newly authored page with the requested visitor storage. |
 | Update in place | “Update this BrewPage publication with `report.md`,” with the existing reader link and authorized owner access. | The exact publication updated with the requested change. |
 
-The skill preserves your access choices and asks only for information needed to carry out the request. Link-only sharing uses an unlisted namespace, which anyone with the link can open unless password protection applies. Eligible publications in the `public` namespace can appear in the gallery and sitemap. A confirmed write returns the reader link, effective access, and relevant notices. Share the returned link exactly, including any trailing slash, even when BrewPage returns an existing publication. Visitors enter passwords at the BrewPage unlock page.
+The skill preserves your access choices and asks only for information needed to carry out the request. With `auto` it asks nothing: a link-only page, the owner key saved in the workspace, the decisions listed in the report. Link-only sharing uses an unlisted namespace, which anyone with the link can open unless password protection applies. Eligible publications in the `public` namespace can appear in the gallery and sitemap. A confirmed write returns the reader link, effective access, expiry, and relevant notices. Share the returned link exactly, including any trailing slash, even when BrewPage returns an existing publication. Visitors enter passwords at the BrewPage unlock page.
 
 ## How publishing connects
 
@@ -43,14 +43,14 @@ Use `/brewpage-publish ./dist --entry index.html` for a new built site. If you o
 Use `--ttl N` to request a lifetime in days. The REST runner requests 15 days by default. Use `--delivery-mode path|subdomain` to request an address type for a new publication. Sites and HTML pages outside the `public` namespace use a dedicated subdomain. Check current upload limits with the runner's `limits` command or this read-only request.
 
 ```bash
-curl -q -fsS -A "brewpage-codex/0.2.2 (+https://brewpage.app)" https://brewpage.app/api/limits
+curl -q -fsS --connect-timeout 10 --max-time 300 -A "brewpage-codex/0.2.4 (+https://brewpage.app)" https://brewpage.app/api/limits
 ```
 
 ## Ownership and updates
 
 The skill reuses your selected owner for the workspace and publication. Before creating an anonymous owner, agree on a private storage or delivery destination. OpenClaw's local store is `./brewpage-history.md` in the runner's working directory, kept in an owner-only file with mode `0600` and ignored by Git. An account-owned publication appears in the connected account's publications.
 
-The REST runner keeps owner tokens and management links in protected files. If you decline workspace history, select a protected receipt directory with `--no-save --receipt-dir`. If the history save fails after publication, keep the reader link and recover the protected receipt. [Ownership, private storage, and recovery](references/ownership.md)
+The REST runner keeps owner tokens and management links in protected files. If you decline workspace history, select a protected receipt directory with `--no-save --receipt-dir`; later commands take the key from that file and never copy it. If the history save fails after publication, keep the reader link and recover the protected receipt. [Ownership, private storage, and recovery](references/ownership.md)
 
 An in-place update uses the exact publication identity and matching owner proof. Changing only the content in its current format keeps the address, expiry, and existing Page data entries. If the target is missing, read-only, or rejects the update, the skill reports that result and waits for a separate request before any new publication. [Update and owner proof options](references/rest-runner.md#choose-proof-or-update-a-target)
 

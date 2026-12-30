@@ -1,0 +1,67 @@
+{
+  "name": "trackbuddy-parcel-tracker",
+  "version": "1.3.7",
+  "description": "Track packages from your AI agent: DHL, UPS, Aramex, Amazon Shipping, GOFO, SPX, Pakistani couriers (TCS, Leopards) and 1,000+ carriers via 17TRACK (FedEx, China Post, YunExpress, Royal Mail), plus Maersk containers. Paste tracking numbers, get status, ETA and scan history. Pay per record on your Apify account, no carrier API keys.",
+  "author": {
+    "name": "FuelMyAgent",
+    "email": "info@fuelmyagent.com",
+    "url": "https://fuelmyagent.com"
+  },
+  "homepage": "https://github.com/FuelMyAgent/trackbuddy-parcel-tracker#readme",
+  "repository": "https://github.com/FuelMyAgent/trackbuddy-parcel-tracker",
+  "license": "MIT",
+  "keywords": [
+    "package tracking",
+    "parcel tracking",
+    "track package",
+    "dhl tracking",
+    "fedex tracking",
+    "ups tracking",
+    "17track",
+    "amazon shipping tracking",
+    "shipment tracking",
+    "bulk tracking",
+    "delivery status",
+    "logistics",
+    "ecommerce",
+    "customer support",
+    "tba tracking",
+    "gofo tracking",
+    "spx tracking",
+    "shopee express",
+    "maersk container tracking",
+    "container tracking",
+    "aramex tracking",
+    "fastway tracking",
+    "pakistan courier tracking",
+    "tcs tracking",
+    "leopards courier tracking",
+    "pakistan post tracking",
+    "ups drop off locations",
+    "post office near me",
+    "apify"
+  ],
+  "interface": {
+    "displayName": "Package Tracker",
+    "shortDescription": "Track parcels and containers",
+    "longDescription": "Track packages from your AI agent: DHL, UPS, Aramex, Amazon Shipping, GOFO, SPX, Pakistani couriers (TCS, Leopards) and 1,000+ carriers via 17TRACK (FedEx, China Post, YunExpress, Royal Mail), plus Maersk containers. Paste tracking numbers, get status, ETA and scan history. Pay per record on your Apify account, no carrier API keys. Includes 6 skills (bulk-tracking-report, delivery-exceptions, find-shipping-location, track-container, track-package, tracking-cost-estimate) and Apify's hosted MCP server limited to FuelMyAgent's Actors. After installing, run `codex mcp login package-tracking` to sign in to Apify in the browser.",
+    "developerName": "FuelMyAgent",
+    "category": "Business & Operations",
+    "capabilities": [
+      "Read"
+    ],
+    "defaultPrompt": [
+      "Track 1Z999AA10123456784 and tell me when it arrives.",
+      "Where is container MSKU0078257 and when does it arrive?",
+      "Which tracking numbers in orders.csv are late? List the exceptions first."
+    ],
+    "websiteURL": "https://github.com/FuelMyAgent/trackbuddy-parcel-tracker#readme",
+    "privacyPolicyURL": "https://fuelmyagent.com/privacy#package-tracker",
+    "termsOfServiceURL": "https://fuelmyagent.com/terms#plugins",
+    "brandColor": "#004848",
+    "logo": "./assets/icon.png",
+    "composerIcon": "./assets/icon.png"
+  },
+  "skills": "./skills/",
+  "mcpServers": "./mcp.json"
+}

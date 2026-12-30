@@ -6,13 +6,14 @@ import re
 from pathlib import (
     Path,
 )
+from kicad_core.coords import to_iu
 from kicad_core.fileio import json_loads
 from kicad_core.classify import NON_COMPONENT_TYPES
 from kicad_core.sexp import unescape_string
 from kicad_core.netnames import (
     is_ground_name as _is_ground_name,
 )
-from schematic.reader import _expand_stacked
+from schematic.reader import _expand_stacked, pin_numbers
 from schematic.connectivity import (
     expand_bus_name,
 )
@@ -118,35 +119,66 @@ def validate_label_shapes(labels: list[dict], nets: dict) -> list[dict]:
     return warnings
 
 
-def audit_pwr_flags(components: list[dict], nets: dict, known_power_rails: set) -> list[dict]:
-    """Audit power rails for missing PWR_FLAG symbols.
+def audit_pwr_flags(components: list[dict], nets: dict, known_power_rails: set,
+                    standalone_sheet: bool = False, no_connects: list[dict] = ()) -> list[dict]:
+    """Audit nets for a missing PWR_FLAG, as KiCad's ERC "power pin not driven" check does.
 
-    KiCad requires PWR_FLAG on power nets that are only driven by power_in pins
-    (e.g., a connector supplying power). Without PWR_FLAG, ERC reports "power pin
-    not driven" errors.
+    KiCad requires a power_out pin or a PWR_FLAG on every net that carries a power_in pin
+    (e.g., a connector or battery supplying power). Without one, ERC reports "power pin not
+    driven" on that net. A power_in pin with a no-connect flag on it is not checked (nor the
+    lone pin of a net flagged no-connect: the flag sits on its stub). Another net flagged
+    no-connect is reported only when it is a power-symbol rail: whether KiCad checks it
+    depends on how it groups the flag with the net. When the file is a sub-sheet read on
+    its own, a net that leaves the sheet can be driven on another sheet, so it is not
+    checked there: one with a hierarchical or global label, a global power symbol, or a
+    hidden power input (KiCad joins it to every net of the pin's name).
     """
     warnings = []
+    power_symbols = {c["reference"] for c in components if c.get("type") == "power_symbol"}
+    nc_points = {(nc.get("_sheet", 0), to_iu(nc["x"]), to_iu(nc["y"])) for nc in no_connects}
+    nc_pins = {(c["reference"], p.get("number"), p.get("name"))
+               for c in components for p in c.get("pins") or []
+               if p.get("type") == "power_in"
+               and (c.get("_sheet", 0), to_iu(p["x"]), to_iu(p["y"])) in nc_points}
+    global_symbols = {c["reference"] for c in components
+                      if c.get("type") == "power_symbol" and c.get("_power_scope") != "local"}
+    global_pins = {(c["reference"], p.get("number"), p.get("name")) for c in components
+                   if c.get("type") != "power_symbol" for p in c.get("pins") or []
+                   if p.get("type") == "power_in" and p.get("hidden")}
 
-    # Check each power rail (sorted: set order is hash-randomized per
-    # process and pwr_flag_warnings must be byte-stable across runs)
-    for net_name in sorted(known_power_rails):
-        if net_name not in nets:
-            continue
+    # Sorted: dict order must not leak into pwr_flag_warnings (byte-stable runs).
+    for net_name in sorted(nets):
         net_info = nets[net_name]
         # PWR_FLAG pins never appear in pins[] (build_net_map
         # registers them as source points) — credit the net-level flag.
         if net_info.get("has_pwr_flag"):
             continue
+        is_rail = (net_name in known_power_rails
+                   or any(p["component"] in power_symbols for p in net_info["pins"]))
+        if net_info.get("no_connect") and not is_rail:
+            continue
+        if standalone_sheet and (
+                any(lbl.get("type") in ("hierarchical_label", "global_label")
+                    for lbl in net_info.get("labels") or [])
+                or any(p["component"] in global_symbols
+                       or (p["component"], p["pin_number"], p["pin_name"]) in global_pins
+                       for p in net_info["pins"])):
+            continue
         pin_types = set(p["pin_type"] for p in net_info["pins"])
 
         # If the net has only power_in pins (no power_out), it needs PWR_FLAG
         has_power_out = "power_out" in pin_types
-        has_power_in = "power_in" in pin_types
+        lone_nc = net_info.get("no_connect") and len(net_info["pins"]) <= 1
+        has_power_in = not lone_nc and any(
+            p["pin_type"] == "power_in"
+            and (p["component"], p["pin_number"], p["pin_name"]) not in nc_pins
+            for p in net_info["pins"])
 
         if has_power_in and not has_power_out:
+            kind = "Power rail" if is_rail else "Net"
             warnings.append({
                 "net": net_name,
-                "message": f"Power rail '{net_name}' has power_in pins but no power_out or PWR_FLAG — ERC will flag this",
+                "message": f"{kind} '{net_name}' has power_in pins but no power_out or PWR_FLAG — ERC will flag this",
                 "pin_types": sorted(pin_types),
             })
 
@@ -286,26 +318,38 @@ def audit_datasheet_coverage(components: list[dict],
         "datasheets", "Datasheets",
         "datasheet", "Datasheet",
     )
-    candidates: list[str] = []
+    candidates: list[tuple[str, ...]] = []
     _bases = [pd, _os.path.dirname(pd) or pd]
     _grand = _os.path.dirname(_bases[1]) if _bases[1] else pd
     if _grand and _grand != _bases[1]:
         _bases.append(_grand)
     for _base in _bases:
         for _name in _DS_DIR_NAMES:
-            candidates.append(_os.path.join(_base, _name))
-            candidates.append(_os.path.join(_base, _name, "extracted"))
-        candidates.append(_os.path.join(_base, "docs", "datasheets"))
-        candidates.append(_os.path.join(_base, "documentation", "datasheets"))
-    ds_dir_found = next(
-        (c for c in candidates if _os.path.isdir(c)), None)
-    ds_file_count = 0
-    if ds_dir_found:
+            candidates.append((_base, _name))
+            candidates.append((_base, _name, "extracted"))
+        candidates.append((_base, "docs", "datasheets"))
+        candidates.append((_base, "documentation", "datasheets"))
+
+    def _on_disk(base: str, *names: str) -> str:
+        # Each folder as its directory entry is spelled: a case-insensitive filesystem
+        # (macOS, Windows) finds "datasheets" for a folder named "Datasheets".
+        path = base
+        for name in names:
+            try:
+                entries = _os.listdir(path)
+            except OSError:
+                entries = []
+            if name not in entries:
+                name = next((e for e in sorted(entries) if e.lower() == name.lower()), name)
+            path = _os.path.join(path, name)
+        return path
+
+    def _pdf_count(ds_dir: str) -> int:
         # Each PDF once: a symlinked copy, and the JSON beside the PDFs
         # (extractions, the sync index), are not more datasheets.
         _pdfs: set[str] = set()
         try:
-            for _root, _dirs, _files in _os.walk(ds_dir_found):
+            for _root, _dirs, _files in _os.walk(ds_dir):
                 _dirs[:] = [d for d in _dirs if d != "extracted"]
                 for f in _files:
                     _p = _os.path.join(_root, f)
@@ -313,7 +357,27 @@ def audit_datasheet_coverage(components: list[dict],
                         _pdfs.add(_os.path.realpath(_p))
         except OSError:
             pass
-        ds_file_count = len(_pdfs)
+        return len(_pdfs)
+
+    # The first folder that holds a PDF: an empty ./datasheets does not hide
+    # a populated one further out.
+    existing = [_on_disk(*c) for c in candidates if _os.path.isdir(_os.path.join(*c))]
+    ds_dir_found, ds_file_count = None, 0
+    for c in existing:
+        n = _pdf_count(c)
+        if n:
+            ds_dir_found, ds_file_count = c, n
+            break
+    # With no PDF anywhere, the first existing folder is named, not
+    # reported as absent.
+    empty_dir = existing[0] if existing and not ds_dir_found else None
+    if empty_dir:
+        _rel = _os.path.relpath(empty_dir, pd).replace("\\", "/")
+        if not _rel.startswith("."):
+            _rel = "./" + _rel
+        no_ds = f"Datasheets directory {_rel} holds no PDF"
+    else:
+        no_ds = "No datasheets directory found"
 
     # Build finding.
     if ds_dir_found and ds_file_count > 0:
@@ -380,13 +444,13 @@ def audit_datasheet_coverage(components: list[dict],
             "confidence": "deterministic",
             "evidence_source": "bom",
             "category": "verification",
-            "summary": ("No datasheets directory found and no BOM parts "
+            "summary": (f"{no_ds} and no BOM parts "
                         "have MPNs. Review is a consistency check only — "
                         "manufacturer specs cannot be verified."),
             "components": [],
             "nets": [],
             "pins": [],
-            "datasheets_dir": None,
+            "datasheets_dir": empty_dir,
             "datasheet_file_count": 0,
             "bom_size": total,
             "mpn_coverage_percent": 0.0,
@@ -417,14 +481,14 @@ def audit_datasheet_coverage(components: list[dict],
             "confidence": "deterministic",
             "evidence_source": "bom",
             "category": "verification",
-            "summary": (f"No datasheets directory found ({mpn_count}/{total}"
+            "summary": (f"{no_ds} ({mpn_count}/{total}"
                         " parts have MPNs). Sync datasheets before making "
                         "pin-level claims."),
             "components": sorted(c.get("reference", "")
                                  for c in with_mpn)[:20],
             "nets": [],
             "pins": [],
-            "datasheets_dir": None,
+            "datasheets_dir": empty_dir,
             "datasheet_file_count": 0,
             "bom_size": total,
             "mpn_coverage_percent": round(mpn_pct, 1),
@@ -1240,11 +1304,14 @@ def verify_pin_coverage(components: list[dict], lib_symbols: dict) -> list[dict]
             for pin in comp.get("pins", []):
                 placed_pin_nums.add(pin.get("number", ""))
 
-        # Count expected pins from library (excluding no-connect type pins)
+        # Count expected pins from library (excluding no-connect type pins), on the pads a
+        # KiCad 11 pin map puts them
+        pads = c.get("_pin_pads") or {}
         expected_pins = set()
         for p in lib_pins:
             if p["type"] != "no_connect":
-                expected_pins.update(_expand_stacked(p["number"]))
+                expected_pins.update(_expand_stacked(pads[p["number"]], True) if p["number"] in pads
+                                     else pin_numbers(p))
 
         missing = expected_pins - placed_pin_nums
         if missing and len(missing) > len(expected_pins) * 0.3:

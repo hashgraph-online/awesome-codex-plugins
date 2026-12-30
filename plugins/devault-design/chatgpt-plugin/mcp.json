@@ -3,7 +3,18 @@
   "mcpServers": {
     "devault": {
       "type": "streamable-http",
-      "url": "https://devault.design/api/mcp"
+      "url": "https://devault.design/api/mcp",
+      "extensions": {
+        "com.openai": {
+          "auth": {
+            "type": "oauth",
+            "authorizationUrl": "https://devault.design/oauth/authorize",
+            "tokenUrl": "https://devault.design/oauth/token",
+            "registrationUrl": "https://devault.design/oauth/register",
+            "client": { "mode": "dcr" }
+          }
+        }
+      }
     }
   }
 }

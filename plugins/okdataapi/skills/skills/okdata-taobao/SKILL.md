@@ -1,14 +1,14 @@
 ---
 name: okdata-taobao
-description: "Public Taobao & Tmall data through okdata: products, shops. 8 endpoints, $0.035–$0.095 a call. Use when a task needs Taobao & Tmall data. 通过 okdata 取淘宝天猫公开数据：products、shops。8 个接口，每次 $0.035–$0.095。"
+description: "Public Taobao & Tmall data through okdata: products, shops, trending board, categories. 10 endpoints, $0.007–$0.095 a call. Use when a task needs Taobao & Tmall data. 通过 okdata 取淘宝天猫公开数据：products、shops、热榜、categories。10 个接口，每次 $0.007–$0.095。"
 license: MIT
 ---
 
 # Taobao & Tmall data with okdata
 
-> Product search, details with SKUs, buyer reviews and a shop's products. (淘宝天猫：商品搜索、带 SKU 的详情、买家评价和店铺商品。)
+> Product search, details with SKUs, buyer reviews, a shop's products, a category page's products and the trending searches. (淘宝天猫：商品搜索、带 SKU 的详情、买家评价、店铺商品、类目商品和热搜词。)
 
-8 endpoints, $0.035–$0.095 a call. Nothing here needs a Taobao & Tmall account, cookie or QR login.
+10 endpoints, $0.007–$0.095 a call. Nothing here needs a Taobao & Tmall account, cookie or QR login.
 
 ## Which endpoint answers which question
 
@@ -22,6 +22,8 @@ license: MIT
 | Taobao product Q&A (淘宝商品问大家): Shoppers' questions about a Taobao or Tmall product (问大家) and the answers shown with each, text only, with the date asked and how many answers it has. No names or accounts. | `taobao.products.questions.list` | `id` | $0.06 per call · about 10 results per page |
 | Taobao product detail images (淘宝商品详情图): The pictures of a Taobao or Tmall product's description page, top to bottom. | `taobao.products.detail_images.get` | `id` | $0.035 per call |
 | Taobao product sales (淘宝商品销量): How many of a Taobao or Tmall product sold in the last 30 days. | `taobao.products.sales.get` | `id` | $0.06 per call |
+| Taobao trending searches (淘宝热搜词): The trending words in Taobao's home-page search box, usually 10 in Taobao's order, each with its search link. Taobao rotates them; one set stays about 10 minutes. Words and rank only, no search volume. | `taobao.list.trends` | nothing | $0.007 per call · about 10 board entries per page |
+| Taobao category products (淘宝类目商品): The first 20 products of one Taobao category page in Taobao's order, with no further pages, sorting, sales or stock: ID, link, title, the price in yuan, pictures, and the shop's name and link; ext has the shop's ID, the product's category IDs, free shipping, the promotion label and the item-as-described rating where shown, and the category's name, how many products it has on sale and its parent categories. | `taobao.list.category_products` | `category_id` | $0.045 per call · about 20 products per page |
 
 ## How to call it
 
@@ -68,8 +70,9 @@ Not connected yet? Follow https://okdata.online/agents.md.
 
 ## Task skills that run here
 
+- `okdata-trending-topics`: What is trending right now?
 - `okdata-product-research`: What sells, and what do buyers say about it?
 
 Every Taobao & Tmall endpoint with its full contract: https://okdata.online/apis/taobao/?src=skill-okdata-taobao
 
-Generated from okdata catalog fdcca9fa405aa33c, price book 5197ac121284f070.
+Generated from okdata catalog e29664c3bcb4cf28, price book d43a02810b4f5b67.

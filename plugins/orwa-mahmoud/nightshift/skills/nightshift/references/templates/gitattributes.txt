@@ -1,2 +1,16 @@
 # A plan's record is only ever appended to, so teammates' lines merge side by side.
+plans/*/plan-record.md merge=union
+shifts/*/plan-record.md merge=union
 staging/records/*.md merge=union
+
+# Nightshift draws these pages again from the records they list.
+# Git keeps the lines of both sides, and the next drawing puts a page right.
+/decisions.md merge=union
+/staging/drafting-table.md merge=union
+/inbox/snag-log.md merge=union
+/shifts/*/README.md merge=union
+/shifts/*/receipts/README.md merge=union
+/shifts/*/inbox/*.md merge=union
+/archive/*/README.md merge=union
+/archive/*/receipts/README.md merge=union
+/archive/*/inbox/*.md merge=union

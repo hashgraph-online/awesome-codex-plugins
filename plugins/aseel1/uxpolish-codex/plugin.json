@@ -1,0 +1,31 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "uxpolish",
+  "version": "1.4.0",
+  "description": "Review and polish existing storefronts and app interfaces. Trace product choices, cart totals, delivery and checkout. Check navigation, forms, keyboard access, RTL and mobile layouts. Choose a read-only review or scoped edits.",
+  "author": {
+    "name": "Aseel Shaheen",
+    "url": "https://github.com/aseel1"
+  },
+  "homepage": "https://github.com/aseel1/uxpolish-codex",
+  "repository": "https://github.com/aseel1/uxpolish-codex",
+  "license": "MIT",
+  "keywords": [
+    "ux",
+    "ui",
+    "usability",
+    "ux-review",
+    "ux-audit",
+    "checkout-ux",
+    "design-review",
+    "accessibility",
+    "wcag",
+    "forms",
+    "checkout",
+    "e-commerce",
+    "storefront",
+    "rtl",
+    "mobile",
+    "frontend"
+  ]
+}

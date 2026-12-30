@@ -61,7 +61,7 @@ The tools it carries, the ones that matter most:
 - **Forge**: `list_skills`, `read_skill`, `read_command`, `scaffold`, `company_import` — read the repo's own skills and commands, start a clean project, import a company package.
 - **Files and shell**: `read`, `write`, `edit`, `patch`, `glob`, `grep`, `file-diff`, `shell` — read, change, find, and run things in the project. `patch` applies several exact edits at once, and nothing is written if any of them fails.
 - **Work and agents**: `plan`, `execute`, `todo`, `subagent`, `question` — plan the work, run tool calls in order, track it, hand work to an agent, ask the operator when stuck.
-- **Browser and desktop**: `browser-open` opens a visible window on a machine with a screen (headless only on servers), with a persistent profile so a login done once survives. `computer-call` drives the real desktop through cua-driver on macOS, Windows, and Linux. `desktop-screenshot`, `clipboard`, `notify`, and `packages` cover the rest of the machine.
+- **Browser and desktop**: `browser-open` opens a visible window on a machine with a screen (headless only on servers), with a persistent profile so a login done once survives. `computer-call` drives the real desktop through cua-driver on macOS, Windows, and Linux, with an optional narration layer that speaks each meaningful step out loud in realtime (the voice on top of the acting, not the acting itself) through your own OpenAI-compatible speech endpoint ([docs/computer-use-voice.md](docs/computer-use-voice.md)). The deployed server also serves `/desktop`: this machine's own desktop, live and controllable in your browser behind its own key ([docs/CLI.md](docs/CLI.md)). `desktop-screenshot`, `clipboard`, `notify`, and `packages` cover the rest of the machine.
 - **Memory and safety**: `memory`, `memory-snapshot`, `session-search` keep curated memory and a searchable record of every tool call. `security` carries policy, approvals, and byte-exact undo.
 
 The full tool list is in [docs/MCP.md](docs/MCP.md). To serve it on the internet, see [docs/DEPLOY.md](docs/DEPLOY.md).
@@ -126,7 +126,7 @@ Step by step, including local install and other tools, is in [docs/QUICK_START.m
 - [Commands](docs/commands.md): every command, when to use it, and what it returns
 - [Roadmap](ROADMAP.md): what we are building next
 - [Changelog](CHANGELOG.md): what changed
-- [Landing page](landing/index.html): a plain page with what Forge Anything is and how to install it
+- [Website](https://forge.galyarderlabs.com/): what Forge Anything is and how to install it (source in `web/`)
 
 ## Contributing
 

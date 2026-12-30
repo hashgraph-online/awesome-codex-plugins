@@ -15,7 +15,7 @@ This is distinct from `/mycelium:definition-of-done` (the per-feature agile *qua
 
 ## When to use
 
-- **At diamond birth** — `/mycelium:interview` (L0) and child-diamond spawn (`/mycelium:diamond-progress`) call this before a diamond is "live."
+- **At diamond birth** — `/mycelium:interview` (L0) writes a one-line `outcome` + `signal` stub itself and points here to sharpen it; child-diamond spawn (`/mycelium:diamond-progress`) runs this before a diamond is "live."
 - **Retrofit** — when `/mycelium:canvas-health`, `/mycelium:diamond-assess`, or the SessionStart nudge flags a diamond with no `definition_of_done`.
 - Never silent-fill. The *question* is what produces a real bar ("fits, not ships"); a back-filled field is theatre.
 
@@ -47,7 +47,7 @@ Ask these in order. The teaching is in the **sequencing** (problem → signal �
 **3. *(optional)* "Is there a point where it's ENOUGH?"** → `threshold`, only if one genuinely fits.
    A number is **optional, not mandatory** — directional outcomes are legitimate. When you do set one, pair it with a qualitative guard ("3 warm bodies who bounce ≠ done") so it can't be gamed (Goodhart).
 
-**4. Pre-mortem for the invalidation criterion** (schema key `kill_criterion`; the name is the worst reading of what it is — a pre-committed state and date at which the goal is shown WRONG, where the person adjusts the work or kills it; see `diamond-rules.md` on `close`). Ask in the past tense: *"It's [review date]. This diamond failed. What happened?"* (premortem finds ~30% more real failure reasons than "might it fail?" — Klein). From the answer derive a concrete **state + date** that means *shown wrong: adjust or kill, not finish*:
+**4. Pre-mortem for the invalidation criterion** (schema key `kill_criterion`; the name is the worst reading of what it is — a pre-committed state and date at which the goal is shown WRONG, where the person adjusts the work or kills it; see `diamond-rules.md` on `close`). Ask in the past tense: *"It's [review date]. This diamond failed. What happened?"* (asking it as already failed is ~30% better at identifying reasons for the outcome than "might it fail?" — Mitchell, Russo & Pennington 1989, via Klein). From the answer derive a concrete **state + date** that means *shown wrong: adjust or kill, not finish*:
    - `state` — an objective benchmark that means this goal is **wrong**.
    - `date` — the review date by which the state must hold. Pre-commit BOTH, before the data (anti-HARKing).
    When it fires with evidence, the work was shown wrong, and that is a legitimate ending. The person chooses: **adjust** (`/mycelium:diamond-progress pivot`, with a new bar and a new date) or **kill** (`/mycelium:diamond-progress kill`). It is never recorded as `close` (v0.339.0).

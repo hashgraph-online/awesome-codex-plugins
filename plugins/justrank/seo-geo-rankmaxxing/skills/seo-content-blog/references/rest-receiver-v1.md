@@ -116,7 +116,7 @@ The body is one JSON object. These key names are a public contract, not a detail
     "slug": "jak-wybrac-dobry-ekspres-do-kawy",
     "html": "<h2>Na co patrzeć</h2><p>Ciśnienie ...</p>",
     "excerpt": "Krótkie streszczenie, nadaje się na opis meta.",
-    "featured_image_url": "https://images.example/cover.jpg",
+    "featured_image_url": "https://images.example/cover",
     "categories": ["porady"],
     "tags": ["ekspres", "kawa", "sprzęt"],
     "canonical_url": "https://sklep.example/jak-wybrac-dobry-ekspres-do-kawy/",

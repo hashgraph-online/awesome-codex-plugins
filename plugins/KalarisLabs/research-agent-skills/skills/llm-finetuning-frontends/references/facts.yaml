@@ -1,0 +1,26 @@
+# Verified 2026-12-22 from the PyPI JSON API (https://pypi.org/pypi/<package>/json) and the Hugging Face model API. Re-check before relying on any entry.
+facts:
+  - key: llm_finetuning_frontends.axolotl.latest
+    value: "0.22.0 (2026-12-14)"
+    source: https://pypi.org/pypi/axolotl/json
+    quote: '"version": "0.22.0" (upload_time 2026-12-14T10:44:06)'
+    verified: 2026-12-22
+    expires: 2027-03-22
+  - key: llm_finetuning_frontends.llamafactory.latest
+    value: "0.9.5 (2026-05-30)"
+    source: https://pypi.org/pypi/llamafactory/json
+    quote: '"version": "0.9.5" (upload_time 2026-05-30T15:58:20)'
+    verified: 2026-12-22
+    expires: 2027-03-22
+  - key: llm_finetuning_frontends.unsloth.latest
+    value: "2026.12.14 (2026-12-21)"
+    source: https://pypi.org/pypi/unsloth/json
+    quote: '"version": "2026.12.14" (upload_time 2026-12-21T13:07:36)'
+    verified: 2026-12-22
+    expires: 2027-03-22
+  - key: llm_finetuning_frontends.litgpt.latest
+    value: "0.5.13 (2026-07-03)"
+    source: https://pypi.org/pypi/litgpt/json
+    quote: '"version": "0.5.13" (upload_time 2026-07-03T04:14:40)'
+    verified: 2026-12-22
+    expires: 2027-03-22

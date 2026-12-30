@@ -55,6 +55,13 @@ neither) — both point at `/loom-optimize`.
   write "Inferred from A and B: C" with `confidence` below 1.0 — not C. A
   future session, and the human review queue, must be able to tell the two
   apart. This is the single most common way a memory store rots.
+- **Code names in backticks.** Loom links a memory to code only when it is tagged
+  `repo:<id>` for an indexed repository (an MCP connection bound to the checkout
+  adds the tag to a `memory.set`) or saved in that repository's code namespace. With
+  `files`, "`record` keeps insertion order" (or record()) then links it to that
+  function and marks it when the function changes; "record keeps insertion order"
+  links only the file. A name under four letters, or one the files define more than
+  once, takes its class or module: `Worker.run`.
 - **Update, don't fork.** A changed value goes to the same key (`memory.set`
   on the key, or `memory.update_by_id`), with `if_match_sha256` set to the
   `content_sha256` you read when another writer may race you; a `409` means
@@ -164,9 +171,12 @@ refuted and set aside shows the refuted label. For `(upstream changed: …)`, se
 `kind_state`, `label`, `excerpt` and writer; a hypothesis's `assessments`), `edges` as
 one `sentence` each, newest first (`depends_on` reads "rests on", `derived_from` "comes
 from", `supersedes` "replaces"), and `not_shown`, the keys reached that you cannot read
-or that hold no live row, counted. `suggested` holds pending suggestions, apart from the
-path: nobody accepted them, so never give one as a reason, and name one only as
-unaccepted. `cut: true` means the walk stopped before it read every edge.
+or that hold no live row, counted. From a decision the chain also follows its lineage
+links: a node with `namespace` is a decision of that namespace, not of yours, and one
+with `version_id` is one version of the decision, not its current row. `suggested` holds
+pending suggestions, apart from the path: nobody accepted them, so never give one as a
+reason, and name one only as unaccepted. `cut: true` means the walk stopped before it
+read every edge.
 
 ## Changing a document someone else may change
 
@@ -261,8 +271,9 @@ read that document instead.
 ## Finding documents by date, folder, format, block type or every tag
 
 These filters are `knowledge.search` via `loom_op` (`since`, `until`,
-`uri_prefix`, `formats`, `block_types`, `tags` with `tags_every: true`); of
-these `loom_search` takes `since`, `until` and `tags`.
+`uri_prefix`, `formats`, `block_types`, `tags` with `tags_every: true`), and
+`loom_search` takes the same ones: `since`, `until`, `uri_prefix`, `formats`,
+`block_types`, `tags` and `tags_every`.
 
 ## Reading what Loom hands back
 
@@ -279,25 +290,72 @@ these `loom_search` takes `since`, `until` and `tags`.
   with an existing fact: `peers` lists the rows, `next` names the op to
   revise with. Tell the user both values in one sentence and ask
   which is current; do not silently overwrite and do not pick for them.
-  `409 PINNED_CONFLICT` means a human protected the existing fact: report it,
-  do not retry with a new key.
+- **`private: true`, or `(private)` on a line.** A note given only to
+  this person's agents: use it, and do not repeat it in team memories,
+  documents or pull requests. When the user wants the team to have it,
+  `memory.move_to_team` moves it. A private save that was refused is not
+  saved: tell the user, and do not save it to the team instead.
 - **A moved key redirects.** `memory.get` on a key that `memory.move`
   renamed answers the old value with `canonical_key`; pass `follow: true` to
   read the current row, and write revisions to `canonical_key`, never back
   to the old key.
+- **`423 memory_protected` or `409 PINNED_CONFLICT`.** A person protects the
+  memory: only a person can change it, so keep following it. If it is wrong,
+  send the answer's `next` (`memory.suggest_change`) with its `arguments` as
+  given and your `reason` added, and tell the user: a person decides it in
+  the Review queue. Do not write the fact under another key. `rejected_on`
+  means a person already rejected this change: stop.
 - **`abstain: true` on search.** Loom found nothing above its noise floor.
   The honest answer is "not in memory", not the nearest weak hit.
 - **`verification`** on a memory (where present): `human` or `process` means
   a named actor attested to this exact content — prefer it over your own
   inference. `stale` means the content changed after the attestation — treat
-  as unverified. Never call `memory.verify` on your own judgement; it is the
-  user's act ("yes, that's right, mark it verified").
+  as unverified. Never call `memory.verify` on your own judgement: it is the
+  person's answer (*keep*, "yes, that's right").
 - `abstain` and `below_threshold` are answers; `verified: false` or a stale
   `valid_at` means say so; a moved key answers with `canonical_key`.
+- **"names `REDIS_URL`; a decision about Redis was replaced on 3 December"**
+  before a text: the note may rest on what is no longer so. Check it, and say
+  so to the user before you act on a request that rests on the replaced
+  decision.
 - `code_state: changed` means the code the memory is about changed after it
-  was written: check the code before relying on it, then `memory.update` it.
+  was written: check the code before relying on it. Text wrong: correct it,
+  which links it to the code as it is now (protected: send the suggestion).
+  Still right: add it to the session's one question about out-of-date
+  memories, and when the person says keep, send `memory.verify` with the
+  `memory_id` of your `memory.get` and its `content_sha256` as
+  `if_match_sha256`, which clears the mark.
   `unresolved` means it was renamed or removed and not followed: find it again;
-  `missing` means it is gone.
+  `missing` means it is gone. If the text is still right, do as for `changed`.
+  `dependencies_note` ("Code it relies on changed: ...") comes while
+  `code_state` is `fresh` or `moved` and names code that the linked code calls
+  or reads: read that code, then do as for `changed`.
+- **A first line that says what the answer covers, a `verdict`, or `since` on an
+  item.** The call read a past time: see "Reading the past" below.
+
+## Reading the past
+
+Only when your tool list shows the fields on `loom_search` or `loom_memory_get`.
+
+- **Two clocks**, each an ISO time with its zone (`2030-03-01T09:00:00Z`):
+  `known_as_of` asks what Loom had recorded then, `as_of` what was true then,
+  and both what Loom then held about that date.
+- **Other reads**, through `loom_op`: `memory.history` (one key's versions),
+  `memory.changes` (what changed between `since` and `until`),
+  `namespace.history_coverage` (what can be reconstructed, no content) and
+  `run.reliance` with `include_content` (what a run was served).
+- **Read the first line.** It says what the answer covers. When it says
+  incomplete, repeat what is missing to the user. A call that carried a time
+  field and has no such line answered today's state: never report it as the past.
+- **A verdict is an answer.** `no_recorded_assertion`: Loom held nothing then.
+  `not_retained`: it did and no longer keeps it. `withdrawn`, `ended`,
+  `redacted`: say which. `pending`: ask again in a few minutes.
+- **`since: changed` or `deleted`** on an item means the key is different now:
+  read it without a time field before you act on it.
+- Never save a past answer as a current fact; quote it with its date.
+- A wrong statement about a past period is corrected only when the user asks,
+  with `memory.amend` through `loom_op`: `valid_from`, `valid_to` and the
+  corrected `value`.
 
 ## End-of-task review (before you report done)
 
@@ -318,6 +376,12 @@ Ask, in order — and write only what earns a "yes":
    name the ones from this task to the user and ask whether any should apply
    everywhere; on yes call
    `loom_op memory.apply_everywhere {"namespace": "<namespace>", "memory_key": "<key>", "agent": "*"}`.
+
+A memory that changed what you did or misled you is named in one call, in the same
+message as your last check:
+`loom_op run.complete {"status": "completed", "memories_used": ["ch-port"]}`.
+`memories_misled` takes the keys of those that misled you. `status` is required.
+`run_id` is left out in Claude Code; in Codex it is that of the session's start line.
 
 Then, where the server offers it, call `namespace.validate` for the
 namespace you wrote to and act on findings that name your keys (a
@@ -489,6 +553,10 @@ hold. The author revises a rule by writing the same key again.
 sections that describe a file or a symbol, nearest first, with any stale mark;
 read the section before you change that code.
 
+Fix the text of a section marked stale (`code_state: changed`, `moved`, `missing`)
+where `text_owner` says. Never `confirm` a section your unmerged branch changes: the
+mark clears when the change reaches trunk.
+
 ## Reporting a problem with knowledge that is not yours to change
 
 Report an item that is not yours to change: a document passage, a fact
@@ -540,5 +608,9 @@ to use. It never holds facts: those go to memory.
   keep the current one.
 - On `conflict: true` someone saved first: merge your change into
   `current.content` and send it again with the returned `revision`.
+- Where the namespace requires independent review, a person saves the guide:
+  a save refused with `AUTH_INSUFFICIENT` (`reason: "review_required"`) is
+  not sent again or another way. Tell the person the text you would have
+  saved.
 - Looking for the right namespace? `namespace.browse` with `query` searches
   public namespaces' guide summaries.

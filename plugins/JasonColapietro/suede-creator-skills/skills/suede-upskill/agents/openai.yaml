@@ -1,0 +1,6 @@
+interface:
+  display_name: "Suede Upskill Skills"
+  short_description: "Find repeated agent rework and rank practical fixes"
+  default_prompt: "Use $suede-upskill on this project’s last month of commits and supplied CI results. Rank recurring corrections, check for existing solutions and recommend the smallest change. Keep the review read-only."
+policy:
+  allow_implicit_invocation: false

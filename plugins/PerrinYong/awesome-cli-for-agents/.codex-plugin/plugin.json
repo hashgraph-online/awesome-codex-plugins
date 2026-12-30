@@ -1,0 +1,41 @@
+{
+  "name": "cli-for-agents",
+  "version": "1.4.0",
+  "description": "Select and invoke structured (--json), non-interactive, token-lean CLI tools and headless micro-engines across 9 software engineering workflows.",
+  "author": {
+    "name": "Perrin Yong",
+    "url": "https://perrinyong.com/en/"
+  },
+  "homepage": "https://perrinyong.github.io/awesome-cli-for-agents/",
+  "repository": "https://github.com/PerrinYong/awesome-cli-for-agents",
+  "license": "CC0-1.0",
+  "keywords": [
+    "cli",
+    "ai-agents",
+    "coding-agents",
+    "agent-skills",
+    "headless",
+    "context-engineering",
+    "developer-tools"
+  ],
+  "documentationUrl": "https://github.com/PerrinYong/awesome-cli-for-agents/blob/main/README.md",
+  "interface": {
+    "displayName": "Awesome CLI for Agents",
+    "shortDescription": "Pick --json, token-lean CLIs for agents",
+    "longDescription": "A searchable catalog and read-only skill for choosing CLI tools and headless engines, with command examples, evidence labels and reproducible output benchmarks.",
+    "composerIcon": "./assets/icon.svg",
+    "logo": "./assets/icon.svg",
+    "developerName": "PerrinYong",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Read"
+    ],
+    "websiteURL": "https://perrinyong.github.io/awesome-cli-for-agents/",
+    "supportURL": "https://github.com/PerrinYong/awesome-cli-for-agents/issues",
+    "defaultPrompt": [
+      "Recommend a fast, non-interactive --json CLI tool for AST search and codebase mapping instead of loading an MCP server.",
+      "Which headless CLI tools should a coding agent use to inspect web pages, edit .docx/.xlsx files, or manage parallel Git worktrees?"
+    ]
+  },
+  "skills": "./skills/"
+}

@@ -112,6 +112,12 @@ pass.
 - When the paper explains a pattern by a cause (contamination, a batch, a protocol step, a mutation), does the cause
   predict the pattern in every case the paper shows that has it, and not in those without? Look for the cases that
   share the cause and do not show the pattern.
+- When the paper sorts its cases into groups, types or clusters, do cases that share a cause, a mechanism or a
+  dependence, by the paper's own account, fall in different groups? Does the text say why, and does it still claim
+  that one factor sets a group apart when the factor matters in several?
+- When a screen, a comparison or a model gives effects in both directions and one is followed up, does the paper
+  report the other, say how many there were and why it was left? When items tested alike as examples of one claim
+  disagree, is each exception explained or only reported?
 - Is each check of confounding made for every analysis that carries a claim (a subgroup, a deconvolution, a
   sensitivity analysis, a secondary cohort), not only the headline one? The paper's own tables of association between
   factors are where to look.

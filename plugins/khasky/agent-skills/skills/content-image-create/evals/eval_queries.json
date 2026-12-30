@@ -1,0 +1,22 @@
+[
+  { "query": "make a picture for my post about the release, the text is in drafts/release-notes.md", "should_trigger": true, "split": "train" },
+  { "query": "the post explains how our queue retries work, draw a diagram for it I can attach on linkedin", "should_trigger": true, "split": "train" },
+  { "query": "need a cover for this article, something better than a stock photo: ~/blog/cache-keys.md", "should_trigger": true, "split": "train" },
+  { "query": "turn this comparison of the two config formats into one image people can read on a phone", "should_trigger": true, "split": "train" },
+  { "query": "design a 6 slide carousel from this checklist for instagram", "should_trigger": true, "split": "train" },
+  { "query": "сделай картинку к этому посту, чтобы было видно, что платное, а что нет", "should_trigger": true, "split": "train" },
+  { "query": "i want the command from the post shown big as an image, like a code card", "should_trigger": true, "split": "validation" },
+  { "query": "chart the numbers from section 2 of notes/latency.md as a png for my newsletter", "should_trigger": true, "split": "validation" },
+  { "query": "draw an infographic out of this thread", "should_trigger": true, "split": "validation" },
+  { "query": "нарисуй схему для статьи про очереди сообщений", "should_trigger": true, "split": "validation" },
+  { "query": "here is cover.png, make the vertical and the wide version for my posts", "should_trigger": false, "belongs_to": "content-image-adapt", "split": "train" },
+  { "query": "animate the diagram from my post into a short clip for reels", "should_trigger": false, "belongs_to": "content-video-create", "split": "train" },
+  { "query": "turn this article into three posts for all my networks", "should_trigger": false, "belongs_to": "content-repurpose", "split": "train" },
+  { "query": "explain how this repository works with diagrams, one page", "should_trigger": false, "belongs_to": "code-explain", "split": "train" },
+  { "query": "write me a headline and a description for the store listing", "should_trigger": false, "belongs_to": "copy-write", "split": "train" },
+  { "query": "check the contrast of the text in our signup form", "should_trigger": false, "belongs_to": "accessibility-audit", "split": "train" },
+  { "query": "resize artwork/banner.png to 1080x1350 without cropping the title", "should_trigger": false, "belongs_to": "content-image-adapt", "split": "validation" },
+  { "query": "make a 20 second video about the new feature from the changelog", "should_trigger": false, "belongs_to": "content-video-create", "split": "validation" },
+  { "query": "publish the post with its picture to my accounts", "should_trigger": false, "belongs_to": "content-publish", "split": "validation" },
+  { "query": "compress the images in public/ so the page loads faster", "should_trigger": false, "split": "validation" }
+]
