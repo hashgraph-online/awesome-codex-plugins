@@ -20,7 +20,7 @@ One `- ` bullet below the `---` line of the parking lot, in plain language, then
 - <a title of a few words> · priority: <name> · <the question> · Default: <what the shift does meanwhile, and why>
 ```
 
-`ns pages` gives it a file of its own in `inbox/decisions/`, where any later change to it goes.
+`ns pages` gives it a file of its own in `inbox/decisions/`, where any later change to it goes. When `ns pages` warns that a parked decision has no priority or no default, put that right at once, as the warning says.
 
 ## Pick the priority by its words
 
@@ -31,6 +31,8 @@ where everything is urgent ranks nothing. Add `tags: <name>, <name>` from `--cat
 fits, and none otherwise.
 
 `ns decide <id> label --priority <name> --tags <names>` changes either later.
+
+When the owner rejects a decision of a finished shift, ask once whether the correction goes into a plan (`ns decide <id> reject --plan <name>`) or the drafts (`ns decide <id> reject --draft`). The note goes into that item or draft. While the shift still runs, a reject is sent to it and asks nothing.
 
 ## Keep a draft, when the owner asks
 

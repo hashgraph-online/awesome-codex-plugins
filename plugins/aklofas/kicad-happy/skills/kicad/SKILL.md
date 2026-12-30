@@ -30,10 +30,10 @@ description: >-
 | `element14` | Search Newark/Farnell/element14 (international sourcing, reliable datasheets) |
 | `jlcpcb` | PCB fabrication & assembly ordering |
 | `pcbway` | Alternative PCB fabrication & assembly |
-| `spice` | SPICE simulation verification of detected subcircuits |
+| `spice` | SPICE simulation results for detected subcircuits |
 | `emc` | EMC pre-compliance risk analysis — consumes schematic + PCB analyzer output |
 
-**Handoff guidance:** Use this skill to parse schematics/PCBs and extract structured data. Hand off to `bom` for BOM enrichment, pricing, and ordering. Hand off to `digikey`/`mouser`/`lcsc`/`element14` for part searches and datasheet fetching. Hand off to `jlcpcb`/`pcbway` for fabrication ordering and DFM rule validation. During design reviews, run `spice` when a SPICE simulator is installed (check with `which ngspice ltspice xyce`) and `emc` when both schematic and PCB analysis are available. Report each result at its strength: a SPICE `pass` measured against a real criterion (expected cutoff, ratio, gain) is a check; an `info` bench, or one built on a generic part model, is a measurement, not verification; EMC findings with `confidence: heuristic` are pre-compliance screening, not a compliance result.
+**Handoff guidance:** Use this skill to parse schematics/PCBs and extract structured data. Hand off to `bom` for BOM enrichment, pricing, and ordering. Hand off to `digikey`/`mouser`/`lcsc`/`element14` for part searches and datasheet fetching. Hand off to `jlcpcb`/`pcbway` for fabrication ordering and DFM rule validation. During design reviews, run `spice` when ngspice is installed (check with `which ngspice`) and `emc` when both schematic and PCB analysis are available. Report each result at its strength: a SPICE `pass` measured against a real criterion (expected cutoff, ratio, gain) is a check; an `info` bench, or one built on a generic part model, is a measurement, not verification; EMC findings with `confidence: heuristic` are pre-compliance screening, not a compliance result.
 
 **Before analysis:** When the user asks to analyze or review a KiCad project, check whether a `datasheets/` directory exists in the project. If not, and DigiKey API keys are available (`DIGIKEY_CLIENT_ID`), offer to sync datasheets first: "I can download datasheets for your components before analysis — this enables pin-level verification and decoupling validation against manufacturer specs. Want me to sync them?" If the user declines or no API keys are set, proceed without datasheets — the analysis works without them but datasheet verification findings won't be available.
 
@@ -239,7 +239,7 @@ python3 <skill-path>/scripts/cross_analysis.py \
     --schematic schematic.json --pcb pcb.json --output cross_analysis.json
 ```
 
-Checks: CC-001 connector current capacity, EG-001 ESD protection gaps, DA-001 decoupling adequacy, XV-001..004 schematic/PCB sync (parts paired by schematic path; XV-003 footprint, XV-004 MPN, compared where both sides carry one). PCB JSON optional.
+Checks: CC-001 connector current capacity, EG-001 ESD protection gaps, DA-001 decoupling adequacy, XV-001..004 schematic/PCB sync (parts paired by schematic path; XV-003 footprint, XV-004 MPN, compared where both sides carry one). PCB JSON optional. Pad nets and pin / pad numbers are not compared with the schematic; for that, run KiCad's DRC with schematic parity (`kicad-cli pcb drc --schematic-parity`).
 
 Mechanical cross-verify (PCB vs schematic geometry): `python3 <skill-path>/scripts/cross_verify.py --help`.
 
@@ -300,10 +300,10 @@ All analyzers produce a uniform output envelope:
 
 The `findings` list is the single authoritative source for all findings. Use `finding_schema.get_findings()` or `finding_schema.group_findings()` to filter by detector, rule prefix, or category. Detector names are available as constants in `finding_schema.Det`. Severities are `error`, `warning`, or `info`; confidence is `deterministic`, `heuristic`, or `datasheet-backed`.
 
-All analyzers support `--text` (human-readable report), `--analysis-dir`
+All analyzers support `--text` (report on stdout; a JSON destination given with it is still written), `--analysis-dir`
 (run-folder output, preferred) and `--output` (one JSON file). Pass only one
 JSON destination: given both, every analyzer writes only `--output` (the
-`capability_mode.json` sidecar still goes to `--analysis-dir`).
+`capability_mode.json` sidecar still goes to `--analysis-dir`). `fab_release_gate.py` is not an analyzer and takes no `--analysis-dir`: pass the JSON files with `--schematic` and `--pcb` (required), `--gerbers`, `--thermal`, `--emc`; `--text`, `--strict` (warnings fail), `--output`.
 
 ### Stage and Audience Filtering
 
@@ -335,7 +335,7 @@ Analysis outputs are stored in `analysis/` with timestamped run folders managed 
 | Manifest | `analysis/manifest.json` | Yes | Always (tracked by default) |
 | Design review report | User-chosen path | Yes | Optional |
 
-When creating design reviews, check the manifest for prior runs. If `auto_diff` is enabled and prior runs exist, automatically diff current vs previous using `diff_analysis.py` and include the delta in the "Previous Review Delta" section.
+When creating design reviews, check the manifest for prior runs. If `auto_diff` is on and `analysis/manifest.json` lists a run before the current one, run `diff_analysis.py --analysis-dir analysis/` (it diffs that run against the current one) and include the delta in the "Previous Review Delta" section.
 
 See also the `bom` skill's cleanup section for datasheets, order CSVs, and backups.
 
@@ -415,13 +415,13 @@ drill_classification, pad_summary, board_dimensions, gerbers, drills
 3. **Run the core analyzers.** If the schematic exists, run `analyze_schematic.py`. If the PCB exists, run `analyze_pcb.py --full --schematic <schematic JSON>` after it (SW-003 needs the schematic for the pad loop). If gerbers exist, run `analyze_gerbers.py` in parallel.
 4. **Run cross-domain analysis** — when both schematic and PCB analysis exist, run `cross_analysis.py --schematic sch.json --pcb pcb.json`. This catches dangerous cross-domain bugs (connector current vs trace width, ESD gaps, decoupling adequacy, schematic/PCB sync).
 5. **Run EMC pre-compliance** — when both schematic and PCB analysis exist, run `python3 <emc-skill-path>/scripts/analyze_emc.py --schematic sch.json --pcb pcb.json` (the script lives in the `emc` skill — not under this skill's `<skill-path>`). This is **required** during design reviews, not optional. The EMC skill runs 44 rule checks covering ground plane integrity, decoupling, switching harmonics, PDN impedance, diff pair skew, ESD paths, and more. Include results in the EMC section of the report.
-6. **Run SPICE simulation** — first run `which ngspice ltspice xyce`. If any simulator is installed, SPICE is **required** before writing the report. Hand off to the `spice` skill: `python3 <spice-skill-path>/scripts/simulate_subcircuits.py sch.json`. This validates filter frequencies, divider ratios, opamp gains, and more against actual simulation results. SPICE takes <1 second on most boards and catches value-computation errors (wrong resistor ratio, wrong cap for cutoff frequency) that no static analyzer finds. If both schematic and PCB analysis exist, run `python3 <spice-skill-path>/scripts/extract_parasitics.py pcb.json --output parasitics.json` (needs the `--full` PCB JSON) and pass `--parasitics parasitics.json` — a path argument, not a bare flag — to add trace R and via L to low-pass RC-filter benches (other benches ignore it). Include results in the Simulation Verification section of the report. **Output schema:** top-level keys are `summary`, `simulation_results`, `workdir`, `total_elapsed_s`, `simulator`. Each entry in `simulation_results[]` has: `subcircuit_type`, `components` (list of refs, e.g. `["R5", "C3"]`), `reference` (joined refs, e.g. `"R5/C3"`), `status` (`pass`/`warn`/`fail`/`info`/`skip`), `expected` (dict of metric values), `simulated` (dict of measured values), `delta` (dict of error percentages).
+6. **Run SPICE simulation** — first run `which ngspice`. If it is installed, SPICE is **required** before writing the report. Hand off to the `spice` skill: `python3 <spice-skill-path>/scripts/simulate_subcircuits.py sch.json`. This validates filter frequencies, divider ratios, opamp gains, and more against actual simulation results. SPICE takes <1 second on most boards and catches value-computation errors (wrong resistor ratio, wrong cap for cutoff frequency) that no static analyzer finds. If both schematic and PCB analysis exist, run `python3 <spice-skill-path>/scripts/extract_parasitics.py pcb.json --output parasitics.json` (needs the `--full` PCB JSON) and pass `--parasitics parasitics.json` — a path argument, not a bare flag — to add trace R and via L to low-pass RC-filter benches (other benches ignore it). Include results in the Simulation Results section of the report. **Output schema:** top-level keys are `summary`, `simulation_results`, `workdir`, `total_elapsed_s`, `simulator`. Each entry in `simulation_results[]` has: `subcircuit_type`, `components` (list of refs, e.g. `["R5", "C3"]`), `reference` (joined refs, e.g. `"R5/C3"`), `status` (`pass`/`warn`/`fail`/`info`/`skip`), `expected` (dict of metric values), `simulated` (dict of measured values), `delta` (dict of error percentages).
 7. **Run thermal analysis** — when both schematic and PCB analysis exist, run `analyze_thermal.py --schematic schematic.json --pcb pcb.json`. Estimates junction temperatures from package θJA and board thermal via correction. Include results in the Thermal Hotspot section of the report.
 8. **Run lifecycle audit** (when network access and MPNs are available) — invoke via `analyze_schematic.py --lifecycle` flag. Checks component obsolescence status via distributor APIs. Include results in the Component Lifecycle section of the report, or note "Lifecycle audit not performed — [reason: no API keys / no network / no MPNs]."
 9. **Read the `.kicad_pro`** project file directly (it's JSON) for design rules, net classes, and DRC/ERC settings.
-10. **Check for prior design reviews** — scan the project directory for existing review files (`*review*.md`, `*design-review*.md`). If found, read the most recent one. If `auto_diff` is enabled and prior runs exist, run `diff_analysis.py` on current vs previous run and include the delta in the "Previous Review Delta" section.
+10. **Check for prior design reviews** — use this project's `analysis/` folder only: read prior review files (`*review*.md`, `*design-review*.md`) from this project's directory, never a sibling project's, and read the most recent one. If `auto_diff` is on and `analysis/manifest.json` lists an earlier run, run `diff_analysis.py --analysis-dir analysis/` (the previous run in this project's `analysis/` folder against the current one) and include the delta in the "Previous Review Delta" section.
 11. **Verify each output** against the raw files and datasheets before using the data in your report.
-12. **Produce a unified report** covering schematic analysis, PCB layout analysis, cross-domain findings, EMC risk assessment, simulation verification, thermal hotspots, and cross-reference findings. See `references/report-generation.md` for the report template.
+12. **Produce a unified report** covering schematic analysis, PCB layout analysis, cross-domain findings, EMC risk assessment, simulation results, thermal hotspots, and cross-reference findings. See `references/report-generation.md` for the report template.
 13. **Disclose all review gaps explicitly** — if thermal, lifecycle, gerber, datasheet extraction, or prior-review delta were not performed, add a short "Not performed / limits" section to the report instead of omitting them silently.
 
 The more data sources you combine, the more confident the analysis. A schematic-only review misses layout issues; a PCB-only review misses design intent. Always use everything available.
@@ -555,7 +555,7 @@ python3 <skill-path>/scripts/analyze_thermal.py -s schematic.json -p pcb.json --
 python3 <skill-path>/scripts/analyze_thermal.py -s schematic.json -p pcb.json --ambient 40 -o thermal.json
 ```
 
-Models each power component (LDO, switching regulator, shunt resistor) as a point heat source. Computes Tj = T_ambient + P_diss × Rθ_JA_effective, where Rθ_JA comes from a package lookup table (SOT-223: 60°C/W, QFN-5x5: 25°C/W, etc.) and is corrected for PCB thermal vias and copper pour. Rules:
+Models each power component (LDO, switching regulator, shunt resistor) as a point heat source. Computes Tj = T_ambient + P_diss × Rθ_JA_effective, where Rθ_JA comes from a package lookup table (SOT-223: 60°C/W, QFN-5x5: 25°C/W, etc.) and is corrected for PCB thermal vias and copper pour. A component whose load is only guessed from its output capacitance reports at most info. Rules:
 
 | Rule | Condition | Severity |
 |------|-----------|----------|
@@ -659,7 +659,7 @@ All schematic rule findings appear in `findings[]`. The following rule IDs are p
 | SS-003 | `audit_sourcing_gate` | MPN coverage 80–100% | info |
 | NT-001 | `analyze_connectivity` | Single-pin net: signal pin | warning |
 | NT-001 | `analyze_connectivity` | Single-pin net: power_out or passive pin | info |
-| RS-001 | `audit_rail_sources` | Rail has no declared source (no power_out pin, no PWR_FLAG, no bridged-jumper or regulator output) | warning |
+| RS-001 | `audit_rail_sources` | Rail has no declared source (no power_out pin, no PWR_FLAG, no bridged-jumper or regulator output; a power mux's output counts only through a sourced input) | warning |
 | RS-002 | `audit_rail_sources` | Rail depends on user closing an open jumper | error |
 | RS-003 | `audit_rail_sources` | Rail sourced indirectly via a bridged-by-default solder jumper or ferrite — functional but consider adding PWR_FLAG | info |
 | LB-001 | `detect_label_aliases` | Net has >= 2 distinct global/hierarchical labels (power nets excluded) | info |

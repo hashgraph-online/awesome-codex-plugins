@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img">
+  <title>swarm-it</title>
+  <rect width="512" height="512" rx="112" fill="#0F172A"/>
+  <rect x="96" y="132" width="216" height="56" rx="28" fill="#14B8A6"/>
+  <rect x="96" y="228" width="268" height="56" rx="28" fill="#38BDF8"/>
+  <rect x="96" y="324" width="184" height="56" rx="28" fill="#F59E0B"/>
+  <circle cx="384" cy="160" r="28" fill="#5EEAD4"/>
+  <circle cx="384" cy="352" r="28" fill="#FCD34D"/>
+  <path d="M312 160h44m-76 192h76" stroke="#94A3B8" stroke-width="16" stroke-linecap="round"/>
+</svg>

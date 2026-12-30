@@ -57,5 +57,5 @@ Example: `python3 scripts/charts.py robinhood NVDA --tf 1d --limit 30 --csv nvda
 ## Cost
 
 One run is one call, plus one when you pass a symbol instead of an address. Writing the CSV or the SVG costs nothing more.
-300 calls a month are free; then $0.006 a call from your ChordSI credit. If the script exits with code 4, show the person
+10,000 calls a month are free; then $0.0003 a call from your ChordSI credit. If the script exits with code 4, show the person
 the message: their credit is empty or a limit was reached, and chordsi.xyz/me is where they top up.

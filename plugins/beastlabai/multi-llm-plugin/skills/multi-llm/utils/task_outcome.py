@@ -20,6 +20,7 @@ from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
 
 from .providers.base import PROFILE_AGENT_READONLY
+from . import task_types as _task_types
 from .retry_ladder import (  # noqa: F401 - re-exported, see below
     FATAL_STATUSES,
     RUNG_BY_STATUS,
@@ -375,6 +376,13 @@ class TaskOutcome:
     @property
     def fatal(self) -> bool:
         return self.status in FATAL_STATUSES
+
+    def record_write(self, result: _task_types.ClassifiedWrite) -> None:
+        """Adopt one classified write together with its required observed evidence."""
+        self.status = result.status
+        self.write_outcome = result.write_outcome
+        self.files_touched = list(result.evidence.files_touched)
+        self.expected_ids = list(result.evidence.expected_ids)
 
     def to_dict(self) -> Dict[str, Any]:
         out: Dict[str, Any] = {

@@ -1,0 +1,46 @@
+{
+  "name": "@peacekeepermcp/pulado-arcade-studio-mcp",
+  "version": "1.0.4",
+  "description": "Official remote MCP server for Pulado Arcade Studio (Streamable HTTP + OAuth 2.1). Design, customize, play-test, and publish HTML5 browser arcade games through 38 tools.",
+  "license": "MIT",
+  "author": {
+    "name": "Peacekeeper Enterprises, LLC",
+    "email": "mcp@peacekeeper.com",
+    "url": "https://www.peacekeeper.com/"
+  },
+  "homepage": "https://www.pulado.com/connect",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/PeacekeeperMCP/pulado-arcade-studio-mcp.git"
+  },
+  "bugs": {
+    "url": "https://github.com/PeacekeeperMCP/pulado-arcade-studio-mcp/issues"
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "mcp",
+    "remote-mcp",
+    "pulado",
+    "html5-games",
+    "arcade-studio",
+    "game-dev"
+  ],
+  "engines": {
+    "dsh": ">=0.3.0-0 <0.5.0"
+  },
+  "files": [
+    "cordis.patch.yml",
+    "skills",
+    "assets",
+    "README.md",
+    "LICENSE",
+    "SECURITY.md"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

@@ -12,6 +12,7 @@ import { imageDigest } from "../../core/images.ts";
 import { decodePng } from "../../core/png.ts";
 import { nativeReadBudget, validPng, type NativeSession, type NativeTurn } from "../../core/handoff/native.ts";
 import { agFetchName, agPrompt, agText } from "../protocols/gemini/handoff.ts";
+import { unambiguousJson } from "../protocols/json-fields.ts";
 import { agTurn } from "./handoff-profile.ts";
 import { nativeProject } from "./native-project.ts";
 
@@ -157,6 +158,10 @@ export function agWire(contents: Json[], project?: string | (()=>string|undefine
 }
 
 export function agNative(session: string, home: string, budget: Budget): NativeSession | null {
+  return agEvidence(session, home, budget, false)?.view ?? null;
+}
+
+export function agEvidence(session: string, home: string, budget: Budget, review = true) {
   try {
     const context = nativeProject(home,session);
     if (!context) return null;
@@ -178,6 +183,7 @@ export function agNative(session: string, home: string, budget: Budget): NativeS
     for (const [step,line] of lines.entries()) {
       const row = JSON.parse(line);
       check(row.step_index === step && row.status === "DONE");
+      if (review) check(unambiguousJson(line, row) && !row.error && !row.is_error);
       if (row.type === "USER_INPUT") {
         check(row.source === "USER_EXPLICIT" && !pending && (!current || current.complete));
         finish();
@@ -188,6 +194,8 @@ export function agNative(session: string, home: string, budget: Budget): NativeS
         check(!seen.has(id));
         seen.add(id);
         current = {id,prompt,uploads:[],complete:false};
+        if (review && typeof row.created_at === "string" && Number.isFinite(Date.parse(row.created_at)))
+          current.at = Date.parse(row.created_at);
         turns.push(current);
         wanted = files;
         reads = [];
@@ -203,12 +211,14 @@ export function agNative(session: string, home: string, budget: Budget): NativeS
       check(current && row.source === "MODEL");
       if (row.type === "PLANNER_RESPONSE") {
         check(!pending && !current.complete);
+        if (review) check(row.tool_calls == null || Array.isArray(row.tool_calls));
         if (row.tool_calls?.length) {
           check(Array.isArray(row.tool_calls) && row.tool_calls.length === 1);
           pending = row.tool_calls[0];
         } else {
           check(typeof row.content === "string" && row.content.trim());
           current.complete = true;
+          if (review) current.reply = row.content;
         }
       } else {
         check(row.type === "GENERIC" && pending);
@@ -227,6 +237,16 @@ export function agNative(session: string, home: string, budget: Budget): NativeS
     }
     finish();
     check(current && !pending);
-    return {project,stamp:agTurn(lines.join("\n")),owner:{user:projectId,account:session},turns,step:lines.length-1};
+    const stamp = agTurn(lines.join("\n"));
+    const view: NativeSession = {project,stamp,owner:{user:projectId,account:session},turns,step:lines.length-1};
+    // The media file alone cannot establish that this user still asked for it.
+    const currentSnapshot = () => {
+      const latest = nativeProject(home, session);
+      if (latest?.project !== project || latest.projectId !== projectId || latest.logs !== logs) return false;
+      const bytes = read(file, nativeReadBudget(), 8 * 1024 ** 2);
+      return isUtf8(bytes) && bytes.at(-1) === 10 &&
+        agTurn(bytes.toString("utf8").trimEnd().split(/\r?\n/).join("\n")) === stamp;
+    };
+    return {view, current:currentSnapshot};
   } catch { return null; }
 }

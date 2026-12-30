@@ -1,6 +1,6 @@
 # Web SDK (v2) Surface (generated — do not edit)
 
-> Regenerate: `node api/scripts/skill-truth/dump-app-sdk-surface.mjs`. CI enforces freshness.
+> Regenerate: `./test.sh generate`. CI enforces freshness.
 
 - `BifrostContextValue` (type)
 - `BifrostHeader` (value)

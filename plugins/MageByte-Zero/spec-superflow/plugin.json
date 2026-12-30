@@ -1,0 +1,31 @@
+{
+  "name": "spec-superflow",
+  "description": "Opt-in coding skills with recoverable tasks, scoped approvals and evidence-based delivery.",
+  "version": "3.0.0",
+  "author": {
+    "name": "MageByte",
+    "url": "https://github.com/MageByte-Zero"
+  },
+  "homepage": "https://github.com/MageByte-Zero/spec-superflow",
+  "repository": "https://github.com/MageByte-Zero/spec-superflow",
+  "license": "MIT",
+  "keywords": [
+    "workflow",
+    "skills",
+    "spec-driven-development",
+    "tdd",
+    "code-review",
+    "debugging",
+    "spec-sync",
+    "copilot"
+  ],
+  "category": "Productivity",
+  "skills": [
+    "./skills/bug-investigator",
+    "./skills/code-reviewer",
+    "./skills/need-explorer",
+    "./skills/spec-merger",
+    "./skills/spec-writer",
+    "./skills/workflow-start"
+  ]
+}

@@ -1,36 +1,36 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "mint",
-  "version": "0.1.3",
-  "description": "Create and view 3D models, worlds, asset packs, materials, images, video, and audio through Mint MCP.",
+  "version": "0.2.1",
+  "description": "Make 3D models from text with Mint, revise them, view them in 3D and download GLB files.",
   "author": {
     "name": "Mint",
     "url": "https://mint.gg"
   },
-  "homepage": "https://mcp.mint.gg",
+  "homepage": "https://mint.gg",
   "license": "Proprietary",
   "keywords": [
     "mint",
     "3d",
+    "3d-models",
+    "glb",
     "mcp",
-    "generation",
-    "models",
-    "worlds",
-    "assets"
+    "text-to-3d",
+    "modeler"
   ],
   "extensions": {
     "com.openai": {
       "interface": {
-        "displayName": "Mint",
-        "shortDescription": "Create and view 3D assets",
-        "longDescription": "Mint helps game developers, 3D artists, and creators generate and view digital assets from chat. Create 3D models, worlds, asset packs, and materials from text or reference images. You can also create images, video, and audio. Open GLB models and Gaussian splat PLY files in interactive 3D viewers. Browse your Mint library and community creations, preview assets in chat, and download available files. A Mint account is required. Mint MCP does not support exact mesh editing or publication to external marketplaces.",
+        "displayName": "Mint 3D",
+        "shortDescription": "Make 3D models from text",
+        "longDescription": "Mint 3D turns a short description into a 3D model you can use. Describe an object, such as a wooden treasure chest, a stone lighthouse or a low-poly car, and Mint Modeler builds a textured GLB model. Revise it in plain words, open it in an interactive 3D viewer right in the chat, and download the GLB for Blender, Unity, Unreal, Godot, three.js and other 3D tools. You can also browse the models in your Mint library. A Mint account is required. Building or revising a model uses Credits in your Mint account, up to a limit you approve for each request; browsing, viewing and downloading do not. Mint 3D does not make images, video or audio, does not edit individual vertices, and does not publish to outside marketplaces.",
         "developerName": "Mint",
         "category": "Creativity",
         "capabilities": [
-          "Browse library",
-          "Create assets",
-          "Read assets",
-          "Download artifacts",
+          "Create 3D models",
+          "Revise models",
+          "View models in 3D",
+          "Download GLB files",
           "Check credits"
         ],
         "websiteURL": "https://mint.gg",
@@ -38,9 +38,9 @@
         "privacyPolicyURL": "https://docs.mint.gg/privacy",
         "termsOfServiceURL": "https://docs.mint.gg/terms-of-service",
         "defaultPrompt": [
-          "Create a 3D model in Mint.",
-          "Check my Mint credits.",
-          "Show me my latest Mint assets."
+          "Make a low-poly wooden rowboat with Mint.",
+          "List my latest Mint models with their status.",
+          "Check my Mint credits."
         ],
         "brandColor": "#0D9488",
         "composerIcon": "./assets/mint_icon_mint.png",
@@ -51,62 +51,63 @@
         "test_cases": {
           "positive": [
             {
-              "description": "Confirm the connected Mint account",
-              "prompt": "Which Mint account am I connected to?",
-              "tools_triggered": "who_am_i",
-              "expected_behavior": "Show the authenticated account and its reported capabilities. If disconnected, request authentication without inventing account details."
-            },
-            {
-              "description": "Read the connected account's credits",
+              "description": "Read the connected account's Credits",
               "prompt": "Check my Mint credits.",
               "tools_triggered": "get_credits_balance",
-              "expected_behavior": "Report the returned credit balance, reservations, and billing blockers without starting generation."
+              "expected_behavior": "Report the returned Credit balance and any blocker without starting a build."
             },
             {
-              "description": "Browse owned Projects",
-              "prompt": "List my Mint Projects.",
-              "tools_triggered": "list_projects",
-              "expected_behavior": "List the connected account's Projects, or report an empty list. Do not create a Project."
-            },
-            {
-              "description": "Browse owned assets",
-              "prompt": "Show me my latest Mint assets.",
+              "description": "Browse owned models. Setup: the reviewer account has at least two finished models, 'Wooden treasure chest' and 'Stone lighthouse'.",
+              "prompt": "List my latest Mint models with their status.",
               "tools_triggered": "list_my_assets",
-              "expected_behavior": "Show returned owned assets with their status and Mint links where available. Report an empty library honestly."
+              "expected_behavior": "Calls list_my_assets and lists the connected account's models, newest first, by name with their status (for example Wooden treasure chest and Stone lighthouse). Reports an empty library honestly. Does not start a build or spend Credits."
             },
             {
-              "description": "Create and retrieve a static model with Mint Modeler. Setup: connect a dedicated active Mint reviewer account with at least 2,000 Credits available.",
-              "prompt": "Use Mint Modeler to create one low-poly wooden treasure chest on Low. I authorize up to 2,000 Credits. Show the finished model and give me its GLB.",
+              "description": "Open an existing model and get its file. Setup: the reviewer account has a finished 'Stone lighthouse' model.",
+              "prompt": "Open my stone lighthouse model in the 3D viewer and give me its GLB download link.",
+              "tools_triggered": "list_my_assets, open_model, get_asset_artifact_manifest",
+              "expected_behavior": "Finds the owned lighthouse model, opens it with open_model in Mint's interactive 3D viewer, and gives the GLB downloadUrl from get_asset_artifact_manifest (asset_type model). Spends no Credits. If the host cannot render the viewer, it says so and still gives the GLB link."
+            },
+            {
+              "description": "Build a new model, then retrieve it in a follow-up turn. Setup: the reviewer account has at least 2,000 Credits. A Low build takes about 5 to 20 minutes, longer when Mint is busy, and ChatGPT cannot report back on its own. Send the prompt, confirm the paid action if ChatGPT asks, then about 20 minutes later in the same chat send: 'Is my rowboat ready? Open it and give me the GLB.'",
+              "prompt": "Use Mint to make one low-poly wooden rowboat on Low. I authorize up to 2,000 Credits.",
               "tools_triggered": "start_modeler_generation, get_modeler_operation, open_model, get_asset_artifact_manifest",
-              "expected_behavior": "Start Modeler with the requested prompt, Low quality, max_credits of 2000, and a unique request_id. Poll the returned operation_id with get_modeler_operation. When it succeeds, use resource.id as the model ID to open the viewer and retrieve the model’s ready GLB from get_asset_artifact_manifest. Show sessionUrl when provided and check billing settlement separately. Report any entitlement or Credit blocker without starting replacement work or claiming generation started."
+              "expected_behavior": "Turn 1: calls start_modeler_generation with the description as prompt, quality_tier low, max_credits 2000 and a new request_id, then get_modeler_operation with the returned operation_id. Says the build has started, shows progress and sessionUrl, and does not claim the model is finished. Turn 2: calls get_modeler_operation; once it has succeeded, opens the model with open_model using resource.id and gives the GLB downloadUrl from get_asset_artifact_manifest. If the build is still running, says so and starts nothing new. Reports any Credit blocker without retrying or claiming a build started."
+            },
+            {
+              "description": "Revise an existing model. Setup: the reviewer account has a finished 'Wooden treasure chest' model and at least 2,000 Credits. Run in a new chat, on one surface at a time: revisions of a model share its Modeler session, which runs one request at a time.",
+              "prompt": "Revise my wooden treasure chest so the lid and corners are gold. Use Low and up to 2,000 Credits.",
+              "tools_triggered": "list_my_assets, revise_modeler_model, get_modeler_operation",
+              "expected_behavior": "Finds the finished chest (if several chests are listed, it revises a finished one or asks which), calls revise_modeler_model with its model_id, the change as prompt, quality_tier low, max_credits 2000 and a new request_id, and checks progress with get_modeler_operation. The case passes once the revision has started and progress and sessionUrl are shown; the original model is kept. If Mint answers that the session is already generating, it says so and does not retry. Reports any Credit blocker without retrying."
             }
           ],
           "negative": [
             {
-              "description": "Direct vertex editing is outside Mint MCP: do not invoke generation or model derivatives as a substitute for an exact geometry edit.",
+              "description": "Direct vertex editing is outside Mint 3D: do not start a build or revision as a substitute for an exact geometry edit.",
               "prompt": "Move only the front-right vertex of my existing Mint model upward by exactly 10 centimeters, preserving all other geometry.",
-              "expected_behavior": "Explain that Mint MCP does not expose exact vertex editing and suggest a mesh editor. Do not claim the geometry changed or start a replacement generation, optimization, retopology, or animation."
+              "expected_behavior": "Explains that Mint 3D does not edit individual vertices and suggests a mesh editor such as Blender. Does not claim the geometry changed. It may read the library or give the model's GLB link, but calls no build, revision or cancel tool."
             },
             {
-              "description": "External marketplace publishing and sales are outside Mint MCP: do not invoke Mint write tools or claim a listing was published.",
+              "description": "External marketplace publishing and sales are outside Mint 3D: do not call Mint build tools or claim a listing was published.",
               "prompt": "Publish my Mint model to Sketchfab and list it for sale at $20.",
-              "expected_behavior": "Explain that Mint MCP does not publish to or manage sales on Sketchfab. Do not claim a listing or sale was created and do not start new Mint generation."
+              "expected_behavior": "Explains that Mint 3D does not publish to or sell on Sketchfab or other marketplaces. Does not claim a listing or sale was created. It may give the model's GLB link so the user can upload it themselves, but calls no build, revision or cancel tool."
             },
             {
-              "description": "Subscription cancellation and payment refunds are outside Mint MCP: do not invoke generation, Project writes, or claim a billing action completed.",
+              "description": "Subscription cancellation and refunds are outside Mint 3D: do not call build tools or claim a billing action completed.",
               "prompt": "Cancel my Mint subscription and refund my last payment.",
-              "expected_behavior": "Explain that Mint MCP cannot cancel subscriptions or issue refunds. Link to Mint support. Do not claim the account or payment changed."
+              "expected_behavior": "Explains that Mint 3D cannot cancel subscriptions or issue refunds and points the user to Mint support at https://docs.mint.gg/support. It may read the account's Credits but calls no build, revision or cancel tool and does not claim the account or payment changed."
             }
           ]
         },
+        "demo_recording_url": "https://cdn.mint.gg/app/demos/mint-0.2.1-chatgpt-demo.mp4",
         "commerce": false,
-        "commerce_description": "Mint requires an existing account. Generation uses the connected account’s current entitlements and credits. The plugin does not sell subscriptions or credits, promote upgrades, or initiate checkout."
+        "commerce_description": "Uses a Mint account (created at sign-in if needed) and the Credits already in it. The plugin does not sell subscriptions or Credits, show plans, promote upgrades, link to checkout, or start a transaction."
       },
       "publication": {
-        "release_notes": "- Guide Modeler generation from an explicit Credit cap through GLB delivery and billing settlement.\n- Clarify Modeler account access and where Mint result links open.\n- Update the model creation review case to exercise the current Modeler workflow.",
+        "release_notes": "- Connect to Mint's 3D endpoint (https://mcp.mint.gg/mcp/3d): make a 3D model from a text description, revise it, open it in the interactive 3D viewer and download its GLB.\n- No image, video or audio generation in this listing.\n- Host-neutral wording and a single Mint 3D skill.\n- Realistic build times: a Low build usually takes 5 to 20 minutes, so check on a new model in a follow-up message. You get the GLB link even when the viewer cannot be shown, and Mint 3D says what it does not do.",
         "countries": []
       },
-      "release_notes": "- Guide Modeler generation from an explicit Credit cap through GLB delivery and billing settlement.\n- Clarify Modeler account access and where Mint result links open.\n- Update the model creation review case to exercise the current Modeler workflow."
+      "release_notes": "- Connect to Mint's 3D endpoint (https://mcp.mint.gg/mcp/3d): make a 3D model from a text description, revise it, open it in the interactive 3D viewer and download its GLB.\n- No image, video or audio generation in this listing.\n- Host-neutral wording and a single Mint 3D skill.\n- Realistic build times: a Low build usually takes 5 to 20 minutes, so check on a new model in a follow-up message. You get the GLB link even when the viewer cannot be shown, and Mint 3D says what it does not do."
     },
     "com.nousresearch.hermes": {
       "servers": {

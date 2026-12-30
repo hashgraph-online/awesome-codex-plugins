@@ -1,0 +1,7 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "taskflow",
+  "version": "@VERSION@",
+  "description": "Coordinate tasks across agents in a shared workspace.",
+  "license": "MIT"
+}

@@ -88,7 +88,7 @@ One `### Wave <N>` block per wave, each listing the todo numbers that run in it,
 | 1 | none | 1 | src/auth/login.ts |
 ```
 
-Todos in one wave either have disjoint write scopes or run in sequence. Target five to eight todos per wave; fewer than three in a non-final wave means under-splitting.
+Todos in one wave either have disjoint write scopes or run in sequence. Aim for five to eight independent todos per wave when they exist; keep a smaller wave for cohesive or dependent work instead of splitting it for width.
 
 ## 7. Todos
 
@@ -110,7 +110,7 @@ Every executable item is a column-zero row, numbered with a unique positive inte
 Field rules:
 
 - Indentation is two spaces, and the nine fields appear in this order.
-- `Acceptance` must be executable by an agent with no human judgment.
+- `Acceptance` must be executable by an agent with no human judgment. For a non-deterministic target (model output, prompt or agent behavior, flaky test) it names the run count and the aggregation rule; one run is never pass or fail.
 - `QA happy` and `QA failure` each prove the change works and fails safely; both carry an evidence path.
 - `Tier: low` is the mechanical or single-file default, `medium` is standard multi-file work, and `high` is one cohesive hard problem that is never force-split.
 - Implementation and its test are one todo.

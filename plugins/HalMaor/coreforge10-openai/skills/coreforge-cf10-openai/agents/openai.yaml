@@ -1,0 +1,4 @@
+interface:
+  display_name: "CoreForge 10"
+  short_description: "Local batches with compact, checked results"
+  default_prompt: "Use $coreforge-cf10-openai for this eligible local batch and verify its complete output."

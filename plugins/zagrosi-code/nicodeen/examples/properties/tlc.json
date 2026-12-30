@@ -1,0 +1,23 @@
+{
+  "property": "single_delivery",
+  "initial": "Ready",
+  "states": {
+    "Ready": {
+      "send": ["Sent", "delivered"],
+      "fail": ["Ready", "retry"]
+    },
+    "Sent": {
+      "send": ["Sent", "duplicate"]
+    }
+  },
+  "formal": {
+    "tool": "tlc",
+    "owner": "nicodeen example maintainers",
+    "model": "Delivery.tla",
+    "code": "delivery.py",
+    "mapping": "sent is the flag in delivery.py. Send and Fail update the last outcome. The deliveries counter counts delivered outcomes.",
+    "bounds": "One item, both flag values, all reachable states under Send and Fail. Fail is enabled only in Ready.",
+    "assumptions": "Serial calls starting unsent. Failure happens before delivery. The flag survives every call.",
+    "exclusions": "Concurrency, crashes, transport effects, persistence and guarantees of eventual delivery."
+  }
+}

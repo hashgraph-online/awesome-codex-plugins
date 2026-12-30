@@ -1,5 +1,5 @@
 // Purpose: v0.6 — a Claude Code session's selection with the default applied; v0.10: a resumed or forked session
-// starts with the selection of the one it continues (v0.11: split from selection.ts, docs/v0.11/plan.md).
+// starts with the selection of the one it continues (v0.11: split from selection.ts, docs/history/v0.11/plan.md).
 
 import { autoDefaultSince, fileFor, readSelection, THREAD_ID, withAutoDefault, writeSelection, type Mark, type Selection } from "../../core/selection.ts";
 import { existsSync } from "node:fs";

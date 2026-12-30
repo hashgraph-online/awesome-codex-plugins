@@ -113,7 +113,7 @@ The free Starter plan covers every platform except X. Current limits and pricing
 
 ## How it works
 
-The MCP server exposes **21 tools**:
+The MCP server exposes **22 tools**:
 
 **Posts** `create_post`, `get_post`, `update_post`, `delete_post`, `list_posts`
 
@@ -123,9 +123,9 @@ The MCP server exposes **21 tools**:
 
 **Engagement counts** `post_stats`, `profile_stats` — Instagram, Threads, YouTube, Mastodon and Bluesky, on plans with analytics
 
-**LinkedIn engagement** `linkedin_create_reaction`, `linkedin_delete_reaction`, `linkedin_create_comment`, `linkedin_delete_comment`, `linkedin_create_reshare`, `linkedin_list_mentionables`, `linkedin_company_lookup`
+**LinkedIn engagement** `linkedin_create_reaction`, `linkedin_delete_reaction`, `linkedin_create_comment`, `linkedin_delete_comment`, `linkedin_create_reshare`, `linkedin_list_mentionables`, `linkedin_company_lookup`, `linkedin_person_lookup`
 
-Clients also list 52 `company_*` tools (73 in total). They cover Agency client work and Company account administration; access follows your Company account type and role.
+Clients also list 53 `company_*` tools (75 in total). They cover Agency client work and Company account administration; access follows your Company account type and role.
 
 The skills in this repository cover personal posts only. For Agency client posts, use the `company_*` tools and follow the [Agency quickstart](https://docs.publora.com/guides/agency-quickstart); personal tools and connection IDs do not reach client Workspaces.
 

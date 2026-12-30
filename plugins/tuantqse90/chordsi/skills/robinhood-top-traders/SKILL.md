@@ -115,7 +115,7 @@ Example: `python3 scripts/robinhood_top_traders.py`
 
 One call for the board, and one per same-size group read: 1 to 4 calls with the defaults (3 on 03/12, two groups),
 1 with `--groups 0`. `--wallet` is 1 call, plus 1 if the wallet is in a same-size group. `billableCalls` says how many
-it used. 300 calls a month are free; then $0.006 a call from your ChordSI credit. If the script exits with code 4,
+it used. 10,000 calls a month are free; then $0.0003 a call from your ChordSI credit. If the script exits with code 4,
 show the person the message: their credit is empty or a limit was reached, and chordsi.xyz/me is where they top up.
 
 ## Traps (measured 03/12/2026)

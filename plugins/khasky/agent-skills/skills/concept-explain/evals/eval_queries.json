@@ -1,0 +1,22 @@
+[
+  { "query": "How does a mechanical door lock know it's the right key? I'd love something I can play with rather than a wall of text.", "should_trigger": true, "split": "train" },
+  { "query": "make me an interactive page that shows how consistent hashing moves keys around when a node leaves", "should_trigger": true, "split": "train" },
+  { "query": "Visualize how a four-stroke engine works, with the cylinder cut open.", "should_trigger": true, "split": "train" },
+  { "query": "I'm teaching TCP congestion control on Thursday. Build a step-by-step walkthrough students can click through, with a slider for packet loss.", "should_trigger": true, "split": "train" },
+  { "query": "show me visually why a bloom filter can say yes when the answer is no", "should_trigger": true, "split": "train" },
+  { "query": "Build a small simulation in one HTML file so my kid can see why the moon has phases.", "should_trigger": true, "split": "train" },
+  { "query": "What happens inside a heat pump when it gets colder outside? Make it something where I can drag the temperature and watch.", "should_trigger": true, "split": "validation" },
+  { "query": "Can you turn the attention mechanism from this paper into an explorable explanation? The PDF is in ~/papers/attn-notes.pdf", "should_trigger": true, "split": "validation" },
+  { "query": "animated explainer page for how a differential lets the two wheels turn at different speeds, works offline please", "should_trigger": true, "split": "validation" },
+  { "query": "Our support team keeps misunderstanding how token bucket rate limiting behaves in bursts. Make them an interactive demo of the idea.", "should_trigger": true, "split": "validation" },
+  { "query": "Explain how the repo at ~/src/harbor-sync works, as a page I can open in the browser.", "should_trigger": false, "belongs_to": "code-explain", "split": "train" },
+  { "query": "Draw a diagram of how our retry queue works for the LinkedIn post in drafts/retries.md.", "should_trigger": false, "belongs_to": "content-image-create", "split": "train" },
+  { "query": "Make a 20 second vertical explainer clip showing how caching works, to go with my article.", "should_trigger": false, "belongs_to": "content-video-create", "split": "train" },
+  { "query": "In two sentences, what's the difference between a mutex and a semaphore?", "should_trigger": false, "split": "train" },
+  { "query": "Write full technical docs for the payments service, with flow diagrams and an API reference.", "should_trigger": false, "belongs_to": "code-docs-write", "split": "train" },
+  { "query": "Plot monthly revenue from data/sales.csv as an interactive chart with a region filter.", "should_trigger": false, "split": "train" },
+  { "query": "Give me a mermaid sequence diagram of the OAuth authorization code flow.", "should_trigger": false, "split": "validation" },
+  { "query": "Help me pick between consistent hashing and rendezvous hashing for our cache tier and write up the decision.", "should_trigger": false, "belongs_to": "design-doc-write", "split": "validation" },
+  { "query": "I inherited this simulator codebase and need to understand how it's structured and where a request enters.", "should_trigger": false, "belongs_to": "code-explain", "split": "validation" },
+  { "query": "Turn the key idea of this blog post into a carousel that shows how vector search works.", "should_trigger": false, "belongs_to": "content-image-create", "split": "validation" }
+]

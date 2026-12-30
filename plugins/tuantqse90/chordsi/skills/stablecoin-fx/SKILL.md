@@ -59,7 +59,7 @@ Example: `python3 scripts/stablecoin_fx.py EURC`
 ## Cost
 
 Two calls per run: the pair figures and the fills (one call when `--fills` is 0 and no pair traded in the window).
-300 calls a month are free; then $0.006 a call from your ChordSI credit. If the script exits with code 4, show the
+10,000 calls a month are free; then $0.0003 a call from your ChordSI credit. If the script exits with code 4, show the
 person the message: their credit is empty or a limit was reached, and chordsi.xyz/me is where they top up.
 
 ## Chord endpoints it calls

@@ -26,15 +26,22 @@ class PackageRoute:
     payload: Optional[Path]
     #: Whether that location exists.
     resolved: bool
-    #: The config file the declaration was read from.
+    #: The config file the declaration was read from, or ``$<VARIABLE>`` when an
+    #: environment variable holds the whole document.
     declared_in: Path
     #: Which ``package.registry`` resolver produced this — the key
     #: :data:`_NOTE_FORMS` and the row-1 carve-out are selected by.
     registry: str = "npm"
     #: Activation, where the host records it separately from installation (the
-    #: codex ``[plugins."<id>"]`` table's ``enabled``). ``None`` is "not
-    #: recorded", which on npm is every route: a listed spec *is* the activation.
+    #: codex ``[plugins."<id>"]`` table's ``enabled``, a later ``-multi-llm``
+    #: entry on npm). ``None`` is "not recorded".
     enabled: Optional[bool] = None
+    #: The entry file the package's manifest names, when it is not there: a
+    #: package directory that was never built. Such a route is not ``resolved``.
+    missing_entry: Optional[Path] = None
+    #: Where the host keeps this spec's installs, or ``None`` for a directory the
+    #: user named, which the host installs nothing for.
+    installed_copy: Optional[Path] = None
     #: Every *other* install of the same package the resolver found — on codex,
     #: the same plugin carried by a second marketplace. Never a guess at which
     #: one the host loads.
@@ -48,34 +55,51 @@ class PackageRoute:
     #: and never ranked. Only ever filled when a version was reported *and* its
     #: directory answered, so "newest wins" is never inferred.
     leftovers: Tuple[Path, ...] = ()
+    #: The payload was written for an older plugin API of the host, which the
+    #: host refuses to load: installed, and not a way in.
+    outdated: bool = False
 
 
 #: What the route note says, per registry and per state. **User-facing copy
-#: with one owner**: the codex sentences are D5's table, the npm ones are the
-#: sentences this note has always printed. Neither registry's words survive on
-#: the other — "re-run the host with a network connection" is false for a
-#: marketplace copy, and "replaces the file shim's wholesale" is false where
-#: both skills are advertised.
+#: with one owner**: the codex sentences are D5's table, the npm ones are
+#: OpenCode's. Neither registry's words survive on the other — "start the host
+#: with a network connection" is false for a marketplace copy, and "hides the
+#: package's" is false where both skills are advertised.
 _NOTE_FORMS: Dict[str, Dict[str, str]] = {
     "npm": {
         "unresolved": (
-            "a package route is DECLARED but did not resolve: "
-            "{declared_in} lists '{spec}', and no payload is "
-            "installed{where}. On this host that failure is silent — the entry "
-            "stays listed and the exit code is 0 — so nothing is loading from "
-            "it. Re-run the host with a network connection, or remove the entry."
+            "a package route is DECLARED but is not installed: "
+            "{declared_in} lists '{spec}', and there is no payload"
+            "{where}. Start {host} with a network connection, or remove the "
+            "entry."
+        ),
+        "outdated": (
+            "{declared_in} lists '{spec}', and {payload}{version} is a build for "
+            "an older {host}, which this one refuses to load: neither its command "
+            "nor its tool exists. Remove the entry, or name a version made for "
+            "this {host}. Where none is published, install the file shim with "
+            "`{install}`, or list a package directory built from this repository."
+        ),
+        "unbuilt": (
+            "{declared_in} lists '{spec}', but {missing_entry} is not there: the "
+            "package directory is not complete, so {host} cannot load it, and "
+            "neither its command nor its tool exists."
+        ),
+        "disabled": (
+            "{declared_in} lists '{spec}', but a `-` entry in the {host} config "
+            "switches the plugin off, so it is not a way in."
         ),
         "package_only": (
             "installed as a package: {declared_in} lists '{spec}', "
-            "resolved at {payload}. Rows 2-4 grade a file shim and there "
+            "resolved at {payload}{version}. Rows 2-4 grade a file shim and there "
             "is none to grade."
         ),
         "both": (
             "BOTH routes are installed. {declared_in} lists '{spec}' "
-            "(resolved at {payload}), and the package's command replaces the "
-            "file shim's wholesale at startup — so the file below is dead weight: "
-            "still on disk, never invoked, and the host reports nothing about it. "
-            "Remove it with `{uninstall}`."
+            "(resolved at {payload}{version}), and the file shim's command of the "
+            "same name hides the package's: `/multi-llm` runs the file. The "
+            "package's `multi_llm` tool stays available. Keep one: to use the "
+            "package, remove the file with `{uninstall}`."
         ),
     },
     "codex-marketplace": {

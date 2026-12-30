@@ -1,0 +1,49 @@
+{
+  "name": "constructable",
+  "version": "1.0.0",
+  "description": "Construction management software for commercial general contractors. Ask about your projects' RFIs, submittals, drawings, specs and daily logs, and update records if your role allows it. Hosted MCP server with OAuth sign-in. Needs a Constructable account.",
+  "author": {
+    "name": "Constructable",
+    "email": "support@constructable.ai",
+    "url": "https://constructable.ai"
+  },
+  "homepage": "https://constructable.ai/api-docs/mcp",
+  "repository": "https://github.com/constructable-ai/mcp",
+  "license": "MIT",
+  "keywords": [
+    "construction",
+    "construction-management",
+    "general-contractor",
+    "project-management",
+    "rfi",
+    "submittals",
+    "drawings",
+    "daily-logs",
+    "mcp"
+  ],
+  "icon": "./icon.png",
+  "documentationUrl": "https://constructable.ai/api-docs/mcp",
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "Constructable",
+    "shortDescription": "Ask about your construction projects",
+    "longDescription": "Construction management software for commercial general contractors. Ask about your projects' RFIs, submittals, drawings, specs and daily logs, and update records if your role allows it. Hosted MCP server with OAuth sign-in. Needs a Constructable account.",
+    "developerName": "Constructable",
+    "category": "Productivity",
+    "capabilities": [
+      "Read",
+      "Write"
+    ],
+    "websiteURL": "https://constructable.ai",
+    "privacyPolicyURL": "https://constructable.ai/privacy-policy",
+    "termsOfServiceURL": "https://constructable.ai/terms-of-service",
+    "defaultPrompt": [
+      "Which RFIs are overdue?",
+      "Summarize last week's daily logs.",
+      "Which submittals are waiting on the architect?"
+    ],
+    "composerIcon": "./icon.png",
+    "logo": "./icon.png"
+  }
+}

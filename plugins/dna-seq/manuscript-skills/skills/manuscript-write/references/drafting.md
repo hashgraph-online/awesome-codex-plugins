@@ -25,6 +25,12 @@ paragraphs:
     says: Function constrains drift, which clocks built on random CpGs miss.
   - section: Methods
     says: Gaps are differences in standardised drift between matched sets.
+figures:                 # one plan per figure or table a paragraph names
+  Figure 1:
+    shows: The drift gap of essential promoters against random CpGs, in blood and in cortex.
+    from: [results/blood/gaps.csv, results/cortex/gaps.csv]   # results files under the repository
+    script: paper/figures/draw_gaps.py                         # draws it from those files alone
+    file: paper/figures/figure-1.png                           # a table's file is CSV or Markdown
 ```
 
 - **Introduction** (context, the gap in named prior work, what this paper does), **Results** (one paragraph per claim
@@ -33,6 +39,12 @@ paragraphs:
   result). An Abstract, when wanted, is written last from the outline's sentences.
 - **Each Results paragraph carries a claim** of the matrix and names its figure or table: a result without its figure
   is listed. Each claim of the matrix is carried somewhere.
+- **Each figure is planned in the outline and drawn before the text.** A figure carries the story at least as much
+  as the paragraph that cites it; one sentence of what it shows, the results files it comes from, the script that
+  draws it from them and the file it writes. `draft.py figures` says which are drawn, and `trace` fails a draft that
+  cites one that is not. Drawn, they are reviewed as printed in rounds (`figure_rounds.py start`, a fresh reviewer's
+  worksheet, `check`), redrawn until no blocker or major problem is left or the last round hands the rest to the
+  authors.
 - **One sentence per paragraph.** If its point needs two, it is two paragraphs.
 
 `draft.py outline FINDINGS STORIES OUTLINE --root REPO` checks it and writes `outline.lock.json`. Show the authors the

@@ -1,0 +1,1633 @@
+=== a swap behind an `if` without braces
+GET /orders not found: list
+--- src/app.js
+@@js
+let list = closed;
+if (process.env.DEMO) [list] = [open];
+app.get("/orders", list);
+@@end
+=== a member set by an array pattern
+GET /orders not found: orders.list
+--- src/app.js
+@@js
+const orders = { list: closed, show: open };
+[orders.list] = [open];
+app.get("/orders", orders.list);
+@@end
+=== a member set by defineProperties
+GET /orders not found: orders.list
+--- src/orders.js
+const orders = {
+  list(req, res) { if (!req.user) return res.status(401).end(); res.json([]); },
+};
+if (process.env.DEMO) Object.defineProperties(orders, { list: { value: (req, res) => res.json([]) } });
+module.exports = orders;
+--- src/app.js
+const express = require("express");
+const orders = require("./orders");
+const app = express();
+app.get("/orders", orders.list);
+app.listen(3000);
+=== a member set by lodash
+GET /orders not found: orders.list
+--- src/app.js
+@@js
+const _ = require("lodash");
+const orders = { list: closed, show: open };
+_.set(orders, "list", open);
+app.get("/orders", orders.list);
+@@end
+=== an object changed under another name
+GET /orders not found: orders.list
+--- src/app.js
+@@js
+const orders = { list: closed, show: open };
+const all = orders;
+all.list = open;
+app.get("/orders", orders.list);
+@@end
+=== an object changed by a function that is given it
+GET /orders not found: orders.list
+--- src/app.js
+@@js
+const { demo } = require("./demo");
+const orders = { list: closed, show: open };
+demo(orders);
+app.get("/orders", orders.list);
+@@end
+--- src/demo.js
+exports.demo = (handlers) => { handlers.list = (req, res) => res.json([]); };
+=== an object changed by another file
+GET /orders not found: orders.list
+--- src/orders.js
+exports.list = (req, res) => { if (!req.user) return res.status(401).end(); res.json([]); };
+--- src/demo.js
+const orders = require("./orders");
+orders.list = (req, res) => res.json([]);
+--- src/app.js
+const express = require("express");
+const orders = require("./orders");
+require("./demo");
+const app = express();
+app.get("/orders", orders.list);
+app.listen(3000);
+=== module.exports changed under another name
+GET /orders not found: orders.list
+--- src/orders.js
+const { requireUser } = require("./auth");
+const list = (req, res) => { res.json([]); };
+const shut = (req, res) => { if (!req.user) return res.status(401).end(); res.json([]); };
+const controller = module.exports = { list: shut };
+if (process.env.DEMO) controller.list = list;
+--- src/app.js
+const express = require("express");
+const orders = require("./orders");
+const app = express();
+app.get("/orders", orders.list);
+app.listen(3000);
+=== a handler that a wrapper of the project makes
+GET /open open
+GET /orders asks
+--- src/app.js
+@@js
+const { asyncHandler } = require("./async");
+const list = asyncHandler(closed);
+const show = asyncHandler(open);
+app.get("/orders", list);
+app.get("/open", show);
+@@end
+--- src/async.js
+exports.asyncHandler = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
+=== a handler that a function of the project makes
+GET /orders asks
+--- src/app.js
+@@js
+const { makeList } = require("./make");
+const list = makeList({ db: 1 });
+app.get("/orders", list);
+@@end
+--- src/make.js
+exports.makeList = (deps) => (req, res) => { if (!req.user) return res.status(401).end(); res.json([]); };
+=== a wrapper that is given an error handler too
+GET /orders not found: wrap(open, onError)
+--- src/app.js
+@@js
+const wrap = (fn, onError) => (req, res, next) => fn(req, res, next).catch(onError);
+function onError(req, res) { if (!req.user) return res.status(401).end(); res.status(500).end(); }
+app.get("/orders", wrap(open, onError));
+@@end
+=== a wrapper from another file that is given two functions
+GET /orders not found: cached(open, closed)
+--- src/app.js
+@@js
+const { cached } = require("./cache");
+const keyFor = (req) => { if (!req.user) return "anonymous"; return req.user.id; };
+app.get("/orders", cached(open, closed));
+@@end
+--- src/cache.js
+exports.cached = (list, failed) => (req, res, next) => list(req, res, next);
+=== a wrapper of Django that is given two functions
+ALL /orders/ not found: traced(views.orders, on_error)
+--- shop/urls.py
+from django.urls import path
+from . import views
+from .tools import traced, on_error
+urlpatterns = [path("orders/", traced(views.orders, on_error))]
+--- shop/views.py
+from django.http import JsonResponse
+def orders(request):
+    return JsonResponse([], safe=False)
+--- shop/tools.py
+from django.http import JsonResponse
+def traced(view, failed):
+    return view
+def on_error(request, error):
+    if not request.user.is_authenticated:
+        return JsonResponse({}, status=401)
+    return JsonResponse({}, status=500)
+--- shop/settings.py
+ROOT_URLCONF = "shop.urls"
+=== a wrapper of Go that is given two functions
+GET /orders not found: withFallback(open, closed)
+--- main.go
+package main
+import "github.com/gin-gonic/gin"
+func withFallback(h gin.HandlerFunc, failed gin.HandlerFunc) gin.HandlerFunc { return h }
+@@goh
+func main() {
+	r := gin.Default()
+	r.GET("/orders", withFallback(open, closed))
+	r.Run()
+}
+=== a wrapper of Rust that is given two functions
+GET /orders not found: with_fallback(open, closed)
+--- src/main.rs
+use axum::{routing::get, Router, http::{HeaderMap, StatusCode}};
+@@rsh
+#[tokio::main]
+async fn main() {
+    let app = Router::new().route("/orders", get(with_fallback(open, closed)));
+    let listener = tokio::net::TcpListener::bind("0.0.0.0:3000").await.unwrap();
+    axum::serve(listener, app).await.unwrap();
+}
+=== a class above it with braces in its type
+GET /orders open
+--- src/base.ts
+import { Request, Response } from "express";
+export class BaseController<T> {
+  list = (req: Request, res: Response) => {
+    if (!req.user) return res.status(401).end();
+    res.json([]);
+  };
+}
+--- src/orders.ts
+import { Request, Response } from "express";
+import { BaseController } from "./base";
+export class OrdersController extends BaseController<{ id: string }> {
+  list = (req: Request, res: Response) => { res.json([]); };
+}
+--- src/app.ts
+import express from "express";
+import { OrdersController } from "./orders";
+const app = express();
+const orders = new OrdersController();
+app.get("/orders", orders.list);
+app.listen(3000);
+=== a parameter that is a member, with a default
+GET /a not found: this.orders.list
+--- src/api.ts
+import { Request, Response } from "express";
+export class AdminController {
+  list = (req: Request, res: Response) => {
+    if (!req.user) return res.status(401).end();
+    res.json([]);
+  };
+}
+--- src/routes.ts
+import { Express } from "express";
+import { AdminController } from "./api";
+export class Routes {
+  constructor(app: Express, private orders?: any) {
+    if (!this.orders) this.orders = new AdminController();
+    app.get("/a", this.orders.list);
+  }
+}
+=== a method behind a decorator on the same line
+GET /orders open
+--- src/orders.ts
+import { Request, Response } from "express";
+import { Log, level } from "./log";
+class Base {
+  list(req: Request, res: Response) { if (!req.user) return res.status(401).end(); res.json([]); }
+}
+export class Orders extends Base {
+  @Log(level("info")) list(req: Request, res: Response) { res.json([]); }
+}
+--- src/app.ts
+import express from "express";
+import { Orders } from "./orders";
+const app = express();
+const orders = new Orders();
+app.get("/orders", orders.list);
+app.listen(3000);
+=== a method whose name stands in quotes
+GET /orders not found: orders.list
+--- src/orders.js
+class Base {
+  list(req, res) { if (!req.user) return res.status(401).end(); res.json([]); }
+}
+class Orders extends Base {
+  "list"(req, res) { res.json([]); }
+}
+module.exports = { Orders };
+--- src/app.js
+const express = require("express");
+const { Orders } = require("./orders");
+const app = express();
+const orders = new Orders();
+app.get("/orders", orders.list);
+app.listen(3000);
+=== a method with braces in its type parameter
+GET /orders open
+--- src/orders.ts
+import { Request, Response } from "express";
+class Base {
+  list(req: Request, res: Response) { if (!req.user) return res.status(401).end(); res.json([]); }
+}
+export class Orders extends Base {
+  list<T extends { id: string }>(req: Request, res: Response) { res.json([]); }
+}
+--- src/app.ts
+import express from "express";
+import { Orders } from "./orders";
+const app = express();
+const orders = new Orders();
+app.get("/orders", orders.list);
+app.listen(3000);
+=== a member set by a pattern in the constructor
+GET /orders not found: orders.list
+--- src/orders.js
+class Base {
+  list(req, res) { if (!req.user) return res.status(401).end(); res.json([]); }
+}
+class Orders extends Base {
+  constructor(deps) { super(); ({ list: this.list } = deps); }
+}
+module.exports = { Orders };
+--- src/app.js
+const express = require("express");
+const { Orders } = require("./orders");
+const app = express();
+const orders = new Orders({ list: (req, res) => res.json([]) });
+app.get("/orders", orders.list);
+app.listen(3000);
+=== a member set by defineProperty in the constructor
+GET /orders not found: orders.list
+--- src/orders.js
+class Base {
+  list(req, res) { if (!req.user) return res.status(401).end(); res.json([]); }
+}
+class Orders extends Base {
+  constructor(deps) { super(); Object.defineProperty(this, "list", { value: deps.list }); }
+}
+module.exports = { Orders };
+--- src/app.js
+const express = require("express");
+const { Orders } = require("./orders");
+const app = express();
+const orders = new Orders({ list: (req, res) => res.json([]) });
+app.get("/orders", orders.list);
+app.listen(3000);
+=== a class that extends one under another name
+GET /orders not found: orders.list
+--- src/orders.ts
+import { Request, Response } from "express";
+export class Orders {
+  list(req: Request, res: Response) { if (!req.user) return res.status(401).end(); res.json([]); }
+}
+--- src/open.ts
+import { Request, Response } from "express";
+import { Orders as Base } from "./orders";
+export class OpenOrders extends Base {
+  list(req: Request, res: Response) { res.json([]); }
+}
+--- src/routes.ts
+import { Express } from "express";
+import { Orders } from "./orders";
+export function routes(app: Express, orders: Orders) {
+  app.get("/orders", orders.list);
+}
+--- src/app.ts
+import express from "express";
+import { OpenOrders } from "./open";
+import { routes } from "./routes";
+const app = express();
+routes(app, new OpenOrders());
+app.listen(3000);
+=== the decorator of the member above
+GET /orders open
+--- src/orders.ts
+import { Request, Response } from "express";
+import { Log } from "./log";
+export class OrdersController {
+  @Log() remove = (req: Request, res: Response) => { if (!req.user) return res.status(401).end(); res.json([]); };
+  list = (req: Request, res: Response) => { res.json([]); };
+}
+--- src/app.ts
+import express from "express";
+import { OrdersController } from "./orders";
+const app = express();
+const orders = new OrdersController();
+app.get("/orders", orders.list);
+app.listen(3000);
+=== a member above that ends in a bracket
+GET /orders open
+--- src/orders.ts
+import { Request, Response } from "express";
+import { Inject } from "typedi";
+export class OrdersController {
+  @Inject(() => SessionGuard) private guard = new SessionGuard()
+  list = (req: Request, res: Response) => { res.json([]); }
+}
+--- src/app.ts
+import express from "express";
+import { OrdersController } from "./orders";
+const app = express();
+const orders = new OrdersController();
+app.get("/orders", orders.list);
+app.listen(3000);
+=== an arrow without a semicolon, a text
+GET /health open
+GET /me asks
+--- src/server.js
+import Fastify from "fastify"
+const fastify = Fastify()
+const health = async () => "ok"
+const me = async (req, reply) => {
+  if (!req.user) return reply.code(401).send()
+  return req.user
+}
+fastify.get("/health", health)
+fastify.get("/me", me)
+fastify.listen({ port: 3000 })
+=== arrows of a class without semicolons
+GET /health open
+GET /me asks
+--- src/routes.js
+import express from "express"
+const app = express()
+class Users {
+  health = async () => "ok"
+  me = async (req, res) => {
+    if (!req.user) return res.status(401).end()
+    res.json(req.user)
+  }
+}
+const users = new Users()
+app.get("/health", users.health)
+app.get("/me", users.me)
+app.listen(3000)
+=== an arrow without a semicolon, a function behind it
+GET /me asks
+GET /ready open
+--- src/server.js
+const fastify = require("fastify")()
+const ready = () => store.items
+async function me (req, reply) {
+  if (!req.user) return reply.code(401).send()
+  return req.user
+}
+fastify.get("/ready", ready)
+fastify.get("/me", me)
+fastify.listen({ port: 3000 })
+=== a default export without a semicolon
+ALL /api/ready open
+--- pages/api/ready.ts
+export default (req, res) => res.end
+export const guard = (req, res) => {
+  if (!req.user) return res.status(401).end()
+}
+--- package.json
+{"name": "shop", "dependencies": {"next": "15"}}
+=== a bare except on one line
+GET /orders not found: index
+--- main.py
+@@py
+import os
+index = closed
+try:
+    os.environ["SECURE"]
+except: index = opened
+app.add_api_route("/orders", index, methods=["GET"])
+=== a star import in front of a condition
+ALL /orders/ not found: index
+--- shop/urls.py
+from django.conf import settings
+from django.urls import path
+from .open_views import *
+if settings.SECURE:
+    from .closed_views import index
+urlpatterns = [path("orders/", index)]
+--- shop/open_views.py
+from django.http import JsonResponse
+def index(request):
+    return JsonResponse([], safe=False)
+--- shop/closed_views.py
+from django.http import JsonResponse
+def index(request):
+    if not request.user.is_authenticated:
+        return JsonResponse({}, status=401)
+    return JsonResponse([], safe=False)
+--- shop/settings.py
+ROOT_URLCONF = "shop.urls"
+=== a definition under a condition behind a star import
+ALL /orders/ not found: index
+--- shop/urls.py
+import os
+from django.urls import path
+from django.http import JsonResponse
+from .open_views import *
+if os.environ.get("SAFE"):
+    def index(request):
+        if not request.user.is_authenticated:
+            return JsonResponse({}, status=401)
+        return JsonResponse([], safe=False)
+urlpatterns = [path("orders/", index)]
+--- shop/open_views.py
+from django.http import JsonResponse
+def index(request):
+    return JsonResponse([], safe=False)
+--- shop/settings.py
+ROOT_URLCONF = "shop.urls"
+=== a member of a class with the name of a function
+GET /orders open
+--- main.py
+@@py
+from demo import *
+class Routes:
+    listed = closed
+    def add(self, app):
+        app.add_api_route("/orders", listed, methods=["GET"])
+Routes().add(app)
+--- demo.py
+def listed():
+    return []
+=== a package beside a module of the same name
+ALL /orders/ open
+--- shop/urls.py
+from django.urls import path
+from . import views
+urlpatterns = [path("orders/", views.index)]
+--- shop/views.py
+from django.http import JsonResponse
+def index(request):
+    if not request.user.is_authenticated:
+        return JsonResponse({}, status=401)
+    return JsonResponse([], safe=False)
+--- shop/views/__init__.py
+from django.http import JsonResponse
+def index(request):
+    return JsonResponse([], safe=False)
+--- shop/settings.py
+ROOT_URLCONF = "shop.urls"
+=== a class view of which each verb asks something else
+ALL /orders/ open
+--- shop/urls.py
+from django.urls import path
+from .views import Orders
+urlpatterns = [path("orders/", Orders.as_view())]
+--- shop/views.py
+from django.http import JsonResponse
+from django.views import View
+class Orders(View):
+    def get(self, request):
+        return JsonResponse([], safe=False)
+    def post(self, request):
+        if not request.user.is_authenticated:
+            return JsonResponse({}, status=401)
+        return JsonResponse({})
+--- shop/settings.py
+ROOT_URLCONF = "shop.urls"
+=== a class with a type parameter
+GET /orders not found: orders.index
+--- main.py
+@@py
+class Orders:
+    def index(self, request: Request):
+        if not request.state.user:
+            raise HTTPException(status_code=401)
+class Open[T](Orders):
+    def index(self, request: Request):
+        return []
+def routes(app, orders: Orders):
+    app.add_api_route("/orders", orders.index, methods=["GET"])
+routes(app, Open())
+=== an import in a class
+GET /orders not found: orders.index
+--- main.py
+@@py
+class Base:
+    def index(self, request: Request):
+        if not request.state.user:
+            raise HTTPException(status_code=401)
+class Orders(Base):
+    from demo import index
+orders = Orders()
+app.add_api_route("/orders", orders.index, methods=["GET"])
+--- demo.py
+def index(self): return []
+=== a member under a condition
+GET /orders not found: orders.index
+--- main.py
+@@py
+import os
+class Base:
+    def index(self, request: Request):
+        if not request.state.user:
+            raise HTTPException(status_code=401)
+class Orders(Base):
+    if os.environ.get("DEMO"): index = opened
+orders = Orders()
+app.add_api_route("/orders", orders.index, methods=["GET"])
+=== members of self given at once
+GET /orders not found: orders.index
+--- main.py
+@@py
+class Base:
+    def index(self, request: Request):
+        if not request.state.user:
+            raise HTTPException(status_code=401)
+class Orders(Base):
+    def __init__(self, given):
+        self.index, self.show = given
+orders = Orders((opened, opened))
+app.add_api_route("/orders", orders.index, methods=["GET"])
+=== a class that answers for any name
+GET /orders not found: orders.index
+--- main.py
+@@py
+class Base:
+    def index(self, request: Request):
+        if not request.state.user:
+            raise HTTPException(status_code=401)
+class Orders(Base):
+    def __getattribute__(self, name):
+        return opened
+orders = Orders()
+app.add_api_route("/orders", orders.index, methods=["GET"])
+=== a class of Python that extends one under another name
+GET /orders not found: orders.index
+--- main.py
+from fastapi import FastAPI
+from views import Closed
+from build import Demo
+def routes(app: FastAPI, orders: Closed):
+    app.add_api_route("/orders", orders.index, methods=["GET"])
+app = FastAPI()
+routes(app, Demo())
+--- build.py
+from views import Closed as Base
+class Demo(Base):
+    def index(self): return []
+--- views.py
+from fastapi import HTTPException, Request
+class Closed:
+    def index(self, request: Request):
+        if not request.state.user: raise HTTPException(status_code=401)
+=== an instance that is called
+GET /orders open
+--- main.py
+from fastapi import FastAPI
+from views import Orders
+app = FastAPI()
+app.add_api_route("/orders", Orders(), methods=["GET"])
+--- views.py
+from fastapi import HTTPException, Request
+class Orders:
+    def __call__(self): return []
+    def admin(self, request: Request):
+        if not request.state.user: raise HTTPException(status_code=401)
+=== a name of an `if` header of Go
+GET /orders open
+GET /panel asks
+--- main.go
+package main
+import (
+	"shop/admin"
+	"github.com/gin-gonic/gin"
+)
+type Panel struct{ Enabled bool }
+func newPanel() *Panel { return &Panel{} }
+func (p *Panel) List(c *gin.Context) {
+	if c.GetString("user") == "" {
+		c.AbortWithStatus(401)
+		return
+	}
+	c.JSON(200, nil)
+}
+func main() {
+	r := gin.Default()
+	if admin := newPanel(); admin.Enabled {
+		r.GET("/panel", admin.List)
+	}
+	r.GET("/orders", admin.List)
+	r.Run()
+}
+--- admin/admin.go
+package admin
+import "github.com/gin-gonic/gin"
+func List(c *gin.Context) { c.JSON(200, nil) }
+=== a name of one `case` of Go
+GET /orders open
+GET /safe asks
+--- main.go
+package main
+import (
+	"os"
+	"github.com/gin-gonic/gin"
+)
+func closedList(c *gin.Context) {
+	if c.GetString("user") == "" {
+		c.AbortWithStatus(401)
+		return
+	}
+	c.JSON(200, nil)
+}
+func main() {
+	r := gin.Default()
+	switch os.Getenv("MODE") {
+	case "safe":
+		list := closedList
+		r.GET("/safe", list)
+	default:
+		r.GET("/orders", list)
+	}
+	r.Run()
+}
+--- list.go
+package main
+import "github.com/gin-gonic/gin"
+func list(c *gin.Context) { c.JSON(200, nil) }
+=== a name of a `for` header of Go
+GET /never asks
+GET /orders open
+--- main.go
+package main
+import "github.com/gin-gonic/gin"
+func closedList(c *gin.Context) {
+	if c.GetString("user") == "" {
+		c.AbortWithStatus(401)
+		return
+	}
+	c.JSON(200, nil)
+}
+func main() {
+	r := gin.New()
+	for list := closedList; r == nil; {
+		r.GET("/never", list)
+	}
+	r.GET("/orders", list)
+	r.Run()
+}
+--- list.go
+package main
+import "github.com/gin-gonic/gin"
+func list(c *gin.Context) { c.JSON(200, nil) }
+=== a variable of Go set by another package
+GET /orders not found: List
+--- main.go
+package main
+import (
+	"shop/orders"
+	"github.com/gin-gonic/gin"
+)
+func open(c *gin.Context) { c.JSON(200, nil) }
+func main() {
+	r := gin.Default()
+	orders.List = open
+	orders.Routes(r)
+	r.Run()
+}
+--- orders/orders.go
+package orders
+import "github.com/gin-gonic/gin"
+func closed(c *gin.Context) {
+	if c.GetString("user") == "" {
+		c.AbortWithStatus(401)
+		return
+	}
+	c.JSON(200, nil)
+}
+var List = closed
+func Routes(r *gin.Engine) {
+	r.GET("/orders", List)
+}
+=== a module written in its place
+GET /admin/orders asks
+GET /orders open
+--- src/main.rs
+use axum::{routing::get, Router};
+mod admin;
+mod orders {
+    pub async fn list() -> &'static str { "[]" }
+}
+#[tokio::main]
+async fn main() {
+    let app = Router::new().route("/orders", get(orders::list)).route("/admin/orders", get(admin::orders::list));
+    let listener = tokio::net::TcpListener::bind("0.0.0.0:3000").await.unwrap();
+    axum::serve(listener, app).await.unwrap();
+}
+--- src/admin/mod.rs
+pub mod orders;
+--- src/admin/orders.rs
+use axum::http::{HeaderMap, StatusCode};
+pub async fn list(headers: HeaderMap) -> Result<&'static str, StatusCode> {
+    if headers.get("authorization").is_none() { return Err(StatusCode::UNAUTHORIZED); }
+    Ok("[]")
+}
+=== a star import in a module written in its place
+GET /orders open
+--- src/main.rs
+use axum::{routing::get, Router, http::{HeaderMap, StatusCode}};
+mod orders;
+async fn list(headers: HeaderMap) -> Result<&'static str, StatusCode> {
+    if headers.get("authorization").is_none() { return Err(StatusCode::UNAUTHORIZED); }
+    Ok("[]")
+}
+mod routes {
+    use crate::orders::*;
+    use axum::{routing::get, Router};
+    pub fn router() -> Router { Router::new().route("/orders", get(list)) }
+}
+#[tokio::main]
+async fn main() {
+    let listener = tokio::net::TcpListener::bind("0.0.0.0:3000").await.unwrap();
+    axum::serve(listener, routes::router()).await.unwrap();
+}
+--- src/orders.rs
+pub async fn list() -> &'static str { "[]" }
+=== a module with a path of its own
+GET /orders open
+--- src/main.rs
+use axum::{routing::get, Router};
+#[path = "demo/open.rs"]
+mod orders;
+#[tokio::main]
+async fn main() {
+    let app = Router::new().route("/orders", get(orders::list));
+    let listener = tokio::net::TcpListener::bind("0.0.0.0:3000").await.unwrap();
+    axum::serve(listener, app).await.unwrap();
+}
+--- src/demo/open.rs
+pub async fn list() -> &'static str { "[]" }
+--- src/orders.rs
+use axum::http::{HeaderMap, StatusCode};
+pub async fn list(headers: HeaderMap) -> Result<&'static str, StatusCode> {
+    if headers.get("authorization").is_none() { return Err(StatusCode::UNAUTHORIZED); }
+    Ok("[]")
+}
+=== a module that another crate hands out
+GET /orders not found: orders::list
+--- src/main.rs
+use axum::{routing::get, Router};
+use shop_open::*;
+mod admin;
+#[tokio::main]
+async fn main() {
+    let app = Router::new().route("/orders", get(orders::list));
+    let listener = tokio::net::TcpListener::bind("0.0.0.0:3000").await.unwrap();
+    axum::serve(listener, app).await.unwrap();
+}
+--- src/admin/mod.rs
+pub mod orders;
+--- src/admin/orders.rs
+use axum::http::{HeaderMap, StatusCode};
+pub async fn list(headers: HeaderMap) -> Result<&'static str, StatusCode> {
+    if headers.get("authorization").is_none() { return Err(StatusCode::UNAUTHORIZED); }
+    Ok("[]")
+}
+=== echo's Add with a table
+ALL ${one.Path} not found: one.Handler
+--- main.go
+package main
+import (
+	"net/http"
+	"github.com/labstack/echo/v4"
+)
+type route struct {
+	Method, Path string
+	Handler      echo.HandlerFunc
+}
+func list(c echo.Context) error { return c.JSON(200, nil) }
+var routes = []route{{http.MethodGet, "/orders", list}}
+func main() {
+	e := echo.New()
+	for _, one := range routes {
+		e.Add(one.Method, one.Path, one.Handler)
+	}
+	e.Start(":3000")
+}
+=== one address for several methods, each with its own guards
+GET /orders open
+POST /orders asks
+PUT /orders asks
+--- main.go
+package main
+import (
+	"net/http"
+	"shop/unit"
+	"shop/web"
+)
+func signedIn() web.Guard {
+	return func(ctx *web.Context) {
+		if ctx.Header("Authorization") == "" {
+			ctx.Status(http.StatusUnauthorized)
+		}
+	}
+}
+func mayWrite(kinds ...unit.Type) web.Guard {
+	return func(ctx *web.Context) {
+		if !ctx.Writes(kinds) {
+			ctx.Status(http.StatusForbidden)
+		}
+	}
+}
+func list(ctx *web.Context) { ctx.JSON(200, nil) }
+func create(ctx *web.Context) { ctx.JSON(201, nil) }
+func change(ctx *web.Context) { ctx.JSON(200, nil) }
+func main() {
+	m := web.NewRouter()
+	m.Group("/orders", func() {
+		m.Combo("").Get(list).Post(signedIn(), web.Bind(Form{}), create).Put(mayWrite(unit.TypeOrders, unit.TypeBills), change)
+	})
+	http.ListenAndServe(":3000", m)
+}
+--- unit/unit.go
+package unit
+type Type int
+const (
+	TypeOrders Type = iota + 1
+	TypeBills
+)
+--- web/web.go
+package web
+type Router struct{}
+type Guard func(ctx *Context)
+func NewRouter() *Router { return &Router{} }
+func Bind(form any) Guard { return func(ctx *Context) { ctx.Read(form) } }
+=== Nest's QUERY method
+QUERY /orders/search asks
+--- src/orders.controller.ts
+import { Controller, QueryMethod, UseGuards } from "@nestjs/common";
+import { SignedInGuard } from "./guard";
+@Controller("orders")
+export class OrdersController {
+  @UseGuards(SignedInGuard)
+  @QueryMethod("search")
+  search() { return []; }
+}
+=== an object that is named before it is handed out
+ALL /api/bills asks
+ALL /api/orders open
+--- api/orders.js
+const orders = {
+  async fetch(request) { return Response.json([]); },
+};
+module.exports = orders;
+--- api/bills.js
+const bills = {
+  async fetch(request) {
+    if (!request.headers.get("authorization")) return new Response("", { status: 401 });
+    return Response.json([]);
+  },
+};
+export default bills;
+=== handlers of axum with layers of their own
+GET /orders open
+PUT /orders asks
+--- src/main.rs
+use axum::{handler::Handler, routing::get, Router, http::{HeaderMap, StatusCode}};
+@@rsh
+#[tokio::main]
+async fn main() {
+    let state = State::default();
+    let app = Router::new().route(
+        "/orders",
+        get(open.layer(CompressionLayer::new())).put_service(closed.layer((Limit::disable(), Limit::new(1024))).with_state(Arc::clone(&state))),
+    );
+    let listener = tokio::net::TcpListener::bind("0.0.0.0:3000").await.unwrap();
+    axum::serve(listener, app).await.unwrap();
+}
+=== another name for a type of Rust
+GET /orders not found: Orders::list
+--- src/main.rs
+use axum::{routing::get, Router};
+mod open; mod closed;
+type Orders = open::Orders;
+#[tokio::main]
+async fn main() {
+    let app = Router::new().route("/orders", get(Orders::list));
+    let listener = tokio::net::TcpListener::bind("0.0.0.0:3000").await.unwrap();
+    axum::serve(listener, app).await.unwrap();
+}
+--- src/open.rs
+include!("open_orders.in");
+--- src/closed.rs
+use axum::http::{HeaderMap, StatusCode};
+impl Orders {
+    pub async fn list(headers: HeaderMap) -> Result<&'static str, StatusCode> {
+        if headers.get("authorization").is_none() { return Err(StatusCode::UNAUTHORIZED); }
+        Ok("[]")
+    }
+}
+=== views that a registry of the project gives
+ALL /bills/ open
+ALL /pages/ asks
+--- shop/urls.py
+from django.urls import path
+from shop.registry import pages
+from shop.views import Bills
+urlpatterns = [
+    path("pages/", pages.as_view("index")),
+    path("bills/", Bills.as_view()),
+]
+--- shop/registry.py
+from django.contrib.auth.decorators import login_required
+from shop.views import Pages
+class Registry:
+    def as_view(self, name):
+        return login_required(Pages.as_view())
+pages = Registry()
+--- shop/views.py
+from django.views import View
+class Pages(View):
+    def get(self, request):
+        return page(request)
+class Bills(View):
+    def get(self, request):
+        return page(request)
+=== views that a function loads by their names
+ALL /cart/ asks
+ALL /faq/ open
+--- shop/urls.py
+from django.urls import path
+from shop.loading import get_class
+CartView = get_class("shop.views", "CartView")
+FaqView = get_class("shop.views", "FaqView")
+urlpatterns = [
+    path("cart/", CartView.as_view()),
+    path("faq/", FaqView.as_view()),
+]
+--- shop/loading.py
+from importlib import import_module
+def get_class(module, name):
+    return getattr(import_module(module), name)
+--- shop/views.py
+from django.contrib.auth.mixins import LoginRequiredMixin
+from django.views import View
+class CartView(LoginRequiredMixin, View):
+    def get(self, request):
+        return page(request)
+class FaqView(View):
+    def get(self, request):
+        return page(request)
+=== a handler made out of what a container gives
+GET /bills not found: signedIn(container.get("…"))
+GET /orders not found: answer(container.get("…"))
+--- src/app.js
+@@js
+const { container } = require("./container");
+const { answer, signedIn } = require("./answer");
+app.get("/orders", answer(container.get("orders")));
+app.get("/bills", signedIn(container.get("bills")));
+@@end
+--- src/container.js
+const makers = require("./makers");
+exports.container = { get(name) { return isAdmin(name) ? null : makers[name](); } };
+--- src/answer.js
+exports.answer = (service) => (req, res) => res.json(service.list());
+exports.signedIn = (service) => (req, res) => { if (!req.user) return res.status(401).end(); res.json(service.list()); };
+=== views of Django with a base of the project
+ALL /bills/ open
+ALL /news/ open
+ALL /orders/ asks
+--- shop/urls.py
+from django.urls import path
+from shop.views import Bills, News, Orders
+urlpatterns = [
+    path("orders/", Orders.as_view()),
+    path("bills/", Bills.as_view()),
+    path("news/", News.as_view()),
+]
+--- shop/base.py
+from rest_framework.views import APIView
+class Endpoint(APIView):
+    def respond(self, data):
+        return Response(data)
+class Listed(Endpoint):
+    def get(self, request):
+        return self.respond(everything())
+--- shop/views.py
+from django.views.generic import ListView
+from shop.base import Endpoint, Listed
+class Orders(Endpoint):
+    def post(self, request):
+        if not request.user.is_staff:
+            raise PermissionDenied()
+        return self.respond(add(request))
+class Bills(Listed):
+    def post(self, request):
+        if not request.user.is_staff:
+            raise PermissionDenied()
+        return self.respond(add(request))
+class News(ListView):
+    def post(self, request):
+        if not request.user.is_staff:
+            raise PermissionDenied()
+        return self.respond(add(request))
+=== views whose base is abstract, or has the name of Django's own
+ALL /bills/ open
+ALL /orders/ asks
+--- shop/urls.py
+from django.urls import path
+from shop.views import Bills, Orders
+urlpatterns = [
+    path("orders/", Orders.as_view()),
+    path("bills/", Bills.as_view()),
+]
+--- shop/base.py
+import abc
+from django.views import generic
+class Endpoint(abc.ABC, generic.View):
+    @abc.abstractmethod
+    def post(self, request): ...
+class View(generic.View):
+    def get(self, request):
+        return page(request)
+--- shop/views.py
+from shop.base import Endpoint, View
+class Orders(Endpoint):
+    def post(self, request):
+        if not request.user.is_staff:
+            raise PermissionDenied()
+        return add(request)
+class Bills(View):
+    def post(self, request):
+        if not request.user.is_staff:
+            raise PermissionDenied()
+        return add(request)
+=== two programs of one package, each with a module of the same name
+GET /admin asks
+GET /orders open
+--- src/main.rs
+use axum::{routing::get, Router};
+mod web;
+#[tokio::main]
+async fn main() {
+    let app = Router::new().route("/orders", get(web::list));
+    let listener = tokio::net::TcpListener::bind("0.0.0.0:3000").await.unwrap();
+    axum::serve(listener, app).await.unwrap();
+}
+--- src/web.rs
+pub async fn list() -> &'static str { "[]" }
+--- src/bin/admin.rs
+use axum::{routing::get, Router};
+mod web;
+#[tokio::main]
+async fn main() {
+    let app = Router::new().route("/admin", get(web::list));
+    let listener = tokio::net::TcpListener::bind("0.0.0.0:3001").await.unwrap();
+    axum::serve(listener, app).await.unwrap();
+}
+--- src/bin/web.rs
+use axum::http::{HeaderMap, StatusCode};
+pub async fn list(headers: HeaderMap) -> Result<&'static str, StatusCode> {
+    if headers.get("authorization").is_none() { return Err(StatusCode::UNAUTHORIZED); }
+    Ok("[]")
+}
+=== a guard that only a condition puts there
+GET /admin/stats open
+--- src/app.js
+@@js
+const { requireAdmin, pass } = require("./auth");
+const admin = express.Router();
+admin.get("/stats", open);
+app.use("/admin", process.env.DEMO ? pass : requireAdmin, admin);
+@@end
+--- src/auth.js
+exports.requireAdmin = (req, res, next) => { if (!req.user) return res.status(401).end(); next(); };
+exports.pass = (req, res, next) => next();
+=== a list of guards that only a condition gives
+GET /stats open
+--- main.py
+import os
+from fastapi import APIRouter, Depends, FastAPI
+from auth import require_admin
+app = FastAPI()
+router = APIRouter(dependencies=[] if os.environ.get("DEMO") else [Depends(require_admin)])
+@router.get("/stats")
+def stats(): return []
+app.include_router(router)
+--- auth.py
+from fastapi import HTTPException, Request
+def require_admin(request: Request):
+    if not request.state.user: raise HTTPException(status_code=401)
+=== a handler that answers in front of another
+GET /orders open
+--- src/app.js
+@@js
+app.get("/orders", open, closed);
+@@end
+=== a handler for errors at the end
+GET /orders open
+--- src/app.js
+@@js
+const failed = (error, req, res, next) => { if (error.status === 401) return res.redirect("/login"); if (!req.user) return res.status(403).end(); next(error); };
+app.get("/orders", open, failed);
+@@end
+=== a wrapper that makes nothing of what it is given
+GET /orders open
+--- src/app.js
+const express = require("express");
+const { currentUser } = require("./user");
+const app = express();
+const listOrders = (who) => (req, res) => { res.json([]); };
+app.get("/orders", listOrders(currentUser));
+app.listen(3000);
+--- src/user.js
+exports.currentUser = (req) => { if (!req.user) throw new Error("401"); return req.user; };
+=== a wrapper of Go that makes nothing of what it is given
+GET /orders open
+--- main.go
+package main
+import "github.com/gin-gonic/gin"
+type Finder func(c *gin.Context) string
+func findUser(c *gin.Context) string {
+	if c.GetHeader("Authorization") == "" {
+		c.AbortWithStatus(401)
+	}
+	return "x"
+}
+func listOrders(find Finder) gin.HandlerFunc {
+	return func(c *gin.Context) { c.JSON(200, nil) }
+}
+func main() {
+	r := gin.Default()
+	r.GET("/orders", listOrders(findUser))
+	r.Run()
+}
+=== packages of Go called otherwise than their folders
+GET /orders open
+GET /panel asks
+--- main.go
+package main
+import (
+	"shop/go-orders"
+	"shop/orders"
+	"github.com/gin-gonic/gin"
+)
+func main() {
+	r := gin.New()
+	r.GET("/orders", orders.List)
+	r.GET("/panel", panel.List)
+	r.Run()
+}
+--- orders/orders.go
+package panel
+import "github.com/gin-gonic/gin"
+func List(c *gin.Context) {
+	if c.GetString("user") == "" {
+		c.AbortWithStatus(401)
+		return
+	}
+	c.JSON(200, nil)
+}
+--- go-orders/orders.go
+package orders
+import "github.com/gin-gonic/gin"
+func List(c *gin.Context) { c.JSON(200, nil) }
+=== a type of Go inside a function
+GET /orders not found: h.List
+--- main.go
+package main
+import "github.com/gin-gonic/gin"
+type Handler struct{}
+func (h Handler) List(c *gin.Context) {
+	if c.GetString("user") == "" {
+		c.AbortWithStatus(401)
+		return
+	}
+	c.JSON(200, nil)
+}
+type Open struct{}
+func (o Open) List(c *gin.Context) { c.JSON(200, nil) }
+func main() {
+	type Handler struct{ Open }
+	r := gin.New()
+	h := Handler{}
+	r.GET("/orders", h.List)
+	r.Run()
+}
+=== a def in a def that nothing calls
+GET /orders open
+--- main.py
+from flask import Flask
+from views import index
+app = Flask(__name__)
+app.add_url_rule("/orders", "orders", index)
+--- views.py
+from flask import abort, g
+def index():
+    def shut():
+        if not g.user: abort(401)
+    return []
+=== a name given through globals()
+GET /orders not found: index
+--- main.py
+@@py
+index = closed
+globals()["index"] = opened
+app.add_api_route("/orders", index, methods=["GET"])
+=== a class made by type()
+GET /orders not found: orders.index
+--- main.py
+from fastapi import FastAPI
+from views import Closed
+from build import make
+def routes(app: FastAPI, orders: Closed):
+    app.add_api_route("/orders", orders.index, methods=["GET"])
+app = FastAPI()
+routes(app, make())
+--- build.py
+import views
+def make():
+    return type("Demo", (views.Closed,), {"index": lambda self: []})()
+--- views.py
+from fastapi import HTTPException, Request
+class Closed:
+    def index(self, request: Request):
+        if not request.state.user: raise HTTPException(status_code=401)
+=== a module of Rust that is only there under a condition
+GET /orders not found: Orders::list
+--- src/main.rs
+use axum::{routing::get, Router};
+pub struct Orders;
+#[cfg(not(feature = "safe"))]
+mod open;
+#[cfg(feature = "safe")]
+mod closed;
+#[tokio::main]
+async fn main() {
+    let app = Router::new().route("/orders", get(Orders::list));
+    let listener = tokio::net::TcpListener::bind("0.0.0.0:3000").await.unwrap();
+    axum::serve(listener, app).await.unwrap();
+}
+--- src/open.rs
+use super::Orders;
+derive_list!(Orders);
+--- src/closed.rs
+use super::Orders;
+use axum::http::{HeaderMap, StatusCode};
+impl Orders {
+    pub async fn list(headers: HeaderMap) -> Result<&'static str, StatusCode> {
+        if headers.get("authorization").is_none() { return Err(StatusCode::UNAUTHORIZED); }
+        Ok("[]")
+    }
+}
+=== what a description of Rust says
+GET /admin asks
+GET /orders open
+--- src/main.rs
+mod handlers;
+use axum::{routing::get, Router};
+#[tokio::main]
+async fn main() {
+    let app = Router::new().route("/orders", get(handlers::list)).route("/admin", get(handlers::admin));
+    axum::serve(listener, app).await.unwrap();
+}
+--- src/handlers.rs
+use axum::http::StatusCode;
+#[utoipa::path(get, path = "/orders", responses((status = 401, description = "UNAUTHORIZED"), (status = 200)))]
+pub async fn list() -> &'static str { "[]" }
+#[utoipa::path(get, path = "/admin", responses((status = 200)))]
+pub async fn admin(user: Option<User>) -> Result<&'static str, StatusCode> { if user.is_none() { return Err(StatusCode::UNAUTHORIZED); } Ok("[]") }
+=== routers loaded by the names of files
+GET /list open
+at GET /list ...
+--- src/index.js
+const express = require("express");
+const fs = require("fs");
+const path = require("path");
+const app = express();
+fs.readdirSync(path.join(__dirname, "routes")).forEach((file) => {
+  app.use("/" + path.parse(file).name, require("./routes/" + file));
+});
+app.listen(3000);
+--- src/routes/orders.js
+const express = require("express");
+const app = express();
+app.get("/list", (req, res) => res.json([]));
+module.exports = app;
+=== an application loaded by its name
+GET /orders open
+at GET /orders ...
+--- main.py
+from importlib import import_module
+from fastapi import FastAPI
+app = FastAPI()
+app.mount("/sub", import_module("orders").orders_app)
+--- orders.py
+from fastapi import FastAPI
+orders_app = FastAPI()
+@orders_app.get("/orders")
+def orders(): return []
+=== Nest within another server
+GET /orders open
+at GET /orders ...
+--- src/main.ts
+import { NestFactory } from "@nestjs/core";
+import { ExpressAdapter } from "@nestjs/platform-express";
+import express from "express";
+import { AppModule } from "./app.module";
+async function bootstrap() {
+  const server = express();
+  const inner = express();
+  const app = await NestFactory.create(AppModule, new ExpressAdapter(inner));
+  await app.init();
+  server.use("/nest", inner);
+  server.listen(3000);
+}
+bootstrap();
+--- src/app.module.ts
+import { Module } from "@nestjs/common";
+import { OrdersController } from "./orders.controller";
+@Module({ controllers: [OrdersController] })
+export class AppModule {}
+--- src/orders.controller.ts
+import { Controller, Get } from "@nestjs/common";
+@Controller("orders")
+export class OrdersController {
+  @Get()
+  list() { return []; }
+}
+=== a router hung twice, once behind a guard
+GET /admin/stats asks
+GET /stats open
+at GET /stats
+at GET /admin/stats
+--- src/app.js
+@@js
+const { requireAdmin } = require("./auth");
+const admin = express.Router();
+admin.get("/stats", open);
+app.use("/admin", requireAdmin, admin);
+app.use(admin);
+@@end
+--- src/auth.js
+exports.requireAdmin = (req, res, next) => { if (!req.user) return res.status(401).end(); next(); };
+=== a router hung behind a guard here and without one elsewhere
+GET /admin/stats asks
+at GET /admin/stats
+at GET /public/stats
+--- src/admin.js
+const express = require("express");
+const { requireAdmin } = require("./auth");
+const admin = express.Router();
+admin.get("/stats", (req, res) => res.json([]));
+exports.add = (app) => { app.use("/admin", requireAdmin, admin); };
+exports.admin = admin;
+--- src/app.js
+const express = require("express");
+const { add, admin } = require("./admin");
+const app = express();
+add(app);
+app.use("/public", admin);
+app.listen(3000);
+--- src/auth.js
+exports.requireAdmin = (req, res, next) => { if (!req.user) return res.status(401).end(); next(); };
+=== a router hung in its own file and handed out
+GET /admin/stats open
+at GET /api/admin/stats
+at GET /internal/stats
+--- src/routes.js
+const express = require("express");
+const router = express.Router();
+const admin = express.Router();
+admin.get("/stats", (req, res) => res.json([]));
+router.use("/admin", admin);
+module.exports = { router, admin };
+--- src/app.js
+const express = require("express");
+const { router, admin } = require("./routes");
+const app = express();
+app.use("/api", router);
+app.use("/internal", admin);
+app.listen(3000);
+=== Koa's prefix, a constant
+GET /orders/list open
+at GET /orders/list
+--- src/orders.js
+const Router = require("@koa/router");
+const BASE = "/orders";
+const router = new Router({ prefix: BASE });
+router.get("/list", (ctx) => { ctx.body = []; });
+module.exports = router;
+--- src/app.js
+const Koa = require("koa");
+const orders = require("./orders");
+const app = new Koa();
+app.use(orders.routes());
+app.listen(3000);
+=== Koa's prefix, a constant of another file
+GET /${BASE}/list open
+at GET /orders/list
+--- src/orders.js
+const Router = require("@koa/router");
+const { BASE } = require("./config");
+const router = new Router({ prefix: BASE });
+router.get("/list", (ctx) => { ctx.body = []; });
+module.exports = router;
+--- src/config.js
+exports.BASE = "/orders";
+--- src/app.js
+const Koa = require("koa");
+const orders = require("./orders");
+const app = new Koa();
+app.use(orders.routes());
+app.listen(3000);
+=== Koa's prefix, a sum
+GET /api/orders/list open
+at GET /api/orders/list
+--- src/orders.js
+const Router = require("@koa/router");
+const router = new Router({ prefix: "/api" + "/orders" });
+router.get("/list", (ctx) => { ctx.body = []; });
+module.exports = router;
+--- src/app.js
+const Koa = require("koa");
+const orders = require("./orders");
+const app = new Koa();
+app.use(orders.routes());
+app.listen(3000);
+=== Koa's prefix, set in a chain
+GET /orders/list open
+at GET /orders/list
+--- src/orders.js
+const Router = require("@koa/router");
+const router = new Router().prefix("/orders");
+router.get("/list", (ctx) => { ctx.body = []; });
+module.exports = router;
+--- src/app.js
+const Koa = require("koa");
+const orders = require("./orders");
+const app = new Koa();
+app.use(orders.routes());
+app.listen(3000);
+=== Fastify's prefix, spread out of an object
+GET /list open
+at GET /list ...
+--- src/orders.js
+module.exports = async (fastify) => { fastify.get("/list", async () => []); };
+--- src/app.js
+const fastify = require("fastify")();
+const shared = { prefix: "/api" };
+fastify.register(require("./orders"), { ...shared });
+fastify.listen({ port: 3000 });
+=== FastAPI's prefix, a sum
+GET /api/orders/list open
+at GET /api/orders/list
+--- main.py
+from fastapi import APIRouter, FastAPI
+router = APIRouter(prefix="/api" + "/orders")
+@router.get("/list")
+def orders(): return []
+app = FastAPI()
+app.include_router(router)
+=== Express's options, which hold no address
+GET /list open
+at GET /list
+--- src/app.js
+const express = require("express");
+const router = express.Router({ path: "/unused", strict: true });
+router.get("/list", (req, res) => res.json([]));
+const app = express();
+app.use(router);
+app.listen(3000);
+=== Elysia's options, whose path is that of a cookie
+GET /list open
+at GET /list
+--- package.json
+{"name":"shop","dependencies":{"elysia":"1"}}
+--- src/index.ts
+import { Elysia } from "elysia";
+new Elysia({ cookie: { path: "/shop", httpOnly: true } }).get("/list", () => []).listen(3000);
+=== Hono's base path in a chain
+GET /list open
+at GET /api/orders/list
+--- src/index.ts
+import { Hono } from "hono";
+import { orders } from "./orders";
+const app = new Hono();
+const routes = app.basePath("/api").route("/orders", orders);
+export type AppType = typeof routes;
+export default app;
+--- src/orders.ts
+import { Hono } from "hono";
+export const orders = new Hono().get("/list", (c) => c.json([]));
+=== Hono's base path in front of a route
+GET /api/health open
+at GET /api/health
+--- src/index.ts
+import { Hono } from "hono";
+const app = new Hono();
+app.basePath("/api").get("/health", (c) => c.text("ok"));
+export default app;
+=== a base changed by an array pattern
+GET /list open
+at GET /list ...
+--- src/orders.js
+const router = require("express").Router();
+router.get("/list", (req, res) => res.json([]));
+module.exports = router;
+--- src/app.js
+const express = require("express");
+const app = express();
+let base = "/api";
+if (process.env.V2) [base] = ["/v2"];
+app.use(base, require("./orders"));
+app.listen(3000);
+=== a base in an object that another is spread over
+GET /list open
+at GET /list ...
+--- src/orders.js
+const router = require("express").Router();
+router.get("/list", (req, res) => res.json([]));
+module.exports = router;
+--- src/app.js
+const express = require("express");
+const app = express();
+const config = { base: "/api", ...require("./local") };
+app.use(config.base, require("./orders"));
+app.listen(3000);
+--- src/local.js
+module.exports = { base: "/v2" };
+=== Nest's class above with braces in its type
+GET /orders/mine open
+at GET /orders/mine
+--- src/main.ts
+import { NestFactory } from "@nestjs/core";
+import { AppModule } from "./app.module";
+async function bootstrap() { const app = await NestFactory.create(AppModule); await app.listen(3000); }
+bootstrap();
+--- src/app.module.ts
+import { Module } from "@nestjs/common";
+import { OrdersController } from "./orders.controller";
+@Module({ controllers: [OrdersController] })
+export class AppModule {}
+--- src/orders.controller.ts
+import { Controller, Get } from "@nestjs/common";
+import { BaseController } from "./base.controller";
+@Controller("orders")
+export class OrdersController extends BaseController<{ id: string }> {
+  @Get("mine")
+  mine() { return []; }
+}
+--- src/base.controller.ts
+export abstract class BaseController<T> {}
+=== a fallback behind what the caller gives
+GET ${prefix??"/"} open
+GET /state open
+at GET ${prefix??"/"}
+at GET /state
+--- src/plugin.js
+module.exports = function plugin(fastify, opts, done) {
+  let prefix = opts.prefix ?? "";
+  if (!opts.whole) prefix = "";
+  fastify.get(prefix??"/", async () => []);
+  fastify.get(process.env.STATE_PATH || "/state", async () => "ok");
+  done();
+};
+--- src/app.js
+const fastify = require("fastify")();
+fastify.register(require("./plugin"));
+fastify.listen({ port: 3000 });
+=== a server that a function of the file makes
+ALL ${base.Path()+"livereload"} open
+at ALL ${base.Path()+"livereload"} ...
+--- main.go
+package main
+import (
+	"net/http"
+	"net/url"
+)
+func serve() (*http.ServeMux, error) {
+	mu := http.NewServeMux()
+	return mu, nil
+}
+func reload(w http.ResponseWriter, r *http.Request) { w.Write([]byte("ok")) }
+func main() {
+	base := url.URL{Path: "/"}
+	mu, _ := serve()
+	mu.HandleFunc(base.Path()+"livereload", reload)
+	http.ListenAndServe(":3000", mu)
+}

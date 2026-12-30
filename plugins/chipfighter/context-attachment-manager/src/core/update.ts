@@ -1,4 +1,4 @@
-// Purpose: v0.13 — the plugin keeps itself up to date (docs/design.md section 11). About once a day a plugin service asks
+// Purpose: v0.13 — the plugin keeps itself up to date (docs/design.md#updates). About once a day a plugin service asks
 // GitHub which release is the latest, the "pointer": the repository's latest published release. When the version the
 // platform has installed differs from it, the service installs that release with the platform's own command line:
 // Codex's `codex plugin` (adapters/codex/update.ts), Claude Code's `claude plugin` (adapters/claude/update.ts). Nothing

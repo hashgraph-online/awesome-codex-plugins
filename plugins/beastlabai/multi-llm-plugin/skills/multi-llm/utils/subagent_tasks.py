@@ -36,6 +36,7 @@ from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
 from . import provider_registry as _provider_registry
+from . import task_types as _task_types
 from .subagent_prompts import build_salvage_prompt
 from .schema_validator import (
     TASKS_SCHEMA_VERSION,
@@ -93,14 +94,7 @@ __all__ = [
 
 #: The read/analyze kinds: their answer IS a JSON document and no invoker of them
 #: ever needs write access (D3e pins them to ``agent-readonly``).
-READ_KINDS = (
-    "validation",
-    "revalidation",
-    "consolidation",
-    "salvage",
-    "human_decision_judge",
-    "task_generation",
-)
+READ_KINDS = _task_types.READ_KINDS
 
 #: The write kinds (D3f/D3g/D3n): their answer is the *edit*, and the JSON they
 #: print on stdout is the batch result contract, not the deliverable. One kind per
@@ -108,12 +102,7 @@ READ_KINDS = (
 #: snapshot, how they partition and which log they append to — and because the
 #: per-kind ``output_name`` pattern is what stops one phase's result from being
 #: written into another's reaggregation glob (D3f).
-WRITE_KINDS = (
-    "apply_suggestions",
-    "apply_task_suggestions",
-    "apply_code_fixes",
-    "implement",
-)
+WRITE_KINDS = _task_types.WRITE_KINDS
 
 #: Every kind a materialized task file may declare.
 KINDS = READ_KINDS + WRITE_KINDS
@@ -451,6 +440,9 @@ def make_task(
     if prompt_lines:
         task["prompt_lines"] = prompt_lines
     if extra:
+        overlap = set(extra) & set(task)
+        if overlap:
+            raise TaskFileError(f"extra cannot replace task fields: {sorted(overlap)}")
         task.update(extra)
 
     ordered = {k: task[k] for k in _TASK_KEY_ORDER if k in task}
@@ -603,6 +595,9 @@ def make_write_task(
         write_extra["file_key"] = file_key
     write_extra["is_human"] = executor_role == "human"
     if extra:
+        overlap = set(extra) & set(write_extra)
+        if overlap:
+            raise TaskFileError(f"extra cannot replace write fields: {sorted(overlap)}")
         write_extra.update(extra)
 
     return make_task(

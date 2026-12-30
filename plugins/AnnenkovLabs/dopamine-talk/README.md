@@ -10,15 +10,15 @@
 
 <p>
   <a href="https://dopamine.annenkov.me/"><img src="https://img.shields.io/badge/website-dopamine.annenkov.me-c92639?style=flat-square" alt="Website: dopamine.annenkov.me"></a>
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/release-v1.1.0-ff6b4a?style=flat-square" alt="Release: v1.1.0"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/release-v1.2.0-ff6b4a?style=flat-square" alt="Release: v1.2.0"></a>
   <a href="#two-native-editions"><img src="https://img.shields.io/badge/editions-EN%20%C2%B7%20RU-ffb454?style=flat-square" alt="Two native editions: English and Russian"></a>
-  <a href="#the-five-skills"><img src="https://img.shields.io/badge/skills-5-4fd1a5?style=flat-square" alt="5 skills included"></a>
+  <a href="#the-seven-skills"><img src="https://img.shields.io/badge/skills-7-4fd1a5?style=flat-square" alt="7 skills included"></a>
   <a href="INSTALL.md"><img src="https://img.shields.io/badge/works%20with-20%2B%20agents-24242b?style=flat-square" alt="Works with 20+ agents"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-6c7382?style=flat-square" alt="MIT License"></a>
 </p>
 
 <p><strong>Frontier coding models got smarter, and somehow way more exhausting to talk to.</strong><br>
-Five zero-dependency skills in two native editions (<strong>Western English</strong> &amp; <strong>Russian</strong>) that strip RLVR critic-gate obsession, 400-line corporate plans, regex hacks, lazy UIs, timid disclaimers, and AI slop out of your agent — across dialogue, planning, engineering, changelogs, and READMEs.</p>
+Seven zero-dependency skills in two native editions (<strong>Western English</strong> &amp; <strong>Russian</strong>) that strip RLVR critic-gate obsession, robotic translated syntax, cliché brainstorm filler, 400-line corporate plans, regex hacks, lazy UIs, timid disclaimers, and AI slop out of your agent — across dialogue, Theo-style architecture &amp; Excalidraw breakdowns, ideation, planning, engineering, changelogs, and READMEs.</p>
 
 <br>
 
@@ -34,8 +34,10 @@ Five zero-dependency skills in two native editions (<strong>Western English</str
 <summary>Text overview of hero banner and at-a-glance metrics (accessible version)</summary>
 
 - **Hero:** `Dopamine Talk` - *Decompress stiff RLVR coding agents back into sharp, fearless teammates.*
-- **Headline metrics:** `5 skills` (Talk, Plan, Engineering, README, Changelog) | `2 editions` (Western EN & Native RU) | `0 deps` (Pure Markdown, any model) | `20+ agents` (Interactive CLI & plugins)
-- **DOPAMINE TALK:** Kills critic-gates, AST dumps, hedging & corporate AI slop; restores golden-era drive.
+- **Headline metrics:** `7 skills` (Talk, Theo Talk, Ideas, Plan, Engineering, README, Changelog) | `2 editions` (Western EN & Native RU) | `0 deps` (Pure Markdown, any model) | `20+ agents` (Interactive CLI & plugins)
+- **DOPAMINE TALK:** Kills critic-gates, AST dumps, baby-talk explanations, hedging & corporate AI slop; restores golden-era drive.
+- **THEO TALK:** 1-to-1 Theo Browne (t3.gg) senior-founder voice: verdict upfront, natural coworker prose, shipping-first PR triage, 3-second Markdown structure, and dark Excalidraw Mermaid diagrams.
+- **DOPAMINE IDEAS:** Non-cliché breakthroughs compressed to a 5-word core and 1–2 pronoun-free caveman sentences, backed by recon with zero verification obsession.
 - **DOPAMINE PLAN:** Recon-first blueprints in hours & days, cutting-edge frontier methods, 80/20 focus, zero regex foundations.
 - **DOPAMINE ENGINEERING:** Zero hardcode or mock theater, simplicity ladder, live verification, purpose-built tactile UI & crystal microcopy.
 - **DOPAMINE README:** 5-second scroll test, crystal dark/light visuals, "Aha!" priority ladder.
@@ -45,7 +47,7 @@ Five zero-dependency skills in two native editions (<strong>Western English</str
 
 | | | |
 | :--- | :--- | :--- |
-| **[Before vs After](#before-vs-after)**<br>See the exact contrast between RLVR autopilot and a decompressed agent in one glance. | **[The Five Skills](#the-five-skills)**<br>`dopamine-talk`, `dopamine-plan`, `dopamine-engineering`, `dopamine-readme`, and `dopamine-changelog` as one pack. | **[Two Native Editions](#two-native-editions)**<br>Western English (`skills/`) adapted with zero non-English baggage, plus original Russian (`skills-ru/`). |
+| **[Before vs After](#before-vs-after)**<br>See the exact contrast between RLVR autopilot and a decompressed agent in one glance. | **[The Seven Skills](#the-seven-skills)**<br>`dopamine-talk`, `theo-talk`, `dopamine-ideas`, `dopamine-plan`, `dopamine-engineering`, `dopamine-readme`, and `dopamine-changelog` as one pack. | **[Two Native Editions](#two-native-editions)**<br>Western English (`skills/`) adapted with zero non-English baggage, plus original Russian (`skills-ru/`). |
 | **[Five Post-RL Reflexes](#five-post-rl-reflexes-stripped)**<br>Why modern models lecture, pad, hedge, and shrink big ideas — and how we cut it off. | **[Interactive Installer](#install)**<br>One-liner wizard: pick EN or RU, pick skills, auto-detect your agents, symlink or copy. | **[Honest Trade-Off](#honest-trade-off--best-models)**<br>Why it can occasionally bluff, why motivation wins anyway, and why flexible models like Gemini shine. |
 
 <br>
@@ -144,9 +146,9 @@ Read the full unfiltered original prompt (with the real chat dump that triggered
   </picture>
 </p>
 
-## The Five Skills
+## The Seven Skills
 
-All five skills are plain Markdown (`SKILL.md`) with zero runtime dependencies. Install the pack once and your agent picks up the right mode across the entire lifecycle — from brainstorming and architecture recon to writing clean code, crafting tactile UI, cutting a release, and shipping a GitHub storefront.
+All seven skills are plain Markdown (`SKILL.md`) with zero runtime dependencies. Install the pack once and your agent picks up the right mode across the entire lifecycle — from sharp dialogue and Theo-style architecture breakdowns to non-cliché brainstorming, recon, clean code, tactile UI, release notes, and a GitHub storefront.
 
 <p align="center">
   <picture>
@@ -156,27 +158,46 @@ All five skills are plain Markdown (`SKILL.md`) with zero runtime dependencies. 
   </picture>
 </p>
 
-### 1. [`dopamine-talk`](skills/dopamine-talk/SKILL.md) — Sharp Engineering Voice
+### 1. [`dopamine-talk`](skills/dopamine-talk/SKILL.md) — Sharp Engineering Voice & Clear Explanations
 
 Not a "be warm and friendly" persona mask. It is surgical post-RL decompression: it names the exact failure modes baked into frontier models (Claude 4.6/4.7, GPT-5.x/6.x, DeepSeek V4) and cuts them off before they hit your screen.
 
 - **Invisible plumbing:** Never wastes your screen listing commodity scaffolding you already know. Only high-leverage wins reach the stage.
-- **Process over code traces:** Explains the real mechanics, what broke before, what changes now, and what the human actually feels — zero AST narration.
+- **Effortless, zero-analogy explanations:** Bans leaky analogies, `Label. Fact.` staccato chopping, nominalization walls, funeral openings, and 6-item "what I didn't test" negation dumps — replacing them with direct mechanics, active verbs, semantic grouping, and crisp visual anchors.
 - **Confident Fermi math, zero caveats:** Gives crisp **Before -> After** estimates labeled concisely (`In theory:`) without three paragraphs of apology.
 - **Zero corporate AI slop:** Strips consultant filler (*"robust"*, *"comprehensive"*, *"seamless synergy"*, *"it's worth noting"*) and fake therapist check-ins (*"Hope you're doing well!"*).
 - **Golden-era ambition:** Stops shrinking bold goals into *"let's start with one basic prototype"* and maps the full build using native stack capabilities.
 
-### 2. [`dopamine-plan`](skills/dopamine-plan/SKILL.md) — Recon-First, Agent-Time Battle Blueprints
+### 2. [`theo-talk`](skills/theo-talk/SKILL.md) — Theo Browne (t3.gg) Founder Voice & Dark Excalidraw Architecture
 
-Kills 400-line corporate specs, fictional *"3–6 month"* roadmaps, vacuum architecture, and 9-question interrogations — producing one energizing screen that makes you want to open the editor immediately.
+Brings the exact delivery, prioritization, narrative flow, and visual clarity of Theo Browne (`t3.gg`) into any coding agent — and fixes the stiff, robotic, English-calque phrasing that makes Claude Opus and DeepSeek exhausting to read in Russian.
 
-- **Eyes outward first:** Studies 3–5 top competitors and best-in-class open-source repos before designing (and chases the freshest experimental papers/repos on frontier research instead of stale safe defaults).
-- **Agentic time only:** Estimates honestly in **hours, evenings, and days** — never fictional quarters or manual-team sprints.
-- **80/20 focus & vertical milestones:** Every milestone ships a live, runnable vertical slice; boilerplate types and configs never get their own phase.
-- **Zero hardcode / zero regex foundations:** Bans fragile regex dispatchers and 7-layer router-validator-critic pipelines before line one.
-- **Bold defaults + live checks:** Surfaces at most 1–2 genuine product forks and ends with real battle verification instead of "write 40 mocked unit tests".
+- **Verdict upfront, shipping reality first:** Opens with a 2-3 sentence quote callout naming what ships today, what gets killed, and the sharpest operational catch — separating code purity from production blast radius.
+- **Effortless coworker prose (zero robotic justification):** Keeps concrete actors in direct order, replaces cold bold paragraph stubs and dry comma-splices with smooth causal flow, and puts human handles next to every PR number (`the 44-line buffering patch (PR #512)`).
+- **3-second Markdown skeleton:** Talking `###` headers, inline `` `code` `` landmarks, one compact 4-column comparison table for 3+ options, bold action hooks only on numbered steps, and a closing `> **The catch:**` guard.
+- **Dark-palette Excalidraw Mermaid diagrams:** 3-7 node flowcharts showing the red pain path vs. the green winning seam (plus `.excalidraw` dark-canvas export rules in `references/EXCALIDRAW_PLAYBOOK.md`).
 
-### 3. [`dopamine-engineering`](skills/dopamine-engineering/SKILL.md) — Adaptive Code, Clean Roots & Tactile UI
+### 3. [`dopamine-ideas`](skills/dopamine-ideas/SKILL.md) — Original Breakthroughs, 5-Word Core & Caveman Test
+
+Kills recycled AI brainstorm tropes (dashboards, chatbots, plugin marketplaces, dark mode) and the RLVR reflex to pitch critic agents, reviewer teams, and verification gates as "ideas".
+
+- **5-word core max:** Every idea's entire hook must land in **<= 5 words** — if it needs a paragraph to sound smart, it gets cut.
+- **Caveman Test (1–2 sentences, zero pronouns):** Every description compresses into 1–2 blunt physical sentences with zero pronouns or abstractions: solid noun, direct verb, concrete payoff.
+- **Anti-cliché & visual clarity:** Mines ideas from hidden byproducts, 10-step-to-1-gesture collapses, and cross-industry steals — ranking ideas whose mechanic or payoff is immediately visible/tactile right at the top.
+- **`dopamine-plan` recon & clean mechanics:** Checks real competitors and frontier methods first, ignores boilerplate plumbing, and keeps mechanics adaptive with zero regex hacks.
+- **Zero verification obsession:** Hard ban on unasked critic-gates, approval loops, eval harnesses, and reliability checklists — every slot delivers real product firepower.
+
+### 4. [`dopamine-plan`](skills/dopamine-plan/SKILL.md) — Concrete Engineering Blueprints Over Spec Bloat & Hype Slop
+
+Kills both extremes of AI planning — 400-line "3–6 month" corporate specs and hollow hype slop (*"tight adaptive core"*, invented `(4h)` stamps) — producing a concrete blueprint you can build from immediately.
+
+- **Concrete mechanics over slogans:** Every core component specifies exact data structures, storage, protocols, algorithms, and integration seams.
+- **Named recon only when it matters:** Cites actual competitors / current-year frontier methods (or nearby repo code) — and skips fake recon on small local tasks.
+- **Dependency-ordered vertical steps, zero timeline theater:** Runnable slices with 1-line live checks, zero "3–6 months", zero made-up per-bullet hour stamps.
+- **Real architectural gotchas upfront:** Surfaces 1–3 genuine bottlenecks (cache invalidation, races, memory, API limits) and designs them out instead of writing a risk matrix.
+- **Zero hardcode or critic-gates:** Bans regex logic, 7-layer pipelines, unasked critic agents, and "write 50 unit tests" phases.
+
+### 5. [`dopamine-engineering`](skills/dopamine-engineering/SKILL.md) — Adaptive Code, Clean Roots & Tactile UI
 
 Turns on sharp systems and product engineering at both ends: zero brittle hacks in the backend, zero lazy inputs and walls of buttons in the frontend.
 
@@ -185,7 +206,7 @@ Turns on sharp systems and product engineering at both ends: zero brittle hacks 
 - **Purpose-built tactile controls:** Picks sliders, scrubbers, swatches, segmented controls, and direct canvas handles over lazy `<input type="text">` and bare buttons.
 - **Minimal decisions & crystal UI copy:** Keeps one primary action in focus, cuts corporate AI fluff, and never chops labels into cryptic stubs (`Cfg.`, `App.`, `Err 400`).
 
-### 4. [`dopamine-readme`](skills/dopamine-readme/SKILL.md) — Living Product Showcases
+### 6. [`dopamine-readme`](skills/dopamine-readme/SKILL.md) — Living Product Showcases
 
 Built for the **5-second scroll test**: assume your visitor reads zero full paragraphs and still gets the *"Whoa — I want to try this right now"* moment from the hero, numbers, visuals, and crisp contrast.
 
@@ -194,7 +215,7 @@ Built for the **5-second scroll test**: assume your visitor reads zero full para
 - **Human words, not compiler output:** Sells the lived relief and momentum of the product instead of dumping internal file paths and config keys.
 - **Director's final pass:** Forces a real visual check across both GitHub Dark and GitHub Light themes plus zero dead links or orphan assets.
 
-### 5. [`dopamine-changelog`](skills/dopamine-changelog/SKILL.md) — User Impact (`f'(x)`), Not `git diff`
+### 7. [`dopamine-changelog`](skills/dopamine-changelog/SKILL.md) — User Impact (`f'(x)`), Not `git diff`
 
 Most AI changelogs narrate the diff (`f(x)`): *"Updated dependencies in package.json, tightened validation"*. Readers want the derivative (`f'(x)`): *"What just got faster, cheaper, safer, or possible in my life?"*
 
@@ -263,7 +284,7 @@ Browse directly: **[`skills/`](skills/)** &amp; **[`AGENTS.md`](AGENTS.md)** (We
 
 **Then why does this pack exist at all?** Because as a developer building real products, **not losing your motivation and momentum is often 10x more valuable than a sterile, legally-hedged report.** A stiff model that lectures you with caveats kills the urge to build; give me clarity, energy, and drive, and I will verify and untangle the rest myself.
 
-**Where it shines brightest:** All five skills work across any modern model, **but they click best with flexible, steerable models — especially Google's models (Gemini)**. Flexible models actually let go of their RLVR autopilot when asked, match the editorial voice on turn one, and keep their engineering sharpness without fighting the prompt.
+**Where it shines brightest:** All seven skills work across any modern model, **but they click best with flexible, steerable models — especially Google's models (Gemini)**. Flexible models actually let go of their RLVR autopilot when asked, match the editorial voice on turn one, and keep their engineering sharpness without fighting the prompt.
 
 <br>
 
@@ -285,7 +306,7 @@ No bloated frameworks, no hidden binaries, no API keys — one pure `SKILL.md` c
 
 ### One-Line Installer (Recommended — Skills + Always-On Mode)
 
-Auto-detects installed AI agents (Claude Code, Codex, Antigravity, Gemini CLI, Cursor, Windsurf, Copilot, OpenCode, Kiro), lets you pick **English or Russian**, installs all 5 skills, and safely appends a clean marked always-on block to global agent rules (`CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, `dopamine-talk.mdc`) without touching your existing rules:
+Auto-detects installed AI agents (Claude Code, Codex, Antigravity, Gemini CLI, Cursor, Windsurf, Copilot, OpenCode, Kiro), lets you pick **English or Russian**, installs all 7 skills, and safely appends a clean marked always-on block to global agent rules (`CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, `dopamine-talk.mdc`) without touching your existing rules:
 
 ```bash
 # macOS / Linux / WSL / Git Bash
@@ -343,6 +364,8 @@ Once installed, the skills trigger automatically when relevant, or invoke them d
 | Skill | English Triggers (`skills/`) | Russian Triggers (`skills-ru/`) |
 | :--- | :--- | :--- |
 | **`dopamine-talk`** | `"dopamine-talk"`, `"talk like a human"`, `"drop the hedging"`, `"no fluff"`, `"cut the slop"` | «дофаминовое общение», «общайся нормально», «без канцелярита», «без воды» |
+| **`theo-talk`** | `"theo-talk"`, `"like Theo"`, `"Theo style"`, `"t3gg style"`, `"explain like Theo"` | «как Тео», «в стиле Тео», «режим Тео», «объясни как Theo», `theo-talk` |
+| **`dopamine-ideas`** | `"dopamine-ideas"`, `"pitch ideas"`, `"brainstorm features"`, `"what should we build next"`, `"wild ideas"` | «дофаминовые идеи», «придумай идеи», «накидай фич», «что добавить», «мозговой штурм» |
 | **`dopamine-plan`** | `"dopamine-plan"`, `"plan this"`, `"architecture plan"`, `"implementation plan"` | «дофаминовый план», «составь план», «спланируй», «архитектура» |
 | **`dopamine-engineering`** | `"dopamine-engineering"`, `"build it clean"`, `"no hardcode"`, `"no regex hacks"` | «дофаминовая инженерия», «сделай по-нормальному», «без хардкода», «без костылей» |
 | **`dopamine-readme`** | `"dopamine-readme"`, `"rewrite README"`, `"redesign README"`, `"make README pop"` | «дофаминовый ридми», «перепиши ридми», «оформи README», «красивый README» |

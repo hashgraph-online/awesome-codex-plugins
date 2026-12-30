@@ -101,7 +101,8 @@ Prepare each seat's workspace and brief exactly as its skill says for a seat on 
 the same reading copy, figures and files, never a folder another seat has worked in. For referee seats,
 manuscript-peer-review's `scripts/workspaces.py seats` with `--suffix @codex` (the model's name) does it:
 `seats/skeptic@codex/` and `briefs/skeptic@codex.md`. The script refuses a
-workspace a seat already ran in (it holds `seat-run.json`), but it cannot tell a host seat's files from the
+workspace a seat already ran in (it holds `seat-run.json`, written as `running` when the seat starts: it says
+whether that seat runs still or was stopped before its end), but it cannot tell a host seat's files from the
 authors'. The brief is the skill's template, filled the same way, saved outside the workspace
 (`briefs/skeptic@codex.md`). It names the seat without its model ("You are the skeptic"): the seat need
 not know other models read the paper, and the coordinator adds `@codex` when merging (Step 6). It names
@@ -113,6 +114,11 @@ uv run --script scripts/models.py run codex --workspace WS --brief BRIEF --model
     --expect criteria.md --expect findings.json
 ```
 
+A session that writes no output and no file for `--idle` seconds (1800 by default; 0 turns it off) is stopped as
+hung and started once more in a fresh copy (keep the limit above the longest single model call); what the first had
+written is kept in the workspace's `seat-partial/`, and a second stall ends with status `stalled` (exit 5), the first
+one's time and error kept under `restarted_after_stall`. A session that was waiting on the account's usage limit is no
+hung one: Claude Code's events and the CLIs' error output say so, it ends `limited` and is not started again. `--timeout` still bounds the whole session.
 `--expect` names the files the seat must write; a session that answers but returns none of them has failed,
 and the record says why (a referee whose own sandbox could not start answers in words and writes nothing).
 `--check COMMAND` (repeatable) checks what the seat wrote, run from the current folder with `{workspace}` standing
@@ -131,8 +137,9 @@ copy: Claude Code has its file tools and no shell, Codex its `workspace-write` s
 Gemini its `auto_edit` mode. Provider key variables (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`,
 `GOOGLE_API_KEY` and the like) are left out of the environment the CLI starts with, so it uses its own
 sign-in. When the session ends, the files it created are copied back into the workspace
-(`criteria.md`, `findings.json`, a reader's report); a file it was given and changed is reported and left
-as it was. Its last message is saved as `seat-answer.md`, which is the seat's answer when its brief asks for
+(`criteria.md`, `findings.json`, a reader's report), and so is a worksheet it was given to fill and must write
+(`--expect`); any other file it was given and changed is reported and left as it was, the seat's version kept in
+`seat-changed/`. A worksheet it must write and left as it was counts as not written. Its last message is saved as `seat-answer.md`, which is the seat's answer when its brief asks for
 an answer rather than a file. `seat-run.json` records the CLI and its version, the model, the exact
 command, the exit status, the duration, the files returned, where the prompt as sent, the CLI's output
 and its errors were saved, the shell commands a Codex seat ran and those that failed (`commands`), how far the seat was kept to its copy (`read_isolation`), and the sign-in
@@ -190,7 +197,7 @@ read every seat.
 
 ## Step 6: merge and report
 
-- **Merge as the skill says.** Set `seat` to `SEAT@CLI` on every finding, strength and report from a seat on
+- **Merge as the skill says** (`workspaces.py merge` does all of this from the workspace names). Set `seat` to `SEAT@CLI` on every finding, strength and report from a seat on
   another model, and add the CLI's letter to its ids' prefix (C Claude Code, X Codex, G Gemini: the
   skeptic's `SK-3` on the host, `SKX-3` on Codex), so the copies of a seat cannot collide and the dashboard
   still links them (two or three capitals, a hyphen and a number); update the ids each recommendation rests

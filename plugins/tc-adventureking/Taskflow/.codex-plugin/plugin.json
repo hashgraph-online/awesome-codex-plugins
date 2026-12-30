@@ -1,0 +1,7 @@
+{
+  "name": "taskflow",
+  "version": "@VERSION@",
+  "description": "Coordinate tasks across agents in a shared workspace.",
+  "license": "MIT",
+  "mcpServers": "./mcp.json"
+}

@@ -1,0 +1,34 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "author": {
+    "name": "Luis Felipe FT"
+  },
+  "description": "Analise de fora para dentro apps iOS e implemente fluxos observáveis em SwiftUI com Liquid Glass. Inclui captura, especificação, implementação e QA.",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "capabilities": [
+          "Interactive"
+        ],
+        "category": "Developer Tools",
+        "defaultPrompt": "Use a skill reos para auditar um app iOS na versão atual da App Store e implementar os fluxos observáveis em SwiftUI com Liquid Glass nativo.",
+        "developerName": "Luis Felipe FT",
+        "displayName": "ReOS",
+        "longDescription": "Analise telas, gestos e fluxos da versão disponível na App Store e entregue um projeto SwiftUI com Liquid Glass nativo, evidências, build e testes. A captura ao vivo e a compilação usam um Mac com Xcode.",
+        "shortDescription": "Auditoria iOS e SwiftUI"
+      }
+    }
+  },
+  "keywords": [
+    "ios",
+    "swiftui",
+    "liquid-glass",
+    "app-store",
+    "xcode",
+    "mobile-qa"
+  ],
+  "name": "reos",
+  "version": "1.0.0",
+  "license": "MIT",
+  "repository": "https://github.com/Luis3108torres/ReOS"
+}

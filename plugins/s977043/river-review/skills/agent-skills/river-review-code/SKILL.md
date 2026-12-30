@@ -2,8 +2,9 @@
 id: river-review-code
 name: river-review-code
 description: |
-  一般コード品質のレビューエージェント。デフォルトのフォールバック先。
-  可読性、保守性、型安全性、ロギング等の個別スキルへルーティングする。
+  一般コード品質のレビュー。可読性、保守性、型安全性、ロギング等の個別スキルへルーティングする。
+  river-review が観点の指定がない依頼を回すフォールバック先でもある。観点が決まっていない
+  レビュー依頼は river-review から始める。
 category: midstream
 phase: [midstream]
 severity: minor
