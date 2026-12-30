@@ -1,6 +1,6 @@
 ---
 name: okdata-weibo
-description: "Public Weibo data through okdata: posts, trending board, accounts, comment replies, backup. 18 endpoints, $0.002–$0.0025 a call. Use when a task needs Weibo data. 通过 okdata 取微博公开数据：帖子、热榜、账号、评论回复、backup。18 个接口，每次 $0.002–$0.0025。"
+description: "Public Weibo data through okdata: posts, trending board, accounts, comment replies, videos, topics, hotspots, ai answers. 18 endpoints, $0.0025–$0.06 a call. Use when a task needs Weibo data. 通过 okdata 取微博公开数据：帖子、热榜、账号、评论回复、视频、topics、hotspots、ai answers。18 个接口，每次 $0.0025–$0.06。"
 license: MIT
 ---
 
@@ -8,23 +8,30 @@ license: MIT
 
 > Posts, accounts and the hot search list. (微博：微博、账号和热搜。)
 
-18 endpoints, $0.002–$0.0025 a call. Nothing here needs a Weibo account, cookie or QR login.
+18 endpoints, $0.0025–$0.06 a call. Nothing here needs a Weibo account, cookie or QR login.
 
 ## Which endpoint answers which question
 
 | Question | Endpoint | Needs | Price |
 |---|---|---|---|
-| Weibo post search (微博搜索): Posts matching keywords, latest or hot, with reposts, comments and likes. | `weibo.posts.search` | `query` | $0.002 per call · about 10 posts per page |
-| Weibo hot search (微博热搜): The Weibo hot search list with rank and heat. | `weibo.trends.list` | nothing | $0.002 per call · about 50 board entries per page |
-| Weibo account profile (微博账号信息): Followers, post count, verification and bio of an account. | `weibo.users.get` | `id` | $0.002 per call |
-| Weibo post detail (微博详情): One post by ID or link: the whole text (of a long post too), author, likes, comments, reposts, reads (plays on a video post), pictures, topics and IP location. | `weibo.posts.get` | `id` or `url` | $0.002 per call |
-| Weibo post comments (微博评论): Comments on a post by ID or link, hottest first: text, commenter, likes, reply count, time posted and IP location. | `weibo.posts.comments.list` | `id` or `url` | $0.002 per call · about 20 comments per page |
-| Weibo comment replies (微博评论回复): The replies to a comment by its ID: text, replier, likes, which comment each answers (parent_id), time posted and IP location. | `weibo.comments.replies.list` | `id` | $0.002 per call · about 20 comments per page |
-| Weibo post likers (微博点赞用户): The accounts that most recently liked a post, about 50, by ID or link: name, bio, avatar, verification and its kind, followers, following, posts, and the gender and region their profiles give. | `weibo.posts.likers.list` | `id` or `url` | $0.002 per call · about 50 accounts per page |
-| Weibo account posts (微博用户微博): An account's posts (its own and its reposts), newest first, by user ID: text (a long post is cut short here; ext.text_truncated says so), likes, comments, reposts, video plays, pictures and topics. | `weibo.users.posts.list` | `id` | $0.002 per call · about 20 posts per page |
-| Weibo account followers (微博用户粉丝列表): The accounts following a user, 20 a page: name, bio, avatar, verification and its kind, followers, following, posts, when the account was opened, and the gender and region their profiles give. Weibo shows only the first few pages. | `weibo.users.followers.list` | `id` | $0.002 per call · about 20 accounts per page |
-| Weibo account search (微博用户搜索): Accounts for keywords: user ID, name, avatar and profile link. | `weibo.users.search` | `query` | $0.002 per call · about 20 accounts per page |
-| Weibo hot search (backup) (微博热搜榜（备用版）): The backup of weibo.trends.list, for when it cannot serve: the Weibo hot search list (the app's), at a little more. The 50 ranked topics at their places, with heat; the pinned topic and paid rows are left out. | `weibo.backup.trends.list` | nothing | $0.0025 per call · about 50 board entries per page |
+| Weibo post search (微博搜索): Posts matching keywords, latest or hot, with reposts, comments and likes. | `weibo.search.posts` | `query` | $0.0025 per call · about 10 posts per page |
+| Weibo hot search (微博热搜): The Weibo hot search list with rank and heat. | `weibo.list.trends` | nothing | $0.0025 per call · about 50 board entries per page |
+| Weibo account profile (微博账号信息): Followers, post count, verification and bio of an account. | `weibo.get.user` | `id` | $0.0025 per call |
+| Weibo post detail (微博详情): One post by ID or link: the whole text (of a long post too), author, likes, comments, reposts, reads (plays on a video post), pictures, topics and IP location. | `weibo.get.post` | `id` or `url` | $0.0025 per call |
+| Weibo post comments (微博评论): Comments on a post by ID or link, hottest first: text, commenter, likes, reply count, time posted and IP location. | `weibo.list.post_comments` | `id` or `url` | $0.0025 per call · about 20 comments per page |
+| Weibo comment replies (微博评论回复): The replies to a comment by its ID: text, replier, likes, which comment each answers (parent_id), time posted and IP location. | `weibo.list.comment_replies` | `id` | $0.0025 per call · about 20 comments per page |
+| Weibo post likers (微博点赞用户): The accounts that most recently liked a post, about 50, by ID or link: name, bio, avatar, verification and its kind, followers, following, posts, and the gender and region their profiles give. | `weibo.list.post_likers` | `id` or `url` | $0.0025 per call · about 50 accounts per page |
+| Weibo account posts (微博用户微博): An account's posts (its own and its reposts), newest first, by user ID: text (a long post is cut short here; ext.text_truncated says so), likes, comments, reposts, video plays, pictures and topics. | `weibo.list.user_posts` | `id` | $0.0025 per call · about 20 posts per page |
+| Weibo account followers (微博用户粉丝列表): The accounts following a user, 20 a page: name, bio, avatar, verification and its kind, followers, following, posts, when the account was opened, and the gender and region their profiles give. Weibo shows only the first few pages. | `weibo.list.user_followers` | `id` | $0.0025 per call · about 20 accounts per page |
+| Weibo account search (微博用户搜索): Accounts for keywords: user ID, name, avatar and profile link. | `weibo.search.users` | `query` | $0.0025 per call · about 20 accounts per page |
+| Weibo account videos (微博用户视频): An account's videos, newest first, by user ID: the post's ID and text (cut short), plays, length and cover. The time posted is not given; weibo.posts.get has it and the rest. | `weibo.users.videos.list` | `id` | $0.0025 per call · about 20 videos per page |
+| Weibo video transcript (微博视频转文字): What is said in the video in a Weibo post, by post ID or link: the whole text and timed segments, transcribed from the video's sound by speech recognition. Videos up to 30 minutes; longer ones are refused before anything is charged for recognition. Asking again for the same video returns the transcript already made. | `weibo.videos.transcript.get` | `id` or `url` | $0.06 per call |
+| Weibo topic search (微博话题搜索): Find #topics# by keyword, about 20 a page: name, link, the guide text some topics have, reads and posts (discussions), with the cover image. | `weibo.search.topics` | `query` | $0.0025 per call · about 20 results per page |
+| Weibo post reposts (微博转发列表): The reposts of a post by ID or link, newest first, about 20 a page: what each reposter wrote, who they are, likes, comments, reposts of the repost, time and IP location. | `weibo.list.post_reposts` | `id` or `url` | $0.0025 per call · about 20 posts per page |
+| Weibo post search by date (微博按时间段搜索): Posts matching keywords that were posted between two days (Beijing time), newest first, about 10 a page: text, author, the post it reposts, pictures and time to the minute. Use it to look back past what the live search shows. | `weibo.search.post_timerange` | `query`, `since`, `until` | $0.0025 per call · about 10 posts per page |
+| Weibo post video and image files (微博视频/图片文件地址): Where a Weibo post's video and pictures can be downloaded, by post ID or link: the video in each rendition up to 4K (size and bitrate), and every picture at full size. Weibo's video host wants https://weibo.com/ as Referer (given in referer). The links expire, mostly within hours: download soon after asking. | `weibo.get.post_media` | `id` or `url` | $0.0025 per call |
+| Weibo category boards (微博分类热榜): One of Weibo's category boards, about 50 entries with heat: entertainment, life or society. The main hot search list is weibo.trends.list. | `weibo.hotspots.list` | nothing | $0.0025 per call · about 50 board entries per page |
+| Weibo AI search answer (微博智搜回答): Weibo's AI search answer to a question or keyword: the written answer (ai_overview), drawn from recent Weibo posts, and the posts it cites (organic, with links). Answers take a while to write on Weibo's side; an answer still being written comes back short. | `weibo.ai_answers.get` | `query` | $0.0025 per call |
 
 ## How to call it
 
@@ -32,17 +39,18 @@ license: MIT
 
 - `find` (free, no key): Describe the data you need in words; get up to five capabilities with what they need, the price and a ready call. It never offers another platform in place of the one asked for.
 - `describe` (free, no key): Read the full contract of one to five capabilities: parameters, links taken, price and the most a call can cost, paging, fields and an example item.
-- `call` (the capability’s price, needs the key): Fetch one page of data as text: the first lines say what it cost, the balance left and how to get the next page. max_price caps a call.
+- `call` (the capability’s price, needs the key): Fetch one page of data as text: the first lines say what it cost, the balance left and how to get the next page.
+- `collect_items` (each page at the capability’s price, needs the key): Page a list for you in one job: each item once, stopped at the number of items or the money you set; download the result as CSV or JSON lines.
 - `read_more` (free, needs the key): Read the rest of an answer that was cut at about 20 KB, or the same result in another view, for 24 hours.
 - `account` (free, no key): Balance and the key’s spending limits, a receipt for one call, usage by day or capability; which capabilities are up, even without a key.
 
-Use `describe` when unsure of a parameter. A `call` looks like this (`weibo.posts.search`, $0.002 per call · about 10 posts per page):
+Use `describe` when unsure of a parameter. A `call` looks like this (`weibo.search.posts`, $0.0025 per call · about 10 posts per page):
 
 ```json
 {
   "name": "call",
   "arguments": {
-    "capability": "weibo.posts.search",
+    "capability": "weibo.search.posts",
     "query": "新品发布"
   }
 }
@@ -51,7 +59,7 @@ Use `describe` when unsure of a parameter. A `call` looks like this (`weibo.post
 **Over HTTP** (no MCP): the path is the endpoint id with dots as slashes under `https://api.okdata.online/v1`, parameters go in the query string and the key comes from `OKDATA_API_KEY`, never from the chat:
 
 ```bash
-curl -G "https://api.okdata.online/v1/weibo/posts/search" \
+curl -G "https://api.okdata.online/v1/weibo/search/posts" \
   -H "Authorization: Bearer $OKDATA_API_KEY" \
   --data-urlencode 'query=新品发布'
 ```
@@ -70,14 +78,17 @@ Not connected yet? Follow https://okdata.online/agents.md.
 
 ## Task skills that run here
 
-- `okdata-comments`: What are people praising and complaining about under this post?
-- `okdata-competitors`: What did competitors post lately, and which post took off?
-- `okdata-mentions`: What are people saying about this brand or keyword on each platform?
-- `okdata-trends`: What is trending right now?
+- `okdata-comment-analysis`: What are people praising and complaining about under this post?
+- `okdata-competitor-monitoring`: What did competitors post lately, and which post took off?
+- `okdata-brand-mentions`: What are people saying about this brand or keyword on each platform?
+- `okdata-trending-topics`: What is trending right now?
 - `okdata-account-audit`: How is this account doing?
-- `okdata-viral`: Why did this post take off?
-- `okdata-creators`: Which accounts should we work with in this category?
+- `okdata-viral-post-breakdown`: Why did this post take off?
+- `okdata-influencer-search`: Which accounts should we work with in this category?
+- `okdata-video-transcripts`: What does this video say?
+- `okdata-comments-export`: Can I have every comment under this post in a spreadsheet?
+- `okdata-account-videos-to-text`: What does this account say across its videos?
 
 Every Weibo endpoint with its full contract: https://okdata.online/apis/weibo/?src=skill-okdata-weibo
 
-Generated from okdata catalog f5d16931041d51aa, price book e49cd4acc780f8c6.
+Generated from okdata catalog fdcca9fa405aa33c, price book 5197ac121284f070.

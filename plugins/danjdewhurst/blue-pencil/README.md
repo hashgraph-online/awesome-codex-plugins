@@ -143,17 +143,42 @@ Clusters (3+ different patterns in one paragraph):
 | Command | What to look for |
 | --- | --- |
 | `scan FILE` | Artefacts such as leaked citations or unfilled placeholders, pattern IDs, clusters and rhythm notes. |
+| `scan FILE --guide MODE GENRE` | The same scan plus the mode rules and an optional genre card. For example, `scan input.md --guide light email` returns the email card, artefacts, filler and what to keep. |
 | `compare SOURCE EDIT` | Changes to numbers, dates, names, quotes, code and links. Check for shifts in voice too, such as lost hedges or fewer contractions. |
 | `profile FILE` | Sentence lengths, contractions, pronouns, hedges and punctuation in a sample of the writer’s work. |
 
-Add `--context BRIEF` to `compare` if the edit draws on a second source. All three commands accept `--json`.
+See [the skill](./skills/blue-pencil/SKILL.md#check) for mode and genre names. Use `chat` for PR replies and `pr` for descriptions. The `legal` card also covers medical, financial and policy text. If no card fits, use `none`, as in `scan speech.md --guide rewrite none`. For proofreading, use `scan FILE` alone. With `--guide proofread GENRE`, the script ignores the genre and returns the scan alone.
+
+The CLI also accepts these aliases.
+
+| Card | Aliases |
+| --- | --- |
+| `chat` | `pr-reply`, `issue-reply` |
+| `docs` | `readme` |
+| `release` | `changelog` |
+| `social` | `newsletter` |
+| `essay` | `blog` |
+| `report` | `memo` |
+| `legal` | `medical`, `financial`, `policy` |
+
+All three commands accept `--json`. When a scan returns a guide, the JSON includes a `guide` string. Unknown modes, unknown genres outside `proofread` and missing required guides cause exit code 2. You can still run `scan FILE` without a guide.
+
+Add `--context BRIEF` to `compare` if the edit draws on a second source.
+
+If “You must notify us” becomes “You should notify us”, `compare` shows both clauses. It also flags the reverse change. JSON lists the pairs under `obligation_warnings` with `before` and `after` fields. The exit code stays the same.
+
+This check uses the clause boundaries below. It looks for one “must” or “should” with text after it. The rest of the clause must match, including any negation. It skips repeated matches and can miss paraphrases. Check the context to decide whether the edit changes a duty.
 
 <details>
 <summary>How to read negation warnings</summary>
 
 If “We do not store logs” becomes “We do store logs”, `compare` shows both clauses. JSON puts them in `before` and `after` fields in `negation_warnings`. Check that the clauses refer to the same subject. The check can pair unrelated passages. It splits clauses at commas, semicolons, vertical bars, “and”, “but” and “while”, so a warning can omit a condition such as “On weekdays,”. These warnings do not change the exit code.
 
-The check looks for an added or lost “not” after an auxiliary verb in otherwise matching, unique clauses. It includes block quotes and recognises “cannot” and emphasis such as “**not**”. It ignores case and normalises whitespace. It skips “not only”, “not just”, “not merely” and “not even”. It can miss headings, contractions, repeated clauses, inline code, links and paraphrases. If the edit also drops the auxiliary, as in “Do not share” to “Share” or “We do not store logs” to “We store logs”, the check misses it.
+The check looks for an added or lost “not” after an auxiliary verb in otherwise matching, unique clauses. It treats “can’t” and “cannot” alike, so “We can’t export” to “We can export” triggers a warning. It recognises common negative contractions with straight or curly apostrophes and shows the original words in each warning. It skips ambiguous forms such as “ain’t”.
+
+The check includes block quotes and recognises emphasis such as “**not**”. It ignores case and normalises whitespace. It skips “not only”, “not just”, “not merely” and “not even”. It can miss headings, repeated clauses, inline code, links and paraphrases. It misses “We can’t” to “We can” because no word follows the verb.
+
+For direct instructions, the check also catches “Do not share” or “Don’t share” becoming “Share”, and the reverse. The rest of the clause must match. It still misses “We don’t store logs” becoming “We store logs”.
 
 </details>
 

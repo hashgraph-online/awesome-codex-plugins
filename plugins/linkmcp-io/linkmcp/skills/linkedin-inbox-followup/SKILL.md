@@ -37,7 +37,7 @@ Your client can show a tool name with a prefix, for example `mcp__linkmcp__linke
 
 1. Make sure that the LinkMCP tools are available, for example `linkedin_list_conversations`. If they are not available, stop and tell the user how to connect LinkMCP:
    - With the LinkMCP plugin: connect the LinkMCP connector of the plugin and sign in. In Claude, the connector is on the Connectors tab of the plugin.
-   - Without the plugin: add LinkMCP as a remote MCP server with the URL `https://app.linkmcp.io/api/mcp?ref=skills` and sign in. Setup steps for each AI client: https://app.linkmcp.io/docs/quick-start
+   - Without the plugin: add LinkMCP as a remote MCP server with the URL `https://app.linkmcp.io/api/mcp?ref=skills` and sign in. Setup steps for each AI client: https://linkmcp.io/docs/quick-start
 2. Use the settings of the user, or these defaults: no new message for 7 days or more, and conversations from the last 60 days.
 3. Call `linkedin_list_conversations` with `after` set to today minus 60 days and `before` set to today minus 7 days.
    - For the next page, call the tool again with the same `after` and `before`, and with `cursor` set to `next_cursor`. Read 3 pages or fewer.

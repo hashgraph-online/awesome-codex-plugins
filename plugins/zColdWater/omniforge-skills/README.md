@@ -2,57 +2,34 @@
 
 [![GitHub Release](https://img.shields.io/badge/release-v2.6.0-16a34a)](https://github.com/zColdWater/omniforge-skills/releases)
 [![Skills Count](https://img.shields.io/badge/skills-50-2563eb)](https://www.skills.sh/zColdWater/omniforge-skills)
-[![OmniForge Launch Score](https://api.shipbastion.com/v1/badge/suite.svg?domain=shipbastion.com)](https://zcoldwater.github.io/omniforge-skills/black-friday-2026-developer-security-deal.html)
+[![OmniForge Launch Score](https://api.shipbastion.com/v1/badge/suite.svg?domain=shipbastion.com)](https://shipbastion.com/)
 [![AI Search Readiness](https://cite.shipbastion.com/api/badge?url=zcoldwater.github.io/omniforge-skills)](https://cite.shipbastion.com/?url=https://zcoldwater.github.io/omniforge-skills/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 
-**Zero-dependency `SKILL.md`, Codex Plugin & Claude Code Plugin pack (50 specialized developer skills) for Claude Code, OpenAI Codex CLI, Cursor, Windsurf, Cline, Antigravity, and Gemini CLI** — teaching coding agents how to run deterministic, strictly read-only pre-launch audits via free live APIs, a zero-install POSIX `cli.sh` one-liner, and MIT CLIs across **Web/AI App Security (VibeShield v7.0)**, **Email DNS Deliverability (InboxShield v7.0)**, **78-TLD Domain & Trademark Clearance (BrandShield v6.2 — 100% Free)**, and **AI Search / `/llms.txt` Citation Readiness (CiteReady v6.0)**.
+**Zero-dependency MIT `SKILL.md`, Codex Plugin & Claude Code Plugin collection (50 modular developer skills) for Claude Code, OpenAI Codex CLI, Cursor, Windsurf, Cline, Antigravity, and Gemini CLI.** Each skill documents deterministic, strictly read-only pre-launch audit workflows using local CLIs and public HTTP/DNS/RDAP checks across **Web/AI App Security**, **Email DNS Deliverability**, **78-TLD Domain & Trademark Clearance**, and **AI Search / `/llms.txt` Citation Readiness**.
 
-
-<!-- shipbastion-hero:start -->
-<p align="center">
-  <a href="https://shipbastion.com/">
-    <img src="./assets/shipbastion-suite-preview.png" alt="ShipBastion 4-in-1 Pre-Launch Security, Email DNS, AI Search & Domain Suite" width="100%" />
-  </a>
-</p>
-
-*All 50 MIT Agent Skills connect directly to our live [ShipBastion](https://shipbastion.com/) scanners (`shipbastion.com`, `inbox.`, `cite.`, `brand.`).*
-<!-- shipbastion-hero:end -->
-
-## Zero-Install 1-Line Terminal Audit (`cli.sh` — No Node/npm Required)
-
-```bash
-# 6-phase Web/AI Security audit (116+ read-only checks)
-curl -fsSL https://shipbastion.com/cli.sh | sh -s -- yourdomain.com
-
-# Parallel 3-in-1 Suite (VibeShield + InboxShield + CiteReady)
-curl -fsSL https://shipbastion.com/cli.sh | sh -s -- --suite yourdomain.com
-
-# CI/CD Score Gate (exits code 2 if score < 80) or raw JSON for jq
-curl -fsSL https://shipbastion.com/cli.sh | sh -s -- --fail-below 80 yourdomain.com
-curl -fsSL https://shipbastion.com/cli.sh | sh -s -- --json yourdomain.com | jq '.assessment'
-```
-
-## Install All 50 Skills in 10 Seconds (`npx skills`)
+## Installation (`npx skills` or Manual Clone)
 
 ```bash
 # Install across Claude Code, Cursor, Antigravity, Codex, Cline & Windsurf
 npx skills add zColdWater/omniforge-skills
 
-# Or clone manually
+# Or clone locally
 git clone https://github.com/zColdWater/omniforge-skills.git
 cp -R omniforge-skills/skills/* ~/.claude/skills/
 ```
 
-- **Black Friday 2026 Deal Stack ($2 Single / $5 Complete 3-in-1 Suite — 83% OFF, One-Time):** [Black Friday 2026 Developer Security, DNS & AI Search Deal](https://zcoldwater.github.io/omniforge-skills/black-friday-2026-developer-security-deal.html)
-- **Interactive 24-Point Launch Gate (Auto-Verify + PR Markdown Export):** [2026 SaaS Pre-Launch Security, Email DNS & AI Search Checklist](https://zcoldwater.github.io/omniforge-skills/pre-launch-security-checklist-2026.html)
-- **Free Live README SVG Badge Studio (6 Self-Updating Security/DNS/GEO Badges):** [Launch Score SVG Badge Generator](https://zcoldwater.github.io/omniforge-skills/launch-score-badge-generator.html)
-- **2026 SaaS Security, DNS & AI Search TCO Calculator (Subscriptions vs. $5 One-Time):** [Interactive 1-Yr / 3-Yr TCO Calculator](https://zcoldwater.github.io/omniforge-skills/saas-security-tco-calculator-2026.html)
-- **2026 Vibe-Coding Security Cheat Sheet (8 Copy-Paste Cursor/Lovable/Claude Fix Prompts):** [Vibe-Coding Security Playbook](https://zcoldwater.github.io/omniforge-skills/vibecoding-security-cheat-sheet-2026.html)
-- **2026 HTTP Security Headers & RFC 9116 `security.txt` Generator (Next.js, Vercel, Cloudflare, Netlify, Nginx):** [Interactive Headers Config Generator](https://zcoldwater.github.io/omniforge-skills/security-headers-generator-2026.html)
-- **Live Vercel Skills Registry Directory:** [https://www.skills.sh/zColdWater/omniforge-skills](https://www.skills.sh/zColdWater/omniforge-skills)
-- **2026 Flagship Empirical Report Hub (390 Live Audits Across Security, security.txt, Email DNS, AI Search & TLDs):** [2026 State of Indie & AI Startup Infrastructure Report](https://zcoldwater.github.io/omniforge-skills/state-of-ai-startup-infrastructure-2026.html) · [Master JSON](https://zcoldwater.github.io/omniforge-skills/state-of-ai-startup-infrastructure-2026.json)
-- **OmniForge 3-in-1 Complete Suite ($5 Launch Special, ~~$29~~ — Unlocks VibeShield + InboxShield + CiteReady):** [https://shipbastion.com/#pricing](https://shipbastion.com/#pricing)
+## Optional Local & Remote Diagnostic Tools
+
+The skills reference standard Node.js MIT CLIs and the read-only [ShipBastion](https://shipbastion.com/) diagnostic endpoints:
+
+- **Skills Registry:** [skills.sh/zColdWater/omniforge-skills](https://www.skills.sh/zColdWater/omniforge-skills)
+- **24-Point Pre-Launch Checklist:** [2026 SaaS Pre-Launch Security, Email DNS & AI Search Checklist](https://zcoldwater.github.io/omniforge-skills/pre-launch-security-checklist-2026.html)
+- **HTTP Security Headers & `security.txt` Generator:** [Interactive Headers Config Generator](https://zcoldwater.github.io/omniforge-skills/security-headers-generator-2026.html)
+- **README SVG Badge Studio:** [Launch Score SVG Badge Generator](https://zcoldwater.github.io/omniforge-skills/launch-score-badge-generator.html)
+- **Vibe-Coding Security Cheat Sheet:** [Vibe-Coding Security Playbook](https://zcoldwater.github.io/omniforge-skills/vibecoding-security-cheat-sheet-2026.html)
+- **Empirical Infrastructure Report (N=390 Audits):** [2026 State of Indie & AI Startup Infrastructure Report](https://zcoldwater.github.io/omniforge-skills/state-of-ai-startup-infrastructure-2026.html) · [Master JSON](https://zcoldwater.github.io/omniforge-skills/state-of-ai-startup-infrastructure-2026.json)
+- **POSIX Shell Helper (`cli.sh`, optional):** `curl -fsSL https://shipbastion.com/cli.sh | sh -s -- yourdomain.com` (`--suite`, `--json`, `--fail-below 80`)
 
 ---
 
@@ -99,7 +76,7 @@ cp -R omniforge-skills/skills/* ~/.claude/skills/
 | 37 | [`microsoft-365-spf-dmarc-audit`](./skills/microsoft-365-spf-dmarc-audit/SKILL.md) | InboxShield v7.0 | Verify Microsoft 365 / Office 365 Exchange Online DNS authentication: include:spf.protection.outlook.com lookup budget, selector... |
 | 38 | [`chatgpt-perplexity-seo-audit`](./skills/chatgpt-perplexity-seo-audit/SKILL.md) | CiteReady v6.0 | Audit how well ChatGPT Search, Perplexity, and Claude can discover, parse, and cite your SaaS product pages: checks /llms.txt, O... |
 | 39 | [`uspto-trademark-domain-check`](./skills/uspto-trademark-domain-check/SKILL.md) | BrandShield v6.2 (100% Free) | 100% free live startup naming clearance: screen USPTO trademark collisions, verify 78+ TLD availability via real-time RDAP, dete... |
-| 40 | [`saas-launch-audit`](./skills/saas-launch-audit/SKILL.md) | OmniForge Complete Suite ($5 Launch) | Run a complete pre-launch audit across all 4 production pillars in 30 seconds: Web/AI Security (VibeShield v7.0), Email DNS Deli... |
+| 40 | [`saas-launch-audit`](./skills/saas-launch-audit/SKILL.md) | 4-Pillar Launch Suite | Run a complete pre-launch audit across all 4 production pillars in 30 seconds: Web/AI Security (VibeShield v7.0), Email DNS Deli... |
 | 41 | [`clerk-auth-security-audit`](./skills/clerk-auth-security-audit/SKILL.md) | VibeShield v7.0 | Audit Clerk-authenticated web apps for accidental CLERK_SECRET_KEY (sk_live_) leaks in client JS bundles, unprotected API routes... |
 | 42 | [`auth0-oauth-security-audit`](./skills/auth0-oauth-security-audit/SKILL.md) | VibeShield v7.0 | Audit Auth0 and OIDC single-page web apps for exposed client secrets, open redirect probes, CORS credential reflection, cookie f... |
 | 43 | [`netlify-security-headers-audit`](./skills/netlify-security-headers-audit/SKILL.md) | VibeShield v7.0 | Audit live Netlify deployments for missing HSTS, CSP, X-Frame-Options, Permissions-Policy, COOP, public .js.map sourcemaps, dang... |
@@ -113,21 +90,15 @@ cp -R omniforge-skills/skills/* ~/.claude/skills/
 
 ---
 
-## Live Cloud Workbenches & Launch Special Pricing
+## Companion MIT Tools, GitHub Actions & MCP Server
 
-| Product | Free Live Tool (Zero Signup) | Pricing |
-| :--- | :--- | :--- |
-| **VibeShield v7.0** | [shipbastion.com](https://shipbastion.com/?ref=gh-omniforge-skills) | Free 6-Phase Scan · [$2 Launch Special Fix Unlock (~~$9~~)](https://shipbastion.com/#pricing) |
-| **InboxShield v7.0** | [inbox.shipbastion.com](https://inbox.shipbastion.com/?ref=gh-omniforge-skills) · [/spf-flattener](https://inbox.shipbastion.com/spf-flattener?ref=gh-omniforge-skills) | Free 6-Phase DNS Trace · [$2 Launch Special Fix (~~$9~~)](https://inbox.shipbastion.com/#pricing) |
-| **CiteReady v6.0** | [cite.shipbastion.com](https://cite.shipbastion.com/?ref=gh-omniforge-skills) · [/generator](https://cite.shipbastion.com/generator?ref=gh-omniforge-skills) | Free GEO PK & Audit · [$2 Launch Special Kit (~~$12~~)](https://cite.shipbastion.com/#pricing) |
-| **BrandShield v6.2** | [brand.shipbastion.com](https://brand.shipbastion.com/?ref=gh-omniforge-skills) · [/namer](https://brand.shipbastion.com/namer?ref=gh-omniforge-skills) | **100% Free Forever** (78 TLDs + 17 Aftermarket + USPTO) |
-| **Complete 3-in-1 Suite** | Unlocks VibeShield + InboxShield + CiteReady | [$5 Launch Special (~~$29~~, one-time, $0/mo)](https://shipbastion.com/#pricing) |
-
-## Companion GitHub Actions (`@v1`) & MCP Server
-
-- `uses: zColdWater/vibeshield-action@v1` — [GitHub Repo](https://github.com/zColdWater/vibeshield-action)
-- `uses: zColdWater/inboxshield-action@v1` — [GitHub Repo](https://github.com/zColdWater/inboxshield-action)
-- `uses: zColdWater/citeready-action@v1` — [GitHub Repo](https://github.com/zColdWater/citeready-action)
+- `npx -y github:zColdWater/vibeshield-cli` — [Web & AI App Security CLI](https://github.com/zColdWater/vibeshield-cli) · [Web Scanner](https://shipbastion.com)
+- `npx -y github:zColdWater/inboxshield-cli` — [Email DNS & DMARC CLI](https://github.com/zColdWater/inboxshield-cli) · [SPF/DMARC Tool](https://inbox.shipbastion.com)
+- `npx -y github:zColdWater/brandshield-cli` — [78-TLD Domain & Trademark CLI](https://github.com/zColdWater/brandshield-cli) · [Domain Checker](https://brand.shipbastion.com)
+- `npx -y github:zColdWater/citeready-cli` — [AI Search & `/llms.txt` CLI](https://github.com/zColdWater/citeready-cli) · [GEO Checker](https://cite.shipbastion.com)
+- `uses: zColdWater/vibeshield-action@v1` — [GitHub Action](https://github.com/zColdWater/vibeshield-action)
+- `uses: zColdWater/inboxshield-action@v1` — [GitHub Action](https://github.com/zColdWater/inboxshield-action)
+- `uses: zColdWater/citeready-action@v1` — [GitHub Action](https://github.com/zColdWater/citeready-action)
 - `npx -y github:zColdWater/mcp-launch-audit` — [5-Tool MCP Server](https://github.com/zColdWater/mcp-launch-audit)
 
 ## License

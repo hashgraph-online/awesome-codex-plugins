@@ -93,6 +93,8 @@ Give the reviewer:
   section's compatibility pair as well as progress, so a lost event hides neither
 - the saved diff, the new-file list and any edits left out
 - the checks run, with results
+- the lessons `lessons select` returns with one `--touched` per changed file and
+  the plan review's key words
 - the integrity scan's flags
 - the rules that `rules select --planning-dir "{planning_dir}" --target-dir "{target_dir}" --stage finish --words "{key words}"`
   selects with the plan review's key words, and its larger `--limit` if it
@@ -120,11 +122,12 @@ quotation marks, apostrophes, `$` and backticks.
    its reasons, and never fix it unless one fresh check confirms it:
 
    ```bash
-   python3 "{plugin_root}/scripts/zagrosi_skills.py" review-findings confirm --report "{report}" --planning-dir "{planning_dir}" --target-dir "{target_dir}" --finding "{id}" -- {check argv}
+   python3 "{plugin_root}/scripts/zagrosi_skills.py" review-findings confirm --report "{report}" --planning-dir "{planning_dir}" --target-dir "{target_dir}" --finding "{id}" --expect-failure "{expected product failure line}" -- {check argv}
    ```
 
-   Read its `output_tail`: a check that failed for another reason confirms
-   nothing, and the latest check for a finding decides. If check refuses the
+   Predict the exact failure line before running the probe. Check `output_tail`
+   against the finding. Setup errors, timeouts and unrelated failures confirm
+   nothing. The latest run decides. If check refuses the
    review as `unparsed-report`, or a provider review that did not succeed, rule
    all its findings disputed as unsupported; after `capture-running`, check it
    again once the capture or other plan command running ends; after other
@@ -243,17 +246,31 @@ first: the [lean route](../../nicodeen/references/lean-route.md) and a resumed
 Finish can reach Learn without it. After the rulings, on every path,
 including a skipped or finding-free review,
 route what the run taught to the cheapest durable form that would have caught
-it earlier: each confirmed finding, each fix the wave reverted, each lesson in
-this plan's debug record, and each surprise while building, such as a check that
-failed for an unexpected reason or an assumption the source contradicted. Skip
-what an existing check already catches. Take the first form that fits:
+it earlier. Consider each confirmed finding, reverted fix, lesson in the
+debug record and surprise during implementation. Keep the regression test
+for a confirmed defect. Look for a correction that covers the class of mistakes.
+Reuse working checks.
 
-1. a regression test; a fixed finding's red check usually is one already
-2. a rule in a lint or static check the repository already runs; rerun that check
+1. Remove the invalid state or duplicate path through design or types when in
+   scope. Check existing callers, including a nearby valid use.
+2. Otherwise use an existing compiler, architecture, lint or static check.
+   Name the supported replacement in the diagnostic. In both local and CI runs,
+   rerun that check on a counterexample and an allowed control. If only
+   behaviour distinguishes them, use the regression test.
+   For a confirmed review finding, use [`prevention record`](../../../docs/prevention.md)
+   to link the original failure and control when available. Confirm the
+   intended assertion failed. An import or tool error proves nothing. Keep
+   uncovered cases explicit. Use `prevention status` for repeated causes and
+   `prevention ratchet` for existing debt. Keep judgement in the remaining forms.
 3. one line in a standards file the repository already keeps, such as `AGENTS.md`,
-   never an ADR or an `.actual/rules/*.md` file
+   never an ADR or a rule file in `.actual/rules/` or `.nicodeen/rules/`
 4. an entry in `{target_dir}/.nicodeen/lessons.md`, or in the Forge-era
-   `.forge/lessons.md` when the target already keeps one:
+   `.forge/lessons.md` when the target keeps its lessons in `.forge/`, as
+   `lessons.md` or `lessons/`, for a lesson that applies across the project;
+   one whose `paths` name an area goes in a file directly in that state
+   folder's `lessons/` folder, never a subfolder,
+   named for that area, such as `.nicodeen/lessons/jobs.md` for `jobs/**` or
+   `.nicodeen/lessons/src-api.md` for `src/api/**`:
 
    ```markdown
    ## Retry jobs must be idempotent
@@ -276,20 +293,27 @@ allowance cannot cover one more capture take only an entry: a check for an open
 defect fails the suite. The first three forms change the target, so capture
 integration again after them, then run the rules check again; the final
 postflight rejects a stale receipt.
-Receipts ignore the lessons file, so an entry needs no capture. Under
+Receipts ignore the lessons file and the `*.md` files directly in `lessons/`,
+so an entry needs no capture. Under
 [team coordination](../../nicodeen/references/collaboration.md), expand
-your reservation to each file Learn edits, the lessons file included.
+your reservation to each file Learn edits, the lessons files included.
 
-Retire each entry whose `retire_when` holds, and merge overlapping entries
-before adding: keep the file to 30 entries and 12,000 bytes. The final
+Before adding, run `lessons select` once for the files the new lessons concern
+and their key words to find overlapping entries. Retire each entry whose
+`retire_when` holds, among those and the entries the plan noted, and merge
+overlapping entries before adding: keep each file to 30 entries and 12,000
+bytes. When one is full, move whole entries out of it: path-scoped ones to the
+file for their area, then unscoped ones on one topic to a file named for it,
+whose title and `applies_when` words select them. Keep project-wide lessons in
+`lessons.md`, which older releases read. The store has no total cap. The final
 postflight's `lessons` gate fails on a missing field, a malformed `id`, `level`
-or `paths`, or an exceeded cap. Report what you added and retired with the
-Finish summary.
+or `paths`, an `id` two entries share, or an exceeded cap. Report what you
+added, moved and retired with the Finish summary.
 
 Once the user accepts a supersession, retire the lesson it supersedes or add
 `superseded_by:` directly under its title, naming what replaces it. Leave ADR
-and rule files untouched: name each one the user should update in the Finish
-summary.
+and rule files untouched, those project wrote in `.nicodeen/rules/` included:
+name each one the user should update in the Finish summary.
 
 ## Review map
 
@@ -314,13 +338,17 @@ python3 "{plugin_root}/scripts/zagrosi_skills.py" review-packet --planning-dir "
 It refuses without a current integration receipt; capture again only when that
 receipt is stale. Build it before the commit, so a committed planning folder
 carries it and the attestation covers it, and link it from a PR body you write
-under existing authorization. User-test exhibits it lists verify nothing; share
-them only through its opt-in `--bundle`.
+under existing authorization. When the commit leaves the planning folder out,
+give the user the packet's path instead; for a plan outside the target, first
+build the packet again after that commit, which it then names. Removing a linked
+worktree deletes a team plan prepared in it, packet included. User-test exhibits
+it lists verify nothing; share them only through its opt-in `--bundle`.
 
 ## Attest
 
-Compact plans only. Once the final postflight succeeds and the user has
-authorized commits, commit the change, then build and verify its
+Compact plans below the target root only, where verifiers reread their records;
+`attest-build` refuses one kept elsewhere. Once the final postflight succeeds and
+the user has authorized commits, commit the change, then build and verify its
 [attestation](../../../docs/attestations.md) and commit the statement it writes:
 
 ```bash

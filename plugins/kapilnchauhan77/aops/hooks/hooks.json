@@ -10,6 +10,16 @@
             "timeout": 5
           }
         ]
+      },
+      {
+        "matcher": "Edit|Write|MultiEdit|apply_patch",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "if [ -z \"${AOPS_DEPTH+x}\" ] && [ -f \"${AOPS_HOME:-$HOME/.agent-ops}/tools/100x/install.json\" ]; then exec \"${CLAUDE_PLUGIN_ROOT}/bin/aops\" tools 100x hook; else printf \"{}\\n\"; fi",
+            "timeout": 6
+          }
+        ]
       }
     ],
     "SessionStart": [
@@ -19,6 +29,28 @@
             "type": "command",
             "command": "if [ -n \"$AOPS_CHECKPOINT_KEY\" ] && [ -z \"$AOPS_DEPTH\" ]; then exec \"${CLAUDE_PLUGIN_ROOT}/bin/aops\" checkpoint hook; fi",
             "timeout": 5
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "if [ -z \"${AOPS_DEPTH+x}\" ] && [ -f \"${AOPS_HOME:-$HOME/.agent-ops}/tools/100x/install.json\" ]; then exec \"${CLAUDE_PLUGIN_ROOT}/bin/aops\" tools 100x hook; else printf \"{}\\n\"; fi",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "if [ -z \"${AOPS_DEPTH+x}\" ] && [ -f \"${AOPS_HOME:-$HOME/.agent-ops}/tools/100x/install.json\" ]; then exec \"${CLAUDE_PLUGIN_ROOT}/bin/aops\" tools 100x hook; else printf \"{}\\n\"; fi",
+            "timeout": 6
           }
         ]
       }

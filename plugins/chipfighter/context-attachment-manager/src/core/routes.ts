@@ -7,6 +7,7 @@ import { dataDir } from "./paths.ts";
 
 // v0.11: a platform's name as its adapter registers it (platforms.ts): codex, claude, workbuddy, …
 export type Platform = string;
+export type ForwardRoute = { host: string; url: string; platform?: Platform; protocol?: string; port?: number; clientPath?: string };
 export type ProviderRoute = { id: string; platform: Platform; baseUrl: string };
 const ID = /^[a-f0-9]{32}$/;
 export const PLATFORM_NAME = /^[a-z][a-z0-9-]{1,31}$/;

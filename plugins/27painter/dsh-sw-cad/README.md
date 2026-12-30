@@ -32,7 +32,7 @@ dsh-sw-cad deliver D:\work\part-001 --require drawing,pdf
 | `dsh-sw-cad` CLI | install, doctor, where, serve, **deliver**, **mode** | **authored here** |
 | Codex plugin shell | `.codex-plugin/plugin.json`, `.mcp.json`, two lazy skills, and a read-only `SessionStart` preflight | **authored here** |
 | Antigravity plugin shell | `.antigravity-plugin/plugin.json`, `mcp_config.json`, root `hooks.json`, and `scripts/antigravity-preflight.mjs` (reuses `skills/` and `assets/icon.png`) | **authored here** |
-| `deliver` checker & value table | Offline verification for DXF/DWG/PDF/STEP/review reports and the half-delivery value table (fits, material grades, heat and surface treatment, Ra series); no copy is kept in this repository | upstream [27painter/cad-deliver-mcp](https://github.com/27painter/cad-deliver-mcp), from PyPI, pinned to `1.0.1` |
+| `deliver` checker & value table | Offline verification for DXF/DWG/PDF/STEP/review reports and the half-delivery value table (fits, material grades, heat and surface treatment, Ra series); no copy is kept in this repository | upstream [27painter/cad-deliver-mcp](https://github.com/27painter/cad-deliver-mcp), from PyPI, pinned to `1.1.1` |
 | `patches/` | Two upstream defects fixed, offered upstream as PRs | **authored here** |
 
 Nothing upstream is vendored. The installer fetches the PyPI packages and clones the skill at a pinned
@@ -130,8 +130,8 @@ Node ≥ 20 for the Codex plugin, Antigravity plugin, dsh plugin, and npm routes
 back to a codeload zip when git is blocked.
 
 The `deliver` command is powered by upstream [`cad-deliver-mcp`](https://github.com/27painter/cad-deliver-mcp)
-(PyPI, pinned to `1.0.1` in [`lib/upstream.json`](lib/upstream.json)). `bootstrap.ps1` and `dsh-sw-cad install`
-install it automatically; for standalone `deliver` use on a machine without CAD, run `pip install cad-deliver-mcp==1.0.1`
+(PyPI, pinned to `1.1.1` in [`lib/upstream.json`](lib/upstream.json)). `bootstrap.ps1` and `dsh-sw-cad install`
+install it automatically; for standalone `deliver` use on a machine without CAD, run `pip install cad-deliver-mcp==1.1.1`
 (which pulls `ezdxf` and `PyMuPDF`).
 
 The two upstream projects' own install instructions, kept verbatim for debugging a hand install, are in
@@ -272,7 +272,7 @@ route the check has to be invoked — in the task instruction, or as the last st
 ### Two profiles
 
 `normal` (default) checks the files. `half` also requires the values written on the drawing to come from the
-standards table shipped with `cad-deliver-mcp` (PyPI, pinned to `1.0.1`; this repository no longer holds a copy):
+standards table shipped with `cad-deliver-mcp` (PyPI, pinned to `1.1.1`; this repository no longer holds a copy):
 fits (`H7/g6`), material grades (`45`, `40Cr`, `6061`), roughness in the preferred series. A value outside the
 table fails, and so does a drawing with no material and no `Ra`. Both `normal` and `half` are historical spellings
 mapped upstream to rule profile `LEGACY_COMPAT` + `delivery_mode` (`normal` / `half`).
@@ -354,6 +354,18 @@ In 3.3.0 / 3.3.1:
   (`{ injectSteps: [] }`) when healthy (`3.3.1`) and emits a `systemMessage` only on `WARN` / `MISSING` / failure,
   always exiting `0`, with `node test/antigravity-plugin.test.mjs` passing.
 
+In 3.3.3:
+- **Pin bump (`cad-deliver-mcp==1.1.1`)**: the checker and the value table move together, since the table ships
+  inside the same wheel. `lib/upstream.json` carries `"version": "1.1.1"`, `"validated": "2026-12-13"`, and
+  `bootstrap.ps1` / `install.ps1` default to it, so a machine that skips the pin lookup still installs `1.1.1`.
+- **What the bump changes in the verdict** (upstream behaviour, verified here against the installed `1.1.1`):
+  unsupported kinds now record a blocked `file.kind` and exit `2` (a folder holding only `notes.txt` reports
+  `verdict: unknown`, `unknown is not a pass`); an unreadable PDF records a blocked `pdf.parsed`; `drawing.layers`
+  now requires an occupied layer (`4 layers (2 occupied)` in the check line, not just a non-empty layer table);
+  `fail` still outranks `unknown`, so a 16-byte `corrupt.pdf` exits `1` (size floor) while `counts.blocked` is `1`.
+- **Regression coverage**: `test/pins-and-paths.test.mjs` now derives the expected `doctor` pin line and the two
+  pin-mutation cases from `lib/upstream.json`, so the assertion cannot go stale on the next bump.
+
 ## Environment variables
 
 | Variable | Effect | Default |
@@ -410,7 +422,7 @@ codex mcp get solidworks
 |---|---|---|
 | AutoCAD MCP server | [U-C4N/Autocad-MCP](https://github.com/U-C4N/Autocad-MCP), from PyPI, pinned to 1.6.0 | MIT |
 | SolidWorks skill + MCP server | [wzyn20051216/solidworks-automation-skill](https://github.com/wzyn20051216/solidworks-automation-skill), cloned at a pinned commit | MIT |
-| Delivery checker & standards table | [27painter/cad-deliver-mcp](https://github.com/27painter/cad-deliver-mcp), from PyPI, pinned to 1.0.1 | MIT |
+| Delivery checker & standards table | [27painter/cad-deliver-mcp](https://github.com/27painter/cad-deliver-mcp), from PyPI, pinned to 1.1.1 | MIT |
 | AutoCAD skill, CLI, installer, `deliver` wrapper, `patches/`, this README | this repository | MIT |
 
 **One deliberate exception to "we do not touch upstream":** `patches/` carries two fixes for upstream

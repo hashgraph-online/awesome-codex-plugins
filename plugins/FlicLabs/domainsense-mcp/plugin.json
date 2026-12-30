@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "domainsense",
-  "version": "1.0.0",
-  "description": "Zero-auth live domain RDAP & Cloudflare DNS-over-HTTPS intelligence, complete 1,435+ IANA TLD Atlas, Verisign DNIB market pulse, and programmatic Stripe Checkout for turnkey concierge domain acquisition ($149) or Pro monitoring ($19/mo).",
+  "version": "2.0.0",
+  "description": "Compare domain registration and DNS records, check TLDs and review acquisition plans.",
   "author": {
     "name": "DomainSense",
     "email": "jack@domainsense.org",

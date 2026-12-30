@@ -59,6 +59,34 @@ For deep reference material, query the structured BGS KB first (`bgs_kb_query`
 `knowledge/bgs-kb/packs/core/records/xedit/` (queryable via `bgs_kb_query` /
 `bgs_kb_get`).
 
+## “Which room is biggest, whose outfit is this, or can I get the whole map's placements?”
+
+Use `xedit_call` on a ready `xs_…` from the matching game. These are **daemon command names**, not new MCP tools. 0.14.2 pairs the Stock read allow-list with xEdit 0.48. Check `xedit_session` and `system.capabilities` before using an older installation. Read-only is enough; do not build reverse references, request edit consent, or run a script for these reads. Example times exclude startup.
+
+**“List the ten busiest interiors.”** Since 0.47.1 (`supports.worldCellSummary`):
+
+```js
+xedit_call({"session":"xs_…","command":"world.cell_summary","args":{"file":"Fallout4.esm","interior":true,"sort":"count","limit":10}})
+```
+
+`cells` lists CELLs physically in that plugin. Each row has `formId`, `editorId`, `refr`, `achr`, `total` and, when overridden, `sourceFile`. The counts merge current winners including disabled/deleted references; **not** the number of visible meshes. Top-level `total` counts cells. Follow `nextOffset` as `offset` while `truncated`; `limit` is 1–16000. Omit `interior` for both kinds. A full master census took about 3–14 s across Skyrim SE, Fallout 4 and Starfield. JSON reply only; no asset files. Pass a selected CELL to `scene_view` for the picture.
+
+**“Which outfit, head parts or skeleton did this actor inherit?”** Since 0.46 (`supports.actorAppearance`), e.g. Sarah Morgan's placed reference:
+
+```js
+xedit_call({"session":"xs_…","command":"actor.appearance","args":{"file":"Starfield.esm","formId":"00005986"}})
+```
+
+Use `ACHR` for the placement or `NPC_` for the base alone. Trace the effective NPC, race, outfit and `parts` through `records`, `templates`, `sources` and `slots`; use the returned `sourceFile` for winners. `facegen` is a logical path, not proof of installed bytes. Leveled choices, morphs and enable state describe a static preview, not a save or a running quest. Allow seconds for a single graph on a ready daemon; JSON only, no meshes written.
+
+**“Give me every placement, not a screenshot.”** Since 0.48 (`supports.worldExportPlacements`), address a **WRLD** with `file` + `formId`. The host must have set `BGS_XEDIT_EXPORT_ROOT` before launch. Create a fresh ordinary local **directory** under that configured root and substitute its absolute path for `out` below. No drive root, links, network, game Data or arbitrary fallback directory. If no root is configured, report it to the host; for a picture use the scene overview instead of manually exporting first.
+
+```js
+xedit_call({"session":"xs_…","command":"world.export_placements","args":{"file":"Skyrim.esm","formId":"0000003C","out":"<absolute fresh child of the configured export root>","grid":[4,-12,6,-10]}})
+```
+
+Omit `grid` for the whole world. This synchronous command writes a unique indexed `xedit-world-placements/v1` NDJSON snapshot. Verify the returned `path`, `bytes` and `sha256`, then use `indexOffset` and segment offsets in **bytes**. Read all segments at a coordinate, including persistent placements and RNAM coverage where relevant; do not count RNAM rows as extra unique objects. `cells`, `placements`, `rnam` and `elapsedMs` summarize the export. It includes unsaved winners and does not update after later edits. Remove only the output you own when finished; `xedit_stop` is not its cleanup. Full stock examples: Tamriel ~6 s / 156 MB, Commonwealth ~36 s / 429 MB, New Atlantis ~17 s / 26 MB. Allow a client timeout above the 210 s bulk budget. Smaller grids reduce payload.
+
 ## Routing doctrine (which path to use)
 
 | Task shape | Path |
@@ -451,15 +479,24 @@ When in doubt, load it.
    with legacy single-target defaults may allow an argument-free start, but
    do not mix a new explicit selection with those defaults.
 
-   - **MO2 / VFS:** Inspect `mo2_session({})`; when needed, bind with
-     `mo2_session({ mo2Root, profile })`. Read `mo2_status` and confirm the
-     running Organizer's profile independently. A disk binding is not a live
-     VFS proof. Derive `dataPath` from that instance's `ModOrganizer.ini`
-     `gamePath` plus `Data`. Call
-     `xedit_start({ launchMode: "mo2", moRoot, moProfile, launcherPath, gameMode, dataPath })`.
-     If the host does not expose `launchMode`, MO2 is the ordinary route.
-     For a custom load order, pass `pluginsFile` from the selected profile or
-     an agent-owned artifact prepared using `writing-bgs-load-order`.
+   - **MO2 / VFS:** Call `xedit_start({ launchMode: "mo2", moRoot, moProfile, gameMode, dataPath })`.
+     With managed desktop launch configured, `moProfile` works when MO2 is closed:
+     the supervisor starts the requested profile and restores the previous selection
+     after the Organizer exits. Do not pre-open MO2 or change its INI. `dataPath`
+     is the game's Data directory. If no host default executable is configured,
+     also pass `launcherPath`; use `pluginsFile` only for a deliberate custom roster.
+     A large profile can take several minutes to prepare its VFS and load plugins.
+     Poll the returned `xs_…` and leave the host's 900-second readiness budget in place.
+     Do not start a second daemon while the session is `starting`.
+   - **Verify a MO2 target:** `mo2_session({ mo2Root, profile })` binds MO2 tools;
+     it does not switch the live profile or retarget xEdit. Verify the game/Data with
+     `system.describe`, consent and daemon identity with `xedit_session`, and
+     the loaded plugins with `files.list`. Cross-check distinctive plugins against
+     `mo2_pluginlist({ profile, enrich: true })` when the broker is online. The
+     desktop window title and the bound profile alone are not live roster evidence;
+     xEdit may load implicit masters absent from MO2's enabled count. If a
+     host-allowlisted `mo2_observe_target` refuses with `target_observation_not_granted`,
+     do not guess IDs or change permissions; report the missing attestation separately.
    - **Physical stock data:** If the host exposes and enables `stock-read-only`,
      call `xedit_start({ launchMode: "stock-read-only", gameMode, dataPath })`
      with a host-approved physical `Data` directory. The host supplies its trusted
@@ -474,6 +511,13 @@ When in doubt, load it.
    entry. If a previous process may still be alive, establish its identity and
    safe disposition before retrying. Do not fix a routing error by cloning
    a game-specific server or launcher.
+
+For a light (`FE…`) or medium (`FD…`) record, use the full FormID and filename
+returned by this live session. For an override, verify the winner before and after
+editing; do not guess index bytes or reuse a FormID from another load order.
+The 0.13.2 renderer resolves both kinds of FormID when reading and refreshing a
+placed record. If a parent-scoped pattern query rejects an empty files list,
+pass the relevant plugin in `file` and keep the `parentFormId` filter.
 
 ## Starfield save unlock (RedPill switches)
 

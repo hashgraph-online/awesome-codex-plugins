@@ -34,5 +34,5 @@ Tell them in one line what you grouped, and that a correction is enough to chang
 
 ## 2. Then
 
-- **Wrapped** → `standup_wrapped`, as `SKILL.md` says. It reuses what was read.
-- **Yearly review, "what did I work on this year"** → write from the text, in their voice and language: the companies and the biggest project first, then the few results that matter, then the year month by month. Days worked on, not commits or prompts, unless they ask. Offer Wrapped in one line.
+- **Wrapped, or what they worked on this year or in a year** → `standup_wrapped`, as `SKILL.md` says. It reuses what was read. Asked what they worked on, answer under the posters in two or three lines: the companies, the biggest project, the result that matters most.
+- **Yearly or performance review** → write from the text, in their voice and language: the companies and the biggest project first, then the few results that matter, then the year month by month. Days worked on, not commits or prompts, unless they ask. Offer Wrapped in one line.

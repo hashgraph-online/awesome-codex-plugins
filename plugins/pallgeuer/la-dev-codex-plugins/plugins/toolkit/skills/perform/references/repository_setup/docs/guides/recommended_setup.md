@@ -12,17 +12,11 @@ Follow [Recommended Git setup](git_setup.md) for user-selected core defaults, De
 
 To establish `~/Agents` as a knowledgebase for later computer administration, follow the [Computer workspace recipe](computer_workspace/computer_workspace_recipe.md) and its [templates](computer_workspace/templates/README.md). Each computer has an independent private Git repository with current references, confirmed preferences, dated history, active tasks, installation-document integration and ignored task evidence. The recipe sets general source/deployment and cleanup conventions; it does not carry out the administration tasks recorded there. Ubuntu 18.04+ and macOS 14+ are first-class targets, with no notes application or project environment required.
 
-With Toolkit installed and enabled, invoke `$toolkit:perform setup-computer-workspace` in a Plan-mode chat with high or xhigh reasoning to plan setup or migration, then switch to Default mode and request implementation. Without Toolkit, follow the recipe directly. When Toolkit is available, the recipe generates workspace-local task reporting, reboot/login verification, documentation-maintenance and wrap-up actions in one `actions.json`; otherwise it asks whether to install Toolkit. Watch and attention sounds are recommended optional integrations requiring approval before configuration. The configuration, permanent maintenance task and read-only checker are independent of Toolkit; setup asks before installing a missing interpreter. The [maintainer extension](computer_workspace/computer_workspace_maintainer.md) is separate and explicit opt-in.
+With Toolkit installed and enabled, invoke `$toolkit:perform setup-computer-workspace` in a Plan-mode chat with high or xhigh reasoning to plan setup or migration, then switch to Default mode and request implementation. Without Toolkit, follow the recipe directly. When Toolkit is available, the recipe generates workspace-local task reporting, reboot/login verification, documentation-maintenance and wrap-up actions in one `actions.json`; otherwise it asks whether to install Toolkit. Watch is a separate optional plugin. Installing it, configuring its hooks, and setting up attention sounds each require approval. The configuration, permanent maintenance task and read-only checker are independent of Toolkit; setup asks before installing a missing interpreter. The [maintainer extension](computer_workspace/computer_workspace_maintainer.md) is separate and explicit opt-in.
 
 ## User-level instructions
 
-This repository includes a recommended [user-level AGENTS.md file](../../AGENTS_user.md) with global Codex instructions that complement the plugins. Review and adapt it as desired, or directly copy it into your Codex home directory:
-
-```bash
-cp AGENTS_user.md ~/.codex/AGENTS.md  # <-- CAUTION: Check first whether you have an existing AGENTS.md that might get clobbered!
-```
-
-Codex applies `~/.codex/AGENTS.md` as user-level guidance across all your projects. If that file already exists, merge the recommendations into it instead of overwriting your existing instructions.
+Use the [user-level Codex instructions template](templates/codex_user_instructions.md) to assemble `AGENTS.md` in your Codex home. Start with the base block, choose any applicable optional text, and merge the selected instructions with any existing rules. Codex applies this file across all your projects.
 
 ## User-level configuration
 
@@ -69,18 +63,18 @@ The following is one possible TUI setup for a detailed status line and informati
 ```toml
 [tui]
 status_line = ["project-name", "git-branch", "model-with-reasoning", "permissions", "approval-mode", "run-state", "task-progress", "context-used", "five-hour-limit", "weekly-limit", "total-input-tokens", "total-output-tokens", "thread-title", "session-id"]
-terminal_title = ["activity", "project-name"]
+terminal_title = ["thread-name"]
 theme = "catppuccin-mocha"
 show_tooltips = false
 copy_on_select = "auto"
 right_click_paste = "off"
 ```
 
-The status line shows project and branch, model and reasoning, permissions and command approval mode, run state and task progress, context used, five-hour and weekly allowances remaining, input/output token totals, then chat title and ID. `permissions` shows the active permission profile or sandbox mode; `approval-mode` shows how command approvals are handled.
+The status line shows project and branch, model and reasoning, permissions and command approval mode, run state and task progress, context used, five-hour and weekly allowances remaining, input/output token totals, then chat title and ID. `permissions` shows the active permission profile or sandbox mode; `approval-mode` shows how command approvals are handled. The terminal window or tab title follows the thread name.
 
 These are optional personal preferences. Use `/theme` to preview and save another theme; `show_tooltips = false` hides welcome-screen onboarding tips. `copy_on_select = "auto"` copies mouse selections on release where Codex's terminal detection enables it. `right_click_paste = "off"` disables Codex's fullscreen right-click paste fallback, while the terminal's own paste binding remains available. Both mouse settings are current settings defined in [Codex's TUI configuration](https://github.com/openai/codex/blob/main/codex-rs/config/src/types.rs). Newer optional TUI settings may require a CLI newer than the marketplace's minimum supported version; update the CLI or omit an unsupported preference. See [CLI customization](https://learn.chatgpt.com/docs/cli-customization).
 
-See [Marketplace plugin installation](../plugins/installation.md) if the `la-review` and `toolkit` plugins are not installed yet. After completing the user-level setup, continue with [Language-agnostic project setup](repository_setup/project_setup_agnostic.md) for each repository and then [Python project setup](repository_setup/project_setup_python.md) when applicable.
+See [Marketplace plugin installation](../plugins/installation.md) to select Loupe, Perform, or Watch. After completing the user-level setup, continue with [Language-agnostic project setup](repository_setup/project_setup_agnostic.md) for each repository and then [Python project setup](repository_setup/project_setup_python.md) when applicable.
 
 ## Optional apps and memories
 
@@ -192,7 +186,7 @@ This is user-level setup once per machine, independent of marketplace plugin ins
 
 ## Background waits
 
-When Toolkit is installed, [Watch](../skills/codex_watch.md) can wait independently for a deadline, custom condition, or event stream and return to the same chat automatically. Review/trust its bundled hooks through `/hooks`, then ask for a watch directly. Starts and rearms enroll automatically when needed and reuse existing enrollment. Verified first-use evidence allows arming during the original turn; another ordinary prompt is needed only if the helper reports `send-prompt`. Hooks cancel obsolete waits on ordinary prompts and filter delayed events; saved conditions can be rearmed. This needs an existing user service manager and queue-capable Codex daemon, installs no boot/login automation, and keeps automatically expiring local state. Include a short reuse recommendation in workspace instructions when useful; do not install Toolkit implicitly.
+When the separate `la-watch` plugin is installed, [Watch](https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/docs/skills/codex_watch.md) can wait independently for a deadline, custom condition, or event stream and return to the same chat automatically. Review/trust its bundled hooks through `/hooks`, then ask for a watch directly. Starts and rearms enroll automatically when needed and reuse existing enrollment. Verified first-use evidence allows arming during the original turn; another ordinary prompt is needed only if the helper reports `send-prompt`. Hooks cancel obsolete waits on ordinary prompts and filter delayed events; saved conditions can be rearmed. This needs an existing user service manager and queue-capable Codex daemon, installs no boot/login automation, and keeps automatically expiring local state. Include a short reuse recommendation in workspace instructions when useful. Obtain approval before installing Watch or configuring its hooks.
 
 ## Project trust
 

@@ -10,6 +10,7 @@ answers each one (manuscript-coauthors).
     uv run --script comments.py add ITEMS.yaml --ledger v0.5/comments.yaml [--master ...] [--doc URL]
     uv run --script comments.py status v0.5/comments.yaml [--old v0.5/PAPER.md] [--new v0.6/PAPER.md] [--json] [--strict]
     uv run --script comments.py findings v0.5/comments.yaml --new v0.6/PAPER.md --out RUN/manuscript-coauthors/findings.json
+    uv run --script comments.py set v0.5/comments.yaml FIELDS.json --new v0.6/PAPER.md [--out COPY.yaml]
     uv run --script comments.py signoffs v0.5/comments.yaml --new v0.6/PAPER.md [--go]
     uv run --script comments.py replies v0.5/comments.yaml --read READ_DOC.json --answered-in 0.6 [--agent claude] [--record]
     uv run --script comments.py changelog --base OLD.md --new v0.6/PAPER.md [--seen SEEN.md] --ledger v0.5/comments.yaml [--out FILE]
@@ -58,6 +59,13 @@ stage's findings.json (a CA finding for each comment not fully addressed, and th
 dashboard shows) and comments.md beside it, the digest the findings cite. `changelog` is revision marks'
 `changes` table from the round's base (with `--seen`, which rows the co-authors have not seen yet), its Why
 filled for every row whose segment answers a comment of the ledgers: who asked, what, and the ledger's `why`.
+
+`set` writes fields of the ledger's items from a file of {ID: {field: value}} (now, why, next, status and the
+triage fields; null removes one): each value checked as `status` checks it (a `now` must be in --new verbatim),
+nothing written while one fails. When a passage that answered a comment was rewritten after the answer, `status`
+and `findings` name what its paragraph reads now; set the new passage with `set`. With --out the result goes to a
+copy and the ledger stays as it was (a stage that may not edit the ledger writes its copy this way, and the
+differences are the FIELDS file).
 
 `signoffs` takes a co-author's resolved thread, or their suggested edit that was taken, as their sign-off: the
 person who resolved the thread (or made the suggestion) is added to the `by=` of the segments of the next round's
@@ -876,7 +884,10 @@ def assess(data: dict[str, Any], pairs: Masters) -> list[dict[str, Any]]:
             if not str(item.get("now", "")).strip():
                 problems.append(f"{status} needs now: the new round's passage that answers it, verbatim")
             elif new and not new.holds(item["now"]):
-                problems.append("now is not in the new round, verbatim")
+                there = " ".join(str(row.get("after") or "").split())
+                problems.append("now is not in the new round, verbatim" + (
+                    f"; its paragraph there reads: \"{there[:300]}{'...' if len(there) > 300 else ''}\"" if there else "")
+                    + " (copy the passage that answers it into now: comments.py set)")
         if status in ("declined", "not-on-point") and not str(item.get("why", "")).strip():
             problems.append(f"{status} needs why: the reason, for the co-author")
         if status in ("open", "partly") and not str(item.get("next", "")).strip():
@@ -1889,9 +1900,64 @@ def signoffs(args: argparse.Namespace) -> int:
     return 0
 
 
+SETTABLE = ("status", "now", "why", "next", *TRIAGE)
+
+
+def set_fields(args: argparse.Namespace) -> int:
+    """`set LEDGER FIELDS --new MASTER [--out COPY]`: fields of the ledger's items set from a file of
+    {ID: {field: value}} (JSON or YAML; a value of null removes the field), each checked as `status` checks it."""
+    ledger = Path(args.ledger)
+    data = read_ledger(ledger)
+    source = Path(args.fields)
+    try:
+        given = json.loads(source.read_text(encoding="utf-8")) if source.suffix.lower() == ".json" else load_yaml(source)
+    except OSError as exc:
+        raise Failure(f"{source}: cannot read ({exc}).", 3) from exc
+    except ValueError as exc:
+        raise Failure(f"{source}: not valid JSON ({exc}).") from exc
+    if not isinstance(given, dict) or not all(isinstance(v, dict) for v in given.values()):
+        raise Failure(f"{source}: a mapping of item ids to the fields to set ({{C12: {{now: ..., why: ...}}}}).")
+    master = Master(Path(args.new)) if args.new else None
+    by_id = {item["id"]: item for item in data["items"]}
+    problems: list[str] = []
+    changed: dict[str, dict[str, list[Any]]] = {}
+    for cid, fields in given.items():
+        item = by_id.get(str(cid))
+        if item is None:
+            problems.append(f"{cid}: no such item in {ledger.name}")
+            continue
+        for key, value in fields.items():
+            if key not in SETTABLE:
+                problems.append(f"{cid}: {key} is not set here (only {', '.join(SETTABLE)})")
+            elif key == "status" and value not in STATUSES:
+                problems.append(f"{cid}: status must be one of {', '.join(STATUSES)}")
+            elif key == "severity" and value not in (None, *SEVERITIES) or key == "stage" and value not in (None, *STAGES):
+                problems.append(f"{cid}: {key} outside the dashboard's scale")
+            elif key == "now" and value and master is not None and not master.holds(str(value)):
+                problems.append(f"{cid}: now is not in {Path(args.new).name}, verbatim: \"{str(value)[:80]}\"")
+            elif item.get(key) != value:
+                changed.setdefault(str(cid), {})[key] = [item.get(key), value]
+    if problems:
+        print("Nothing was written:\n  " + "\n  ".join(problems), file=sys.stderr)
+        return 1
+    for cid, fields in changed.items():
+        for key, (_, value) in fields.items():
+            if value is None:
+                by_id[cid].pop(key, None)
+            else:
+                by_id[cid][key] = value
+    out = Path(args.out) if args.out else ledger
+    write_ledger(out, data)
+    print(json.dumps({"ledger": out.as_posix(), "from": ledger.as_posix(), "set": {
+        cid: sorted(fields) for cid, fields in changed.items()}}, indent=2, ensure_ascii=False))
+    return 0
+
+
 def run(args: argparse.Namespace) -> int:
     if args.command == "changelog":
         return changelog(args)
+    if args.command == "set":
+        return set_fields(args)
     if args.command == "replies":
         return replies(args)
     if args.command == "signoffs":
@@ -1919,6 +1985,12 @@ def run(args: argparse.Namespace) -> int:
     data = read_ledger(ledger)
     if not data["items"] and not ledger.exists():
         raise Failure(f"{ledger}: no ledger; pull the comments first (comments.py import).", 3)
+    if args.command == "status" and args.strict and not args.new:
+        raise Failure("status --strict needs --new, the next round's master as it stands after the last edit: "
+                      "without it no `now` passage is looked for, and a passage a later edit moved goes unseen.")
+    if args.command in ("status", "findings") and not args.new and any(
+            item.get("status") in ("addressed", "partly") for item in data["items"]):
+        print("Note: no --new master given, so no `now` passage was checked against the next round.", file=sys.stderr)
     if args.new and not Path(args.new).is_file():
         raise Failure(f"{args.new}: cannot read the new round's master.", 3)
     rows = assess(data, Masters(data, ledger, Path(args.old) if args.old else None, Path(args.new) if args.new else None))
@@ -2014,6 +2086,11 @@ def parser() -> argparse.ArgumentParser:
             s.add_argument("--next-round", help="the next round's name (default: from --new's folder)")
             s.add_argument("--untriaged", action="store_true",
                            help="accept open comments with no `next` yet (a pull shown before triage)")
+    s = sub.add_parser("set", help="set items' fields (now, why, next, status, triage) from a file, each checked")
+    s.add_argument("ledger")
+    s.add_argument("fields", help="JSON or YAML: {ID: {field: value}}; null removes a field")
+    s.add_argument("--new", help="the next round's master: every now set must be in it verbatim")
+    s.add_argument("--out", help="write the result here and leave the ledger as it is (a copy for the run)")
     s = sub.add_parser("replies", help="plan the replies in the co-authors' Doc threads from the ledger's why")
     s.add_argument("ledger")
     s.add_argument("--read", required=True, help="the Doc read through the Google Docs connector (read_doc, commentsIncluded)")

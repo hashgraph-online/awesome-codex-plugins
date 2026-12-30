@@ -98,6 +98,9 @@ carries others with nothing under it (a "110-day ceiling" no Results sentence gi
 
 ## Rules
 
+- Name each node in words, lower case joined by hyphens, so that the name says what the node is about
+  (`bin-width-causes-swap`, `males-live-fourfold-longer`); never a code of a letter and a number (C12, E5): readers
+  meet tens of nodes and remember none of the codes. The check refuses a code.
 - Quote; never paraphrase into `quote`. A quote is short (one clause to one sentence), occurs in the paper and has
   at least three words, so the finding can quote it.
 - Map what the paper offers, not what it should have offered: a missing control is visible as a comparative claim
@@ -118,17 +121,17 @@ carries others with nothing under it (a "110-day ceiling" no Results sentence gi
 ```yaml
 paper: paper.md
 nodes:
-  - {id: C1, kind: claim, root: true, type: comparative, strength: strong, section: Abstract,
+  - {id: males-live-fourfold-longer, kind: claim, root: true, type: comparative, strength: strong, section: Abstract,
      compares: [male daf-2, hermaphrodite daf-2], quantity: {name: male lifespan extension, value: fourfold},
      quote: "...", text: "..."}
-  - {id: E1, kind: evidence, section: Results, design: intervention, system: daf-2(e1370),
+  - {id: male-median-lifespan-408, kind: evidence, section: Results, design: intervention, system: daf-2(e1370),
      about: [male daf-2, male wild type], shown_in: Figure 1,
      quantity: {name: male lifespan extension, value: "408", unit: "%"}, quote: "...", text: "..."}
-  - {id: B0, kind: claim, background: true, section: Abstract, quote: "...", text: "..."}
-  - {id: E2, kind: evidence, section: Results, shown_in: none, quote: "...", text: "..."}
-  - {id: K1, kind: caveat, section: Discussion, quote: "...", text: "..."}
+  - {id: ageing-is-universal, kind: claim, background: true, section: Abstract, quote: "...", text: "..."}
+  - {id: males-groom-less, kind: evidence, section: Results, shown_in: none, quote: "...", text: "..."}
+  - {id: housing-density, kind: caveat, section: Discussion, quote: "...", text: "..."}
 links:
-  - {from: E1, to: C1, type: supports, warrant: "..."}
-  - {from: E1, to: C5, type: supports, design: observation, warrant: "..."}
-  - {from: K1, to: C2, type: attacks, answered_by: []}
+  - {from: male-median-lifespan-408, to: males-live-fourfold-longer, type: supports, warrant: "..."}
+  - {from: male-median-lifespan-408, to: lipids-drive-longevity, type: supports, design: observation, warrant: "..."}
+  - {from: housing-density, to: sex-determines-longevity, type: attacks, answered_by: []}
 ```

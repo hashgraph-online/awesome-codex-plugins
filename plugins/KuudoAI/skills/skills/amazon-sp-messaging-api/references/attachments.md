@@ -50,6 +50,7 @@ doesn't, stop and show it to the seller.
 
 ```python
 await call_tool("set_active_identity", {"identity_id": SELLER_IDENTITY_ID})
+await call_tool("set_active_marketplace", {"marketplace_id": "ATVPDKIKX0DER"})
 r = await call_tool("uploads_createUploadDestinationForResource", {
     "marketplaceIds": ["ATVPDKIKX0DER"],
     "contentMD5": "1B2M2Y8AsgTpgAmY7PhCfg==",
@@ -99,6 +100,7 @@ create a new destination. Don't reuse the old one.
 
 ```python
 await call_tool("set_active_identity", {"identity_id": SELLER_IDENTITY_ID})
+await call_tool("set_active_marketplace", {"marketplace_id": "ATVPDKIKX0DER"})
 await call_tool("messaging_sendInvoice", {
     "amazonOrderId": "113-1234567-1234567",
     "marketplaceIds": ["ATVPDKIKX0DER"],

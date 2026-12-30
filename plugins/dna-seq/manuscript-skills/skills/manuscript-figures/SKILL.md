@@ -53,11 +53,13 @@ millimetres: a 3,000-pixel plot looks sharp on screen while its labels print at 
 skill directory:
 
 ```bash
-uv run --script scripts/figures.py inventory PAPER.md --supplement SUPPLEMENT.md --output-dir RUN/manuscript-figures/figures \
+uv run --script scripts/figures.py inventory PAPER.md --run RUN --output-dir RUN/manuscript-figures/figures \
   --column-mm 85 --page-mm 178 --min-pt 6 --min-dpi 300
 ```
 
-It reads Markdown or LaTeX (following `\input`), the paper and each `--supplement` file, and finds every
+It reads Markdown or LaTeX (following `\input`), the paper and each `--supplement` file; with `--run`, every
+other Markdown or LaTeX input of the run too, and it lists the run's other supplementary files (a spreadsheet, a
+PDF) as not read, to review by hand. It finds every
 figure (its files, caption and label) and every table (a pipe table or a `table` environment, with its
 caption). For each figure it writes `sheet.png` (the printed size in colour, greyscale and two simulated
 red-green colour blindnesses) and `view.png` (300 dpi, for details), and measures text size and line
@@ -191,6 +193,10 @@ reason ([patterns and examples](references/figure-review.md#recommendations)):
   code in `RUN/manuscript-figures/proposed/`, run on the same inputs, its image saved there as
   `figure-2.proposed.png`, shown beside the original in the report and the dashboard. It never replaces or
   overwrites the authors' figure, code or data, and it is never drawn from data the authors did not supply.
+  Each redrawn figure keeps its own folder, `proposed/figure-2/`, holding the modified code, the command that
+  ran it, and every export the authors would take (the vector file, PDF or SVG, beside the PNG at the
+  venue's resolution), so the authors can take one figure without the others; `proposed/figure-2.proposed.png`
+  stays the preview the report and the dashboard show.
 - **Caption and citation fixes** follow the `edits` setting like any other text edit. Under the default,
   a routine fix and a correction that a confirmed finding requires and the evidence settles are applied
   (a missing n or unit that the data or the code give, a citing sentence that names the wrong panel); each
@@ -240,6 +246,29 @@ against the limit. Paths are relative to this stage's folder. Register the repor
 proposed drafts with `runs.py add`, each with `--name` set to that path (`--name figures/figure-3/view.png`,
 `--name proposed/figure-3.proposed.png`), and finish with `runs.py finish`.
 
+## 5. The files to submit
+
+Journals take each figure as a file of its own, and a supplementary table often as a spreadsheet. Once the
+text to submit exists (the corrected version in a whole run, else the manuscript), write them:
+
+```
+uv run --script scripts/figures.py export CORRECTED.md --into RUN/manuscript-figures/export --supplement SUPP.md --code CODE_DIR --proposed RUN/manuscript-figures/proposed --column-mm 89 --page-mm 183
+```
+
+It writes one folder per figure and table, under `main/` and `supplement/`: the figure's own files unchanged
+(the vector file is what to send where the journal takes PDF, SVG or EPS), a TIFF at its printed width (a drawn
+figure at `--dpi`, 600 by default; a raster converted at its own pixels, never enlarged), `caption.md`, and with
+`--code` the code files that name it (`drawn_by`); a table as CSV. With `--proposed`, a figure's redrawn draft
+folder is copied into its folder as `proposed/`, beside the authors' files, never in their place. `README.md`
+opens with what to fix before sending (a raster under the venue's resolution, a missing file, a table whose
+cells could not be read); `export.json` holds the same. Use the venue's widths and resolution, as in step 1.
+
+**Remaking a figure** for the export is running the code `drawn_by` names, after the changes the authors
+accepted, which needs their permission or a project instruction that allows it, as reading the code does
+(step 2): through `runs.py exec`, writing into `RUN/manuscript-figures/proposed/figure-N/`, then export again.
+A figure with no code is remade by the authors; say so in the report. Register the export folder's files with
+`runs.py add` and name `README.md` in the report.
+
 ## The panels see the figures
 
 Simulated referees and readers judge figures too, so their workspaces hold them:
@@ -247,7 +276,10 @@ Simulated referees and readers judge figures too, so their workspaces hold them:
 numbers, captions and file names, and nothing this review found. A figure's number is matched whole: an
 eLife-style "Figure 3—figure supplement 1" is an item of its own (`figure-3-supplement-1.png`, with its own
 citations), never Figure 3, and "Supplementary Figure S1" is Figure S1; two items the manuscript numbers alike
-never share one image file. `manuscript-peer-review` and
+never share one image file. A draft that captions its figures but links no image is read from the files named
+for their numbers (`figure-3.png`, `Fig3b.pdf`, `FigS1.png`) beside it or in its `figures/` folder, or in the folders
+given with `--figures-dir` (both `workspace` and `inventory`); the inventory notes each such figure, so that the
+review checks it is the image meant. `manuscript-peer-review` and
 `manuscript-story` put it in every seat's workspace, and a figure-led paper can have a figures referee
 ([seats](../manuscript-peer-review/references/seats.md#optional-seats)).
 

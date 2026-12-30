@@ -1,6 +1,12 @@
 # Prove a package in a baseline-based change
 
-Read this only for a change without `parallel start`. Follow the next allowed
+Read this only for a change without `parallel start`. Reuse the selected backend.
+For Cloud finish all assigned assertion reviews, sync, validate and combine
+review groups before `eval check --env cloud --plan-upload`. Follow the
+[batch instructions](commands.md) for quota and one approval per frozen plan.
+For local proof use `--env docker`. Never substitute local
+proofs, a runtime probe or Cloud readiness for a Cloud package proof.
+Follow the next allowed
 action in `edd workflow status`; the light tier usually goes:
 
 1. **Probe and near misses.** `edd eval check <change>`, once, keeping its host task handle and waiting for completion across yields. The probe must leave every gating check

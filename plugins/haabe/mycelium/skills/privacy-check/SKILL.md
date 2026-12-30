@@ -98,7 +98,7 @@ lands, it must be this one.
 `last_assessed: 2026-05-04` while **all seven** Privacy-by-Design principles read
 `assessment: not-assessed` with empty `evidence`, and `data_inventory` was empty. **A date asserting
 an assessment that never landed is worse than an empty file**: a reader checking freshness sees an
-assessed record, and the `Privacy` theory gate — Required at L2-L4 — reads it. Never stamp
+assessed record, and the `Privacy` theory gate (`commit_to_build` at L2 to L4, `release` at L2 to L5) reads it. Never stamp
 `last_assessed` in a run that does not also fill the principles.
 
 **Since v0.331.0 the gate checks this itself.** The scale-lock gate and the release gate count Privacy
@@ -118,8 +118,9 @@ L3's `commit_to_build` the principles are judged on the design; nothing built is
     evidence: "<what was observed, and where>"
 ```
 
-**Then:** `data_inventory` (what personal data the product actually touches — an empty list is a
-CLAIM that it touches none, so make it deliberately), `processors` (every party outside the product
+**Then:** `data_inventory` (what personal data the product actually touches — an empty list
+is refused by the gate. If the product holds none, say so in one entry: `data_type: none`, and in
+`purpose` how you know), `processors` (every party outside the product
 that receives or stores that data, with `role`, `data_types`, `location`, `retention_period` and
 `agreement`: the answers to "Who accesses it?" and "Where is it stored?" above), `dpia_required` +
 `dpia_rationale`, and `last_assessed`.

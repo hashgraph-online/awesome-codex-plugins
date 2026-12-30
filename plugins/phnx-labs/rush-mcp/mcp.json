@@ -3,7 +3,20 @@
   "mcpServers": {
     "rush": {
       "type": "streamable-http",
-      "url": "https://api.phoenix.so/mcp"
+      "url": "https://api.phoenix.so/mcp",
+      "extensions": {
+        "com.openai": {
+          "auth": {
+            "type": "oauth",
+            "authorizationUrl": "https://api.phoenix.so/oauth/authorize",
+            "tokenUrl": "https://api.phoenix.so/oauth/token",
+            "registrationUrl": "https://api.phoenix.so/oauth/register",
+            "client": {
+              "mode": "dcr"
+            }
+          }
+        }
+      }
     }
   }
 }

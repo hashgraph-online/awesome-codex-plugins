@@ -18,7 +18,7 @@
 # in a native CLI catalog. Most providers take an optional ":effort" suffix,
 # split on the LAST colon; an unknown suffix stays part of the model name.
 # Listing commands, effort rules: docs/configuration.md#provider-blocks.
-# Catalog refreshed 2026-11-19.
+# Catalog refreshed 2026-12-15; availability evidence: docs/development/providers.md#model-catalog-snapshots.
 providers:
   claude-code:
     default_timeout: 1800
@@ -110,16 +110,16 @@ providers:
     max_concurrent: 2
     models:
       - openai/gpt-6-luna
-      - deepseek/deepseek-v4.1-flash
+      - deepseek/deepseek-v4.1-flash-1214
 
   dsh:
     default_timeout: 1200
     # DeepSeek Harness (npm @deepseek-ai/dsh; not Debian's distributed shell).
     # OpenRouter slugs; ":effort" -> the route's reasoning level: off, minimal,
     # low, medium, high, xhigh, max (dsh refuses a level the model's catalog
-    # entry lacks, e.g. xhigh on deepseek-v4.1-flash).
+    # entry lacks, e.g. xhigh on deepseek-v4.1-flash-1214).
     models:
-      - deepseek/deepseek-v4.1-flash-1017:high
+      - deepseek/deepseek-v4.1-flash-1214:high
 
   opencode:
     default_timeout: 1200
@@ -145,10 +145,10 @@ providers:
       - opencode/nemotron-3.5-super-vl-free
       - google/gemini-4-carbon
       - openai/gpt-6.2-sol
-      - openai/gpt-6.2-astra
+      - openai/gpt-6.3-astra
       # Needs stored OpenRouter auth (`opencode auth login`). Leave it without
       # ":effort": a --variant hung the earlier V4 Flash, and this one is unprobed.
-      - openrouter/deepseek/deepseek-v4.1-flash-1017
+      - openrouter/deepseek/deepseek-v4.1-flash-1214
 
   codex:
     default_timeout: 1800
@@ -159,8 +159,8 @@ providers:
     models:
       - gpt-6.2-sol
       - gpt-6.2-sol:xhigh
-      - gpt-6.2-astra
-      - gpt-6.2-astra:xhigh
+      - gpt-6.3-astra
+      - gpt-6.3-astra:xhigh
       - gpt-6.1-terra
       - gpt-6-luna
     # auto | contained | off: what codex's read-only phases do where its own
@@ -178,17 +178,16 @@ providers:
     models:
       - openrouter/moonshotai/kimi-k3.1-pro:max
       - openrouter/nvidia/nemotron-3-ultra-550b-a55b
-      - openrouter/z-ai/glm-5.3:max
-      - kilo/z-ai/glm-5.3
-      - openrouter/minimax/minimax-m3.1-flash
+      - openrouter/z-ai/glm-5.4:max
+      - kilo/z-ai/glm-5.4
+      - openrouter/minimax/minimax-m4
       - openrouter/x-ai/grok-4.7
       - openrouter/xiaomi/mimo-v2.6-pro
       - openrouter/qwen/qwen4-max:xhigh
       - openrouter/tencent/hy4:high
-      - openrouter/stepfun/step-5-preview:high
+      - openrouter/stepfun/step-5:high
       - openrouter/openai/gpt-6.2-astra-pro
-      - openai/gpt-6.2-astra
-      - openrouter/nex-agi/nex-n2.6
+      - openai/gpt-6.3-astra
       - openrouter/google/gemini-3.8-flash
       - openrouter/google/gemini-4-carbon
       - openrouter/google/gemini-4-neon
@@ -205,9 +204,9 @@ providers:
     # none, low, medium, high, xhigh (anything else: cline exits 1).
     max_concurrent: 2
     models:
-      - openrouter/z-ai/glm-5.3
+      - openrouter/z-ai/glm-5.4
       - openrouter/moonshotai/kimi-k3.1-pro
-      - openrouter/openai/gpt-6.2-astra
+      - openrouter/openai/gpt-6.3-astra
 
   goose:
     default_timeout: 1200
@@ -215,9 +214,9 @@ providers:
     # ":effort" -> GOOSE_THINKING_EFFORT: off, none, low, medium, high, max,
     # xhigh (ignored silently where goose sees no reasoning model).
     models:
-      - openrouter/z-ai/glm-5.3
+      - openrouter/z-ai/glm-5.4
       - openrouter/moonshotai/kimi-k3.1-pro
-      - openrouter/openai/gpt-6.2-astra
+      - openrouter/openai/gpt-6.3-astra
 
   aider:
     default_timeout: 1200
@@ -225,9 +224,9 @@ providers:
     # OPENROUTER_API_KEY exported. ":effort" -> --reasoning-effort: none,
     # minimal, low, medium, high, xhigh.
     models:
-      - openrouter/z-ai/glm-5.3
+      - openrouter/z-ai/glm-5.4
       - openrouter/moonshotai/kimi-k3.1-pro
-      - openrouter/openai/gpt-6.2-astra
+      - openrouter/openai/gpt-6.3-astra
 
   agy:
     # Also sets agy's own --print-timeout (30 s under it).
@@ -269,9 +268,9 @@ providers:
     # pi model patterns, verbatim to --model (`pi --list-models`). ":effort" ->
     # --thinking: off, minimal, low, medium, high, xhigh, max.
     models:
-      - openrouter/z-ai/glm-5.3
+      - openrouter/z-ai/glm-5.4
       - openrouter/moonshotai/kimi-k3.1-pro
-      - openrouter/openai/gpt-6.2-astra
+      - openrouter/openai/gpt-6.3-astra
 
   kimi:
     default_timeout: 1200
@@ -287,8 +286,9 @@ providers:
     # OpenRouter slugs (a Qwen first-party plan is a different catalog). No
     # ":effort": a stray suffix reaches the backend as part of the id.
     models:
-      - qwen/qwen3.8-27b
+      - qwen/qwen4-35b-a3b
       - qwen/qwen4-max
+      - qwen/qwen3.8-27b
 
   copilot:
     default_timeout: 1200
@@ -314,9 +314,9 @@ providers:
     # low, medium, high, xhigh, max (omp itself validates nothing).
     models:
       - openrouter/openai/gpt-6-luna
-      - openrouter/z-ai/glm-5.3
+      - openrouter/z-ai/glm-5.4
       - openrouter/moonshotai/kimi-k3.1-pro
-      - openrouter/openai/gpt-6.2-astra
+      - openrouter/openai/gpt-6.3-astra
 
   junie:
     default_timeout: 1200
@@ -328,7 +328,7 @@ providers:
     # Junie still contacts resources.jetbrains.com with its opt-outs set.
     models:
       - openai/gpt-6-luna
-      - deepseek/deepseek-v4.1-flash
+      - deepseek/deepseek-v4.1-flash-1214
 
 
 # Default provider when model name doesn't include provider prefix
@@ -483,23 +483,23 @@ defaults:
     - cursor-agent:grok-4.7-high
     #- cursor-agent:kimi-k3-high
     #- opencode:opencode/big-pickle
-    - opencode:openrouter/deepseek/deepseek-v4.1-flash-1017
+    - opencode:openrouter/deepseek/deepseek-v4.1-flash-1214
     # kilocode ignores an unpublished variant silently; these match
     # tests/fixtures/kilocode/model_variants.json.
     - kilocode:openrouter/moonshotai/kimi-k3.1-pro:max
     - kilocode:openrouter/nvidia/nemotron-3-ultra-550b-a55b:high
-    - kilocode:openrouter/z-ai/glm-5.3:max
-    - kilocode:openrouter/minimax/minimax-m3.1-flash
+    - kilocode:openrouter/z-ai/glm-5.4:max
+    - kilocode:openrouter/minimax/minimax-m4
     - kilocode:openrouter/xiaomi/mimo-v2.6-pro:high
     - kilocode:openrouter/qwen/qwen4-max:xhigh
-    - codex:gpt-6.2-astra:xhigh
+    - codex:gpt-6.3-astra:xhigh
     - claude-code:claude-fable-5-2:high
     #- grok:grok-4.6
-    #- cline:openrouter/z-ai/glm-5.3
-    #- goose:openrouter/z-ai/glm-5.3
-    #- aider:openrouter/z-ai/glm-5.3
+    #- cline:openrouter/z-ai/glm-5.4
+    #- goose:openrouter/z-ai/glm-5.4
+    #- aider:openrouter/z-ai/glm-5.4
     #- "agy:Gemini 4 Neon (High)"
-    #- pi:openrouter/z-ai/glm-5.3
+    #- pi:openrouter/z-ai/glm-5.4
     #- omp:openrouter/openai/gpt-6-luna
     #- muse:muse-wonder-1.0:xhigh
     #- kimi:moonshotai/kimi-k3.1-pro
@@ -513,7 +513,7 @@ defaults:
   # Omit --quick to use the full defaults.models list, or pass --interactive to pick manually
   quick_models:
     - cursor-agent:grok-4.7-high
-    - codex:gpt-6.2-astra:xhigh
+    - codex:gpt-6.3-astra:xhigh
     - claude-code:claude-fable-5-2:high
 
   # Optional: only use defaults for specific modes

@@ -102,10 +102,19 @@ beside the claims file, or `sources_dir: sources` with `source: smith2021.txt` f
 
 The Markdown report quotes each claim and its passage, gives identifiers as links and says each status in
 words; a `location` written as `paper.md:42 (Results)` is shown as "under Results (paper.md, line 42)".
-A PDF must be converted first (`pdftotext -layout paper.pdf paper.txt`, or the document tool's text export).
+A PDF or a spreadsheet (`.xlsx`) is read as given: a PDF's text layer (pdftotext where installed, else PyMuPDF; a
+scanned PDF has none and is said so), a workbook as each sheet under its name, one row per line, cells separated by
+tabs, so a supplementary table's values are located and their numbers read. Keep large originals (a supplement's
+archive, a long PDF) out of the run folder: save them in the shared source cache or a scratch folder and give their
+path, so the run folder stays small enough to commit. With `--online`, a source given as a direct link to such a
+file (`https://.../table-s8.xlsx`, `.pdf`, `.csv`, `.tsv`, `.txt`) is downloaded into the shared cache's
+`downloads/` folder, never the run folder, and read the same way; a file over `--max-download` MB (100 by default)
+is not downloaded, and the reason says where to put it by hand.
 `--online` reads Europe PMC full text for PMC articles (NCBI's PMC service, efetch, when Europe PMC errs or
 gives none), bioRxiv and medRxiv full-text XML, and arXiv HTML, a few sources at once with one request at a time
-per host and a time budget per source for its own requests (`--source-budget`, 120 s; waiting behind another source of the same host does not count), unescapes HTML entities in every text, and keeps what it reads in `--cache-dir`: in a run, `RUN/manuscript-reference-check/sources`, so the texts a
+per host and a time budget per source for its own requests (`--source-budget`, 120 s; waiting behind another source of the same host does not count) and a limit on the clock
+for the whole fetch, waits included (`--total-budget`, 900 s; a source not read by then is asked again by the next
+run), unescapes HTML entities in every text, and keeps what it reads in `--cache-dir`: in a run, `RUN/manuscript-reference-check/sources`, so the texts a
 report rests on stay with it; without the option, the platform's cache folder (`~/.cache` on Linux,
 `~/Library/Caches` on macOS, `%LOCALAPPDATA%` on Windows) under `manuscript-reference-check/sources`. It never scrapes a
 publisher page; a paywalled source comes back `source_unavailable`, with any free page the index lists
@@ -134,8 +143,8 @@ with the claim that cites the source, quoted, and say that a source carrying suc
 so the claim should not rest on it until someone has read the source itself. The same rule holds for every page or
 file read for this check.
 
-`support.py` exits 1 when any claim comes back `numbers_missing`, `polarity_mismatch` or `quote_not_found`, or
-a source hides text for AI systems, 3 when none of these holds but a source was unavailable, and 0 otherwise; a nonzero exit is a prompt to read, not a failure. Its JSON is an object with `summary` (counts by status), `outcomes`
+`support.py` exits 1 when any claim comes back `numbers_missing` or `quote_not_found`, or a source hides text for
+AI systems (a `polarity_mismatch` alone is listed for the reader and never sets the exit code), 3 when none of these holds but a source was unavailable, and 0 otherwise; a nonzero exit is a prompt to read, not a failure. Its JSON is an object with `summary` (counts by status), `outcomes`
 and `results` (one entry per claim, in the order of the claims file). `outcomes` counts the claims by the reading's
 outcome in the report's words (`counts`: supported, partly supported, not supported, could not be checked), at the
 skeptic's outcome where `skeptic_outcome` is stricter (listed in `skeptic_stricter`), with the claims that have no
@@ -163,7 +172,9 @@ two outcomes, so the extra reading is proportionate to them:
 and each source's text under `sources/` (whole when short or when the whole source is searched, else the passage
 with a paragraph either side), never the reading's quote or outcome; and its brief in `briefs/skeptic.md`, filled
 from the instructions below, naming the workspace by its absolute path and the answer file `skeptic.json`.
-`skeptic.py apply claims.yaml WORKSPACE/skeptic.json` writes each answer into the claims file as `skeptic_outcome`.
+`skeptic.py apply claims.yaml WORKSPACE/skeptic.json` writes each answer into the claims file as `skeptic_outcome`;
+once the claims file is registered in the run it writes the next attempt instead (`claims.2.yaml`) and names it:
+run support.py on that file and register it.
 
 ```bash
 uv run --script scripts/skeptic.py build RUN/manuscript-reference-check/claims.yaml \

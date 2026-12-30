@@ -40,6 +40,7 @@ started.
 import json
 import os
 import signal
+import socket
 import stat
 import subprocess
 import sys
@@ -57,7 +58,7 @@ class Refused(Exception):
 
 
 def now():
-    return datetime.now(timezone.utc).isoformat(timespec="milliseconds")
+    return datetime.now(timezone.utc).isoformat(timespec="microseconds")
 
 
 def parse(args):
@@ -173,6 +174,16 @@ def write_record(evidence, record):
         stream.flush()
         os.fsync(stream.fileno())
     os.rename(temporary, evidence / f"{number:04d}.json")
+    # Root-only local channel. No caller data or mutable service commands.
+    endpoint = Path('/run/edd-records/slack.sock')
+    if endpoint.is_socket():
+        with socket.socket(socket.AF_UNIX) as connection:
+            connection.settimeout(5)
+            connection.connect(str(endpoint))
+            connection.sendall(json.dumps([number, record['started_at'], record['finished_at']]).encode())
+            connection.shutdown(socket.SHUT_WR)
+            if connection.recv(1) != b'1':
+                raise Refused('Slack world did not acknowledge the invocation boundary')
 
 
 def main(args):

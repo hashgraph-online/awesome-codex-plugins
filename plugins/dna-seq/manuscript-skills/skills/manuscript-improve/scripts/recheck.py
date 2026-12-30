@@ -56,6 +56,7 @@ second re-check; after the second, record what stays unchecked); 2 usage error.
 
 from __future__ import annotations
 
+import ast
 import hashlib
 import importlib.util
 import json
@@ -455,6 +456,8 @@ def check(
                                                          help="The output of `numbers`")] = None,
     isolation: Annotated[str, typer.Option(help="fresh-agent, or one-agent where the host could start no agent")] = "fresh-agent",
     model: Annotated[str, typer.Option(help="The model that read it, as CLI/MODEL, when it ran on another")] = "",
+    inventory: Annotated[Optional[Path], typer.Option(exists=True, dir_okay=False, help="The adjudicated inventory, "
+                                                      "to say which stage's change brought in each introduced problem")] = None,
 ) -> None:
     """Hold the agent's answer to the contract and write the re-check the dashboard shows."""
     folder = workspace or answer_path.parent
@@ -488,6 +491,14 @@ def check(
     if (folder / "since.json").is_file():
         result = merged(result, json.loads((folder / "since.json").read_text(encoding="utf-8")),
                         {a.id: a.verdict for a in answer.concerns})
+    table: list[dict] = []
+    if inventory:
+        changes = json.loads(inventory.read_text(encoding="utf-8")).get("changes") or []
+        items = [("reader: " + p.origin, p.quote or "") for p in answer.new_problems if p.origin == "introduced"]
+        items += [(f"{kind}: {c.get('check', '')}", (QUOTED.search(str(c.get("message", ""))) or [None, str(c.get("message", ""))])[1])
+                  for kind in CHECKS for c in result["numbers"].get(kind, {}).get("introduced", [])]
+        result["introduced_by"], table = introduced_by(items, changes)
+        result["introduced_by_stage"] = table
     out.parent.mkdir(parents=True, exist_ok=True)
     if out.exists():
         raise typer.BadParameter(f"{out} exists; write the next attempt under a new name.")
@@ -498,6 +509,10 @@ def check(
     typer.echo(json.dumps({"out": str(out.resolve()), "verdicts": counts, "new_problems": {
         "introduced": len(introduced), "missed": len(answer.new_problems) - len(introduced)},
         "checks_introduced": len(flagged)}, indent=2))
+    if table:
+        typer.echo("Introduced, by the stage whose change wrote the passage: " + "; ".join(
+            f"{row['stage']} {row['kind']} {row['count']}" for row in table)
+            + ". Add the check that would have caught the largest group to that stage's own pass.")
     if counts["worse"] or introduced or flagged:
         if result.get("round") == 2:
             typer.echo("A fix made a problem worse, introduced one, or introduced a number, reference, section-roles or reading "
@@ -510,6 +525,50 @@ def check(
                        "run the second re-check on the rebuilt version (prepare --since this result --previous this "
                        "revision folder); it reads only what the fixes changed.", err=True)
         raise typer.Exit(3)
+
+
+def stage_of_prefix() -> dict[str, str]:
+    """Each finding prefix's stage (RF: reference-check), from stage_check.py's PREFIX map."""
+    tree = ast.parse((SKILLS / "manuscript-dashboard" / "scripts" / "stage_check.py").read_text(encoding="utf-8"))
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "PREFIX" for t in node.targets):
+            return {v: k.removeprefix("manuscript-") for k, v in ast.literal_eval(node.value).items()}
+    return {}
+
+
+def _words(text: str) -> list[str]:
+    return re.findall(r"[a-z0-9]+(?:[.,][0-9]+)?", folded(text).lower())
+
+
+def introduced_by(items: list[tuple[str, str]], changes: list[dict]) -> tuple[list[dict], list[dict]]:
+    """Each introduced problem (its kind, the passage it quotes) with the stage whose change wrote that passage: the
+    change whose after-text holds the passage, else the one sharing most of its words (half at least); and the
+    counts by stage and kind, largest first. Stages come from the change's id (PE-C3: prose-edit)."""
+    stages = stage_of_prefix()
+    written = [(c, set(_words(c.get("after") or ""))) for c in changes if (c.get("after") or "").strip()]
+    out = []
+    for kind, passage in items:
+        words, best, share = _words(passage), None, 0.0
+        if words:
+            text = " ".join(words)
+            for change, vocab in written:
+                if text in " ".join(_words(change["after"])):
+                    best, share = change, 1.0
+                    break
+                overlap = sum(w in vocab for w in words) / len(words)
+                if overlap > share:
+                    best, share = change, overlap
+        prefix = re.match(r"[A-Z]+", str(best.get("id", ""))) if best and share >= 0.5 else None
+        stage = stages.get(prefix.group(0)[:2], prefix.group(0)) if prefix else "unattributed"
+        out.append({"kind": kind, "stage": stage, "change": best.get("id") if prefix else None})
+    counts: dict[tuple[str, str], int] = {}
+    for item in out:
+        counts[(item["stage"], item["kind"])] = counts.get((item["stage"], item["kind"]), 0) + 1
+    table = [{"stage": st, "kind": k, "count": n} for (st, k), n in sorted(counts.items(), key=lambda kv: -kv[1])]
+    return out, table
+
+
+QUOTED = re.compile(r"\"([^\"]{12,})\"")
 
 
 def merged(result: dict, first: dict, verdicts: dict[str, str]) -> dict:

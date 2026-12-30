@@ -10,6 +10,7 @@ description: "Generate video two ways: HTML rendered to MP4 for motion graphics,
 - **Evidence before completion.** A claim counts only with proof you can check: tests, builds, logs, screenshots, workflow runs, or citations.
 - **Smallest viable path.** Do the minimum that meets the goal. No speculative architecture.
 - **Durable handoff.** Useful work leaves a readable artifact: a report, a release note, a decision, a PR, an issue, a doc, or a reusable skill.
+- **Workdir layout.** Generated videos land in `videos/` in the Forge workdir (`~/forge-anything/videos/`); a render project lives under `projects/` with output inside the project. Never scatter files in the workdir root or the user's home; logs go to `logs/`, scripts to `scripts/`.
 
 ---
 
@@ -167,7 +168,7 @@ Write `VIDEO-PARAMS.md` next to the output and keep it with the video:
 
 ## The Forge Mark
 
-This skill carries the Forge value in its substance: no AI slop, flow ideas to give back, everything evidence-based, output as changes. Ship means a shipped MP4 with its parameter record, not a prompt draft. A video that cannot be reproduced from its record is not shipped. Report by work: shots built, checks passed, models compared, render shipped. Use the related skills (`motion-video` when one story file should drive the video, `code-video` when the video must live as editable React code, `video-analysis` when an existing video is the reference to beat, `reel-edit` when the material is real footage). Update the agent's memory with the model picks, prompts, and parameter sets that worked so the next video starts from what is proven.
+This skill carries the Forge value in its substance: no AI slop, work flows intention > goal > shipped > earned > hopeback, everything evidence-based, output as changes. Ship means a shipped MP4 with its parameter record, not a prompt draft. A video that cannot be reproduced from its record is not shipped. Report by work: shots built, checks passed, models compared, render shipped. Use the related skills (`motion-video` when one story file should drive the video, `code-video` when the video must live as editable React code, `video-analysis` when an existing video is the reference to beat, `reel-edit` when the material is real footage). Update the agent's memory with the model picks, prompts, and parameter sets that worked so the next video starts from what is proven.
 
 ## Related Skills
 

@@ -10,7 +10,7 @@
     uv run --script argmap.py graph MAP.yaml [--md GRAPH.md] [--html GRAPH.html]
 
 `check` first refuses a map that is not the paper's (a quote the paper lacks, an unknown node, a link of an unknown
-kind, a field outside its values), exit 2. Then it reads the map's structure only and lists what a referee would
+kind, a field outside its values, an id that is a code such as C12 rather than words), exit 2. Then it reads the map's structure only and lists what a referee would
 ask about, each flag with the nodes it rests on (a sentence about future work supports nothing):
 
 - unsupported: a root claim with no path of `supports` down to the paper's own evidence (a root of the
@@ -176,6 +176,9 @@ def refusals(doc: dict, paper: str) -> list[str]:
     text = norm(paper)
     for n in nodes:
         nid = n.get("id")
+        if not word_id(nid):
+            out.append(f"{nid}: name the node in words, lower case joined by hyphens (male-lifespan-fourfold), "
+                       "not a code of letters and a number: a reader cannot follow tens of codes.")
         if n.get("kind") not in KINDS:
             out.append(f"{nid}: kind must be one of {sorted(KINDS)}.")
         if not n.get("quote") or norm(str(n["quote"])) not in text:
@@ -372,6 +375,23 @@ def absent_from(item: str, text: str) -> bool:
     return bool(words) and not any(stem(w) in low for w in words)
 
 
+CODE_ID = re.compile(r"^[A-Za-z]{1,4}[-_]?\d+[a-z]?$")
+
+
+def word_id(nid: Any) -> bool:
+    """An id made of words (bin-width-causes-swap), never a code of letters and a number (C12, E5, CT1)."""
+    return isinstance(nid, str) and not CODE_ID.match(nid) and bool(re.search(r"[A-Za-z]{3,}", nid))
+
+
+def kind_word(node: dict) -> str:
+    return "headline claim" if node.get("root") else str(node.get("kind") or "node")
+
+
+def named(node: dict, limit: int = 160) -> str:
+    """A node as a reader meets it: its kind in a word, its section and its quote, never its id."""
+    return f"the {kind_word(node)} ({node.get('section') or '?'}): \"{clip(node['quote'], limit)}\""
+
+
 def clip(text: Any, limit: int) -> str:
     """A quote shortened at a word, never inside one, with "[...]" where it was cut."""
     text = str(text)
@@ -445,7 +465,7 @@ def check(doc: dict, paper: str | None = None) -> list[dict]:
         return "intervention" if "intervention" in designs else "observation" if designs == {"observation"} else None
 
     def quote(nid: str) -> str:
-        return f"{nid} ({nodes[nid].get('section') or '?'}): \"{clip(nodes[nid]['quote'], 160)}\""
+        return named(nodes[nid])
 
     # circular
     def cycle(nid: str, stack: tuple) -> tuple | None:
@@ -480,7 +500,8 @@ def check(doc: dict, paper: str | None = None) -> list[dict]:
         if not is_root(nid) and nid in supported and not supporters.get(nid) and not procedure:
             carried = sorted({link["to"] for link in links if link["type"] == "supports" and link["from"] == nid})
             flag("unsupported-intermediate", [nid, *carried],
-                 f"This claim carries {', '.join(carried)}, but nothing in the paper supports it in turn.")
+                 f"This claim carries {'; '.join(named(nodes[x], 80) for x in carried)}, but nothing in the paper "
+                 "supports it in turn.")
         if evidence and all(LATE.search(nodes[x].get("section") or "") for x in evidence):
             flag("discussion-only", [nid, *evidence], "The only evidence for this claim is first stated in the Discussion.")
         if is_root(nid) and len(evidence) >= 2:
@@ -570,7 +591,8 @@ def check(doc: dict, paper: str | None = None) -> list[dict]:
             for nid, q in given:
                 by_value[written(q)].append(nid)
             flag("conflicting-quantity", sorted(nid for nid, _ in given),
-                 f"'{name}' is given as " + " and as ".join(f"{v} ({', '.join(ids)})" for v, ids in by_value.items())
+                 f"'{name}' is given as " + " and as ".join(
+                     f"{v} ({'; '.join(named(nodes[x], 80) for x in ids)})" for v, ids in by_value.items())
                  + ", which differ by more than rounding.", severity="major")
 
     for name, given in values.items():
@@ -618,7 +640,8 @@ def check(doc: dict, paper: str | None = None) -> list[dict]:
             heavy = [r["id"] for r in roots if r["evidence"] == counts[0]]
             thin = [r["id"] for r in roots if r["evidence"] <= 1]
             flag("uneven", heavy + thin,
-                 f"{', '.join(heavy)} holds {counts[0]} of {total} pieces of evidence; {', '.join(thin)} rest on one or none.")
+                 f"{'; '.join(named(nodes[x], 80) for x in heavy)} holds {counts[0]} of {total} pieces of evidence; "
+                 f"{'; '.join(named(nodes[x], 80) for x in thin)} rest on one or none.")
 
     linked = {link["from"] for link in links} | {link["to"] for link in links}
     linked |= {x for link in links for x in link.get("answered_by") or []}
@@ -671,7 +694,7 @@ def flags_markdown(flags: list[dict], doc: dict) -> str:
     shape, line = shape_line(doc)
     lines = ["# The argument map's flags", "", f"{line} {len(flags)} flags.", "",
              "| Root | Depth | Evidence |", "|---|---|---|",
-             *[f"| {r['id']} | {r['depth']} | {r['evidence']} |" for r in shape["roots"]], ""]
+             *[f"| {clip(nodes[r['id']]['quote'], 80)} | {r['depth']} | {r['evidence']} |" for r in shape["roots"]], ""]
     by: dict[str, list[dict]] = defaultdict(list)
     for f in flags:
         by[f["kind"]].append(f)
@@ -681,7 +704,7 @@ def flags_markdown(flags: list[dict], doc: dict) -> str:
             lines.append(f"- {f['why']}")
             for nid in f["nodes"][:4]:
                 n = nodes[nid]
-                lines.append(f"  - {nid} ({n.get('section', '?')}): \"{clip(n['quote'], 160)}\"")
+                lines.append(f"  - {named(n)}")
         lines.append("")
     return "\n".join(lines).rstrip() + "\n"
 
@@ -766,16 +789,16 @@ def finding_items(doc: dict, flags: list[dict], paper: str) -> dict:
         others = [x for x in f["nodes"] if x != f["node"]]
         lead = {"shallow": " The others: ", "uneven": " The others: ", "circular": " The others: "}.get(f["kind"], " It rests on: ")
         rests = ("" if f["kind"] in ("unanswered-attack", "unsupported-intermediate") or not others else lead + "; ".join(
-            f"{x} ({nodes[x].get('section') or '?'}): \"{clip(nodes[x]['quote'], 160)}\"" for x in others[:3])
+            named(nodes[x]) for x in others[:3])
             + (f"; and {len(others) - 3} more" if len(others) > 3 else "") + ".")
         found = verbatim(node["quote"], paper)
         item = {"id": f"{PREFIX}-{i}", "summary": SUMMARY[f["kind"]],
-                "detail": f"Argument map, {f['kind']}, node {f['node']}: {f['why']}{rests}",
+                "detail": f"Argument map, {f['kind']}, on {named(node, 120)}: {f['why']}{rests}",
                 "action": ACTION[f["kind"]], "quote": found, "category": "Claims and evidence",
                 "section": str(node.get("section") or "Whole paper"), "severity": f["severity"], "stage": "writing",
                 "confidence": "candidate", "decision": False}
         if found is None:
-            item["looked_in"] = [f"{node.get('section') or 'the paper'}, the map's node {f['node']}: "
+            item["looked_in"] = [f"{node.get('section') or 'the paper'}, the map's {kind_word(node)}: "
                                  f"\"{clip(node['quote'], 120)}\""]
         f["finding_ids"] = [item["id"]]
         findings.append(item)
@@ -792,18 +815,18 @@ def _group_item(i: int, group: list[dict], nodes: dict, paper: str, root: str | 
     order = {"blocker": 0, "major": 1, "minor": 2, "info": 3}
     lead = next((f for f in group if verbatim(nodes[f["node"]]["quote"], paper)), group[0])
     found = verbatim(nodes[lead["node"]]["quote"], paper)
-    each = "; ".join(f"{f['node']} ({nodes[f['node']].get('section') or '?'}): \"{clip(nodes[f['node']]['quote'], 120)}\""
-                     for f in group)
-    under = f" under {root} (\"{clip(nodes[root]['quote'], 120)}\")" if root else ""
+    each = "; ".join(named(nodes[f["node"]], 120) for f in group)
+    under = f" under the headline claim \"{clip(nodes[root]['quote'], 120)}\"" if root else ""
     item = {"id": f"{PREFIX}-{i}", "summary": GROUPED[kind].format(n=len(group)),
-            "detail": (f"Argument map, {kind}, nodes {', '.join(f['node'] for f in group)}{under}: "
+            "detail": (f"Argument map, {kind}, {len(group)} nodes{under}: "
                        f"{group[0]['why']} The claims: {each}."),
             "action": ACTION[kind], "quote": found, "category": "Claims and evidence",
             "section": str(nodes[lead["node"]].get("section") or "Whole paper"),
             "severity": min((f["severity"] for f in group), key=lambda s: order.get(s, 2)), "stage": "writing",
             "confidence": "candidate", "decision": False}
     if found is None:
-        item["looked_in"] = [f"the map's nodes {', '.join(f['node'] for f in group)}"]
+        item["looked_in"] = [f"the map's {kind_word(nodes[f['node']])}: \"{clip(nodes[f['node']]['quote'], 80)}\""
+                             for f in group]
     for f in group:
         f["finding_ids"] = [item["id"]]
     return item
@@ -936,7 +959,7 @@ def tree_markdown(doc: dict) -> str:
     def walk(nid: str, depth: int, how: str, seen: frozenset) -> None:
         n = nodes[nid]
         tag = "/".join(x for x in (n["kind"], n.get("type"), n.get("strength")) if x)
-        lines.append(f"{'  ' * depth}- {how}{nid} [{tag}] {n.get('text') or n['quote']}")
+        lines.append(f"{'  ' * depth}- {how}[{tag}] {n.get('text') or n['quote']}")
         if nid in seen:
             return
         for kind, child in under.get(nid, []):
@@ -972,32 +995,33 @@ def mermaid(doc: dict, flagged: set[str], only: set[str] | None = None) -> str:
     """The map, or the part of it `only` names, as a Mermaid flowchart: shapes and colours by kind, roots thick,
     flagged nodes dashed, attacks red."""
     nodes = {n["id"]: n for n in doc.get("nodes") or [] if only is None or n["id"] in only}
+    key = {nid: f"n{i}" for i, nid in enumerate(n["id"] for n in doc.get("nodes") or [])}  # Mermaid's own names
     out = ["flowchart BT"]
     for nid, n in nodes.items():
-        label = f"{nid}: {n.get('text') or n['quote']}"
+        label = f"{kind_word(n).capitalize()}: {n.get('text') or n['quote']}"
         label = re.sub(r'["<>{}\[\]|#]', "'", label)[:90]
         left, right = SHAPES[n["kind"]]
-        out.append(f"  {nid}{left}{label}{right}")
+        out.append(f"  {key[nid]}{left}{label}{right}")
     styles = []
     shown = [link for link in doc.get("links") or [] if link["from"] in nodes and link["to"] in nodes]
     for i, link in enumerate(shown):
         arrow = {"supports": "-->", "attacks": "-->", "qualifies": "-.->"}[link["type"]]
-        out.append(f"  {link['from']} {arrow} {link['to']}")
+        out.append(f"  {key[link['from']]} {arrow} {key[link['to']]}")
         if link["type"] == "attacks":
             styles.append(f"  linkStyle {i} stroke:#c0392b,stroke-width:2px")
     out += styles
     for kind, (fill, stroke) in KIND_COLOURS.items():
         out.append(f"  classDef {kind} fill:{fill},stroke:{stroke}")
-        members = [nid for nid, n in nodes.items() if n["kind"] == kind]
+        members = [key[nid] for nid, n in nodes.items() if n["kind"] == kind]
         if members:
             out.append(f"  class {','.join(members)} {kind}")
     out.append("  classDef root stroke-width:4px")
     out.append("  classDef flagged stroke:#c0392b,stroke-width:2px,stroke-dasharray:5 3")
     roots = [nid for nid, n in nodes.items() if n.get("root")]
     if roots:
-        out.append(f"  class {','.join(roots)} root")
+        out.append(f"  class {','.join(key[r] for r in roots)} root")
     if flagged & set(nodes):
-        out.append(f"  class {','.join(sorted(flagged & set(nodes)))} flagged")
+        out.append(f"  class {','.join(key[x] for x in sorted(flagged & set(nodes)))} flagged")
     return "\n".join(out) + "\n"
 
 
@@ -1055,7 +1079,7 @@ def main(argv: list[str] | None = None) -> int:
             nodes = {n["id"]: n for n in doc.get("nodes") or []}
             roots = [nid for nid, n in nodes.items() if n.get("root")]
             covered = set().union(*(part_of(doc, r) for r in roots)) if roots else set()
-            diagrams = [(f"{r}: {str(nodes[r]['quote'])[:110]}", mermaid(doc, flagged, part_of(doc, r))) for r in roots]
+            diagrams = [(f"Headline claim: {str(nodes[r]['quote'])[:110]}", mermaid(doc, flagged, part_of(doc, r))) for r in roots]
             if rest := set(nodes) - covered:
                 diagrams.append(("Under no root claim", mermaid(doc, flagged, rest)))
             args.html.write_text(graph_html(diagrams, f"Argument map: {doc.get('paper', '')}"), encoding="utf-8")

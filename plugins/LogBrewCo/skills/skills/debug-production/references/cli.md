@@ -57,7 +57,9 @@ single-project scope unchanged.
 
 `--since` takes a duration such as `30m`, `24h`, or `7d`, or an RFC 3339
 time. `--until` is an RFC 3339 time and is exclusive. Severity values are
-`info`, `warning`, `error`, and `critical`.
+`info`, `warning`, `error`, and `critical`. LogBrew stores OpenTelemetry OTLP
+logs, traces, and metrics in the same way as SDK data
+([OpenTelemetry guide](https://docs.logbrew.co/guides/opentelemetry)).
 
 ## Read every page
 

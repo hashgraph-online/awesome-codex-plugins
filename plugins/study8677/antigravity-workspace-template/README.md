@@ -21,12 +21,6 @@ Cross-IDE repository knowledge engine for grounded codebase Q&A.
 
 </div>
 
-<div align="center">
-
-<p><strong>🚀 实测推荐:</strong> <a href="https://teamorouter.com/?i=e188641773">TeamoRouter</a> —— 非广告，我自己在 Codex、Claude Code 等 AI 编程工具里高强度使用：一个 API Key 接入 Claude、GPT-5.5 等，模型价格方便调整，价格优惠，并没有掺水的情况。接入指南见 <a href="https://github.com/xixiaoyao/openrouter-api-key">openrouter-api-key</a>。</p>
-
-</div>
-
 RepoBrain helps you understand an unfamiliar repository, trace an implementation,
 and ask questions with source-file references. It keeps project knowledge in
 `.repobrain/`, shared across supported IDEs and agents.
@@ -175,7 +169,7 @@ Ideas are contributions too! Open an [issue](https://github.com/study8677/repobr
         <img src="https://github.com/Lling0000.png" width="80" /><br/>
         <b>⭐ Lling0000</b>
       </a><br/>
-      <sub><b>Major Contributor</b> · Creative suggestions · Project administrator · Project ideation & feedback</sub>
+      <sub><b>Major Contributor</b> · Creative suggestions · Project administrator · Project ideation & feedback · Scan fixes · Incremental agent-group refresh (#96, #97, #98, #114)</sub>
     </td>
     <td align="center" width="20%">
       <a href="https://github.com/h13181278389">
@@ -199,8 +193,8 @@ Ideas are contributions too! Open an [issue](https://github.com/study8677/repobr
       <sub>Sandbox MVP · OpenSpec workflows · Technical analysis docs · PHILOSOPHY</sub>
     </td>
     <td align="center" width="20%">
-      <a href="https://github.com/chenyi">
-        <img src="https://github.com/chenyi.png" width="80" /><br/>
+      <a href="https://github.com/jacobcy">
+        <img src="https://github.com/jacobcy.png" width="80" /><br/>
         <b>Chen Yi</b>
       </a><br/>
       <sub>First CLI prototype · 753-line refactor · DummyClient extraction · Quick-start docs</sub>
@@ -258,14 +252,197 @@ Ideas are contributions too! Open an [issue](https://github.com/study8677/repobr
       </a><br/>
       <sub>Unified instruction surface around <code>AGENTS.md</code> (#41)</sub>
     </td>
-  </tr>
-  <tr>
     <td align="center" width="20%">
       <a href="https://github.com/xiaolai">
         <img src="https://github.com/xiaolai.png" width="80" /><br/>
         <b>xiaolai</b>
       </a><br/>
       <sub><a href="https://github.com/xiaolai/nlpm-for-claude">NLPM</a> audit feedback · Skill frontmatter fixes · Dependency hygiene review (#51, #52, #53)</sub>
+    </td>
+    <td align="center" width="20%">
+      <a href="https://github.com/juzi5201314">
+        <img src="https://github.com/juzi5201314.png" width="80" /><br/>
+        <b>juzi5201314</b>
+      </a><br/>
+      <sub>Refresh retries · Reasoning effort controls · Streaming (#55)</sub>
+    </td>
+    <td align="center" width="20%">
+      <a href="https://github.com/TomFinn429">
+        <img src="https://github.com/TomFinn429.png" width="80" /><br/>
+        <b>TomFinn429</b>
+      </a><br/>
+      <sub>TypeScript and JavaScript semantic adapter (#79)</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="20%">
+      <a href="https://github.com/leisen6688">
+        <img src="https://github.com/leisen6688.png" width="80" /><br/>
+        <b>leisen6688</b>
+      </a><br/>
+      <sub>Quick scan PR for working tree changes and non-ASCII paths (#99)</sub>
+    </td>
+    <td align="center" width="20%">
+      <a href="https://github.com/lsen66134">
+        <img src="https://github.com/lsen66134.png" width="80" /><br/>
+        <b>lsen66134</b>
+      </a><br/>
+      <sub>Quick scan implementation for local changes and special filenames (#99)</sub>
+    </td>
+    <td align="center" width="20%">
+      <a href="https://github.com/chuanqichuanqi">
+        <img src="https://github.com/chuanqichuanqi.png" width="80" /><br/>
+        <b>chuanqichuanqi</b>
+      </a><br/>
+      <sub>Installation verification guide (#107)</sub>
+    </td>
+    <td align="center" width="20%">
+      <a href="https://github.com/Li-Guangsen">
+        <img src="https://github.com/Li-Guangsen.png" width="80" /><br/>
+        <b>Li-Guangsen</b>
+      </a><br/>
+      <sub>Preserved multi-module findings after agent failures (#122)</sub>
+    </td>
+    <td align="center" width="20%">
+      <a href="https://github.com/YankongLi">
+        <img src="https://github.com/YankongLi.png" width="80" /><br/>
+        <b>YankongLi</b>
+      </a><br/>
+      <sub>Git output decoding on Windows (#125)</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="20%">
+      <a href="https://github.com/ThanhNguyxn07">
+        <img src="https://github.com/ThanhNguyxn07.png" width="80" /><br/>
+        <b>ThanhNguyxn07</b>
+      </a><br/>
+      <sub>Local Git exclusions in <code>rb-setup</code> (#134)</sub>
+    </td>
+    <td align="center" width="20%">
+      <a href="https://github.com/Beehtrix">
+        <img src="https://github.com/Beehtrix.png" width="80" /><br/>
+        <b>Beehtrix</b>
+      </a><br/>
+      <sub>Shared timeout for host calls and module processing (#139)</sub>
+    </td>
+    <td align="center" width="20%">
+      <a href="https://github.com/addielaruee">
+        <img src="https://github.com/addielaruee.png" width="80" /><br/>
+        <b>addielaruee</b>
+      </a><br/>
+      <sub>Empty file filtering · File and token limits for group merges (#166, #168)</sub>
+    </td>
+    <td align="center" width="20%">
+      <a href="https://github.com/rohan4naik">
+        <img src="https://github.com/rohan4naik.png" width="80" /><br/>
+        <b>rohan4naik</b>
+      </a><br/>
+      <sub>Invalid line range errors in <code>read_file</code> (#169)</sub>
+    </td>
+    <td align="center" width="20%">
+      <a href="https://github.com/sworddemon85-create">
+        <img src="https://github.com/sworddemon85-create.png" width="80" /><br/>
+        <b>sworddemon85-create</b>
+      </a><br/>
+      <sub>CLI task argument handling · Relative path hints (#170, #171)</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="20%">
+      <a href="https://github.com/RiyanshJaiswal">
+        <img src="https://github.com/RiyanshJaiswal.png" width="80" /><br/>
+        <b>RiyanshJaiswal</b>
+      </a><br/>
+      <sub>Staged changes · Manifest diagnostics · Artifact filtering · JS route handlers · MCP docs · Index checks (#172, #175, #176, #177, #178, #179)</sub>
+    </td>
+    <td align="center" width="20%">
+      <a href="https://github.com/VENKATESH7569">
+        <img src="https://github.com/VENKATESH7569.png" width="80" /><br/>
+        <b>VENKATESH7569</b>
+      </a><br/>
+      <sub>Preserved structured citations alongside workspace warnings (#173)</sub>
+    </td>
+    <td align="center" width="20%">
+      <a href="https://github.com/suryatejabatchu08">
+        <img src="https://github.com/suryatejabatchu08.png" width="80" /><br/>
+        <b>suryatejabatchu08</b>
+      </a><br/>
+      <sub>Module document path collision checks (#174)</sub>
+    </td>
+    <td align="center" width="20%">
+      <a href="https://github.com/suirindo">
+        <img src="https://github.com/suirindo.png" width="80" /><br/>
+        <b>suirindo</b>
+      </a><br/>
+      <sub>CLI and MCP evidence parity tests · Compose service mapping guide (#180, #210)</sub>
+    </td>
+    <td align="center" width="20%">
+      <a href="https://github.com/Dani-Google">
+        <img src="https://github.com/Dani-Google.png" width="80" /><br/>
+        <b>Dani-Google</b>
+      </a><br/>
+      <sub>Full tracked diff hashing for change detection (#181)</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="20%">
+      <a href="https://github.com/HeyImBG">
+        <img src="https://github.com/HeyImBG.png" width="80" /><br/>
+        <b>HeyImBG</b>
+      </a><br/>
+      <sub>MCP pagination · Offline PR review guide · Topic rename and route removal tests · Multi-repository benchmarks (#182, #207, #212, #213, #214)</sub>
+    </td>
+    <td align="center" width="20%">
+      <a href="https://github.com/KumarPriyam123">
+        <img src="https://github.com/KumarPriyam123.png" width="80" /><br/>
+        <b>KumarPriyam123</b>
+      </a><br/>
+      <sub>Warnings for edits to untracked files during answers (#184)</sub>
+    </td>
+    <td align="center" width="20%">
+      <a href="https://github.com/ittanInCN">
+        <img src="https://github.com/ittanInCN.png" width="80" /><br/>
+        <b>ittanInCN</b>
+      </a><br/>
+      <sub>Bounded concurrency for repository status checks (#186)</sub>
+    </td>
+    <td align="center" width="20%">
+      <a href="https://github.com/baoxiaohanly-cmd">
+        <img src="https://github.com/baoxiaohanly-cmd.png" width="80" /><br/>
+        <b>baoxiaohanly-cmd</b>
+      </a><br/>
+      <sub><code>--anchor</code> hint for tasks without searchable terms (#187)</sub>
+    </td>
+    <td align="center" width="20%">
+      <a href="https://github.com/A3GlS">
+        <img src="https://github.com/A3GlS.png" width="80" /><br/>
+        <b>A3GlS</b>
+      </a><br/>
+      <sub>Reverse impact tests for versioned RPC callers (#204)</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="20%">
+      <a href="https://github.com/JuanMCanchala">
+        <img src="https://github.com/JuanMCanchala.png" width="80" /><br/>
+        <b>JuanMCanchala</b>
+      </a><br/>
+      <sub>Faster reference expansion · Gateway routing tests (#205, #209)</sub>
+    </td>
+    <td align="center" width="20%">
+      <a href="https://github.com/kapilrc">
+        <img src="https://github.com/kapilrc.png" width="80" /><br/>
+        <b>kapilrc</b>
+      </a><br/>
+      <sub>Event fan-out and broker-specific topic matching tests (#208)</sub>
+    </td>
+    <td align="center" width="20%">
+      <a href="https://github.com/hskl18">
+        <img src="https://github.com/hskl18.png" width="80" /><br/>
+        <b>hskl18</b>
+      </a><br/>
+      <sub>Cross-language code search guide (#215)</sub>
     </td>
   </tr>
 </table>

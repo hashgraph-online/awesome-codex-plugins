@@ -1,24 +1,40 @@
 # Active work
 
-Copy only applicable blocks to the named workspace destinations. Replace placeholders with confirmed facts or explicit unknown/pending state. These are templates, not authorization to execute commands.
+Use the [template conventions](README.md#template-conventions). Copy only applicable blocks to the named workspace destinations.
 
 ## tasks/README.md
 
 ```markdown
 # Tasks
 
-Link active work and permanent recurring maintenance. After resolving a one-time task preserve useful results in references/history and close it; never retire the permanent spring-clean task through routine task cleanup. Track its due/not-due/unknown result using its configured read-only checker. The installation document may own the detailed setup queue; link rather than duplicate it.
+Link active work and permanent recurring maintenance. Preserve useful results in references or history before closing a one-time task. Link to the installation document if it owns the detailed setup queue.
+
+## Recurring maintenance
+
+When reviewing outstanding work or maintenance priorities, run the configured spring-clean read-only checker and follow the permanent task's reporting rules.
+
+<<Link to the configured permanent spring-clean task and its checker guide.>>
+```
+
+## Optional tasks/README.md addition: Software maintenance
+
+Add this paragraph under **Recurring maintenance** when software-update tracking is configured.
+
+```markdown
+When reviewing outstanding work or maintenance priorities, also run the [software update status checker](../automation/scripts/software-updates/README.md). Use its consolidated category and summary in the task report. Follow the update and approval rules in the [permanent task](software-updates.md).
 ```
 
 ## Optional tasks/README.md addition: Toolkit
 
-When Toolkit is available and the workspace actions are generated, append this paragraph to tasks/README.md. Omit it otherwise.
+When Toolkit is available and the workspace actions are generated, insert this paragraph before **Recurring maintenance**.
 
 ```markdown
 Use `$toolkit:perform list-tasks` for a read-only report across the workspace's task sources. After a normal reboot/login, `$toolkit:perform reboot-checks` establishes freshness and verifies outstanding transition-dependent work within its approvals. Both use Default mode; their [definitions](../.codex/toolkit_perform_actions/actions.json) preserve holds, deferrals and required confirmations. Neither invocation requests a reboot or starts unrelated maintenance.
 ```
 
 ## tasks/{{TASK_SLUG}}.md
+
+Fill each legacy `{{DETAILS}}` field separately for its labeled topic and state any unknown or pending facts. Replace `{{LINKS}}` with relevant Markdown links.
 
 ```markdown
 # {{TASK_TITLE}}
@@ -31,7 +47,7 @@ Use `$toolkit:perform list-tasks` for a read-only report across the workspace's 
 
 ## tasks/spring-clean.md
 
-Create this permanent task independently of Toolkit. Fill initialization fields only after verified setup, using a distinct dated verification record. Preserve an existing completed task and baseline during migration instead of filling new initialization fields over it. Adapt this destination and relative links to the explicitly selected task_file.
+Create this permanent task independently of Toolkit. After verified setup, fill `{{VERIFIED_SETUP_DATE}}` with the setup date and `{{INITIALIZATION_RECORD_PATH}}` with the workspace-relative path to the distinct dated verification record. Preserve an existing completed task and baseline during migration instead of filling new initialization fields over it. Adapt this destination and relative links to the explicitly selected task_file.
 
 ````markdown
 # Recurring spring cleaning
@@ -53,13 +69,14 @@ Verified setup starts tracking without claiming completed cleanup. The original 
 
 Keep the original lookup paths as historical Git provenance across later consolidation; repair human-facing links separately. Existing two-field completed-cleanup state remains valid. Missing/shallow history is unknown, not zero change or a substitute baseline. Follow the [checker guide](../automation/scripts/spring-clean/README.md) for units, exclusions and limitations.
 
-## Git branch housekeeping
+## Git branch and worktree housekeeping
 
-Include this workspace's local branches in every spring-clean review, whether using Toolkit or requesting a plan directly.
+Include this workspace's local branches and registered worktrees in every spring-clean review, whether using Toolkit or requesting a plan directly.
 
 - When an explicitly enabled maintainer configuration identifies an agreed editable upstream checkout, ask whether to include that repository for this run before dependent review. Read its destination instructions after scope is accepted. Ordinary workspaces acquire no maintainer duties; do not infer additional repositories, search unrelated checkouts or edit managed marketplace copies.
 - Ask separately for each selected repository whether merged remote branches should be included. Previous one-off approvals do not establish persistent consent. Unanswered scope questions leave dependent work pending while independent local review may continue.
 - Keep planning read-only: inventory branch tips, retained/default branches, worktrees, pull requests and documented work/recovery dependencies using local and remote observations. Stale, unavailable or shallow merge evidence remains uncertainty. Do not fetch, prune or update/delete refs during planning.
+- Run `git worktree list --porcelain` in each selected repository. For each retirement candidate, record its exact path, branch or detached commit, owner or task if known, and any staged, unstaged, untracked or ignored material, active use, unique commits or remaining dependency. Give retained worktrees a review checkpoint. For approved removals use `git worktree remove`; review a dirty or locked worktree separately and obtain explicit approval for any forced removal. A branch deletion approval covers only the ref.
 - Identify fully merged local candidates through ancestry against the retained published branch. Describe squash/rebase equivalence separately rather than assuming it proves ancestry. A merged tip alone does not make an active or protected branch disposable.
 - Assess potentially unused local branches individually, showing unique commits, useful material retained elsewhere, remaining dependencies and the reason for recommending retirement. Age or a closed pull request alone is insufficient. Retain uncertain or needed branches; discarding unmerged local work requires explicit branch-specific approval identifying what is intentionally discarded or already retained elsewhere. Remote cleanup candidates require the same proven ancestry into the retained published branch.
 - Preserve current/default/protected branches, active worktrees, indexes, staged/uncommitted changes, unrelated unpublished work and tags. Check all worktrees and relevant PR/job/recovery dependencies. A detached worktree is still active work; branch housekeeping does not authorize removing it or its files.

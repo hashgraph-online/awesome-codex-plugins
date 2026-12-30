@@ -21,29 +21,37 @@
 
 Create drafts and schedule posts through your agent. One integration instead of ten platform APIs, each with its own auth, media pipeline and rate limits.
 
+<!-- claude-package:only (Claude plugin package only; ignore this block elsewhere)
+## Sign in
+
+This plugin brings its own Publora connection. The first time a Publora tool
+runs, Claude asks you to sign in to Publora with OAuth; no API key is needed.
+
+If you connected Publora to Claude before, you may now have two Publora
+connections. Keep the one signed in to the account you want and remove the
+other. There is no need to delete credentials or disconnect social accounts.
+-->
+<!-- claude-package:omit -->
 ## Install
 
 **Using Claude?** Install from the connectors directory — no API key, no config: [claude.ai/directory/publora](https://claude.ai/directory/publora)
 
 For every other agent, connect as below.
-<!-- claude-package:omit -->
 Clients that cannot sign in through the browser need an API key from
 [app.publora.com/dashboard/api](https://app.publora.com/dashboard/api).
-<!-- /claude-package:omit -->
 
 | Client | How |
 |---|---|
 | **Claude** (web, desktop, mobile) | [claude.ai/directory/publora](https://claude.ai/directory/publora), select Connect. OAuth, no key |
-| **Claude Code** | `claude mcp add --transport http --scope user publora https://mcp.publora.com/mcp`, then `/mcp` to sign in. No key needed <!-- claude-package:omit-line --> |
+| **Claude Code** | `claude mcp add --transport http --scope user publora https://mcp.publora.com/mcp`, then `/mcp` to sign in. No key needed |
 | **Claude Code** (plugin) | `/plugin marketplace add publora/skills` |
 | **Claude Desktop** | Install from the directory like the web app; no config file ([details](https://docs.publora.com/mcp/client-setup)) |
-| **Any agent** (skills CLI) | `npx skills add publora/skills` <!-- claude-package:omit-line --> |
+| **Any agent** (skills CLI) | `npx skills add publora/skills` |
 | **Codex** | add `publora/skills` as a marketplace, then install the `publora-skills` plugin |
 | **Cursor** | Settings, MCP, add `https://mcp.publora.com` ([guide](https://docs.publora.com/guides/cursor-ai)) |
 | **OpenClaw** | [docs.publora.com/mcp/openclaw](https://docs.publora.com/mcp/openclaw) |
-| **OpenCode** | add the server to `opencode.json`, run `opencode mcp auth publora`, then `npx skills add publora/skills -a opencode` ([steps](#opencode)) <!-- claude-package:omit-line --> |
+| **OpenCode** | add the server to `opencode.json`, run `opencode mcp auth publora`, then `npx skills add publora/skills -a opencode` ([steps](#opencode)) |
 
-<!-- claude-package:omit -->
 ### OpenCode
 
 1. Add the Publora server to `opencode.json` in your project:
@@ -65,7 +73,6 @@ Clients that cannot sign in through the browser need an API key from
    finds all nine skills in `.agents/skills/`.
 
 Restart OpenCode after these steps; it reads its config and skills at startup.
-<!-- /claude-package:omit -->
 
 ### Existing Claude Code connections
 
@@ -86,6 +93,7 @@ want to keep:
   credentials or disconnect social accounts as part of this cleanup.
 
 Restart the session and check that only one Publora connection remains.
+<!-- /claude-package:omit -->
 
 The free Starter plan covers every platform except X. Current limits and pricing: [publora.com/pricing](https://publora.com/pricing).
 
@@ -201,7 +209,7 @@ Yes. `update_post` patches `content`, `platforms`, `scheduledTime` and `platform
 **How do I update these skills?**
 Run `npx skills add publora/skills` again. <!-- claude-package:omit-line -->
 <!-- claude-package:only (Claude plugin package only; ignore this block elsewhere)
-Update the plugin from the marketplace you installed it from.
+Update the plugin to its latest version.
 -->
 What changed is listed in [CHANGELOG.md](https://github.com/publora/skills/blob/main/CHANGELOG.md) and on the [Releases](https://github.com/publora/skills/releases) page.
 

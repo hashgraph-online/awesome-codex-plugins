@@ -124,7 +124,7 @@ See `${CLAUDE_PLUGIN_ROOT}/engine/agent-operating-contract.md` *Canvas writes �
 
 2c. **Build-to-learn awareness NUDGE** (at `commit_to_build` only):
    When the diamond commits to build, surface this prompt to the human:
-   > "Are you building to learn or building to earn right now? Discovery work (prototypes, spikes, experiments) can use lighter gates. Delivery work (shipping to users) must meet full DoD."
+   > "Are you building to learn or building to earn right now? Discovery work (prototypes, spikes, experiments) needs less evidence before it starts. Anything that reaches people passes Security, Privacy and Service Quality either way, and delivery work (shipping to users) must meet full DoD."
    This is awareness only — it does not change gate requirements or routing. The human's answer is informational context, not a gate input.
    *Source: Cagan (SVPG), Patton (build to learn vs build to earn). Added as NUDGE per risk analysis — conceptual awareness, not process gate.*
 
@@ -298,7 +298,7 @@ See `${CLAUDE_PLUGIN_ROOT}/engine/agent-operating-contract.md` *Canvas writes �
      target on a real problem, commits to build once its lightest test is named, and releases once
      the prototype has met users. E2E runs 42-43 held an L3 in discover for three in-world months, 0.6 against 0.64,
      asking for the evidence its own build and learning delivery exist to produce.
-   - Report both: "Confidence: 0.55. Effective threshold: 0.57 (base 0.85, adapted for solo_product). Needs: one more evidence source to cross."
+   - Report both: "Confidence: 0.55. Effective threshold: 0.72 (base 0.85 x 0.85 for solo_product). Needs: one more evidence source to cross."
 
 4. **Check human approval requirement**:
    - Per ${CLAUDE_PLUGIN_ROOT}/engine/confidence-thresholds.yml, is human approval required/recommended/optional?
@@ -469,12 +469,12 @@ See `${CLAUDE_PLUGIN_ROOT}/engine/agent-operating-contract.md` *Canvas writes �
    no skill wrote it**, so every occupancy report counted zero completed cycles at every scale
    regardless of how much work had finished, and its "intake and no outlet" finding could never be
    retired by finishing anything. See `progression_ruling` (fixed 2026-08-05), `last_progressed`
-   (fixed 2026-09-20, above) and the competitive gate in `docs/errata.md`.
+   (fixed 2026-09-20, above) and the competitive gate in [the errata](https://github.com/haabe/mycelium/blob/main/docs/errata.md).
    **A gate may not read a field that nothing writes — and a state nothing can enter is not a state.**
    - **Render the updated journey map**: Follow `${CLAUDE_PLUGIN_ROOT}/engine/wayfinding.md` to show the user where the diamond now is. This makes the decision visible — the user sees the position change on the map.
    - Log the decision in `.claude/harness/decision-log.md`. If threshold was adapted, include: "Threshold adapted from [base] to [effective] because project_type=[type]. Would increase with [action]."
    - Update `.claude/memory/product-journal.md`.
-   - **Offer the child cycle this decision makes possible** (v0.243.0; replaces "identify if child diamonds should be spawned", which fired in no run). When an **L0 records `state_purpose`**, strategic questions follow: ask whether to open an L1 Strategy diamond on the first strategic decision, or record "no strategic decision open". When an **L3 records `commit_to_build`** (Four Risks cleared), direct to `/mycelium:preflight`, which offers the L4 on the increment. When an **L4 records `release`** (it has shipped), direct to `/mycelium:launch-tier`: record its launch data and categorise the release; a first release to the market opens an L5 (v0.254.0). Every scale must be enterable, and each opens only on what its parent has established (`engine/diamond-rules.md`, Entry locks, v0.245.0): run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/scale_locks.py" --can-open <scale>` before the offer, and if the lock does not hold, offer the step that produces what is missing instead. Where the parent is, is not the lock; its artefact is. **For each child diamond spawned, run `/mycelium:define-done` before it goes live** — pin its outcome `definition_of_done` and set `rolls_up_to` naming which parent outcome it serves (contribution-not-summation). A child born without a done-bar inherits the implicit-harshest-bar problem.
+   - **Offer the child cycle this decision makes possible** (v0.243.0; replaces "identify if child diamonds should be spawned", which fired in no run). When an **L0 records `state_purpose`**, strategic questions follow: ask whether to open an L1 Strategy diamond on the first strategic decision, or record "no strategic decision open". When an **L3 records `commit_to_build`** (Four Risks cleared), direct to `/mycelium:preflight`, which offers the L4 on the increment. When an **L4 records `release`** (it has shipped), direct to `/mycelium:launch-tier`: record its launch data and categorise the release; a first release to the market opens an L5 (v0.254.0). Every scale must be enterable, and each opens only on what its parent has established (`engine/diamond-rules.md`, Entry locks, v0.245.0): run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/scale_locks.py" --can-open <scale>` before the offer (for an L2 or L3 add `--object-ref <outcome or opportunity id> --parent <id>`, for an L4 or L5 `--parent <id>`; without them it cannot answer for this child), and if the lock does not hold, offer the step that produces what is missing instead. Where the parent is, is not the lock; its artefact is. **For each child diamond spawned, run `/mycelium:define-done` before it goes live** — pin its outcome `definition_of_done` and set `rolls_up_to` naming which parent outcome it serves (contribution-not-summation). A child born without a done-bar inherits the implicit-harshest-bar problem.
    - **Capture learnings** (see Learning Capture section below)
 
 10. **If blocked or needs evidence**:
@@ -551,15 +551,15 @@ Check `product_type` from `.claude/diamonds/active.yml` to determine which auto-
 ### Delivery-Type Dependent (from ${CLAUDE_PLUGIN_ROOT}/engine/canvas-guidance.yml)
 
 **For user_facing work (G-V2, G-V8, G-V9 REVIEW)**:
-- Check: Has services.yml been assessed? (count of "not-assessed" < 15)
-- If all 15 are "not-assessed": **GATE FAILED** -- "Run /mycelium:service-check before completing."
+- Check: In services.yml (or the exposure's `gates_basis.service_quality`), is each of the 15 principles judged, with its evidence? This is the bar the Service Quality gate holds at `release`; one judged principle does not meet it.
+- If any is "not-assessed": **GATE FAILED** -- "Run /mycelium:service-check before completing."
 - Check: Has accessibility been considered? (any evidence of a11y work)
 - If no evidence: **GATE FAILED** -- "Run /mycelium:a11y-check for user-facing work."
 - Check: Has usability been evaluated? (Nielsen's 10 heuristics via /mycelium:usability-check)
 - If no evidence: **GATE FAILED** -- "Run /mycelium:usability-check for user-facing interfaces." (G-V10)
 
 **For api_service or permission_requiring work (G-S2 REVIEW)**:
-- Check: Does threat-model.yml have components listed?
+- Check: Does threat-model.yml have entries in `threats`, each with a description? (The Security gate reads `threats`; a list of components is not a threat model.)
 - If empty: **GATE FAILED** -- "Run /mycelium:threat-model for work that handles data or requires permissions."
 
 **For data-handling work (G-S3 REVIEW)**:
@@ -571,7 +571,8 @@ Check `product_type` from `.claude/diamonds/active.yml` to determine which auto-
 **Outcome Definition of Done met (REVIEW)**:
 - Read `.claude/diamonds/active.yml` for this diamond's `definition_of_done` (the outcome bar, distinct from the quality checklist below — set at birth via `/mycelium:define-done`).
 - If the field is **absent**: **GATE FAILED** — "This diamond has no outcome Definition of Done. Run `/mycelium:define-done` to pin what behaviour-change marks it done before completing." (Do not silent-fill — the question is what produces a real bar.)
-- If present: the gate passes only when **either** the `signal` is met with evidence (cite the canvas/decision-log source), **OR** the `kill_criterion` (state+date) has fired with evidence — done-by-invalidation, which must route through `/mycelium:diamond-progress kill` + `dogfood-mode`, not be declared here. If neither holds: **GATE FAILED** — report which (signal unmet / kill-date not reached) and record no `close`: the diamond stays released.
+- If present: the gate passes only when the `signal` is met with evidence (cite the canvas/decision-log source). If it is not met: **GATE FAILED**, record no `close`, and the diamond stays released.
+- **If the `kill_criterion` (state+date) has fired with evidence, this is not a `close` (v0.339.0).** The work was shown wrong. Put the choice to the person: **adjust** it (`pivot`, below) or **kill** it (`kill`, below), and say which you recommend and why.
 - **Child diamonds**: also verify the outcome `rolls_up_to` the parent — the parent outcome moved or the parent assumption validated. A child that shipped but did not move the parent is not done (contribution-not-summation).
 - **Recording the result of this gate (v0.225.0):** whatever you learn here about the bar (the signal was checked and not met, the kill criterion was scored, the founder ruled) is appended to `definition_of_done.log[]` as `{date, text}`. Do not add a dated key to the Definition of Done and do not lengthen `kill_criterion.state` with the history of its own scoring: the bar has to stay statable from memory, and `check_dod_shape.py` reports when it has not.
 - This is the diamond-level outcome gate; the items below are per-feature quality. Both must pass.
@@ -644,7 +645,7 @@ Not every diamond makes forward progress. Sometimes the right move is to reframe
 
 - `/mycelium:diamond-progress pivot` — reframe the diamond's scope, audience, or JTBD with new evidence
 - `/mycelium:diamond-progress park` — mark the diamond as inactive-pending-conditions
-- `/mycelium:diamond-progress kill` — abandon with a documented reason
+- `/mycelium:diamond-progress kill` — stop for good, shown wrong or abandoned, with a documented reason
 
 All three are **sanctioned exits** from a stuck diamond. They are not failure modes — they are the system working correctly when evidence tells you the current direction is wrong.
 
@@ -653,6 +654,11 @@ Addresses dogfood report finding T5: "Stop-the-diamond pattern has no escape val
 ### Pivot (reframe with new evidence)
 
 Use when evidence invalidates the current framing but the underlying need is still valid. Example: macos-fileviewer pivoted from "replace QuickLook for all devs" to "serve terminal-resistant devs specifically" after mocked-persona findings.
+
+**When the diamond's `kill_criterion` fired, or its test failed, and the person wants to adjust (v0.339.0).** The work lives on in a changed shape, and the change is a new belief, so it is tested like one:
+- Say what changes, and which failed belief the new shape no longer needs. If it still needs that belief, it is the same idea, and it was shown wrong.
+- On an L3, write the adjusted idea as a **new solution** under the same opportunity: its description says which one it came from, with its own `riskiest_assumption` and no verdict. The old one keeps its verdict. Point `front_runner` at the new one and append a `start_experiment` naming its test.
+- Write a **new bar with a new date** (`/mycelium:define-done`), and put the old bar and how it ended in `definition_of_done.log[]`. An adjusted diamond on its old bar has already failed it.
 
 **Workflow**:
 1. State the invalidating evidence (what did we learn that broke the old framing?)
@@ -664,7 +670,7 @@ Use when evidence invalidates the current framing but the underlying need is sti
    - Theory: which framework informed the pivot (Torres "evidence-guided", Cagan "value risk", etc.)
    - Confidence delta (the pivot should REDUCE confidence initially — you have less evidence for the new framing)
 4. Update `.claude/diamonds/active.yml`:
-   - No decision is removed to move the diamond back (DL-1373): the new framing is recorded by appending. An L2's re-chosen target appends to `targets` (DL-1367); a new experiment toward it is another `start_experiment`
+   - No decision is removed to move the diamond back (DL-1373): the new framing is recorded by appending. An L2's new choice goes in `target`, and the old one is appended to `targets` (DL-1367); the L3 that works the old target closes as `state: retargeted` in the same write; a new experiment toward it is another `start_experiment`
    - Confidence resets to match the new framing's evidence level
    - Add `pivot_history` entry listing old and new framings
 5. Update relevant canvas files (purpose.yml, jobs-to-be-done.yml, opportunities.yml)
@@ -684,12 +690,18 @@ Use when the diamond cannot progress right now but may be revisitable later. Exa
 3. Update `.claude/diamonds/active.yml`:
    - State → `parked`
    - Add `parked_reason`, `parked_at`, `resume_conditions` fields
-4. Parked diamonds remain in `.claude/diamonds/active.yml` but do not count against WIP limits
+   - **If it carries an `exposures` record with no `ended`, ask whether the work itself is being
+     taken down.** Parking pauses the question; it does not withdraw what is live. If it stays up,
+     leave the record as it is: a record with `started` or `reconstructed: true` goes on covering
+     the live work, and its end date is still reported when it passes. If it comes down, record
+     `ended: {how: withdrawn, on, note}`. A record of something that never started covers nothing
+     while the diamond is parked (v0.338.1).
+4. Parked diamonds remain in `.claude/diamonds/active.yml` but do not count against WIP limits. A parked L2 still holds its outcome and a parked L3 its target (one of each): resume it, re-target it or close it before opening another on the same one
 5. `/mycelium:feedback-review` and `/mycelium:diamond-assess` surface parked diamonds with their resume conditions at session start
 
-### Kill (abandon with documented reason)
+### Kill (stop for good, with documented reason)
 
-Use when the diamond cannot be rescued via pivot or park. Example: the opportunity turned out to be imaginary (no real users, no demand), or the solution space has been exhausted, or the project direction has fundamentally changed.
+Use when the work was shown wrong and no adjustment is worth testing, or when it is abandoned: the diamond cannot be rescued via pivot or park. Example: the opportunity turned out to be imaginary (no real users, no demand), or the solution space has been exhausted, or the project direction has fundamentally changed.
 
 **Human-only, hard gate in autonomous mode** (per `${CLAUDE_PLUGIN_ROOT}/engine/autonomous-mode.md` human-only registry): an autonomous run never confirms a kill on the human's behalf — rung (c): ledger the kill recommendation with its evidence and leave the diamond in place. Park and pivot remain autonomously available (reversible; ledger + decision-log required).
 
@@ -703,8 +715,8 @@ Use when the diamond cannot be rescued via pivot or park. Example: the opportuni
    - Theory: Kahneman (sunk cost fallacy — kill is correct when evidence says continuing is worse than stopping)
    - What we learned (the learning is the deliverable for a killed diamond)
 4. Update `.claude/diamonds/active.yml`:
-   - Move to `killed_diamonds` section (NOT deleted — canvas data is preserved)
-   - Add `killed_at`, `killed_reason`, `learnings` fields
+   - Leave the diamond where it is and set `state: killed`, with `killed_at`, `killed_reason` and `learnings`. Open `killed_reason` with `shown wrong:` or `abandoned:`, so a reader does not take a belief that was tested for work that was dropped (v0.339.0). Its decisions stay on it. (Do not move it to `killed_diamonds`: the entry locks and the exposure checks do not read that list. Entries already there stay.)
+   - If it has an exposure that started and has not ended, record `exposures[].ended: {how, on, l4, note}` in the same write
 5. Do NOT delete canvas artifacts associated with the killed diamond — they are learning for future work
 6. Capture the learning in `.claude/memory/patterns.md` and `.claude/memory/corrections.md` as appropriate
 7. **Record cycle in `.claude/canvas/cycle-history.yml`**: Killed diamonds are terminal states. Record predicted ICE/effort, actual outcome as "killed", reason, and phase at kill. This feeds adaptive thresholds and pattern detection.
@@ -774,7 +786,7 @@ Format:
 > 3. `/mycelium:definition-of-done` — checklist before declaring shippable
 > 4. `/mycelium:reflexion` — if anything in the build felt unstable, run the self-critique loop
 > 5. Refine the spec — was the original ask correct, or did the build reveal a gap?
-> 6. Ship as-is — explicit decision to deploy without further review (record reason)
+> 6. Ship as-is — explicit decision to stop improving and release it (record reason). `release` still needs its exposure record and Security, Privacy and Service Quality passed
 >
 > If unclear, my recommendation is: {pick based on risk shapes fired earlier, default `/mycelium:security-review`}.
 

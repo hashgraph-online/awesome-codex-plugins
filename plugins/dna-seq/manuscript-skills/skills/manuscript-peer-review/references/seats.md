@@ -271,7 +271,9 @@ checklist: a question that does not apply to this paper is skipped without comme
 Each seat receives one self-contained brief and its own workspace (inside the durable skill-run folder) holding only:
 the reading copy of the manuscript (HTML comments, LaTeX comments and revision markers removed, as an
 editor would see it), its supplementary files, the figures as images in `figures/` with `figures/index.md`
-(made with `uv run --script ../manuscript-figures/scripts/figures.py workspace PAPER --into WORKSPACE/figures`),
+(made with `uv run --script ../manuscript-figures/scripts/figures.py workspace PAPER --into WORKSPACE/figures`,
+with `--figures-dir DIR` when the draft keeps its figure files in a folder it does not link;
+`workspaces.py seats` and `defender` take the same option),
 a copy of [finding-schema.md](finding-schema.md), the journal brief `venue.md` (SKILL.md, step 2), and,
 when a domain module is loaded for this seat, that module's questions as `domain-questions.md`. Domain
 questions live only in the workspace of the seat they serve. Fill in the angle brackets. The workspace is

@@ -26,7 +26,7 @@ adjudicator's responsibility ([SKILL.md](../SKILL.md#2-adjudicate-one-record-per
 | `illustrative` | Optional Boolean, default false. Set true for synthetic examples; every output labels them. |
 | `manuscript` | `title`, `version`, `sha256`, `sections` in manuscript order, for the heat grid, and `path`, the reviewed text relative to the inventory, for the manuscript view. |
 | `signals` | raw output screened before adjudication: `skill`, `check`, `count`, `note` (scanner hits by check, referee proposals, reader concerns). |
-| `dismissed` | flags examined and rejected: `skill`, `summary`, `why`. Counted with dismissed findings, never as problems. |
+| `dismissed` | flags examined and rejected: `skill`, `summary`, `why`, and `source` when the stage named what raised it (a script and its check, or `stage`). Counted with dismissed findings, never as problems. A check that passed is no dismissed flag. |
 | `not_checked` | checks that could not run: `skill`, `check`, `why`, `leaves_open`. |
 | `decisions` | choices only the authors can make, as the adjudication wrote them: `id`, `summary`, `finding_ids`, and optionally `options` (two to six alternatives worded for the whole decision; without them, a linked finding's). The dashboard lists these and then every finding with `decision: true` that none of them links; one written decision never hides the stages' own. |
 | `panel` | `readers` (`seat`, `takeaway`, `stopped_at`, `next`, `left`, `dips`, `path`, `round`, `isolation`, `model`), the simulated reviewers' `recommendations` (`seat`, `venue`, `recommendation`, `reason`) and `reviewers` (`seat`, `summary`, `strengths`, `isolation`, `model`, and `concerns`: `id`, `severity`, `location`, `concern`, `suggestion`, `route`, `placement`, `cost`, `defence`, `verdict`, `verdict_evidence`, `finding_ids`). |
@@ -231,8 +231,8 @@ passage another stage's finding quotes (eight words in a row, or the whole of a 
 folded into that finding: its skill and source join, its point is added to the detail, and the kept finding's
 severity and wording stay; its flag then opens the kept finding. The Argument map tab, shown only when a run has a
 map, draws it with the page's own code (no network): root claims at the top, the claims that carry them below,
-evidence at the bottom, shapes and colours by kind, attacks red, qualifiers dashed, flagged nodes ringed; a level of
-more than twelve nodes folds the evidence under each claim behind a count the reader unfolds. Evidence sits one level
+evidence at the bottom, shapes and colours by kind, attacks red, qualifiers dashed, flagged nodes ringed, each node shown by its own words and
+named by its kind, never by its id; a level of more than twelve nodes folds the evidence under each claim behind a count the reader unfolds. Evidence sits one level
 under the claim it carries, and each level's order is the one with the fewest crossings found by sweeping the
 neighbours' mean places up and down. A map of more than 40 nodes with several roots opens on the root with the
 largest part; a bar of buttons shows another root's part or the whole map, and opening a node of another part moves
@@ -276,3 +276,19 @@ same summary, a problem about the same passage with the same category or summary
 same summary; spacing, case and a final full stop aside. An item restating an earlier run's redundant mark, with no
 mark of its own run, is set aside; `summary.json`'s `todo` counts the items, the open, approved and redundant ones,
 the set-aside ones and the items by kind.
+
+## The manuscript card
+
+`runs.py handover RUN` also writes `<manuscript stem>.card.json` beside the manuscript, replaced at every
+handover: what a page listing every project's manuscripts needs, without the run folder being committed. A
+reader refuses a `schema_version` it does not know.
+
+- `schema_version` (1), `kind` ("manuscript-skills card"), `manuscript` (the file name, beside the card), `title`;
+- `google_doc`: `{round, url}` of the latest co-author round's Doc of this manuscript, or null; `rounds.py
+  record` and `push` refresh it when they record a new link;
+- `run` (the run folder, relative to the card), `plugin` (its version), `updated_at`;
+- `dashboard`, `corrected`: the handed-over file names, or null;
+- `counts`: `open`, `by_severity`, `by_category`, `decisions_open` (the run's decisions and decision findings
+  not yet marked in the To-do tab);
+- `findings`: each open problem of the adjudicated inventory (not dismissed, not addressed) as `{id, category,
+  section, severity, summary, decision}`.

@@ -18,6 +18,7 @@
   <a href="https://glama.ai/mcp/servers/adityasasidhar/browsercontrol"><img src="https://glama.ai/mcp/servers/adityasasidhar/browsercontrol/badges/score.svg" alt="adityasasidhar/browsercontrol MCP server"></a>
   <a href="https://serverdex.io/server/io-github-adityasasidhar-browsercontrol?utm_source=badge"><img src="https://serverdex.io/brand/badge.svg" height="20" alt="BrowserControl — listed on Serverdex"></a>
   <a href="https://lobehub.com/mcp/adityasasidhar-browsercontrol"><img src="https://lobehub.com/badge/mcp/adityasasidhar-browsercontrol" alt="BrowserControl on LobeHub"></a>
+  <a href="https://mcpservers.org/servers/adityasasidhar/browsercontrol"><img src="https://mcpservers.org/badge.svg" height="20" alt="Listed on mcpservers.org"></a>
   <br>
   <a href="https://adityasasidhar.github.io/browsercontrol/"><img src="https://img.shields.io/badge/docs-read_the_guide-7c5cff?logo=readthedocs&logoColor=white" alt="Documentation"></a>
   <a href="https://adityasasidhar.github.io/browsercontrol/reference/"><img src="https://img.shields.io/badge/MCP-39_tools-7c5cff?logo=modelcontextprotocol&logoColor=white" alt="39 MCP tools"></a>
@@ -169,7 +170,7 @@ See [all 39 tools](https://adityasasidhar.github.io/browsercontrol/reference/), 
 
 **Use your own Chrome.** With the default Chromium engine (not Firefox), start Chrome with `--remote-debugging-port=9222`, then ask the agent to connect to it. It opens its own tab and leaves yours alone. [How to set it up](https://adityasasidhar.github.io/browsercontrol/recipes/your-chrome).
 
-**Use your own Firefox.** Load the BrowserControl extension into Firefox from this repository (it's coming to addons.mozilla.org), ask the agent to connect to Firefox, type the pairing code it shows into the extension, then choose **Share this tab** on the tab it should use. The agent sees and acts only in the tabs you share, with the core tools: navigating, finding, clicking, typing, forms, and reading the page. [How to set it up](https://adityasasidhar.github.io/browsercontrol/recipes/your-firefox).
+**Use your own Firefox.** Load the BrowserControl extension into Firefox from this repository (it's coming to addons.mozilla.org), ask the agent to connect to Firefox, type the pairing code it shows into the extension, then choose **Share this tab** on the tab it should use. The agent sees and acts only in the tabs you share, with the core tools: navigating, finding, clicking, typing, forms, waiting, batched steps with `act`, and reading the page. [How to set it up](https://adityasasidhar.github.io/browsercontrol/recipes/your-firefox).
 
 **Share one browser between clients.** Run it as an HTTP server, and point your clients at `http://127.0.0.1:8000/mcp`:
 

@@ -13,3 +13,7 @@ Save dated pricing and product captures, then create one profile per tool and a 
 ## Failure and validation
 
 A pricing page that requires login is an unknown, not a zero-cost plan. A search snippet is a discovery lead until the underlying page is checked. Every synthesized factual claim should resolve to a saved capture and URL.
+
+## Decision check
+
+Date the evidence. Route a current feature or pricing comparison to profiling, a dated series of growth moves to the growth teardown, and the referring-domain gap to link outreach. A correlation between a campaign and revenue is not proof of causality.

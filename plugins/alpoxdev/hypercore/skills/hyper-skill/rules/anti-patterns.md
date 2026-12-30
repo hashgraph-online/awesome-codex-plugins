@@ -23,7 +23,7 @@
 - changing the baseline or eval set and calling the result an improvement
 - provider-specific commands in the shared core with no capability check or explicit degradation path
 - source dates later than the actual verification run, or snippets/model summaries recorded as sources
-- structural bilingual pairing treated as proof of equivalent behavior
+- structural Markdown checks treated as proof of equivalent multilingual behavior
 - final-output-only validation for workflows where tool arguments, ownership, permissions, or side effects matter
 - a trigger case that inherits its `runs` or `threshold` instead of stating them
 - a description grown past the per-entry limit while being optimized, without re-checking the limit

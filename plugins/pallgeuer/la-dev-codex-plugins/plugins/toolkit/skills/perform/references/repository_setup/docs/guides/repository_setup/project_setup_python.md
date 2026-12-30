@@ -132,18 +132,18 @@ docs = [
 test = [
     {include-group = "docs"},
     "la-dev-codex-plugins[pytest]==0.5.5",
-    "pytest==9.1.1",
+    "pytest==9.2.0",
     "pytest-cov==7.1.0",
     "pytest-mock==3.15.1",
-    "pytest-xdist==3.8.0",
+    "pytest-xdist==3.9.0",
 ]
 dev = [
     {include-group = "test"},
-    "pre-commit==4.6.2",
+    "pre-commit==4.7.0",
     "pydocformatter==1.2.1",
-    "ruff==0.16.3",
+    "ruff==0.17.7",
     "twine==7.0.0",
-    "ty==0.0.71",
+    "ty==1.4.0",
 ]
 
 [build-system]
@@ -595,7 +595,7 @@ Append this local repository to the `repos` list created by the agnostic guide:
     hooks:
       - id: ruff-check-fix
         name: ruff check (fix)
-        entry: uv run ruff check --fix
+        entry: uv run ruff check --fix --no-unsafe-fixes --
         language: system
         types_or: [python, pyi]
         stages: [pre-commit]
@@ -610,14 +610,14 @@ Append this local repository to the `repos` list created by the agnostic guide:
 
       - id: ruff-format-fix
         name: ruff format (fix)
-        entry: uv run ruff format
+        entry: uv run ruff format --
         language: system
         types_or: [python, pyi]
         stages: [pre-commit]
 
       - id: ruff-check
         name: ruff check
-        entry: uv run ruff check
+        entry: uv run ruff check --no-fix --
         language: system
         types_or: [python, pyi]
         stages: [pre-push, manual]
@@ -632,7 +632,7 @@ Append this local repository to the `repos` list created by the agnostic guide:
 
       - id: ruff-format-check
         name: ruff format (check)
-        entry: uv run ruff format --check
+        entry: uv run ruff format --check --
         language: system
         types_or: [python, pyi]
         stages: [pre-push, manual]

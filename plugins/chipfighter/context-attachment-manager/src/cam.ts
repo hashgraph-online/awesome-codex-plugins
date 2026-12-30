@@ -30,6 +30,9 @@ import { MARKETPLACE, PLUGIN, PLUGIN_ID, pluginStatus } from "./adapters/codex/i
 import { applySelection, loadPanelState } from "./adapters/codex/panel.ts";
 import type { PanelState } from "./panel/panel-state.ts";
 import { dataDir, selectionDirOf } from "./core/paths.ts";
+import { readUsage } from "./core/usage.ts";
+import { doctor } from "./doctor.ts";
+import { handoffEnabled, handoffStore, setHandoff } from "./core/handoff/store.ts";
 import { preservingPluginCache } from "./adapters/codex/plugin-cache.ts";
 import { backupConfig, connectDirectly, planEngine, readConfig, readEnv, useEngine } from "./adapters/codex/setup.ts";
 import { readRoute, registerRoute, routeBaseUrl, routingPort, validateBaseUrl } from "./core/routes.ts";
@@ -168,7 +171,7 @@ function migrateSelections(): number {
 async function activateEngine(port: number, options: { dir?: string; force?: boolean } = {}) {
   const secondPort = routingPort(port);
   try { planEngine(port); } catch (error) { throw localized(error); }
-  const engine = await ensureEngine({ port, ...options });
+  const engine = await ensureEngine({ port, client: "codex", ...options });
   if (!engine.health) {
     const detail = engine.bindFailure
       ? t("cli.engineBindFailed", engine.bindFailure)
@@ -181,12 +184,64 @@ async function activateEngine(port: number, options: { dir?: string; force?: boo
   try { return { engine, plan: useEngine(port) }; } catch (error) { throw localized(error); }
 }
 
+function stats(args: string[]) {
+  let json = false;
+  let days: number | undefined;
+  for (let i = 0; i < args.length; i++) {
+    if (args[i] === "--json" && !json) json = true;
+    else if (args[i] === "--days" && days === undefined && /^([1-9]|[12]\d|30)$/.test(args[i + 1] ?? "")) days = Number(args[++i]);
+    else { console.error(t("cli.stats.usage")); process.exitCode = 1; return; }
+  }
+  const result = readUsage(dataDir(), new Date(), days);
+  if (json) { console.log(JSON.stringify(result, null, 2)); return; }
+  const { totals: n, daily, partial } = result;
+  const locale = lang === "zh" ? "zh-CN" : "en-US";
+  const count = (v: number) => v.toLocaleString(locale);
+  const unit = Math.min(4, Math.floor(Math.log10(Math.max(1, Math.abs(n.bytesReduced))) / 3));
+  const bytes = (n.bytesReduced / 1000 ** unit).toLocaleString(locale, { maximumFractionDigits: 2 }) + " " + ["B", "KB", "MB", "GB", "TB"][unit];
+  const lines = [t("cli.stats.title", { days: daily.length }), daily[0].date + " – " + daily.at(-1)!.date, ""];
+  if (n.requests || n.fetched) {
+    const max = Math.max(1, ...daily.map(d => d.omitted));
+    const graph = daily.map(d => "·▁▂▃▄▅▆▇█"[Math.ceil(8 * d.omitted / max)]).join("");
+    for (const [key, value] of [
+      ["images", count(n.images)], ["omitted", count(n.omitted)], ["bytes", bytes],
+      ["fetched", count(n.fetched)], ["compacted", count(n.afterCompaction)], ["handoff", count(n.handoffImages)],
+    ] as const) lines.push(value.padStart(13) + "   " + t(`cli.stats.${key}`));
+    lines.push("", t("cli.stats.graph") + "  " + graph, t("cli.stats.local"));
+  } else if (!partial) lines.push(t("cli.stats.empty"));
+  if (partial) lines.push(t("cli.stats.partial"));
+  console.log(lines.join("\n"));
+}
+
 async function main(): Promise<void> {
-  migrateDataOnce(); // v0.1-15: Windows moved the data folder
   const [command, threadId, ...ids] = process.argv.slice(2);
   // The same port the plugin's MCP server uses: --port, else CAM_ENGINE_PORT, else the default.
   const port = Number(process.argv.includes("--port") ? process.argv[process.argv.indexOf("--port") + 1] : process.env.CAM_ENGINE_PORT ?? DEFAULT_PORT);
 
+  if (command === "stats") return stats(process.argv.slice(3));
+  if (command === "doctor") {
+    if (threadId !== undefined && (threadId !== "--port" || ids.length !== 1 || !/^\d+$/.test(ids[0]))) {
+      console.error(t("cli.doctor.usage")); process.exitCode = 1; return;
+    }
+    if (!Number.isInteger(port) || port < 1 || port > 65534) process.exitCode = 1;
+    console.log(await doctor(port, lang));
+    return;
+  }
+  migrateDataOnce(); // v0.1-15: Windows moved the data folder
+  if (command === "handoff") {
+    const action = threadId ?? "status";
+    if (!["status", "on", "off"].includes(action) || ids.length > 1 || (ids.length && ids[0] !== "--project"))
+      throw new Error(t("cli.handoff.usage"));
+    const project = ids.length ? process.cwd() : undefined;
+    const root = dataDir();
+    try {
+      if (action !== "status") setHandoff(root, action === "on", project);
+      const enabled = project ? !!handoffStore(root, project) : handoffEnabled(root);
+      console.log(JSON.stringify({ command, scope: project ? "project" : "all", enabled,
+        message: t(enabled ? "cli.handoff.enabled" : "cli.handoff.disabled") }, null, 2));
+    } catch { throw new Error(t("cli.handoff.unavailable")); }
+    return;
+  }
   if (command === "install") {
     if (!existsSync(join(repository, ".agents", "plugins", "marketplace.json"))) throw new Error(t("cli.runInRepo"));
     const cli = findCodexCli();
@@ -205,6 +260,7 @@ async function main(): Promise<void> {
       codex(cli, ["plugin", "add", PLUGIN_ID]);
     });
     steps.push(t("cli.step.install"));
+    if (handoffEnabled(dataDir())) steps.push(t("cli.handoff.enabled"));
     const installed = pluginCacheDir(pluginVersion());
     const test = await selfTest(installed);
     if (!test.ok) throw new Error(t("cli.selfTest.failed", { error: test.error ?? "" }));
@@ -248,6 +304,7 @@ async function main(): Promise<void> {
     console.log(JSON.stringify({
       command,
       proxy: proxyStatus(config),
+      handoffEnabled: handoffEnabled(dataDir()),
       plugin: { ...pluginStatus(config), version, cached: existsSync(pluginCacheDir(version)) },
       legacyMcpServer: config.split(/\r?\n/).some((line) => line.trim() === MCP_BEGIN),
       dotenv: noProxyStatus(readEnv() ?? ""),
@@ -402,7 +459,7 @@ async function main(): Promise<void> {
     console.log(`Antigravity (CAM): launched via ${record.routeUrl} (engine PID ${engine.health.pid}).`);
     return;
   }
-  if (!command || !threadId) throw new Error("usage: cam.ts install [--port N] | setup [--port N] | uninstall | status | detect | connect|disconnect <platform> [--apply] [--provider NAME] [--base-url URL] | launch antigravity [--port N] [--force] | list|uncheck|check|check-all <thread id> [IMG-…]");
+  if (!command || !threadId) throw new Error("usage: cam.ts install [--port N] | setup [--port N] | uninstall | status | stats [--days 1..30] [--json] | doctor [--port N] | detect | connect|disconnect <platform> [--apply] [--provider NAME] [--base-url URL] | launch antigravity [--port N] [--force] | list|uncheck|check|check-all <thread id> [IMG-…]");
   const options = { sessionsDir: join(codexHome(), "sessions") };
   if (command === "list") console.log(table(loadPanelState(threadId, options)));
   else if (command === "uncheck") console.log(table(applySelection(threadId, { uncheck: ids }, options)));

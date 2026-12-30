@@ -17,3 +17,7 @@ When an owner would choose this shift, what they wake up to, and a typical-hours
   - The ending condition, stated as a test.
   - Verify: the commands that must pass before each commit or artifact receipt.
 ```
+
+## Example
+
+What a finished run of this entry leaves for review: the receipt's opening lines, or the change a person sees. Optional.

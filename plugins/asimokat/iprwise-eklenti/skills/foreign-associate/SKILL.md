@@ -18,13 +18,13 @@ If the IPRwise tools (`country_ip_facts`, `ip_deadline`, `official_fees`, `find_
 3. **Check deadlines, routes and official fees.**
    - When the matter runs on a statutory period at one of the 12 offices supported by `ip_deadline` (`USPTO`, `EPO`, `EUIPO`, `TR` for TÜRKPATENT, `WIPO`, `UKIPO`, `DPMA`, `JPO`, `CNIPA`, `KIPO`, `CIPO`, `IPAU`), call `ip_deadline` (`paris_tm`, `paris_pt`, `pct`, `uspto_oa_3`, `epo_r71_4`, `madrid_ref_2`, `tm_renewal_6`, or `custom`) to obtain the exact last day past weekends and official closure days, citing the legal rule and calendar source.
    - If the matter could run through Madrid, Hague, PCT or a regional office, call `filing_routes` with the target country and the client's home country.
-   - For a trademark filing in any of the 13 offices covered by `official_fees` (`US`, `EM`, `GB`, `TR`, `DE`, `JP`, `CN`, `KR`, `CA`, `AU`, `BR`, `CH`, `IN`), call `official_fees` to establish the government fee baseline (citing source and tariff date) before asking candidates for their professional fees.
+   - For a trademark filing in any of the 13 offices covered by `official_fees` (`US`, `EM`, `GB`, `TR`, `DE`, `JP`, `CN`, `KR`, `CA`, `AU`, `BR`, `CH`, `IN`), call `official_fees` to establish the government fee baseline (citing source and tariff date) before asking candidates for their professional fees. For U.S. trademark or patent files, also check `uspto_trademark_status` or `uspto_patent_dossier` when a serial, registration or application number is given.
 4. **Shortlist attorneys.** Call `find_attorneys` with the country, adding `practice` and `city` when they matter, and call `attorney_profile` by `slug` when inspecting a candidate's full public profile.
    - Present verified IPRwise members first and say what "verified" means: IPRwise checked their identity and professional registration.
    - Present the other entries as "from public sources" and name the source the tool gives.
-   - Suggest two or three candidates with their iprwise.com profile links.
+   - Suggest two or three candidates with the IPRwise profile links returned by the tool.
    - Never invent e-mail addresses, phone numbers or fees.
-   - If the list is thin, give the directory page from the tool's answer or mention posting a cross-border request on iprwise.com (public open requests can be viewed via `open_tasks`).
+   - If the list is thin, give the directory page from the tool's answer or mention posting a cross-border request on IPRwise (public open requests can be viewed via `open_tasks`).
 5. **Questions for the candidate before instructing:** a fee estimate split into official and professional fees, with currency and payment terms; the timeline; the documents needed and their formalities (original power of attorney, legalisation, translations); a conflict check; the attorney who will handle the file; the reporting language and channel.
 6. **Draft the instruction letter** using the template below, in the language the associate works in (English unless the user says otherwise).
 
@@ -44,3 +44,26 @@ If the IPRwise tools (`country_ip_facts`, `ip_deadline`, `official_fees`, `find_
 - Quote government trademark fees only from `official_fees`, noting that professional fees are separate.
 - One instruction per paragraph. Data goes in lists, not inside sentences.
 - This is reference information, not legal advice; say so when the user is about to act on it.
+
+## Mandatory IPRwise Output Template
+
+Always structure the response with the `IPRwise` verification header and table first, keeping the ready-to-send instruction letter in a separate clean block:
+
+> **IPRwise Global IP & WIPO Intelligence** · Local IP Counsel Shortlist & Rules Check *(Reference information, not legal advice)*
+> **IPRwise Tools Queried:** [`country_ip_facts` · `ip_deadline` · `official_fees` · `find_attorneys` / `attorney_profile`]
+
+### 1. Jurisdiction Rules, Deadlines & Official Fee Baseline (`IPRwise`)
+
+| Parameter | Verified Rule / Figure | IPRwise Source & Verification |
+|---|---|---|
+| Local Agent & POA Formality | [Rule + verbatim quote where applicable] | [`country_ip_facts` + official source link] `[IPRwise Verified]` |
+| Statutory Deadline & Official Fee | **[YYYY-MM-DD / Government Fee]** `[IPRwise Engine]` | [`ip_deadline` / `official_fees` (attorney fees separate)] |
+
+### 2. Shortlisted Local Counsel (`IPRwise Directory`)
+- **[Candidate 1 - Verified IPRwise Member first]**: [Practice, city, and profile link returned by `find_attorneys`]
+
+### 3. Draft Instruction Letter *(Clean Copy-Paste Text)*
+> [Clean instruction letter following the template above without internal tool labels]
+
+---
+*Source & Verification: **IPRwise Global IP & WIPO Intelligence***

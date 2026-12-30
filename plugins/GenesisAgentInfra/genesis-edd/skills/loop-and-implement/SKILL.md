@@ -37,15 +37,27 @@ before you classify a check that does not hold.
 
 When dispatched as A by `parallel start`, implement from the frozen Spec
 in your dedicated workspace while B writes the eval independently. Use the
-public launch contract and your own development tests. A path an EVIDENCE
+public launch contract and your own development tests. When `runtime` is in
+dispatch, deliver the declared working directory, install/build scripts,
+launch entry and I/O protocol. Read each service URL and token from the
+variable names in `runtime.services[].bindings`. Do not hardcode mock hosts
+or test tokens in application code. Report conflicts to the lead instead of
+changing the frozen runtime yourself. A path an EVIDENCE
 marker names after `reply` (in the handoff, a scenario's `evidence` entry
 such as `reply leads.0.author`) is part of the program's reply contract, so
 the JSON reply carries it with the meaning its THEN line states. Keep B's evals,
 fixtures, verdicts and chat outside this workspace. Return the runnable
-application, its build or launch instructions and the dispatch Spec digest
+application, its build or launch instructions and the dispatch Spec and runtime digests
 to the host. The host places the candidate in the orchestration checkout
-and runs `edd parallel candidate <change> --repo <app> --spec <digest>`.
+and runs the supplied `submit` command with `--repo <app>` (including the
+dispatched `--spec` and, when present, `--runtime` digests).
 This finishes A's first submission regardless of B's status.
+Once the candidate is runnable the host may separately request a local
+[runtime probe](../agent-spec/references/prepare.md#verify-an-existing-application-before-writing-the-first-package).
+Do not gate B's authoring on it or count it as the joined run.
+Follow the dispatched interface and dependency bindings, including `PORT`
+and the readiness path for HTTP. If they must change, ask the coordinator
+to refresh the generated kit and redispatch; do not patch B's package.
 
 If B's first run establishes a business failure, use its Spec clause and
 observed evidence for the repair. Follow the repair action in
@@ -70,7 +82,7 @@ For a baseline-based loop:
 2. **Change the code.** Read the failing cases' evidence, classify each
    check that does not hold, and make the smallest change that meets the
    requirement as written (Judgment, below). Try it locally first.
-3. **Run.** For a real eval, carry the user’s local or cloud choice into `--env`. If they have not chosen, show both options and wait. `edd run start <change> --repo <app>` makes a full head run of
+3. **Run.** Reuse the change’s local or Cloud choice. If unset, show both options and wait. For inherited Cloud obtain fresh upload approval and add `--authorize-upload` for each run. Do not silently switch to Docker. `edd run start <change> --repo <app>` makes a full head run of
    the loop with the loop's plan. In the light tier each package runs once.
    With more than one attempt of a live package, each iteration's full run
    is a screen run, and once one passes on the code as it is, the next full

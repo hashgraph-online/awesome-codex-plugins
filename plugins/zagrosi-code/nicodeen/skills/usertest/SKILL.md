@@ -37,7 +37,7 @@ bugs when the request or existing authorization covers implementation.
 
 ## Plan the session
 
-1. Read the request, spec, [acceptance journeys](../plan/references/section-format.md#acceptance-journeys),
+1. Read the request, spec, [acceptance journeys](../plan/references/section-format.md),
    README, help output and the change. Name the users and the jobs they come
    for. Scope the change and the flows it can break, or the whole product when asked.
 2. Write 3 to 8 tasks, more at `deep`, as goals with a persona, starting state
@@ -76,7 +76,7 @@ Give each persona a fresh `nicodeen:user-tester` subagent where the
 host lists that agent; otherwise give a fresh subagent
 `{plugin_root}/agents/user-tester.md` as its instructions, without edit
 tools where the host allows. Wait for
-[delegated agents](../nicodeen/references/providers.md#delegated-agents) before recording or editing what they inspect.
+[delegated agents](../nicodeen/references/providers.md) before recording or editing what they inspect.
 Run testers concurrently only with separate accounts, data, ports and browser
 profiles, never on one shared screen or simulator.
 
@@ -109,7 +109,7 @@ Save `report.md` with the evidence: environment, personas, each task's outcome
 severity, steps, expected and observed results, and status (`fixed` with its
 check, `open`, `not reproduced`, `intended`). Cite only existing evidence
 files; under a plan, record each with
-[`usertest-exhibit`](../../docs/review-packet.md#runtime-exhibits), its `--req`
+[`usertest-exhibit`](../../docs/review-packet.md), its `--req`
 and tested `--commit`. Exhibits verify nothing. Limits name untested surfaces, blocked tasks and `self-run`
 testers. Reply with the report path, counts, worst open findings and fixes.
 

@@ -42,7 +42,7 @@ CLAUDE_COMMAND_TEMPLATE = (
 REVIEW_SKILL_PROHIBITION = "Do not launch any kind of review skill."
 VALIDATION_RECOVERY = "If a validation command is blocked by sandbox or approval policy or by an unavailable host resource, continue reviewing the diff and relevant files. Use an equivalent permitted check where available. Stay within existing sandbox and approval boundaries. In your final review, state which checks ran, which were skipped, and how any skip limits coverage."
 REVIEW_POLICY = (
-    "Review only. Do not modify repository files, stage changes, commit, install dependencies, or use external network access except normal web search. You may inspect files and run local validation, including manual tests; incidental temp/cache artifacts are okay. "
+    "Review only. Do not modify repository files, stage changes, commit, install dependencies, or use external network access except normal web search. You may inspect files and run local validation, including manual tests; incidental temp/cache artifacts are okay. Keep manual-test scratch files in one private, review-named temporary directory outside the checkout. Remove your disposable scratch files after the checks finish and report the exact path and reason for any retained scratch. "
     + VALIDATION_RECOVERY
 )
 REVIEW_NOTE = "{} {}".format(REVIEW_SKILL_PROHIBITION, REVIEW_POLICY)
@@ -1150,7 +1150,7 @@ class ReviewerExits:
 
     def __init__(self) -> None:
         # Older macOS Python versions lack waitid but expose process exit through kqueue.
-        self.queue = None if hasattr(os, "waitid") else select.kqueue()  # ty: ignore[unresolved-attribute]
+        self.queue = None if hasattr(os, "waitid") else select.kqueue()  # ty: ignore[missing-attribute]
         self.watched: Dict[int, ReviewerRun] = {}
 
     def register(self, run: ReviewerRun) -> None:
@@ -1158,7 +1158,7 @@ class ReviewerExits:
         if self.queue is None or run.process is None or run.process_exited or run.process.returncode is not None:
             return
         pid = run.process.pid
-        change = select.kevent(pid, filter=select.KQ_FILTER_PROC, flags=select.KQ_EV_ADD | select.KQ_EV_ONESHOT, fflags=select.KQ_NOTE_EXIT)  # ty: ignore[unresolved-attribute]
+        change = select.kevent(pid, filter=select.KQ_FILTER_PROC, flags=select.KQ_EV_ADD | select.KQ_EV_ONESHOT, fflags=select.KQ_NOTE_EXIT)  # ty: ignore[missing-attribute]
         try:
             self.queue.control([change], 0, 0)
         except OSError as exc:

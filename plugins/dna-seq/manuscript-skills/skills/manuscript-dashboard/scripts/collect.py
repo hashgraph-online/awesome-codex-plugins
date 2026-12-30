@@ -201,7 +201,8 @@ def stage_records(run: Path, out_dir: Path, snapshot: Path) -> dict[str, list]:
                 "options": [str(o) for o in record["options"]] if isinstance(record.get("options"), list) else [],
                 "sources": [{"skill": skill, "id": record["id"]}]})
         for record in doc.get("dismissed", []):
-            found["dismissed"].append({"skill": skill, "summary": record["summary"], "why": record.get("why") or "No reason recorded."})
+            found["dismissed"].append({"skill": skill, "summary": record["summary"], "why": record.get("why") or "No reason recorded.",
+                                       **({"source": str(record["source"])} if record.get("source") else {})})
         for record in doc.get("not_checked", []):
             found["not_checked"].append({"skill": skill, "check": record["check"], "why": record["why"],
                                          "leaves_open": record.get("leaves_open", "")})
@@ -408,7 +409,9 @@ def fold_argument_map(inventory: dict) -> list[dict]:
     one sharing the most words; the first by ID on a tie): its skill and source join, its evidence too, and its
     point is added to the detail as corroboration; the kept finding's severity, decision and wording stay its own.
     Links to it (the adjudication's decisions, an edit's findings) follow it. Returns what was folded where."""
-    others = [f for f in inventory["findings"] if MAP_SKILL not in f["skills"]]
+    # Every finding but the map's own records: one that already absorbed a map finding (by an explicit merge or an
+    # earlier fold) stays a destination for the others on its passage.
+    others = [f for f in inventory["findings"] if f["skills"] != [MAP_SKILL]]
     folded, alias = [], {}
     for record in [f for f in inventory["findings"] if f["skills"] == [MAP_SKILL]]:
         scored = [(same_passage(record.get("quote"), o.get("quote")), o) for o in others]
@@ -435,6 +438,38 @@ def fold_argument_map(inventory: dict) -> list[dict]:
         for change in inventory.get("changes") or []:
             change["finding_ids"] = follow(change.get("finding_ids", []))
     return folded
+
+
+def merge_candidates(findings: list[dict]) -> list[dict]:
+    """Findings of different stages that quote one passage, grouped (in the merge file's shape): a proposal for the
+    adjudication, never applied by itself. The one kept is the most severe, then the first by ID; an argument-map
+    finding never is (the fold handles those)."""
+    pool = [f for f in findings if f.get("quote") and f["skills"] != [MAP_SKILL]]
+    parent = list(range(len(pool)))
+
+    def root(i: int) -> int:
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+
+    for i, a in enumerate(pool):
+        for j in range(i + 1, len(pool)):
+            b = pool[j]
+            if not set(a["skills"]) & set(b["skills"]) and same_passage(a.get("quote"), b.get("quote")):
+                parent[root(j)] = root(i)
+    groups: dict[int, list[dict]] = {}
+    for i, f in enumerate(pool):
+        groups.setdefault(root(i), []).append(f)
+    out = []
+    for members in groups.values():
+        if len(members) < 2:
+            continue
+        members.sort(key=lambda f: (viz.SEVERITIES.index(f["severity"]), f["id"]))
+        out.append({"keep": members[0]["id"], "ids": [f["id"] for f in members[1:]],
+                    "why": f"{' and '.join(sorted({s for f in members for s in f['skills']}))} quote one passage: "
+                           f"“{members[0]['quote'][:120]}”"})
+    return sorted(out, key=lambda m: m["keep"])
 
 
 def link_argument_map(inventory: dict) -> None:
@@ -911,8 +946,11 @@ def recorded_changes(run: Path, data: dict, out_dir: Path, current: str, start: 
             section, reason, comment, before, after = parts.groups()
             # Only the record's own line breaks go: a deletion recorded with the space before it (" Sentence.")
             # keeps that space, or the replay leaves a double space and never reaches the revised text.
-            before = None if before.strip() == "(No previous block.)" else before.strip("\n")
-            after = None if after.strip() == "(Block removed.)" else after.strip("\n")
+            # A record runs.py apply wrote holds the edit's own strings (`exact`): their line breaks are the edit's
+            # (a paragraph break put in), so nothing is trimmed.
+            trim = (lambda text: text) if change.get("exact") else (lambda text: text.strip("\n"))
+            before = None if before.strip() == "(No previous block.)" else trim(before)
+            after = None if after.strip() == "(Block removed.)" else trim(after)
             # The recorded reason is the edit's reasoning; its first sentence is the summary.
             first = re.match(r"(.+?[.!?])(?:\s|$)", reason.strip())
             summary = first.group(1) if first else reason.strip()
@@ -1087,6 +1125,28 @@ def warnings_for(output: Path, merge: Path | None) -> list[str]:
     return out
 
 
+def changed_options(output: Path, inventory: dict) -> list[str]:
+    """What this collection set differently from the newest earlier one beside it (its version, its title, its
+    scope): a slip there writes an attempt nobody meant, so say it while it can be collected again."""
+    earlier = sorted((p for p in output.resolve().parent.glob("findings*.json") if p.resolve() != output.resolve()),
+                     key=lambda p: p.stat().st_mtime)
+    if not earlier:
+        return []
+    try:
+        before = json.loads(earlier[-1].read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    out = []
+    for label, now, then in (("--version", inventory["manuscript"].get("version", ""),
+                              (before.get("manuscript") or {}).get("version", "")),
+                             ("--title", inventory.get("title", ""), before.get("title", ""))):
+        if (now or "") != (then or ""):
+            out.append(f"{output.name} was collected with {label} {now!r}, and {earlier[-1].name} with {then!r}. If "
+                       f"that was not meant, collect again with the earlier value and say in the run's notes that "
+                       f"{output.name} is not used.")
+    return out
+
+
 @app.command()
 def main(run: Annotated[Path, typer.Argument(exists=True, file_okay=False)],
          output: Annotated[Path, typer.Option("--output", help="findings.draft.json for the draft; findings.json, "
@@ -1188,10 +1248,15 @@ def main(run: Annotated[Path, typer.Argument(exists=True, file_okay=False)],
         raise typer.Exit(1) from exc
     output.write_text(json.dumps(checked.model_dump(mode="json"), ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     summary = viz.summarize(checked)
-    warnings = warnings_for(output, merge)
+    warnings = warnings_for(output, merge) + changed_options(output, inventory)
     for warning in warnings:
         typer.echo(f"Warning: {warning}", err=True)
     carried = {"todo": {"file": checked.todo.file, "marks": len(checked.todo.marks), "restated": restated(checked)}} if checked.todo else {}
+    proposed = merge_candidates(inventory["findings"])
+    if proposed:  # beside the inventory, in the merge file's shape: the adjudication copies what it agrees with
+        candidates_file = out_dir / "merge-candidates.json"
+        candidates_file.write_text(json.dumps({"merge": proposed}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        carried["merge_candidates"] = {"file": str(candidates_file), "groups": len(proposed)}
     typer.echo(json.dumps({"output": str(output.resolve()), "counts": summary["counts"], "signals": summary["signals"],
                            "benchmark": summary["benchmark"], **carried, **({"folded": folded} if folded else {}),
                            **({"warnings": warnings} if warnings else {})}, indent=2))

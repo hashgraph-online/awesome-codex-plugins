@@ -1,11 +1,11 @@
 # GMV Open Agent Skills
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://github.com/gmvdotdev/skills/blob/main/LICENSE)
-[![Active Skills](https://img.shields.io/badge/Active_Skills-33-10B981.svg)](https://gmv.dev/skills)
-[![Offline $0 Skills](https://img.shields.io/badge/Offline_%240-20_Skills-635BFF.svg)](#skill-catalog-33-active-mit-skills)
+[![Active Skills](https://img.shields.io/badge/Active_Skills-44-10B981.svg)](https://gmv.dev/skills)
+[![Offline $0 Skills](https://img.shields.io/badge/Offline_%240-27_Skills-635BFF.svg)](#skill-catalog-44-active-mit-skills)
 [![GMV MCP](https://img.shields.io/badge/MCP-mcp.gmv.dev-111827.svg)](https://gmv.dev/mcp)
 
-**33 production-tested, MIT-licensed ecommerce Agent Skills** built and maintained by **[gmv.dev](https://gmv.dev/skills)** — covering store analytics, paid media ROAS audits, Shopify Liquid UI, lifecycle email, catalog SEO & Shopping feeds, ops/compliance, static ad creatives, Amazon A+ modules, studio product photography, and vertical promo video reels.
+**44 production-tested, MIT-licensed ecommerce Agent Skills** built and maintained by **[gmv.dev](https://gmv.dev/skills)** — covering store analytics, paid media ROAS audits, Shopify Liquid UI, lifecycle email, catalog SEO & Shopping feeds, ops/compliance, static ad creatives, Amazon A+ modules, studio product photography, and vertical promo video reels.
 
 Every skill is standalone, strictly read-only on live store data (zero mutation calls), and bundles a Node.js executable, de-identified sample assets, host setup docs, and an automated evaluation contract.
 
@@ -25,7 +25,7 @@ npx skills add gmvdotdev/skills
 npx skills add gmvdotdev/skills --skill sales-profit-health-audit
 ```
 
-**Compatible hosts:** Claude Code · Cursor · Codex CLI · Gemini CLI · OpenClaw · Shopify Sidekick *(Prompt Edition on 9 Store Ops skills — see [below](#shopify-sidekick-prompt-edition))*.
+**Compatible hosts:** Claude Code · Cursor · Codex CLI · Gemini CLI · OpenClaw · Shopify Sidekick *(Prompt Edition on 15 Store Ops skills — see [below](#shopify-sidekick-prompt-edition))*.
 
 > **Looking to research ecommerce tools & pricing inside your assistant?** Pair these skills with the free, zero-auth **[GMV Directory MCP](https://gmv.dev/mcp)** (`https://mcp.gmv.dev`, Streamable HTTP, 5 read-only tools, TDQS Grade A on [Glama](https://glama.ai/mcp/connectors/dev.gmv.mcp/gmv-mcp)):
 >
@@ -39,41 +39,45 @@ npx skills add gmvdotdev/skills --skill sales-profit-health-audit
 
 | Track | Category | Active Skills | Cost / Execution Mode |
 | --- | --- | :---: | --- |
-| **Store Ops** (`11`) | [Data & Analytics](#data--analytics-3) | 3 | Offline `$0` (Node.js) · 3 Sidekick Prompt Edition |
-| | [Storefront UI](#storefront-ui-2) | 2 | Offline `$0` (Node.js) · 2 Sidekick Prompt Edition |
+| **Store Ops** (`17`) | [Data & Analytics](#data--analytics-4) | 4 | Offline `$0` (Node.js) · 4 Sidekick Prompt Edition |
+| | [Storefront UI](#storefront-ui-5) | 5 | Offline `$0` (Node.js) · 5 Sidekick Prompt Edition |
 | | [Lifecycle Email](#lifecycle-email-2) | 2 | Offline `$0` (Node.js) · 2 Sidekick Prompt Edition |
-| | [SEO & Catalog Feeds](#seo--catalog-feeds-2) | 2 | Offline `$0` (Node.js) · 1 Sidekick Prompt Edition |
+| | [SEO & Catalog Feeds](#seo--catalog-feeds-4) | 4 | Offline `$0` (Node.js) · 3 Sidekick Prompt Edition |
 | | [Ops & Compliance](#ops--compliance-2) | 2 | Offline `$0` (Node.js) · 1 Sidekick Prompt Edition |
-| **Visual Skills Store** (`22`) | [Ad Creative](#ad-creative-6) | 6 | Offline `$0` local render (Playwright HTML → PNG/WebP) |
+| **Visual Skills Store** (`27`) | [Ad Creative](#ad-creative-7) | 7 | Offline `$0` local render (Playwright HTML → PNG/WebP) |
 | | [Listing & Amazon A+](#listing--amazon-a-2) | 2 | Offline `$0` local render (Playwright HTML → PNG/WebP) |
 | | [Product Studio Photography](#product-studio-photography-7) | 7 | 1 Offline `$0` + 6 BYOK Image API (`--dry-run` preview) |
-| | [Promo Video Reels](#promo-video-reels-7) | 7 | 7 BYOK Video API (offline preview + `--clip` mode) |
-| **Total Active** | **All 9 categories** | **33** | **20 Offline `$0` · 6 BYOK Image · 7 BYOK Video** |
+| | [Promo Video Reels](#promo-video-reels-11) | 11 | 11 BYOK Video API (offline preview + `--clip` mode) |
+| **Total Active** | **All 9 categories** | **44** | **27 Offline `$0` · 6 BYOK Image · 11 BYOK Video** |
 
 *Platform shorthand used below: **All 5** = Shopify, Amazon, Etsy, TikTok Shop, WooCommerce.*
 
 ---
 
-## Skill Catalog (33 Active MIT Skills)
+## Skill Catalog (44 Active MIT Skills)
 
-### Store Ops (11 Skills)
+### Store Ops (17 Skills)
 
-Deterministic local Node.js runners for store audits, paid media ROAS analysis, Liquid storefront sections, lifecycle flows, catalog SEO, feeds, and support/dispute ops. All 11 run **100% offline with zero API calls (`$0`)** and preserve original inputs.
+Deterministic local Node.js runners for store audits, paid media ROAS analysis, Liquid storefront sections, lifecycle flows, catalog SEO, feeds, and support/dispute ops. All 17 run **100% offline with zero API calls (`$0`)** and preserve original inputs.
 
-#### Data & Analytics (3)
+#### Data & Analytics (4)
 
 | Skill | Slug / Install Command | Cost / Mode | Platforms | Key Outputs | Live Page |
 | --- | --- | --- | --- | --- | --- |
 | [Sales & Profit Health Audit](sales-profit-health-audit/SKILL.md) | `sales-profit-health-audit`<br>`npx skills add gmvdotdev/skills --skill sales-profit-health-audit` | Offline `$0` · Local Agent + Sidekick Prompt Edition | All 5 | Weekly net sales, refunds & gross margin dashboard (`dashboard.html`), SKU exceptions & structured `report.json` | [gmv.dev/tools/sales-profit-health-audit](https://gmv.dev/tools/sales-profit-health-audit) |
 | [Inventory ABC & Reorder Planner](inventory-abc-reorder-planner/SKILL.md) | `inventory-abc-reorder-planner`<br>`npx skills add gmvdotdev/skills --skill inventory-abc-reorder-planner` | Offline `$0` · Local Agent + Sidekick Prompt Edition | All 5 | ABC classification dashboard (`dashboard.html`), stockout watchlist, `reorder-plan.csv`, `report.json` | [gmv.dev/tools/inventory-abc-reorder-planner](https://gmv.dev/tools/inventory-abc-reorder-planner) |
 | [Meta, Google & TikTok Ads ROAS Audit](meta-google-ads-roas-audit/SKILL.md) | `meta-google-ads-roas-audit`<br>`npx skills add gmvdotdev/skills --skill meta-google-ads-roas-audit` | Offline `$0` · Local Agent + Sidekick Prompt Edition | All 5 | Cross-channel MER/ROAS & creative fatigue dashboard (`dashboard.html`), Pause/Refresh/Scale `budget-reallocation.csv`, `report.json` | [gmv.dev/tools/meta-google-ads-roas-audit](https://gmv.dev/tools/meta-google-ads-roas-audit) |
+| [GA4 Purchase and UTM Audit](ecommerce-analytics-ga4-utm-audit/SKILL.md) | `ecommerce-analytics-ga4-utm-audit`<br>`npx skills add gmvdotdev/skills --skill ecommerce-analytics-ga4-utm-audit` | Offline `$0` · Local Agent + Sidekick Prompt Edition | GA4, Shopify | GA4 purchase reconciliation, UTM and consent checks (`analytics-audit.json`, `tracking-fix-backlog.csv`, `dashboard.html`) | [gmv.dev/tools/ecommerce-analytics-ga4-utm-audit](https://gmv.dev/tools/ecommerce-analytics-ga4-utm-audit) |
 
-#### Storefront UI (2)
+#### Storefront UI (5)
 
 | Skill | Slug / Install Command | Cost / Mode | Platforms | Key Outputs | Live Page |
 | --- | --- | --- | --- | --- | --- |
 | [PDP Bundle & Cross-Sell Builder](pdp-bundle-cross-sell-builder/SKILL.md) | `pdp-bundle-cross-sell-builder`<br>`npx skills add gmvdotdev/skills --skill pdp-bundle-cross-sell-builder` | Offline `$0` · Local Agent + Sidekick Prompt Edition | Shopify, WooCommerce | Shopify OS 2.0 section (`bundle-cross-sell.liquid`), `bundle-pricing.json`, interactive `preview.html` | [gmv.dev/tools/pdp-bundle-cross-sell-builder](https://gmv.dev/tools/pdp-bundle-cross-sell-builder) |
 | [Checkout Trust & Urgency Kit](checkout-trust-urgency-kit/SKILL.md) | `checkout-trust-urgency-kit`<br>`npx skills add gmvdotdev/skills --skill checkout-trust-urgency-kit` | Offline `$0` · Local Agent + Sidekick Prompt Edition | Shopify, WooCommerce | Liquid trust strip (`trust-urgency-strip.liquid`), free-shipping progress & dispatch clock (`shipping-policy.json`, `preview.html`) | [gmv.dev/tools/checkout-trust-urgency-kit](https://gmv.dev/tools/checkout-trust-urgency-kit) |
+| [Shopify Storefront Motion Kit](shopify-storefront-motion-kit/SKILL.md) | `shopify-storefront-motion-kit`<br>`npx skills add gmvdotdev/skills --skill shopify-storefront-motion-kit` | Offline `$0` · Local Agent + Sidekick Prompt Edition | Shopify | Shipping progress, hover cards and reduced-motion checks (`gmv-storefront-motion.liquid`, `motion-audit.json`, `preview.html`) | [gmv.dev/tools/shopify-storefront-motion-kit](https://gmv.dev/tools/shopify-storefront-motion-kit) |
+| [Shopify MCP Storefront Audit](shopify-mcp-storefront-audit/SKILL.md) | `shopify-mcp-storefront-audit`<br>`npx skills add gmvdotdev/skills --skill shopify-mcp-storefront-audit` | Offline `$0` · Local Agent + Sidekick Prompt Edition | Shopify | Product discovery and policy scorecard with ranked fixes (`mcp-readiness-report.json`, `agent-fix-backlog.csv`, `dashboard.html`) | [gmv.dev/tools/shopify-mcp-storefront-audit](https://gmv.dev/tools/shopify-mcp-storefront-audit) |
+| [Product Page Conversion Teardown](pdp-cro-conversion-teardown/SKILL.md) | `pdp-cro-conversion-teardown`<br>`npx skills add gmvdotdev/skills --skill pdp-cro-conversion-teardown` | Offline `$0` · Local Agent + Sidekick Prompt Edition | Shopify, WooCommerce | Conversion scorecard and A/B test duration estimates (`cro-teardown.json`, `ab-test-roadmap.csv`, `dashboard.html`) | [gmv.dev/tools/pdp-cro-conversion-teardown](https://gmv.dev/tools/pdp-cro-conversion-teardown) |
 
 #### Lifecycle Email (2)
 
@@ -82,12 +86,14 @@ Deterministic local Node.js runners for store audits, paid media ROAS analysis, 
 | [Abandoned Cart Lifecycle Kit](abandoned-cart-lifecycle-kit/SKILL.md) | `abandoned-cart-lifecycle-kit`<br>`npx skills add gmvdotdev/skills --skill abandoned-cart-lifecycle-kit` | Offline `$0` · Local Agent + Sidekick Prompt Edition | All 5 | 3-touch `flow-blueprint.json`, 6 responsive Shopify Messaging & Klaviyo HTML email templates, `preview.html` | [gmv.dev/tools/abandoned-cart-lifecycle-kit](https://gmv.dev/tools/abandoned-cart-lifecycle-kit) |
 | [VIP & Win-Back RFM Campaign](vip-winback-rfm-campaign/SKILL.md) | `vip-winback-rfm-campaign`<br>`npx skills add gmvdotdev/skills --skill vip-winback-rfm-campaign` | Offline `$0` · Local Agent + Sidekick Prompt Edition | All 5 | RFM scores (`rfm-segments.csv`, `report.json`), consent-filtered Klaviyo & Shopify audience CSVs, 4 HTML email templates, `preview.html` | [gmv.dev/tools/vip-winback-rfm-campaign](https://gmv.dev/tools/vip-winback-rfm-campaign) |
 
-#### SEO & Catalog Feeds (2)
+#### SEO & Catalog Feeds (4)
 
 | Skill | Slug / Install Command | Cost / Mode | Platforms | Key Outputs | Live Page |
 | --- | --- | --- | --- | --- | --- |
 | [Catalog SEO & Rich Snippets Audit](catalog-seo-rich-snippets-audit/SKILL.md) | `catalog-seo-rich-snippets-audit`<br>`npx skills add gmvdotdev/skills --skill catalog-seo-rich-snippets-audit` | Offline `$0` · Local Agent + Sidekick Prompt Edition | All 5 | 8-check SEO audit (`report.html`, `report.json`), `seo-fixes.csv`, factual `product-schema.jsonld` | [gmv.dev/tools/catalog-seo-rich-snippets-audit](https://gmv.dev/tools/catalog-seo-rich-snippets-audit) |
 | [Google & Meta Shopping Feed QA](google-meta-shopping-feed-qa/SKILL.md) | `google-meta-shopping-feed-qa`<br>`npx skills add gmvdotdev/skills --skill google-meta-shopping-feed-qa` | Offline `$0` · Local Agent only | All 5 | Rejection-risk report (`report.html`, `report.json`), normalized Google (`cleaned-feed.tsv`) & Meta (`cleaned-meta-feed.tsv`) review drafts | [gmv.dev/tools/google-meta-shopping-feed-qa](https://gmv.dev/tools/google-meta-shopping-feed-qa) |
+| [Amazon Listing SEO and Compliance Kit](amazon-listing-seo-compliance-kit/SKILL.md) | `amazon-listing-seo-compliance-kit`<br>`npx skills add gmvdotdev/skills --skill amazon-listing-seo-compliance-kit` | Offline `$0` · Local Agent + Sidekick Prompt Edition | Amazon | Title, bullet and claim checks with byte-counted search terms (`listing-audit.json`, `backend-keywords-rewrite.csv`, `dashboard.html`) | [gmv.dev/tools/amazon-listing-seo-compliance-kit](https://gmv.dev/tools/amazon-listing-seo-compliance-kit) |
+| [Ecommerce Schema and JSON-LD Audit](ecommerce-schema-jsonld-audit/SKILL.md) | `ecommerce-schema-jsonld-audit`<br>`npx skills add gmvdotdev/skills --skill ecommerce-schema-jsonld-audit` | Offline `$0` · Local Agent + Sidekick Prompt Edition | Shopify, saved product pages | Product and offer checks with draft JSON-LD patches (`schema-audit.json`, `schema-patches.json`, `schema-fix-backlog.csv`, `dashboard.html`) | [gmv.dev/tools/ecommerce-schema-jsonld-audit](https://gmv.dev/tools/ecommerce-schema-jsonld-audit) |
 
 #### Ops & Compliance (2)
 
@@ -98,13 +104,13 @@ Deterministic local Node.js runners for store audits, paid media ROAS analysis, 
 
 ---
 
-### Visual Skills Store (22 Skills)
+### Visual Skills Store (27 Skills)
 
 Creative automation built around **real product pixel preservation** (`label-fidelity`), automated `layout-guard` overflow/collision checks, and TikTok 9:16 safe-zone verification.
 
-#### Ad Creative (6)
+#### Ad Creative (7)
 
-All 6 static ad creative skills run **100% locally with `$0` API fees**, outputting HTML templates plus layout-guard verified **2x retina PNG & WebP** across `1:1` (`1080×1080`), `4:5` (`1080×1350`), and `9:16` (`1080×1920`, TikTok/Reels safe zone).
+All 7 static ad creative skills run **100% locally with `$0` API fees**, outputting HTML templates plus layout-guard verified **2x retina PNG & WebP** across `1:1` (`1080×1080`), `4:5` (`1080×1350`), and `9:16` (`1080×1920`, TikTok/Reels safe zone).
 
 | Skill | Slug / Install Command | Cost / Mode | Platforms | Key Outputs | Live Page |
 | --- | --- | --- | --- | --- | --- |
@@ -114,6 +120,7 @@ All 6 static ad creative skills run **100% locally with `$0` API fees**, outputt
 | [Five-Star Social Proof Ad](five-star-social-proof-ad/SKILL.md) | `five-star-social-proof-ad`<br>`npx skills add gmvdotdev/skills --skill five-star-social-proof-ad` | Offline `$0` (local render) | All 5 | Dark obsidian 5-star review quote & offer capsule ads in `1:1`, `4:5`, `9:16` (HTML + 2x PNG/WebP) | [gmv.dev/tools/five-star-social-proof-ad](https://gmv.dev/tools/five-star-social-proof-ad) |
 | [Unhinged Review Viral Ad](unhinged-review-viral-ad/SKILL.md) | `unhinged-review-viral-ad`<br>`npx skills add gmvdotdev/skills --skill unhinged-review-viral-ad` | Offline `$0` (local render) | All 5 | High-contrast Swiss editorial 1-star plot-twist review ads in `1:1`, `4:5`, `9:16` (HTML + 2x PNG/WebP) | [gmv.dev/tools/unhinged-review-viral-ad](https://gmv.dev/tools/unhinged-review-viral-ad) |
 | [Clinical Ingredient & 3-Reasons-Why Ad](clinical-ingredient-carousel-ad/SKILL.md) | `clinical-ingredient-carousel-ad`<br>`npx skills add gmvdotdev/skills --skill clinical-ingredient-carousel-ad` | Offline `$0` (local render) | All 5 | Lab-grade 3 active-ingredient proof cards, concentration badge & dermatologist proof bar in `1:1`, `4:5`, `9:16` (HTML + 2x PNG/WebP) | [gmv.dev/tools/clinical-ingredient-carousel-ad](https://gmv.dev/tools/clinical-ingredient-carousel-ad) |
+| [New Year 30-Day Routine Tracker Ad](new-year-routine-tracker-ad/SKILL.md) | `new-year-routine-tracker-ad`<br>`npx skills add gmvdotdev/skills --skill new-year-routine-tracker-ad` | Offline `$0` (local render) | All 5 | Day 1, 14 and 30 milestone cards in `1:1`, `4:5`, `9:16` plus a cover (HTML, PNG and WebP) | [gmv.dev/tools/new-year-routine-tracker-ad](https://gmv.dev/tools/new-year-routine-tracker-ad) |
 
 #### Listing & Amazon A+ (2)
 
@@ -138,7 +145,7 @@ Pixel-exact marketplace modules rendered **100% locally (`$0`)** with automated 
 | [Sensory Texture Studio Shot](sensory-texture-studio-shot/SKILL.md) | `sensory-texture-studio-shot`<br>`npx skills add gmvdotdev/skills --skill sensory-texture-studio-shot` | BYOK Image API (Gemini / OpenAI / FAL) + offline preview | All 5 | Sculpted cream smears on sunlit travertine in `1:1` (`1080×1080`) & `4:5` (`1080×1350`) + `prompt-pack.json` | [gmv.dev/tools/sensory-texture-studio-shot](https://gmv.dev/tools/sensory-texture-studio-shot) |
 | [Brutalist Concrete Studio Shot](brutalist-concrete-studio-shot/SKILL.md) | `brutalist-concrete-studio-shot`<br>`npx skills add gmvdotdev/skills --skill brutalist-concrete-studio-shot` | BYOK Image API (Gemini / OpenAI / FAL) + offline preview | All 5 | Raw architectural concrete plinth with diagonal window shadows in `1:1` (`1080×1080`) & `4:5` (`1080×1350`) + `prompt-pack.json` | [gmv.dev/tools/brutalist-concrete-studio-shot](https://gmv.dev/tools/brutalist-concrete-studio-shot) |
 
-#### Promo Video Reels (7)
+#### Promo Video Reels (11)
 
 Image-to-video skills using **BYOK Video APIs** (`GEMINI_API_KEY`, `OPENAI_API_KEY`, `FAL_KEY`, `HEYGEN_API_KEY`, or an optional custom `openai-compatible` endpoint via `VIDEO_API_KEY` + `VIDEO_API_BASE_URL`) to turn a single product photo into a **10-second vertical `9:16` (`720×1280`, 24 fps) MP4** with stereo AAC audio, `16:10` `cover.webp`, `poster.webp`, `storyboard.json`, and `prompt-pack.json`. Also supports offline sample preview and packaging your own raw phone clip via `--clip`.
 
@@ -151,6 +158,10 @@ Image-to-video skills using **BYOK Video APIs** (`GEMINI_API_KEY`, `OPENAI_API_K
 | [Before & After UGC Split Video](before-after-ugc-split-video/SKILL.md) | `before-after-ugc-split-video`<br>`npx skills add gmvdotdev/skills --skill before-after-ugc-split-video` | BYOK Video API (offline preview + `--clip`) | All 5 | 10s `9:16` `720×1280` before-to-after UGC transformation MP4 with stereo voice audio & captions, `cover.webp`, `poster.webp`, `storyboard.json` | [gmv.dev/tools/before-after-ugc-split-video](https://gmv.dev/tools/before-after-ugc-split-video) |
 | [Founder Story Hook Video](founder-story-hook-video/SKILL.md) | `founder-story-hook-video`<br>`npx skills add gmvdotdev/skills --skill founder-story-hook-video` | BYOK Video API (offline preview + `--clip`) | All 5 | 10s `9:16` `720×1280` sunlit workshop founder origin-story MP4 with stereo voiceover & captions, `cover.webp`, `poster.webp`, `storyboard.json` | [gmv.dev/tools/founder-story-hook-video](https://gmv.dev/tools/founder-story-hook-video) |
 | [AI Creator Reaction Hook Video](ai-creator-reaction-hook-video/SKILL.md) | `ai-creator-reaction-hook-video`<br>`npx skills add gmvdotdev/skills --skill ai-creator-reaction-hook-video` | BYOK Image + Video API (offline preview + `--clip` / `--sheet`) | All 5 | Reusable 6-panel `character-sheet.png`, 5s selfie reaction hook (`reaction-hook-5s.mp4`) & 10s stitched `9:16` `720×1280` DTC ad (`full-ad-10s.mp4`, `hover.mp4`) with stereo audio, captions & `cost-receipt.json` | [gmv.dev/tools/ai-creator-reaction-hook-video](https://gmv.dev/tools/ai-creator-reaction-hook-video) |
+| [Kinetic Product Launch Motion Video](kinetic-product-launch-motion/SKILL.md) | `kinetic-product-launch-motion`<br>`npx skills add gmvdotdev/skills --skill kinetic-product-launch-motion` | BYOK Video API (offline preview + `--clip`) | All 5 | Four timed feature and launch price overlays in a 10s `9:16` MP4 with `captions.srt`, `cover.webp` and `storyboard.json` | [gmv.dev/tools/kinetic-product-launch-motion](https://gmv.dev/tools/kinetic-product-launch-motion) |
+| [Flash-Sale and Price-Drop Motion Video](kinetic-price-drop-motion/SKILL.md) | `kinetic-price-drop-motion`<br>`npx skills add gmvdotdev/skills --skill kinetic-price-drop-motion` | BYOK Video API (offline preview + `--clip`) | All 5 | Sale price, shipping offer, deadline and promo code cards in a 10s `9:16` MP4 with `captions.srt`, `cover.webp` and `storyboard.json` | [gmv.dev/tools/kinetic-price-drop-motion](https://gmv.dev/tools/kinetic-price-drop-motion) |
+| [First Impression Unboxing Video](unboxing-first-impression-video/SKILL.md) | `unboxing-first-impression-video`<br>`npx skills add gmvdotdev/skills --skill unboxing-first-impression-video` | BYOK Video API (offline preview + `--clip`) | All 5 | Parcel opening, first reaction and close-up product reveal in a 10s `9:16` MP4 with `captions.srt`, `cover.webp` and `storyboard.json` | [gmv.dev/tools/unboxing-first-impression-video](https://gmv.dev/tools/unboxing-first-impression-video) |
+| [Problem, Agitate, Solve Video Ad](problem-agitate-solve-video/SKILL.md) | `problem-agitate-solve-video`<br>`npx skills add gmvdotdev/skills --skill problem-agitate-solve-video` | BYOK Video API (offline preview + `--clip`) | All 5 | Four scenes from shopper problem to product reveal and offer in a 10s `9:16` MP4 with `captions.srt`, `cover.webp` and `storyboard.json` | [gmv.dev/tools/problem-agitate-solve-video](https://gmv.dev/tools/problem-agitate-solve-video) |
 
 ---
 
@@ -173,11 +184,12 @@ Image-to-video skills using **BYOK Video APIs** (`GEMINI_API_KEY`, `OPENAI_API_K
 
 ### Shopify Sidekick Prompt Edition
 
-**9 Store Ops skills** ship a `references/sidekick-prompt.md` Prompt Edition for merchants working directly inside Shopify Admin:
+**15 Store Ops skills** include a `references/sidekick-prompt.md` file for use inside Shopify Admin.
 
 - `sales-profit-health-audit` · `inventory-abc-reorder-planner` · `meta-google-ads-roas-audit` · `pdp-bundle-cross-sell-builder` · `checkout-trust-urgency-kit` · `abandoned-cart-lifecycle-kit` · `vip-winback-rfm-campaign` · `catalog-seo-rich-snippets-audit` · `wismo-returns-support-playbook`
+- `shopify-storefront-motion-kit` · `shopify-mcp-storefront-audit` · `amazon-listing-seo-compliance-kit` · `pdp-cro-conversion-teardown` · `ecommerce-schema-jsonld-audit` · `ecommerce-analytics-ga4-utm-audit`
 
-Copy the prompt into Shopify Sidekick and replace the `{{placeholder}}` inputs for a read-only response in chat (no local scripts, calculated file export, or browser previews). `google-meta-shopping-feed-qa`, `chargeback-fraud-evidence-kit`, and all 22 Visual Skills require a local agent host.
+Copy the prompt into Shopify Sidekick and replace the `{{placeholder}}` inputs for a read-only response in chat (no local scripts, calculated file export, or browser previews). `google-meta-shopping-feed-qa`, `chargeback-fraud-evidence-kit`, and all 27 Visual Skills require a local agent host.
 
 ---
 
@@ -208,7 +220,7 @@ Offline browser rendering uses Python 3 + `playwright` with Chromium (`python3 -
 
 ## Deprecated Legacy Skills (4 Archived Directories)
 
-The following **4 legacy V0.5 HTML/CSS motion reel directories** were retired (`status: "archived"` in GMV) and replaced by the 7 image-to-video BYOK skills in [Promo Video Reels](#promo-video-reels-7). They remain retained locally for historical reference and are **excluded from active `gmvdotdev/skills` sync and the 33-skill count**:
+The following **4 legacy V0.5 HTML/CSS motion reel directories** were retired (`status: "archived"` in GMV) and replaced by the original 7 image-to-video BYOK skills in [Promo Video Reels](#promo-video-reels-11). They remain retained locally for historical reference and are **excluded from active `gmvdotdev/skills` sync and the 44-skill count**:
 
 - `product-3d-launch-reel` — Legacy HTML 3D spotlight launch reel *(replaced by V0.6 Promo Video Reels)*
 - `ugc-review-wall-video` — Legacy HTML 3D review wall reel *(replaced by `ugc-talking-head-pitch-video`)*
@@ -230,4 +242,4 @@ Contributions, bug reports, and new read-only ecommerce skills are welcome:
 
 ## License
 
-All 33 active official skills in this repository are released under the **MIT License**. See each skill's `SKILL.md` frontmatter and `references/third-party-notices.md` (for visual skills) for per-package license notices.
+All 44 active official skills in this repository are released under the **MIT License**. See each skill's `SKILL.md` frontmatter and `references/third-party-notices.md` (for visual skills) for per-package license notices.

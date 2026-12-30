@@ -54,7 +54,7 @@ One repository installs everywhere: it carries the manifest each agent looks for
 
 | Agent | Install |
 | --- | --- |
-| [Claude Code](https://standup.wcgw.fun/claude-code/) | `/plugin install standup --marketplace wcgwhq/standup` (2.1.275 or later) |
+| [Claude Code](https://standup.wcgw.fun/claude-code/) | `/plugin install standup --marketplace wcgwhq/standup` (2.1.275 or later). Added Standup in the Claude app or Cowork? Claude Code already has it; skip this. |
 | [Codex](https://standup.wcgw.fun/codex/) | `codex plugin marketplace add wcgwhq/standup` then `codex plugin add standup@standup` |
 | [Cursor](https://standup.wcgw.fun/cursor/) | `cursor-agent plugin marketplace add https://github.com/wcgwhq/standup`, then turn Standup on under Plugins |
 | [Gemini CLI](https://standup.wcgw.fun/gemini-cli/) | `gemini extensions install https://github.com/wcgwhq/standup` |
@@ -320,7 +320,9 @@ git remote, what was done in it), gives it a name, a company, an initiative and 
 of work, and writes a few plain lines for each month. It keeps them in
 `~/.claude/standup/projects.json`; tell your agent what to change, or edit the file.
 A folder with no name yet shows its README's title, or its own name without the
-technical parts. Ask "what did I work on this year" for the text alone, or run
+technical parts. "What did I work on this year?" (or "in 2026", or "a wrapped of my
+year") prints Wrapped with a few lines under it; ask for a yearly review for the text
+alone, or run
 `python3 skills/standup/standup_year.py`.
 
 Each run deals up to 17 posters of numbers from a deck of 61, then the work, 36 in all from a full year; posters whose numbers are too

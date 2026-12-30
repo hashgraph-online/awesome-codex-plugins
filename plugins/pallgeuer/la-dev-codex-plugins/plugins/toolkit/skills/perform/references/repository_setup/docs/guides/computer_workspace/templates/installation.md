@@ -1,37 +1,39 @@
 # Installation instructions
 
-Copy this block only when a new regular installation.md was selected. For an external document follow its conventions and preserve the symlink. Replace placeholders with confirmed procedural choices, not execution-history summaries. Establishing this document does not authorize executing its steps; include only agreed procedures and actual pending work, not a generic machine-setup checklist.
+Use the maintenance guidance for regular and external installation documents. Merge the guidance into an existing note using its destination's style. Preserve its working procedures, local decisions and incoming links. Use the starter below for a new note and adapt its headings to the destination.
 
 ## installation.md
 
 ```markdown
 # {{HOSTNAME}} installation instructions
 
-- Follow this machine-specific recipe in execution order; ask before system-change batches and consequential new choices.
-- Use actionable bullets extensively. Keep routine dates, observed-version snapshots, completion notes and user-confirmation narratives in Agents references/history, not this recipe.
-- Include prerequisites, exact commands/settings where useful, meaningful exceptions and verification steps to perform. Retain a version/date only when it materially affects reproduction or compatibility.
+## Maintain this recipe
 
-## Sources and prerequisites
-
-- For administration-workspace creation or migration, follow the [computer workspace recipe](https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/docs/guides/computer_workspace/computer_workspace_recipe.md). For other tasks, consult their relevant current official procedures; the workspace recipe does not supply or authorize them.
-- {{REQUIRED_ACCESS_BACKUPS_INPUTS_AND_RELEVANT_OFFICIAL_GUIDES}}
+- Use this recipe to reproduce the agreed setup of this computer, including host tools installed for a particular project. Keep the project's own setup instructions with the project.
+- Put verified procedures in installation and dependency order. Use action headings and bullets for prerequisites, commands or UI steps, chosen settings, meaningful exceptions, and the checks a future reader should perform. Keep enough local detail to reproduce the choices safely and link maintained general procedures.
+- Put remaining work after the verified procedures and label unfinished steps or substeps **Planned**. After verification, remove the marker and put the reusable procedure in installation order. Record superseded material worth retaining in its owning note or dated history and link outstanding follow-ups.
+- Record routine dates, observed versions, decisions and actual results in topic notes or history. Include dates or versions in the recipe when reproduction or compatibility requires them. Use the destination's heading and link conventions and preserve incoming anchors.
+- In a shared document, link to notes within its collection or to resources available across devices. Write machine-specific paths as code or prose and retain essential context inline when no portable link is available.
+- Apply the workspace's approval rules before executing any procedure.
 
 ## Installation procedure
 
-- During workspace setup, establish approved prerequisites and connect the selected installation record before optional tooling/customization. Restoring unrelated applications/data and executing this queue require separately agreed work.
-- If the selected external document is unavailable, record its destination and resumption condition and use a verified temporary workspace installation note when necessary. Preserve any existing dangling installation link and choose a separate temporary filename. When the target becomes available within approved work, reconcile preserved entries into it, verify the handoff, and retain temporary material until separately approved cleanup. Do not implicitly commit temporary content or change Git file types.
-- {{ACTIONABLE_STEPS_WITH_MACHINE_CHOICES_COMMANDS_SETTINGS_AND_CHECKS}}
+<<Write verified procedures in dependency order. Include prerequisites, choices and checks.>>
 
 ## Remaining setup
 
-- **Planned:** {{UNFINISHED_STEPS_OR_LINK_TO_AUTHORITATIVE_QUEUE}}
-- Keep completed/executed setup before this planned/deferred queue and any OLD material, in a useful installation/dependency order.
-- After a step succeeds, remove its Planned marker and move its reusable procedure into the completed portion; do not replace it with a dated completion entry. Keep unfinished substeps explicitly planned, splitting substantial pending work when useful. Never imply planned work ran.
-- Preserve heading anchors or repair incoming links when moving sections. Preserve unrelated decisions, commands and historical OLD material; do not regenerate an existing recipe.
+<<List actual pending steps with Planned markers, or link to their owning tasks. Omit this section when there is no pending work.>>
+```
 
-## Upkeep
+## Example procedure
 
-- Keep current when relevant; ask the user if unsure whether or how to update this recipe.
-- Link generic procedures instead of duplicating them, while retaining essential machine-specific context and genuine refusals/deviations.
-- Keep shared-note links within the collection or use actual cross-device web resources, never host-only paths or external symlink contents.
+Adapt this example's structure to the approved procedure. Add subheadings only when they help readers navigate.
+
+```markdown
+### <<Name the action and its target>>
+
+- <<State prerequisites and the intended result.>>
+- <<Give the commands or UI steps and the selected settings.>>
+- <<Record an exception or recovery step if it affects the procedure.>>
+- <<State what to check after carrying out the steps.>>
 ```

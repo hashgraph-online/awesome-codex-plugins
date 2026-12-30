@@ -32,7 +32,7 @@ coordinator reads them beside the referees' findings at adjudication, so the ref
    ```
 
    Exit 2 lists what makes the map not the paper's (a quote it lacks, an unknown node or link, a field outside its
-   values): fix the map and run it again. Exit 0 lists the flags with the map's shape (each root claim's depth and
+   values, an id that is a code such as C12 rather than words): fix the map and run it again. Exit 0 lists the flags with the map's shape (each root claim's depth and
    evidence).
 3. **Read the flags again, from the paper.** Most flags are noise; a second reading keeps the ones an author should
    see. Write the worksheet, then give it to a fresh agent (never the mapper) with the paper alone, no map:

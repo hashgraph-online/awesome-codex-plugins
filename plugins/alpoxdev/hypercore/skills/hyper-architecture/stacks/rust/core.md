@@ -119,7 +119,7 @@ Arguments change the remediation scope, not the rules.
 
 <language_and_translation_default>
 
-Write findings, remediation summaries, and validation notes in Korean. Keep identifiers, paths, crate and type names, and the labels `official` and `hypercore-default` in their source form so a report maps one-to-one onto the rule files. `stacks/rust/core.ko.md` mirrors this file section by section; a rule changed here is changed there in the same edit.
+Write findings, remediation summaries, and validation notes in Korean. Keep identifiers, paths, crate and type names, and the labels `official` and `hypercore-default` in their source form so a report maps one-to-one onto the rule files.
 
 </language_and_translation_default>
 

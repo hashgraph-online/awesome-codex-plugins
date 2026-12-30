@@ -73,7 +73,6 @@ By task
 - [seo-checklist.md](references/seo-checklist.md)
 - [site-setup.md](references/site-setup.md)
 - [artifact-spec.md](references/artifact-spec.md)
-- [report.template.ko.md](assets/report.template.ko.md)
 - [report.template.md](assets/report.template.md)
 </reference_routing>
 
@@ -108,7 +107,7 @@ Resume from disk. Reopen the target, prior output and recorded checks. Start at 
 ├── dashboard.html      # Browser-readable dashboard (rendered via render-dashboard.sh)
 ├── results.json        # Structured audit results
 ├── results.js          # file:// fallback payload
-├── report.md           # Korean Markdown report (assets/report.template.ko.md default)
+├── report.md           # Korean Markdown report (render from assets/report.template.md)
 ├── sources.md          # Source ledger (URL, date, claim, evidence class, limitation)
 └── flow.json           # Phase tracker for complex/optimize modes
 ```
