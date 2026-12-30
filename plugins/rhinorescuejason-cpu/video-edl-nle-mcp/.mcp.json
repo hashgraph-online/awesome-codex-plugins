@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "video-edl-nle": {
+      "command": "npx",
+      "args": ["-y", "github:rhinorescuejason-cpu/video-edl-nle-mcp", "--mcp"]
+    }
+  }
+}

@@ -1,6 +1,6 @@
 ---
 name: amq-board
-version: 0.287.0 # x-release-please-version
+version: 0.320.3 # x-release-please-version
 description: "Read the AMQ fleet board when asked for current work, check the floor for stalled seats, or measure request history in a retrospective."
 metadata:
   short-description: Fleet board
@@ -21,8 +21,8 @@ amq-board --html --out board.html  # static page
 ```
 
 Ask for one view with `--view inbox|home|team|decisions|flow|floor|coders|cost|status|requests|orders|history|sources|next`.
-Coders is read-only and keeps declared aliases and harness-reported model IDs distinct. In an authenticated browser, `Change model` on a non-lead coder row in Team → Agents updates the exact declared team seat and asks its lead; it does not restart the seat. A saved request is not proof that the provider model changed.
-Team shows declared seat facts, the bounded direct conversation, and owner messages to the declared team lead. Teams is a main navigation entry; choose a particular session from its list under More. With live owner authority and one declared lead, an always-open message card below the conversation has its To: lead pill inside the card and no message-kind selector; the lead classifies messages. It uses the existing `send.handle` flow; static pages and seat-pinned boards do not show that form. Decisions is read-only history under More.
+Coders is read-only and keeps declared aliases and harness-reported model IDs distinct. In an authenticated browser, `Change model` on a non-lead coder row in Team → Agents updates the exact declared team seat, restarts an idle supported Pi seat, and resumes its saved conversation. Busy and unsupported seats refuse. A saved request is not proof that the provider model changed.
+The HTML destinations are Inbox, Teams, Rules, Health, and Usage. Inbox contains Waiting, Answered, and Between agents. Work (flow) is a CLI view only. Team shows declared seat facts, the bounded direct conversation, and owner messages to the declared team lead. Teams is a main navigation entry; choose a particular session from its index. With live owner authority and one declared lead, an always-open message card below the conversation has its To: lead pill inside the card and no message-kind selector; the lead classifies messages. It uses the existing `send.handle` flow; static pages and seat-pinned boards do not show that form. Decisions is a read-only machine view through `amq-board --view decisions`.
 Add `--json` to read its fields. With `--task`, use an exact task ID or alias. Plain `amq-board` gives the first look at the Inbox, Floor, Flow and cost. Full `amq-board --json` is for tools that need every record, including request bodies.
 
 - On first use, run `amq-board sync --init`.
@@ -31,34 +31,35 @@ Add `--json` to read its fields. With `--task`, use an exact task ID or alias. P
 
 ## Create a team
 
-From a configured Git worktree, run `amq team new` for the owner-terminal
-schema-2 flow. It prints one preview and asks for Enter once. Save reusable
-lead, coder, and launcher choices with `amq team defaults`; scripted creation
-requires `--yes --trust` with the exact preview trust token. The browser's New
-team view remains schema 1.
+In the hub folder, run `amq team new <path>` for the owner-terminal schema-2
+flow; in a Git worktree, the path is optional. It prints one preview and asks
+for Enter once. A path with no `team.roots` entry needs no setup step, and the
+owner's run brings the board up to date first. When the queue has no board,
+the owner's run asks once on a terminal before it makes one: Enter makes the
+board, and any other answer makes nothing. Save reusable lead, coder, and
+launcher choices with `amq team defaults`; scripted creation
+requires `--yes --trust` with the exact preview trust token.
 
-New team is the owner-only, one-Start team/session creation view. It requires
-user-owned `team.roots` and an unpinned owner terminal. Entry calls
-`internal/ownerproof.GuardWrite` on the base and new session root before any
-lookup, reservation, or write. Marked agent sessions get HTTP 403 before
-mutation. After committed launch and a fresh real child-roster
-check, it sends Mission as `user` through the shared inner owner-delivery helper
-in the authenticated child. `team.create` owns replay; a saved Mission ID never
-sends again. A proven missing lead after launch closes that exact generation,
-removes only action-created files, and ends as `launch undone`. The session
-name stays used; choose a new name. Refused Apply results use the same cleanup
-without a close. Failed compensation resumes under the same action, while
-roster read errors and Mission-sent retries never compensate. Ambiguous coordinators and unnamed
-coordinator sessions fail without guessing a route. The shared record lives at
-`extensions/amq-team/teams/<name>.json` and excludes Mission. Second confirmation
-appears only for a real native launch choice. An in-flight or uncertain mutation
-is indeterminate and must not be blindly retried. See
-`cmd/amq-board/README.md#new-team` for configuration, trusted launch boundaries,
-relay/quality rules, and recovery.
+New team is an owner-only confirmed team/session creation flow requiring an
+unpinned owner terminal (marked agent sessions are refused before any
+mutation). An agent session may run a plain preview
+with `--dry-run` or `--plan`. It has no trust token and names the folder and
+the command the owner runs there. A value or folder name with a control
+character other than newline and tab is refused. After launch and a fresh
+child-roster check, it sends Mission as `user` once (never re-sent on replay)
+and records the shared team metadata without Mission. If Apply refuses before
+mutation, or the child roster proves the lead absent, the action closes its
+exact launch generation if one exists, removes only the files it created, and
+ends as `launch undone`; the session name stays used (choose a new name). If
+that cleanup itself fails, retry the same action: it resumes only the cleanup.
+An uncertain Apply or a roster read error never cleans up. Any other uncertain
+or in-flight mutation is indeterminate and must not be blindly retried. See
+[cmd/amq-board/README.md#new-team](https://github.com/avivsinai/agent-message-queue/blob/main/cmd/amq-board/README.md#new-team)
+for configuration, trusted launch boundaries, relay/quality rules, and recovery.
 
 To feed Claude plan quotas in a status-line script, pipe the hook JSON with `amq-board statusline` (silent exit 0, no transcripts or credentials read).
 
-The Requests headline equals Needs you. The Requests section also reports requests to agents with no direct reply as the agents' bookkeeping: agents often answer with a new message instead of a reply.
+The Requests headline equals Needs you. The Requests section also reports requests to agents with no direct reply as request coverage: agents often answer with a new message instead of a reply. Open agent todos and review requests are work in Flow and Floor, not additional owner-waiting requests.
 
 ## Check the floor
 
@@ -72,4 +73,4 @@ The Requests headline equals Needs you. The Requests section also reports reques
 
 ## Completion check
 
-- Lead reports with owner requests (`Needs you`). Report agent-to-agent request counts separately as bookkeeping with coverage notes; never present either count as unfinished work.
+- Lead reports owner requests (`Needs you`) separately from open agent todos and review requests in Flow. Include request-coverage notes; never add the Requests headline and Flow work together.

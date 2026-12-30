@@ -17,17 +17,13 @@ NetworkX is a Python package for creating, manipulating, and analyzing complex n
 
 This skill targets NetworkX 3.x (current stable: 3.6, which requires Python >= 3.11). Several pre-3.0 APIs (`nx.info`, `nx.write_gpickle`, `nx.read_shp`) and the 3.4-era `nx.random_tree` no longer exist — current replacements are used throughout this skill.
 
-## When to Use This Skill
+## When to use / when not
 
-Invoke this skill when tasks involve:
-
-- **Creating graphs**: Building network structures from data, adding nodes and edges with attributes
-- **Graph analysis**: Computing centrality measures, finding shortest paths, detecting communities, measuring clustering
-- **Graph algorithms**: Running standard algorithms like Dijkstra's, PageRank, minimum spanning trees, maximum flow
-- **Network generation**: Creating synthetic networks (random, scale-free, small-world models) for testing or simulation
-- **Graph I/O**: Reading from or writing to various formats (edge lists, GraphML, JSON, CSV, adjacency matrices)
-- **Visualization**: Drawing and customizing network visualizations with matplotlib or interactive libraries
-- **Network comparison**: Checking isomorphism, computing graph metrics, analyzing structural properties
+- Use for creating and manipulating Python graph structures (`Graph`, `DiGraph`, `MultiGraph`, `MultiDiGraph`), synthetic networks, and graph file I/O (edge lists, GraphML, JSON, CSV, adjacency matrices).
+- Use for graph algorithms and structural metrics: shortest paths, PageRank, centrality, clustering, community detection, isomorphism, and minimum spanning trees.
+- Use for basic network-topology drawing in Python with matplotlib.
+- Not for building or enriching a bibliography/citation knowledge graph from `.bib` files or OpenAlex (and exporting to Neo4j, Gephi, or Obsidian): use `research-knowledge-graph`.
+- Not for publication-ready multi-panel figure design, accessibility/contrast audits, or journal export checks: use `scientific-visualization` (or `matplotlib` for low-level custom plotting).
 
 ## Core Capabilities
 

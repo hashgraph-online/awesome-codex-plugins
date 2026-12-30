@@ -1,6 +1,6 @@
 {
   "name": "lightkeeper",
-  "version": "2.12.0",
+  "version": "2.12.1",
   "description": "Lightkeeper: an Obsidian-compatible knowledge map of your codebase, kept outside the repo and kept honest by hooks: the agent reads the map before it edits and updates it before it stops. Built for systems where one change reaches several places.",
   "author": {
     "name": "Light5566",

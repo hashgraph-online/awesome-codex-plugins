@@ -269,5 +269,4 @@ Comprehensive visualization guide:
 ## Related skills
 
 - `pathml`: Covers local, research-only computational pathology with PathML 3.0.5: loading and tiling whole-slide images (OpenSlide, Bio-Formats), prep…
-- `scientific-slides`: Build slide decks and presentations for research talks.
 - `segment-anything-model`: Foundation model for image segmentation with zero-shot transfer.

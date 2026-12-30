@@ -1,0 +1,80 @@
+==== bun.lock
+{
+  "lockfileVersion": 1,
+  "configVersion": 1,
+  "workspaces": {
+    "": {
+      "name": "shop",
+      "devDependencies": {
+        "@types/ms": "~0.7.31",
+      },
+    },
+    "packages/ui": {
+      "name": "@shop/ui",
+      "version": "1.0.0",
+      "peerDependencies": {
+        "is-number": ">=6",
+      },
+      "optionalPeers": [
+        "is-number",
+      ],
+    },
+    "packages/web": {
+      "name": "@shop/web",
+      "version": "1.0.0",
+      "dependencies": {
+        "@shop/ui": "workspace:*",
+        "is-number": "^7.0.0",
+        "is-odd": "^3.0.0",
+        "left": "npm:left-pad@1.1.3",
+      },
+      "optionalDependencies": {
+        "fsevents": "^2.3.0",
+      },
+    },
+  },
+  "packages": {
+    "@shop/ui": ["@shop/ui@workspace:packages/ui"],
+
+    "@shop/web": ["@shop/web@workspace:packages/web"],
+
+    "@types/ms": ["@types/ms@0.7.34", "", {}, "sha512-nG96G3Wp6acyAgJqGasjODb+acrI7KltPiRxzHPXnP3NgI28bpQDRv53olbqGXbfcgF5aiiHmO3xpwEpS5Ld9g=="],
+
+    "fsevents": ["fsevents@2.3.3", "", { "os": "darwin" }, "sha512-5xoDfX+fL7faATnagmWPpbFtwh/R77WmMMqqHGS65C3vvB0YHrgF+B1YmZ3441tMj5n63k0212XNoJwzlhffQw=="],
+
+    "is-number": ["is-number@7.0.0", "", {}, "sha512-41Cifkg6e8TylSpdtTpeLVMqvSBEVzTttHvERD741+pnZ8ANv0004MRL43QKPDlK9cGvNp6NZWZUBlbGXYxxng=="],
+
+    "is-odd": ["is-odd@3.0.1", "", { "dependencies": { "is-number": "^6.0.0" } }, "sha512-CQpnWPrDwmP1+SMHXZhtLtJv90yiyVfluGsX5iNCVkrhQtU3TQHsUWPG9wkdk9Lgd5yNpAg9jQEo90CBaXgWMA=="],
+
+    "left": ["left-pad@1.1.3", "", {}, "sha512-m3z9QHpSXmd2H8Z5jnSXbGONPty4dFQfH1QpGgivzrEzICgsi50j9S+aGc77EaLoHpbw0BzP5+k1pp2UajTRuw=="],
+
+    "is-odd/is-number": ["is-number@6.0.0", "", {}, "sha512-Wu1VHeILBK8KAWJUAiSZQX94GmOE45Rg6/538fKwiloUu21KncEkYGPqob2oSZ5mUT73vLGrHQjKw3KMPwfDzg=="],
+  }
+}
+==== package.json
+{
+  "name": "shop",
+  "private": true,
+  "workspaces": ["packages/*"],
+  "engines": {"node": ">=20"},
+  "devDependencies": {"@types/ms": "~0.7.31"}
+}
+==== packages/ui/package.json
+{
+  "name": "@shop/ui",
+  "version": "1.0.0",
+  "peerDependencies": {"is-number": ">=6"},
+  "peerDependenciesMeta": {"is-number": {"optional": true}}
+}
+==== packages/web/package.json
+{
+  "name": "@shop/web",
+  "version": "1.0.0",
+  "dependencies": {
+    "@shop/ui": "workspace:*",
+    "is-number": "^7.0.0",
+    "is-odd": "^3.0.0",
+    "left": "npm:left-pad@1.1.3"
+  },
+  "optionalDependencies": {"fsevents": "^2.3.0"}
+}

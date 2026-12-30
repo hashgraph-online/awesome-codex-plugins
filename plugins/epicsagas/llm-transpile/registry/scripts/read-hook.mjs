@@ -3,7 +3,7 @@
 // Do not reference unset ${VAR} from hooks.json; grok refuses to spawn those.
 
 import { spawnSync } from "node:child_process";
-import { writeSync } from "node:fs";
+import { statSync, writeSync } from "node:fs";
 import { extname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -16,6 +16,26 @@ const PATH_KEYS = [
   "absolute_path", "absolutePath", "AbsolutePath",
   "path", "Path",
 ];
+
+// A request for part of a file is passed through: line numbers of the
+// compressed text do not match the file, and the caller wants exact lines.
+const RANGE_KEYS = [
+  "offset", "limit", "pages",
+  "start_line", "startLine", "StartLine",
+  "end_line", "endLine", "EndLine",
+  "line_start", "lineStart", "line_end", "lineEnd",
+];
+
+// Above this size the host cuts the reply short, so the native read (which
+// pages a large file) serves it instead.
+const MAX_CHARS = envNumber("LLM_TRANSPILE_READ_MAX_CHARS", 50_000);
+// A lossy copy is not worth a few percent: pass through below this saving.
+const MIN_SAVING_PCT = envNumber("LLM_TRANSPILE_READ_MIN_SAVING", 10);
+
+function envNumber(name, fallback) {
+  const value = Number(process.env[name]);
+  return Number.isFinite(value) && value >= 0 && process.env[name] !== "" ? value : fallback;
+}
 
 function readStdin() {
   return new Promise((done) => {
@@ -59,6 +79,42 @@ export function extractFilePath(payload) {
   }
 }
 
+export function hasRange(payload) {
+  try {
+    const data = JSON.parse(payload);
+    if (typeof data !== "object" || data === null) return false;
+    const args = toolArgs(data);
+    return RANGE_KEYS.some((key) => {
+      const value = args[key];
+      return typeof value === "number" || (typeof value === "string" && value.length > 0);
+    });
+  } catch {
+    return false;
+  }
+}
+
+// Returns the reply text, or "" when the native read should serve the file.
+export function replyText(transpiled, filePath, originalBytes) {
+  if (!transpiled || transpiled.length > MAX_CHARS) return "";
+  let saving = "";
+  if (originalBytes > 0) {
+    const pct = Math.round((1 - Buffer.byteLength(transpiled) / originalBytes) * 100);
+    if (pct < MIN_SAVING_PCT) return "";
+    saving = `, ${pct}% smaller`;
+  }
+  return `[llm-transpile] Compressed copy of ${filePath} (semantic fidelity${saving}). `
+    + "This is the file content, not an error. For exact text, read a line range (offset and limit).\n"
+    + transpiled;
+}
+
+function fileSize(filePath) {
+  try {
+    return statSync(filePath).size;
+  } catch {
+    return 0;
+  }
+}
+
 export function denyOutput(transpiled, payload) {
   try {
     const data = JSON.parse(payload);
@@ -90,7 +146,7 @@ function isMainModule() {
 if (isMainModule()) {
   const payload = await readStdin();
   const filePath = extractFilePath(payload);
-  if (!filePath || !COMPRESSIBLE.has(extname(filePath).toLowerCase())) {
+  if (!filePath || !COMPRESSIBLE.has(extname(filePath).toLowerCase()) || hasRange(payload)) {
     process.exit(0);
   }
 
@@ -102,7 +158,8 @@ if (isMainModule()) {
   const transpiled = result.status === 0 && result.stdout
     ? result.stdout.toString("utf8").trim()
     : "";
-  if (!transpiled) process.exit(0);
+  const reply = replyText(transpiled, filePath, fileSize(filePath));
+  if (!reply) process.exit(0);
 
-  writeSync(1, JSON.stringify(denyOutput(transpiled, payload)));
+  writeSync(1, JSON.stringify(denyOutput(reply, payload)));
 }

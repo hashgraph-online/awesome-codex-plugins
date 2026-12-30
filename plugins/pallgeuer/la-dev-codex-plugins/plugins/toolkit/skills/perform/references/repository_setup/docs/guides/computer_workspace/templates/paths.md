@@ -11,8 +11,8 @@ Use this inventory to find important locations, their purpose, and how they are 
 
 ## Find a location
 
-- [Workspace and installation](workspace.md)
-- <<Add links only to populated topics. Use storage.md for storage, diagnostics and backup, network.md for network and remote access, desktop.md for desktop and session, and software.md for applications and runtimes.>>
+- [Workspace and installation](workspace.md) - Repository, installation entry, and workspace integrations.
+<<List the other populated inventories as linked bullets with one short description each. Use storage.md for storage, diagnostics and backup, network.md for network and remote access, desktop.md for desktop and session, and software.md for applications and runtimes.>>
 
 ## Maintain the tables
 
@@ -65,7 +65,7 @@ Use this section in place of the normal installation row while the confirmed ext
 ## Pending installation document
 
 - Intended absolute target: `{{INSTALLATION_TARGET}}`.
-- <<State the verified resumption condition and link any available temporary note.>>
+- <<Name who owns the next action, what they need to do, and the verified condition for resuming. Link any available verified temporary note.>>
 ```
 
 ## Additional topic inventories

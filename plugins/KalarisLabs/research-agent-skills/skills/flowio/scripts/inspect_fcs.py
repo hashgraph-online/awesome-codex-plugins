@@ -16,12 +16,6 @@ import sys
 from pathlib import Path
 from typing import Any, Iterator, Optional
 
-import numpy as np
-import flowio
-from flowio import FlowData
-from flowio.exceptions import FlowIOException, MultipleDataSetsError
-
-
 DEFAULT_MAX_BYTES = 2_000_000_000
 DEFAULT_MAX_ARRAY_BYTES = 512_000_000
 DEFAULT_MAX_DATASETS = 128
@@ -412,6 +406,23 @@ def write_report(report: dict[str, Any], output: Optional[Path]) -> None:
         handle.write(text + "\n")
 
 
+def load_dependencies(parser: argparse.ArgumentParser) -> None:
+    """Load scientific dependencies after argparse has handled --help."""
+    global FlowData, FlowIOException, MultipleDataSetsError, flowio, np
+
+    try:
+        import flowio
+        import numpy as np
+        from flowio import FlowData
+        from flowio.exceptions import FlowIOException, MultipleDataSetsError
+    except ImportError as error:
+        parser.error(
+            "FlowIO and NumPy are required to inspect FCS files. "
+            "Install FlowIO with `uv pip install 'flowio==1.4.0'`. "
+            f"Details: {error}"
+        )
+
+
 def main(argv: Optional[list[str]] = None) -> int:
     """Run the command-line interface."""
     parser = build_parser()
@@ -425,6 +436,8 @@ def main(argv: Optional[list[str]] = None) -> int:
                 parser.error("--output must not overwrite the input FCS file")
         except OSError:
             pass
+
+    load_dependencies(parser)
 
     try:
         report = inspect_file(args)

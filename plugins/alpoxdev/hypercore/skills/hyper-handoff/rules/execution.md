@@ -124,7 +124,7 @@ Check the real output against the requirements above first. The filter checks st
 | Forward-looking briefs holding a near-verbatim task copy, verified state, dead ends, next action, and completion criteria outperformed plain summarization and prevented preference loss across compactions | same paper, Section 3.1, Appendices A and G |
 | Preprint caveats: autonomous bash loops on two closed models, FRAMES lost 1.3–3.7 points, open-weight 16K runs varied sharply, and published API costs could rise under frequent compaction | same paper, Section 6, Tables 3, 5, 6, Appendix D |
 | Six-question cold-read check, memo budget, `HEAD:`/`Dirty:` fingerprint, `confirm-first` gate tag, `Status`/`Resumed`/`Revision` lifecycle, and ending `resume` at the 3-line restatement | this package's design |
-| Contract fields, trigger-first description, and bilingual package shape | `instructions/skill/SKILL_AUTHORING.md` |
+| Contract fields, trigger-first description, and package shape | `instructions/skill/SKILL_AUTHORING.md` |
 
 ### Evidence grade
 

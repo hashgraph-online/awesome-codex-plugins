@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "business-leads": {
+      "type": "http",
+      "url": "https://mcp.apify.com/?tools=muhammadafzal/google-maps-scraper,muhammadafzal/contractor-lead-scraper,muhammadafzal/worldwide-dentist-scraper,muhammadafzal/google-maps-restaurant-scraper,muhammadafzal/yellow-pages-us-scraper,muhammadafzal/yellow-pages-ca-scraper,muhammadafzal/bbb-business-scraper,muhammadafzal/email-address-validator,muhammadafzal/yellow-pages-au-scraper,muhammadafzal/gelbe-seiten-scraper,muhammadafzal/yelp-scraper,muhammadafzal/auto-dealer-lead-scraper,muhammadafzal/lawyer-lead-scraper,muhammadafzal/realtor-lead-scraper"
+    }
+  }
+}

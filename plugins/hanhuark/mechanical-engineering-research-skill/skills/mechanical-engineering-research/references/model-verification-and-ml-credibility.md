@@ -50,6 +50,18 @@ Define the physical task and why ML is needed. Then verify:
 - conservation, bounds, monotonicity, symmetry, or other physical constraints;
 - failure cases, random seeds, environment, data version, and model version.
 
+For a segmentation or detection model used as a measurement instrument, also check:
+
+- **Which pixels enter each score.** Distinguish the input crop, the physical measurement region, and the region used for each metric. For a given metric, verify that the reference and every method use the same valid pixels in each image. Record whether clipping precedes object filtering, counting, or sizing. Test an object that crosses the boundary and one entirely outside it.
+- **Whether area errors cancel.** For binary coverage on N valid pixels, compare the absolute area-fraction error |FP - FN| / N with the fraction of pixels classified incorrectly (FP + FN) / N. FP and FN count false positives and false negatives. Compute both per image before averaging with the same weights. If they differ materially, inspect where the two errors occur on paired images and masks.
+- **Each reported quantity on its own.** Validate area or coverage, instance count, and instance size separately. Split, merged, and overlapping instances keep the union area while changing the count and the size, so a small area error says nothing about the count. Compare predicted and annotated counts and size distributions image by image, sweep the score threshold for all of them together, and state how a cluster is counted and how an image with no annotated objects is scored. Rerun each physical trend, such as a count maximum, at the other defensible thresholds.
+- **Where the labeled images came from.** Map each labeled image to its source recording, run, or specimen, by metadata or by matching crops to raw frames, and report how many evaluation sources also contributed training images. An interleaved split within the same recordings measures reconstruction, not generalization to new recordings. Document the sort key behind any split.
+- **Which images trained the released checkpoint.** Confirm from the training log or configuration, not from memory or a README. If the released weights were trained on every labeled image, every holdout metric computed with them is a training metric.
+- **Where the threshold came from.** Choose operating thresholds on data outside the evaluation set, or label a threshold chosen on the evaluation set as post hoc.
+- **What the baselines actually do.** Describe each baseline from its code: preprocessing, features, and the data used to fit or tune it. An explanation of why the new method wins must name a capability the baseline lacks; `uses spatial context` fails when the baseline already applies neighborhood filters.
+
+Synthetic example: in dropwise condensation, coverage error is 0.4%, but the model predicts 1.7 times as many drops as annotated, because large drops split into two or three instances. The reported drop-density peak disappears at a higher score threshold.
+
 Use labels such as AI, predictive, validated, causal, or physics-informed only when the implemented method and evidence support them. A screening index, geospatial integration, reduced-order calculation, or rules engine is not automatically AI.
 
 ## Claim Gate

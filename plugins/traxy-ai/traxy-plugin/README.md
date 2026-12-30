@@ -14,7 +14,7 @@ Seven skills are included:
 - `skills/traxy-leads` keeps lead lists tidy: duplicates, bad fits, and lists.
 - `skills/traxy-workspace` covers the team, billing, and integrations.
 
-The version of this package matches the outbound skill (`1.6.28`).
+The version of this package matches the outbound skill (`1.6.29`).
 
 ## Claude Code
 
@@ -30,7 +30,7 @@ The same addition from the shell, as documented for Claude Code:
 claude plugin marketplace add traxy-ai/traxy-plugin
 ```
 
-Install the plugin id `traxy@traxy`. For a Claude plugin directory submission, submit the `claude/` subfolder, not the repository root. That folder is version 0.2.1, the same version as `chatgpt/`, with the same four skills. It holds `.claude-plugin/plugin.json`, the icon, Markdown skills, a README, and the license. The MCP server is inline in that plugin file (`type` `http`, `https://api.traxy.ai/api/v1/mcp/claude`), with no headers and no `network` field. The root `.mcp.json` stays on `https://api.traxy.ai/api/v1/mcp` for a checkout of the whole package. Cursor, Grok Bot, and Codex keep using the root layout.
+Install the plugin id `traxy@traxy`. For a Claude plugin directory submission, submit the `claude/` subfolder, not the repository root. That folder is version 0.2.2, the same version as `chatgpt/`, with the same four skills. It holds `.claude-plugin/plugin.json`, the icon, Markdown skills, a README, and the license. The MCP server is inline in that plugin file (`type` `http`, `https://api.traxy.ai/api/v1/mcp/claude`), with no headers and no `network` field. The root `.mcp.json` stays on `https://api.traxy.ai/api/v1/mcp` for a checkout of the whole package. Cursor, Grok Bot, and Codex keep using the root layout.
 
 ## Cursor and Grok Bot
 
@@ -58,7 +58,7 @@ url = "https://api.traxy.ai/api/v1/mcp"
 
 ## ChatGPT
 
-The ChatGPT submission is the `chatgpt/` folder, not this repository root. That folder is its own portable plugin (`plugin.json` with `extensions.com.openai`, `mcp.json`, and `skills/`) at version 0.2.1. Its MCP server is:
+The ChatGPT submission is the `chatgpt/` folder, not this repository root. That folder is its own portable plugin (`plugin.json` with `extensions.com.openai`, `mcp.json`, and `skills/`) at version 0.2.2. Its MCP server is:
 
 ```text
 https://api.traxy.ai/api/v1/mcp/chatgpt

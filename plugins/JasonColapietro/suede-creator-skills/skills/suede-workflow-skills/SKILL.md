@@ -1,6 +1,6 @@
 ---
 name: suede-workflow-skills
-description: "Route requests across the full public Suede pack to the narrowest specialist and preserve the request verbatim. Use when asked \"which Suede skill should I use?\", when work crosses lanes, or when only the umbrella is installed. For next-action help: what’s next, recommend the next move, give me the prompt, expand prompt, or make it granular. NOT FOR: one clear lane (use its specialist), one multi-file implementation graph (use suede-graph-flo-xr), or parallel file ownership (use suede-agent-teams)."
+description: "Route requests across the full public Suede pack to the narrowest specialist and preserve the request verbatim. Use when asked \"which Suede skill should I use?\", when work crosses lanes, or when only the umbrella is installed. For next-action help: what’s next, recommend the next move, give me the prompt, expand prompt, or make it granular. NOT FOR: one clear lane (use its specialist), one multi-file implementation graph (use suede-graph-flo-xr), or parallel file ownership (use multi-agent coordination)."
 metadata:
   display-name: "Suede Workflow Skills"
 ---
@@ -62,7 +62,7 @@ damage). Pause, state the risk and the options, and let the user choose.
    built, and gated as one graph → `suede-graph-flo-xr`, even when the request
    also names copy or design.
 2. Several specialists must work in parallel on one shared change →
-   `suede-agent-teams`.
+   multi-agent coordination.
 3. The request names one lane → that specialist, directly.
 4. The request crosses lanes → run each lane's specialist in dependency order
    (for example: copy, then design, then visibility grade, then launch
@@ -84,6 +84,10 @@ cap.
 | Scored technical and content SEO audit, schema, E-E-A-T | `suede-seo-audit` |
 | Visibility in AI answers (ChatGPT, Gemini, Perplexity, AI Overviews) | `suede-ai-seo` |
 | Template pages at scale from a dataset | `suede-programmatic-seo` |
+| Healthcare page ideas from public patient reviews | `suede-patient-reviews` |
+| How a healthcare site earns search traffic and AI citations | `suede-rea-healthcare` |
+| How local medical and dental practices get found and booked in one area | `suede-rea-practice` |
+| Production foundations an AI-built site is missing, repaired and scored before and after | `open-web-foundation` |
 | A-F grade of one public page: findability, first screen, CTA, citation readiness | `suede-visibility-grader` |
 | Directory and listing submissions | `suede-directory-submissions` |
 | Topic plan and editorial calendar | `suede-content-strategy` |
@@ -96,8 +100,9 @@ cap.
 |---|---|
 | Map how work happens today before designing a system | `suede-ops-assessment` |
 | Design the system: entities, write paths, agent vs. human routing | `suede-ops-architecture` |
-| Coordinate several agent lanes on one shared change | `suede-agent-teams` |
 | Search competing plans, then build and gate one multi-file change | `suede-graph-flo-xr` |
+| Explicit project review of recurring agent rework and automation opportunities. Session history requires opt-in | `suede-upskill` |
+| Add or update a skill in the Suede Skills pack, rebuild docs and verify directory evidence and live styling | `suede-pack-ship` |
 | Eval cases and acceptance gates for LLM, RAG, or agent behavior | `suede-ai-eval` |
 | Simplify existing code or a user flow and verify behavior before and after | `suede-v2-simplifier` |
 | Keep one canonical value identical across web, app, docs, services | `suede-parity-contract` |
@@ -108,7 +113,6 @@ cap.
 |---|---|
 | Review, grade, or both (`--findings-only`, `--grade-only`); prompted only | `suede-code` |
 | CI jobs, required checks, branch protection | `suede-ci-gate` |
-| Install commands, proof links, release copy, handoff notes | `suede-launch-packaging` |
 
 **Copy and design**
 
@@ -117,9 +121,12 @@ cap.
 | Any copy surface, docs, explainers, agent docs, answer-first SEO pass | `suede-copy` |
 | Strip AI patterns from finished text, or a findings-only slop audit | `suede-deslop` |
 | One high-stakes public piece with research and an adversarial fact audit | `suede-ship-copy` |
-| Read-only whole-flow review or UI diff review; tokens, hierarchy, accessibility, authorized surface builds, restyles and visual QA | `suede-design` |
+| Read-only whole-flow review or UI diff review; tokens, hierarchy, accessibility, authorized surface builds, restyles, viewport audits and motion QA | `suede-design` |
 | Dev-only component workbench importing real components, synthetic states, stress fixtures and live variants | `suede-component-lab` |
 | Read-only explanation of an interface mechanism, with source locations, state transitions and observed behavior | `suede-interface-explain` |
+| Pick one official design guide for spacing, grid and breakpoints when a layout is cramped or has no rules | `suede-design-guides` |
+| Clean up a screen that looks AI-generated: ten tells found and fixed | `suede-unslop-ui` |
+| Choose an animation library, or add enter, exit, scroll, reorder or Lottie motion to an interface | `suede-animation-tools` |
 | Image and graphic specs | `suede-image` |
 | Video scripts and edits | `suede-video` |
 
@@ -143,7 +150,6 @@ brand. Source inspection supports source findings, not a rendered visual pass.
 
 | Need | Skill |
 |---|---|
-| Turn a website into an iOS app | `site-to-ios-app` |
 | Build a native Android app to Play Store release | `android-app-factory` |
 | Explain a local APK, DEX, IPA, or Mach-O binary from static evidence | `suede-app-rea` |
 | Ship an Android release through the Play Developer API | `suede-play-release` |
@@ -163,7 +169,7 @@ brand. Source inspection supports source findings, not a rendered visual pass.
 | Lifecycle email and SMS | `suede-emails`, `suede-sms` |
 | Lead magnets | `suede-lead-magnets` |
 | Offers and persuasion mechanics, pricing, paywalls | `suede-offers`, `suede-pricing`, `suede-paywalls` |
-| Signup and onboarding; churn | `suede-onboarding`; `suede-churn-prevention` |
+| Signup and onboarding | `suede-onboarding` |
 | Analytics, attribution, A/B tests | `suede-analytics`, `suede-attribution`, `suede-ab-testing` |
 
 **Creator and rights**

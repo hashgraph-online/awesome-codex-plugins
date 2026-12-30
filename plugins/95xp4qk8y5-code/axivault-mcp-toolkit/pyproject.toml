@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "axivault-mcp-toolkit"
+version = "3.3.0"
+description = "Zero-dependency Web3, EVM & MCP Security + x402 DeFi Intelligence MCP server, Claude Code Plugin, Codex Plugin, ES256/EdDSA-signed A2A v1.0 agent & Gemini CLI extension: 6 keyless local/RPC security tools (Cancun/Pectra EVM & EIP-7702 bytecode disassembler, MCP tool-poisoning scanner, OSV+EPSS supply-chain gate, ERC-7802 crosschainMint & OpenZeppelin TimelockController auditor, MetaMorpho curated vault timelock & guardian auditor, x402 payment preflight inspector) and 25 live Base USDC ($0.05) DeFi/security feeds."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "AxiVault Security & Alpha Labs" }]
+keywords = ["mcp", "model-context-protocol", "codex-plugin", "cursor-skills", "x402", "balancer", "defi-lending", "eip-7702", "evm-security"]
+dependencies = []
+
+[project.urls]
+Homepage = "https://x402.0xyyf.com/docs"
+Repository = "https://github.com/95xp4qk8y5-code/axivault-mcp-toolkit"
+Tools = "https://store.0xyyf.com/tools"
+
+[project.scripts]
+axivault-mcp-toolkit = "axivault_mcp:main"
+axivault-mcp = "axivault_mcp:main"
+
+[tool.setuptools]
+py-modules = ["axivault_mcp"]

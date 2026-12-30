@@ -1,5 +1,9 @@
 # Suede SEO Audit Skills: Worked Handoff
 
+For sitemap gaps, local listing conflicts, Maps comparisons or traffic drops,
+use [the evidence checks](discovery.md). The offline `sitemap` and
+`maps` commands use supplied exports only.
+
 ## Inputs
 
 Request: “Audit this site for SEO before launch.” Supply the exact URL and scope,

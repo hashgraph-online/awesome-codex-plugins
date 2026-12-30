@@ -2,14 +2,11 @@
 id: review-team
 name: review-team
 description: |
-  6つの専門レビュアーロールを並列実行し、consensusLevel（複数ロールの合意度）と
-  Tech Lead レポート（top3指摘・blindSpots・consensusSummary）で結果を統合する
-  マルチエージェントレビュー entry skill。
-  Parallel multi-role review with consensus scoring (consensusLevel) and Tech
-  Lead report. Use when a major release needs exhaustive multi-angle review,
-  or when a single-perspective review is not enough and you want confidence
-  that no reviewer angle was missed（重要リリース前の網羅レビュー・多視点の確証が
-  欲しいとき）。
+  6 つの専門レビュアーロールを並列実行し、consensusLevel（ロール間の合意度）と
+  Tech Lead レポートで結果を統合するマルチエージェントレビュー。重要リリース前の
+  網羅レビューや、単一視点では足りないときに使う。通常のレビューは river-review を使う。
+  Parallel multi-role review with consensus scoring. Use before a major release
+  or when a single-perspective review is not enough.
 phase: [upstream, midstream, downstream]
 severity: major
 applyTo: ['**/*']
@@ -32,14 +29,14 @@ license: MIT
 
 ## Reviewer Roles / レビュアーロール
 
-| ロール                | 担当領域                                                                      | 自動選択条件（auto モード）                        |
-| --------------------- | ----------------------------------------------------------------------------- | -------------------------------------------------- |
-| `bug-hunter`          | ロジックエラー・境界値・null/undefined 参照・並行アクセス競合・エラー握り潰し | 常時                                               |
-| `security-scanner`    | インジェクション・認証・機密漏洩                                              | リスクファイルまたはインフラ変更                   |
-| `test-gap`            | テストカバレッジ・エッジケース                                                | テストファイルまたはアプリファイル3件以上          |
-| `dependency-reviewer` | サプライチェーン・バージョンジャンプ                                          | package.json / lockfile 変更                       |
-| `frontend-reviewer`   | アクセシビリティ・レンダリング・レスポンシブ・loading/error 状態の欠落        | .tsx/.jsx/.css/.scss/.sass/.less/.vue/.svelte 変更 |
-| `ci-cd-reviewer`      | ワークフロー・アクションのピン・権限                                          | `.github/workflows/` 変更                          |
+| ロール                | 担当領域                                                                      | 自動選択条件（auto モード）                                                                                                                                                        |
+| --------------------- | ----------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `bug-hunter`          | ロジックエラー・境界値・null/undefined 参照・並行アクセス競合・エラー握り潰し | 常時                                                                                                                                                                               |
+| `security-scanner`    | インジェクション・認証・機密漏洩                                              | リスクファイルまたはインフラ変更                                                                                                                                                   |
+| `test-gap`            | テストカバレッジ・エッジケース                                                | テストファイルまたはアプリファイル3件以上                                                                                                                                          |
+| `dependency-reviewer` | サプライチェーン・バージョンジャンプ                                          | package.json / lockfile 変更                                                                                                                                                       |
+| `frontend-reviewer`   | アクセシビリティ・レンダリング・レスポンシブ・loading/error 状態の欠落        | .tsx/.jsx/.css/.scss/.sass/.less/.vue/.svelte/.blade.php/.html/.twig/.erb/.hbs/.mjml 変更（大文字小文字は区別しない。test は除く。docs/・pages/ では .tsx/.jsx/.vue/.svelte のみ） |
+| `ci-cd-reviewer`      | ワークフロー・アクションのピン・権限                                          | `.github/workflows/` 変更                                                                                                                                                          |
 
 ### Stage / risk signal による選択（#1545 P1・任意）
 
@@ -82,9 +79,39 @@ Step 4: Tech Lead レポートの生成（追加 LLM コストなし）
                     （consensusLevel が severity に優先する。severity は
                       consensusLevel が同値のときだけ効き、scope は上位2キーが
                       同値のときだけ in-diff を先に置く）
+  highSeveritySingles: top3 に入らなかった critical / major の single
+                    （該当があるときだけ出す。top3 の順は変えない。例:
+                    minor の consensus 3 件の下に埋もれた critical の single）
+  uncoveredAreas  : 変更に含まれるのに専門に見るロールが無い領域と対象ファイル
+                    （該当があるときだけ出す。いまは DB マイグレーション
+                    のみで、file-classifier の migration 分類で判定する）
   blindSpots      : 今回実行されなかったロール一覧
   consensusSummary: consensus / multi / single の件数集計
 ```
+
+### Step 2 の統合規則 / Merge rules
+
+次の 3 条件をすべて満たす 2 つの finding を「同じ指摘」とみなす。
+
+1. `file` が同じ
+2. 行（`lineStart`、無ければ `line`）の差が 2 以下
+3. メッセージ（`message`、無ければ `title`）の先頭 80 文字を小文字にした文字列の編集距離が 10 以下
+
+同じ指摘は連鎖でもまとめる（A と B、B と C が同じなら、A と C が直接は同じでなくても 1 つにする）。まとめた finding の値は次のとおり決める。
+
+| 欄          | 値                                                             |
+| ----------- | -------------------------------------------------------------- |
+| 本文・位置  | 最初の finding のもの（検出器の finding があればそれ）         |
+| `severity`  | 最も重いもの                                                   |
+| `evidence`  | 全員の和集合（重複を除く）                                     |
+| `agreement` | まとめた finding の `reviewerRole` の一覧                      |
+| `scope`     | 1 つでも `in-diff` があれば `in-diff`、無ければ `pre-existing` |
+
+どれともまとまらなかった finding は、`agreement` が自分の `reviewerRole` だけになる。
+
+スキル駆動では、編集距離を機械的に測れないことがある。そのときは条件 3 を「同じ問題を指していると判断できる」に置き換える。判断に迷う組はまとめない。まとめすぎると、別の指摘が 1 件に減り、consensusLevel が実態より高く出るためである。
+
+> 実装 SSoT: `src/lib/reviewer-orchestrator.mjs` の `findingsOverlap`（同じ指摘の判定）と `mergeFindings`（まとめた値の決め方）。本節と実装は二重管理のため、片方を変更したら同一 PR で両方を整合させる。
 
 ## Output Fields / 出力フィールド
 
@@ -107,6 +134,14 @@ Step 4: Tech Lead レポートの生成（追加 LLM コストなし）
 {
   "teamLeadReport": {
     "top3Findings": [...],
+    "highSeveritySingles": [...],
+    "uncoveredAreas": [
+      {
+        "area": "database",
+        "files": ["db/migrate/20261224_add_index.rb"],
+        "reason": "DB マイグレーションを専門に見るロールがありません"
+      }
+    ],
     "blindSpots": [{ "role": "frontend-reviewer", "label": "Frontend Reviewer" }],
     "consensusSummary": { "consensus": 1, "multi": 3, "single": 8, "total": 12 }
   }
@@ -165,7 +200,8 @@ Actions では CLI が実行エンジンとして起動される。ワークフ�
 1. **`consensus` 指摘を最優先で確認する** — 複数の独立したロールが同箇所を指摘したため信頼度が最も高い
 2. **`multi` 指摘を次に確認する** — 2ロールが合意した指摘
 3. **blindSpots を見て追加実行を検討する** — 未実行ロールが多い場合はそのロールを追加して再実行
-4. **`single` 指摘はノイズ混入の可能性がある** — ロール固有の観点からの指摘なので文脈に応じて判断
+   - **`uncoveredAreas` はロールを足しても埋まらない** — 専門のロールが無い領域なので、報告に「担当ロールが無い」と対象ファイルを書き、確認を人に渡す。データ損失・ロック・後方互換など事業への影響は機械では判定しないので、影響の有無を推測で書かない
+4. **`single` 指摘はノイズ混入の可能性がある** — ロール固有の観点からの指摘なので文脈に応じて判断。ただし `highSeveritySingles` に出た critical / major の single は、合意が無くても確認する
 5. **`scope` で対応範囲を切り分ける** — `in-diff` は本 PR が追加行で持ち込んだ問題、`pre-existing` は変更ファイル内だが追加行の外にある既存コードへの指摘。`pre-existing` は文脈参考として扱い、本 PR のスコープを超えた修正を招かないようにする。値が無い場合は fail-safe で `in-diff` 扱いになる。ファイル全文が対象のときは区別が無く、すべて `in-diff` になる
 
 ## Cost / コスト

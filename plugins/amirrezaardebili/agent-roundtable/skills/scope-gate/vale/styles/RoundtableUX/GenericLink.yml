@@ -1,0 +1,7 @@
+extends: existence
+message: "Consider naming the destination or action instead of '%s'."
+level: suggestion
+ignorecase: true
+tokens:
+  - 'click here'
+  - 'learn more here'

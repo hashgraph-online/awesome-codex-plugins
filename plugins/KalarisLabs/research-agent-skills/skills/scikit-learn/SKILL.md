@@ -41,19 +41,13 @@ import sklearn
 print(sklearn.__version__)
 ```
 
-## When to Use This Skill
+## When to use / when not
 
-Use the scikit-learn skill when:
+- Use this skill for classical machine learning on tabular or text data, including classification, regression, clustering, preprocessing, cross-validation, model evaluation, and hyperparameter tuning.
+- Do not use this skill for specialised time-series classification, regression, forecasting, segmentation, or anomaly detection; use `aeon` instead.
+- Do not use this skill when the primary goal is statistical inference, coefficient significance, confidence intervals, econometric modelling, or detailed regression diagnostics; use `statsmodels` instead.
+- Do not use this skill for single-cell RNA-sequencing analysis, including quality control, normalization, dimensionality reduction, clustering, and differential expression; use `scanpy` instead.
 
-- Building classification or regression models
-- Performing clustering or dimensionality reduction
-- Preprocessing and transforming data for machine learning
-- Evaluating model performance with cross-validation
-- Tuning hyperparameters with grid or random search
-- Creating ML pipelines for production workflows
-- Comparing different algorithms for a task
-- Working with both structured (tabular) and text data
-- Need interpretable, classical machine learning approaches
 
 ## Quick Start
 
@@ -351,4 +345,4 @@ model = MiniBatchKMeans(n_clusters=8, batch_size=100)
 
 - `scanpy`: Standard single-cell RNA-seq analysis pipeline.
 - `aeon`: This skill should be used for time series machine learning tasks including classification, regression, clustering, forecasting, anomaly det…
-- `weights-and-biases`: Logs and tracks machine learning experiments with Weights & Biases (W&B, wandb): metrics, hyperparameters, checkpoints, sweeps, artifacts w…
+- `experiment-tracking`: Log metrics, hyperparameters, artifacts and sweeps for ML training runs with Weights & Biases (wandb), MLflow, TensorBoard or SwanLab.

@@ -1,4 +1,4 @@
-// Purpose: the panel page itself (v0.11: the panel layer reads its own files, docs/v0.11/plan.md). Codex shows
+// Purpose: the panel page itself (v0.11: the panel layer reads its own files, docs/history/v0.11/plan.md). Codex shows
 // panel.html as an MCP app; Claude Desktop opens it as a page the engine serves, with panel-web.js before its own script
 // standing in for the MCP app host (v0.4).
 // Output: the page's HTML.

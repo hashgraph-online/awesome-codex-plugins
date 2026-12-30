@@ -12,13 +12,16 @@
  *    keeps no timer of its own when the pane is closed.
  *  - draws and toasts what it read, as text, and remembers what it toasted in its own $.store.
  *
+ *  - when the person types /report, hands their words to the agent as their prompt, so the plugin's own
+ *    /joxo:report starts. Claude Code gives a plugin's command no short name of its own.
+ *
  * What it never does: read a credential, token, keychain item or environment variable; touch the
- * network; write a file outside its own store; add anything to the model's prompt or to a tool call;
+ * network; write a file outside its own store; add anything else to the model's prompt or to a tool call;
  * hold back or change a channel delivery. validate lists every call it makes (see README.md).
  */
 import type { EngineInterface, Register, UiPressArgument } from 'claude-code'
 
-import { PANE_REFRESH_MS, bandSegs, findTasks, paneModel, parsePulse, pickToasts, plain, signature, statusText, summaryLines } from './model'
+import { PANE_REFRESH_MS, bandSegs, findTasks, paneModel, parsePulse, pickToasts, plain, reportAsk, signature, statusText, summaryLines } from './model'
 import type { Reading } from './model'
 import { bandView, emptyPaneView, paneView } from './views'
 import type { Actions } from './views'
@@ -37,6 +40,8 @@ let failures = 0
 let inFlight: Promise<void> | null = null
 let toastLog: number[] = []
 let paneDrawnAt = 0
+/** Whether /report is this mod's here. A project or a person with a /report of their own keeps it. */
+let ownsReport = false
 let paneTimer: { cancel: () => void } | null = null
 let newsTimer: { cancel: () => void } | null = null
 
@@ -174,6 +179,11 @@ export const register: Register = on => {
     await $.command.register({ name: 'team', description: 'Joxo: what needs you, your agents, your tasks and handoffs', immediate: true })
     await $.command.register({ name: 'take', description: 'Joxo: claim a task from the board', argumentHint: 'task id or title words', immediate: true })
     await $.command.register({ name: 'phone', description: 'Joxo: open this session on your phone', immediate: true })
+    // Last, and caught: a name that is taken is refused, and must not take the rest of the start with it.
+    try {
+      await $.command.register({ name: 'report', description: 'Joxo: report a problem. You see it first; nothing is sent until you say yes', argumentHint: 'what went wrong' })
+      ownsReport = true
+    } catch { ownsReport = false }
     lookSoon($, 50)
     return next(e)
   })
@@ -215,6 +225,15 @@ export const register: Register = on => {
 
   on('command.run', { command: 'take' }, async ($, e) => ({ text: await take($, e.args) }))
   on('command.run', { command: 'phone' }, async $ => ({ text: await openOnPhone($) }))
+  on('command.run', { command: 'report' }, async ($, e, next) => {
+    if (!ownsReport) return next(e)
+    if ((await $.session.surfaces()).length === 0) return { text: 'Run /joxo:report here.' }
+    // From a timer: Claude Code refuses a prompt from inside the command, which holds the turn it would wait for.
+    $.clock.after(20, () => {
+      $.prompt.submit({ text: reportAsk(e.args), asUser: true }).catch(() => $.ui.toast('Could not start the report. Type /joxo:report.'))
+    })
+    return {}
+  })
 
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     if (e.props.hasSurvey || e.props.isCollapsed === true || reading?.kind !== 'ok') return next(e)

@@ -147,15 +147,14 @@ from .host_routes import (  # noqa: F401
 )
 from .host_routes.npm import (  # noqa: F401
     _package_name,
-    _config_dirs,
     _config_env_names,
-    _project_config_dirs,
     _config_files,
-    _cache_root,
     _npm_payload_path,
-    _PAYLOAD_PROBES,
     _npm_route,
-    _declared_spec,
+    ignored_config,
+    project_disabled,
+    redirected_commands,
+    unread_project_shims,
 )
 from .host_routes.codex import (  # noqa: F401
     CODEX_SERVER_MIN_PYTHON,
@@ -231,8 +230,8 @@ _ROUTE_RESOLVERS: Dict[str, Any] = {
 }
 
 #: Whether a detected route answers row 1 ("is a route present and
-#: loadable?") on its own. On npm the package's command *replaces* the file
-#: shim's, so a resolved package is the route and `install-host` would be the
+#: loadable?") on its own. On npm the file shim's command *hides* the
+#: package's, so a resolved package is the route and `install-host` would be the
 #: wrong repair. On the codex marketplace **both** skills are advertised under
 #: different names, the check keeps its five rows as they were, and the route is
 #: reported in a note that never moves an exit status (D5).
@@ -255,13 +254,10 @@ def package_route_note(
     Sentences come from the route's registry row in :data:`_NOTE_FORMS`. A
     note is never a row: it cannot fail the check or move an exit status.
 
-    **npm — flat rather than hedged, because the winner is a decision and not
-    a discovery.** The host merges every command file into one map first, then
-    hands that same object *by reference* to each plugin's config hook — hooks
-    run in load order, return nothing, and nothing is validated or checked for
-    collisions. Since the plugin is ours and it assigns unconditionally, the
-    package route wins by construction and the file shim becomes inert: still on
-    disk, never invoked, with no warning of any kind from the host.
+    **npm — the file wins.** OpenCode 2 lets a command file replace a plugin's
+    command of the same name (measured on 2.6.7), and says nothing about it, so
+    with both installed ``/multi-llm`` runs the file and only the package's tool
+    is left. A payload written for an older plugin API is not a route at all.
 
     **codex — both skills are advertised**, under different names, so the note
     exists to warn about the double advertisement, and only an installed *and
@@ -273,14 +269,24 @@ def package_route_note(
                            uninstall=uninstall_line(host_id, base), env=env)
     forms = _NOTE_FORMS["npm"]
     words = {
+        "host": host_id,
+        "version": f" ({route.version})" if route.version else "",
+        "install": repair_line(host_id, base),
         "declared_in": route.declared_in,
         "spec": route.spec,
         "payload": route.payload,
+        "missing_entry": route.missing_entry,
         "where": f" at {route.payload}" if route.payload else "",
         "uninstall": uninstall_line(host_id, base),
     }
+    if route.missing_entry is not None:
+        return forms["unbuilt"].format(**words)
     if not route.resolved:
         return forms["unresolved"].format(**words)
+    if route.outdated:
+        return forms["outdated"].format(**words)
+    if route.enabled is False:
+        return forms["disabled"].format(**words)
     if not file_present:
         return forms["package_only"].format(**words)
     return forms["both"].format(**words)
@@ -449,6 +455,33 @@ def repair_line(host_id: str, base: Optional[str] = None) -> str:
     return f"{prefix} install-host {host_id}"
 
 
+def _loadable(
+    host_id: str, entry: Dict[str, Any], result: CheckResult,
+    env: Optional[Dict[str, str]],
+) -> List[Location]:
+    """The copies the host reads, noting the ones a switch keeps it from."""
+    if (entry.get("package") or {}).get("registry") != "npm":
+        return result.copies
+    if not project_disabled(host_id, env=env):
+        return result.copies
+    unread = [copy for copy in result.copies if copy.scope == SCOPE_PROJECT]
+    note = unread_project_shims(host_id, [copy.path for copy in unread], env=env)
+    if note:
+        result.notes.append(note)
+    return [copy for copy in result.copies if copy not in unread]
+
+
+def _missing_entry_fix(host_id: str, route: PackageRoute) -> str:
+    """How a package directory without its entry file is completed: a directory
+    the user named is built, a copy the host installed is installed again."""
+    if route.installed_copy is None:
+        return "build it there (`make opencode-package` in a checkout of the repository)"
+    return (
+        f"delete {route.installed_copy}, then start {host_id} with a network "
+        "connection"
+    )
+
+
 def check(
     host_id: str,
     *,
@@ -476,6 +509,11 @@ def check(
     knob = timeout_note(host_id, base)
     if knob:
         result.notes.append(knob)
+    if (entry.get("package") or {}).get("registry") == "npm":
+        result.notes += filter(None, (
+            ignored_config(host_id, env=env),
+            redirected_commands(host_id, env=env),
+        ))
 
     # The route note fires **ungated by `path`**, which is the gate easiest to
     # get backwards and the one that matters most: `install()` runs `check()`
@@ -499,7 +537,7 @@ def check(
         result.copies = existing_copies(
             host_id, base=base, env=env, project_root=project_root
         )
-        result.loaded = result.copies[0] if result.copies else None
+        result.loaded = next(iter(_loadable(host_id, entry, result, env)), None)
         if subject.is_file():
             result.rows.append(Row(ROW_PRESENT, True, str(subject)))
         else:
@@ -513,22 +551,41 @@ def check(
         result.copies = existing_copies(
             host_id, base=base, env=env, project_root=project_root
         )
-        result.loaded = result.copies[0] if result.copies else None
+        result.loaded = next(iter(_loadable(host_id, entry, result, env)), None)
         subject = result.loaded.path if result.loaded else None
         if (
             subject is None and route is not None
             and _ROUTE_ANSWERS_ROW_ONE.get(route.registry, True)
+            and route.enabled is not False
         ):
             # Row 1's question is "is a route to this skill present and
             # loadable?", not "is there a file?". Answering it with the file
-            # question would tell a package user to run `install-host` — which
-            # writes the second, shadowed route this probe exists to detect —
-            # and then they would be running two.
+            # question would tell a package user to run `install-host`, whose
+            # command would then hide the package's.
             #
             # Keeping it a *row* rather than skipping it is what keeps
             # `result.ok` meaningful: "rows 1-4 N/A" would return success on a
             # machine whose declared route never resolved.
-            if route.resolved:
+            if route.outdated:
+                result.rows.append(
+                    Row(
+                        ROW_PRESENT, False,
+                        f"'{route.spec}' in {route.declared_in} is a build for an "
+                        f"older {host_id}, which this one does not load",
+                        f"remove the '{route.spec}' entry, then run "
+                        f"`{repair_line(host_id, base)}`",
+                    )
+                )
+            elif route.missing_entry is not None:
+                result.rows.append(
+                    Row(
+                        ROW_PRESENT, False,
+                        f"'{route.spec}' in {route.declared_in} has no "
+                        f"{route.missing_entry}, so {host_id} cannot load it",
+                        _missing_entry_fix(host_id, route),
+                    )
+                )
+            elif route.resolved:
                 result.rows.append(
                     Row(
                         ROW_PRESENT, True,
@@ -541,9 +598,9 @@ def check(
                     Row(
                         ROW_PRESENT, False,
                         f"'{route.spec}' is declared in {route.declared_in} but "
-                        f"no payload resolved at {route.payload}",
+                        f"no payload is installed at {route.payload}",
                         # The package route's own repair, never `install-host`.
-                        f"restart {host_id} with a network connection, or "
+                        f"start {host_id} with a network connection, or "
                         f"remove the '{route.spec}' entry",
                     )
                 )
@@ -616,13 +673,17 @@ def check(
 def reload_note(host_id: str, base: Optional[str] = None) -> str:
     """The host's own reload requirement — a state, never a failure.
 
-    "Installed but not yet loaded" is a distinct, non-failing condition: a
-    file-scanning command host picks a new shim up on the next invocation, a host
-    that enumerates skills at session start needs a fresh session, and the
+    "Installed but not yet loaded" is a distinct, non-failing condition: a host
+    that watches its command directory picks a new shim up at once, a host that enumerates skills at session start needs a fresh session, and the
     reference host takes a plugin update rather than an install.
     """
     entry = caps.entry(host_id, base)
     value = str(entry["reload"])
+    if value == "none" and entry["installable"]:
+        return (
+            f"no restart needed: {host_id} picks the new command file up by "
+            "itself, in a running session too."
+        )
     if value == "none":
         return (
             f"host '{host_id}' needs no reload: its shim ships with the plugin, so "
@@ -649,9 +710,9 @@ def timeout_note(host_id: str, base: Optional[str] = None) -> str:
 
     ``timeout_ceiling_s`` is how long one *foreground* command may run before the
     host kills it; ``timeout_override`` records the channels that ceiling moves
-    through — ``none`` where the host has no such surface at all (OpenCode's V2
-    frontmatter has no ``timeout`` field, so rendering one would be ignored
-    rather than honored) and ``unknown`` until a smoke confirms the key.
+    through — ``none`` where the host has no such surface at all (OpenCode's
+    command frontmatter has no ``timeout`` field, so rendering one would be
+    ignored rather than honored) and ``unknown`` until a smoke confirms the key.
 
     Only a *named* channel is actionable, so only a named channel is reported,
     and where the channel is an environment variable the line to export is

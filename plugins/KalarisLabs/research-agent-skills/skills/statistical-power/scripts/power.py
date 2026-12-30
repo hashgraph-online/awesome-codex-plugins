@@ -21,6 +21,11 @@ Supported tests:
   chi2           goodness-of-fit / contingency (Cohen's w; give dof)
   linear_regression  added predictors via Cohen's f^2 (give f2 as effect_size, df_num)
 
+Command line (t_ind, anova and correlation, two-sided):
+  python power.py sample-size --test t_ind --effect-size 0.5 --power 0.80
+  python power.py power --test anova --k-groups 4 --effect-size 0.25 --n 180
+  python power.py mde --test correlation --n 85
+
 Requires: statsmodels>=0.14.6, scipy>=1.11, numpy, matplotlib.
 """
 
@@ -31,18 +36,11 @@ for _ras_stream in (_ras_sys.stdout, _ras_sys.stderr):
     if hasattr(_ras_stream, "reconfigure"):
         _ras_stream.reconfigure(encoding="utf-8", errors="replace")
 
+import argparse
 import math
+import sys
+import warnings
 from dataclasses import dataclass
-
-import numpy as np
-from statsmodels.stats.power import (
-    FTestAnovaPower,
-    GofChisquarePower,
-    NormalIndPower,
-    TTestIndPower,
-    TTestPower,
-)
-from statsmodels.stats.proportion import proportion_effectsize
 
 
 # --------------------------------------------------------------------------- #
@@ -54,6 +52,16 @@ def _resolve(test, effect_size, alpha, alternative, **kw):
     n_key is the keyword the solver uses for "number of observations" so the
     sample_size/power/mde wrappers can fill in the right argument generically.
     """
+    # imported here so that --help works without statsmodels
+    from statsmodels.stats.power import (
+        FTestAnovaPower,
+        GofChisquarePower,
+        NormalIndPower,
+        TTestIndPower,
+        TTestPower,
+    )
+    from statsmodels.stats.proportion import proportion_effectsize
+
     test = test.lower()
 
     if test == "t_ind":
@@ -188,6 +196,12 @@ def _reg_mde(n, df_num, k_total, alpha, power):
     return (lo + hi) / 2
 
 
+def _solve(solver, base):
+    """Run solve_power and return a float; its fallback solver returns a one-element array."""
+    import numpy as np
+    return float(np.asarray(solver.solve_power(**base)).item())
+
+
 # --------------------------------------------------------------------------- #
 # public API
 # --------------------------------------------------------------------------- #
@@ -210,7 +224,7 @@ def sample_size(test, effect_size=None, alpha=0.05, power=0.80,
 
     base["power"] = power
     base[n_key] = None
-    n = solver.solve_power(**base)
+    n = _solve(solver, base)
     if round_up:
         n = math.ceil(n)
     return n
@@ -266,7 +280,7 @@ def mde(test, nobs1=None, nobs=None, alpha=0.05, power=0.80,
     base["power"] = power
     base["effect_size"] = None
     base[n_key] = n
-    return float(solver.solve_power(**base))
+    return _solve(solver, base)
 
 
 def power_curve(test, effect_size=None, n_range=None, alpha=0.05, power_target=0.80,
@@ -276,6 +290,7 @@ def power_curve(test, effect_size=None, n_range=None, alpha=0.05, power_target=0
     n_range iterates the per-group n for per-group tests, total n otherwise.
     """
     import matplotlib.pyplot as plt
+    import numpy as np
 
     if n_range is None:
         n_range = range(5, 205, 5)
@@ -312,17 +327,102 @@ def power_curve(test, effect_size=None, n_range=None, alpha=0.05, power_target=0
     return ns, pwr
 
 
+# --------------------------------------------------------------------------- #
+# command line
+# --------------------------------------------------------------------------- #
+EFFECT_NAMES = {"t_ind": "Cohen's d", "anova": "Cohen's f", "correlation": "r"}
+
+
+def _build_parser():
+    """Build the parser with one subcommand per function."""
+    ap = argparse.ArgumentParser(description="Closed-form sample size, power and minimum detectable effect.")
+    sub = ap.add_subparsers(dest="command", required=True)
+    for name, text in (
+        ("sample-size", "required n for an effect size and a target power"),
+        ("power", "achieved power for an effect size and n"),
+        ("mde", "minimum detectable effect for n and a target power"),
+    ):
+        p = sub.add_parser(name, help=text, description=text)
+        p.add_argument("--test", required=True, choices=list(EFFECT_NAMES))
+        if name != "mde":
+            p.add_argument(
+                "--effect-size", type=float, required=True, help="d for t_ind, f for anova, r for correlation"
+            )
+        if name != "sample-size":
+            p.add_argument(
+                "--n", type=int, required=True, help="n per group for t_ind, total n for anova and correlation"
+            )
+        if name != "power":
+            p.add_argument("--power", type=float, default=0.80, help="target power (default: %(default)s)")
+        p.add_argument(
+            "--alpha", type=float, default=0.05, help="two-sided for t_ind and correlation (default: %(default)s)"
+        )
+        p.add_argument("--k-groups", type=int, help="number of groups (anova only)")
+    return ap
+
+
+def _check_args(ap, args):
+    """Exit with a usage error for values the formulas have no answer for."""
+    if (args.test == "anova") != (args.k_groups is not None):
+        ap.error("--k-groups is required for anova and only allowed there")
+    if args.k_groups is not None and args.k_groups < 2:
+        ap.error("--k-groups must be at least 2")
+    if not 0 < args.alpha < 1:
+        ap.error("--alpha must be between 0 and 1")
+    if args.command != "power" and not args.alpha < args.power < 1:
+        ap.error("--power must be between alpha and 1")
+    if args.command != "mde":
+        if args.test == "correlation":
+            if not 0 < abs(args.effect_size) < 1:
+                ap.error("--effect-size must be between -1 and 1 and not 0 for correlation")
+        elif not 0 < args.effect_size < math.inf:
+            ap.error("--effect-size must be positive")
+    if args.command != "sample-size":
+        smallest = {"t_ind": 2, "correlation": 4}.get(args.test) or args.k_groups + 1
+        if args.n < smallest:
+            ap.error(f"--n must be at least {smallest} here")
+
+
+def main(argv=None):
+    """Run one calculation and print the result."""
+    ap = _build_parser()
+    args = ap.parse_args(argv)
+    _check_args(ap, args)
+
+    kw = {"alpha": args.alpha}
+    if args.k_groups is not None:
+        kw["k_groups"] = args.k_groups
+    if args.command != "sample-size":
+        kw["nobs1" if args.test == "t_ind" else "nobs"] = args.n
+    try:
+        from statsmodels.tools.sm_exceptions import ConvergenceWarning
+
+        with warnings.catch_warnings():
+            # some statsmodels versions only warn and return their last guess
+            warnings.simplefilter("error", ConvergenceWarning)
+            if args.command == "sample-size":
+                label = "n per group" if args.test == "t_ind" else "total n"
+                result = sample_size(args.test, effect_size=args.effect_size, power=args.power, **kw)
+            elif args.command == "power":
+                label, result = "power", power(args.test, effect_size=args.effect_size, **kw)
+            else:
+                label = f"minimum detectable {EFFECT_NAMES[args.test]}"
+                result = mde(args.test, power=args.power, **kw)
+                # the solver can stop early, for example at the upper limit of its search range;
+                # a valid answer can also miss by a little, so allow 0.001 (and "not >=" catches nan)
+                if not power(args.test, effect_size=result, **kw) >= args.power - 1e-3:
+                    raise ValueError("the solver did not reach the requested power")
+        if not math.isfinite(result):
+            raise ValueError("the solver did not converge")
+    except ImportError as e:
+        print(f"power.py needs statsmodels and scipy ({e}): uv pip install statsmodels scipy", file=sys.stderr)
+        return 2
+    except (ValueError, OverflowError, TypeError, Warning) as e:
+        print(f"power.py found no solution for these values ({str(e).strip()})", file=sys.stderr)
+        return 1
+    print(f"{label} = {result}" if isinstance(result, int) else f"{label} = {result:#.4g}")
+    return 0
+
+
 if __name__ == "__main__":
-    # quick smoke test of the main paths
-    print("t_ind  d=0.5, 80% power -> n/group =",
-          sample_size("t_ind", effect_size=0.5, power=0.80))
-    print("anova  f=0.25, k=4, 80% -> total n =",
-          sample_size("anova", effect_size=0.25, k_groups=4, power=0.80))
-    print("2 props 0.40 vs 0.55, 80% -> n/group =",
-          sample_size("two_proportions", prop1=0.40, prop2=0.55, power=0.80))
-    print("correlation r=0.30, 80% -> n =",
-          sample_size("correlation", effect_size=0.30, power=0.80))
-    print("MDE for t_ind at n=30/group, 80% power -> d =",
-          round(mde("t_ind", nobs1=30, power=0.80), 3))
-    print("power for t_ind d=0.5 at n=64/group ->",
-          round(power("t_ind", effect_size=0.5, nobs1=64), 3))
+    sys.exit(main())

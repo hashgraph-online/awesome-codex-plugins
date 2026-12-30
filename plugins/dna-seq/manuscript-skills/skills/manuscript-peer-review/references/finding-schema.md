@@ -89,7 +89,7 @@ each seat's report, with its `seat`, in the list `reports`.
 | Field | Required | Values and meaning |
 |---|---|---|
 | `id` | yes | Unique within the file: the seat's prefix, a hyphen and a number (`EV-1`, `SK-3`), as [below](#finding-ids). |
-| `seat` | yes | `claims-novelty`, `evidence-statistics`, `reproducibility`, `champion`, `skeptic`, `practitioner`, `desk-editor`, `software-methods`, `genomics`, `human-data-clinical`, `ai-systems`, `figures`, or `custom:<name>` for a seat the authors added; followed by `@<cli>` for the same seat on another model (`skeptic@codex`). |
+| `seat` | yes | `claims-novelty`, `evidence-statistics`, `reproducibility`, `champion`, `skeptic`, `practitioner`, `desk-editor`, `software-methods`, `genomics`, `human-data-clinical`, `ai-systems`, `figures`, or `custom:<name>` for a seat the authors added; followed by `:<journal>` for the seat of one journal's own panel (`skeptic:nar`), and by `@<cli>` for the same seat on another model (`skeptic@codex`). |
 | `location` | yes | Section, paragraph, table, figure or supplementary item, as a reader would find it. |
 | `kind` | no | `present` (default): the problem is in the text. `absence`: something needed is missing. |
 | `quote` | for `present` | Verbatim text from the manuscript or a supplied supplementary file. Copy it; never paraphrase. `...` or `…` may skip words within one passage. At least 3 words or 12 characters (a coordinate such as `chr19:45411941` can anchor a finding; the stage's `findings.json` widens it to at least three words). |
@@ -139,8 +139,11 @@ prefixes of the run's other skills (IC, RF, RP, PR, PF, JS, JA, PE, DS, ST, FG, 
 | figures | FI | practitioner | FP |
 | `custom:<name>` | two capitals no other seat or skill uses | | |
 
+The seat of one journal's own panel (`skeptic:nar`) keeps the seat's prefix; an id two journals' seats share is
+renumbered when they are merged.
+
 The same seat on another model gets the same prefix in its brief; when its findings are merged, the
-CLI's letter is added (C for Claude Code, X for Codex, G for Gemini: `skeptic@codex`'s `SK-1` becomes
+CLI's letter is added (C for Claude Code, X for Codex, G for Gemini, A for Antigravity: `skeptic@codex`'s `SK-1` becomes
 `SKX-1`), so that the copies of a seat never collide. The check names any id that
 does not have this form or takes another skill's prefix.
 

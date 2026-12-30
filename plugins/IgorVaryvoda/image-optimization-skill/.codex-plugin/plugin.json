@@ -1,6 +1,6 @@
 {
   "name": "sirv-media-skills",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Image and video optimization for web performance, plus Sirv dynamic imaging, REST API, Media Viewer, 360 spins, AI Studio, and e-commerce image workflows.",
   "author": {
     "name": "Igor Varyvoda",

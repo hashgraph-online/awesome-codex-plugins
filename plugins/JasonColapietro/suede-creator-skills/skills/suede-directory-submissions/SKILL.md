@@ -1,6 +1,6 @@
 ---
 name: suede-directory-submissions
-description: "Use when asked \"plan our directory submissions\" or to select and sequence startup, SaaS, AI, MCP, marketplace or review listings. Suede adapts truthful positioning, maintains entity consistency and tracks submission evidence and verified backlinks. NOT FOR: release packaging (use suede-launch-packaging), scaled destination pages (use suede-programmatic-seo), or AI visibility audits (use suede-ai-seo)."
+description: "Use when asked \"plan our directory submissions\" or to select and sequence startup, SaaS, AI, MCP, marketplace or review listings. Suede adapts truthful positioning, maintains entity consistency and tracks submission evidence and verified backlinks. NOT FOR: release packaging (use release preparation), scaled destination pages (use suede-programmatic-seo), or AI visibility audits (use suede-ai-seo)."
 metadata:
   display-name: "Suede Directory Submissions Skills"
   version: 2.1.0
@@ -366,7 +366,7 @@ Keep the plan actionable. Every item should be something the user can do today.
 
 ## Routing
 
-- Use `suede-launch-packaging` for the broader launch sequence.
+- Use release preparation for the broader launch sequence.
 - Use `suede-programmatic-seo` for destination pages, `suede-seo-audit` for technical checks on those pages, and `suede-ai-seo` for entity facts, the prompt-panel source gap list, and AI citation measurement.
 - Use `suede-competitors` for comparison-page strategy and `suede-content-strategy` for editorial support.
 - Use `suede-free-tools` for interactive destination assets, and `suede-community-marketing`, `suede-social`, or `suede-content-strategy` for community and social distribution.

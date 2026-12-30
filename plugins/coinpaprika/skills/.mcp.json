@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "coinpaprika": {
+      "type": "http",
+      "url": "https://mcp.coinpaprika.com/streamable-http"
+    },
+    "dexpaprika": {
+      "type": "http",
+      "url": "https://mcp.dexpaprika.com/streamable-http"
+    }
+  }
+}

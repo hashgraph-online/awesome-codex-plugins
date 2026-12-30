@@ -14,13 +14,19 @@ drops it into Candor through the link, so its rows never pass through the
 chat; a CSV they already attached in the chat goes through the link too. When
 they have no export yet, Candor's guide at
 `https://candor.money/how-to-export-your-transactions` shows how to download
-one from a bank or another app. Candor reads delimited text (CSV, TSV, TXT), QIF, text-selectable PDFs (extracting text locally with sensitive IDs such as SSNs, EINs, and account numbers redacted before you read lines with `uploads.rows`), and a ZIP of up to five tabular files, up to 20 MB. A screenshot or scanned image is never an upload: one already in the chat is read there and imported inline, as you would rows pasted into the chat.
+one from a bank or another app. Candor reads delimited text (CSV, TSV, TXT), QIF, text-selectable PDFs (extracting text locally with sensitive IDs such as SSNs, EINs, and account numbers redacted before you read lines with `uploads.rows`), and a ZIP of up to five tabular files, up to 20 MB. A statement or screenshot already in the chat is read there and imported inline, as you would rows pasted into the chat. Send photos and scans through a link only where Candor's responses offer that.
 
 ## Get the file in
 
 - **The person already dropped it** on the Accounts page: the opening raises
   it as `uploads.waiting`, or they paste a request naming the upload ids.
   Go straight to reading it.
+- **Candor is reading it itself** (`file_review` on the upload, or
+  `uploads.in_review` in the opening): there is nothing to map. Follow
+  `file_review.state` and `next_actions`. Only at `awaiting_person`, tell the
+  person what it would add, give them its `review_url` to check and confirm
+  it there, and map it yourself only when they ask for that. Once it is
+  saved or added, never ask them to confirm it again.
 - **The person has the file:** create an upload and give them its
   `link_url` in the same reply, saying to open it on the device that has the
   file and drop the file there. Create it now even if they are on another
