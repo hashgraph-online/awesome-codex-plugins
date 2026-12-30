@@ -1,0 +1,38 @@
+{
+  "name": "ask-once",
+  "version": "1.0.0",
+  "description": "Turns a vague or sloppy request, or a rough description of a finished project or goal, into one clear, token-efficient prompt that is ready to paste into any AI.",
+  "author": {
+    "name": "Moaz-Khur",
+    "url": "https://github.com/Moaz-Khur"
+  },
+  "homepage": "https://github.com/Moaz-Khur/ask-once",
+  "repository": "https://github.com/Moaz-Khur/ask-once",
+  "license": "MIT",
+  "keywords": [
+    "prompt",
+    "prompt-engineering",
+    "prompt-optimizer",
+    "token-saving",
+    "skills",
+    "productivity"
+  ],
+  "icon": "./assets/icon.png",
+  "interface": {
+    "displayName": "Ask Once",
+    "shortDescription": "Turn vague prompts into one clear, token-saving prompt",
+    "longDescription": "Turns a vague or sloppy request, or a rough description of a finished project or goal, into one clear, token-efficient prompt that is ready to paste into any AI.",
+    "developerName": "Moaz-Khur",
+    "category": "Productivity",
+    "capabilities": [
+      "Read"
+    ],
+    "websiteURL": "https://github.com/Moaz-Khur/ask-once",
+    "defaultPrompt": [
+      "Rewrite this vague request as one clear prompt",
+      "Turn this project description into a build prompt"
+    ],
+    "composerIcon": "./assets/icon.svg"
+  },
+  "skills": "./skills/"
+}

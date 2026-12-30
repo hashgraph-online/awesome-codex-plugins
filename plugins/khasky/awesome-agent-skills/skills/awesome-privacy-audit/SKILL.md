@@ -1,6 +1,6 @@
 ---
 name: awesome-privacy-audit
-description: "Read-only privacy audit of a codebase: what personal data it holds, where it flows, minimisation, retention and deletion, data-subject rights, consent gating, exposure, with a verdict. Use for a privacy or GDPR/CCPA readiness review, before launch in a new region, or after adding a tracker or SDK."
+description: "Read-only privacy audit of a codebase: what personal data it holds, where it flows, minimisation, retention and deletion, data-subject rights, consent gating, exposure, with a verdict. Use when asked for a privacy or GDPR/CCPA readiness review, or to check a new region, tracker or SDK."
 license: MIT
 metadata:
   author: Khasky

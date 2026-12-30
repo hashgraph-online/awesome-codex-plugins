@@ -7,7 +7,7 @@ description: "Use Arcmira to compare two YouTube channels or podcasts on YouTube
 
 `status` sizes each show, `episodes` gives the latest, `occurrences` with both channel ids ranks what each covers and returns `shared` for what both mention, and `sponsors` of each, joined on entity id, gives shared sponsors.
 
-Run each program with `arcmira_execute_read`; `arcmira_describe` has the method reference.
+Run each program with `arcmira_execute_read`; `arcmira_describe` has the method reference. If the Arcmira MCP server is not connected in this host, fall back to the `arcmira` CLI (`arcmira <command> --json`; `arcmira <command> --help` and `arcmira schema <command>` have the same commands and filters).
 
 ## When to use
 

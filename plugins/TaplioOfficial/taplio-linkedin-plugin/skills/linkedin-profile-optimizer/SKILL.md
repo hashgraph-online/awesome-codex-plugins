@@ -89,7 +89,7 @@ QUICK WINS (under 5 minutes)
 
 Once connected, use these tools to ground this skill in real LinkedIn data instead of guessing.
 
-1. Call `get_me` first. Read the user's identity, the AI context (industry, role, language, target audience, topics, keywords, description), and today's stats as signal for the positioning line and the headline rewrite. This is what the profile should say about who they help and with what.
+1. Call `get_me` first. Read the user's identity, the AI context (industry, role, language, target audience, topics, keywords, description), and today's stats as signal for the positioning line and the headline rewrite. This is what the profile should say about who they help and with what. Then call `get_context` for how the user writes : who they are, who they write for, their language, voice and the rules they saved. Follow it in everything you write, with their rules first. If it returns `has_context: false`, rely on the AI context from `get_me`.
 2. Call `search_inspiration(query=niche keywords from the AI context, max_followers=20000, lang=the user's language)` to benchmark how strong peers (not mega-accounts) phrase their headline and positioning. Pull patterns, not copy, to inform the rewrites.
 3. Limitation to state honestly : the MCP CANNOT read or edit the LinkedIn profile. Ask the user to paste their current headline, About, banner, and Featured section, then deliver the rewritten copy for them to paste in themselves.
 

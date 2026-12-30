@@ -15,8 +15,8 @@
 // before it: they stay as they are until the next compaction, so the prompt cache reads past them.
 // Input: the sessions directory and a thread id. Output: ThreadIndex (in memory; files are parsed incrementally).
 
-import { isUtf8 } from "node:buffer";
-import { createHash } from "node:crypto";
+import { isAscii, isUtf8 } from "node:buffer";
+import { createHash, randomUUID } from "node:crypto";
 import { closeSync, existsSync, openSync, readdirSync, readFileSync, readSync, statSync } from "node:fs";
 import { basename, dirname, join, relative, toNamespacedPath } from "node:path";
 import { zstdDecompressSync } from "node:zlib";
@@ -46,7 +46,7 @@ export type ThreadIndex = Omit<SessionIndex<IndexedImage>, "copies"> & {
 };
 export type Parsed = { offset: number; type: string; payload: Json; timestamp: string | null };
 type FileStamp = { ino: number; size: number; mtimeMs: number; ctimeMs: number };
-type FileCache = FileStamp & { parsedTo: number; firstInvalid?: number; weight: number; records: Parsed[] };
+type FileCache = FileStamp & { scannedTo?: number; parsedTo: number; firstInvalid?: number; weight: number; records: Parsed[] };
 const sameFile = (a: FileStamp, b: FileStamp) =>
   a.ino === b.ino && a.size === b.size && a.mtimeMs === b.mtimeMs && a.ctimeMs === b.ctimeMs;
 
@@ -69,12 +69,51 @@ const indexedPixels = new WeakMap<object, string | null>();
 // serialized item and record the offset in the decompressed byte stream.
 type Source = { file: string; offset: number; length: number };
 const sources = new WeakMap<object, Source>();
+const deferredImageUrls = new WeakMap<object, () => string>();
+
+// A single non-Latin character can make a JSON source containing many MB
+// of base64 a two-byte V8 string. Separate long, unescaped ASCII values
+// before decoding that source. Leave every delimiter and all keys intact.
+function parseLine(line: Buffer): Json {
+  const large = 64 * 1024;
+  if (line.length < large || isAscii(line)) return JSON.parse(line.toString("utf8"));
+  const chunks: Buffer[] = [];
+  const values = new Map<string, string>();
+  let from = 0, previous = 0;
+  for (let start = line.indexOf(34); start >= 0; start = line.indexOf(34, previous)) {
+    let end = start;
+    for (;;) {
+      end = line.indexOf(34, end + 1);
+      if (end < 0) throw new Error("incomplete JSON string");
+      let i = end;
+      while (line[i - 1] === 92) i--;
+      if ((end - i) % 2 === 0) break;
+    }
+    previous = end + 1;
+    if (end - start <= large) continue;
+    let next = previous;
+    while ([9, 10, 13, 32].includes(line[next])) next++;
+    if (line[next] === 58) continue;
+    const bytes = line.subarray(start + 1, end);
+    if (!isAscii(bytes) || bytes.includes(92)) continue;
+    const value = bytes.toString("latin1");
+    if (/[^\x20-\x7e]/.test(value)) continue;
+    const key = randomUUID();
+    values.set(key, value);
+    chunks.push(line.subarray(from, start + 1), Buffer.from(key));
+    from = end;
+  }
+  if (from === 0) return JSON.parse(line.toString("utf8"));
+  chunks.push(line.subarray(from));
+  return JSON.parse(Buffer.concat(chunks).toString("utf8"), (_, v) =>
+    typeof v === "string" && v.length === 36 ? values.get(v) ?? v : v);
+}
 
 type RowCache = Pick<FileCache, "weight" | "records" | "firstInvalid">;
 function parseRecord(line: Buffer, offset: number, file: string, cache: RowCache, parsed?: Json): void {
   const compactAll = parsed !== undefined;
   let record: Json;
-  try { record = parsed ?? JSON.parse(line.toString("utf8")); } catch { cache.firstInvalid ??= offset; return; }
+  try { record = parsed ?? parseLine(line); } catch { cache.firstInvalid ??= offset; return; }
   // The panel may skip a damaged line. A subsequent fetch from that same cache
   // must know about the gap, but a fork ending before the damage is unaffected.
   if (!record || typeof record !== "object") { cache.firstInvalid ??= offset; return; }
@@ -111,7 +150,9 @@ function parseRecord(line: Buffer, offset: number, file: string, cache: RowCache
         let owner = record.payload;
         for (const step of path.slice(0, -1)) owner = owner[step];
         if (digest) { rememberImageDigest(owner, digest); indexedPixels.set(owner, pixels ?? null); }
-        Object.defineProperty(owner, path.at(-1)!, { enumerable: true, get: loadField(file, offset, length, path, digest?.contentId) });
+        const loader = loadField(file, offset, length, path, digest?.contentId);
+        if (path.at(-1) === "image_url") deferredImageUrls.set(owner, loader);
+        Object.defineProperty(owner, path.at(-1)!, { enumerable: true, get: loader });
       }
     }
   }
@@ -149,8 +190,8 @@ function archiveData(file: string, verifyBytes = false): Buffer {
 
 function readAt(file: string, offset: number, length: number): Json {
   return file.endsWith(".zst")
-    ? JSON.parse(archiveData(file).toString("utf8", offset, offset + length))
-    : readRecord(file, offset, length);
+    ? parseLine(archiveData(file).subarray(offset, offset + length))
+    : readRecord(file, offset, length, parseLine);
 }
 
 function loadField(file: string, offset: number, length: number, path: string[], contentId?: string) {
@@ -178,31 +219,34 @@ function existing(plain: string): string | null {
 
 // Rollouts are append-only: parse only the complete lines added since the last read. A compressed one does not change
 // until Codex turns it back into plain text, so it is read whole once.
-function records(plain: string): FileCache {
+function records(plain: string, until = Infinity): FileCache {
   const file = existing(plain);
   if (!file) throw missing(plain);
   const stat = statSync(file);
   let cache = files.get(file);
-  if (file.endsWith(".zst")) {
-    if (!cache || !sameFile(cache, stat)) {
-      cache = { ino: stat.ino, size: stat.size, mtimeMs: stat.mtimeMs, ctimeMs: stat.ctimeMs, parsedTo: 0, weight: 0, records: [] };
-      const data = archiveData(file);
-      let offset = 0;
-      for (let end = data.indexOf(10); end >= 0; end = data.indexOf(10, offset)) {
-        parseRecord(data.subarray(offset, end), offset, file, cache);
-        offset = end + 1;
-      }
-      cache.parsedTo = offset;
-      files.set(file, cache);
-    }
-    return cache;
-  }
-  if (!cache || cache.ino !== stat.ino || (stat.size <= cache.size && !sameFile(cache, stat))) {
+  const compressed = file.endsWith(".zst");
+  if (!cache || cache.ino !== stat.ino || ((compressed || stat.size <= cache.size) && !sameFile(cache, stat))) {
     cache = { ino: stat.ino, size: 0, mtimeMs: 0, ctimeMs: 0, parsedTo: 0, weight: 0, records: [] };
   }
-  if (stat.size !== cache.size || stat.mtimeMs !== cache.mtimeMs) {
-    const target = cache;
-    cache.parsedTo = readLines(file, cache.parsedTo, stat.size, (line, offset) => parseRecord(line, offset, file, target));
+  // Index only complete lines through the inherited boundary. A later read of
+  // the same file may extend that prefix or ask for the whole active segment.
+  const end = compressed ? until : Math.min(stat.size, until);
+  if (cache.parsedTo < end && (cache.scannedTo ?? 0) < end) {
+    if (compressed) {
+      const raw = archiveData(file);
+      const data = raw.subarray(0, end);
+      let offset = cache.parsedTo;
+      for (let nl = data.indexOf(10, offset); nl >= 0; nl = data.indexOf(10, offset)) {
+        parseRecord(data.subarray(offset, nl), offset, file, cache);
+        offset = nl + 1;
+      }
+      cache.parsedTo = offset;
+      cache.scannedTo = data.length === raw.length ? Infinity : data.length;
+    } else {
+      const target = cache;
+      cache.parsedTo = readLines(file, cache.parsedTo, end, (line, offset) => parseRecord(line, offset, file, target));
+      cache.scannedTo = end;
+    }
     cache.size = stat.size;
     cache.mtimeMs = stat.mtimeMs;
     cache.ctimeMs = stat.ctimeMs;
@@ -286,6 +330,109 @@ function withSegments<T>(sessionsDir: string, read: (tree: Tree) => T): T {
 
 const baseOf = (first?: Parsed): Json | null => first?.type === "session_meta" ? first.payload.history_base ?? null : null;
 
+type SharedCut = { child: Json; parents: Json[] };
+
+function validCut(cut: Json | null): cut is Json {
+  return !!cut && typeof cut.thread_id === "string" && !!cut.thread_id &&
+    Number.isSafeInteger(cut.end_byte_offset) && cut.end_byte_offset > 0 &&
+    Number.isSafeInteger(cut.end_ordinal_exclusive) && cut.end_ordinal_exclusive > 0;
+}
+
+function uniqueSegmentFile(tree: Tree, id: string, expectedOwner: string): string {
+  const file = tree.segments.get(id);
+  const alternatives = tree.duplicates?.get(id);
+  if (!file || tree.threadOf.get(id) !== expectedOwner ||
+      (alternatives && [...alternatives].some(p => p !== file && existing(p)))) {
+    throw new Error("conflicting rollout parent");
+  }
+  return file;
+}
+
+// Walk from a later paginated segment of `ancestor` back to `target`, verifying every
+// intermediate cutoff's bytes and record count before accepting a cross-page nested fork.
+function ancestorCutOn(tree: Tree, ancestor: string, startCut: Json, target: string): Json {
+  const seen = new Set<string>();
+  let cut = startCut;
+  for (let depth = 0; depth < 32; depth++) {
+    if (cut.thread_id === target) return cut;
+    if (seen.has(cut.thread_id)) throw new Error("rollout inheritance cycle");
+    seen.add(cut.thread_id);
+    const file = uniqueSegmentFile(tree, cut.thread_id, ancestor);
+    const page = records(file, cut.end_byte_offset);
+    const first = page.records[0];
+    if (first?.type !== "session_meta" || first.offset !== 0 ||
+        (first.payload.id !== ancestor && first.payload.id !== cut.thread_id)) {
+      throw new Error("conflicting rollout parent");
+    }
+    completeRange(page, cut.end_byte_offset);
+    const base = baseOf(first);
+    if (!validCut(base) || tree.threadOf.get(base.thread_id) !== ancestor) {
+      throw new Error("conflicting rollout parent");
+    }
+    const count = page.records.filter(r => r.offset < cut.end_byte_offset).length;
+    if (count !== cut.end_ordinal_exclusive - base.end_ordinal_exclusive) {
+      throw new Error("conflicting rollout parent");
+    }
+    cut = base;
+  }
+  throw new Error("conflicting rollout parent");
+}
+
+// A nested fork can start inside the inherited part of its direct parent (including across
+// multiple fork levels or an earlier paginated segment of the same ancestor). Require a unique
+// verified parent header chain confirming the ancestor and never expose any parent's own messages.
+function sharedPrefix(tree: Tree, owner: string, fork: string, child: Json, ancestor: string): SharedCut {
+  if (!validCut(child)) throw new Error("conflicting rollout parent");
+  const parents: Json[] = [];
+  const seen = new Set<string>([owner]);
+  let current = fork;
+  let prevBase: Json | null = null;
+  let minByte = child.end_byte_offset;
+  let minOrdinal = child.end_ordinal_exclusive;
+  for (let depth = 0; depth < 32; depth++) {
+    if (seen.has(current)) throw new Error("rollout inheritance cycle");
+    seen.add(current);
+    const file = uniqueSegmentFile(tree, current, current);
+    const meta = firstRecord(file, true);
+    const parentBase = baseOf(meta ?? undefined);
+    if (!meta || meta.type !== "session_meta" || meta.payload.id !== current || !validCut(parentBase)) {
+      throw new Error("conflicting rollout parent");
+    }
+    if (prevBase && prevBase.thread_id === parentBase.thread_id &&
+        (parentBase.end_byte_offset < prevBase.end_byte_offset ||
+         parentBase.end_ordinal_exclusive < prevBase.end_ordinal_exclusive)) {
+      throw new Error("conflicting rollout parent");
+    }
+    const cutOnTarget = parentBase.thread_id === child.thread_id
+      ? parentBase
+      : tree.threadOf.get(parentBase.thread_id) === ancestor
+        ? ancestorCutOn(tree, ancestor, parentBase, child.thread_id)
+        : null;
+    if (!cutOnTarget || cutOnTarget.end_byte_offset < minByte || cutOnTarget.end_ordinal_exclusive < minOrdinal) {
+      throw new Error("conflicting rollout parent");
+    }
+    parents.push(cutOnTarget);
+    prevBase = parentBase;
+    minByte = cutOnTarget.end_byte_offset;
+    minOrdinal = cutOnTarget.end_ordinal_exclusive;
+    const nextFork = meta.payload.forked_from_id;
+    if (nextFork === ancestor) return { child, parents };
+    if (typeof nextFork !== "string" || !nextFork || nextFork === current) {
+      throw new Error("conflicting rollout parent");
+    }
+    current = nextFork;
+  }
+  throw new Error("conflicting rollout parent");
+}
+
+function completeRange(page: FileCache, end: number) {
+  if (page.firstInvalid !== undefined && page.firstInvalid < end) throw new Error("invalid rollout record");
+  if (Number.isFinite(end) && (end > page.parsedTo ||
+    (end !== page.parsedTo && end !== page.firstInvalid && !page.records.some(r => r.offset === end)))) {
+    throw new Error("incomplete inherited rollout range");
+  }
+}
+
 // Only a complete, unambiguous prefix can be used to resolve an IMG number.
 // The active page may still be appending a final line. An inherited page has
 // an explicit cutoff in *decompressed* bytes and must cover it exactly.
@@ -294,11 +441,7 @@ function verifyPage(page: FileCache, owner: string, segment: string, end: number
   if (first?.type !== "session_meta" || first.offset !== 0 || (first.payload.id !== owner && first.payload.id !== segment)) {
     throw new Error("unverified rollout owner");
   }
-  if (page.firstInvalid !== undefined && page.firstInvalid < end) throw new Error("invalid rollout record");
-  if (Number.isFinite(end) && (end > page.parsedTo ||
-    (end !== page.parsedTo && end !== page.firstInvalid && !page.records.some(r => r.offset === end)))) {
-    throw new Error("incomplete inherited rollout range");
-  }
+  completeRange(page, end);
   if (base !== null) {
     if (!base?.thread_id || typeof base.thread_id !== "string" || !Number.isSafeInteger(base.end_byte_offset) || base.end_byte_offset <= 0) {
       throw new Error("invalid rollout inheritance");
@@ -306,9 +449,11 @@ function verifyPage(page: FileCache, owner: string, segment: string, end: number
     const parent = tree.threadOf.get(base.thread_id);
     const fork = first.payload.forked_from_id;
     if (fork && parent && parent !== owner && parent !== fork && base.thread_id !== fork) {
-      throw new Error("conflicting rollout parent");
+      if (segment !== owner || fork === owner || typeof fork !== "string") throw new Error("conflicting rollout parent");
+      return sharedPrefix(tree, owner, fork, base, parent);
     }
   }
+  return null;
 }
 
 // Walk backwards once and join in history order. Only the panel's permissive
@@ -316,6 +461,8 @@ function verifyPage(page: FileCache, owner: string, segment: string, end: number
 function effective(tree: Tree, head: string, strict: boolean, missing: string[] | null): Parsed[] {
   const seen = new Set<string>();
   const pages: Parsed[][] = [];
+  const ordinals = new Map<Parsed[], number>();
+  let pending: SharedCut | null = null;
   let id = head, end = Infinity;
   for (;;) {
     if (seen.has(id)) throw new Error("rollout inheritance cycle");
@@ -324,7 +471,8 @@ function effective(tree: Tree, head: string, strict: boolean, missing: string[] 
     try {
       const file = tree.segments.get(id);
       if (!file) throw Object.assign(new Error(`rollout segment not found: ${id}`), { code: "ENOENT" });
-      page = records(file);
+      const readUntil = pending ? Math.max(end, ...pending.parents.map(p => p.end_byte_offset)) : end;
+      page = records(file, readUntil);
       // A move is fine. If both paths still exist, a bare number could refer
       // to either version. Plain and compressed forms of one path count once.
       const paths = tree.duplicates?.get(id);
@@ -335,13 +483,35 @@ function effective(tree: Tree, head: string, strict: boolean, missing: string[] 
       break;
     }
     const base = baseOf(page.records[0]);
-    if (strict) verifyPage(page, tree.threadOf.get(id)!, id, end, base, tree);
-    pages.push(end === Infinity ? page.records : page.records.filter(record => record.offset < end));
+    const visible = end === Infinity ? page.records : page.records.filter(record => record.offset < end);
+    if (pending) {
+      const { child, parents } = pending;
+      if (base && base.end_ordinal_exclusive !== child.end_ordinal_exclusive - visible.length) {
+        throw new Error("conflicting rollout parent");
+      }
+      for (const parent of parents) {
+        completeRange(page, parent.end_byte_offset);
+        const count = page.records.filter(r => r.offset < parent.end_byte_offset).length;
+        if (count - visible.length !== parent.end_ordinal_exclusive - child.end_ordinal_exclusive) {
+          throw new Error("conflicting rollout parent");
+        }
+      }
+      ordinals.set(visible, child.end_ordinal_exclusive);
+    }
+    if (strict) pending = verifyPage(page, tree.threadOf.get(id)!, id, end, base, tree);
+    pages.push(visible);
     if (!base) break;
     id = base.thread_id;
     end = base.end_byte_offset ?? Infinity;
   }
-  return pages.reverse().flat();
+  // Check absolute ordinals against actual records from the start of the
+  // complete chain, never against a potentially forged earlier ordinal.
+  const result: Parsed[] = [];
+  for (const page of pages.reverse()) {
+    for (const record of page) result.push(record);
+    if (ordinals.has(page) && result.length !== ordinals.get(page)) throw new Error("conflicting rollout parent");
+  }
+  return result;
 }
 
 export function imageData(items: Json[], ref: ImageRef): string | null {
@@ -391,7 +561,7 @@ function checkedRow(file: string, { offset, length }: Source, hashOnly: boolean,
       }
     } finally { closeSync(fd); }
   }
-  return { digest: hash.digest("hex"), raw: hashOnly ? undefined : JSON.parse(bytes.toString("utf8")) as Json };
+  return { digest: hash.digest("hex"), raw: hashOnly ? undefined : parseLine(bytes) };
 }
 
 function occurrence(index: ThreadIndex, image: IndexedImage) {
@@ -550,7 +720,13 @@ export function buildIndex(threadId: string, history: Parsed[], options: { chron
 }
 
 // The first line alone (session_meta can be long), read in chunks without parsing the rest of the file.
-function firstLine(file: string): string {
+function firstLine(file: string, strict = false): string {
+  if (file.endsWith(".zst")) {
+    const data = archiveData(file);
+    const end = data.indexOf(10);
+    if (end < 0 || !isUtf8(data.subarray(0, end))) throw new Error("incomplete rollout header");
+    return data.toString("utf8", 0, end);
+  }
   const fd = openSync(file, "r");
   try {
     const chunks: Buffer[] = [];
@@ -560,20 +736,38 @@ function firstLine(file: string): string {
       if (read <= 0) break;
       const end = chunk.subarray(0, read).indexOf(0x0a);
       chunks.push(Buffer.from(chunk.subarray(0, end >= 0 ? end : read)));
-      if (end >= 0 || read < chunk.length) break;
+      if (end >= 0) {
+        const line = Buffer.concat(chunks);
+        if (strict && !isUtf8(line)) throw new Error("invalid rollout header");
+        return line.toString("utf8");
+      }
+      if (read < chunk.length) break;
     }
+    if (strict) throw new Error("incomplete rollout header");
     return Buffer.concat(chunks).toString("utf8");
   } finally {
     closeSync(fd);
   }
 }
 
-// The first record of a rollout: read from a plain file without parsing the rest; a compressed one is read whole.
-function firstRecord(plain: string): Parsed | null {
-  if (!existsSync(plain)) return records(plain).records[0] ?? null;
+// Head discovery reads every page header. Keep just the headers of archives
+// so alternating pages do not repeatedly evict the one decompressed buffer.
+const archiveHeaders = new LruCache<{ stamp: FileStamp; header: Parsed; bytes: number }>(128, entry => entry.bytes);
+
+function firstRecord(plain: string, strict = false): Parsed | null {
+  const file = existing(plain);
+  if (!file) throw missing(plain);
+  const stamp = file.endsWith(".zst") ? statSync(file) : null;
+  if (stamp) {
+    const cached = archiveHeaders.get(file);
+    if (cached && sameFile(cached.stamp, stamp)) return cached.header;
+  }
   try {
-    const raw = JSON.parse(firstLine(plain));
-    return { offset: 0, type: raw.type, payload: raw.payload ?? {}, timestamp: typeof raw.timestamp === "string" ? raw.timestamp : null };
+    const text = firstLine(file, strict);
+    const raw = JSON.parse(text);
+    const header = { offset: 0, type: raw.type, payload: raw.payload ?? {}, timestamp: typeof raw.timestamp === "string" ? raw.timestamp : null };
+    if (stamp) archiveHeaders.set(file, { stamp, header, bytes: text.length * 4 });
+    return header;
   } catch { return null; }
 }
 
@@ -750,4 +944,18 @@ export function loadVerifiedThreadIndex(sessionsDir: string, threadId: string): 
 
 export function loadThreadIndex(sessionsDir: string, threadId: string): ThreadIndex {
   return buildIndex(threadId, readThreadHistory(sessionsDir, threadId));
+}
+
+// Verified-on-read lazy readers for already-indexed inline images, without retaining the index itself.
+export function lazyImageUrls(sessionsDir: string, threadId: string): Map<string, () => string> {
+  const fields = new Map<string, () => string>();
+  const index = loadThreadIndex(sessionsDir, threadId);
+  for (const image of index.images) {
+    if (image.part === null) continue;
+    const item = index.items?.[image.item];
+    const part = (item?.content ?? item?.output)?.[image.part];
+    const reader = part ? deferredImageUrls.get(part) : undefined;
+    if (reader) fields.set(image.contentId, reader);
+  }
+  return fields;
 }

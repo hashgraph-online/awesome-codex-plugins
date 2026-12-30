@@ -7,15 +7,16 @@ import { parseArgs } from 'node:util';
 import { fileURLToPath } from 'node:url';
 
 const { positionals, values } = parseArgs({ allowPositionals: true, options: {
-  repo: { type: 'string' }, env: { type: 'string' }, 'authorize-upload': { type: 'boolean' },
+  repo: { type: 'string' }, env: { type: 'string' }, 'authorize-upload': { type: 'boolean' }, 'approved-plan': { type: 'string' },
 } });
 const [change] = positionals;
 if (positionals.length !== 1 || !/^[a-zA-Z0-9][a-zA-Z0-9_-]*$/.test(change) || !values.repo
     || (values.env !== undefined && !['docker', 'instabox', 'cloud'].includes(values.env))) {
-  throw new Error('Usage: node finish.mjs <change> --repo <project> [--env docker|instabox|cloud] [--authorize-upload]');
+  throw new Error('Usage: node finish.mjs <change> --repo <project> [--env docker|instabox|cloud] [--authorize-upload] [--approved-plan SHA256]');
 }
 const repo = path.resolve(values.repo);
-const proofFlags = [...(values.env ? ['--env', values.env] : []), ...(values['authorize-upload'] ? ['--authorize-upload'] : [])];
+const proofFlags = [...(values.env ? ['--env', values.env] : []), ...(values['authorize-upload'] ? ['--authorize-upload'] : []),
+  ...(values['approved-plan'] !== undefined ? ['--approved-plan', values['approved-plan']] : [])];
 const run = fileURLToPath(new URL('./run.mjs', import.meta.url));
 const root = path.join(repo, '.genesis/edd', change);
 const review = path.join(root, 'review/1.json');
@@ -37,7 +38,7 @@ function command(output, args, accepted) {
   let data;
   try { data = JSON.parse(text); } catch { throw new Error(`${output} returned no JSON. See ${file}`); }
   if (result.status !== 0 || !accepted(data)) {
-    const reason = data.error ?? (data.problems?.length ? data.problems : null) ?? data.gaps ?? data.failed
+    const reason = data.status === 'paused' ? { reason: data.reason, next: data.next, quota: data.quota } : data.error ?? (data.problems?.length ? data.problems : null) ?? data.gaps ?? data.failed
       ?? (output === 'sync' && conflicts(data).length ? conflicts(data) : null) ?? data.generated ?? data;
     throw new Error(`${output}: ${JSON.stringify(reason)}. See ${file}`);
   }
@@ -59,8 +60,10 @@ function decisions() {
 }
 
 async function finish() {
-  // Prove the first publication while the reviewer reads it. submit_review
-  // can atomically replace the assertions before publishing its decisions.
+  // Local proof can overlap review. Cloud proof must not spend an upload
+  // approval on a version the reviewer is still revising.
+  const cloud = values['authorize-upload'] || values['approved-plan'] || ['cloud', 'instabox'].includes(values.env);
+  if (cloud && !decisions()) throw new Error('Complete independent review and combine it before Cloud preview and authorization.');
   const names = ['1.json', 'world.json'];
   const parts = names.map((name) => path.join(root, 'evals/journey/parts', name));
   const deadline = Date.now() + 180_000;
@@ -80,7 +83,7 @@ async function finish() {
     return part;
   }
   let proof;
-  try {
+  if (!cloud) try {
     proof = prove();
   } catch (error) {
     // Retry only failures on superseded assertions, after the reviewer
@@ -103,8 +106,8 @@ async function finish() {
     return part;
   };
   const reproved = reviewed() !== initial;
-  if (reproved) {
-    if (values['authorize-upload']) throw new Error('The reviewed assertions changed. Obtain fresh upload authorization before proving them.');
+  if (cloud || reproved) {
+    if (cloud && reproved) throw new Error('The reviewed assertions changed. Obtain fresh upload authorization before proving them.');
     proof = prove();
     reviewed();
   }

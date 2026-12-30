@@ -21,3 +21,7 @@ Count characters on the exact final strings, inspect arbitrary headline combinat
 ## Coverage and routing
 
 Suede paid-media creative system: angles, hooks, headlines, primary text, RSA and Performance Max assets, static and motion concepts, iOS-native reveal videos, grounded batch production, client review pages, and iteration from performance data, all checked against platform character limits. Use when producing or iterating ad creative for Google, Meta, LinkedIn, TikTok, or X from real product, review, and performance inputs. NOT FOR: campaign budgets, bidding, or targeting (use suede-ads), statistical test design (use suede-ab-testing), organic social posts (use suede-social), general marketing images such as OG or hero graphics (use suede-image), or landing-page copy (use suede-copy).
+
+## Decision check
+
+Separate concept from execution. Write the promise, proof and funnel role first; then render it as a static comparison, a FAQ card or motion. A color change is not a new concept. Keep matched audience, spend and outcome windows before judging a template against another.

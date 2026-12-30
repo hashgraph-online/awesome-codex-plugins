@@ -107,7 +107,7 @@ Declared under `output:`; each becomes a channel. Use `emit:` to name outputs so
 | `tuple val(meta), path("*.bam")` | Carry metadata forward with the file |
 | `val x` | Emit a value computed in the process |
 | `stdout` | Capture the script's stdout as the output |
-| `eval('cmd')` | Capture the stdout of a command run in the task env (24.04+) — used for tool versions |
+| `eval('cmd')` | Runs `cmd` in the task environment and captures its stdout (24.04+) — a channel operator, unrelated to Python's `eval`; used for tool versions. `cmd` is a shell string like any other: never build it from untrusted samplesheet/config values |
 | `path "out", emit: name` | Named output channel (reference as `PROC.out.name`) |
 | `..., topic: versions` | Also route this output to a named topic channel |
 | `optional true` | Output may be absent without erroring |
@@ -118,6 +118,11 @@ Declared under `output:`; each becomes a channel. Use `emit:` to name outputs so
 - **`shell:`** — like script but Nextflow vars use `!{var}`, leaving `$` for the shell. **Deprecated as of 25.04** — use `script:` with `\$` to escape shell vars.
 - **`exec:`** — native Groovy, no external process (for in-line computation).
 - A process can run any interpreter via a shebang (e.g. `#!/usr/bin/env python`).
+- **Interpolation is not sanitized.** Anything from `params`, a samplesheet column, or `meta.*` that
+  reaches a `script:` string is pasted into the Bash command verbatim. An untrusted samplesheet value
+  such as `sample1; rm -rf ~` becomes a real shell command the moment the task runs unquoted. Quote
+  interpolated values (`"${meta.id}"`) and validate/allowlist anything that flows into a command-line
+  flag — especially `ext.args` built from `params.*` — rather than trusting its shape.
 
 ```nextflow
 process PY {
