@@ -1,4 +1,4 @@
-"""GitHub API and star-resolution helpers for the repository-star merge gate."""
+"""GitHub API and star-resolution helpers for the HOL Guard star merge gate."""
 
 from __future__ import annotations
 
@@ -6,15 +6,18 @@ import json
 import re
 import sys
 from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlencode
 from urllib.request import Request, urlopen
 
 API_ROOT = "https://api.github.com"
 STATUS_CONTEXT = "Repository Star Requirement"
+HOL_GUARD_REPOSITORY = "hashgraph-online/hol-guard"
+HOL_GUARD_STAR_GATE_ACTIVATION_PATH = ".github/hol-guard-star-gate-activation"
 # GitHub.com account ID for github-actions[bot], distinct from the integration ID.
 ACTIONS_BOT_ID = 41898282
-USER_AGENT = "repository-star-gate"
+USER_AGENT = "hol-guard-star-gate"
 REQUEST_TIMEOUT_SECONDS = 30
 MAX_STAR_PAGES = 100
 MAX_PULL_REQUEST_PAGES = 100
@@ -62,6 +65,7 @@ class PullRequest:
     title: str
     author_login: str
     head_sha: str
+    created_at: datetime
     star_check: StarCheckState | None = None
     author_is_bot: bool = False
 
@@ -77,6 +81,7 @@ query($owner: String!, $name: String!, $cursor: String) {
       nodes {
         number
         title
+        createdAt
         headRefOid
         author { __typename login }
         commits(last: 1) {
@@ -176,6 +181,36 @@ def repository_path(repository: str, suffix: str = "") -> str:
     return f"/repos/{quote(owner, safe='')}/{quote(name, safe='')}{suffix}"
 
 
+def parse_github_timestamp(value: object, label: str) -> datetime:
+    """Validate one GitHub UTC timestamp."""
+
+    if not isinstance(value, str):
+        raise RuntimeError(f"{label} is missing or invalid")
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError as error:
+        raise RuntimeError(f"{label} is missing or invalid") from error
+    if parsed.tzinfo is None or parsed.utcoffset() != timedelta(0):
+        raise RuntimeError(f"{label} must be a UTC timestamp")
+    return parsed
+
+
+def fetch_rollout_activation_time(repository: str, token: str) -> datetime:
+    """Read the default-branch commit time that activated this gate."""
+
+    query = urlencode({"path": HOL_GUARD_STAR_GATE_ACTIVATION_PATH, "per_page": 1})
+    payload = github_api(repository_path(repository, f"/commits?{query}"), token)
+    if not isinstance(payload, list) or not payload:
+        raise RuntimeError("HOL Guard star gate activation marker has no default-branch commit")
+    item = payload[0]
+    commit = item.get("commit") if isinstance(item, dict) else None
+    committer = commit.get("committer") if isinstance(commit, dict) else None
+    return parse_github_timestamp(
+        committer.get("date") if isinstance(committer, dict) else None,
+        "HOL Guard star gate activation time",
+    )
+
+
 def parse_pull_request(payload: object) -> PullRequest | None:
     """Validate one REST pull-request payload, returning None when closed."""
 
@@ -196,11 +231,13 @@ def parse_pull_request(payload: object) -> PullRequest | None:
         raise RuntimeError(f"pull request #{number} has an invalid author login")
     if not isinstance(head_sha, str) or not SHA_RE.fullmatch(head_sha):
         raise RuntimeError(f"pull request #{number} has an invalid head SHA")
+    created_at = parse_github_timestamp(payload.get("created_at"), f"pull request #{number} creation time")
     return PullRequest(
         number=number,
         title=title,
         author_login=author,
         head_sha=head_sha.lower(),
+        created_at=created_at,
         author_is_bot=author_type == "Bot",
     )
 
@@ -264,6 +301,7 @@ def parse_graphql_pull_request(node: object) -> PullRequest:
         raise RuntimeError(f"pull request #{number} has an invalid author login")
     if not isinstance(head_sha, str) or not SHA_RE.fullmatch(head_sha):
         raise RuntimeError(f"pull request #{number} has an invalid head SHA")
+    created_at = parse_github_timestamp(node.get("createdAt"), f"pull request #{number} creation time")
 
     context_nodes: object = None
     contexts_truncated = False
@@ -291,6 +329,7 @@ def parse_graphql_pull_request(node: object) -> PullRequest:
         title=title,
         author_login=author_login,
         head_sha=head_sha.lower(),
+        created_at=created_at,
         star_check=star_check,
         author_is_bot=author_type == "Bot",
     )
