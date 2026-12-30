@@ -996,6 +996,7 @@ The score is best used as a quick trust signal and triage summary (not the only 
 
 ## Guides & Articles
 
+- [Codex CLI Breaking Changes & Changelog (The Late Edition)](https://lidnight.app/en/intel/codex-cli.html) - Source-verified tracker of OpenAI Codex CLI breaking changes, config and sandbox migrations, and release deltas linked directly to official `openai/codex` tags.
 - [Codex Plugins, Visually Explained](https://adithyan.io/blog/codex-plugins-visual-explainer) - Visual walkthrough by @adithyan.
 - [Codex Plugins: Slack, Figma, Google Drive](https://arstechnica.com/ai/2026/03/openai-brings-plugins-to-codex-closing-some-of-the-gap-with-claude-code/) - Ars Technica feature deep dive.
 - [Codex v0.117.0 Plugin Walkthrough](https://reddit.com/r/codex/) - Reddit explainer.
