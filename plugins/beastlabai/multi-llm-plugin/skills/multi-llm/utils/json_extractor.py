@@ -35,8 +35,7 @@ def strip_jsonc(text: str) -> str:
     So: one scan that knows when it is inside a string literal, dropping comments
     and any comma that a `}` or `]` follows. Its failure mode is unchanged — a
     file this cannot make parseable is still "no route detected", never a wrong
-    answer. Shared with the opencode adapter's T8.3 key read, which parses the
-    same `opencode.json[c]` files (``utils/providers/opencode.py``).
+    answer.
     """
     out: List[str] = []
     index = 0

@@ -1,6 +1,6 @@
 ---
 name: pushary-hermes
-version: 0.9.3
+version: 0.9.4
 description: Push notifications and human-in-the-loop for Hermes Agent. Use this whenever a running agent needs a human and no chat session is active, such as before an irreversible or destructive action, before spending money, deploying, force-pushing or deleting, when blocked on a decision outside your authority, when running unattended and you hit a genuine ambiguity, when another skill's workflow says to confirm with the user, and when a long task finishes or fails with nobody watching. Send alerts when tasks finish, ask questions (yes/no, multiple choice, or free text) as push notifications, and get answers from their connected devices. Use these tools proactively when the user is not actively in a chat session. Works alongside Hermes's built-in messaging platforms (Telegram, Discord, etc.) as a universal fallback channel.
 metadata:
   hermes:
@@ -185,6 +185,10 @@ Returns `ratified: true` only on an explicit yes. Anything else means proceed as
 `pushary_ask` performs its initial wait and at most one server-directed poll within that tool call. If the returned status is still pending, continue with `pushary_wait` and the same correlationId. With `wait: false`, start that polling yourself. Follow an explicit handoff instead when one is returned.
 
 Read `answered`, `status` and `handoffAction` (falling back to `nextAction`) on every response. Only `pending` is live; expired, cancelled, missing and unavailable are not new timeouts. Keep waiting with the same correlationId while pending. A poll ending does not expire the question; never cancel just because a poll returned without an answer. Before moving a live question to the current chat, cancel it. If cancellation says `stop`, stop; if it loses a race, poll once for one second and honor the winning answer. Silence is never consent. A select or input value containing “yes” is answer data, not approval of a separate action.
+
+If the reply has `requesterMayAnswer: false`, the approvers decide. Follow its `hint`: do not call `pushary_cancel` or ask in the chat, tell the user who it waits on, and check later with `pushary_wait`.
+
+**When Pushary says the account has no active plan:** nothing was sent and nothing was approved. Pass on the message from the reply once, with its link if it has one. Do not call `pushary_ask` or `pushary_notify` again, run setup or ask for a new key unless the user says the plan is active. Ask in the chat. If nobody is there, leave that step undone and list the open question in your final message.
 
 Delivery is controlled by the user's policy: `push_first` (When away) still sends your questions to the phone and lets only hook approvals skip it while the user is at the computer, `push_only` requests push every time, `notify_only` leaves the decision in the current client, and `terminal_only` avoids push. Do not override the mode or duplicate a question on every surface. The runtime owns delivery, expiry and settlement; do not claim that a reply can restart an ended agent turn.
 

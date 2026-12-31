@@ -1,7 +1,7 @@
 {
   "name": "pulado-arcade-studio",
-  "version": "1.0.1",
-  "description": "Official remote MCP server for Pulado Arcade Studio. Design, customize, play-test, and publish HTML5 browser arcade games through 35 MCP tools. Browse games, apply templates, edit player/enemy/level/power-up specs and mods, wire sprites and music, play-test drafts, and publish live pulado.app links.",
+  "version": "1.0.4",
+  "description": "Official remote MCP server for Pulado Arcade Studio. Design, customize, play-test, and publish HTML5 browser arcade games through 38 MCP tools. Browse games, apply templates, edit player/enemy/level/power-up specs and mods, wire sprites and music, play-test drafts, and publish live pulado.app links.",
   "author": {
     "name": "Peacekeeper Enterprises, LLC",
     "email": "mcp@peacekeeper.com",
@@ -19,7 +19,7 @@
   "interface": {
     "displayName": "Pulado Arcade Studio",
     "shortDescription": "Build HTML5 browser games",
-    "longDescription": "Official remote MCP server for Pulado Arcade Studio. Design, customize, play-test, and publish HTML5 browser arcade games through 35 MCP tools. Browse games, apply templates, edit player/enemy/level/power-up specs and mods, wire sprites and music, play-test drafts, and publish live pulado.app links.",
+    "longDescription": "Official remote MCP server for Pulado Arcade Studio. Design, customize, play-test, and publish HTML5 browser arcade games through 38 MCP tools. Browse games, apply templates, edit player/enemy/level/power-up specs and mods, wire sprites and music, play-test drafts, and publish live pulado.app links.",
     "developerName": "Peacekeeper Enterprises, LLC",
     "category": "Creativity",
     "capabilities": [

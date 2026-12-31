@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "market-data": {
+      "type": "http",
+      "url": "https://mcp.apify.com/?tools=muhammadafzal/yahoo-finance,muhammadafzal/phemex-crypto-tickers-scraper,muhammadafzal/fred-economic-data-scraper,muhammadafzal/imf-world-economic-outlook-scraper,muhammadafzal/morningstar-fund-etf-scraper,muhammadafzal/sec-13f-holdings-scraper,muhammadafzal/seeking-alpha-articles-scraper,muhammadafzal/marketwatch-scraper,muhammadafzal/tradingview-ideas-scraper"
+    }
+  }
+}

@@ -240,11 +240,6 @@ reset_home_dirs = _HOMES.reset
 #: and are **not** honoured.
 QWEN_HOME_ENV_VAR = "QWEN_HOME"
 
-#: The B1 selector set. Emitted as one indivisible set for every
-#: ``(model, profile)`` — see :meth:`QwenCodeProvider.get_env` for why a partial
-#: set is the dangerous shape rather than a degraded one.
-_OPENAI_TRIO: Tuple[str, ...] = ("OPENAI_BASE_URL", "OPENAI_API_KEY", "OPENAI_MODEL")
-
 #: B3 and legacy names, all confirmed present in the 0.21.13 bundle. Stripped so
 #: a stale export cannot re-select the vendor route underneath BYOK.
 #:

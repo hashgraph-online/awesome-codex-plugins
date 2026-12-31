@@ -10,7 +10,7 @@ Guide to Black Forest Labs' FLUX 3.1 Image on varg (flux_3_1_image and flux_3_1_
 ```bash
 npx skills add vargHQ/skills --skill flux-3-1-image                # Claude Code, Codex, Cursor, Grok, Gemini CLI, OpenCode…
 gh skill install vargHQ/skills flux-3-1-image --agent github-copilot --scope user
-# or all 85 skills as a Claude Code plugin:
+# or all 91 skills as a Claude Code plugin:
 claude plugin marketplace add vargHQ/skills
 claude plugin install varg@varg
 ```
@@ -33,6 +33,7 @@ claude plugin install varg@varg
 ## Guides that use it
 
 - [How to use FLUX 3.1 Image: edits, 10 references and prompts](../how-to/use-flux-3-1-image/README.md)
+- [How to use FLUX 3.1 Video: references, swaps and prices](../how-to/use-flux-3-1-video/README.md)
 
 ## Works well with
 
@@ -42,6 +43,11 @@ claude plugin install varg@varg
 <td width="33%" valign="top"><a href="../varg-character-design/README.md"><img src="https://s3.varg.ai/files/194b94d0-58ff-4e8b-91de-4f1959d04013/file_6baed9973414.webp" alt="A grid of eight memorable AI characters, from a grandma in leopard print to a sheep accountant in glasses, then the grandma speeds toward the camera on a red scooter." width="100%"></a><br><a href="../varg-character-design/README.md"><b>AI character design</b></a><br><sub>A premise, written details and one outfit become a character card and sheet you reuse in later images and videos.</sub></td>
 <td width="33%" valign="top"><a href="../product-photo-to-video/README.md"><img src="https://s3.varg.ai/files/194b94d0-58ff-4e8b-91de-4f1959d04013/file_c291f75e56b7.webp" alt="Three product photos of black wireless earbuds become one hero still on a stone pedestal, then a product video where the earbuds float and settle into their case." width="100%"></a><br><a href="../product-photo-to-video/README.md"><b>Product photo to video</b></a><br><sub>One to three product photos become a multi-shot product video with the label kept exact and the real packshot on the last second.</sub></td>
 </tr>
+<tr>
+<td width="33%" valign="top"><a href="../flux-3-1-video/README.md"><img src="https://s3.varg.ai/files/194b94d0-58ff-4e8b-91de-4f1959d04013/file_0fc3607c4f56.webp" alt="FLUX 3.1 Video clips made on varg: a glass hummingbird drinks from a pink orchid in a greenhouse, and a paper plane glides between library shelves in warm light." width="100%"></a><br><a href="../flux-3-1-video/README.md"><b>FLUX 3.1 Video guide</b></a><br><sub>A person, a product and a place from your pictures become one new shot, or one thing in your clip is swapped, in under a minute.</sub></td>
+<td width="33%"></td>
+<td width="33%"></td>
+</tr>
 </table>
 
-More: [all 85 skills](../README.md#all-85-skills) · [this skill on varg how to](https://varg.ai/how-to/skills/flux-3-1-image) · [varg.ai](https://varg.ai)
+More: [all 91 skills](../README.md#all-91-skills) · [this skill on varg how to](https://varg.ai/how-to/skills/flux-3-1-image) · [varg.ai](https://varg.ai)

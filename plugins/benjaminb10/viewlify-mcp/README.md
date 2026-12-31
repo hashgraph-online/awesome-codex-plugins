@@ -45,8 +45,8 @@ The key is optional. Without it, the public tools answer with a 5-result preview
 With a key you get full results, the outlier multiple, shares per 1,000 views, the view history Viewlify
 recorded, and search across every video in the base. Any Viewlify account can create a key in
 [Settings > API & MCP](https://viewlify.app/settings#api), free plan included, with $1 of free credit.
-After that it is $0.005 per call from a prepaid credit (top-ups of 5 to 100 USD), or included in the Pro
-and Agency plans. Prices: [viewlify.app/tiktok-data-api](https://viewlify.app/tiktok-data-api).
+After that, a paid search costs $0.02 per video returned ($1.00 for a full 50-video search, $0.20 minimum)
+from a prepaid credit (top-ups of 5 to 100 USD). The Pro and Agency plans include daily searches. Prices: [viewlify.app/tiktok-data-api](https://viewlify.app/tiktok-data-api).
 
 ## Tools
 

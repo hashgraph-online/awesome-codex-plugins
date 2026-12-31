@@ -95,7 +95,7 @@ codex-perform list check-config
 codex-perform list --language rust
 ```
 
-List filters are searches rather than selections. A valid bare name, strict selector, or language filter with no matches succeeds with an empty `variants` list; incomplete catalog precedence still reports exit code 3.
+An unmatched list filter succeeds with an empty `variants` list. JSON listings include the sorted `blocked_actions` list. A filter naming a blocked bare action or an exact invalid variant returns `invalid_override` and exit code 2. A valid exact sibling or a bare name with an explicitly selected valid language remains listable. An incomplete catalog can return partial results and diagnostics with exit code 3. This fail-closed behavior uses launcher API v1 and can return exit 2 where an older Toolkit returned exit 0 with fallback variants. Automation that needs the diagnostic inventory can use unfiltered `list --json` and read `blocked_actions` when present.
 
 Generate or update the stable Markdown catalogue without launching Codex:
 
@@ -267,11 +267,11 @@ The API builds data only; it never starts Codex. A caller can inspect `invocatio
 ### Preferred standalone facade
 
 - `load_standalone_launcher(cwd, env=None)` performs conventional discovery and returns one `StandaloneLauncher` that owns the loaded catalog. The optional environment mapping supplies the exact environment used for home resolution and bounded Git discovery without mutating process globals; missing `HOME` never falls back to the host process.
-- `StandaloneLauncher.list_actions(action=None, language=None)` applies standalone filtering and returns the complete JSON-ready variants and diagnostics payload.
+- `StandaloneLauncher.list_actions(action=None, language=None)` applies standalone filtering and returns JSON-ready variants, blocked action names, and any diagnostics.
 - `StandaloneLauncher.show_action(action, language=None)` deterministically selects an action and returns its complete JSON-ready configuration, including the generated immutable configuration for built-in help.
 - `StandaloneLauncher.write_action_catalogue(output=None)` safely writes the stable Markdown catalogue and returns its absolute path, changed status, action count, variant count, and diagnostics.
 - `StandaloneLauncher.prepare_launch(action, language=None, variable_bindings=None, qualification=None)` validates selection and `Name=VALUE` bindings, renders the action, and returns an `ActionLaunchSpec`.
-- `StandaloneLauncher.precedence_incomplete` reports whether a partial listing requires exit code 3.
+- `StandaloneLauncher.precedence_incomplete` reports whether a fatal discovery or file diagnostic makes a partial listing exit with code 3.
 
 These methods own the standalone selector grammar, bare-action preference for `agnostic`, ambiguity handling, help selection, diagnostics, binding parsing, and catalog-precedence checks. Immutable help remains available when mutable catalog precedence is incomplete. The methods raise `PerformRequestError`; its `status`, `message`, `alternatives`, and `diagnostics` attributes are the structured error interface. `diagnostics` contains the same stable human-ready catalog strings returned at the top level of successful response payloads. The bundled CLI preserves that list as a top-level `diagnostics` field for JSON errors and as escaped `Diagnostic:` lines on stderr for human errors.
 

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="HopBase API Skill icon">
+  <rect x="8" y="8" width="112" height="112" rx="24" fill="#0f172a"/>
+  <rect x="14" y="14" width="100" height="100" rx="18" fill="none" stroke="#38bdf8" stroke-width="4" opacity="0.85"/>
+  <path d="M36 40v48M92 40v48M36 64h56" fill="none" stroke="#f8fafc" stroke-width="10" stroke-linecap="round"/>
+  <circle cx="36" cy="40" r="6" fill="#38bdf8"/>
+  <circle cx="92" cy="88" r="6" fill="#22c55e"/>
+</svg>

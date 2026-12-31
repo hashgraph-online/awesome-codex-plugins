@@ -1,7 +1,7 @@
 # Local Instructions: Skill Authoring Baseline
 
-**This file is a snapshot of `instructions/skill/**` as of 2026-12-10 at commit `e03cf2dc`
-(`docs(instructions): refresh instruction base against Dec 2026 sources`).** It exists so
+**This file is a snapshot of `instructions/skill/**` as of 2026-12-29 at commit `dd2df794`
+(`docs(instructions): refresh references after Dec 28 re-verification`).** It exists so
 `hyper-skill` stays self-contained, and it is a summary rather than a copy: where this file and the
 base disagree, the base wins. The pin lets a reader tell a stale snapshot from drift, because the base
 moves on its own schedule.
@@ -57,6 +57,7 @@ A skill is a triggerable execution package, not just a prompt. It should define:
 - Detailed knowledge and official summaries go in `references/`.
 - Deterministic helpers go in `scripts/` only when they improve reliability.
 - Output templates and static resources go in `assets/`.
+- Each skill resource has one canonical Markdown file, with no translation mirrors.
 - Validation is part of the skill, not an afterthought.
 - User-facing outputs default to Korean in this repository.
 
@@ -75,7 +76,7 @@ Every non-trivial skill should expose:
 - validation checklist
 - forbidden/required behavior summary when relevant
 
-In this repository, `scripts/check-skill-harness.sh` and `instructions/harness-engineering/references/skill-common-rules.md` additionally enforce the weak-model harness contract on `skills/*/SKILL.{md,ko.md}`: at most `300` lines and `5,500` estimated tokens (`22,000` EN / `17,600` KO chars), `description` at most `850` characters, a top 4-line summary (`Purpose`/`Do not use when`/`Input`/`Output`), a numbered workflow table with `Done when`/`Why not skip` plus `Resume` and 3-7 binary `Yes/No` rollback checks, at least 3 `Bad -> Good` pairs in `<forbidden>`, at least 4 `- [ ]` validation checkboxes with EN/KO parity, and zero host-specific tool names or URIs in core files or non-allowlisted rules.
+In this repository, `scripts/check-skill-harness.sh` and `instructions/harness-engineering/references/skill-common-rules.md` additionally enforce the weak-model harness contract on `skills/*/SKILL.md`: at most `300` lines and `5,500` estimated tokens (`22,000` characters), `description` at most `850` characters, a top 4-line summary (`Purpose`/`Do not use when`/`Input`/`Output`), a numbered workflow table with `Done when`/`Why not skip` plus `Resume` and 3-7 binary `Yes/No` rollback checks, at least 3 `Bad -> Good` pairs in `<forbidden>`, at least 4 `- [ ]` validation checkboxes, and zero host-specific tool names or URIs in core files or non-allowlisted rules.
 
 ## Normative rule families
 
@@ -125,8 +126,8 @@ The folder format is shared; the surrounding machinery is not.
 |---|---|---|
 | Agent Skills spec | The client decides | Six frontmatter fields only; anything else is undefined behaviour |
 | Claude Code | `.claude/skills/` at enterprise, personal, project, nested, `--add-dir`, plugin, one-way `claude.ai` sync (the `synced/` subdirectory of `~/.claude/skills/`, `v2.1.273+`, reserved `synced`/`anthropic-skills`), and MCP skills (`v2.1.331+`) | Extra frontmatter, 1%-of-context listing (1,536-char cap, least-invoked description drop), and 5,000/25,000-token post-compaction re-attachment caps; claude.ai uploads and the GA Skills API (20 skills/req, 30 MB uncompressed) reject non-spec fields |
-| Codex | `.agents/skills` from the working directory to the repo root, plus user, admin, and bundled | `agents/openai.yaml` for UI, invocation policy, and tool dependencies; `[[skills.config]]` and `[skills.bundled]` for enablement; 2%/8,000-char initial listing cap (`skills.max_context_tokens` up to 10,000) |
-| `npx skills` CLI | `v1.10.1` (`2026-12-04`, Node `>=22.20.0`, 79 agents): each agent's own directory, `.agents/skills/` shared as project path by many | Nothing in the file itself; the install path differs per agent and global installs go to each agent's global directory |
+| Codex | `.agents/skills` from the working directory to the repo root, plus user, admin, and bundled | `agents/openai.yaml` for UI, invocation policy, and tool dependencies; `[[skills.config]]` and `[skills.bundled]` for enablement; from CLI 0.176.0 the default initial list has names and locations only (`omit_skill_descriptions = false` restores descriptions), under a 2%/8,000-char cap (`skills.max_context_tokens` up to 10,000) |
+| `npx skills` CLI | `v1.12.2` (`2026-12-22`, Node `>=22.20`, 78 agents): each agent's own directory, `.agents/skills/` shared as project path by many | Nothing in the file itself; the install path differs per agent and global installs go to each agent's global directory |
 
 Keep the trigger and workflow readable from the six spec fields alone (SK-P-3), and name the runtime
 beside every runtime-specific instruction.
@@ -187,16 +188,16 @@ Before completion, verify:
 ## Completion baseline
 
 Record `Claim -> Risk -> Evidence -> Verification -> Result -> Caveat`. Inspect output and trajectory where
-tools or side effects matter, preserve baseline and known-regression cases, verify English/Korean behavior
-rather than pair existence alone, and decide `ship`, `iterate`, `caveated ship`, or `block`.
+tools or side effects matter, preserve baseline and known-regression cases, verify behavior on both
+English and Korean requests, and decide `ship`, `iterate`, `caveated ship`, or `block`.
 
 ## Sources
 
-> Checked 2026-12-10. Snapshot of `instructions/skill/**` at commit `e03cf2dc`.
+> Checked 2026-12-29. Snapshot of `instructions/skill/**` at commit `dd2df794`.
 
 | Claim | Source |
 |---|---|
-| The base-derived content of this file | `instructions/skill/SKILL_AUTHORING.md` and `instructions/skill/references/*.md`, commit `e03cf2dc` (`2026-12-10`) |
+| The base-derived content of this file | `instructions/skill/SKILL_AUTHORING.md` and `instructions/skill/references/*.md`, commit `dd2df794` (`2026-12-29`) |
 | The normative id families and their wording | `SKILL_AUTHORING.md` (`SK-P-*`, `SK-J-*`), `references/trigger-design.md` (`SK-O-*`), `references/validation.md` (`SK-V-*`), `references/progressive-disclosure.md` (`SK-D-*`), `references/resource-placement.md` (`SK-E-*`), `references/prompt-loop-eval.md` (`SK-A-*`) |
 | Weak-model harness contract and shared skill execution rules | `instructions/harness-engineering/references/skill-common-rules.md`, `scripts/check-skill-harness.sh` |
 | The seven-row artifact audit with its severity labels | `references/prompt-loop-eval.md`, and <https://platform.claude.com/docs/en/agents-and-tools/agent-skills/enterprise> |

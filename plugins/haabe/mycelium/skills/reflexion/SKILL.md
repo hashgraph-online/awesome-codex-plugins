@@ -61,7 +61,7 @@ The validate step in the reflexion loop should use the appropriate verification 
 - Linters, formatters, schema validators, type checkers
 - Pass/fail is unambiguous — no judgment needed
 - Always run first — fastest and cheapest
-- Examples: `eslint`, `mypy`, `yamllint`, YAML schema validation against ${CLAUDE_PLUGIN_ROOT}/engine/canvas-guidance.yml
+- Examples: `eslint`, `mypy`, `yamllint`, YAML schema validation against the schemas in ${CLAUDE_PLUGIN_ROOT}/schemas/canvas/ (`validate_canvas.py`)
 
 ### Computational (deterministic)
 - Test runners, build systems, security scanners
@@ -84,8 +84,8 @@ The validate step in the reflexion loop should use the appropriate verification 
 - Each iteration must show measurable improvement over the previous.
 - If the same issue recurs across iterations, investigate root cause rather than patching symptoms.
 - Never skip the self-critique step, even if tests pass.
-- Log the reflexion loop outcome in delivery-journal.md.
-- **NUDGE-AT-FAILURE** (4-layer JIT composition): if the failure being reflexed on is a class a standard tool (linter, SAST, secrets scanner, dep audit) would have caught automatically, append a single-line nudge to the reflexion output: *"This class of failure is what `{tool}` catches automatically — want help wiring it up now?"* Never auto-install. Per `feedback-jit-nudge-not-push` (founder principle, 2026-05-26).
+- Log the reflexion loop outcome in `.claude/memory/delivery-journal.md`.
+- **NUDGE-AT-FAILURE** (4-layer JIT composition): if the failure being reflexed on is a class a standard tool (linter, SAST, secrets scanner, dep audit) would have caught automatically, append a single-line nudge to the reflexion output: *"This class of failure is what `{tool}` catches automatically — want help wiring it up now?"* Never auto-install. Per the founder principle of 2026-05-26 (nudge, do not push), written out in `${CLAUDE_PLUGIN_ROOT}/jit-tooling/adoption-strategy.md`, Layer 3.
 
 ## Theory Citations
 - Reflexion pattern (Shinn et al.)

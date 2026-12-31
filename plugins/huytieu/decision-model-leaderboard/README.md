@@ -27,20 +27,33 @@ Listed in the Claude plugin directory: [yolo-merge](https://claude.ai/customize/
 
 ![Replay results](assets/yolo-results.gif)
 
-The `/yolo` command (Claude Code) and the Decision Land plugin (Codex) run decision models on your branch's diff in about a second and print YOLO or NO YOLO, risk by area, and likely bug types pinned to file and line, with the skill to run on each hotspot.
+yolo-merge prints YOLO or NO YOLO, risk by area, and likely bugs with file and line, with a review skill for a closer look at each one. It comes in two versions, and the demo and replay results above are from the decision-model version.
+
+- **`yolo-merge` plugin** (Claude Code): a fresh reviewer on Opus looks for the bugs that the branch introduces. Then your session checks each one in the code and decides the verdict. On real pull requests one check took 2 to 4 minutes and cost about 1.30 US dollars at API prices, with the bug finder on Opus. The check sends nothing to another service. Tests start only when you ask for them. Screen tests with AI Runner, an optional command that drives a browser, send page text and pictures to its model. A cloud test run sends more, after a yes.
+- **Command line, and the Decision Land plugin** (Codex): decision models answer on your branch's diff in about a second. The diff goes to OpenRouter under your own key.
 
 ```bash
-/plugin marketplace add huytieu/decision-model-leaderboard     # Claude Code
+/plugin marketplace add huytieu/decision-model-leaderboard     # Claude Code: yolo-merge plugin
 /plugin install yolo-merge@decision-model-leaderboard
 /yolo
 
-codex plugin marketplace add huytieu/decision-model-leaderboard  # Codex
+codex plugin marketplace add huytieu/decision-model-leaderboard  # Codex: decision models
 codex plugin add decision-land@decision-land
 
-OPENROUTER_API_KEY=... npx -y decision-model-leaderboard yolo   # any terminal
+OPENROUTER_API_KEY=... npx -y decision-model-leaderboard yolo   # any terminal: decision models
 ```
 
+The plugin needs no setup. To see what works and what needs you, run `/yolo setup`; the [setup guide](docs/yolo-merge-setup.md) covers install, updates and removal. After an install in an open session, type `/reload-plugins` first.
+
+**Known limits of the plugin**
+
+- The check is strict. In our tests it stopped 3 of 12 clean changes for small points.
+- It finds about as many bugs as asking Claude Opus directly, or slightly fewer. What it adds is the verdict, the setup, the tests and the proof.
+- These results come from pull requests in two repos. Your repo can give other results.
+
 If a verdict saved you a review, a star on this repo helps other people find it.
+
+Sample panel from the decision-model version, with its cost line:
 
 ```text
 ╭─ yolo-merge · decision.land  api#214
@@ -53,7 +66,7 @@ If a verdict saved you a review, a star on this repo helps other people find it.
 ╰─ 0.8 s · 23 hunks · $0.00020 · google/gemini-decision-1
 ```
 
-Your diff goes from your machine to OpenRouter with your own key. Details: [decision.land/pr](https://decision.land/pr/) · [privacy](https://decision.land/privacy/)
+With the decision-model version, your diff goes from your machine to OpenRouter with your own key. Details: [decision.land/pr](https://decision.land/pr/) · [privacy](https://decision.land/privacy/)
 
 [![decision-model-leaderboard MCP server](https://glama.ai/mcp/servers/huytieu/decision-model-leaderboard/badges/score.svg)](https://glama.ai/mcp/servers/huytieu/decision-model-leaderboard)
 

@@ -147,11 +147,15 @@ Environment Variables:
     parser.add_argument("--iterations", type=int, default=2,
                        help="Maximum refinement iterations (default: 2, max: 2)")
     parser.add_argument("--api-key", 
-                       help="OpenRouter API key (or use OPENROUTER_API_KEY env var)")
+                       help="OpenRouter API key. The OPENROUTER_API_KEY env var is safer.")
     parser.add_argument("-v", "--verbose", action="store_true",
                        help="Verbose output")
     
     args = parser.parse_args()
+
+    if args.api_key:
+        print("Warning: --api-key can be seen in shell history and process lists; "
+              "set OPENROUTER_API_KEY instead.", file=sys.stderr)
 
     # Validated here rather than clamped silently, and before the credential
     # lookup so an out-of-range value reports itself rather than an absent key.

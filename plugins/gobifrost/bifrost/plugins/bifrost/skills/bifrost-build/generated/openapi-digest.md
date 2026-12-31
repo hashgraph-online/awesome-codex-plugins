@@ -1,6 +1,6 @@
 # OpenAPI Digest (generated — do not edit)
 
-> Regenerate: `python api/scripts/skill-truth/generate.py`. CI enforces freshness.
+> Regenerate: `./test.sh generate`. CI enforces freshness.
 
 
 | Method | Path |
@@ -75,13 +75,11 @@
 | DELETE | `/api/agents/{agent_id}` |
 | GET | `/api/agents/{agent_id}` |
 | PUT | `/api/agents/{agent_id}` |
-| GET | `/api/agents/{agent_id}/delegations` |
 | DELETE | `/api/agents/{agent_id}/logo` |
 | GET | `/api/agents/{agent_id}/logo` |
 | POST | `/api/agents/{agent_id}/logo` |
 | POST | `/api/agents/{agent_id}/promote` |
 | GET | `/api/agents/{agent_id}/stats` |
-| GET | `/api/agents/{agent_id}/tools` |
 | POST | `/api/agents/{agent_id}/tuning-session` |
 | POST | `/api/agents/{agent_id}/tuning-session/apply` |
 | POST | `/api/agents/{agent_id}/tuning-session/dry-run` |
@@ -97,13 +95,10 @@
 | PUT | `/api/applications/{app_id}/dependencies` |
 | POST | `/api/applications/{app_id}/deploy` |
 | GET | `/api/applications/{app_id}/dist/{path}` |
-| GET | `/api/applications/{app_id}/draft` |
-| PUT | `/api/applications/{app_id}/draft` |
 | GET | `/api/applications/{app_id}/embed-secrets` |
 | POST | `/api/applications/{app_id}/embed-secrets` |
 | DELETE | `/api/applications/{app_id}/embed-secrets/{secret_id}` |
 | PATCH | `/api/applications/{app_id}/embed-secrets/{secret_id}` |
-| GET | `/api/applications/{app_id}/export` |
 | GET | `/api/applications/{app_id}/files` |
 | POST | `/api/applications/{app_id}/files/move` |
 | DELETE | `/api/applications/{app_id}/files/{file_path}` |
@@ -113,9 +108,7 @@
 | GET | `/api/applications/{app_id}/logo` |
 | POST | `/api/applications/{app_id}/logo` |
 | POST | `/api/applications/{app_id}/publish` |
-| GET | `/api/applications/{app_id}/render` |
 | POST | `/api/applications/{app_id}/replace` |
-| POST | `/api/applications/{app_id}/rollback` |
 | POST | `/api/applications/{app_id}/sdk/update` |
 | GET | `/api/applications/{app_id}/source` |
 | POST | `/api/applications/{app_id}/validate` |
@@ -180,8 +173,6 @@
 | DELETE | `/api/config/{config_id}` |
 | GET | `/api/config/{config_id}` |
 | PUT | `/api/config/{config_id}` |
-| GET | `/api/decorator-properties` |
-| PUT | `/api/decorator-properties` |
 | POST | `/api/dependencies/availability` |
 | GET | `/api/dependencies/{entity_type}/{entity_id}` |
 | DELETE | `/api/endpoints/{workflow_id}` |
@@ -211,7 +202,6 @@
 | GET | `/api/events/{event_id}/deliveries` |
 | POST | `/api/events/{event_id}/deliveries` |
 | GET | `/api/executions` |
-| POST | `/api/executions/cleanup/redis-orphans` |
 | GET | `/api/executions/cleanup/stuck` |
 | POST | `/api/executions/cleanup/trigger` |
 | GET | `/api/executions/logs` |
@@ -248,7 +238,6 @@
 | DELETE | `/api/files/policies/{policy_path}` |
 | GET | `/api/files/policies/{policy_path}` |
 | PUT | `/api/files/policies/{policy_path}` |
-| POST | `/api/files/pull` |
 | POST | `/api/files/read` |
 | POST | `/api/files/search` |
 | POST | `/api/files/signed-url` |
@@ -305,8 +294,10 @@
 | POST | `/api/github/connect` |
 | POST | `/api/github/connect/preview` |
 | GET | `/api/github/connections` |
+| POST | `/api/github/connections/app` |
 | POST | `/api/github/connections/token` |
 | PATCH | `/api/github/connections/{source_id}` |
+| GET | `/api/github/connections/{source_id}/installation` |
 | POST | `/api/github/connections/{source_id}/workspace` |
 | POST | `/api/github/create-repository` |
 | POST | `/api/github/diff` |
@@ -349,7 +340,6 @@
 | POST | `/api/identity-providers/{identity_provider_id}/token` |
 | GET | `/api/integrations` |
 | POST | `/api/integrations` |
-| GET | `/api/integrations/by-name/{name}` |
 | GET | `/api/integrations/personal-connections` |
 | GET | `/api/integrations/{definition_id}/instances` |
 | POST | `/api/integrations/{definition_id}/instances` |
@@ -406,7 +396,6 @@
 | PUT | `/api/maintenance/audit-retention/settings` |
 | GET | `/api/maintenance/authz/legacy-status` |
 | POST | `/api/maintenance/cleanup-orphaned` |
-| POST | `/api/maintenance/index-docs` |
 | POST | `/api/maintenance/preflight` |
 | POST | `/api/maintenance/reimport` |
 | POST | `/api/maintenance/run-retention/export` |
@@ -416,7 +405,6 @@
 | GET | `/api/maintenance/run-retention/settings` |
 | PUT | `/api/maintenance/run-retention/settings` |
 | POST | `/api/maintenance/scan-app-dependencies` |
-| GET | `/api/maintenance/status` |
 | GET | `/api/mcp-connections` |
 | POST | `/api/mcp-connections` |
 | GET | `/api/mcp-connections/assertion-sources` |
@@ -463,16 +451,10 @@
 | PUT | `/api/memory/settings` |
 | DELETE | `/api/memory/{memory_id}` |
 | GET | `/api/metrics` |
-| GET | `/api/metrics/executions/daily` |
 | GET | `/api/metrics/executions/timeseries` |
-| GET | `/api/metrics/organizations` |
-| GET | `/api/metrics/resources` |
-| GET | `/api/metrics/snapshot` |
 | GET | `/api/metrics/workflows` |
 | GET | `/api/model-catalog/names` |
 | GET | `/api/notifications` |
-| DELETE | `/api/notifications/locks/upload` |
-| GET | `/api/notifications/locks/upload` |
 | DELETE | `/api/notifications/{notification_id}` |
 | GET | `/api/notifications/{notification_id}` |
 | GET | `/api/oauth/assertion-sources` |
@@ -482,11 +464,8 @@
 | GET | `/api/oauth/connections/{connection_name}` |
 | PUT | `/api/oauth/connections/{connection_name}` |
 | POST | `/api/oauth/connections/{connection_name}/authorize` |
-| POST | `/api/oauth/connections/{connection_name}/cancel` |
 | POST | `/api/oauth/connections/{connection_name}/refresh` |
 | GET | `/api/oauth/credentials/{connection_name}` |
-| POST | `/api/oauth/refresh_all` |
-| GET | `/api/oauth/refresh_job_status` |
 | GET | `/api/organizations` |
 | POST | `/api/organizations` |
 | PATCH | `/api/organizations/tags` |
@@ -501,17 +480,16 @@
 | GET | `/api/platform-jobs` |
 | GET | `/api/platform-jobs/{job_id}` |
 | POST | `/api/platform-jobs/{job_id}/cancel` |
+| POST | `/api/platform/maintenance/drain` |
+| POST | `/api/platform/maintenance/resume/{generation}` |
+| GET | `/api/platform/maintenance/status` |
 | GET | `/api/platform/queue` |
 | GET | `/api/platform/scheduler` |
 | GET | `/api/platform/scheduler/tasks/{task_id}/runs` |
-| GET | `/api/platform/stuck-history` |
 | GET | `/api/platform/workers` |
 | GET | `/api/platform/workers/instances` |
 | GET | `/api/platform/workers/metrics` |
-| GET | `/api/platform/workers/stats` |
-| GET | `/api/platform/workers/{worker_id}` |
 | POST | `/api/platform/workers/{worker_id}/drain` |
-| POST | `/api/platform/workers/{worker_id}/processes/{pid}/recycle` |
 | POST | `/api/platform/workers/{worker_id}/recycle-all` |
 | GET | `/api/policy-rules` |
 | POST | `/api/policy-rules` |
@@ -700,7 +678,6 @@
 | POST | `/api/threads/{thread_id}/share` |
 | DELETE | `/api/threads/{thread_id}/share/{grant_id}` |
 | GET | `/api/tools` |
-| GET | `/api/tools/system` |
 | GET | `/api/users` |
 | POST | `/api/users` |
 | PATCH | `/api/users/bulk` |
@@ -774,7 +751,6 @@
 | GET | `/auth/me` |
 | DELETE | `/auth/mfa` |
 | POST | `/auth/mfa/login` |
-| GET | `/auth/mfa/recovery-codes/count` |
 | POST | `/auth/mfa/recovery-codes/regenerate` |
 | POST | `/auth/mfa/setup` |
 | GET | `/auth/mfa/status` |
@@ -788,7 +764,6 @@
 | DELETE | `/auth/oauth/accounts/{provider}` |
 | POST | `/auth/oauth/callback` |
 | GET | `/auth/oauth/init/{provider}` |
-| GET | `/auth/oauth/providers` |
 | GET | `/auth/passkeys` |
 | POST | `/auth/passkeys/authenticate/options` |
 | POST | `/auth/passkeys/authenticate/verify` |

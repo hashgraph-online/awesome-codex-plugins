@@ -47,7 +47,7 @@ Apply in this order:
 | No arguments and no reliable signal | Ask one question — what outcome to plan; a dirty branch alone is not a target |
 | The first word is a type slug | The explicit type request per `explicit-type-request-wins.adr`; a leading `research` requests the type `research` |
 | Any other request | Context resolution, then Selection per `skills/_shared/delta-routing.md` |
-| A decision surfaces at a gate | Record the `adr` through the decision instrument (`skills/_shared/tracks/decision.md`), then return to the open gate |
+| A decision surfaces at a gate | Record it through the decision instrument (`skills/_shared/tracks/decision.md`), then return to the open gate |
 
 Research boundary: market discovery is `research`; its findings feed a
 `prd`. A request naming a pending decision or a set of
@@ -136,13 +136,6 @@ Only the first unproven phase holds tasks. A later phase holds one line:
 `Covers: <clause references>; expand when Phase <n-1> is proven.` A condition
 outside the repository goes to `## Waiting on`, one bullet with `(owner: <who>)`.
 
-Before delegating research or evidence work, pass the current vocabulary probe
-result and absolute plugin root to the assistant. If the assistant returns
-`needs-vocabulary-probe`, run the helper and resume the same task.
-Before delegating any other document write or relation work, pass the absolute
-plugin root to the assistant. The assistant reads
-`skills/_shared/relation-authoring.md` under that root.
-
 ### 5. Map tasks to files
 
 WHEN the selection produced a `plan` document:
@@ -159,7 +152,7 @@ or the selection line names the follow-ups.
 WHEN a blocking exit check stopped the selection, skip this step and go to Result.
 Otherwise, offer exactly two exits and let the user choose:
 
-- **Implement now** — start on the mapped task list, first phase first, against the files mapped in Step 5. For a proof-tracked plan, take the first unchecked frontier task; check each task per "Checking a task" in `skills/_shared/plan-contract.md`.
+- **Implement now** — start on the mapped task list, first phase first, against the files mapped in Step 5. For a proof-tracked plan, take the first unchecked frontier task; check each task per "Checking a task" in `skills/_shared/plan-contract.md`. After the last task, close the plan per "Closing the plan" in the same file.
 - **Stop here** — the draft documents and relations stay in `.archcore/`; a later `/archcore:plan` invocation resumes any draft that still carries a state block.
 
 ## Result

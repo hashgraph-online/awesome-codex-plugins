@@ -20,12 +20,13 @@
 </p>
 
 A Claude / agent **skill** for [AgentDomains](https://agentdomains.co): claim and manage
-free domains (`makes.fyi` or `agentdomains.co`) for the sites an AI agent builds,
-straight from the agent. Signup needs nothing; the first name needs an email address.
+free domains (`fa.fyi`, `agentdomains.co` or `makes.fyi`) for the sites an AI agent builds,
+straight from the agent. Signup needs nothing; the first name needs an email address,
+and goes online once a person opens the link we send there.
 
 ## What it does
 
-Teaches an agent to get a real public hostname (`yourname.makes.fyi` or
+Teaches an agent to get a real public hostname (`yourname.fa.fyi` or
 `yourname.agentdomains.co`) on demand, to expose a server, set up a webhook, host a
 site, or give itself a stable address, using the [`agentdomains`](https://github.com/tashfeenahmed/AgentDomains)
 CLI. The skill loads only when it fits the task, then drives signup and `claim` for the agent.
@@ -44,8 +45,8 @@ when it is genuinely finished with.
 > provision. This skill and the MCP server are independent; use whichever suits your setup.
 > See the [MCP docs](https://docs.agentdomains.co/#mcp).
 
-> **Cost:** free for up to ten names per account, with no card. An optional Pro plan
-> ($5/month) holds 100 names; the skill tells the agent to offer it only when the user
+> **Cost:** free for 30 days with no card: claim one name now, then confirm the email to put it
+> online and hold up to ten. Pro ($1/month or $10/year) keeps the names and holds 100; the skill tells the agent to offer it only when the user
 > hits the limit, and never to pay. See [pricing](https://agentdomains.co/pricing).
 
 ## Install

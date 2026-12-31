@@ -1,6 +1,6 @@
 ---
 name: okdata-account-videos-to-text
-description: "What does this account say across its videos? Lists an account's newest videos, then gets each one's transcript, as one table plus a Markdown file per video and one combined file: date, title, link and the full text. One call per page of the list and one per video. Use when the user asks this about Douyin, Xiaohongshu (RedNote), Bilibili, Weibo, TikTok, X (Twitter), YouTube, Instagram, Reddit, Kuaishou, LinkedIn, Xigua Video. 这个号的视频都讲了什么？能全部转成文字稿吗？先列出一个账号最新的视频，再逐条取文字稿，排成一张表，另外每条存一个 Markdown 文件、再合成一个总文件：发布时间、标题、链接和全文。作品列表每页一次调用，每条视频一次调用。"
+description: "What does this account say across its videos? Lists an account's newest videos, then gets each one's transcript, as one table plus a Markdown file per video and one combined file: date, title, link and the full text. One call per page of the list and one per video. Use when the user asks this about Douyin, Xiaohongshu (RedNote), Bilibili, Weibo, TikTok, X (Twitter), YouTube, Instagram, Reddit, Kuaishou, WeChat Channels, LinkedIn, Toutiao, Xigua Video. 这个号的视频都讲了什么？能全部转成文字稿吗？先列出一个账号最新的视频，再逐条取文字稿，排成一张表，另外每条存一个 Markdown 文件、再合成一个总文件：发布时间、标题、链接和全文。作品列表每页一次调用，每条视频一次调用。"
 license: MIT
 ---
 
@@ -10,7 +10,7 @@ license: MIT
 
 Lists an account's newest videos, then gets each one's transcript, as one table plus a Markdown file per video and one combined file: date, title, link and the full text. One call per page of the list and one per video.
 
-Runs on 12 platforms: Douyin, Xiaohongshu (RedNote), Bilibili, Weibo, TikTok, X (Twitter), YouTube, Instagram, Reddit, Kuaishou, LinkedIn, Xigua Video. Example: 4 calls on Douyin, at most $0.1825.
+Runs on 14 platforms: Douyin, Xiaohongshu (RedNote), Bilibili, Weibo, TikTok, X (Twitter), YouTube, Instagram, Reddit, Kuaishou, WeChat Channels, LinkedIn, Toutiao, Xigua Video. Example: 4 calls on Douyin, at most $0.1825.
 
 ## Inputs
 
@@ -53,8 +53,12 @@ Runs on 12 platforms: Douyin, Xiaohongshu (RedNote), Bilibili, Weibo, TikTok, X 
 | Reddit | transcript | `reddit.get.post_transcript` | $0.005 per call | `id` or `url` |
 | Kuaishou | accountVideos | `kuaishou.list.user_videos` | $0.022 per call · about 20 videos per page | `id` |
 | Kuaishou | transcript | `kuaishou.get.video_transcript` | $0.06 per call | `id` or `url` |
+| WeChat Channels | accountVideos | `wechat_channels.list.user_videos` | $0.045 per call · about 15 videos per page | `id` |
+| WeChat Channels | transcript | `wechat_channels.get.video_transcript` | $0.19 per call | `url` |
 | LinkedIn | accountVideos | `linkedin.list.user_posts` | $0.12 per call · about 20 posts per page | `username` |
 | LinkedIn | transcript | `linkedin.get.post_transcript` | $0.005 per call | `id` or `url` |
+| Toutiao | accountVideos | `toutiao.list.user_posts` | $0.0025 per call · about 20 posts per page | `id` |
+| Toutiao | transcript | `toutiao.videos.transcript.get` | $0.06 per call | `id` or `url` |
 | Xigua Video | accountVideos | `xigua.users.videos.list` | $0.0025 per call · about 30 videos per page | `id` or `url` |
 | Xigua Video | transcript | `xigua.videos.transcript.get` | $0.06 per call | `id` or `url` |
 
@@ -76,7 +80,7 @@ Use `describe` when unsure of a parameter. A `call` looks like this (`douyin.lis
   "name": "call",
   "arguments": {
     "capability": "douyin.list.user_videos",
-    "id": "MS4wLjABAAAA..."
+    "id": "MS4wLjABAAAA8U_l6rBzmy7bcy6xOJel4v0RzoR_wfAubGPeJimN__4"
   }
 }
 ```
@@ -86,7 +90,7 @@ Use `describe` when unsure of a parameter. A `call` looks like this (`douyin.lis
 ```bash
 curl -G "https://api.okdata.online/v1/douyin/list/user_videos" \
   -H "Authorization: Bearer $OKDATA_API_KEY" \
-  --data-urlencode 'id=MS4wLjABAAAA...'
+  --data-urlencode 'id=MS4wLjABAAAA8U_l6rBzmy7bcy6xOJel4v0RzoR_wfAubGPeJimN__4'
 ```
 
 Not connected yet? Follow https://okdata.online/agents.md.
@@ -103,4 +107,4 @@ Not connected yet? Follow https://okdata.online/agents.md.
 
 More: https://okdata.online/skills/account-videos-to-text/?src=skill-okdata-account-videos-to-text · 中文：https://okdata.online/zh/skills/account-videos-to-text/?src=skill-okdata-account-videos-to-text
 
-Generated from okdata catalog fdcca9fa405aa33c, price book 5197ac121284f070.
+Generated from okdata catalog e29664c3bcb4cf28, price book d43a02810b4f5b67.

@@ -1,6 +1,6 @@
 # Quiver
 
-[![Version](https://img.shields.io/badge/version-2.0.1-blue)](https://github.com/yagizdo/quiver/releases)
+[![Version](https://img.shields.io/badge/version-2.6.0-blue)](https://github.com/yagizdo/quiver/releases)
 
 Quiver is a development lifecycle plugin for Claude Code, Codex, Cursor and OpenCode. Purpose-built skills for brainstorming, planning, execution, debugging, code review, and session handover, plus specialized agents for review and debugging. Every step leaves evidence on disk (a spec, a plan, a ledger, a report, a handover), and nothing is called done without it.
 
@@ -13,8 +13,10 @@ Quiver is a development lifecycle plugin for Claude Code, Codex, Cursor and Open
   - [Building Something](#building-something)
   - [How /work runs a large plan](#how-work-runs-a-large-plan)
   - [Building a Whole Project](#building-a-whole-project)
-  - [How /ship runs a project](#how-ship-runs-a-project)
+  - [How /quiver:ship runs a project](#how-quivership-runs-a-project)
+  - [Working Across Sessions](#working-across-sessions)
   - [Implementing a Design](#implementing-a-design)
+  - [Making 3D Assets](#making-3d-assets)
   - [Reviewing Code](#reviewing-code)
   - [Fixing a Bug](#fixing-a-bug)
   - [Committing & PRs](#committing--prs)
@@ -39,7 +41,7 @@ A normal feature cycle chains these skills. Each one is self-contained and works
 
 1. `/brainstorm`: turn a vague idea into a validated spec by walking through clarifying questions and trade-off analysis on 2-3 design approaches.
 2. `/plan`: research the codebase in parallel, then break the chosen approach into verifiable step-by-step tasks with exact file paths.
-3. `/work`: execute the plan with continuous testing, branch setup, and incremental commits. Plans of 3+ tasks run as parallel subagents in separate worktrees.
+3. `/work`: execute the plan with continuous testing, branch setup, and incremental commits. Small tasks that change the same file run together. When 3 or more are left after that, they run as parallel subagents in separate worktrees.
 4. `/commit`: generate a Conventional Commits message from staged changes and commit (optionally pushing).
 5. `/create-pr`: open a GitHub pull request with an auto-generated title and description from the branch diff.
 6. `/quiver:review`: dispatch review agents to check code quality, security, and architecture, then synthesize findings into one report. Runs 5 agents by default; `--deep` for the full pipeline.
@@ -93,13 +95,15 @@ cd quiver
 
 The script symlinks Quiver into every runtime it detects, and prints the install command for the ones that have their own plugin manager. After that, `git pull` in the clone updates every linked runtime. OpenCode details: [`.opencode/README.md`](.opencode/README.md)
 
+Run `/quiver:setup` once in a project to set how commits, checks, and reviews work there. See [Tooling & Maintenance](#tooling--maintenance).
+
 ## Components
 
 | Component | Count |
 |-----------|-------|
-| Hooks | 3 |
-| Skills | 22 |
-| Agents | 22 |
+| Hooks | 4 |
+| Skills | 25 |
+| Agents | 16 |
 
 ## What Do I Use?
 
@@ -109,12 +113,12 @@ The script symlinks Quiver into every runtime it detects, and prints the install
 |-----------|---------|--------------|
 | I have a vague idea, not sure where to start | `/brainstorm` | Walks through clarifying questions, compares 2-3 approaches, outputs a validated spec |
 | Scope is clear, need a step-by-step breakdown | `/plan` | Researches codebase in parallel, produces a task-by-task plan with file paths |
-| Plan is ready, want hands-off execution | `/work` | 1-2 tasks run sequentially in your session; 3+ tasks run as parallel subagents in separate git worktrees. Progress lives in a ledger on disk that survives compaction, so re-running `/work` on the same plan resumes where it stopped |
+| Plan is ready, want hands-off execution | `/work` | Small tasks that change the same file run together and count as one. With 1-2 left, they run one after another in your session. With 3 or more, they run as parallel subagents in separate git worktrees, and progress goes into a ledger on disk that survives compaction, so re-running `/work` on the same plan resumes where it stopped |
 | Want a quick second opinion on an approach | `/advise` | Gives a senior-style inline review -- no spec or plan artifact |
 
 ### How /work runs a large plan
 
-A plan with 3+ tasks is split into execution groups by dependency and file overlap. Each group's tasks are dispatched together, one subagent per task, each in its own git worktree so parallel tasks never edit the same checkout. When a group finishes, its branches merge into the working branch before the next group starts, so later tasks build on what earlier ones landed. A merge conflict stops the run and names the files; nothing is resolved automatically.
+Small tasks that change the same file run together and count as one. When 3 or more are left, they are split into execution groups by dependency and file overlap. Each group's tasks are dispatched together, one subagent for each, each in its own git worktree so parallel tasks never edit the same checkout. When a group finishes, its branches merge into the working branch before the next group starts, so later tasks build on what earlier ones landed. A merge conflict stops the run and names the files; nothing is resolved automatically.
 
 State lives in `.claude/work/<plan-name>/`:
 
@@ -128,11 +132,11 @@ After the last group merges, the resolved test command runs once on the combined
 
 | Situation | Command | What happens |
 |-----------|---------|--------------|
-| I want to build a project from a description without touching it myself | `/ship "<description>"` | Asks one batch of project questions, proposes a split into phases, and on your approval saves a roadmap and one file per phase under `.claude/ship/`, then builds the phases in order, each one starting when the one before it finishes |
-| The phases are saved, build the next one | `/ship` | Runs the next phase end to end and goes on to the one after it: its questions, research, a spec and a plan written without approval prompts, the build through `/work --auto`, a build, test, and smoke check, `/quiver:review`, an automatic fix of the problems the review confirmed, and a plain-language report |
-| Run a specific phase, or re-check one | `/ship <phase-id>`, `/ship --verify` | Starts or continues that phase, including one that stopped; `--verify` runs the build, test, and smoke checks again |
+| I want to build a project from a description without touching it myself | `/quiver:ship "<description>"` | Asks one batch of project questions, proposes a split into phases, and on your approval saves a roadmap and one file per phase under `.claude/ship/`, then builds the phases in order, each one starting when the one before it finishes |
+| The phases are saved, build the next one | `/quiver:ship` | Runs the next phase end to end and goes on to the one after it: its questions, research, a spec and a plan written without approval prompts, the build through `/work --auto`, a build, test, and smoke check, `/quiver:review`, an automatic fix of the problems the review confirmed, and a plain-language report |
+| Run a specific phase, or re-check one | `/quiver:ship <phase-id>`, `/quiver:ship --verify` | Starts or continues that phase, including one that stopped; `--verify` runs the build, test, and smoke checks again |
 
-### How /ship runs a project
+### How /quiver:ship runs a project
 
 State lives in `.claude/ship/`:
 
@@ -140,11 +144,20 @@ State lives in `.claude/ship/`:
 - `decisions.md` collects the numbered project decisions, so a later phase reads them instead of asking again.
 - `phases/<id>-<slug>.md` holds one phase: its goal, scope, and done criteria, the answers you gave, where it stopped, the paths to its spec, plan, and review report, the check results, and its final report.
 
-Every step of a phase is saved to its file before the next one starts. After `/clear`, or in a new session, `/ship` picks up where the last run stopped. When a phase's plan is large or the session is already full, `/ship` suggests moving to a fresh session before the code is written; everything is saved, so `/clear` then `/ship` continues it.
+Every step of a phase is saved to its file before the next one starts. After `/clear`, or in a new session, `/quiver:ship` picks up where the last run stopped. When a phase's plan is large or the session is already full, `/quiver:ship` suggests moving to a fresh session before the code is written; everything is saved, so `/clear` then `/quiver:ship` continues it.
 
-After the build and the checks, `/ship` runs `/quiver:review` on the branch. Each problem the review confirms against the code is fixed in one more `/work` round, and the branch is built, tested, and reviewed once more. A Critical problem, or a fix that would change behavior the phase spec defines, stops for your choice: fix it, leave it listed as open, or stop the phase. Problems the review could not confirm are listed in the report, not fixed.
+After the build and the checks, `/quiver:ship` runs `/quiver:review` on the branch. Each problem the review confirms against the code is fixed in one more `/work` round, and the branch is built, tested, and reviewed once more. A Critical problem, or a fix that would change behavior the phase spec defines, stops for your choice: fix it, leave it listed as open, or stop the phase. Problems the review could not confirm are listed in the report, not fixed.
 
-`/ship` commits through `/work` but never pushes and never opens a pull request. The final report names `/quiver:create-pr` when you are ready.
+`/quiver:ship` commits through `/work` but never pushes and never opens a pull request. The final report names `/quiver:create-pr` when you are ready.
+
+### Working Across Sessions
+
+| Situation | Command | What happens |
+|-----------|---------|--------------|
+| The work will not fit in one session | `/quiver:flow "<what to build>"` | Looks through the code, asks about the choices that change the result, and saves a plan and a handoff file. Once per project it also asks about commits, together with the plan. It ends by printing the command for the next session, which names the work and sets the model and effort level |
+| New session, and I want to go on with that work | `/quiver:flow` | Finds the handoff file and does the next part. After planning, that is one command: it builds through `/work`, reviews, fixes what the review confirms, and checks your request and each thing the plan promised, telling you which ones do not hold or could not be checked. It stops only if something blocks it. If the session has room, all of this happens in it; if not, the review runs in the next one. At the end it asks one question about the pull request and the merge. It does not push, open, or merge anything without your answer. With no handoff file waiting, it plans the next item in the journal |
+
+`/quiver:ship` splits a whole project into phases at the start, builds them one after another, and never pushes; `/quiver:flow` takes one piece of work at a time, tracks it in your project's own journal, and ends it with a pull request.
 
 ### Implementing a Design
 
@@ -153,7 +166,7 @@ After the build and the checks, `/ship` runs `/quiver:review` on the branch. Eac
 | A Figma frame is ready to become code | `/quiver:design` | Reads the selected nodes through the figma-bridge MCP, maps Figma variables onto the project's own theme tokens, and writes a self-contained plan to `.claude/plans/` |
 | Want the frame built without babysitting it | `/quiver:design --auto` | Same extraction and same questions, then straight through the build with no further prompt |
 | Design plan is ready, want it built pixel-accurate | `/design-build` | Implements each node against its embedded spec, gating every task on the project's build or tests under a bounded retry budget |
-| Built screen does not match the design | `/design-fix` | Compares one node's box, layout, typography, fill, stroke, radius, effects, and content against the code that renders it, reports every deviation, and fixes the ones you pick |
+| Built screen does not match the design | `/design-fix` | Compares one node's box, layout, typography, fill, stroke, radius, effects, and content against the code that renders it, and looks at your screenshot if you pass one. Reports every deviation and fixes the ones you pick |
 
 ```
 /quiver:design                    # extract whatever is selected in Figma
@@ -179,8 +192,16 @@ After the build and the checks, `/ship` runs `/quiver:review` on the branch. Eac
 `/quiver:design` is the only stage that talks to Figma.
 
 - The plan carries every measurement, token, and layout anchor `/quiver:design` produced, so `/design-build` runs with Figma disconnected.
-- The plan keeps its per-node measurement specs and its reference screenshots. Nothing in Quiver measures the built UI against them, so `/design-build` reports fidelity as `skipped -- no verifier` and the numbers stay there for whatever does the measuring. `/design-fix` compares the code against the design rather than the rendered pixels, so it needs no screenshot and no running app.
+- The plan keeps each node's measurements and a reference screenshot, and `/quiver:design` checks the measurements against those screenshots before it hands the plan over. `/design-build` builds from the numbers and does not measure the result, so it reports `skipped -- nothing measured the built UI`. `/design-fix` compares the code with the design. Give it a screenshot of the built screen and it looks at that too. No design skill starts your app or takes a screenshot of it.
 - Setup is in [External Dependencies](#external-dependencies).
+
+### Making 3D Assets
+
+| Situation | Command | What happens |
+|-----------|---------|--------------|
+| I need a 3D model made, changed, or copied from a picture | `/quiver:3d-asset` | Writes your request down as a list of requirements, builds the model, measures and photographs it with a bundled script, and hands you an editable .blend, an export, and a report |
+
+It builds in its own file and changes the scene you have open only when you ask for the change there. Realistic people and cloth come out poorly. It has been tested on Blender 5.3 only; setup is in [External Dependencies](#external-dependencies).
 
 ### Reviewing Code
 
@@ -197,9 +218,13 @@ After the build and the checks, `/ship` runs `/quiver:review` on the branch. Eac
 /quiver:review <PR-URL>           # review a pull request by URL
 ```
 
-Pass `--comment-pr` to post the report as a PR comment. Use `--deep --with-codex` for cross-model coverage (requires `codex` CLI).
+Pass `--comment-pr` to post the report as a PR comment.
 
 Every review, fast or deep, checks each finding against the code before it saves the report. A finding the code rules out moves to the report's Filtered Findings section with the evidence that ruled it out: file lines, command output, or a recorded project decision. Each remaining finding is marked confirmed, with its evidence, or not checked, with the reason. A branch review runs the project's tests for this only when you pass `--run-checks`, because the branch checked out may be someone else's; a review of uncommitted changes runs them without the flag, and a pull request link never runs them. A review can also be started by another skill or by a plain request such as "review my changes".
+
+A `REVIEW.md` at the root of your repository sets the review's rules: what to flag, what to skip, and how to grade severity. The review reads it from the base branch, or from the last commit when you review uncommitted changes. A branch that edits `REVIEW.md` is still reviewed under the old rules; the edit applies once it is merged.
+
+When you start a review on Sonnet or Haiku and the change touches permissions, sign-in, secrets, outside input, deleting, money, or shared state, it asks once per project whether to run the logic and security checks on Opus. Those two checks then cost about twice as much.
 
 Re-review detection: if you run `/quiver:review` again on the same branch after fixing issues, it automatically detects the previous report and switches to re-review mode.
 
@@ -229,32 +254,40 @@ Re-review detection: if you run `/quiver:review` again on the same branch after 
 
 | Situation | Command | What happens |
 |-----------|---------|--------------|
+| Want to answer Quiver's recurring questions once | `/quiver:setup` | Asks once how commits and pushes should work, whether Opus reviews risky changes, which language to write in, and which checks and review rules apply, then writes the answers into your instruction files |
 | Want an AGENTS.md for the project | `/create-agents-md` | Analyzes project context and generates an operational checklist |
+
+`/quiver:setup` puts the team's rules in files you commit: the test command and required checks in `CLAUDE.md` or `AGENTS.md`, and the changes a review must always report in `REVIEW.md`. Your own answers about commits, pushes, language, and the model for risky changes go into `CLAUDE.local.md`, which stays out of git. You choose commit and push separately in each project, and Quiver still asks before it opens or merges a pull request. Codex, Cursor, and OpenCode do not read `CLAUDE.local.md`, so your own answers apply only in Claude Code.
 
 ## Hooks
 
 | Hook | Event | Description |
 |------|-------|-------------|
 | `pre-tool-use-guard` | PreToolUse | Classifies every Bash command before it runs -- refuses the handful that are irreversible, prompts on the destructive-but-recoverable ones, stays silent otherwise |
-| `pre-compact-handover` | PreCompact | Summarizes the conversation and saves a handover before the CLI compacts context |
+| `pre-compact-handover` | PreCompact | Asks Claude Code to write its compaction summary under the handover headings |
+| `post-compact-handover` | PostCompact | Saves that summary as a handover after an automatic compaction (Claude Code only) |
 | `session-start-auto-dispatch` | SessionStart | Reads every skill's `when-to-use` and emits a routing block so intent matches invoke the right skill |
 
 > To turn the guard's confirmation prompts off, add `"env": {"QUIVER_GUARD_PROMPTS": "off"}` to `~/.claude/settings.json`, or to a project's `.claude/settings.json` for that project only. The refusals for `rm -rf /` and `rm -rf ~` stay on.
 
 > The handover hook keeps the 3 most recent handovers in `.claude/handovers/` and prunes older ones automatically. Filenames are timestamps, so sort order is lexicographic.
 
+> The automatic handover is a copy of Claude Code's own compaction summary. Claude Code keeps the newest message outside that summary, so the message you sent just as compaction started can be missing from the file.
+
 ## Agents
 
-Review, research, and debug agents run with the `Edit`, `Write`, `NotebookEdit`,
+No agent can use the `Skill` tool. None of them needs to call a skill, and without
+the tool the list of your installed skills stays out of their context.
+
+Review, research, and debug agents also run with the `Edit`, `Write`, `NotebookEdit`,
 `WebSearch`, and `WebFetch` tools denied -- they are built to read your code and
 report findings, not to change it. `Bash` stays enabled because these agents need
 `git diff`, `git log`, and `git blame`, so the denial is a guardrail against
 accidental edits rather than a sandbox: a shell command can still write a file or
-reach the network. Four agents carry a narrower denylist: `best-practices-researcher`
+reach the network. Three agents carry a narrower denylist: `best-practices-researcher`
 keeps web access so it can check library versions against upstream release notes,
 `stack-researcher` keeps it because it answers open questions from current docs
-and package registries, `codex-code-reviewer` can write because it persists
-the raw output of the external reviewer it wraps, and `finding-verifier` can write
+and package registries, and `finding-verifier` can write
 inside its own git worktree so it can run a scratch check against a review finding,
 then undoes every edit before it returns.
 
@@ -272,7 +305,6 @@ then undoes every edit before it returns.
 | `security-audit` (`quiver:security-audit`) | Concrete exploit paths for web, API, and mobile surfaces |
 | `test-reviewer` (`quiver:test-reviewer`) | Tests that pass without proving the code works |
 | `developer-experience-auditor` (`quiver:developer-experience-auditor`) | Confusing error messages, hidden debugging paths, brittle UX for humans and agents |
-| `codex-code-reviewer` (`quiver:codex-code-reviewer`) | Cross-model code review via the OpenAI Codex CLI; dispatched only when `--with-codex` is passed and the `codex` CLI is installed. Uses whatever model your local codex is configured for: Quiver does not override `--model` |
 | `report-checker` (`quiver:report-checker`) | Independent quality auditor for review reports -- detects noise, false positives, overkill, and findings that exist to appear thorough |
 | `senior-reviewer` (`quiver:senior-reviewer`) | Language-aware senior developer review -- evaluates code through a pragmatic team lead lens with optional meta-review of other agents' findings in the pipeline |
 | `finding-verifier` (`quiver:finding-verifier`) | Checks one review finding against the code and returns it confirmed, refuted, or unverifiable, with the command output or file lines that settled it |
@@ -287,8 +319,7 @@ then undoes every edit before it returns.
 | `best-practices-researcher` (`quiver:best-practices-researcher`) | Deprecated APIs and outdated patterns versus current library docs |
 | `stack-researcher` (`quiver:stack-researcher`) | Answers open technical questions before code is written, with a source for every answer |
 | `project-context-analyst` (`quiver:project-context-analyst`) | Prior decisions, past bugs, and churn patterns in this area of the codebase |
-| `code-locator` (`quiver:code-locator`) | Fast file:line locations for "where is X / what calls Y" without heavy mapping |
-| `code-navigator` (`quiver:code-navigator`) | CodeGraph-first codebase explorer that maps files, symbols, and patterns relevant to a task |
+| `code-navigator` (`quiver:code-navigator`) | Codebase explorer that maps files, symbols, and patterns relevant to a task |
 
 <!-- agents:research-end -->
 
@@ -297,10 +328,6 @@ then undoes every edit before it returns.
 
 | Agent | What it does |
 |-------|--------------|
-| `code-tracer` (`quiver:code-tracer`) | Traces execution paths across files to find where behavior diverges from expectation |
-| `log-analyzer` (`quiver:log-analyzer`) | Parses log dumps and stack traces to extract error patterns and map them to source code |
-| `regression-finder` (`quiver:regression-finder`) | Analyzes git history to find which commit introduced a bug |
-| `environment-checker` (`quiver:environment-checker`) | Checks dependency versions, config files, and environment setup for mismatches |
 | `fix-reviewer` (`quiver:fix-reviewer`) | Reviews every proposed fix for overengineering, workarounds, and architectural consistency |
 
 <!-- agents:debug-end -->
@@ -323,7 +350,7 @@ This plugin includes a [Context7](https://context7.com) MCP server for real-time
 - `resolve-library-id`: Find library ID for a framework/package
 - `query-docs`: Get documentation for a specific library
 
-Supports 100+ frameworks including Rails, React, Next.js, Vue, Django, Laravel, and more. Library/framework names from your codebase are sent to the service only during review agent execution (e.g., best-practices checks), not at plugin load time.
+Supports 100+ frameworks including Rails, React, Next.js, Vue, Django, Laravel, and more. When a skill or an agent looks up docs, for example in `/plan`, `/advise`, or a review, the library name and the question go to the service. Loading the plugin sends neither.
 
 ### figma-bridge (optional, for `/quiver:design` and `/design-fix`)
 
@@ -344,11 +371,17 @@ The Figma plugin side is a manual import from the bridge's [releases page](https
 
 `/quiver:design` and `/design-fix` only call the bridge's read tools, and `/design-fix` also runs with the bridge absent when you point it at an existing `/quiver:design` plan. `/design-build` never calls it at all. Every other Quiver skill works without it.
 
+### Blender (optional, for `/quiver:3d-asset`)
+
+`/quiver:3d-asset` needs [Blender](https://www.blender.org) on your computer. The [official Blender MCP server](https://projects.blender.org/lab/blender_mcp/wiki/Setup) is needed only for work in a scene you have open; without it the command works in a separate file. Other Blender MCP servers are not tested.
+
+Code the command sends to Blender runs with your user's rights, and Quiver's command guard does not read it.
+
 ## Setup
 
-Quiver writes its working files into your project: specs from `/brainstorm` in `.claude/specs/` (earlier releases used `docs/brainstorms/`), plans in `.claude/plans/`, review reports in `.claude/reports/`, handovers in `.claude/handovers/`, and `/work` progress in `.claude/work/`. They stay out of git with no setup. The first time a skill writes one of these folders in a git repository, it adds the folder to `.git/info/exclude` and prints a line saying so. That file is git's local ignore list for your clone: the folder drops out of `git status`, and no file in the repository changes.
+Quiver writes its working files into your project: specs from `/brainstorm` in `.claude/specs/` (earlier releases used `docs/brainstorms/`), plans in `.claude/plans/`, review reports in `.claude/reports/`, handovers in `.claude/handovers/`, `/work` progress in `.claude/work/`, `/quiver:ship` project state in `.claude/ship/`, `/quiver:3d-asset` work files in `.claude/3d-asset/`, and `/quiver:flow` handoff files in `.claude/flow/`, along with its journal when your project has none. They stay out of git with no setup. The first time a skill writes one of these folders in a git repository, it adds the folder to `.git/info/exclude` and prints a line saying so. That file is git's local ignore list for your clone: the folder drops out of `git status`, and no file in the repository changes.
 
-To keep a folder in git instead, commit a file in it, or say so in the project's `CLAUDE.md` or `AGENTS.md`. The handover hook that runs before compaction cannot read those files, so for `.claude/handovers/` commit a file. A folder already listed in `.git/info/exclude` stays out of git until you delete its line there.
+To keep a folder in git instead, commit a file in it, or say so in the project's `CLAUDE.md` or `AGENTS.md`. The hook that saves a handover at compaction cannot read those files, so commit a file in `.claude/handovers/` instead. A folder already listed in `.git/info/exclude` stays out of git until you delete its line there.
 
 ## CLI Notes
 
@@ -357,11 +390,12 @@ To keep a folder in git instead, commit a file in it, or say so in the project's
 - Cursor sees a Claude Code install but not a Codex install.
 - The clone at `~/.cursor/plugins/local/quiver` has to be a real directory. Cursor ignores a symlink there that points to a clone somewhere else.
 - The `cursor-agent` CLI does not load plugin skills. Use the Cursor IDE.
-- If no handover appears in `.claude/handovers/` after a compaction, run `/handover` yourself.
+- Cursor does not save a handover automatically. Run `/handover` yourself.
 
 ### Codex
 
-- The handover auto-save runs before compaction once the hook is trusted. If Codex asks you to review hooks, open `/hooks` and trust Quiver's.
+- Codex does not save a handover automatically. Run `/handover` yourself.
+- If Codex asks you to review hooks, open `/hooks` and trust Quiver's.
 
 ### OpenCode
 

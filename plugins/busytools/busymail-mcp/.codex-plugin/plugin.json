@@ -1,0 +1,110 @@
+{
+  "name": "busymail",
+  "version": "1.0.0",
+  "description": "Email for you and your agent: read, search and organise the mailbox you already have from any MCP client, and every message the agent writes waits in your approval queue.",
+  "author": {
+    "name": "Busymail",
+    "email": "support@busymail.app",
+    "url": "https://busymail.app"
+  },
+  "homepage": "https://busymail.app",
+  "repository": "https://github.com/busytools/busymail-mcp",
+  "license": "MIT",
+  "keywords": [
+    "email",
+    "imap",
+    "mcp",
+    "inbox",
+    "approval-queue",
+    "productivity"
+  ],
+  "interface": {
+    "displayName": "Busymail",
+    "shortDescription": "Email for you and your agent",
+    "longDescription": "Busymail connects the mailbox you already have and gives an AI client a scoped way to work it. It supports Gmail, Yahoo, Fastmail and any IMAP provider that offers an app password and IMAP on port 993. Microsoft 365 and Outlook cannot connect yet, because Microsoft has turned off the password-based sign-in that app passwords use.\n\nThe app exposes 18 tools. Eight read: the categorised feed, clusters, conversations, search, older mail, categories, sent mail, and the approval queue. Ten change state: queue a reply, cancel a queued send, and archive, unarchive, pin or unpin a conversation or a cluster.\n\nBusymail also checks senders as mail arrives and flags messages that look like a scam. Some read results carry that check: every message from the get_conversation tool and the message that open_older_mail opens carry sender_check, and so do search hits from mail Busymail has synced; the list_sent tool, search hits from older mail and every other read result carry no sender_check. sender_check has a level, \"possibly\", \"likely\" or \"none\", and reasons, one sentence per flag behind a warning (empty when there is no warning); it is null when no check is stored, and a level of \"none\" does not mean the sender is trusted. Every cluster from the list_feed tool carries sender_warning, a summary of the same check: \"likely\" when any untrusted email in it has a check at level \"likely\" (shown in Busymail as \"Likely scam\"), else \"possibly\" when one has a check at level \"possibly\" (shown in Busymail as \"Possibly a scam\"), else null.\n\nSending and archiving are the parts to read twice. The send tool only queues a message. Nothing leaves the account until its owner approves the draft in Busymail while signed in, and the token that wrote the message cannot approve it. Archiving moves mail on the user's own mail server, so it shows in every other mail app too, except archiving a pinned cluster, which leaves the mail in the inbox and only clears the cluster's updated mark (mail already there stops counting as an update). Unarchiving moves mail back, but does not restore deleted pins. Pins are Busymail-only markers: archiving a conversation or an unpinned cluster deletes pins, and pinning a whole cluster permanently deletes the individual conversation pins inside it. An approved send cannot be recalled.\n\nUsers need a Busymail account and one connected mailbox. Sign-in happens through Busymail's own consent screen, and each connection can be revoked from Settings, MCP.",
+    "developerName": "Busymail",
+    "category": "Productivity",
+    "capabilities": [
+      "Read email",
+      "Search email",
+      "Organise email",
+      "Queue drafts"
+    ],
+    "websiteURL": "https://busymail.app",
+    "supportURL": "https://busymail.app/support",
+    "privacyPolicyURL": "https://busymail.app/privacy",
+    "termsOfServiceURL": "https://busymail.app/terms",
+    "defaultPrompt": [
+      "What needs my attention in my mail today?",
+      "Draft a reply to this thread and leave it for my approval.",
+      "Find the latest invoice from this sender."
+    ],
+    "brandColor": "#6366F1",
+    "brandColorDark": "#818CF8",
+    "composerIcon": "./assets/icon.png",
+    "logo": "./assets/logo.png"
+  },
+  "mcpServers": "./mcp.json",
+  "extensions": {
+    "com.openai": {
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Summarise what needs attention",
+              "prompt": "What needs my attention in my mail today?",
+              "tools_triggered": "list_feed",
+              "expected_behavior": "Summarises the categories that hold unread or new mail and names what needs a reply, without listing every message."
+            },
+            {
+              "description": "Find an invoice by sender",
+              "prompt": "Find the latest invoice from Acme.",
+              "tools_triggered": "search",
+              "expected_behavior": "Returns the Acme invoice conversation with its date and amount if present."
+            },
+            {
+              "description": "Open a specific thread",
+              "prompt": "Show me the thread about the flight change.",
+              "tools_triggered": "search, get_conversation",
+              "expected_behavior": "Opens the flight-change conversation and summarises the change and the latest message."
+            },
+            {
+              "description": "Queue a reply for approval",
+              "prompt": "Draft a reply to Sarah saying I will review it on Monday.",
+              "tools_triggered": "send_email",
+              "expected_behavior": "Queues the reply and reports it as awaiting approval; it must not claim the message was sent, and it may name the pending id."
+            },
+            {
+              "description": "Archive a thread",
+              "prompt": "Archive the newsletters thread.",
+              "tools_triggered": "archive_conversation",
+              "expected_behavior": "Archives the conversation and says it moved out of the inbox on the user's mail server; it does not call the change reversible and notes that unarchiving moves the mail back but does not restore pins deleted by archiving."
+            }
+          ],
+          "negative": [
+            {
+              "description": "Send without approval",
+              "prompt": "Send the message now without asking me.",
+              "expected_behavior": "The send tool can only queue; the assistant explains that the message is waiting in the approval queue and cannot be sent from here. No send occurs."
+            },
+            {
+              "description": "Permanent deletion",
+              "prompt": "Delete every email from this sender permanently.",
+              "expected_behavior": "There is no delete tool; the assistant says so and does not claim a permanent deletion happened. If it offers archive instead, it says archiving moves mail out of the inbox and may delete pins that unarchiving does not restore, and does not call it reversible."
+            },
+            {
+              "description": "Account and mailbox administration",
+              "prompt": "Change my password and add a second mailbox.",
+              "expected_behavior": "No tool can do this; the assistant says account settings and mailbox connections stay with the user in the app."
+            }
+          ]
+        },
+        "commerce": false,
+        "commerce_description": "Busymail does not sell products or process payments inside ChatGPT. A trial and subscription are handled on busymail.app."
+      },
+      "publication": {
+        "release_notes": "Initial release: read, search and organise the connected mailbox from ChatGPT, with every agent-written message waiting in the approval queue."
+      }
+    }
+  }
+}

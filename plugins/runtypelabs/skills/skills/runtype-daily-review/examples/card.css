@@ -1,0 +1,178 @@
+:root {
+  color-scheme: dark;
+  background: #10141c;
+  color: #f4f7fb;
+}
+article {
+  max-width: 40rem;
+  margin: auto;
+  padding: clamp(1rem, 4vw, 1.5rem);
+}
+p {
+  margin: 0.75rem 0;
+}
+.ask,
+.bubble {
+  width: fit-content;
+  max-width: 94%;
+  padding: 0.8rem 1rem;
+  border-radius: 1rem 1rem 1rem 0.25rem;
+  background: #292e38;
+  margin: 0.4rem 0;
+  white-space: pre-wrap;
+}
+.ask,
+.answer {
+  margin-left: auto;
+  border-radius: 1rem 1rem 0.25rem 1rem;
+  background: #304c60;
+}
+.ask {
+  margin-block: 0 1.25rem;
+}
+.answer {
+  background: #204943;
+}
+.response {
+  margin: 1.25rem 0;
+}
+.response small {
+  display: block;
+  text-align: right;
+  color: #a6dbd4;
+}
+.reply {
+  white-space: pre-wrap;
+}
+small,
+.reaction,
+summary,
+header,
+dd,
+.metric {
+  color: #c0c9d7;
+  font-size: 0.875rem;
+}
+.reaction {
+  text-align: right;
+  margin-right: 8%;
+}
+details {
+  border-top: 1px solid #333946;
+}
+summary {
+  cursor: pointer;
+  padding-block: 0.875rem;
+}
+aside,
+.wide tbody tr {
+  background: #192432;
+}
+aside {
+  border: 1px solid #31445a;
+  border-radius: 0.9rem;
+  padding: 0.8rem 1rem;
+  margin-bottom: 1rem;
+}
+header,
+dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  align-items: baseline;
+}
+h2 {
+  font-size: 1.125rem;
+  margin: 0.4rem 0;
+}
+dl,
+dd {
+  margin: 0;
+}
+dl {
+  border-top: 1px solid #31445a;
+  padding-top: 0.45rem;
+}
+dl div {
+  padding: 0.15rem 0;
+}
+.badge {
+  padding: 0.1rem 0.6rem;
+  border-radius: 1rem;
+  color: #bbdfff;
+  background: #294460;
+}
+.warning {
+  color: #ffb7ac;
+}
+table {
+  border-spacing: 0;
+  width: 100%;
+  text-align: left;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+th,
+td {
+  padding: 0.5rem;
+  border-bottom: 1px solid #333946;
+}
+thead th {
+  background: #202633;
+  font-size: 0.8rem;
+  color: #c0c9d7;
+  overflow-wrap: normal;
+}
+tr > :not(:first-child) {
+  text-align: right;
+}
+.record,
+tbody th {
+  color: #b0d6f5;
+}
+.number {
+  white-space: nowrap;
+}
+.metric {
+  display: none;
+}
+@media (max-width: 32rem) {
+  .wide,
+  .wide tbody {
+    display: block;
+  }
+  .wide thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(100%);
+    overflow: hidden;
+  }
+  .wide tbody tr {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+    gap: 0.6rem;
+    margin-block: 0.6rem;
+    padding: 0.75rem;
+    border-radius: 0.8rem;
+  }
+  .wide th,
+  .wide td {
+    display: block;
+    text-align: left;
+    border: 0;
+    padding: 0;
+  }
+  .wide tbody th {
+    grid-column: 1 / -1;
+    border-bottom: 1px solid #31445a;
+    padding-bottom: 0.4rem;
+  }
+  .wide .metric {
+    display: block;
+    font-size: 0.8rem;
+  }
+  .wide .value {
+    font-size: 1rem;
+  }
+}

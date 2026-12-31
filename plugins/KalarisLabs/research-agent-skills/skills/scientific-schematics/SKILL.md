@@ -274,7 +274,7 @@ in `<name>_review_log.json`.
 ### Setup
 
 **`Error: OPENROUTER_API_KEY not found`**
-- `export OPENROUTER_API_KEY='sk-or-v1-...'`, or add it to a `.env` file, or pass `--api-key`
+- `export OPENROUTER_API_KEY='sk-or-v1-...'`, or add it to a `.env` file
 
 **`Error: requests library not found`**
 - `uv pip install requests`
@@ -373,6 +373,6 @@ Use this skill to create clear, accessible, publication-quality diagrams that ef
 
 ## Related skills
 
-- `infographics`: Generates infographics from natural-language prompts using Nano Banana Pro image generation, with optional Perplexity Sonar research for fa…
 - `generate-image`: Generate or edit images with AI models through the OpenRouter Image API (Gemini, Seedream, Recraft, GPT-Image, Riverflow).
 - `academic-plotting`: Generates publication-quality figures for ML papers from research context.
+- `matplotlib`: Low-level plotting library for full customization.

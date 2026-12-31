@@ -7,7 +7,7 @@ description: Build or restyle websites, landing pages, marketing pages, web-app 
 
 Screenhawk is a library of designed templates (whole pages, multi-page families, app screens) and their sections,
 served as code with their design tokens through the Screenhawk MCP. This skill turns a brief into a finished page, a
-component or a restyle by starting from our real code and styles, not from the model's own taste.
+component or a restyle by putting the user's product into our real code, not by writing a page from the model's own taste.
 
 ## 0. The Screenhawk tools
 
@@ -45,8 +45,9 @@ Keep `previews` on (the default): the reply carries up to 4 small images, and ch
 search. Ask for 5 to 8 hits.
 
 Pick **one style family** whose look suits the product and its audience, and say in a line why. Its tokens and
-`design.md` set the look of everything you build, on every page. The parts need not come from it: take each section
-from whichever family has the best one for the job and restyle it in the chosen family's tokens (step 4).
+`design.md` set the look of everything you build, on every page. Picture first the page you would make for this business
+with no template (for a festival, a sunset crowd under a big centred serif name). Between hits that suit, take the one whose
+first screen is furthest from that: the first screen is what a visitor remembers.
 
 - A search that comes back empty or thin: drop `pageType`, use fewer words, or search the closest neighbouring page
   type. Then go to step 4.
@@ -75,34 +76,49 @@ part a preview cuts off. A long reply starts with `read`, which says how. If you
 `want: "previews"` returns them. Tokens come as CSS; `want: "tokens"` returns the Tailwind block, the design-tokens
 JSON and the measured scales. Each of these is one call and counts no extra template or component.
 
-Then build:
+Then build. **The template's file is the page.** You put the user's product into it; you do not write a page that
+resembles it. A page typed fresh from a template comes out as a hero, two blocks and a question list, whatever the
+template was.
 
-1. Start from the fetched HTML and CSS. Keep the section order, layout, spacing, radius, type pairing and scale,
-   colour roles and motion. Where the brief needs a part the template lacks or does less well, swap in another
-   family's component (step 4). Change the theme tokens (the `:root` variables) only to fit the brand, and change
-   every block you use so they stay equal.
-2. Replace all template copy, names and numbers with the user's product. Template copy is written for an invented
-   product.
-3. Make the hero show the product doing its job: its real interface drawn in HTML and CSS (the inbox, the schedule,
-   the chart, the cart) with believable data, not a stock photo or an abstract shape. Anything laid over the mock-up
-   (a floating card, a badge, a drawing) sits beside its text, never on it.
-4. The template's films, photographs and illustrations (`assets`) show its invented product: they are placeholders.
-   Keep each slot's size, framing and motion, and fill it with the user's own media. If the user has none and you
-   can generate images or video, ask first: list each asset and what it would show, and generate only after the
-   user says yes (their tools, their spend). If they say no, or you cannot generate, keep the template's media (the
-   user may use it) and say once that it shows the template's invented product, not theirs; or draw the slot in
-   HTML and CSS if they prefer. Never leave an empty slot.
-5. An app screen shows every part the brief names in its first screen: size the chart and cards so the list or
-   table below them still starts above the fold.
-6. Keep one accent colour and the family's display face. The strongest pages in our tests were a characterful
-   serif heading with one accent and a product mock-up in the hero.
-7. Every other page of a site reuses the same tokens, header, footer and button styles.
+1. **Unpack before you do anything else.** With a script, write every `files[].code` to disk exactly as it came: parse
+   the reply's JSON where your client holds it (the variable with the tool result, or the file it saved). Never retype it.
+   If the reply only passes through your context, write it chunk by chunk. Download every file in `assets` to its `path`. Keep an untouched copy of the page outside the project. Open your copy in a browser and scroll it to the
+   end: that is the length, the order and the motion the user will get. In a React project
+   the unpacked component is the page: put it in the project and edit it there the same way.
+2. **Go down the page and fill it, section by section, editing in place.** For each section, first say in a few words what
+   of the user's product it will show, then change its words, numbers, links, names and pictures. Leave its markup,
+   classes, styles and script as they are, so its layout and its scroll motion stay. The section was written for an
+   invented product, so find what plays the same part here: the brands become the models, the press becomes the workshop,
+   the book covers become the days or the acts, the readings become the programme. Cut or add an item in a row before
+   you cut the row.
+   **The first screen leads with what the visitor came for**, in the largest type the template has there: the name, when the
+   name is the draw (a festival, a place, a show, a person), otherwise what they get. A small logo does not count as
+   the name. Keep the template's opening composition and its motion; don't swap them for a photo behind centred words.
+3. **A section leaves only when the user's product has nothing at all for it**, and you name it at the end. A short brief is
+   not a reason: write believable sample content for what the brief leaves open, and list what the user must confirm.
+   Never invent a real person's or company's praise, an award or a customer count; give that section something of
+   the product's own instead (how it is made, what is in it, a day with it).
+4. **Fit the look to the product through the theme variables** (`:root`), in every block that sets them: move the colours to
+   the brand's where the template's don't suit it. Fonts, type sizes, spacing and radius stay the template's. Draw the
+   user's logo into the logo's slot.
+5. **Fill every picture and film slot.** The template's media (`assets`) show its invented product. Use the user's own. If they
+   have none and you can generate, ask first, listing each slot and what it would show, and generate only after a yes
+   (their tools, their spend); a yes already in the brief counts. Keep each slot's shape, crop and place, and light
+   the pictures alike so they read as one shoot. If they say no, or you cannot generate, keep the template's media and
+   say once that it shows the template's product. Never leave an empty slot, and never remove a slot to save a picture.
+6. Where the template shows an interface, draw the user's: real HTML and CSS with believable data, in the same frame. An app
+   screen shows every part the brief names in its first screen.
+7. If the user wants separate files, move the finished page's `<style>` and `<script>` out to them unchanged, last.
+8. Every other page of a site starts the same way, from its own page of the family, with the same variables, header and
+   footer.
+
+Where the brief needs a part the template lacks, add another family's component (step 4). Add it; don't trade the rest of
+the page for it.
 
 ## 4. Recombine: parts from several families, one style
 
-Components and styles exist for this. Recombine when no template is the page you need, or when another family has a
-better part than the template you started from (a pricing table, a gallery, a form). Never fall back to a generic
-page.
+Components and styles exist for this. Recombine when no template is the page you need, or when the page needs a part its
+template lacks (a pricing table, a gallery, a form). Never fall back to a generic page.
 
 1. Choose the style family by look (step 2), from the nearest page types of the right `kind`.
 2. `get_style` with its name or `family:<id>` (or `get_template` with `family:<id>`) for its tokens and `design.md`.
@@ -134,8 +150,13 @@ These need no template page: fetch only the parts or the style you will use.
 
 ## 6. Check before you finish
 
-If you can open a browser or run Playwright, look at the page at 1440 px and 390 px wide and compare it with the
-template's preview. If you cannot, read your HTML and CSS once more for these faults:
+Open your page and the untouched template side by side at 1440 px and 390 px, and scroll both to the end. Count their
+sections and compare their heights. Yours has the template's sections in the template's order, less only the ones you
+named, at about its length, and everything that pinned, slid or faded on scroll still does. If it is much shorter, you
+rewrote it: go back to the unpacked file. No word or name of the template's product is left, and none of its pictures but
+those step 3.5 lets you keep.
+
+Then look at both widths (or, with no browser, read your HTML and CSS once more) for these faults:
 
 - icons and check marks: inline SVG or a plain character, never a CSS `content` escape you have not seen render;
 - fixed, floating or decorative elements (tab bars, add buttons, sticky headers, cards over a mock-up, drawings)
@@ -161,9 +182,8 @@ Every refusal states the limit and what the user can do now (wait, or link an ac
   caps on distinct templates and components.
 - A refusal that says how many seconds to wait (the per-minute burst, or the library being busy): wait that long and
   make the call once more.
-- Any other refusal (a monthly or daily cap, a locked template, an account that must link Google, GitHub or
-  Microsoft first): tell the user the limit and that plans are at screenhawk.dev/pricing or, for an account step, the
-  steps the reply gives. Don't add a sales pitch. Don't repeat the call, and don't work around it with another account
+- Any other refusal (a monthly or daily cap, a locked template): tell the user the limit and that plans are at
+  screenhawk.dev/pricing or, for an account step, the steps the reply gives. Don't add a sales pitch. Don't repeat the call, and don't work around it with another account
   or another source. Finish with what you already fetched; if you fetched nothing, build the page without Screenhawk
   and say so.
 - Spend calls on the job in hand: a page usually takes 2 to 4 calls, a five-page site 6 to 10. Re-fetching an id you

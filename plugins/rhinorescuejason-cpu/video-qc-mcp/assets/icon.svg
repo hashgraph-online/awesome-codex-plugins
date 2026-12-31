@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="Video QC MCP">
+  <rect width="128" height="128" rx="26" fill="#0F172A"/>
+  <rect x="34" y="18" width="60" height="92" rx="10" fill="#1E293B" stroke="#22C55E" stroke-width="4"/>
+  <rect x="42" y="30" width="44" height="54" rx="4" fill="#0F172A" stroke="#38BDF8" stroke-width="2" stroke-dasharray="4 3"/>
+  <path d="M51 58 L60 67 L78 47" fill="none" stroke="#22C55E" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="44" y="92" width="40" height="6" rx="3" fill="#38BDF8"/>
+</svg>

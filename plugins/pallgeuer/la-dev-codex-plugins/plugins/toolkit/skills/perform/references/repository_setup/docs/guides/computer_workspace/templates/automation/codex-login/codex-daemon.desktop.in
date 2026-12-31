@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Codex CLI daemon
+Comment=Start the managed Codex CLI daemon at desktop login
+Exec="{{CODEX_EXECUTABLE}}" app-server daemon start
+Terminal=false

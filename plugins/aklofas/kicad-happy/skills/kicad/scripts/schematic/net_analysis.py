@@ -7,10 +7,14 @@ from kicad_types import (
 )
 from kicad_core.classify import classify_ic_function
 from kicad_core.coords import to_iu
-from detector_helpers import is_protection_part
+from detector_helpers import (
+    _CAN_NUMBERED_LINE, can_line, can_pin_pair, can_split_termination, differential_i2c_net, is_fitted, is_protection_part, not_i2c_despite_name, rail_behind_bridged_jumper,
+)
 from kicad_core.sexp import unescape_string
+from kicad_core.values import component_value
 from schematic import erc_pins
-from validation_detectors import _PG_PIN_PATTERNS, _en_endpoint_compatible, _is_regulator_like
+from domain_detectors import is_single_supply_lvc
+from validation_detectors import _en_endpoint_compatible, _is_open_drain_endpoint, _pull_up_rails
 from kicad_core.parts import (
     _OUTPUT_DRIVE_KEYWORDS,
 )
@@ -20,6 +24,7 @@ from kicad_core.netnames import (
     is_usb_data_net_name,
     is_vss_name,
     net_leaf,
+    shown_leaf,
 )
 
 
@@ -193,7 +198,7 @@ _NET_CLASS_KEYWORDS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("data", ("SDA", "MOSI", "MISO", "SDI", "SDO", "UART", "TXD", "RXD",
               "TXP", "TXN", "TXM", "RXP", "RXN", "RXM", "TX", "RX")),
     ("high_speed", ("USB", "CAN", "LVDS", "ETH")),
-    ("analog", ("ADC", "AIN", "VREF", "VSENSE", "ISENSE")),
+    ("analog", ("ADC", "AIN", "VREF", "VSENSE", "ISENSE", "CSENS")),
     ("control", ("RESET", "NRST", "RST", "EN", "ENABLE")),
     ("chip_select", ("CS", "SS", "NSS", "CE", "SEL")),
     ("interrupt", ("INT", "IRQ", "ALERT", "DRDY")),
@@ -389,6 +394,17 @@ def topology_rail_nets(nets: dict[str, dict], comp_lookup: dict[str, dict], ref_
     return frozenset(found)
 
 
+def _own_net_name(net_name: str, net_info: dict) -> str:
+    """The net's own name. A KiCad 5 label can hold a '/', so a label of the net that
+    the name ends with is the whole name (``/Power/VBUS/3.1A`` labelled ``VBUS/3.1A``)."""
+    leaf = net_leaf(net_name)
+    for lbl in net_info.get("labels", ()):
+        text = lbl.get("_bare_name") or lbl.get("name") or ""
+        if len(text) > len(leaf) and net_name.endswith("/" + text):
+            leaf = text
+    return leaf
+
+
 def _classify_nets(ctx: AnalysisContext) -> dict:
     """Classify all nets by type (ground, power, clock, data, etc.)."""
     nets = ctx.nets
@@ -413,7 +429,7 @@ def _classify_nets(ctx: AnalysisContext) -> dict:
             net_classes[net_name] = "power"
         else:
             # A sheet path names the sheet, not the net
-            cls = _keyword_class(net_leaf(net_name))
+            cls = _keyword_class(_own_net_name(net_name, net_info))
             if cls == "signal" and _is_ic_supply_input_net(net_info, ctx.comp_lookup, ctx.ref_pins):
                 cls = "power"
             net_classes[net_name] = cls
@@ -566,8 +582,7 @@ def _rails_voltage_compatible(rails_a: set, rails_b: set,
 def _en_tolerant_ref(ctx: AnalysisContext, ref: str, net_name: str, net_info: dict,
                      power_domains: dict) -> bool:
     """True when every pin of *ref* on the net is a regulator enable pin that the
-    voltage-level check (VM-001) accepts as a compatible endpoint, or a regulator
-    power-good pin (an open-drain output, whose level its pull-up sets)."""
+    voltage-level check (VM-001) accepts as a compatible endpoint."""
     pins = [p for p in net_info["pins"] if p["component"] == ref]
     if not pins:
         return False
@@ -577,11 +592,42 @@ def _en_tolerant_ref(ctx: AnalysisContext, ref: str, net_name: str, net_info: di
     volts = [v for v in volts if v is not None]
     # No parsed rail: 0.0 keeps the datasheet-threshold test conservative.
     v_min = min(volts) if volts else 0.0
-    pg_ok = _is_regulator_like(ctx, ref)
     return all(_en_endpoint_compatible(ctx, {"ref": ref, "pin": p.get("pin_name", "")},
                                        net_name, v_min)
-               or (pg_ok and (p.get("pin_name") or "").upper().strip() in _PG_PIN_PATTERNS)
                for p in pins)
+
+
+def _open_drain_ref(ctx: AnalysisContext, ref: str, net_name: str, net_info: dict) -> bool:
+    """True when every pin of *ref* on the net is an open-drain output as the
+    voltage-level check (VM-001) reads one: its pull-up, not its supply, sets its level."""
+    pins = [p for p in net_info["pins"] if p["component"] == ref]
+    return bool(pins) and all(
+        _is_open_drain_endpoint(ctx, {"ref": ref, "pin": p.get("pin_name", ""),
+                                      "pin_type": p.get("pin_type")}, net_name)
+        for p in pins)
+
+
+def _io_levels_compatible(ctx: AnalysisContext, a: str, b: str, open_drain: set,
+                          pull_ups: dict, power_domains: dict) -> bool:
+    """True when ICs *a* and *b* on a net need no level shifter. An open-drain output swings
+    to its pull-up rail, so the other IC must run from that rail or from a higher one; a
+    pull-up rail of unknown voltage that the other IC does not share is not known to fit."""
+    if a in open_drain and b in open_drain:
+        return True
+
+    def volt(rail):
+        return ctx.rail_voltage_or(rail, _parse_voltage_from_net_name)
+
+    a_io = _get_io_domains_for_refs({a}, power_domains, ctx.is_ground)
+    b_io = _get_io_domains_for_refs({b}, power_domains, ctx.is_ground)
+    if a in open_drain or b in open_drain:
+        reader_io = b_io if a in open_drain else a_io
+        if set(pull_ups) & reader_io:
+            return True
+        reader = [v for v in map(volt, reader_io) if v is not None]
+        return (None not in pull_ups.values() and bool(reader)
+                and max(reader) >= max(pull_ups.values()))
+    return _rails_voltage_compatible(a_io, b_io, volt)
 
 
 def _detect_cross_domain_signals(ctx: AnalysisContext, power_domains: dict,
@@ -614,7 +660,10 @@ def _detect_cross_domain_signals(ctx: AnalysisContext, power_domains: dict,
         "level translator", "level shifter", "level-shifting",
         "voltage translator", "voltage level",
     )
-    level_translator_refs = set()
+    # A single-supply SN74LVC / SN74AVC buffer's tolerant inputs bridge the domains (its nets
+    # need no shifter, as in VM-001), but it is not listed as a level translator: the
+    # level-shifter detector does not report it as one.
+    level_translator_refs, tolerant_buffers = set(), set()
     for ic in components:
         if ic["type"] != "ic":
             continue
@@ -625,6 +674,8 @@ def _detect_cross_domain_signals(ctx: AnalysisContext, power_domains: dict,
         if (any(k in val_low or k in lib_low for k in level_translator_keywords) or
                 any(k in desc_low or k in kw_low for k in level_translator_desc_keywords)):
             level_translator_refs.add(ic["reference"])
+            if is_single_supply_lvc(ctx, ic):
+                tolerant_buffers.add(ic["reference"])
     for net_name, net_info in nets.items():
         if is_power_net(net_name) or is_ground(net_name):
             continue
@@ -666,14 +717,16 @@ def _detect_cross_domain_signals(ctx: AnalysisContext, power_domains: dict,
                     ic_list = sorted(functional_refs) if functional_refs else sorted(non_esd_refs)
                     ic_list = [r for r in ic_list
                                if not _en_tolerant_ref(ctx, r, net_name, net_info, power_domains)]
+                    # An open-drain output with no pull-up drives nothing high: left out.
+                    pull_ups = _pull_up_rails(ctx, net_name)
+                    open_drain = {r for r in ic_list if _open_drain_ref(ctx, r, net_name, net_info)}
+                    if not pull_ups:
+                        ic_list = [r for r in ic_list if r not in open_drain]
                     needs_shifter = False
                     for i_idx in range(len(ic_list)):
                         for j_idx in range(i_idx + 1, len(ic_list)):
-                            a_io = _get_io_domains_for_refs({ic_list[i_idx]}, power_domains, is_ground)
-                            b_io = _get_io_domains_for_refs({ic_list[j_idx]}, power_domains, is_ground)
-                            if not _rails_voltage_compatible(
-                                    a_io, b_io,
-                                    lambda r: ctx.rail_voltage_or(r, _parse_voltage_from_net_name)):
+                            if not _io_levels_compatible(ctx, ic_list[i_idx], ic_list[j_idx],
+                                                         open_drain, pull_ups, power_domains):
                                 needs_shifter = True
                                 break
                         if needs_shifter:
@@ -686,8 +739,8 @@ def _detect_cross_domain_signals(ctx: AnalysisContext, power_domains: dict,
                 "power_domains": sorted(domains_on_net),
                 "needs_level_shifter": needs_shifter,
             }
-            if has_translator:
-                entry["level_translators"] = sorted(translators_on_net)
+            if translators_on_net - tolerant_buffers:
+                entry["level_translators"] = sorted(translators_on_net - tolerant_buffers)
             cross_domain.append(entry)
 
     return cross_domain
@@ -703,6 +756,29 @@ def _enrich_device_ref(ref: str, comp_lookup: dict) -> dict:
     }
 
 
+def _i2c_line_of_i2c_named_net(ctx: AnalysisContext, net_name: str) -> str | None:
+    """The line of a net whose name says I2C but not SDA or SCL: the line most of its IC
+    pins name (``SDA``, ``I2C0_SCL``), else a clock or data word of the name (``I2C_CLK``,
+    ``I2C_DAT``, ``TWD0``, the ``SLC`` / ``SLCK`` / ``SDL`` misspellings of SCL). None for
+    any other I2C signal (``I2C_ADDR0``, ``I2C_INT``, ``I2C_PULLUP``)."""
+    counts = {"SDA": 0, "SCL": 0}
+    for p in ctx.nets.get(net_name, {}).get("pins", []):
+        if ctx.comp_lookup.get(p["component"], {}).get("type") != "ic":
+            continue
+        words = re.split(r"[^A-Z0-9]+", (p.get("pin_name") or "").upper())
+        for line in counts:
+            if any(re.fullmatch(line + r"\d*", w) for w in words):
+                counts[line] += 1
+    if counts["SDA"] != counts["SCL"]:
+        return "SDA" if counts["SDA"] > counts["SCL"] else "SCL"
+    words = re.split(r"[^A-Z0-9]+", shown_leaf(net_name).upper())
+    if any(re.fullmatch(r"CLK|CLOCK|SCK|TWCK\d*|SLCK|SLC|SDL", w) for w in words):
+        return "SCL"
+    if any(re.fullmatch(r"DAT|DATA|TWD\d*", w) for w in words):
+        return "SDA"
+    return None
+
+
 def _detect_i2c_buses(ctx: AnalysisContext) -> list[dict]:
     """Detect I2C buses by net name and pin name matching."""
     nets = ctx.nets
@@ -716,6 +792,7 @@ def _detect_i2c_buses(ctx: AnalysisContext) -> list[dict]:
 
     # Look for SDA/SCL net pairs by net name
     i2c_nets = {}
+    i2c_seen_nets = set()
     for net_name in nets:
         nu = net_name.upper()
         if "SDA" in nu or "SCL" in nu or "I2C" in nu:
@@ -726,18 +803,22 @@ def _detect_i2c_buses(ctx: AnalysisContext) -> list[dict]:
                 continue
             if "I2S" in nu:
                 continue
+            if "SDA" in nu or "SCL" in nu:
+                line = "SDA" if "SDA" in nu else "SCL"
+            else:
+                line = _i2c_line_of_i2c_named_net(ctx, net_name)
+                if line is None:
+                    continue  # I2C_ADDR0, I2C_INT: the pin-name pass below still reads its pins
             bus_id = nu.replace("SDA", "").replace("SCL", "").replace("I2C", "").replace("_", "").strip()
-            i2c_nets.setdefault(bus_id, {})[nu] = net_name
+            i2c_nets.setdefault(bus_id, {})[nu] = (net_name, line)
 
     # Generate I2C bus entries from net-name matches
-    i2c_seen_nets = set()
     for bus_id, net_map in i2c_nets.items():
-        for nu_key, net_name in net_map.items():
+        for net_name, line in net_map.values():
             if net_name in i2c_seen_nets:
                 continue
             i2c_seen_nets.add(net_name)
             net_info = nets.get(net_name, {})
-            line = "SDA" if "SDA" in nu_key else "SCL"
             device_refs = [p["component"] for p in net_info.get("pins", [])
                            if comp_lookup.get(p["component"], {}).get("type") == "ic"]
             devices = [_enrich_device_ref(r, comp_lookup) for r in device_refs]
@@ -750,6 +831,8 @@ def _detect_i2c_buses(ctx: AnalysisContext) -> list[dict]:
                     if r_val:
                         other_pin = "1" if p["pin_number"] == "2" else "2"
                         other_net, _ = pin_net.get((p["component"], other_pin), (None, None))
+                        if other_net and not is_power_net(other_net) and not is_ground(other_net):
+                            other_net = rail_behind_bridged_jumper(ctx, other_net)
                         if other_net and is_power_net(other_net) and not is_ground(other_net):
                             pullups.append({
                                 "ref": p["component"],
@@ -757,6 +840,9 @@ def _detect_i2c_buses(ctx: AnalysisContext) -> list[dict]:
                                 "ohms": r_val,
                                 "to_rail": other_net,
                             })
+            # Still counted as seen, so the pin-name pass below does not list it either
+            if devices and not_i2c_despite_name(ctx, net_name):
+                continue
             if devices:  # Skip connector-only routing with no ICs
                 load_count = len(devices)
                 # Typical I2C input capacitance: ~5pF per device pin
@@ -807,6 +893,8 @@ def _detect_i2c_buses(ctx: AnalysisContext) -> list[dict]:
     for net_name, net_info in nets.items():
         if net_name in i2c_seen_nets:
             continue  # Already found by net name
+        if differential_i2c_net(ctx, net_name):
+            continue  # the line side of a differential buffer is not an open-drain line
         # Exclude SPI nets -- sensors with dual-function SDA/SCL pin names
         nn_upper = net_name.upper()
         if "SPI" in nn_upper or "MOSI" in nn_upper or "MISO" in nn_upper:
@@ -832,6 +920,8 @@ def _detect_i2c_buses(ctx: AnalysisContext) -> list[dict]:
                         # Check if other end goes to a power rail
                         other_pin = "1" if p["pin_number"] == "2" else "2"
                         other_net, _ = pin_net.get((p["component"], other_pin), (None, None))
+                        if other_net and not is_power_net(other_net) and not is_ground(other_net):
+                            other_net = rail_behind_bridged_jumper(ctx, other_net)
                         if other_net and is_power_net(other_net) and not is_ground(other_net):
                             pullups.append({
                                 "ref": p["component"],
@@ -1164,39 +1254,63 @@ def _detect_can_buses(ctx: AnalysisContext) -> list[dict]:
     # SN65HVD2xx/10xx are CAN; SN65HVD7x are RS-485 -- use specific prefixes
     can_transceiver_kw = ("sn65hvd2", "sn65hvd10", "mcp2551", "mcp2562", "mcp251",
                           "tja10", "tja11", "iso1050", "max3051", "ata6561",
-                          "mcp2561", "iso1042")
+                          "mcp2561", "iso1042",
+                          # TI TCAN33x / TCAN34xx / TCAN10xx / TCAN14xx and ISO1044
+                          "tcan33", "tcan34", "tcan10", "tcan14", "iso1044",
+                          # Microchip MCP2542FD / MCP2544FD / MCP2558FD, onsemi NCV734x
+                          "mcp2542", "mcp2544", "mcp2558", "ncv734",
+                          # NXP TJA14xx, Infineon TLE925x, ADI ADM305x, SIT1042 / SIT1050
+                          "tja14", "tle925", "adm305", "sit104", "sit105")
     can_nets_found = {}
     for net_name, net_info in nets.items():
         nu = net_name.upper()
-        if any(kw in nu.lower() for kw in can_keywords):
+        if any(kw in nu.lower() for kw in can_keywords) or can_line(nu, "H") or can_line(nu, "L"):
             device_refs = [p["component"] for p in net_info["pins"]
                            if comp_lookup.get(p["component"], {}).get("type") == "ic"]
+            if (not device_refs and len(net_info["pins"]) < 2 and _CAN_NUMBERED_LINE.search(nu)
+                    and not any(m in nu for m in ("CANH", "CANL", "CAN_H", "CAN_L"))):
+                continue  # a numbered line name on a label or one part alone is no bus
             can_nets_found[net_name] = {
                 "net": net_name,
                 "devices": [_enrich_device_ref(r, comp_lookup) for r in device_refs],
             }
-    # Also detect by CAN transceiver IC presence -- add transceiver info to bus
+    # With no net named as a bus line, each transceiver's CANH / CANL pin nets are a bus
+    # (several transceivers on one pair share an entry); with none resolved, one placeholder.
+    named_lines = any(can_line(n, "H") or can_line(n, "L") for n in can_nets_found)
+    bare_bus: dict = {}
     for comp in components:
-        if comp["type"] != "ic":
+        if comp["type"] != "ic" or named_lines:
             continue
         val = comp.get("value", "").lower()
         lib = comp.get("lib_id", "").lower()
         if any(k in val or k in lib for k in can_transceiver_kw):
-            if not can_nets_found:
-                # No CAN nets found by name -- add a placeholder entry
-                can_nets_found["__can_transceiver__"] = {
+            ref = comp["reference"]
+            pair = can_pin_pair(ctx, ref)
+            if pair and pair in bare_bus.values():
+                continue
+            if pair or (not can_nets_found and not bare_bus):
+                key = "__can_transceiver__" + ("" if not bare_bus else ref)
+                bare_bus[key] = pair
+                can_nets_found[key] = {
                     "net": "CAN",
-                    "transceiver": comp["reference"],
-                    "devices": [_enrich_device_ref(comp["reference"], comp_lookup)],
+                    "transceiver": ref,
+                    "devices": [_enrich_device_ref(ref, comp_lookup)],
                 }
 
-    # CAN termination per bus (ISO 11898-2): a 100-150 ohm resistor between that bus's CANH and CANL
-    canh_nets = [n for n in can_nets_found if "CANH" in n.upper() or "CAN_H" in n.upper()]
-    canl_nets = [n for n in can_nets_found if "CANL" in n.upper() or "CAN_L" in n.upper()]
+    # a controller with no bus pins is no bus of its own beside a transceiver's resolved pair
+    if any(bare_bus.values()):
+        for key in [k for k, pair in bare_bus.items() if not pair]:
+            del bare_bus[key]
+            del can_nets_found[key]
+
+    # CAN termination per bus (ISO 11898-2): a 100-150 ohm resistor between that bus's CANH and CANL, or a split pair
+    canh_nets = [n for n in can_nets_found if can_line(n, "H")]
+    canl_nets = [n for n in can_nets_found if can_line(n, "L")]
     pairs = can_bus_pairs(canh_nets, canl_nets)
     term_by_net: dict = {}
     dnp_by_net: dict = {}
-    for canh_net, canl_net in pairs:
+    bare_pairs = {key: pair for key, pair in bare_bus.items() if pair}
+    for canh_net, canl_net in pairs + list(bare_pairs.values()):
         termination = dnp_ref = None
         for p in (nets[canh_net]["pins"] if canh_net in nets else []):
             comp = comp_lookup.get(p["component"])
@@ -1208,12 +1322,20 @@ def _detect_can_buses(ctx: AnalysisContext) -> list[dict]:
                 other_net, _ = pin_net.get((p["component"], other_pin), (None, None))
                 if other_net != canl_net:
                     continue
-                if comp.get("dnp"):
+                if not is_fitted(comp):
                     # An unfitted terminator is the per-node option: only bus-end nodes fit it
                     dnp_ref = dnp_ref or p["component"]
                     continue
                 termination = f"{int(r_val)}\u03A9 ({p['component']})"
                 break
+        if termination is None:
+            split = can_split_termination(ctx, canh_net, canl_net)
+            if split and split[3]:
+                termination = f"{int(split[0])}\u03A9 split ({split[1]}+{split[2]})"
+            elif split:
+                dnp_ref = dnp_ref or split[1]
+        if termination is None and term_by_net.get(canh_net) is not None:
+            continue  # another pairing of this CANH already found its terminator
         term_by_net[canh_net] = termination
         dnp_by_net[canh_net] = dnp_ref
         if term_by_net.get(canl_net) is None:
@@ -1223,6 +1345,12 @@ def _detect_can_buses(ctx: AnalysisContext) -> list[dict]:
     single = term_by_net[pairs[0][0]] if len(pairs) == 1 else None
     single_dnp = dnp_by_net.get(pairs[0][0]) if len(pairs) == 1 else None
     for key, entry in can_nets_found.items():
+        if key in bare_pairs:
+            entry["termination"] = term_by_net.get(bare_pairs[key][0])
+            dnp_ref = dnp_by_net.get(bare_pairs[key][0]) if entry["termination"] is None else None
+            if dnp_ref:
+                entry["termination_dnp"] = dnp_ref
+            continue
         entry["termination"] = term_by_net.get(key, single)
         dnp_ref = dnp_by_net.get(key, single_dnp) if entry["termination"] is None else None
         if dnp_ref:
@@ -1232,14 +1360,26 @@ def _detect_can_buses(ctx: AnalysisContext) -> list[dict]:
 
 
 def can_pair_key(net_name: str) -> str | None:
-    """A CANH or CANL net's bus key: the name with its last CANH/CANL (CAN_H/CAN_L) marker blanked."""
+    """A CANH or CANL net's bus key: the name with its last CANH/CANL (CAN_H/CAN_L, CAN_HIGH/
+    CAN_LOW) marker blanked. The polarity suffix (CAN_H+ / CAN2_L-) belongs to the side, not
+    to the bus."""
     u = net_name.upper()
     best = None
-    for marker, blank in (("CANH", "CAN#"), ("CANL", "CAN#"), ("CAN_H", "CAN_#"), ("CAN_L", "CAN_#")):
+    for marker in ("CANH", "CANL", "CAN_H", "CAN_L"):
         i = u.rfind(marker)
         if i >= 0 and (best is None or i > best[0]):
-            best = (i, u[:i] + blank + u[i + len(marker):])
-    return best[1] if best else None
+            best = (i, marker)
+    if best is None:
+        m = _CAN_NUMBERED_LINE.search(u)
+        if m:
+            return u[:m.start(1)] + "#" + u[m.end(1):].rstrip("+-")
+        return None
+    i, marker = best
+    rest = u[i + len(marker):]
+    word = "IGH" if marker.endswith("H") else "OW"
+    if rest.startswith(word):
+        rest = rest[len(word):]
+    return u[:i] + marker[:-1] + "#" + rest.rstrip("+-")
 
 
 def can_bus_pairs(canh_nets: list, canl_nets: list) -> list[tuple[str, str]]:
@@ -1250,8 +1390,23 @@ def can_bus_pairs(canh_nets: list, canl_nets: list) -> list[tuple[str, str]]:
         cands = [lo for lo in canl_nets if can_pair_key(lo) == can_pair_key(h)]
         if not cands and len(canl_nets) == 1:
             cands = list(canl_nets)
-        pairs += [(h, lo) for lo in cands]
+        # CAN_H and CAN_HIGH (or CAN_H+) share a key: each pairs with its own spelling
+        own = [lo for lo in cands if lo.upper() == _can_mirror(h)]
+        pairs += [(h, lo) for lo in (own or cands)]
     return pairs
+
+
+def _can_mirror(net_name: str) -> str:
+    """The CANL spelling of a CANH net name: its last H marker as L (HIGH as LOW), a trailing
+    + as -."""
+    u = net_name.upper()
+    if u.endswith("+"):
+        u = u[:-1] + "-"
+    i = max(u.rfind("CANH"), u.rfind("CAN_H"))
+    if i < 0:
+        return u
+    j = u.index("H", i)
+    return u[:j] + ("LOW" + u[j + 4:] if u.startswith("HIGH", j) else "L" + u[j + 1:])
 
 
 def _detect_rs485_buses(ctx: AnalysisContext) -> list[dict]:
@@ -1317,12 +1472,33 @@ def _detect_rs485_buses(ctx: AnalysisContext) -> list[dict]:
 
 
 _CS_TOKEN = re.compile(r"^N?(CS|SS|NSS|CSN|CSB|SSEL|CSEL)\d*N?$")
+_CS_PIN_WORD = re.compile(r"^N?(CS|SS|NSS|CSN|CSB|NCS|SCS|SSEL|CSEL|CE)\d*N?B?$")
+_NOT_SELECT_PIN = re.compile(r"^(SS|SS/TR|SS/TRK|TR/SS|TRK/SS|SSTR|SENSE.*|ISEN.*)$")
+
+
+def _is_chip_select_pin(pin_name: str) -> bool:
+    """The pin's own name carries a chip-select word (``~{CS}``, ``OE/~{CS}``, ``NSS``), so a
+    latch's ``RCLK`` or ``LOAD`` input on a net named CS is not a second slave."""
+    name = re.sub(r"[~{}#!*]", "", (pin_name or "").upper())
+    return any(_CS_PIN_WORD.match(t) for t in re.split(r"[^A-Z0-9]+", name) if t)
+
+
+def _soft_start_or_sense_net(ctx: AnalysisContext, net_name: str) -> bool:
+    """A net named like a chip select whose IC pins are all a regulator's soft-start pin
+    (``SS``, ``SS/TR``: no overbar, typed passive or power) or a driver's sense pin."""
+    ic_pins = [p for p in ctx.nets[net_name]["pins"]
+               if ctx.comp_lookup.get(p["component"], {}).get("type") == "ic"]
+    return bool(ic_pins) and all(
+        _NOT_SELECT_PIN.match((p.get("pin_name") or "").upper())
+        and (p.get("pin_type") or "") in ("passive", "power_in", "power_out")
+        for p in ic_pins)
 
 
 def _is_chip_select_net(net_name: str) -> bool:
     """A word of the net's own name is a chip select (``FLASH_CS``, ``~{CS0}``), not a
-    substring of another word (``DAC_VSS``, ``SSP1_SCK``)."""
-    leaf = net_leaf(net_name).upper().replace("~{", "").replace("}", "")
+    substring of another word (``DAC_VSS``, ``SSP1_SCK``). The name is read as KiCad shows
+    it: ``GPIO8{slash}CS`` is ``GPIO8/CS``."""
+    leaf = shown_leaf(net_name).upper().replace("~{", "").replace("}", "")
     return any(_CS_TOKEN.match(t) for t in re.split(r"[^A-Z0-9]+", leaf) if t)
 
 
@@ -1360,7 +1536,7 @@ def _analyze_bus_protocols(ctx: AnalysisContext) -> dict:
         bus_id = spi_entry.get("bus_id", "")
         for net_name in nets:
             nu = net_name.upper()
-            if _is_chip_select_net(net_name):
+            if _is_chip_select_net(net_name) and not _soft_start_or_sense_net(ctx, net_name):
                 if bus_id in ("0", "") or bus_id in nu.replace("_", ""):
                     cs_nets.append(net_name)
         spi_entry["chip_select_count"] = len(cs_nets)
@@ -1373,6 +1549,7 @@ def _analyze_bus_protocols(ctx: AnalysisContext) -> dict:
             for p in nets[net_name]["pins"]:
                 comp = comp_lookup.get(p["component"])
                 if (comp and comp["type"] == "ic" and (p.get("pin_type") or "") == "input"
+                        and _is_chip_select_pin(p.get("pin_name"))
                         and _ic_function(comp) not in ("mcu", "fpga")):
                     slaves.add(p["component"])
             if len(slaves) > 1:
@@ -1540,13 +1717,16 @@ def _detect_differential_pairs(ctx: AnalysisContext) -> list:
                                 r_n1 = pin_net.get((c["reference"], "1"), (None, None))[0]
                                 r_n2 = pin_net.get((c["reference"], "2"), (None, None))[0]
                                 if r_n1 and r_n2:
-                                    if ({r_n1, r_n2} == {pos_real, neg_real}):
+                                    r_ohms = component_value(c, component_type="resistor")  # own value: unannotated refs collide
+                                    # a terminator is a low value: a bias resistor or an unparsed value is not
+                                    if ({r_n1, r_n2} == {pos_real, neg_real}
+                                            and r_ohms and r_ohms < 1000):
                                         term = {
                                             "ref": c["reference"],
                                             "value": c["value"],
-                                            "ohms": parsed_values.get(c["reference"]),
+                                            "ohms": r_ohms,
                                         }
-                                        if c.get("dnp"):
+                                        if not is_fitted(c):
                                             term["dnp"] = True
                                         term_resistors.append(term)
                         entry["termination"] = term_resistors
@@ -1567,7 +1747,8 @@ def _detect_differential_pairs(ctx: AnalysisContext) -> list:
     return diff_pairs
 
 
-# PWR_FLAG symbols are not net pins here; KiCad counts their one power output pin.
+# PWR_FLAG symbols are not net pins here; KiCad counts their one power output pin. A net
+# whose flags were not collected falls back to one flag with no position.
 _PWR_FLAG_PIN = {"component": "#FLG", "pin_number": "1", "pin_name": "pwr", "pin_type": "power_out"}
 
 
@@ -1585,7 +1766,15 @@ def _check_erc_warnings(ctx: AnalysisContext) -> list:
     for net_name, net_info in ctx.nets.items():
         pins = net_info["pins"]
         if net_info.get("has_pwr_flag"):
-            pins = pins + [_PWR_FLAG_PIN]
+            flags = net_info.get("_pwr_flags")
+            if flags:
+                # every PWR_FLAG is a power output pin of its own, at its own place
+                for ref, number, sheet, x, y in flags:
+                    positions.setdefault((ref, number), (sheet, x, y, "pwr"))
+                pins = pins + [{"component": ref, "pin_number": number, "pin_name": "pwr",
+                                "pin_type": "power_out"} for ref, number, *_ in flags]
+            else:
+                pins = pins + [_PWR_FLAG_PIN]
         shown = unescape_string(net_name)
         all_pins = pins
         pins = [p for p in pins if erc_pins.pin_kind(p.get("pin_type")) != "no_connect"]
@@ -1648,7 +1837,7 @@ def _no_connect_connected(pins: list[dict], net_info: dict, positions: dict) -> 
     """
     if any(erc_pins.pin_kind(p.get("pin_type")) == "no_connect" for p in pins):
         return bool(net_info.get("_nc_touched"))
-    if not net_info.get("_nc_marker"):
+    if not net_info.get("_nc_marker") or net_info.get("_nc_on_port"):
         return False
     unique: list[dict] = []
     for p in pins:

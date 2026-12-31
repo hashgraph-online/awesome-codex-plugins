@@ -50,8 +50,8 @@ Closing-test examples (non-normative):
 | "`research` queue brokers: Kafka, NATS, SQS" | `research` | the leading slug requests the type; the candidates are scope |
 
 Vision exits: a `research` closes when its Synthesis is current and a consumer
-cites it; an `rnd` closes when the decision it informs is recorded as an `adr`
-or the user defers or stops it. The closing report of `research.conclude` names
+cites it; an `rnd` closes when the decision it informs is recorded or the user
+defers or stops it. The closing report of `research.conclude` names
 that exit.
 
 ## Entry and resumption

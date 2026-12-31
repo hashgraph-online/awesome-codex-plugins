@@ -1,0 +1,11 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "coreforge-cf10-openai": {
+      "type": "stdio",
+      "command": "./bin/cf10-mcp-launch",
+      "args": [],
+      "env": {"CF10_AGENT_CLIENT": "gpt-codex"}
+    }
+  }
+}

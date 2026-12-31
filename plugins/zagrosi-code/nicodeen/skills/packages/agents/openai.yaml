@@ -1,0 +1,5 @@
+interface:
+  display_name: "nicodeen packages"
+  short_description: "Check packages and upgrade them safely"
+  brand_color: "#E8551E"
+  default_prompt: "Use $nicodeen:packages to check this package before we add it, or to upgrade a dependency one tested step at a time."

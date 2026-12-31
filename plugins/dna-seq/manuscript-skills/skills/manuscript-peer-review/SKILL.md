@@ -211,7 +211,7 @@ the whole paper).
   background where the host reports each one's completion (a coordinator running other stages meanwhile). Never merge, adjudicate or end the workflow while a seat is still running. Retry a seat that fails to start (for example at a concurrency
   limit). A seat that ends `limited` (exit 4) stopped on the account's usage or rate limit,
   not on anything in its brief: wait until the reset time `models.py` prints, then run that seat again in a
-  fresh workspace (`SEAT.2`, from the `workspaces.py again` command `models.py` prints); never read it as the seat's failure, and never retry before the reset. Before merging, check that each seat's `findings.json` exists, parses and ends with its
+  fresh workspace (`SEAT.2`, from the `workspaces.py again` command `models.py` prints); never read it as the seat's failure, and never retry before the reset. One that ends `stalled`, `timeout` or `failed` goes the same way, with the same command. A defender that stopped part of the way is built again with `--keep-answers`: its complete answers are kept, the new attempt gets the concerns still open, and `adjudicate` reads both. Before merging, check that each seat's `findings.json` exists, parses and ends with its
   `report`; ask a seat that left the report out again (below), and never write one for it.
 - **Other models, when chosen, start now.** When the authors asked for more than one model, or the
   project saves `other_models`, start every seat on each chosen model as well, in the same message as
@@ -237,7 +237,10 @@ the whole paper).
 
 Merge the seats' JSON into one file, `$WORK/findings.merged.json`, keeping each finding's `seat` and
 putting each seat's `report`, with its `seat`, in `reports`: `uv run --script scripts/workspaces.py merge "$WORK"
-SEAT ...` (the seats' workspace names) does it and lists any id without its seat's prefix. Every id carries its seat's prefix
+SEAT ...` (the seats' workspace names) does it and lists any id without its seat's prefix. A seat on another model
+keeps its model (`skeptic@codex`) and its ids take the CLI's letter (`SK-1` becomes `SKX-1`); an id an earlier seat in
+the list already used gets its prefix's next free number. Each keeps `original_id`, the seat's own references (its
+report's recommendations included) are rewritten, and the output lists each under `renumbered`. Every id carries its seat's prefix
 ([finding-schema.md](references/finding-schema.md#finding-ids); a seat on another model adds its CLI's
 letter, `SKX-1`): renumber any that do not, and the ids each recommendation rests on with them. Then run
 (from this skill directory):

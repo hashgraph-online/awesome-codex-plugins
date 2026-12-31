@@ -32,15 +32,6 @@ import re
 import sys
 import time
 import argparse
-from bioservices import UniProt, KEGG, NCBIblast, QuickGO
-
-try:
-    # PSICQUIC is not shipped by every bioservices release (it is absent from
-    # 1.16.0). Importing it unconditionally would take the whole workflow down
-    # over one optional step, so degrade instead.
-    from bioservices import PSICQUIC
-except ImportError:  # pragma: no cover - depends on the installed release
-    PSICQUIC = None
 
 _EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
@@ -55,6 +46,8 @@ def resolve_ncbi_email(cli_email=None):
 
 def search_protein(query):
     """Search UniProt for protein and retrieve basic information."""
+    from bioservices import UniProt
+
     print(f"\n{'='*70}")
     print("STEP 1: UniProt Search")
     print(f"{'='*70}")
@@ -66,8 +59,8 @@ def search_protein(query):
     # Try direct retrieval first (if query looks like accession)
     if len(query) == 6 and query[0] in "OPQ":
         try:
-            entry = u.retrieve(query, frmt="tab")
-            if entry:
+            entry = u.retrieve(query, frmt="txt")
+            if isinstance(entry, str) and entry.strip():
                 uniprot_id = query
                 print(f"✓ Found UniProt entry: {uniprot_id}")
                 return u, uniprot_id
@@ -75,9 +68,14 @@ def search_protein(query):
             pass
 
     # Otherwise search
-    results = u.search(query, frmt="tab", columns="id,genes,organism,length,protein names", limit=5)
+    results = u.search(
+        query,
+        frmt="tsv",
+        columns="accession,gene_names,organism_name,length,protein_name",
+        limit=5,
+    )
 
-    if not results:
+    if not isinstance(results, str) or not results.strip():
         print("✗ No results found")
         return u, None
 
@@ -90,7 +88,10 @@ def search_protein(query):
     print(f"\n✓ Found {len(lines)-1} result(s):")
     for i, line in enumerate(lines[1:], 1):
         fields = line.split("\t")
-        print(f"  {i}. {fields[0]} - {fields[1]} ({fields[2]})")
+        print(
+            f"  {i}. {fields[0]} - {fields[1] if len(fields) > 1 else 'N/A'} "
+            f"({fields[2] if len(fields) > 2 else 'N/A'})"
+        )
 
     # Use first result
     first_entry = lines[1].split("\t")
@@ -142,6 +143,8 @@ def retrieve_sequence(uniprot, uniprot_id):
 
 def run_blast(sequence, email, skip=False):
     """Run BLAST similarity search."""
+    from bioservices import NCBIblast
+
     print(f"\n{'='*70}")
     print("STEP 3: BLAST Similarity Search")
     print(f"{'='*70}")
@@ -273,7 +276,12 @@ def find_interactions(protein_query):
     print("STEP 5: Protein-Protein Interactions")
     print(f"{'='*70}")
 
-    if PSICQUIC is None:
+    try:
+        # PSICQUIC is not shipped by every bioservices release (it is absent from
+        # 1.16.0). Importing it unconditionally would take the whole workflow down
+        # over one optional step, so degrade instead.
+        from bioservices import PSICQUIC
+    except ImportError:  # pragma: no cover - depends on the installed release
         print("⊘ Skipped (this bioservices release does not ship PSICQUIC)")
         return []
 
@@ -319,6 +327,8 @@ def find_interactions(protein_query):
 
 def get_go_annotations(uniprot_id):
     """Retrieve GO annotations."""
+    from bioservices import QuickGO
+
     print(f"\n{'='*70}")
     print("STEP 6: Gene Ontology Annotations")
     print(f"{'='*70}")
@@ -397,6 +407,12 @@ Examples:
                        help="Skip BLAST search (faster)")
 
     args = parser.parse_args()
+
+    try:
+        from bioservices import UniProt, KEGG, NCBIblast, QuickGO  # noqa: F401
+    except ImportError as e:
+        print(f"Error: {e}. Install bioservices with: uv pip install bioservices==1.16.1", file=sys.stderr)
+        sys.exit(1)
 
     print("=" * 70)
     print("BIOSERVICES: Complete Protein Analysis Workflow")

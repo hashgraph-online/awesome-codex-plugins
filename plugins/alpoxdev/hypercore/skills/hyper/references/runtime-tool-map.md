@@ -36,10 +36,12 @@ Different hosts mount skills from different directories, so hardcoded repository
 
 | Runtime | Project skill path | User/global skill path | Verified `npx skills` install command |
 |---|---|---|---|
-| omp | `.agents/skills/<name>/` | `~/.omp/agent/skills/<name>/` | `npx skills add alpoxdev/hypercore -a codex` (project; `-a omp` is rejected by `skills@1.9.0`) |
+| omp | `.agents/skills/<name>/` | `~/.omp/agent/skills/<name>/` | `npx skills add alpoxdev/hypercore -a codex` (project; `-a omp` is rejected by `skills@1.12.2`) |
 | Antigravity (`agy`) | `.agents/skills/<name>/` | `~/.gemini/config/skills/<name>/` | `npx skills add alpoxdev/hypercore -a antigravity-cli -g` (or `-a antigravity`; omit `-g` for project) |
 | Claude Code | `.claude/skills/<name>/` (or marketplace plugin `skills/`) | `~/.claude/skills/<name>/` | `npx skills add alpoxdev/hypercore -a claude-code -g` (or `claude plugin install hypercore@alpoxdev`) |
 | Codex | `.agents/skills/<name>/` | `~/.agents/skills/<name>/` | `npx skills add alpoxdev/hypercore -a codex -g` (`$CODEX_HOME/skills` is legacy, not primary) |
+
+**Catalog visibility**: from Codex CLI 0.176.0 the default initial skill list carries only names and locations, so a description cannot be matched from the catalog. Select a stage by its exact name and open `../<stage>/SKILL.md`; the user restores descriptions with `omit_skill_descriptions = false` under `[features]` in `~/.codex/config.toml`.
 
 **Standard cross-skill reference rule**:
 
@@ -55,12 +57,12 @@ Different hosts mount skills from different directories, so hardcoded repository
 
 ## 4. Verification Status by Runtime
 
-| Runtime | What was verified directly on this host (2026-11-23) | Documented / estimated (`추정`) items |
+| Runtime | What was verified directly (2026-11-23 on a Mac mini; `skills@1.12.2` probes 2026-12-29 on a MacBook) | Documented / estimated (`추정`) items |
 |---|---|---|
 | omp | `omp --help` (`v19.1.0`), `~/.omp/agent/` layout, headless handoff smoke pass (`omp/18.18.6`), `-a codex` project install | Exact internal tool parameter changes in future releases |
-| Antigravity (`agy`) | Active session tool declarations (`read_file`, `write_file`, `edit_file`, `run_command`, `invoke_subagent`, `ask_question`, `run_workflow`), `agy-customizations` skill discovery rules, `skills@1.9.0` `-a antigravity` / `-a antigravity-cli` install probe in isolated `/tmp` | UI-only IDE slash-command differences across desktop builds (estimated) |
-| Claude Code | `skills@1.9.0` `-a claude-code` isolated `/tmp` install probe (`.claude/skills`), `.claude-plugin/` manifest gate | `claude` binary is not installed on this Mac mini (`not_run` locally); `Read`/`Edit`/`Bash`/`Agent`/`AskUserQuestion` and v2.1.277+ `AGENTS.md` behavior come from official Anthropic docs (`[doc]`, live flag parity estimated on this host) |
-| Codex | `codex --help` & `codex exec --help` locally, `skills@1.9.0` `-a codex` isolated `/tmp` install probe (`.agents/skills`) | Internal harness tool names (`apply_patch`, `spawn_agent`, `request_user_input`) are not printed by `codex --help`; sourced from OpenAI Codex docs (`[doc]`, mode-specific exposure estimated) |
+| Antigravity (`agy`) | Active session tool declarations (`read_file`, `write_file`, `edit_file`, `run_command`, `invoke_subagent`, `ask_question`, `run_workflow`), `agy-customizations` skill discovery rules, `skills@1.12.2` `-a antigravity` / `-a antigravity-cli` project install probe in isolated `/tmp` | UI-only IDE slash-command differences across desktop builds (estimated) |
+| Claude Code | `skills@1.12.2` `-a claude-code` isolated `/tmp` install probe (`.claude/skills`), `.claude-plugin/` manifest gate | No tool-surface check was run against a local `claude` binary (`not_run`); `Read`/`Edit`/`Bash`/`Agent`/`AskUserQuestion` and v2.1.277+ `AGENTS.md` behavior come from official Anthropic docs (`[doc]`, live flag parity estimated on this host) |
+| Codex | `codex --help` & `codex exec --help` locally, `skills@1.12.2` `-a codex` isolated `/tmp` install probe (`.agents/skills`) | Internal harness tool names (`apply_patch`, `spawn_agent`, `request_user_input`) are not printed by `codex --help`; sourced from OpenAI Codex docs (`[doc]`, mode-specific exposure estimated) |
 
 ## Sources
 
@@ -68,7 +70,9 @@ Different hosts mount skills from different directories, so hardcoded repository
 
 | Claim | Source |
 |---|---|
-| `skills@1.9.0` agent targets (`antigravity`, `antigravity-cli`, `claude-code`, `codex`, `cursor`, `pi`) and project/global destination directories | Local `npx skills --version` (`1.9.0`), `dist/remove.mjs` in the `skills@1.9.0` package inspection, and isolated `/tmp` install verification, 2026-11-23 |
+| `skills@1.12.2` agent targets (`antigravity`, `antigravity-cli`, `claude-code`, `codex`, `cursor`, `pi`), the rejected `omp` target, and project destination directories | `npx skills@1.12.2 add` into isolated `/tmp` repositories, 2026-12-29 |
+| Global destination directories | `dist/remove.mjs` in the `skills@1.9.0` package inspection, 2026-11-23; not re-checked at `1.12.2` |
+| Codex CLI 0.176.0 names-and-locations default list and `omit_skill_descriptions` | <https://learn.chatgpt.com/docs/build-skills> (checked 2026-12-29) |
 | `omp v19.1.0` CLI flags and `.agents/skills` / `~/.omp/agent/skills` loading | Local `omp --help` (`v19.1.0`) on 2026-11-23; <https://raw.githubusercontent.com/can1357/oh-my-pi/main/docs/skills.md> (checked 2026-11-10) |
 | Antigravity tool declarations and `.agents/` + `~/.gemini/config/` customization precedence | Active Antigravity runtime tool declarations and built-in `agy-customizations` guide, 2026-11-23 |
 | Claude Code tools, `.claude/skills`, `CLAUDE.md` / `AGENTS.md` precedence, and frontmatter validation | <https://code.claude.com/docs/en/skills>, <https://code.claude.com/docs/en/sub-agents>, and `instructions/context-engineering/references/runtime-profiles.md` (checked 2026-11-08) |
@@ -76,4 +80,4 @@ Different hosts mount skills from different directories, so hardcoded repository
 
 ### Evidence grade
 
-`LOCAL` for `omp`, `Antigravity`, `codex --help`, and `npx skills@1.9.0` install probes executed on 2026-11-23; `EXTERNAL-VENDOR-DOC` (with host-unverified live details explicitly marked `estimated`) for `Claude Code` CLI internals and `Codex` internal tool schemas.
+`LOCAL` for `omp`, `Antigravity`, and `codex --help` (2026-11-23) and for the `npx skills@1.12.2` project install probes (2026-12-29); `EXTERNAL-VENDOR-DOC` (with host-unverified live details explicitly marked `estimated`) for `Claude Code` CLI internals and `Codex` internal tool schemas.

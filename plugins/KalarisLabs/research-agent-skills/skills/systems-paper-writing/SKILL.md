@@ -1,22 +1,31 @@
 ---
 name: systems-paper-writing
-description: Provides paragraph-level structural blueprints for 10-12 page systems papers targeting OSDI, SOSP, ASPLOS, NSDI, and EuroSys. Covers page budgets per section, writing patterns (gap analysis, observation-driven, contribution list, thesis formula), evaluation structure, venue checklists, reviewer guidelines, deadlines, and LaTeX templates for OSDI, NSDI, ASPLOS, and SOSP. Use when planning the section and page layout of a systems paper. Use when drafting an introduction, motivation, design, or evaluation section. Use when checking a draft against venue page limits and a pre-submission checklist. Use when anticipating how systems reviewers will assess a paper. Use when looking up conference formats or deadlines. For NeurIPS/ICML/ICLR papers or citation verification, use ml-paper-writing instead.
+description: Plan, draft and check a systems paper (OSDI, SOSP, NSDI, ASPLOS, EuroSys) with page budgets per section, paragraph-level blueprints, writing patterns, an evaluation structure and a pre-submission checklist, using only the authors' own measurements and venue limits read from references/facts.yaml. Use when the user says "OSDI paper", "SOSP paper", "NSDI submission", "ASPLOS paper", "EuroSys", "systems paper intro", "design section", "evaluation section for a systems paper", "page budget", or "systems reviewers". Not for ML venues; use ml-paper-writing instead. Not for HCI; use hci-paper-writing. Not for citation checking; use citation-verification.
 license: MIT
+compatibility: Python 3.9+ standard library for checks; LaTeX for templates. Venue rules checked 2026-12-22; deadlines are never stored and must be read from the current call.
 metadata:
-  version: 1.1.0
+  version: '2.0'
   category: research-writing
   maintainer: Kalaris Labs
-  tags: Systems Paper Writing, OSDI, SOSP, ASPLOS, NSDI, EuroSys, Structural Blueprint, Academic Writing, LaTeX
+  last-reviewed: '2026-12-22'
+  review-interval-days: '90'
+  status: active
+  tags: systems papers, OSDI, SOSP, NSDI, ASPLOS, EuroSys, page budget, evaluation, blueprint, LaTeX
 ---
 
 # Systems Paper Writing: Paragraph-Level Structural Blueprint
 
 Fine-grained structural guidance for writing **10–12 page systems papers** targeting top systems venues: OSDI, SOSP, ASPLOS, NSDI, and EuroSys. This skill provides page allocation per section, paragraph-level blueprints, and writing patterns distilled from authoritative guides and best-paper analysis.
 
-## When to Use This Skill
+## When to use / when not
 
-| Scenario | Use This Skill | Use ml-paper-writing Instead |
-|----------|---------------|------------------------------|
+- Use to plan page allocation and paragraph structure of a systems paper, and to draft or check the introduction, motivation, design and evaluation sections from the authors' data.
+- Use `ml-paper-writing` for NeurIPS, ICML, ICLR, ACL or AAAI papers and their checklists.
+- Use `hci-paper-writing` for CHI-style venues.
+- Use `citation-verification` for the bibliography and `scientific-writing` for the evidence ledger.
+- Use `rebuttal-and-response-to-reviewers` once reviews arrive.
+
+----------|---------------|------------------------------|
 | Structuring a 12-page OSDI/SOSP paper | ✅ | |
 | Page budget and paragraph planning | ✅ | |
 | Systems-specific evaluation structure | ✅ | |
@@ -59,7 +68,7 @@ Full citations and URLs: see [references/section-blueprints.md](references/secti
 | S5 Evaluation | 3–4 | Setup + End-to-end + Microbenchmarks + Scalability |
 | S6 Related Work | 1 | Grouped by methodology, explicit comparison |
 | S7 Conclusion | 0.5 | 3-sentence summary |
-| **Total** | **~12** | Submission: 12 pages strict (USENIX) / 11 pages (ACM ASPLOS). Camera-ready: up to 14 pages (USENIX) / 13 pages (ACM). Ranges above span submission through camera-ready. Target 12 pages for initial submission. References unlimited. |
+| **Total** | **~12** | Scale the allocation to the limit in `facts.yaml` (12 content pages at OSDI, NSDI, SOSP and EuroSys; 11 at ASPLOS, checked 2026-12-22). References are outside the limit; appendices are not content. Re-check the limit at the current call. |
 
 ### Abstract (150–250 words, 5 sentences)
 
@@ -165,19 +174,14 @@ Structure the entire paper around: "X is better for applications Y running in en
 
 ---
 
-## Conference Differences
+## Conference differences
 
-> **Warning**: Venue rules change yearly. Always verify against the **current year's CFP** before submission.
-
-| Venue | Format | Submission Limit | Camera-Ready | References |
-|-------|--------|-----------------|--------------|------------|
-| OSDI | USENIX | 12 pages | 14 pages | Unlimited |
-| NSDI | USENIX | 12 pages | 14 pages | Unlimited |
-| SOSP | ACM SIGOPS | 12 pages (tech content) | — | Unlimited |
-| ASPLOS | ACM SIGPLAN | 11 pages | 13 pages | Unlimited |
-| EuroSys | ACM | 12 pages | — | Unlimited |
-
-Based on 2025/2026 CFPs. Verify current limits before submission.
+Limits, tracks, review phases and AI policies change every cycle and are kept, with sources and
+check dates, in [references/facts.yaml](references/facts.yaml). Do not copy numbers from
+this file or from memory. Four differences worth knowing when planning: NSDI prescreens the
+Introduction (at most 3 pages); ASPLOS runs a rapid review of the first two pages; OSDI and NSDI
+have operational-systems tracks with their own anonymization rules; NSDI forbids substantively
+AI-written papers. Open the current call to confirm each.
 
 ---
 
@@ -194,79 +198,99 @@ Include a figure on the first page that captures the core idea. Reviewers form f
 
 ---
 
-## Academic Integrity Requirements
+## Intake
 
-### Citation Discipline
-- **Never generate citations from memory.** Use ml-paper-writing's citation verification workflow (Semantic Scholar / DBLP / CrossRef APIs).
-- Mark unverified references as `[CITATION NEEDED]`.
+| Input | Why | If missing |
+|---|---|---|
+| Venue, year, track, cycle | Limits and policies differ | Ask; never assume |
+| System description, design notes | Design section content | Ask |
+| Measurements: traces, logs, benchmark scripts, hardware, baselines | Every number in the evaluation | Stop; write `[INPUT NEEDED: result]`, never a number |
+| Production observations (if any) | Motivation section | Ask; do not invent observations |
+| AI-tool use in research or writing | Venue AI policy | Ask the authors; do not decide for them |
 
-### Prohibition of Fabrication
-- Do NOT fabricate production observations, traces, deployment experiences, or experimental results.
-- Do NOT generate fake venue rules, paper metadata, or best-paper claims.
-- Do NOT copy paragraph-level text from reference papers. This blueprint provides **structural guidance**, not copy-paste templates.
+## Rules
 
-### LLM Disclosure
-- Some venues require disclosure of substantial LLM use in writing or ideation. Check each venue's AI policy in the current CFP.
+- MUST take every number, trace, deployment claim and baseline setting from the authors' files. NEVER fabricate production observations, traces, deployment experience or results.
+- MUST NOT copy paragraph-level text from reference papers; the blueprint gives structure only. Cite inspirations.
+- MUST check the venue's AI policy before drafting prose; where it restricts AI-written text (see `nsdi27.ai_policy`), limit the agent to planning, structure and copy-editing the authors' own text.
+- Do not state page limits, track rules, deadlines or AI policies from memory; read `references/facts.yaml` and open the call. If a lookup fails, write `[UNVERIFIED: reason]` and keep going; never fill the gap.
+- NEVER write a citation from memory; use the `citation-verification` skill. Mark gaps `[CITATION NEEDED]`.
 
-### Attribution
-- When structures are inspired by specific papers (e.g., Lucid's gap-analysis pattern), cite the inspiration.
-- Cross-repository references (e.g., ARIS paper-slides structure) are attributed, not copied.
+## Verify first
 
-### Temporal Validity
-- Venue rules (page limits, format, AI policies) change annually. All venue information in this skill is based on 2025/2026 CFPs. **Always verify against the current year's CFP.**
+| Fact | Where to check | How | facts.yaml key |
+|---|---|---|---|
+| Page limit and exclusions | The current CFP | Open `source` | `osdi27.length`, `nsdi27.length`, `asplos27.length`, `sosp2026.length`, `eurosys27.length_and_ai` |
+| Tracks and prescreening | Same | Open | `osdi27.tracks`, `nsdi27.prescreen_and_tracks`, `asplos27.rapid_review` |
+| AI policy | Same | Open | `nsdi27.ai_policy`, `eurosys27.length_and_ai` |
+| Deadlines | The CFP | Read there; they are not stored | none |
+| A venue or year not listed (SOSP 2027, OSDI 2028...) | Its call | Open, or write `[UNVERIFIED: call not published]` | none |
 
----
+## Procedure
 
-## Workflow: Structuring a New Systems Paper
+1. **Fix the target.** Ask venue, year, track. For each fact above whose `expires` date has passed, open the source and compare. Write `limits.json` (`{"content_pages": N, "source": URL, "checked": date}`). Done when each limit has a URL.
+2. **State the thesis** "X is better for applications Y in environment Z" with the authors; wait for approval.
+3. **Collect results** into `results/` with the scripts that produced them. Every evaluation claim maps to a file. Done when no planned figure lacks a source.
+4. **Pick a pattern** from `references/writing-patterns.md` and read `references/section-blueprints.md` for each section before drafting it.
+5. **Draft section by section** using the page allocation; show each for approval. Put a figure on page one.
+6. **Run the checklist** in `references/checklist.md`; tick only what you verified in the draft.
+7. **Citations.** `citation-verification` skill's `verify_citations.py references.bib` has no `mismatch` or `not-found`.
+8. **Length.** Compile; run the `venue-templates` skill's `validate_format.py --file paper.pdf --max-pages <N> --source-url <CFP URL>`. Exit 0 required (N from `limits.json`).
+9. **Report** per the Output contract.
 
-```text
-Step 1: Read this SKILL.md for page allocation overview
-Step 2: Read references/section-blueprints.md for per-section paragraph templates
-Step 3: Choose a writing pattern from references/writing-patterns.md
-Step 4: Draft section by section following the blueprint
-Step 5: Run the checklist from references/checklist.md before submission
-Step 6: Use ml-paper-writing for citation verification and LaTeX formatting
+## Verification gate
+
+Step 7 clean, step 8 exits 0 with the limit from the current call, every number traces to `results/`, the AI policy was checked, the thesis was approved. Max 2 fix-and-rerun loops, then report what fails.
+
+## Output contract
+
+```
+Venue/year/track: <...> (rules from <URL>, checked <date>)
+Thesis (approved: yes/no): <sentence>
+Gates: citations <n verified/n>; length <exit code>; checklist <items verified/total>
+Claims: | claim | source file | status verified/unverified/missing |
+AI policy: <rule, source, authors' statement|missing>
+Not checked: technical correctness, fairness of baselines, artifact readiness, anonymization of links and supplements
 ```
 
-### Quick Checklist
+## Stop and escalate
 
-- [ ] Thesis statement follows "X is better for Y in Z" formula
-- [ ] Introduction has numbered contributions (3–5)
-- [ ] Each contribution maps to a paper section
-- [ ] Design discusses alternatives for every major choice
-- [ ] Every eval conclusion stated 3 times (hypothesis, result, caption)
-- [ ] Related work grouped by methodology, not individual papers
-- [ ] Page budget within venue limits
-- [ ] All citations verified programmatically (no hallucinated references)
+| Situation | Action |
+|---|---|
+| Evaluation numbers missing or contradict the thesis | Stop drafting evaluation; list the conflicts |
+| The venue forbids substantively AI-written text | Restrict to planning, structure and copy-editing; tell the authors |
+| Call for the target year not published | `[UNVERIFIED: call not published]`; do not reuse last year's limit |
+| Deployment or production claims have no data | Remove them; ask for traces or logs |
+| Paper cannot meet the page limit after cuts | Report remaining overage; propose moving material to an appendix only if the venue allows it |
 
----
+## Worked example
 
-## Common Issues and Solutions
+User: "Plan our OSDI '27 paper." Open the OSDI '27 call: 12 pages, two tracks; record in `limits.json`. Thesis approved. `results/` has throughput and latency CSVs but no scalability data -> the Scalability subsection is `[INPUT NEEDED: scalability run]`. Compiled PDF is 13 pages -> `validate_format.py` exit 1 -> cut the related work, rerun -> exit 0.
 
-| Issue | Solution |
-|-------|----------|
-| Paper feels like a "feature list" | Restructure around thesis formula: X better for Y in Z |
-| Evaluation lacks depth | Add ablation experiments isolating each design decision |
-| Reviewers say "incremental" | Strengthen gap analysis: make G1–Gn crisper with evidence |
-| Design section too long | Move implementation details to S4, keep S3 at design level |
-| Motivation feels weak | Add production observations with concrete numbers |
-| Related work reads like a bibliography | Group by approach, add explicit differentiation |
+Case with no answer: "What is the SOSP 2027 page limit?" The call is not published -> `[UNVERIFIED: SOSP 2027 call not published on 2026-12-22]`; last known value labelled as the 2026 rule.
 
----
+## Known traps
+
+- Deadlines in older versions of this skill went stale within one cycle; none are stored now (2026-12-22).
+- A 12-page USENIX limit counts footnotes, figures and tables; ACM venues may count differently (ASPLOS 11 pages). Do not transfer a limit between venues.
+- The bundled `templates/` folders are named for past years; use the style files from the current call.
+- Appendices are not a place for content the paper needs; NSDI and ASPLOS require the paper to stand alone.
+
+## Related skills
+
+| Skill | Switch when |
+|---|---|
+| `ml-paper-writing` | NeurIPS, ICML, ICLR, ACL, AAAI |
+| `hci-paper-writing` | CHI, CSCW, UIST |
+| `citation-verification` | Bibliography verification |
+| `scientific-writing` | Evidence ledger and consistency |
+| `rebuttal-and-response-to-reviewers` | After reviews |
 
 ## References
 
-### Writing Guidance
-- [references/section-blueprints.md](references/section-blueprints.md) — Detailed per-section paragraph templates with authoritative source quotes and best-paper structural examples
-- [references/writing-patterns.md](references/writing-patterns.md) — Four writing patterns with concrete paper examples
-
-### Venue-Specific
-- [references/checklist.md](references/checklist.md) — 7-stage pre-submission checklist covering structure, writing quality, evaluation rigor, design quality, academic integrity, venue-specific requirements (OSDI/NSDI/ASPLOS/SOSP/EuroSys), and final pass
-- [references/systems-conferences.md](references/systems-conferences.md) — Conference overview, deadlines, track descriptions, formatting requirements, submission rules, and format conversion guides
-- [references/reviewer-guidelines.md](references/reviewer-guidelines.md) — How systems conference reviewers evaluate papers, with venue-specific criteria and common concerns
-
-### LaTeX Templates
-- [templates/osdi2026/](templates/osdi2026/) — OSDI 2026 (USENIX format)
-- [templates/nsdi2027/](templates/nsdi2027/) — NSDI 2027 (USENIX format)
-- [templates/asplos2027/](templates/asplos2027/) — ASPLOS 2027 (ACM SIGPLAN format)
-- [templates/sosp2026/](templates/sosp2026/) — SOSP 2026 (ACM SIGPLAN format)
+- [references/section-blueprints.md](references/section-blueprints.md): per-section paragraph templates with source quotes.
+- [references/writing-patterns.md](references/writing-patterns.md): four writing patterns.
+- [references/checklist.md](references/checklist.md): pre-submission checklist.
+- [references/reviewer-guidelines.md](references/reviewer-guidelines.md): how systems reviewers assess papers.
+- [references/systems-conferences.md](references/systems-conferences.md): venue overview and format-conversion guides (rules and dates are in `facts.yaml`).
+- `templates/`: LaTeX folders named for past years (osdi2026, nsdi2027, asplos2027, sosp2026); not current unless the year matches the call.

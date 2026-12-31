@@ -3,8 +3,8 @@ name: varg-video-prompting
 description: >-
   How to prompt varg's video, image, voice and music models so shots come out right on the first or
   second take: the working loop (references, look bible, environment master, character sheets, approved
-  stills, audio lock, animate, QA), which model for which shot (Seedance 2.5, Kling 4, Veo 3.1, Wan 3, Nano Banana 2.1,
-  GPT Image 2.5, ElevenLabs v4, Lyria, lip sync), prompt anatomy for video, stills and edits, what
+  stills, audio lock, animate, QA), which model for which shot (Seedance 2.6 and 2.5, Kling 4.5 and 4, Muse Video 2,
+  PixVerse V7, HappyWan, Wan 3, Nano Banana 3, GPT Image 2.6, ElevenLabs v4, Lyria, lip sync), prompt anatomy for video, stills and edits, what
   @image1, @video1 and @audio1 references copy, dialogue and voice rules, a frame and audio QA
   checklist, and gotchas from paid runs. Use when someone asks to "prompt Seedance", write a Kling or
   Veo prompt, pick a "varg video model" or asks "which model", does "image to video" or "video to
@@ -13,7 +13,7 @@ description: >-
 license: MIT
 metadata:
   author: vargHQ
-  version: "1.0.1"
+  version: "1.1.0"
   openclaw:
     requires:
       anyBins:
@@ -85,20 +85,26 @@ that shot, not the whole scene.
 
 ## 2. Which model for which shot
 
-Credits are the public catalog's typical prices (`varg-ai` → `references/models.md`, October 2026); always confirm
+Credits are the public catalog's typical prices (`varg-ai` → `references/models.md`, December 2026); always confirm
 with `estimate_cost`. Live list: `list_models` or `https://varg.ai/models/llms.txt`.
 
 | Task | Model | Why | Credits / time |
 |---|---|---|---|
 | Hero shot with people; several shots of one place in one take; video-to-video from a previz | `seedance_2_5` | best faces and physical performance; ≤9 image, ≤3 video, ≤3 audio refs; 4-30 s; obeys timed hard cuts | ~210 per 5 s 720p, ~480 at 1080p; 480p drafts billed ~16/s in our runs; 3-5 min |
+| Text to video with written cuts; a take up to 45 s; a move from a first to a last frame | `kling_v4_5` | first on both Artificial Analysis boards (2026-12-30); cuts land on the written second; sound and dialogue; no references on varg yet | ~99 per 5 s 1080p, ~25 at 480p; 2-3 min |
+| Hero shot in 4K; one character from sheets through several shots; motion copied from a video | `seedance_2_6` | image, video and audio references by name (`@Image1`); refuses a photoreal person as the first frame | ~246 per 5 s 720p, ~607 at 1080p, ~979 at 4K; ~3 min |
+| Dialogue and multi-shot scenes at a low price | `muse_video_2` | second for text to video; people talk and pause well; "Shot 1: ... Shot 2: ..."; 720p only | ~40 per 5 s; under a minute |
+| Many references in one scene; one take up to 60 s; cheap 1080p | `pixverse_v7` | up to 30 reference images; sound costs nothing extra (`audio: true`) | ~36 per 5 s 720p, ~72 at 1080p; 1-2 min |
+| 45 s in one take with up to 50 reference images | `happy_wan` (`_prime` faster) | cuts, dialogue and music from one prompt | ~50 per 5 s 720p |
+| Fast draft with a few references | `flux_3_1_video_fast` | 15-50 s per clip; references add 1-2 cents a second | ~50 per 5 s 720p |
 | Animate an approved still faithfully; start-frame to end-frame moves; long calm single moves | `kling_v4` | stays closest to the still (keeps everything in it, unwanted logos too); two files = start and end frame; native ambient audio | ~82 per 5 s 720p, ~123 at 1080p; 5-8 min per batch |
 | Cheap motion test before paying for the hero model | `minimax_h3_max_turbo`, `kling_v4_flash`, or the hero model at 480p | same prompt, lower price; upgrade the winner | ~42 per 5 s |
-| Best value text-to-video, lots of B-roll | `wan_3` | top text-to-video rank, 2-30 s, refs; audio only through its provider option | ~53 per 5 s 720p |
+| Silent B-roll in bulk, 480p to 1080p | `wan_3` | eighth for text to video, 2-30 s, refs; audio only through its provider option | ~53 per 5 s 720p |
 | Short shots that fit 4, 6 or 8 s, 16:9 or 9:16 only | `veo_3_1` (`_fast`, `_lite`) | strong image-to-video, first/last frame | ~105 silent, ~210 with audio per 5 s |
 | Fastest top-tier clip, quick video edit | `omni_flash_1_1` | ~30 s generation, 3-10 s | ~53 |
 | Many short clips for a fast-cut visualizer | `seedance_2_mini` | cheapest Seedance, 720p, 4-15 s, strict moderation | ~74 per 5 s |
-| Sheets, masters, scene stills, most edits | `nano_banana_2_1` | ≤10 refs, holds identity, generates and edits | ~6 (1K), ~8 (2K), ~16 (4K) |
-| Stills that must follow exact instructions or a blockout's geometry; dense text designs | `gpt_image_2_5` | #1 for text-to-image and edits; follows "mapping" instructions | several times a Nano Banana still, depends on quality tier: estimate |
+| Sheets, masters, scene stills, most edits | `nano_banana_3` | ≤10 refs, changes only what you ask, exact lettering, transparent PNG, up to 8K | ~5 (1K), ~7 (2K), ~15 (4K), ~41 (8K) |
+| Stills that must follow exact instructions or a blockout's geometry; dense text designs | `gpt_image_2_6` | first for text to image; its 2.5 version followed "mapping" instructions in our runs | ~3 low, ~5 medium, ~6 high |
 | Extend a still to a new aspect ratio, keeping its pixels | `bria_fibo_edit_1_5_expand` | outpaint without redrawing the subject | estimate |
 | Voice-over and character lines | `eleven_v4` (`eleven_v4_turbo` for drafts) | audio tags such as `[whispers]`, 90+ languages | ~84 / ~42 per line |
 | Song with vocals | `lyria_3_5` | full songs, timestamped structure in the prompt | ~11 |
@@ -107,9 +113,11 @@ with `estimate_cost`. Live list: `list_models` or `https://varg.ai/models/llms.t
 | Talking head from one still + audio | `veed_fabric_1_0`; long talks `minimax_h3_max_lipsync` | simplest path; lively but restrained on shouts | ~160-470; ~10-20 per s |
 | Watch a clip and report what is in it | `analyze_video` (MCP) | timeline, transcript, on-screen text | ~6, same URL again is free |
 
-Rules of thumb: Seedance for performance and multi-shot scenes, Kling 4 to move a frame you already love, a cheap
-model to test motion, 480p or 720p for drafts, 1080p only for faces that stay on screen. More in
-[references/models.md](references/models.md); for Kling-specific prompting use `kling-4-prompting`.
+Rules of thumb: Kling 4.5 when text alone can say it, Seedance for performance and for a cast from references, Muse
+Video 2 for talk on a budget, Kling 4 to move a frame you already love, a cheap model to test motion, 480p or 720p for drafts, 1080p only for faces that stay on screen. More in
+[references/models.md](references/models.md). Each new model has its own guide with prompts, limits and failures:
+`kling-4-5`, `seedance-2-6`, `muse-video-2`, `pixverse-v7`, `happy-wan`, `flux-3-1-video`, `nano-banana-3`,
+`gpt-image-2-6`; for Kling 4 use `kling-4-prompting`.
 
 ## 3. Prompt anatomy: video
 
