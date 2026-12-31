@@ -45,6 +45,11 @@ Record the chosen language and apply it consistently to **all new or modified co
 
 After locating the spec, check its `Status` field before proceeding.
 
+If `Status: Delivered`:
+> "This spec is **Delivered**: it records a change that was already built and verified, and it is not edited again (`../pragmatic-spec-create/references/delivered-specs.md`). To change this feature, use `pragmatic-spec-create` for a change spec with `- **Changes**: <feature-slug>`. If the branch that delivered it is not merged yet and the change belongs to that delivery, you may set `Status` back to `Approved` by hand, then update and rebuild."
+
+**STOP. Do not apply any change to a Delivered spec.** Read nothing else for this update and ask nothing else. End this skill after the message above.
+
 If `Status: Approved`:
 > "This spec is in **Approved** status. Modifying it may invalidate existing conformance checks. Confirm this update is intentional — and consider whether the status should be downgraded to Review as part of this change."
 

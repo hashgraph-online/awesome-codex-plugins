@@ -109,7 +109,8 @@ against. The next item proposes this step when an L4 ships (v0.254.0).
 
 **The L5 opens on launch data from the shipped L4** (`engine/diamond-rules.md`, Entry locks, v0.245.0;
 Gilad, *Evidence-Guided* p123): usage, feedback, or movement in the target metric, at any n. Write the launch data you
-have on the L4 whose release this is (`launch_data:` with `usage`, `feedback` or `metric_movement`), then
+have on the L4 whose release this is (`launch_data:` with `as_of`, and `usage`, `feedback` or `metric_movement`; the L4 carries
+`released_on`, and `as_of` is a later date, since data from before the release is not launch data), then
 run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/scale_locks.py" --can-open L5 --parent <l4-id>`; if it prints what is missing, the L5 waits and the release stays in the L4.
 The lock also re-checks the chain below: an L4 whose L3 never reached medium confidence cannot launch
 into an L5.
@@ -226,7 +227,7 @@ launch with no L5 is reported every run as a categorisation nobody acted on.
 **BREAKING, v0.233.0: the old `launch_tier:` scalar is retired and now fails validation.** It was one
 project-wide integer capped at `1|2|3`, overwritten by every later release, read by nothing — so it
 could not say *which* release was a major launch, and it re-asserted the fixed tier table
-`docs/errata.md` records as not Lauchengco's. Move any existing value into a `releases[]` entry.
+[The errata](https://github.com/haabe/mycelium/blob/main/docs/errata.md) records as not Lauchengco's. Move any existing value into a `releases[]` entry.
 
 Also update the launch plan as before.
 

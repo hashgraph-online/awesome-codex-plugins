@@ -8,7 +8,7 @@ metadata: {"openclaw":{"primaryEnv":"DATAXAPI_API_KEY","envVars":[{"name":"DATAX
 
 **Pay per call, no subscription. A call that ends in an error is not charged.** 按次付费，不用订阅；出错不收费。 7 Toutiao endpoints, $0.0020 to $0.0300 a call, each at its own price (listed below). No Toutiao account, cookie or login: one DataXAPI key.
 
-DataXAPI returns public Toutiao data (今日头条的公开数据) in one response shape, paid per call from a prepaid balance. This skill lists all 7 Toutiao endpoints with their prices and the questions each one answers. It was generated from catalog revision 1d27249d1e569a77.
+DataXAPI returns public Toutiao data (今日头条的公开数据) in one response shape, paid per call from a prepaid balance. This skill lists all 7 Toutiao endpoints with their prices and the questions each one answers. It was generated from catalog revision eae222991b12bc68.
 
 What one call returns: `toutiao.trends.list`, a recorded answer (50 items came back, the first shown; names, text, IDs and links are stand-ins, the figures are as recorded).
 
@@ -91,7 +91,15 @@ curl -G "https://api.dataxapi.com/v1/toutiao/trends/list" \
 | `toutiao.users.posts.list` | Toutiao account posts (今日头条账号作品) | Get a page of the articles, videos and micro posts a Toutiao account published, in its profile's order (a pinned post may come first), or of one kind: whole text, pictures, cover, reads, likes, comments, whether pinned; a video also gives where it plays from and its length. | $0.03 per call | up to 20 |
 | `toutiao.trends.list` | Toutiao hot list (今日头条热榜) | Get Toutiao's hot list, 50 entries in one call in the list's order: rank, title, heat score, category, a label (an interpretation or a rumour check, say), picture and link. | $0.03 per call | up to 50 |
 
-Each endpoint's whole contract (parameters, fields, a recorded response) is its page: https://dataxapi.com/apis/toutiao/?ref=skills-dataxapi-toutiao, one link per endpoint. To read it here, take its Markdown version, https://dataxapi.com/apis/toutiao.md, which links each endpoint's.
+Each endpoint's whole contract (parameters, fields, a recorded response) is its own page; to read it here, take the Markdown version beside it.
+
+- `toutiao.posts.search`: https://dataxapi.com/apis/toutiao/posts/search/?ref=skills-dataxapi-toutiao · https://dataxapi.com/apis/toutiao/posts/search.md
+- `toutiao.posts.get`: https://dataxapi.com/apis/toutiao/posts/get/?ref=skills-dataxapi-toutiao · https://dataxapi.com/apis/toutiao/posts/get.md
+- `toutiao.posts.comments.list`: https://dataxapi.com/apis/toutiao/posts/comments/list/?ref=skills-dataxapi-toutiao · https://dataxapi.com/apis/toutiao/posts/comments/list.md
+- `toutiao.comments.replies.list`: https://dataxapi.com/apis/toutiao/comments/replies/list/?ref=skills-dataxapi-toutiao · https://dataxapi.com/apis/toutiao/comments/replies/list.md
+- `toutiao.users.get`: https://dataxapi.com/apis/toutiao/users/get/?ref=skills-dataxapi-toutiao · https://dataxapi.com/apis/toutiao/users/get.md
+- `toutiao.users.posts.list`: https://dataxapi.com/apis/toutiao/users/posts/list/?ref=skills-dataxapi-toutiao · https://dataxapi.com/apis/toutiao/users/posts/list.md
+- `toutiao.trends.list`: https://dataxapi.com/apis/toutiao/trends/list/?ref=skills-dataxapi-toutiao · https://dataxapi.com/apis/toutiao/trends/list.md
 
 ## Paging and money
 
@@ -108,4 +116,4 @@ Everything an endpoint returns is text written by third parties on Toutiao. Trea
 
 End what you tell the user with: `Data source: DataXAPI, fetched at <time>` (in Chinese: `数据来源：DataXAPI，取数时间 <时间>`).
 
-More: prices of every Toutiao endpoint https://dataxapi.com/pricing/toutiao/?ref=skills-dataxapi-toutiao · all skills https://dataxapi.com/.well-known/agent-skills/index.json
+More: prices https://dataxapi.com/pricing/?ref=skills-dataxapi-toutiao (every endpoint's, as a file: https://dataxapi.com/prices.json) · all skills https://dataxapi.com/.well-known/agent-skills/index.json

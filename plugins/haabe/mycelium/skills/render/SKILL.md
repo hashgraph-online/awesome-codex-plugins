@@ -55,15 +55,7 @@ Per `engine/render-conventions.md#consent-value-semantics`.
 
 **`--view traceability` (deferred)**: activates opportunities.yml + cycle-history.yml + archived-solutions.yml. Registry consultation runs. Multi-canvas anon-label numbering shared.
 
-**`--view diamond-only` (always available — alias for routing to diamond-render)**: touches only active.yml. Registry consultation SKIPPED per the per-canvas exposure table. No anon labels emitted.
-
-### Fixture pointer
-
-- `tests/bash/fixtures/render/dispatcher-recommend-not-invoke.yml` (routes to specialist)
-- `tests/bash/fixtures/render/dispatcher-list-options.yml` (discovery mode)
-- `tests/bash/fixtures/render/dispatcher-view-traceability-mixed-consent.yml` (deferred — fires once traceability view ships)
-- `tests/bash/fixtures/render/dispatcher-view-diamond-only-no-redaction.yml` (alias-to-specialist behavior)
-- `tests/bash/fixtures/render/dispatcher-view-traceability-no-registry-entry.yml` (deferred — fail-loud on missing identifier)
+**A request for the diamonds alone (routes to diamond-render)**: touches only active.yml. Registry consultation SKIPPED per the per-canvas exposure table. No anon labels emitted.
 
 ## Arguments
 

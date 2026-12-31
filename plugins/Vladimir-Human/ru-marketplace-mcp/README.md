@@ -2,7 +2,7 @@
 
 <!-- mcp-name: io.github.Vladimir-Human/ru-marketplace-mcp -->
 
-**Русский** · [English](README.en.md) · [Для ИИ-агентов](llms-install.md) · [llms.txt](llms.txt) · [По площадкам](docs/TOOLS.ru.md)
+**Русский** · [English](README.en.md) · [Для ИИ-агентов](llms-install.md) · [llms.txt](llms.txt) · [По площадкам](docs/TOOLS.ru.md) · [Разборы на X](https://x.com/Vladimir_Human)
 
 [![Tests & CI](https://github.com/Vladimir-Human/ru-marketplace-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/Vladimir-Human/ru-marketplace-mcp/actions/workflows/ci.yml)
 [![PyPI](https://img.shields.io/pypi/v/ru-marketplace-mcp.svg)](https://pypi.org/project/ru-marketplace-mcp/)

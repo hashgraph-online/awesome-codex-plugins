@@ -43,7 +43,8 @@ Example: `python3 scripts/swap.py quote monad USDC MON 50`
 ## Read the answer
 
 - `quote`: `sell`, `buy`, `expectedOut` (after Chord's fee), `minimumReceived` (what the router enforces on chain),
-  `fee` (`bps`), `priceImpactPct`, `valueLossPct`, `route` (venues and their share), `provider` (`chord` = Chord's router;
+  `fee` (`bps`), `priceImpactPct`, `valueLossPct` (or `valueUnknown`: why the loss cannot be said), `route` (venues and their
+  share), `provider` (`chord` = Chord's router;
   another name means Chord had no route and `fallbackReason` says why), `safety` (the token check of an unlisted output
   token), `warnings`, `problems`.
 - `build`: `approval` (an exact `approve` to send first, or null for a native coin), `transaction` (`to`, `data`,

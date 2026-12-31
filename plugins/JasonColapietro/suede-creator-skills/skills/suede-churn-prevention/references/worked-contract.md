@@ -21,3 +21,7 @@ Recalculate from opening-cohort denominators, test cancellation completion after
 ## Coverage and routing
 
 Suede retention discipline for voluntary and involuntary churn: transparent cancel flows that meet current cancellation law, pause and downgrade paths, reason-matched save offers, failed payment recovery with smart retries and dunning, health scores and proactive signals, and win-back design. Use when diagnosing subscriber loss or designing a bounded retention intervention. NOT FOR: writing the lifecycle emails themselves (use suede-emails), pricing architecture (use suede-pricing), paywall design (use suede-paywalls), or event instrumentation (use suede-analytics).
+
+## Decision check
+
+For a customer health score, normalize available inputs to a common 0–100 scale with higher always healthier. Use a freshness window, a minimum coverage threshold and renormalized observed weights; insufficient coverage means unknown. A respondent rating of 0–6 is a detractor, not the company’s NPS. In dunning scenarios distinguish additional cash collected from incremental contribution after costs.
