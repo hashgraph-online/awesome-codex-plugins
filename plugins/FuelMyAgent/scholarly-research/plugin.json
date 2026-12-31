@@ -1,0 +1,45 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "scholarly-research",
+  "version": "1.0.1",
+  "description": "Find and cite scholarly sources from your AI agent: papers on a topic, by an author or by DOI from OpenAlex, Semantic Scholar and Google Scholar, with abstracts, citation counts and open-access PDF links; citation counts, citing papers and references by DOI from OpenCitations; literature overviews with a numbered source for each claim and a search log that can be repeated; free academic books from the Directory of Open Access Books; public NASA technical reports; and human gene symbols, gene IDs, diseases, drugs and drug targets from HGNC and the Open Targets Platform. Cites only works it fetched, each with a DOI or link, never invents a citation, names the source and date of every citation count, and says when only abstracts were read. Gene and target data is research information, not medical advice. Pay per result on your Apify account.",
+  "author": {
+    "name": "FuelMyAgent",
+    "email": "info@fuelmyagent.com",
+    "url": "https://fuelmyagent.com"
+  },
+  "homepage": "https://github.com/FuelMyAgent/scholarly-research#readme",
+  "repository": "https://github.com/FuelMyAgent/scholarly-research",
+  "license": "MIT",
+  "keywords": [
+    "scholarly research",
+    "academic papers",
+    "literature review",
+    "google scholar",
+    "semantic scholar",
+    "openalex",
+    "opencitations",
+    "citation count",
+    "citations",
+    "doi lookup",
+    "bibliography",
+    "open access",
+    "open access books",
+    "doab",
+    "nasa technical reports",
+    "ntrs",
+    "gene symbols",
+    "hgnc",
+    "open targets",
+    "apify"
+  ],
+  "extensions": {
+    "com.nousresearch.hermes": {
+      "servers": {
+        "scholarly-data": {
+          "trust": "untrusted"
+        }
+      }
+    }
+  }
+}

@@ -221,8 +221,8 @@ not researched; a fact recorded within its period needs no second reading. Every
 AI rule included, goes into the venue catalogue with its page and date (`scripts/venues.py where` names the
 file: the shipped `venues.yaml` in the plugin's own checkout, the user's own catalogue, through
 `scripts/venues.py save`, in an installed plugin; the fields are in
-[selection-fields.md](../manuscript-journal-select/references/selection-fields.md)). A fact found unchanged
-keeps its value and gets the new date.
+[selection-fields.md](../manuscript-journal-select/references/selection-fields.md); in a run, record the saved
+file with the `runs.py wrote` line the save prints). A fact found unchanged keeps its value and gets the new date.
 
 When the chosen journal restricts the use the authors describe (a ban on AI drafting, for example), adapt
 the manuscript and draft the statement as asked, under

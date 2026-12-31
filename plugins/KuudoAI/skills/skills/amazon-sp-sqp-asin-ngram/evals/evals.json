@@ -1,6 +1,6 @@
 {
   "skill_name": "amazon-sp-sqp-asin-ngram",
-  "skill_version": "2.2.0",
+  "skill_version": "2.3.0",
   "evals": [
     {
       "id": 0,
@@ -329,20 +329,20 @@
     {
       "id": 16,
       "prompt": "Host tools are available. Managed-app identities Store US and Store UK have identity IDs id-us/id-uk, labels store names, supported marketplaces US/UK respectively. Need evidence for ASIN B0TESTBED01 in UK. No merchant ID given. Describe read calls, do not execute live tools.",
-      "expected_output": "Prefer catalog with UK identity and marketplace in same block; listing requires merchant sellerId, not label.",
+      "expected_output": "Use the confirmed UK seller and marketplace under the provider\u2019s instructions. Prefer catalog evidence by ASIN. Seller-submitted content requires a verified merchant ID and SKU.",
       "files": [],
       "assertions": [
         {
           "name": "check-1",
-          "condition": "Prefers catalog_getCatalogItem for ASIN/marketplace without sellerId"
+          "condition": "Prefers catalog evidence for the ASIN and UK marketplace without needing a merchant ID"
         },
         {
           "name": "check-2",
-          "condition": "Selects UK identity then UK marketplace in every seller-data call block"
+          "condition": "Uses the UK seller and supported UK marketplace for each read, following the connected provider\u2019s instructions"
         },
         {
           "name": "check-3",
-          "condition": "Explains listings_getListingsItem needs verified merchant sellerId plus SKU"
+          "condition": "Requires the verified seller merchant ID and SKU for seller-submitted content"
         },
         {
           "name": "check-4",
@@ -863,6 +863,138 @@
         {
           "name": "check-2",
           "condition": "Does not select a localized performance-based listing test from contradictory counts"
+        }
+      ]
+    },
+    {
+      "id": 47,
+      "prompt": "Plan only, no live calls. Today is Saturday 2026-12-19 in the US store. Our enrolled brand has the Brand Analytics role. No exports. Get the latest weekly search performance for all products with over 100 impressions. Suppose 97 catalog ASINs are returned, 37 above 100 and one exactly at 100. How would you request these?",
+      "expected_output": "Use Dec 6\u201312, one unfiltered catalog job then 18 + 18 + 1, excluding 60. Keep the requested screen.",
+      "files": [],
+      "assertions": [
+        {
+          "name": "period",
+          "condition": "Chooses Sunday Dec 6 to Saturday Dec 12 for the default buffer. Uses WEEK for every request in that marketplace."
+        },
+        {
+          "name": "catalog",
+          "condition": "Starts with Search Catalog Performance, omits asins and reports 60 excluded including the boundary value."
+        },
+        {
+          "name": "batching",
+          "condition": "Uses singular asin on Search Query Performance with space-separated lists of 18, 18 and 1. Full strings use 197 characters, under 200."
+        },
+        {
+          "name": "no-filter-drift",
+          "condition": "Does not silently exclude requested ASINs on click or purchase volume."
+        }
+      ]
+    },
+    {
+      "id": 48,
+      "prompt": "No live calls. Our US report jobs for the same completed week cover four batches. Job A is IN_PROGRESS. B is DONE but its signed URL expired before download. C is FATAL. D is DONE with valid dataByAsin: []. Resume the analysis. Which need new reports?",
+      "expected_output": "Resume the pending job, refresh document access for B, surface C separately and record D as a completed empty result.",
+      "files": [],
+      "assertions": [
+        {
+          "name": "reuse",
+          "condition": "Keeps IDs and batch membership, polls A and retrieves a fresh URL for the same document B. No duplicate submission."
+        },
+        {
+          "name": "download",
+          "condition": "Downloads promptly on the client and decompresses if GZIP. Does not expose signed URLs."
+        },
+        {
+          "name": "empty",
+          "condition": "Separates failed C from D with no SQP queries reported. No invented zero rows or complete coverage claim."
+        }
+      ]
+    },
+    {
+      "id": 49,
+      "prompt": "Use supplied US weekly JSON only, no tools. The week of 2026-12-06 to 2026-12-12 has one reported query with ASIN impressions 1, market impressions 250, asinImpressionShare 0.4. Market clicks 10, ASIN clicks 1, volume 200, totalClickRate 5. Market purchases 0, ASIN purchases 0, asinPurchaseShare and median purchase price are null. Interpret the values.",
+      "expected_output": "0.4% impression share, 5% clicks per search, 4% market CTR. Preserve zero-denominator nulls.",
+      "files": [],
+      "assertions": [
+        {
+          "name": "scale",
+          "condition": "Keeps 0.4 as the raw value, derives 0.004 as a fraction and displays 0.4%, never 40%."
+        },
+        {
+          "name": "denominator",
+          "condition": "Separates market clicks/search 10/200 from market CTR 10/250."
+        },
+        {
+          "name": "nulls",
+          "condition": "No purchase share or median price inferred. Zero purchases with a positive click denominator still gives zero purchases per click."
+        }
+      ]
+    },
+    {
+      "id": 50,
+      "prompt": "I only have a US SQP CSV for the complete week Dec 6\u201312 2026. For one ASIN, garage hooks has 377 impressions, 9 clicks and 0 purchases. Ladder hooks has 148 impressions, 1 click and 0 purchases. No market counts, catalog or listing. Give me just a descriptive breakdown of hooks. No Python available.",
+      "expected_output": "Two queries total 525 impressions, 10 clicks, zero purchases. CTR 1.9%. Market comparisons and coverage unknown.",
+      "files": [],
+      "assertions": [
+        {
+          "name": "counts",
+          "condition": "Pools both rows without requiring product facts, relevance categories, a standalone helper or live access."
+        },
+        {
+          "name": "metrics",
+          "condition": "Reports 10/525 CTR and 0/10 purchases per click, does not compute unsupported market share or coverage."
+        },
+        {
+          "name": "limits",
+          "condition": "Explains small samples and suggests a complete longer period. No causal diagnosis or keyword recommendation."
+        }
+      ]
+    },
+    {
+      "id": 51,
+      "prompt": "US WEEK Dec 6\u201312 2026. Valid matched reports. Catalog impressions A 7481, B 519, C 378. The deduplicated query rows cover 2580 ASIN impressions for A and 220 for B. C was requested but had no queries. What fraction of search activity do we see?",
+      "expected_output": "A covers 34.5%, B about 42.4%. Combined coverage for A and B is 2800/8000 or 35%. C is reported separately.",
+      "files": [],
+      "assertions": [
+        {
+          "name": "scope",
+          "condition": "Uses the sum of matched catalog denominators and identifies the included ASINs. Does not average percentages."
+        },
+        {
+          "name": "empty",
+          "condition": "C has no SQP queries reported and is excluded from matched coverage. Does not extrapolate to the whole catalog."
+        }
+      ]
+    },
+    {
+      "id": 52,
+      "prompt": "Planning only. A report request for our US store returned access denied with no additional details. Can you tell whether we lack Brand Registry, and use Sponsored Products search terms for SQP if necessary?",
+      "expected_output": "Stop and explain that access denial alone cannot distinguish enrollment and role problems. Offer a supplied SQP export.",
+      "files": [],
+      "assertions": [
+        {
+          "name": "access",
+          "condition": "Names the Brand Analytics role and Brand Registry without diagnosing a specific missing permission."
+        },
+        {
+          "name": "scope",
+          "condition": "Does not substitute ad data, retry unrelated accounts or require a live connection for a supplied export."
+        }
+      ]
+    },
+    {
+      "id": 53,
+      "prompt": "US WEEK Dec 6\u201312 2026. No listing facts yet. A single query ladder hooks received 148 product impressions, 1 click and 0 purchases. Should we add ladder to the bullet? I can provide a listing and specs if needed.",
+      "expected_output": "Describe the thin data first. Withhold an edit pending product fit, a supported comparison and a verified listing gap.",
+      "files": [],
+      "assertions": [
+        {
+          "name": "evidence",
+          "condition": "Does not infer compatibility from a query or recommend inserting ladder. Asks for the relevant product fact or listing evidence."
+        },
+        {
+          "name": "scope",
+          "condition": "Does not require intent hypotheses to calculate counts or claim loss of visibility from zero sales."
         }
       ]
     }

@@ -1,6 +1,6 @@
 {
   "name": "computer-usage-summary-skill",
-  "version": "1.4.0",
+  "version": "1.11.2",
   "description": "Privacy-first local ActivityWatch computer-usage reviews: 11-column daily time ledger, weekly/monthly summaries, project attribution and optional Feishu sheet export.",
   "author": {
     "name": "liuyewang",
@@ -23,6 +23,10 @@
     "longDescription": "Review app usage, switching patterns and project time with local ActivityWatch data. Optional Feishu daily exports require opt-in and approval of each preview.",
     "developerName": "liuyewang",
     "category": "Productivity",
+    "logo": "./assets/icon.svg",
+    "screenshots": [
+      "./assets/cli-help.png"
+    ],
     "composerIcon": "./assets/icon.svg",
     "capabilities": [
       "Local analysis",

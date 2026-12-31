@@ -1,0 +1,57 @@
+{
+  "name": "fieldgrid-mcp",
+  "version": "0.1.8",
+  "mcpName": "io.github.fieldgridapi/fieldgrid-mcp",
+  "description": "FieldGrid MCP: key-free remote endpoint (20 live web data tools + native Skills over MCP & 3 workflow prompts) plus a local Apify-backed server with spend caps.",
+  "type": "module",
+  "main": "./src/server.js",
+  "bin": {
+    "fieldgrid-mcp": "./bin/fieldgrid-mcp.js"
+  },
+  "files": [
+    "bin",
+    "src",
+    "smithery.yaml",
+    "glama.json",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "start": "node bin/fieldgrid-mcp.js",
+    "test": "node --test test/*.test.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "mcp-server",
+    "apify",
+    "apify-actors",
+    "scraping",
+    "web-scraping",
+    "ai-agents",
+    "claude",
+    "cursor",
+    "windsurf",
+    "shopify",
+    "google-ads-transparency",
+    "app-store",
+    "google-play"
+  ],
+  "author": "FieldGrid",
+  "license": "MIT",
+  "homepage": "https://fieldgrid-mcp.pages.dev",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "zod": "^4.6.7"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/fieldgridapi/fieldgrid-mcp.git"
+  },
+  "bugs": {
+    "url": "https://github.com/fieldgridapi/fieldgrid-mcp/issues"
+  }
+}

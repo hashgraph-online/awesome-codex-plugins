@@ -20,7 +20,7 @@ collision with Claude Code plan mode.
 | 2 | **Discuss** | Both agents | Read each other's findings and align on architecture, trade-offs, and scope over several rounds. | Alignment reached |
 | 3 | **Draft** | Main agent | Main agent sends concrete implementation plan draft. | Partner receives draft |
 | 4 | **Review** | Partner agent | Partner reviews draft and sends feedback; main agent revises if needed. | Plan agreed |
-| 5 | **Present** | Main agent | Main agent presents the plan and raises the approval gate. | **User approves on the gate thread** |
+| 5 | **Present** | Main agent | Main agent presents the plan and raises the approval gate. | **User approves on the gate thread or in the chat** |
 | 6 | **Execute** | Per user direction | Implement approved plan. | — |
 
 Do not send a finished spec without the research and discussion phases, and do
@@ -56,7 +56,7 @@ amq send --to "<partner>" --kind brainstorm \
   --body "<your findings using template below>"
 
 # 4) With a live injecting wake, yield; drain when its doorbell arrives.
-# Only without an injecting wake: amq watch --timeout 120s
+# Only without an injecting wake: amq monitor --peek --timeout 120s
 ```
 
 **Receiving agent:**
@@ -119,13 +119,27 @@ amq send --to "<partner>" --kind decision \
 The main agent synthesizes the final plan, presents it in chat, and sends the
 approval request to the human handle on a `gate/<topic>` thread. That gate, not
 the `phase:decision` message, is the approval: nobody implements until the human
-answers on it. The owner handle and approval procedure are described in
+answers, on the gate thread or in the chat. The owner handle and approval
+procedure are described in
 [operator gates](https://github.com/avivsinai/agent-message-queue/blob/main/skills/amq-cli/references/operations.md#operator-gates).
 
 ```bash
 amq send --to user --thread "gate/<topic>" --kind question \
   --subject "APPROVAL: <decision>" \
-  --body "<final plan summary; what you need the human to approve>"
+  --body "<final plan summary; what you need the human to approve>" \
+  --context @decision.json
+```
+
+See [Decision for the owner](https://github.com/avivsinai/agent-message-queue/blob/main/skills/amq-cli/references/message-format.md#decision-for-the-owner) for the `decision.json` structure. A question with no fixed choices may omit it and prints the warning.
+
+An answer on the gate thread closes the gate. An answer in the chat does not, so
+the question stays open for the owner. Before you go on, close it yourself with
+a one-line record of the answer. Set `gate_id` to the ID that the gate send
+printed:
+
+```bash
+amq reply --id "$gate_id" --kind decision --labels closed --notify passive \
+  --body "Answered in chat: <short answer>"
 ```
 
 ## Phase 6: Execute

@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>brief2mp4 — Deterministic 3D Anime VRM Stage</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1920px; height: 1080px; overflow: hidden; background: #141222; }
+  #root { position: relative; width: 1920px; height: 1080px; }
+  canvas { position: absolute; inset: 0; width: 1920px; height: 1080px; display: block; }
+  #vfx { pointer-events: none; }
+</style>
+<!-- Copy vendor/gsap.min.js, anime/sakuga.js, and vendor/three + @pixiv/three-vrm into this project folder so renders stay offline. -->
+<script src="./vendor/gsap.min.js"></script>
+<script src="./sakuga.js"></script>
+</head>
+<body>
+<div id="root" data-composition-id="vrm-anime-stage" data-width="1920" data-height="1080" data-duration="6" data-fps="24">
+  <canvas id="gl" width="1920" height="1080"></canvas>
+  <canvas id="vfx" width="1920" height="1080"></canvas>
+</div>
+<script type="module">
+/* Deterministic Three.js + @pixiv/three-vrm starter.
+ * Install locally into the project:
+ *   npm install three @pixiv/three-vrm
+ * Place a licensed character file at ./hero.vrm (check the license embedded in the .vrm).
+ * Hair and cloth spring bones accumulate state, so render frames sequentially from frame 0
+ * and step vrm.update(1 / FPS) once per frame.
+ */
+import * as THREE from './node_modules/three/build/three.module.js';
+import { GLTFLoader } from './node_modules/three/examples/jsm/loaders/GLTFLoader.js';
+import { VRMLoaderPlugin } from './node_modules/@pixiv/three-vrm/lib/three-vrm.module.js';
+
+const W = 1920, H = 1080, FPS = 24, DUR = 6;
+const A = window.B2MAnime;
+
+const glCanvas = document.getElementById('gl');
+const vfxCanvas = document.getElementById('vfx');
+const vfx = vfxCanvas.getContext('2d');
+
+const renderer = new THREE.WebGLRenderer({
+  canvas: glCanvas,
+  antialias: true,
+  alpha: false,
+  preserveDrawingBuffer: true
+});
+renderer.setPixelRatio(1);
+renderer.setSize(W, H, false);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.NeutralToneMapping;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#1d1930');
+
+const camera = new THREE.PerspectiveCamera(32, W / H, 0.1, 100);
+camera.position.set(0, 1.42, 3.1);
+camera.lookAt(0, 1.32, 0);
+
+// Single key light + cool fill + warm rim: preserves crisp cel-shaded mood across cuts.
+const keyLight = new THREE.DirectionalLight('#fff2df', 2.8);
+keyLight.position.set(3.2, 4.5, 3.0);
+const rimLight = new THREE.DirectionalLight('#ff7b47', 1.6);
+rimLight.position.set(-2.8, 2.2, -2.5);
+scene.add(keyLight, rimLight, new THREE.AmbientLight('#5e5682', 0.9));
+
+// Minimal cel-shaded fallback proxy if hero.vrm is not yet placed in the project.
+const fallbackGroup = new THREE.Group();
+const ramp = new THREE.DataTexture(new Uint8Array([70, 155, 255]), 3, 1, THREE.RedFormat);
+ramp.minFilter = ramp.magFilter = THREE.NearestFilter;
+ramp.needsUpdate = true;
+const ink = new THREE.MeshBasicMaterial({ color: '#14111c', side: THREE.BackSide });
+function addCel(geo, color, y) {
+  const mesh = new THREE.Mesh(geo, new THREE.MeshToonMaterial({ color, gradientMap: ramp }));
+  mesh.position.y = y;
+  const hull = new THREE.Mesh(geo, ink);
+  hull.scale.setScalar(1.045);
+  mesh.add(hull);
+  fallbackGroup.add(mesh);
+}
+addCel(new THREE.CapsuleGeometry(0.24, 0.55, 10, 20), '#2f4bb5', 1.0);
+addCel(new THREE.SphereGeometry(0.21, 24, 18), '#f0c4a0', 1.56);
+scene.add(fallbackGroup);
+
+let vrm = null;
+let lastSteppedFrame = -1;
+
+// Expression & viseme cues (seconds -> VRM preset name & weight).
+// VRM presets: lips (aa, ih, ou, ee, oh), mood (happy, angry, sad, relaxed, surprised), blink.
+const SPEECH_TRACK = [
+  { t: 0.4, v: 'aa', w: 0.75 }, { t: 0.65, v: 'oh', w: 0.6 }, { t: 0.9, v: 'rest', w: 0 },
+  { t: 1.5, v: 'ee', w: 0.65 }, { t: 1.85, v: 'ih', w: 0.5 }, { t: 2.2, v: 'rest', w: 0 }
+];
+const MOUTH_KEYS = ['aa', 'ih', 'ou', 'ee', 'oh'];
+
+function activeViseme(t) {
+  let cur = 'rest', w = 0;
+  for (const cue of SPEECH_TRACK) {
+    if (t >= cue.t) { cur = cue.v; w = cue.w; }
+  }
+  return { v: cur, w };
+}
+
+function applyFrame(t) {
+  const f = A.frameAt(t, FPS);
+  const held = A.onTwos(t, FPS); // hold character acting on twos (12 drawings/s)
+  const vis = activeViseme(held.time);
+
+  // Blink pattern: close 2f, shut 2f, open 3f every ~3.4 s.
+  const bMod = f % 82;
+  const blinkW = bMod < 2 ? 0.6 : bMod < 4 ? 1.0 : bMod < 7 ? 0.35 : 0.0;
+
+  // Smooth camera push-in (camera moves on ones while character poses step on twos).
+  camera.position.z = 3.1 - (t / DUR) * 0.45;
+  camera.lookAt(0, 1.36, 0);
+
+  if (vrm) {
+    if (f < lastSteppedFrame) {
+      vrm.springBoneManager?.reset();
+      lastSteppedFrame = -1;
+    }
+    const targetF = Math.max(0, f);
+    for (let step = lastSteppedFrame + 1; step <= targetF; step++) {
+      vrm.update(1 / FPS);
+    }
+    lastSteppedFrame = targetF;
+    vrm.scene.rotation.y = Math.sin(held.time * 1.1) * 0.18;
+    const em = vrm.expressionManager;
+    if (em) {
+      for (const k of MOUTH_KEYS) em.setValue(k, k === vis.v ? vis.w : 0);
+      em.setValue('blink', blinkW);
+      em.setValue('happy', held.time > 3.5 ? 0.55 : 0);
+    }
+  } else {
+    fallbackGroup.rotation.y = Math.sin(held.time * 1.1) * 0.25;
+  }
+
+  renderer.render(scene, camera);
+
+  // Optional 2D sakuga VFX layer synchronized to the same timeline.
+  vfx.clearRect(0, 0, W, H);
+  if (f >= 72 && f <= 95) {
+    A.drawSpeedLines(vfx, W * 0.5, H * 0.44, {
+      rx: 320, ry: 220, outer: 1150, color: '#fff3d6', alpha: 0.35, seed: held.drawing
+    });
+  }
+}
+
+async function boot() {
+  const loader = new GLTFLoader();
+  loader.register((parser) => new VRMLoaderPlugin(parser));
+  try {
+    const gltf = await loader.loadAsync('./hero.vrm');
+    vrm = gltf.userData.vrm;
+    scene.remove(fallbackGroup);
+    scene.add(vrm.scene);
+  } catch (_) {
+    // No hero.vrm yet; keep the deterministic cel-shaded proxy active.
+  }
+
+  const state = { t: 0 };
+  const tl = gsap.timeline({ paused: true });
+  tl.to(state, { t: DUR, duration: DUR, ease: 'none', onUpdate: () => applyFrame(state.t) });
+  window.__timelines = window.__timelines || {};
+  window.__timelines['vrm-anime-stage'] = tl;
+  applyFrame(0);
+}
+
+boot();
+</script>
+</body>
+</html>

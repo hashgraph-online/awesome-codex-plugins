@@ -30,7 +30,7 @@ If you already added the server with `mcp add`, remove it first. If you keep bot
 Then run this once. It downloads the binary the plugin starts and checks your devices; without it the download happens while your agent waits for the server to start.
 
 ```sh
-npx -y phonedriver@0.2.1 doctor
+npx -y phonedriver@0.2.5 doctor
 ```
 
 ## What it needs

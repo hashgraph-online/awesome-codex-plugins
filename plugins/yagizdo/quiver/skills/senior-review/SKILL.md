@@ -19,6 +19,10 @@ when-to-use: "user wants a quick targeted single-pass senior developer review --
 !`git log --oneline -10 2>/dev/null || echo "NO_COMMITS"`
 ```
 
+```
+!`git rev-parse --verify --abbrev-ref origin/HEAD 2>/dev/null || echo "NO_DEFAULT_BRANCH"`
+```
+
 ---
 
 # Senior Review
@@ -75,7 +79,7 @@ Only if intent cannot be inferred, use `AskUserQuestion`:
 
 Buttons:
 - **"Uncommitted changes"** --> source = `uncommitted`
-- **"Branch diff (vs main/master)"** --> source = `branch`
+- **"Branch diff (vs the default branch)"** --> source = `branch`
 - **"Pull Request"** --> source = `pr` (will prompt for PR number)
 
 If user selects "Pull Request" and no PR number was provided, ask:
@@ -85,19 +89,21 @@ If user selects "Pull Request" and no PR number was provided, ask:
 
 ## Step 3 -- Diff Gathering
 
+`<default branch>` is the name the `origin/HEAD` block above printed, without `origin/`; when that block printed `NO_DEFAULT_BRANCH`, it is the first of `main`, `master`, `develop`, and `trunk` that `git rev-parse --verify` resolves. When no local branch has that name, commands take `origin/<name>` in its place, except a switch to it.
+
 | Source | Command | Notes |
 |--------|---------|-------|
 | `uncommitted` | `git diff` + `git diff --staged` | Combine both; stop if both empty: "No uncommitted changes found." |
-| `branch` | `git rev-parse --verify main` then `git diff main...HEAD` | Fall back to `master` if `main` missing; stop if empty: "No changes found between current branch and base branch." |
+| `branch` | `git diff <default branch>...HEAD` | Stop if no `<default branch>` was found: "Could not find a main branch to compare with." Stop if empty: "No changes found between current branch and base branch." |
 | `pr` | `gh pr diff <pr_number_or_url>` via Bash tool (not `!` block) | Stop if `gh` fails: "Could not fetch PR diff. Ensure `gh` CLI is installed and authenticated." |
 
-Also gather the file list: `git diff --name-only main...HEAD` (for PR source, use `gh pr diff --name-only` or parse diff headers).
+Also gather the file list: `git diff --name-only <default branch>...HEAD` (for PR source, use `gh pr diff --name-only` or parse diff headers).
 
 ---
 
 ## Step 4 -- Language Detection
 
-Language detection is handled by the senior-reviewer agent.
+Read the language or languages from the changed file extensions in Step 3's file list. The one with the most changed lines is the primary language.
 
 ---
 

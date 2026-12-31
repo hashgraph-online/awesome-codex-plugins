@@ -59,6 +59,15 @@ run with `--model-source prompt`. Enter a dedicated key once in the local
 masked dialog. No PowerShell variable or key in chat is needed. A cancelled
 or unavailable dialog stops the run. Explicit `environment` access is also
 available. Saved model keys require macOS Keychain or Linux Secret Service.
+If you prefer to launch the eval yourself, ask the agent to prepare a
+[one-time launch](skills/run-eval/SKILL.md) with `run prepare-launch`.
+Review the cases and model endpoint before approving in your own terminal.
+Preparing a launch does not upload anything or save a model key.
+
+For an OpenAI-compatible endpoint, use [local model configuration](skills/run-eval/references/runs.md#compatible-model-endpoints).
+The agent supplies the application's variable names with `--model-env` and
+uses `--model-config prompt`. You enter the trusted HTTPS API root and model
+ID, check both in the final dialog and enter the provider's key there.
 
 Approve the scope (cases, attempts, and loop limits) and possible charges,
 not a guessed price. Optional `--max-cost` is a loop stop based on reported
@@ -84,7 +93,9 @@ codex plugin add genesis-edd@genesis-edd
 ```
 
 The first time you use it, the plugin installs its pinned npm dependencies.
-Codex may ask for permission to write them. If your agent has no plugin
+On Codex, the plugin keeps them under `~/.cache/genesis-edd/installs/` so
+first use preserves the hook fingerprints. Review the hooks with `/hooks`
+in the CLI if prompted. If your agent has no plugin
 support, [install from a checkout](guide/setup.md#install-into-one-project-from-a-checkout).
 
 That first use also installs
@@ -95,7 +106,28 @@ and stays optional: Genesis EDD works the same when the install fails or you
 skip it with `GENESIS_EDD_SKIP_MAP=1`. Setup says
 [what it installs, where, and how to remove it](guide/setup.md#genesis-map).
 
-### 2. Describe the change
+### 2. Describe the task
+
+Describe what you want in your own words. With the prompt hook enabled,
+Genesis suggests a workflow even in a project without instructions. You can
+also pipe a request into `genesis-edd workflow route --stdin`. A suggestion
+grants no permission to upload, run or spend.
+
+| Request | Workflow |
+| --- | --- |
+| Build a small program, define its checks first and show results before and after implementation. | Develop |
+| Fix the bug and show results before and after the change. | Develop |
+| Check whether this application is ready for release. Keep the code as it is. | [Evaluate-only](skills/evaluate-only/SKILL.md) |
+| Supply the missing service so my existing tests can run unchanged. | [Twin-only](skills/twin-only/SKILL.md) |
+
+In an empty folder, the Direct plan can include permission for local
+`git init`. No staging, initial commit or remote is required. The CLI
+records the test results for your review before you decide on acceptance.
+
+For an existing recorder-backed Harbor task with pinned Twin bindings, use
+`genesis-edd cloud pack --mode eval --task <dir> --twin-sidecar` to preview the
+archive. Simple JSON-lines applications can use the project's Dockerfile as
+their launch contract. The packer adapts a temporary copy.
 
 Open your project and tell the agent one behavior you want to change and one
 you want to keep. For Reportbot, that would be:
@@ -155,6 +187,12 @@ files](skills/agent-spec/references/prepare.md#select-local-mock-services).
 Keep the same files available for preparation, verification, authoring and runs.
 To update a generated kit, preview `prepare <change> --refresh --dry-run`.
 
+**Verify with synthetic data.** If the request reads a business record, pass
+`--probe-seeds .genesis/inputs/records.json` with either `--input` or `--proposal`.
+Preview with `--env cloud --plan-upload`. After approval replace `--plan-upload`
+with `--approved-plan <plan.digest> --authorize-upload`. The records are isolated
+to the probe. See the [JSON format and example](skills/agent-spec/references/prepare.md#synthetic-probe-data).
+
 **Without an EDD project**, use `genesis-edd intake request.json --repo <parent>`
 to resolve the runtime without writing or running anything. See the [request
 format and Docker execution options](skills/agent-spec/references/prepare.md#run-a-standalone-request). Only the optional [managed agent](skills/agent-spec/references/prepare.md#optional-managed-agent) contacts a configured model endpoint.
@@ -200,10 +238,13 @@ the before-and-after reports in `.genesis/edd/<change>/reports/`.
 Genesis EDD can also
 [start on a branch that already holds work](guide/how-it-works.md#work-already-in-progress).
 
-## The five skills
+## Skills
 
 | Skill | What it does |
 | --- | --- |
+| [edd-entry](skills/edd-entry/SKILL.md) | Selects a workflow from the requested scope. |
+| [evaluate-only](skills/evaluate-only/SKILL.md) | Assesses current behavior and reports evidence without changing application code. |
+| [twin-only](skills/twin-only/SKILL.md) | Adds mock services to existing Harbor tests and keeps their verifier intact. |
 | [agent-spec](skills/agent-spec/SKILL.md) | Writes the spec: each requirement with its source, plus the acceptance scenarios. |
 | [prepare](skills/prepare/SKILL.md) | Reviews the entry point and verifies a launch proposal before writing evals. |
 | [write-eval](skills/write-eval/SKILL.md) | Writes one end-to-end happy path and proves that its checks can reject wrong results. |

@@ -8,6 +8,7 @@ open uses exclusive creation so a file appearing between check and write is
 still refused.
 """
 
+import os
 from pathlib import Path
 
 
@@ -40,7 +41,7 @@ def write_output(path, text, roots=None):
     if target is None:
         return None
     try:
-        with open(target, "x", encoding="utf-8", newline="") as handle:
+        with open(target, "x", encoding="utf-8", newline="", opener=lambda p, flags: os.open(p, flags, 0o600)) as handle:
             handle.write(text)
     except FileExistsError:
         raise ValueError(

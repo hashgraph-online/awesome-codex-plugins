@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "busymail": {
+      "type": "http",
+      "url": "https://busymail.app/mcp"
+    }
+  }
+}

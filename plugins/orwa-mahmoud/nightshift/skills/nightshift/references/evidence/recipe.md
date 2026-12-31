@@ -17,8 +17,8 @@ is also editing — so two contributors can add an entry the same week and never
 `ns catalog-index --catalog evidence` lists the directory, so a new file is offered the moment
 it lands.
 
-Copy `skills/nightshift/references/templates/evidence-kind.md` and fill it. The structural rules
-in `tests/evidence-catalog.bats` glob the directory and already cover the new file.
+Copy `skills/nightshift/references/templates/evidence-kind.md` and fill it. The same
+command names an entry it cannot read and says why.
 
 ## Shape
 
@@ -57,11 +57,12 @@ An unknown key, a missing key, or any other `type:` is rejected. The block says 
 
 ## Owner entries
 
-An owner adds an entry without a pull request: in this project's `.nightshift/catalogs/evidence/`,
-in the user folder for every project (`$XDG_CONFIG_HOME/nightshift/catalogs/evidence` on POSIX,
-`%APPDATA%\nightshift\catalogs\evidence` on Windows), or in a folder named by
-`catalogs.evidence.paths`. A new one starts as a copy of the template in force
-(`ns catalog-index --catalog evidence --template`) named `<key>.md`, `catalogs.evidence.template` names the owner's own template, and
+An owner adds an entry without a pull request: in the user folder for every project
+(`$XDG_CONFIG_HOME/nightshift/catalogs/evidence` on POSIX, `%APPDATA%\nightshift\catalogs\evidence` on Windows),
+in this project's `.nightshift/catalogs/evidence/` for this one only, or in a folder of entries:
+`ns catalog add-folder` names one for every project, `catalogs.evidence.paths` one for this project. A new one
+starts as a copy of the template in force (`ns catalog-index --catalog evidence --template`) named `<key>.md`.
+`ns catalog template` or `catalogs.evidence.template` names the owner's own template, and
 `ns catalog-index --catalog evidence --check-draft FILE` checks what Nightshift reads from a draft.
 [Owner knobs](https://github.com/orwa-mahmoud/nightshift/blob/main/docs/knobs.md#catalogs) lists the precedence.
 A project entry wins over a configured folder, which wins over a user entry, which wins over the

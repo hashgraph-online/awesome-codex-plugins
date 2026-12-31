@@ -1,0 +1,36 @@
+{
+  "name": "blenderapi",
+  "version": "1.0.0",
+  "description": "Remote GPU rendering for Blender Cycles over Streamable HTTP MCP with scene preflight, estimates, spend caps, and SHA-256 verified outputs.",
+  "author": {
+    "name": "BlenderAPI",
+    "url": "https://blenderapi.com"
+  },
+  "homepage": "https://blenderapi.com/mcp",
+  "repository": "https://github.com/BlenderAPI/blenderapi-mcp",
+  "license": "MIT",
+  "keywords": [
+    "blender",
+    "cycles",
+    "gpu-rendering",
+    "rendering",
+    "mcp",
+    "streamable-http",
+    "preflight"
+  ],
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "BlenderAPI: Remote GPU Cycles Rendering",
+    "shortDescription": "Remote GPU rendering for Blender Cycles",
+    "developerName": "BlenderAPI",
+    "category": "Image & Creative Automation",
+    "capabilities": [
+      "Read",
+      "Write"
+    ],
+    "websiteURL": "https://blenderapi.com/mcp",
+    "supportURL": "https://github.com/BlenderAPI/blenderapi-mcp/issues",
+    "composerIcon": "./assets/icon.svg",
+    "logo": "./assets/icon.svg"
+  }
+}

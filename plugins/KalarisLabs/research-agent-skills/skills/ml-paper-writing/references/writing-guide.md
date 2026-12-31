@@ -386,7 +386,7 @@ Figures should tell a coherent story even if the reader skips the text. Many rea
 
 ### Accessibility Requirements
 
-8% of men have color vision deficiency. Your figures must work for them.
+some readers have color vision deficiency. Your figures must work for them.
 
 **Solutions**:
 - Use colorblind-safe palettes: Okabe-Ito or Paul Tol

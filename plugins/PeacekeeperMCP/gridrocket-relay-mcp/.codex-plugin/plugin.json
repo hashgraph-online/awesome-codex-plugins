@@ -1,6 +1,6 @@
 {
   "name": "gridrocket-relay",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Official remote MCP server for GridRocket Relay. Connect AI coding assistants to paired local Windows Delphi or Free Pascal compilers over a remote relay. List paired relays, inspect compiler versions, upload project source archives, trigger builds, inspect diagnostics, and retrieve build artifacts.",
   "author": {
     "name": "Peacekeeper Enterprises, LLC",

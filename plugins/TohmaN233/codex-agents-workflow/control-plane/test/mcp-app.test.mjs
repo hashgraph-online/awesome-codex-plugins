@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { tmpdir } from './physical-tempdir.mjs';
 import { buildToolDefinitions, createStdioRequestScheduler, DEFAULT_CONFIG_PATH, handleRpc, startConsole, stopConsole } from '../server.mjs';
-import { APP_MIME_TYPE, WORKBENCH_URI, SETTINGS_URI } from '../lib/mcp-app.mjs';
+import { APP_MIME_TYPE, WORKBENCH_URI, SETTINGS_URI, readAppResource } from '../lib/mcp-app.mjs';
 import { WorkbenchApi } from '../lib/workbench-api.mjs';
 import { HOST_ONLY_WORKFLOW_OPERATIONS, workflowToolDefinitions } from '../lib/workflow-tools.mjs';
 import { createDraft } from '../lib/workflow-schema.mjs';
@@ -357,4 +357,17 @@ test('App cancellation and status use the reserved stdio lane while general work
   assert.equal(writes.get(4).result.structuredContent.body.status, 'cancelled');
   assert.equal(scheduler.snapshot().active.general, 1);
   release(); await scheduler.shutdown();
+});
+
+test('app resource URIs track the installed version and old cards can still load',async()=>{
+  const {version}=JSON.parse(await readFile(new URL('../package.json',import.meta.url),'utf8'));
+  for(const [view,uri] of [['workbench',WORKBENCH_URI],['settings',SETTINGS_URI]]){
+    const legacy='ui://codex-agents-workflow/'+view;
+    assert.equal(uri,legacy+'/'+version);
+    const current=await readAppResource(uri);
+    const old=await readAppResource(legacy);
+    assert.equal(old.contents[0].uri,legacy);
+    assert.equal(old.contents[0].text,current.contents[0].text);
+    assert.ok(current.contents[0].text.includes(version));
+  }
 });

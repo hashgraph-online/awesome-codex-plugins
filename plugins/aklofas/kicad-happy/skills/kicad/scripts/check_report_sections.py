@@ -28,7 +28,9 @@ import os
 import re
 import sys
 
-from kicad_core.fileio import json_load
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+from kicad_core.fileio import json_load  # noqa: E402
 from kicad_core.diagnostics import record
 
 # Optional schematic keys -> required report section. Section is required only

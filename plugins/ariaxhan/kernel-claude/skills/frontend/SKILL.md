@@ -79,6 +79,16 @@ of the same pick on different products should rhyme, never match.
   at least 44px where touch is expected.
 - Accessible: semantic structure, keyboard operation, visible focus, useful labels/alt text,
   AA contrast, reduced-motion support, and no meaning encoded by color alone.
+- For authentication flows, allow password-manager autofill and paste for credentials and
+  one-time codes; check every sign-in and recovery step for a path that does not require
+  memory, puzzle solving, or transcription (WCAG 2.2 SC 3.3.8 AA).
+- For author-implemented drag actions, provide an equivalent click/tap path (such as move
+  up/down controls) unless dragging is essential; keyboard access alone does not meet
+  WCAG 2.2 SC 2.5.7 AA.
+- In a multi-step process, do not make users re-enter information already supplied in that
+  process. If it must appear again, prefill it or make the prior value selectable, except
+  when re-entry is essential, needed for security, or the value is no longer valid
+  (WCAG 2.2 SC 3.3.7 A).
 - Content-real: test realistic long/short copy plus empty, error, loading, and disabled states
   when the interface has them.
 - Performance: avoid decorative weight that delays the main content; size images, subset or
@@ -116,6 +126,9 @@ Do visual QA on rendered output, not source alone. Inspect screenshots at the ta
 sizes (for a general web page, start with 375, 768, and 1440 widths), then exercise keyboard,
 focus, hover/touch, overflow, and reduced motion. While tabbing, check that sticky headers,
 footers, and overlays never completely hide the focused control (WCAG 2.2 SC 2.4.11 AA).
+Also check reflow at a 320 CSS pixel viewport (or equivalent zoom): ordinary content must
+remain usable without page-level horizontal scrolling; content that needs a two-dimensional
+layout, such as a data table, may scroll within its own container (WCAG 2.2 SC 1.4.10 AA).
 Fix the largest hierarchy or usability problem first and re-check. Never claim visual
 completion without seeing the rendered result.
 </verification>

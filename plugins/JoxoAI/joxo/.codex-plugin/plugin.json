@@ -1,6 +1,6 @@
 {
   "name": "joxo",
-  "version": "1.0.29",
+  "version": "1.0.39",
   "description": "Joxo's setup skill: joins this coding agent to your team's Joxo project.",
   "author": {
     "name": "Joxo",
@@ -35,6 +35,7 @@
     ],
     "brandColor": "#1B1F1C",
     "composerIcon": "./assets/icon.png",
+    "composerIconDark": "./assets/icon-dark.png",
     "logo": "./assets/logo.png",
     "logoDark": "./assets/logo-dark.png"
   },

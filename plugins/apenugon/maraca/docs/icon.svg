@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160" role="img" aria-label="Maraca emblem">
+  <defs>
+    <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f7ca48"/>
+      <stop offset="100%" stop-color="#e3a826"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="152" height="152" rx="30" fill="#102317" stroke="url(#gold)" stroke-width="3"/>
+  <g transform="translate(80, 76) rotate(-30)">
+    <ellipse cx="0" cy="-16" rx="31" ry="37" fill="#173322" stroke="url(#gold)" stroke-width="4.5"/>
+    <path d="M -28 -18 Q 0 -5 28 -18" fill="none" stroke="#f7ca48" stroke-width="2.4" stroke-opacity="0.75"/>
+    <path d="M -25 -3 Q 0 9 25 -3" fill="none" stroke="#4ade80" stroke-width="2.4" stroke-opacity="0.8"/>
+    <rect x="-6.5" y="21" width="13" height="35" rx="6.5" fill="url(#gold)"/>
+    <path d="M -11 -27 L -3 -19 L 13 -35" fill="none" stroke="#4ade80" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

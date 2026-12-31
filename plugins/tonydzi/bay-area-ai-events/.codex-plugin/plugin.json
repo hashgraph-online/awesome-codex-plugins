@@ -1,0 +1,39 @@
+{
+  "name": "bay-area-ai-events",
+  "version": "0.1.0",
+  "description": "Pull Bay Area AI events (Cerebral Valley sheet, 22 Luma community calendars, public web feeds) into one deduplicated ICS file for Google Calendar, Outlook or Apple Calendar, and rank them against your goals. Python stdlib only, no API keys, no logins.",
+  "author": {
+    "name": "Anton Dziatkovskii",
+    "url": "https://github.com/tonydzi"
+  },
+  "license": "MIT",
+  "repository": "https://github.com/tonydzi/bay-area-ai-events",
+  "homepage": "https://github.com/tonydzi/bay-area-ai-events",
+  "keywords": [
+    "events",
+    "calendar",
+    "ics",
+    "san-francisco",
+    "bay-area",
+    "ai",
+    "hackathons",
+    "luma"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Bay Area AI Events",
+    "shortDescription": "Bay Area AI events in one calendar file",
+    "longDescription": "Pull Bay Area AI events (Cerebral Valley sheet, 22 Luma community calendars, public web feeds) into one deduplicated ICS file for Google Calendar, Outlook or Apple Calendar, and rank them against your goals. Python stdlib only, no API keys, no logins.",
+    "developerName": "Anton Dziatkovskii",
+    "category": "Productivity",
+    "capabilities": [
+      "Read"
+    ],
+    "composerIcon": "./assets/icon.png",
+    "logo": "./assets/icon.png",
+    "defaultPrompt": [
+      "Find AI events and hackathons in San Francisco for the next 4 weeks and give me one ICS file."
+    ],
+    "websiteURL": "https://github.com/tonydzi/bay-area-ai-events"
+  }
+}

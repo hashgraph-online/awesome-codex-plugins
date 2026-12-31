@@ -21,12 +21,14 @@ import { claudeFetchWords, fetchedLabel, fetchWords, pdfMarker } from "./core/wo
 import { DEFAULT_PORT, versionOf } from "./engine.ts";
 import { fetchToolFor, logMcp, type Json, type McpHost } from "./mcp-core.ts";
 
-// v0.13 (docs/design.md §14): under Claude Code it also gets pages of an omitted PDF back.
-export const claudeToolsFor = (lang: Lang) => [{
-  ...fetchToolFor(lang),
-  description: claudeFetchWords(lang).description,
-  inputSchema: { type: "object", properties: { ids: { type: "array", items: { type: "string" }, description: claudeFetchWords(lang).ids }, pages: { type: "string", description: claudeFetchWords(lang).pages } }, required: ["ids"] },
-}];
+// v0.13 (docs/design.md#pdf): under Claude Code it also gets pages of an omitted PDF back.
+export const claudeToolsFor = (lang: Lang) => {
+  const words = claudeFetchWords(lang);
+  const tool = fetchToolFor(lang, words.ids);
+  tool.description = words.description;
+  tool.inputSchema.properties.pages = { type: "string", description: words.pages };
+  return [tool];
+};
 
 // Only this boundary accepts raw MCP arguments. A model-supplied sessionId is never trusted.
 // CLAUDE_CODE_SESSION_ID identifies the service's initial session, not necessarily the current one.
@@ -54,14 +56,15 @@ export function callClaudeTool(name: string, args: Json, options: ClaudePanelOpt
   if (name === "cam_view_image") {
     const words = fetchWords(lang);
     const ids: string[] = Array.isArray(args.ids) ? args.ids.map(String) : typeof args.id === "string" ? [args.id] : [];
+    if (!ids.length) return { content: [{ type: "text", text: words.empty }], isError: true };
     const selectionDir = claudeSelectionDirOf(options.dataRoot ?? dataDir());
     const index = loadClaudeIndex(sessionId, options.home, stableIdTimes(selectionDir));
-    // v0.13: a PDF's pages come back whatever the mode: the engine puts them in place of this call's marker, in its
-    // own turn (anthropic-messages/documents.ts); images only where automatic selection is on.
+    // In both modes the engine replaces this marker with PDF pages on each replay of the paired result.
+    // Fetching images requires automatic selection (docs/design.md#pdf).
     const pdfId = (asked: string) => { const match = /^PDF-?(\d+)$/i.exec(asked.trim()); return match ? `PDF-${match[1].padStart(3, "0")}` : null; };
     const pages = typeof args.pages === "number" ? String(args.pages) : Array.isArray(args.pages) ? args.pages.join(",") : typeof args.pages === "string" && args.pages.trim() ? args.pages.trim() : null;
     const auto = claudeSelection(sessionId, selectionDir, claudeStartedAt(index), index.previous).auto;
-    if (!auto && ids.length && ids.every((asked) => !pdfId(asked))) {
+    if (!auto && ids.every((asked) => !pdfId(asked))) {
       logMcp({ event: "fetch", host: "claude", sessionId, ids, refused: "automatic selection is off" });
       return { content: [{ type: "text", text: words.off }], isError: true };
     }
@@ -90,7 +93,7 @@ export function callClaudeTool(name: string, args: Json, options: ClaudePanelOpt
     }
     recordUsage({ fetched, afterCompaction }, options.dataRoot);
     logMcp({ event: "fetch", host: "claude", sessionId, ids, found, ...(pages ? { pages } : {}) });
-    return { content, isError: ids.length > 0 && !found.length };
+    return { content, isError: !found.length };
   }
   throw new Error(`unknown tool ${name}`);
 }

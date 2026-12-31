@@ -1,0 +1,44 @@
+{
+  "name": "coinpaprika-skills",
+  "version": "1.0.0",
+  "description": "Crypto market data for Codex: coins and exchanges from CoinPaprika, DEX pools and tokens from DexPaprika.",
+  "author": {
+    "name": "CoinPaprika",
+    "email": "support@coinpaprika.com",
+    "url": "https://coinpaprika.com"
+  },
+  "homepage": "https://docs.coinpaprika.com/skills",
+  "repository": "https://github.com/coinpaprika/skills",
+  "license": "MIT",
+  "keywords": [
+    "crypto",
+    "defi",
+    "dex",
+    "market-data",
+    "prices",
+    "ohlcv",
+    "mcp"
+  ],
+  "skills": "./.",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "CoinPaprika Skills",
+    "shortDescription": "Crypto prices and DEX pool data",
+    "longDescription": "Two skills teach Codex the CoinPaprika and DexPaprika APIs, their CLIs and their limits, for when it writes code against them. Two hosted MCP servers let it look up live data in the session: coin prices, market caps and exchanges from CoinPaprika, and pools, tokens and candles on decentralized exchanges from DexPaprika. You can start without an API key. The plugin cannot trade or move funds.",
+    "developerName": "CoinPaprika",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Read"
+    ],
+    "websiteURL": "https://coinpaprika.com",
+    "privacyPolicyURL": "https://coinpaprika.com/privacy-policy",
+    "termsOfServiceURL": "https://coinpaprika.com/terms",
+    "defaultPrompt": [
+      "Show the top 10 coins by market cap.",
+      "Which Solana pools have the most volume today?",
+      "Write a script that saves daily BTC prices."
+    ],
+    "composerIcon": "./assets/logo.png",
+    "logo": "./assets/logo.png"
+  }
+}

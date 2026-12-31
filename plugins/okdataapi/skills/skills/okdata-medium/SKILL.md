@@ -1,6 +1,6 @@
 ---
 name: okdata-medium
-description: "Public Medium data through okdata: tags, accounts, publications. 3 endpoints, $0.0035 a call. Use when a task needs Medium data. 通过 okdata 取Medium公开数据：tags、账号、publications。3 个接口，每次 $0.0035。"
+description: "Public Medium data through okdata: tags, accounts, publications, posts. 7 endpoints, $0.0035–$0.06 a call. Use when a task needs Medium data. 通过 okdata 取Medium公开数据：tags、账号、publications、帖子。7 个接口，每次 $0.0035–$0.06。"
 license: MIT
 ---
 
@@ -8,7 +8,7 @@ license: MIT
 
 > The English-language blogging platform: the latest articles under a tag, of an author or of a publication. (Medium：英文博客写作平台：某个标签、某位作者或某个专栏下的最新文章。)
 
-3 endpoints, $0.0035 a call. Nothing here needs a Medium account, cookie or QR login.
+7 endpoints, $0.0035–$0.06 a call. Nothing here needs a Medium account, cookie or QR login.
 
 ## Which endpoint answers which question
 
@@ -17,6 +17,10 @@ license: MIT
 | Medium articles by tag (Medium 标签文章): The latest Medium articles under a tag: title, subtitle, author, date, cover image, tags and whether it is for members only. | `medium.tags.posts.list` | `tag` | $0.0035 per call · about 10 posts per page |
 | Medium author articles (Medium 作者文章): The latest articles of a Medium author: title, subtitle, date, cover image, tags and whether it is for members only. | `medium.users.posts.list` | `username` | $0.0035 per call · about 10 posts per page |
 | Medium publication articles (Medium 专栏文章): The latest articles of a Medium publication: title, subtitle, author, date, cover image, tags and whether it is for members only. | `medium.publications.posts.list` | `publication` | $0.0035 per call · about 10 posts per page |
+| Medium publication profile (Medium 专栏资料): One Medium publication: name, description, subscribers (followers), avatar, its own domain where it has one (ext.domain) and its link. Its articles are in medium.publications.posts.list. | `medium.get.publication` | `publication` | $0.012 per call |
+| Medium publication search (Medium 专栏搜索): Search Medium publications by words, 10 a page: name, description, subscribers (followers), avatar, own domain (ext.domain) and link; the short name (id) goes to medium.publications.posts.list and medium.get.publication. | `medium.search.publications` | `query` | $0.06 per call · about 10 accounts per page |
+| Medium story (Medium 文章): One Medium story by its link: title, the full text of a public story (only the preview of a member-only one, ext.is_members_only), tags, language, claps (metrics.likes), responses (metrics.comments), the author, the publication, word count and reading time (ext). | `medium.get.post` | `url` | $0.0035 per call |
+| Medium story search (Medium 文章搜索): Search Medium stories by words, 10 a page, up to 20 pages: title, excerpt, link, author, publication, claps (metrics.likes), reading time and whether it is for members only (ext). The full text is in medium.get.post. | `medium.search.posts` | `query` | $0.035 per call · about 10 posts per page |
 
 ## How to call it
 
@@ -64,7 +68,10 @@ Not connected yet? Follow https://okdata.online/agents.md.
 ## Task skills that run here
 
 - `okdata-competitor-monitoring`: What did competitors post lately, and which post took off?
+- `okdata-brand-mentions`: What are people saying about this brand or keyword on each platform?
+- `okdata-viral-post-breakdown`: Why did this post take off?
+- `okdata-influencer-search`: Which accounts should we work with in this category?
 
 Every Medium endpoint with its full contract: https://okdata.online/apis/medium/?src=skill-okdata-medium
 
-Generated from okdata catalog fdcca9fa405aa33c, price book 5197ac121284f070.
+Generated from okdata catalog e29664c3bcb4cf28, price book d43a02810b4f5b67.

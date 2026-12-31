@@ -57,6 +57,19 @@ Add mechanism-level dimensionless groups only when defined and useful. State equ
 
 Profile new data against neighboring datasets and physical laws without treating agreement as proof of quality. Preserve anomalous but credible data with flags and evidence rather than deleting them automatically.
 
+## Paper-Release Consistency
+
+A dataset record is often written before the paper is final and drifts from it. Before submission, compare the public dataset record and the code repository with the final paper, fact by fact:
+
+- working fluid, geometry, and facility parameters;
+- operating conditions, measured or nominal;
+- spatial calibration, region definitions, and denominators;
+- the data split, the checkpoint hash, and the images that trained it;
+- the timing method across modalities;
+- the title, file counts, and the set of analyzed recordings.
+
+Confirm that the released code computes the paper's definitions and that derived outputs postdate the checkpoint they cite. Cite the release version that matches the paper, and publish a new version when none does. Read the release's own limitation statements, such as `no spatial calibration` or `no verified trigger`, as an audit of the paper: a statement that contradicts a claim in the paper is a finding about the paper first.
+
 ## Public And Private Architecture
 
 Keep protected inputs outside public packages. Publish code, schemas, public-data download scripts, authorized aggregates, synthetic demonstrations, and instructions for users to supply licensed inputs when appropriate.

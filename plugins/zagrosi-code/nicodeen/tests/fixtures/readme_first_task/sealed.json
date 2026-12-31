@@ -1,0 +1,39 @@
+{
+  "command": [
+    "python3",
+    "-m",
+    "unittest",
+    "discover",
+    "-s",
+    "tests/sealed_labels"
+  ],
+  "commitment": "725dda70f64a409d0e0f1f2f4c10f740af9c2199f9b1d0104a0ffedea44dfeec",
+  "completed_at": "2026-12-03T23:50:53+00:00",
+  "exit_code": 0,
+  "files": [
+    "tests/sealed_labels/test_labels_sealed.py"
+  ],
+  "finished_at": "2026-12-03T23:50:53.579732+00:00",
+  "kind": "sealed",
+  "outcome": "passed",
+  "run_id": "d9128f2795ab4b949aa03fa3357bd863",
+  "seconds": 0.309,
+  "snapshot": {
+    "contract_digest": "1ec5a5bdc17e667aa06fb0fed66e932d3ac86a5624ae1295db263dbb68a9d967",
+    "planning_dir": "/private/tmp/claude-501/s/085215616397/scratchpad/hn/run1/first-task",
+    "section": null,
+    "source_digest": "7c48129c150ae414a683b28318fdad2fcf594863238675bbf7f1b6e2771a9f5e",
+    "source_file_count": 6,
+    "target_dir": "/private/tmp/claude-501/s/085215616397/scratchpad/hn/run1/first-task",
+    "version": 1
+  },
+  "source": "captured",
+  "started_at": "2026-12-03T23:50:53.270527+00:00",
+  "stderr_bytes": 120,
+  "stderr_tail": ".....................\n----------------------------------------------------------------------\nRan 21 tests in 0.221s\n\nOK\n",
+  "stderr_truncated": false,
+  "stdout_bytes": 0,
+  "stdout_tail": "",
+  "stdout_truncated": false,
+  "version": 1
+}

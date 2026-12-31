@@ -266,3 +266,12 @@ IDs for a user's manuscript.
 - URL: https://www.cos.io/initiatives/top-guidelines
 - Used for: study registration, protocols, analysis plans, materials, data, code,
   reporting transparency, and verification-oriented policy practices.
+
+### SW-S31 — PRISMA extension for scoping reviews (PRISMA-ScR)
+
+- Authors: Tricco AC, Lillie E, Zarin W, et al.
+- Published: Ann Intern Med. 2018;169(7):467-473
+- DOI: https://doi.org/10.7326/M18-0850
+- URL: https://www.prisma-statement.org/scoping (checked 2026-12-18)
+- Used for: scoping-review reporting (20 essential and 2 optional items) in
+  `references/types/scoping-review.md` and the `prisma-scr-2018` registry entry.

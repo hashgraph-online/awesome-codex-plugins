@@ -39,11 +39,9 @@ Restate the user's question in one sentence. Set `depth` silently to Quick -- no
 
 If the question references files / symbols / modules, follow the code-navigation tier in priority order:
 
-1. **CodeGraph MCP** (`codegraph_search`, `codegraph_context`, `codegraph_callers`, `codegraph_callees`, `codegraph_node`) -- call `ToolSearch` first if not already loaded.
+1. **A code-index tool the project installed**, when one is in the tool list -- use it the way its own description says.
 2. **LSP** (`goToDefinition`, `findReferences`, `documentSymbol`) -- probe via `skills/code-navigation/SKILL.md` first; do not re-prompt the user (cached preference).
 3. **Grep / Glob** -- always available, use as fallback and for text patterns.
-
-Pass `codegraph_available` and `lsp_available` from the navigation-detection logic in `skills/code-navigation/SKILL.md`.
 
 ## Step 3 -- Context7 (auto when applicable)
 

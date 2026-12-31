@@ -1,0 +1,34 @@
+{
+  "name": "ruvo-guard",
+  "version": "0.30.0",
+  "description": "Stops Codex before a destructive shell command (rm -rf, git reset --hard, git checkout ., DROP TABLE, curl | sh, disk wipes, force pushes) and says why. Ruvo's own command gate: 66 of 68 held-out destructive commands caught, 0 of 82 everyday commands flagged.",
+  "author": {
+    "name": "nri99",
+    "url": "https://github.com/nri99"
+  },
+  "homepage": "https://github.com/nri99/ruvo#ruvos-command-gate-in-claude-code-or-codex",
+  "repository": "https://github.com/nri99/ruvo",
+  "license": "MIT",
+  "keywords": [
+    "hooks",
+    "guard",
+    "safety",
+    "destructive-commands",
+    "bash",
+    "codex"
+  ],
+  "hooks": "./.codex-plugin/hooks.json",
+  "interface": {
+    "displayName": "Ruvo Guard",
+    "shortDescription": "Stops destructive shell commands before they run",
+    "longDescription": "A PreToolUse hook on shell commands. Recursive deletes, git reset --hard and checkout ., force pushes, DROP TABLE, docker compose down -v, curl | sh, disk wipes and more are blocked with the reason, also inside sh -c, ssh, xargs and PowerShell pipelines, and Codex is told to ask you. Everyday commands pass silently. It runs locally on Node 22+, with no install step, no model and no network calls.",
+    "developerName": "nri99",
+    "category": "Coding",
+    "capabilities": [
+      "Read"
+    ],
+    "websiteURL": "https://github.com/nri99/ruvo",
+    "composerIcon": "./.claude-plugin/icon.png",
+    "logo": "./.claude-plugin/icon.png"
+  }
+}

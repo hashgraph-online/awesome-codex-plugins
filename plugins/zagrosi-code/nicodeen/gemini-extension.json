@@ -1,0 +1,5 @@
+{
+  "name": "nicodeen",
+  "version": "0.20.0",
+  "description": "Test-driven development (TDD), spec-driven development and code review for Gemini CLI: plan, build test-first, review, debug, refactor, write tests, user-test, check security, upgrade packages and undo agent changes. Also a Claude Code and Codex plugin."
+}

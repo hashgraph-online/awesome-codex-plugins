@@ -17,6 +17,14 @@ metadata:
 
 Seaborn is a Python visualization library for creating publication-quality statistical graphics. Use this skill for dataset-oriented plotting, multivariate analysis, automatic statistical estimation, and complex multi-panel figures with minimal code.
 
+## When to use / when not
+
+- Use when exploring tabular pandas DataFrames with statistical graphics such as distributions, regression trends, categorical comparisons, pair plots, and heatmaps.
+- Use when you want attractive statistical defaults, built-in aggregation, and confidence intervals with minimal code.
+- Not for low-level control over every plot element, novel chart types, animations, or 3D axes: use `matplotlib`.
+- Not for interactive plots with hover or zoom: use `scientific-visualization` (which covers Plotly interactive HTML export). Dashboards are out of scope too: for large data on a GPU, use `optimize-for-gpu`.
+- Not for accessibility/contrast audits, deceptive-encoding checks, publication layout/styling, or journal export planning: use `scientific-visualization` (keep simple statistical faceting such as `sns.relplot()` here).
+
 ## Environment and Installation
 
 Current upstream documentation is for seaborn 0.13.2. Official docs support Python 3.8+ with mandatory NumPy, pandas, and matplotlib dependencies; scipy, statsmodels, and fastcluster are optional for some advanced statistics and clustering workflows.
@@ -281,4 +289,3 @@ Read these reference files as documentation when detailed signatures, advanced p
 
 - `matplotlib`: Low-level plotting library for full customization.
 - `dask`: Distributed computing for larger-than-RAM pandas/NumPy workflows.
-- `scientific-visualization`: Create and audit truthful, accessible, publication-ready scientific figures with Matplotlib, Seaborn, or Plotly.
