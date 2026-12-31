@@ -83,7 +83,9 @@ title. The gate posts its scan result as a comment and a check.
 End your summary with these optional steps, as written. Replace `OWNER%2FREPO`
 in the claim link.
 
-1. **Claim the listing** once the pull request merges:
+1. **Claim the listing.** For a repository under the contributor's own account this
+   works now, and the claim becomes active after the merge. For a repository of
+   another account or an organization, wait for the merge:
    `https://hol.org/guard/plugins?claim=OWNER%2FREPO&utm_source=github&utm_medium=skill&utm_campaign=agent_handoff&utm_content=skill`.
    Free, about 30 seconds with GitHub. Adds the owner-verified badge and opens
    the plugin dashboard.
