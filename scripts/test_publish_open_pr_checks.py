@@ -184,10 +184,18 @@ class OwnerHandoffTests(unittest.TestCase):
         self.assertIn(self.base.HANDOFF_HEADING, body)
         self.assertIn("https://hol.org/guard/plugins?claim=example%2Fplugin&utm_source=github&utm_medium=pr_comment"
                       "&utm_campaign=agent_handoff&utm_content=pr_open", body)
-        self.assertIn("**Optional, free:** [download HOL Guard](https://hol.org/guard/download?utm_source=github", body)
+        self.assertNotIn("guard/download", body)
         self.assertNotIn("HOL Gold", body)
-        self.assertIn(self.base.HANDOFF_GUARD_NOTE, body)
         self.assertTrue(body.endswith("\n\n" + self.base.COMMENT_MARKER))
+
+    def test_only_the_contributors_own_project_can_be_claimed_now(self) -> None:
+        def section(author):
+            return self.base.owner_handoff_section({**self.scan_result, "author_login": author})
+
+        self.assertIn("- **Claim the listing** (now, active after the merge): [claim `example/plugin`]", section("Example"))
+        for author in ("someone", None):
+            self.assertIn("- **Your team's project?** Claim it after the merge: [claim `example/plugin`]", section(author))
+            self.assertNotIn("(now", section(author))
 
     def test_passing_pr_without_new_listing_stays_quiet(self) -> None:
         calls = []
@@ -217,7 +225,7 @@ class OwnerHandoffTests(unittest.TestCase):
             with self.subTest(name=name):
                 text = (SCRIPTS.parent / name).read_text(encoding="utf-8")
                 self.assertIn(self.base.HANDOFF_HEADING, text)
-                self.assertIn(self.base.HANDOFF_GUARD_NOTE, text)
+                self.assertIn("Installing Guard does not change trust score or ranking.", text)
                 self.assertIn("utm_campaign=agent_handoff", text)
 
     def test_skill_pins_the_scanner_release_from_contributing(self) -> None:
