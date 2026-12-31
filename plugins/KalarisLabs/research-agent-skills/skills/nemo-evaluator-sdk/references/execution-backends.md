@@ -110,7 +110,13 @@ execution:
   # SSH connection settings
   hostname: cluster.example.com
   username: myuser  # Optional, uses SSH config
-  ssh_key_path: ~/.ssh/id_rsa
+  # Point this at a dedicated key for this cluster, not your general-purpose
+  # identity file. Generate one with
+  # `ssh-keygen -t ed25519 -f <path-to-dedicated-private-key>`,
+  # install only the public half on the cluster, keep the private key at
+  # `chmod 600`, and prefer letting ssh-agent hold it over writing the path
+  # in a config file that might be shared or committed.
+  ssh_key_path: <path-to-dedicated-private-key>
 
   # Slurm job settings
   account: my_account
@@ -313,16 +319,23 @@ nemo-evaluator-launcher info <invocation_id>
 ### Local Executor
 
 **Issue: Docker permission denied**
-```bash
-sudo usermod -aG docker $USER
-newgrp docker
-```
+
+This means your user account is not in the `docker` group. Adding a user to
+that group is equivalent to granting it root, so it must be done by whoever
+administers the machine, not run unattended by an agent. Ask your
+administrator to add your account to the `docker` group, or run Docker in
+[rootless mode](https://docs.docker.com/engine/security/rootless/) if that
+fits your environment, then log out and back in before retrying.
 
 **Issue: GPU not available in container**
+
+Installing and restarting system packages (`nvidia-container-toolkit`,
+`docker`) are host-wide, privileged changes. Ask your administrator to
+install `nvidia-container-toolkit` and restart the Docker daemon, or to
+confirm it is already installed and configured for GPU workloads. Verify
+from your account afterward with:
 ```bash
-# Install nvidia-container-toolkit
-sudo apt-get install nvidia-container-toolkit
-sudo systemctl restart docker
+docker run --rm --gpus=all nvidia/cuda:12.4.1-base-ubuntu22.04 nvidia-smi
 ```
 
 ### Slurm Executor
@@ -332,8 +345,9 @@ sudo systemctl restart docker
 # Test SSH connection
 ssh -v cluster.example.com
 
-# Check SSH key permissions
-chmod 600 ~/.ssh/id_rsa
+# Check SSH key permissions (use the dedicated key configured in
+# ssh_key_path above, not a shared general-purpose key)
+chmod 600 <path-to-dedicated-private-key>
 ```
 
 **Issue: Job stuck in pending**

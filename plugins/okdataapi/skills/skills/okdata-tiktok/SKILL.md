@@ -1,6 +1,6 @@
 ---
 name: okdata-tiktok
-description: "Public TikTok data through okdata: videos, accounts, ads, Creative Center ads, shop products and reviews, comment replies, hashtags, live, trending board, music. 35 endpoints, $0.0025–$0.06 a call. Use when a task needs TikTok data. 通过 okdata 取TikTok公开数据：视频、账号、广告、创意中心广告、店铺商品和评价、评论回复、话题、live、热榜、music。35 个接口，每次 $0.0025–$0.06。"
+description: "Public TikTok data through okdata: videos, accounts, ads, Creative Center ads, shop products and reviews, comment replies, hashtags, live, trending board, music. 36 endpoints, $0.0025–$0.06 a call. Use when a task needs TikTok data. 通过 okdata 取TikTok公开数据：视频、账号、广告、创意中心广告、店铺商品和评价、评论回复、话题、live、热榜、music。36 个接口，每次 $0.0025–$0.06。"
 license: MIT
 ---
 
@@ -8,7 +8,7 @@ license: MIT
 
 > Videos, accounts, comments and LIVE worldwide. (TikTok：全球的视频、账号、评论和直播。)
 
-35 endpoints, $0.0025–$0.06 a call. Nothing here needs a TikTok account, cookie or QR login.
+36 endpoints, $0.0025–$0.06 a call. Nothing here needs a TikTok account, cookie or QR login.
 
 ## Which endpoint answers which question
 
@@ -29,6 +29,7 @@ license: MIT
 | TikTok account videos (TikTok 账号作品): The videos an account posted, by handle, 10 a page, newest or most popular first: caption, plays, likes, comments, shares, saves and time posted. Pinned videos are marked as such (ext.is_pinned). The list can also hold collabs another account posted with this one, as TikTok's profile shows them: their author is that other account (in nasa's list, a video by @whitehouse). To keep only the account's own videos, keep the items whose author.username is the handle you asked for. | `tiktok.list.user_videos` | `username` | $0.0025 per call · about 10 videos per page |
 | TikTok Creative Center top ad (TikTok 创意中心热门广告详情): One Top Ad of TikTok's Creative Center by its ID: the ad's video and cover, caption, brand, landing page, and under ext its likes, comments, shares, length, objective, industry and the countries it ran in. A showcase entry, without run dates. | `tiktok.get.creative_center_ad` | `id` | $0.0025 per call |
 | TikTok Shop seller products (TikTok Shop 店铺商品): The products a TikTok Shop seller in the United States has on sale, by the seller's ID, a page at a time (TikTok sets the size, often 10 to 20): title, current and original price, rating, number of reviews, units sold and image. | `tiktok.list.shop_seller_products` | `id` | $0.0025 per call · about 20 products per page |
+| TikTok Shop seller ID from a store link (TikTok Shop 店铺链接转店铺 ID): Turn a TikTok Shop store link (a vt.tiktok.com or vm.tiktok.com share link, or a tiktok.com store page) into the seller ID and the store's web link, ready for the seller products list. No store name. A product link or a dead link is not found. | `tiktok.resolve.shop_seller` | `url` | $0.0025 per call |
 | TikTok account followers (TikTok 账号粉丝列表): The accounts following a TikTok account, newest followers first, 20 a page, by handle or account ID: handle, name, bio, avatar, followers, following, video count, likes received, and (under ext) the follower's country or region and language. | `tiktok.list.user_followers` | nothing | $0.0025 per call · about 20 accounts per page |
 | TikTok hashtag videos (TikTok 话题作品): The videos under a hashtag, by its name, about 20 a page in TikTok's order: caption, author, plays, likes, comments, shares, saves, hashtags and time posted, with length, cover and music under ext. | `tiktok.list.hashtag_videos` | `id` | $0.0035 per call · about 20 videos per page |
 | TikTok account LIVE status (TikTok 账号开播状态): Whether a TikTok account is LIVE right now, by handle: the room ID, title, start time, people in the room now and people who have come in since it started, the cover and the host with followers. An account that is not live answers with status offline and its last room, where TikTok still shows it. | `tiktok.live.users.get` | `username` | $0.0025 per call |
@@ -95,17 +96,19 @@ Not connected yet? Follow https://okdata.online/agents.md.
 
 ## Task skills that run here
 
-- `okdata-comments`: What are people praising and complaining about under this post?
-- `okdata-competitors`: What did competitors post lately, and which post took off?
-- `okdata-mentions`: What are people saying about this brand or keyword on each platform?
-- `okdata-trends`: What is trending right now?
+- `okdata-comment-analysis`: What are people praising and complaining about under this post?
+- `okdata-competitor-monitoring`: What did competitors post lately, and which post took off?
+- `okdata-brand-mentions`: What are people saying about this brand or keyword on each platform?
+- `okdata-trending-topics`: What is trending right now?
 - `okdata-account-audit`: How is this account doing?
-- `okdata-viral`: Why did this post take off?
-- `okdata-creators`: Which accounts should we work with in this category?
-- `okdata-transcripts`: What does this video say?
-- `okdata-ads`: What ads are competitors running?
-- `okdata-products`: What sells, and what do buyers say about it?
+- `okdata-viral-post-breakdown`: Why did this post take off?
+- `okdata-influencer-search`: Which accounts should we work with in this category?
+- `okdata-video-transcripts`: What does this video say?
+- `okdata-ad-library-research`: What ads are competitors running?
+- `okdata-product-research`: What sells, and what do buyers say about it?
+- `okdata-comments-export`: Can I have every comment under this post in a spreadsheet?
+- `okdata-account-videos-to-text`: What does this account say across its videos?
 
 Every TikTok endpoint with its full contract: https://okdata.online/apis/tiktok/?src=skill-okdata-tiktok
 
-Generated from okdata catalog 9e1b277a4a819228, price book 20a821bb92d49e54.
+Generated from okdata catalog fdcca9fa405aa33c, price book 5197ac121284f070.

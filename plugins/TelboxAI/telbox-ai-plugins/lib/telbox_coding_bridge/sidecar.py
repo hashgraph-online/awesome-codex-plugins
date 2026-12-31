@@ -29,7 +29,7 @@ from telbox_coding_bridge.activity import (
     load_live_activity,
     record_live_activity,
 )
-from telbox_coding_bridge.checkin import CheckinCoordinator
+from telbox_coding_bridge.checkin import CheckinCoordinator, _is_rate_limited
 from telbox_coding_bridge import rewake, routing
 from telbox_coding_bridge.config import (
     default_config_path,
@@ -163,6 +163,7 @@ def _queue_for(
     conversation_id: str | None,
     config_path: Path | None,
     reason: str,
+    reply_to_message_id: str | None = None,
 ) -> dict[str, Any]:
     """The reply is already consumed on the server, so a delivery that cannot run now
     is held for that same conversation and handed over at its next hook. Never dropped."""
@@ -174,6 +175,7 @@ def _queue_for(
         conversation_id=conversation_id,
         config_path=config_path,
         require_codex_journal=True,
+        reply_to_message_id=reply_to_message_id,
     )
     if not saved:
         return {"delivered": False, "reason": "reply_no_longer_pending", "conversation_id": conversation_id}
@@ -739,7 +741,7 @@ def handle_owner_message(
     route = None
     codex_reply = None
     start_new_chat = cfg.inbound_wake_mode == "new_chat" and not (
-        host_kind == "codex" and message.get("reply_to_message_id")
+        host_kind in ("codex", "claude") and message.get("reply_to_message_id")
     )
     if host_kind == "codex":
         route = routing.route_inbound(host_kind, message, config_path=config_path)
@@ -758,7 +760,15 @@ def handle_owner_message(
         if route is None:
             route = routing.route_inbound(host_kind, message, config_path=config_path)
         conv, route_kind, route_reason = route.conversation_id, route.kind, route.reason
-        routing.mark_engaged(host_kind, conv, config_path=config_path)
+        wake_mode = cfg.inbound_wake_mode
+        if host_kind == "antigravity":
+            workspace_dir = routing.conversation_workspace(host_kind, conv, config_path=config_path)
+            if workspace_dir is not None:
+                cfg = load_config(config_path, workspace_dir=workspace_dir, host=host_kind)
+                wake_mode = cfg.inbound_wake_mode
+            start_new_chat = wake_mode == "new_chat" and not message.get("reply_to_message_id")
+        else:
+            routing.mark_engaged(host_kind, conv, config_path=config_path)
         to_waiter = (
             route.kind == "waiter"
             and route.waiter_id is not None
@@ -773,10 +783,22 @@ def handle_owner_message(
         if to_waiter:
             outcome: dict[str, Any] = {"delivered": True, "target": "waiter", "conversation_id": conv}
         elif route_kind == "held":
-            # The originating chat cannot be identified. Keep the text available
-            # for local recovery instead of putting it into an unrelated chat.
-            outcome = {"delivered": True, "target": "hook_queue", "reason": "codex_origin_unknown"}
-        elif cfg.inbound_wake_mode == "when_waiting":
+            if host_kind == "claude":
+                raw_quote = str(message.get("reply_to_message_id") or "").strip() or None
+                outcome = _queue_for(
+                    host_kind,
+                    text=text,
+                    input_kind=kind,
+                    message_id=mid,
+                    conversation_id=None,
+                    config_path=config_path,
+                    reason="claude_origin_unknown",
+                    reply_to_message_id=raw_quote,
+                )
+            else:
+                reason = "codex_origin_unknown" if host_kind == "codex" else "antigravity_origin_unknown"
+                outcome = {"delivered": True, "target": "hook_queue", "reason": reason}
+        elif wake_mode == "when_waiting":
             outcome = _queue_for(
                 host_kind,
                 text=text,
@@ -826,13 +848,22 @@ def handle_owner_message(
             if host_kind == "codex":
                 routing.confirm_codex_reply(mid, config_path=config_path)
             else:
+                if host_kind == "antigravity":
+                    routing.mark_engaged(host_kind, conv, config_path=config_path)
                 routing.owe_read_receipts(host_kind, [mid], config_path=config_path)
         try:
             send_read_receipts(host_kind, coord, bot_id, config_path)
         except Exception:
             pass  # they stay owed; the next read of the chat sends them
         try:
-            _acknowledge(host_kind, coord, bot_id, cfg, outcome, kind, config_path)
+            if outcome.get("reason") == "antigravity_origin_unknown":
+                coord._post_silent_receipt(
+                    bot_id,
+                    "Antigravity could not find the chat that sent this card. "
+                    "Ask for a new check-in from that chat, then reply to the new card.",
+                )
+            else:
+                _acknowledge(host_kind, coord, bot_id, cfg, outcome, kind, config_path)
         except Exception:
             pass  # receipts and reactions are cosmetic; the reply itself is already placed
     return outcome
@@ -891,7 +922,7 @@ def _acknowledge(
     config_path: Path | None,
 ) -> None:
     mid, text, conv = outcome["message_id"], outcome["text"], outcome.get("conversation_id")
-    if cfg.live_activity_enabled:
+    if cfg.live_activity_for(host_kind):
         arrival_rx, completion_rx = classify_inbound_reaction(text, input_kind=kind)
         coord.react_message(bot_id, mid, emoji=arrival_rx)
         if outcome.get("reason") == "conversation_busy":
@@ -907,6 +938,11 @@ def _acknowledge(
             line = "📥 Reply saved. Open Telbox’s recovery instructions on the computer running Codex."
         elif outcome.get("reason") in ("codex_turn_unconfirmed", "codex_not_found", "codex_turn_interrupted"):
             line = "📥 Reply saved on the computer running Codex. Open Telbox’s recovery instructions there."
+        elif outcome.get("reason") == "claude_origin_unknown":
+            line = (
+                f"📥 Held for {coord.bot_name} · could not match the chat that sent that card yet "
+                "(ask for a new check-in from that chat if it is an older card)"
+            )
         elif outcome.get("target") == "hook_queue":
             line = f"📥 Held for {coord.bot_name} · delivered when that chat runs next"
         elif outcome.get("target") == "waiter":
@@ -1045,9 +1081,9 @@ def _cached_bot_id(cfg: Any, coord: CheckinCoordinator) -> str | None:
     return None
 
 
-# The server allows each client one chat read per 10 s (mcp.bot_read: burst 30, 360/h).
-# A 12 s long-poll fits; a short poll must not run more often than this, or every other
-# read is refused (429) and replies arrive late.
+# The per-app, per-owner read budget refills once per 10 s. Two idle hosts
+# sharing it can each hold a request for 24 s. Updates wake it immediately.
+LONG_POLL_SECONDS = 24
 SHORT_POLL_SECONDS = 10.5
 
 
@@ -1092,7 +1128,7 @@ class InboundReplyRelay:
         if self.host_kind == "codex":
             account_generation, cfg = routing.codex_account_config(self.config_path, workspace_dir=self.workspace_dir)
         else:
-            cfg = load_config(self.config_path, workspace_dir=self.workspace_dir)
+            cfg = load_config(self.config_path, workspace_dir=self.workspace_dir, host=self.host_kind)
         if not cfg.effective_access_token():
             return []
         client = self._clients.get(cfg)
@@ -1128,8 +1164,8 @@ class InboundReplyRelay:
                 try:
                     res = client.call_tool(
                         "wait_for_bot_updates",
-                        {"bot_id": bot_id, "timeout_seconds": 12 if use_long_poll else 0, "limit": 20},
-                        timeout=20.0 if use_long_poll else 15.0,
+                        {"bot_id": bot_id, "timeout_seconds": LONG_POLL_SECONDS if use_long_poll else 0, "limit": 20},
+                        timeout=LONG_POLL_SECONDS + 8 if use_long_poll else 15.0,
                     )
                 except RemoteMCPError as err:
                     if err.code != "unknown_tool":
@@ -1166,13 +1202,23 @@ class InboundReplyRelay:
         return handled
 
     def _run_loop(self) -> None:
+        backoff = RATE_LIMIT_BACKOFF_SECONDS
         while not self._stop.is_set():
+            started = time.monotonic()
+            delay = self._poll_interval
             try:
-                self.poll_once(use_long_poll=True)
-            except Exception:
-                self._stop.wait(self._poll_interval)
-                continue
-            self._stop.wait(0.4 if self._long_poll_supported else self._poll_interval)
+                handled = self.poll_once(use_long_poll=True)
+            except Exception as error:
+                if isinstance(error, RemoteMCPError) and _is_rate_limited(error):
+                    delay = max(delay, backoff)
+                    backoff = min(60.0, backoff * 2)
+            else:
+                backoff = RATE_LIMIT_BACKOFF_SECONDS
+                if self._long_poll_supported:
+                    # Empty early returns (including signed-out or pending bots)
+                    # must not spin. A real reply can be followed by another.
+                    delay = 0.4 if handled else max(0.4, delay - (time.monotonic() - started))
+            self._stop.wait(delay)
 
 
 # Live activity is leased presence (docs/architecture/bot-live-activity.md): one call when the
@@ -1240,8 +1286,8 @@ class LiveActivityRelay:
         now_m = self._clock()
         if now_m < self._backoff_until:
             return {"action": "backoff"}
-        cfg = load_config(self.config_path, workspace_dir=self.workspace_dir)
-        if not cfg.effective_access_token() or not cfg.live_activity_enabled:
+        cfg = load_config(self.config_path, workspace_dir=self.workspace_dir, host=self.host_kind)
+        if not cfg.effective_access_token() or not cfg.live_activity_for(self.host_kind):
             return {"action": "disabled"}
         if self._codex_tailer is not None:
             self._codex_tailer.poll_new_events()
@@ -1252,8 +1298,18 @@ class LiveActivityRelay:
         if not bot_id:
             return {"action": "no_bot"}
 
-        if act.get("state") == "active":
-            label = activity_label(act.get("status_text"), detail=cfg.activity_detail)
+        active = act.get("state") == "active"
+        if active and self.host_kind == "antigravity":
+            conversation = act.get("conversation_id")
+            workspace = routing.conversation_workspace(self.host_kind, conversation, config_path=self.config_path)
+            active = (
+                workspace is not None
+                and routing.is_engaged(self.host_kind, conversation, config_path=self.config_path)
+                and load_config(self.config_path, workspace_dir=workspace, host=self.host_kind).antigravity_activity_enabled
+            )
+        if active:
+            show_detail = cfg.activity_detail and self.host_kind != "antigravity"
+            label = activity_label(act.get("status_text"), detail=show_detail)
             since = now_m - self._last_sent_at
             changed = label != self._last_label
             if not (
@@ -1278,6 +1334,14 @@ class LiveActivityRelay:
             if not out.get("supported"):
                 return self._refused(out, now_m)
         for entry in armed:
+            if self.host_kind == "antigravity":
+                workspace = routing.conversation_workspace(
+                    self.host_kind, entry.get("conversation_id"), config_path=self.config_path
+                )
+                if workspace is not None and not load_config(
+                    self.config_path, workspace_dir=workspace, host=self.host_kind
+                ).antigravity_activity_enabled:
+                    continue
             mid = str(entry.get("message_id") or "").strip()
             arrival_rx = str(entry.get("arrival_emoji") or "👀").strip()
             completion_rx = entry.get("completion_emoji")

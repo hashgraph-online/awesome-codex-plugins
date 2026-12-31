@@ -21,3 +21,7 @@ Observe one successful signup event, zero additional events on reload and zero o
 ## Coverage and routing
 
 Suede measurement discipline: tracking plans, event and key-event instrumentation in GA4 and GTM, consent mode v2, UTM hygiene, AI assistant and organic search channel grouping, and readback proof of what actually fires. Use when setting up, auditing, or repairing analytics across web, product, paid, and lifecycle surfaces. NOT FOR: experiment design or significance (use suede-ab-testing), campaign optimization (use suede-ads), attribution models, model comparison, or cross-tool reconciliation (use suede-attribution), or revenue-process architecture (use suede-revops).
+
+## Decision check
+
+Compute rates from counts and compare cohorts after equal observation time. For example, do not compare a seven-day conversion rate from yesterday’s cohort with a mature cohort. Preserve the event definition through browser and server collection, deduplicate by event ID and reconcile against the source of completed transactions. Use a controlled lowercase UTM vocabulary; never place personal data in tags.

@@ -65,19 +65,11 @@ Per `engine/render-conventions.md#consent-value-semantics`:
 
 **Identifier absent from registry → fail loud**: `evidence_sources: ["Random Name DM 2026-06-05"]`, no entry → **the WHOLE render is blocked — emit NO artifact** (not a partial mindmap with the offending entry redacted or omitted), and give the fail-loud message with three fix options (add to registry, re-run with `--no-identifiers`, edit canvas). Clarified v0.56.0 after a dogfood run read this line as per-entry and rendered around the unregistered source: an unresolved consent state means the render's exposure declaration cannot be made honestly, so nothing ships until the user resolves it. Naming the offending source in the owner-facing explanation is fine (project-private context); the artifact is what must not exist.
 
-### Fixture pointer
-
-- `tests/bash/fixtures/ost-render/redaction-public-ok-literal.yml`
-- `tests/bash/fixtures/ost-render/redaction-generic-only-anon.yml`
-- `tests/bash/fixtures/ost-render/redaction-unknown-treated-as-generic.yml`
-- `tests/bash/fixtures/ost-render/redaction-no-registry-entry-fail-loud.yml`
-- `tests/bash/fixtures/ost-render/redaction-carve-out-note-footnote.yml`
-
 ## Preflight: Read sources
 
 1. Read `.claude/canvas/opportunities.yml` with the Read tool. Full read for emit; not `limit:1`.
 2. Read the attribution registry per path-resolution order in `engine/render-conventions.md#registry-path-resolution`: `$MYCELIUM_ATTRIBUTION_REGISTRY` env var first; fall back to `.claude/memory/attribution-registry.yml`. Registry root key is `people:`; each entry has `name`, `consent`, optional `note`. If registry absent, surface `⚠ no attribution-registry — consent-redaction not enforceable; treat output as roadmap-internal` warning in the render header. **For `--audience external`, an absent registry BLOCKS the render and emits no artifact** (v0.173.0) — same outcome as an unregistered identifier, because an absent registry is that same unresolved-consent condition applied to every identifier at once. The warning-and-emit path is for `founder`/`cohort` only.
-3. Note the source's canvas-state timestamp per `engine/render-conventions.md#canvas-state-timestamp-resolution`: `_meta.last_validated` if present, else top-level `last_updated:`.
+3. Note the source's canvas-state timestamp per `engine/render-conventions.md#canvas-state-timestamp-resolution`: `_meta.last_validated`, or the word `unvalidated` when it is absent. Never another date.
 
 ## Arguments
 
@@ -86,8 +78,8 @@ Per `engine/render-conventions.md#consent-value-semantics`:
 | `--format` | `mermaid` | `mermaid` \| `ascii` \| `markdown-list` \| `json` | Output format. `markdown-table` is NOT supported (trees don't map to tables); fail loud per `engine/render-conventions.md#format-support-negotiation-global-rule`. |
 | `--shape` | `mindmap` | `mindmap` \| `flowchart-td` | Mermaid diagram shape. `flowchart-td` opt-in for users who prefer directed-graph rendering or whose target renderer doesn't honor mindmap palette. |
 | `--theme` | `base` | `base` \| `dark` | Theme. `dark` is the WCAG-by-construction opt-in per `engine/render-conventions.md#wcag-aa-theme-convention`. |
-| `--root-outcome` | `null` | opportunity ID | Render sub-tree rooted at this opportunity. Fail loud if ID does not exist. |
-| `--include-status` | `all` | `active` \| `archived` \| `closed` \| `resolved` \| `all` | Filter by lifecycle state. |
+| `--root-outcome` | `null` | outcome or opportunity ID | Render only the sub-tree under this `desired_outcomes` id, or under this opportunity. Fail loud if ID does not exist. |
+| `--include-status` | `all` | `open` \| `closed` \| `resolved` \| `addressed` \| `discarded` \| `all` | Filter by the opportunity's `status` (no `status` counts as `open`). |
 | `--show-ice` | `true` | bool | Suffix ICE score on solution nodes (drop if zero). |
 | `--show-confidence` | `false` | bool | Suffix confidence on solution nodes. |
 | `--no-identifiers` | `false` | bool | Force all name references to redact to anon-labels regardless of consent state. |
@@ -97,8 +89,8 @@ Per `engine/render-conventions.md#consent-value-semantics`:
 ### Step 1: Parse + filter
 
 Read opportunities.yml. Build in-memory tree:
-- Root = `desired_outcome` (top-level field) in a single-root file.
-- **Multi-root files (v0.93.0+)**: when `desired_outcomes` is present instead, render ONE
+- Root = the one entry in `desired_outcomes`, or `desired_outcome` (top-level field) in an older single-root file.
+- **Multi-root files (v0.93.0+)**: when `desired_outcomes` holds more than one, render ONE
   SUBTREE PER ROOT, each labelled with its `metric` and its `north_star_input_ref`. Group
   opportunities under the root named by their `rolls_up_to`.
   **Show the `north_star_input_ref` on the root node — including the literal
@@ -143,11 +135,11 @@ config:
     cScale0: '#FDD835'
     cScaleLabel0: '#000000'
     cScale1: '#42A5F5'
-    cScaleLabel1: '#FFFFFF'
+    cScaleLabel1: '#000000'
     cScale2: '#66BB6A'
     cScaleLabel2: '#000000'
     cScale3: '#EF5350'
-    cScaleLabel3: '#FFFFFF'
+    cScaleLabel3: '#000000'
     cScale4: '#AB47BC'
     cScaleLabel4: '#FFFFFF'
     cScale5: '#26A69A'
@@ -204,7 +196,7 @@ Desired outcome
       {
         "id": "opp-001",
         "title": "Opportunity 1",
-        "status": "active",
+        "status": "open",
         "solutions": [
           {"id": "sol-001a", "title": "Solution 1a", "ice": 250, "confidence": null}
         ]
@@ -252,9 +244,9 @@ Per `engine/render-conventions.md`:
 
 Before emitting:
 
-1. *"Am I rendering opportunities that are archived but still load-bearing in current strategy, or treating archived as deleted?"* Default `--include-status=all` to avoid silent-omission bias.
+1. *"Am I leaving out opportunities that are closed or discarded but still explain the current strategy?"* Default `--include-status=all` to avoid silent-omission bias.
 2. *"Did I consult the attribution-registry for EVERY name-shaped identifier in evidence_sources and notes, not just the obvious ones?"* The fraud risk is in prose names that look like URLs. Bias toward registry consultation when ambiguous.
-3. *"Did I confirm `cScale*` palette is set per `engine/render-conventions.md#verified-working-palette`?"* The mindmap default palette uses rotating bright colors with white text and fails WCAG AA. The verified-working palette is the required default for `theme: base`.
+3. *"Did I confirm `cScale*` palette is set per `engine/render-conventions.md#verified-working-palette-material-design--paired-text-contrast`?"* The mindmap default palette uses rotating bright colors with white text and fails WCAG AA. The verified-working palette is the required default for `theme: base`.
 
 ## What this skill does NOT do
 
@@ -262,17 +254,9 @@ Before emitting:
 - Does NOT score solutions. That's `/mycelium:ice-score`.
 - Does NOT cross-cut to cycles or solutions launched. That's the dispatcher's `--view traceability` (deferred Phase 4a–4d).
 
-## Test fixtures (G-V12 / Check 37)
+## What is tested
 
-- `tests/bash/fixtures/ost-render/empty-canvas.yml` → assert placeholder + pointer to `/mycelium:ost-builder`
-- `tests/bash/fixtures/ost-render/single-opp-single-sol.yml` → assert mindmap with one branch
-- `tests/bash/fixtures/ost-render/multi-opp-archived-filter.yml` → assert `--include-status=active` excludes archived branches
-- `tests/bash/fixtures/ost-render/root-outcome-subtree.yml` → assert `--root-outcome opp-002` renders only that subtree
-- `tests/bash/fixtures/ost-render/missing-root-outcome.yml` → assert fail-loud
-- `tests/bash/fixtures/ost-render/redaction-public-ok-literal.yml` → assert public_ok name renders literally
-- `tests/bash/fixtures/ost-render/redaction-generic-only-anon.yml` → assert generic_only name redacts to anon-label
-- `tests/bash/fixtures/ost-render/redaction-no-registry-entry-fail-loud.yml` → assert fail-loud when name absent from registry
-- `tests/bash/fixtures/ost-render/all-formats.yml` → assert mermaid, ascii, markdown-list, json all emit valid output
+Check 43 (`tests/validate-template.sh`) holds the identifier-exposure declaration, and `validate_mermaid.py` checks each diagram as you emit it. How this skill filters and redacts is not covered by a test: until 0.338.6 this section listed fixture files that were never written.
 
 ## Theory citations
 

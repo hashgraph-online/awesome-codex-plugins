@@ -2,7 +2,7 @@
   <a href="https://agent.missionkit.io"><img src="assets/brand/agent-kit-readme-banner.png" alt="Agent Kit CLI: plan, build, ship and maintain software from the terminal. A terminal runs /agent-kit-onboard and /start-project next to the Mission Control board." width="100%"></a>
 </p>
 
-# Mission Kit
+# Agent Kit CLI
 
 [![npm version of @dadado/agent-kit-cli](https://img.shields.io/npm/v/%40dadado%2Fagent-kit-cli?label=npm&color=0C8DEB)](https://www.npmjs.com/package/@dadado/agent-kit-cli)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
@@ -12,9 +12,11 @@
 
 [Watch the demo on YouTube](https://www.youtube.com/watch?v=9mrAg6Mczfg) · [missionkit.io](https://missionkit.io) · [HOL Registry](https://hol.org/registry/plugins/agent-kit-startup%2Fagent-kit)
 
-**Mission Kit** is the building gear pack for AI coding agents: orchestrated plans with to-dos, human confirmation gates, and a staging-then-prod git flow. You describe the goal: it writes a plan, runs it one unit at a time, and never promotes to production without your explicit yes.
+**Agent Kit CLI** is the building gear pack for AI coding agents: orchestrated plans with to-dos, human confirmation gates, and a staging-then-prod git flow. You describe the goal: it writes a plan, runs it one unit at a time, and never promotes to production without your explicit yes.
 
-Ships as **Agent Kit** on npm (`@dadado/agent-kit-cli`). The `missionkit` package runs it at the same version.
+Agent Kit CLI is part of the [Mission Kit](https://missionkit.io) suite: [Colony IDE](https://colony.missionkit.io/), Agent Kit CLI, Mission Recipes ([night-shift](https://github.com/mission-kit/night-shift), [mini-runner](https://github.com/mission-kit/mini-runner), [local-recipes](https://github.com/mission-kit/local-recipes)) and [Oligarchy](https://oligarchy.missionkit.io/).
+
+Ships as **Agent Kit CLI** on npm (`@dadado/agent-kit-cli`). The `missionkit` package runs it at the same version.
 
 ## Install
 
@@ -49,7 +51,7 @@ On Claude Code before 2.1.275: `/plugin marketplace add mission-kit/agent-kit`, 
 - **Terminal.** `npx missionkit@latest mission-control` renders Mission Control as a live TUI in your terminal. `--once` prints a single frame and exits. Shipped in 5.6.0.
 - **Browser.** `npx missionkit@latest dashboard` serves Mission Control on `127.0.0.1`. LAN sharing is opt-in and token-gated (`dashboard-broadcast`).
 
-Mission Kit is Cursor-first. VS Code and Windsurf get partial config generators, not full parity.
+Agent Kit CLI is Cursor-first. VS Code and Windsurf get partial config generators, not full parity.
 
 ## A normal day
 
@@ -108,7 +110,7 @@ Short chooser: [Getting started](docs/getting-started.md#which-command-next).
 
 ### Mission Control (local dashboard)
 
-Mission Control is a local panel over Mission Kit runtime state. It binds to loopback by default and serves only its own static files. It is a cockpit for one workspace, not a hosted multi-tenant control plane.
+Mission Control is the Agent Kit CLI dashboard: a local panel over the kit's runtime state. It binds to loopback by default and serves only its own static files. It is a cockpit for one workspace, not a hosted multi-tenant control plane.
 
 ```bash
 npx missionkit@latest dashboard
@@ -144,7 +146,7 @@ More: [Getting started - Mission Control](docs/getting-started.md#mission-contro
 
 ## Licensing
 
-Mission Kit (Agent Kit) is open source under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) (see [LICENSE](LICENSE) and [NOTICE](NOTICE)).
+Agent Kit CLI (part of Mission Kit) is open source under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) (see [LICENSE](LICENSE) and [NOTICE](NOTICE)).
 
 - Free for any use, including commercial use.
 - Releases up to 5.18.0 keep the license they shipped with.

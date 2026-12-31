@@ -48,7 +48,7 @@ tested `/.claude/...`, so an initialized project read as new and setup ran over 
 
 - **If `state=0`** (file EXISTS): the project already has Mycelium state. Skip directly to Step 4 routing output. **Do NOT run setup. Do NOT run mkdir. Do NOT touch `.gitkeep` stubs.** Setup-style operations on an already-initialized project waste tokens and trigger Read-before-Write tool errors when the agent then tries to write to existing files. Detected during 2026-05-09 plugin-form dogfood — the agent ran `mkdir -p .claude/...` before honoring this gate, then hit a Write error on `active.yml` and only then realized the project was initialized. The fix is structural: the gate is the first action.
 
-- **If `state=1`** (file does NOT exist): invoke the setup workflow inline. Follow the instructions in `${CLAUDE_PLUGIN_ROOT}/skills/setup/SKILL.md` exactly — same Step 1 detection (which will fall through), Step 2 directory creation with `.gitkeep` stubs, Step 3 starter file writes, Step 5 confirmation message — **but DEFER setup's Step 4 (the AGENTS.md prompt) to after the brief** (see below). Do not duplicate the setup logic here; reference it.
+- **If `state=1`** (file does NOT exist): invoke the setup workflow inline. Follow the instructions in `${CLAUDE_PLUGIN_ROOT}/skills/setup/SKILL.md` exactly — same Step 1 detection (which will fall through), Step 2 directory creation with `.gitkeep` stubs, Step 3 starter file writes, Step 6 confirmation message — **but DEFER setup's Step 4 (the AGENTS.md prompt) to after the brief** (see below). Do not duplicate the setup logic here; reference it.
 
 **AGENTS.md deferral (v0.56.0)**: in the /start composition, setup's Step 4 question does NOT fire before the interview. A first-time user's opening minutes must go to their idea, not to file administration — the 2026-07-02 roadmap dogfood run showed the AGENTS.md exchange consuming the first two conversational rounds before Question 1 was asked. Instead: after the brief is rendered and the depth menu is answered, IF `<project_root>/AGENTS.md` is absent or lacks a Mycelium section, ask setup's Step 4 question then (one exchange, at the natural pause). Setup's detect-first rule still applies: an AGENTS.md that already covers Mycelium is skipped silently. When `/mycelium:setup` is run standalone (not via /start), its Step 4 order is unchanged.
 
@@ -70,17 +70,18 @@ code by its extension and everything else only by this: a bookkeeping service in
 world wrote its whole client pack under an L0 in discover and nothing noticed. If the user does not
 know yet, leave it; the next session start asks again.
 
-After the brief is rendered and the user picks a depth-menu option, the start skill is done. Hand off to whatever the user chose (`/mycelium:assumption-test` for "Test the biggest assumption", a prototype folder for "Build a prototype to learn", continued discovery for "Go deeper", a graceful exit for stopping, etc.).
+Once Step 3b below is done and the user has picked a depth-menu option, the start skill is done. Hand off to whatever the user chose (`/mycelium:assumption-test` for "Test the biggest assumption", a prototype folder for "Build a prototype to learn", continued discovery for "Go deeper", a graceful exit for stopping, etc.).
 
 ## Step 3b: Derive purpose properties (immediately after why/how/what land)
 
 **The why/how/what are not decoration — everything below is checked against them, so they have to be
 checkable.** Propose a property list from what the user just wrote, then have them confirm it. Write
-to `purpose.yml#purpose_properties`. Full contract: `docs/purpose-stance.md`.
+to `purpose.yml#purpose_properties`. Full contract: [docs/purpose-stance.md](https://github.com/haabe/mycelium/blob/main/docs/purpose-stance.md).
 
 **For each element, ask yourself: can I name a specific solution that would CONTRADICT this?**
-- Yes → it is a candidate property. Record `verbatim`, `source` (why/how/what), and the contradicting
-  solution in `contradicted_by`.
+- Yes → it is a candidate property. Record `id` (`pp-001`, …), `property` (the rule in one line),
+  `binding` (below), `verbatim`, `source` (why/how/what), and the contradicting solution in
+  `contradicted_by`.
 - No → **do not force one.** Quality adjectives ("secure", "accessible", "fast", "simple") yield
   nothing checkable, because every candidate solution claims to satisfy them. Measured 2026-08-23:
   "accessible and secure" produced no checkable property at all.
@@ -91,11 +92,12 @@ to `purpose.yml#purpose_properties`. Full contract: `docs/purpose-stance.md`.
 > (a) passwords stored in plaintext (b) no transport encryption (c) sessions that never expire (d) something else
 
 **Recognition is cheap; generation is not.** If they answer, you have a property. **If they cannot,
-record it as an aspiration** (`aspiration_reason`) and say plainly: *"'secure' stays undefined, so no
+record it as an aspiration** (the same `id`, `property` and `source`, with `binding: false` and an `aspiration_reason`) and say plainly: *"'secure' stays undefined, so no
 solution will be checked against it."* A skip is a recorded choice, never a blank.
 
 **The user marks `binding: true` on the few whose violation would break the product.** Only those are
-ever checked. Set `confirmed_by: human` once they have.
+ever checked. Set `confirmed_by: human` once they have. Then stamp `derived_from_hash` and
+`hash_algorithm` as `/mycelium:purpose-properties` Step 5 says.
 
 **This is NOT `/mycelium:user-interview`.** That skill asks about specific past behaviour, which is
 right for discovering user needs and wrong here — this elicits a definition from the builder about
@@ -109,9 +111,9 @@ If Step 2 detected existing canvas state (the user has Mycelium installed alread
 breath** — it existed before v0.120.0, so nothing below has ever been checked against its own
 why/how/what, and `/mycelium:purpose-properties` is the retrofit. One line, not a sales pitch.
 
-> "This project already has Mycelium state from [date of last write to .claude/diamonds/active.yml]. Last diamond touched: [scale, phase, confidence, name]. Three options:
+> "This project already has Mycelium state from [date of last write to .claude/diamonds/active.yml]. Last diamond touched: [scale, last decision recorded, confidence, name]. Three options:
 >   1. Run `/mycelium:diamond-assess` to see current state and what to work on next.
->   2. Run `/mycelium:interview` to add a new idea as a sibling diamond on this product.
+>   2. Run `/mycelium:interview` to add a new idea. It is recorded as an opportunity on this product; a diamond opens for it when it is chosen.
 >   3. Stop and look around. Canvas files are in `.claude/canvas/`."
 
 Then exit. The user picks the next move.

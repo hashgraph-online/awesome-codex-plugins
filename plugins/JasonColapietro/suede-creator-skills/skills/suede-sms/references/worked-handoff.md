@@ -41,3 +41,7 @@ encoding, concatenated-segment limits, approved destination, personalization
 fallback, STOP/HELP handling, recipient-local timing, and registration match.
 Use the user's dated delivered/send denominators for performance, without fixed
 lift or LTV promises. Current legal and carrier rules require current sources.
+
+## Decision check
+
+Choose delivery infrastructure for the job (transactional messages versus marketing programs) and the actual account’s capabilities. Separate delivery receipts from purchase attribution. Respect consent, opt-outs and suppression; proposing a segment or sample message does not send it.

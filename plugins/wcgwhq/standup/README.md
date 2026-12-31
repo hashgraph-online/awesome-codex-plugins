@@ -54,7 +54,7 @@ One repository installs everywhere: it carries the manifest each agent looks for
 
 | Agent | Install |
 | --- | --- |
-| [Claude Code](https://standup.wcgw.fun/claude-code/) | `/plugin install standup --marketplace wcgwhq/standup` (2.1.275 or later) |
+| [Claude Code](https://standup.wcgw.fun/claude-code/) | `/plugin install standup --marketplace wcgwhq/standup` (2.1.275 or later). Added Standup in the Claude app or Cowork? Claude Code already has it; skip this. |
 | [Codex](https://standup.wcgw.fun/codex/) | `codex plugin marketplace add wcgwhq/standup` then `codex plugin add standup@standup` |
 | [Cursor](https://standup.wcgw.fun/cursor/) | `cursor-agent plugin marketplace add https://github.com/wcgwhq/standup`, then turn Standup on under Plugins |
 | [Gemini CLI](https://standup.wcgw.fun/gemini-cli/) | `gemini extensions install https://github.com/wcgwhq/standup` |

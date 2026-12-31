@@ -7,8 +7,11 @@ first. Nothing here is loaded because it might come up.
 - `compose/` — read while composing a shift or its contract: Hunt, Quality, and Setup proposing
   gates. A shift already running one has no reason to open any of it. `compose/shifts/` holds the
   catalog entries; `ns catalog-index` lists them without reading them.
-- `shift/` — read by the shift that is working: direct-mode decisions, the cited-research contract,
-  and the state map.
+- `shift/` — read by the shift that is working: parking and drafting, direct-mode decisions, the cited-research contract,
+  the state map, item budgets, reaching the owner while it runs, and filing as it ends.
+- `setup/` — read by Setup only: sharing by category or path, and a site that already exists.
+- `history/` — read by Archive and History cleanup: the history index, records that moved, an
+  archive that stopped part way, and what to keep or drop.
 - `plan/` — read by Plan and Hunt only after the owner picks a planning option: each option's
   method, and the edge-case catalog.
 - `evidence/` — the evidence catalog. `evidence/catalog.md` is the entry page Plan and Hunt read
@@ -16,8 +19,8 @@ first. Nothing here is loaded because it might come up.
   entries, including entries the owner added, and only the entries that fit the drafted items are read
   in full. The baseline and checkpoint ledger records live here too, and the working shift writes
   those.
-- `receipts/` — one receipt kind per file. The file names are the index; open the one you are
-  writing.
+- `receipts/` — `writing.md` says what an item's receipt owes; every other file is one receipt kind.
+  The file names are the index; open the one you are writing.
 - `hosts/` — read only when a Start verdict names that host. Every verdict-tied paragraph already
   travels on the helper's own `explain` and `repair` lines, so what is left here is genuinely
   per-host.

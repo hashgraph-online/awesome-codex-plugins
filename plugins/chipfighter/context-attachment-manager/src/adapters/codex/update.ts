@@ -10,11 +10,59 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { failure, isOurRepo, jsonOf, runCommand, type Installed, type Platform, type Release } from "../../core/update.ts";
 import { findCodexCli } from "./codexcli.ts";
-import { codexHome } from "./codexconfig.ts";
+import { codexHome, validateCodexConfig } from "./codexconfig.ts";
 import { MARKETPLACE, PLUGIN, PLUGIN_ID } from "./install.ts";
 import { preservingPluginCacheAsync } from "./plugin-cache.ts";
 import { withConfigLock } from "./config-write.ts";
 import { readConfig, writeConfig } from "./setup.ts";
+
+const FULL_GIT_SHA = /^[0-9a-f]{40}$/i;
+export const isFullGitSha = (value: string): boolean => FULL_GIT_SHA.test(value.trim());
+
+// Normalize GitHub owner/repo shorthand to the HTTPS address git expects, and strip trailing slashes on Git URLs; leave local paths unchanged.
+export function gitSourceUrl(source: string): string {
+  const trimmed = source.trim();
+  const shorthand = /^([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)\/*$/.exec(trimmed);
+  if (shorthand) return `https://github.com/${shorthand[1].replace(/\.git$/i, "")}.git`;
+  if (/^(?:https?|ssh):\/\/|^git@/i.test(trimmed)) return trimmed.replace(/\/+$/, "");
+  return trimmed;
+}
+
+// Prefer the peeled commit (`^{}`) of an annotated tag; fall back to the direct tag ref for lightweight tags.
+export function parseLsRemoteTagCommit(output: string, tag: string): string | null {
+  let direct: string | null = null;
+  const exactRef = `refs/tags/${tag}`;
+  const peeledRef = `${exactRef}^{}`;
+  for (const line of output.split(/\r?\n/)) {
+    const tab = line.indexOf("\t");
+    if (tab < 0) continue;
+    const sha = line.slice(0, tab).trim();
+    const refName = line.slice(tab + 1).trim();
+    if (!FULL_GIT_SHA.test(sha)) continue;
+    if (refName === peeledRef) return sha.toLowerCase();
+    if (refName === exactRef) direct = sha.toLowerCase();
+  }
+  return direct;
+}
+
+export function readMarketplaceSource(text: string, name: string): string | null {
+  try {
+    const parsed = validateCodexConfig(text.replace(/^\uFEFF/, ""));
+    const source = (parsed.marketplaces as Record<string, { source?: unknown }> | undefined)?.[name]?.source;
+    return typeof source === "string" && source.trim() ? source.trim() : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function resolveTagCommit(source: string, tag: string, options: { env?: NodeJS.ProcessEnv; git?: string; timeoutMs?: number } = {}): Promise<string | null> {
+  if (isFullGitSha(tag)) return tag.trim().toLowerCase();
+  const ran = await runCommand(options.git ?? "git", ["ls-remote", "--tags", "--", gitSourceUrl(source), `refs/tags/${tag}`, `refs/tags/${tag}^{}`], {
+    env: { ...(options.env ?? process.env), GIT_TERMINAL_PROMPT: "0", GIT_OPTIONAL_LOCKS: "0" },
+    timeoutMs: options.timeoutMs ?? 60_000,
+  });
+  return ran.ok ? parseLsRemoteTagCommit(ran.stdout, tag) : null;
+}
 
 // The ref of a marketplace's table in config.toml: replaced, added after the table's last line, or (ref null) removed.
 // previous: the ref it had (null: none). found: whether the table is there at all.
@@ -48,9 +96,10 @@ export function setMarketplaceRef(text: string, name: string, ref: string | null
   return { text: lines.join(""), previous, found: true };
 }
 
-export function codexPlatform(options: { env?: NodeJS.ProcessEnv; cli?: string | null; anySource?: boolean } = {}): Platform {
+export function codexPlatform(options: { env?: NodeJS.ProcessEnv; cli?: string | null; anySource?: boolean; resolveRef?: (source: string, tag: string) => Promise<string | null> } = {}): Platform {
   const env = options.env ?? process.env;
   const cli = () => options.cli ?? findCodexCli(env);
+  const resolveRef = options.resolveRef ?? ((source: string, tag: string) => resolveTagCommit(source, tag, { env }));
   const codex = async (args: string[], what: string) => {
     const command = cli();
     if (!command) throw new Error("no Codex command line");
@@ -95,9 +144,13 @@ export function codexPlatform(options: { env?: NodeJS.ProcessEnv; cli?: string |
       // in the cache (2026-11-23), so it runs inside this too.
       const cacheRoot = join(codexHome(), "plugins", "cache", MARKETPLACE, PLUGIN);
       return preservingPluginCacheAsync(cacheRoot, release.version, async () => {
+        // Pin to the peeled commit SHA so Codex recognizes the installed revision directly instead of comparing an
+        // annotated tag object SHA with HEAD on startup refresh (openai/codex#34128, issue #36).
+        const source = readMarketplaceSource(readConfig(), MARKETPLACE);
+        const targetRef = source ? (await resolveRef(source, release.tag)) ?? release.tag : release.tag;
         const previous = withConfigLock((replace) => {
           const current = readConfig();
-          const next = setMarketplaceRef(current, MARKETPLACE, release.tag);
+          const next = setMarketplaceRef(current, MARKETPLACE, targetRef);
           if (!next.found) throw new Error("the marketplace is not in config.toml");
           if (next.text !== current) writeConfig(replace, current, next.text);
           return next.previous;
@@ -115,7 +168,7 @@ export function codexPlatform(options: { env?: NodeJS.ProcessEnv; cli?: string |
           withConfigLock((replace) => {
             const current = readConfig();
             const restore = setMarketplaceRef(current, MARKETPLACE, previous);
-            if (restore.previous === release.tag && restore.text !== current) writeConfig(replace, current, restore.text);
+            if (restore.previous === targetRef && restore.text !== current) writeConfig(replace, current, restore.text);
           });
           throw error;
         }
