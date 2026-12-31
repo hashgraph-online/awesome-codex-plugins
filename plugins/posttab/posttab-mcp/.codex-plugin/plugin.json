@@ -1,0 +1,57 @@
+{
+  "name": "posttab",
+  "version": "2.3.3",
+  "description": "Local-first social media publishing, scheduling, analytics, and engagement MCP server and 4 Agent Skills for 11 platforms using real signed-in browser tabs. Zero API keys.",
+  "author": {
+    "name": "PostTab",
+    "url": "https://posttab.app"
+  },
+  "homepage": "https://posttab.app",
+  "repository": "https://github.com/posttab/posttab-mcp",
+  "license": "MIT",
+  "keywords": [
+    "social-media",
+    "mcp",
+    "publishing",
+    "scheduling",
+    "analytics",
+    "x",
+    "twitter",
+    "linkedin",
+    "reddit",
+    "substack",
+    "medium",
+    "threads",
+    "bluesky",
+    "youtube",
+    "tiktok",
+    "instagram",
+    "facebook",
+    "codex-skills",
+    "agent-skills",
+    "local-first"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "PostTab",
+    "shortDescription": "Publish, schedule, track analytics, and engage across 11 social platforms via local browser tabs. Zero API keys.",
+    "longDescription": "PostTab connects Codex, Claude Code, and Cursor to your real signed-in browser tabs over a local-only 127.0.0.1 loopback WebSocket bridge. Includes the local stdio MCP server (posttab-mcp) and 4 workflow skills covering multi-platform publishing, git-diff launch updates, markdown-to-social repurposing, and social listening across X, LinkedIn, Reddit, Substack, Medium, Threads, Bluesky, YouTube, TikTok, Instagram, and Facebook.",
+    "developerName": "PostTab",
+    "category": "Productivity",
+    "capabilities": [
+      "Interactive",
+      "Read",
+      "Write"
+    ],
+    "websiteURL": "https://posttab.app",
+    "privacyPolicyURL": "https://posttab.app/privacy",
+    "termsOfServiceURL": "https://posttab.app/terms",
+    "defaultPrompt": [
+      "Publish a launch update to X, LinkedIn, and Bluesky using PostTab",
+      "Turn my latest git diff into a tailored multi-platform launch campaign",
+      "Repurpose this markdown post into a 5-day cross-platform social sequence"
+    ],
+    "brandColor": "#4142F5",
+    "composerIcon": "./logo-400.png"
+  }
+}

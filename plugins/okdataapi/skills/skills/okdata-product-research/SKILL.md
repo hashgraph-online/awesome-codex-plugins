@@ -1,6 +1,6 @@
 ---
 name: okdata-product-research
-description: "What sells, and what do buyers say about it? Searches one page of products for a keyword, then reads one page of reviews for each of the first few, as one table: a row per review with the product's title, price and units sold beside it. Use when the user asks this about Xiaohongshu (RedNote), TikTok, Google, Amazon, AliExpress, Taobao & Tmall, 1688, Douyin Shop, G2, Google Play, Etsy. 什么卖得好，买家怎么评价？按关键词搜一页商品，再给排在前面的几个各读一页评价，排成一张表：每条评价一行，旁边带商品标题、价格和销量。"
+description: "What sells, and what do buyers say about it? Searches one page of products for a keyword, then reads one page of reviews for each of the first few, as one table: a row per review with the product's title, price and units sold beside it. Use when the user asks this about Xiaohongshu (RedNote), Bilibili, TikTok, Google, Facebook, Amazon, AliExpress, Taobao & Tmall, 1688, JD.com, Douyin Shop, App Store, Pinduoduo (拼多多), Zhuanzhuan (转转), Shopee, eBay, G2, Google Play, Etsy, Alibaba.com, Tokopedia, Trendyol, Expedia. 什么卖得好，买家怎么评价？按关键词搜一页商品，再给排在前面的几个各读一页评价，排成一张表：每条评价一行，旁边带商品标题、价格和销量。"
 license: MIT
 ---
 
@@ -10,7 +10,7 @@ license: MIT
 
 Searches one page of products for a keyword, then reads one page of reviews for each of the first few, as one table: a row per review with the product's title, price and units sold beside it.
 
-Runs on 11 platforms: Xiaohongshu (RedNote), TikTok, Google, Amazon, AliExpress, Taobao & Tmall, 1688, Douyin Shop, G2, Google Play, Etsy. Example: 4 calls on TikTok, at most $0.02.
+Runs on 23 platforms: Xiaohongshu (RedNote), Bilibili, TikTok, Google, Facebook, Amazon, AliExpress, Taobao & Tmall, 1688, JD.com, Douyin Shop, App Store, Pinduoduo (拼多多), Zhuanzhuan (转转), Shopee, eBay, G2, Google Play, Etsy, Alibaba.com, Tokopedia, Trendyol, Expedia. Example: 4 calls on TikTok, at most $0.02.
 
 ## Inputs
 
@@ -33,27 +33,51 @@ Runs on 11 platforms: Xiaohongshu (RedNote), TikTok, Google, Amazon, AliExpress,
 | Platform | Step | Endpoint | Price | Needs |
 |---|---|---|---|---|
 | Xiaohongshu (RedNote) | productSearch | `xiaohongshu.search.shop_products` | $0.022 per call · about 20 products per page | `query` |
-| Xiaohongshu (RedNote) | reviews | `xiaohongshu.list.shop_product_reviews` | $0.022 per call · about 12 reviews per page | `id` |
+| Xiaohongshu (RedNote) | reviews | `xiaohongshu.list.shop_product_reviews` | $0.022 per call · about 20 reviews per page | `id` |
+| Bilibili | productSearch | `bilibili.search.games` | $0.0025 per call · about 20 products per page | `query` |
+| Bilibili | reviews | `bilibili.list.game_reviews` | $0.0025 per call · about 10 reviews per page | `id` |
 | TikTok | productSearch | `tiktok.search.shop_products` | $0.005 per call · about 30 products per page | `query` |
 | TikTok | reviews | `tiktok.list.shop_product_reviews` | $0.005 per call · about 20 reviews per page | `id` |
 | Google | productSearch | `google.shopping.search` | $0.012 per call · about 40 products per page | `query` |
 | Google | reviews | `google.maps.places.reviews.list` | $0.0035 per call · about 20 reviews per page | `url` |
+| Facebook | productSearch | `facebook.search.marketplace_items` | $0.0035 per call · about 20 products per page | `query` |
+| Facebook | reviews | `facebook.list.page_reviews` | $0.0035 per call · about 20 reviews per page | `username` |
 | Amazon | productSearch | `amazon.products.search` | $0.022 per call · about 48 products per page | `query` |
 | Amazon | reviews | `amazon.products.reviews.list` | $0.022 per call · about 10 reviews per page | `id` |
-| AliExpress | productSearch | `aliexpress.products.search` | $0.0025 per call · about 20 products per page | `query` |
+| AliExpress | productSearch | `aliexpress.products.search` | $0.022 per call · about 20 products per page | `query` |
 | AliExpress | reviews | `aliexpress.products.reviews.list` | $0.0025 per call · about 20 reviews per page | `id` |
 | Taobao & Tmall | productSearch | `taobao.products.search` | $0.075 per call · about 10 products per page | `query` |
 | Taobao & Tmall | reviews | `taobao.products.reviews.list` | $0.075 per call · about 20 reviews per page | `id` |
 | 1688 | productSearch | `alibaba_1688.products.search` | $0.035 per call · about 20 products per page | `query` |
 | 1688 | reviews | `alibaba_1688.products.reviews.list` | $0.035 per call · about 10 reviews per page | `id` |
+| JD.com | productSearch | `jd.products.search` | $0.06 per call · about 48 products per page | `query` |
+| JD.com | reviews | `jd.list.product_reviews` | $0.035 per call · about 10 reviews per page | `id` |
 | Douyin Shop | productSearch | `douyin_shop.products.search` | $0.095 per call · about 30 products per page | `query` |
 | Douyin Shop | reviews | `douyin_shop.products.reviews.list` | $0.06 per call · about 20 reviews per page | `id` |
+| App Store | productSearch | `app_store.search.apps` | $0.0025 per call · about 20 products per page | `query` |
+| App Store | reviews | `app_store.apps.reviews.list` | $0.0025 per call · about 50 reviews per page | `id` or `url` |
+| Pinduoduo (拼多多) | productSearch | `pinduoduo.search.products` | $0.012 per call · about 20 products per page | `query` |
+| Pinduoduo (拼多多) | reviews | `pinduoduo.list.product_reviews` | $0.035 per call · about 10 reviews per page | `id` |
+| Zhuanzhuan (转转) | productSearch | `zhuanzhuan.search.products` | $0.06 per call · about 16 products per page | `query` |
+| Zhuanzhuan (转转) | reviews | `zhuanzhuan.list.model_reviews` | $0.035 per call · about 23 reviews per page | `id` |
+| Shopee | productSearch | `shopee.products.search` | $0.016 per call · about 20 products per page | `query` |
+| Shopee | reviews | `shopee.products.reviews.list` | $0.035 per call · about 20 reviews per page | `url` |
+| eBay | productSearch | `ebay.products.search` | $0.0035 per call · about 20 products per page | `query` |
+| eBay | reviews | `ebay.list.seller_reviews` | $0.0025 per call · about 25 reviews per page | `seller` |
 | G2 | productSearch | `g2.products.search` | $0.0035 per call · about 10 products per page | `query` |
 | G2 | reviews | `g2.products.reviews.list` | $0.0035 per call · about 20 reviews per page | `url` |
 | Google Play | productSearch | `google_play.apps.search` | $0.0035 per call · about 20 products per page | `query` |
 | Google Play | reviews | `google_play.apps.reviews.list` | $0.0035 per call · about 40 reviews per page | `id` |
 | Etsy | productSearch | `etsy.products.search` | $0.0035 per call · about 20 products per page | `query` |
 | Etsy | reviews | `etsy.shops.reviews.list` | $0.0035 per call · about 20 reviews per page | `shop` |
+| Alibaba.com | productSearch | `alibaba_intl.search.products` | $0.005 per call · about 48 products per page | `query` |
+| Alibaba.com | reviews | `alibaba_intl.list.supplier_reviews` | $0.045 per call · about 20 reviews per page | `shop_id` |
+| Tokopedia | productSearch | `tokopedia.search.products` | $0.022 per call · about 20 products per page | `query` |
+| Tokopedia | reviews | `tokopedia.list.product_reviews` | $0.012 per call · about 20 reviews per page | `id` |
+| Trendyol | productSearch | `trendyol.search.products` | $0.022 per call · about 36 products per page | `query` |
+| Trendyol | reviews | `trendyol.list.product_reviews` | $0.022 per call · about 30 reviews per page | `id` or `url` |
+| Expedia | productSearch | `expedia.search.car_rentals` | $0.0035 per call · about 20 products per page | `query` |
+| Expedia | reviews | `expedia.list.hotel_reviews` | $0.0035 per call · about 20 reviews per page | `url` |
 
 ## How to call it
 
@@ -100,4 +124,4 @@ Not connected yet? Follow https://okdata.online/agents.md.
 
 More: https://okdata.online/skills/products/?src=skill-okdata-product-research · 中文：https://okdata.online/zh/skills/products/?src=skill-okdata-product-research
 
-Generated from okdata catalog fdcca9fa405aa33c, price book 5197ac121284f070.
+Generated from okdata catalog e29664c3bcb4cf28, price book d43a02810b4f5b67.

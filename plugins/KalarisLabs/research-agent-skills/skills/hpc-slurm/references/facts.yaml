@@ -1,0 +1,45 @@
+# Time-sensitive facts for hpc-slurm. Re-check each at its source before quoting it.
+# Partition names, time/memory/GPU caps, accounts and QOS are SITE policy: they are never listed here.
+facts:
+  - key: slurm.sacct.parsable2
+    value: "sacct -P / --parsable2 prints '|' delimited output without a trailing '|'"
+    source: https://slurm.schedmd.com/sacct.html
+    quote: "-P, --parsable2 Output will be '|' delimited without a '|' at the end."
+    verified: 2026-12-22
+    expires: 2027-06-22
+  - key: slurm.sacct.noheader
+    value: "sacct prints a header by default; --noheader removes it (parse_sacct.py needs the header)"
+    source: https://slurm.schedmd.com/sacct.html
+    quote: "--noheader No heading will be added to the output. The default action is to display a header."
+    verified: 2026-12-22
+    expires: 2027-06-22
+  - key: slurm.state.timeout
+    value: "State TIMEOUT means the job reached its time limit"
+    source: https://slurm.schedmd.com/sacct.html
+    quote: "TIMEOUT Job terminated upon reaching its time limit."
+    verified: 2026-12-22
+    expires: 2027-12-22
+  - key: slurm.state.out_of_memory
+    value: "State OUT_OF_MEMORY means the job hit a memory error"
+    source: https://slurm.schedmd.com/sacct.html
+    quote: "OUT_OF_MEMORY Job experienced out of memory error."
+    verified: 2026-12-22
+    expires: 2027-12-22
+  - key: slurm.sacct.fields
+    value: "sacct --format fields include ElapsedRaw, ExitCode, MaxRSS, ReqMem, AllocCPUS, State, Timelimit"
+    source: https://slurm.schedmd.com/sacct.html
+    quote: "ElapsedRaw Eligible End Exclusive ExitCode ... MaxRSS MaxRSSNode MaxRSSTask ... ReqMem ReqNodes"
+    verified: 2026-12-22
+    expires: 2027-06-22
+  - key: slurm.sbatch.mem_all
+    value: "sbatch --mem=0 requests all the memory on a node; sharing depends on site configuration"
+    source: https://slurm.schedmd.com/sbatch.html
+    quote: "To request all the memory on a node, use --mem=0. The default shared/exclusive behavior depends on system configuration"
+    verified: 2026-12-22
+    expires: 2027-06-22
+  - key: slurm.sbatch.time_directive
+    value: "Batch scripts set options with #SBATCH lines; --time sets the time limit"
+    source: https://slurm.schedmd.com/sbatch.html
+    quote: "#SBATCH --time=1 srun hostname |sort"
+    verified: 2026-12-22
+    expires: 2027-12-22

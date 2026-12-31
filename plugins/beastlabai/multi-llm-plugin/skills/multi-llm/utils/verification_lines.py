@@ -23,7 +23,7 @@ from typing import Any, Collection, Dict, List, Optional, Set, Tuple, Union
 from . import check_records as _check_records
 from . import known_checks as _known_checks
 from . import scoped_checks as _scoped_checks
-from .task_ledger import COMPLETED_MANUAL_REASON
+from . import task_decisions as _decisions
 from .text_clip import plain_line
 from .provider_registry import get_verify_command
 from .batch_reply import batch_check_could_not_run
@@ -195,7 +195,6 @@ def implement_checks_ran(
         return value if isinstance(value, dict) else {}
 
     statuses = mapping("task_status")
-    reasons = mapping("task_status_reasons")
     scope = state.get("implement_task_ids")
     human = {str(t) for t in (state.get("implement_human_task_ids") or [])}
 
@@ -205,7 +204,7 @@ def implement_checks_ran(
             and statuses.get(task_id) == "completed"
             and (not isinstance(scope, list) or task_id in scope)
             and task_id not in human
-            and str(reasons.get(task_id) or "") != COMPLETED_MANUAL_REASON
+            and _decisions.read(state, str(task_id)).code != "completed-manual"
         )
 
     own = state.get(TASK_OWN_CHECK_RAN_KEY)
@@ -299,7 +298,6 @@ def native_stop_unverified_line(plan_path: Union[str, Path]) -> Optional[str]:
         if get_verify_command(anchor=str(plan)):
             return None
         statuses = state.get("task_status") or {}
-        reasons = state.get("task_status_reasons") or {}
         scope = state.get("implement_task_ids")
         human = {str(t) for t in (state.get("implement_human_task_ids") or [])}
         completed = [
@@ -307,7 +305,7 @@ def native_stop_unverified_line(plan_path: Union[str, Path]) -> Optional[str]:
             if status == "completed" and _check_records._IMPLEMENT_TASK_ID.match(str(task_id))
             and (not isinstance(scope, list) or task_id in scope)
             and str(task_id) not in human
-            and str(reasons.get(task_id) or "") != COMPLETED_MANUAL_REASON
+            and _decisions.read(state, str(task_id)).code != "completed-manual"
         ]
         if not completed:
             return None

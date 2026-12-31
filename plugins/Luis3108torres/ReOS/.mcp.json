@@ -1,0 +1,29 @@
+{
+  "mcpServers": {
+    "agent-device": {
+      "type": "stdio",
+      "command": "agent-device",
+      "args": [
+        "mcp"
+      ],
+      "env": {}
+    },
+    "touchbridge": {
+      "type": "stdio",
+      "command": "touchbridge",
+      "args": [],
+      "env": {}
+    },
+    "mobilebuildmcp": {
+      "type": "stdio",
+      "command": "mobilebuildmcp",
+      "args": [
+        "mcp"
+      ],
+      "env": {
+        "MOBILEBUILDMCP_ENABLED_WORKFLOWS": "simulator,ui-automation,debugging,logging",
+        "MOBILEBUILDMCP_SENTRY_DISABLED": "true"
+      }
+    }
+  }
+}

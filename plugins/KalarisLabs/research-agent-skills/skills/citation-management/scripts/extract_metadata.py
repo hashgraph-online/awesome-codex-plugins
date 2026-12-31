@@ -6,7 +6,6 @@ Extract citation metadata from DOI, PMID, arXiv ID, or URL using various APIs.
 
 import sys
 import os
-import requests
 import argparse
 import time
 import re
@@ -37,6 +36,14 @@ class MetadataExtractor:
         Args:
             email: Email for Entrez API (recommended for PubMed)
         """
+        try:
+            import requests
+        except ModuleNotFoundError as exc:
+            if exc.name != "requests":
+                raise
+            raise SystemExit("Missing requests. Install it with: python -m pip install requests") from None
+
+        self._request_errors = requests.exceptions
         self.session = requests.Session()
         self.session.headers.update({
             'User-Agent': 'MetadataExtractor/1.0 (Citation Management Tool)'
@@ -503,7 +510,7 @@ class MetadataExtractor:
 
             return self.extract_from_pmid(records[0]['pmid'])
 
-        except (requests.exceptions.RequestException, ValueError) as e:
+        except (self._request_errors.RequestException, ValueError) as e:
             print(f'Error resolving PMCID {pmcid}: {e}', file=sys.stderr)
             return None
 
@@ -537,7 +544,7 @@ class MetadataExtractor:
             print(f'Error: No DOI found in page metadata for {url}', file=sys.stderr)
             return None
 
-        except requests.exceptions.RequestException as e:
+        except self._request_errors.RequestException as e:
             print(f'Error fetching {url}: {e}', file=sys.stderr)
             return None
 

@@ -1,0 +1,24 @@
+# outline.yaml - section contracts. The user approves this file before any drafting (gate G3).
+# Copy the contract for each section from references/types/<type>.md and fill the inputs.
+# criteria_matrix.py reads `title` and `maps_to_criteria`.
+sections:
+  - section: specific_aims
+    title: "Specific Aims"
+    limit: {ref: requirements.sections.specific_aims}
+    purpose: "Reviewer can state the gap, hypothesis and payoff after one read"
+    required_elements: [gap, long_term_goal, objective, central_hypothesis, rationale_from_preliminary_data, aims_2_to_4, expected_outcomes]
+    user_inputs: [central_hypothesis, aims_list, preliminary_data_figures]
+    evidence_allowed: [user_data, verified_citation]
+    forbidden: ["epidemiology numbers without a verified citation", "results not in user data", "promises outside the budget"]
+    maps_to_criteria: [NIH.F1, NIH.F2]
+    checks: [check_limits, every_number_has_source, aims_match_research_strategy_headings]
+  - section: research_strategy
+    title: "Research Strategy"
+    limit: {ref: requirements.sections.research_strategy}
+    purpose: "Show the work matters (Significance, Innovation) and can be done rigorously (Approach)"
+    required_elements: [significance, innovation, approach_per_aim, rigor_and_reproducibility, alternatives, timeline]
+    user_inputs: [preliminary_data, methods, sample_sizes_or_power_inputs, team_roles]
+    evidence_allowed: [user_data, verified_citation, script_output]
+    forbidden: ["invented preliminary results", "power numbers not computed by a script"]
+    maps_to_criteria: [NIH.F1, NIH.F2, NIH.F3]
+    checks: [check_limits, check_sections, criteria_matrix]

@@ -10,7 +10,7 @@ Turn a product photo into a product video ad that keeps the real product. Builds
 ```bash
 npx skills add vargHQ/skills --skill product-photo-to-video                # Claude Code, Codex, Cursor, Grok, Gemini CLI, OpenCode…
 gh skill install vargHQ/skills product-photo-to-video --agent github-copilot --scope user
-# or all 85 skills as a Claude Code plugin:
+# or all 91 skills as a Claude Code plugin:
 claude plugin marketplace add vargHQ/skills
 claude plugin install varg@varg
 ```
@@ -35,6 +35,8 @@ claude plugin install varg@varg
 - [Product photo to video with AI: product ads that keep your real label](../how-to/product-photo-to-video/README.md)
 - [How to use FLUX 3.1 Image: edits, 10 references and prompts](../how-to/use-flux-3-1-image/README.md)
 - [How to make an AI virtual try-on video from a flat-lay clothing photo](../how-to/ai-virtual-try-on-video/README.md)
+- [How to use PixVerse V7: one-minute AI video in one take](../how-to/use-pixverse-v7/README.md)
+- [How to use Nano Banana 3: edits, exact text, clean PNGs](../how-to/use-nano-banana-3/README.md)
 
 ## Works well with
 
@@ -51,4 +53,4 @@ claude plugin install varg@varg
 </tr>
 </table>
 
-More: [all 85 skills](../README.md#all-85-skills) · [this skill on varg how to](https://varg.ai/how-to/skills/product-photo-to-video) · [varg.ai](https://varg.ai)
+More: [all 91 skills](../README.md#all-91-skills) · [this skill on varg how to](https://varg.ai/how-to/skills/product-photo-to-video) · [varg.ai](https://varg.ai)

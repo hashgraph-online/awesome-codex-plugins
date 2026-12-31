@@ -1,4 +1,4 @@
-﻿# Open Notebook Configuration Guide
+# Open Notebook Configuration Guide
 
 ## Docker Deployment
 

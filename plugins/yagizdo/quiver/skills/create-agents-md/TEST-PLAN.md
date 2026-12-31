@@ -16,6 +16,7 @@
 - [ ] Slash menu shows `/create-agents-md`.
 - [ ] On a directory with no source files, skill exits with the "doesn't appear to be a project" message and writes nothing.
 - [ ] Generated `AGENTS.md` contains no bullet copy-pasted verbatim from `CLAUDE.md` or `README.md`.
+- [ ] With a `CLAUDE.md` that has no `@AGENTS.md` line, the output says Claude Code will not load the file and names the line to add; `CLAUDE.md` itself is unchanged. With the import present, or with no `CLAUDE.md`, that line is absent.
 - [ ] All bullets use imperative language (no "consider", "might", "you may want").
 - [ ] Existing `AGENTS.md` content is overwritten, not appended.
 - [ ] File is read back after writing to confirm contents.

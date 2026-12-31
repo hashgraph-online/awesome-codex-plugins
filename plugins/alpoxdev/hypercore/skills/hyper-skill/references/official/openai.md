@@ -33,26 +33,28 @@
 ## Codex Agent Skills
 
 - source_url: https://learn.chatgpt.com/docs/build-skills
-- last_verified_at: 2026-12-10
+- last_verified_at: 2026-12-29
 - applies_to: skill package shape, `name`/`description`, invocation, resources, scripts, progressive disclosure, the listing budget
 - summary: A skill packages instructions, resources, and optional scripts, and its `SKILL.md` must
   include `name` and `description`. Explicit invocation is `@` in ChatGPT and `/skills` or `$` in Codex
-  CLI and the IDE extension; implicit invocation happens when the task matches the `description`. In
-  Codex the initial skill list uses **at most 2% of the model's context window, or 8,000 characters when
-  the context window is unknown**, and `skills.max_context_tokens` sets a different budget **up to
-  10,000 tokens**. If many skills are installed, Codex **shortens skill descriptions first**, and for
-  large skill sets it **may omit some skills from the initial list and show a warning**. The budget
-  applies only to the initial list; the full `SKILL.md` is still read once the skill is selected. Codex
-  detects skill changes automatically and suggests a restart if an update does not appear. The page
-  prefers instructions over scripts unless deterministic behavior or external tooling is needed.
-- implication_for_hyper_skill: the failure mode is not only a truncated description but a skill that
-  never appears, so the key trigger must lead the description and the description must stay short. The
+  CLI and the IDE extension; implicit invocation happens when the skill's `name` matches the task.
+  **Starting in Codex CLI 0.176.0 the default initial list includes only names and locations.** If the
+  task appears only in the description, the page says to mention the skill explicitly or to give it a
+  name that describes the task (`release` becomes `write-release-notes`). Setting
+  `omit_skill_descriptions = false` under `[features]` in `~/.codex/config.toml` and restarting Codex
+  restores descriptions; the CLI skill picker still shows them either way. The initial list uses **at
+  most 2% of the model's context window, or 8,000 characters when the context window is unknown**, and
+  `skills.max_context_tokens` sets a different budget **up to 10,000 tokens**. Over the limit, Codex
+  **shortens any included descriptions first**, then **omits some skills and shows a warning**. The
+  budget applies only to the initial list; the full `SKILL.md` is still read once the skill is selected.
+- implication_for_hyper_skill: the `name` alone must identify the job, the key trigger must still lead the
+  description for runtimes that list it, and a skill can fail by never appearing at all. The
   repository measurement lives under Sources in `rules/trigger-design.md`.
 
 ## Codex Skill Discovery and Distribution
 
 - source_url: https://learn.chatgpt.com/docs/build-skills
-- last_verified_at: 2026-12-10
+- last_verified_at: 2026-12-29
 - applies_to: where Codex finds skills, how to disable one, UI metadata, invocation policy, distribution
 - summary: Codex scans `.agents/skills` in every directory from the current working directory up to the
   repository root, plus `$HOME/.agents/skills` (user), `/etc/codex/skills` (admin), and system skills
@@ -160,7 +162,7 @@
 
 | Claim | Source |
 |---|---|
-| Skill package shape, required `name`/`description`, `@` / `/skills` / `$` invocation, the 2% / 8,000-character listing budget, `skills.max_context_tokens` up to 10,000 tokens, shorten-then-omit, discovery locations, same-`name` non-merge, symlinks, `[[skills.config]]`, `[skills.bundled]`, `agents/openai.yaml` (`allow_implicit_invocation`), plugins, `$skill-installer`, `$skill-creator` | <https://learn.chatgpt.com/docs/build-skills> |
+| (checked 2026-12-29) Skill package shape, required `name`/`description`, `@` / `/skills` / `$` invocation, the names-and-locations default list from CLI 0.176.0 with `omit_skill_descriptions`, the 2% / 8,000-character listing budget, `skills.max_context_tokens` up to 10,000 tokens, shorten-then-omit, discovery locations, same-`name` non-merge, symlinks, `[[skills.config]]`, `[skills.bundled]`, `agents/openai.yaml` (`allow_implicit_invocation`), plugins, `$skill-installer`, `$skill-creator` | <https://learn.chatgpt.com/docs/build-skills> |
 | The four evaluation axes, the 10-20 prompt starting set, the four invocation modes, and `codex exec` for repeatable runs | <https://developers.openai.com/blog/eval-skills> |
 | Responses API shell tools and Agents API `environment.capability_directories` (up to 32), versioned bundles, 500-file / 50 MB zip / 25 MB uncompressed limits, user-prompt context, and prompt-injection/exfiltration warning | <https://developers.openai.com/api/docs/guides/tools-skills> |
 | `AGENTS.md` discovery, root-to-leaf `project_doc_max_bytes` (32 KiB default), and custom subagent sandbox/approval inheritance | <https://learn.chatgpt.com/docs/agent-configuration/agents-md>, <https://learn.chatgpt.com/docs/agent-configuration/subagents> |

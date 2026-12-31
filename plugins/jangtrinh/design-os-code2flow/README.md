@@ -8,7 +8,7 @@
 </picture>
 </p>
 
-A local CLI that turns a codebase into a user-flow map: screens, transitions, captured frames, and a lint on the graph. The command is `code2flow`. Package version 0.4.1, from `package.json`. Node 20 or later (`engines` in that file). The canvas is served on `http://127.0.0.1:4317` (`VIEWER_PORT` in `src/schema/stage-bridge-protocol.ts`).
+A local CLI that turns a codebase into a user-flow map: screens, transitions, captured frames, and a lint on the graph. The command is `code2flow`. Package version 0.4.2, from `package.json`. Node 20 or later (`engines` in that file). The canvas is served on `http://127.0.0.1:4317` (`VIEWER_PORT` in `src/schema/stage-bridge-protocol.ts`).
 
 Three adapters are registered in `src/parser/ingest.ts` today: Next.js App Router, React Router, and static HTML. Eight lint rules live in `src/lint/flow-lint.ts`: `orphan-screen`, `dead-end`, `not-captured`, `broken-link`, `low-confidence`, `needs-sample`, `login-gated`, and `capture-failed`. Twelve commands are dispatched in `src/cli/index.ts`.
 

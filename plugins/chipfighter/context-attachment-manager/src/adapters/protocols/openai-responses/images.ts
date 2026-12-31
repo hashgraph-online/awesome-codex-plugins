@@ -3,13 +3,27 @@
 // v0.2 — the source the panel filters by: the kind, except for the screenshots Codex desktop attaches to a comment on a
 // PDF page or a web page, told apart by the caption Codex writes before them. The text for the model does not use it.
 // v0.3 — an image our fetch tool returned carries, in the line before it, the id it is a copy of (thread-index.ts).
-// v0.11 — the Responses request format's reader (docs/v0.11/plan.md); the digest and kinds are the core's
+// v0.11 — the Responses request format's reader (docs/history/v0.11/plan.md); the digest and kinds are the core's
 // (core/images.ts). The names and captions it reads are Codex's own; for another client they simply do not match.
 // Input: items as parsed JSON. Output: ImageRef[] in item order (pure, no I/O).
 
 import { baseName, fetchedIdIn, imageDigest, knownImageDigest, type ImageDigest, type ImageKind, type ImageSource } from "../../../core/images.ts";
 
 type Json = Record<string, any>;
+
+// End of a parallel result group, inclusive. Host metadata can occur between
+// outputs. Leave trailing notices in place after the group, as on a WS delta.
+export function toolOutputEnd(items: Json[], at: number): number | null {
+  const output = (item: Json) => item?.type === "function_call_output" || item?.type === "custom_tool_call_output";
+  if (!output(items[at])) return null;
+  let end = at;
+  for (let i = at + 1; i < items.length; i++) {
+    const item = items[i];
+    if (output(item)) end = i;
+    else if (item?.type !== "configuration_update" && item?.type !== "reasoning" && item?.role !== "developer") break;
+  }
+  return end;
+}
 
 export type ImageRef = ImageDigest & {
   key: string;
@@ -181,13 +195,16 @@ export function findImages(items: Json[], allowRef = false): ImageRef[] {
     }
     const field = item.type === "message" ? item.content : item.type === "function_call_output" || item.type === "custom_tool_call_output" ? item.output : null;
     if (!Array.isArray(field)) return;
-    const context = item.type === "message" ? null : toolContext(calls.get(item.call_id), field, allowRef);
+    // Text-only results need no image names. Do not parse tool source
+    // or search a long log for generation hints until a part has pixels.
+    let context: ReturnType<typeof toolContext> | undefined;
     // Read once per message, and only for one with a PDF comment screenshot.
     let pdfName: string | null | undefined;
     let n = 0;
     field.forEach((part: Json, partIndex: number) => {
       const found = partDigest(part);
       if (!found) return;
+      if(item.type!=="message")context??=toolContext(calls.get(item.call_id),field,allowRef);
       const before = field[partIndex - 1]?.type === "input_text" ? String(field[partIndex - 1].text) : null;
       const after = field[partIndex + 1]?.type === "input_text" ? String(field[partIndex + 1].text) : null;
       const open = before !== null && (OPEN_TAG.test(before) || before === "<image>");

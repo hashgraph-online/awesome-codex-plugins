@@ -1,0 +1,11 @@
+{
+  "property": "report_search",
+  "initial": "Open",
+  "states": {
+    "Open": {
+      "filter": ["Open", "orders"],
+      "miss": ["Open", "none"],
+      "clear": ["Open", "all"]
+    }
+  }
+}

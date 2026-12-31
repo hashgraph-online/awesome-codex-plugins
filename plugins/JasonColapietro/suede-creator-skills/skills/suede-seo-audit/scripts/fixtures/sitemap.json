@@ -1,0 +1,9 @@
+{
+  "origin": "https://example.test",
+  "complete": false,
+  "expected": ["https://example.test/en", "https://example.test/fr"],
+  "files": [
+    {"id":"shop","urls":["https://example.test/en", "https://example.test/en"]},
+    {"id":"archive","urls":["https://example.test/en", "https://example.test/old"]}
+  ]
+}

@@ -152,6 +152,19 @@ column named `window`, which DuckDB reserves and dbt must quote).
   malformed part is left out and named in `notes`, never raised. Where a dbt
   model and a layer declare one relation, the dbt declaration is reported whole,
   and `notes` names both and any grain they disagree on.
+- With `--use-project`, a relation a source declares an append-only raw log carries
+  `raw_log`: its record `key`, `order`, delete rule and, where the project names the
+  relation that records its loads, `latest_complete_load`. Its key repeats by design, so
+  read the newest version of each record, and never join to the log as it is. On a
+  billed connector with everything cached, the load is `not_confirmed` and its price is
+  under `data.offer`.
+- A raw log nothing declares can still carry `raw_log`, with `status: recognized`, here,
+  on `map` and on `inventory`, with no flag: Dex knows one layout by its column names
+  and reads the key, order, delete rule and latest complete load from the ledger beside
+  it. `contract: unknown` comes with a `reason_code`. `not_confirmed` means the read is
+  under `data.offer`; `ledger_not_found` often means the ledger is outside the source
+  allowlist. In a dbt project, `transform plan --scaffold <table>` writes the
+  declaration and the staging model from it.
 - `--target dev` also reads the dev namespace for this one command, as
   `maintain verify --target dev` does. Use it when a model's only build is the
   dev one and the source allowlist does not reach the namespace dbt writes into:
@@ -277,7 +290,7 @@ write drops them), so a lone package table profiled by hand into it is drawn by
 `--full` until `explore map` writes the rest. `data.excluded` names them as on
 `map`, and a note says so. Pass `--include-elementary` to draw them.
 
-## `explore lineage [--select <selector>...] [--upstream [N]] [--downstream [N]] [--for-plan <id>|--for-plan-file <f>] [--full]`
+## `explore lineage [--select <selector>...] [--upstream [N]] [--downstream [N]] [--compare <selector> <selector> [--feeds]] [--for-plan <id>|--for-plan-file <f>] [--columns] [--column <model>.<column> [--json-paths]] [--full]`
 
 Returns the project graph from the dbt manifest on disk: `data.nodes` (sources,
 models, seeds, snapshots, semantic models, metrics) and `data.edges`, each typed
@@ -289,8 +302,46 @@ connection, so it is free everywhere. With no manifest it refuses and names
 Each node carries `id` (the manifest unique id), `label` (`<name>.v<N>` for a
 model version), `kind`, `package`, `path`, `materialization`, the declared
 `grain`, the declared `population` as a shape (`form`, `filter_columns`,
-`parent`), its `pii` flags and its `tests` (kind, test, column). Nothing in it is
-a value: no population rule, no filter value, no test argument.
+`parent`), its `pii` flags and its `tests` (kind, test, column, severity, thresholds).
+Each generic or singular test reports the severity dbt resolved from YAML,
+SQL or project defaults, `warn` or `error` (the default). Its `thresholds`
+lists `warn_if` then `error_if` when they differ from dbt's default of `!= 0`.
+A `warn` test ignores `error_if`. An empty list means applicable defaults.
+Older v2 items can omit the field, leaving the thresholds unknown.
+Unit and freshness checks use `thresholds: null`. Unit tests also carry
+`severity: null`. Source freshness reports `error` if an error threshold exists and
+`warn` for a warning threshold alone. Severity describes configuration.
+Consult run evidence to determine what actually failed. Population rules,
+filter values, test arguments and threshold expressions stay out.
+
+On a source, seed, snapshot or model, `columns` holds the total declared
+`count` and the names in `items`, once each in manifest order. No declarations
+gives `{"count": 0, "items": []}`. A relation can have additional physical
+columns. Semantic models and metrics carry `columns: null`. A warning counts
+unreadable entries separately from `elided_column_count`, which totals names
+past the cap across returned nodes. Descriptions and data types stay out.
+
+Every node also carries `metric`: `null` unless the node is a metric, and on a
+metric `{type, inputs}`. `type` is dbt's code (`simple`, `ratio`, `derived`,
+`cumulative`, `conversion`); `inputs` lists what the metric reads, one
+`{role, kind, name, node}` per authored input, in order:
+
+| Metric | `role` | `kind` | `node` |
+|---|---|---|---|
+| simple, cumulative | `measure` | `measure` | the semantic model holding the measure |
+| simple with no measure (dbt 1.12 YAML) | `aggregation` | `semantic_model` | that semantic model |
+| cumulative over a metric | `input` | `metric` | the metric |
+| ratio | `numerator`, `denominator` | `metric` | each metric |
+| derived | `input` (repeats kept) | `metric` | each metric |
+| conversion | `base`, `conversion` | `measure` or `metric` | the semantic model or the metric |
+
+`node` is resolved among the metric's own parents only, so it is always the
+source of a `metric_input` edge in the manifest's graph. The payload draws that
+edge only when the selection and the edge cap keep both ends; without
+`--upstream`, a selected metric names parents the payload leaves out. An input that does not resolve keeps its entry
+with `node: null` and a `reason_code`: `not_in_manifest`, `not_a_parent`,
+`ambiguous` or `unreadable`. The metric's expression, filters, aliases, label
+and description never appear.
 
 `--select` reads dbt selection syntax in-process: names with `*` globs (a source
 as `source_name.table`), `source:`, `metric:`, `semantic_model:`, `tag:`,
@@ -300,6 +351,70 @@ method (`state:`, `config:`, `result:`, ...) is refused by name: only dbt
 evaluates it. `--upstream` and `--downstream` add ancestors or descendants of the
 selection, all of them or within N hops. `--select metric:revenue --upstream` is
 the metric's lineage alone.
+
+`--compare <selector> <selector>` answers where two nodes' lineage is the same
+and where it parts, for example two metrics that should agree and do not. It
+returns what either one reads, itself included, and marks each node `compare`:
+`both`, `first` or `second`. `data.comparison` holds the two selectors, `walks`
+and `both_count`, `first_count` and `second_count`, counted before any cap, so
+two nodes with nothing in common read `both_count: 0`. `--feeds` compares what
+each feeds instead. Where a selector matches several nodes, its side is the
+lineage of all of them; one that matches none is refused by name. It takes no
+`--select`, `--upstream` or `--downstream`. Without `--feeds`, sharing every node
+says the two read the same relations, never that they compute the same number.
+
+`--column <model>.<column>` follows one column: up to its sources, or with
+`--downstream` down to every model that reads it. Name a source as
+`<source>.<table>.<column>` and a version as `<name>.v<N>.<column>`. `--columns`
+adds the same detail to every edge drawn. Columns are read from the SQL dbt
+compiled into the manifest, and each `ref` and `source` edge carries:
+
+| Field | The parent's columns that |
+|---|---|
+| `columns` | feed an output's value, one `{from, to}` each |
+| `row_columns` | decide the rows: filters, joins, grouping, ordering, whole-row comparison (`DISTINCT`, `UNION`), unnested arrays |
+| `other_columns` | the SQL names with no use found, such as one a CTE selects and nothing reads |
+
+Dropping a column can break a model that has it in any of the three. All three are
+`null` where the child's SQL could not be read.
+
+Where the parent's column holds JSON, a pair in `columns` also carries the `json_path`
+the child reads, spelled as `explore shape` spells it, with one pair per path.
+`json_origins` names the JSON column further up, with the whole path, where the parent's
+column was read from one itself.
+
+`--column <source>.<table>.<column> --json-paths` turns the question around, in
+`data.json_paths`:
+
+- `paths`: each path read, once, with its `readers` (`node`, `column`, `reads`). A `null`
+  column is a filter, a join or a grouping. `presence_only` means the model depends on
+  the path being there and on nothing under it.
+- `whole_readers`: what uses the document whole (a hash, `DISTINCT`, a cast to a
+  struct). These depend on every path: name them with any path you are asked about.
+- `passed_on`: the outputs holding the whole document. Nothing in dbt reads a path from
+  them unless it is listed, but a tool outside dbt can: say so when a mart is one.
+- `completeness` and `reason_codes`: say a path is unread only when this is `complete`.
+  Compare the paths with `explore shape` to find the ones nothing reads.
+
+Read `data.completeness` first. `incomplete` means `data.indeterminate` lists
+columns or models Dex could not trace, each with a `reason_code`. Report them
+beside the answer: such a model may read the column. Never answer "nothing reads
+it" while one is listed. What settles the common ones:
+
+| `reason_code` | What to do |
+|---|---|
+| `not_compiled` | the manifest has no compiled SQL for the model, as after `dbt parse` or a `--select` build that left it out: ask for `dbt compile` (dbt connects for it) |
+| `star_columns_unknown`, `ambiguous_column`, `whole_row` | `explore profile` the source it reads, then run lineage again |
+| `json_path_not_literal`, `json_path_unsupported`, `json_function_unsupported`, `json_text_rewritten` | the column is read and Dex cannot tell which path: read the model's SQL and say what it reads |
+| `manifest_stale` (in `json_paths.reason_codes`) | project files are newer than the manifest: ask for `dbt compile` |
+| `recursive_cte`, `pivot`, `table_function`, others | read the model's SQL and say what you found |
+
+`completeness` says what was traced, not what was shown: with a non-zero
+`elided_*` count, pass `--full` before calling a list of readers whole.
+
+A column is followed through dbt models only, and downstream it stops at a model
+that only filters or joins on it. For what a change can reach, take each reader and
+run `--select <model> --downstream`, which includes semantic models and metrics.
 
 `--for-plan <id>` marks each node `edited`, `reached` or `outside`. Each edited
 and reached node lists one `evidence` entry per check that applies to it:
@@ -320,17 +435,33 @@ under `data.plan.unplaced`. An edited test or analysis is no graph node: it is
 listed under `data.plan.not_drawn`. Only files of the project that owns the plan
 are matched, so a package file at the same path is not edited. A plan made for
 another dbt project than the configured one is refused. `--for-plan-file` takes
-an exported plan document, which carries edits and no evidence: each check that
-applies reads `evidence_not_in_document`, while a semantic model, a metric or an
-ephemeral model keeps its own reason (`not_built_by_dbt`, `ephemeral`).
+an exported plan document. Its comparisons read `evidence_not_in_document`.
+A document build records the digest and invocation after checking the edits
+on disk. A successful node must finish after that check. A bound skip or
+failure can report `skipped` or `build_failed` even without execution timing.
+A latest attempt without matching evidence reads `build_not_bound`.
+The document carries no apply timestamp, so `data.plan.applied` stays false.
+Semantic models, metrics and ephemeral models keep their own reasons.
 
 Use `lineage` for "what is above or below this node, and what did the change
 reach". Use `explore diagram` for how tables join, and `transform references` for
-where a name is used in the code. Caps: 200 nodes, 400 edges, 12 tests and 12 PII
-flags per node, each cut counted in `elided_*` and `notes`; `--full` lifts them.
+where a name is used in the code.
+
+On a semantic model, read `entities` and `dimensions` as arrays of `{name, type}`
+and `measures` as an array of `{name, agg}`. Each lists declarations in manifest
+order with dbt's codes. An empty array means no readable declarations in that
+category. A warning counts malformed entries or collections. A metric can
+aggregate directly over a semantic model with no measures. On other node kinds
+all three fields are `null`.
+
+The caps are 200 nodes, 400 edges, 12 declared column names, 12 tests and
+12 PII flags per node, and 12
+entries per list per semantic model. Each cut is counted in `elided_*` and
+`notes`. Use `--full` to lift all caps.
 The payload validates against the JSON schema
-`exmergo_dex_core/schemas/explore-lineage.v1.json` (`schema`,
-`schema_version`). `data.schedule` stays `read: false` until orchestration
+`exmergo_dex_core/schemas/explore-lineage.v2.json` (`schema`,
+`schema_version: 2`). Version 2 only grows by addition, so ignore a key you do
+not know and treat a code you do not know as unknown. `data.schedule` stays `read: false` until orchestration
 derives a schedule.
 
 ## `explore query`
@@ -461,6 +592,51 @@ reads and the result is one row:
 reviewed for the mode (`cluster`, `semantic values`/`query`, every `transform`
 and `maintain` command) refuse with `code: command_not_values_free`. Tell the
 user rather than looking for a way around it.
+
+## `explore shape <relation> --column <column> [--depth N] [--max-paths N] [--map-keys N] [--target dev]`
+
+The structure of one text or JSON column that holds JSON documents, over every row
+(or the sample a profile of the table would read). No value is in it.
+
+- `content` is the first thing to read: `json`, `scalars` (every value is JSON, none
+  an object or an array), `not_json`, or `empty`. `counts` splits the rows `read` into
+  `valid`, `null`, `empty` and `invalid`.
+- `paths` holds one entry per path, each after its parent. `present` is the rows that
+  have the path; compare it with its parent's `present`, or `counts.valid` at the top
+  level, to tell an optional field from a required one. It counts rows: below an array
+  or a map, equal counts do not say that every element has the field.
+- `types` counts rows per JSON type. Two types on one path is a column no single cast
+  serves. `null` is an explicit JSON null, apart from a missing key.
+- `formats` counts the rows whose every value of that type reads as `integer`,
+  `number`, `iso_date`, `iso_timestamp` or `uuid`. Cast a string to a type only when
+  that count equals the string count. A string with a leading zero (`007`) is neither
+  integer nor number: keep it text.
+- `$.items[]` is an array's elements, all as one path. `$.by_user.*` is the values of
+  an object used as a map (`kind: map`): its keys are values, so they are counted
+  (`map.distinct_keys`) and never listed. Model it as rows, one per key. When
+  `map.rule` is `distinct_keys` and the keys are really field names (a very wide
+  record), raise `--map-keys`.
+- A path with no `[]` and no `.*` in it is one `JSON_VALUE` accepts as it stands,
+  unless a key holds a control character such as a newline, which is shown escaped.
+- `elided.cut_at_depth` counts listed paths that hold something deeper, each marked
+  `truncated`; `--depth` (6, at most 12, and 8 on Redshift) walks further. `elided.beyond_max_paths`
+  counts paths left out; `--max-paths` lists more. Relay both when they are not zero.
+- `scan.mode: sample` means a rare path may be missing. Say so.
+- `pii` on the column or a path is a label for the columns you will build. Nothing is
+  refused or hidden because of it.
+- It runs on every connector. Its `reason_code` when it refuses: `column_not_found`;
+  `column_not_text_or_json`; `partition_filter_required` (BigQuery: point it at a view
+  that filters the partitions); `engine_version_unsupported` (a text column on Postgres
+  before 16: point it at a view that casts the column to `jsonb`, if every value is
+  JSON); `depth_unsupported` (Redshift past 8 levels: lower `--depth`).
+- A document one warehouse's parser refuses is counted `invalid` there: one holding
+  `\u0000` on Postgres, one that repeats a key on Redshift. A number written `1.0` or
+  `1e3` can count under `integer` on Snowflake, ClickHouse, Redshift and Postgres, so
+  do not take that format as proof that no value has a decimal point.
+- On a billed connector one read is priced. A map found by its number of keys takes one more
+  read per nested level, inside the confirmed budget or as a new `needs_confirmation`
+  with no paths. Nothing is cached, so a second call pays again.
+- It runs in values-free mode with the same payload.
 
 ## `explore cluster <object> [--features a,b,c] [-k N]`
 

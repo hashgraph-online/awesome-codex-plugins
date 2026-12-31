@@ -53,17 +53,20 @@ def wallets(market, symbols, limit):
         "timeUtc": iso(x.get("ts")), "chain": chain_label(x.get("chain")), "wallet": x.get("wallet"), "side": x.get("side"),
         "symbol": x.get("symbol"), "address": x.get("address"), "usd": x.get("usd"), "entryUsd": num(x.get("entryUsd"), 6),
         "priceUsd": num(x.get("priceUsd"), 6), "movePct": x.get("movePct"), "held": x.get("held"), "trades": x.get("trades"),
-        "tx": x.get("tx"), "record": x.get("record"), "streak": x.get("streak"),
+        "tx": x.get("tx"), "record": x.get("record"), "after48h": x.get("after48h"), "streak": x.get("streak"),
     } for x in calls[:limit]]
     standouts = [{
         "symbol": s.get("symbol"), "chain": chain_label(s.get("chain")), "address": s.get("address"),
         "priceUsd": num(s.get("priceUsd"), 6), "change24hPct": num(s.get("change24hPct")), "buyers": s.get("buyers"), "sellers": s.get("sellers"),
     } for s in (d.get("standouts") or []) if want(s.get("symbol"))]
-    return {
+    res = {
         "source": "wallets", "market": market, "asOf": iso(d.get("updatedAt")), "windowHours": d.get("windowHours"),
         "chains": [chain_label(x) for x in d.get("chains") or []], "wallets": d.get("wallets"), "totals": d.get("totals"),
         "standouts": standouts, "calls": rows, "callsMatched": len(calls),
     }
+    if d.get("reading") is False:
+        res["note"] = d.get("note") or f"Chord is not reading wallets' {market} calls at the moment, so nothing is listed."
+    return res
 
 
 def posts(market, symbols, limit):
@@ -74,7 +77,7 @@ def posts(market, symbols, limit):
         "postedUtc": iso(x.get("postTs")), "readUtc": iso(x.get("readTs")), "handle": x.get("handle"), "name": x.get("name"),
         "side": x.get("side"), "ticker": x.get("ticker"), "quote": x.get("quote"), "url": x.get("url"),
         "entryUsd": num(x.get("entryUsd"), 6), "priceUsd": num(x.get("priceUsd"), 6), "movePct": x.get("movePct"),
-        "onChord": on_chord(x.get("token")), "streak": x.get("streak"),
+        "onChord": on_chord(x.get("token")), "after48h": x.get("after48h"), "streak": x.get("streak"),
     } for x in calls[:limit]]
     standouts = [{
         "ticker": s.get("ticker"), "priceUsd": num(s.get("priceUsd"), 6), "change24hPct": num(s.get("change24hPct")),

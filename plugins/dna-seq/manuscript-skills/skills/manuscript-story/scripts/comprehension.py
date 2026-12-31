@@ -16,7 +16,7 @@ gives that reading its material and holds it to its contract:
     uv run --script comprehension.py prepare PAPER.md --into RUN/manuscript-story/comprehension \\
         [--section 2 --section 3 --section 4] [--original ORIGINAL.md] [--passages-only]
     uv run --script comprehension.py check RUN/manuscript-story/comprehension/answer.json \\
-        --out RUN/manuscript-story/comprehension.json [--prefix ST] [--start 1]
+        --out RUN/manuscript-story/comprehension.json [--prefix ST] [--start 1] [--owner none]
 
 `scan` is a list-only parse pass over the whole body: abbreviations used before they are spelled out or never
 spelled out (the Abstract counted on its own, as journals count it), dense sentences (reader_metrics' `dense`) and
@@ -40,7 +40,8 @@ a word of their heading; by default every Methods- and Results-like section), `p
 
 `check` reads the reader's `answer.json`, refuses one that skipped a section or passage, quotes words the paper does
 not hold or names a problem outside the list, and writes the items as draft findings of category Comprehension
-(`minor`, no decision, owned by manuscript-prose-edit), with a `major` finding for a section with five or more.
+(`minor`, no decision, handed to manuscript-prose-edit), with a `major` finding for a section with five or more.
+`--owner none` hands them to no one, for a stage that fixes the stops itself because the prose stage has run.
 
 Exit codes: 0 done (`scan` without `--check` and `passages` always, as they only list), 1 an answer that breaks the
 contract or, for `scan --check`, an abbreviation left, 2 a usage error.
@@ -52,6 +53,7 @@ import hashlib
 import importlib.util
 import json
 import re
+import unicodedata
 import sys
 from pathlib import Path
 from types import ModuleType
@@ -142,11 +144,42 @@ def _plain(paragraph: str, latex: bool) -> str:
     return re.sub(r"\s+", " ", text).strip()
 
 
+# Characters a reader's quote may give another way without changing a word: hyphens, dashes and the minus sign
+# as one; typographic quotes as plain ones. NFKC turns the kinds of space into a plain one.
+FOLDED = str.maketrans({"\u2010": "-", "\u2011": "-", "\u2012": "-", "\u2013": "-", "\u2014": "-", "\u2015": "-",
+                        "\u2212": "-", "“": '"', "”": '"', "’": "'", "‘": "'"})
+
+
 def fold(text: str) -> str:
-    """Whitespace and Markdown emphasis set aside, for matching a reader's quote against the paper."""
+    """Whitespace, Markdown emphasis, escapes, dashes and kinds of space set aside, for matching a reader's quote
+    against the paper."""
     text = re.sub(r"<!--.*?-->", " ", text, flags=re.DOTALL)
-    text = re.sub(r"[*_`]+", "", text).replace("“", '"').replace("”", '"').replace("’", "'").replace("‘", "'")
+    text = unicodedata.normalize("NFKC", text).translate(FOLDED)
+    text = re.sub(r"\\(?=[^A-Za-z0-9\s])", "", text)  # a Markdown or LaTeX escape: \_ \% \*
+    text = re.sub(r"[*_`]+", "", text)
     return re.sub(r"\s+", " ", text).strip().lower()
+
+
+def verbatim(quote: str, paper: str) -> str:
+    """The paper's own words for a reader's quote that matched only after `fold` (another dash, plain quotes, a
+    line break, emphasis dropped): the span of the paper from the word the quote starts in to the word it ends in.
+    The findings carry it, so every later check finds the quote in the paper as it is. The quote as given when no
+    span is found."""
+    want = fold(quote).split()
+    if not want:
+        return quote
+    words = [(m.start(), m.end(), fold(m.group(0))) for m in re.finditer(r"\S+", paper)]
+    words = [w for w in words if w[2]]
+    n = len(want)
+    for i in range(len(words) - n + 1):
+        got = [w[2] for w in words[i:i + n]]
+        if n == 1:
+            ok = want[0] in got[0]
+        else:
+            ok = (got[0].endswith(want[0]) and got[-1].startswith(want[-1]) and got[1:-1] == want[1:-1])
+        if ok:
+            return paper[words[i][0]:words[i + n - 1][1]]
+    return quote
 
 
 def _acronyms(sentence: str):
@@ -207,6 +240,21 @@ def abbreviations(sections, latex: bool) -> list[dict]:
                                                              "note": " in the note"}.get(scope, ""))})
     return out
 
+
+
+def definitions(sections, latex: bool) -> dict[str, str]:
+    """Each abbreviation the paper spells out, with the sentence that does it first: what a reader of the run's
+    passages alone has to be told it already knows."""
+    out: dict[str, str] = {}
+    for s in sections:
+        if s.kind == "back":
+            continue
+        for paragraph in _paragraphs(s, latex):
+            for sentence in rm._sentences(rm._clean(paragraph, latex)):
+                for acr, defines in _acronyms(sentence):
+                    if defines:
+                        out.setdefault(acr, sentence.strip())
+    return out
 
 # A name, not an abbreviation of words: a reader looks it up and never expects it spelled out. A tool or resource
 # followed by its citation or version ("PLINK2 [12]", "BWA v0.7.17"), a format followed by "file" or "format",
@@ -388,6 +436,19 @@ Write your answer as `answer.json` in this folder:
 """
 
 
+SIGNED_NUMBER = re.compile(r"(?<![\w.])([-+\u2212]?)(\d+(?:,\d{3})*(?:\.\d+)?)")
+
+
+def numbers_changed(copy: str, source: str) -> list[str]:
+    """Numbers of a reader's copy the paper never gives with that sign: a sign lost or gained in the copy."""
+    signed = {(sign.replace("\u2212", "-"), n) for sign, n in SIGNED_NUMBER.findall(source)}
+    out = []
+    for sign, n in SIGNED_NUMBER.findall(copy):
+        if (sign.replace("\u2212", "-"), n) not in signed and f"{sign}{n}" not in out:
+            out.append(f"{sign}{n}")
+    return out
+
+
 @app.command()
 def prepare(paper: Path, into: Path = typer.Option(...),
             section: list[str] = typer.Option([], help="A section by its number (2, 3.1) or a word of its heading."),
@@ -403,13 +464,24 @@ def prepare(paper: Path, into: Path = typer.Option(...),
     if not picked and not found:
         typer.echo("comprehension: nothing to read: no section matched and no passage is new", err=True)
         raise typer.Exit(2)
+    body = [f"{'#' * max(s.level, 1)} {_heading(s)}\n\n" + "\n\n".join(s.text) for s in picked]
+    parts = [f"## {p['id']} ({p['section']})\n\n{p['paragraph']}" for p in found]
+    if changed := numbers_changed("\n\n".join(body + parts), text):
+        typer.echo("comprehension: the reader's copy would give numbers the paper does not: "
+                   + "; ".join(changed[:5]) + ". Nothing was written.", err=True)
+        raise typer.Exit(2)
     into.mkdir(parents=True, exist_ok=True)
     if picked:
-        body = [f"{'#' * max(s.level, 1)} {_heading(s)}\n\n" + "\n\n".join(s.text) for s in picked]
         (into / "reading.md").write_text("\n\n".join(body) + "\n", encoding="utf-8")
     if found:
-        parts = [f"## {p['id']} ({p['section']})\n\n{p['paragraph']}" for p in found]
-        (into / "passages.md").write_text("# Passages\n\n" + "\n\n".join(parts) + "\n", encoding="utf-8")
+        known = ""
+        if passages_only:  # the reader sees no text before the passages: name what the paper defines elsewhere
+            defined = definitions(rm.parse(text), text.lstrip().startswith("\\"))
+            if defined:
+                known = ("\n\n## Defined elsewhere in the paper\n\nThe paper spells these out before or around the "
+                         "passages; count them as known:\n\n" + "\n".join(f"- {term}: {sentence}"
+                                                                     for term, sentence in sorted(defined.items())))
+        (into / "passages.md").write_text("# Passages\n\n" + "\n\n".join(parts) + known + "\n", encoding="utf-8")
     what = " and ".join(x for x in ("`reading.md`" if picked else "", "each passage of `passages.md`" if found else "") if x)
     ids = "".join(f', "{p["id"]}"' for p in found[:2]) + (", ..." if len(found) > 2 else "")
     (into / "brief.md").write_text(BRIEF.format(what=what, and_passages=", and every passage id of `passages.md`"
@@ -443,8 +515,14 @@ def contract(answer: dict, manifest: dict, paper: str) -> list[str]:
     return problems
 
 
-def findings(items: list[dict], manifest: dict, prefix: str, start: int, evidence: str) -> list[dict]:
-    """Draft records for the stage's findings.json; `evidence` is the answer's path from the stage folder."""
+def findings(items: list[dict], manifest: dict, prefix: str, start: int, evidence: str,
+             owner: str = "manuscript-prose-edit", paper: str | None = None) -> list[dict]:
+    """Draft records for the stage's findings.json; `evidence` is the answer's path from the stage folder.
+
+    `owner` is the stage the stops are handed to; an empty one hands them to no one, so the stage that wrote them
+    fixes them.
+    """
+    handed = {"owner": owner} if owner else {}
     out = []
     by_section: dict[str, list[str]] = {}
     by_quote: dict[str, str] = {}
@@ -452,10 +530,11 @@ def findings(items: list[dict], manifest: dict, prefix: str, start: int, evidenc
         section = manifest["passage_sections"].get(item.get("section"), item.get("section") or "")
         fid = f"{prefix}-{start + len(out)}"
         term = f" ({item['term']})" if item.get("term") else ""
-        out.append({"id": fid, "category": "Comprehension", "section": section, "quote": item["quote"],
+        out.append({"id": fid, "category": "Comprehension", "section": section,
+                    "quote": verbatim(item["quote"], paper) if paper else item["quote"],
                     "summary": SUMMARIES[item["problem"]] + term, "detail": item["why"],
                     "action": ACTIONS[item["problem"]], "severity": "minor", "stage": "now",
-                    "confidence": "confirmed", "decision": False, "owner": "manuscript-prose-edit",
+                    "confidence": "confirmed", "decision": False, **handed,
                     "evidence": [{"path": evidence, "quote": item["why"]}]})
         if manifest.get("passages"):  # a reading of the run's own new passages: the quote is in that text, not the inputs
             out[-1]["quoted_in"] = manifest["paper"]
@@ -468,15 +547,19 @@ def findings(items: list[dict], manifest: dict, prefix: str, start: int, evidenc
                         "summary": "Written for a narrower reader than the recorded audience",
                         "detail": f"A reader outside the field stopped {len(ids)} times in this section ({', '.join(ids)}).",
                         "action": "Fix each stop listed; the section reads for its audience once they are gone.",
-                        "severity": "major", "stage": "now", "confidence": "confirmed", "decision": False,
-                        "owner": "manuscript-prose-edit",
+                        "severity": "major", "stage": "now", "confidence": "confirmed", "decision": False, **handed,
                         "evidence": [{"path": evidence, "quote": by_quote[ids[0]]}]})
     return out
 
 
 @app.command()
 def check(answer_path: Path, out: Path = typer.Option(...), prefix: str = typer.Option("ST"),
-          start: int = typer.Option(1, help="The number of the first finding id.")) -> None:
+          start: int = typer.Option(1, help="The number of the first finding id."),
+          owner: str = typer.Option("manuscript-prose-edit", help="The stage the stops are handed to; 'none' when "
+                                    "this stage fixes them itself, as it must once the prose stage has run."),
+          findings_file: Path | None = typer.Option(None, "--findings", help="Also write the drafted findings as a "
+                                                    "stage's findings.json (improve's IM findings go to "
+                                                    "RUN/manuscript-improve/findings.json, which collect reads)")) -> None:
     """Hold the reader's answer to its contract and write it as draft Comprehension findings."""
     folder = answer_path.parent
     try:
@@ -498,13 +581,22 @@ def check(answer_path: Path, out: Path = typer.Option(...), prefix: str = typer.
         evidence = answer_path.resolve().relative_to(out.resolve().parent).as_posix()
     except ValueError:
         evidence = str(answer_path)
-    drafted = findings(answer["items"], manifest, prefix, start, evidence)
+    drafted = findings(answer["items"], manifest, prefix, start, evidence,
+                       "" if owner.strip().lower() in {"none", ""} else owner.strip(), paper)
     run_wrote = [f["id"] for f, item in zip(drafted, answer["items"]) if item.get("section") in manifest["passages"]]
     result = {"seat": answer.get("seat", "outside-expert"), "paper": manifest["paper"], "digest": manifest["digest"],
               "read": answer["read"], "stops": len(answer["items"]), "on_passages_the_run_wrote": run_wrote,
               "findings": drafted}
+    if findings_file is not None and findings_file.exists():
+        typer.echo(f"comprehension: {findings_file} exists; write this attempt to the next name "
+                   f"({findings_file.stem}.2{findings_file.suffix})", err=True)
+        raise typer.Exit(1)
     out.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    typer.echo(f"{out}: {result['stops']} stops, {len(drafted)} findings")
+    if findings_file is not None:
+        findings_file.parent.mkdir(parents=True, exist_ok=True)
+        findings_file.write_text(json.dumps({"findings": drafted}, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    typer.echo(f"{out}: {result['stops']} stops, {len(drafted)} findings"
+               + (f"; written as stage findings to {findings_file}" if findings_file is not None else ""))
 
 
 if __name__ == "__main__":

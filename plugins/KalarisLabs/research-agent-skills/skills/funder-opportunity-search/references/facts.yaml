@@ -1,0 +1,26 @@
+# Verified 2026-12-22 against the live APIs and documentation pages. Re-check before relying after `expires`.
+facts:
+  - key: grants_gov.search2.auth
+    value: "Grants.gov search2 and fetchOpportunity need no API key"
+    source: https://grants.gov/api/api-guide
+    quote: "Authentication and authorization are not required for the following APIs:Endpoint: search2Endpoint: fetchOpportunity"
+    verified: 2026-12-22
+    expires: 2027-06-22
+  - key: grants_gov.search2.endpoint
+    value: "POST https://api.grants.gov/v1/api/search2 with JSON body such as {\"keyword\": \"health\"}; response data.oppHits[] has id, number, title, agencyCode, openDate, closeDate, oppStatus"
+    source: https://grants.gov/api/api-guide
+    quote: "curl --location 'https://api.grants.gov/v1/api/search2' --header 'Content-Type: application/json' --data '{\"keyword\": \"health\"}'"
+    verified: 2026-12-22
+    expires: 2027-06-22
+  - key: nih_reporter.rate_limit
+    value: "At most one request per second; project search max limit 500 and offset max 14,999; results are awarded projects, not open calls"
+    source: https://api.reporter.nih.gov/
+    quote: "it is recommended that users post no more than one URL request per second and limit large jobs to either weekends or weekdays between 9:00 PM and 5:00 AM EST."
+    verified: 2026-12-22
+    expires: 2027-06-22
+  - key: nsf_awards.limits
+    value: "NSF Awards API: GET https://api.nsf.gov/services/v1/awards.json; 25 results per page maximum; at most 3,000 results displayed; the keyword search does not enumerate open solicitations"
+    source: https://www.research.gov/common/webapi/awardapisearch-v1.htm
+    quote: "A maximum of 3,000 results are displayed. If you did not find the information you are looking for, please refine your search."
+    verified: 2026-12-22
+    expires: 2027-06-22

@@ -3,9 +3,9 @@ name: check-before-publish
 description: Use when the user writes, edits, commits, publishes or releases their own skill, plugin, marketplace, extension, MCP server configuration or agent instruction file, with requests such as "check my skill before I publish it", "is my plugin ready to release" or "review my AGENTS.md before I commit". Runs the scanner on the user's own repository, then checks what a pattern scanner cannot, such as whether the description matches the behaviour and each permission serves the stated purpose. Not for content written by someone else (use scan-before-install) or for setting up the scan in CI (use add-scan-to-ci).
 license: Apache-2.0
 metadata:
-  version: 1.23.0
+  version: 1.36.0
   author: Spellwarden
-  scanner: spellwarden==1.40.0
+  scanner: spellwarden==2.1.0
 ---
 
 # Check before publish
@@ -14,10 +14,10 @@ Use this skill on the user's own agent content before a commit or a release: a s
 
 ## 1. Pick the runner
 
-The scanner is the Python package `spellwarden`, pinned to version 1.40.0. Use the first of these that is installed:
+The scanner is the Python package `spellwarden`, pinned to version 2.1.0. Use the first of these that is installed:
 
-1. `uvx spellwarden==1.40.0 <command>`
-2. `pipx run --spec spellwarden==1.40.0 spellwarden <command>`
+1. `uvx spellwarden==2.1.0 <command>`
+2. `pipx run --spec spellwarden==2.1.0 spellwarden <command>`
 
 If neither `uv` nor `pipx` is installed, tell the user and stop. Do not install a tool without asking. In the rest of this skill, `spellwarden <command>` means the chosen runner followed by the command.
 
@@ -27,8 +27,8 @@ In the repository root, run `spellwarden scan --staged`. It reads only what is s
 
 | Code | Meaning |
 |---|---|
-| 0 | No finding at or above `high`. |
-| 1 | At least one finding at or above `high`. |
+| 0 | No finding that fails a scan: nothing at `high` or above, and nothing shown at medium in a skill or an instruction file. |
+| 1 | At least one finding that fails a scan: at `high` or above, or shown at medium in a skill or an instruction file. |
 | 2 | The scan is incomplete: something could not be read, or the command was wrong. |
 
 On exit 2 at any step, stop. Give the user the scanner's message word for word and say that the result is incomplete and is not a pass. Do not retry with other flags and do not present a partial reading as a result. The user decides what to do.
@@ -59,7 +59,7 @@ Show what will be written before each write, and write only after the user says 
   ```yaml
   repos:
     - repo: https://github.com/spellwarden-ai/spellwarden
-      rev: v1.40.0
+      rev: v2.1.0
       hooks:
         - id: spellwarden
   ```
@@ -73,7 +73,7 @@ Run a fresh `spellwarden scan <repository root> --preset strict` after the last 
 - Exit 0, and every remaining medium and low finding listed with the user's decision on it: say "ready to publish", and list what was checked: the commands, the root, the preset, the exit codes and the checks of step 4.
 - Anything else: say what is left to do.
 
-A passed scan means that no rule found a problem. It does not prove the content is safe. Never call the content safe.
+A scan can pass with findings below the severity that fails it: name them. A pass does not prove that the content is safe. Never call the content safe.
 
 ## Rules for this skill
 

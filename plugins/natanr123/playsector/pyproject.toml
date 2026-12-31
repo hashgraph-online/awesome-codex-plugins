@@ -1,0 +1,49 @@
+# Development tooling only. The skill itself is the standard-library script in
+# skills/playsector/scripts/sessions.py and needs no installation. It
+# runs on Python 3.9, which CI tests with .github/requirements-py39.txt, because
+# current mypy, pytest and Playwright need 3.10.
+[project]
+name = "playsector"
+version = "0.8.0"
+description = "Named, persistent and isolated browser sessions for Playwright and coding agents"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.10"
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "mypy>=1.13",
+    "playwright>=1.49",
+    "pytest>=8.3",
+    "ruff>=0.8",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+markers = [
+    "chrome: starts a real Chrome, Edge or Chromium (skipped when none is installed, or with PLAYSECTOR_SKIP_CHROME=1)",
+]
+
+[tool.ruff]
+line-length = 120
+target-version = "py39"
+
+[tool.ruff.lint]
+select = ["B", "C4", "E", "F", "I", "PIE", "RUF", "S", "SIM", "UP", "W"]
+# S603: every subprocess call is flagged for review. None uses a shell, and each
+# argument list is built from fixed strings and validated values.
+ignore = ["S603"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101", "S105", "S106", "S108", "S310", "S607"]
+
+[tool.mypy]
+python_version = "3.10"  # oldest mypy supports; the script itself runs on 3.9 (CI)
+strict = true
+warn_unreachable = true
+files = ["skills/playsector/scripts/sessions.py"]

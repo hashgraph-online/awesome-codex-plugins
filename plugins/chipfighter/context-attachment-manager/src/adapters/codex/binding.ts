@@ -12,6 +12,7 @@ import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, wri
 import { join } from "node:path";
 import { bindingsDirOf } from "../../core/paths.ts";
 import { hasRollout, threadsStartedSince } from "./thread-index.ts";
+import { PLUGIN_ID } from "./install.ts";
 
 type Json = Record<string, any>;
 const THREAD_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -62,6 +63,17 @@ export function boundThread(threadId: string, dir = bindingsDirOf()): string | n
     known.set(key, target);
     return target;
   } catch { return null; }
+}
+
+// App-only project and video controls are scoped to the host's own thread.
+// A model request, conflicting alias or switched image panel cannot substitute.
+export function panelOwner(root: string, meta?: Json): string | undefined {
+  const thread = meta?.threadId ?? meta?.thread_id;
+  if (!meta || typeof thread !== "string" || !THREAD_ID.test(thread) ||
+      Object.keys(meta).some(key => !["threadId","thread_id","sessionId","session_id","plugin_id","progressToken"].includes(key)) ||
+      ["threadId","thread_id","sessionId","session_id"].some(key => key in meta && meta[key] !== thread) ||
+      ("plugin_id" in meta && meta.plugin_id !== PLUGIN_ID) || boundThread(thread, bindingsDirOf(root))) return;
+  return thread;
 }
 
 export function bindThread(threadId: string, target: string, dir = bindingsDirOf()): void {

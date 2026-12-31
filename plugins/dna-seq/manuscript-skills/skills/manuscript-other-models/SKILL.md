@@ -3,7 +3,7 @@ name: manuscript-other-models
 description: >-
   Run the simulated referees, readers, critics and skeptics of the other manuscript skills on more than one
   AI model, through command-line agents the authors already use and pay for (Codex CLI, Claude Code, Gemini
-  CLI) instead of API keys: from Claude Code a seat can run on Codex, from Codex on Claude Code. Each seat is
+  CLI, Antigravity's agy) instead of API keys: from Claude Code a seat can run on Codex, from Codex on Claude Code. Each seat is
   a fresh session in a throwaway copy of its workspace, recorded with the model that read it. Use only when
   the authors ask for more than one model ("also run the referees on Codex", "a second opinion from GPT",
   "an ensemble review") or saved that choice for the project, to see which models are available here, or to
@@ -35,14 +35,14 @@ uv run --script scripts/models.py detect
 uv run --script scripts/models.py check codex
 ```
 
-`detect` lists the CLIs installed here (Claude Code, Codex CLI, Gemini CLI), which one this session runs in
+`detect` lists the CLIs installed here (Claude Code, Codex CLI, Gemini CLI, Antigravity's `agy`), which one this session runs in
 (the host), which are another model family, and the models each offers; for Codex it also says how the CLI
 is signed in (a ChatGPT work workspace, a personal ChatGPT plan or a stored API key). `check` makes one tiny
 call in an empty folder, without the manuscript, and says whether the CLI is signed in and accepts the
 model, in the CLI's own words. Without `--model`, Codex uses the default the authors configured, which is the
 model to use unless they choose another. Run `check` once before the first seat on each model.
 
-- **Not signed in**: the authors sign in themselves (`codex login`, `claude` then `/login`, `gemini`). Never
+- **Not signed in**: the authors sign in themselves (`codex login`, `claude` then `/login`, `gemini`, `agy login`). Never
   type a credential or set an API key for them. A CLI that works in their terminal only through an API key
   reports "not signed in" here too: `check` and `run` leave provider keys out, so that the seats use the
   CLI's own sign-in and nobody's API account is billed unasked.
@@ -101,7 +101,8 @@ Prepare each seat's workspace and brief exactly as its skill says for a seat on 
 the same reading copy, figures and files, never a folder another seat has worked in. For referee seats,
 manuscript-peer-review's `scripts/workspaces.py seats` with `--suffix @codex` (the model's name) does it:
 `seats/skeptic@codex/` and `briefs/skeptic@codex.md`. The script refuses a
-workspace a seat already ran in (it holds `seat-run.json`), but it cannot tell a host seat's files from the
+workspace a seat already ran in (it holds `seat-run.json`, written as `running` when the seat starts: it says
+whether that seat runs still or was stopped before its end), but it cannot tell a host seat's files from the
 authors'. The brief is the skill's template, filled the same way, saved outside the workspace
 (`briefs/skeptic@codex.md`). It names the seat without its model ("You are the skeptic"): the seat need
 not know other models read the paper, and the coordinator adds `@codex` when merging (Step 6). It names
@@ -113,6 +114,11 @@ uv run --script scripts/models.py run codex --workspace WS --brief BRIEF --model
     --expect criteria.md --expect findings.json
 ```
 
+A session that writes no output and no file for `--idle` seconds (1800 by default; 0 turns it off) is stopped as
+hung and started once more in a fresh copy (keep the limit above the longest single model call); what the first had
+written is kept in the workspace's `seat-partial/`, and a second stall ends with status `stalled` (exit 5), the first
+one's time and error kept under `restarted_after_stall`. A session that was waiting on the account's usage limit is no
+hung one: Claude Code's events and the CLIs' error output say so, it ends `limited` and is not started again. `--timeout` still bounds the whole session.
 `--expect` names the files the seat must write; a session that answers but returns none of them has failed,
 and the record says why (a referee whose own sandbox could not start answers in words and writes nothing).
 `--check COMMAND` (repeatable) checks what the seat wrote, run from the current folder with `{workspace}` standing
@@ -128,11 +134,12 @@ the cause.
 `run` copies the workspace to a new temporary folder outside every project, starts a new session of the
 CLI there (never a resumed or forked one) with the brief as its whole prompt, and lets it write only in that
 copy: Claude Code has its file tools and no shell, Codex its `workspace-write` sandbox without network,
-Gemini its `auto_edit` mode. Provider key variables (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`,
+Gemini its `auto_edit` mode, Antigravity its `accept-edits` mode with deny rules (below). Provider key variables (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`,
 `GOOGLE_API_KEY` and the like) are left out of the environment the CLI starts with, so it uses its own
 sign-in. When the session ends, the files it created are copied back into the workspace
-(`criteria.md`, `findings.json`, a reader's report); a file it was given and changed is reported and left
-as it was. Its last message is saved as `seat-answer.md`, which is the seat's answer when its brief asks for
+(`criteria.md`, `findings.json`, a reader's report), and so is a worksheet it was given to fill and must write
+(`--expect`); any other file it was given and changed is reported and left as it was, the seat's version kept in
+`seat-changed/`. A worksheet it must write and left as it was counts as not written. Its last message is saved as `seat-answer.md`, which is the seat's answer when its brief asks for
 an answer rather than a file. `seat-run.json` records the CLI and its version, the model, the exact
 command, the exit status, the duration, the files returned, where the prompt as sent, the CLI's output
 and its errors were saved, the shell commands a Codex seat ran and those that failed (`commands`), how far the seat was kept to its copy (`read_isolation`), and the sign-in
@@ -148,13 +155,20 @@ and the agent's memory of the project away from the seat. The authors' own setup
 out too where the CLI allows it: a Claude Code seat reads no user settings (`--setting-sources project,local`:
 not their CLAUDE.md, hooks or plugins; their sign-in is not a setting), and a Codex seat no user config
 (`--ignore-user-config`: not its plugins, skills or MCP servers; the configured model and effort are passed on
-the command line). Gemini CLI still loads the user's GEMINI.md. `seat-run.json` records which
+the command line). Gemini CLI still loads the user's GEMINI.md, and Antigravity the user's
+own settings and plugins; it also keeps each session, the seat's reading included, in its own history. `seat-run.json` records which
 (`standing_instructions`). This is why every panel seat runs through `run`, on the host's own CLI as well, and
 not as a host subagent, which starts with all of it. A sign-in that lives in the user's settings (an
 `apiKeyHelper`, a gateway) is not read either: `check` then says the CLI is not signed in. The copy limits what
 a seat can change, not always what it can read:
 
-- **Writes** stay in the copy for every CLI, and only new files come back.
+- **Writes** stay in the copy for Claude Code, Codex and Gemini, and only new files come back.
+- **Antigravity** by itself reads and writes anywhere, so `run` gives its session deny rules: the shell, and every
+  folder that stood beside the copy when the session started, your project and home folder among them
+  (`read_isolation: deny-rules`). What is made later beside or above the copy, such as another seat's copy, is not covered. Its web search
+  cannot be switched off: the prompt forbids it, and any search is counted in `seat-run.json` (`web_searches`) and
+  said in the output. Read such a seat's findings as resting on more than the files, and in a blind review run the seat again.
+  Antigravity also serves Anthropic's models (`--model claude-...`): such a seat is no other family for Claude Code.
 - **Reads** are limited by the CLI only for Claude Code, which refuses a file outside the copy
   (`read_isolation: enforced`). Codex and Gemini limit writes, not reads: the brief's "work only from the
   files in <the copy>" is the only thing that keeps them there (`read_isolation: instruction-only`). A seat
@@ -190,8 +204,8 @@ read every seat.
 
 ## Step 6: merge and report
 
-- **Merge as the skill says.** Set `seat` to `SEAT@CLI` on every finding, strength and report from a seat on
-  another model, and add the CLI's letter to its ids' prefix (C Claude Code, X Codex, G Gemini: the
+- **Merge as the skill says** (`workspaces.py merge` does all of this from the workspace names). Set `seat` to `SEAT@CLI` on every finding, strength and report from a seat on
+  another model, and add the CLI's letter to its ids' prefix (C Claude Code, X Codex, G Gemini, A Antigravity: the
   skeptic's `SK-3` on the host, `SKX-3` on Codex), so the copies of a seat cannot collide and the dashboard
   still links them (two or three capitals, a hyphen and a number); update the ids each recommendation rests
   on to match. Group findings by root cause; a group names every seat that raised it, with its model.

@@ -1,6 +1,6 @@
 ---
 name: suede-onboarding
-description: "Suede Onboarding Skills: time to value, ranked friction audits, first-value flows, empty states, checklists, and measurement. Use when asked \"users sign up but never activate\" or to improve registration and first-run setup. NOT FOR: non-account forms (suede-site-alchemy), lifecycle email copy (suede-emails), paywalls (suede-paywalls), cancellation (suede-churn-prevention), or unreviewed auth deployment."
+description: "Suede Onboarding Skills: time to value, ranked friction audits, first-value flows, empty states, checklists, and measurement. Use when asked \"users sign up but never activate\" or to improve registration and first-run setup. NOT FOR: non-account forms (suede-site-alchemy), lifecycle email copy (suede-emails), paywalls (suede-paywalls), cancellation (retention planning), or unreviewed auth deployment."
 metadata:
   display-name: "Suede Onboarding Skills"
   version: 3.0.0
@@ -147,5 +147,5 @@ Track drop-off at every step from landing to retention and fix the largest loss 
 - `suede-site-alchemy` for landing pages, lead-capture, and non-account forms.
 - `suede-emails` for onboarding sequences; `suede-sms` for text-message opt-in.
 - `suede-paywalls` for upgrade moments and trial-expiry screens; `suede-pricing` for trial vs. freemium strategy.
-- `suede-churn-prevention` for cancel flows and win-back.
+- retention planning for cancel flows and win-back.
 - `suede-ab-testing` to size and read out tests; `suede-analytics` to instrument the funnel.

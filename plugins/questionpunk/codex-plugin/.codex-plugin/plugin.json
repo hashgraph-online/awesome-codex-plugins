@@ -1,6 +1,6 @@
 {
   "name": "questionpunk",
-  "version": "1.3.0",
+  "version": "1.3.4",
   "description": "Plan usability tests from a diff, test public previews, build surveys and analyze authorized QuestionPunk results.",
   "author": {
     "name": "QuestionPunk",

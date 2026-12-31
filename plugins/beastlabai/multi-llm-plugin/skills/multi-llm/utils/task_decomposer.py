@@ -4,11 +4,12 @@ import json
 import re
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Any, Dict, List, Optional, Set
+from typing import Any, Dict, List, Optional, Set, Tuple
 from pathlib import Path
 
 from .subagent_tasks import derive_executor_role, subagent_type_for_role
 from .tasks_file import read_task_list
+from .write_safety import write_targets
 
 
 class TaskStatus(Enum):
@@ -726,17 +727,24 @@ class TaskDecomposer:
 
         return ready
 
-    def get_parallel_batches(self) -> List[List[Task]]:
+    def get_parallel_batches(self, root: Optional[str] = None) -> List[List[Task]]:
         """
         Organize tasks into batches that can run in parallel.
 
         Uses a two-phase approach per iteration:
         1. Find all dependency-satisfied candidates
         2. Greedily assign candidates to the batch, skipping any whose
-           files_to_modify + files_to_create overlap with already-batched tasks.
-           Deferred candidates stay in remaining for a later batch.
+           files_to_modify + files_to_create overlap with already-batched tasks
+           (``write_safety.write_targets``, the write scheduler's own rule: a
+           native host may run the whole batch at once, with no admission
+           after this one). Deferred candidates stay in remaining for a later
+           batch.
 
         Tasks with empty file lists have no overlap and are always parallelizable.
+
+        Args:
+            root: The repository the declared paths are relative to. Without
+                it relative paths are compared as spelled.
 
         Returns:
             List of task batches, each batch can run in parallel
@@ -771,10 +779,11 @@ class TaskDecomposer:
 
             # Phase 2: greedily assign candidates, checking file overlap
             batch = []
-            batch_files: Set[str] = set()
+            batch_files: Set[Tuple[Any, ...]] = set()
             for task in candidates:
-                task_files = set(task.files_to_modify + task.files_to_create)
-                if task_files and task_files & batch_files:
+                task_files = write_targets(
+                    task.files_to_modify + task.files_to_create, root).keys()
+                if task_files & batch_files:
                     # Overlapping files — defer to a later batch
                     continue
                 task.batch_group = batch_num

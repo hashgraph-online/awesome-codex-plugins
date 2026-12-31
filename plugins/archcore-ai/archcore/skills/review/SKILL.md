@@ -36,7 +36,7 @@ records the present state — including work that shipped without a plan — and
 | Git resolves no scope and the request names none | → ask one question for a path, topic, or ref; show no health report |
 | Staleness wording: "are docs out of date", "check if documentation matches the code", a session-start staleness warning | → actualize track (step 3); scope from step 1 when the branch boundary resolves, all documents on `empty-diff` |
 | Audit wording: "audit the knowledge base", "documentation gaps" | → actualize track over all documents, plus coverage and relation findings (the full audit) |
-| Completion signals: "close out the feature", "ship the feature and close it out" — an explicit completion or acceptance verb | → closeout track (`skills/_shared/tracks/closeout.md`), scope pre-filled from the step 1 `branch-state` block |
+| Completion signals: "close out the feature", "ship the feature and close it out" — an explicit completion or acceptance verb | → closeout track (`skills/_shared/tracks/closeout.md`), scope pre-filled from the step 1 `branch-state` block; after the track exits → the shipped-draft check (step 3, item 9) |
 | Capture wording: "capture this repeated change as a pattern" | → durable-context selection (`skills/_shared/durable-context-selection.md`, Capture wording) over the named or branch scope, no plan matching |
 | Path, tag, topic, or ref argument | → the named scope narrows or replaces the branch scope |
 | Any first word, a track or type name included | → topic text; route by the signals above |
@@ -86,6 +86,8 @@ truncated page returns zero documents, report an incomplete inventory.
 
 ### Step 2: Bidirectional check
 
+Before this step, read the Detection procedure section of `skills/_shared/tracks/actualize.md`. Steps 2 and 3 run its checks 4, 6, 7, and 8 on every branch review, and only that section defines them.
+
 Over the branch scope, check both directions:
 
 1. Changed code versus the documents that claim it — search for documents that reference the changed paths, modules, or names; read each match with `mcp__archcore__get_document`; compare its claims against the changed code.
@@ -93,7 +95,7 @@ Over the branch scope, check both directions:
 
 3. Run the corpus check once over the documents directions 1 and 2 read, per actualize check 4 with its version gate (`archcore check <document> ...` on a supporting engine), and decide its findings by that check's table; a `spec-wrong` or `code-wrong` result is a drift signal.
 
-Each conflict finding carries exactly one verdict: `spec-wrong` (the document is stale), `code-wrong` (the code violates a document that still stands), or `ok` (the pair matches on inspection). Cite the evidence — changed files, modification dates, content markers — with every non-`ok` verdict. WHEN the code contradicts an accepted document, report an authority conflict per `skills/_shared/verdict-contract.md` and give the verdict after the user's decision.
+Each conflict finding carries exactly one verdict: `spec-wrong` (the document is stale), `code-wrong` (the code violates a document that still stands), or `ok` (the pair matches on inspection). Cite the evidence — changed files, modification dates, content markers — with every non-`ok` verdict. WHEN the code contradicts an accepted document, settle the side per rule 2 of `skills/_shared/verdict-contract.md`, and ask the user only about an authority conflict.
 
 On capture wording, skip plan matching and closeout; run the durable-context selection over the scope and continue at the Result section.
 
@@ -121,6 +123,7 @@ On a plain branch review, after step 2 and any actualize fixes:
 6. IF matched plans exist but none reached `closeout.capture`, THEN run the durable-context selection over the branch scope, including the delivered units of each unfinished plan; the unfinished plan stays, and no removal is offered for it.
 7. Run `closeout.discharge` once for each covered `journey` that no earlier `closeout.discharge` run in this invocation offered or declined, including each journey of a matched plan whose discharge was skipped, with the step 1 branch boundary; the unfinished plan stays, and a declined journey stays declined.
 8. Run the hung-plan check (actualize check 7) over every `plan` step 2 did not match and offer its batch per the actualize fix forms — on every branch review, with or without a drift signal, so a finished plan leaves the corpus without the user asking for staleness. No hung plan → one line: "No hung plans."
+9. Run the shipped-draft check (actualize check 6) over every `draft` step 2 read because it names changed code — on every branch review, with or without a drift signal. WHEN the request named a closeout, run this item after the closeout track exits; first run directions 1 and 3 of step 2 over the closeout scope, which that route skipped. IF the corpus check of step 2 gave a draft a `spec-wrong` finding, THEN report that finding, sample no claim of the draft, and do not offer it. Offer the ready drafts per the actualize fix forms, in the same batch as the hung plans: one line per document with the claims that verified, recommended answer "accept". Do not offer again a draft an earlier step of this invocation offered. No ready draft → one line: "No drafts ready for acceptance."
 
 The durable-context selection follows `skills/_shared/durable-context-selection.md`. It treats an ambiguously matched plan as no match, and it never selects a `journey`.
 
@@ -128,7 +131,7 @@ The durable-context selection follows `skills/_shared/durable-context-selection.
 
 - The `archcore-auditor` agent collects findings read-only: document inventory, relation graph, drift and coverage signals. The agent never questions the user (a subagent MUST NOT conduct an interview, per `skills/_shared/elicitation-contract.md`) and never writes.
 - Before delegating to the `archcore-auditor` agent, pass the absolute plugin root — the directory two levels above this `SKILL.md` — and the output of actualize check 4 — `archcore check`, or `check-references` on an older engine — which the agent cannot run without a shell. The agent reads `skills/_shared/relation-authoring.md` under that root, and `skills/_shared/tracks/actualize.md` under the same root.
-- The main thread confirms the fix batch with the user once and applies each confirmed line via `mcp__archcore__update_document`, `mcp__archcore__remove_document`, or `mcp__archcore__add_relation`, per the `actualize.fix` gate. The review skill MUST NOT edit code on this path — it reports a `code-wrong` finding without fixing it.
+- The main thread applies each correction of the `actualize.fix` gate without a question, confirms the remaining fix batch with the user once, and applies each confirmed line via `mcp__archcore__update_document`, `mcp__archcore__remove_document`, or `mcp__archcore__add_relation`, per the `actualize.fix` gate. The review skill MUST NOT edit code on this path — it reports a `code-wrong` finding without fixing it.
 
 ## Result
 
@@ -138,7 +141,8 @@ The durable-context selection follows `skills/_shared/durable-context-selection.
 - Durable context: units grouped created, updated, omitted, deferred, and declined — each with its claim, evidence, and owner, and a reason for every omitted or declined unit.
 - Closeout: per-task verdicts, applied and declined document updates, status transitions grouped applied / declined / skipped, units written at capture with the instrument that took each, removed plans, and retained plans with the remaining work or blocking reason.
 - Hung plans: each plan the batch removed with its `shipped` or `abandoned` label and the commit that still carries it, each struck plan, or "No hung plans."
-- Produced documents grouped by category — experience: a `cpat` or `task-type` draft from the durable-context selection; knowledge: a `spec`, `doc`, `guide`, `scenario`, or an `adr` plus its standard cascade (`rule`, `guide`), from the durable-context selection; knowledge / vision: documents updated by a drift fix or a closeout merge.
+- Shipped drafts: each draft the batch accepted, each struck draft, each draft not offered with the finding that blocks it, or "No drafts ready for acceptance."
+- Produced documents grouped by category — experience: a `cpat` or `task-type` draft from the durable-context selection; knowledge: a `spec`, `doc`, `guide`, `scenario`, `rule`, or an `adr` plus its standard cascade (`rule`, `guide`), from the durable-context selection; knowledge / vision: documents updated by a drift fix or a closeout merge.
 - Captured: one `captured:` line per invocation, merged across every selection run.
 - Removed documents: each completed `plan` closeout removed, and each long-stale draft a drift fix removed on the user's confirmation — each named with a verified recovery commit when available. For closeout, state explicitly when git history does not preserve the removed plan's current content.
 - Next actions — one line per finding kind present, naming only v2 commands:

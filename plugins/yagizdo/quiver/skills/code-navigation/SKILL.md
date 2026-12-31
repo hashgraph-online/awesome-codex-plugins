@@ -1,6 +1,6 @@
 ---
 name: code-navigation
-description: "CodeGraph-first code navigation with LSP and grep fallback. Provides agents with a reusable strategy for semantic code exploration -- codegraph tools when available, LSP goToDefinition/findReferences/documentSymbol otherwise, grep as last resort."
+description: "LSP-first code navigation with grep fallback. Provides agents with a reusable strategy for semantic code exploration -- LSP goToDefinition/findReferences/documentSymbol when a language server responds, grep otherwise."
 user-invocable: false
 ---
 
@@ -10,26 +10,16 @@ Reference skill for agents that search the broader codebase. Defines when to use
 
 ## Navigation Hierarchy
 
-Three tiers, highest precision first. Use the highest available tier for each operation.
+Two tiers, highest precision first. Use the highest available tier for each operation.
 
 | Tier | Tools | Available When | Best For |
 |------|-------|---------------|----------|
-| CodeGraph | `codegraph_search`, `codegraph_context`, `codegraph_callers`, `codegraph_callees`, `codegraph_impact`, `codegraph_node` | `.codegraph/` exists in project root | Symbol lookup, task-relevant files, call chains, change impact |
 | LSP | `goToDefinition`, `findReferences`, `documentSymbol` | Language server installed | Definition jump, reference finding, file structure |
 | Grep/Glob/Read | Pattern matching + file reads | Always | File discovery, text patterns, config files, non-code content |
 
-## CodeGraph Operation Catalog
+## Code Index Servers
 
-Six semantic operations. For file discovery and text patterns, use Grep/Glob regardless of CodeGraph.
-
-| Operation | Use When |
-|-----------|----------|
-| `codegraph_search` | Find symbols by name (functions, classes, types) |
-| `codegraph_context` | Get relevant code context for a task description |
-| `codegraph_callers` | Find what calls a function |
-| `codegraph_callees` | Find what a function calls |
-| `codegraph_impact` | Assess what is affected by changing a symbol |
-| `codegraph_node` | Get details and source code for a specific symbol |
+A code-index MCP server the project installed (a code graph, a semantic search) is not a tier of this skill. Such a server describes itself to the model, and agents call it without being told to: measured 2026-12-30 across local transcripts, review agents that carry no navigation block called the installed index in over 100 runs, while the tool names this file used to list were called in none, because the server had renamed them. So no skill or agent names such a server's tools, and no flag reports whether one is installed. The navigation block below carries one sentence that keeps its fallback lines from reading as "grep only".
 
 ## LSP Operation Catalog
 
@@ -48,25 +38,16 @@ Three semantic operations where LSP outperforms grep. For everything else, use G
 
 ## Agent Instructions Block
 
-Agents that search the broader codebase should include this block in their prompt. The dispatching skill passes `codegraph_available: true|false` and `lsp_available: true|false` as part of the agent's context.
+Agents that search the broader codebase should include this block in their prompt. The dispatching skill passes `lsp_available: true|false` as part of the agent's context.
 
 ```
 ## Code Navigation Strategy
 
-You have been provided `codegraph_available` and `lsp_available` flags in your context.
+You have been provided an `lsp_available` flag in your context.
 
-**When `codegraph_available: true`:**
-- First, load codegraph tool schemas by calling ToolSearch with query `"select:mcp__codegraph__codegraph_search,mcp__codegraph__codegraph_context,mcp__codegraph__codegraph_callers,mcp__codegraph__codegraph_callees,mcp__codegraph__codegraph_impact,mcp__codegraph__codegraph_node"`. Codegraph tools are deferred and cannot be called without this step.
-- For finding symbols by name: use codegraph_search first.
-- For understanding what code is relevant to a task: use codegraph_context first.
-- For finding callers of a function: use codegraph_callers first.
-- For finding what a function calls: use codegraph_callees first.
-- For assessing change impact: use codegraph_impact first.
-- For getting source code of a specific symbol: use codegraph_node.
-- If codegraph returns insufficient results, fall through to LSP (if available) then grep.
-- For file discovery and pattern matching: always use Grep/Glob regardless of codegraph.
+A code-index tool in your tool list (one the project installed through an MCP server) comes first for symbol lookups, callers, and change impact. Use it the way its own description says.
 
-**When `codegraph_available: false` and `lsp_available: true`:**
+**When `lsp_available: true`:**
 - For finding where a function/class/type is defined: use LSP goToDefinition first.
 - For finding all callers or consumers of a symbol: use LSP findReferences first.
 - For getting a structural overview of a file: use LSP documentSymbol first.
@@ -75,20 +56,13 @@ You have been provided `codegraph_available` and `lsp_available` flags in your c
   Then use the grep equivalent from the catalog above.
 - For file discovery and pattern matching: always use Grep/Glob regardless of LSP availability.
 
-**When both unavailable:**
-- Use Grep, Glob, and Read for all code navigation.
+**When `lsp_available: false`:**
+- Use Grep, Glob, and Read.
 ```
 
 ## Skill-Level Navigation Detection
 
-Skills that dispatch code-exploration agents (`/plan`, `/quiver:review`) run this detection once before agent dispatch. Results are passed as `codegraph_available` and `lsp_available` flags to `quiver:code-navigator` and other agents that search the codebase.
-
-### CodeGraph Detection Flow
-
-1. Check if `.codegraph/` directory exists at project root.
-2. If exists: set `codegraph_available=true`.
-3. If not: set `codegraph_available=false`. No user prompt -- CodeGraph is a passive enhancement.
-4. Pass `codegraph_available` alongside `lsp_available` to all dispatched agents.
+Skills that dispatch code-exploration agents (`/plan`, `/quiver:review`) run this detection once before agent dispatch. The result is passed as the `lsp_available` flag to `quiver:code-navigator` and other agents that search the codebase.
 
 ### LSP Detection Flow
 
@@ -136,16 +110,5 @@ LSP preference is stored in project memory:
 If your agent searches the broader codebase (beyond files it already knows about), reference this skill:
 
 1. Add the **Code Navigation Strategy** block from above to your agent's prompt.
-2. Ensure the dispatching skill passes `codegraph_available` and `lsp_available` context to your agent.
+2. Ensure the dispatching skill passes `lsp_available` to your agent.
 3. Your agent does NOT need to handle LSP detection -- that is the skill's responsibility.
-
-## Locate vs Map
-
-Two agents serve code navigation. Pick by output need:
-
-| Job | Agent | Output |
-|-----|-------|--------|
-| Where is X defined / what calls Y / list uses of Z / map a directory / verify a path | `quiver:code-locator` | Compressed `path:line -- symbol -- note` table |
-| Conventions, patterns, planning context, feature impact | `quiver:code-navigator` | Structured file:role:pattern report with Key Conventions and Gaps |
-
-Both agents use the tier strategy from this skill (codegraph -> LSP -> grep). `code-locator` runs on `haiku` and refuses convention extraction; `code-navigator` runs on `inherit` and emits the full map `/plan` consumes.

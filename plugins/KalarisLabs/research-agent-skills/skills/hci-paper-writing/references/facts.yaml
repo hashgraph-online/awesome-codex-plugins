@@ -1,0 +1,57 @@
+# CHI facts change every year. Re-check at the venue's current call; if `expires` has passed or
+# the source differs, write [UNVERIFIED: reason] instead of the value.
+facts:
+  - key: chi2027.length
+    value: "5,000-8,000 words encouraged; under 5,000 = short paper; over 12,000 desk-rejected without strong justification; average about 7,000-8,000 words excluding references, captions and appendices"
+    source: https://chi2027.acm.org/authors/papers/
+    quote: "Submissions above 12,000 words (two standard deviations above the average) will be desk-rejected, except in circumstances where the authors can provide a strong justification."
+    verified: 2026-12-22
+    expires: 2027-03-22
+  - key: chi2027.abstract
+    value: "Abstract 150 words or fewer on all submissions"
+    source: https://chi2027.acm.org/authors/papers/
+    quote: "Abstracts on all submissions must be 150 words or fewer."
+    verified: 2026-12-22
+    expires: 2027-03-22
+  - key: chi2027.template
+    value: "Single-column format required for the reviewing phase; wrong template risks desk rejection"
+    source: https://chi2027.acm.org/authors/papers/
+    quote: "a single-column format must be used for the reviewing phase. Use of different templates or formats may result in desk rejection."
+    verified: 2026-12-22
+    expires: 2027-03-22
+  - key: chi2027.anonymization
+    value: "Submission must be anonymized, including supplemental materials and links to datasets or code repositories; violations are desk-rejected"
+    source: https://chi2027.acm.org/authors/papers/
+    quote: "Papers that violate the anonymization policy, including within the supplemental materials or external links to datasets, code repositories, etc., will be desk-rejected."
+    verified: 2026-12-22
+    expires: 2027-03-22
+  - key: chi2027.standalone
+    value: "Paper must be stand-alone; heavy reliance on appendices or supplements can be grounds for rejection"
+    source: https://chi2027.acm.org/authors/papers/
+    quote: "Heavy reliance on appendices and/or supplementary materials can be grounds for rejection, including desk rejection."
+    verified: 2026-12-22
+    expires: 2027-03-22
+  - key: chi2027.length_self_declaration
+    value: "Authors must identify whether the paper is short (<5,000 words), long (typically 7,000-8,000) or excessively long (>12,000); wrong self-categorization can be desk-rejected"
+    source: https://chi2027.acm.org/guide-to-reviewing-papers/
+    quote: "authors are required to identify if their paper is: short (less than 5,000 words), long (typically 7,000–8,000 words), or excessively long (more than 12,000 words)."
+    verified: 2026-12-22
+    expires: 2027-03-22
+  - key: chi2027.concurrent_submissions
+    value: "Closely related concurrent submissions must be disclosed as an anonymized version in the concurrent-submissions field"
+    source: https://chi2027.acm.org/authors/papers/
+    quote: "you must include an anonymized version of that submission to the concurrent submissions field. Failure to do so will result in desk rejection."
+    verified: 2026-12-22
+    expires: 2027-03-22
+  - key: chi2027.contribution_types
+    value: "Common contribution types: interface artifacts or techniques; understanding users; systems, tools, architectures and infrastructure; methodology; theory; innovation, creativity and vision; argument; validation and replication. Each has its own reviewer questions"
+    source: https://chi2027.acm.org/contributions-to-chi/
+    quote: "Below, we outline the most common types of contributions a paper can make to HCI, and the associated criteria that a reviewer may use to assess this type of contribution."
+    verified: 2026-12-22
+    expires: 2027-03-22
+  - key: chi2027.revise_and_resubmit
+    value: "CHI 2027 papers use a revise-and-resubmit phase for papers above a threshold"
+    source: https://chi2027.acm.org/authors/papers/
+    quote: "CHI 2027 Papers will continue with a revise-and-resubmit phase for papers above a certain threshold"
+    verified: 2026-12-22
+    expires: 2027-03-22

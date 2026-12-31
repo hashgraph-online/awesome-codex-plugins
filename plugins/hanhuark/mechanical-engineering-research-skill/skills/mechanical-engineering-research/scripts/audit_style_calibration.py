@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate a private Han Hu style-calibration corpus and lint a draft conservatively."""
+"""Validate a private NED3 style-calibration corpus and lint a draft conservatively."""
 
 from __future__ import annotations
 

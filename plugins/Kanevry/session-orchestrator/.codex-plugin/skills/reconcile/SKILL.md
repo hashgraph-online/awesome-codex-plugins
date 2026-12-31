@@ -1,6 +1,6 @@
 ---
 name: reconcile
-description: Use this skill when the user wants to reconcile learnings into rules, run /reconcile, propose rules from learnings, turn learnings into .claude/rules/ entries, or review what rules would be generated from current session learnings. On-demand version of session-end Phase 3.6.8.
+description: Use when running /reconcile to reconcile learnings into checks or .claude/rules/ entries, propose rules from learnings, or preview generated rules. On-demand version of session-end Phase 3.6.8.
 metadata:
   user-invocable: 'true'
   argument-hint: '[--dry-run]'

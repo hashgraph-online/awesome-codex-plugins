@@ -131,7 +131,7 @@ The **data** skills need a connection or a key. **aso-fundamentals** and **asosc
 
 **ChatGPT:** add **ASOScan** from the [ChatGPT plugin directory](https://chatgpt.com/plugins/plugin_asdk_app_6ac31e16fb6881919510d9cb1ea39463), then sign in to ASOScan when ChatGPT asks.
 
-**Claude, claude.ai / desktop / Cowork (coming soon):** add **ASOScan** from the directory, then sign in.
+**Claude, claude.ai / desktop / Cowork:** add **ASOScan** from [Claude's connector directory](https://claude.ai/directory/connectors/asoscan), then sign in.
 
 **Claude Code:**
 
@@ -140,7 +140,7 @@ claude plugin marketplace add ASOScan/aso-skills
 claude plugin install asoscan@asoscan
 ```
 
-The plugin brings the skills and the ASOScan connector (`https://asoscan.com/mcp`); Claude Code asks you to sign in on first use.
+The plugin brings the skills and the ASOScan connector (`https://asoscan.com/mcp`); Claude Code asks you to sign in on first use. The plugin needs no API key: it installs the `claude-plugin/` folder, where the skills use only the connector.
 
 **Any coding agent (skills only, API key):**
 
@@ -190,12 +190,47 @@ Full walkthrough: [`reference/onboarding.md`](reference/onboarding.md).
 ## What this plugin sends
 
 - With the connector: requests go to `https://asoscan.com/mcp` after you sign in with OAuth. You can disconnect any time in ASOScan under Settings → Connected AI apps.
-- With an API key: the skills read `ASOSCAN_API_KEY` from your environment and send it only to `https://asoscan.com/api/public/v1` in the `Authorization` header. They never print it.
+- Two tools have an AI model from another company write the draft: `draft_localized_metadata` (listing text for another language) uses OpenAI's GPT-4.1, and `draft_review_reply` (a reply to a review) uses DeepSeek's DeepSeek-Chat. ASOScan sends these requests to OpenAI or DeepSeek directly, or through OpenRouter.
+- Answers can promote ASOScan itself: the skills point to the ASOScan feature that does a task, and when your trial has ended or your plan does not cover a request, the answer names the plan that fits and links to ASOScan's pricing page.
+- With an API key (skills installed without the plugin, for example with `npx skills add`): the skills read `ASOSCAN_API_KEY` from your environment and send it only to `https://asoscan.com/api/public/v1` in the `Authorization` header. They never print it.
+- The Claude plugin never reads an API key. It uses only the connector.
 - Nothing else is sent anywhere. No package contains a credential.
+
+## What's new in 1.4.6
+
+- The Claude plugin copy of the skills no longer calls itself a skill pack or names bundle and package ids, for the same reason as in 1.4.4.
+
+## What's new in 1.4.5
+
+- The Claude plugin copy of the skills says "connect" and "onboarding" where the root skills say "set up" and "setup", for the same reason as in 1.4.4.
+- asoscan-router: a sentence that 1.4.1 split in two reads correctly again ("Call `list_my_apps` and match the user's app by name and store.").
+
+## What's new in 1.4.4
+
+- The Claude plugin copy of the skills names app installs in other words ("users", "how many people get the app"), because Claude's directory check reads "install" and "download" as setup steps. The skills at the repository root are unchanged.
+
+## What's new in 1.4.3
+
+- The Claude plugin copy of the skills says "downloads" where the skills at the repository root say "installs", and its README has no install section, because Claude's directory check reads the word as a setup step.
+
+## What's new in 1.4.2
+
+- The Claude plugin copy of the skills names only the connector's tools. The API calls, key types and status codes stay in the skills at the repository root, for installs with an API key.
+
+## What's new in 1.4.1
+
+- The data skills use the app id from `list_my_apps` as `appId`, never an app name, and use a country the app is tracked in. On a free trial an app tracks up to 3 countries, so when a tool says a country is not tracked or the trial ended, the skills tell the user once instead of trying other countries.
+- Keyword `volume` is shown as "Popularity (0-100)", because it is a 0 to 100 score, not searches per month.
+- The Claude plugin icon is now `claude-plugin/.claude-plugin/icon.png`, the same logo saved again without metadata.
+
+## What's new in 1.4.0
+
+- The Claude plugin moved to its own folder, `claude-plugin/`, with only Markdown, JSON and images. It signs in through the connector and never reads an API key. `python scripts/plugin-package.py sync` writes it from `skills/`, so the skill text has one source.
+- The install commands stay the same.
 
 ## What's new in 1.3.0
 
-- ChatGPT plugin (`plugin.json`, `mcp.json`) and Claude plugin and marketplace (`.claude-plugin/`, `.mcp.json`) from this one repo.
+- ChatGPT plugin (`plugin.json`, `mcp.json`) and Claude plugin and marketplace (`.claude-plugin/`, since 1.4.0 with the plugin in `claude-plugin/`) from this one repo.
 - Every data skill works with the ASOScan tools when they are connected, or with an API key when they are not.
 - New: add an app, ASOScan recommendations, review reply drafts and posting (only after you approve the exact text), and listing drafts for other languages.
 

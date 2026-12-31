@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["typer>=0.12", "pyyaml>=6"]
+# dependencies = ["typer>=0.12", "pyyaml>=6", "httpx>=0.27", "pydantic>=2.6"]  # the last two: scan.py reads the reference list
 # ///
 """Draw a seeded random sample of the cited sentences the claim-support check did not choose by priority.
 
@@ -22,6 +22,10 @@ its location and citation markers, and a `sample` block (seed, how many cited se
 many the priority claims took, how many were left, how many were drawn). Locate each sentence's passage in its
 source and fill `quote` and `source` as for any claim, run support.py on it, then record the reading's outcome in
 `outcome` (confirmed, partial, rejected or blocked).
+
+Each claim's `source` is filled from the reference list (read by scan.py, offline): the identifier of the one work the
+sentence cites, or, where it cites several, `sources` maps each marker to its identifier; put the marker whose passage
+you quote in `source` ("[27]") and support.py and passages.py read that work.
 
 Cited sentences are found with the claim guard's sentence splitter and citation patterns (manuscript-prose-edit's
 guard.py): numbered "[12]", author-year "(Duncan et al., 2019)", narrative "Duncan et al. (2019)", LaTeX `\\cite{}`
@@ -89,6 +93,59 @@ def _marker_order(marker: str) -> tuple[int, int, str]:
     return (0, int(m.group(1)), "") if m else (1, 0, marker)
 
 
+SCAN = Path(__file__).resolve().parents[2] / "manuscript-integrity-check" / "scripts" / "scan.py"
+
+
+def identifiers(manuscript: Path) -> dict[str, str]:
+    """Each citation marker's identifier, from the manuscript's own reference list (or its .bib): "[27]" for a numbered
+    entry, "@key" for a BibTeX one, "surname year" for the author-year styles, left out where two entries share it."""
+    if "sample_scan" not in sys.modules:
+        spec = importlib.util.spec_from_file_location("sample_scan", SCAN)
+        assert spec and spec.loader
+        module = importlib.util.module_from_spec(spec)
+        sys.modules["sample_scan"] = module
+        spec.loader.exec_module(module)
+    try:
+        refs = sys.modules["sample_scan"].check_references(manuscript, False, False).references
+    except (OSError, ValueError):
+        return {}
+    lines = manuscript.read_text(encoding="utf-8").splitlines()
+    out: dict[str, str] = {}
+    twice: set[str] = set()
+    for ref in refs:
+        found = (f"doi:{ref.doi}" if ref.doi else f"pmid:{ref.pmid}" if ref.pmid else f"arxiv:{ref.arxiv}" if ref.arxiv
+                 else None)
+        if not found:
+            continue
+        printed = lines[ref.line - 1] if not ref._bib_file and 0 < ref.line <= len(lines) else ""
+        number = re.match(r"\s*\[?(\d{1,3})(?:[.)\]]|\s)", printed) or re.match(r"\s*\[?(\d{1,3})(?:[.)\]]|\s)", ref.text)
+        year = re.search(r"\b((?:19|20)\d{2}[a-z]?)\b", ref.text)
+        name = re.search(r"[^\W\d_][\w'’-]+", ref.text)
+        keys = ([f"[{number.group(1)}]"] if number else []) + ([f"@{ref._bib_key}"] if ref._bib_key else [])
+        if name and year:
+            keys.append(f"{name.group().casefold()} {year.group(1)}")
+        for key in keys:
+            if out.setdefault(key, found) != found:
+                twice.add(key)
+    return {k: v for k, v in out.items() if k not in twice}
+
+
+def marker_source(marker: str, known: dict[str, str]) -> Optional[str]:
+    if marker in known:
+        return known[marker]
+    if key := re.search(r"@([\w:.-]+)", marker) or re.fullmatch(r"\\?cite[a-z]*\{?([\w:.-]+)\}?", marker):
+        return known.get(f"@{key.group(1)}")
+    name, year = re.search(r"[^\W\d_][\w'’-]+", marker), re.search(r"\b(?:19|20)\d{2}[a-z]?\b", marker)
+    return known.get(f"{name.group().casefold()} {year.group()}") if name and year else None
+
+
+def with_sources(entry: dict, markers: list[str], known: dict[str, str]) -> dict:
+    found = {m: s for m in markers if (s := marker_source(m, known))}
+    if len(markers) == 1 and found:
+        return {**entry, "source": found[markers[0]]}
+    return {**entry, "sources": found} if found else entry
+
+
 def cited_sentences(text: str) -> list[dict]:
     """Every sentence of the manuscript that carries a citation, in reading order, with its line, section and
     citation markers; the reference list is left out."""
@@ -142,8 +199,10 @@ def every_cited(text: str, chosen: list[str]) -> tuple[list[dict], dict]:
 
 
 def claim_entries(manuscript: Path, found: list[dict], prefix: str, priority: str) -> list[dict]:
-    return [{"id": f"{prefix}{n}", "location": f"{manuscript.name}:{d['line']}" + (f" ({d['section']})" if d["section"] else ""),
-             "claim": d["sentence"], "reference": "; ".join(d["markers"]), "priority": priority}
+    known = identifiers(manuscript)
+    return [with_sources({"id": f"{prefix}{n}", "location": f"{manuscript.name}:{d['line']}" + (f" ({d['section']})" if d["section"] else ""),
+             "claim": d["sentence"], "reference": "; ".join(d["markers"]), "priority": priority},
+                         d["markers"], known)
             for n, d in enumerate(found, 1)]
 
 
@@ -160,7 +219,8 @@ def write_all(manuscript: Path, text: str, chosen: list[str], out: Optional[Path
         raise typer.BadParameter("every cited sentence is already in the claims file: there is nothing to list")
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text("# Every cited sentence of the manuscript the claims file did not already hold. For each one,\n"
-                   "# locate the passage, fill quote and source, then run support.py.\n"
+                   "# locate the passage, fill quote (and source, with the marker quoted, where sources lists several),\n"
+                   "# then run support.py.\n"
                    + yaml.safe_dump({"claims": claim_entries(manuscript, found, "A", "all")}, sort_keys=False,
                                     allow_unicode=True), encoding="utf-8")
     typer.echo(json.dumps({"out": str(out.resolve()), **counts}, indent=2))
@@ -198,7 +258,8 @@ def main(
     entries = claim_entries(manuscript, drawn, "S", "sample")
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text("# A seeded random sample of the cited sentences the priority classes did not take. For each one,\n"
-                   "# locate the passage, fill quote and source, run support.py, then record outcome.\n"
+                   "# locate the passage, fill quote (and source, with the marker quoted, where sources lists several),\n"
+                   "# run support.py, then record outcome.\n"
                    + yaml.safe_dump({"sample": sample, "claims": entries}, sort_keys=False, allow_unicode=True),
                    encoding="utf-8")
     typer.echo(json.dumps({"out": str(out.resolve()), **counts}, indent=2))

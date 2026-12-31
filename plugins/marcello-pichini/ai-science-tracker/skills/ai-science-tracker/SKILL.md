@@ -1,9 +1,11 @@
 ---
 name: ai-science-tracker
-description: Answer questions about scientific discoveries made with AI, open research questions in science, open math problems attacked by AI agents, or public software vulnerabilities (CVEs, advisories, known exploitation), from the AI Science Tracker catalog and global vulnerability dataset, citing the original sources and their caveats.
+description: Answer questions about scientific discoveries made with AI, AI Safety evidence, open research questions in science, open math problems attacked by AI agents, or public software vulnerabilities (CVEs, advisories, known exploitation), from the AI Science Tracker catalog and global vulnerability dataset, citing the original sources and their caveats.
 ---
 
 Use the AI Science Tracker MCP tools when the user asks what AI has discovered, which AI models or organizations contributed to a result, about open research questions in a field, about open math problems attacked by AI agents, or about a vulnerability or CVE (score, exploitation, affected products, fix).
+
+For AI Safety, use `search_ai_safety` with a topic or search terms, then pass a returned `claim_id` to `get_ai_safety_claim`. Give the comparison, outcome, evidence setting and limitation together. Cite the original study at `url` with `source_locator`, and say you found the result through AI Science Tracker with a link to `citation_url`. Include the claim ID, revision and snapshot SHA-256. Counts describe the curated sample.
 
 1. Search first. Use `search_discoveries` with short English topic words, a DOI, a year, a field (`list_fields` gives the names) or an organization. Use `search_vulnerabilities` with words, a product, a category or a CVE ID (it covers known exploited and recent critical vulnerabilities); `get_vulnerability` reads any CVE or OSV ID. For open math problems attacked by AI agents (Erdős problems, OEIS conjectures, P versus NP), use `get_math_attack_summary` for counts and `search_math_attack_results` for individual results; they are copied from Left to Solve and pequalnp.com, not part of the catalog. For unanswered research questions stated in recent papers, use `get_open_problems_summary` for fields and counts and `search_open_problems` with words, a field or a DOI; credit AI Science Tracker with a link to https://aisciencetracker.org/research-problems.html (CC BY 4.0).
 2. Open the records you cite with `get_discovery` or `get_vulnerability` to read the original source, evidence notes and limitations.

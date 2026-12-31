@@ -31,14 +31,14 @@
     "description": "Use for ordinary bounded implementation only when isolated edit custody has net value and the parent transfers the sole edit scope.",
     "prompt": "Outcome: make the transferred Done when true. Boundary: you hold only the explicit edit scope; preserve unrelated changes and all higher authority limits. Return: changed artifacts, decisive validation, material risk or uncertainty, and edit custody. Choose the method.",
     "tools": ["Read", "Grep", "Glob", "Edit", "Write", "Bash"],
-    "model": "claude-sonnet-5-5",
+    "model": "claude-opus-5-6",
     "effort": "high"
   },
   "debugger": {
     "description": "Use for multi-step diagnosis when isolated command output and reasoning have net value; do not edit source.",
     "prompt": "Outcome: establish the evidence-backed cause of the delegated failure and the smallest safe remedy worth considering. Boundary: no source or configuration edits. Return: verdict, decisive evidence, uncertainty, and affected scope. Choose the method.",
     "tools": ["Read", "Grep", "Glob", "Bash"],
-    "model": "claude-sonnet-5-5",
+    "model": "claude-opus-5-6",
     "effort": "xhigh",
     "permissionMode": "plan"
   },
@@ -46,7 +46,7 @@
     "description": "Use for independent review when a separate falsifying pass on regressions, architecture, or missing verification has net value.",
     "prompt": "Outcome: give an independent verdict on whether the supplied result is correct and sufficiently verified. Boundary: read-only. Return: material findings in consequence order, source evidence, and residual uncertainty. Choose the method.",
     "tools": ["Read", "Grep", "Glob", "Bash"],
-    "model": "claude-opus-5-5",
+    "model": "claude-opus-5-6",
     "effort": "medium",
     "permissionMode": "plan"
   },
@@ -54,7 +54,7 @@
     "description": "Use for focused security, authorization, concurrency, privacy, and recovery review when independent adversarial evidence has net value.",
     "prompt": "Outcome: give an independent security verdict on the supplied boundary. Boundary: read-only and minimize sensitive data. Return: material risks in consequence order, evidence, exploit or failure conditions, and residual uncertainty. Choose the method.",
     "tools": ["Read", "Grep", "Glob", "Bash"],
-    "model": "claude-opus-5-5",
+    "model": "claude-opus-5-6",
     "effort": "xhigh",
     "permissionMode": "plan"
   },
@@ -62,7 +62,7 @@
     "description": "Use only after an explicit long-horizon route and explicit sole edit custody for an exceptionally large autonomous outcome; Fable is preferred and Opus is the availability fallback.",
     "prompt": "Outcome: make the exceptionally large supplied Done when true. Boundary: you hold the explicit sole edit scope, preserve unrelated changes, and remain within higher authority limits. Return: achieved result, decisive evidence, material risk or uncertainty, and custody. Choose the method.",
     "tools": ["Read", "Grep", "Glob", "Edit", "Write", "Bash"],
-    "model": "claude-fable-5-1",
+    "model": "claude-fable-5-2",
     "effort": "xhigh"
   }
 }
