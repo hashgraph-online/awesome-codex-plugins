@@ -55,10 +55,11 @@ Zero units is a valid result. No count is a target or a limit.
 |---|---|---|
 | External interface, state, rule priority, or failure behavior | A contract condition invisible on one success path | The covering `spec`; a new independent surface gets its own `spec` |
 | A choice between named options, with directly evidenced reasons the other option lost | Why the alternative lost and when the choice expires | `adr` |
-| A repeatable operation where order matters | Prerequisites, the hazardous step, verification, recovery | `guide` for a human actor; `task-type` for an agent actor — the actor decides the type |
-| The same edit shape in two or more files of the diff, with evidence of its reason | The reusable condition, the edit, and where it does not apply | `cpat`; after the transfer test below |
-| A deliberately changed code practice with an evidenced reason and a stated scope, transferring beyond this edit — no rejected alternative named | Before, after, scope, reason | `cpat`, or a `rule` when the scope binds future code; after the transfer test below |
-| An observable user flow with confirmed examples | Branches and the result for the actor | `scenario` beside the covering `spec` |
+| A repeatable operation a human performs, where order matters | Prerequisites, the hazardous step, verification, recovery | `guide`; after the transfer test below |
+| A deliberately changed code practice with an evidenced reason, whose scope binds future code — no rejected alternative named | The constraint, its scope, its reason | `rule` |
+| A user-facing behavior the change implemented under a covering `spec` — the illustrate condition of `skills/_shared/delta-routing.md` — with a test or a run that confirms its examples | Branches and the result for the actor | `scenario` beside the covering `spec`, when none `depends_on` it yet |
+| A decision the change leaves to the owner: two options stand in the code, the comments, or the supplied material | The options and what each costs | `rfc`, never a draft `adr` |
+| A claim of a scoped document that rests on one external material, when the claim falls if the material is wrong | What the material says and where it is | `evidence` that `supports` the claim's owner |
 | A registry or reference data looked up on its own | Where the list lives and how to read it | `doc`, when an `@path` alone does not answer the task |
 | One unexpected failure or limit | The condition under which the old picture was wrong | The owning Failure Behavior clause, `adr` consequence, or procedure Pitfalls |
 | A local implementation that code and tests explain | Nothing durable | No document |
@@ -87,20 +88,22 @@ that `spec`, even when a test covers the new behavior: the consumer reads the
 | Accepted documents | The current contract and constraints | That the changed code still satisfies them |
 | The user's answer | Intent, status, and removal decisions | A test result that never ran |
 
-- IF the evidence does not record the reasons and alternatives of a choice, THEN do not propose an `adr`; report the rationale as an open gap.
-- The practice that a change replaces is not a rejected alternative. A before/after practice shift with its reason takes a `cpat` or a `rule`, and no `adr` beside it.
-- IF the evidence does not record why a code practice changed, THEN do not propose a `cpat`; report the reason as an open gap.
+- IF the evidence states a choice and its reason but no rejected alternative, THEN propose a `rule`, not an `adr`.
+- IF the evidence does not record the reason of a choice, THEN propose no document; report the rationale as an open gap.
+- The practice that a change replaces is not a rejected alternative. A before/after practice shift with its reason takes a `rule` when its scope binds future code, and no `adr` beside it.
+- IF the evidence does not record why a code practice changed, THEN propose no document; report the reason as an open gap.
 - IF a new flow has no run report and no user confirmation, THEN label its examples unconfirmed.
 - IF evidence conflicts with an accepted document, THEN report the conflict with its `skills/_shared/verdict-contract.md` label; do not treat the code as canon.
-- IF no existing type owns a unit, THEN report the ownership gap; do not force a `cpat` or a `task-type`.
-- IF an experience candidate — `cpat`, `task-type`, or procedural `guide` — lacks a reusable trigger, mechanism, evidence, or limit per the transfer test below, THEN omit it with the missing part as the reason. Two similar edits alone do not prove transfer.
+- IF no existing type owns a unit, THEN report the ownership gap; do not force a document of another type.
+- The selection MUST NOT propose a `cpat` or a `task-type`. Either type is written only under Capture wording below, or when the request names the type.
+- IF an experience candidate lacks a reusable trigger, mechanism, evidence, or limit per the transfer test below, THEN omit it with the missing part as the reason. Two similar edits alone do not prove transfer.
 - An incident-specific failure belongs in the owning `spec`'s Failure Behavior or a procedure's Pitfalls, not in a new experience document. Prefer a focused update to an existing `cpat`, `task-type`, or `guide` that owns the lesson.
-- IF code extends an accepted document without contradicting it, THEN propose the update of that owner; only a contradiction is an authority conflict per `skills/_shared/verdict-contract.md`.
+- IF code extends an accepted document without contradicting it, THEN update that owner: a correction per `skills/_shared/verdict-contract.md` needs no preview, and any other update is a unit of the preview; only a contradiction is an authority conflict per `skills/_shared/verdict-contract.md`.
 - Never select a `journey`. A discovered product goal is reported as an open question for `/archcore:plan`.
 
 ## Transfer test
 
-An experience candidate — `cpat`, `task-type`, or a procedural `guide` — passes only when the evidence names four parts:
+An experience candidate — a procedural `guide`, or a `cpat` or `task-type` under Capture wording or a named type — passes only when the evidence names four parts:
 
 1. a reusable trigger — the general condition that recurs;
 2. a mechanism — why the practice works;
@@ -111,7 +114,7 @@ Case paths and commits stay as evidence references; the body states the reusable
 
 ## Capture wording
 
-WHEN the request asks to capture a repeated change or a practice as a pattern, the review skill runs this procedure over the named scope, or the branch scope when none is named, without plan matching. The preview is the capture offer; a decline writes nothing.
+WHEN the request asks to capture a repeated change or a practice as a pattern, the review skill runs this procedure over the named scope, or the branch scope when none is named, without plan matching. Under this wording a `cpat` is a candidate for the same edit shape in two or more files, and a `task-type` for a procedure an agent repeats. The preview is the capture offer; a decline writes nothing.
 
 ## Preview and authorization
 
@@ -128,11 +131,13 @@ Each authorized unit runs through the instrument that owns its type, in callable
 mode with the unit's scope and type pre-filled:
 
 - `spec`, `doc`, `guide` for a module, `scenario` → `skills/_shared/tracks/describe.md`; the pre-filled type settles `describe.draft` without its type question.
-- `adr` → `skills/_shared/tracks/decision.md` with the subject naming `adr` and the evidenced alternatives.
+- `rule`, `adr`, `rfc` → `skills/_shared/tracks/decision.md` with the subject naming the type and, for an `adr`, the evidenced alternatives.
+- `evidence` → `skills/_shared/tracks/research.md` at `research.gather`, as standalone evidence.
 - `cpat`, `task-type`, a procedural `guide` → `create_document` with the type pre-filled; the preview authorization is the offer for that unit. The body follows the type's `create_document` template; a `guide` follows `skills/_shared/guide-contract.md`. Each names at least one governed path or file kind with `@path` notation or a compound extension.
 - An update of an existing owner → `update_document` on that document; the preview authorization is its confirmation.
 
-A created document starts at `draft`. The same invocation does not offer its
+A created document starts at `draft`, because the agent inferred it from the
+branch. The same invocation does not offer its
 acceptance; the next review's accept gate does. Never copy source bodies,
 generated schemas, or file inventories where an `@path` reference answers the
 reader task.

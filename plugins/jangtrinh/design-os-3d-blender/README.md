@@ -135,7 +135,19 @@ Seven products modelled for the H3C build volume of 330 &times; 320 &times; 325 
 - A desk stand and a housing for a desktop robot.
 - Three phone cases: the Samsung Galaxy Z Fold 8 Ultra Rigid-Flex Armor Case, the iPhone 16 Pro Max SkyTrack Polar Telemetry case (Concept B) and the iPhone 16 Pro Max SkyTrack Sim Escape Mecha case (Concept D).
 
-For all seven, the CAD, 3MF and G-code gates pass. Fit tests on real hardware are still pending, so none of them is released for manufacture yet.
+Current result with the production gate in this repository (1.2.0, checked on 26 December 2026):
+
+| Product | CAD gate | Why it fails |
+| :--- | :--- | :--- |
+| Desk stand for the robot | Pass | |
+| Housing for the robot | Pass | |
+| Side-pull waste bin | Fail | Edges with no support under them |
+| Copter waste bin | Fail | Edges with no support under them |
+| iPhone 16 Pro Max SkyTrack Polar | Fail | Edges with no support under them |
+| iPhone 16 Pro Max SkyTrack Mecha | Fail | Edges with no support under them |
+| Galaxy Z Fold 8 Ultra | Fail | Edges with no support under them, and one part that would tip over |
+
+The five failures passed an older gate (1.0.2) that did not have these two checks. Both assume the part is printed in the pose it is modelled in. All seven sliced 3MF files pass the 3MF check. The latest G-code check (11 December 2026) passes for five and fails for the two waste bins, because their slicer settings purge filament into the supports. Fit tests on real hardware are still pending, so none of the seven is released for manufacture yet.
 
 The agent can pack a part for the printer with [`scripts/prepare-for-h3c.py`](scripts/prepare-for-h3c.py).
 

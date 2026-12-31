@@ -973,7 +973,10 @@ def _retire_driven_phase_maps(
     A driven dir carrying a **live ``run`` record of its own** is skipped. That
     is an independently detached phase run, not one this handle drove, and
     retiring it would mark a live run's slots ``cancelled`` — exactly what the
-    compare-and-set in the callers prevents for their own dir.
+    compare-and-set in the callers prevents for their own dir. The ownership
+    check and retirement share the sibling's required checkpoint lock, so a
+    successor cannot claim it between them. If that lock is unavailable, the
+    sibling is left alone.
 
     Called **after** the caller has released its own ``checkpoint_lock``, never
     inside it, and that is deliberate. :func:`progress_tracker.retire_live_entries`
@@ -1000,13 +1003,14 @@ def _retire_driven_phase_maps(
     swept = 0
     for sibling in driven:
         try:
-            other = status_file.read_run(sibling)
-            if other.get("run_id") and other.get("state") not in TERMINAL_RUN_STATES:
-                continue
-            if reason is None:
-                changed = progress_tracker.retire_live_entries(sibling)
-            else:
-                changed = progress_tracker.retire_live_entries(sibling, reason=reason)
+            with status_file.checkpoint_lock(sibling, required=True):
+                other = status_file.read_run(sibling)
+                if other.get("run_id") and other.get("state") not in TERMINAL_RUN_STATES:
+                    continue
+                if reason is None:
+                    changed = progress_tracker.retire_live_entries(sibling)
+                else:
+                    changed = progress_tracker.retire_live_entries(sibling, reason=reason)
         except Exception:  # noqa: BLE001 - a close-out never raises
             continue
         if changed:
@@ -1428,7 +1432,11 @@ def _close_out(
         outcome = _cleanup_entry(verdict, run)
     cleanup = outcome if outcome is not None and cleanup_incomplete(
         {"cleanup": outcome}) else None
+    # Imported here to keep run_sweep, which loads this module, light.
+    from . import progress_tracker
+
     with status_file.checkpoint_lock(phase_dir):
+        progress, _ = progress_tracker.retirement_updates(phase_dir, reason=reason)
         wrote = status_file.update_run(
             phase_dir,
             {
@@ -1439,30 +1447,9 @@ def _close_out(
                 **({"cleanup": cleanup} if cleanup else {}),
             },
             expect_run_id=run_id,
+            extra={"progress": progress} if progress else None,
             quiet=True,
         )
-        if wrote:
-            # The worker died without running its own close-out, so nothing swept
-            # its per-model map either: without this the table goes on reading
-            # `codex:gpt-5.6-sol  running  30m00s/30m` under `run.state: failed`,
-            # forever. Same rule as `RunHandle.finish` — whoever records the ending
-            # retires the map, and only on a compare-and-set that was accepted
-            # (F1, 2026-09-20) — and, as there, both writes sit inside **one**
-            # `checkpoint_lock` section. Releasing it between them would leave a
-            # window for a successor to claim the dir and seed its own map, and
-            # the retirement checks no run id of its own: it would close out the
-            # live run's slots as `cancelled`.
-            #
-            # `reason` is forwarded rather than left at `CANCELLED_ERROR`: this
-            # leg is reached for `heartbeat_timeout` and `worker_never_started`
-            # as well as an abort, it is already the word recorded on the `run`
-            # record two lines up, and a table reading `failed: cancelled` under
-            # `run.error: heartbeat_timeout` tells the two halves of one
-            # checkpoint two different stories about the same ending.
-            # Imported here to keep run_sweep, which loads this module, light.
-            from . import progress_tracker
-
-            progress_tracker.retire_live_entries(phase_dir, reason=reason)
     if wrote:
         # A composite (`full`) records its ending here but fills no map here;
         # the maps it drove are one directory over. Outside the lock above on
@@ -1556,7 +1543,11 @@ def abort_run(phase_dir: str, *, force: bool = False) -> Dict[str, Any]:
     kill_verdict = stop_recorded_run(phase_dir, run, start_time=start_time)
     outcome = _cleanup_entry(kill_verdict, run)
     cleanup = outcome if cleanup_incomplete({"cleanup": outcome}) else None
+    # Imported here to keep run_sweep, which loads this module, light.
+    from . import progress_tracker
+
     with status_file.checkpoint_lock(phase_dir):
+        progress, _ = progress_tracker.retirement_updates(phase_dir)
         wrote = status_file.update_run(
             phase_dir,
             {
@@ -1567,22 +1558,9 @@ def abort_run(phase_dir: str, *, force: bool = False) -> Dict[str, Any]:
                 "cleanup": outcome,
             },
             expect_run_id=run_id,
+            extra={"progress": progress} if progress else None,
             quiet=True,
         )
-        if wrote:
-            # The worker's own handler retires the map when SIGTERM reaches it, but
-            # this leg exists precisely for the workers that never got there: one
-            # that outlived the 10 s window and took the SIGKILL, which catches
-            # nothing and runs no `finally`. Whoever records the ending retires the
-            # map (F1, 2026-09-20); the retirement is idempotent, so the overlap
-            # with the handler's own costs a no-op read. Held under the *same*
-            # `checkpoint_lock` as the record above, as in `RunHandle.finish`: the
-            # retirement compares no run id, so a successor that claimed the dir in
-            # a gap here would have its freshly seeded rows marked `cancelled`.
-            # Imported here to keep run_sweep, which loads this module, light.
-            from . import progress_tracker
-
-            progress_tracker.retire_live_entries(phase_dir)
     if not wrote:
         # The worker closed its own record first (its handler, or an ending
         # that beat the signal), which takes no `aborted` over it: the kill's
@@ -2949,7 +2927,20 @@ class RunHandle:
         except OSError as exc:
             self._lock.release()
             raise DetachError(f"Cannot establish protected run identity: {exc}") from exc
-        status_file.claim_run(self.phase_dir, record)
+        if not status_file.claim_run(self.phase_dir, record):
+            # The predecessor's record still stands, and it refuses every
+            # heartbeat of this run: going on would dispatch models for a run
+            # the first beat stops. What was published above goes too.
+            message = (
+                f"ERROR: {status_file.status_path(self.phase_dir)} could not be updated, "
+                f"on each of {status_file.CHECKPOINT_READ_ATTEMPTS} tries, so this run "
+                f"could not record itself there. It dispatched nothing. Check that the "
+                f"folder is writable and the disk is not full, then run the command again."
+            )
+            _record_worker_refusal(self.phase_dir, self.run_id, message)
+            _discard_cli_record(self.phase_dir, self.run_id)
+            self._lock.release()
+            raise DetachError(message)
         run_registry.write_entry(
             self.project_root,
             {
@@ -3180,14 +3171,14 @@ class RunHandle:
         This function is the only code on that path, so this is the only place
         it can go.
 
-        Both writes sit in **one** :func:`status_file.checkpoint_lock` section,
-        reentrant with the ones ``update_run`` and ``update_progress`` take for
-        themselves, so no poller can catch a terminal ``run`` record beside a
-        table that still says ``running``. The map is retired *on disk*
-        (``progress_tracker.retire_live_entries``) rather than through a live
-        tracker: this runs inside a signal handler, where the interrupted frame
-        may be halfway through mutating one, and a ``full`` run has one tracker
-        per phase anyway.
+        The terminal record and retired map publish in one atomic replacement:
+        pollers take no checkpoint lock, so a writer mutex alone cannot keep
+        two writes coherent. The read and combined compare-and-set hold
+        ``checkpoint_lock`` throughout, so a successor cannot replace the map
+        between them; a refused compare-and-set changes neither half.
+        ``progress_tracker.retirement_updates`` reads the persisted map rather
+        than a live tracker, which the interrupted frame may be mutating.
+        See docs/development/runtime.md#status-file-schema.
 
         Only a **non-normal** close-out retires: a ``done`` run really did finish
         its slots, and rewriting its map from here could only overwrite honest
@@ -3205,7 +3196,12 @@ class RunHandle:
             state = state_for_exit(exit_code)
         if error is None and exit_code == EXIT_NEEDS_HUMAN and state == RUN_STATE_FAILED:
             error = "needs_human (exit 3)"
+        # Warmed at start(), so a signal handler imports no new module.
+        from . import progress_tracker
+
         with status_file.checkpoint_lock(self.phase_dir):
+            progress = (progress_tracker.retirement_updates(self.phase_dir)[0]
+                        if state != RUN_STATE_DONE else {})
             recorded = status_file.update_run(
                 self.phase_dir,
                 {
@@ -3217,20 +3213,9 @@ class RunHandle:
                     "finished_at": status_file.now_iso(),
                 },
                 expect_run_id=self.run_id,
+                extra={"progress": progress} if progress else None,
                 quiet=True,
             )
-            # Gated on the compare-and-set, not just on the state: a refused
-            # write means this dir was closed out under us or taken over by a
-            # *successor* run, whose `claim_run` dropped our `progress` and
-            # seeded its own map — retiring that would mark a live run's slots
-            # `cancelled`. Whoever recorded the ending owns the retirement, which
-            # is why `close_out_dead_run` and `abort_run` carry the same pair.
-            if recorded and state != RUN_STATE_DONE:
-                # Warmed at `start()` so this cannot be the import that runs
-                # under a signal; a no-op lookup in `sys.modules` by now.
-                from . import progress_tracker
-
-                progress_tracker.retire_live_entries(self.phase_dir)
             # An abort's kill under way (`CLEANUP_PENDING`), or a teardown
             # that could not confirm every process stopped: the run's trackers
             # are whoever records that outcome's to retire, not this ending's.

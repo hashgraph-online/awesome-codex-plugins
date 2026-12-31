@@ -3,7 +3,7 @@
 [![CI](https://github.com/danielneuron/auditdeck/actions/workflows/ci.yml/badge.svg)](https://github.com/danielneuron/auditdeck/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 [![Live Preview](https://img.shields.io/badge/Live%20Scorecard-GitHub%20Pages-175cd3)](https://danielneuron.github.io/auditdeck/)
-[![Official MCP Registry](https://img.shields.io/badge/MCP%20Registry-v1.1.0-0f766e)](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.danielneuron%2Fauditdeck/versions)
+[![Official MCP Registry](https://img.shields.io/badge/MCP%20Registry-v1.2.0-0f766e)](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.danielneuron%2Fauditdeck/versions)
 [![GitHub Marketplace](https://img.shields.io/badge/GitHub%20Marketplace-AuditDeck%20Action-2088FF?logo=githubactions&logoColor=white)](https://github.com/marketplace/actions/auditdeck-codebase-secret-audit)
 [![AuditDeck MCP server on Glama](https://glama.ai/mcp/servers/danielneuron/auditdeck/badges/score.svg)](https://glama.ai/mcp/servers/danielneuron/auditdeck)
 [![Listed on mcpHQ](https://img.shields.io/badge/Listed%20on-mcpHQ-8A2BE2)](https://github.com/mcpHQ/awesome-mcp-servers)
@@ -81,7 +81,7 @@ Add in one command for **Claude Code**:
 claude mcp add auditdeck -- npx -y github:danielneuron/auditdeck mcp
 ```
 
-Or add to your MCP client config (`~/.claude.json`, `.mcp.json`, Cursor MCP settings, Cline/Roo Code MCP, or `claude_desktop_config.json`), or run via our Official MCP Registry OCI image (`ghcr.io/danielneuron/auditdeck:1.1.0`):
+Or add to your MCP client config (`~/.claude.json`, `.mcp.json`, Cursor MCP settings, Cline/Roo Code MCP, or `claude_desktop_config.json`), or run via our Official MCP Registry OCI image (`ghcr.io/danielneuron/auditdeck:1.2.0`):
 
 ```json
 {

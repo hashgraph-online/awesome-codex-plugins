@@ -1,6 +1,6 @@
 # Research Vocabulary — Engine Compatibility
 
-Runtime contract for `plan`, `document`, `review`, and the research track. Load
+Runtime contract for `plan`, `review`, and the research track. Load
 this file before the first document search that could name `research` or
 `evidence`, and before `review` offers one of the three relation values below.
 

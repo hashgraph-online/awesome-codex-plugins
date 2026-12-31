@@ -134,11 +134,6 @@ maturity stages. One of:
 
 See **Health Score Calculation** below for the per-preset deduction weights.
 
-**`sweep`** — Full Sweep only. `max_iterations` (default 3) caps all repair
-rounds, including the initial and Critical-only rounds. Use a positive integer;
-warn and fall back to 3 otherwise. Stop earlier on no progress or a user budget,
-and report the remainder as unresolved. Ignored by every other mode.
-
 **Minimal example:**
 ```yaml
 version: 1
@@ -149,8 +144,6 @@ severity:
   R1: suggestion
 ignore:
   - "**/*.generated.*"
-sweep:
-  max_iterations: 3
 ```
 
 If `.brooks-lint.yaml` contains a `custom_risks` map, read `custom-risks-guide.md`
@@ -188,8 +181,7 @@ limitation; an empty input or failed input collection is not a clean review.
 
 The CI runner supports `review` on an actual collected diff only. Other modes need
 an interactive agent with the required project access. API evals may diagnose
-explicitly supplied fixtures with the five read-only modes; they cannot execute
-Full Sweep. All six modes remain available to interactive agents.
+explicitly supplied fixtures with the five read-only modes.
 
 ## Auto Scope Detection
 
@@ -235,8 +227,7 @@ and fixed structural headers from the template below (`Findings`, `Summary`,
 
 **Machine-readable report contract:** Emit one integer score from 0 through 100 on
 the score line. Use `Health Score` for review/audit/debt/test, `Composite Score` for
-health and sweep's final dashboard. Historical sweep reports may use
-`After: N/100`; the parser retains that compatibility. Keep current score labels in English, including when prose is translated. Do not emit a score for
+health. Keep current score labels in English, including when prose is translated. Do not emit a score for
 onboarding, skipped runs, or an incomplete review. Every finding must include its
 risk code in the bold title, an explicit severity, and non-empty Symptom, Source,
 Consequence, and Remedy fields. Include the literal English severity word in each
@@ -248,7 +239,7 @@ do not substitute a score for evidence that the review ran.
 ````
 # Brooks-Lint Review
 
-**Mode:** [PR Review / Architecture Audit / Tech Debt Assessment / Test Quality Review / Health Dashboard / Full Sweep]
+**Mode:** [PR Review / Architecture Audit / Tech Debt Assessment / Test Quality Review / Health Dashboard]
 **Scope:** [file(s), directory, or description of what was reviewed]
 **Health Score:** XX/100
 
@@ -309,8 +300,7 @@ Remedy: ...
 When the user passes `--fix` or asks to "fix the findings", read
 `remedy-guide.md` from the `_shared/` directory before writing the report. It
 sharpens each Remedy into a concrete action — the diagnostic modes still do not
-edit files. Full Sweep is the mode that applies fixes, and it follows
-`brooks-sweep/sweep-guide.md` instead.
+edit files.
 
 ## Health Score Calculation
 
@@ -327,21 +317,21 @@ Floor: 0 (score cannot go below 0).
 
 ## History Tracking
 
-After generating the Health Score, attempt to append a record to `.brooks-lint-history.json`
-in the project root.
+Write only when history is authorized, after a complete scored run. Never
+write in read-only mode or CI. Preserve existing records and skip invalid files.
+Append to the project root `.brooks-lint-history.json` array with date, mode,
+score, findings by severity, scope and the comparison fields below.
 
-**Append logic:**
-1. Read the file (or start with empty array if it doesn't exist)
-2. Append: `{ date, mode, score, findings: { critical, warning, suggestion }, scope }`
-3. Write the file back
+Compare only complete runs with equal mode, scope and exclusions, configuration,
+enabled risks, scoring version, weights, caps, dimension eligibility and scoring
+ownership rules. Record these fields explicitly. Legacy or missing fields,
+changed sampling or a changed contract invalidate the comparison. A new source
+revision alone is expected. Check comparable causes before explaining changes.
 
-**Trend display:** If the history file exists and contains at least one prior record for
-the same mode, add a Trend line after the Health Score in the report:
-
-  **Trend:** 85 → 82 (−3) over last 3 runs
-
-Show the most recent prior score and the delta. If delta is 0: "Stable at 82".
-If this is the first run for this mode: "First run — no trend data".
+Show the most recent comparable score and signed delta after Health Score
+when the report permits it. For equal scores say Stable. Omit the trend
+when no comparable record exists. Never append text to a sealed report.
+Do not interpret score changes alone as fixes or regressions.
 
 ## Post-Report Triage (Optional)
 
@@ -371,6 +361,6 @@ Read on demand:
 
 | File | When to Read |
 |------|-------------|
-| `source-coverage.md` | At the start of every review, before writing findings |
-| `decay-risks.md` | Before any production-code review or architecture/debt assessment |
-| `test-decay-risks.md` | Before any test review and before the PR Review "Quick Test Check" step |
+| `source-coverage.md` | Read relevant book entries and exceptions before deciding each candidate |
+| `decay-risks.md` | Expand production candidates and ambiguous signals during discovery |
+| `test-decay-risks.md` | Expand test candidates and ambiguous signals, including Quick Test Check |

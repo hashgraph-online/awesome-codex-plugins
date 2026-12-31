@@ -1,0 +1,53 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${PLUGIN_ROOT}/bin/found-issues\" hook codex",
+            "commandWindows": "& \"$env:PLUGIN_ROOT/bin/found-issues.exe\" hook codex",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "SubagentStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${PLUGIN_ROOT}/bin/found-issues\" hook codex",
+            "commandWindows": "& \"$env:PLUGIN_ROOT/bin/found-issues.exe\" hook codex",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${PLUGIN_ROOT}/bin/found-issues\" hook codex",
+            "commandWindows": "& \"$env:PLUGIN_ROOT/bin/found-issues.exe\" hook codex",
+            "timeout": 20
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${PLUGIN_ROOT}/bin/found-issues\" hook codex",
+            "commandWindows": "& \"$env:PLUGIN_ROOT/bin/found-issues.exe\" hook codex",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}

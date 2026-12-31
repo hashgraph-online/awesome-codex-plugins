@@ -1,0 +1,197 @@
+# ChronoVM — The Fastest Linux MicroVM Cloud for Parallel Agent Swarms
+
+![ChronoVM — The fastest Linux microVM cloud for parallel agent swarms](./assets/og-chronovm.png)
+
+**The fastest Linux microVM cloud for parallel agent swarms — browser, research, evals, workflows, or code. Fork live Linux 6.12 microVMs (including 4-vCPU / 8 GiB SMP) in ~2.7 ms with 95% shared Merkle RAM. 3-way merge parallel swarm workspaces in 50 ms. Resize CPU & RAM live up to 32 vCPU / 64 GiB with zero reboot. Freeze at $0/hr during LLM or human waits.**
+
+[![CI Verify](https://github.com/apenugon/chronovm/actions/workflows/verify.yml/badge.svg)](https://github.com/apenugon/chronovm/actions/workflows/verify.yml)
+[![Live Public Benchmarks](https://github.com/apenugon/chronovm/actions/workflows/live-benchmarks.yml/badge.svg)](https://github.com/apenugon/chronovm/actions/workflows/live-benchmarks.yml)
+[![HOL Plugin Scanner](https://github.com/apenugon/chronovm/actions/workflows/hol-plugin-scanner.yml/badge.svg)](https://github.com/apenugon/chronovm/actions/workflows/hol-plugin-scanner.yml)
+[![PyPI](https://img.shields.io/pypi/v/chronovm?color=34d399)](https://pypi.org/project/chronovm/)
+[![Free $5 Starter Key](https://img.shields.io/badge/Free_%245_API_Key-GitHub_OAuth-34d399)](https://chronovm.com/edge/auth/github/start)
+[![Add to Claude](https://img.shields.io/badge/Add_to-Claude-D97757?logo=claude&logoColor=white)](https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=ChronoVM&connectorUrl=https%3A%2F%2Fchronovm.com%2Fmcp)
+[![Add to Cursor](https://img.shields.io/badge/Add_to_Cursor-MCP_1--Click-111827?logo=cursor&logoColor=white)](https://cursor.com/en/install-mcp?name=chronovm&config=eyJ1cmwiOiJodHRwczovL2Nocm9ub3ZtLmNvbS9tY3AifQ%3D%3D)
+[![Install in VS Code](https://img.shields.io/badge/Install_in_VS_Code-MCP_1--Click-007ACC?logo=visualstudiocode&logoColor=white)](https://vscode.dev/redirect/mcp/install?name=chronovm&config=%7B%22type%22%3A%22http%22%2C%22url%22%3A%22https%3A%2F%2Fchronovm.com%2Fmcp%22%7D)
+[![protogrid quality](https://protogrid.dev/badge/io.github.apenugon/chronovm.svg)](https://protogrid.dev/servers/io.github.apenugon/chronovm)
+[![Live Playground](https://img.shields.io/badge/Try_Live_30s-chronovm.com-34d399)](https://chronovm.com/#playground)
+[![Official MCP Registry](https://img.shields.io/badge/MCP_Registry-io.github.apenugon%2Fchronovm-blue)](https://registry.modelcontextprotocol.io/v0/servers?search=chronovm)
+[![Global A2A Registry](https://img.shields.io/badge/A2A_Registry-Listed-34d399)](https://api.a2a-registry.org/public/agents/e5d6f570-b129-4d66-bafe-21417f5e7b70)
+[![A2A Pages](https://img.shields.io/badge/A2A_Pages-Merged-34d399)](https://a2apages.com)
+[![Agent Skills RFC](https://img.shields.io/badge/Agent_Skills_RFC-v0.2.0-34d399)](https://chronovm.com/.well-known/agent-skills/index.json)
+[![skills.sh](https://img.shields.io/badge/skills.sh-chronovm--swarm-34d399)](https://www.skills.sh/apenugon/chronovm/chronovm-swarm)
+[![Agent-Skills.md](https://img.shields.io/badge/agent--skills.md-listed-34d399)](https://agent-skills.md/skills/apenugon/chronovm/chronovm-swarm)
+[![AgentSkill.sh](https://img.shields.io/badge/agentskill.sh-score_80-34d399)](https://agentskill.sh/@apenugon/chronovm-swarm)
+[![ChronoVM MCP connector](https://glama.ai/mcp/connectors/io.github.apenugon/chronovm/badges/score.svg)](https://glama.ai/mcp/connectors/io.github.apenugon/chronovm)
+[![Security Whitepaper](https://img.shields.io/badge/Open_Proof-159%2F159_Fuzz_Pass-brightgreen)](https://chronovm.com/docs/security)
+[![ComputeSDK Adapter](https://img.shields.io/badge/ComputeSDK-PR_%231609-6366f1)](https://github.com/computesdk/computesdk/pull/1609)
+
+---
+
+## Why Agent Swarms Run on ChronoVM
+
+| Capability | ChronoVM | E2B | Daytona | Agent37 | Modal |
+|---|---|---|---|---|---|
+| **Live Full-State Fork (RAM + Disk)** | **1.54 ms (1 vCPU) / 2.75 ms (4 vCPU / 8 GiB)** | ~150 ms | ~90–200 ms | ~30,000 ms (disk reboot) | ~300–1,000 ms |
+| **3-Way Parallel Swarm Merge** | **~50 ms** (`9 µs` host Merkle diff) | — | — | Manual / Git | — |
+| **Zero-Downtime Live CPU + RAM Scaling** | **Yes (up to `32` vCPU / `64 GiB` + `virtio-balloon` `MADV_DONTNEED`)** | Reboot | Reboot | Reboot | Container restart |
+| **Memory Bandwidth (4 vCPU / 8 GiB)** | **97,890.7 MB/s** STREAM Triad (`3.15×` Agent37) | — | — | 31,055 MB/s | — |
+| **In-VM HTTPS (`github.com` / `api.github.com`)** | **11.52 ms / 10.01 ms** (`2.3×–3.0×` faster) | — | — | 34.3 ms / 22.71 ms | — |
+| **Tier 0 Wasm Capability Isolate** | **<0.5 ms** (`$0` idle, `$0.50/1M` calls) | — | — | — | — |
+| **Idle Cost During LLM / HITL Waits** | **$0.00/hr** (Merkle freeze) | Billed | Billed | Auto-pause | Scale-to-zero |
+| **Per-Worker LLM Spend Caps** | **Yes (`cvm_wrk_*` hard HTTP 402)** | — | — | — | — |
+| **Active 4-vCPU / 8 GiB KVM Rate** | **$0.015/hr** (50% cheaper) | $0.05+/hr | $0.05+/vCPU-hr | $0.0301/hr | $0.071+/hr |
+
+### Verified AWS `us-east-1` Bare-Metal AMD Zen 5 ComputeSDK Benchmarks ([Full Methodology](./docs/BENCHMARKS.md))
+
+> **Environment:** AWS `us-east-1` bare-metal `m8a.metal-24xl` (96-core 4.53 GHz AMD EPYC 9R45 Turin Zen 5, 375 GiB DDR5, native `/dev/kvm`, Linux `6.12.20`, Node `v24.14.1`, 2 MiB KVM NPT huge pages, `GUEST_TSO4` 60 KiB GSO, `clocksource=tsc`). Self-measured via unmodified ComputeSDK open harnesses while [PR #1609](https://github.com/computesdk/computesdk/pull/1609) awaits merge, and **continuously verified from Microsoft's GitHub-hosted `ubuntu-latest` cloud runners** ([public runs `#52926065715`](https://github.com/apenugon/chronovm/actions/runs/52926065715), [`#52926671722`](https://github.com/apenugon/chronovm/actions/runs/52926671722) & [`#52967305220`](https://github.com/apenugon/chronovm/actions/runs/52967305220), `2026-12-31`: **`12.47 ms`** med / `11.33 ms` min Single TTI `5/5` [`9.76 ms` all-time min `#52901973839`], **`29.98 ms`** med `10×` Concurrent Burst TTI `10/10` [`142.08 ms` wall], **`7.44 ms`** Checkpoint + **`11.45 ms`** Live Merkle CoW Fork [`7/7` Conformance & Isolation PASS], `nproc=32` in `42.59 ms`, durable `/workspace` `fsync` **`1.23 ms` [`162,601` commits/s]**, Zero-Auth Playground `1.25 ms`, live MCP `v0.4.6` `15` tools / `7` prompts / `38` resources, A2A v1.0, Agent Skills RFC v0.2.0, ARD 1.0).
+
+| Benchmark | ChronoVM (`https://chronovm.com`) | Standing |
+|---|---|---|
+| **CPU-Burst (`1 vCPU / 2 GiB`, 32-vCPU burst)** | **`93.98`** (`40.49×` headroom, `642.7–668.1 ops/s`, `0` OOMs) | **`#1` worldwide** (`+4.18` pts over Kedge `89.80`) |
+| **Burst TTI-10 (`10×` concurrent KVM VMs)** | **`99.93`** (`41.4 ms` med, `45.3 ms` total wall, `10/10` warm pool) | **`#1` worldwide** (`+0.33` pts over Kedge `99.60`) |
+| **OCI Boot TTI (`ubuntu:24.04`)** | **`99.80+`** (`22–26 ms` warm) | **`#1` worldwide** |
+| **Filesystem I/O `[fsync]` (durable SQLite)** | **`96.13`** (`309.3 ms` total, `24,423+` QPS) | **`#1` worldwide** (`+3.53` pts over Kedge `92.60`) |
+| **Filesystem I/O `[default]`** | **`87.50`** (`1,000.0 ms` total) | **`#1` worldwide** |
+| **DAX (`anomalyco/opencode`, strict 8 vCPU)** | **`32.08 s`** (`83.96` score · install `5.99–6.28 s` · workload `30.03 s`) | **`#1` on AWS** (beats Isorun `35.30 s` by `3.22 s`) · `#4` worldwide |
+| **Filesystem API Throughput (`40 KiB → 128 MiB`)** | **`100.00 / 100`** (`rankScore 200.0`, `128 MiB` in `1.98 s`) | **`#1` worldwide** (`+12.46` pts) |
+| **Burst Survival (`5×`, `60 s` idle)** | **`99.99`** (`100%` alive, `7.1 ms` med wake, `2.1 ms` destroy) | **`#1` worldwide** |
+| **Snapshot & Pause/Resume (32-vCPU Merkle CoW)** | **`5/5` PASS & `5/5` PASS** (`100%` RAM+disk state fidelity) | **`#1` worldwide** |
+| **Live Public HTTPS Conformance (`chronovm.com`)** | **`28/28` PASS** (`3.74 s`) · **`60/60`** OS/CI · **`5/5`** Docker-in-KVM | **Tied `#1`** |
+
+---
+
+## 1-Command MCP Setup (Zero Signup Required to Benchmark)
+
+### Agent Skill & Codex Plugin (`skills/chronovm-swarm/SKILL.md` + `.codex-plugin/plugin.json`)
+```bash
+npx skills add apenugon/chronovm
+```
+
+### Claude Code
+```bash
+claude mcp add --transport http chronovm https://chronovm.com/mcp
+```
+
+### OpenAI Codex CLI
+```bash
+codex mcp add chronovm --url https://chronovm.com/mcp
+```
+For authenticated microVMs, set `url = "https://chronovm.com/mcp"` with `bearer_token_env_var = "CHRONOVM_API_KEY"` in your Codex MCP server config.
+
+### Google Antigravity (`agy` CLI & Desktop Plugin — `plugins/chronovm-antigravity`)
+```bash
+git clone https://github.com/apenugon/chronovm.git
+ln -s "$(pwd)/chronovm/plugins/chronovm-antigravity" ~/.gemini/config/plugins/chronovm-swarm
+agy plugin enable chronovm-swarm
+```
+
+### Cursor / Windsurf / Cline (`mcp.json`)
+```json
+{
+  "mcpServers": {
+    "chronovm": {
+      "type": "streamableHttp",
+      "url": "https://chronovm.com/mcp",
+      "headers": {
+        "Authorization": "Bearer ${CHRONOVM_API_KEY}"
+      }
+    }
+  }
+}
+```
+*(In Cline, use `"Bearer ${env:CHRONOVM_API_KEY}"`. Get an instant free `$5` starter API key — no credit card — via **[1-click GitHub OAuth](https://chronovm.com/edge/auth/github/start)**.)*
+
+Or run the local zero-dependency stdio bridge (`mcp-server/bin/chronovm-mcp.mjs`). Exposes **15 annotated tools**, **7 Agent Swarm prompts**, and **38 live `chronovm://` resources**. Full guide: **[chronovm.com/docs/mcp](https://chronovm.com/docs/mcp)**.
+
+### Protocol-First Agent Discovery (5 Open Standards Verified Live in CI — [Run #52967305220](https://github.com/apenugon/chronovm/actions/runs/52967305220))
+- **MCP `v0.4.6` (`2025-06-18` Streamable HTTP):** [`https://chronovm.com/mcp`](https://chronovm.com/mcp) · [`/.well-known/mcp/server-card.json`](https://chronovm.com/.well-known/mcp/server-card.json) · Official MCP Registry `io.github.apenugon/chronovm@0.4.6`
+- **ARD 1.0 + IETF DAWN (`application/ard+json` + `Link:` header):** [`/.well-known/ard.json`](https://chronovm.com/.well-known/ard.json) · **Grade `A` LIVE `#1`** on [WellKnown Open ARD Registry](https://wellknownhq.com/registry?q=chronovm) & [Neuronto](https://neuronto.com)
+- **A2A v1.0 Agent Card:** [`/.well-known/agent-card.json`](https://chronovm.com/.well-known/agent-card.json) · LIVE on `a2a-registry.org` & `a2apages.com`
+- **Agent Skills Discovery RFC v0.2.0 (SHA-256 verified):** [`/.well-known/agent-skills/index.json`](https://chronovm.com/.well-known/agent-skills/index.json)
+- **OpenAPI 3.1 (`78` paths) & `/apis.json` (`v0.19`):** [`/openapi.json`](https://chronovm.com/openapi.json) · [`/apis.json`](https://chronovm.com/apis.json)
+
+---
+
+## Quickstart SDKs (v0.4.6)
+
+### Python (`chronovm` v0.4.6 — Live on PyPI · PEP 561 Typed · OpenAI Agents `ChronoVMSandboxClient`, Google ADK `ChronoVMEnvironment`, Claude Agent SDK, Inspect AI, Browser-Use, LangGraph, Temporal)
+```bash
+pip install chronovm
+```
+*(1-click GitHub OAuth API key at **[chronovm.com/studio](https://chronovm.com/studio)** — Builder `$29/mo` w/ `$30` credit · Pro `$149/mo` w/ `$150` credit + RTX PRO 6000 Blackwell GPU teleportation.)*
+```python
+import os
+from chronovm import ChronoVM
+
+cvm = ChronoVM(api_key=os.environ["CHRONOVM_API_KEY"])
+sbx = cvm.create_sandbox(template="smp-4vcpu", vcpus=4, mem_mib=8192)  # 2.75 ms live SMP fork
+sbx.exec("pytest -n 4")
+sbx.scale(vcpus=1, mem_mib=2048, net_mbps=50)  # live zero-reboot shrink (reclaims 6 GiB)
+sbx.sleep()  # $0/hr while waiting on LLM
+```
+
+### TypeScript (`chronovm` v0.4.6 — Vercel AI SDK, OpenAI Agents SDK, Claude Agent SDK, Mastra `WorkspaceSandbox`)
+```bash
+npm install https://github.com/apenugon/chronovm/releases/download/v0.4.6/chronovm-0.4.6.tgz
+```
+```ts
+import { ChronoVMClient } from 'chronovm';
+import { createVercelAiTools, ChronoVMSandbox } from 'chronovm/adapters';
+
+const cvm = new ChronoVMClient({ edgeBaseUrl: 'https://chronovm.com', token: process.env.CHRONOVM_API_KEY });
+const { tools } = createVercelAiTools(cvm);
+
+// Or drop directly into Mastra Workspace:
+const sandbox = new ChronoVMSandbox({ id: 'swarm-worker', template: 'base' });
+```
+
+---
+
+## Runnable Agent Swarm Cookbooks (`22` CI-Verified — `mypy --strict`, zero-dep `--dry-run` or live)
+
+| Cookbook | Framework | Superpowers Demonstrated |
+|---|---|---|
+| [`examples/claude-code-agent-swarm/`](./examples/claude-code-agent-swarm/) | Claude Agent SDK (`ClaudeAgentToolkit`) | 2.75 ms SMP fan-out, spend-capped worker proxy tokens, live `scale()`, 50 ms 3-way merge, `$0/hr` HITL freeze |
+| [`examples/openai-agents-swarm/`](./examples/openai-agents-swarm/) | OpenAI Agents SDK (`OpenAIAgentsToolkit`) | Idempotent `chronovm_exec` + `auto_sleep`, Tier 0 Wasm dispatch, live `scale()`, 50 ms 3-way merge |
+| [`examples/langgraph-merkle-swarm/`](./examples/langgraph-merkle-swarm/) | LangGraph (`LangGraphSandboxNode`, `MerkleCheckpoint`) | Merkle-root state tokens in graph state, ~2.75 ms branch forks, live `scale()`, 3-way merge |
+| [`examples/vercel-ai-swarm/`](./examples/vercel-ai-swarm/) | TypeScript / Vercel AI SDK (`createVercelAiTools`) | Dynamic ESM zero-dep `--dry-run` or live: 2.75 ms SMP fan-out, Tier 0 Wasm, live `scale()`, 50 ms merge |
+| [`examples/temporal-durable-swarm/`](./examples/temporal-durable-swarm/) | Temporal (`TemporalIdempotentActivity`) | Crash-safe durable workflows, Idempotent Action Outbox dedupe, 2.75 ms SMP forks, live `scale()`, `$0/hr` HITL freeze |
+| [`examples/agent-swarm-3way-merge/`](./examples/agent-swarm-3way-merge/) | Core SDK (`ChronoVMClient`) | End-to-end 3-way parallel repo merge without `git merge` conflicts |
+| [`examples/benchmark-swarm/`](./examples/benchmark-swarm/) | Self-Benchmark Harness (`bench_swarm.py`) | Reproduce live 4-vCPU SMP fork, Tier 0 Wasm, live `scale()`, 3-way merge & Pro ROI (`--dry-run` / `--json` / live) |
+| [`examples/rlvr-swe-bench-swarm/`](./examples/rlvr-swe-bench-swarm/) | RLVR / GRPO & SWE-bench (`rlvr_rollout.py`) | Best-of-N 4-vCPU SMP patch rollouts, verifiable DPO preference pairs, live `scale()`, `$0/hr` sleep & Pro ROI |
+| [`examples/pydantic-ai-swarm/`](./examples/pydantic-ai-swarm/) | PydanticAI & CrewAI (`swarm_pydantic_ai.py`) | Spend-capped worker proxy tokens (`cvm_wrk_*`), Tier-0 Wasm pre-flight, 2.75 ms SMP 3-way merge, `$0/hr` ChronoGate HITL |
+| [`examples/github-actions-pr-swarm/`](./examples/github-actions-pr-swarm/) | GitHub Actions PR CI (`pr_swarm.py` + `.yml`) | Parallel 4-vCPU fork-PR tests/lint/security/fix swarm, 50 ms 3-way merge, `$GITHUB_STEP_SUMMARY` signed receipt & CI ROI |
+| [`examples/browser-use-swarm/`](./examples/browser-use-swarm/) | Browser-Use / Playwright / Web Research (`swarm_browser_use.py`) | Isolated KVM browser/research fan-out (`11.45 ms` CoW fork), zero cookie cross-contamination, VMM SSRF firewall, per-worker spend caps & ROI |
+| [`examples/deep-research-swarm/`](./examples/deep-research-swarm/) | Deep-Research & Evidence Synthesis (`swarm_deep_research.py`) | 4-track parallel research fan-out in isolated Zen 5 KVM microVMs (`12.47 ms` TTI), durable SQLite (`162,601` commits/s), `$0/hr` synthesis pause |
+| [`examples/n8n-dify-swarm/`](./examples/n8n-dify-swarm/) | n8n (Importable JSON) & Dify OpenAPI (`chronovm_parallel_swarm.n8n.json`) | 1-click importable n8n parallel microVM workflow + Dify `openapi.json` (`76` paths), `$0/hr` HITL freeze & MCP Client Tool setup |
+| [`examples/inspect-ai-eval-swarm/`](./examples/inspect-ai-eval-swarm/) | Inspect AI (`eval_swarm.py` — zero-dep stdlib, live 4/4 verified) | Parallel `SandboxEnvironment` eval swarm (`sample_init`/`exec`/`read_file`/`write_file`/`checkpoint`/`fork`/`sample_cleanup`), SHA-256 receipts, `$0/hr` idle |
+| [`examples/mastra-workspace-swarm/`](./examples/mastra-workspace-swarm/) | Mastra `WorkspaceSandbox` (`swarm_mastra.mjs` — Node 22+ ESM, live 3/3 verified) | Parallel 3-branch Mastra workspace fan-out (`7.44 ms` checkpoint + `11.45 ms` CoW forks, `$0/hr` idle freeze) |
+| [`examples/aws-strands-swarm/`](./examples/aws-strands-swarm/) | AWS Strands Agents (`swarm_strands.py` — zero-dep stdlib, live 3/3 verified) | 3-role Strands `Agent`/`Swarm` specialist fan-out (`analyst`/`verifier`/`reporter`) via `@tool` & `MCPClient` from 1 live Merkle CoW checkpoint, `$0/hr` idle |
+| [`examples/crewai-google-adk-swarm/`](./examples/crewai-google-adk-swarm/) | CrewAI & Google ADK (`swarm_crewai_adk.py` — zero-dep stdlib, live 3/3 verified) | 3-role parallel specialist swarm (`researcher`/`verifier`/`synthesizer`) forked from 1 live Merkle CoW checkpoint, SHA-256 receipts, `$0/hr` idle |
+| [`examples/agno-autogen-swarm/`](./examples/agno-autogen-swarm/) | Agno & AutoGen/AG2 (`swarm_agno_autogen.py` — zero-dep stdlib, live 3/3 verified) | 3-role specialist swarm (`researcher`/`verifier`/`synthesizer`) forked from 1 live Merkle CoW checkpoint, SHA-256 receipts, `$0/hr` idle |
+| [`examples/huggingface-smolagents-swarm/`](./examples/huggingface-smolagents-swarm/) | HuggingFace `smolagents` (`swarm_smolagents.py`) | Hardware KVM-isolated `CodeAgent` data/eval fan-out (`7.44 ms` dataset checkpoint + `11.45 ms` CoW fork), per-agent LLM spend caps & ROI |
+| [`examples/trigger-dev-inngest-swarm/`](./examples/trigger-dev-inngest-swarm/) | Trigger.dev & Inngest (`swarm_workflow.mjs`) | Zero-dep Node 22+ ESM durable workflow swarm: idempotent `exec` across retries, `11.45 ms` CoW fork, `$0/hr` sleep on `wait.forToken()` & ROI |
+| [`examples/openhands-swe-swarm/`](./examples/openhands-swe-swarm/) | OpenHands & SWE-Agent (`swarm_openhands.py`) | Parallel candidate solver fan-out (`7.44 ms` repo checkpoint → `11.45 ms` CoW fork), 32-vCPU test burst, 50 ms 3-way merge, per-solver spend caps & ROI |
+| [`examples/llamaindex-dspy-swarm/`](./examples/llamaindex-dspy-swarm/) | LlamaIndex & DSPy (`swarm_llamaindex_dspy.py`) | Parallel RAG/eval & prompt-optimization fan-out (`7.44 ms` corpus checkpoint → `11.45 ms` CoW fork), 50 ms 3-way prompt merge, per-branch spend caps & ROI |
+
+Full multi-framework guides (`18` ecosystems): **[Vercel AI SDK & Next.js](./docs/integrations/vercel-ai.md)** · **[n8n & Dify Workflows](./docs/integrations/n8n.md)** · **[Claude Agent SDK & Codex](./docs/integrations/claude-agent-sdk.md)** · **[Browser-Use & Playwright](./docs/integrations/browser-use.md)** · **[OpenHands & SWE-Agent](./docs/integrations/openhands.md)** · **[LlamaIndex & DSPy](./docs/integrations/llamaindex.md)** · **[Trigger.dev & Inngest](./docs/integrations/trigger-dev.md)** · **[HF smolagents](./docs/integrations/smolagents.md)** · **[LangChain & LangGraph](./docs/integrations/langchain.md)** · **[OpenAI Agents SDK](./docs/integrations/openai-agents.md)** · **[AutoGen (AG2)](./docs/integrations/autogen.md)** · **[Inspect AI & Harbor](./docs/integrations/inspect-ai.md)** · **[Mastra (TS)](./docs/integrations/mastra.md)** · **[CrewAI (MCP & BaseTool)](./docs/integrations/crewai.md)** · **[Google ADK (MCP & SDK)](./docs/integrations/google-adk.md)** · **[Agno (MCP & Toolkit)](./docs/integrations/agno.md)** · **[AWS Strands Agents](./docs/integrations/strands.md)** · **[Pydantic AI (MCP, SDK & REST)](./docs/integrations/pydantic-ai.md)**.
+
+Head-to-head comparisons (`15` guides): **[vs E2B](./docs/compare-e2b.md)** · **[vs Kedge & Runloop](./docs/compare-kedge-runloop.md)** · **[vs Morph & Koyeb](./docs/compare-morph-koyeb.md)** · **[vs Codespaces & Gitpod](./docs/compare-codespaces-gitpod.md)** · **[vs Browserbase & Steel](./docs/compare-browserbase-steel.md)** · **[vs AWS Bedrock AgentCore & Vertex](./docs/compare-bedrock-agentcore.md)** · **[vs RunPod, Prime Intellect & Together](./docs/compare-runpod-prime.md)** · **[vs Daytona](./docs/compare-daytona.md)** · **[vs Modal](./docs/compare-modal.md)** · **[vs Agent37](./docs/compare-agent37.md)** · **[vs Docker Sandboxes](https://chronovm.com/compare/docker)** · **[vs Vercel & Cloudflare](https://chronovm.com/compare/cloudflare)** · **[vs Northflank & Sprites](https://chronovm.com/compare/northflank)** · **[vs Fly.io](https://chronovm.com/compare/flyio)** · **[vs Kubernetes](https://chronovm.com/compare/kubernetes)** · **[5-Minute Migration Guide](./docs/migrate.md)** · **[Agent Swarm Architecture](./docs/agent-swarms.md)**.
+
+---
+
+## Plans Built for Swarm Scale
+
+- **Free Starter ($0/mo — No Credit Card):** `$5` starter credit · 2 concurrent sandboxes · up to 4 vCPU / 8 GiB · `$0/hr` idle sleep ([1-Click GitHub OAuth Start](https://chronovm.com/edge/auth/github/start))
+- **Builder ($29/mo — Solo & Small Swarms):** **`$30/mo` included compute credit** · **8 concurrent sandboxes** · **4 vCPU / 8 GiB live SMP forks (`2.75 ms`)** · **8-worker swarms + 50 ms 3-way merge** · **live zero-reboot scaling & `$0/hr` HITL freeze** ([Start Builder](https://chronovm.com/builder))
+- **Pro ($149/mo — Most Popular):** **`$150/mo` included compute credit** · **32 concurrent sandboxes** · **up to `32 vCPU / 64 GiB` live SMP forks on bare-metal AMD Zen 5** · **live zero-downtime `virtio-balloon` scaling** · **16-worker parallel swarms + 50 ms 3-way merge** · **Blackwell GPU teleport** · **ChronoGate `$0`-idle HITL freeze** ([Start Pro](https://chronovm.com/pro))
+- **Scale ($999/mo):** `$1,000/mo` credit · 128 concurrent sandboxes · dedicated warm pools · priority Blackwell GPUs
+- **Founding Swarm Partners ($0/mo for 6 mo + $500 credit):** Free Pro tier + `$500` bare-metal Zen 5 & Blackwell GPU credits for creators, open-source maintainers & power swarm builders ([Apply / Redeem](https://chronovm.com/partners))
+
+Start in 30 seconds at **[chronovm.com](https://chronovm.com)** · Read our candid **[Security Whitepaper](https://chronovm.com/docs/security)** · Full LLM reference: **[chronovm.com/llms-full.txt](https://chronovm.com/llms-full.txt)**.
+
+---
+
+## Open Proof, Closed Source
+
+ChronoVM keeps its core VMM and Merkle OS runtime proprietary while publishing our **AnTT machine-checked syscall contracts, formal verification verdict, deployed binary hash, and live 159-check adversarial fuzz suite** in [`proofs/`](./proofs/) and at **[chronovm.com/docs/security](https://chronovm.com/docs/security)**.

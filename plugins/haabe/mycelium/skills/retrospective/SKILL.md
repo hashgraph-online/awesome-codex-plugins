@@ -97,7 +97,7 @@ was incomplete is not a post-delivery regression, it is the reason the cycle exi
 
 Update `calibration_summary.total_cycles` count. If total_cycles reaches a multiple of 5, prompt: "5 cycles since last review. Run `/mycelium:framework-health` to check calibration?"
 
-**Hard gate on `cycle_class: product-leaf`**: if the cycle being closed shipped an OST solution leaf, `predicted.ice_score` must be a recorded score. Recorded means: `total` is not zero, or `total` is zero and the three factors are there with at least one of them above zero (an Impact of 0 is legal in Gilad's ICE and totals 0; changed 0.319.0, until then the rule was "`total` must be non-zero"). `{i: 0, c: 0, e: 0, total: 0}` is not a score. Copy the score as it stood when the cycle opened, whichever arithmetic it was written under; do not recompute an older average or product into the current form. If no score is recorded, do NOT write the record yet — stop and ask: "This cycle shipped a product leaf but has no recorded ICE prediction. Was `/mycelium:ice-score` run before the cycle opened? If yes, copy the score from `opportunities.yml`. If no, this is a Check 38 violation — class the cycle as `meta-dogfood` if no design tradeoff was actually scored, or backfill the ICE score with an honest reconstruction noted as `reconstructed_post_hoc: true`." Reconstructed scores are excluded from calibration aggregates but preserved for the audit trail.
+**Hard gate on `cycle_class: product-leaf`**: if the cycle being closed shipped an OST solution leaf, `predicted.ice_score` must be a recorded score. Recorded means: `total` is not zero, or `total` is zero and the three factors are there with at least one of them above zero (an Impact of 0 is legal in Gilad's ICE and totals 0; changed 0.319.0, until then the rule was "`total` must be non-zero"). `{i: 0, c: 0, e: 0, total: 0}` is not a score. Copy the score as it stood when the cycle opened, whichever arithmetic it was written under; do not recompute an older average or product into the current form. If no score is recorded, do NOT write the record yet — stop and ask: "This cycle shipped a product leaf but has no recorded ICE prediction. Was `/mycelium:ice-score` run before the cycle opened? If yes, copy the score from `opportunities.yml`. If no, the cycle cannot be recorded as a product leaf without one (a scored prediction is what makes the result comparable with what was expected) — class the cycle as `meta-dogfood` if no design tradeoff was actually scored, or backfill the ICE score with an honest reconstruction noted as `reconstructed_post_hoc: true`." Reconstructed scores are excluded from calibration aggregates but preserved for the audit trail.
 
 #### Step 1b. Log cycle calibration summary in .claude/harness/decision-log.md
 
@@ -240,9 +240,9 @@ After delivery retrospective, always ask:
 6. Record cycle in `.claude/canvas/cycle-history.yml` (Step 1 above)
 7. **Doctrine retrospective, when it is due** — see below.
 
-## The doctrine retrospective, and its firing condition (v0.230.0)
+## The doctrine retrospective, and its firing condition (v0.231.0)
 
-Doctrine is the one register with a named producer and, until this release, **no trigger**.
+Doctrine is the one register with a named producer and, until that release, **no trigger**.
 *"Learn these continuously"* is not a trigger, and an un-triggered retrospective is the shape that
 has failed repeatedly in this project — a mechanism that runs when someone remembers is a mechanism
 that reads green while doing nothing.

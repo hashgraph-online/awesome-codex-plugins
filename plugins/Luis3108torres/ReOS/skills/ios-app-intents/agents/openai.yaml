@@ -1,0 +1,5 @@
+interface:
+  display_name: iOS App Intents
+  short_description: Build and debug iOS App Intents integrations
+policy:
+  allow_implicit_invocation: false

@@ -11,7 +11,7 @@
   <a href="Cargo.toml"><img src="https://img.shields.io/badge/Rust-1.85%2B-c23b19?style=flat-square&logo=rust&logoColor=white" alt="Rust 1.85+" /></a>
   <a href="Cargo.toml"><img src="https://img.shields.io/badge/unsafe__code-forbid-10704c?style=flat-square&logo=rust&logoColor=white" alt="unsafe_code = forbid" /></a>
   <a href="server.json"><img src="https://img.shields.io/badge/MCP-2025--06--18-202224?style=flat-square&logoColor=white" alt="MCP 2025-06-18" /></a>
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/release-v0.10.28-c23b19?style=flat-square&logoColor=white" alt="v0.10.28" /></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/release-v0.10.29-c23b19?style=flat-square&logoColor=white" alt="v0.10.29" /></a>
   <a href="https://crates.io/crates/mini-mcpd"><img src="https://img.shields.io/crates/v/mini-mcpd?style=flat-square&color=c23b19&logo=rust&logoColor=white" alt="crates.io" /></a>
   <a href="https://registry.modelcontextprotocol.io/v0/servers?search=computer-use-mini"><img src="https://img.shields.io/badge/MCP%20Registry-live-10704c?style=flat-square&logoColor=white" alt="Official MCP Registry" /></a>
   <a href="Cargo.toml"><img src="https://img.shields.io/badge/platforms-Linux%20%7C%20Windows%20%7C%20macOS-28292a?style=flat-square&logoColor=white" alt="Linux | Windows | macOS" /></a>
@@ -64,7 +64,20 @@ yay -S computer-use-mini-bin
 # or: paru -S computer-use-mini-bin
 ```
 
-Also listed in the **[Official MCP Registry](https://registry.modelcontextprotocol.io/v0/servers?search=computer-use-mini)** as `io.github.joenayer/computer-use-mini`.
+Also listed in the **[Official MCP Registry](https://registry.modelcontextprotocol.io/v0/servers?search=computer-use-mini)** as `io.github.joenayer/computer-use-mini` (with [glama.json](glama.json) and [llms.txt](llms.txt) / [llms-install.md](llms-install.md)).
+
+### Install the First-Party Agent Skill (or Paste Setup Prompt into Your Coding Agent)
+
+```bash
+# Install the first-party SKILL.md into Claude Code, Cursor, Codex, Gemini CLI, Windsurf, etc.
+npx skills add joenayer/computer-use-mini
+```
+
+Or copy-paste this prompt into any coding agent to install, connect, and verify `mini-mcpd` automatically:
+
+```text
+Follow https://raw.githubusercontent.com/joenayer/computer-use-mini/main/llms-install.md to install `mini-mcpd`, run `mini-mcpd --init --preset gemini-safe` (least-privilege baseline for any client), preview my client config with `mini-mcpd connect <client> --dry-run` for my approval before running `mini-mcpd connect <client>`, and verify with `mini-mcpd --doctor --json`.
+```
 
 ### 1. Install
 Copy and paste one command for your computer:
@@ -93,11 +106,13 @@ New to MCP? See the plain-English **[Beginner Guides](docs/guides/README.md)** (
 <details>
 <summary>Advanced / CLI options</summary>
 
-Pin a specific release or custom directory with `MINI_MCP_VERSION=v0.10.28` and `MINI_MCP_INSTALL_DIR=...`, or configure from the terminal:
+Pin a specific release or custom directory with `MINI_MCP_VERSION=v0.10.29` and `MINI_MCP_INSTALL_DIR=...`, or configure from the terminal:
 
 ```bash
 mini-mcpd --init --preset gemini-safe --client gemini
-mini-mcpd --mcp-config --client <claude|cursor|vscode|gemini|codex|opencode|windsurf|zed|cline> --write
+# Or one-command atomic registration (creates .bak backup; supports --dry-run, --rollback, --disconnect)
+mini-mcpd connect <claude|claude-code|cursor|vscode|gemini|codex|opencode|windsurf|zed|cline>
+mini-mcpd --mcp-config --client <claude|claude-code|cursor|vscode|gemini|codex|opencode|windsurf|zed|cline> --write
 mini-mcpd --doctor
 ```
 
@@ -161,7 +176,7 @@ Measured on Ubuntu 24.04 LTS x86_64 and headless Windows 11 x86_64 (`CREATE_NO_W
 | **Linux Warm `system_info` (p50)** | **0.22–0.57 ms** | 102.31 ms (**180x–463x faster**) |
 | **Windows 11 Warm `system_info` (p50)** | **0.422 ms** | 228.57 ms (**541x faster**) |
 | **Windows 11 4-Tool Parallel `batch`** | **29.16 ms** | 224.15 ms (**7.7x faster**) |
-| **Verification Gate** | **43/43 E2E · 15/15 hostile-DOM E2E · 45/45 ext unit · 340+ Rust tests · 39/39 guardrails · 0 CVEs** | — |
+| **Verification Gate** | **43/43 E2E · 15/15 hostile-DOM E2E · 84/84 ext unit · 608+ Rust tests · 174/174 guardrails · 0 CVEs** | — |
 
 ### Same-Host Competing MCP Servers
 
@@ -241,7 +256,7 @@ Start-ScheduledTask -TaskName "ComputerUseMiniMcp"
 
 ```bash
 cargo build --release --locked
-bash scripts/check_guardrails.sh   # 39/39 codified guardrails
+bash scripts/check_guardrails.sh   # 174/174 codified guardrails
 make verify && make verify-win
 make test-ext                      # tests/ext_unit_tests.mjs (extension JS unit tests)
 make test-hostile-dom              # tests/hostile_dom_e2e.mjs (headless Chrome hostile-DOM E2E)
@@ -268,6 +283,15 @@ make test-hostile-dom              # tests/hostile_dom_e2e.mjs (headless Chrome 
 - **Rotating Audit Log**: Bounded `sync_channel(4096)` writer to `audit.jsonl` with 10 MB rotation and dropped-event tracking.
 
 See **[SECURITY.md](SECURITY.md)**, **[ARCHITECTURE.md](ARCHITECTURE.md)**, **[docs/BRAND.md](docs/BRAND.md)**, and **[CONTRIBUTING.md](CONTRIBUTING.md)**.
+
+## Code Signing Policy
+
+Free code signing for Windows release binaries is provided by **[SignPath.io](https://signpath.io/)**, using a certificate by the **[SignPath Foundation](https://signpath.org/)**.
+
+- **Committers and reviewers:** [`joenayer`](https://github.com/joenayer)
+- **Approvers:** [`joenayer`](https://github.com/joenayer)
+- **Build provenance:** Signed Windows binaries are built exclusively from tagged releases in this public repository via automated GitHub Actions workflows (`.github/workflows/release-windows.yml`).
+- **Privacy:** `computer-use-mini` runs strictly locally on loopback (`127.0.0.1`) and does not collect telemetry, analytics, or transmit user data to any external server unless explicitly configured or invoked by the user.
 
 ## License
 

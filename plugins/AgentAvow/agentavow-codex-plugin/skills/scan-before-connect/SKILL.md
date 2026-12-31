@@ -36,7 +36,8 @@ verdict already appeared for this target, do not scan it again; report once and 
 
 An MCP server started with `npx` or `bunx` is an npm package; one started with `uvx`
 or `pipx` is a PyPI package. If you cannot tell which registry a name belongs to, ask.
-Do not guess.
+Do not guess. Send a package only by its published name and version. One given as a local
+path, a file or an address has no such name: say it was not scanned.
 
 ## 2. Scan once, before the install
 

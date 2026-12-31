@@ -1,0 +1,47 @@
+{
+  "name": "chronovm",
+  "version": "0.4.6",
+  "description": "The fastest Linux microVM cloud for parallel agent swarms (browser, research, evals, workflows, and code) — bare-metal Zen 5 KVM microVMs & Tier-0 Wasm MCP plugin.",
+  "author": {
+    "name": "ChronoVM",
+    "url": "https://chronovm.com"
+  },
+  "homepage": "https://chronovm.com/docs/mcp",
+  "repository": "https://github.com/apenugon/chronovm",
+  "license": "MIT",
+  "keywords": [
+    "chronovm",
+    "microvm",
+    "kvm",
+    "sandbox",
+    "wasm",
+    "mcp",
+    "agent-swarms",
+    "browser-use",
+    "playwright",
+    "pydantic-ai"
+  ],
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "ChronoVM",
+    "shortDescription": "Fastest Linux microVM cloud for parallel agent swarms (12.47ms TTI)",
+    "longDescription": "Bundles the ChronoVM Streamable HTTP MCP server (https://chronovm.com/mcp — 15 tools, 7 swarm prompts, 38 live resources, MCP 2026-07-28) and chronovm-swarm skill. Verified Microsoft GitHub-hosted proof (#52926065715, Dec 31): 12.47 ms TTI, 29.98 ms 10x burst, 7.44 ms checkpoint / 11.45 ms live Merkle CoW forks, 32-vCPU Zen 5 burst, 50 ms 3-way merge, Tier-0 Wasm (<0.5 ms), and $0/hr HITL freeze. Founding Swarm Partners ($500 free Pro): https://chronovm.com/partners.",
+    "developerName": "ChronoVM",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Interactive",
+      "Read",
+      "Write"
+    ],
+    "websiteURL": "https://chronovm.com",
+    "supportURL": "https://github.com/apenugon/chronovm/issues",
+    "privacyPolicyURL": "https://chronovm.com/docs/security",
+    "termsOfServiceURL": "https://chronovm.com/docs/proofs",
+    "composerIcon": "./assets/logo-400.png",
+    "logo": "./assets/logo-400.png",
+    "screenshots": [
+      "./assets/og-chronovm.png"
+    ]
+  }
+}

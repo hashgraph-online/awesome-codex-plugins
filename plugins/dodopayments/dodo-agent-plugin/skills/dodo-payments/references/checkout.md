@@ -109,6 +109,7 @@ const session = await client.checkoutSessions.create({
 - `customer: { email }` attaches the session to an existing customer with that email. `feature_flags.always_create_new_customer: true` forces a new one; leave it off.
 - `product_collection_id` sells a product collection; pass `product_cart: []` with it ([products.md](products.md)).
 - Mandate-only subscriptions for on-demand charging use `subscription_data.on_demand` ([subscriptions.md](subscriptions.md)).
+- Other top-level fields: `allowed_payment_method_types`, `cancel_url`, `minimal_address`, `payment_method_id` (with `confirm: true`), `short_link`, `show_saved_payment_methods`, `force_3ds` (boolean; overrides your default 3DS behaviour for this session) and `mandate_min_amount_inr_paise`. The framework adapters accept the same body ([framework-adapters.md](framework-adapters.md#checkout-options)).
 
 ## Response and return URL
 

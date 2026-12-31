@@ -1,38 +1,54 @@
 {
   "name": "shellway",
-  "version": "1.0.0",
-  "description": "Let your AI agent work on your own computers and servers through Shellway.",
+  "version": "1.1.0",
+  "description": "Work on your own Windows, Mac and Linux computers and servers from your AI assistant: run commands, read and edit files, search, and fix problems. No open ports.",
   "author": {
-    "name": "Shellway",
+    "name": "getshellway",
     "url": "https://getshellway.com"
   },
   "homepage": "https://getshellway.com",
+  "repository": "https://github.com/sandeepkumar466/shellway-agent",
   "license": "MIT",
   "keywords": [
-    "mcp",
-    "remote",
-    "terminal",
+    "getshellway",
+    "remote-access",
+    "windows",
+    "macos",
+    "linux",
+    "server",
+    "devops",
+    "home-lab",
+    "raspberry-pi",
+    "nas",
     "files",
-    "ssh",
-    "home-lab"
+    "terminal",
+    "automation",
+    "mcp"
   ],
   "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
   "interface": {
-    "displayName": "Shellway",
-    "shortDescription": "Your computer, from your AI",
-    "longDescription": "Shellway connects your AI agent to the computers and servers you own (Windows, Mac, Linux) through a secure MCP relay: run commands, read, write and search files, from any device, with no port forwarding or VPN. Install one small app per computer; 7-day free trial, no card.",
-    "developerName": "Shellway",
+    "displayName": "getshellway: Remote PC Access",
+    "shortDescription": "Your computers, from ChatGPT",
+    "longDescription": "Let ChatGPT work on your own computer or server (files, terminal and programs) from your phone, laptop or browser.\n\nSign in, choose your computer type, then follow the steps in your getshellway dashboard on your Windows, Mac or Linux computer. You do not need a VPN or port forwarding.\n\nWhat ChatGPT can do on a computer you connect:\n- Find, read, create, edit, overwrite, move and rename files\n- Search by file name or by the text inside files\n- Run terminal commands and long-running programs. Commands can change or delete files, install software and use the network\n- Save a file from a web address, and open a file or link\n- See running programs and stop the ones it started\n- Work across several computers: PC, laptop, home server, VPS or Raspberry Pi\n\nTry asking:\n- \"Find the biggest files in my Downloads folder\"\n- \"Why is the nginx service on my server failing?\"\n- \"Run the tests in my project and tell me what breaks\"\n\nYou stay in control. ChatGPT acts only on computers you connect. On each computer you can set read-only mode, allowed folders and blocked commands. These rules are set on the computer itself, not from ChatGPT. You can remove a computer from your dashboard at any time.\n\ngetshellway relays requests between ChatGPT and your computer. The privacy policy explains what is kept and for how long.\n\ngetshellway is operated by Sandeep Kumar Saini and Vijendra Saini.",
+    "developerName": "getshellway",
     "category": "Developer Tools",
-    "logo": "https://getshellway.com/favicon.png",
-    "composerIcon": "https://getshellway.com/favicon.png",
+    "capabilities": [
+      "Find, read and edit files on your computer",
+      "Search by file name or by text inside files",
+      "Run terminal commands and long-running programs",
+      "Work across several computers and servers"
+    ],
     "websiteURL": "https://getshellway.com",
     "supportURL": "https://getshellway.com/contact/",
     "privacyPolicyURL": "https://getshellway.com/privacy/",
     "termsOfServiceURL": "https://getshellway.com/terms/",
     "defaultPrompt": [
-      "List my Shellway computers and show disk usage on each",
+      "List my computers and show the free disk space on each",
       "Find the biggest files in my Downloads folder",
       "Check why the nginx service on my server is failing"
-    ]
+    ],
+    "composerIcon": "https://getshellway.com/favicon.png",
+    "logo": "https://getshellway.com/favicon.png"
   }
 }

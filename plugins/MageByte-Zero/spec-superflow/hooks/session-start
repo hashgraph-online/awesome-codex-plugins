@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# v3.0.0: conditional injection
+# Keep the installed workflow dormant unless its own change record is present.
+# Explicit user requests are handled by the installed skill catalog after the
+# session starts, so inactive sessions need no injected reminder at all.
+active_dir=""
+for candidate in \
+  "${SPEC_SUPERFLOW_CHANGE_DIR:-}" \
+  "${PWD:-}" \
+  "${CODEBUDDY_PROJECT_DIR:-}" \
+  "${CURSOR_PROJECT_DIR:-}" \
+  "${CLAUDE_PROJECT_DIR:-}"
+do
+  if [ -n "$candidate" ] && [ -f "$candidate/.ssf.json" ]; then
+    active_dir="$candidate"
+    break
+  fi
+done
+
+[ -n "$active_dir" ] || exit 0
+
+msg="Active spec-superflow change detected. Use workflow-start only when asked to continue this change."
+
+# Four platforms share the same message, only output format differs.
+# CodeBuddy Code CLI (detected via CODEBUDDY_PROJECT_DIR) loads hooks from
+# ~/.codebuddy/settings.json and requires hookSpecificOutput for SessionStart;
+# Claude Code uses the same shape. Cursor and the generic fallback use the
+# top-level additional_context / additionalContext form.
+if [ -n "${CURSOR_PLUGIN_ROOT:-}" ]; then
+  printf '{\n  "additional_context": "%s"\n}\n' "$msg"
+elif [ -n "${CODEBUDDY_PROJECT_DIR:-}" ]; then
+  printf '{\n  "hookSpecificOutput": {\n    "hookEventName": "SessionStart",\n    "additionalContext": "%s"\n  }\n}\n' "$msg"
+elif [ -n "${CLAUDE_PLUGIN_ROOT:-}" ] && [ -z "${COPILOT_CLI:-}" ]; then
+  printf '{\n  "hookSpecificOutput": {\n    "hookEventName": "SessionStart",\n    "additionalContext": "%s"\n  }\n}\n' "$msg"
+else
+  printf '{\n  "additionalContext": "%s"\n}\n' "$msg"
+fi
+
+exit 0

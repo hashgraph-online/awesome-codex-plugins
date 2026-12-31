@@ -1,6 +1,6 @@
 ---
 name: peekaboo-driver
-description: Use this skill when driving native-UI AX-tree snapshots and screenshots via steipete/peekaboo (MIT, macOS-only). Dispatched by `skills/test-runner/` to capture native-UI AX-tree snapshots + screenshots on macOS 15+ targets, and exits with deterministic JSON output the orchestrator can parse.
+description: Use to capture accessibility snapshots and screenshots of native macOS apps with peekaboo (macOS 15 or later). Called by skills/test-runner; writes its artifacts and a JSON result to the run folder.
 metadata:
   user-invocable: 'false'
   tags: test, driver, macos, peekaboo

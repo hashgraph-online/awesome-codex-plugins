@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="JEPA Video Keyframe MCP">
+  <rect width="128" height="128" rx="26" fill="#0B1220"/>
+  <rect x="16" y="24" width="96" height="62" rx="10" fill="#172554" stroke="#38BDF8" stroke-width="4"/>
+  <rect x="26" y="34" width="22" height="18" rx="3" fill="#38BDF8" opacity="0.35"/>
+  <rect x="53" y="34" width="22" height="18" rx="3" fill="#22C55E"/>
+  <rect x="80" y="34" width="22" height="18" rx="3" fill="#38BDF8" opacity="0.35"/>
+  <rect x="26" y="58" width="22" height="18" rx="3" fill="#38BDF8" opacity="0.25"/>
+  <rect x="53" y="58" width="22" height="18" rx="3" fill="#38BDF8" opacity="0.7"/>
+  <rect x="80" y="58" width="22" height="18" rx="3" fill="#F59E0B"/>
+  <line x1="20" y1="102" x2="108" y2="102" stroke="#475569" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="34" cy="102" r="5" fill="#38BDF8"/>
+  <circle cx="64" cy="102" r="6" fill="#22C55E"/>
+  <circle cx="94" cy="102" r="5" fill="#F59E0B"/>
+</svg>

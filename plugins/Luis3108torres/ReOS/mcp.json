@@ -1,0 +1,32 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "reos": {
+      "type": "stdio",
+      "command": "/usr/bin/python3",
+      "args": [
+        "-B",
+        "${PLUGIN_ROOT}/skills/reos/scripts/reos.py",
+        "mcp"
+      ]
+    },
+    "agent-device": {
+      "type": "stdio",
+      "command": "/usr/bin/python3",
+      "args": [
+        "-B",
+        "${PLUGIN_ROOT}/skills/reos/scripts/launcher.py",
+        "agent-device"
+      ]
+    },
+    "rea": {
+      "type": "stdio",
+      "command": "/usr/bin/python3",
+      "args": [
+        "-B",
+        "${PLUGIN_ROOT}/skills/reos/scripts/launcher.py",
+        "rea"
+      ]
+    }
+  }
+}

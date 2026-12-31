@@ -1,0 +1,4 @@
+requirement_id,flow_id,screen_id,state_id,feature,area,priority,original,clone,notes
+R01,F01,S01,start,Exibir pontuação inicial,Placar,must,yes,no,Exemplo
+R02,F01,S01,increment,Somar um ponto,Placar,must,yes,no,Exemplo
+R03,F01,S01,reset,Zerar o placar,Placar,must,yes,no,Exemplo

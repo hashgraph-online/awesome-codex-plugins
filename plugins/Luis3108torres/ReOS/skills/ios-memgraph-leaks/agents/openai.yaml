@@ -1,0 +1,6 @@
+interface:
+  display_name: "iOS Memgraph Leaks"
+  short_description: "Diagnóstico isolado de retenção e vazamentos"
+  default_prompt: "Para reconstrução de iPhone, siga $reos. Com $ios-memgraph-leaks, verifique o memgraph e documente a cadeia de retenção em um diagnóstico isolado."
+policy:
+  allow_implicit_invocation: false

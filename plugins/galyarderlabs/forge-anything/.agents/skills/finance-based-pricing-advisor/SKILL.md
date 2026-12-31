@@ -3,7 +3,6 @@ name: finance-based-pricing-advisor
 description: Evaluate pricing changes using ARPU, conversion, churn risk, NRR, and payback. Use when deciding whether a pricing move should ship.
 intent: >-
   Evaluate the **financial impact** of pricing changes (price increases, new tiers, add-ons, discounts) using ARPU/ARPA analysis, conversion impact, churn risk, NRR effects, and CAC payback implications. Use this to make data-driven go/no-go decisions on proposed pricing changes with supporting math and risk assessment.
-type: interactive
 best_for:
   - "Evaluating price increases, discounts, or new packaging"
   - "Estimating churn and conversion risk before a pricing change"

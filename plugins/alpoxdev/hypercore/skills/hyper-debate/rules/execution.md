@@ -129,7 +129,7 @@ Check the real output against the requirements above first. The filter checks st
 | Five perspective briefs and shared discipline | `dbc-hbin/omp-ulw@74df40f hyperplan/references/perspectives.md` (mechanism reference, re-authored) |
 | Explicit opt-in only, never default for planning | `dbc-hbin/omp-ulw@74df40f hyperplan/SKILL.md` description; user instruction, 2026-11-10 (issue #26) |
 | Plan headers, todo grammar, verification wave, and handoff fields | `references/plan-shape.md` |
-| Trigger-first description, bilingual package shape, and one-level reference rule | `instructions/skill/SKILL_AUTHORING.md` |
+| Trigger-first description, package shape, and one-level reference rule | `instructions/skill/SKILL_AUTHORING.md` |
 | Receipt paths, ledger terminals, approval record, and sequential fallback | package design, 2026-11-10 (issue #26) |
 
 ### Evidence grade

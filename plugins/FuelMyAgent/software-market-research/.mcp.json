@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "software-market-data": {
+      "type": "http",
+      "url": "https://mcp.apify.com/?tools=muhammadafzal/apple-app-store-review-intelligence,muhammadafzal/google-play-reviews-scraper,muhammadafzal/ipad-app-store-scraper,muhammadafzal/alternativeto-scraper,muhammadafzal/github-repo-search-stars-language-topics,muhammadafzal/stack-overflow-questions-scraper,muhammadafzal/devrant-scraper,muhammadafzal/techmeme-scraper,muhammadafzal/slashdot-scraper"
+    }
+  }
+}

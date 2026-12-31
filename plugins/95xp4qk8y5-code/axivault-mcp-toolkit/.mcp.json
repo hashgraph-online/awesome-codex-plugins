@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "axivault-x402": {
+      "type": "streamable-http",
+      "url": "https://x402.0xyyf.com/mcp"
+    }
+  }
+}

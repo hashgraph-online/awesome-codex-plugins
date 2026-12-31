@@ -56,7 +56,7 @@ A document that specifies a memory, notes, or retrieval-corpus store carries its
 | Partial credit | Award it on multi-component tasks, because "identified the problem but failed the write" and "failed immediately" are different results |
 | Grader integrity | Test the grader with a case that fails for the wrong reason; make passing require solving the task; isolate every trial from the previous one |
 | Coverage | Test where the behavior should occur and where it should not, so the set cannot train over-triggering; two domain experts should reach the same verdict from the task text alone, because a 0% pass rate usually means a broken task or grader rather than incapable behavior |
-| Judge | Give the rubric, a counterexample per dimension, and an "unknown" verdict; score dimensions independently; record the judge's model, version, and agreement with human labels |
+| Judge | Give the rubric, a counterexample per dimension, and an "unknown" verdict; score dimensions independently; record the judge's model, version, and agreement with human labels; cross-check with a different model, because a judge overrates output from models as strong as or stronger than itself |
 
 A model judge that decides an outcome is either calibrated against a human-labelled sample with the agreement rate recorded, or reported as uncalibrated. Agreement near 80% is the observed ceiling, because that is roughly where humans disagree with each other; a judge reported at 100% is a broken measurement, and a panel of judges is not a substitute for calibration.
 
@@ -126,5 +126,6 @@ Fail or block the document when any condition is true:
 |---|---|
 | The risk-depth scale, the completion contract, and the reviewer gate | `instructions/validation/index.md` |
 | Trial reporting, `pass@k` versus `pass^k`, grader integrity, and judge calibration | `instructions/validation/references/evaluation-design.md` |
+| The judge strength ceiling (checked 2026-12-10) | `instructions/harness-engineering/references/evaluation-patterns.md` |
 | The judgement rules and the evidence discipline this file applies | `instructions/harness-engineering/HARNESS_ENGINEERING.md` |
 | The regression fixture and the EN/KO behavioral comparison named in this file | `../../assets/evals/hyper-documentation-cases.jsonl`, `mode: docs` cases (this package) |

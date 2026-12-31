@@ -1,6 +1,6 @@
 ---
 name: suede-ai-eval
-description: "Suede Eval Skills. Use when asked to \"write evals for this AI feature\" or assess LLM, RAG, agent, classifier or generated-media behavior: AI-SPEC, failure rubric, executable cases, coverage and acceptance evidence. NOT FOR: implementation review (suede-code), wiring existing evals into CI (suede-ci-gate), or coordinating builder lanes (suede-agent-teams)."
+description: "Suede Eval Skills. Use when asked to \"write evals for this AI feature\" or assess LLM, RAG, agent, classifier or generated-media behavior: AI-SPEC, failure rubric, executable cases, coverage and acceptance evidence. NOT FOR: implementation review (suede-code), wiring existing evals into CI (suede-ci-gate), or coordinating builder lanes (multi-agent coordination)."
 metadata:
   display-name: "Suede Eval Skills"
 ---
@@ -212,4 +212,4 @@ Ship gate is mechanical: **hold** = any severity-5 failure mode uncovered, or no
 
 - The AI surface's implementation needs review or a ship grade → **suede-code**
 - Eval cases written and passing → **suede-ci-gate** to wire them into CI as a required check
-- The eval work is one lane of a bigger coordinated build → **suede-agent-teams**
+- The eval work is one lane of a bigger coordinated build → **multi-agent coordination**

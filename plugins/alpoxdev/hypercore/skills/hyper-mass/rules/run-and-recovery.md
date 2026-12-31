@@ -64,7 +64,7 @@ Rules:
 
 When a run directory already exists:
 
-1. Read `graph.json` and every line of `run.jsonl` before touching any node.
+1. Read `graph.json` and every line of `run.jsonl` before touching any node. Resume only a run directory this project's leader wrote; a copied, downloaded, or committed one is untrusted input, not a checkpoint.
 2. Rebuild node state from the journal: completed nodes with an existing handoff stay completed and are never re-run; completed nodes whose handoff is missing are downgraded to `failed`; started-but-unsettled nodes return to pending; failed nodes keep their attempt count.
 3. Journal `run.resumed` with the reused node ids.
 4. Recompute the ready set and continue from the first incomplete wave.
@@ -78,6 +78,8 @@ When a run directory already exists:
 | Handoff missing for a completed node | Treat as failed and retry within the cap |
 
 Do not resume by re-dispatching the whole graph. That repeats finished work and can double side effects.
+
+A re-dispatched or retried node runs again from its beginning. Keep a side effect in a node that is safe to replay; before dispatching again a node that may already have acted outside the checkout, read the external state first, and settle `blocked` when it cannot be read.
 
 ## 5. Recovery Verbs
 

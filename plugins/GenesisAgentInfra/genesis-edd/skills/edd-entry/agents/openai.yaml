@@ -1,4 +1,4 @@
 interface:
   display_name: "Genesis EDD Entry"
-  short_description: "Route Develop, Evaluate and Twin requests using recorded state"
-  default_prompt: "Use $edd-entry to route this request through the matching Genesis EDD workflow."
+  short_description: "Choose a fix, an assessment or mock services for existing tests"
+  default_prompt: "Use $edd-entry to identify the requested scope, preserve existing tests and follow the matching workflow."

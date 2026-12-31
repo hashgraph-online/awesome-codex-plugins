@@ -1,7 +1,7 @@
 {
   "name": "archcore",
   "description": "Spec-driven development and context engineering for AI coding agents, backed by project context in Git.",
-  "version": "0.16.3",
+  "version": "0.20.0",
   "author": {
     "name": "Archcore",
     "url": "https://archcore.ai"
@@ -28,7 +28,6 @@
     "conventions",
     "git-native",
     "skills",
-    "subagents",
     "spec-driven-development",
     "documentation",
     "specs"

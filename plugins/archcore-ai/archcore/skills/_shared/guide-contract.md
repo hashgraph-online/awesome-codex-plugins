@@ -1,7 +1,7 @@
 # Guide Content Contract
 
 Plugin runtime asset. Loaded before composing any `guide`: `plan` (the runbook
-instrument at `sdd.runbook`), `document` (the describe track and the decision
+instrument at `sdd.runbook`, the describe track, and the decision
 track's standard cascade), `review` (the durable-context capture). Companion to
 `skills/_shared/precision-rules.md`.
 

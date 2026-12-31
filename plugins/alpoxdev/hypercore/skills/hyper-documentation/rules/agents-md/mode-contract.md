@@ -45,7 +45,7 @@ Activate when the primary output is a root or nested `AGENTS.md`, adjacent `rule
 - `re-derive` a hierarchy: rebuild placement from current evidence while keeping every user-written line, and delete only on an explicit request.
 - Translate or repair `AGENTS.ko.md` only when the user specifically requests that artifact. Translated support rules are a separate scope choice.
 
-A `CLAUDE.md`, `.claude/CLAUDE.md`, or `CLAUDE.local.md` request activates this skill only to state its output boundary: it defaults to `AGENTS.md` and never touches Claude-specific files. An existing one is evidence, not a deliverable. Claude Code reads `AGENTS.md` natively from v2.1.277 on, and any of the three at or above the working directory suppresses that read by default, so report the path and the one-line consequence and leave the file untouched.
+A `CLAUDE.md`, `.claude/CLAUDE.md`, or `CLAUDE.local.md` request activates this skill only to state its output boundary: it defaults to `AGENTS.md` and never touches Claude-specific files. An existing one is evidence, not a deliverable. Claude Code reads `AGENTS.md` natively from v2.1.277 on, and any of the three at or above the working directory suppresses that read by default (the content still loads when that file imports or symlinks to `AGENTS.md`), so report the path and the one-line consequence and leave the file untouched.
 
 Do not activate this mode for `README.md`, a general guide or runbook, a reusable skill folder, a standalone prompt, or a runtime rule pack that is not anchored in `AGENTS.md`; `rules/mode-routing.md` sends each of those to its own mode or out of this skill.
 
@@ -102,6 +102,7 @@ Every `agents-md` run writes its run snapshot at `.hyper/documentation/agents-md
 - Apply the admission test to every line: non-obvious, load-bearing, durable, and appropriate for advisory prose. Deletion is the default outcome.
 - Route anything that must happen every time to a hook, CI check, lint rule, or schema instead of asking for it in prose.
 - Leave headroom under a 32 KiB combined budget so nested files are not truncated by a bloated root.
+- State in one line that the code wins when it disagrees with the instruction file.
 - If `AGENTS.md` remains long after the admission test, keep its always-needed contract in place and split same-scope conditional detail into adjacent `rules/*.md` according to `rules/agents-md/rule-file-splitting.md`.
 - Separate project facts from generic agent advice; include only rules that change behavior in this repository.
 - Map every command, path, package-manager choice, and architecture claim to an inspected file.
@@ -136,6 +137,7 @@ Must-pass gates:
 - [ ] At least the current applicable instructions, manifest/task definitions, lockfile, CI or test configuration, and representative source structure were inspected when present.
 - [ ] Every generated command and path is grounded in repository evidence.
 - [ ] Every line passes the admission test; nothing requiring a guarantee is left to prose.
+- [ ] One line states that the code wins when it disagrees with the file.
 - [ ] Root and nested scopes are explicit and non-duplicative.
 - [ ] Nested files are self-contained deltas that override by restating, correct under both merge and nearest-wins semantics.
 - [ ] No `CLAUDE.md`, `.claude/CLAUDE.md`, or `CLAUDE.local.md` was created, edited, symlinked, renamed, or deleted. An existing one that suppresses `AGENTS.md` is named in the handoff with its path and consequence.

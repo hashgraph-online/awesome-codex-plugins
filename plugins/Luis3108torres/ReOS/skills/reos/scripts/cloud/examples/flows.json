@@ -1,0 +1,13 @@
+{"flows":[
+{"flow_id":"F01","app":"build/iphonesimulator/Placar/Payload/Placar.app","bundle_id":"dev.reos.placar","steps":[
+{"screen_id":"S01","state_id":"start","requirement_id":"R01","expect":"Pontos: 0"},
+{"screen_id":"S01","state_id":"increment","requirement_id":"R02","press":"Somar","expect":"Pontos: 1"},
+{"screen_id":"S01","state_id":"reset","requirement_id":"R03","press":"Zerar","expect":"Pontos: 0"}]},
+{"flow_id":"F02","app":"build/iphonesimulator/Lista/Payload/Lista.app","bundle_id":"dev.reos.lista","steps":[
+{"screen_id":"S02","state_id":"start","requirement_id":"R04","expect":"Tarefa pendente"},
+{"screen_id":"S02","state_id":"complete","requirement_id":"R05","press":"Concluir","expect":"Tarefa concluida"},
+{"screen_id":"S02","state_id":"undo","requirement_id":"R06","press":"Desfazer","expect":"Tarefa pendente"}]},
+{"flow_id":"F03","app":"build/catalog/UIKitCatalog.app","bundle_id":"com.example.apple-samplecode.UICatalog","steps":[
+{"screen_id":"S03","state_id":"catalog","requirement_id":"R07","expect":"Buttons"},
+{"screen_id":"S04","state_id":"buttons","requirement_id":"R08","press":"Buttons","expect":"System"}]}
+]}

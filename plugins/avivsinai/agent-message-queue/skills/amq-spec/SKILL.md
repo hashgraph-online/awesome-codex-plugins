@@ -1,6 +1,6 @@
 ---
 name: amq-spec
-version: 0.287.0 # x-release-please-version
+version: 0.336.2 # x-release-please-version
 description: Use two agents to research a design independently and converge on one specification through AMQ. Trigger for collaborative design or messages labeled workflow:spec; use amq-cli for ordinary coordination.
 argument-hint: "<description of what to design> [with <partner>]"
 metadata:
@@ -30,10 +30,10 @@ Select the requested partner handle, or pick an unambiguous peer from `amq who -
 ## Boundaries
 
 - **Independence.** Send the problem verbatim before researching, and send your research before reading the partner's. Keep tool access during research (do not enter a tool-blocking plan mode).
-- **Approval gate.** `phase:decision` records agent agreement, never user approval. The initiator presents the final plan to the user in chat and sends an approval request to `user` on `gate/<topic>` (see [operator gates](../amq-cli/references/operations.md#operator-gates)). Implementation starts only after human approval; a partner starts only after assignment.
-- **Wake wait.** Yield to the existing live wake (`amq drain --for-turn` on doorbell); do not run `amq watch`, `amq monitor`, or polling loops (bounded `watch` is fallback only without an injecting wake).
+- **Approval gate.** `phase:decision` records agent agreement, never user approval. The initiator presents the final plan to the user in chat and sends an approval request to `user` on `gate/<topic>` (see [operator gates](../amq-cli/references/operations.md#operator-gates)). The human answers on the gate thread or in the chat. After an answer in the chat, the initiator closes the gate before it goes on: `amq reply --id <gate id> --kind decision --labels closed --notify passive --body "Answered in chat: <short answer>"`. Implementation starts only after human approval; a partner starts only after assignment.
+- **Wake wait.** Yield to the existing live wake (`amq drain --for-turn` on doorbell); do not run `amq monitor` or polling loops (bounded `monitor --peek` is fallback only without an injecting wake).
 
 ## Completion check
 
-- Initiator: `phase:decision` recorded on `spec/<topic>`, plan presented to the user, and `gate/<topic>` sent to `user`.
+- Initiator: `phase:decision` recorded on `spec/<topic>`, plan presented to the user, and `gate/<topic>` sent to `user`. If the human answered in the chat, the gate is closed with that answer.
 - Partner: final `phase:review` / `phase:decision` sent; no code written before explicit assignment.

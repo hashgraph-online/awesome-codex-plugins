@@ -65,7 +65,7 @@ Example: `python3 scripts/liquidations.py --min-debt 10000 --limit 10 --names`
 
 ## Cost
 
-One call per run, two with `--names`. 300 calls a month are free; then $0.006 a call from your ChordSI credit. If the
+One call per run, two with `--names`. 10,000 calls a month are free; then $0.0003 a call from your ChordSI credit. If the
 script exits with code 4, show the person the message: their credit is empty or a limit was reached, and chordsi.xyz/me
 is where they top up.
 

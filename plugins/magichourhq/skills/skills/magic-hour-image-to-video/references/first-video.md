@@ -34,4 +34,4 @@ Keep these records private by default. No credentials, account identifiers, sign
 
 Show the finished video first, with one sentence on any material miss and total credits when known. Offer one relevant continuation, such as “Make a shorter cut from this take” or “Use this character in a new scene.” Do not automatically post media, submit feedback, schedule a follow-up or begin another paid generation.
 
-For a requested trim, crop or exact caption, reuse the downloaded master and an available local editor. Keep the clean original. If no editor exists, explain that dependency before promising a finished cut. Avoid regenerating accepted footage for deterministic edits.
+For a shorter cut, new aspect ratio or exact title, reuse the completed video’s project `id` with `trim_video`, `reframe_video` or `add_text_to_video` when exposed. Keep the original and call `wait_for_video_project` with the new ID. If the tool is unavailable, use the downloaded master in an available editor or explain the missing capability. Do not regenerate accepted footage for these edits.

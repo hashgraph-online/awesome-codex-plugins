@@ -224,7 +224,7 @@ print(result)  # {'P43403': ['NP_001070.2']}
 
 ```python
 # First search for gene
-search_result = u.search("gene:ZAP70 AND organism:9606", frmt="tab", columns="id")
+search_result = u.search("gene:ZAP70 AND organism_id:9606", frmt="tsv", columns="accession")
 lines = search_result.strip().split("\n")
 if len(lines) > 1:
     uniprot_id = lines[1].split("\t")[0]
@@ -262,8 +262,10 @@ from bioservices import UniChem
 
 u = UniChem()
 
-# Get ChEMBL ID from KEGG compound ID
-chembl_id = u.get_compound_id_from_kegg("C11222")
+# Get the ChEMBL ID from the ChEBI ID that the KEGG entry lists (KEGG C11222)
+res = u.get_compounds("CHEBI:5292", "chebi")
+chembl_id = next(s["compoundId"] for s in res["compounds"][0]["sources"]
+                 if s["shortName"] == "chembl")
 print(chembl_id)  # CHEMBL278315
 ```
 
@@ -295,7 +297,11 @@ print(result)
 
 ```python
 u = UniChem()
-chembl_id = u.get_compound_id_from_kegg("C00031")  # D-Glucose
+# UniChem has no match for a KEGG ID: use the ChEBI ID of the KEGG entry
+chebi_id = "CHEBI:5292"  # ChEBI ID of KEGG C11222
+res = u.get_compounds(chebi_id, "chebi")
+chembl_id = next((s["compoundId"] for c in res.get("compounds") or []
+                  for s in c["sources"] if s["shortName"] == "chembl"), None)
 print(f"ChEMBL: {chembl_id}")
 ```
 
@@ -409,8 +415,8 @@ def gene_symbol_to_ids(gene_symbol, organism="9606"):
     u = UniProt()
 
     # Search for gene
-    query = f"gene:{gene_symbol} AND organism:{organism}"
-    result = u.search(query, frmt="tab", columns="id")
+    query = f"gene:{gene_symbol} AND organism_id:{organism}"
+    result = u.search(query, frmt="tsv", columns="accession")
 
     lines = result.strip().split("\n")
     if len(lines) < 2:
@@ -461,12 +467,16 @@ def compound_name_to_ids(compound_name):
                 chebi_id = parts[1].strip().split()[0]
                 break
 
-    # Get ChEMBL from UniChem
+    # Get ChEMBL from UniChem, through the ChEBI ID (UniChem has no match for KEGG IDs)
     u = UniChem()
-    try:
-        chembl_id = u.get_compound_id_from_kegg(kegg_id)
-    except:
-        chembl_id = None
+    chembl_id = None
+    if chebi_id:
+        try:
+            res = u.get_compounds(f"CHEBI:{chebi_id}", "chebi")
+            chembl_id = next((s["compoundId"] for s in res["compounds"][0]["sources"]
+                              if s["shortName"] == "chembl"), None)
+        except Exception:
+            chembl_id = None
 
     return {
         'kegg': kegg_id,
@@ -529,8 +539,8 @@ def multi_hop_mapping(gene_symbol, organism="9606"):
     k = KEGG()
 
     # Step 1: Gene symbol → UniProt
-    query = f"gene:{gene_symbol} AND organism:{organism}"
-    result = u.search(query, frmt="tab", columns="id")
+    query = f"gene:{gene_symbol} AND organism_id:{organism}"
+    result = u.search(query, frmt="tsv", columns="accession")
 
     lines = result.strip().split("\n")
     if len(lines) < 2:
@@ -630,7 +640,7 @@ for pdb_id in pdb_ids:
 result = u.search("gene:TP53")  # Many organisms have TP53
 
 # Good: Specific
-result = u.search("gene:TP53 AND organism:9606")  # Human only
+result = u.search("gene:TP53 AND organism_id:9606")  # Human only
 ```
 
 ### Issue 5: Deprecated IDs

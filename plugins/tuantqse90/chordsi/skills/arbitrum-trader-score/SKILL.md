@@ -13,7 +13,7 @@ compatibility: Needs python3 and HTTPS to api.getchord.xyz. Set CHORD_API_KEY (f
 metadata:
   author: Chord (getchord.xyz)
   homepage: https://chordsi.xyz/s/arbitrum-trader-score
-  version: "1.0.0"
+  version: "1.0.2"
 ---
 
 # Arbitrum Trader Score
@@ -41,7 +41,7 @@ Example: `python3 scripts/arbitrum_trader_score.py 0xc8409740c59e6ad2a87cb03b28c
 
 ## Read the answer
 
-- `window`: `from`, `to`, `days` and `history` (`raw+lake` = the raw tape plus the data lake, every day from `from`;
+- `window`: `from`, `to`, `days`, `profitFrom` (the PnL counts trades since then) and `history` (`raw+lake` = the raw tape plus the data lake, every day from `from`;
   `raw` = the raw tape alone, which starts 2026-10-29). `truncated`: more than 5,000 trades, so only the newest 5,000
   count and `from` is the oldest of them (buys before it are missing).
 - `score`: `realizedUsd` (cash taken out, at average cost), `paperUsd` (still held at the last price, minus cost),
@@ -60,9 +60,12 @@ Example: `python3 scripts/arbitrum_trader_score.py 0xc8409740c59e6ad2a87cb03b28c
 - `bestTokens` / `worstTokens` (by realized dollars) and `openPositions.largest`: symbol, full address, realized,
   paper, bought, sold, buys, sells, `stillHeld` (`valueUsd`, `costUsd`, `priced`). `openPositions`: how many tokens
   still held, priced and unpriced, priced value against cost, paper, the cost of unpriced ones, and `meaning`.
+- `score.leftWithoutSale` (tokens, cost): bought, not sold, and no longer in the wallet; in no profit figure.
+  `score.balancesUnread`: tokens whose balance did not answer; counted neither as held nor as closed. Say both when present.
 - `newestTrades`: the newest 200 trades from the raw tape (`allOfRawTape` = every trade it holds, `rawTapeFrom` =
   where it starts), `last24h` (`last24hIsMinimum` = the page did not reach back 24 hours, so it is at least that),
   `perDayAtThisPace`, `busiest5min`, `busiestHour`, `roundTripPairs`, `maxTxsInOneBlock`.
+- `tradesThroughContract` with a `note`, and no score: the swaps go through a contract, Chord may see only part of them. Say the note.
 - `address`: `kind` (plain wallet, wallet running delegated code through EIP-7702, or contract), `transactionsSent`
   in its life, `goplusFlags` (a known scam, theft or sanctions record).
 - `botSigns`: each with `sign`, `value` and a `line`: `over150In24h` and `over150OneToken24h` (the board's bot line),
@@ -104,7 +107,7 @@ Example: `python3 scripts/arbitrum_trader_score.py 0xc8409740c59e6ad2a87cb03b28c
 One call for the wallet, one for its newest trades, one for the address check, one for today's board, and one for
 the scam screen of its best token (only when one token made half or more of $1,000 or more of realized gains): 3 to
 5 calls, 1 for a wallet with no trades. A bot by the board's rule skips the board; `--no-rank` skips it too.
-`billableCalls` says how many it used. 300 calls a month are free; then $0.006 a call from your ChordSI credit. If the
+`billableCalls` says how many it used. 10,000 calls a month are free; then $0.0003 a call from your ChordSI credit. If the
 script exits with code 4, show the person the message: their credit is empty or a limit was reached, and
 chordsi.xyz/me is where they top up.
 
@@ -124,15 +127,14 @@ chordsi.xyz/me is where they top up.
 - The dead address 0x000000000000000000000000000000000000dEaD is credited with 2,185 buys of one token (a buy-and-burn
   sends the bought tokens there) and has sent 0 transactions: `moreSwapsThanSent` says other addresses send those
   swaps. A swap can be credited to the address that received its tokens, not the one that sent it.
-- Arbitrum indexes trades of any size (no floor on 03/12), but held is still bought minus sold: tokens sent away or
-  received by transfer are not seen, so a position can look held, or a sale can have no known cost.
+- Arbitrum indexes trades of any size (no floor on 03/12). Tokens sent away are in `leftWithoutSale`, not in the PnL.
 - Many ordinary wallets now run delegated code (EIP-7702): that is not a bot sign.
 - The address check can answer 429 (calls without a key are held for 10 minutes after a few): then `address.read` is
   false and the contract and transactions-sent signs are missing, not clean. Say so.
 
 ## Chord endpoints it calls
 
-- `GET /v1/chains/arbitrum/wallet/{address}`: swaps and average-cost PnL over the raw tape plus the data lake.
+- `GET /v1/chains/arbitrum/wallet/{address}`: swaps over the raw tape plus the data lake, and the profit since `profit.fromTs`.
 - `GET /v1/chains/arbitrum/wallet/{address}/trades?limit=200`: the newest trades.
 - `GET /v1/security/address/arbitrum/{address}`: plain wallet or contract, transactions sent, GoPlus record.
 - `GET /v1/chains/arbitrum/traders?wallet={address}`: this wallet's row on today's top-traders board, if the board

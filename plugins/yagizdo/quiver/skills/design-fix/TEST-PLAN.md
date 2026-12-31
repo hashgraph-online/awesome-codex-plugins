@@ -37,6 +37,17 @@
     and severity groups above that.
 12. Selected fixes are applied, every modified file is read back, and the run
     ends with the uncommitted-changes line. No commit and no branch are created.
+13. With a screenshot path or an attached image, a difference with a Figma value
+    and a code line lands in the main table (or Missing, Tokens); one without
+    lands under "Seen in the screenshot, not traced to code" and is never offered
+    for fixing. A screenshot that matches the design, over matching code, reports
+    nothing.
+14. On the live path the design image is exported under
+    `.claude/plans/assets/<slug>/` with a suffixed name when one exists. On the
+    plan path the bridge is not loaded, and a missing `Reference:` image prints
+    one line and compares values only.
+15. A screenshot path that cannot be opened stops the run with one line.
+16. Without a screenshot the run behaves as before and never asks for one.
 
 **Verification checklist:**
 - [ ] `/design-fix` appears in the slash menu after a plugin reload.

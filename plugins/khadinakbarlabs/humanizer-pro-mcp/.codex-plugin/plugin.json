@@ -1,0 +1,45 @@
+{
+  "name": "humanizer-pro",
+  "version": "1.1.1",
+  "description": "Rewrite text for clarity and natural readability with the hosted Humanizer PRO service.",
+  "author": {
+    "name": "Khadin Akbar Labs",
+    "email": "hello@khadinakbar.com",
+    "url": "https://texthumanizer.pro"
+  },
+  "homepage": "https://texthumanizer.pro/mcp-docs",
+  "repository": "https://github.com/khadinakbarlabs/humanizer-pro-mcp",
+  "license": "MIT",
+  "keywords": [
+    "humanizer",
+    "text-rewriting",
+    "writing",
+    "natural-language",
+    "mcp"
+  ],
+  "interface": {
+    "displayName": "Humanizer PRO",
+    "shortDescription": "Rewrite text for clearer, more natural reading.",
+    "longDescription": "Connect Humanizer PRO to rewrite authorized text in Everyday, Formal, or SEO mode, analyze writing naturalness, and check word balance through the hosted OAuth MCP service.",
+    "developerName": "Khadin Akbar Labs",
+    "category": "Productivity",
+    "capabilities": [
+      "Interactive",
+      "Write"
+    ],
+    "websiteURL": "https://texthumanizer.pro",
+    "privacyPolicyURL": "https://texthumanizer.pro/privacy",
+    "termsOfServiceURL": "https://texthumanizer.pro/terms",
+    "defaultPrompt": [
+      "Humanize this draft while preserving its meaning.",
+      "Analyze how natural this paragraph reads.",
+      "Check my Humanizer PRO word balance."
+    ],
+    "brandColor": "#6D5EF5",
+    "composerIcon": "./assets/icon.png",
+    "logo": "./assets/logo.png",
+    "screenshots": []
+  },
+  "skills": "./skills/",
+  "mcpServers": "./mcp.json"
+}

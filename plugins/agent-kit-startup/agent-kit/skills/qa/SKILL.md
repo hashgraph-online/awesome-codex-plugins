@@ -64,16 +64,35 @@ Same buckets and triage labels as `/backlog-add` (`ignore` / `error` / `include`
 
 Release object = CHANGELOG + Git tag/SHA + npm version + live CLI. Docs are indicative.
 
-Columns: Claim | Source | Check | Result | Evidence
+Columns: Claim | Source | Check | Verdict | Evidence
 
 Include every public **Added** / **Fixed** / **Changed** (and **Removed**) row for the version in scope. On the factory checkout, also include fenced `changelog-private` **Changed** rows. `Claims only` skips the full journey but still fills this table.
+
+## Verdict rules
+
+Give each claim one verdict, read from runner output. Runner output is what a command printed or wrote in this run, or the log of a CI job on the same commit that you opened in this run.
+
+| Verdict | When |
+|---------|------|
+| `proven` | Every part of the claim has a check that executed and passed |
+| `partly proven` | At least one part has a check that executed and passed, no check failed, and another part has no executed check |
+| `not proven` | A check failed, or no check executed. This is a fail |
+
+1. Set the verdict again on every run. Do not copy it from an earlier report, HANDOFF, a PR body or the CHANGELOG.
+2. Zero tests executed, or all tests skipped, is `not proven`, even when the exit code is 0.
+3. A test that was skipped, pending, filtered out or never started is not a check. Write `named, not run: <test>` in Evidence. If it is the only test for the claim, the verdict is `not proven`.
+4. Copy test counts from the runner output, next to the command. A count without that output does not count.
+5. A claim with no test (a file, a version, a doc) needs a command that shows it, such as `git show <tag>:<path>`. The same verdicts apply.
+6. The overall result is pass only when every claim is `proven`. List the other claims under Residuals.
+
+**Canary (optional):** checks that a green test can fail. Skip it when the file has uncommitted changes. Break one line of the code the claim covers, rerun the test, expect red, then undo the edit and confirm that `git diff -- <file>` is empty. If the test stays green, it is not a check for that claim: set the verdict again without it.
 
 ## Tests
 
 1. Prefer existing commands: profile `quality.testCommands`, `readiness.json` evidence, or this repo's `pnpm test:root-node` when that is the predetermined suite.
 2. For a scratch consumer: `agent-kit status` (or `npx @dadado/agent-kit-cli@<version> status`) after install. Add `doctor` when the claim is about overlay/PATH drift.
 3. Add a new test only when a claim has no existing command.
-4. Record the exact command and pass/fail. Do not claim tests ran without that evidence.
+4. Record the exact command and the executed, passed, failed and skipped counts the runner printed. Do not claim tests ran without that evidence.
 
 ## User journey
 
@@ -96,9 +115,12 @@ Hygiene strip: no people, consumer workspace names, secrets, or chat meta-langua
 - Mode: release | repro | claims-only
 - Object: <tag / npm version / SHA>
 - Checkout: <invocation root; scratch path if used>
-- Claim matrix: <pass/fail per row, with command or SHA evidence>
+- Result: pass | fail
+- Claim matrix: <proven | partly proven | not proven per row, with command or SHA evidence>
+- Named, not run: none | <claim: test>
+- Canary: skipped | <file, test, red or green>
 - Journey: <paths run, or skipped>
-- Tests: <commands + results>
+- Tests: <commands + executed / passed / failed / skipped counts>
 - Residuals: none | names for /backlog-add
 ```
 
