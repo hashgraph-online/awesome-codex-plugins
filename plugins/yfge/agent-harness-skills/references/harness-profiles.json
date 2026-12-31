@@ -2,6 +2,7 @@
   "version": 1,
   "templateDirectory": "templates",
   "skillRouting": {
+    "review": "review-loop",
     "assessment": "repo-harness-assessment",
     "entrypoint": "repo-harness-assessment",
     "contracts": "repo-contracts-and-boundaries",

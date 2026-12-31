@@ -7,6 +7,8 @@
 3. Only now open `continuity/state.md`. Carry forward `current-chapter`, `character-state` (character, location, physical, emotional), `object-state` (artifact, owner, status, since) and `knowledge-state` (character, knows, learned-in) in **frontmatter**. Give series reveals stable `fact` ids per series-continuity. Flag character file changes for the user.
 4. Update each setup once. For promises/clues set `status: planted` and `planted: chapter-{NN}` or `status: paid-off` and `payoff: chapter-{NN}`. For questions set `introduced: chapter-{NN}` or `status: answered` and `resolved: chapter-{NN}`. Create new records with `story add promise '{Title}' --planted chapter-{NN}`, likewise clue, or `story add question '{Title}' --introduced chapter-{NN}`. Only unrecorded hints use arc Foreshadowing rows (chapter and planted/paid-off).
 
+Set the newly drafted chapter and its drafted scenes to `status: draft`. Keep later revision statuses and leave planned scenes at `outline`.
+
 After project edits run `story reindex .`, `story wordcount . --write` and `story check .`.
 
 Use this template when creating a new chapter file at `chapters/chapter-{NN}.md`.

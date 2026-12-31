@@ -183,6 +183,19 @@ where a window test and a watermark test both passed in the build,
 with `no_window_test` or `no_watermark_test` (`full_refresh_only` where the
 build ran none and full-refreshed the model). Other models read as above.
 
+The obligation follows the declaration, not only the SQL: a plan that adds,
+changes or removes a model's `partitions` owes it even where it writes no SQL,
+because the model already reads both window vars and only its YAML changes.
+A removed `partitions` reads as an unpartitioned model. A YAML edit that leaves
+`partitions` as they were owes nothing. The plan records these models from the
+files it pins. For a plan document, or a stored plan that did not record them,
+the build reads each YAML file's state before the plan from the file itself
+while the plan is unapplied, else from git `HEAD`, wherever that text matches
+the preimage the plan recorded. Where neither does, every model the plan's YAML
+names is listed, since a removal cannot be told from no `partitions` at all,
+and a deleted YAML file adds every model left with no YAML entry. The
+obligation is listed even where the plan's other edits require other models.
+
 `transform test --mutate` compiles each mutant with the project's own vars, so
 the window arm compiles out of every mutant: it plants defects in the watermark
 arm only, and the window test is the only check of the window.

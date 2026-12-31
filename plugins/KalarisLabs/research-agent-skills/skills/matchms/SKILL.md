@@ -301,5 +301,3 @@ Read only the reference needed for the task:
 ## Related skills
 
 - `pyopenms`: Complete mass spectrometry analysis platform.
-- `qdrant-vector-search`: High-performance vector similarity search engine for RAG and semantic search.
-- `faiss`: Facebook's library for efficient similarity search and clustering of dense vectors.

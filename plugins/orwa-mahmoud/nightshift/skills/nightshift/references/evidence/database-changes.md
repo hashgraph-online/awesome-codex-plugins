@@ -33,7 +33,8 @@ one Markdown table with these seven columns, in this order, and nothing else is 
   `default → 'x'`, `＋ unique`, `＋ in primary key`.
 - **References** names the column this one points at, `table.column`.
 - **Database** names the database, and its engine when the shift touches more than one:
-  `app (Postgres)`. A document store lists each collection as a table and its fields as columns.
+  `app (Postgres)`. Use one name for it in every item: look at the shift's earlier `database.md` files
+  first, since two names draw the same table twice. A document store lists each collection as a table and its fields as columns.
 - A split or merge is the old tables `removed` and the new ones `new`, each new one with
   `from <table>` in a Detail on its key column.
 
@@ -43,8 +44,8 @@ Describe the schema against how it stood before the item started.
 
 Add `## Database changes` after Verification. It holds, in this order:
 
-1. The item's diagram, an image of `./<receipt-base>/database.svg`. Nightshift draws that file from
-   the facts file whenever it writes the receipts index; do not draw it by hand.
+1. The item's picture: an image of `./<receipt-base>/database.svg`, which Nightshift draws from the
+   facts file, or of your own as below.
 2. Under it, one line for each change a table diagram cannot show: indexes, enum values, views,
    triggers and functions, each marked `＋`, `－` or `～`.
 3. Then a `⚠` line for each risk: a dropped table or column (its data goes with it), a narrowed
@@ -57,6 +58,23 @@ under Not verified.
 
 A receipt with a Database changes section and no facts file is listed in the index with
 `no database.md, so no diagram`, and the clock-out evidence check counts the file as missing.
+
+## Your own picture
+
+With `receipts.evidence.ownPictures` on, run `ns pages` once the facts file is written, then open the
+item's `database.svg` and look at it as the owner will. When it shows the change well, use it. When it
+does not (what matters is lost among many tables, or the change is about how data moves), draw your own:
+
+- Save it as `database-picture.svg` in the item's receipt folder, and never edit `database.svg`:
+  Nightshift draws that one again. For the whole shift, save it as `receipts/database-picture.svg`; the
+  index shows it until a later item changes the database.
+- Put your picture first in the section, and under it a link to the other:
+  `[Every table and column](./<receipt-base>/database.svg)`.
+- Draw only what the facts file says. One self-contained SVG with a `viewBox`, a white background,
+  text of 12 px or more, no script and nothing loaded from elsewhere. Lines go around boxes.
+- Open it and look before you link it.
+
+With the setting off, always use Nightshift's drawing.
 
 ## The shift's diagram
 

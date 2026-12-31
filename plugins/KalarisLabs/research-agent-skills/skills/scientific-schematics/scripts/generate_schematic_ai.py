@@ -904,12 +904,16 @@ Environment:
                        choices=["journal", "conference", "poster", "presentation", 
                                "report", "grant", "thesis", "preprint", "default"],
                        help="Document type for quality threshold (default: default)")
-    parser.add_argument("--api-key", help="OpenRouter API key (or set OPENROUTER_API_KEY)")
+    parser.add_argument("--api-key", help="OpenRouter API key. The OPENROUTER_API_KEY env var is safer.")
     parser.add_argument("-v", "--verbose", action="store_true",
                        help="Verbose output")
     
     args = parser.parse_args()
     
+    if args.api_key:
+        print("Warning: --api-key can be seen in shell history and process lists; "
+              "set OPENROUTER_API_KEY instead.", file=sys.stderr)
+
     # Check for API key — resolves --api-key, the environment, then any .env file
     api_key = _resolve_api_key(args.api_key)
     if not api_key:

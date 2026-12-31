@@ -83,12 +83,12 @@ Use `rhost_read`, `rhost_find`, and `rhost_edit` when MCP is connected:
 - **`fs.search`** finds literal text matches and returns per-file SHA-256 hashes from the exact observed bytes—valid directly for subsequent CAS edits.
 - **`fs.read_many`** reads up to 64 explicit `paths` under a single aggregate `max_bytes` budget. `data.items[]` keeps input order with per-file results/errors; `unread` lists paths skipped due to budget. Each hash is an individual file observation, not a workspace snapshot.
 
-CLI entry points take a JSON params document (`--from params.json` or stdin):
+CLI entry points take a JSON params document (`--from params.json`, or `--from -` for inline stdin):
 
 ```bash
-rhost fs find gpu --from params.json --json
-rhost fs search gpu --from params.json --json
-rhost fs read-many gpu --from params.json --json
+printf '{"root":"~/work"}\n' | rhost fs find gpu --from - --json
+printf '{"root":"~/work","pattern":"TODO"}\n' | rhost fs search gpu --from - --json
+printf '{"paths":["~/work/a.toml","~/work/b.toml"]}\n' | rhost fs read-many gpu --from - --json
 ```
 
 Collection pagination and bounds:

@@ -11,7 +11,7 @@ River Review が出した finding を確定させる前に、必ずこのチェ�
 
 - `file:line` 形式の引用、もしくは PR の `artifact / diff hunk / test name / log line` を持つ。
 - 「一般論として〜」「ベストプラクティス的に〜」のみで根拠が示せない finding は reject。
-- 引用する line/range は **diff に含まれていなければならない**（差分外の推測は禁止、`review-core` ルール参照）。
+- 引用する line/range は **diff に含まれていなければならない**（差分に存在しないコードへの推測に基づく指摘は出さない）。
 
 ### 2. Impact が具体的
 
@@ -43,7 +43,7 @@ River Review が出した finding を確定させる前に、必ずこのチェ�
 
 ### 6. 一般論ではなく差分への指摘
 
-- `review-core` ルールに従い、PR の目的と差分に紐づかない一般論の助言は reject。
+- PR の目的と差分に紐づかない一般論の助言は reject。
 - 「将来的に〜」「他のリポジトリでは〜」は finding ではなく `actions` / follow-up へ切り出す。
 
 ### 7. 近傍の設計意図コメントを確認済み
@@ -122,8 +122,8 @@ emit only findings that survived all eight checks
 ## 関連リソース
 
 - 重要度ラベルと出力スキーマ: `docs/review/output-format.md`
-- レビュー観点: `docs/review/viewpoints.md`
-- 内部ルール: `.claude/rules/review-core.md`
+- レビュー観点: `docs/review/viewpoints.md`（リポジトリ本体にある。配布パッケージには同梱されない）
+- 内部ルール: `.claude/rules/review-core.md`（同上。この文書の必須条件 1 と 6 は、その内容をここに書いたもの）
 - フィードバック取り扱い: [FEEDBACK.md](./FEEDBACK.md)
 - 改善ループ: [IMPROVEMENT_LOOP.md](./IMPROVEMENT_LOOP.md)
 - self-check 7 の canary: `../fixtures/01-intent-comment-resolves-finding.md`、`../fixtures/02-intent-comment-downgrade-with-rebuttal.md`、`../fixtures/03-comment-contradicts-implementation.md`、`../fixtures/04-intentional-comment-does-not-suppress-security.md`（床）

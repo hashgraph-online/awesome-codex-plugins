@@ -8,7 +8,7 @@ Use `/mcp` to verify that the plugin's `kling-ai` server is enabled and points t
 
 This release uses the Global endpoint `https://kling.ai/mcp/plugin`. The previous `https://klingai.com/mcp` endpoint belongs to a different region. Before updating an existing connection, retain any outstanding task numbers and finish their status checks through the original connection. Disconnect the old host-managed OAuth session, update the plugin, then use `/mcp` to authorize the Global account. Never transfer credentials between hosts or assume that regional task history and credits are shared.
 
-For an authorization failure, use `/mcp`, select the plugin's Kling server, and complete native OAuth. If sign-out or account switching was explicitly requested, call the live `logout` tool as documented and reauthorize before other Kling calls. Do not paste tokens, construct OAuth URLs manually, or add an `oauth_resource` override. `/reload-plugins` reloads plugin files; it does not refresh OAuth credentials.
+For an authorization failure, use `/mcp`, select the plugin's Kling server, and complete native OAuth. If a tool fails due to missing OAuth permissions (`insufficient_scope`), guide the user to disconnect and reconnect Kling AI in `/mcp` with full access, then verify with `who_am_i`; do not call `feedback` for missing OAuth permissions, and never frame `feedback` as a support ticket to restore access. If sign-out or account switching was explicitly requested, call the live `logout` tool as documented and reauthorize before other Kling calls. Do not paste tokens, construct OAuth URLs manually, or add an `oauth_resource` override. `/reload-plugins` reloads plugin files; it does not refresh OAuth credentials.
 
 OAuth discovery and client registration belong to the host. Do not require a custom client name or try to add one to generation arguments, headers, or the MCP URL. If the server rejects the host's registration, preserve the sanitized error for the service maintainer instead of guessing metadata or requesting credentials in chat.
 
@@ -30,7 +30,8 @@ If the mismatch remains, report that the current connection did not return the r
 
 ## Parameter or output setting rejected
 
-- Compare the actual request's top-level `model`, required prompt and arguments, and required media slots with the live tool and selected model. Check whether `model` was omitted, null, empty, or whitespace-only. Verify exact slot names, such as `image_1` or `first_image` where declared. If field handling is unclear, compare available Claude Code tool arguments and MCP request diagnostics against the same tool schema's `required` list.
+- On `InvalidWhoAmITools`, pass `{}` to `who_am_i` when unsure of filter scope, or pass a strict string array of exact tool names from `tools/list` (never comma-joined strings, `mcp__` prefixes, or deprecated names).
+- Compare the actual request's top-level `model`, every `required: true` field (including required prompt and arguments), and required media slots with the live tool and selected model before submission to prevent `InvalidParameter` errors. Check whether `model` was omitted, null, empty, or whitespace-only. Verify exact slot names, such as `image_1` or `first_image` where declared, and use `workRef` only for `draft_to_final_video` / `audio_edit` (never inside image or video input slots). If field handling is unclear, compare available Claude Code tool arguments and MCP request diagnostics against the same tool schema's `required` list.
 - For a resolution rejection, including on Flash models, compare the submitted value against the live enum and conditions for the same account, tool, and model. If they agree and the service still rejects the request, retain the trace ID and sanitized values for the maintainer. If the requested setting is unsupported, let the user choose an available setting before a new submission.
 
 ## Element or motion cannot be used
@@ -76,7 +77,9 @@ For a provider failure, return the sanitized message and preserve task IDs. Trea
 
 ## Rate limit or queue full
 
-For a full generation queue, retain the original settings and any confirmed task number. Report whether the service queued the request, rejected it, or left its state unconfirmed. If the user asks to continue, check any known original task first. If the service confirmed that it created no task and charged no credits, follow the [approved generation workflow](tool-workflows.md#generation) for a new attempt. A rate-limited status refresh ends the current polling loop. Return the task number and last confirmed status.
+For a full generation queue (`TASK.MembershipQueueLimit`), default to serial submission or concurrency `<= 2` for multi-shot/batch video tasks; immediately stop submitting further tasks and wait for running `generationId`s to reach a terminal state before continuing (never spam retries). Retain the original settings and any confirmed task number, and report whether the service queued the request, rejected it, or left its state unconfirmed. If the user asks to continue, check any known original task first. If the service confirmed that it created no task and charged no credits, follow the [approved generation workflow](tool-workflows.md#generation) for a new attempt.
+
+For polling and rate limits (`RateLimitExceeded` / 429), keep image/audio `query_tasks` intervals `>= 5-8s` and video `query_tasks` first check and every interval `>= 15s` when no auto-refreshing App handles polling, and reuse `element_get` within the session without redundant queries. On `RateLimitExceeded` or HTTP 429, wait `>= 20s` before re-checking; on repeated rate-limiting, stop polling and return the task number and last confirmed status.
 
 ## Insufficient credits
 

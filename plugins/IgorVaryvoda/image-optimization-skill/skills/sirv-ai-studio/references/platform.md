@@ -100,7 +100,7 @@ Visual DAG pipeline builder. Step types span three groups:
 
 **Example workflows:** Amazon-Ready (Remove BG → Validate → Autofix → Alt text), Fashion (Ghost mannequin → Remove BG → Shadow → Bundle), Color Variants (Remove BG → Generate colors → Review).
 
-Saved workflows can also be executed from the MCP server (`sirv_execute_workflow` — interactive and CSV steps are skipped there).
+The MCP server can list and read saved workflows. Run them in Studio.
 
 ## Platform Areas
 

@@ -34,13 +34,14 @@ try:
 except ImportError:
     sys.exit("FAIL  PyJWT is not installed. `pip3 install pyjwt cryptography`")
 
+TOKEN_URL = "https://oauth2.googleapis.com/token"
 SCOPE = "https://www.googleapis.com/auth/androidpublisher"
 API = "https://androidpublisher.googleapis.com/androidpublisher/v3/applications"
 
 
 def load_credential(service, account):
     result = subprocess.run(
-        ["security", "find-generic-password", "-s", service, "-a", account, "-w"],
+        ["/usr/bin/security", "find-generic-password", "-s", service, "-a", account, "-w"],
         capture_output=True, text=True,
     )
     if result.returncode != 0:
@@ -59,10 +60,22 @@ def load_credential(service, account):
         )
 
 
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def send(request):
+    # Keep signed assertions and bearer headers on the original Google endpoint.
+    return urllib.request.build_opener(NoRedirect()).open(request, timeout=30)
+
+
 def access_token(sa):
+    if sa.get("token_uri") != TOKEN_URL:
+        sys.exit("FAIL  expected the Google OAuth token endpoint in the service account.")
     now = int(time.time())
     assertion = jwt.encode(
-        {"iss": sa["client_email"], "scope": SCOPE, "aud": sa["token_uri"],
+        {"iss": sa["client_email"], "scope": SCOPE, "aud": TOKEN_URL,
          "iat": now, "exp": now + 3600},
         sa["private_key"], algorithm="RS256",
     )
@@ -71,10 +84,11 @@ def access_token(sa):
         "assertion": assertion,
     }).encode()
     request = urllib.request.Request(
-        sa["token_uri"], data=body,
+        TOKEN_URL, data=body,
         headers={"Content-Type": "application/x-www-form-urlencoded"},
     )
-    return json.load(urllib.request.urlopen(request, timeout=30))["access_token"]
+    with send(request) as response:
+        return json.load(response)["access_token"]
 
 
 def main():
@@ -84,6 +98,9 @@ def main():
     parser.add_argument("--account", default="play-publisher")
     args = parser.parse_args()
 
+    package = urllib.parse.quote(args.package, safe="")
+    if package in ("", ".", ".."):
+        parser.error("expected a Play application ID")
     sa = load_credential(args.service, args.account)
     print(f"OK    credential found: {sa['client_email']}")
 
@@ -92,11 +109,11 @@ def main():
 
     headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
     try:
-        edit = json.load(urllib.request.urlopen(urllib.request.Request(
-            f"{API}/{args.package}/edits", data=b"{}", method="POST", headers=headers,
-        ), timeout=30))
+        with send(urllib.request.Request(
+            f"{API}/{package}/edits", data=b"{}", method="POST", headers=headers,
+        )) as response:
+            edit = json.load(response)
     except urllib.error.HTTPError as error:
-        detail = error.read().decode()
         if error.code in (401, 403):
             print(f"PEND  the Play Console has not granted this account access "
                   f"yet (HTTP {error.code}).")
@@ -108,13 +125,16 @@ def main():
         if error.code == 404:
             sys.exit(f"FAIL  Play does not know the package {args.package!r} for "
                      f"this account. Check the application id.")
-        sys.exit(f"FAIL  HTTP {error.code}: {detail[:400]}")
+        sys.exit(f"FAIL  Play returned HTTP {error.code} while opening the edit.")
 
     print(f"OK    opened a Play edit for {args.package} "
           f"(id {edit['id'][:12]}...) - publishing is wired")
-    urllib.request.urlopen(urllib.request.Request(
-        f"{API}/{args.package}/edits/{edit['id']}", method="DELETE", headers=headers,
-    ), timeout=30)
+    edit_id = urllib.parse.quote(edit["id"], safe="")
+    if edit_id in ("", ".", ".."):
+        sys.exit("FAIL  Play returned an invalid edit ID.")
+    send(urllib.request.Request(
+        f"{API}/{package}/edits/{edit_id}", method="DELETE", headers=headers,
+    )).close()
     print("OK    cleaned up the edit; nothing was changed")
     return 0
 

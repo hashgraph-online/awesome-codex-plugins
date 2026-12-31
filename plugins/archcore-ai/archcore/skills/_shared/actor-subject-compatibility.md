@@ -1,6 +1,6 @@
 # Actor-Subject Vocabulary — Engine Compatibility
 
-Runtime contract for `plan`, `document`, and `review` when the actor-subject
+Runtime contract for `plan` and `review` when the actor-subject
 types `scenario` and `journey` are in play. Load this file before the first
 document search or write that could name either type. The research vocabulary
 keeps its own gate in `skills/_shared/research-compatibility.md`; the two files
@@ -38,7 +38,7 @@ vocabulary: <https://github.com/archcore-ai/cli/releases/tag/v0.8.4>.
 
 | Result | Allowed vocabulary |
 |---|---|
-| `yes` | Add `scenario` and `journey` to type filters; allow both types, the `sdd.illustrate` gate, and a `scenario` named in the subject of `/archcore:document`. |
+| `yes` | Add `scenario` and `journey` to type filters; allow both types, the `sdd.illustrate` gate, and a `scenario` named in the subject of a request. |
 | `no` or `__NO_CLI__` | Keep legacy type filters; the illustrate instrument is dropped from the package; the two entries write nothing. |
 
 ## Fallback

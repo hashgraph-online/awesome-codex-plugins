@@ -49,7 +49,7 @@ Follow this guided workflow whenever a user connects HeyAlgo for the first time,
    - **Money (`/20`):** Verifiable funding round, revenue band, expansion spend, or active budget proof.
    - **Authority (`/20`):** Named decision-makers with verified current titles and public profile links.
    - **Fit (`/20`):** Match on vertical, headcount/size band, geography, and user's hard-pass exclusions.
-   - **Reachability (`/20`):** Public business presence and enrichable work email (note: work-email enrichment via `enrich_email` runs only on separate explicit request and uses workspace-configured B2B enrichment providers; listed people may opt out anytime via `eddie@algominds.ai` or `contact@algominds.ai`).
+   - **Reachability (`/20`):** Public business presence and enrichable work email (note: work-email enrichment via `enrich_email` runs only on separate explicit request and uses workspace-configured B2B enrichment providers; listed people may opt out anytime via `eddie@heyalgo.ai` or `contact@heyalgo.ai`).
    - **Spotlight floor:** Target `>= 90/100` for the #1 Spotlight buyer. If the highest genuine candidate scores below 90, state the honest score transparently.
 3. **Show 1-2 Rejected Candidates transparently:**
    - Explicitly list 1-2 real companies evaluated and rejected, with their honest lower PLI score and exact exclusion reason.

@@ -3,20 +3,7 @@
   "mcpServers": {
     "imzala-musavir": {
       "type": "streamable-http",
-      "url": "https://mcp.imzala.net/musavir/mcp",
-      "extensions": {
-        "com.openai": {
-          "auth": {
-            "type": "oauth",
-            "authorizationUrl": "https://mcp.imzala.net/authorize",
-            "tokenUrl": "https://mcp.imzala.net/token",
-            "registrationUrl": "https://mcp.imzala.net/register",
-            "client": {
-              "mode": "dcr"
-            }
-          }
-        }
-      }
+      "url": "https://mcp.imzala.net/musavir/mcp"
     }
   }
 }

@@ -4,9 +4,10 @@ import { closeSync, openSync, readSync } from "node:fs";
 
 export type VisitLine = (line: Buffer, offset: number) => void;
 
-export function readLines(file: string, start: number, end: number, visit: VisitLine): number {
+// A numeric file descriptor is borrowed. All reads use explicit positions.
+export function readLines(file: string | number, start: number, end: number, visit: VisitLine): number {
   if (start >= end) return start;
-  const fd = openSync(file, "r");
+  const fd = typeof file === "number" ? file : openSync(file, "r");
   try {
     const buffer = Buffer.allocUnsafe(Math.min(end - start, 256 * 1024));
     let pieces: Buffer[] = [];
@@ -27,7 +28,7 @@ export function readLines(file: string, start: number, end: number, visit: Visit
       position += read;
     }
     return offset;
-  } finally { closeSync(fd); }
+  } finally { if (typeof file !== "number") closeSync(fd); }
 }
 
 export function readRecord(file: string, offset: number, length: number,

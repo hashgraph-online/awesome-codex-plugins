@@ -1,7 +1,7 @@
 {
   "name": "telbox-ai",
-  "version": "0.1.14",
-  "description": "When Codex needs a decision, it can send a question to the Telbox app on your phone. Tap a choice to send your answer back to the session.",
+  "version": "0.1.17",
+  "description": "When Codex needs a decision, it can send a question to the Telbox app on your phone. Tap a choice to send your answer back to the session. If you allow it, it can ring your phone when it is stuck waiting for your answer or approval.",
   "author": {
     "name": "Telbox",
     "url": "https://telbox.ai"
@@ -22,7 +22,7 @@
   "interface": {
     "displayName": "Telbox AI",
     "shortDescription": "Check-ins and phone approvals for Codex in the Telbox app",
-    "longDescription": "Ask Codex to check in when your tests finish. A card in the Telbox phone app shows the result and the next steps Codex offers. Tap one to send your choice back to the coding session. You can also ask Codex to check with you before a deploy.",
+    "longDescription": "Ask Codex to check in when your tests finish. A card in the Telbox phone app shows the result and the next steps Codex offers. Tap one to send your choice back to the coding session. You can also ask Codex to check with you before a deploy. Codex can also ring your phone when it is stuck waiting for your answer or approval: pick up, hear the request, and answer by voice or with a tap. High and critical approvals need a tap, and so does any command that is not a simple one. It rings only for agents you allow under Can ring me in Telbox. The Free plan includes 3 answered one-minute calls a month; paid plans include more. If your account can't be rung yet, the card simply waits in the chat.",
     "developerName": "Telbox",
     "category": "Developer Tools",
     "capabilities": [

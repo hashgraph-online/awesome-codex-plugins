@@ -1,6 +1,6 @@
 # Global Sources — Local/Global Reading Convention
 
-Plugin runtime asset. Loaded by skills (`init`, `plan`, `document`, `review`)
+Plugin runtime asset. Loaded by skills (`init`, `plan`, `review`)
 **only when** MCP results indicate a project declares global
 sources. Mirrors the CLI contract `local-overrides-source.rule` /
 `source-mounts.spec.md` shipped with the `archcore` CLI.

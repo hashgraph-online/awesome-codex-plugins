@@ -1,6 +1,6 @@
 {
   "name": "bestprice-mcp",
-  "version": "2.10.0",
+  "version": "2.10.1",
   "private": true,
   "description": "Official BestPrice MCP distribution: client manifests, a stdio bridge to the public Streamable HTTP endpoint, and the browser-native WebMCP contracts.",
   "license": "Apache-2.0",
@@ -50,10 +50,10 @@
     "benchmark:selection:anthropic": "node scripts/run-selection-anthropic.mjs"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.32.2"
+    "@modelcontextprotocol/sdk": "^1.32.3"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.5.12",
+    "@biomejs/biome": "2.6.12",
     "yaml": "^2.9.1"
   }
 }

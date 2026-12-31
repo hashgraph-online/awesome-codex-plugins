@@ -1,0 +1,20 @@
+{
+  "name": "coinpaprika",
+  "interface": {
+    "displayName": "CoinPaprika"
+  },
+  "plugins": [
+    {
+      "name": "coinpaprika-skills",
+      "source": {
+        "source": "url",
+        "url": "https://github.com/coinpaprika/skills.git"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    }
+  ]
+}

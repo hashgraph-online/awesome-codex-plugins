@@ -1,0 +1,45 @@
+{
+  "name": "swarm-it",
+  "version": "3.1.0",
+  "description": "Zero-dependency Python 3.9+ stdlib Agent Skill and CLI for parallel coding CLI scheduling.",
+  "author": {
+    "name": "B1lli",
+    "url": "https://github.com/B1lli"
+  },
+  "homepage": "https://github.com/B1lli/swarm-it",
+  "repository": "https://github.com/B1lli/swarm-it",
+  "license": "MIT",
+  "keywords": [
+    "codex",
+    "claude-code",
+    "gemini-cli",
+    "multi-agent",
+    "scheduling",
+    "quota",
+    "stdlib",
+    "orchestration"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "swarm-it",
+    "shortDescription": "Zero-dependency scheduler for parallel coding CLIs.",
+    "longDescription": "Plans safe parallel CLI runs with P50/P90 lanes, 30m/50m pacing, and Git delegation.",
+    "developerName": "B1lli",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Interactive",
+      "Read",
+      "Write"
+    ],
+    "websiteURL": "https://github.com/B1lli/swarm-it",
+    "termsOfServiceURL": "https://github.com/B1lli/swarm-it/blob/main/LICENSE",
+    "defaultPrompt": [
+      "Plan safe parallel tasks before my quota resets.",
+      "Run swarm-it doctor and check host headroom.",
+      "Schedule tasks in speed mode with disjoint scopes."
+    ],
+    "brandColor": "#0F766E",
+    "composerIcon": "./assets/icon.svg",
+    "logo": "./assets/icon.svg"
+  }
+}

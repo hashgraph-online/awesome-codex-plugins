@@ -47,7 +47,7 @@ java -jar jenkins-cli.jar -s "$JENKINS_URL" -auth @/private/auth-file help reloa
 java -jar jenkins-cli.jar -s "$JENKINS_URL" -auth @/private/auth-file reload-jcasc-configuration
 ```
 
-未采用 JCasC 的实例，使用本实例官方 CLI `help get-node` / `help create-node` / `help update-node`，以私密 XML 文件/stdin 处理配置。先导出、审阅、确认，再更新、回读；不要凭空猜 `computer/.../config.xml` 是稳定写接口。官方 CLI 不会提供 JOps 的 SHA 漂移检查，必须避免并发写入。
+未采用 JCasC 时，见[节点登记](node-registration.zh-CN.md)：管理界面、离线生成 XML、官方 CLI、回读和传输故障排查。
 
 在 Node 上从同一 Controller 获取 `jnlpJars/agent.jar`，用服务账户启动；[Remoting 官方说明](https://github.com/jenkinsci/remoting/blob/master/docs/inbound-agent.md) 支持从文件读取连接 Secret：
 

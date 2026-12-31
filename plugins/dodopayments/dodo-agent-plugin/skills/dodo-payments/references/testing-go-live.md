@@ -100,6 +100,7 @@ console.log(created.product_id);
 - [ ] KYC and business verification are approved in the dashboard.
 - [ ] A `dodo_live_` key is set on the server only, with `environment: 'live_mode'`.
 - [ ] Products exist in live mode and the code uses their IDs.
+- [ ] Each live product has the intended brand, and that brand's name, logo, support email and statement descriptor are correct. Existing subscriptions do not move when you change a product's brand ([products.md](products.md#choose-the-brand-before-the-first-sale)).
 - [ ] A live webhook endpoint (public HTTPS) is registered and `DODO_PAYMENTS_WEBHOOK_KEY` holds the live secret.
 - [ ] The handler verifies signatures with `unwrap()` and no `unsafeUnwrap()` remains.
 - [ ] Return URLs point at the production domain.

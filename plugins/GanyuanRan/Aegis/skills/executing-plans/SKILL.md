@@ -158,6 +158,9 @@ For each task:
 
 After all tasks complete and verified:
 
+- run the plan's own plan-level Verification and acceptance checks, read from
+  the plan itself; per-task checks can miss requirements stated outside the
+  tasks. A failure returns to diagnosis;
 - if Aegis created a branch/worktree or the user requests integration handling,
   use `aegis:finishing-a-development-branch`;
 - otherwise use `verification-before-completion`, report the local task commit

@@ -1,7 +1,7 @@
 ---
 name: plan
 argument-hint: "[topic]"
-description: "Plan future work, investigate before building, research a topic, or compare the alternatives for a choice. Takes optional free text. The skill reads the request, open drafts, accepted canon, branch, and code, then creates only the documents a later reader needs — none by default. Use for 'plan the X redesign', 'create a roadmap', 'plan a new feature', 'plan the onboarding journey', 'investigate X before we plan', 'compare the alternatives for Y', 'REST or a queue? two teams disagree', 'I need market research before we plan', 'we are regulated — trace the requirements'. With no arguments it resumes an open planning draft or offers what to plan next. Not for recording a decision or documenting existing code — use /archcore:document. Not for checking docs against code — use /archcore:review."
+description: "Open a document: plan future work, investigate before building, compare the alternatives for a choice, or record a present fact given to this command. Takes optional free text and creates only the documents a later reader needs — none by default. Use for 'plan the X redesign', 'create a roadmap', 'plan a new feature', 'plan the onboarding journey', 'investigate X before we plan', 'compare the alternatives for Y', 'I need market research before we plan', 'we are regulated — trace the requirements'. Also the entry for 'we decided', 'record this decision', 'document why we chose X', 'make it our standard', 'draft an RFC', 'resolve the RFC', 'document the auth module', 'capture how the payment system works', reference material, or a finished report or one external material in hand. A type named in the text — journey, prd, idea, cpat — gives exactly that type. With no arguments it resumes an open draft or offers what to plan next. Checking docs against code or closing finished work → /archcore:review."
 ---
 
 # /archcore:plan
@@ -10,7 +10,9 @@ Plan future work from the project context. Context resolution
 (`skills/_shared/gate-contract.md`, section Context resolution) records the
 claims, unknowns, hazards, and authority; the conductor
 (`skills/_shared/delta-routing.md`) selects the documents a later reader needs;
-instruments produce them. Vision types are the primary output. Reads cover all three categories: vision supplies intent and
+instruments produce them. A request that states a present fact — a decision, existing code, a supplied
+report or material — enters the decision, describe, or research track through the
+Present-state entry of the same file. Reads cover all three categories: vision supplies intent and
 resumption targets, knowledge supplies constraints, experience supplies
 precedent.
 
@@ -26,13 +28,21 @@ precedent.
 - "Investigate X before we plan" → `research`; "Compare the alternatives for Y" → `rnd`
 - "REST or a queue for SAP? Two teams disagree", with the facts of both options recorded → `rfc`
 - `research <topic>` as the first word → the type `research`
+- "We decided to use PostgreSQL", "from now on every handler returns typed errors" → one `rule`; with a rejected alternative ("pnpm, not npm, because…"), one `adr`
+- "Make it our standard", when only an `adr` records the choice — one `rule` that `implements` it
+- "From now on Kafka", when an `adr` records RabbitMQ — one `adr` that `supersedes` it; a replaced `rule` gets the same edge
+- "adr: we use PostgreSQL" — one `adr`, even beside a `rule` with the same choice; with no alternative named, it says so and invents none
+- "Draft an RFC for switching from REST to gRPC" → `rfc`; "We accepted the proposal — resolve the RFC" → the `adr` that extends it
+- "Document the auth module", "Create reference docs for the config system", "Write a guide for the release process" → `spec`, `doc`, or `guide`, or no document when the code says it
+- "File this benchmark report", "File this vendor PDF as evidence" → `rnd` or `research`; one external material → `evidence`
 
 **Not plan:**
 
-- Recording a decision → `/archcore:document`
-- Documenting existing code → `/archcore:document`
-- Codifying a team standard → `/archcore:document`
-- Checking documents against code → `/archcore:review`
+- Checking documents against code, reviewing branch changes, or closing finished work → `/archcore:review`
+- First-time setup → `/archcore:init`
+
+A fact said in plain words outside a command needs no command: the agent
+writes the document with `create_document`, by the type list of that tool.
 
 ## Entry
 
@@ -45,9 +55,10 @@ Apply in this order:
 | No arguments, no such draft, and one draft proof-tracked plan per `skills/_shared/plan-contract.md` that is not fully proven | Report its frontier tasks, proven and open, and its **Waiting on** bullets; IF every frontier task is proven, THEN expand the next phase per "The frontier" in that contract; then go to Step 6 |
 | No arguments, a clear request in the session or one unfinished plan | Offer a start menu of at most four items, each with the evidence that names it, the recommended item first |
 | No arguments and no reliable signal | Ask one question — what outcome to plan; a dirty branch alone is not a target |
-| The first word is a type slug | The explicit type request per `explicit-type-request-wins.adr`; a leading `research` requests the type `research` |
+| The first word is a type slug, or the subject writes a slug in backticks | Named type of `skills/_shared/delta-routing.md`, per `explicit-type-request-wins.adr`; a leading `research` requests the type `research` |
+| The request states a present fact: a settled or proposed decision, a verdict on an `rfc`, existing code to describe, a supplied report or material | Context resolution, then the Present-state entry of `skills/_shared/delta-routing.md` |
 | Any other request | Context resolution, then Selection per `skills/_shared/delta-routing.md` |
-| A decision surfaces at a gate | Record the `adr` through the decision instrument (`skills/_shared/tracks/decision.md`), then return to the open gate |
+| A decision surfaces at a gate | Record it through the decision instrument (`skills/_shared/tracks/decision.md`), then return to the open gate |
 
 Research boundary: market discovery is `research`; its findings feed a
 `prd`. A request naming a pending decision or a set of
@@ -55,11 +66,12 @@ candidates to choose between produces `rnd` only when the evidence to choose
 is missing; any other investigation produces `research`. WHEN the deciding facts
 are already recorded and the open part is whose weights win — two owners
 disagree, or the owner has not chosen — the decision instrument records an
-`rfc`, and no `rnd` is created. A standalone external material is filed through
-`/archcore:document`. A request proposing a specific target for team review
-("let's adopt Y", "draft an RFC for Y") belongs to `/archcore:document`'s
-decision instrument; a lone "should we switch to Y" with the evidence to choose
-missing stays here as `rnd`.
+`rfc`, and no `rnd` is created. A standalone external material enters the
+research track at gather, as an `evidence`. A request proposing a specific target for team review
+("let's adopt Y", "draft an RFC for Y") goes to the decision instrument as an
+`rfc`; a lone "should we switch to Y" with the evidence to choose
+missing is an `rnd`. The Choice chain of `skills/_shared/delta-routing.md`
+holds the whole rule.
 
 ## Execution
 
@@ -82,7 +94,7 @@ adds both types to the filter below only when it returns `yes`. The same
 no-shell rule applies: report `needs-vocabulary-probe` and stop before the first
 MCP call that names either type.
 
-1. Search `.archcore/` with `mcp__archcore__search_documents` and `mcp__archcore__list_documents` across all three categories. Pass a planning-moment type filter — for example `types=["idea", "prd", "plan", "spec", "rnd", "rfc", "adr", "rule", "task-type", "cpat"]` — and add `"scenario"`, `"journey"` when the actor-subject probe returned `yes` — instead of relying on the global type ranking. Do not exclude a category from reads.
+1. Search `.archcore/` with `mcp__archcore__search_documents` and `mcp__archcore__list_documents` across all three categories. Pass a planning-moment type filter — for example `types=["idea", "prd", "plan", "spec", "rnd", "rfc", "adr", "rule", "doc", "guide", "task-type", "cpat"]` — and add `"scenario"`, `"journey"` when the actor-subject probe returned `yes` — instead of relying on the global type ranking. Do not exclude a category from reads.
 2. WHEN a found document carries `implements`, `depends_on`, or `related` relations, pull the linked documents one hop via `mcp__archcore__list_relations` and `mcp__archcore__get_document`.
 3. WHEN a found draft on the topic carries an `archcore:track` state block, resume it per the resume rules in `skills/_shared/gate-contract.md` and `skills/_shared/delta-routing.md` instead of opening a new track.
 4. Read git state — current branch, recent commits, working tree — and the code areas the topic names. Record the concrete files and modules for Step 5, and note owner documents whose referenced paths changed after them — the staleness input to Selection.
@@ -100,7 +112,9 @@ match, proceed as usual.
 ### 2. Select
 
 Build the context record per `skills/_shared/gate-contract.md`, section Context
-resolution, then run Selection per `skills/_shared/delta-routing.md` and report
+resolution. IF the request names a type or states a present fact, THEN apply
+Named type or the Present-state entry of `skills/_shared/delta-routing.md`, and
+run the track it names. Otherwise run Selection per that file and report
 its selection line. Never ask the user to choose an instrument.
 
 ### 3. Budget
@@ -136,13 +150,6 @@ Only the first unproven phase holds tasks. A later phase holds one line:
 `Covers: <clause references>; expand when Phase <n-1> is proven.` A condition
 outside the repository goes to `## Waiting on`, one bullet with `(owner: <who>)`.
 
-Before delegating research or evidence work, pass the current vocabulary probe
-result and absolute plugin root to the assistant. If the assistant returns
-`needs-vocabulary-probe`, run the helper and resume the same task.
-Before delegating any other document write or relation work, pass the absolute
-plugin root to the assistant. The assistant reads
-`skills/_shared/relation-authoring.md` under that root.
-
 ### 5. Map tasks to files
 
 WHEN the selection produced a `plan` document:
@@ -159,7 +166,7 @@ or the selection line names the follow-ups.
 WHEN a blocking exit check stopped the selection, skip this step and go to Result.
 Otherwise, offer exactly two exits and let the user choose:
 
-- **Implement now** — start on the mapped task list, first phase first, against the files mapped in Step 5. For a proof-tracked plan, take the first unchecked frontier task; check each task per "Checking a task" in `skills/_shared/plan-contract.md`.
+- **Implement now** — start on the mapped task list, first phase first, against the files mapped in Step 5. For a proof-tracked plan, take the first unchecked frontier task; check each task per "Checking a task" in `skills/_shared/plan-contract.md`. After the last task, close the plan per "Closing the plan" in the same file.
 - **Stop here** — the draft documents and relations stay in `.archcore/`; a later `/archcore:plan` invocation resumes any draft that still carries a state block.
 
 ## Result
@@ -170,6 +177,7 @@ Report:
 - Produced documents grouped by category — vision, knowledge, experience — with each document's path and status. WHEN the request named more than one target project, list each document beside its project root per `skills/_shared/target-project.md`.
 - Relations created, plus candidate `mcp__archcore__add_relation` targets among existing documents, or a statement that none match.
 - `retire` claims reported for closeout discharge, when any exist.
-- Next actions, naming only v2 commands: `/archcore:plan` to continue the selection, `/archcore:document <subject>` to record a decision or document code touched during implementation, `/archcore:review` to check the implementation against the recorded plan and reconcile its Declared Delta.
+- Next actions, naming only v2 commands: `/archcore:plan` to continue the selection, `/archcore:plan <subject>` to record a decision or document code touched during implementation, `/archcore:review` to check the implementation against the recorded plan and reconcile its Declared Delta, and to write the `scenario` of user-facing behavior that runs and has none.
+- WHEN a track stopped on a blocking exit check, the next action is the resume command for that draft. An open `rfc` resolves at `/archcore:review`, or through `/archcore:plan resolve the <rfc title> RFC`.
 - WHEN contract drafting remains open on a material user-owned choice, name the draft `spec`, the unanswered choice, and the behavior it changes. Do not offer implementation until that check passes. Name the three ways to continue — answer the choice, delegate it ("you decide"), or proceed anyway — and the resume command `/archcore:plan <spec title>`.
 - Name instruments and stages in plain words; do not print a gate address of the form `<track>.<stage>`.

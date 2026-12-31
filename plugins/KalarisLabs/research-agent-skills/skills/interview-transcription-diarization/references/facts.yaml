@@ -1,0 +1,44 @@
+facts:
+  - key: whisperx.pypi
+    value: "whisperx 3.8.6 (released 2026-05-25), BSD-2-Clause, requires Python >=3.10,<3.14"
+    source: https://pypi.org/pypi/whisperx/json
+    quote: "version 3.8.6; license_expression BSD-2-Clause; requires_python <3.14,>=3.10"
+    verified: 2026-12-22
+    expires: 2027-03-22
+  - key: whisperx.diarization.requirements
+    value: "--diarize needs a Hugging Face read token via --hf_token and acceptance of the pyannote speaker-diarization-community-1 user agreement; flags --min_speakers/--max_speakers/--output_format/--compute_type/--language exist in the CLI"
+    source: https://github.com/m-bain/whisperX
+    quote: "include your Hugging Face access token (read) ... after the `--hf_token` argument and accept the user agreement for the speaker-diarization-community-1 model"
+    verified: 2026-12-22
+    expires: 2027-03-22
+  - key: faster-whisper.pypi
+    value: "faster-whisper 1.2.1, MIT, Python >=3.9"
+    source: https://pypi.org/pypi/faster-whisper/json
+    quote: "version 1.2.1; license_expression MIT; requires_python >=3.9"
+    verified: 2026-12-22
+    expires: 2027-03-22
+  - key: pyannote.audio.pypi
+    value: "pyannote.audio 4.2.0 (2026-12-03), MIT code, requires Python >=3.11; community-1 pipeline is open-source diarization"
+    source: https://pypi.org/pypi/pyannote.audio/json
+    quote: "version 4.2.0; license_expression MIT; requires_python >=3.11"
+    verified: 2026-12-22
+    expires: 2027-03-22
+  - key: pyannote.models.licence
+    value: "Hugging Face model pyannote/speaker-diarization-community-1 is licensed CC-BY-4.0 and gated (user conditions auto-approved); speaker-diarization-3.1 and segmentation-3.0 are MIT and gated"
+    source: https://huggingface.co/api/models/pyannote/speaker-diarization-community-1
+    quote: "gated: auto; license: cc-by-4.0"
+    verified: 2026-12-22
+    expires: 2027-03-22
+    note: "Gated means each user must accept conditions on huggingface.co with a logged-in account; the skill cannot do that for the user."
+  - key: pyannote.audio.quickstart
+    value: "pyannote.audio quickstart for community-1: install ffmpeg, install pyannote.audio, accept the model's user conditions, create a Hugging Face token"
+    source: https://github.com/pyannote/pyannote-audio
+    quote: "Accept `pyannote/speaker-diarization-community-1` user conditions; Create Huggingface access token"
+    verified: 2026-12-22
+    expires: 2027-03-22
+  - key: whisper.large-v3.licence
+    value: "openai/whisper-large-v3 weights on Hugging Face are Apache-2.0"
+    source: https://huggingface.co/api/models/openai/whisper-large-v3
+    quote: "license: apache-2.0"
+    verified: 2026-12-22
+    expires: 2027-06-22

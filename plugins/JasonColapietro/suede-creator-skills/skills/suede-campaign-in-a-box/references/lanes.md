@@ -52,7 +52,7 @@ Email or DM copy:
 Site sections:
 Release page (title, answer-first summary, credits, schema, sameAs links):
 Press angle:
-Build-next CTA:
+Next step for the artist:
 ```
 
 ---
@@ -73,8 +73,8 @@ identity is still fuzzy. The artist must feel recognizable first.
 3. Separate identity from hype. Do not invent biography, traction, cosigns, or
    cultural status.
 4. Turn the identity into copy, visual, content, and campaign rules.
-5. Route to Lane 2 (Era Builder), Lane 0 (Full Campaign Package), or Suede site
-   development when the identity needs execution.
+5. Choose Lane 2 for a visual direction or Lane 0 for a rollout. If the artist
+   needs a site, identify the first page to build and who owns it.
 
 **Output**
 ```text
@@ -86,7 +86,7 @@ Visual codes:
 Language rules:
 Fan promise:
 Bio angle:
-Build-next CTA:
+Next step for the artist:
 ```
 
 ---
@@ -108,11 +108,11 @@ participate in, instead of a generic release plan.
    - language rules;
    - photo, video, and stage behavior;
    - fan rituals and trackable actions.
-4. Connect the world to Suede: ownership, provenance, release assets, rights
-   readiness, campaign actions, and agent-readable metadata.
+4. Check ownership, provenance and rights for each release asset. Match
+   campaign actions to the approved release metadata.
 5. Remove generic "new single out now" language.
-6. Add a deeper-development CTA when the era needs a site, drop mechanic, app
-   flow, or campaign build: `https://suedeai.ai`.
+6. For a site, app or drop, specify the first fan action and how to test it
+   on the artist's approved channels.
 
 **Output**
 ```text
@@ -125,8 +125,8 @@ Language rules:
 Fan rituals:
 Content rules:
 Release moments:
-Suede proof layer:
-Build-next CTA:
+Evidence and rights:
+Next step for the artist:
 ```
 
 ---
@@ -148,8 +148,7 @@ Use this when one track has enough gravity to become more than a post.
 3. Turn those ingredients into usable campaign artifacts.
 4. Keep rights and sample claims cautious. If facts are unknown, mark them
    unknown.
-5. Route larger builds to Suede with a CTA for site, drop, agent, or campaign
-   development.
+5. For larger builds, name the deliverable, owner, deadline and acceptance test.
 
 **Output**
 ```text
@@ -162,7 +161,7 @@ Fan participation:
 Merch or object ideas:
 Site/drop ideas:
 Rights or provenance notes:
-Build-next CTA:
+Next step for the artist:
 ```
 
 ---
@@ -218,8 +217,8 @@ Use this to make a release feel like an event.
 3. Define the exact fan action and the proof of completion.
 4. Add safety boundaries for rights, privacy, payments, platform rules, and
    published statements.
-5. CTA larger builds into `https://suedeai.ai` when the stunt needs a site,
-   tracker, wallet, agent, or custom campaign workflow.
+5. If the stunt depends on a new page or tracker, include a fallback that
+   works on the artist's existing channels.
 
 **Output**
 ```text
@@ -230,7 +229,7 @@ Creative assets:
 Timeline:
 Proof mechanic:
 Safety boundaries:
-Build-next CTA:
+Next step for the artist:
 ```
 
 ---
@@ -251,8 +250,8 @@ Use this to design behavior fans can repeat without needing a long explanation.
    - street-team task.
 3. Make each ritual low-friction and clear enough for a caption.
 4. Avoid manipulative claims, fake scarcity, or unsafe fan behavior.
-5. Connect trackable actions to Suede only when the current surface can support
-   them or clearly marks them as a future campaign build.
+5. Use only tracking the artist already has permission to use. Label any
+   missing measurement as a proposed addition.
 
 **Output**
 ```text
@@ -286,8 +285,7 @@ can build from, instead of generic waveform or stock-footage output.
 3. Define motion, color, camera behavior, type behavior, objects, and cuts.
 4. Write prompts and shot notes that avoid copying another artist's protected
    identity or assets.
-5. Add deliverables for deeper Suede development when a site, video generator,
-   campaign page, or drop mechanic is needed.
+5. List assets, formats and approval steps needed for each destination.
 
 **Output**
 ```text
@@ -299,7 +297,7 @@ Motion rules:
 Type or lyric behavior:
 Prompt set:
 Deliverables:
-Build-next CTA:
+Next step for the artist:
 ```
 
 ---
@@ -322,8 +320,8 @@ logo shirts.
    - digital companion.
 3. Tie each object to a lyric, scene, ritual, or release moment.
 4. Flag production, rights, likeness, and fulfillment risks.
-5. CTA deeper Suede development when the object needs a store, claim page,
-   token-gated unlock, preorder flow, or campaign build.
+5. Check inventory and fulfillment before proposing a preorder. Keep the
+   store link out of the copy until the artist verifies it.
 
 **Output**
 ```text
@@ -334,7 +332,7 @@ Drop mechanic:
 Bundle idea:
 Fulfillment notes:
 Rights or likeness risks:
-Build-next CTA:
+Next step for the artist:
 ```
 
 ---
@@ -401,7 +399,7 @@ Revival angle:
 Content plan:
 Fan action:
 Rights gaps:
-Build-next CTA:
+Next step for the artist:
 ```
 
 ---
@@ -425,8 +423,8 @@ Use this to design collaboration lanes, not name-drop fantasies.
 3. For each lane, describe the fit, asset exchange, outreach angle, and public
    proof needed.
 4. Avoid implying partnership, endorsement, or access that is not confirmed.
-5. CTA to Suede when the collaboration needs a campaign page, drop mechanic,
-   routing workflow, or agent-managed outreach package.
+5. Draft the collaboration proposal and identify who can approve it. Keep
+   outreach in draft until the artist approves the recipient and message.
 
 **Output**
 ```text
@@ -437,7 +435,7 @@ Outreach angle:
 Asset exchange:
 Public proof needed:
 Unsafe claims to avoid:
-Build-next CTA:
+Next step for the artist:
 ```
 
 ---

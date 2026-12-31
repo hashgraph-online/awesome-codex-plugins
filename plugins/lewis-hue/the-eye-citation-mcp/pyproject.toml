@@ -1,0 +1,65 @@
+[build-system]
+requires = ["hatchling>=1.18.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "the-eye-citation-mcp"
+version = "0.1.0"
+description = "Zero-key Model Context Protocol (MCP) server for live Crossref and OpenAlex DOI verification, retraction detection, manuscript citation auditing, and APA 7th / IEEE / BibTeX formatting."
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.10"
+authors = [
+    {name = "Lewis Muguna", email = "lewis@anagumai.com"},
+]
+keywords = [
+    "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "citations",
+    "doi",
+    "academic-writing",
+    "research",
+    "ai-agents",
+    "crossref",
+    "openalex",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Education",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering",
+    "Topic :: Text Processing :: Markup :: LaTeX",
+]
+dependencies = []
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.0",
+    "build>=1.0",
+]
+
+[project.scripts]
+the-eye-citation-mcp = "the_eye_citation_mcp.server:main"
+
+[project.urls]
+Homepage = "https://github.com/lewis-hue/the-eye-citation-mcp"
+Repository = "https://github.com/lewis-hue/the-eye-citation-mcp"
+Issues = "https://github.com/lewis-hue/the-eye-citation-mcp/issues"
+"Free Web Citation Verifier" = "https://app.anagumai.com/free-tools/citation-verifier"
+"THE EYE Research Workspace" = "https://app.anagumai.com"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/the_eye_citation_mcp"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

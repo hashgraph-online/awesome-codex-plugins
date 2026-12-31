@@ -1,0 +1,17 @@
+# Opt-in Claude-Mem MCP configuration template for ~/.codex/config.toml
+# Project: https://github.com/thedotmack/claude-mem
+#
+# Option A: Local stdio MCP (Node ^20.19.0 || >=22.12.0 + Bun >=1.2.16; run `npx claude-mem install` once)
+[mcp_servers.claude_mem]
+command = "npx"
+args = ["-y", "claude-mem@17.18.1", "mcp"]
+# Set enabled = true to opt in explicitly after choosing your project below:
+enabled = false
+
+[mcp_servers.claude_mem.env]
+CLAUDE_MEM_PROJECT = "replace-with-project-slug"
+
+# Option B: Hosted Streamable-HTTP MCP (OAuth 2.1 PKCE + RFC 7591 DCR at https://cmem.ai/oauth/register)
+# [mcp_servers.claude_mem]
+# url = "https://cmem.ai/api/mcp"
+# enabled = false
