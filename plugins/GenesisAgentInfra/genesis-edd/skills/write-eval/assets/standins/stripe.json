@@ -1,0 +1,14 @@
+{
+  "note": "Customers only. On hosted runs the operator provisions a new Stripe temporary test sandbox and assigns customer IDs. Send form-encoded name, description and synthetic email at example.com, example.org, example.net or *.invalid. No payment or email operations. Local Docker uses a private offline fixture.",
+  "url_env": "STRIPE_API_URL",
+  "token_env": "STRIPE_SECRET_KEY",
+  "headers": {"authorization": "Bearer genesis-test-stripe"},
+  "collections": {"customers": []},
+  "routes": [
+    {"method": "GET", "path": "/v1/customers", "action": "list", "collection": "customers", "protocol": "stripe"},
+    {"method": "POST", "path": "/v1/customers", "action": "create", "collection": "customers", "protocol": "stripe"},
+    {"method": "GET", "path": "/v1/customers/{id}", "action": "get", "collection": "customers", "protocol": "stripe"},
+    {"method": "POST", "path": "/v1/customers/{id}", "action": "update", "collection": "customers", "protocol": "stripe"},
+    {"method": "DELETE", "path": "/v1/customers/{id}", "action": "delete", "collection": "customers", "protocol": "stripe"}
+  ]
+}

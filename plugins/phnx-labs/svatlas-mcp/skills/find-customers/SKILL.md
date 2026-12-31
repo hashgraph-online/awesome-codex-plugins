@@ -32,9 +32,21 @@ server. Ask before creating or changing outreach lists.
    person's own imported contacts can introduce them and why, with a draft
    ask to edit before sending. If it reports no import, point them to
    Settings → Network on svatlas.io. Never send a message for them.
-5. Offer to save them. Use `list_lists` to find an existing list, or
-   `create_list`, then `add_to_list` with the slugs. Report what was added,
-   skipped, or unknown, and link `https://svatlas.io/lists`.
+5. Before drafting to any person (a founder, an introducer, a signup), call
+   `get_contact` with their email, LinkedIn URL or name. Skip anyone marked
+   `do_not_contact`, and hand anyone the person knows personally
+   (relationship friend, family, colleague or ex_colleague) back to them
+   instead of drafting a cold note. Read the timeline so a follow-up never
+   repeats the last message. A name that returns candidates needs the right
+   `id`; `not_found` means a stranger.
+6. After a message, email, call or meeting is sent, call `log_touch` for that
+   person with a one-line summary. Someone new worth keeping goes in with
+   `save_contact`; a relationship you infer stays unconfirmed, so never set
+   `relationship_confirmed`.
+7. Offer to save the companies. Use `list_lists` to find an existing list,
+   or `create_list`, then `add_to_list` with the slugs (and `contact_ids` for
+   people from the network). Report what was added, skipped, or unknown, and
+   link `https://svatlas.io/lists`.
 
 Meaning search and URL matching have monthly limits. If a tool says the limit
 is reached, tell the person when it resets and continue with `get_company`,

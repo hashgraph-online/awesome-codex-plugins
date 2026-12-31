@@ -18,7 +18,7 @@ Turn LinkedIn profile links into a ranked list that the user can work from today
 2. If they are not available, stop. Tell the user how to connect LinkMCP:
    - No LinkMCP account yet: sign up at https://linkmcp.io/?utm_source=skills&utm_medium=skill&utm_campaign=linkedin-prospect-list. The free trial can run this skill.
    - Add LinkMCP to the AI app as a remote MCP server (in Claude: a custom connector) with this URL, then sign in: `https://app.linkmcp.io/api/mcp?ref=skill-prospect-list`
-   - Steps for each AI app: https://app.linkmcp.io/docs/quick-start
+   - Steps for each AI app: https://linkmcp.io/docs/quick-start
    - If the LinkMCP plugin is installed: connect the LinkMCP connector of the plugin and sign in.
 
 ## Rules

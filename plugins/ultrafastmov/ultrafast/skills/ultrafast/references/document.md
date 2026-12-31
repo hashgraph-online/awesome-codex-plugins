@@ -23,8 +23,9 @@ can write it directly or change it with edit batches.
   3840x2160 (4K). Blocks, captions, stacks and `fit` follow the frame.
 - `fps`, `duration` (seconds).
 - `motion_blur`: `samples` and `shutter` (0..1), plus `max_samples` for whip
-  pans. Each moving layer is blurred on its own; footage and shaders hold at
-  the frame's time.
+  pans (`samples` 1 is no blur at all, `max_samples` or not: give 2 or
+  more). Each moving layer is blurred on its own; footage and shaders hold
+  at the frame's time.
 
 ## nodes
 
@@ -171,7 +172,9 @@ Lottie animations import as components with every part editable
 ## Edit batches
 
 `ultrafast_edit` (and `uf edit doc.json edits.json`) applies a list of edits
-in order, all or nothing:
+in order, all or nothing. `uf edit` saves doc.json (before 0.4.1 it saved
+nothing unless given `--out doc.json`); `--out other.json` saves the result
+there and leaves doc.json as it was:
 
 ```json
 [

@@ -49,8 +49,9 @@ marketplace from a GitHub repository, and use `villagesql/villagesql-skills`.
 
 #### Claude Code
 
+Clone this repository to `~/code/villagesql-skills`, then link the skill:
+
 ```bash
-git clone https://github.com/villagesql/villagesql-skills.git ~/code/villagesql-skills
 mkdir -p ~/.claude/skills
 ln -s ~/code/villagesql-skills/skills/vsql-extension-builder ~/.claude/skills/vsql-extension-builder
 ```
@@ -67,16 +68,18 @@ server from `mcp_config.json`. Check it with `agy plugin list`.
 
 #### OpenCode
 
+Clone this repository to `~/code/villagesql-skills`, then link the skill:
+
 ```bash
-git clone https://github.com/villagesql/villagesql-skills.git ~/code/villagesql-skills
 mkdir -p ~/.config/opencode/skills
 ln -s ~/code/villagesql-skills/skills/vsql-extension-builder ~/.config/opencode/skills/vsql-extension-builder
 ```
 
 #### OpenClaw
 
+Clone this repository to `~/code/villagesql-skills`, then link the skill:
+
 ```bash
-git clone https://github.com/villagesql/villagesql-skills.git ~/code/villagesql-skills
 mkdir -p ~/.openclaw/workspace/skills
 ln -s ~/code/villagesql-skills/skills/vsql-extension-builder ~/.openclaw/workspace/skills/vsql-extension-builder
 ```

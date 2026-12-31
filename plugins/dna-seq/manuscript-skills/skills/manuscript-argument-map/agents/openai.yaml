@@ -1,0 +1,4 @@
+interface:
+  display_name: "Manuscript argument map"
+  short_description: "Map a paper's argument as a graph of quoted claims, evidence and caveats, and flag where its structure is weak: unsupported claims, causal claims from observation, one-sided comparisons, two values for one quantity"
+  default_prompt: "Use $manuscript-argument-map to map this paper's argument and tell me where its structure is weak."

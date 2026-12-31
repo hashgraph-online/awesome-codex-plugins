@@ -110,7 +110,7 @@ def claim_link(repo: str, agent_marked: bool = False) -> str:
                 "utm_source": "github",
                 "utm_medium": "pr_comment",
                 "utm_campaign": "agent_handoff" if agent_marked else "plugin_claim",
-                "utm_content": "merge_agent" if agent_marked else "merge_notice",
+                "utm_content": "merge_agent" if agent_marked else "codex_merge_notice",
             }
         )
     )
@@ -162,7 +162,13 @@ def build_comment_body(author: str, repositories=(), pending_repositories=()) ->
 
     claimable = sorted(set(repositories) | set(pending_repositories))
     if not claimable:
-        return f"{MARKER}\n🎉 Congrats @{author}, your plugin has been merged and ownership is already verified! [Open your plugin dashboard](https://hol.org/guard/plugins) to view its trust score, installs, and engagement."
+        return (
+            f"{MARKER}\n"
+            f"Congrats @{author}, your plugin has been merged and ownership is already verified! "
+            "[Open your plugin dashboard](https://hol.org/guard/plugins) to manage your listing, "
+            "open a one-click Verified README badge PR, or run free local safety checks with "
+            "HOL Guard (`pipx install hol-guard`)."
+        )
 
     claim_links = "; ".join(
         f"[Claim your plugin `{repo}`]({claim_link(repo, PR_AGENT_MARKED)})"
@@ -179,7 +185,15 @@ def build_comment_body(author: str, repositories=(), pending_repositories=()) ->
     else:
         owner_note = " "
 
-    return f'{MARKER}\n🎉 Congrats @{author}, your plugin has been merged into the catalog!{owner_note}{claim_links}. Choose **"Continue with GitHub"** using the account that maintains the repository to verify ownership, view its trust score, and track installs and engagement. If you have already claimed it, the same link opens your plugin dashboard.'
+    return (
+        f"{MARKER}\n"
+        f"Congrats @{author}, your plugin has been merged into the catalog!{owner_note}"
+        f'{claim_links} — choose **"Continue with GitHub"** using the account that maintains the repository:\n\n'
+        "- **30-second GitHub ownership verification** and a verified badge on your listing\n"
+        "- **One-click Verified README badge PR** from your owner dashboard\n"
+        "- **Free local safety checks with HOL Guard** (`pipx install hol-guard`)\n\n"
+        "If you have already claimed it, the same link opens your plugin dashboard."
+    )
 
 
 MARKER = "<!-- hol-claim-notice -->"
@@ -488,11 +502,51 @@ def has_existing_claim_comment():
     )
 
 
+# Words shown in each notice until their end date. See announcement_text.
+ANNOUNCEMENT_PATH = Path(__file__).resolve().parents[1] / ".github" / "announcement.json"
+
+
+def announcement_text(now=None) -> str:
+    """The current announcement, or "" when there is none or it has ended.
+
+    The file holds `{"phases": [{"until": "2027-01-13T19:00:00Z", "text": "..."}]}`,
+    earliest end first. The first phase that has not ended counts. A mistake
+    in the file must not cost anyone the claim link, so it only warns.
+    """
+
+    try:
+        data = json.loads(ANNOUNCEMENT_PATH.read_text(encoding="utf-8"))
+        phases = [
+            (
+                datetime.strptime(phase["until"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc),
+                phase["text"].strip(),
+            )
+            for phase in data["phases"]
+        ]
+    except FileNotFoundError:
+        return ""
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
+        print(f"::warning::No announcement in the claim notice: {type(error).__name__}")
+        return ""
+    now = now or datetime.now(timezone.utc)
+    return next((text for until, text in phases if now < until), "")
+
+
+def with_announcement(body: str) -> str:
+    """Put the announcement after the claim steps, before the closing words."""
+
+    text = announcement_text()
+    if not text:
+        return body
+    before, closing, after = body.partition("\n\nIf you have ")
+    return f"{before}\n\n---\n\n{text}" + (f"\n\n---{closing}{after}" if closing else "")
+
+
 def post_comment(author: str, repositories=(), pending_repositories=()):
     """Post the claim notice comment on the PR, tagging the author."""
     url = f"https://api.github.com/repos/{REPO_FULL}/issues/{PR_NUMBER}/comments"
     headers = {"Authorization": f"token {GH_TOKEN}"}
-    body = build_comment_body(author, repositories, pending_repositories)
+    body = with_announcement(build_comment_body(author, repositories, pending_repositories))
     result = api_request(url, headers=headers, method="POST", data={"body": body})
     return result is not None
 
@@ -503,7 +557,7 @@ def update_comment(comment_id, author: str, repositories=()) -> bool:
         return False
     url = f"https://api.github.com/repos/{REPO_FULL}/issues/comments/{comment_id}"
     headers = {"Authorization": f"token {GH_TOKEN}"}
-    body = build_comment_body(author, repositories)
+    body = with_announcement(build_comment_body(author, repositories))
     result = api_request(url, headers=headers, method="PATCH", data={"body": body})
     return result is not None
 

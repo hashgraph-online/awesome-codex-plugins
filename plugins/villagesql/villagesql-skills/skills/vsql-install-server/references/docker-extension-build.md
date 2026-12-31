@@ -19,7 +19,8 @@ Step 2 and skip this replacement entirely.
 Wait for readiness again with the bounded loop from Step 3, then build:
 
 ```bash
-docker exec "$VSQL_CONTAINER" bash -c 'cp -r /src /work && vsql-build-extension.sh /work'
+docker exec "$VSQL_CONTAINER" cp -r /src /work
+docker exec "$VSQL_CONTAINER" vsql-build-extension.sh /work
 ```
 
 The image ships the SDK at `/usr/include/villagesql/`, its CMake package at

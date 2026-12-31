@@ -4,6 +4,8 @@
 
 **Install in Claude Code:** `/plugin install bankbridge --marketplace bankbridge-money/bankbridge-plugin` (Claude Code 2.1.275 or later; on older versions run `/plugin marketplace add bankbridge-money/bankbridge-plugin` first, then `/plugin install bankbridge`).
 
+**Install in Codex:** `codex plugin marketplace add bankbridge-money/bankbridge-plugin`, then `codex plugin add bankbridge@bankbridge` and `codex mcp login bankbridge` to sign in.
+
 **Works with:** any MCP client that can reach a Streamable HTTP server, with a local model or a hosted one. That covers Hermes Agent, OpenClaw, Open WebUI, Goose, LM Studio, opencode, Cline, Continue, Claude, ChatGPT, Cursor, VS Code Copilot, Codex and Gemini CLI.
 
 [![Add to Claude](https://img.shields.io/badge/Claude-Add_connector-D97757?style=flat-square&logo=claude&logoColor=white)](https://claude.ai/directory/connectors/bankbridge)
@@ -101,7 +103,7 @@ Where the skill lands (to install by hand, copy `skills/bankbridge/` there):
 | Agent | Project folder | User folder (`-g`) |
 |---|---|---|
 | Claude Code | `.claude/skills/bankbridge/` | `~/.claude/skills/bankbridge/` |
-| Codex | `.agents/skills/bankbridge/` | `~/.codex/skills/bankbridge/` |
+| Codex | `.agents/skills/bankbridge/` | `~/.agents/skills/bankbridge/` |
 | Cursor | `.agents/skills/bankbridge/` | `~/.cursor/skills/bankbridge/` |
 | GitHub Copilot | `.agents/skills/bankbridge/` | `~/.copilot/skills/bankbridge/` |
 | Gemini CLI | `.agents/skills/bankbridge/` | `~/.gemini/skills/bankbridge/` |

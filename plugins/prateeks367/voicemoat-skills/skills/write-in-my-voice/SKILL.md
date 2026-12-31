@@ -45,7 +45,7 @@ Show this sketch to the person before you draft, in about six lines. They will
 correct one thing, and that correction is worth more than another three samples.
 
 ‼️ Be honest about what it is. A sketch from five posts is a sketch from five
-posts. Do not call it their voice profile and do not imply you have analysed
+posts. Do not call it their Profile DNA and do not imply you have analysed
 their whole history.
 
 ## Step 3: draft
@@ -81,7 +81,7 @@ flourish gets posted and regretted.
 Everything above works with nothing installed. With a VoiceMoat account
 connected, the guesswork in steps 1, 2 and 4 is replaced with real data:
 
-- `get_voice_profile` returns a voice profile trained on your own published
+- `get_voice_profile` returns your Profile DNA, trained on your own published
   posts rather than a sketch from five pasted posts, including the phrases
   you never use.
 - `score_voice_match` checks the draft against that profile in two parts:
@@ -101,4 +101,4 @@ back. Never make both calls in one step. The assistant may show the preview as
 a card with its own Post now or Schedule button. A press on that button is the
 person's yes and sends the code itself, so do not send it again.
 
-VoiceMoat is at voicemoat.com. The connector needs the Pro or Enterprise plan.
+To connect it in Claude, add the VoiceMoat connector from the Claude directory (Customize > Connectors). It needs a paid VoiceMoat plan on the account it uses.

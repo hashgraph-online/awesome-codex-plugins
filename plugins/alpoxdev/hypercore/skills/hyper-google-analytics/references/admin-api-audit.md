@@ -2,8 +2,6 @@
 
 Read this reference for an `audit` or `configure` run that reads a property through the Admin API or changes one setting. It owns the fixed read order, the field each reading produces, the write recipes with their scope and approval tier, and the version boundaries inside the Admin API.
 
-> Korean version: [`admin-api-audit.ko.md`](admin-api-audit.ko.md)
-
 ## Contents
 
 - Scope split

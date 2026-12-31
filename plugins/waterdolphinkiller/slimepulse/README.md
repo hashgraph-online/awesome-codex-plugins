@@ -112,9 +112,9 @@ Open **Tray icon → Connect Agents...** (or right-click the slime → `🔌 Con
 | **Claude Code** | Live reactions, **4-Color Truth Core**, token spend (`~/.claude/projects`), **Cost Circuit-Breaker**, **In-Edit Secret & Vibe Firewall**, **`rm -rf` / `curl\|sh` Guard**, **14-Check Lie Detector** (Show or Block) | Reactions & tokens: zero deps · Guard & Lie Detector: Node.js 18+ |
 | **OpenAI Codex CLI** | Auto-watched token logs (`~/.codex/sessions`), **Truth Core**, plus 1-click **Guard**, **In-Edit Firewall**, **14-Check Lie Detector**, and Colony collision alerts | Logs: zero deps · Hooks: Node.js 18+ (approve with `/hooks`) |
 | **OpenCode** | Auto-watched token logs (`~/.local/share/opencode`) & Truth Core tracking | Zero deps |
-| **Cursor, Windsurf, Antigravity, Cline, Gemini CLI** | Bundled **5-tool stdio MCP server** (`slimepulse_record_evidence`, `slimepulse_verify_claim`, state, notify, usage) + Gemini `BeforeTool` Guard & events | Node.js 18+ |
+| **Cursor, Windsurf, Antigravity, Cline, Gemini CLI** | Bundled **5-tool stdio MCP server** (`slimepulse_record_evidence`, `slimepulse_verify_claim`, state, notify, usage) + [`skills/slimepulse/SKILL.md`](./skills/slimepulse/SKILL.md) + Gemini `BeforeTool` Guard & events | Node.js 18+ |
 
-> Power users can also run zero-clone CLI commands (`npx github:waterdolphinkiller/slimepulse audit | pr-receipt | install | doctor`) or clone the repo for `npm run sessions` and `npm run lazy-report` (see [FAQ](#faq)).
+> Power users can also install the Agent Skill (`npx skills add waterdolphinkiller/slimepulse`), run zero-clone CLI commands (`npx github:waterdolphinkiller/slimepulse audit | pr-receipt | install | doctor`), or clone the repo for `npm run sessions` and `npm run lazy-report` (see [FAQ](#faq)).
 
 ## 🫧 The story: 2:14 a.m. in four terminals
 

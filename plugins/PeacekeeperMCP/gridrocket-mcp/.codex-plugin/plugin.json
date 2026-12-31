@@ -1,0 +1,44 @@
+{
+  "name": "gridrocket",
+  "version": "1.0.1",
+  "description": "Official remote MCP server for GridRocket. Browse 45 cloud AI agent server plans across regions (Hermes, Paperclip, PasClaw, OpenClaw, OpenCode), inspect server status and health checks, launch, reboot, or destroy machines, and proxy authenticated HTTP requests to deployed agents.",
+  "author": {
+    "name": "Peacekeeper Enterprises, LLC",
+    "email": "mcp@peacekeeper.com",
+    "url": "https://www.peacekeeper.com/"
+  },
+  "homepage": "https://gridrocket.dev/connect",
+  "repository": "https://github.com/PeacekeeperMCP/gridrocket-mcp",
+  "license": "MIT",
+  "keywords": [
+    "gridrocket",
+    "cloud-agents",
+    "server-hosting",
+    "openclaw"
+  ],
+  "interface": {
+    "displayName": "GridRocket",
+    "shortDescription": "Cloud AI agent server hosting",
+    "longDescription": "Official remote MCP server for GridRocket. Browse 45 cloud AI agent server plans across regions (Hermes, Paperclip, PasClaw, OpenClaw, OpenCode), inspect server status and health checks, launch, reboot, or destroy machines, and proxy authenticated HTTP requests to deployed agents.",
+    "developerName": "Peacekeeper Enterprises, LLC",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Interactive",
+      "Read",
+      "Write"
+    ],
+    "websiteURL": "https://gridrocket.dev",
+    "supportURL": "https://gridrocket.dev/connect",
+    "privacyPolicyURL": "https://gridrocket.dev/privacy",
+    "termsOfServiceURL": "https://gridrocket.dev/terms",
+    "defaultPrompt": [
+      "List available GridRocket server plans across regions.",
+      "Show my currently provisioned GridRocket AI agent servers."
+    ],
+    "brandColor": "#00F4B3",
+    "composerIcon": "./assets/icon.svg",
+    "logo": "./assets/icon.svg"
+  },
+  "skills": "./skills/",
+  "mcpServers": "./mcp.json"
+}

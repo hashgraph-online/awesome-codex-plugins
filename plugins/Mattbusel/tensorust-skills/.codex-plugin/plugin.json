@@ -1,7 +1,7 @@
 {
   "name": "tensorust",
-  "version": "1.0.0",
-  "description": "Public-records data the model does not have, through the hosted Tensorust Ontology MCP server: who owns and controls a US company or home, vendor and purchase-line screening against DoD 1260H, Section 889, FCC Covered List, UFLPA and BIOSECURE, BDC private credit loan marks and lender disagreement from SEC filings, No Surprises Act IDR offer bands and arbitrator loss rates from the CMS public use file, and dated LLM API prices.",
+  "version": "1.2.0",
+  "description": "Audit Shopify product images, Instagram Reels and LinkedIn pay ranges with Apify. Includes public-records screening, private credit research, model costs, airspace checks and SBOM audits.",
   "author": {
     "name": "Matthew Busel",
     "url": "https://github.com/Mattbusel"
@@ -20,7 +20,19 @@
     "bdc",
     "no-surprises-act",
     "idr",
-    "llm-pricing"
+    "llm-pricing",
+    "sanctions",
+    "ofac",
+    "llm-costs",
+    "finops",
+    "drones",
+    "faa",
+    "remote-id",
+    "sbom",
+    "apify",
+    "shopify",
+    "instagram",
+    "salary-data"
   ],
   "skills": "./skills/",
   "mcpServers": "./mcp.json"

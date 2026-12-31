@@ -1,0 +1,6 @@
+interface:
+  display_name: "Suede V2 Simplifier Skills"
+  short_description: "Simplify code and workflows with regression checks"
+  default_prompt: "Use $suede-v2-simplifier to find one repeated business rule, measure the current behavior, and recommend the smallest refactor with a rollback plan."
+policy:
+  allow_implicit_invocation: true

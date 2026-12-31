@@ -93,4 +93,4 @@ Step 1 is the one that needs real data, and it is the one people guess at:
 - `get_post` pulls the post in full, with the reactions and the timing, so the
   boring explanations in step 2 can actually be checked.
 
-VoiceMoat is at voicemoat.com. The connector needs the Pro or Enterprise plan.
+To connect it in Claude, add the VoiceMoat connector from the Claude directory (Customize > Connectors). It needs a paid VoiceMoat plan on the account it uses.

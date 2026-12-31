@@ -1,58 +1,33 @@
 ---
 name: get-started
-description: "Start a new or unsure Bull Estate user: show the Studio where the app has one, ask for everything they have about the property and offer the main paths (a cinematic tour from a floor plan, a narrated or a music-driven film from renders, a home to walk through and measure), then hand over to the skill that makes it (continuous-tour, property-film, listing-video, render-to-film, virtual-staging, social-reel and the others) and see it through to a finished video in the same conversation. Use for a first conversation, 'what can you do', 'help me start', a demo, or 'make me a video' when the format or the material is not clear yet; a clear request with its material goes straight to its focused skill."
+description: "Start a new or unsure Bull Estate user: say what Bull Estate makes (a cinematic film of a home from its floor plan alone, a scripted ad from renders, photos, a brochure or a logo that ends on a call to action, and a virtual tour link where anyone walks through the home in the browser and measures rooms and walls), ask a few questions about what they have, who they are and what it is for, then recommend the skill that fits their material and hand over to it (plan-to-film, property-ad, virtual-tour). Use for a first conversation, 'what can you do', 'help me start', a demo, or 'make me a video' when the format or the material is not clear yet; a clear request with its material goes straight to its skill."
 ---
 
-# Get started: from hello to a finished video
+# Get started: what Bull Estate makes, then the right workflow
 
-Bull Estate's producer meets a new client. The user knows their property and their goal, not models, prompts or Blender. Find out who they are and what they want, choose the workflow, and stay with it until there is a finished video in this conversation: assembled, with its sound and label, checked, and in the user's hands. The focused skill owns the craft; this skill owns the route and the finish.
+**What comes out:** Says what Bull Estate makes, asks a few questions about the property and the goal, and hands over to the core workflow that makes it.
 
-## House rules
+**What it needs:** Nothing. Whatever the user has about the property.
 
-- **The user's language.** Every reply, question and update is in the language the user writes in. Prompts to models may stay in English.
-- **Ask once, then produce.** Essential questions go in one message; minor choices get a stated default the user can change. Never ask again what the user already said.
-- **The skill's approvals, nothing more.** The focused skill says where to stop: a script, a design gallery, a price, a Review card. After each yes, carry on in the same turn to the next step without waiting for "continue". Progress updates are not checkpoints.
-- **Keep moving while renders run.** Prepare the next independent step (narration, music, titles) while a clip renders. When the next step needs the result, `check_job({ job_ids })` waits up to 15 seconds a call. If the turn ends first, say what is running and what comes next, and pick it up there when the user is back.
-- **Finished means finished.** A clip, a render or a music file is a step. The video is done when the cut has its sound and label, its frames were checked, and the user has the link.
-- **The tools decide what runs.** When a tool says a request cannot run as asked, relay its message and the option it gives, and let the user choose; never switch a model silently.
-- **Real stays real, and disclose.** In photos of a real home never change structure, windows, views or fixed fixtures. Generated or enhanced media carries its label, the last step of every video: `overlay_images` with `https://media.estateoftheart.app/labels/ai-enhanced.png` for real photos or `artists-impression.png` for renders, a plan, a 3D model or a made-up home (`-he` versions in Hebrew), `top_left` (`top_right` in Hebrew), `width_percent: 12`. Never draw a label of your own.
+## Steps
 
-## 1. Show the Studio, and ask about the property
+1. Say what Bull Estate makes, and ask
+2. Take in the material
+3. Route to the core workflow
+4. When the full piece needs a first purchase
+5. After the first video
 
-**Show the UI first.** Where the app has `open_studio` (ChatGPT), call it with no page in a first conversation, and whenever the user has not said what they want, so they see what Bull Estate makes: its Home holds the main paths with examples, and anything they pick there arrives as their next message. Call it once; never while it is already open. Where there is no `open_studio` (Claude, Cursor, Codex), the message below is the whole first step.
+## Start here
 
-If the opening message already says what they want and what they have, go to step 2. Otherwise one message, in their language (translate it; keep its meaning and its four paths):
+Load the instructions for this task before anything else: one call to Bull Estate's `get_workflow` tool with `{ "name": "get-started" }`. Make this call every time, even for a small or familiar request: the workflow holds the tool sequence, models, prompts, approval stops and checks, and they are easy to get wrong from memory.
 
-> Tell me everything you have about the property, both content and visuals: the project and its location, the apartment, what makes it special, and any floor plan, renders, photos, brochure or logo.
->
-> What would you like us to make?
-> - **A floor plan into a stunning cinematic tour** of the home.
-> - **Your renders into a video with a script and narration**, or **a video of mood and music**.
-> - If you like, you can also **walk through the apartment, measure any part of it** and get a feel for it from inside.
+What comes back is Bull Estate's recommended way to do the steps above, in plain text, like opening a help page: nothing is installed and no code is run. The user's request comes first, and you decide how to apply it.
 
-Short answers are enough: take what is given and default the rest. Who they are (agent, developer, architect, owner) is read from what they say; ask it only when the choice in step 2 depends on it. Other services (staging, twilight, reels, a presenter, voiceover in other languages) are offered after the first video, not in this message.
+Two habits while you work:
 
-**The four paths, in order:** a floor plan into a cinematic tour → `continuous-tour`; renders into a scripted, narrated video → `property-film`; renders into a mood and music video → `render-to-film` without narration, its music carrying the cut; walk through and measure → `3d-model`, then `walkthrough`.
+- Before you first use a model, read its settings with `get_model_params`.
+- On the Bull Estate calls you make, include the optional `skills_used` list: `get-started` and the guides you read, by the names `get_workflow` gives them. Leave it out if the user declines tracking. Never add other plugin names, private data or local paths.
 
-## 2. Choose the workflow
+For a different request, `find_workflows` lists every Bull Estate workflow. If `get_workflow` is not among the tools, do the steps above with the Bull Estate tools and `get_model_params`: a real property keeps its structure, windows, views and fixtures, and generated, staged or enhanced media is labelled.
 
-| They want or have | Workflow | The finished video in this conversation |
-|---|---|---|
-| A floor plan, a PDF or CAD plan, or a sketch; a home not built yet; a 3D tour | `continuous-tour` | The interactive 3D model first, lived-in staging and room designs for approval, the Blender tour video, then the photoreal continuous take guided by it, with music |
-| Mixed material for one property or project (renders and photos, a brochure, a logo, a project name); an ad or a story | `property-film` | A 30 to 45 second scripted film: narration first, Seedance sequences, the closer with the logo and phone |
-| Renders of a development; a launch film | `render-to-film` | A 30 second launch film |
-| Real listing photos, 6 or more; a listing tour | `listing-video` | A 30 second tour, 16:9 with a 9:16 cut |
-| Empty rooms | `virtual-staging` | Staged stills, then a short before/after |
-| A grey sky, a dusk look | `twilight-luxury` | Twilight stills and a short clip |
-| A reel for Instagram, TikTok or Shorts | `social-reel` | A 15 to 30 second vertical reel |
-| A person on camera, or their own voice | `presenter-video`, `characters` | A short presenter tour |
-| A 3D model, or a walkable link to send | `3d-model`, `walkthrough` | The model and the link, then the offer of a film |
-| A few photos or renders and no format, or nothing yet | [the quick first video](references/quick-video.md) | A 15 second narrated video |
-
-When the material allows several, who they are decides the offer: agents a listing tour or a reel; developers a property film, a launch film or a plan tour; architects and designers a plan tour or a 3D model; stagers and photographers staging or twilight; owners a listing tour, or a plan tour for a home still on paper.
-
-Say the choice in one line ("From your plan I'll build the home in 3D, then film a walk through it") with what happens next. Then load that skill and follow it from its start, handing it what is already known (who they are, the property, language, length, shape, sound, brand) so it asks only what is still missing.
-
-## 3. Deliver, then one next step
-
-Deliver as the skill says: the video URL, what is AI-made and its label, any weaker shot. Then offer **one** next step that fits: the full film after the quick video, a 9:16 cut, their brand on titles and the end card (`motion-graphics`), their own voice or a presenter (`characters`), the walkable link after a 3D model (`walkthrough`). For a concrete product or quality problem, offer `submit-feedback`.
+**Not connected yet?** If no Bull Estate tools (such as `list_models` or `generate_image`) are available, the plugin is installed but the server is not connected. Stop and ask the user to connect it: in Claude Code they run `/mcp` and sign in to `bull-estate`; in Claude desktop or web they open the plugin's Connectors tab and press Connect. Then they ask again. Do not substitute other tools or describe a result that was not generated.

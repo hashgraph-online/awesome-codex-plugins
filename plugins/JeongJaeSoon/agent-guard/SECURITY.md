@@ -16,7 +16,7 @@ Agent Guard ships fixes on the latest release line. Use the most recent tag:
 Please report security issues **privately** — do not open a public issue for a
 sensitive report.
 
-- Preferred: GitHub [private vulnerability reporting](https://github.com/JeongJaeSoon/agent-guard/security/advisories/new).
+- Preferred: GitHub [private vulnerability reporting](https://github.com/94soon/agent-guard/security/advisories/new).
   This keeps the details private until a fix ships.
 
 We aim to acknowledge reports within a few days and to coordinate disclosure
@@ -26,7 +26,7 @@ once a fix or mitigation is available.
 
 Agent Guard is a deterministic, thin guardrail — not a DLP system, EDR, or
 vault. It has documented blind spots by design (see
-[Known Limitations](https://github.com/JeongJaeSoon/agent-guard/blob/main/docs/integrations.md#limits-and-backstops)):
+[Known Limitations](https://github.com/94soon/agent-guard/blob/main/docs/integrations.md#limits-and-backstops)):
 working-tree scans cover only tracked additions and non-ignored untracked
 files, not content outside the repository (direct write-target scans and
 `scan-path` are the exceptions),

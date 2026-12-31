@@ -27,7 +27,7 @@ a running Docker daemon.
 
 | Path | Server | Extension SDK | `mysqltest` | `mysql-test-run.pl` |
 |---|---|---|---|---|
-| Installer (`install.villagesql.com`) | yes | yes | yes | yes |
+| Installer (`scripts/install.sh`) | yes | yes | yes | yes |
 | Docker (`villagesql/server`) | yes | yes | yes | **no** |
 | Source build | yes | yes | yes | yes |
 
@@ -41,10 +41,11 @@ running server. A normal `--suite=` run, anything using
 `$MYSQLTEST_VARDIR`, and the `vsql-extension-builder` test phase need the
 installer or a source build.
 
-The installer has two traps worth knowing before you start: its published
-one-liner is interactive and aborts under any agent or CI shell unless you set
-`INSTALL_METHOD`, and it can print a success banner over a failed database
-initialization. The skill handles both.
+The skill runs its own copy of the VillageSQL installer, in `scripts/`. That
+copy installs one release, VillageSQL 0.0.8, and checks each download against
+`scripts/install.sha256` before it uses the file. The Docker path uses the
+0.0.8 image, named by its digest. The installer sends anonymous install
+events; the skill says how to turn them off.
 
 ## Extensions, plugins, and components
 

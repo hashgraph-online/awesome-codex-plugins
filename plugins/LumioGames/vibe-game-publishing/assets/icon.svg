@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="Vibe Games Publishing Skill">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#6171F0"/>
+      <stop offset="100%" stop-color="#5DE2C6"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="28" fill="url(#bg)"/>
+  <circle cx="64" cy="64" r="38" fill="none" stroke="#FFFFFF" stroke-width="6"/>
+  <ellipse cx="64" cy="64" rx="18" ry="38" fill="none" stroke="#FFFFFF" stroke-width="5"/>
+  <line x1="26" y1="64" x2="102" y2="64" stroke="#FFFFFF" stroke-width="5"/>
+  <path d="M52 50 L82 64 L52 78 Z" fill="#FFFFFF"/>
+</svg>

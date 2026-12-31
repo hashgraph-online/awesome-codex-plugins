@@ -6,7 +6,7 @@ metadata:
   tags: reference, health, monitoring, ci, endpoints
   model: haiku
   model-preference: sonnet
-  model-preference-codex: gpt-6.2-sol
+  model-preference-codex: gpt-6.3-astra
   model-preference-cursor: claude-sonnet-4-6
 ---
 

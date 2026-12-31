@@ -18,6 +18,12 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue?style=flat-square" alt="MIT License" /></a>
 </p>
 
+<div align="center">
+
+[![M8ven Score](https://m8ven.ai/badge/mcp/tranhoaiphu-cachescope-zfc89q?v=d06737fa60b6298448c76d0e7892ca24)](https://m8ven.ai/mcp/tranhoaiphu-cachescope-zfc89q?s=readme)
+
+</div>
+
 Zero runtime dependencies. Works offline directly on local JSONL transcripts as a standalone CLI (`npx cachescope`), a [Pi package](https://pi.dev/packages) (`pi install npm:cachescope`), a **Claude Code plugin**, an **OpenAI Codex CLI plugin**, a **Cursor plugin**, a **Gemini CLI extension**, an **Agent Skill**, and a stdio **MCP server** for Cursor, Windsurf, VS Code, OpenCode, Cline, and Claude Code.
 
 ## Why cachescope?

@@ -10,7 +10,7 @@ Makes the 60-second faceless dropshipping "guide" reel end to end: a viral-looki
 ```bash
 npx skills add vargHQ/skills --skill varg-dropship-reel                # Claude Code, Codex, Cursor, Grok, Gemini CLI, OpenCode…
 gh skill install vargHQ/skills varg-dropship-reel --agent github-copilot --scope user
-# or all 84 skills as a Claude Code plugin:
+# or all 85 skills as a Claude Code plugin:
 claude plugin marketplace add vargHQ/skills
 claude plugin install varg@varg
 ```
@@ -50,4 +50,4 @@ claude plugin install varg@varg
 </tr>
 </table>
 
-More: [all 84 skills](../README.md#all-84-skills) · [this skill on varg how to](https://varg.ai/how-to/skills/varg-dropship-reel) · [varg.ai](https://varg.ai)
+More: [all 85 skills](../README.md#all-85-skills) · [this skill on varg how to](https://varg.ai/how-to/skills/varg-dropship-reel) · [varg.ai](https://varg.ai)

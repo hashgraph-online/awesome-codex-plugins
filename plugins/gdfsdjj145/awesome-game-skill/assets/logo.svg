@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="GameSkill">
+  <rect width="128" height="128" rx="28" fill="#0B0E17"/>
+  <rect x="8" y="8" width="112" height="112" rx="22" fill="none" stroke="#F8D147" stroke-width="4" opacity="0.85"/>
+  <path d="M36 52h16v-12h12v12h16v12H64v12H52V64H36z" fill="#F8D147"/>
+  <circle cx="88" cy="76" r="8" fill="#10B981"/>
+  <circle cx="72" cy="88" r="8" fill="#38BDF8"/>
+</svg>

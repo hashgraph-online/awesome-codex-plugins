@@ -375,7 +375,7 @@ The complete `agnostic` definition replaces the bundled base. `python` inherits 
 
 ### Repository action and ignores
 
-At the resolved repository root, create `.codex/config.toml`, then save this as `.codex/toolkit_perform_actions/90-project.json`:
+At the resolved repository root, create `.codex/config.toml`, then merge this into `.codex/toolkit_perform_actions/actions.json`. One conventional file suits a small custom collection; multiple files and deliberate filename ordering remain supported. Inspect existing definitions and precedence before consolidating files:
 
 ```json
 {

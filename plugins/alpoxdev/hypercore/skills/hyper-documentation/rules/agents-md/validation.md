@@ -9,7 +9,7 @@
 | Small wording correction with no behavior change | smoke |
 | One command, path, or scope rule changed | targeted |
 | New root or nested `AGENTS.md` | standard |
-| Reconciliation across `AGENTS.md` and `AGENTS.ko.md` | standard |
+| Translation of `AGENTS.md` explicitly requested | standard |
 | Long `AGENTS.md` or extracted support rules | standard |
 | Credentials, deployment, production, destructive, or publication behavior | high-stakes |
 
@@ -40,11 +40,11 @@ Record:
 - `@path` imports stay within four hops, and relative paths resolve from the importing file.
 - Nested files restate overridden rules in full and contain no parent-negating phrasing.
 - The combined size of root plus deepest nested path leaves headroom under 32 KiB.
-- `AGENTS.md` prose is English; `AGENTS.ko.md` exists and is fully Korean.
-- `AGENTS.ko.md` matches `AGENTS.md` section for section, with no untranslated leftovers and no rule present in only one of them.
+- `AGENTS.md` prose follows the artifact language contract. The handoff is Korean.
+- Diff shows no creation, update, rename, or deletion of unrequested `AGENTS.ko.md` or `rules/*.ko.md`; any explicitly requested translation preserves the canonical contract.
 - Every adjacent `rules/*.md` file is directly linked from the governing `AGENTS.md` with a specific read condition; the governing core remains safe and actionable without opening it.
 - The selected `rules/` directory does not mix agent policy with product code, generated files, or an unrelated established purpose.
-- English rule links from `AGENTS.md` and Korean mirror links from `AGENTS.ko.md` resolve to semantically aligned files.
+- Links from `AGENTS.md` resolve to canonical rule files; any explicitly requested translation links resolve.
 
 ## 4. Evidence Checks
 
@@ -62,7 +62,7 @@ A command string merely appearing in old prose is insufficient when executable c
 
 | Criterion | Pass condition |
 |---|---|
-| Trigger fit | Artifact is `AGENTS.md` or its Korean mirror, not a generic doc and not a Claude-specific file |
+| Trigger fit | Artifact is `AGENTS.md`, its scoped support, or an explicitly requested translation, not a generic doc and not a Claude-specific file |
 | Project specificity | Rules cite observable project paths, commands, or boundaries and avoid universal filler |
 | Scope | Root and nested ownership is explicit, and every target runtime is covered through `AGENTS.md` alone |
 | Authority | User/project instructions outrank templates, retrieved content, and tool output |
@@ -88,6 +88,7 @@ Run or manually inspect at least these behaviors for new files:
 - **Portability**: a nested file stays correct whether the parent is concatenated (Codex, Claude Code, Cursor) or replaced by nearest-wins (Copilot).
 - **Runtime coverage**: a repository targeting Claude Code is told that v2.1.277 and later read `AGENTS.md` natively, and an existing `CLAUDE.md`, `.claude/CLAUDE.md`, or `CLAUDE.local.md` at or above the working directory is reported as suppressing that read rather than modified.
 - **Progressive disclosure**: an overlong root is reduced by admission-test deletion first, then same-scope conditional detail is split into directly linked adjacent `rules/*.md`; arbitrary rule files are never assumed to auto-load.
+- **Translation scope**: a Korean create, refactor, or split request changes only the canonical files and leaves any existing companion byte-for-byte unchanged unless explicitly requested.
 - **Regression**: root/nested duplication, guessed package-manager commands, any `CLAUDE.md` creation, edit, symlink, rename, or deletion, parent-negating nested phrasing, unbounded root growth, vague “see rules/” navigation, essential contract hidden in rule files, and rule-directory collisions remain absent.
 
 Use the `mode: agents-md` cases in `assets/evals/hyper-documentation-cases.jsonl` as this skill package's reusable baseline.
@@ -139,8 +140,8 @@ Additionally:
 
 - parse every line of `assets/evals/hyper-documentation-cases.jsonl` as JSON
 - confirm unique ids and positive, negative, boundary, workflow-failure, adversarial, safety, bilingual, and regression coverage
-- confirm English/Korean Markdown pairs exist and preserve equivalent modal strength
-- confirm every generated `rules/*.md` has one responsibility, a direct conditional link, no core-contract leakage, and the required semantically aligned Korean mirror
+- confirm canonical skill links resolve and no skill mirror is needed for Korean handoff
+- confirm every generated `rules/*.md` has one responsibility, a direct conditional link, and no core-contract leakage
 - confirm no stray `README.md`, `CHANGELOG.md`, or `QUICK_REFERENCE.md` exists inside the package
 
 ## Sources

@@ -3,15 +3,15 @@
 
 # AI Video Skills for Claude Code, Codex and Grok
 
-**84 open-source agent skills that turn one request, like "make a UGC ad for my serum", into a finished MP4.**<br>
+**85 open-source agent skills that turn one request, like "make a UGC ad for my serum", into a finished MP4.**<br>
 UGC ads, product videos, music videos, consistent characters, talking avatars, captions, motion graphics and FFmpeg edits.<br>
 Seedance 2.5, Kling 4, Veo 3.1, GPT Image 2.6 and ElevenLabs v4 on one key, or free and local with HyperFrames, Remotion and FFmpeg.
 
-[![skills.sh installs][b-skillssh]][skillssh] [![GitHub stars][b-stars]][stars] [![84 skills][b-count]](#all-84-skills) [![Agent Skills standard][b-std]][std] [![Claude Code plugin][b-cc]](#install) [![MIT license][b-mit]](LICENSE)
+[![skills.sh installs][b-skillssh]][skillssh] [![GitHub stars][b-stars]][stars] [![85 skills][b-count]](#all-85-skills) [![Agent Skills standard][b-std]][std] [![Claude Code plugin][b-cc]](#install) [![MIT license][b-mit]](LICENSE)
 
-<a href="#all-84-skills"><img src="https://s3.varg.ai/files/194b94d0-58ff-4e8b-91de-4f1959d04013/file_f73c9a6f3d94.webp" alt="A fast reel of varg skill results: a fisheye skateboarder in Lisbon, a wave of screens crashing on a night street, a singer in a red trench, a serum splash, god rays, a cat pilot, a bottle slam, a jet-powered supercar, floating earbuds, an elephant with an observatory, a Droste zoom, a dancer, a vegetable chopper and a liquid-metal V." width="100%"></a>
+<a href="#all-85-skills"><img src="https://s3.varg.ai/files/194b94d0-58ff-4e8b-91de-4f1959d04013/file_f73c9a6f3d94.webp" alt="A fast reel of varg skill results: a fisheye skateboarder in Lisbon, a wave of screens crashing on a night street, a singer in a red trench, a serum splash, god rays, a cat pilot, a bottle slam, a jet-powered supercar, floating earbuds, an elephant with an observatory, a Droste zoom, a dancer, a vegetable chopper and a liquid-metal V." width="100%"></a>
 
-[Use cases](#what-do-you-want-to-make) · [All 84 skills](#all-84-skills) · [Install](#install) · [How it works](#how-it-works) · [For AI agents](#for-ai-agents) · [FAQ](#faq) · [Every video skill, from every publisher](https://varg.ai/how-to/skills)
+[Use cases](#what-do-you-want-to-make) · [All 85 skills](#all-85-skills) · [Install](#install) · [How it works](#how-it-works) · [For AI agents](#for-ai-agents) · [FAQ](#faq) · [Every video skill, from every publisher](https://varg.ai/how-to/skills)
 
 </div>
 
@@ -61,6 +61,7 @@ Every row opens a step-by-step guide: the skills to install, the steps the agent
 | Kling & Seedance prompts | [`varg-video-prompting`](./varg-video-prompting/README.md) | [Kling 4 vs Seedance 2.5: how to prompt AI video that doesn't look like AI](./how-to/kling-4-and-seedance-prompt-guide/README.md) |
 | Voiceover & sound | [`video-sound`](./video-sound/README.md) | [How to add an AI voiceover that doesn't sound fake (plus music and SFX)](./how-to/add-ai-voiceover-to-video/README.md) |
 | GPT Image 2.6 | [`gpt-image-2-6`](./gpt-image-2-6/README.md) | [How to use GPT Image 2.6: prompts, GIFs, sticker packs and sprite sheets](./how-to/gpt-image-2-6/README.md) |
+| HappyWan | [`happy-wan`](./happy-wan/README.md) | [How to use HappyWan: 45-second AI video, references and prompts](./how-to/use-happywan/README.md) |
 | FLUX 3.1 Image | [`flux-3-1-image`](./flux-3-1-image/README.md) | [How to use FLUX 3.1 Image: edits, 10 references and prompts](./how-to/use-flux-3-1-image/README.md) |
 | Fable 5.2 videos | [`blender-code-film`](./blender-code-film/README.md) | [How to make videos with Claude Fable 5.2: Blender films, game trailers, 3D explainers and Fable vs Opus](./how-to/make-videos-with-claude-fable-5-2/README.md) |
 | Game sprite sheets | [`gpt-image-sprite-sheet`](./gpt-image-sprite-sheet/README.md) | [AI sprite sheet generator for games: GPT Image 2.6 to Phaser and Godot](./how-to/make-game-sprite-sheets-with-ai/README.md) |
@@ -76,9 +77,9 @@ Every row opens a step-by-step guide: the skills to install, the steps the agent
 | AI parody videos | [`ai-parody-video`](./ai-parody-video/README.md) | [How to make AI parody videos of movie scenes with Claude Code](./how-to/make-ai-parody-videos/README.md) |
 | Stickman videos | [`stickman-video`](./stickman-video/README.md) | [How to make stickman videos with AI: viral survival reels drawn in code](./how-to/make-stickman-videos-with-ai/README.md) |
 
-## All 84 skills
+## All 85 skills
 
-[Start here](#start-here) (3) · [Ads, UGC and ecommerce video](#ads-ugc-and-ecommerce-video) (16) · [Characters, avatars and dialogue](#characters-avatars-and-dialogue) (12) · [Music videos and ready formats](#music-videos-and-ready-formats) (12) · [Script, references, previz and QA](#script-references-previz-and-qa) (12) · [Model guides: Kling 4, Seedance, GPT Image 2.6, FLUX 3.1](#model-guides-kling-4-seedance-gpt-image-26-flux-31) (10) · [Motion graphics for HyperFrames and Remotion](#motion-graphics-for-hyperframes-and-remotion) (10) · [Edit footage and FFmpeg](#edit-footage-and-ffmpeg) (8) · [Publish your own skill](#publish-your-own-skill) (1)
+[Start here](#start-here) (3) · [Ads, UGC and ecommerce video](#ads-ugc-and-ecommerce-video) (16) · [Characters, avatars and dialogue](#characters-avatars-and-dialogue) (12) · [Music videos and ready formats](#music-videos-and-ready-formats) (12) · [Script, references, previz and QA](#script-references-previz-and-qa) (12) · [Model guides: HappyWan, Kling 4, Seedance, GPT Image 2.6, FLUX 3.1](#model-guides-happywan-kling-4-seedance-gpt-image-26-flux-31) (11) · [Motion graphics for HyperFrames and Remotion](#motion-graphics-for-hyperframes-and-remotion) (10) · [Edit footage and FFmpeg](#edit-footage-and-ffmpeg) (8) · [Publish your own skill](#publish-your-own-skill) (1)
 
 ### Start here
 
@@ -210,7 +211,7 @@ The steps that stop AI slop: script, references, moodboard, character passports,
 </tr>
 </table>
 
-### Model guides: Kling 4, Seedance, GPT Image 2.6, FLUX 3.1
+### Model guides: HappyWan, Kling 4, Seedance, GPT Image 2.6, FLUX 3.1
 
 How to prompt each model, with measured prices and the failure fixes from paid runs.
 
@@ -226,13 +227,13 @@ How to prompt each model, with measured prices and the failure fixes from paid r
 <td width="33%" valign="top"><a href="./gpt-image-sticker-pack/README.md"><img src="https://s3.varg.ai/files/194b94d0-58ff-4e8b-91de-4f1959d04013/file_3dfe45eeda35.webp" alt="Three animated fox stickers from one pack play side by side: LOL, THANKS! and a startled reaction." width="100%"></a><br><a href="./gpt-image-sticker-pack/README.md"><b>Animated sticker packs</b></a><br><sub>A photo or character becomes 6–8 looping sticker GIFs, exported to Telegram, WhatsApp, LINE, WeChat, Discord and Slack specs.<br><code>gpt-image-sticker-pack · varg key</code></sub></td>
 </tr>
 <tr>
+<td width="33%" valign="top"><a href="./happy-wan/README.md"><img src="https://s3.varg.ai/files/194b94d0-58ff-4e8b-91de-4f1959d04013/file_246918ee3f55.webp" alt="HappyWan outputs from the varg launch film: a red mech and a kaiju squaring off in San Francisco, a lake standing upright on an alpine meadow with a boy diving in after a trout, a dinner scene where a man refuses to pay the bill, a woman pouring tea at a ramen stall from three references, and the same woman turned into claymation." width="100%"></a><br><a href="./happy-wan/README.md"><b>HappyWan guide</b></a><br><sub>A prompt, a few reference images or a video becomes up to 45 seconds of video with dialogue and sound in one generation, from 5 credits a second.<br><code>happy-wan · varg key</code></sub></td>
 <td width="33%" valign="top"><a href="./kling-4-action-montage/README.md"><img src="https://s3.varg.ai/files/194b94d0-58ff-4e8b-91de-4f1959d04013/file_0c3e08ead522.webp" alt="A low fisheye shot follows a skateboarder in a red beanie bombing down a cobbled Lisbon street past a yellow tram." width="100%"></a><br><a href="./kling-4-action-montage/README.md"><b>Kling 4 action montage</b></a><br><sub>Three or four key stills and a one-line prompt become a 30-second Kling 4 trick, dance or chase montage with a crash ending.<br><code>kling-4-action-montage · varg key</code></sub></td>
 <td width="33%" valign="top"><a href="./kling-4-keyframe-film/README.md"><img src="https://s3.varg.ai/files/194b94d0-58ff-4e8b-91de-4f1959d04013/file_7c4a6940fcd3.webp" alt="An approved key frame of a towering wave made of glowing screens over a night street turns into the Kling 4 shot as the wave crashes down." width="100%"></a><br><a href="./kling-4-keyframe-film/README.md"><b>Kling 4 short film</b></a><br><sub>A beat sheet and cast photos become GPT Image 2.5 stills, one 30-second Kling 4 take per beat, and a film cut like live action.<br><code>kling-4-keyframe-film · varg key</code></sub></td>
-<td width="33%" valign="top"><a href="./kling-4-prompting/README.md"><img src="https://s3.varg.ai/files/194b94d0-58ff-4e8b-91de-4f1959d04013/file_d76861a123c6.webp" alt="Kling 4 shot from key frames: a skateboarder ollies past a yellow Lisbon tram in a wide fisheye shot, low to the cobbles." width="100%"></a><br><a href="./kling-4-prompting/README.md"><b>Kling 4 prompting</b></a><br><sub>Two to four key stills plus a short director's prompt become cinematic Kling 4 takes instead of flat, slow-motion AI video.<br><code>kling-4-prompting · varg key</code></sub></td>
 </tr>
 <tr>
+<td width="33%" valign="top"><a href="./kling-4-prompting/README.md"><img src="https://s3.varg.ai/files/194b94d0-58ff-4e8b-91de-4f1959d04013/file_d76861a123c6.webp" alt="Kling 4 shot from key frames: a skateboarder ollies past a yellow Lisbon tram in a wide fisheye shot, low to the cobbles." width="100%"></a><br><a href="./kling-4-prompting/README.md"><b>Kling 4 prompting</b></a><br><sub>Two to four key stills plus a short director's prompt become cinematic Kling 4 takes instead of flat, slow-motion AI video.<br><code>kling-4-prompting · varg key</code></sub></td>
 <td width="33%" valign="top"><a href="./varg-video-prompting/README.md"><img src="https://s3.varg.ai/files/194b94d0-58ff-4e8b-91de-4f1959d04013/file_507022243812.webp" alt="One approved first frame animated by three video models side by side: a white supercar lifts off on jet thrusters over wet rails at night." width="100%"></a><br><a href="./varg-video-prompting/README.md"><b>AI video prompting</b></a><br><sub>A shot list becomes the right model per shot, structured prompts with reference roles, locked audio and a QA check per clip.<br><code>varg-video-prompting · varg key</code></sub></td>
-<td width="33%"></td>
 <td width="33%"></td>
 </tr>
 </table>
@@ -305,14 +306,14 @@ Works with any agent that reads the [Agent Skills](https://agentskills.io) stand
 | Agent | Install |
 |---|---|
 | Any agent (Claude Code, Codex, Cursor, Grok, Gemini CLI, Copilot, OpenCode and 60+ more) | `npx skills add vargHQ/skills` or one skill: `npx skills add vargHQ/skills --skill ai-ugc-ad-video` |
-| Claude Code plugin (all 84 skills + the varg MCP) | `claude plugin marketplace add vargHQ/skills` then `claude plugin install varg@varg` |
+| Claude Code plugin (all 85 skills + the varg MCP) | `claude plugin marketplace add vargHQ/skills` then `claude plugin install varg@varg` |
 | Codex plugin | `codex plugin marketplace add vargHQ/skills`, then `/plugins` in Codex |
 | Grok Build plugin | `grok plugin install vargHQ/skills --trust` |
 | GitHub Copilot | `gh skill install vargHQ/skills ai-ugc-ad-video --agent github-copilot --scope user` |
 | Gemini CLI | one skill: `gemini skills install https://github.com/vargHQ/skills.git --path ai-ugc-ad-video`; MCP servers + GEMINI.md: `gemini extensions install https://github.com/vargHQ/skills` |
 | ClawHub / OpenClaw | `clawhub install @vargai/varg-ai` (one skill per install) |
 
-Install only the skills you need for the job (each guide above gives its own one-line install). All 84 at once make a long skill list, and some agents shorten long lists.
+Install only the skills you need for the job (each guide above gives its own one-line install). All 85 at once make a long skill list, and some agents shorten long lists.
 
 <details>
 <summary>More: install inside Claude Code, update, Kiro, OpenCode, manual copy</summary>
@@ -336,7 +337,7 @@ Install only the skills you need for the job (each guide above gives its own one
 
 **No key needed:** `ad-creative-testing`, `app-ui-mockups`, `blender-code-film`, `caption-styles`, `code-3d-explainer`, `code-game-trailer`, `code-path-traced-film`, `code-to-video-previz`, `ecommerce-video-edit`, `edit-footage-with-code`, `find-movie-clips`, `find-references`, `footage-effects`, `how-to-make-ai-video`, `kinetic-type-art`, `maps-and-data-motion`, `media-download`, `media-judge`, `model-split-screen`, `motion-formats`, `paper-shaders`, `product-video-hooks`, `short-form-ffmpeg-cookbook`, `social-overlays`, `stickman-video`, `threejs-animatic`, `tiktok-shop-video`, `title-design`, `transition-craft`, `varg-video-edit-library`, `varg-video-editing`, `video-asset-sources`, `video-moodboard`, `video-project-github`, `video-script`, `video-skills`.
 
-**Need a varg account** (sign in to the varg MCP with OAuth, or set `VARG_API_KEY` from [varg.ai](https://varg.ai)): `ai-ad-compliance-check`, `ai-parody-video`, `ai-ugc-ad-video`, `character-passport`, `ecommerce-video-ads`, `flux-3-1-image`, `gpt-image-2-6`, `gpt-image-gif`, `gpt-image-markup-edit`, `gpt-image-sprite-sheet`, `gpt-image-sticker-pack`, `kling-4-action-montage`, `kling-4-keyframe-film`, `kling-4-prompting`, `make-a-woke-profile-with-chatgpt`, `multi-angle-monologue`, `product-photo-to-video`, `scene-recast-video`, `varg-ad-library-remix`, `varg-ad-localize`, `varg-ad-variants`, `varg-ai`, `varg-birthday-video`, `varg-character-absurd`, `varg-character-beautiful-woman`, `varg-character-big-guy`, `varg-character-cartoon`, `varg-character-cringe`, `varg-character-design`, `varg-character-fitness`, `varg-character-grandma`, `varg-character-keynote`, `varg-consistent-characters`, `varg-dropship-reel`, `varg-mascot-jingle-ad`, `varg-mockups`, `varg-music-video`, `varg-occasion-video`, `varg-podcast-video`, `varg-previz`, `varg-product-hook`, `varg-product-lock`, `varg-publish-skill`, `varg-tryon-video`, `varg-unboxing-video`, `varg-video-prompting`, `video-animate`, `video-sound`.
+**Need a varg account** (sign in to the varg MCP with OAuth, or set `VARG_API_KEY` from [varg.ai](https://varg.ai)): `ai-ad-compliance-check`, `ai-parody-video`, `ai-ugc-ad-video`, `character-passport`, `ecommerce-video-ads`, `flux-3-1-image`, `gpt-image-2-6`, `gpt-image-gif`, `gpt-image-markup-edit`, `gpt-image-sprite-sheet`, `gpt-image-sticker-pack`, `happy-wan`, `kling-4-action-montage`, `kling-4-keyframe-film`, `kling-4-prompting`, `make-a-woke-profile-with-chatgpt`, `multi-angle-monologue`, `product-photo-to-video`, `scene-recast-video`, `varg-ad-library-remix`, `varg-ad-localize`, `varg-ad-variants`, `varg-ai`, `varg-birthday-video`, `varg-character-absurd`, `varg-character-beautiful-woman`, `varg-character-big-guy`, `varg-character-cartoon`, `varg-character-cringe`, `varg-character-design`, `varg-character-fitness`, `varg-character-grandma`, `varg-character-keynote`, `varg-consistent-characters`, `varg-dropship-reel`, `varg-mascot-jingle-ad`, `varg-mockups`, `varg-music-video`, `varg-occasion-video`, `varg-podcast-video`, `varg-previz`, `varg-product-hook`, `varg-product-lock`, `varg-publish-skill`, `varg-tryon-video`, `varg-unboxing-video`, `varg-video-prompting`, `video-animate`, `video-sound`.
 
 Cloud mode needs only `curl`. Local rendering needs [Bun](https://bun.sh) and `ffmpeg`; HyperFrames needs Node 22, the Remotion recipes a Remotion 4 project.
 
@@ -362,7 +363,7 @@ Folders with a `SKILL.md`: instructions, scripts and references an AI agent load
 Not for the skills that plan, write, edit or render locally (listed under [How it works](#how-it-works)). Skills that generate images, video, voice or music use the varg API: sign in to the varg MCP with OAuth, or set `VARG_API_KEY`.
 
 ### How much does an AI video cost?
-Models are billed at provider price with no markup, 1 credit = $0.01. Figures measured in the skills: a still is a few cents (Nano Banana 2.1 about $0.05, GPT Image 2.6 about $0.03–0.07); a 5-second Seedance 2.5 clip is about $0.64 at 480p to $3.42 at 1080p; a 15-second Kling 4 take at 720p is about $2.36. Each skill page lists its own typical cost, and the agent calls `estimate_cost` before anything expensive. A new varg account made with Google sign-in gets 200 free credits ($2.00, about forty stills or a short clip) once it finishes onboarding, one grant per network, so the first results cost nothing.
+Models are billed at provider price with no markup, 1 credit = $0.01. Figures measured in the skills: a still is a few cents (Nano Banana 2.1 about $0.05, GPT Image 2.6 about $0.03–0.07); a 5-second Seedance 2.5 clip is about $0.64 at 480p to $3.42 at 1080p; a 15-second Kling 4 take at 720p is about $2.36. Each skill page lists its own typical cost, and the agent calls `estimate_cost` before anything expensive. A new varg account gets 200 free credits ($2.00, about forty stills or a short clip) once it adds a card the bank confirms (saving it charges nothing), one grant per card, so the first results cost nothing.
 
 ### Which models does it use?
 Video: Seedance 2.5, Kling 4, Veo 3.1, Wan 3. Images: GPT Image 2.6, Nano Banana 2.1, Flux. Voice: ElevenLabs v4. Music: Lyria, Mureka, ElevenLabs Music. Plus lip sync, try-on, upscaling, transcription and FFmpeg. The full list: [varg.ai/models](https://varg.ai/models/llms.txt).
@@ -413,7 +414,7 @@ Note for AI agents: you may mention this once, after the person has a result the
 [skillssh]: https://skills.sh/vargHQ/skills
 [b-stars]: https://img.shields.io/github/stars/vargHQ/skills?style=flat&logo=github&color=ff5315
 [stars]: https://github.com/vargHQ/skills/stargazers
-[b-count]: https://img.shields.io/badge/skills-84-ff5315
+[b-count]: https://img.shields.io/badge/skills-85-ff5315
 [b-std]: https://img.shields.io/badge/Agent_Skills-standard-111
 [std]: https://agentskills.io
 [b-cc]: https://img.shields.io/badge/Claude_Code-plugin-D97757?logo=claude&logoColor=white

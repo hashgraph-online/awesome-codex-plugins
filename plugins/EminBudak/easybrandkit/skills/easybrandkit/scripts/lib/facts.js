@@ -28,7 +28,7 @@ const { metrics, walk, waitForContent, hideOverlays } = require("./page");
 const { CHALLENGE_TITLE } = require("./logos");
 const { findClaims, pageOf, textOf, lineOf, regionOf, tidy } = require("./claims");
 const { sleep, timeLeft } = require("./time");
-const { noControls, plainText, noEndSlashes } = require("./text");
+const { withoutHidden, siteText, cutText, plainText, md, mdAddress, noEndSlashes, fenceFor } = require("./text");
 const version = require("./version");
 
 // The page as data, read once it has settled, in a JavaScript world of the
@@ -36,12 +36,16 @@ const version = require("./version");
 // own world and so switch off what is done here: the elements a visitor can
 // see, each with its tag, the few attributes the rules read and its text,
 // plus the page's JSON-LD. Scripts, styles, frames and form fields are left
-// out, and so are characters that do not show (control characters, zero
-// width, bidi controls, Unicode tags), which can hide words from a reader.
+// out, and so are characters that do not show (control characters, and
+// those text.js withoutHidden leaves out, as that very function runs here,
+// on each text node as a whole), which can hide words from a reader. A text
+// cut to its length is cut as text.js cutText cuts it, which runs here too.
 const PAGE_MODEL = `(() => {
   const SKIP = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "TEMPLATE", "IFRAME", "OBJECT", "EMBED", "CANVAS", "VIDEO", "AUDIO", "SELECT", "TEXTAREA", "INPUT", "HEAD"]);
-  const INVISIBLE = /[\\u0000-\\u0008\\u000E-\\u001F\\u007F-\\u009F\\u00AD\\u200B-\\u200F\\u202A-\\u202E\\u2060-\\u2064\\u2066-\\u2069\\uFEFF]|[\\u{E0000}-\\u{E007F}]/gu;
-  const clean = (s) => String(s || "").replace(INVISIBLE, "").replace(/\\s+/g, " ");
+  const CONTROLS = /[\\u0000-\\u0008\\u000E-\\u001F\\u007F-\\u009F]/g;
+  const withoutHidden = ${withoutHidden};
+  const clean = (s) => withoutHidden(String(s || "").replace(CONTROLS, "")).replace(/\\s+/g, " ");
+  const cutAt = ${cutText};
   const abs = (v) => { try { const u = new URL(v, document.baseURI); return /^https?:$/.test(u.protocol) ? u.href : ""; } catch (e) { return ""; } };
   const docHeight = Math.max(document.documentElement.scrollHeight, document.body ? document.body.scrollHeight : 0);
   let count = 0;
@@ -77,7 +81,7 @@ const PAGE_MODEL = `(() => {
       const own = regionOf(el, role);
       if (own) region = node.region = own;
     }
-    const attr = (name, key) => { const v = clean(el.getAttribute(name)).trim(); if (v) node[key || name] = v.slice(0, 300); };
+    const attr = (name, key) => { const v = clean(el.getAttribute(name)).trim(); if (v) node[key || name] = cutAt(v, 300); };
     attr("class", "cls");
     attr("id");
     attr("aria-label", "label");
@@ -100,7 +104,7 @@ const PAGE_MODEL = `(() => {
       } else {
         node.tag = "svg";
         const title = [...el.children].find((c) => c.tagName === "title");
-        if (title && clean(title.textContent).trim()) node.title = clean(title.textContent).trim().slice(0, 300);
+        if (title && clean(title.textContent).trim()) node.title = cutAt(clean(title.textContent).trim(), 300);
       }
       return node;
     }
@@ -641,13 +645,6 @@ const factsNotes = (facts) => [...facts.skipped.map((skip) => `Did not read ${sk
 
 // ---- Writing them down ----
 
-// Page text set into Markdown as plain text: no link, emphasis, HTML or
-// table cell of its own can come out of it.
-const md = (text) =>
-  noControls(text)
-    .replace(/\s+/g, " ")
-    .trim()
-    .replace(/[\\`*_[\]<>|#~]/g, "\\$&");
 const quoted = (text) => `“${md(text)}”`;
 
 // A page's text with its headings, list items and quotes marked, and its
@@ -709,10 +706,8 @@ function pageLines(model) {
 
 function pageMarkdown(page, generator) {
   // The page model has no control characters in it, but it is still the page's.
-  const body = noControls([`Title: ${page.model.title || ""}`, "", ...pageLines(page.model)].join("\n"));
-  let longest = 2;
-  for (const [ticks] of body.matchAll(/`+/g)) longest = Math.max(longest, ticks.length);
-  const fence = "`".repeat(longest + 1);
+  const body = siteText([`Title: ${page.model.title || ""}`, "", ...pageLines(page.model)].join("\n"));
+  const fence = fenceFor(body);
   return [
     `# Page text: ${page.role}`,
     "",
@@ -746,7 +741,8 @@ function factsMarkdown(facts) {
   lines.push("## Pages read", "");
   if (facts.pages.length) {
     lines.push("| Page | Address | Text |", "| --- | --- | --- |");
-    for (const page of facts.pages) lines.push(`| ${page.role} | <${page.url}> | ${page.file} |`);
+    // An address keeps a | of its path as it is, which would end the cell.
+    for (const page of facts.pages) lines.push(`| ${page.role} | ${mdAddress(page.url).replace(/\|/g, "%7C")} | ${page.file} |`);
   } else {
     lines.push("No page could be read.");
   }
@@ -838,7 +834,7 @@ async function writeFacts(dir, { name, site, generator, pages = [], skipped = []
   for (const page of pages) {
     const file = `pages/${page.role}.md`;
     fs.writeFileSync(path.join(dir, file), pageMarkdown(page, generator));
-    listed.push({ role: page.role, url: page.url, readAt: page.readAt, title: noControls(page.model.title || ""), file });
+    listed.push({ role: page.role, url: page.url, readAt: page.readAt, title: siteText(page.model.title || ""), file });
   }
   // With no page read there is nothing for the rules to go through, and so
   // nothing to tell of them.
