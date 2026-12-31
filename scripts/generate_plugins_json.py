@@ -84,6 +84,8 @@ EXTRA_MIRROR_PATHS = {
     # debt-ops's manifest points hooks at hooks/hooks.json; the hook commands
     # invoke sibling Python scripts in the same hooks/ directory at runtime.
     "bcanfield/agentic-tech-debt": ("hooks",),
+    # Codex Watch uses the default hook file, which invokes its bundled skill helper.
+    "pallgeuer/la-dev-codex-plugins": ("hooks/hooks.json",),
     # deja's hook configuration invokes its sibling executable wrapper.
     "vshulcz/deja-vu": ("hooks",),
     # Codex Attachment Manager's .mcp.json starts ./scripts/launch with
