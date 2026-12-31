@@ -44,7 +44,7 @@ For Streamable HTTP without a local subprocess, see
 [OAuth IdP docs](https://agents.navorina.ai/docs/oauth-idp.html) and use `https://mail-api.navorina.ai/mcp`
 with a short-lived `mat_` bearer token.
 
-This bundle keeps stdio MCP via `npx -y -p @mailagent/mcp@0.2.16 mailagent-mcp`.
+This bundle keeps stdio MCP via `npx -y -p @mailagent/mcp@0.2.17 mailagent-mcp`.
 
 ## Install from GitHub marketplace
 

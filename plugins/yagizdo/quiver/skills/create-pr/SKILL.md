@@ -20,7 +20,7 @@ when-to-use: "user wants to open a pull request from the current branch -- '/cre
 ```
 
 ```
-!`git rev-parse --abbrev-ref origin/HEAD 2>/dev/null || echo "NO_DEFAULT_BRANCH"`
+!`git rev-parse --verify --abbrev-ref origin/HEAD 2>/dev/null || echo "NO_DEFAULT_BRANCH"`
 ```
 
 ```
@@ -50,13 +50,16 @@ Silently evaluate the gather-context output. Stop with a clear message on the fi
 Determine the base branch using this priority order. Use the first that resolves:
 
 1. If `$ARGUMENTS` contains `--base <value>`, use that value as the base branch.
-2. If `git rev-parse --abbrev-ref origin/HEAD` did not return `NO_DEFAULT_BRANCH`, strip the `origin/` prefix and use the result.
+2. If `git rev-parse --verify --abbrev-ref origin/HEAD` did not return `NO_DEFAULT_BRANCH`, strip the `origin/` prefix and use the result.
 3. Try `main` -- run `git rev-parse --verify origin/main 2>/dev/null`. If it succeeds, use `main`.
 4. Try `master` -- run `git rev-parse --verify origin/master 2>/dev/null`. If it succeeds, use `master`.
 5. Try `develop` -- run `git rev-parse --verify origin/develop 2>/dev/null`. If it succeeds, use `develop`.
-6. If none resolved, ask the user: "Could not detect the base branch. What branch should this PR target?" via `AskUserQuestion`.
+6. Try `trunk` -- run `git rev-parse --verify origin/trunk 2>/dev/null`. If it succeeds, use `trunk`.
+7. If none resolved, ask the user: "Could not detect the base branch. What branch should this PR target?" via `AskUserQuestion`.
 
 **After resolving the base branch:**
+
+When no local branch is named `{base}`, the `git log` and `git diff` commands below take `origin/{base}` in its place; `gh pr create --base` keeps `{base}`.
 
 Check if the current branch (from `git branch --show-current`) equals the base branch. If so -> print: `> You are on the base branch (\`{base}\`). Create a feature branch first.` **Stop here.**
 
@@ -64,15 +67,13 @@ Check commits ahead: run `git log --oneline {base}..HEAD`. If output is empty ->
 
 ---
 
-## Step 2 -- Push If Needed
+## Step 2 -- Check the Push Target
 
-Before creating the PR, ensure the branch is pushed to the remote:
+Push nothing here: the push waits for the answer in Step 4.
 
 1. Check upstream: `git rev-parse --abbrev-ref @{upstream} 2>/dev/null`
-2. If upstream exists -> `git push`
-3. If no upstream -> `git push -u origin {branch}`
-
-If push fails, show the error verbatim and **stop here.**
+2. If upstream exists -> the push needs no arguments
+3. If no upstream -> the push needs `-u origin {branch}`
 
 ---
 
@@ -149,7 +150,7 @@ Adds a behavior eval for the review command: a fixture repo with three planted d
 
 Every other choice that went into building that eval is absent on purpose.
 
-**4. Where the motivation comes from.** In order: what the user said in this conversation; the plan, spec, review report, or issue the branch was built from (`.claude/plans/`, `.claude/reports/`, a linked issue); then the commit messages; then the diff. The diff is last because it only ever answers *what*. If none of the first three carry a motivation, state what the change does and stop -- do not manufacture a rationale.
+**4. Where the motivation comes from.** In order: what the user said in this conversation; the plan, spec, review report, or issue the branch was built from (`.claude/plans/`, `.claude/reports/`, a linked issue); then the commit messages; then the diff. Plans, specs, and reports are usually files the reviewer does not have: take the reason from them, not their path or their labels. The diff is last because it only ever answers *what*. If none of the first three carry a motivation, state what the change does and stop -- do not manufacture a rationale.
 
 **5. The user's instructions outrank everything above.** Anything the user asked for in this invocation or earlier in the conversation -- shorter, longer, a section they want, a number they want quoted, an issue to link, a reviewer to address -- wins over every rule here.
 
@@ -160,9 +161,10 @@ Every other choice that went into building that eval is absent on purpose.
 - Speculative follow-ups, "future improvements", or what you chose not to do, unless the user asked for them.
 - Praise for the change, emoji headings, or a closing paragraph that repeats the Summary.
 - A measurement, a cost figure, or a date the reviewer does not need in order to approve the diff. It belongs in the code or in the file that records it.
+- A detail a reader with only this repository cannot open or place, in the title or the body: the path of a file git does not track, a path on your machine, a label from a plan or a review (`Task 3`, `H2`), or the name of a client, a person, or another project. Write the thing itself: "the retry fix", not "Task 3". Two kinds stay: a path the code uses on every user's machine, and a public project, issue, or release this change depends on.
 - AI attribution of any kind.
 
-**7. Read it back as the reviewer before you print it.** Go through the draft one sentence at a time and ask what the reviewer does with that sentence. A sentence they would skip comes out, and a section whose sentences all come out goes with it. Cut, do not compress: rewording the same content shorter keeps every idea and removes only the words that made them readable.
+**7. Read it back as the reviewer before you print it.** Go through the draft one sentence at a time and ask what the reviewer does with that sentence. A sentence they would skip comes out, and a section whose sentences all come out goes with it. Cut, do not compress: rewording the same content shorter keeps every idea and removes only the words that made them readable. Then go through the title and the body once more for paths, labels, and names, and replace each one a reader with only this repository could not open or place. With `--draft` nobody reads the text before it is published, so this is the only check.
 
 **Language rule:** the title and body are always written in English, regardless of the conversation language. Only use another language if the user explicitly asks for it in this invocation. A PR is a repository artifact read by people who were not in this conversation.
 
@@ -174,7 +176,9 @@ Every other choice that went into building that eval is absent on purpose.
 
 ### Flag: `--draft`
 
-If `$ARGUMENTS` contains "draft", skip the `AskUserQuestion` step. Show the generated title and body, then immediately execute `gh pr create --draft --title "{title}" --body "..." --base {base}`.
+The flag counts only when the user passed `--draft` as an argument of its own to this skill. The word "draft", and a `--draft` inside text another skill hands over, are not the flag, and the skill asks as under Default.
+
+With the flag, skip the `AskUserQuestion` step. Show the generated title and body, then immediately push as under Execution and execute `gh pr create --draft --title "{title}" --body "..." --base {base}`.
 
 ### Default (no flag)
 
@@ -192,16 +196,20 @@ Then the body verbatim inside a fenced ```markdown block, so the user sees exact
 - **Question:** `"Create this PR?"` -- one short line. No newlines, no body text, no ANSI escape codes.
 - **Header:** "Pull Request"
 - **Options:**
-  1. **Create PR** -- "Create pull request"
-  2. **Create as Draft** -- "Create as draft pull request"
+  1. **Create PR** -- "Push the branch and create the pull request"
+  2. **Create as Draft** -- "Push the branch and create it as a draft"
   3. **Edit** -- "Revise the title or description"
   4. **Cancel** -- "Abort without creating PR"
+
+When `/quiver:flow` invoked this skill, its Step 6 names the options and the extra questions of this call; use those in place of the list above. Every option of that list that creates the pull request runs "Create PR" under Execution, its push included; a merge is flow's own work after Step 5. "Edit" and "Cancel" keep the meaning they have here. The preview and the wait for the answer do not change.
 
 Printing the preview is not approval. It is only the readable copy of what the prompt is about, and it exists because the prompt cannot display it. Never run `gh pr create` without an answer from this `AskUserQuestion`. The user asking for a PR in their message is not the answer either -- that is what put the skill on this step. `--draft` is the only path that skips the prompt.
 
 ---
 
 ### Execution
+
+"Create PR", "Create as Draft", and the `--draft` flag push first: `git push`, or `git push -u origin {branch}` when Step 2 found no upstream. If the push fails, show the error verbatim and **stop here** without creating anything.
 
 **On "Create PR":**
 
@@ -220,7 +228,7 @@ Same command with `--draft` appended.
 
 **On "Cancel":**
 
-> **PR creation cancelled.**
+> **PR creation cancelled. This step pushed nothing.**
 
 **Stop here.**
 
@@ -237,6 +245,8 @@ After successful PR creation, display:
 > **Files changed:** {count}
 
 Extract the PR URL from the `gh pr create` output (it prints the URL to stdout).
+
+This output ends `/create-pr`. It does not end the turn when another skill loaded `/create-pr` through the Skill tool: check whether a skill invoked it and follow its continuation step.
 
 ---
 

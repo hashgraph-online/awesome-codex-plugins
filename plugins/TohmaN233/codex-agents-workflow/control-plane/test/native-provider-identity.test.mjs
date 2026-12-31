@@ -58,9 +58,10 @@ test('persisted routing settings expose only canonical Provider IDs', async (t) 
 test('live default routing prose upgrades exactly while custom instructions and pinned route choices survive',async t=>{
   const directory=await mkdtemp(join(tmpdir(),'routing-description-refresh-'));
   t.after(()=>rm(directory,{recursive:true,force:true}));
-  const previousDefault=DEFAULT_ROUTING_INSTRUCTIONS.replace('GPT-6.2 Sol','GPT-6.1 Sol').replace('GPT-6.2 Astra','GPT-6 Astra');
+  const versioned=DEFAULT_ROUTING_INSTRUCTIONS.replace('Luna /','GPT-6 Luna /').replace('Sol /','GPT-6.2 Sol /').replace('Astra /','GPT-6.2 Astra /');
+  const previousDefault=versioned.replace('GPT-6.2 Sol','GPT-6.1 Sol').replace('GPT-6.2 Astra','GPT-6 Astra');
   const original=legacyRules();
-  for(const instructions of [LEGACY_DEFAULT_ROUTING_INSTRUCTIONS,previousDefault]){
+  for(const instructions of [LEGACY_DEFAULT_ROUTING_INSTRUCTIONS,previousDefault,versioned]){
     original.instructions=instructions;
     await writeFile(join(directory,'skill2workflow-rules.json'),JSON.stringify(original),'utf8');
     const loaded=await loadRoutingSettings(directory,[]);

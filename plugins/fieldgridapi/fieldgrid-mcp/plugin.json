@@ -1,0 +1,24 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "fieldgrid",
+  "version": "0.1.7",
+  "description": "Key-free remote MCP server with 18 live read-only web data tools and 3 agent skills for App Store, Google Play, Shopify, ATS jobs, Chrome Web Store, Y Combinator, Hacker News, and Bluesky.",
+  "author": {
+    "name": "FieldGrid",
+    "url": "https://fieldgrid-mcp.pages.dev"
+  },
+  "homepage": "https://fieldgrid-mcp.pages.dev",
+  "repository": "https://github.com/fieldgridapi/fieldgrid-mcp",
+  "license": "MIT",
+  "keywords": [
+    "mcp",
+    "web-data",
+    "app-store",
+    "shopify",
+    "ats-jobs",
+    "chrome-web-store",
+    "ycombinator",
+    "hacker-news",
+    "bluesky"
+  ]
+}

@@ -1,0 +1,121 @@
+"""How much each kind of finding, and each part of a plan's score, counts under each quality profile."""
+
+from __future__ import annotations
+
+QUALITY_PROFILES = {
+    "solo": {
+        "security": 1.0,
+        "traceability": 0.8,
+        "testing": 1.0,
+        "scope": 1.0,
+        "migration": 0.8,
+        "readiness": 1.0,
+        "general": 1.0,
+    },
+    "startup": {
+        "security": 1.0,
+        "traceability": 0.7,
+        "testing": 0.9,
+        "scope": 1.2,
+        "migration": 0.8,
+        "readiness": 1.1,
+        "general": 1.0,
+    },
+    "enterprise": {
+        "security": 1.3,
+        "traceability": 1.2,
+        "testing": 1.2,
+        "scope": 1.0,
+        "migration": 1.2,
+        "readiness": 1.1,
+        "general": 1.0,
+    },
+    "regulated": {
+        "security": 1.6,
+        "traceability": 1.6,
+        "testing": 1.3,
+        "scope": 1.0,
+        "migration": 1.4,
+        "readiness": 1.2,
+        "general": 1.0,
+    },
+    "oss-maintainer": {
+        "security": 1.1,
+        "traceability": 1.0,
+        "testing": 1.3,
+        "scope": 1.2,
+        "migration": 1.0,
+        "readiness": 1.2,
+        "general": 1.0,
+    },
+    "oss": {
+        "security": 1.1,
+        "traceability": 1.0,
+        "testing": 1.3,
+        "scope": 1.2,
+        "migration": 1.0,
+        "readiness": 1.2,
+        "general": 1.0,
+    },
+    "incident-response": {
+        "security": 1.5,
+        "traceability": 1.1,
+        "testing": 1.1,
+        "scope": 1.4,
+        "migration": 1.3,
+        "readiness": 1.5,
+        "general": 1.0,
+    },
+}
+
+FORGE_COMPONENT_WEIGHTS = {
+    "solo": {
+        "plan_depth": 1.0,
+        "section_readiness": 1.0,
+        "traceability": 1.0,
+        "evidence_quality": 1.0,
+        "implementation_readiness": 1.0,
+    },
+    "startup": {
+        "plan_depth": 0.9,
+        "section_readiness": 1.2,
+        "traceability": 0.9,
+        "evidence_quality": 1.0,
+        "implementation_readiness": 1.2,
+    },
+    "enterprise": {
+        "plan_depth": 1.1,
+        "section_readiness": 1.1,
+        "traceability": 1.3,
+        "evidence_quality": 1.2,
+        "implementation_readiness": 1.2,
+    },
+    "regulated": {
+        "plan_depth": 1.2,
+        "section_readiness": 1.1,
+        "traceability": 1.6,
+        "evidence_quality": 1.4,
+        "implementation_readiness": 1.3,
+    },
+    "oss-maintainer": {
+        "plan_depth": 1.0,
+        "section_readiness": 1.2,
+        "traceability": 1.1,
+        "evidence_quality": 1.0,
+        "implementation_readiness": 1.3,
+    },
+    "oss": {
+        "plan_depth": 1.0,
+        "section_readiness": 1.2,
+        "traceability": 1.1,
+        "evidence_quality": 1.0,
+        "implementation_readiness": 1.3,
+    },
+    "incident-response": {
+        "plan_depth": 0.9,
+        "section_readiness": 1.2,
+        "traceability": 1.0,
+        "evidence_quality": 1.2,
+        "implementation_readiness": 1.6,
+    },
+}

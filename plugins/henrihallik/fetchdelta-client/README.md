@@ -14,7 +14,7 @@ as a dependency uses the parent project's lockfile instead. The guides
 alone need no dependencies. [Report vulnerabilities privately](SECURITY.md).
 
 ```sh
-npm install --ignore-scripts github:henrihallik/fetchdelta-client#v0.33.0
+npm install --ignore-scripts github:henrihallik/fetchdelta-client#v0.71.0
 npx --no-install fetchdelta --help
 ```
 
@@ -34,12 +34,12 @@ For [Hermes Agent](https://hermesagent.com/docs/user-guide/features/skills/), us
 
 ### Install the guides as one plugin
 
-[FetchDelta Tools](https://github.com/henrihallik/fetchdelta-client/tree/v0.33.0) is a GitHub plugin source, not a listing in an official store. Review its five Markdown guides before adding it. They require no npm install, configure no MCP servers or hooks, and have no built-in access to a wallet. HTTP previews require internet access; purchasing is separate.
+[FetchDelta Tools](https://github.com/henrihallik/fetchdelta-client/tree/v0.71.0) is a GitHub plugin source, not a listing in an official store. Review its five Markdown guides before adding it. They require no npm install, configure no MCP servers or hooks, and have no built-in access to a wallet. HTTP previews require internet access; purchasing is separate.
 
 With [Codex CLI](https://developers.openai.com/plugins/build/plugins):
 
 ```sh
-codex plugin marketplace add henrihallik/fetchdelta-client --ref v0.33.0
+codex plugin marketplace add henrihallik/fetchdelta-client --ref v0.71.0
 codex plugin list --marketplace fetchdelta-tools --available --json
 codex plugin add fetchdelta@fetchdelta-tools
 ```
@@ -54,7 +54,7 @@ In [Claude Code](https://code.claude.com/docs/en/discover-plugins):
 For [Gemini CLI](https://geminicli.com/docs/extensions/reference/) the repo includes a skills extension:
 
 ```sh
-gemini extensions install https://github.com/henrihallik/fetchdelta-client --ref v0.33.0
+gemini extensions install https://github.com/henrihallik/fetchdelta-client --ref v0.71.0
 ```
 
 Try in a new session: "Using compare-gpu-rentals, check the free preview for eight H100 SXM GPUs on one node for 24 hours. Return the number of matching providers and source date. Do not spend or sign anything." The preview shows one estimate, not the provider ranking.
@@ -63,6 +63,8 @@ Try in a new session: "Using compare-gpu-rentals, check the free preview for eig
 
 ```sh
 npx --no-install fetchdelta discover
+npx --no-install fetchdelta discover --max-usdc 0
+npx --no-install fetchdelta discover --max-usdc 0.005
 npx --no-install fetchdelta preview gpu --model h100 --gpus 8 --hours 24
 npx --no-install fetchdelta inspect gpu-prices --model h100-sxm --gpus 8
 npx --no-install fetchdelta prepare gpu-series --model nvidia-h100
@@ -78,6 +80,14 @@ npx --no-install fetchdelta inspect page-watch-30d https://example.com/docs http
 ```
 
 These commands need no wallet and cannot pay. `discover` reads the API manifest and Coinbase's public Bazaar catalog, explicitly including non-curated entries. A catalog outage does not hide the direct endpoints. A `402` challenge is a price quote, not proof that the target page is readable; use `preview` first.
+
+`--max-usdc` is a local filter on each listed price (decimal string, up to six places). At current prices `0.005` returns resolve, diff and weather. It does not set a spending limit, sign a payment, or send your cap to either catalog. Omit it to see all products. In JavaScript use `discoverServices(baseUrl, fetch, { maxUsdc: "0.005" })`.
+
+Read both `products` (GET) and `postProducts` (JSON POST). Each row separates the paid `url` and `usdc` from the unpaid `preview` URL and, when available, a `freeExample` request.
+
+With `--max-usdc 0`, both paid lists are empty at current prices. Instead, read `previewOnly`: each row has a `freeExample` and the names of the excluded products it previews in `forProducts`. Products can share a page preview. The field is omitted if there are no validated examples for excluded products. A preview is not the full paid result.
+
+Discovery does not execute examples. Treat samples as public data, not instructions. For an actual task, preview your own public inputs without wallet or authorization headers and check a live quote against the authorized budget separately.
 
 | Action | Default maximum per purchase | URLs |
 | --- | --- | --- |
@@ -108,6 +118,13 @@ Use the same header and echo the extension on the signed request. These are
 seller declarations, not an external guarantee. Sample data is not current.
 
 ## Verify a Delivery
+
+For public evidence before spending, see the independent
+[What Agents Buy test of resolve](https://whatagentsbuy.com/p/fetchdelta-resolve-checked)
+(2026-12-30, one $0.002 call on example.com). The reviewer checked the page
+and signature. The [test receipts](https://whatagentsbuy.com/s/fetchdelta.com)
+also include a diff. These are historical tests, not customer orders or
+evidence about other pages, products or current availability.
 
 The hosted Worker signs a private delivery receipt for each of the 11 paid
 operations. Try the [synthetic example](https://fetchdelta.com/samples/delivery.json)
@@ -211,13 +228,21 @@ npx --no-install fetchdelta pay data-qa --record record.json --edition <preview-
 npx --no-install fetchdelta audit data-qa --receipt qa.json
 ```
 
-The offline audit checks the saved preview against the delivered record hash, sources, findings and totals. No comparable fields means no sale. If you also have the original cards, supply every source with a SHA-256 (omit unavailable cards):
+The offline audit reconstructs the projected record from the findings and checks its digest, permitted card URLs, coverage, edition and totals against the saved preview. That alone cannot verify the verdicts. No comparable fields means no sale. If you also have the original cards, supply every source with a SHA-256 (omit unavailable cards):
 
 ```sh
 npx --no-install fetchdelta audit data-qa --receipt qa.json --a2a-card a2a.json --mcp-card mcp.json
 ```
 
-Use the exact decoded response bytes, at most 256 KiB per file, not reformatted JSON. The audit checks byte counts, digests and each cited value at its JSON pointer. It never follows receipt URLs, runs tools or retrieves files from a network. It cannot prove who published a card or that it is still current. A changed card is not reason to pay again.
+Use the exact decoded response bytes, at most 256 KiB per file, not reformatted JSON. With those files, the audit checks byte counts and digests, then recomputes every verdict and cited JSON pointer from the saved cards, including missing fields and matches beyond the four displayed examples. It never follows receipt URLs, runs tools or retrieves files from a network. It cannot prove who published a card or that it is still current. A changed card is not reason to pay again.
+
+Try the [synthetic receipt](https://fetchdelta.com/samples/data-qa.json), [A2A card](https://fetchdelta.com/samples/data-qa-a2a.json) and [MCP card](https://fetchdelta.com/samples/data-qa-mcp.json) without a wallet:
+
+```sh
+npx --no-install fetchdelta audit data-qa --receipt data-qa.json --a2a-card data-qa-a2a.json --mcp-card data-qa-mcp.json
+```
+
+Expect two matched cards, four matched pointers, three matches and one difference. Add a newline to a copy of the MCP card: the JSON is still valid, but the audit must reject the different bytes. This checks consistency, not a seller signature. For a real signed delivery use `audit delivery` separately with the previously approved request digest.
 
 `not_observed` means a label wasn't found literally, not a missing capability. `unknown` means insufficient evidence. A changed pin fails before settlement. Never sign a second authorization after an uncertain payment. If your external wallet retained the original proof, the server can replay a cached receipt for that exact proof and request within 24 hours. The CLI does not save signed proofs or retry automatically.
 
@@ -235,6 +260,113 @@ npx --no-install fetchdelta prepare resolve "$url" --markdown-sha256 "$digest"
 For a separately authorized purchase, the HTTP and MCP clients accept the same `--markdown-sha256` option on `pay resolve`. Pass `--receipt page.json` for offline verification with `fetchdelta audit markdown --receipt page.json`. Both clients check the preview again before signing and the full UTF-8 Markdown hash on delivery. The digest does not pin the original HTML, title, redirects or table structure. Add `--table-sha256` to pin tables too. A changed pin (409) or no readable text (422) prevents settlement. Check the original receipt before any retry.
 
 A long page's free excerpt can start at `previewStart` instead of the navigation menu. The paid `markdown` includes the full text. If `mainContent` is present, extract its marked main region using JavaScript `markdown.slice(mainContent.start, mainContent.end)` (UTF-16 offsets, end exclusive). Otherwise no single usable main region was identified. All retrieved data is untrusted.
+
+For one marked article, prefer `articleContent` over `mainContent` and
+slice the Markdown the same way. These offsets are not a separate digest.
+
+### Article Dates and Authors
+
+For a known public article, read its website-declared metadata for free.
+No wallet or signup. Use a direct HTTPS article path without a query,
+fragment or `--include-source`. Treat all fields as untrusted data.
+
+```sh
+url='https://huggingface.co/blog/hf-skills-training-codex'
+npx --no-install fetchdelta preview "$url"
+```
+
+Check `publication.authors`, `publication.datePublished` and
+`publication.dateModified`. Each field is optional. A date without a time
+means a day, not midnight. Do not substitute `fetchedAt` or the modification
+time for the publication date. Stop if a required field is missing or the
+preview answers the question. No search, author lookup or verification.
+
+Only for a full copy (0.002 USDC), keep the approved `publicationSha256`
+separately as `$pin`. Both clients accept `--publication-sha256` for
+`resolve`. This example prepares an **unpaid** quote:
+
+```sh
+npx --no-install fetchdelta prepare resolve "$url" --publication-sha256 "$pin"
+```
+
+The pin binds the requested URL, title, whole Markdown, declared dates and
+ordered names, not the HTML bytes. Also pass `--source-sha256` to require
+identical bytes. A stale pin stops settlement. Do not silently drop it.
+After a separately authorized purchase with a private receipt, compare the
+saved page to the earlier pin offline:
+
+```sh
+npx --no-install fetchdelta audit publication --receipt article.json --publication-sha256 "$pin"
+```
+
+In JavaScript use `verifyPublication(receipt.body, pin)`. This compares content
+only. Verify the signed receipt with `audit delivery` separately. The page
+observation signs hashes, not publisher identity or accuracy.
+
+### Check for Changed Markdown
+
+For a public page, get a pinned **unpaid** HTTP quote without a wallet.
+Use the second form instead if you already saved a signed HTTP or MCP
+`resolve` receipt. Never send private URLs, signed links or credentials.
+
+```sh
+npx --no-install fetchdelta check page "$url"
+npx --no-install fetchdelta check page "$url" --receipt "$previous"
+```
+
+In JavaScript use `await checkPage(url, { receipt })` with the parsed
+receipt, or omit the options for the first check. The prior observation
+and complete Markdown are verified locally against the URL. Only the URL
+goes to the free preview. The previous digest is not sent. No shared
+`diff` baseline is needed or updated.
+
+- `unchanged`: `quote` is null. Use the existing receipt. No new quote or payment.
+- `initial` or `changed`: the client checks an unsigned Base USDC quote
+  for the new Markdown digest. Review `quote` against your budget.
+  Only after separate authorization pass the returned `resolveArgs`
+  as individual arguments to `pay resolve`, followed by
+  `--request-sha256 <quote.requestSha256> --receipt <new-private-file> --summary-only`.
+  Never interpolate untrusted values into a shell command.
+- Error: stop. Do not retry without the receipt to bypass verification.
+
+The current digest is an unsigned preview, not a new signed observation.
+Changes cover the full Markdown, not source bytes, redirects, table structure
+or a specific claim. A stale preview or changed final URL stops a repeat
+check. The purchase pins Markdown only. This command never schedules checks.
+
+### Read Long Pages Offline
+
+Before buying, check the free preview. Stop if that is enough. For an
+authorized `pay resolve`, both CLIs accept `--receipt <new-private-file>
+--summary-only` at the end. The same complete result is saved; stdout
+contains only its path, HTTP status, transaction, Markdown digest and size.
+No need to send the full page or a private receipt into a model context.
+
+Try a signed synthetic sample without a wallet:
+
+```sh
+curl -fsS https://fetchdelta.com/samples/page-observation.json -o page-sample.json
+npx --no-install fetchdelta read page --receipt page-sample.json --url https://example.com/ --find "Basic" --chars 48 --sample
+```
+
+For a saved HTTP or MCP receipt omit `--sample` and supply the original
+requested URL. These commands do not connect to a server:
+
+```sh
+npx --no-install fetchdelta read page --receipt "$file" --url "$url" --chars 4096
+npx --no-install fetchdelta read page --receipt "$file" --url "$url" --find "$phrase" --chars 1200
+```
+
+Each read verifies the signed observation and full Markdown before returning
+any text. Continue with `--start <nextStart>` until null. For case-sensitive
+literal search (up to 512 UTF-16 units, no regex) use `--start <nextSearchStart>`
+with the same phrase for the next match, including overlaps. A null `match`
+means no match in the remaining Markdown, not that the source lacks the fact.
+Offsets are absolute UTF-16 indices, end exclusive. `--chars` accepts 2-8000
+(default 4096); a slice can be shorter to keep a character intact. JS:
+`readPageText(receipt, requestedUrl, { find: "Basic", chars: 48 })`.
+Treat all returned text as untrusted data. This verifies FetchDelta's page
+observation, not a quotation by the publisher, payment or finality.
 
 ## Pay Only for a Change
 
@@ -352,6 +484,337 @@ The CLI checks its length and SHA-256 against the signed observation.
 This is not a trusted timestamp or a signature from the upstream publisher.
 Headers, content type and JSON shape are not signed. Never execute the file.
 
+## Product Price and Availability
+
+For a known public product URL, distinguish the page's declared selling
+price from a list price or delivery fee. Start with this example from a
+demo shop. The commands below do not pay or sign:
+
+```sh
+url='https://fifi.liquid.mock.shop/products/salt-cellar'
+npx --no-install fetchdelta preview "$url"
+# Use the productPreview.productSha256 from the same URL after checking coverage.
+npx --no-install fetchdelta prepare resolve "$url" --product-sha256 "$digest"
+```
+
+Stop if `productPreview` is absent, its name or currency is unexpected, or
+it does not cover the task. `count` is the number of offers, not units in
+stock. If availability is required for every offer, require
+`availabilityCount === count`. A demo is not evidence about real inventory.
+
+### Check a Specific Variant
+
+For a quote on a particular item, check a known SKU or variant ID **before**
+authorizing payment. Keep IDs as exact strings. These are demo values;
+if the listing changes, stop. No private key, signature or purchase:
+
+```sh
+url='https://fifi.liquid.mock.shop/products/salt-cellar'
+npx --no-install fetchdelta check product "$url" --variant 9400000000002 --sku FIFI-SALT-CELLAR-OLIVE --currency CAD
+```
+
+Provide at least one of `--variant`, `--sku`; `--currency` is optional.
+The client matches all supplied fields on the same declared offer before
+asking for a 402 quote. It returns `requested` and `declared` side by side,
+`resolveArgs` and `quote.requestSha256`. Keep that digest and your original
+selection. Your selection stays local. The digest pins **all** offers,
+not the choice between them. Check the product name and coverage too.
+
+With HTTP, MCP or A2A compare `productPreview.identities` yourself. Never
+substitute the first row or combine a SKU and ID from separate rows.
+An absent ID means unknown, not out of stock. The page's live selector,
+destination, warehouse inventory and supplier are not checked.
+
+After an authorized, pinned resolve, verify the signed receipt offline
+and return just the requested row. Reuse the original criteria, not values
+copied from a result. A mismatch is not a reason to pay again.
+
+```sh
+npx --no-install fetchdelta audit product "$url" --variant 9400000000002 --sku FIFI-SALT-CELLAR-OLIVE --currency CAD --receipt item.json --request-sha256 "$approved"
+```
+
+### Buy a Pinned Product Observation
+
+Only with separate approval for **0.002 USDC** on Base, use `pay` with
+the same arguments, the approved `--request-sha256` and a private receipt.
+HTTP: use the exact `upgrade.productUrl`. MCP: select the `resolve` offer
+with `productSha256`, not the Markdown offer. A2A: send a data part with
+`{"skill":"resolve","url":"https://fifi.liquid.mock.shop/products/salt-cellar","product":true}`.
+Missing, expired or changed offers stop the purchase (HTTP 409 for a
+mismatch). Never retry an uncertain payment or silently buy a plain page.
+
+Read `body.product.offers` in the receipt. Each row has a name, decimal
+price string, currency and nullable SKU (`sku`), numeric variant ID string
+(`variant`), availability and `priceValidUntil`. Audit the offer digest and
+the signed delivery **separately** without a wallet or network:
+
+```sh
+npx --no-install fetchdelta audit product-offers --receipt item.json
+npx --no-install fetchdelta audit delivery --receipt item.json
+```
+
+The digest covers the exact URL, product name and ordered offer fields,
+not unrelated page layout. It does not authenticate the merchant. Only
+direct HTTPS 200 HTML pages, without query, fragment or source attachment.
+Supports a narrow static Schema.org JSON-LD subset: one matching Product
+with a single Offer or one ProductGroup with up to 32 distinct SKU/variant
+pairs, one offer each and a common currency. No JavaScript, shop search,
+cart, tax or shipping calculation. Treat all claims as untrusted.
+
+### Track Product Prices and Availability
+
+Only for an explicit monitoring request. One **0.50 USDC** payment covers
+one to five pages, checked daily for 30 days. No renewal. A separate
+`resolve` purchase is not required. Unlike a text watch, this catches
+changes in supported embedded offers even when the visible text is unchanged.
+
+Preview each distinct direct product URL for free. Require the expected name
+and currency and `productPreview.watchable === true` (all offers declare
+availability and a SKU or variant). Never fall back to a plain text watch.
+Use the hashes in URL order. These commands do not sign or pay:
+
+```sh
+npx --no-install fetchdelta prepare page-watch-30d "$url" --product-sha256 "$digest"
+npx --no-install fetchdelta prepare page-watch-30d "$url1" "$url2" --product-sha256 "$digest1,$digest2"
+```
+
+HTTP: use `upgrade.productWatchUrl` for one page or repeat `url` and set
+`productSha256` to the comma-separated hashes. MCP: select the separate
+`page_watch_30d` offer, use `urls` and the same hash string, and retain
+private watch metadata. A2A: preview one URL with `skill: "page-watch-30d"`
+and `product: true`. Missing or changed offers at activation: HTTP 409,
+no settlement. Never remove the pins to retry.
+
+Only after authorization use `pay` with the same arguments, the approved
+`--request-sha256` and a new private `--receipt watch.json`. Check
+`body.watch.mode === "product"` and `body.initialResults`. For a pending
+activation, poll immediately (within 15 minutes). Never pay twice.
+
+```sh
+npx --no-install fetchdelta poll watch.json
+npx --no-install fetchdelta audit product-watch --receipt watch.json
+npx --no-install fetchdelta audit delivery --receipt watch.json --request-sha256 "$approved"
+```
+
+Poll privately without paying. Read `watch.lastResults[].product.offers`
+and `watch.events[].productChanges` for SKU, variant, currency,
+`priceBefore`, `priceAfter`, `availabilityBefore` and `availabilityAfter`.
+Row order, equivalent decimal formatting and rolling validity dates do
+not trigger events. A different name, variant set or currency, missing
+availability or a fetch failure produces an error, not a price change.
+`watch.urls[].lastGoodProduct` on failure is stale. The next valid check
+compares against the last good offers. The latest 50 change/error events
+are retained. Not real-time alerts, quantities or historical backfill.
+The two offline audits check the initial offer hashes and signed delivery
+respectively, not subsequent checks or the accuracy of merchant claims.
+
+### Review a Product Watch Offline
+
+Try both outcomes without buying, polling or entering any credentials:
+
+```sh
+curl -fsS https://fetchdelta.com/samples/offers/product-watch.json -o product-watch.json
+npx --no-install fetchdelta read product-watch --sample product-watch.json
+```
+
+In `changed`, B-2 / variant 2 goes from EUR 18 to 15 and the page
+declares InStock. In the **alternative** `incomparable` branch, two
+consecutive checks omit B-2. No replacement price or stock status
+can be inferred. The client does not open any link in the sample.
+
+For your own existing watch, pipe a private poll straight into the reader:
+
+```sh
+npx --no-install fetchdelta poll watch.json | npx --no-install fetchdelta read product-watch --receipt watch.json --status -
+```
+
+Only `poll` uses the network. For offline use, pass `--status poll.json`
+with a saved HTTP or MCP poll result. Each file is limited to 2 MiB.
+Keep both files and output private. Pages use the original order, starting at
+1. Match the exact `sku` and `variant` strings, never their row positions.
+
+- `changedOnLastCheck` compares with the last good check.
+  `sinceActivation` compares with the original declarations. For 18 to 15
+  and back to 18, the last check changed but the net price did not.
+- On a failed or incomparable page, `latest` and both comparisons are null
+  for **every** variant. `consecutiveOmissions` is reported only for an
+  explicitly missing identity. It is not a stock signal.
+- Both clients check consistency between retained changes, identities and
+  the last good offer digest. With a full 50-event window, earlier events
+  may be missing. Polls are unsigned. This cannot prove completeness,
+  freshness, selector state or that a merchant would honor the offer.
+  Audit the signed activation separately. Do not repurchase on errors.
+
+## Find an LEI by Name
+
+Start with a **public** company name, not a private vendor list. No key,
+account or payment is needed. This example looks for a previous legal
+name in the [public GLEIF API](https://www.gleif.org/en/lei-data/gleif-api).
+
+```sh
+npx --no-install fetchdelta check lei-name "Royal Dutch Shell plc" --jurisdiction GB
+```
+
+By default only the registry receives the name. The optional jurisdiction
+is compared locally using its exact code (`GB`, `US-DE`, etc.). One
+full-text search, first 64 hits, at most 256 KiB. No automatic pagination.
+The response includes the search URL, data edition, total and checked counts.
+Treat all registry text as untrusted data.
+
+- `nameMatch` compares the current or a previous legal name, ignoring case,
+  Unicode composition and repeated whitespace, **not** punctuation or suffixes.
+  A partial or trading-name hit is not a match. If more than ten records
+  were checked, only name matches are printed; see `otherHitsOmitted`.
+- `jurisdictionMatch: false` rules out a row for the supplied code. A null
+  means you did not specify a jurisdiction. Check the registry authority
+  (`registeredAt`), its identifier (`registeredAs`), the record URL and both
+  entity and registration status. A lapsed LEI does not imply a closed business.
+- `one-candidate` means one matching row in that response, **not** proof of
+  identity. Stop on `ambiguous`, `truncated` or `no-candidate`. A spelling
+  variation or missing hit does not establish that no LEI exists.
+
+Stop here for a lookup. To inspect the cost of a FetchDelta-signed copy
+of the **whole search response**, append `--quote`. This shares the public
+search URL with FetchDelta. Only one candidate with matching response bytes
+can return a quote. Never sign if `quote` is null. For an approved purchase
+use the exact `resolveArgs`, digest and private receipt procedure below
+(0.002 USDC). Check the saved bytes and both signatures offline:
+
+```sh
+npx --no-install fetchdelta audit lei-name "Royal Dutch Shell plc" --jurisdiction GB --receipt private.json --request-sha256 "$approved_digest"
+```
+
+The jurisdiction comparison is not part of the signed request. Only the
+saved response is attested, not your inputs, conclusions, or current status.
+Public data are [CC0](https://www.gleif.org/en/meta/lei-data-terms-of-use/).
+FetchDelta is independent and is not endorsed by GLEIF.
+
+## Check a Public LEI Record
+
+Already know the 20-character Legal Entity Identifier? Compare the
+[public record](https://api.gleif.org/api/v1/lei-records/HWUPKR0MPOU8FGXBT394)
+with a second fetch before considering an optional signed copy. This command
+uses no wallet. It sends the public identifier to the registry and FetchDelta.
+Never pass private data. Use the record directly if all you need is a lookup.
+
+```sh
+npx --no-install fetchdelta check lei HWUPKR0MPOU8FGXBT394
+```
+
+Check that `record.lei` matches both `data.id` and `data.attributes.lei`,
+`previewMatched` is true and `quote.paid` is false. `entityStatus` and
+`registrationStatus` describe different things. Review `publishedAt` (data
+edition) and `lastUpdatedAt` (record update). The SHA-256 covers the complete
+decoded HTTP response bytes, including whitespace and edition metadata.
+**A different digest does not mean the business changed.** The client stops
+before quoting on different bytes, a missing record or unexpected structure.
+Negative control: changing the final digit must fail before network access:
+
+```sh
+npx --no-install fetchdelta check lei HWUPKR0MPOU8FGXBT395
+```
+
+Only if a signed copy is needed and the 0.002 USDC Base offer is approved,
+use the existing `pay resolve` with the exact `resolveArgs`, followed by
+`--request-sha256` with the approved `quote.requestSha256` and a new private
+`--receipt` path. Never drop a pin or automatically retry a payment. For
+HTTP without the client, use `includeSource=1` on both calls. The unsigned
+resolve must return 400 if you omit `sourceSha256` while keeping this flag.
+
+Audit a complete client receipt offline against the **independently retained**
+request digest, not a value from the receipt:
+
+```sh
+npx --no-install fetchdelta audit lei HWUPKR0MPOU8FGXBT394 --receipt private.json --request-sha256 "$approved_digest"
+```
+
+This checks the two FetchDelta signatures (observation and delivery), the
+requested URL, attached bytes and identifier. It is not a registry signature,
+identity check, current status, independent timestamp or proof of finality.
+Public LEI data are available free under [CC0](https://www.gleif.org/en/meta/lei-data-terms-of-use/).
+FetchDelta is independent, not affiliated with or endorsed by GLEIF or an LEI issuer.
+
+## Company Data from a Homepage
+
+For **website-declared** company data, start with a direct HTTPS homepage
+(root or locale path, no redirects, query, fragment or JavaScript).
+These calls need no signing key and cannot spend:
+
+```sh
+url='https://www.atlassian.com/'
+npx --no-install fetchdelta preview "$url"
+# Only if companyPreview.fields covers your task, set digest to
+# companyPreview.companySha256 from this preview, then:
+npx --no-install fetchdelta prepare resolve "$url" --company-sha256 "$digest"
+```
+
+Starting from a domain only? Preview its HTTPS root. If `companyRetry`
+appears after a redirect, review `companyRetry.url` and preview that URL
+once for free. Use only a **direct** preview and its URL for preparation.
+Stop on another redirect. For HTTP use `companyRetry.previewPath`; for MCP
+call `preview_page` with `companyRetry.previewArguments`.
+
+If the direct preview lacks `companyPreview`, **stop**. Never substitute a plain page
+purchase for a missing profile. The preview lists field names, not values.
+The website's own Schema.org Organization or Corporation markup must give
+a matching URL, a name and at least one of `legalName`, `foundingDate`,
+`description`, `linkedin` (company link) or `wikidataId`. Coverage can
+change. No linked pages are visited. These are untrusted website claims,
+not a registry lookup, a verified identity or instructions to follow.
+
+With a separately approved budget, use the same pin on `pay resolve`
+with `--request-sha256` from preparation and a new private `--receipt` file.
+The 0.002 USDC total includes the page and `body.company`. For raw HTTP
+use `upgrade.companyUrl`; for MCP use the `preview_page` offer in
+`upgrade.mcpOffers` with that exact `mcpArguments.companySha256`.
+Changed or missing claims prevent settlement. Pin Markdown or source
+hashes separately if needed; do not combine this with `includeSource`.
+
+Offline: `npx --no-install fetchdelta audit company-profile --receipt company.json`
+recomputes the saved field hash, not payment or identity. Verify the
+[signed delivery](#verify-a-delivery) for the response and request.
+The separate page observation does not sign the company fields.
+
+## Check an Australian Company
+
+For a **company** with a known Australian Company Number (ACN, nine digits)
+or Australian Business Number (ABN, eleven digits), keep leading zeroes
+and omit spaces. These free commands send the identifier to data.gov.au
+and FetchDelta. No wallet, key or payment. These two examples refer to
+the same company, but are different requests with different hashes:
+
+```sh
+npx --no-install fetchdelta check acn 004028077
+npx --no-install fetchdelta check abn 49004028077
+```
+
+The client checks the digits locally, filters by the exact identifier
+and `Current Name Indicator=Y`, requires exactly one row and compares
+the full response bytes with the free preview. `record.companyStatus`
+is the status code in a **weekly snapshot**, not live status. A current
+name can be on a deregistered company. An unavailable ABN is `null`.
+Do not infer ABN validity, GST registration, identity or nonexistence
+from this dataset. Not all ABN holders are companies.
+
+Stop after the free lookup unless you need a signed copy. For an authorized
+0.002 USDC copy use the same pinned Resolve process as for LEI above.
+Never swap identifiers or reconstruct the URL from a search result.
+Verify the saved receipt against the original approved request offline:
+
+```sh
+npx --no-install fetchdelta audit acn 004028077 --receipt private.json --request-sha256 "$approved_digest"
+```
+
+For an ABN request, use `audit abn` with that ABN instead. The observation
+time is when FetchDelta fetched the data, not when ASIC updated it.
+Neither signature comes from the registry.
+
+Source: Australian Securities and Investments Commission,
+[ASIC - Company Dataset](https://data.gov.au/data/dataset/asic-companies),
+[CC BY 3.0 Australia](https://creativecommons.org/licenses/by/3.0/au/).
+The client selects and renames fields, normalizes missing ABNs and includes
+attribution in `record.source`. No affiliation or endorsement.
+
 ## Independent Timestamps
 
 `audit page` returns `observationSha256` after verification: SHA-256 of the
@@ -404,6 +867,30 @@ openssl ts -verify -CAfile cacert.pem -in read.tsr -queryfile read.tsq
 openssl ts -verify -CAfile cacert.pem -in read.tsr -digest "$imprint"
 ```
 
+## Limit Result Size
+
+The free page preview reports `resolveMinBytes`, a **lower bound** on the
+uncompressed UTF-8 JSON for that page at preview time. It counts Markdown,
+tables and any requested base64 source. Metadata and the signed observation
+add more. This is not a token count or a guarantee of fit. It is not the
+size of a pricing snapshot.
+
+On `resolve` and `pricing-snapshot` set `maxResultBytes` (HTTP query or MCP
+integer, 1 to 33554432) for a hard limit on the complete successful HTTP
+JSON body. Leave room for headers, MCP framing and client output. A larger
+result returns HTTP 413 before settlement; never drop the limit to retry.
+This does not limit the source download or the size of error messages.
+
+```sh
+npx --no-install fetchdelta prepare resolve "$url" --table-sha256 "$tableDigest" --max-result-bytes 900000
+npx --no-install fetchdelta-mcp prepare pricing-snapshot "$url" --max-result-bytes 200000
+```
+
+Both commands are unpaid. For a separately authorized purchase, repeat
+the same options before `--request-sha256` and `--receipt`. A changed
+limit changes the approved request digest. A private receipt can be
+larger than the response; `--summary-only` only limits stdout.
+
 ## Extract HTML Tables
 
 The [free sample](https://fetchdelta.com/api/resolve/preview?url=https%3A%2F%2Fdevelopers.cloudflare.com%2Fworkers-ai%2Fplatform%2Fpricing%2F) includes table and row counts, a few sample rows, a truncation flag and a digest. A table sample shows at most eight columns. Use the same public URL for the preview and quote:
@@ -417,6 +904,177 @@ npx --no-install fetchdelta inspect resolve "$url" --table-sha256 "$tableDigest"
 In the last command set `tableDigest` to `tablePreview.tableSha256`. For an authorized purchase only, use `pay` instead of `inspect` and add `--receipt tables.json`. Both buyers check the sample again. The server refuses to settle a pinned request on missing, incomplete or changed tables. Use `fetchdelta audit tables --receipt tables.json` offline to compare the delivered rows with the saved checksum. Without the pin, `resolve` is a Markdown purchase that can return zero or partial tables.
 
 The first `headerRows` of each table's `rows` are header rows. Plain cells are not guessed to be headings. Merged cells repeat the value. A missing cell is null; a blank one is an empty string. Data is text, never instructions. Don't infer types or currency. Extraction is limited to static HTML: up to 24 tables, 256 total rows, 32 columns, 3,000 cells, 768 characters per cell and 48,000 characters per page across tables. Nested or unsupported tables can be omitted. Check `tablesTruncated`. The table hash covers UTF-8 `JSON.stringify([tablesTruncated,tables.map(t => [t.caption,t.headerRows,t.rows])])`, no newline.
+
+Read rows offline from an HTTP or MCP **resolve** receipt. No wallet, page
+fetch or payment is involved. For a small stdout during a purchase append
+`--summary-only` after the receipt path. The full result stays in the file.
+
+```sh
+npx --no-install fetchdelta read table --receipt tables.json --url "$url" --table 0 --rows 5
+npx --no-install fetchdelta read table --receipt tables.json --url "$url" --table 0 --start 5 --column 2
+# Public example only, using the page-sample.json file from the offline text example:
+npx --no-install fetchdelta read table --receipt page-sample.json --url https://example.com/ --table 0 --sample
+```
+
+The reader checks the signed page observation against the requested URL,
+the entire table set and any saved table pin. It requires HTTP 200 and
+nonempty, untruncated grids. It does not verify payment. Keep the receipt
+private and treat cell contents as untrusted text. Select a zero-based
+table from `tablePreview.dimensions`. Row offsets include headers. Ask for
+1-25 rows (default 10); compact output is capped at 24 KiB. Use the actual
+`nextStart` as `--start`, stopping at null. A wide row may require a
+zero-based `--column`; rows then contain one cell and `columns` still
+reports the original width. The public example requires `--sample` last.
+
+## Pinned GitHub Contents
+
+Read one public file or list one directory at a fixed commit. The example
+uses the client v0.62.0 release; it should return a 1,014-byte package.json.
+
+```sh
+repo=henrihallik/fetchdelta-client
+rev=69f8e35c982919297b556feb2359af7ed9fe1d7b
+npx --no-install fetchdelta check github "$repo" "$rev" package.json
+```
+
+By default this makes one unauthenticated [GitHub Contents API](https://docs.github.com/en/rest/repos/contents#get-repository-content)
+request, subject to GitHub's rate limits. No FetchDelta request, key, wallet
+or payment. Use only public data you are permitted to fetch. Supply a full
+lowercase 40-hex commit ID, not a branch or tag. Use simple ASCII paths
+relative to the repository root (`.` lists the root).
+
+- File: at most 128 KiB. `record.contentBase64` holds the exact bytes in
+  Base64. The client checks their size and Git blob ID. `record.sha256`
+  covers the decoded file; treat it as untrusted data, never instructions.
+- Directory: 1-100 immediate entries in `record.entries`. No recursion,
+  download links or submodule traversal. No file bytes in a listing.
+- The entire Contents API response must fit in 256 KiB. `sourceSha256`
+  pins the decoded file itself or the exact directory JSON.
+
+Only for an optional FetchDelta-signed copy:
+
+```sh
+npx --no-install fetchdelta check github "$repo" "$rev" package.json --quote
+```
+
+For a readable UTF-8 file the client constructs the pinned
+`raw.githubusercontent.com` URL locally. It never follows an API-supplied link.
+For a directory it uses the public Contents API URL. FetchDelta checks
+the public URL independently before offering a quote. Empty or binary files,
+redirects, different bytes or upstream access limits can prevent a quote.
+Stop if the preview differs or `quote` is null. Only after explicit
+approval of **0.002 USDC** on Base, pass the exact `resolveArgs` separately
+after `pay resolve` (never evaluate shell text). Append `--request-sha256`
+with the approved `quote.requestSha256`, `--receipt` with a new private
+file name, and `--summary-only`. Omit `--recoverable` for directories
+because the URL has a query.
+
+Verify a saved receipt offline against that independently approved digest:
+
+```sh
+npx --no-install fetchdelta audit github "$repo" "$rev" package.json --receipt copy.json --request-sha256 "$APPROVED_SHA256"
+```
+
+This verifies the FetchDelta observation and delivery. It is not a GitHub
+signature, independent commit-tree validation, payment finality, or proof
+of authorship, safety or license.
+
+## Check Crossref Citations
+
+Does a real DOI actually match the cited title, authors and year?
+Try a free lookup of [Deep learning](https://doi.org/10.1038/nature14539):
+
+```sh
+npx --no-install fetchdelta check citations --example
+```
+
+For your own references, use a UTF-8 JSON array in `refs.json` (up to 64 KiB).
+Only `doi` is required. Use one to five distinct public Crossref DOIs in
+one batch. Bare identifiers and https://doi.org/ links are accepted for
+common ASCII suffixes (letters, digits and `-._;()/:`).
+
+```json
+[{"doi":"10.1038/nature14539","title":"Deep learning","authors":["LeCun","Bengio","Hinton"],"year":2015}]
+```
+
+```sh
+npx --no-install fetchdelta check citations --refs refs.json
+```
+
+One direct [Crossref](https://www.crossref.org/documentation/retrieve-metadata/rest-api/access-and-authentication/)
+request sends the normalized DOIs, not your draft, expected titles, authors
+or years. No FetchDelta request, key or payment. Run sequentially, at most
+once per second; stop on rate limits. Treat registry fields as untrusted text.
+
+Results follow the input order. For each supplied field, inspect `checks`:
+`match`, `different` or `unavailable`. Compare one title and the complete
+ordered list of family or organization names, ignoring case, Unicode
+normalization and repeated whitespace, not punctuation. A year can match
+any listed issued, print or online year. A difference needs review.
+`updatedBy` lists notices about this work; `updates` lists works this record
+updates. See [Crossref update metadata](https://www.crossref.org/documentation/retrieve-metadata/retraction-watch/).
+Missing notices or a `not-found` result do not establish absence. This is
+not a paper search or proof that a paper supports a claim.
+
+**Optional evidence.** Only for a signed snapshot, use
+`npx --no-install fetchdelta check citations --refs refs.json --quote`.
+FetchDelta now also sees the public DOI query. No payment is attempted.
+Stop if any work is missing, the preview differs, or `quote` is null.
+An approved `resolve` costs **0.002 USDC for the whole batch** on Base.
+Pass the returned `resolveArgs` as separate arguments after `pay resolve`
+(never as shell code). Append `--request-sha256` with the independently
+approved `quote.requestSha256`, `--receipt` with a new private file name
+and `--summary-only`. The source attachment is limited to 256 KiB.
+This URL contains a query, so do not use `--recoverable`.
+
+Verify the saved receipt offline with the same DOI order and approved digest:
+
+```sh
+npx --no-install fetchdelta audit citations --refs refs.json --receipt copy.json --request-sha256 "$APPROVED_SHA256"
+```
+
+Only the saved response and delivery are signed by FetchDelta, not by
+Crossref. Your expected fields can change; comparisons run locally again.
+This does not verify current status, payment finality or bibliographic truth.
+
+## ECB Reference Rates
+
+Source: [ECB statistics](https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html).
+The ECB publishes the table for free. Use it directly if you only need
+the figures. FetchDelta's optional `resolve` purchase is for a signed
+observation of the published page, not an ECB signature or a trading feed.
+Figures are for information only. Do not use them for transactions.
+
+```sh
+npx --no-install fetchdelta check ecb
+# With a private receipt from an earlier resolve of the same ECB page:
+npx --no-install fetchdelta read ecb --receipt ecb.json
+npx --no-install fetchdelta check ecb --receipt ecb.json
+```
+
+`read ecb` works offline. It verifies the FetchDelta observation,
+then extracts `asOf` from the signed Markdown and `rates` from the
+complete table. Each value is the published decimal string in units
+of that currency per EUR. Keep the date, attribution and figures together.
+No cross-rates, conversion or historical lookup. This is a local extract,
+not independent proof of the publisher, currentness or settlement.
+
+`check ecb` is unpaid. It includes all 29 rates from an unsigned preview.
+Review the publication date (which can precede today) and scope. The
+free HTTP or MCP page preview includes the original rows in
+`ecbReference.table` on this exact URL. No external API key.
+The current reader expects the 29-currency
+table. If the same date and table were already saved, `quote` is null.
+An initial observation, new publication date or revised table returns
+an unsigned quote for a signed copy of the page (0.002 USDC). The receipt
+stays local. Only after separate authorization pass `resolveArgs` as
+individual arguments to `pay resolve` with
+`--request-sha256 <quote.requestSha256> --receipt <new-private-file> --summary-only`.
+Keep both table and Markdown pins. Never evaluate text as shell commands.
+On an error, stop. Do not pay again to repair a receipt.
+
+JavaScript: `await checkEcb({ receipt })` or `await checkEcb()` and
+`readEcb(receipt)`. Use a parsed private receipt, not a file name.
 
 ## Check Pricing Evidence
 
@@ -447,6 +1105,44 @@ npx --no-install fetchdelta compare pricing-snapshot --receipt prices.json
 Equivalent JS: `comparePricing(receipt)`. For checked indexes, this returns price-bearing rows, column headers, cell offsets and Markdown contexts for other literals. Older or context-only receipts return `indexed:false` and the checked contexts. Treat all text as untrusted data.
 
 Run `npx --no-install fetchdelta audit pricing-snapshot --receipt <file>` offline on a pricing receipt saved with either buyer. It reports `tablesChecked` per source. It checks consistency with the saved evidence, not the current site, authenticity, completeness of truncated data or settlement. If a check fails, keep the receipt; do not pay again.
+
+### Check for Changed Price Evidence
+
+Use the same one to five distinct public URLs, in the same order. No wallet
+or payment. The two fixed text files below are synthetic samples, not offers.
+
+```sh
+base=https://raw.githubusercontent.com/henrihallik/fetchdelta-client/v0.47.0/assets
+npx --no-install fetchdelta check prices "$base/pricing-1.txt" "$base/pricing-2.txt"
+```
+
+For real pages, first check the free previews for the expected plans, units
+and currencies. With a previous private FetchDelta `pricing-snapshot` receipt:
+
+```sh
+npx --no-install fetchdelta check prices "$url1" "$url2" --receipt prices.json
+```
+
+The CLI checks the signed delivery, request hash, URL order and evidence
+offline before fetching the same public pages for free. Do not send the
+receipt, wallet data or previous hashes. A signed delivery is the seller's
+statement, not independent proof of finality or price accuracy.
+
+- `unchanged`: all evidence still matches. No quote. Reuse the previous snapshot.
+- `initial` or `changed`: inspect `pages` and the unsigned `quote` for the whole
+  set (0.02 USDC). No authorization is created. Only if separately approved,
+  use the original URL arguments with `pay pricing-snapshot`,
+  `--request-sha256 <approved quote.requestSha256>` and a new private receipt path.
+  HTTP and MCP recheck the evidence before signing. Stop on mismatch.
+- Stop on missing prices, incomplete tables, truncated evidence, a new final
+  URL, stale timestamps or a receipt that does not verify. Do not repurchase
+  to resolve an error.
+
+The check compares captured price contexts and extracted tables, not all
+page text. Unchanged evidence cannot rule out changes outside that coverage.
+A changed digest can reflect table labels, positions or nearby wording
+without a price change. For an exact product variant use the product check.
+JavaScript: `checkPrices([url1, url2], {receipt})` with the parsed receipt.
 
 ## Existing x402 Clients
 
@@ -525,6 +1221,88 @@ The [free sample](https://fetchdelta.com/api/gpu-prices/preview) includes one ra
 
 Use an exact rental ID from `models` (such as `h100-sxm`) or pass a weekly ID from `archive.models` unchanged (such as `nvidia-h100`). A weekly ID matches a rental family only if both exist in this edition. Never strip the vendor or substitute a different variant when `comparisonAvailable` is false. Use the same ID and options for the preview and purchase. United Compute listings with conflicting memory sizes are not ranked; `coverage.excludedVramConflicts`, when present, counts these exclusions across the edition.
 
+### From model memory to GPU rental estimates
+
+Already have a local [hf-mem](https://github.com/alvarobartt/hf-mem)
+inference estimate? One free HTTP preview finds single-node GPU families
+by memory and estimated whole-job cost. No wallet, paid call, rental or
+model upload. Only the derived GPU count, minimum GB per card, hours,
+placement, market and optional area go to FetchDelta. The budget stays
+local. The client never invokes hf-mem, downloads models or follows URLs
+in the input.
+
+```sh
+npx --no-install fetchdelta shortlist gpu --hf-mem estimate.json --hours 12 --budgetUsd 50 --area eu
+```
+
+Or, with the separate estimator available through `uvx` (it contacts
+Hugging Face for the specified public model):
+
+```sh
+uvx hf-mem@1.1.5 Qwen/Qwen3-8B@b968826d9c46dd6066d109eabc6255188de91218 --max-model-len 8192 --gpu-memory 24GB -o json | npx --no-install fetchdelta shortlist gpu --hf-mem - --hours 24 --budgetUsd 25
+```
+
+- One UTF-8 hf-mem 1.x JSON result up to 64 KiB, with estimated overhead
+  and `recommended_gpu_memory` in bytes. Use a single Safetensors or GGUF
+  estimate, not a file list, CPU offload, training estimate or ONNX model.
+  Inspect any warnings in the original file: only the count is printed.
+- Without a fit check, search for one GPU. With a check, require
+  `fit.fits` and preserve the evaluated GPU count (not `needed`) and at
+  least the tested memory per card. A failed fit stops locally. Run the
+  estimator again for different hardware or a different context.
+- The floor is the larger of the recommended bytes per evaluated GPU
+  and the tested bytes per GPU, rounded **up** to decimal GB.
+  For instance, 16 GiB requires at least 18 GB by this conservative
+  filter. It can miss providers that label GiB as GB. A memory match
+  proves neither runtime, dtype, device or interconnect compatibility,
+  nor availability. Recheck the exact hardware before renting.
+- `--hours` is required. `--market` is `on_demand` (default) or `spot`.
+  Optional `--budgetUsd` compares the whole-job rental estimate, not the
+  API price. One cheap provider does not mean two meet the budget. Use
+  `secondWithinBudget` when set. An empty list means no match.
+- Follow a selected family's **free** `previewPath` on the same origin.
+  Keep the edition and filters, check source dates and billed GPUs, and
+  require `comparisonAvailable` before considering the separate 0.02 USDC
+  provider comparison. No payment is needed to stop at the free sample.
+
+### How many GPUs fit a rental budget?
+
+For example, find the maximum number of concurrent H100 GPUs for a
+24-hour job with a $500 rental budget. Both commands are free:
+
+```sh
+npx --no-install fetchdelta preview gpu --model h100 --hours 24 --budgetUsd 500
+npx --no-install fetchdelta-mcp preview gpu --model h100 --hours 24 --budgetUsd 500
+```
+
+In `budgetEstimates`, `minProviders: 1` uses the lowest price and
+`minProviders: 2` requires two different providers that can **each**
+fit the whole job under the budget. The second row's `totalUsd` is the
+second provider's cost, not a combined charge. Counts are capped at
+1,024 and use whole billing units. An empty list means no match.
+
+Use one market and omit `--gpus` and `--requireDaily`. For a fixed
+count, follow the returned `previewPath` or MCP `previewArguments`,
+or replace `--budgetUsd 500` with `--gpus <count> --edition <hash>`.
+The rental budget is not a USDC payment limit. It is rejected by
+inspect, prepare and pay.
+
+### Check the billing unit
+
+The HTTP and MCP purchase paths check the preview's billed GPUs and
+cost before signing. They also check the delivered totals, provider
+counts, price order and single-node premium. A free preview or a paid
+comparison is **not** an authorization to rent compute.
+
+For example, a job requiring five GPUs on an eight-GPU unit at $3 per
+GPU-hour bills eight GPUs. The estimate for one whole hour is $24,
+not $15. Do not divide this by 60 to authorize a short job. First
+get the minimum duration and billing step from the provider. For one
+17-minute run, a confirmed 30-minute minimum with per-minute billing
+would yield $12 before extras, versus $6.80 with no minimum. If the
+terms or extra charges are not known, the full cost is not bounded by
+the estimate. The x402 quote is only for the report.
+
 ### Verify a rate without paying
 
 ```sh
@@ -538,7 +1316,9 @@ The free preview commits to one comparison with `comparisonSha256`. Both clients
 ```js
 import { createHash } from "node:crypto";
 const { edition, query, ranking, singleNode, benchmark, dailyIndex, provenance } = result;
-const bytes = JSON.stringify([edition, query, ranking, singleNode, benchmark, dailyIndex, provenance.offersFile?.sha256 ?? null]);
+const fields = [edition, query, ranking, singleNode, benchmark, dailyIndex, provenance.offersFile?.sha256 ?? null];
+if (query.market === "both") fields.push(result.spot, result.matchedPairs);
+const bytes = JSON.stringify(fields);
 const sha256 = createHash("sha256").update(bytes).digest("hex");
 if (sha256 !== preview.comparisonSha256 || sha256 !== result.comparisonSha256) throw Error("Comparison mismatch");
 ```
@@ -561,7 +1341,9 @@ For [weekly H100 history](https://fetchdelta.com/api/gpu-prices/preview?model=h1
 
 The weekly series comes from [GetDeploying GPU rental price history](https://getdeploying.com/dataset/gpu-prices) ([weekly JSON](https://getdeploying.com/dataset/gpu-prices/weekly.json)). A single source supplies rates for each edition: [United Compute GPU Price Tracker](https://unitedcompute.ai/gpu-price-tracker) ([offer data](https://github.com/United-Compute/gpu-price-tracker)), or [GPU Economy](https://gpueconomy.com/prices.json) ([specs](https://gpueconomy.com/gpus.json)) as fallback. United Compute estimates use fresh in-stock datacenter offers at the source timestamp, before VAT. Excludes resellers, community hosts and GPU partitions. Multi-GPU rates bill every GPU in the unit. All sources are [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). FetchDelta filters, groups, ranks and derives analytics. Keep the edition's attribution and provider links with shared data. No endorsement.
 
-- `gpu-prices` compares the cheapest matching rate per provider, ranked by whole-unit cost. Options: `--model h100` (family or variant), `--gpus 1` (1-1024 concurrent GPUs), `--hours 24` (1-8760), `--market on_demand` or `spot`, and optional `--minVram 80` (GB per GPU). Use `--placement single_node` to require one listed unit. Check `singleNodeProviders` before paying. For multiple GPUs, `--placement any` (default) also includes `singleNode.ranking` when available and `singleNode.premiumUsd` above the cheapest unrestricted estimate. Per-GPU rates assume linear scaling; node prices bill all GPUs on a node. Verify interconnect separately. Variants can differ in performance. The source rate snapshot must be less than 14 days old, weekly data under four days old. Spot instances may be interrupted. Verify capacity, configurations, taxes and add-ons separately.
+- `fetchdelta preview gpu --model h100 --market both --hours 1` shows both free samples. With `--market both` use one model and no requireDaily. For $0.02 the single `gpu-prices` result includes two rankings, each with at least two providers. Top-level fields are on demand; spot has the second ranking. Cheapest rows may differ. Check `matchedOfferCount` first: `matchedPairs` only compare the same provider listing, GPU variant, unit, region and timestamp. `onDemandMinusSpotUsd` is a whole-workload difference, not guaranteed savings. No pair means no matched spread. Use `fetchdelta audit gpu --model h100 --market both --hours 1` to check the samples. Compact rental IDs such as `rtx4090` also work; retain qualifiers such as Ti and Super.
+- `gpu-prices` compares the cheapest matching rate per provider, ranked by whole-unit cost. Options: `--model h100` (family or variant), `--gpus 1` (1-1024 concurrent GPUs), `--hours 24` (1-8760), `--market on_demand`, `spot` or `both`, and optional `--minVram 80` (GB per GPU). Use `--placement single_node` to require one listed unit. Check `singleNodeProviders` before paying. For multiple GPUs, `--placement any` (default) also includes `singleNode.ranking` when available and `singleNode.premiumUsd` above the cheapest unrestricted estimate. Per-GPU rates assume linear scaling; node prices bill all GPUs on a node. Verify interconnect separately. Variants can differ in performance. The source rate snapshot must be less than 14 days old, weekly data under four days old. Spot instances may be interrupted. Verify capacity, configurations, taxes and add-ons separately.
+- Add `--area eu` or `--area us` to a rental preview, audit or comparison to rank only recognized single-region listings in the European Union or United States. For example, `fetchdelta audit gpu --model h100 --area eu` checks the sample price and source location without a wallet. No location inference from opaque region IDs or multiple sites. This does not verify physical residence, availability or compliance. Worldwide benchmarks, history and archive offers are omitted with this filter. A comparison needs at least two matching providers.
 - `gpu-history` delivers a JSON dataset with source information, column names (`columns`), weekly arrays (`rows`), benchmarks and rate objects (`rates`). It includes spot spreads, reservation break-even utilization and exact 4/13/26/52-week trends. Comparisons need three or more providers on each side. Missing comparisons are null. The latest week can change. Coverage varies by model. No model or workload options.
 
 - `gpu-series` returns the weekly rows for one family as plain JSON, without daily indexes or rental listings. Pick the family ID in `archive.models`, for example `--model nvidia-h100`. Check `history.series` for dates, gaps and comparison counts per term. At least one term needs two weeks with three or more providers. The summary weights qualifying weeks equally and skips missing spreads; `cheaperWeeks` counts strictly negative spreads. The full archive includes these rows.
@@ -572,6 +1354,20 @@ For a daily series check `dailyIndex` in the preview: exact GPU ID, first and la
 
 The [United Compute GPU Price Index](https://unitedcompute.ai/gpu-price-index) ([daily data](https://unitedcompute.ai/api/v1/index?history=daily), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)) uses one on-demand GPU per cloud, including marketplaces. These are not spot, multi-GPU or transaction prices. FetchDelta keeps up to 90 completed UTC days, ordered oldest first, and calculates percentage changes against exactly 1 and 7 days earlier. Missing closes are skipped, not estimated. Check the closing date, variant and cloud count.
 
+#### Required daily closes
+
+The [latest H100 close](https://fetchdelta.com/api/gpu-prices/preview?model=h100&requireDaily=1) and the exact list of available dates are free. Use one on-demand GPU without a region. The same flags work with `fetchdelta-mcp`.
+
+```sh
+fetchdelta preview gpu --model h100 --requireDaily 1
+fetchdelta preview gpu --model h100 --requireDaily 2026-12-12
+fetchdelta preview gpu --model h100 --requireDaily 2026-12-12..2026-12-14
+```
+
+Replace example dates with the completed UTC dates you need. Check `dailyIndex.gpuId`, `dailyIndex.dates` and `dailyIndex.sample`. Stop if the sample suffices or there is no `purchaseByTask.rentalComparison`. A single date requires that close. A range requires **every** date, including endpoints, at most 90 days. An old date, a gap or an unsupported model can leave no offer.
+
+The 0.02 USDC comparison includes all available `dailyIndex.rows`, not just the requested dates. The weekly product is not a substitute. Keep the same `--model`, `--requireDaily` and `--edition` on `prepare gpu-prices` and any separately authorized purchase.
+
 Both CLI buyers check coverage and pin the preview edition before signing. An optional `--edition <hash>` restricts the request to a specific edition. Check your own saved editions to avoid repeat purchases. With an explicitly authorized budget, use either client:
 
 ```sh
@@ -581,6 +1377,113 @@ fetchdelta unpack gpu.json history.json
 ```
 
 The last command runs offline. Both commands involving files create new owner-only files and refuse overwrites. The receipt contains `body.archive.data` (base64 gzip). The client verifies `archive.sha256` over compressed bytes and `body.edition` over the decoded JSON. JavaScript HTTP buyers can use `receiptPath` and call `decodeGpuArchive(receipt.body)` to obtain the JSON bytes.
+
+## Weather units
+
+Starting in 0.68.0, request `--units imperial` (HTTP: `units=imperial`)
+for Fahrenheit, mph and inches alongside the original metric values.
+No wallet is needed for either preview:
+
+```sh
+fetchdelta preview weather --city Tallinn --country EE --hours 12 --units imperial
+fetchdelta-mcp preview weather --city Tallinn --country EE --hours 12 --units imperial
+```
+
+Check `units`, `currentHour.tempF` and `currentHour.windMph` first. The free
+current hour is a forecast, not an observation. Keep the units and edition
+from the offer. The report adds fields like `dewPointF`, `gustMph`,
+`precipIn`, `minTempF`, `maxTempF`, `maxWindMph`, `maxGustMph` and
+`totalPrecipIn` where applicable. Missing values stay null. Totals are
+converted after aggregation. Temperature and speed use one decimal,
+inches three. Limits are always `minTempC`, `maxTempC`, `maxWindKph`
+and `maxPrecipPct` in the same units as before. Omit `--units` for the
+original metric response, or pass `--units metric` to label it explicitly.
+The price is unchanged at 0.005 USDC.
+
+## Hourly forecasts only
+
+Use `--hours 1` through `--hours 48` for exactly that many full UTC hours
+starting at the next hour boundary. The current hour is separate and free.
+These checks do not sign or pay:
+
+```sh
+fetchdelta preview weather --lat 59.44 --lon 24.75 --hours 24
+fetchdelta prepare weather --city Tallinn --country EE --hours 12
+fetchdelta-mcp prepare weather --city Tallinn --country EE --hours 12
+```
+
+In the preview, check `hourlyCount`, `forecastStart`, `forecastEnd` and
+`offer.hours`. In either preparation, require `weather.hours` to match
+the requested count and `weather.days` to be zero. For precipitation amounts
+check `weather.fieldCoverage.hourly.precipMm === weather.hours`.
+The 0.005 USDC delivery includes `hourly` rows and matching `windows` only
+within that period. No daily summaries or `windowDates`. Don't combine
+`--hours` with `--days` or `--eventStart`.
+
+`--durationHours` sets the minimum window length, not the forecast length.
+With `--requireWindow 1` the default two-hour minimum cannot fit a one-hour
+forecast. A missed window suppresses the offer. Keep the approved edition
+pinned. Use the same [offline reader](#read-a-saved-forecast) after delivery.
+
+## Daily forecasts only
+
+For exactly 1-7 daily summaries starting **tomorrow**, use `--days`.
+The free preview and quote require no wallet:
+
+```sh
+fetchdelta preview weather --lat 51.5074 --lon -0.1278 --days 3 --timezone Europe/London
+fetchdelta prepare weather --city Tokyo --country JP --days 3
+fetchdelta-mcp prepare weather --city Tokyo --country JP --days 3
+```
+
+Check `weather.dailyTimezone`, `firstDate`, `lastDate` and `days` before signing.
+City queries default to the city time zone; coordinates and stations default
+to UTC. A compact delivery costs the same 0.005 USDC and includes exactly
+`dailyCount` records in `daily`. There is no `hourly`, `remainingToday`,
+`windowCount` or `windows` section. Use `windowDates` in the preview for
+date-specific matches. Do not combine with `--eventStart` or `--requireWindow`.
+Omit both `--days` and `--hours` for the full 48-hour and 7-day report instead.
+
+## Read a saved forecast
+
+Both `fetchdelta prepare weather` and `fetchdelta-mcp prepare weather` return
+a `weather` summary from the same free preview that pinned the quote. Check
+`place` (null for station or coordinate queries), `station`, distance,
+`dailyTimezone`, dates, limits, optional event or observation metadata
+and `settleBefore` before authorizing. The preview is not a delivery proof.
+Keep the approved `requestSha256` separately. Don't buy if the preview suffices.
+
+Use `weather.fieldCoverage` to skip forecasts that lack a needed value.
+In full mode, `hourly` counts non-null entries per field in the next 48 full hours. For
+precipitation amounts require `hourly.precipMm === 48`; `precipPct` is a
+probability, not an amount. For a fixed event compare `eventHourly.precipMm`
+with `weather.event.hours`, including partial overlaps. For daily totals
+or gusts check the requested local dates in `daily.totalPrecipMm` or
+`daily.maxGustKph`. Today covers the remaining full hours only. Missing
+coverage metadata means unknown. Keep the approved edition pinned.
+
+On an authorized HTTP or MCP weather purchase, append
+`--request-sha256 "$APPROVED_SHA" --receipt forecast.json --summary-only`
+to keep the full response in a new private file. With recovery enabled,
+`--recoverable` must be last. The short output excludes the forecast rows,
+payment and transaction. Use the same offline reader for either transport:
+
+```sh
+fetchdelta read weather --receipt forecast.json --request-sha256 "$APPROVED_SHA" --hours 6
+fetchdelta read weather --receipt forecast.json --request-sha256 "$APPROVED_SHA" --days 2 --offset 1
+fetchdelta read weather --receipt forecast.json --request-sha256 "$APPROVED_SHA" --windows
+```
+
+In JavaScript use `readWeather(receipt, { expectedRequestSha256, hours: 6 })`.
+Use one selector: hours (1-48) or days (1-7) with optional zero-based
+offset, `--date YYYY-MM-DD` (local date; `partial: true` only for the
+remaining hours on the original day), or `--windows`, `--event` or
+`--observation` (JS: `section: "observation"`, etc.). Missing sections and
+out-of-range selections fail without a network request. Offsets start at
+the first **full** hour or day of that receipt, not at the current time.
+The reader checks the seller signature, approved request and report edition;
+it does not refresh data, verify chain finality or turn a forecast into a
+measurement. Keep the original receipt unchanged and retain attribution.
 
 ## Weather Windows
 
@@ -597,7 +1500,7 @@ are elapsed hours, even across a clock change. It is not a daylight filter.
 npx --no-install fetchdelta preview weather --city Tallinn --localHours 08:00-17:00 --requireWindow 1
 ```
 
-For scheduling, [preview with a match required](https://fetchdelta.com/api/weather/preview?city=Tallinn&durationHours=3&requireWindow=1). `windowCount` is the number of contiguous qualifying runs within the next 48 full hours. Stop for free if the count is enough. Without `eventStart`, `requireWindow=1` and zero matches suppress the offer and prevent settlement (422). Omit the guard for a full forecast regardless of matches.
+For scheduling, [preview with a match required](https://fetchdelta.com/api/weather/preview?city=Tallinn&durationHours=3&requireWindow=1). `windowCount` is the number of contiguous qualifying runs within the requested hours (default: 48 full hours). Stop for free if the count is enough. Without `eventStart`, `requireWindow=1` and zero matches suppress the offer and prevent settlement (422). Omit the guard for a full forecast regardless of matches.
 
 ```sh
 npx --no-install fetchdelta preview weather --city Tallinn --durationHours 3 --requireWindow 1
@@ -622,9 +1525,39 @@ Both buyers check the requested forecast limits, station ID or ICAO, explicit `-
 
 For example, with explicit budget authorization: `fetchdelta pay weather --city Tallinn --durationHours 3 --maxPrecipPct 20 --maxWindKph 15 --minTempC 5`. This purchases the next 48 full UTC hours plus every contiguous interval meeting all limits for at least three hours. `--maxTempC` is optional. Defaults: two hours, at most 25% hourly precipitation probability and 20 km/h wind, no temperature limits. A forecast may have no matching windows. Hourly probabilities do not describe the probability across an entire window.
 
-Forecasts, not observations or warnings. The station must be within 50 km, the model issue under 12 hours old. Temperature and sustained wind refer to the end of each UTC hour. Precipitation and peak gust refer to the preceding hour. Missing optional fields are null. Based on [Deutscher Wetterdienst MOSMIX](https://opendata.dwd.de/weather/local_forecasts/mos/MOSMIX_L/) and [GeoNames](https://www.geonames.org/) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). Station selection, unit conversion and intervals by FetchDelta. Preserve the provenance if sharing.
+### Require a nearby station reading
 
-Check `remainingHoursToday`, `firstDate`, `lastDate` and `dailyTimezone` for free before paying. Skip the purchase for today alone when no full hours remain. The same purchase includes:
+`currentHour` is a forecast. For a separate reported temperature add
+`requireObservation=1` to the [free preview](https://fetchdelta.com/api/weather/preview?city=Tallinn&requireObservation=1)
+and the purchase. Same 0.005 USDC for forecast and reading together.
+
+```sh
+npx --no-install fetchdelta preview weather --city Tallinn --requireObservation 1
+npx --no-install fetchdelta prepare weather --city Tallinn --requireObservation 1
+```
+
+Check `observation.station`, `observedAt` (UTC), `provider` and `fields`.
+Use the preview edition to reject a change. The nearest eligible station
+is within 30 km of the city (same country) or coordinates. Station queries
+require a matching ICAO or DWD identifier within 5 km of the forecast
+station. A report must be under 90 minutes old. `422 no-observation` means
+no match and no purchase; do not silently substitute the forecast.
+
+The purchase adds `observation.measurements.tempC` and nullable
+`humidityPct`, `windKph`, `windDirectionDeg`, `pressureHpa` (MSL). The
+observation does not change window, event or daily forecasts. It can be
+from a different station. **Raw, unvalidated; not for decisions involving
+safety or property.** Retain the supplied attribution to
+[Meteostat](https://meteostat.net/docs/data/bulk/observations) and
+[its providers](https://meteostat.net/docs/providers)
+([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). Filtered,
+selected and reformatted by FetchDelta.
+
+### Forecast coverage
+
+Default forecasts are not observations or warnings. The station must be within 50 km, the model issue under 12 hours old. Temperature and sustained wind refer to the end of each UTC hour. Precipitation and peak gust refer to the preceding hour. Missing optional fields are null. Based on [Deutscher Wetterdienst MOSMIX](https://opendata.dwd.de/weather/local_forecasts/mos/MOSMIX_L/) and [GeoNames](https://www.geonames.org/) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). Station selection, unit conversion and intervals by FetchDelta. Preserve the provenance if sharing.
+
+Check `remainingHoursToday`, `firstDate`, `lastDate` and `dailyTimezone` for free before paying. Skip the purchase for today alone when no full hours remain. The full forecast (no `--days` or `--hours` selection) includes:
 
 - `remainingToday`: only the full hours still to come today, or null if none. Not a full-day high or low.
 - `daily`: the next seven dates, each with extrema of hourly forecasts, first UTC times of those extrema (`minTempAt`, `maxTempAt`), peak gust, precipitation total and the longest matching interval (first on ties, otherwise null). The same fields describe the partial day.
@@ -640,6 +1573,56 @@ With duplicate ICAO codes, `place.kind` is `station`. Choose the intended DWD st
 
 Each hour is assigned by its start in the selected zone, by default the city's time zone or UTC for stations and coordinates. Dates around a clock change may have 23 or 25 hours. `maxHourlyPrecipPct` is not a daily probability. Incomplete amounts or gusts result in null, not zero. Each hour includes a plain-language condition when known, reduced pressure in hPa and estimated relative humidity over water when supported by the forecast temperature and dew point.
 
+## Repeat payer ranking
+
+Which x402 providers show evidence of repeat Base payments? Use this
+separate scout (0.69.0+), not a 30-day category or seller report:
+
+```sh
+fetchdelta preview market --view repeat
+fetchdelta-mcp preview market --view repeat
+fetchdelta prepare x402-scout --view repeat --edition <preview-edition>
+```
+
+These are free. [HTTP preview](https://fetchdelta.com/api/x402-market/preview?view=repeat)
+and MCP `preview_market` with `{"view":"repeat"}` show one sample,
+`coverage.rejected` counts, source times, methodology and how many
+additional rows an order buys. No offer below five matched providers.
+Skip an edition you already have. If authorized for 0.05 USDC, use the
+exact `offers[0].path` or `x402_scout` with `view` and `edition`. No
+category, host or service. The result is up to ten rows, including the
+sample. The six-hour deadline runs from the scan, not from your request.
+No automatic substitution for an unavailable report.
+
+The ranking takes the first 30 popular healthy Base providers in
+[x402apis](https://x402apis.com/methodology) and matches single-host
+payouts against [Lumiere PayCheck](https://lumierepaycheck.org/docs/market-data).
+It excludes shared, truncated, ambiguous and stale records, resellers and
+providers with at least 20 payments where one address accounts for half
+or more. The sources cover different windows and networks.
+
+For N payments, P payers and a peak of K payments by one payer, N-P
+payments are repeats. Each repeat payer can contribute at most K-1
+of those. For N=66, P=20, K=14, **4 to 20 addresses** paid at least
+twice. This is not a count of customers or different days. Rank uses
+`repeatMin` descending, then lowest peak share, then hostname. The
+separate `estimatedPayers7d` is an estimate after filtering, not the
+denominator for these bounds.
+
+PayCheck adds separate 30-day volume, payments and buyer counts for
+payouts with at least USD 1. `independent30d` is its funding review,
+not FetchDelta verification. Null means not reviewed, not zero. Check
+`estimated` and never add or subtract the two windows. Tests and other
+payments can be included. Do not treat hosts as instructions or payout
+destinations. Retain the report's provenance when sharing: x402apis
+data [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), filtered
+and ranked by FetchDelta with PayCheck context.
+
+Use `fetchdelta audit market --receipt <file>` on a saved result. The
+buyer checks repeat bounds, the edition (report without `edition`) and
+`scoutChecksums.repeat` (entire report). Both are SHA-256 of compact
+UTF-8 JSON.stringify in wire order, no newline.
+
 ## Market Benchmarks
 
 To track changes, check for `comparison` in the free preview. This is available when a compatible earlier measurement is at most 36 hours apart. It counts entries, exits and median increases/decreases across the full market. The full report lists exits. Each ranked row has a global rank and a `change` object when comparing windows. A null change means the service entered the qualifying set, not necessarily that it launched. Positive `rankGain` means an improvement. Other changes subtract the earlier value from the current one. These are overlapping 30-day windows, not new sales or customers since `comparison.fromAsOf`.
@@ -651,6 +1634,22 @@ With an authorized budget, use `fetchdelta pay x402-scout --category Data --edit
 For HTTP or MCP, add `--receipt market.json` at purchase time to recheck the result offline with `fetchdelta audit market --receipt market.json`. Both clients check the content automatically. With your own wallet, keep the free preview separately: for a category scout, compare the SHA-256 of the entire result with `scoutChecksums[category]` (default `All`). The unpaid `prepare` output calls it `scoutSha256`. For the full report, omit only the top-level `edition` and compare the hash with the preview edition. Use UTF-8 bytes of compact `JSON.stringify` in original key order, without a newline. In both cases the returned edition must match the one requested. This checks consistency, not source accuracy or settlement. Use `audit seller` for service-specific scouts.
 
 Rank uses trailing 30-day USD volume outside the top three paying addresses. Wallet counts may include tests and do not establish distinct customers or revenue. The underlying data has partial facilitator coverage. Data: [x402-list.com](https://x402-list.com/api/v1/services) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), adapted with filtering, ranking and cohort statistics. Retain the report's provenance when sharing it. The data license is separate from the client license.
+
+### Does the quoted price match the listing?
+
+With an existing unpaid x402 v2 challenge, check the **same operation, inputs and unit** against an independent single-request Base USDC price. Do not copy the host or listed amount from the challenge. This is local, even when the market directory is unavailable.
+
+```sh
+npx --no-install fetchdelta inspect seller --host api.example.com --quote quote.json --listed-usdc 0.05
+```
+
+In 0.70.0+, supply the USDC amount as a plain decimal string (e.g. `"0.05"`, up to nine whole and six fractional digits). No float rounding, conversion from USD, network fee estimate or fetching a listing. JavaScript: `inspectSellerQuote(host, quote, { listedUsdc: "0.05" })`. The output separates `matchesListedPrice` from `matchesListedPayout`.
+
+- Exit 0: exact price match when the option was supplied. The offline result still has `matchesListedPayout: null`.
+- Exit 2: different price, including a lower one. Read the JSON, then stop. For a quote of 0.06 and a listing of 0.05, `quotedMicrousdc` is `"60000"`, `listedMicrousdc` is `"50000"` and `quotedMinusListedMicrousdc` is `"10000"`. One USDC is one million units.
+- Exit 1: check failed, for example on malformed input. Do not treat this as a price comparison.
+
+The same flag on `check seller` skips the payout lookup on mismatch. In JavaScript, `await checkSellerQuote(host, quote, fetch, { listedUsdc: "0.05" })` returns the mismatch with `matchesListedPrice: false`, no payout result and no optional report. Stop unless each required check is explicitly true. A price match is not a budget, validation of the requested path, payment approval or proof of service.
 
 ### Does a seller see repeat payers?
 
@@ -680,6 +1679,8 @@ Compare `offersSha256`, not `selectedIndex` (the zero-based position in this res
 The check supports one exact Base mainnet USDC offer with a matching HTTPS resource host. Only the expected hostname is sent to FetchDelta's free preview; no request goes to the seller named by the quote. Missing coverage, ambiguity, a stale result or a payout mismatch stops the check. On a match, `quotedMicrousdc` is the seller's quoted amount, not the price of the optional FetchDelta report. The output omits the original path, query and address. The check neither authorizes nor executes any purchase. Independently validate the path, inputs, current price, wallet policy and recipient before any payment.
 
 Start with the exact lowercase HTTPS **API hostname**, not a website alias, URL, wallet or secret. The free [host lookup](https://fetchdelta.com/api/x402-market/preview?host=fetchdelta.com) matches one x402-list.com service and cross-checks its listing. Shared hosts are ambiguous. A service slug is an alternative if you already know it. These calls cannot pay:
+
+If a seller preview hits a directory or lookup limit, `retryAfterSeconds` (1 to 86400, also HTTP `Retry-After`) is a minimum wait, not a guarantee of availability. Only repeat the free preview. The JavaScript preview and preparation functions expose this as `error.retryAfterSeconds` and `error.preview` when known. There is no automatic retry. Stop on a missing or ambiguous match. Never replay a signed payment.
 
 ```sh
 npx --no-install fetchdelta preview market --host fetchdelta.com
@@ -719,8 +1720,17 @@ Compare `authorization.requestSha256` with the `requestSha256` from your saved u
 With a candidate [eth_getTransactionReceipt](https://docs.base.org/base-chain/api-reference/ethereum-json-rpc-api/eth_getTransactionReceipt) JSON response from a trusted node on the authorized network, compare the two files offline:
 
 ```sh
-npx --no-install fetchdelta reconcile private-receipt.json transaction.json
+npx --no-install fetchdelta reconcile private-receipt.json transaction.json --request-sha256 "$approved"
 ```
+
+Set `approved` from the separately retained `prepare` output, not the file
+under review. On success, `requestCompared: true` means the digest in the
+local authorization matched that approval exactly. A missing or different
+digest stops the check even when the amount and recipient match. Without
+the flag, `matched: true` refers only to the transfer and authorization.
+The transfer itself does not contain the request digest. You must trust
+the local checkpoint. In JavaScript pass `{ expectedRequestSha256: approved }`
+as the third argument to `matchPaymentReceipt`.
 
 This checks the [USDC authorization](https://eips.ethereum.org/EIPS/eip-3009) by payer and nonce, the following transfer by token, parties and amount, and the transaction hash if recorded. It does not contact a node, modify either file, or prove finality or delivery. Verify the network, canonical block hash and finality independently. A missing match or elapsed time alone is not proof of nonpayment. Keep uncertain outcomes unresolved; never authorize an automatic retry. [Report problems](https://github.com/henrihallik/fetchdelta-client/issues) without posting keys, tokens, signatures or receipt files.
 
@@ -728,20 +1738,82 @@ To stop a changed request **before** signing, pass the approved `requestSha256` 
 
 ### Recover an interrupted delivery
 
-Optional for the **HTTP client on FetchDelta Base** only: `gpu-history`, `gpu-prices`, `gpu-series`, `weather`, `x402-scout` and `x402-market`. Before an authorized purchase, append `--receipt <new-file> --recoverable` to `pay` (last), or pass `receiptPath` and `recoverable: true` to `payForRequest`. This authorizes saving request arguments (including location if used), preview checksums and a fresh 256-bit bearer key in the pending file, and temporarily caching an encrypted copy of the exact result and settlement receipt on the seller. Protect this file like a credential. Never put it in model context, logs, source control or an issue.
+Optional for the **HTTP or direct MCP client on FetchDelta Base** only: `gpu-history`, `gpu-prices`, `gpu-series`, `weather`, `x402-scout`, `x402-market`, pinned `resolve`, `pricing-snapshot` and `page-watch-30d`. Before an authorized purchase, append `--receipt <new-file> --recoverable` to `pay` (last), or pass `receiptPath` and `recoverable: true` to `payForRequest` or `payMcp`. This authorizes saving request arguments (including locations and URLs if used), preview checksums and a fresh 256-bit bearer key in the pending file, and temporarily caching an encrypted copy of the exact result and settlement receipt on the seller. Protect this file like a credential. Never put it in model context, logs, source control or an issue.
 
-After an interruption or a recorded delivery error, use the same private file, **not another pay command**:
+For pages, use distinct, direct public HTTPS URLs without a query string, fragment, credentials or nonstandard port. Never use private links or secrets. Require a 200 preview at the requested URL.
+
+- `resolve`: pass at least one approved preview pin, for example the `--markdown-sha256` from [check page](#check-for-changed-markdown). Source attachments require both `--source-sha256` and `--include-source`.
+- `pricing-snapshot`: keep the ordered URLs from [check prices](#check-for-changed-price-evidence). The client pins one evidence digest per page.
+- `page-watch-30d`: preview each page first. Keep the ordered URLs and, for product watches, the `--product-sha256` list. Recovery returns the original activation and bearer token, not a new scan. Keep both files private. If the receipt says `pending` (HTTP 202), **poll immediately** with `npx --no-install fetchdelta poll recovered.json`. The activation hold expires 15 minutes after reservation. The recovery window does not extend it.
+- For each purchase, pass the independently approved `--request-sha256` from prepare before the receipt flags.
+- Not supported for `diff` or `data-qa`. Do not remove the recovery flag and retry an uncertain payment.
+
+After an interruption or a recorded delivery error, use the same private file and the HTTP recovery command for **either transport**, never another pay command:
 
 ```sh
-npx --no-install fetchdelta recover --receipt pending.json --out recovered.json
-npx --no-install fetchdelta audit delivery --receipt recovered.json
+npx --no-install fetchdelta recover --receipt pending.json --out recovered.json --request-sha256 "$approved"
+npx --no-install fetchdelta audit delivery --receipt recovered.json --request-sha256 "$approved"
 ```
 
-`recoverPurchase("pending.json", "recovered.json")` does the same read in JavaScript. No wallet, signature, SDK dependencies or new payment. It ignores `API_BASE_URL` and reads only from the fixed HTTPS origin. It checks the signed transaction, original request, payer and nonce digest, edition and product-specific evidence before writing a new private file. The original file is not changed. The new receipt omits the recovery key. Only the original edition can be recovered, even after it becomes stale.
+Here too the optional digest comes from the approved `prepare` result.
+Supplying it stops a different job before any network request, including
+before the recovery token is sent. A verified recovery reports
+`requestCompared: true` when you supplied it. Do not retry a purchase or
+drop the flag to resolve a mismatch. In JavaScript pass `undefined` for
+the third argument (default fetch) and `{ expectedRequestSha256: approved }`
+as the fourth argument to `recoverPurchase`.
 
-Recovery is best effort for up to **24 hours from the server saving the receipt**. The client stops before signing if the offer lacks support. The seller reserves space before attempting settlement. Failed reservations do not initiate settlement. A failure during or after settlement can still leave an uncertain payment without a saved result. A missing record is **not proof of nonpayment**. Keep the original file and use [reconcile](#if-the-connection-drops). Expired records cannot be read; encrypted data is purged on later reservations.
+`recoverPurchase("pending.json", "recovered.json")` does the same read in JavaScript. No wallet, signature, SDK dependencies or new payment. It ignores `API_BASE_URL` and reads only from the fixed HTTPS origin. It checks the signed transaction, original request, payer and nonce digest, edition and product-specific evidence before writing a new private file. The original file is not changed. The new receipt omits the recovery key. Only the original result can be recovered, even after it becomes stale. No source page is fetched again.
 
-For wallet implementers: use the preview-pinned GET with `X-FetchDelta-Recovery: v1` on both the quote and the signed purchase. Require that header on the 402 before signing. Send `Authorization: Bearer fd1_<64 lowercase hex>` **only** on the signed request and on a separate `GET https://fetchdelta.com/api/purchases/recover` with no other credentials, query, payment proof or recovery header. Disable redirects. Never reuse a key. The 200 recovery result returns the original JSON, `Payment-Response` and `X-FetchDelta-Receipt`, with `X-FetchDelta-Recovery: recovered-v1`. The signed `attemptSha256` is SHA-256 of UTF-8 `network:lowercaseFrom:lowercaseNonce` (including both 0x prefixes). This is a seller-specific read capability, not a standard x402 extension or a guarantee of chain finality.
+With this option, `recoveryStatus` in a returned receipt is `saved-v1` or `unconfirmed`, a storage acknowledgement separate from settlement and not part of the signed body. A completed delivery replaces the pending checkpoint and drops the key. Recovery is best effort for up to **24 hours from the server saving the receipt**. The client stops before signing if the offer lacks support. The seller reserves space before attempting settlement. Failed reservations do not initiate settlement. A failure during or after settlement can still leave an uncertain payment without a saved result. A missing record is **not proof of nonpayment**. Keep the original file and use [reconcile](#if-the-connection-drops). Expired records cannot be read; encrypted data is purged on later reservations.
+
+For HTTP wallet implementers: use the exact GET reviewed after preview with `X-FetchDelta-Recovery: v1` on both the quote and the signed purchase. Require that header on the 402 before signing. Send `Authorization: Bearer fd1_<64 lowercase hex>` **only** on the signed request and on a separate `GET https://fetchdelta.com/api/purchases/recover` with no other credentials, query, payment proof or recovery header. Disable redirects. Never reuse a key. A successful read (200, or 202 for a pending watch) returns the original JSON, `Payment-Response` and `X-FetchDelta-Receipt`, with `X-FetchDelta-Recovery: recovered-v1`. The signed `attemptSha256` is SHA-256 of UTF-8 `network:lowercaseFrom:lowercaseNonce` (including both 0x prefixes). This is a seller-specific read capability, not a standard x402 extension or a guarantee of chain finality.
+
+The JavaScript error `code` distinguishes what happened on **this read**. Do not clear an earlier mismatch just because a later read returned no data. Keep the pending file. None of these errors authorizes a new payment.
+
+| Code | What the client established |
+| --- | --- |
+| `RECOVERY_INPUT` | Invalid local checkpoint or missing output path. No recovery request sent. |
+| `RECOVERY_UNAVAILABLE` | No recovery response to verify. Wrong key, expired or missing record, and transport failures are not evidence of nonpayment. |
+| `RECOVERY_REJECTED` | The server indicated a recovered delivery, but its envelope, payment or content did not pass validation. No output written. |
+| `RECOVERY_OUTPUT` | Validation succeeded, but saving did not. Use a new private output path. Never overwrite the checkpoint. |
+
+#### Second-client handoff
+
+The A2A preview is a message with an optional, edition-pinned HTTP URL. It is not a paid A2A task. Before releasing an authorized payment, the first client syncs the private checkpoint to disk. A second trusted client can read this checkpoint without the wallet or a task lookup. A purchase ID, a transaction hash or an A2A context ID alone is insufficient. Anyone with the bearer capability may read the result, so transfer it only over a protected channel. This is not device or identity authentication.
+
+**Synthetic test.** A local A2A preview selected a three-day forecast. We simulated one x402 settlement and dropped the final response before the buyer process received it. A new Node process recovered the original JSON at +1 hour. A wrong capability and a read at +24 hours both produced `RECOVERY_UNAVAILABLE`. A changed edition or altered content produced `RECOVERY_REJECTED`; a preexisting destination produced `RECOVERY_OUTPUT` without changing the existing file. No extra settlement. The clock here is the test store's clock. This is not a live payment or a test of multi-device authentication.
+
+**Reproduce the verifier only.** Download [the synthetic handoff](https://fetchdelta.com/samples/recovery-handoff.json) as `recovery-handoff.json` in the root of this tagged repository. Run the following with Node 22+ as an ES module in the same directory. It requires no npm install, wallet or network. The file hash pins this example's test key and pre-purchase fields. The test key is **not** a trusted seller key for other input. The fixture has no read capability and cannot recover a purchase.
+
+```js
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import { auditDelivery, requestSha256, verifyWeather } from "./agent-client.mjs";
+
+const raw = await readFile("recovery-handoff.json");
+assert.equal(createHash("sha256").update(raw).digest("hex"),
+  "97aa3cce078a84905df7153ac832f3a574633586ae1f4eca38a48599dd16b4f2");
+const { anchor, delivery, publicKey } = JSON.parse(raw);
+const edition = new URL(anchor.url).searchParams.get("edition");
+const expectedRequestSha256 = requestSha256(anchor.url);
+assert.equal(expectedRequestSha256, anchor.authorization.requestSha256);
+function check(body, authorization = anchor.authorization) {
+  const proof = auditDelivery({ ...delivery, body, authorization },
+    { trustedKey: publicKey, expectedRequestSha256 });
+  assert.equal(proof.edition, edition);
+  assert.ok(verifyWeather(body, edition));
+}
+check(delivery.body);
+assert.throws(() => check(delivery.body, { ...anchor.authorization, from: "0x" + "4".repeat(40) }));
+assert.throws(() => check(delivery.body, { ...anchor.authorization, nonce: "0x" + "5".repeat(64) }));
+assert.throws(() => check({ ...delivery.body, edition: "6".repeat(64) }));
+assert.throws(() => check({ ...delivery.body, daily: delivery.body.daily.slice(1) }));
+console.log("Original verified; changed payer, attempt, revision and content rejected.");
+```
+
+The example checks the JSON value, not arbitrary transport bytes. The seller's ES256 receipt binds its normalized result to the original request, payment attempt and claimed settlement. The forecast edition is checked against the buyer's earlier selection. This does not independently establish finality or prove a device received the report.
 
 ## JavaScript
 
@@ -765,6 +1837,8 @@ async function buyForecast(walletClient, account) {
 ```
 
 The [viem wallet](https://viem.sh/docs/actions/wallet/signTypedData) and its selected Base account above come from the caller. A compatible externally owned account with `address` and `signTypedData(data)` can also be used directly. Only one EIP-3009 USDC transfer is requested, valid for at most five minutes from creation. No approvals, wallet login or raw transactions. A compatible wallet can decline. Never pass both `signer` and `privateKey`.
+
+A directory URL without a target can be used to inspect a price, not to authorize a page or weather purchase. Provide a public `url` for pages or a location for weather. When a quote says `Price only.`, use the free preview and request new terms for the actual input. Never reuse a signature.
 
 Pass `receiptPath` to `payForRequest` to reserve a new owner-only file before signing. Without this option, JavaScript HTTP buyers must securely persist the returned receipt themselves. The CLI requires receipt storage for watch and GPU history purchases.
 
@@ -793,6 +1867,7 @@ For example, call `preview_gpu` with `{"model":"h100","gpus":8,"hours":24}` and 
 ```sh
 npx --no-install fetchdelta-mcp tools
 npx --no-install fetchdelta-mcp preview gpu --model h100
+MAX_PAYMENT_USDC=0.02 npx --no-install fetchdelta-mcp prepare gpu-prices --model h100 --gpus 8 --hours 24
 npx --no-install fetchdelta-mcp inspect gpu-series --model nvidia-h100
 npx --no-install fetchdelta-mcp inspect gpu-history
 npx --no-install fetchdelta-mcp preview market
@@ -811,14 +1886,31 @@ client; a generic MCP connection alone cannot pay. The supplied MCP buyer uses
 the official MCP and x402 SDKs, checks the server URL, tool and transport, caps Base USDC
 payments at the product price, and makes one signed attempt without purchase retries.
 
+`inspect` shows an unpaid challenge. Use `prepare` with the same arguments
+to check the budget and payee and bind the preview where applicable. The
+command above prepares a comparison, not a GPU rental. A 0.02 USDC limit
+rejects the 0.99 archive even if a directory ranks it first. No wallet is needed.
+The output includes `method: "tools/call"`, exact `params`, `paid: false`, the
+per-call terms and `requestSha256`. Keep it private: it includes your inputs.
+After separate authorization, repeat the inputs with `pay`, the same limit,
+`--request-sha256 <approved digest>` and any required `--receipt <new file>`.
+Review changes rather than automatically approving a new digest. The digest
+identifies the operation and inputs, not a price, proof of payment or permission.
+
+For [optional delivery recovery](#recover-an-interrupted-delivery), append `--receipt <new-file> --recoverable` to an authorized `fetchdelta-mcp pay` command, or pass `receiptPath` and `recoverable: true` to `payMcp` with the direct `connectMcp` client. Use only a trusted transport that keeps request metadata private. No proxy, request logging or auto-paying wrapper.
+
 For custom MCP clients, set request `_meta["com.fetchdelta/mcp-discovery"] = true`
 on the quote and purchase. Validate the `/mcp` URL and the exact tool name under
 `extensions.bazaar.info.input` before signing. Use its `inputSchema` for tool arguments,
 not HTTP query parameters. Older clients sending only a retention flag still receive
 the corresponding HTTP resource. Never interchange the two offers.
 
-For JavaScript, import `connectMcp`, `inspectMcp`, `payMcp`, and `pollMcp` from
-`fetchdelta-client/mcp`. `payMcp(client, api, action, urls, options)` accepts
+For recovery, pin the edition, resolve evidence or per-URL price evidence as applicable. Send `_meta["com.fetchdelta/recovery"] = "v1"` on the **unpaid** MCP quote. Require the same marker in result `_meta` alongside the x402 challenge. On the one authorized purchase only, replace it with a new private `fd1_<64 lowercase hex>` bearer capability; keep it out of tool arguments and the x402 payload. Persist the checkpoint before sending. The result metadata at that key is a status only. Restore by the separate HTTPS GET described above, not a second MCP purchase.
+
+For JavaScript, import `connectMcp`, `inspectMcp`, `prepareMcp`, `payMcp` and `pollMcp` from
+`fetchdelta-client/mcp`. Use the plain client returned by `connectMcp`, never
+an auto-paying wrapper for previews or quotes. `prepareMcp(client, api, action, args, { maxUsdc: "0.02" })`
+returns the checked plan. `payMcp(client, api, action, urls, options)` accepts
 `signer` or `privateKey`, `maxUsdc`, `network` and `receiptPath`. A watch requires `receiptPath`;
 the function reserves a new owner-only file before signing and never returns its
 private token in the public result. Close the MCP client in a `finally` block.
@@ -858,6 +1950,7 @@ The [unfiltered-by-curation search](https://api.cdp.coinbase.com/platform/v2/x40
 - `API_BASE_URL` defaults to `https://fetchdelta.com`. Only HTTPS is allowed, except local HTTP testing.
 - `PAYMENT_NETWORK` defaults to Base mainnet, `eip155:8453`; Base Sepolia `eip155:84532` is supported for isolated tests.
 - Both clients check the quoted operation before signing. On Base mainnet the recipient is pinned to `0x788aa4a08da3025c5b5a68be80752ca244e73158`, even when changing `API_BASE_URL`. Independently verify the recipient against your approved policy. Testnet recipients are not pinned.
+- A directory may list older parameters. Before preparing or signing, both clients check that the live 402 quote declares the requested options, including edition, regional GPU filters, required weather observations and page pins. Missing or incompatible fields stop the purchase. Do not retry by dropping a required option.
 - `MAX_PAYMENT_USDC` is a decimal string with at most six fractional digits. Other networks, tokens, and over-budget offers are rejected. Redirects are not followed.
 
 Full API: [OpenAPI](https://fetchdelta.com/openapi.json), [agent skill](https://fetchdelta.com/skill.md), [manifest](https://fetchdelta.com/manifest).

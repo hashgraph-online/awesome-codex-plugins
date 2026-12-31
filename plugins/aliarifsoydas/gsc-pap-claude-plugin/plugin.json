@@ -1,0 +1,52 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "gsc-pap",
+  "version": "0.5.0",
+  "description": "Google Search Console, GA4, Bing Webmaster Tools and PageSpeed data for your AI assistant: AI Overviews clicks, quick wins, content decay, indexing audits, weekly rank tracking and organic conversions. 55 tools and 6 SEO skills. Read-only on your Google and Bing data, hosted and free.",
+  "author": {
+    "name": "Ali Arif Soydas",
+    "email": "support@gscpap.com",
+    "url": "https://gscpap.com"
+  },
+  "homepage": "https://gscpap.com",
+  "repository": "https://github.com/aliarifsoydas/gsc-pap-claude-plugin",
+  "license": "MIT",
+  "keywords": [
+    "seo",
+    "google-search-console",
+    "gsc",
+    "google-analytics-4",
+    "ga4",
+    "bing-webmaster-tools",
+    "pagespeed-insights",
+    "core-web-vitals",
+    "ai-overviews",
+    "geo",
+    "rank-tracking",
+    "mcp"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "GSC PAP",
+        "shortDescription": "Search Console, GA4 and Bing data in chat",
+        "longDescription": "Google Search Console, GA4, Bing Webmaster Tools and PageSpeed data for your AI assistant: AI Overviews clicks, quick wins, content decay, indexing audits, weekly rank tracking and organic conversions. 55 tools and 6 SEO skills. Read-only on your Google and Bing data, hosted and free.",
+        "developerName": "GSC PAP",
+        "category": "Data & Analytics",
+        "capabilities": [
+          "Read"
+        ],
+        "websiteURL": "https://gscpap.com",
+        "privacyPolicyURL": "https://gscpap.com/privacy",
+        "termsOfServiceURL": "https://gscpap.com/terms",
+        "defaultPrompt": [
+          "Build my weekly SEO report for my site.",
+          "Which queries are one edit away from page one?",
+          "How many clicks did AI Overviews send me last month?"
+        ],
+        "composerIcon": "./assets/icon.svg",
+        "logo": "./assets/logo-400.png"
+      }
+    }
+  }
+}

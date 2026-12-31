@@ -1,6 +1,6 @@
 ---
 name: suede-component-lab
-description: "Use when asked \"stress test this component\", for a component workbench with reachable product states, or for stress fixtures and live variants of an existing UI component. Covers loading, empty, error, success, focus, disabled and permission scenarios. NOT FOR: whole-flow or UI diff review (use suede-design), mechanism explanations (use suede-interface-explain), funnel architecture (use suede-site-alchemy), or general correctness and payment review (use suede-code)."
+description: "Use when asked \"stress test this component\", to debug component motion in isolation, for a component workbench with reachable product states, or for stress fixtures and live variants of an existing UI component. Covers loading, empty, error, success, focus, disabled and permission scenarios. NOT FOR: whole-flow or UI diff review (use suede-design), mechanism explanations (use suede-interface-explain), funnel architecture (use suede-site-alchemy), or general correctness and payment review (use suede-code)."
 metadata:
   display-name: "Suede Component Lab Skills"
 ---
@@ -99,6 +99,10 @@ Keep shortcut handling out of text inputs and preserve normal keyboard use.
 Confirm that mock data reaches the component rather than being overwritten by
 refetching, dropped at a server boundary, or replaced by production defaults.
 
+For motion issues in the isolated component, use [motion QA](references/motion-qa.md).
+Compare slow replay, interrupted and reversed input, drag cancellation, normal
+speed and reduced motion across the same fixtures. Preserve effect isolation.
+
 ## Compare live variants when requested
 
 Read [variants-and-evidence.md](references/variants-and-evidence.md). Name the
@@ -179,6 +183,9 @@ delete an entire shared directory to remove one harness.
   certification, or measured conversion result.
 
 ## Provenance
+
+Motion guidance also adapts Jakub Krehel’s documentation at
+`0c1a63218beb7600046ab5e8b5bd6b6518468a36` under the same MIT notice.
 
 Selectively adapted from Jakub Krehel's `break`, `state-machine`, and `variant`
 documentation at commit `592aedc44d7d5b3e29740984252902f3e5402a1c`.

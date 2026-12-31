@@ -21,10 +21,9 @@ from __future__ import annotations
 
 import argparse
 import math
+import sys
 from dataclasses import dataclass
 from typing import Sequence
-
-import numpy as np
 
 from _common import (
     InputError,
@@ -36,11 +35,17 @@ from _common import (
     require_columns,
 )
 
-try:
-    from scipy.stats import chi2, norm
-    from scipy.stats import t as t_dist
-except ImportError as exc:  # pragma: no cover
-    raise SystemExit("bioequivalence.py needs scipy: uv pip install scipy") from exc
+
+def _load_dependencies() -> None:
+    """Import numpy and scipy. Call it after the arguments are parsed, so ``--help`` works without them."""
+    global np, chi2, norm, t_dist
+    try:
+        import numpy as np
+        from scipy.stats import chi2, norm
+        from scipy.stats import t as t_dist
+    except ImportError as exc:
+        print(f"bioequivalence.py needs numpy and scipy ({exc}): uv pip install numpy scipy", file=sys.stderr)
+        raise SystemExit(2) from None
 
 
 # The FDA regulatory constant: ln(1.25) / 0.25, the point at which the scaled
@@ -510,6 +515,7 @@ def _run_scaling(
 def run(argv: Sequence[str] | None = None) -> int:
     """Run the bioequivalence CLI (analysis or power/sample size) and emit the report."""
     args = build_parser().parse_args(argv)
+    _load_dependencies()
     report = Report()
 
     limits = _parse_limits(args)

@@ -1,0 +1,5 @@
+interface:
+  display_name: "TouchBridge MCP"
+  short_description: "Capture estados e camadas da interface iOS"
+policy:
+  allow_implicit_invocation: false

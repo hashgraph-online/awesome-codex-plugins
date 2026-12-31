@@ -6,6 +6,7 @@ Extended domain-by-domain routing examples for `hyper`. Load this reference only
 
 - 1. Domain Build and Report Examples
 - 2. Boundary and Tie-Break Examples
+- 3. Independent Skills Outside the Chain
 - Sources
 
 ## 1. Domain Build and Report Examples
@@ -49,10 +50,32 @@ Extended domain-by-domain routing examples for `hyper`. Load this reference only
 - "계획만 세우고 구현은 나중에 전문 스킬로 해줘." -> `hyper-plan` (`--plan-only`), recording the specialist in the plan row without opening it for edits.
 - "`@skills/<name>/` 참고해서 이 문서 정리해줘." -> Mentioned path is a locator hint, not execution authority; deliverable is a document (`hyper-documentation`).
 
+## 3. Independent Skills Outside the Chain
+
+These skills own their deliverable from start to finish. `hyper` never runs them as stages: name the skill, say why it fits, and let the user start it. Inside an explicit plan request, one of them can still serve as a specialist in a plan row (`rules/workflow-routing.md` §3).
+
+| Requested output | Skill | Nearest stage it is not |
+|---|---|---|
+| App Store or Google Play listing audit, launch listing setup, or keyword plan | `hyper-aso` | `hyper-seo` covers websites |
+| Product requirements document | `hyper-prd` | `hyper-plan` writes an executable work plan |
+| Screen mockup images with matching standalone HTML before any product code | `hyper-uiux-design` | `hyper-design` edits the project's interface |
+| Structure, flow, sequence, ERD, or timeline diagram | `hyper-diagram` | `hyper-architecture` reviews the structure itself |
+| Requirements settled one question at a time, only when the user names it | `hyper-interview` | `hyper-plan` decides from repository evidence |
+| One feature built test-first, or focused regression tests | `hyper-tdd` | `hyper-debug` explains an observed failure |
+| Finished briefing, proposal, or analysis as HTML, PDF, page images, or DOCX | `hyper-report` | `hyper-research` saves the cited investigation |
+| Word document | `hyper-docx` | `hyper-documentation` writes repository documents |
+| Hangul `.hwp` or `.hwpx` document | `hyper-hwp` | `hyper-documentation` |
+| Excel workbook read, created, or patched | `hyper-excel` | `hyper-data` answers a question from rows |
+| PDF read, merged, split, or produced | `hyper-pdf` | `hyper-documentation` |
+| PowerPoint deck | `hyper-pptx` | `hyper-design` |
+
+`hyper-browsing` is the companion for blocked sources inside `hyper-research`; one blocked page on its own goes to it directly.
+
 ## Sources
 
-> Checked 2026-11-23.
+> Checked 2026-12-29.
 
 | Claim | Source |
 |---|---|
 | Domain routing examples and boundary tie-breaks extracted from `hyper/SKILL.md` for progressive disclosure (`SK-P-2`) | [workflow-routing.md](../rules/workflow-routing.md), [stage-handoff.md](../rules/stage-handoff.md), `instructions/skill/references/progressive-disclosure.md` |
+| Independent-skill table (requested output, exclusions, nearest stage) | each named skill's `SKILL.md` in this repository; user instruction, 2026-12-29 |

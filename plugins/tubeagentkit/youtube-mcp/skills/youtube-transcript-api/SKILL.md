@@ -59,6 +59,9 @@ If the user has no key, set one up in the conversation instead of sending them t
 | `/video` | `v` | `title`, `description`, `channel`, `views` (exact), `likes` (rounded label), `upload_date`, `duration`, `thumbnails`, `keywords` |
 | `/video/comments` | `v`, plus `continuation` (with the same `v`) for later pages | `comments` (`text`, `channel.handle`, `likes`, `replies`, `published_date`), `has_more`, `continuation_token`; 1 credit per page; 404 `COMMENTS_DISABLED` when comments are off |
 | `/tiktok/transcript` | `url` (TikTok video URL, short link, or numeric ID) | `video_id`, `author`, `description`, `language`, `auto_generated`, `segments` (`start`, `text`); 404 `TRANSCRIPT_NOT_FOUND` when it has no captions (not charged) |
+| `POST /files/transcribe` | body `{"url"}` (direct https audio or video file link; not a web page or YouTube), optional `title`, `language`, `callback_url` (Zapier only) | 202 `transcript_id`, `status` `queued`; speech-to-text runs in the background; 3 credits per minute of audio, charged when finished, failed ones free |
+| `/files/transcript` | `id`, optional `format` (`text`, `timestamps`, `srt`, `vtt`) | `status` (`queued`/`running`/`done`/`failed`, or `awaiting_upload`/`uploading` for a website or MCP upload in progress), `title`, `language`, `duration_seconds`, `credits_charged`, `error` (`code`, `message`), `text` once done; free |
+| `/files` | optional `status=done`, `limit` (1-100), `include_text=true` (limit 10) | `transcripts`, same records; with `status=done` most recently finished first; free |
 | `/channel/search` | `channel` + `q`, or `continuation` | videos inside one channel matching `q` |
 | `/playlist` | `list` (playlist ID or URL) or `continuation` | `videos`, `has_more`, `continuation_token` |
 | `/resolve` | `handle` | channel ID for an @handle or URL |
@@ -88,7 +91,7 @@ Success: `{"success": true, "data": {...}}`. Failure: `{"success": false, "code"
 | 422 | `LIVE_STREAM`, `TOO_LONG`, `AUDIO_UNAVAILABLE` | AI transcript refused: live or upcoming stream, over 4 hours, or the audio can't be read. Not charged. Do not retry. |
 | 429 | `TOO_MANY_JOBS` | 5 AI transcripts already in progress, or too many failed today. Wait for one to finish. |
 | 502 | `AI_FAILED` | The AI transcript could not be made; credits were refunded. Retry once later. |
-| 404 | `TRANSCRIPT_NOT_FOUND`, `TRANSCRIPT_DISABLED`, `VIDEO_UNAVAILABLE`, `LANGUAGE_NOT_AVAILABLE` | That video has no usable transcript. Record it and move on to the next video. |
+| 404 | `TRANSCRIPT_NOT_FOUND`, `TRANSCRIPT_DISABLED`, `VIDEO_UNAVAILABLE`, `LANGUAGE_NOT_AVAILABLE` | That video has no usable transcript. Record it and move on to the next video. `VIDEO_UNAVAILABLE` may add `reason`: `private`, `age_restricted`, `members_only` or `removed`. |
 | 429 | `RATE_LIMITED` | Too many requests this minute. Back off (wait, then retry with exponential delay). |
 | 429 | `UPSTREAM_RATE_LIMITED` | Temporary capacity limit on our side, not the key's plan limit. Retry with backoff (no `Retry-After` header). Not charged. |
 | 429 | `TOO_MANY_BATCHES` | 5 batches still running. Wait for one to complete before submitting another. |

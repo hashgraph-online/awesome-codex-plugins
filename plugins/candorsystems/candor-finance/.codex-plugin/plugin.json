@@ -1,7 +1,7 @@
 {
   "name": "candor-finance",
-  "version": "1.3.19",
-  "description": "Candor helps you reach your money goals with ChatGPT, Claude, or the AI agent you already use. It is the finance app your AI agent runs. Your agent sets up goals and a budget with you from your real bank, card, loan, and investment accounts, and keeps your plan and decisions between conversations. Candor reviews your records and notes and finds where you have the most to gain, with why it matters and the records behind it. Every figure comes from your records. Candor never moves money.",
+  "version": "1.3.28",
+  "description": "Use ChatGPT, Claude, or the AI agent you already use to build a financial plan from your bank, card, loan, and investment records. Your agent can show where your money goes, build a budget for paying off credit cards and saving for a home, and track progress toward both goals. Candor saves your plan between chats and checks for rising bills, duplicate charges, idle cash, and goals falling behind. You can see the records behind each finding. With Candor Wealth, your agent can compare retirement dates, project taxes, and show how much of your portfolio depends on one company across direct shares and covered funds. You see the holdings dates and which funds are missing. Bank access is read-only. Changes to your plan stay in your private Candor workspace. Candor does not give investment recommendations, execute trades, or move money.",
   "author": {
     "name": "Candor",
     "email": "support@candor.money",
@@ -15,12 +15,13 @@
     "personal-finance",
     "budgeting",
     "money-management",
-    "financial-planning"
+    "financial-planning",
+    "portfolio-analysis"
   ],
   "interface": {
     "displayName": "Candor Finance",
-    "shortDescription": "Your budget and money goals",
-    "longDescription": "Reach your money goals with ChatGPT. Candor is the finance app your AI agent runs. Tell ChatGPT what you want with your money, like paying off the cards, buying a home, or working four days a week, even if you haven't worked it out yet, or just ask where your money goes. With Candor, ChatGPT works from your real bank, card, loan, and investment accounts, connected or added from your statements, and sets up the plan with you: goals with a measure and a pace, a budget that pays for them, and every charge sorted to match.\n\nThen it keeps you on it. Candor reviews your records and notes, from everyday spending to investments and retirement, and finds where you have the most to gain, with why it matters and the records behind it. ChatGPT brings up savings earning nothing, a goal slipping, or a bill that went up while there's still time to act. When nothing stands out, it raises nothing.\n\nAsk whether you can afford a move, or what changed since last time. ChatGPT can show cash flow, spending, budget, and goal charts in the conversation, keep transactions in the right categories, catch duplicate charges and price increases, and note what to check on and when.\n\nEvery figure comes from your records, not a language model's guess. Your goals, budget, decisions, the reasons behind them, and the reports ChatGPT builds you stay saved in Candor and feed the next review, so Candor knows you better the longer you use it. You can see each change ChatGPT made and why. Your data is not sold or used to train models.\n\nRequires a Candor account. ChatGPT can add your accounts from statements and exports, or you connect US bank, card, loan, and investment accounts on Candor's website, with read-only access. Candor does not transfer money or execute trades.",
+    "shortDescription": "Track money, debt & portfolio",
+    "longDescription": "“How much can I put toward my credit cards each month and still save for a home?” Ask ChatGPT with Candor. Candor is a personal finance app that uses your bank, card, loan, and investment records to show where your money goes. ChatGPT can build a budget for both goals, show when you could reach them, and track your progress each month.\n\nBetween conversations, Candor keeps your plan, notes, and decisions in one private workspace and reviews your records for what needs attention. ChatGPT brings up rising bills, duplicate charges, idle cash earning low interest, or a goal slipping off pace, along with why it matters and the records behind it. When nothing stands out, it raises nothing.\n\n“How much of my portfolio depends on one company?” With Candor Wealth, ChatGPT can add the shares you own directly to your exposure through covered ETFs and mutual funds. It shows the holdings dates and flags funds it cannot check, such as a workplace fund with no published holdings. You can also check fund fees, compare retirement dates, project federal and state taxes, and check withholding on pay and stock vests.\n\nAsk what changed since last month or whether you can afford a move. ChatGPT can show cash flow, spending, budget, and goal charts in the conversation, fix categories so corrections stick, and save dated follow-ups in Candor for later review.\n\nCandor calculates totals and payoff timelines from your records. Financial connections are read-only. Changes to your budget, goals, categories, and notes stay in your private Candor workspace. Your history shows what ChatGPT changed and why. Your data is not sold or used to train models.\n\nRequires a Candor account. ChatGPT can add your accounts from statements and exports, or you can connect US bank, card, loan, and investment accounts on Candor's website with read-only access on the Personal plan. Portfolio look-through, tax projections, and retirement planning require Candor Wealth. Candor is financial software, not a licensed financial advisor. It does not give investment recommendations, execute trades, or move money, and what ChatGPT tells you with it is not professional financial, investment, tax, or legal advice.",
     "developerName": "Candor",
     "category": "Finance",
     "capabilities": [
@@ -35,7 +36,7 @@
     "defaultPrompt": [
       "Help me pay off my credit cards.",
       "Where does my money go each month?",
-      "Where do I have the most to gain?"
+      "How much of my portfolio depends on one company?"
     ],
     "brandColor": "#DC5A38",
     "composerIcon": "./assets/logo.svg",
@@ -48,7 +49,7 @@
     "com.openai": {
       "onboardingSkill": "./skills/candor-get-started/SKILL.md",
       "publication": {
-        "release_notes": "You can now start without connecting a bank: ChatGPT adds your accounts from statements and exports, and you can connect US banks later. Candor now sets up your money goals and a budget from your real accounts, and its review finds where you have the most to gain. ChatGPT can now help you get started, plan a goal, set a budget, check in on how things are going, run a full checkup, sort transactions, find money you're losing, get ready for taxes, and add records your bank doesn't send. Charts update live in the conversation."
+        "release_notes": "Candor now supports portfolio look-through, tax projections, and retirement planning for Candor Wealth workspaces alongside Personal budgets, debt payoff, financial goals, and statement or read-only US bank connections. ChatGPT combines direct shares with covered funds using dated holdings lists and flags any funds it cannot check, without giving investment recommendations, executing trades, or moving money. ChatGPT can also help you get started, build a budget, track goals, run check-ins and full checkups, sort transactions, catch rising bills or duplicate charges, prepare for taxes, and add records from statements and exports with live charts in the conversation."
       }
     }
   }

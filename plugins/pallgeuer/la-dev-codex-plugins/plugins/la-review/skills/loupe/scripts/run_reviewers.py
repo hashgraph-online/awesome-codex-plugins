@@ -34,7 +34,7 @@ DIAGNOSTICS_LIMIT_BYTES = 16 * 1024
 DIAGNOSTIC_LIMIT_BYTES = 4 * 1024
 NO_LAUNCHABLE_REVIEWERS_MESSAGE = "No launchable reviewers are available."
 
-CODEX_COMMAND_TEMPLATE = """codex exec --cd "$(git rev-parse --show-toplevel)" --ephemeral --sandbox workspace-write -c model_reasoning_effort='"{reasoning_effort}"' -c 'approval_policy="on-request"' -c 'approvals_reviewer="auto_review"' --json {prompt}"""
+CODEX_COMMAND_TEMPLATE = """CODEX_DING_SILENT=1 codex exec --cd "$(git rev-parse --show-toplevel)" --ephemeral --sandbox workspace-write -c model_reasoning_effort='"{reasoning_effort}"' -c 'approval_policy="on-request"' -c 'approvals_reviewer="auto_review"' --json {prompt}"""
 CLAUDE_COMMAND_TEMPLATE = (
     """cd "$(git rev-parse --show-toplevel)" && claude -p --session-id {session_id} --permission-mode auto --effort {reasoning_effort} --output-format stream-json --verbose {prompt}"""
 )

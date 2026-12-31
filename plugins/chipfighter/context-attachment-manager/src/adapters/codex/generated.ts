@@ -1,6 +1,5 @@
-// Same-turn generated images, evaluated against one verified request prefix.
-// A regular HTTP request cannot establish a live, thread-specific MCP connection.
-// Until a host supplies that evidence, the engine keeps its current selection.
+// Match generated images against one verified request prefix. The host's
+// checkpoint policy and the opt-in saved-image policy share this trace.
 import type { ThreadIndex, IndexedImage } from "./thread-index.ts";
 import { verifiedImages } from "./thread-index.ts";
 import { isUserThread } from "./binding.ts";
@@ -22,7 +21,7 @@ export type Retirement = {
   anchors: Map<string, { at: number; previousEnd: number }>;
   restoredBatch?: boolean;
 };
-type Group = {
+export type GenerationGroup = {
   step: number; end: number; outputs: number[]; visual: boolean;
   images: IndexedImage[]; uses: number[]; retired?: boolean; deferred?: boolean;
 };
@@ -82,7 +81,8 @@ export function canFetch(json: Json): boolean {
 
 // Parallel calls share a step and are accepted only as a complete, contiguous set.
 // The rollout and the request must agree on the call, the output and all its images.
-function steps(index: ThreadIndex, input: Json[], current: number, start: number): { batches: Group[]; outside: number[] } | null {
+export function generationTrace(index: ThreadIndex, input: Json[], current: number | null, start: number,
+  accepts?: (saved: Json, wire: Json) => boolean): { batches: GenerationGroup[]; outside: number[] } | null {
   const items = index.items!;
   const boundary = index.compaction?.before ?? 0;
   const positions = new Map<string, number>();
@@ -108,11 +108,12 @@ function steps(index: ThreadIndex, input: Json[], current: number, start: number
     list.push(ref);
     byItem.set(ref.item, list);
   }
-  const batches: Group[] = [];
+  const batches: GenerationGroup[] = [];
   const outside: number[] = [];
-  const sources = new Map<string, Group>();
-  const versions = new Map<string, Set<Group>>();
+  const sources = new Map<string, GenerationGroup>();
+  const versions = new Map<string, Set<GenerationGroup>>();
   const used = new Set<string>();
+  let through = -1;
   for (let i = start; i < items.length;) {
     if (!call(items[i])) {
       if (result(items[i])) return null;
@@ -130,6 +131,11 @@ function steps(index: ThreadIndex, input: Json[], current: number, start: number
       const item = items[p];
       const at = positions.get(item.type + ":" + item.call_id);
       if (at === undefined || (lastPos >= 0 && at !== lastPos + 1)) return false;
+      if (accepts) {
+        if (at <= through) return false;
+        through = at;
+        if (!accepts(item, input[at])) eligible = false;
+      }
       if (input[at].isError || (input[at].status && input[at].status !== "completed")) eligible = false;
       if (call(item) && (input[at].name !== item.name || input[at].namespace !== item.namespace ||
         input[at].input !== item.input || input[at].arguments !== item.arguments)) return false;
@@ -142,7 +148,7 @@ function steps(index: ThreadIndex, input: Json[], current: number, start: number
       used.add(c.call_id);
       calls.set(c.call_id, c);
     }
-    const g: Group = { end: i, step: batches.length + 1, outputs: [], visual: false, images: [], uses: [] };
+    const g: GenerationGroup = { end: i, step: batches.length + 1, outputs: [], visual: false, images: [], uses: [] };
     while (result(items[i])) {
       const out = items[i], c = calls.get(out.call_id);
       if (!c || out.type !== c.type + "_output" || !locate(i)) return null;
@@ -155,7 +161,10 @@ function steps(index: ThreadIndex, input: Json[], current: number, start: number
       const count = imageCount(out);
       if (i >= boundary && imageCount(input[lastPos]) !== count) eligible = false;
       if (count || got.length || /view_image|imagegen|image_gen/.test(String(c.input ?? c.name))) g.visual = true;
-      if (out.isError || (out.status && out.status !== "completed") || count !== got.length || (count && !pureGeneration(c))) eligible = false;
+      // An alternate policy has already validated both the call and its
+      // result in locate(), including the original, unmodified source.
+      if (out.isError || (out.status && out.status !== "completed") || count !== got.length ||
+          (count && !accepts && !pureGeneration(c))) eligible = false;
       const located = new Set<string>();
       for (const r of got) {
         const copy = index.copies.get(r.key);
@@ -170,7 +179,7 @@ function steps(index: ThreadIndex, input: Json[], current: number, start: number
             for (const candidate of source.images) located.add(candidate.id);
           }
         }
-        if (!image || image.item !== i || image.turn !== current || image.kind !== "generated" ||
+        if (!image || image.item !== i || image.turn == null || (current != null && image.turn !== current) || image.kind !== "generated" ||
             image.contentId !== r.contentId || !image.replaceable || !image.base64Chars || !image.width || !image.height ||
             (i < boundary && (!image.compacted || seen.has(image.key)))) eligible = false;
         else g.images.push(image);
@@ -209,7 +218,7 @@ export function generatedOmissions(index: ThreadIndex, meta: Json | null, json: 
       meta?.id !== index.threadId || !["cli", "vscode"].includes(meta.source) || !isUserThread(meta) ||
       !canFetch(json)) return plan;
   plan.restoredBatch = index.images.some(im => im.compacted && im.turn === current && im.kind === "generated");
-  const trace = steps(index, json.input, current, turn.start);
+  const trace = generationTrace(index, json.input, current, turn.start);
   if (!trace) return plan;
   const { batches, outside } = trace;
   const boundaries = turn.compactions ?? (index.compaction ? [index.compaction.before] : []);
@@ -217,13 +226,13 @@ export function generatedOmissions(index: ThreadIndex, meta: Json | null, json: 
   // No new wave on the compaction request itself. The most recent completed
   // compaction freezes all pre-boundary choices before any later tool activity.
   const unlocked = batches.length - Number(access.checkingCompaction);
-  const checked = new Map<Group, boolean>();
+  const checked = new Map<GenerationGroup, boolean>();
   const originals = verifiedImages(index);
-  const readable = (g: Group) => {
+  const readable = (g: GenerationGroup) => {
     if (!checked.has(g)) checked.set(g, g.images.every(originals.available));
     return checked.get(g)!;
   };
-  const retire = (g: Group, cutoff: number, t: number) => {
+  const retire = (g: GenerationGroup, cutoff: number, t: number) => {
     for (const im of g.images) if (!Object.hasOwn(pinned, im.key)) plan.cutoffs.set(im.key, cutoff);
     g.retired = true;
     if (g.outputs.length) {
@@ -243,7 +252,7 @@ export function generatedOmissions(index: ThreadIndex, meta: Json | null, json: 
     const active = batches.slice(t - 8, t).some(g => g.visual) ||
       outside.some(item => item >= batches[t - 9].end && item < end);
     if (compact && active) return;
-    const lastUse = (g: Group) => g.uses.findLast(step => step <= t) ?? g.step;
+    const lastUse = (g: GenerationGroup) => g.uses.findLast(step => step <= t) ?? g.step;
     let eligible = batches.filter(g => !g.retired && lastUse(g) <= t - 16 && g.images.some(im => !Object.hasOwn(pinned, im.key)) &&
       g.step > frozen);
     const score = () => eligible.reduce((sum, g) => sum + g.images.reduce((n, im) =>

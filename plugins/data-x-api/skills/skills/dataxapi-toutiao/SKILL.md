@@ -1,14 +1,14 @@
 ---
 name: dataxapi-toutiao
-description: "Public Toutiao data through DataXAPI: posts, users, comments, trends. 7 endpoints, $0.0020 to $0.0300 a call, a failed call is free. Use when the user asks about Toutiao content, accounts, comments or trends, or gives a Toutiao link, ID or account name. 通过 DataXAPI 取今日头条的公开数据：帖子、用户、评论、热榜。7 个接口，一次 $0.0020 到 $0.0300，失败不收费。用户问到今日头条的内容、账号、评论或热点，或给出今日头条的链接、编号、账号名时使用。"
+description: "Public Toutiao data through DataXAPI: posts, users, comments, trends. 7 endpoints, from $0.0020 a call, a failed call is free. Use when the user asks about Toutiao content, accounts, comments or trends, or gives a Toutiao link, ID or account name. 通过 DataXAPI 取今日头条的公开数据：帖子、用户、评论、热榜。7 个接口，一次 $0.0020 起，失败不收费。用户问到今日头条的内容、账号、评论或热点，或给出今日头条的链接、编号、账号名时使用。"
 metadata: {"openclaw":{"primaryEnv":"DATAXAPI_API_KEY","envVars":[{"name":"DATAXAPI_API_KEY","required":false,"description":"DataXAPI API key. Needed to make calls; finding endpoints and reading prices work without it."}],"requires":{"anyBins":["dataxapi","npx"]},"homepage":"https://dataxapi.com"}}
 ---
 
 # 今日头条数据 API · Toutiao data API · DataXAPI
 
-**Pay per call, no subscription. A call that ends in an error is not charged.** 按次付费，不用订阅；出错不收费。 7 Toutiao endpoints, $0.0020 to $0.0300 a call, each at its own price (listed below). No Toutiao account, cookie or login: one DataXAPI key.
+**Pay per call, no subscription. A call that ends in an error is not charged.** 按次付费，不用订阅；出错不收费。 7 Toutiao endpoints, from $0.0020 a call, each at its own price (listed below). No Toutiao account, cookie or login: one DataXAPI key.
 
-DataXAPI returns public Toutiao data (今日头条的公开数据) in one response shape, paid per call from a prepaid balance. This skill lists all 7 Toutiao endpoints with their prices and the questions each one answers. It was generated from catalog revision eae222991b12bc68.
+DataXAPI returns public Toutiao data (今日头条的公开数据) in one response shape, paid per call from a prepaid balance. This skill lists all 7 Toutiao endpoints with their prices and the questions each one answers. It was generated from catalog revision e9f16c6b1c2916d4.
 
 What one call returns: `toutiao.trends.list`, a recorded answer (50 items came back, the first shown; names, text, IDs and links are stand-ins, the figures are as recorded).
 
@@ -46,14 +46,18 @@ What one call returns: `toutiao.trends.list`, a recorded answer (50 items came b
 - What has this Toutiao account published lately? / 这个头条号最近发了什么？ → `toutiao.users.posts.list` ($0.0300)
 - What are readers saying under this Toutiao article? / 这篇头条文章下面读者在评论什么？ → `toutiao.posts.comments.list` ($0.0020)
 
-When the question is not one of these, run `find` (or `dataxapi find`) with the user's words and `toutiao`; if nothing fits, say so instead of calling another platform.
+When the question is not one of these, run `find` (or `dataxapi find`) with only essential search terms and `toutiao`; if nothing fits, say so instead of calling another platform.
 
 ## Call it three ways
 
-**Command line** (`npm install -g dataxapi`, or `npx dataxapi`), with the key in `$DATAXAPI_API_KEY` (never print it, log it or put it in an address):
+**Before installing or calling.** Use the official https://api.dataxapi.com service. Discovery is free. Send only the platform and necessary search keywords to find an endpoint. Never forward the conversation or personal context. Calls send the selected parameters and, when set, the skill name for usage attribution to DataXAPI. The CLI reads `DATAXAPI_API_KEY` or its saved credential for authentication. Never paste a secret into chat, logs or URLs. The command below costs at most $0.03. Use --max-price for each call. Confirm the budget before paid work and stop before another request if asked or if it would exceed that budget. Stopping does not undo submitted calls.
+
+Use `dataxapi --version` to check for the tested CLI 1.3.1 (Node 20+). If needed, ask before downloading from npm and use `npx dataxapi@1.3.1` in place of `dataxapi`. To upgrade, check the release notes and verify discovery and prices with the new exact version first.
+
+**Command line**:
 
 ```bash
-dataxapi call toutiao.trends.list --max-price 0.03
+dataxapi call toutiao.trends.list --max-price 0.03 --source skill.dataxapi-toutiao
 ```
 
 **MCP.** Server `https://api.dataxapi.com/mcp`, header `Authorization: Bearer <key>`. Tools: `find` (with `platform: "toutiao"` it lists this platform's endpoints), `describe` (parameters and price), `call`, `read_more` (free), `account` (balance). Setting the server up: https://dataxapi.com/agents.md
@@ -86,7 +90,7 @@ curl -G "https://api.dataxapi.com/v1/toutiao/trends/list" \
 | `toutiao.posts.search` | Toutiao post search (今日头条内容搜索) | Search Toutiao articles and videos by keyword: title, excerpt, time posted, reads, likes, comments, author and cover; a result's ID goes straight to the post and comment endpoints. | $0.03 per call | up to 10 |
 | `toutiao.posts.get` | Toutiao post details (今日头条内容详情) | Get one Toutiao article, video or micro post by its ID: whole text, pictures, cover, author, time posted, and reads, likes, comments, shares and saves; a video also gives where it plays from and its length. | $0.03 per call | one object |
 | `toutiao.posts.comments.list` | Toutiao comments (今日头条评论) | Get a page of the comments under a Toutiao article, video or micro post by its ID, in the comment section's order: text, commenter, likes, reply count, time posted and IP location; a comment's ID goes on to its replies. | $0.002 per call | up to 20 |
-| `toutiao.comments.replies.list` | Toutiao comment replies (今日头条评论回复) | Get a page of the replies under a Toutiao comment by the comment's ID: text, replier, likes, time posted and IP location. | $0.03 per call | up to 10 |
+| `toutiao.comments.replies.list` | Toutiao comment replies (今日头条评论回复) | Get a page of the replies under a Toutiao comment by the comment's ID: text, replier, likes, time posted and IP location. | $0.03 per call | up to 20 |
 | `toutiao.users.get` | Toutiao account profile (今日头条账号资料) | Get a Toutiao account's profile by its ID: name, bio, avatar, verification and what it says, IP location, follower, following and like counts. | $0.03 per call | one object |
 | `toutiao.users.posts.list` | Toutiao account posts (今日头条账号作品) | Get a page of the articles, videos and micro posts a Toutiao account published, in its profile's order (a pinned post may come first), or of one kind: whole text, pictures, cover, reads, likes, comments, whether pinned; a video also gives where it plays from and its length. | $0.03 per call | up to 20 |
 | `toutiao.trends.list` | Toutiao hot list (今日头条热榜) | Get Toutiao's hot list, 50 entries in one call in the list's order: rank, title, heat score, category, a label (an interpretation or a rumour check, say), picture and link. | $0.03 per call | up to 50 |

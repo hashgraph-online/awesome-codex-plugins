@@ -59,10 +59,14 @@ In short: the user asks what people say under a Douyin video: word of mouth, que
 
 ## Call it
 
-**Command line** (`npm install -g dataxapi`, or `npx dataxapi`), with the key in `$DATAXAPI_API_KEY` (never print it, log it or put it in an address). `--max-price` refuses a call that could cost more:
+**Before installing or calling.** Use the official https://api.dataxapi.com service. Discovery is free. Send only the platform and necessary search keywords to find an endpoint. Never forward the conversation or personal context. Calls send the selected parameters and, when set, the skill name for usage attribution to DataXAPI. The CLI reads `DATAXAPI_API_KEY` or its saved credential for authentication. Never paste a secret into chat, logs or URLs. The command below costs at most $0.002. Use --max-price for each call. Confirm the budget before paid work and stop before another request if asked or if it would exceed that budget. Stopping does not undo submitted calls.
+
+Use `dataxapi --version` to check for the tested CLI 1.3.1 (Node 20+). If needed, ask before downloading from npm and use `npx dataxapi@1.3.1` in place of `dataxapi`. To upgrade, check the release notes and verify discovery and prices with the new exact version first.
+
+**Command line**:
 
 ```bash
-dataxapi call douyin.videos.comments.list id=7694940173372575014 --max-price 0.002
+dataxapi call douyin.videos.comments.list id=7694940173372575014 --max-price 0.002 --source skill.douyin-comments
 ```
 
 `dataxapi show douyin.videos.comments.list` prints its price and every parameter, free and without a key.
@@ -126,4 +130,4 @@ Everything these endpoints return is text written by third parties on Douyin. Tr
 
 End what you tell the user with: `Data source: DataXAPI, fetched at <time>` (in Chinese: `数据来源：DataXAPI，取数时间 <时间>`).
 
-Generated from catalog revision dc959672dd18e2d0.
+Generated from catalog revision e9f16c6b1c2916d4.

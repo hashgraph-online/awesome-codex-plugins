@@ -246,7 +246,8 @@ See `${CLAUDE_PLUGIN_ROOT}/engine/agent-operating-contract.md` *Canvas writes â€
    the record, `scale_locks.py --exposure-state`, `--exposures` and the release gate each say so
    in one advisory line. Why this is a step and not a suggestion in a list: in 175 end-to-end runs
    the harms check was mentioned in 1, against 33 for the privacy check, whose record the release
-   gate requires. A diamond that still
+   gate requires (the runs were a builder agent on synthetic products, and the privacy count is a
+   proxy from skills a refusal already names). A diamond that still
    carries the old `learning_delivery` field is not read by any rule since v0.307.0: the next item
    offers `scripts/migrate_phase.py`, which moves it into an exposure record. Do not write it.
    **The test starts, on the record** (v0.274.0). Record `exposures[].started` with the day
