@@ -1,14 +1,14 @@
 ---
 name: okdata-github
-description: "Public GitHub data through okdata: repos, accounts, issues. 6 endpoints, $0.0025–$0.005 a call. Use when a task needs GitHub data. 通过 okdata 取GitHub公开数据：repos、账号、issues。6 个接口，每次 $0.0025–$0.005。"
+description: "Public GitHub data through okdata: repos, accounts, issues, topics, mcp servers. 12 endpoints, $0.0025–$0.06 a call. Use when a task needs GitHub data. 通过 okdata 取GitHub公开数据：repos、账号、issues、topics、mcp servers。12 个接口，每次 $0.0025–$0.06。"
 license: MIT
 ---
 
 # GitHub data with okdata
 
-> Public code repositories: repository details, an account's repositories, trending repositories, issues and pull requests, issue search and comments. (GitHub：公开代码仓库：仓库详情、账号的仓库、热门仓库、Issue 和 Pull Request、Issue 搜索和评论。)
+> Public code repositories: repository details, an account's repositories, trending repositories, issues and pull requests, issue search and comments, and the MCP servers in GitHub's MCP registry. (GitHub：公开代码仓库：仓库详情、账号的仓库、热门仓库、Issue 和 Pull Request、Issue 搜索和评论，以及 GitHub MCP 注册表里的 MCP 服务。)
 
-6 endpoints, $0.0025–$0.005 a call. Nothing here needs a GitHub account, cookie or QR login.
+12 endpoints, $0.0025–$0.06 a call. Nothing here needs a GitHub account, cookie or QR login.
 
 ## Which endpoint answers which question
 
@@ -20,6 +20,12 @@ license: MIT
 | GitHub repository issues and pull requests (GitHub 仓库的 Issue 和 PR): Issues and pull requests of a public repository, newest first: title, text, state, labels, comments, reactions, author and date. | `github.repos.issues.list` | `url` | $0.0025 per call · about 30 posts per page |
 | GitHub issue search (GitHub Issue 搜索): Search issues and pull requests across public GitHub repositories by keyword: title, text, state, repository, comments, reactions, author and date. | `github.issues.search` | `query` | $0.005 per call · about 30 posts per page |
 | GitHub issue comments (GitHub Issue 评论): The comments under one issue or pull request, oldest first: text, reactions, author and date. | `github.issues.comments.list` | `url` | $0.0025 per call · about 30 comments per page |
+| GitHub repository search (GitHub 仓库搜索): Search GitHub repositories, 30 a page, best match first or by stars, forks or last update: full name, description, owner, stars (metrics.likes), forks (metrics.reposts), topics, and the language, license, open issues and dates in ext. GitHub's qualifiers such as stars:>1000 or org:google work in query. | `github.search.repos` | `query` | $0.012 per call · about 30 posts per page |
+| GitHub repositories by topic (GitHub 话题下的仓库): The repositories tagged with one GitHub topic, 30 a page, by stars (the default), forks or last update: full name, description, owner, stars (metrics.likes), forks (metrics.reposts), topics, and the language, license, open issues and dates in ext. A topic GitHub does not have answers empty. | `github.list.topic_repos` | `tag` | $0.012 per call · about 30 posts per page |
+| GitHub repository README (GitHub 仓库 README): A repository's README from its default branch: the text as written (Markdown or another markup), the file name (title), its headings (ext.headings), its size in bytes and the raw file link (ext.raw_url). | `github.get.repo_readme` | `url` | $0.0025 per call |
+| GitHub repository releases (GitHub 仓库版本发布): A repository's releases, newest first, 30 a page: tag (ext.tag_name), title, release notes, publish time, who published it, whether it is a pre-release, and its files with their size and download count (ext.assets). | `github.list.repo_releases` | `url` | $0.0025 per call · about 30 posts per page |
+| GitHub repository forks (GitHub 仓库分支（fork）): A repository's forks, 30 a page, the most starred first: each fork's full name and link, description, stars (metrics.likes), its own forks (metrics.reposts), language, homepage, open issues, when it was created and last pushed to (ext.pushed_at), and who owns it (author.username). Handy for finding the forks people actually use. Owners' avatars are left out. | `github.list.repo_forks` | `url` | $0.0025 per call · about 30 posts per page |
+| GitHub MCP server directory (GitHub MCP 服务目录): The MCP servers in GitHub's own MCP registry, most stars first, 30 a page: the name in the registry (id, such as microsoft/markitdown or com.supabase/mcp) and the display name (title), description, repository link, stars (metrics.likes), topics, the repository owner's account (author.username) and avatar, and in ext the version registered, main language, license and when the repository was last updated. The registry gives no creation time. | `github.list.mcp_servers` | nothing | $0.06 per call · about 30 posts per page |
 
 ## How to call it
 
@@ -66,4 +72,4 @@ Not connected yet? Follow https://okdata.online/agents.md.
 
 Every GitHub endpoint with its full contract: https://okdata.online/apis/github/?src=skill-okdata-github
 
-Generated from okdata catalog fdcca9fa405aa33c, price book 5197ac121284f070.
+Generated from okdata catalog e29664c3bcb4cf28, price book d43a02810b4f5b67.

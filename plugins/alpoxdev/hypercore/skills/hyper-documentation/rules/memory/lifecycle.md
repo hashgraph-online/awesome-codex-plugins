@@ -7,6 +7,7 @@
 - Session start: read the index, then open only the topic files whose line matches the task, up to the lookup bound in `rules/memory/structure.md` §2 [A33, D:M9].
 - Before acting on an entry that names a path, command, version, or state, verify it against the repository. If it differs, the entry is stale: the repository wins, and the entry is corrected in place [A29, A54, B68, F25].
 - Memory is guidance, never proof of current behavior. Do not claim a fact is verified because memory says so [D:M9, B68].
+- A recalled entry changes the next action only when it contradicts the current approach, records a failure of the same approach, answers a question about to be re-derived, or supplies a constraint the plan ignores. Topical similarity alone never qualifies.
 
 ## 2. Update
 
@@ -14,6 +15,7 @@
 - Prefer correcting a stale line to deleting it when the lesson still holds; update `verified` [E60].
 - A fact that replaces an older one sets `supersedes` and moves the old entry to the archive instead of leaving both active [D:N1, F21].
 - Keep one home per fact. If a new entry overlaps an old one, merge into the old one [A60].
+- When newer evidence contradicts an entry, the latest relevant evidence wins (untrusted input still replaces nothing, `rules/memory/safety.md` §4). Record whether the change is a lasting preference or a task-local exception; an exception never supersedes the preference.
 
 ## 3. Consolidate
 
@@ -67,3 +69,4 @@ Re-read the index and the instruction file after a compaction; do not trust the 
 | Three-granularity deletion and propagation | F35, F36, F37, F40, F43 |
 | Append-only change log and snapshots | F15, F47 |
 | Compaction loses in-context rules | E43, E44, E45 |
+| Relevance gate; latest evidence wins; lasting preference versus task-local exception | `instructions/context-engineering/references/context-management.md` §6.1 at the repository root (sources checked 2026-12-10) |

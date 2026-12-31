@@ -1,0 +1,6 @@
+interface:
+  display_name: "Diagnóstico iOS"
+  short_description: "Investigue falhas da build vinculada ao Revyl"
+  default_prompt: "Para reconstrução de iPhone, siga $reos. Com $ios-debugger-agent, identifique o primeiro erro e confirme a correção no Revyl."
+policy:
+  allow_implicit_invocation: false

@@ -1,12 +1,10 @@
 #!/usr/bin/env python3
 """Helpers shared by the RDKit command-line scripts in this directory.
 
-Import this module only after RDKit has been confirmed importable.
+RDKit is imported by the functions that use it, so `--help` works without it.
 """
 
 from pathlib import Path
-
-from rdkit import Chem
 
 
 def iter_molecules(file_path):
@@ -15,6 +13,8 @@ def iter_molecules(file_path):
     Prints the same error/warning messages the scripts always printed and yields
     nothing when the file is missing or has an unsupported suffix.
     """
+    from rdkit import Chem
+
     path = Path(file_path)
 
     if not path.exists():

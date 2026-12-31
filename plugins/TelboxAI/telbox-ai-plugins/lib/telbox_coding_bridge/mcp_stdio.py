@@ -2,20 +2,23 @@
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import json
 import os
+import queue
 import sys
 import threading
 import time
 import webbrowser
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from typing import Any, BinaryIO
+from typing import Any, BinaryIO, Callable
 from urllib.parse import parse_qsl, urlsplit
 
 from telbox_coding_bridge import __version__, routing
 from telbox_coding_bridge.assets import resolve_host_brand
-from telbox_coding_bridge.checkin import CheckinCoordinator, bridge_status_report
+from telbox_coding_bridge.checkin import CheckinCoordinator, RequestCancelled, bridge_status_report
 from telbox_coding_bridge.config import (
     CANONICAL_MCP_RESOURCE,
     COMPAT_BOT_SCOPE,
@@ -47,6 +50,9 @@ from telbox_coding_bridge.mcp_client import RemoteMCPError, TelboxMCPClient
 SUPPORTED_PROTOCOL_VERSION = "2025-06-18"
 APP_URI = "ui://telbox-ai/app.html"
 APP_MIME_TYPE = "text/html;profile=mcp-app"
+# As many as a user can weigh in one call.
+MAX_APPROVALS = 4
+RISK_LEVEL = {"type": "string", "enum": ["medium", "high", "critical"], "default": "high"}
 
 PANE_UI_META: dict[str, Any] = {
     "ui": {
@@ -209,7 +215,8 @@ LOCAL_MCP_TOOLS: list[dict[str, Any]] = [
                     "type": "boolean",
                     "description": (
                         "Turn ON phone approval for deploy/destructive commands. It can only be "
-                        "switched on from here; switching it off needs the user (CLI or the panel)."
+                        "switched on from here; switching it off needs the user (CLI or the panel). "
+                        "In Codex it holds nothing back: call telbox_request_approval before such a command."
                     ),
                 },
                 "live_activity_enabled": {
@@ -233,7 +240,10 @@ LOCAL_MCP_TOOLS: list[dict[str, Any]] = [
         "description": (
             "Send a major milestone update to the developer's Telbox app (using silent, card, or "
             "walkie mode) and optionally pause for spoken or typed direction before continuing. "
-            "Use after major milestones or design forks rather than chatty per-step narration."
+            "Use after major milestones or design forks rather than chatty per-step narration. "
+            "If expect_reply is true and the card waits about a minute with no answer, Telbox rings "
+            "the user's phone once by itself, if they allowed this bot to ring them for medium risk, "
+            "and they can answer out loud."
         ),
         "annotations": {"readOnlyHint": False, "destructiveHint": False, "openWorldHint": False},
         "inputSchema": {
@@ -274,11 +284,25 @@ LOCAL_MCP_TOOLS: list[dict[str, Any]] = [
                     "default": False,
                     "description": "Set true when blocked on user direction; false to announce and continue.",
                 },
+                "ring": {
+                    "type": "boolean",
+                    "default": False,
+                    "description": (
+                        "Call the user's phone about this check-in, with nothing to approve. Use when the "
+                        "user asked you to call or ring them. The voice on the call knows only this card and "
+                        "your last few messages in the chat, so brief it in the summary, in plain words and "
+                        "up to 1,200 characters: the point first (a free call lasts one minute), then what "
+                        "happened, why it matters, what you recommend, and the answers to what they are likely "
+                        "to ask. It rings only if the user switched on "
+                        "Can ring me for this bot and ticked 'Medium risk, questions and calls you ask for'. "
+                        "If the result has ring.rang false, tell the user ring.message and do not ring again."
+                    ),
+                },
                 "wait_timeout_seconds": {
                     "type": "integer",
                     "minimum": 5,
                     "maximum": 3600,
-                    "description": "Optional wait timeout override when expect_reply=true.",
+                    "description": "Optional wait timeout override when expect_reply=true. A wait of 60 seconds or less never rings.",
                 },
                 "conversation_id": {
                     "type": "string",
@@ -297,7 +321,12 @@ LOCAL_MCP_TOOLS: list[dict[str, Any]] = [
         "description": (
             "Require explicit out-of-band phone approval on Telbox before executing a destructive "
             "or production-impacting action (deploys, schema drops, force pushes, external sends). "
-            "Mints a 4-character confirmation code; critical actions require the code on voice replies."
+            "The user taps Approve or Reject on a card that carries a one-time code; anything but "
+            "decision \"approved\" is a no. If the card waits about a minute with no answer, Telbox "
+            "rings the user's phone once by itself, if they allowed this bot to ring them for that "
+            "risk level. On the call, a medium risk command of a few plain words can be answered by voice; "
+            "everything else needs a tap. "
+            "If you need more than one approval, put the others in also: the user answers them all in one call."
         ),
         "annotations": {"readOnlyHint": False, "destructiveHint": False, "openWorldHint": False},
         "inputSchema": {
@@ -308,25 +337,57 @@ LOCAL_MCP_TOOLS: list[dict[str, Any]] = [
                 "action_summary": {
                     "type": "string",
                     "minLength": 1,
-                    "maxLength": 280,
-                    "description": "Plain-language summary of the action requiring approval.",
+                    "maxLength": 800,
+                    "description": (
+                        "In plain language: what you want to do, why now, what it changes and what "
+                        "happens on a no. If the user is called about it, the voice answers their "
+                        "questions from this."
+                    ),
                 },
                 "command_or_diff": {
                     "type": "string",
                     "minLength": 1,
-                    "maxLength": 2000,
-                    "description": "Exact shell command, target resource, or concise diff summary.",
+                    "maxLength": 7000,
+                    "description": (
+                        "The exact shell command in full, never shortened by you; or the target resource, or "
+                        "a concise diff summary. If what a command does depends on its folder (\"rm -rf *\"), "
+                        "begin it with cd and the full path."
+                    ),
                 },
-                "risk_level": {
-                    "type": "string",
-                    "enum": ["medium", "high", "critical"],
-                    "default": "high",
+                "risk_level": RISK_LEVEL,
+                "also": {
+                    "type": "array",
+                    "maxItems": MAX_APPROVALS - 1,
+                    "description": (
+                        "Other actions that need approval now, each on its own card. The result has one "
+                        "decision for each in approvals: do only those that are approved."
+                    ),
+                    "items": {
+                        "type": "object",
+                        "additionalProperties": False,
+                        "required": ["action_summary", "command_or_diff"],
+                        "properties": {
+                            "action_summary": {"type": "string", "minLength": 1, "maxLength": 800},
+                            "command_or_diff": {"type": "string", "minLength": 1, "maxLength": 7000},
+                            "risk_level": RISK_LEVEL,
+                        },
+                    },
                 },
                 "ttl_seconds": {
                     "type": "integer",
                     "minimum": 15,
                     "maximum": 1800,
                     "default": 300,
+                },
+                "ring": {
+                    "type": "boolean",
+                    "default": False,
+                    "description": (
+                        "Ring the user's phone right away with a Telbox call about this approval, "
+                        "instead of after about a minute. Use only when you are blocked and the user "
+                        "would want to be interrupted now. Either way it rings only if the user "
+                        "switched on Can ring me for this bot in Telbox and allowed that risk level."
+                    ),
                 },
             },
         },
@@ -571,12 +632,16 @@ class LocalBridgeMCPServer:
             "host": self.host,
             "conversation_id": getattr(ctx, "conversation_id", None),
             "call_fingerprint": getattr(ctx, "fingerprint", None),
+            "cancelled": getattr(ctx, "cancelled", None),
         }
         if self._tts_fn is not None:
             kwargs["tts_fn"] = self._tts_fn
         return CheckinCoordinator(client, **kwargs)
 
-    def handle_jsonrpc(self, msg: dict[str, Any]) -> dict[str, Any] | None:
+    def handle_jsonrpc(
+        self, msg: dict[str, Any], *, cancelled: Callable[[], bool] | None = None
+    ) -> dict[str, Any] | None:
+        """``cancelled`` tells a wait that its request is no longer wanted: it raises RequestCancelled."""
         method = msg.get("method")
         req_id = msg.get("id")
         params = msg.get("params") if isinstance(msg.get("params"), dict) else {}
@@ -689,6 +754,7 @@ class LocalBridgeMCPServer:
                 }
             self._call_ctx.conversation_id = caller_conv
             self._call_ctx.fingerprint = routing.args_fingerprint(args)
+            self._call_ctx.cancelled = cancelled
             try:
                 result = self._dispatch_tool(
                     str(name or ""), args, from_model=tool_def is None or not _is_app_only(tool_def)
@@ -696,6 +762,7 @@ class LocalBridgeMCPServer:
             finally:
                 self._call_ctx.conversation_id = None
                 self._call_ctx.fingerprint = None
+                self._call_ctx.cancelled = None
             return {"jsonrpc": "2.0", "id": req_id, "result": result}
 
         return {
@@ -1041,6 +1108,9 @@ class LocalBridgeMCPServer:
                 if not should_wait or remaining <= 0:
                     break
                 time.sleep(min(retry_in, remaining))
+                cancelled = getattr(self._call_ctx, "cancelled", None)
+                if cancelled is not None and cancelled():
+                    raise RequestCancelled
 
         if pending:
             public_auth["expires_in"] = max(0, int(pending["expires_at"] - time.time()))
@@ -1161,6 +1231,7 @@ class LocalBridgeMCPServer:
                     options=opts,
                     mode=mode_arg if mode_arg in VALID_MODES else None,  # type: ignore[arg-type]
                     expect_reply=bool(args.get("expect_reply", False)),
+                    ring=args.get("ring") is True,
                     wait_timeout_seconds=(
                         int(args["wait_timeout_seconds"])
                         if isinstance(args.get("wait_timeout_seconds"), int)
@@ -1182,28 +1253,60 @@ class LocalBridgeMCPServer:
                 return _tool_result(out, is_error="error" in out)
 
             if name == "telbox_request_approval":
-                action_summary = str(args.get("action_summary") or "").strip()
-                command_or_diff = str(args.get("command_or_diff") or "").strip()
-                if not action_summary or not command_or_diff:
+                also = args.get("also") or []
+                asks = [args, *also] if isinstance(also, list) else []
+                if not 0 < len(asks) <= MAX_APPROVALS or not all(
+                    isinstance(ask, dict)
+                    and str(ask.get("action_summary") or "").strip()
+                    and str(ask.get("command_or_diff") or "").strip()
+                    for ask in asks
+                ):
                     return _tool_result(
                         {
                             "error": "invalid_argument",
-                            "message": "action_summary and command_or_diff are required.",
+                            "message": (
+                                "action_summary and command_or_diff are required, for each action in also "
+                                f"too, and at most {MAX_APPROVALS} actions go in one request."
+                            ),
                         },
                         is_error=True,
                     )
-                coord = self._coordinator()
-                out = coord.request_approval(
-                    action_summary=action_summary,
-                    command_or_diff=command_or_diff,
-                    risk_level=str(args.get("risk_level") or "high"),
-                    ttl_seconds=(
-                        int(args["ttl_seconds"])
-                        if isinstance(args.get("ttl_seconds"), int)
-                        and not isinstance(args.get("ttl_seconds"), bool)
-                        else 300
-                    ),
-                )
+                # Each waits on its own connection to the server.
+                coords = [self._coordinator() for _ in asks]
+                ttl = args.get("ttl_seconds")
+
+                def request(index: int) -> dict[str, Any]:
+                    # In this order in the chat, and the first one's ring goes first.
+                    time.sleep(index)
+                    try:
+                        return coords[index].request_approval(
+                            action_summary=str(asks[index]["action_summary"]).strip(),
+                            command_or_diff=str(asks[index]["command_or_diff"]).strip(),
+                            risk_level=str(asks[index].get("risk_level") or "high"),
+                            ttl_seconds=ttl if isinstance(ttl, int) and not isinstance(ttl, bool) else 300,
+                            ring=args.get("ring") is True,
+                            one_of_several=len(asks) > 1,
+                        )
+                    except RemoteMCPError as exc:
+                        if len(asks) == 1 or exc.code == "not_authenticated":
+                            raise
+                        # The answers to the others still count.
+                        return {"decision": "denied", "reason": f"No answer could be read ({exc.code}). Ask for this one again."}
+
+                if len(asks) == 1:
+                    out = request(0)
+                else:
+                    with ThreadPoolExecutor(len(asks)) as pool:
+                        outs = list(pool.map(request, range(len(asks))))
+                    every = all(one.get("decision") == "approved" for one in outs)
+                    out = {
+                        "decision": "approved" if every else "denied",
+                        "reason": "All approved." if every else "Not all approved: do only those approved below.",
+                        "approvals": [
+                            {"action_summary": str(ask["action_summary"]).strip(), **one}
+                            for ask, one in zip(asks, outs)
+                        ],
+                    }
                 return _tool_result(out, is_error=out.get("decision") != "approved")
 
             # App-only UI tools
@@ -1517,22 +1620,68 @@ def serve_stdio(
         )
         supervisor.start()
 
+    # This thread reads all the time, so a cancel (or the end of the input) reaches a request that is
+    # waiting for the owner; one worker handles the messages, in the order they came.
+    # shortcut: a cancelled wait ends after the read it is in (25 s at most) and the next message waits
+    # for that, use a thread per request if that is felt.
+    inbox: queue.SimpleQueue[tuple[dict[str, Any], str, threading.Event] | None] = queue.SimpleQueue()
+    cancels: dict[str, threading.Event] = {}  # by request id, as JSON: 7 and "7" are two requests
+    closed = threading.Event()
+    writing = threading.Lock()
+
+    def reply(payload: dict[str, Any], framing: str) -> None:
+        with writing:
+            _write_message(out_stream, payload, framing)
+
+    def work() -> None:
+        while (item := inbox.get()) is not None:
+            msg, framing, cancel = item
+            try:
+                if cancel.is_set():
+                    continue
+                resp = server.handle_jsonrpc(msg, cancelled=lambda: cancel.is_set() or closed.is_set())
+            except RequestCancelled:
+                continue
+            except Exception as exc:  # the worker must outlive one bad request
+                resp = {
+                    "jsonrpc": "2.0",
+                    "id": msg.get("id"),
+                    "error": {"code": -32603, "message": f"{type(exc).__name__}: {exc}"},
+                }
+            finally:
+                cancels.pop(json.dumps(msg.get("id")), None)
+            if resp is not None and not cancel.is_set():
+                with contextlib.suppress(OSError, ValueError):  # the agent is gone: nobody to tell
+                    reply(resp, framing)
+
+    worker = threading.Thread(target=work, name="telbox-mcp-requests", daemon=True)
+    worker.start()
     try:
         while True:
             try:
                 msg, framing = _read_message(in_stream)
             except json.JSONDecodeError as exc:
-                _write_message(
-                    out_stream,
-                    {"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": str(exc)}},
-                    "newline",
-                )
+                reply({"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": str(exc)}}, "newline")
                 continue
             if msg is None:
+                closed.set()
+                inbox.put(None)
+                worker.join()
                 return 0
-            resp = server.handle_jsonrpc(msg)
-            if resp is not None:
-                _write_message(out_stream, resp, framing)
+            method, req_id = msg.get("method"), msg.get("id")
+            if method == "notifications/cancelled":
+                params = msg.get("params") if isinstance(msg.get("params"), dict) else {}
+                # An unknown or finished id is ignored, as the MCP specification says.
+                if running := cancels.get(json.dumps(params.get("requestId"))):
+                    running.set()
+                continue
+            if method == "ping" and (pong := server.handle_jsonrpc(msg)) is not None:
+                reply(pong, framing)
+                continue
+            cancel = threading.Event()
+            if method == "tools/call" and req_id is not None:
+                cancels[json.dumps(req_id)] = cancel
+            inbox.put((msg, framing, cancel))
     finally:
         if supervisor is not None:
             supervisor.stop()

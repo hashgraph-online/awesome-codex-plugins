@@ -5,8 +5,8 @@ description: Drive a live web browser through the BrowserControl MCP server by a
 
 # BrowserControl
 
-Every page action returns a screenshot with numbered red boxes over the
-interactive elements, plus a text **map** of them (`[7] button - Sign in`). You
+By default, every page action returns a screenshot with numbered red boxes over
+the interactive elements, plus a text **map** of them (`[7] button - Sign in`). You
 act by number: `click(7)`. Tool names here are unprefixed; use whatever prefix
 your tool list shows (e.g. `mcp__browsercontrol__click`). If your tool list has
 no BrowserControl tools, the server is not connected: tell the user instead of

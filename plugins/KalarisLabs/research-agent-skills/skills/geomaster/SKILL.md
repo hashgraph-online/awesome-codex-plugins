@@ -1,6 +1,6 @@
 ---
 name: geomaster
-description: Provides geospatial and Earth observation workflows using GeoPandas, Rasterio, GDAL, Xarray, Shapely, Laspy, PDAL, Google Earth Engine, and STAC/Planetary Computer, covering Sentinel, Landsat, MODIS, SAR and hyperspectral imagery, spectral indices, terrain and network analysis, point clouds, COGs, CRS handling, and spatial ML, with code in Python, R, Julia, JavaScript, C++, Java, Go, and Rust. Use when computing NDVI or other indices from satellite imagery, when running vector overlays, reprojection, or spatial statistics on shapefiles, GeoJSON, or GeoPackage data, when searching STAC catalogs and reading cloud-optimized GeoTIFFs, when classifying land cover or training ML models on Earth observation data, or when doing terrain, hydrology, or point cloud analysis. Not for general non-spatial data analysis or tabular ML.
+description: 'Provides geospatial and Earth observation workflows using GeoPandas, Rasterio, GDAL, Xarray, Shapely, Laspy, PDAL, Google Earth Engine, and STAC/Planetary Computer, covering Sentinel, Landsat, MODIS, SAR and hyperspectral imagery, spectral indices, terrain and network analysis, point clouds, COGs, CRS handling, and spatial ML, with code in Python, R, Julia, JavaScript, C++, Java, Go, and Rust. Use when computing NDVI or other indices from satellite imagery, when running vector overlays, reprojection, or spatial statistics on shapefiles, GeoJSON, or GeoPackage data, when searching STAC catalogs and reading cloud-optimized GeoTIFFs, when classifying land cover or training ML models on Earth observation data, or when doing terrain, hydrology, or point cloud analysis. Not for general non-spatial data analysis or tabular ML. Also covers the former geopandas skill: GeoPandas GeoDataFrame CRS reprojection, geometry validity, sjoin and overlay audits, GeoParquet/GeoPackage export.'
 license: MIT
 metadata:
   version: '1.3'
@@ -368,6 +368,18 @@ rf = RandomForestClassifier(n_jobs=-1)  # All cores
 
 **GeoMaster covers everything from basic GIS operations to advanced remote sensing and machine learning.**
 
+## Folded skill: geopandas
+
+The former `geopandas` skill (GeoPandas 1.1.x vector workflows with local audit CLIs) now lives in references. Use it for planar vector data; use the rest of this skill for rasters, remote sensing, point clouds and cloud-native workflows.
+
+| Need | Read or run |
+|---|---|
+| Vector API decisions, CRS and antimeridian rules, safety/privacy contract, migration checklist | `references/geopandas.md` |
+| CRS, I/O, geometry ops, spatial analysis, plotting detail | `references/geopandas/crs-management.md`, `data-io.md`, `geometric-operations.md`, `spatial-analysis.md`, `visualization.md`, `data-structures.md` |
+| Vector inventory, CRS reprojection plan, validity audit, spatial-join audit, export plan, sensitive-coordinates checklist | `python scripts/geopandas/<name>.py --help` (`vector_inventory.py`, `crs_reprojection_plan.py`, `geometry_validity_report.py`, `spatial_join_audit.py`, `export_plan.py`, `sensitive_coordinates_checklist.py`) |
+
+Run the audit CLI for the step you are doing (for example `geometry_validity_report.py` before any overlay) and quote its JSON in the answer; do not claim a geometry is valid without it.
+
 ## Agent operating procedure
 
 1. **Check the environment.** Confirm library versions, units, coordinate systems and data formats (FITS, CIF, HDF5, netCDF).
@@ -392,4 +404,3 @@ rf = RandomForestClassifier(n_jobs=-1)  # All cores
 
 ## Related skills
 
-- `geopandas`: Guidance and local audit CLIs for Python workflows using GeoPandas 1.1.4 GeoSeries and GeoDataFrame for planar vector data: CRS handling, g…

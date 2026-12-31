@@ -2,8 +2,6 @@
 
 **Spend less. Break nothing.** A local guardian for coding agents. It sits between Claude Code and the actions it takes.
 
-> Plugin name `steinwall` is pending a trademark and domain check. It cannot be changed after it is published to the Claude marketplace.
-
 ## What it does (v0.1, Claude Code)
 
 | Feature | Behavior |
@@ -80,7 +78,7 @@ All amounts are estimates and are shown with "≈". Models that are not in the p
 
 ## Pro
 
-Pro costs $9/month or $90/year, with a 5-day trial from the first start. The first 500 users get a founder price of $5/month. Licenses are signed keys that are checked offline and refreshed online every few days. Activate one with `/steinwall:license activate <key>` or `steinwall license activate <key>`. Every referred Pro user earns the referrer one free month.
+Pro costs $9/month or $90/year, with a 5-day trial from the first start. The first 500 users get a founder price of $5/month. Licenses are signed keys that are checked offline and refreshed online every few days. Activate one with `/steinwall:license activate <key>` or `steinwall license activate <key>`. Every referred Pro user earns the referrer 14 extra days.
 
 | Feature | What it does | Savings counted |
 |---|---|---|
@@ -96,7 +94,7 @@ The report shows Pro savings separately. The only upgrade hint sits under the sa
 
 ## Telemetry (opt-in)
 
-At the first session start, a separate question asks whether to contribute to the public savings counter. It is off unless you turn it on with `/steinwall:telemetry on`. Each day it sends only the previous day's estimated savings and a random install id. Agents cannot turn it on.
+Off by default, and SteinWall does not ask. The public savings counter is paused, so there is currently no reason to turn it on. If you do run `/steinwall:telemetry on`, SteinWall sends one estimated savings number per day and a random install id. Agents cannot turn it on.
 
 ## Other tools
 

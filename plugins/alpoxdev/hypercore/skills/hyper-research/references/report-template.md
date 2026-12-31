@@ -81,8 +81,8 @@ Render report prose in Korean by default. Keep literal headings, metadata keys, 
 - [Decision or next action, drawn only from verified claims]
 
 ## Source Ledger
-| # | Source | URL/path | Publisher | Published/updated | Accessed | Channel | Grade | Role | Used? |
-|---:|---|---|---|---|---|---|---|---|---|
+| # | Source | URL/path | Publisher | Published/updated | Accessed | Version/freshness | Channel | Grade | Role | Relevant claim | Used? | Caveat |
+|---:|---|---|---|---|---|---|---|---|---|---|---|---|
 
 ## Query Log
 - [Distinct query, channel, and why it was used; for journaled runs, a pointer to `queries.md`]
@@ -117,6 +117,8 @@ A `--quick` report keeps the header, Executive Summary, Scope And Fidelity, Key 
 
 - Put the answer before the backstory.
 - Cite every non-obvious claim with `[S<n>]` ids that resolve to the ledger.
+- Name the edition or version of a versioned source in the sentence itself. Cite the artifact you opened; when it quotes another work, open that work before attributing the claim to it.
+- A `--deep` or parallel report adds a `| Source | Reason | Better source / resolution |` table of rejected and conflicting sources under `## Contradictions`.
 - Assert high-risk statements only from `verified-claims`; annex items appear only under Unresolved And Refuted.
 - The `## Debate record` annex lists each high-risk claim with its verdict; the full debate rows live in the journal file `debate.md`.
 - Label every number `MEASURED`, `ASSUMED`, or `DERIVED`.
@@ -132,6 +134,7 @@ A `--quick` report keeps the header, Executive Summary, Scope And Fidelity, Key 
 |---|---|
 | The effort header, verified-claims and contradictions sections, the unresolved and refuted annex, the expansion trace, and short attributed quotes, adapted from the `ulw-research` synthesis layout | <https://github.com/code-yeongyu/oh-my-openagent/tree/0d80470e4201925727e88afbafcdf24d7801a588> |
 | The source ledger columns and the reviewed-versus-cited split | `instructions/sourcing/references/source-ledger.md` |
+| Edition in the claim, tracing the citation chain, and the deep-mode conflict and rejected table (checked 2026-12-10) | `instructions/sourcing/reliable-search.md` §6, `instructions/sourcing/references/source-ledger.md` §6 |
 | The `## Debate record` annex that lists high-risk claims with their verdicts | `dbc-hbin/omp-ulw` at commit `74df40f` (2026-11-09); the source repository has no license, so the mechanism was re-authored in this package's own words and no text or code was copied |
 
 ### Evidence grade

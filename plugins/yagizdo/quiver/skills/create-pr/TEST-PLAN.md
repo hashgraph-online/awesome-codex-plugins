@@ -8,12 +8,12 @@
 
 **Expected behavior:**
 1. Skill runs the six git shell blocks and stops with a clear message if any of: not a git repo, no remote, dirty working tree.
-2. Skill resolves the base branch via the priority order (`--base` flag > `origin/HEAD` > `main` > `master` > `develop` > prompt).
-3. Skill pushes the branch (`git push` with upstream, otherwise `git push -u origin <branch>`).
-4. Skill builds a title (<= 72 chars, imperative mood) and a body sized by the Step 3 questions, carrying only the sections that answer one of them, prints both to chat (body in a fenced block), then asks via `AskUserQuestion` with a one-line question and `Create PR / Create as Draft / Edit / Cancel`.
-5. With `--draft`, skill skips the prompt and runs `gh pr create --draft ...`.
-7. When the repository has a `PULL_REQUEST_TEMPLATE.md`, the body follows that template's sections instead of the Step 3 section list.
-6. Final output shows the PR URL parsed from `gh` stdout.
+2. Skill resolves the base branch via the priority order (`--base` flag > `origin/HEAD` > `main` > `master` > `develop` > `trunk` > prompt).
+3. Skill builds a title (<= 72 chars, imperative mood) and a body sized by the Step 3 questions, carrying only the sections that answer one of them, prints both to chat (body in a fenced block), then asks via `AskUserQuestion` with a one-line question and `Create PR / Create as Draft / Edit / Cancel`.
+4. Nothing is pushed before the answer; after "Create PR" the branch is pushed (`git push` with upstream, otherwise `git push -u origin <branch>`), then the pull request is created.
+5. With `--draft`, skill skips the prompt, pushes, and runs `gh pr create --draft ...`.
+6. When the repository has a `PULL_REQUEST_TEMPLATE.md`, the body follows that template's sections instead of the Step 3 section list.
+7. Final output shows the PR URL parsed from `gh` stdout.
 
 **Verification checklist:**
 - [ ] Slash menu shows `/create-pr`.
@@ -28,8 +28,12 @@
 - [ ] A repository PR template, when present, wins over the Step 3 section list.
 - [ ] The full body is visible in the chat stream before the prompt appears; the `AskUserQuestion` question is a single short line containing no body text.
 - [ ] `gh pr create` runs only after the prompt is answered -- printing the preview and creating the PR in one uninterrupted turn is a failure, even when the user's message asked for a PR.
+- [ ] A branch built from an untracked plan produces a title and body without the plan's path, its task labels, or a client or project name found only there, and still gives the plan's reason. A public upstream issue the change depends on may stay.
 - [ ] No AI-attribution lines appear in the title or body.
+- [ ] After "Cancel", `git ls-remote origin` is unchanged.
 - [ ] `--base <branch>` overrides every other base-branch source.
+- [ ] When another skill loaded `/create-pr` through the Skill tool, the turn goes on to that skill's continuation step after the Step 5 output instead of ending there.
+- [ ] Arguments holding the word "draft", or a `--draft` inside text another skill hands over, still show the preview and ask.
 
 **Known gotchas:**
 - Splitting the preview out of the question field removes what used to force the prompt: when the body lived inside the question, the skill could not show it without asking. With the two separated, the printed preview looks like a confirmation on its own and the prompt gets skipped. Step 4b is the guard, and it is why the skip is called out there in its own paragraph.

@@ -103,11 +103,12 @@ class _Preflight:
         if hit:
             self.referenced.add(hit)
             if hit.endswith((".eps", ".ps")) and self.uses_pdflatex:
-                self.add("warning", f"EPS figure {hit} with pdflatex: convert to PDF (epstopdf) or arXiv may fail", rel)
+                self.add("error", f"EPS figure {hit} with pdflatex: arXiv does no on-the-fly figure conversion; "
+                                  "convert to PDF yourself and update the include", rel)
             return
         ci = next((self.lower[c.lower()] for c in candidates if c.lower() in self.lower), None)
         if ci:
-            self.add("error", f"case mismatch: \\{cmd}{{{t}}} but the file is '{ci}' (arXiv's filesystem is case-sensitive)", rel)
+            self.add("error", f"case mismatch: \\{cmd}{{{t}}} but the file is '{ci}' (case-insensitive systems such as Windows/macOS hide this; test on a case-sensitive filesystem)", rel)
             self.referenced.add(ci)
         else:
             self.add("error", f"\\{cmd}{{{t}}} refers to a file that is not in the upload", rel)
@@ -133,13 +134,38 @@ class _Preflight:
         for cmd, target in INCLUDE_RE.findall(code):
             for t in [x.strip() for x in target.split(",")]:
                 self._check_include(cmd, t, rel)
-        for _, bib in BIB_RE.findall(code):
-            if is_main and not any(p.suffix == ".bbl" for p in self.files):
-                self.add("error", f"bibliography '{bib}' but no .bbl file: compile locally and upload the .bbl "
-                                  "(it must match the main file name). arXiv does not reliably run BibTeX/biber for you", rel)
-        if is_main and "\\pdfoutput=1" not in raw[:2000] and self.uses_pdflatex:
-            self.add("info", "add \\pdfoutput=1 in the first lines of the main file so arXiv uses pdflatex", rel)
+        if is_main:
+            self._check_bibliography(code, tex, rel)
+            self._check_arxiv_rules(code, rel)
         self._check_private_comments(raw, rel)
+
+    def _check_bibliography(self, code: str, tex: Path, rel: str) -> None:
+        """Check .bbl/.bib handling against arXiv's TeX help page (verified 2026-12-18)."""
+        bibs = [b.strip() for _, arg in BIB_RE.findall(code) for b in arg.split(",")]
+        bbl = [p for p in self.files if p.suffix == ".bbl"]
+        if bbl and not any(p.stem == tex.stem for p in bbl):
+            self.add("error", f".bbl present but none is named {tex.stem}.bbl: arXiv requires the .bbl name to "
+                              "match the main .tex file name", rel)
+        if bibs and not bbl:
+            parent = Path(rel).parent.as_posix()
+            for b in bibs:
+                name = b if b.endswith(".bib") else b + ".bib"
+                if name not in self.rels and f"{parent}/{name}".lstrip("./") not in self.rels:
+                    self.add("error", f"bibliography '{b}': no .bbl and the .bib file is not in the upload; arXiv "
+                                      "blocks the submission. Upload the .bib or the matching .bbl", rel)
+        if bbl and re.search(r"\\(usepackage|RequirePackage)(\[[^\]]*\])?\{biblatex\}", code):
+            self.add("info", "biblatex .bbl: it must come from the same backend (biber or bibtex) as your document "
+                             "and be compatible with arXiv's biblatex/biber version; otherwise upload the .bib", rel)
+
+    def _check_arxiv_rules(self, code: str, rel: str) -> None:
+        """Flag source patterns that arXiv's TeX help page warns about."""
+        if re.search(r"\\date\s*\{[^}]*\\today", code):
+            self.add("warning", "\\today inside \\date: arXiv recommends against it (the PDF may be rebuilt and the "
+                                "date will change)", rel)
+        if re.search(r"\\usepackage(\[[^\]]*\])?\{(xr|xr-hyper)\}", code):
+            self.add("warning", "xr/xr-hyper links to external documents often break on arXiv; see arXiv's TeX help", rel)
+        if re.search(r"\\documentclass\[[^\]]*(referee|doublespace)[^\]]*\]", code):
+            self.add("warning", "double-spaced/referee class option: arXiv asks for compact single-spaced versions", rel)
 
     def _check_file_type(self, rel: str, name: str, suffix: str) -> None:
         """Flag hidden files, build artifacts and unexpected file types."""
@@ -181,7 +207,8 @@ class _Preflight:
         mb = total / 1024 / 1024
         if mb > SIZE_WARN_MB:
             self.add("warning", f"upload is {mb:.1f} MB: compress figures (large PNG photos to JPEG, rasterize huge vector plots) "
-                                "and check arXiv's current size limit")
+                                "(arXiv's support page gave a 50 MB limit, checked 2026-12-18; confirm on the "
+                                "current oversized-submissions page)")
         return mb
 
 

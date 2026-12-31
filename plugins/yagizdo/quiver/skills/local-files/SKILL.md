@@ -12,18 +12,22 @@ Reference skill read by every skill that writes into one of the directories belo
 
 | Directory | Written by |
 |-----------|------------|
-| `.claude/plans/` | `/plan`, `/quiver:design` (with `assets/` for its screenshots), `/ship` |
-| `.claude/reports/` | `/quiver:review` (default location only), `/senior-review`, `/ship` |
-| `.claude/specs/` | `/brainstorm`, `/ship` (one spec per phase), and `visual-companion` mockups copied beside a spec |
-| `.claude/handovers/` | `/handover`, the PreCompact hook |
+| `.claude/plans/` | `/plan`, `/quiver:design` (with `assets/` for its screenshots), `/design-fix` (`assets/` only), `/quiver:ship`, `/quiver:flow` |
+| `.claude/reports/` | `/quiver:review` (default location only), `/senior-review`, `/quiver:ship`, `/quiver:flow` |
+| `.claude/specs/` | `/brainstorm`, `/quiver:ship` (one spec per phase), and `visual-companion` mockups copied beside a spec |
+| `.claude/handovers/` | `/handover`, the PostCompact hook |
 | `.claude/work/` | `/work` and its orchestrator |
-| `.claude/ship/` | `/ship` |
+| `.claude/ship/` | `/quiver:ship` |
+| `.claude/flow/` | `/quiver:flow` |
+| `.claude/3d-asset/` | `/quiver:3d-asset` |
+| `.claude/worktrees/` | Claude Code, one folder per agent; `/work` applies the rule before it starts them |
+| `CLAUDE.local.md` | `/quiver:setup`, `/quiver:review`, `/quiver:flow` |
 
 A review written to a path the user chose with `--output` or `--set-output` is the user's location, not one of these, and the rule does not apply to it.
 
 ## Keep-Local Rule
 
-Apply once per directory per run, before the first write into it. `<dir>` is the directory's path relative to the project root, with no trailing slash.
+Apply once per directory per run, before the first write into it. `<dir>` is the directory's path relative to the project root, with no trailing slash. `CLAUDE.local.md` is a single file: use its path with no trailing `/` and no `/x`, both in `git check-ignore -q` and in the exclude line.
 
 1. Outside a git repository (`git rev-parse --git-dir` fails), do nothing.
 2. When `git ls-files <dir>` prints anything, or the project's instructions (`CLAUDE.md`, `AGENTS.md`, or equivalent) say to track the directory, change nothing. Tracked files mean the project chose to keep them in git.
@@ -37,4 +41,4 @@ Apply once per directory per run, before the first write into it. `<dir>` is the
 
 ## For Skill Authors
 
-A skill that writes into one of these directories names this file at its write step, in one sentence: "Before the first write, apply the keep-local rule in `skills/local-files/SKILL.md`." Never restate the rule in the consumer; a copy drifts from this one with no error. A new development directory is added to the table above in the same change that adds its writer.
+A skill that writes into one of these directories names this file at its write step, in one sentence: "Before the first write, apply the keep-local rule in `skills/local-files/SKILL.md`." Never restate the rule in the consumer; a copy drifts from this one with no error. A new development directory is added to the table above in the same change that adds its writer. A new writer also goes into `CONSUMERS` in `tests/skills/test-local-files-contract.sh` in the same change.

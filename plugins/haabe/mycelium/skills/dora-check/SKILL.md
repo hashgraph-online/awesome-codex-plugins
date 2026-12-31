@@ -151,7 +151,7 @@ For each field below, **compute the number first** from the raw artifact, **then
 - Output: `{ value: <pct>, denom: <total>, user: <n>, hook: <n>, evaluator: <n>, agent: <n>, window: "<7d|30d>", notes: "load-bearing — if hook+evaluator ≈ 0%, the harness-detection-gap signal applies (corrections.md 2026-06-02 audit)" }`.
 - This field is the [S1] + [S5] canary: a harness with rising rework and ~0% hook-detection is the failure mode both reports diagnose.
 
-**Goodhart pair** (already named in `dora-metrics.yml#goodhart_check`): `ai_rework_rate` MUST be paired with `ai_acceptance_rate`. Rework-rate rising while acceptance-rate ALSO rising = healthy (validators catching real issues, user still accepting agent direction). Rework-rate rising while acceptance-rate falling = unhealthy (agent output quality dropping). Never report one without the other.
+**Goodhart pair** (named in `dora-metrics.yml#goodhart_check` where the project's canvas carries that key; nothing ships a template for the file): `ai_rework_rate` MUST be paired with `ai_acceptance_rate`. Rework-rate rising while acceptance-rate ALSO rising = healthy (validators catching real issues, user still accepting agent direction). Rework-rate rising while acceptance-rate falling = unhealthy (agent output quality dropping). Never report one without the other.
 
 **`apex.first_pass_success_rate`** (v0.39.20, the Goodhart counter for `ai_rework_rate` + `hook_detection_rate`) — proportion of eval scenarios that pass on first attempt across the active corpus.
 - Raw artifact (PRIMARY — the live instrument): scored battery result/aggregate JSONs. Look in BOTH conventional locations and use the most recent: `.claude/evals/results/` (canonical eval-runner output) AND `.claude/auto-dogfood/results/` (the auto-dogfood full-session battery, where projects that run it write `<ts>-aggregate.json`). If the project configures another battery results dir, check it too. Each scenario-result carries `{passed, expected_to_fail, invalid, token_usage, score}`; aggregate files are JSON arrays of scenario-results, single-scenario files are one object. These are the actual eval-runner / battery outputs and reflect real model behaviour, which `pass-history.json` (a derived counter) often does not. **Locate-before-deny (2026-06-15 lesson)**: before reporting null or "no battery exists", search BOTH dirs in the CURRENT tree AND `git log --all --name-only` — a negative grep in one location is not absence; the harness/results may live in a project-state dir you didn't check.
@@ -226,10 +226,10 @@ If DORA shows a bottleneck, map the value stream to identify WHERE in the flow t
 
 If SLIs/SLOs defined in `.claude/canvas/dora-metrics.yml` sre section:
 - Review each service's SLI values against SLO targets
-- Calculate error budget remaining: (SLO - actual) / (1 - SLO) * 100%
+- Calculate error budget remaining: (actual - SLO) / (1 - SLO) * 100%
 - **Healthy** (>50%): Ship features. Budget available.
-- **Warning** (<25%): Slow down. Increase testing.
-- **Depleted** (0%): Feature freeze. Reliability takes priority.
+- **Warning** (50% or less, above 0%): Slow down. Increase testing.
+- **Depleted** (0% or less): Feature freeze. Reliability takes priority.
 
 Error budgets are the social contract: reliability earns the right to ship faster. Connects to BVSSH Safer.
 
@@ -290,7 +290,7 @@ This ensures the delivery metrics gate has auditable evidence.
 - SRE section: SLI/SLO status, error budget remaining
 - **A NEW ROW IN `dora-metrics.yml#measurement_history`** — required, and it is the field this skill is most likely to skip. Appending it is not optional trend-decoration: the per-metric `current:` fields are MUTABLE and hold exactly one reading, so a measurement written only there leaves no trend and is overwritten by the next run. **The write and the stamp move together or neither moves.**
   WHY THIS IS SPELLED OUT (2026-08-08, the worked failure). The four metrics were re-measured and written into their `current:` fields — both `deployment_frequency` and `change_failure_rate` still begin "2026-08-08 MEASURED" — while no history row was appended and `last_measured` stayed at 2026-08-02. One file, three dates for one measurement. The BVSSH assessment in the same session read the history, found the oldest of the three, reported DORA 22 days stale, and recommended "Pull DORA" — a recommendation that then survived two assessments unactioned because the pull had already happened somewhere the assessment did not look. Registered as `engine/surface-registry.yml#metric-measurement`; same shape as the BVSSH orphans that earned that skill a mandatory canvas step in v0.59.0.
-- **Top-level `last_measured: YYYY-MM-DD`** — required. `hooks/session-start.sh` (Check 2) reads this exact top-level key to compute the metrics-staleness reminder, and `software` is its default product type, so this canvas is the one it reads for most projects. The three non-software blocks below (Parts 4-6) always named it; the software block did not, so the default path was the one that lost the field — the reminder could not fire for the most common consumer. Absent field = silent, not "never measured".
+- **Top-level `last_measured: YYYY-MM-DD`** — required. `hooks/session-start.sh` reads this exact top-level key to compute the metrics-staleness reminder, and `software` is its default product type, so this canvas is the one it reads for most projects. The three non-software blocks below (Parts 4-6) always named it; the software block did not, so the default path was the one that lost the field — the reminder could not fire for the most common consumer. Absent field = silent, not "never measured".
 
 ---
 

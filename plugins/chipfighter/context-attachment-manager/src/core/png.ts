@@ -23,7 +23,7 @@ function paeth(left: number, above: number, upperLeft: number): number {
   return upperLeft;
 }
 
-export function decodePng(bytes: Buffer): DecodedPng {
+function pngLayout(bytes: Buffer) {
   if (bytes.length < 33 || !bytes.subarray(0, 8).equals(PNG_SIGNATURE)) {
     throw new Error("invalid PNG signature");
   }
@@ -58,6 +58,23 @@ export function decodePng(bytes: Buffer): DecodedPng {
   if (!width || !height || !channels || !imageData.length || width * height > 100_000_000) {
     throw new Error("invalid or oversized PNG image");
   }
+  return { width, height, channels, imageData };
+}
+
+// Scheduling hint only. Inspect the same chunks as the decoder without
+// inflating them. A tiny compressed file can expand into a huge bitmap.
+export function smallPng(bytes: Buffer) {
+  try {
+    const { width, height } = pngLayout(bytes);
+    return width <= 256 && height <= 256 && width * height <= 32_768;
+  } catch { return false; }
+}
+
+export class PngBudgetExceeded extends Error {}
+
+export function decodePng(bytes: Buffer, maxPixels?: number): DecodedPng {
+  const {width,height,channels,imageData} = pngLayout(bytes);
+  if (maxPixels !== undefined && width * height > maxPixels) throw new PngBudgetExceeded();
   const rowBytes = width * channels;
   const expectedBytes = height * (rowBytes + 1);
   const inflated = inflateSync(Buffer.concat(imageData), { maxOutputLength: expectedBytes });

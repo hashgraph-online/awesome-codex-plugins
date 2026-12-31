@@ -71,7 +71,7 @@ Write the issue in the user's language unless the repository's existing issues u
 - Derive the base from the user's words; otherwise from the repository's integration branch (`dev` when it exists, else the default branch from `gh repo view`).
 - Name the branch `<type>/<issue-number>-<short-slug>` (for example `fix/42-expired-token`) unless the repository documents another convention.
 - `gh issue develop --base <base>` records the base, so a later `gh pr create` from that branch targets it by default.
-- When the work needs isolation, create the worktree in the same step with `--worktree <path>` using the worktree mode's path rule (`rules/worktree-lifecycle.md`), then apply that rule's exclude, verification, and context-move checks.
+- When the work needs isolation, create the worktree in the same step with `--worktree <path>` using the worktree mode's path rule (`rules/worktree-lifecycle.md`), then apply that rule's ignore, verification, and context-move checks.
 
 ## 6. Closing Issues Through Pull Requests
 

@@ -10,8 +10,9 @@ checklist.
 Use `authors:` instead of `author:` for a co-written book. `language` is a
 BCP 47 tag (`en`, `en-GB`, `es`, `fr-CA`, `pt-BR`). Prefer an ISBN-13; the
 checksum is validated. `publisher` is the imprint name, or the author's name
-when self-publishing. Keep comments out of the block itself: text after `#`
-on a value line becomes part of the value.
+when self-publishing. In unquoted text, `#` after a space or tab starts a
+comment. Quote the value to keep the whole description. For example, use
+`description: "The #1 bestselling series"`.
 
 ```yaml
 title: The Last Ember

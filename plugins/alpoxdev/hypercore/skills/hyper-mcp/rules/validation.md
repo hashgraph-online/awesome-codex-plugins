@@ -32,13 +32,13 @@ Replace `node build/index.js` with the target's own start command. Confirm flag 
 | 11 | HTTP 429 from the server: rate limited; wait and retry once inside the mode's repair budget, and record `not run` with the reason when it persists |
 | other non-zero | Read the one-line JSON error on `stderr` and record it |
 
-When the Inspector cannot run (no Node.js 22.19+, no network for `npx`, or a server that needs a credential), record `not run` with the reason and fall back to the project's own tests and a static review against `rules/mcp-rules.md`. A static review never upgrades a check to `passed`.
+When the Inspector cannot run (no Node.js 22.23.4+, 24.22.1+, or 26.12.1+, no network for `npx`, or a server that needs a credential), record `not run` with the reason and fall back to the project's own tests and a static review against `rules/mcp-rules.md`. A static review never upgrades a check to `passed`.
 
 ## 2. Checks by Mode
 
 | Mode | Required checks |
 |---|---|
-| build | Project build and tests pass; Inspector list call passes in every claimed era; `--strict` passes; one read-only tool call returns the expected shape; one invalid-input call returns `isError: true`; security checklist (§3) for the deployment shape |
+| build | Project build and tests pass; Inspector list call passes in every claimed era; `--strict` passes; one read-only tool call returns the expected shape; one invalid-input call returns `isError: true`; security checklist (§3) for the deployment shape; model tool use (realistic multi-call tasks with verifiable outcomes) recorded apart from conformance, `not run` with reason when not evaluated |
 | audit | Every rule in `rules/mcp-rules.md` is marked `pass`, a finding, or `not applicable`, with evidence; read-only runtime checks that need no credential |
 | fix | The audit checks, then each fixed finding re-checked by the observation its rule names; no previously passing check fails |
 | migrate | Every migration checklist item recorded; no legacy marker left outside a deliberate dual-era layer; Inspector passes in each claimed era; project tests pass |
@@ -67,11 +67,11 @@ Before closing the run:
 
 ## 5. Package Changes
 
-When this package itself changes, run the repository's focused skill validator on `skills/hyper-mcp` with `assets/evals/hyper-mcp-cases.jsonl`, the repository verification gate, and an English/Korean structural parity check of every changed file.
+When this package itself changes, run the repository's focused skill validator on `skills/hyper-mcp` with `assets/evals/hyper-mcp-cases.jsonl` and the repository verification gate.
 
 ## Sources
 
-> Checked 2026-11-07.
+> Checked 2026-12-10.
 
 | Claim | Source |
 |---|---|

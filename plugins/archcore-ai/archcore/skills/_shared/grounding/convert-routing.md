@@ -55,7 +55,7 @@ When a cluster cannot fill a mandatory section of its type, the type changes; th
 
 | Missing | The cluster becomes |
 |---|---|
-| a `decision` with no recorded reason or no rejected option | a `rule` when it obliges, otherwise a `doc` |
+| a `decision` with no recorded reason or no rejected option | a `rule` |
 | a `contract` with no observable behavior, only description | a `doc` |
 | a `procedure` with no ordered steps | a `doc` |
 | a `rule` with no recorded reason — the usual case for an agent-instruction file | still a `rule`; Step 5.4 binds its Rationale |

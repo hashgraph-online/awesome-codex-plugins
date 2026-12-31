@@ -1,8 +1,9 @@
 ---
 name: test-runner
-description: 'Use this skill when orchestrating agentic end-to-end tests. Resolves target + profile, dispatches the right driver(s) (playwright for web today, peekaboo for macOS (issue #381)), invokes the ux-evaluator agent (opus, read-only) against driver artifacts, reconciles findings with the open issue tracker via scripts/lib/test-runner/issue-reconcile.mjs, and writes report.md + JSONL roll-up. Wraps upstream tools (no forks). Hard-gates Playwright MCP for browser drive (4× token cost vs CLI per Microsoft''s own benchmark).'
+description: 'Orchestrate agentic e2e tests: resolve target and profile, run playwright or peekaboo drivers, dispatch read-only ux-evaluator, reconcile issues via issue-reconcile.mjs, and write report.md + JSONL roll-up. Never uses Playwright MCP.'
 metadata:
   user-invocable: 'false'
+  disable-model-invocation: 'true'
   tags: test, orchestrator, e2e, ux
   model: sonnet
   model-preference: sonnet

@@ -12,11 +12,7 @@ English | [简体中文](README.zh-CN.md)
 A privacy-first agent skill (Codex, Claude Code, or any Agent Skills client) that
 turns local [ActivityWatch](https://activitywatch.net/) data into an 11-column
 daily time ledger, weekly and monthly reviews, project time attribution, and an
-optional Feishu sheet export. Analysis and output happen on your machine:
-nothing is uploaded to any server, there is no telemetry and no third-party
-request. The only network calls are the local ActivityWatch API
-(`127.0.0.1:5600`) and, if you enable it yourself, lark-cli writing the Feishu
-sheet you previewed and confirmed.
+optional Feishu sheet export. Local ActivityWatch analysis has no telemetry. Host chat may transmit results. Optional Feishu preview reads workbook metadata. Each new sheet needs interactive approval of its exact contents and destination. Apps and project labels can be sensitive. Window titles and topic text stay out of sheets.
 
 ## What you get
 
@@ -36,6 +32,7 @@ sheet you previewed and confirmed.
   `~/.config/computer-usage-summary/projects.json` map window titles to your
   projects; matched and unmatched minutes are always shown together (non-browser
   rows by title, plus browser rows whose topic hits a project, with a scope note).
+- **Optional Orca task attribution**: read-only against the local Orca task store (`orchestration.db`, `mode=ro`); Orca foreground time is mapped to your projects through task windows. With `orca_tasks.show_tasks: true` the daily review adds an `Orca 任务` section (span | status | title, sorted by start) and Orca ledger rows show the classified project; dashboard/waiting time stays in the `Orca（数字CEO）` bucket and is never charged to a project. It also reads each task's executor (agent / model / worktree): the daily review gains an `AI 协作（Orca）` section — dispatches, completed/failed, wall vs. covered time, peak parallelism, by agent, by project (project taken from the worktree path first), plus a you-vs-AI overlap line; `spec`/`result` are never read. An optional **Codex session log** (`codex_tasks`, read-only against `~/.codex/state_5.sqlite` and `thread_history`) adds an `AI 协作（Codex）` section (threads/turns by project — cwd path, then Codex's own project table, then title — failed/interrupted turns, with Orca-relayed, Guardian and subagent threads excluded); no prompts or responses are read and paths never appear in the output. Task titles stay local and never reach the Feishu sheet.
 - **Onboarding and self-check**: `--welcome` (zh/en card), `--doctor` (read-only
   preflight: app, API, buckets, freshness, Screen Time readability, config), and
   `--trial` (macOS Screen Time app-level preview without installing ActivityWatch).
@@ -48,10 +45,6 @@ sheet you previewed and confirmed.
   HEAD commits and dated progress headings from authorized folders only.
 
 ## Install
-
-### SkillHub (Chinese platform)
-
-https://scys.com/skillhub/skills/skl_computer-usage-summary
 
 ### skills.sh / any Agent Skills client
 
@@ -134,14 +127,7 @@ files.
 
 ## Privacy
 
-Read [PRIVACY.md](PRIVACY.md). In short: analysis and output happen on your
-machine — nothing is uploaded to any server, with no telemetry and no
-third-party request; the only network calls are the local `127.0.0.1`
-ActivityWatch API and, after you enable it, lark-cli writing the Feishu sheet
-you previewed and confirmed. The sheet contains the cleaned title summary (≤30
-characters), dominant app name, and derived activity and project labels; titles
-with URLs, tokens or login words display as `[已隐藏]`; raw window titles and
-full URLs are never exported verbatim.
+Read [PRIVACY.md](PRIVACY.md). Local ActivityWatch analysis has no telemetry. Host chat may transmit results. Optional Feishu preview reads workbook metadata. Each new sheet needs interactive approval of its exact contents and destination. Apps and project labels can be sensitive. Window titles and topic text stay out of sheets.
 
 ## Limitations
 
@@ -149,7 +135,8 @@ full URLs are never exported verbatim.
   separately and never counted as slacking.
 - Foreground windows only — not background tabs, browser history or chat logs.
 - Project attribution is keyword matching and incomplete (matched and unmatched
-  minutes are both shown).
+  minutes are both shown); Orca attribution needs your own `orca_tasks` and
+  `project_terms` keywords.
 - The Screen Time trial is macOS-only and app-level only (no titles, AFK,
   switches or project attribution).
 - macOS is the verified platform (Screen Time trial, Accessibility permission);

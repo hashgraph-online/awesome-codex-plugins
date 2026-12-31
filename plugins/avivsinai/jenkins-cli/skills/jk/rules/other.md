@@ -39,7 +39,9 @@ jk log <jobPath> [buildNumber] [flags]
 
 ## jk search
 
-Search Jenkins jobs and their runs without knowing exact folder paths.
+Search Jenkins runs without knowing exact folder paths. Combine job globs and run filters to home in on the builds you need.
+
+The result is a list of runs, newest first, not a list of jobs. A job without runs does not appear, and one busy job can fill --limit. Use --max-scan 1 to get only the newest run of each job, or 'jk job ls' to list the jobs in one folder.
 
 This is equivalent to 'jk run search', exposed at the top level for discoverability.
 
@@ -78,8 +80,8 @@ jk search [flags]
 #### Examples
 
 ```bash
-# Discover job paths that contain "ada"
-  jk search --job-glob "*ada*" --limit 5
+# Find job paths that contain "ada", from the newest run of each job
+  jk search --job-glob "*ada*" --max-scan 1 --limit 100
 
   # Find recent failed builds across a folder
   jk search --folder ci-jobs --filter result=FAILURE --limit 10

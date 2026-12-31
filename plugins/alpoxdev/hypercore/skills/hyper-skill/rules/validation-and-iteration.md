@@ -184,7 +184,7 @@ because they read different inputs from this repository's runner.
 | Anthropic `skill-creator` | Runs each case in a fresh session, grades assertions with evidence, aggregates `benchmark.json`, blind-compares two versions, and proposes description edits | Cases in `evals/evals.json` at the skill root |
 | `claude plugin eval` | Runs each prompt with and without the plugin in isolated sessions, scores with your graders, and exits non-zero below a threshold so CI can gate on it | A plugin, cases in its own format (not interchangeable with `evals/evals.json`), and `tool_used: Skill` graders to measure triggering |
 | Promptfoo + `codex exec` | Replaces OpenAI's retired hosted Evals API/dashboard, Datasets, prompt optimizer, and graders (shut down `2026-11-30`); runs repeatable local/CI evals under your control | Promptfoo config or `codex exec` CLI automation |
-| Repository offline harness gates | `scripts/check-skill-harness.sh` and `scripts/weak-model-eval.sh` verify weak-model structure, line/char caps, parity, and capability neutrality | Repo-local skill tree (offline) |
+| Repository offline harness gates | `scripts/check-skill-harness.sh` and `scripts/weak-model-eval.sh` verify weak-model structure, line/char caps, and capability neutrality | Repo-local skill tree (offline) |
 
 Whichever runner is used, every run starts from a fresh session: context left over from authoring the
 skill masks gaps in the written instructions.

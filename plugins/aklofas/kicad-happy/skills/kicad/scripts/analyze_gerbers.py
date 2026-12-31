@@ -33,7 +33,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from envelopes.gerber import GerberEnvelope  # noqa: E402
 from schema_codec import emit_schema  # noqa: E402
 from inputs_builder import build_inputs, build_compat  # noqa: E402
-from capability_mode import get_capability_mode_ref  # noqa: E402
+from capability_mode import get_capability_mode_ref, project_cache_dir  # noqa: E402
 from kicad_core.fileio import atomic_write_text, json_loads  # noqa: E402
 from kicad_core.diagnostics import record as record_diagnostic  # noqa: E402
 from kicad_core.cli import (add_compact_arg, add_only_deterministic_arg, add_output_arg,  # noqa: E402
@@ -2234,7 +2234,12 @@ def main(argv: list[str] | None = None) -> int:
         _analysis_dir = Path("analysis")
 
     # Resolve capability_mode_ref BEFORE build_inputs.
-    _capability_mode_ref = get_capability_mode_ref(_analysis_dir)
+    # Gerbers run from the project folder itself hold datasheets/ there, not one level up.
+    _source = Path(args.directory).resolve()
+    _cache_dir = (_source / "datasheets" / "extracted"
+                  if _source.is_dir() and (_source / "datasheets").is_dir()
+                  else project_cache_dir(args.directory))
+    _capability_mode_ref = get_capability_mode_ref(_analysis_dir, cache_dir=_cache_dir)
 
     inputs = build_inputs(
         source_files=_gerber_files,
@@ -2266,6 +2271,10 @@ def main(argv: list[str] | None = None) -> int:
     indent = None if args.compact else 2
     output_json = json.dumps(result, indent=indent, default=str)
 
+    if args.text:
+        from output_filters import format_text
+        print(format_text(result.get('findings', []), args.audience or 'designer', args.stage),
+              flush=True)
     if not output_path and args.analysis_dir:
         from output_io import write_derived_output
         out_path = write_derived_output(args.analysis_dir, output_json, analyzer='gerber')
@@ -2274,10 +2283,7 @@ def main(argv: list[str] | None = None) -> int:
     elif output_path:
         atomic_write_text(output_path, output_json, follow_symlinks=False)
         print(f"Written to {output_path}", file=sys.stderr)
-    elif args.text:
-        from output_filters import format_text
-        print(format_text(result.get('findings', []), args.audience or 'designer', args.stage))
-    else:
+    elif not args.text:
         print(output_json)
     return 0
 

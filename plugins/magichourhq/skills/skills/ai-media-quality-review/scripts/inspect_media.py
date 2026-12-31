@@ -80,7 +80,13 @@ def main() -> None:
     if video and duration:
         sample_rate = min(4.0, 12 / duration)
         preview = output_dir / "contact-sheet.jpg"
-        video_filter = f"fps={sample_rate:.6f},scale=320:-2,tile=4x3:padding=4:margin=4"
+        # A short video track can round down to zero samples even when the audio runs longer.
+        video_duration = duration_seconds({"streams": [video]}) or duration
+        eof_action = "pass" if video_duration * sample_rate < 1 else "round"
+        video_filter = (
+            f"fps={sample_rate:.6f}:eof_action={eof_action},"
+            "scale=320:-2,tile=4x3:padding=4:margin=4"
+        )
     elif video:
         preview = output_dir / "preview.jpg"
         video_filter = "scale=1280:-2"
@@ -91,6 +97,8 @@ def main() -> None:
                 "ffmpeg",
                 "-v",
                 "error",
+                "-abort_on",
+                "empty_output",
                 "-i",
                 str(source),
                 "-vf",

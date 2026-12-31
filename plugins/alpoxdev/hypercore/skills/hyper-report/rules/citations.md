@@ -14,6 +14,8 @@ Rules:
 - A general statement that is common knowledge needs no marker; a specific number, date, name, quote, or comparison always does.
 - The marker sits after the claim, not before it, and not in a footnote at the end of the page.
 - The number is a function of the source list order, so inserting a source in the middle renumbers every marker after it. Fill sources first, markers last, or accept the renumber.
+- A versioned standard, specification, or release names its edition or version inside the sentence.
+- A claim about the current or latest state says the date it holds as of.
 
 ## 2. Number lineage
 
@@ -42,6 +44,9 @@ Rules:
 
 - Every marker in the body appears here, and every row here is cited at least once. An uncited row is a source you read but did not need; delete it or cite it.
 - A retrieved source carries the date it was actually opened. A date you did not verify is worse than no date.
+- The `Source` cell of a retrieved document also gives its publication or update date, or `not stated`.
+- Cite the artifact you opened. When it quotes another work, open that work before attributing the claim to it.
+- A promotional or unattributed page, an undated aggregator, or a machine-written summary is a lead, never the sole support for a key claim.
 - An internal file names the file and, when it is a workbook or a database, the sheet or table.
 - A person's statement names the role and the date, not just the name. `Head of Ops, interview 2026-11-04` beats `김민수`.
 - No source you did not open. A search snippet, a summary, or a model's recollection is a lead, not a source.
@@ -62,6 +67,7 @@ Blocking:
 - A row with no matching marker.
 - A specific number with no marker, no measurement, and no estimate label.
 - A quote attributed to a source that does not contain it.
+- A marker whose source does not support the sentence it follows.
 
 Advisory:
 
@@ -78,3 +84,4 @@ Advisory:
 | Source grades, the reviewed-versus-cited split, and the requirement that a snippet is a lead rather than a source | `instructions/sourcing/reliable-search.md` |
 | Number lineage labels and the derived-number formula requirement | `instructions/sourcing/reliable-search.md` and the citation contract in `instructions/validation/index.md` |
 | Verbatim quotation preserving the source language | This package's contract, consistent with the report language rule in `SKILL.md` |
+| Edition and as-of date in the sentence, publication date, citation chain, grade-C material as a lead only, and span support (checked 2026-12-10) | `instructions/sourcing/reliable-search.md` §4-§6 and `instructions/validation/index.md` §5 |

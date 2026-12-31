@@ -1,6 +1,6 @@
 ---
 name: deepen
-description: Make a task deeper, not bigger. Use when the user asks for a deeper or more ambitious version of a task (tiefer, geh tiefer, go deeper, ambitionierter, wie würde ein Profi das angehen) or hands over an outcome-shaped deliverable (Bericht, Auswertung, Analyse, Plan, Audit, Deck, Performance-Ziel) with no ceiling word, or types /deepen [task]. Not for single-step edits, short commands (run the tests, commit), bug fixes, prompt-wording rewrites, or any request carrying nur, bloß, schnell, just, only, quick.
+description: 'Use to make a task deeper, not bigger: "geh tiefer", "go deeper", "ambitionierter", "wie würde ein Profi", or a report, analysis, plan or deck without a limit. Not for small edits, bug fixes, or requests with nur, bloß, schnell, just, only, quick.'
 metadata:
   user-invocable: 'true'
   argument-hint: '[task]'
