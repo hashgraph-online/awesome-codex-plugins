@@ -1,0 +1,38 @@
+{
+  "name": "tokenops",
+  "version": "0.9.1",
+  "description": "Why am I hitting my Codex limit? See where your Codex usage goes and what to change. Local only.",
+  "author": {
+    "name": "TokenOps",
+    "url": "https://github.com/theagentplane/tokenops"
+  },
+  "homepage": "https://github.com/theagentplane/tokenops/tree/main/integrations/codex",
+  "repository": "https://github.com/theagentplane/tokenops",
+  "license": "MIT",
+  "keywords": [
+    "codex",
+    "usage",
+    "limits",
+    "cost",
+    "tokens",
+    "cache"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "TokenOps",
+    "shortDescription": "Why you hit your limit",
+    "longDescription": "Reads your Codex session logs on your machine: the prompts that cost the most, why, and what to change. Saver mode holds the first message after the prompt cache expires and compacts shell output with RTK. Nothing leaves your machine.",
+    "developerName": "The Agent Plane",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Read"
+    ],
+    "websiteURL": "https://github.com/theagentplane/tokenops",
+    "composerIcon": "./.codex-plugin/icon.png",
+    "logo": "./.codex-plugin/icon.png",
+    "defaultPrompt": [
+      "Why am I hitting my Codex limit?",
+      "Turn on TokenOps saver mode"
+    ]
+  }
+}

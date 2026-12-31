@@ -9,7 +9,7 @@
 // records it continues from, with their uuids, so keys built on them stay the same in the new session.
 // Keys: "<record uuid>#<n>" for a pasted image, "tool:<tool_use_id>#<n>" for one in a tool result. A request carries
 // tool_use_id but not record uuids: claude-rewrite.ts matches pasted images to records by their content.
-// v0.10 (docs/v0.10/plan.md) — since 2.1.304 a compaction keeps the last messages verbatim (compactMetadata
+// v0.10 (docs/history/v0.10/plan.md) — since 2.1.304 a compaction keeps the last messages verbatim (compactMetadata
 // preservedSegment / preservedMessages). Claude Code reads such a transcript by putting them after the summary and
 // dropping what came before the boundary; the file keeps them where they were, so the chain is relinked the same way
 // here, keeping the history before the boundary. Claude Desktop resumes a session as a new one, whose transcript
@@ -37,14 +37,19 @@ type Json = Record<string, any>;
 export type ClaudeRecord = Json & { type: string; uuid?: string; parentUuid?: string | null; logicalParentUuid?: string | null };
 // Where an image sits: the record (its position in the conversation) and block, and for a tool result the image's
 // position within that result's content.
-export type ClaudeImage = ImageRef & SessionImage & { recordUuid: string; toolUseId: string | null; sub: number | null; compacted: boolean };
+export type ClaudeImage = ImageRef & SessionImage & { recordUuid: string; toolUseId: string | null; sub: number | null; compacted: boolean; nameFrom?: number };
+// The panel can use a filename learned later. Ordinary labels stay as they
+// appeared at arrival, and a compaction can use names known at its boundary.
+export function namedBefore(image: ClaudeImage, before = image.item): ClaudeImage {
+  return image.nameFrom !== undefined && image.nameFrom >= before ? { ...image, name: null } : image;
+}
 // The records with pasted images, in conversation order, with the digests of their images: what a request's user
 // messages are matched against. compacted: before the latest compaction, so no longer in requests.
-export type UploadRecord = { uuid: string; contentIds: string[]; compacted: boolean };
+export type UploadRecord = { uuid: string; item: number; contentIds: string[]; compacted: boolean };
 // v0.10: the session's transcripts (this one, the ones it was resumed or forked from), each with the record it starts
 // at and when it was started, oldest first.
 export type FamilyFile = { sessionId: string; start: string; created: string; forkedFrom: string | null };
-// v0.13 (docs/design.md §14): a PDF the session read, one per content, numbered PDF-001… in the order first read: its
+// v0.13 (docs/design.md#pdf): a PDF the session read, one per content, numbered PDF-001… in the order first read: its
 // name and path, the turn, and the block it was first read in (its data, claudePdfData). A read of it in a tool result
 // (PdfRead) is keyed like a tool's image: "tool:<tool_use_id>#<n>", n counting the PDFs in that result.
 export type ClaudePdf = { id: string; contentId: string; base64Chars: number; name: string | null; path: string | null; turn: number | null; block: Json };
@@ -61,6 +66,8 @@ export type ClaudeIndex = SessionIndex<ClaudeImage> & {
   uploads: UploadRecord[];
   // The conversation, oldest first: what image positions point into.
   chain: ClaudeRecord[];
+  // Assistant text and tool calls in transcript order. Their ordinal also orders note revisions.
+  replyBlocks: Array<{ item: number; part: number; turn: number }>;
   // Only records before this chain position count as compacted. -1 if there is no boundary.
   lastBoundary: number;
   title: string | null;
@@ -301,6 +308,11 @@ export function isPrompt(record: ClaudeRecord): boolean {
 }
 
 const textOf = (block: Json | undefined) => (block?.type === "text" && typeof block.text === "string" ? block.text : null);
+function summaryText(record: ClaudeRecord): string | null {
+  if (record.type !== "user" || !record.isCompactSummary) return null;
+  const content = record.message?.content;
+  return typeof content === "string" ? content : Array.isArray(content) ? content.map(textOf).filter((text) => text !== null).join("\n") || null : null;
+}
 
 // Every image block of a user record, in order: pasted ones, then those inside each tool result.
 export type BlockImage = { part: number; sub: number | null; block: Json; toolUseId: string | null; before: string | null };
@@ -466,6 +478,7 @@ export function buildClaudeIndex(sessionId: string, records: ClaudeRecord[], tra
   let previous: string[] = [];
   // v0.8: what the model noted in record lines at the end of its replies (notes.ts), by image id.
   const notes = new Map<string, Notes>();
+  const replyBlocks: ClaudeIndex["replyBlocks"] = [];
   let compactedNotes = notes;
   const interrupted = new Set<number>();
   const skipped = new Set<number>();
@@ -478,7 +491,9 @@ export function buildClaudeIndex(sessionId: string, records: ClaudeRecord[], tra
   let givenThen = 0;
   let countedSince: string[] = [];
   const ownId = (numbering: Numbering | null) => (id: string) => {
-    if (!numbering) return id;
+    // The current numbering grows as we walk the chain. Never reserve a
+    // feature or rating for an upload or tool result that has not arrived.
+    if (!numbering) return images[Number(id.slice(4)) - 1]?.id === id ? id : null;
     const named = byKey.get(numbering.keys.get(id) ?? "");
     if (named) return named.id;
     const beyond = Number(/^IMG-(\d+)$/.exec(id)?.[1] ?? 0) - givenThen;
@@ -489,12 +504,16 @@ export function buildClaudeIndex(sessionId: string, records: ClaudeRecord[], tra
     const content = record.message?.content;
     if (record.type === "assistant" && Array.isArray(content)) {
       const idOf = ownId(numberingAt(record.timestamp));
-      for (const block of content as Json[]) {
-        if (block?.type === "tool_use" && block.id) tools.set(String(block.id), { name: String(block.name ?? ""), input: block.input ?? {} });
+      for (const [part, block] of (content as Json[]).entries()) {
+        if (block?.type === "tool_use" && block.id) {
+          tools.set(String(block.id), { name: String(block.name ?? ""), input: block.input ?? {} });
+          replyBlocks.push({ item: position, part, turn });
+        }
         const text = textOf(block);
         if (!text) continue;
         current.push(text);
-        addNotes(notes, text, turn || null, idOf);
+        addNotes(notes, text, turn || null, idOf, replyBlocks.length);
+        replyBlocks.push({ item: position, part, turn });
         // v0.13: the turn's latest reply, what a PDF read in it quotes (PdfRead.said).
         const said = withoutRecords(text).replace(/\s+/g, " ").trim();
         if (said && turn) lastSaid.set(turn, said);
@@ -570,7 +589,7 @@ export function buildClaudeIndex(sessionId: string, records: ClaudeRecord[], tra
       perCall.set(found.toolUseId, n + 1);
       pdfReads.set(`tool:${found.toolUseId}#${n}`, { pdf, turn: turn || null });
     }
-    if (pasted.length) uploads.push({ uuid: record.uuid!, contentIds: pasted, compacted });
+    if (pasted.length) uploads.push({ uuid: record.uuid!, item: position, contentIds: pasted, compacted });
   });
   for (const read of pdfReads.values()) {
     const said = read.turn ? lastSaid.get(read.turn) : undefined;
@@ -579,14 +598,76 @@ export function buildClaudeIndex(sessionId: string, records: ClaudeRecord[], tra
   // A turn with no reply yet falls back to the one before.
   const replies = current.length ? current : previous;
   const summaryRecord = lastBoundary < 0 ? undefined : chain.slice(lastBoundary + 1).find((record) => record.type === "user" && record.isCompactSummary);
-  const summaryContent = summaryRecord?.message?.content;
-  const summary = typeof summaryContent === "string" ? summaryContent : Array.isArray(summaryContent) ? summaryContent.map(textOf).filter((text) => text !== null).join("\n") || null : null;
+  const latest = summaryRecord && summaryText(summaryRecord);
+  // A request carries the summary text but no boundary UUID. Reusing an earlier
+  // summary at a different boundary cannot authorize inserting the newer images.
+  const summary = latest && !chain.some((record, i) => i < lastBoundary && summaryText(record) === latest) ? latest : null;
+  const byContent = new Map<string, ClaudeImage>();
+  const byPixels = new Map<string, ClaudeImage>();
+  for (const entry of images) {
+    if (!entry.name) continue;
+    if (!byContent.has(entry.contentId)) byContent.set(entry.contentId, entry);
+    if (entry.pixelSha256 && !byPixels.has(entry.pixelSha256)) byPixels.set(entry.pixelSha256, entry);
+  }
   for (const entry of images) {
     if (entry.name) continue;
-    const twin = images.find((other) => other.name && (other.contentId === entry.contentId || (entry.pixelSha256 !== null && other.pixelSha256 === entry.pixelSha256)));
-    if (twin) entry.name = twin.name;
+    const exact = byContent.get(entry.contentId);
+    const pixels = entry.pixelSha256 && byPixels.get(entry.pixelSha256);
+    const twin = pixels && (!exact || pixels.item < exact.item) ? pixels : exact;
+    if (twin) {
+      entry.name = twin.name;
+      entry.nameFrom = twin.item;
+    }
   }
-  return { threadId: sessionId, images, byKey, turns: turn, turnNumbers, copies, notes, uploads, chain, lastBoundary, title: titleOf(records, chain), replies, transcript, summary, previous: previousOf(sessionId, options.eras?.family ?? []), interrupted, skipped, compactedNotes, pdfs, pdfByContent, pdfReads };
+  return { threadId: sessionId, images, byKey, turns: turn, turnNumbers, copies, notes, uploads, chain, replyBlocks, lastBoundary, title: titleOf(records, chain), replies, transcript, summary, previous: previousOf(sessionId, options.eras?.family ?? []), interrupted, skipped, compactedNotes, pdfs, pdfByContent, pdfReads };
+}
+
+// Only matched assistant blocks count, including any kept after the summary.
+// Claude can write parallel calls as call/result/call/result. One response
+// cannot have used any of its own results, even across a preserved segment.
+export function compactedUse(index: ClaudeIndex, current: number, before: number, readerName: string) {
+  const replies = new Set<string>();
+  const requests = new Map<string, Set<string>>();
+  const calls = new Set<string>();
+  let lastAction = -1;
+  for (let i = 0; i < before; i++) {
+    const { item, part, turn } = index.replyBlocks[i];
+    if (turn !== current) continue;
+    const row = index.chain[item];
+    if (row.isMeta || row.isApiErrorMessage || row.isSynthetic || row.error || row.message.model === "<synthetic>" ||
+        (row.madeBy && row.madeBy !== "model")) continue;
+    const block = row.message.content[part];
+    if (block.type === "text" ? !block.text.trim() : !block.name) continue;
+    if (block.type === "tool_use" && index.copies.size) {
+      if (calls.has(block.id)) requests.delete(block.id);
+      else if (block.name === readerName && Array.isArray(block.input?.ids)) {
+        const ids: unknown[] = block.input.ids;
+        requests.set(block.id, new Set(ids.flatMap(id => typeof id === "string" ? [id.trim().toUpperCase()] : [])));
+      }
+      calls.add(block.id);
+    }
+    const id = row.message.id;
+    if (id && replies.has(id)) continue;
+    if (id) replies.add(id);
+    lastAction = item;
+  }
+  // A fetch call is itself an action, but its returned copy can still be
+  // awaiting its first delivery when Claude drops the result at compaction.
+  // A label alone cannot authorize sending an older original. Check the
+  // matching native call, successful result and indexed bytes as well.
+  const pending = new Map<string, ReturnType<typeof imageDigest>>();
+  if (requests.size) for (let i = lastAction + 1; i < index.lastBoundary; i++) {
+    const row = index.chain[i];
+    if (row.type !== "user") continue;
+    for (const { key, part, block, toolUseId, before: label } of keysOf(row)) {
+      const copy = index.copies.get(key);
+      const result = row.message.content[part];
+      if (copy?.turn !== current || !toolUseId || !requests.get(toolUseId)?.has(copy.of) ||
+          (result.is_error !== undefined && result.is_error !== false) || !label || FETCHED_LINE.exec(label)?.[1] !== copy.of) continue;
+      pending.set(copy.of, imageDigest(block, block.source.data, mimeOf(block)));
+    }
+  }
+  return { lastAction, pending };
 }
 
 // v0.10: the sessions this one continues, most recent first, each with the time this one took over: the one it was
@@ -623,9 +704,19 @@ export function claudeStartedAt(index: ClaudeIndex): string | null {
 type OnDisk = { file: string; start: number; end: number; part: number; sub: number | null; contentId: string; pixels: string | null };
 const onDisk = new WeakMap<object, OnDisk>();
 
-function readImageAt({ file, start, end, part, sub, contentId }: OnDisk): string | null {
+// Scope this to a single synchronous verification, never to a session or a
+// retry. Parallel screenshots often share one large tool-result record.
+export type ClaudeImageBatch = { row?: { file: string; start: number; end: number; record: Json } };
+
+function readImageAt({ file, start, end, part, sub, contentId }: OnDisk, batch?: ClaudeImageBatch): string | null {
   try {
-    const block = readRecord(file, start, end - start).message?.content?.[part];
+    let row = batch?.row;
+    if (!row || row.file !== file || row.start !== start || row.end !== end) {
+      if (batch) batch.row = undefined;
+      row = { file, start, end, record: readRecord(file, start, end - start) };
+      if (batch) batch.row = row;
+    }
+    const block = row.record.message?.content?.[part];
     const inner = sub === null ? block : block?.content?.[sub];
     const data = inner?.source?.data;
     return typeof data === "string" && createHash("sha256").update(data).digest("hex") === contentId ? data : null;
@@ -633,12 +724,12 @@ function readImageAt({ file, start, end, part, sub, contentId }: OnDisk): string
 }
 
 // The base64 of one indexed image, from the record it sits in.
-export function claudeImageData(index: ClaudeIndex, image: ClaudeImage): string | null {
+export function claudeImageData(index: ClaudeIndex, image: ClaudeImage, batch?: ClaudeImageBatch): string | null {
   const block = index.chain[image.item]?.message?.content?.[image.part!];
   const inner = image.sub === null ? block : block?.content?.[image.sub];
   if (typeof inner?.source?.data === "string" && inner.source.data) return inner.source.data;
   const where = inner ? onDisk.get(inner) : undefined;
-  return where ? readImageAt(where) : null;
+  return where ? readImageAt(where, batch) : null;
 }
 
 // v0.13: the base64 of a PDF the session read, from the block it was first read in.

@@ -1,0 +1,31 @@
+{
+  "flows": [
+    {
+      "flow_id": "F01",
+      "app": "build/Derived/Build/Products/Debug-iphonesimulator/Placar.app",
+      "bundle_id": "dev.reos.placar",
+      "steps": [
+        {
+          "screen_id": "S01",
+          "state_id": "start",
+          "requirement_id": "R01",
+          "expect": "Pontos: 0"
+        },
+        {
+          "screen_id": "S01",
+          "state_id": "increment",
+          "requirement_id": "R02",
+          "press": "Somar",
+          "expect": "Pontos: 1"
+        },
+        {
+          "screen_id": "S01",
+          "state_id": "reset",
+          "requirement_id": "R03",
+          "press": "Zerar",
+          "expect": "Pontos: 0"
+        }
+      ]
+    }
+  ]
+}

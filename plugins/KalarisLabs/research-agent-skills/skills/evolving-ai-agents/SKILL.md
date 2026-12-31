@@ -387,6 +387,6 @@ When this skill is loaded:
 
 ## Related skills
 
-- `autogpt-agents`: Autonomous AI agent platform for building and deploying continuous agents.
 - `research-skill-creator`: Create, improve and test agent skills for research workflows (paper writing, lab protocols, analysis pipelines, domain databases) that meet…
 - `dspy`: Builds and optimizes language model programs with DSPy (Stanford NLP), using Signatures, modules (Predict, ChainOfThought, ReAct, ProgramOf…
+- `llm-app-frameworks`: Build LLM pipelines, RAG apps and agents when a research tool needs a framework: LangChain, LlamaIndex or CrewAI.

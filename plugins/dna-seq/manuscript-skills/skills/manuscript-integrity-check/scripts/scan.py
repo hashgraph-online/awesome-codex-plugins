@@ -54,7 +54,7 @@ from collections import Counter
 from difflib import SequenceMatcher
 from enum import Enum
 from pathlib import Path
-from typing import Annotated, Callable, Optional
+from typing import Annotated, Any, Callable, Optional
 
 import httpx
 import typer
@@ -129,7 +129,8 @@ class Reference(BaseModel):
     other_ids: list[str] = []  # further identifiers the entry carries ("doi:10...", "pmid:123"), each checked too
     cited_title: Optional[str] = None  # the title as cited, when the entry has a title field (BibTeX)
     # Strictly normalised cited title against the record's: same | differs (a fuzzy match that is not exact) |
-    # no_title (a BibTeX entry with no title field) | not_compared
+    # no_title (an entry that gives no title) | not_compared (no record was read). A plain entry has no title field:
+    # its words are compared with the record's title: same | close (some words differ) | differs (another work)
     title_check: str = "not_compared"
     other_id_checks: list[dict[str, Optional[str]]] = []  # one per other_ids: id, state, title, why, same_work
     url_status: Optional[str] = None  # the url field's answer: "ok HTTP 200", "dead HTTP 404", "blocked ...", "unknown ..."
@@ -202,13 +203,25 @@ class InlineId(BaseModel):
     detail: str = ""
 
 
+class ProseWork(BaseModel):
+    """A work the text names by its authors and year, or authors and an identifier ("Smith et al. (2024)", "(Lee and
+    Park, 2021)"), read only when the paper has no reference list: a candidate entry for the authors to complete."""
+    line: int
+    authors: str
+    year: Optional[str] = None
+    id: Optional[str] = None  # an arXiv id or DOI written beside the names
+    sentence: str = ""
+
+
 class ReferenceReport(BaseModel):
     path: str
     online: bool
     findings: list[Finding]
     references: list[Reference]
     inline_ids: list[InlineId] = []
+    prose_works: list[ProseWork] = []  # works named in the text when there is no reference list
     unanswered: list[str] = []  # the online lookups that got no answer, to ask again with --retry-unanswered
+    service_times: list[dict[str, Any]] = []  # per service: requests, seconds, the longest one
 
 
 class Report(BaseModel):
@@ -222,7 +235,9 @@ class Report(BaseModel):
     ing_tails: int = 0
     final: bool = False  # the authors are about to submit: final-stage findings count in the verdict
     inline_ids: list[InlineId] = []
+    prose_works: list[ProseWork] = []
     unanswered: list[str] = []  # the online lookups that got no answer, to ask again with --retry-unanswered
+    service_times: list[dict[str, Any]] = []  # per service: requests, seconds, the longest one
 
 
 # --------------------------------------------------------------------------------------------------
@@ -548,7 +563,10 @@ MODEL_VERSION = re.compile(
 # A DOI may hold a balanced pair of brackets (10.1016/s0031-8914(34)80259-5, Physica 1934): cut at "(",
 # a correct DOI reads as unresolvable. A bracket that closes one opened before the DOI still ends it.
 DOI_BODY = r"[^\s\"<>()\],;]+(?:\([^\s()\"<>]*\)[^\s\"<>()\],;]*)*"
-DOI_RE = re.compile(rf"\b(10\.\d{{4,9}}/{DOI_BODY})", re.IGNORECASE)
+# An older DOI may open with a bracket, and Wiley's SICI form holds angle brackets and ends in a check character:
+# 10.1002/(SICI)1097-0258(19960229)15:4<361::AID-SIM168>3.0.CO;2-4.
+SICI_DOI = r"\(SICI\)[^\s\"]+?3\.0\.[A-Z]{2};2-[\w#]"
+DOI_RE = re.compile(rf"\b(10\.\d{{4,9}}/(?:{SICI_DOI}|(?:\([^\s()\"<>]*\))?{DOI_BODY}))", re.IGNORECASE)
 PMID_RE = re.compile(r"\bPMID:?\s*(\d{1,9})\b", re.IGNORECASE)
 # New-style ids (2101.00001), and old-style ones (hep-th/9901001, math.GT/0309136) after "arXiv:".
 ARXIV_RE = re.compile(r"\barXiv\W{0,3}(\d{4}\.\d{4,5})(?:v\d+)?\b|arxiv\.org/abs/(\d{4}\.\d{4,5})|"
@@ -569,7 +587,9 @@ NOT_AUTHORS = {"january", "february", "march", "april", "may", "june", "july", "
                "november", "december", "jan", "feb", "mar", "apr", "jun", "jul", "aug", "sep", "sept", "oct", "nov",
                "dec", "spring", "summer", "autumn", "fall", "winter"}
 PAREN_GROUP_RE = re.compile(r"\(([^()]*?(?:19|20)\d{2}[a-z]?[^()]*)\)")
-NUMERIC_CITE_RE = re.compile(r"\[(\d+(?:\s*[-–,]\s*\d+)*)\]")
+# A number linked to a figure, table or section of the paper ("[Figures S1](#figs1)-[9](#figs9)") is no citation.
+NUMERIC_CITE_RE = re.compile(r"\[(\d+(?:\s*[-–,]\s*\d+)*)\]"
+                             r"(?!\(#(?:fig|tab|tbl|sec|eq|supp|vid|box|app|mov|scheme|s\d))", re.IGNORECASE)
 
 
 # A bracketed list of numbers is a citation unless it reads as values: a number repeated or a 0 (no reference is
@@ -761,6 +781,7 @@ def section_index(lines: list[str]) -> list[str]:
 # can be done"). A finding whose stage depends on more than its check sets it where it is made.
 CHECK_STAGE: dict[str, Stage] = {
     "numbers": Stage.now, "citations": Stage.now, "references": Stage.now, "validation": Stage.now,
+    "citation-placeholders": Stage.now,
     "chatbot-leftover": Stage.writing, "stock-phrase": Stage.writing, "tortured-phrase": Stage.writing,
     "first-person": Stage.writing, "overclaim": Stage.writing, "style": Stage.writing, "vocabulary": Stage.writing,
     "abstract": Stage.writing,
@@ -823,24 +844,39 @@ def _table_entries(lines: list[str], first: int) -> list[tuple[int, str]]:
     return out
 
 
+# A horizontal rule ends a reference list, and what a reference has that a working note seldom does: a year, an
+# identifier or a link, "et al.".
+RULE_LINE = re.compile(r"^(?:-\s*){3,}$|^(?:\*\s*){3,}$|^(?:_\s*){3,}$")
+# A year as a reference writes it ("(2019)", ", 2019.", "Nature. 2019;12"), not as a note mentions it ("Jones 2021").
+LOOKS_LIKE_ENTRY = re.compile(r"\((?:1[89]|20)\d{2}[a-z]?\)|[,.]\s*(?:1[89]|20)\d{2}[a-z]?\s*[.;,:)]|"
+                              r"\b10\.\d{4,9}/|https?://|\barXiv\b|\bet al\b|\bdoi\b|\bPMID\b", re.IGNORECASE)
+
+
 def _list_entries(lines: list[str], start: int, further: bool) -> list[tuple[int, str]]:
     """Each non-empty line after a list's label, up to the next heading, is one entry. A list also ends at a table
     or a paragraph opening with a bold run-in heading ("**S8. Software repositories.**"), as a supplement's
     sections often do, and a further list at any bold label; a lead-in ending in a colon ("Software without a
     paper:") and a comment line (a revision mark) are not entries."""
     entries: list[tuple[int, str]] = []
+    pending: list[tuple[int, str]] = []  # lines that do not look like a reference, held until the next one that does
     for i in range(start, len(lines)):
         line = lines[i].strip()
         if line.startswith("|") and not entries:
             return _table_entries(lines, i)  # the list itself is a table: one entry per row
-        if (HEADING.match(line) or line.startswith("|") or RUN_IN_HEADING.match(line)
+        if (HEADING.match(line) or line.startswith("|") or RUN_IN_HEADING.match(line) or RULE_LINE.match(line)
                 or (further and line.startswith("**"))):
             break
         if (len(line) < 25 or (line.startswith("*(") and line.endswith(")*")) or line.endswith(":")
                 or (line.startswith("<!--") and line.endswith("-->"))):
             continue
-        entries.append((i + 1, line))
-    return entries
+        if entries and not LOOKS_LIKE_ENTRY.search(line):
+            pending.append((i + 1, line))
+            if len(pending) >= 2:  # two lines in a row that are no references: the list ended before them
+                return entries
+            continue
+        entries += pending + [(i + 1, line)]
+        pending = []
+    return entries + pending if len(pending) < 2 else entries
 
 
 def _reference_lists(lines: list[str], start: Optional[int]) -> list[tuple[int, int, str, list[tuple[int, str]]]]:
@@ -1183,10 +1219,25 @@ def _cite_key_findings(tex_lines: list[str], keys: set[str]) -> list[Finding]:
     return out
 
 
+# Words that say the authors wrote code: their own tool, custom scripts, a repository of theirs.
+OWN_CODE = re.compile(r"\b(?:custom|in-house|home-?made|bespoke)\s+(?:\w+\s+){0,3}(?:scripts?|code|software|pipelines?|macros?|"
+                      r"programs?)\b|\bour\s+(?:\w+\s+){0,3}(?:scripts?|code|software|pipelines?|packages?|tools?|library|"
+                      r"algorithms?|web ?server)\b|\bwe\s+(?:\w+\s+)?(?:developed|implemented|wrote|built|present|introduce|release|"
+                      r"trained)\s+(?:[\w-]+\s+){0,5}?(?:scripts?|code|software|pipelines?|packages?|library|algorithms?|"
+                      r"databases?|web ?servers?|neural networks?|classifiers?)\b|\bsource code\b|\banalysis scripts?\b|"
+                      r"github\.com|gitlab|bitbucket|\b(?:scripts?|code) (?:written|developed)\b")
+
+
 def _declaration_findings(text_lower: str) -> list[Finding]:
     out: list[Finding] = []
     for label, patterns, severity in DECLARATIONS:
         if not any(re.search(p, text_lower) for p in patterns):
+            if label.startswith("Code") and not OWN_CODE.search(text_lower):
+                out.append(Finding(check="declarations", severity=Severity.info, section=WHOLE_MANUSCRIPT,
+                                   message=f"No '{label}' statement was found, and the text names no code or software "
+                                           "of the authors' own.",
+                                   suggestion="Add one only if analysis scripts were written for the study."))
+                continue
             out.append(Finding(check="declarations", severity=severity, section=WHOLE_MANUSCRIPT,
                                message=f"No '{label}' statement was found in the manuscript.",
                                why="Most journals require one.",
@@ -1700,8 +1751,30 @@ def _counted_parts(parts: list[tuple[str, int]]) -> str:
     return f" By part, the words after each label are: {listing}."
 
 
+EFFORT_PY = Path(__file__).resolve().parents[2] / "manuscript-journal-select" / "scripts" / "effort.py"
+
+
+def _venue_body(path: Path, venue: Optional[str]) -> Optional[tuple[int, str]]:
+    """The body's words as the venue's limit counts them, with the rule (manuscript-journal-select's counter, which
+    `runs.py words` quotes too); None when no body limit is recorded or the paper's sections cannot be told apart."""
+    limits = load_venue_limits().get(venue or "") or {}
+    if limits.get("body_words") is None:
+        return None
+    if "_scan_effort" not in sys.modules:
+        spec = importlib.util.spec_from_file_location("_scan_effort", EFFORT_PY)
+        if spec is None or spec.loader is None:
+            return None
+        module = importlib.util.module_from_spec(spec)
+        sys.modules["_scan_effort"] = module
+        spec.loader.exec_module(module)
+    effort = sys.modules["_scan_effort"]
+    measured = effort.measure(path)
+    return effort.counted_body(measured, limits) if measured["body_words"] else None
+
+
 def _venue_findings(lines: list[str], body_words: int, abstract_words: Optional[int], venue: Optional[str],
-                    text_lower: str, abstract_parts: Optional[list[tuple[str, int]]] = None) -> list[Finding]:
+                    text_lower: str, abstract_parts: Optional[list[tuple[str, int]]] = None,
+                    counts: Optional[str] = None) -> list[Finding]:
     out: list[Finding] = []
     if not ARCHIVE_RE.search(text_lower):
         # A cheap offline hint only: manuscript-reporting-check owns availability (what the venue requires,
@@ -1728,7 +1801,8 @@ def _venue_findings(lines: list[str], body_words: int, abstract_words: Optional[
     if limits:
         abstract_max, body_max = limits.get("abstract_words"), limits.get("body_words")
         returned_at = limits.get("over_limit_return")
-        body_rule = (" The count runs from the start of the file to the reference list and includes the title, "
+        body_rule = f" The count covers {counts}." if counts else (
+                     " The count runs from the start of the file to the reference list and includes the title, "
                      "headings, tables and back matter, so it is approximate.")
         if body_max is None and "body_words" in (limits.get("none_stated") or []):
             pass  # the guidelines were read and set no body length
@@ -1862,6 +1936,25 @@ API_HOSTS = {"api.crossref.org", "api.datacite.org", "export.arxiv.org", "www.eb
              "www.medrxiv.org", "www.biorxiv.org", "arxiv.org"}
 _ASKED: dict[tuple, Optional[httpx.Response]] = {}
 _LAST_ASK: dict[str, float] = {}
+_WAITED: dict[str, list[float]] = {}  # per service: requests, seconds spent on them (its waits included), the longest
+
+
+def _took(url: str, since: float) -> None:
+    """One request's time, waits and retries included, under its service."""
+    seconds = time.monotonic() - since
+    with _LOCKS_GUARD:
+        spent = _WAITED.setdefault(_host(url), [0, 0.0, 0.0])
+        spent[0] += 1
+        spent[1] += seconds
+        spent[2] = max(spent[2], seconds)
+
+
+def service_times() -> list[dict[str, Any]]:
+    """Where the online lookups' time went, the slowest service first, so a slow scan says which one it waited for."""
+    return [{"service": host, "requests": int(n), "seconds": round(total, 1), "longest": round(longest, 1)}
+            for host, (n, total, longest) in sorted(_WAITED.items(), key=lambda x: -x[1][1])]
+
+
 _HOST_LOCKS: dict[str, threading.Lock] = {}
 _LOCKS_GUARD = threading.Lock()
 LOOKUP_WORKERS = 6  # references looked up at once; each service still answers one request at a time
@@ -1916,6 +2009,7 @@ def _get(client: httpx.Client, url: str, accept: Optional[str] = None, follow: b
     with _host_lock(url):  # the service's wait, a 429's included, holds back this thread's next request to it
         if key in _ASKED:
             return _ASKED[key]
+        since = time.monotonic()
         for attempt in range(3):
             _space(url)
             try:
@@ -1929,6 +2023,7 @@ def _get(client: httpx.Client, url: str, accept: Optional[str] = None, follow: b
                 r = None
                 continue
             break
+        _took(url, since)
         _ASKED[key] = r
     return r
 
@@ -1938,11 +2033,13 @@ def _head(client: httpx.Client, url: str, follow: bool = False) -> Optional[http
     if key not in _ASKED:
         with _host_lock(url):
             if key not in _ASKED:
+                since = time.monotonic()
                 _space(url)
                 try:
                     _ASKED[key] = client.head(url, follow_redirects=follow)
                 except (httpx.HTTPError, httpx.InvalidURL, ValueError):
                     _ASKED[key] = None
+                _took(url, since)
     return _ASKED[key]
 
 
@@ -2780,7 +2877,9 @@ def _resolve_one(client: httpx.Client, ref: Reference, search_unidentified: bool
         # different work too when the title is only close, or absent; with the title as the record's it
         # is a wrong author list, an author finding (RefChecker flags both). A mismatch outranks a
         # retraction notice, which then belongs to the work the identifier points to, not the one cited.
-        untitled = ref._bib_file is not None and not ref.cited_title  # nothing to compare the title with
+        # Nothing to compare the title with: a BibTeX entry with no title field, or an entry that holds only its
+        # authors (the record's), a year and identifiers, such as "Clark, Martin & Mahowald, arXiv:2610.29162".
+        untitled = (ref._bib_file is not None and not ref.cited_title) or _names_only(ref)
         if ref.title_similarity < 0.6 and ref._version_titles:
             # The title changed between the preprint's versions: the entry may cite an earlier one's.
             best, version = max((round(_similarity(t, ref.text), 2), v) for v, t in ref._version_titles)
@@ -2798,6 +2897,9 @@ def _resolve_one(client: httpx.Client, ref: Reference, search_unidentified: bool
         elif ref.cited_title and ref.status in ("resolved", "retracted", "concern"):
             same = _strict_title(ref.cited_title) == _strict_title(ref.resolved_title)
             ref.title_check = "same" if same else "differs"
+        elif not ref.cited_title:  # a plain entry: the record's title was looked for in its words
+            ref.title_check = ("same" if ref.title_similarity >= TITLE_MATCH else
+                               "close" if ref.title_similarity >= 0.6 else "differs")
         if ref.status in ("resolved", "retracted", "concern") and ref.resolved_authors and names_authors:
             _compare_authors(ref, _record_source(ref))
         if ref.first_author_found is False and ref.status in ("resolved", "retracted", "concern") \
@@ -2808,6 +2910,26 @@ def _resolve_one(client: httpx.Client, ref: Reference, search_unidentified: bool
     ref.other_id_checks = [_check_other_id(client, ref, other) for other in ref.other_ids]
     if ref.url:
         ref.url_status = _url_status(client, ref.url)
+
+
+def _names_only(ref: Reference) -> bool:
+    """An entry whose words, the record's author names, a year, identifiers, links and joining words aside, are
+    fewer than two, or that opens with its identifier ("arXiv:2606.16322 (the evaluation the survey names)"): it gives
+    no title, so a title that differs from the record's says nothing."""
+    if ref._bib_file is not None:
+        return False
+    ident = re.search(r"https?://|\b10\.\d{4,9}/|arXiv:|\bdoi:|\bPMID", ref.text, flags=re.IGNORECASE)
+    if ident and len(re.findall(r"[^\W\d_]{2,}", re.sub(r"^\s*\[?\d+[.)\]]?\s*", "", ref.text[:ident.start()]))) < 1:
+        return True
+    if not (ref.resolved_authors or ref.resolved_first_author):
+        return False
+    names = {t for a in [*(ref.resolved_authors or []), ref.resolved_first_author or ""]
+             for t in re.findall(r"[^\W\d_]+", a.lower())}
+    text = re.sub(r"https?://\S+|10\.\d{4,9}/\S+|arXiv:\s*\S+|\d{4}\.\d{4,5}(?:v\d+)?|\b(?:19|20)\d{2}[a-z]?\b",
+                  " ", ref.text, flags=re.IGNORECASE)
+    words = [w for w in re.findall(r"[^\W\d_]+", text.lower())
+             if w not in names and len(w) > 1 and w not in {"et", "al", "and", "doi", "arxiv", "preprint", "pmid", "in"}]
+    return len(words) < 2
 
 
 def _fetched(title: str) -> str:
@@ -3336,7 +3458,7 @@ def _reference_findings(refs: list[Reference], online: bool = False, unidentifie
                             "Cite the published version after confirming it still reports what you cite. ")
                            + "Keep the preprint only if you need content the published version dropped.",
                 stage=Stage.journal, repair="agreed" if settled else "", kind="published version" if settled else "")
-        if ref.title_check == "differs" and ref.status not in ("unresolved", "mismatch"):
+        if ref.title_check == "differs" and ref.cited_title and ref.status not in ("unresolved", "mismatch"):
             a, b = _strict_title(ref.cited_title or ""), _strict_title(ref.resolved_title or "")
             tail = (" One is the other with a subtitle added or dropped." if a.startswith(b + " ")
                     or b.startswith(a + " ") else "")
@@ -3628,6 +3750,20 @@ def _undated(lines: list[tuple[int, str]]) -> list[tuple[int, str]]:
     return hits
 
 
+def _who_is_asked(refs: list[Reference], inline: list[InlineId], search_unidentified: bool) -> str:
+    """One line before an online scan's requests: what is asked of whom."""
+    urls = [i for i in inline if i.kind == "url"]
+    unnamed = sum(not (r.doi or r.pmid or r.arxiv) for r in refs)
+    parts = [f"the identifiers of {len(refs) - unnamed} references at Crossref, DataCite, Europe PMC, PubMed and arXiv"]
+    if unnamed:
+        parts.append(f"{unnamed} without one " + ("by their text at Crossref" if search_unidentified else "not at all"))
+    if len(inline) > len(urls):
+        parts.append(f"{len(inline) - len(urls)} identifiers in the text")
+    if urls:
+        parts.append(f"{len(urls)} links in the text, each opened at its own site")
+    return "Looking up " + "; ".join(parts) + (". --no-links leaves the text's links and identifiers out." if inline else ".")
+
+
 def resolve_inline(items: list[InlineId]) -> None:
     """Resolve each identifier in the text once; a URL by its status only."""
     with httpx.Client(timeout=20, headers={"User-Agent": USER_AGENT}) as client:
@@ -3665,11 +3801,80 @@ def _undated_findings(prose: list[tuple[int, str]]) -> list[Finding]:
             for n, head in _undated(prose)]
 
 
+_SURNAME = r"(?:(?:van|von|de|der|den|da|di|du|le|la|del)\s+)*[A-Z][A-Za-z\u00c0-\u024f'\u2019-]+"
+_AUTHORS = (rf"{_SURNAME}(?:\s+et\s+al\.?|(?:,\s*{_SURNAME})*,?\s+(?:and|&)\s+{_SURNAME})?")
+_YEAR = r"(?:19|20)\d{2}[a-z]?"
+_WORK_ID = r"(?:arXiv:\s*\d{4}\.\d{4,5}(?:v\d+)?|doi:\s*10\.\d{4,9}/[^\s;,)]+)"
+_NARRATIVE = re.compile(rf"(?<![\w-])({_AUTHORS})\s*\(\s*({_YEAR}|{_WORK_ID})\s*\)")
+_IN_BRACKETS = re.compile(rf"^(?:e\.g\.,?\s*|see\s+(?:also\s+)?|cf\.\s*)?({_AUTHORS}),?\s+({_YEAR}|{_WORK_ID})$")
+# Capitalised words that stand before a bracketed year without naming an author.
+_NOT_AUTHORS = {"In", "From", "Since", "Until", "By", "The", "This", "Table", "Figure", "Fig", "Section", "Version",
+                "January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
+                "November", "December", "Spring", "Summer", "Autumn", "Fall", "Winter", "Release", "Edition"}
+
+
+def prose_works(lines: list[str]) -> list[ProseWork]:
+    """The works a text names by author and year (or an arXiv id or DOI beside the names), once each, in order:
+    "Smith et al. (2024)", "Lee and Park (2021)", "(Clark, Martin & Mahowald, arXiv:2610.29162)", "(see Ono, 2019;
+    Wu et al., 2020)". Read when a paper has no reference list, so that its sources can still be listed and checked."""
+    found: dict[tuple[str, str], ProseWork] = {}
+
+    def add(n: int, authors: str, when: str, line: str) -> None:
+        authors = " ".join(authors.split())
+        if authors.split()[0] in _NOT_AUTHORS:
+            return
+        year = when if re.fullmatch(_YEAR, when) else None
+        ident = None if year else re.sub(r"^(arXiv|doi):\s*", lambda m: m.group(1) + ":", when)
+        key = (authors.split()[0].lower(), (year or ident or "").lower())
+        if key not in found:
+            sentence = next((x for x in re.split(r"(?<=[.!?])\s+", line) if authors in " ".join(x.split())), line)
+            found[key] = ProseWork(line=n, authors=authors, year=year, id=ident, sentence=" ".join(sentence.split())[:300])
+
+    paragraphs: list[tuple[int, str]] = []  # a paragraph's first line and its text: a citation may wrap a line
+    for n, line in enumerate(lines, start=1):
+        if not line.strip() or line.lstrip().startswith(("#", "|", "```")):
+            paragraphs.append((n + 1, ""))
+        elif paragraphs and paragraphs[-1][1]:
+            paragraphs[-1] = (paragraphs[-1][0], paragraphs[-1][1] + "\n" + line)
+        else:
+            paragraphs.append((n, line))
+    for start, raw in paragraphs:
+        text = raw.replace("\n", " ")  # same length, so a match's place gives its line
+        at = lambda pos: start + raw.count("\n", 0, pos)  # noqa: E731
+        for m in _NARRATIVE.finditer(text):
+            add(at(m.start()), m.group(1), m.group(2), text)
+        for bracket in re.finditer(r"\(([^()]*)\)", text):
+            for part in bracket.group(1).split(";"):
+                if m := _IN_BRACKETS.match(" ".join(part.split())):
+                    add(at(bracket.start()), m.group(1), m.group(2), text)
+    return sorted(found.values(), key=lambda w: w.line)
+
+
+def prose_works_markdown(works: list[ProseWork], paper: str, inline: Optional[list[InlineId]] = None) -> str:
+    """The works the text names as a reference list to complete: each entry's title is left for the authors to add
+    (a lookup by names and year alone finds the wrong work too often), then the list is scanned on its own."""
+    out = [f"# Works named in the text of {paper}", "",
+           "The paper has no reference list. Each line is a work its text names; add the title (and the DOI or arXiv "
+           "id where known) to each, then check the list with `scan.py THIS-FILE --references-only --online`. "
+           "The sentence that names it follows each entry.", "", "## References", ""]
+    for i, w in enumerate(works, start=1):
+        bits = [w.authors, f"({w.year})" if w.year else "", "[TITLE]", w.id or ""]
+        out.append(f"{i}. " + " ".join(b for b in bits if b) + ".")
+        out.append(f"   <!-- line {w.line}: {w.sentence.replace('--', '-')} -->")
+    # Identifiers and links written in the text: each opens its entry, with the record's title when a lookup gave one.
+    for i, ident in enumerate(inline or [], start=len(works) + 1):
+        shown = ident.id if ident.kind == "url" else f"{'arXiv' if ident.kind == 'arxiv' else ident.kind}:{ident.id}"
+        out.append(f"{i}. {shown}" + (f" {ident.title}." if ident.title else " [AUTHORS. TITLE].")
+                   + f" <!-- line {ident.line} -->")
+    return "\n".join(out) + "\n"
+
+
 def check_references(path: Path, online: bool, search_unidentified: bool,
                      sections: Optional[list[str]] = None, unidentified: str = "strict",
-                     earlier: Optional[dict] = None) -> ReferenceReport:
+                     earlier: Optional[dict] = None, open_links: bool = True) -> ReferenceReport:
     """Identity and citation consistency only, shared by focused checks and full audits."""
     _ASKED.clear()  # one run, one cache: never an answer from an earlier run in the same process
+    _WAITED.clear()
     raw = path.read_text(encoding="utf-8")
     text = _strip_comments(raw)
     lines = _lines(text)
@@ -3757,6 +3962,26 @@ def check_references(path: Path, online: bool, search_unidentified: bool,
                         "instead of “doi.org/”, so " + ("they open" if many > 1 else "it opens") + " nothing.",
                 why="Readers and the journal's reference checks follow the links.",
                 suggestion=f"Replace “doi.org:” with “doi.org/” in every link, for example https://doi.org/{first.group(1)}."))
+        # What follows the last list up to the next heading (working notes appended after the References) is
+        # neither a reference nor a citation: said once, and left out of both.
+        after = set()
+        if lists:
+            last = max(end for _, end, _, _ in lists)
+            for i in range(last + 1, len(lines) + 1):
+                here = lines[i - 1].strip()
+                if HEADING.match(here) or RUN_IN_HEADING.match(here) or here.startswith("|"):
+                    break  # a supplement's next section: its citations are read
+                if lines[i - 1].strip():
+                    after.add(i)
+        if after:
+            first_after = min(after)
+            findings.append(Finding(check="references", severity=Severity.info, line=first_after,
+                                    excerpt=lines[first_after - 1].strip()[:80], stage=Stage.writing.value,
+                                    message=f"{len(after)} line(s) after the reference list, before any heading, are "
+                                            "no references; the scan read them neither as entries nor as citations.",
+                                    why="Working notes left after the References reach the journal with the paper.",
+                                    suggestion="Remove the notes before submission, or give them a heading of their own."))
+            in_lists |= after
         # Citations are read everywhere outside the lists: the body, and a supplement after the main list.
         cited_text = [(i, line) for i, line in enumerate(lines, start=1) if i not in in_lists]
         findings += _citation_consistency(cited_text, refs)
@@ -3766,16 +3991,46 @@ def check_references(path: Path, online: bool, search_unidentified: bool,
         inline = [InlineId(line=n, kind=kind, id=ident, section=sections[n - 1] if n <= len(sections) else "")
                   for n, line in prose if n not in statements for kind, ident in _inline_ids(line)]
         findings += _undated_findings(prose)
+    markers = [(n, m.group(0)) for n, line in enumerate(_lines(raw), start=1)
+               for pattern in CITATION_PLACEHOLDERS for m in re.finditer(pattern, line, re.IGNORECASE)]
+    if markers:  # the claims the authors marked as still needing their source, counted where they stand
+        where = ", ".join(str(n) for n, _ in markers[:12]) + (", ..." if len(markers) > 12 else "")
+        findings.append(Finding(check="citation-placeholders", severity=Severity.major, line=markers[0][0],
+                                excerpt=markers[0][1], stage=Stage.now.value,
+                                message=f"{len(markers)} claim(s) carry a citation placeholder "
+                                        f"({markers[0][1]}), on line(s) {where}.",
+                                why="Each marks a claim whose source is not given yet; readers and referees cannot "
+                                    "check it.",
+                                suggestion="Find each claim's source and cite it, or reword the claim so that it "
+                                           "needs none; keep a marker until its source is in place."))
+    works: list[ProseWork] = []
     if ref_start is None and not bibs:
+        works = prose_works(lines)
+        works_inline = len(inline)
+        named = ", ".join(f"{w.authors} ({w.year or w.id})" for w in works[:8]) + (", ..." if len(works) > 8 else "")
         findings.append(Finding(check="references", severity=Severity.major, section=WHOLE_MANUSCRIPT,
                                 message="No references heading (References or Bibliography) was found, so the "
-                                        "references were not checked.",
-                                suggestion="Name the section 'References', or pass the .bib file separately."))
+                                        "references were not checked." + (
+                                            f" The text holds {len(markers)} citation placeholder(s) instead."
+                                            if markers else "") + (
+                                            f" It names {len(works)} work(s) by author: {named}." if works else "") + (
+                                            f" It gives {works_inline} identifier(s) or link(s) in the text."
+                                            if works_inline else ""),
+                                suggestion="Name the section 'References', or pass the .bib file separately." + (
+                                    " To check the works the text names, write them as a list with --prose-works "
+                                    "FILE, add each one's title, and scan that file with --references-only."
+                                    if works or works_inline else "")))
     elif not refs:
         findings.append(Finding(check="references", severity=Severity.major, section="References",
                                 message="No bibliography entries could be read, so the references were not checked.",
                                 suggestion="Check how the bibliography is written, and read the entries by hand."))
     to_ask, inline_to_ask = carry_answers(refs, inline, earlier) if earlier else (refs, inline)
+    if online and not open_links:  # --no-links: the reference list's identifiers only, no page of the text opened
+        inline_to_ask = []
+        for ref in to_ask:
+            ref.url = None
+    if online:
+        typer.echo(_who_is_asked(to_ask, inline_to_ask, search_unidentified), err=True)
     if online and to_ask:
         resolve_references(to_ask, search_unidentified)
     findings += _reference_findings(refs, online, unidentified)
@@ -3787,11 +4042,13 @@ def check_references(path: Path, online: bool, search_unidentified: bool,
     order = {s: i for i, s in enumerate(Severity)}
     findings.sort(key=lambda f: (order[f.severity], f.line or 0))
     return ReferenceReport(path=str(path), online=online, findings=findings, references=refs, inline_ids=inline,
-                           unanswered=unanswered_lookups(refs, inline) if online else [])
+                           prose_works=works, unanswered=unanswered_lookups(refs, inline) if online else [],
+                           service_times=service_times() if online else [])
 
 
 def scan(path: Path, online: bool, search_unidentified: bool, venue: Optional[str] = None,
-         git: bool = False, final: bool = False, unidentified: str = "strict", earlier: Optional[dict] = None) -> Report:
+         git: bool = False, final: bool = False, unidentified: str = "strict", earlier: Optional[dict] = None,
+         open_links: bool = True) -> Report:
     VOCAB_SOURCES.update({"kobak2025_r>=2": _kobak_words(), "juzek_ward2025": JUZEK_WARD,
                           "wikipedia_aivocab": WIKIPEDIA_AIVOCAB})
     raw = path.read_text(encoding="utf-8")
@@ -3847,9 +4104,10 @@ def scan(path: Path, online: bool, search_unidentified: bool, venue: Optional[st
     findings += _abstract_metric_dump(lines)
     findings += _percentages(body_lines)
 
-    reference_report = check_references(path, online, search_unidentified, sections, unidentified, earlier)
+    reference_report = check_references(path, online, search_unidentified, sections, unidentified, earlier, open_links)
     refs = reference_report.references
-    findings += reference_report.findings
+    # the full scan reports each citation placeholder on its own line already, so the count is the focused check's
+    findings += [f for f in reference_report.findings if f.check != "citation-placeholders"]
     if git:
         findings += _git_findings(path.resolve())
     if ai_marks:
@@ -3873,8 +4131,9 @@ def scan(path: Path, online: bool, search_unidentified: bool, venue: Optional[st
                         if first_tail else tail)
     span = _abstract_span(lines)
     abstract_words = _count_words("\n".join(lines[span[0]:span[1]])) if span else None
-    findings += _venue_findings(lines, n_words, abstract_words, venue, text_lower,
-                                _abstract_parts(lines[span[0]:span[1]]) if span else None)
+    body_count, count_rule = _venue_body(path, venue) or (n_words, None)
+    findings += _venue_findings(lines, body_count, abstract_words, venue, text_lower,
+                                _abstract_parts(lines[span[0]:span[1]]) if span else None, count_rule)
     if densities["kobak2025_r>=2"] > 3.0:
         findings.append(Finding(check="vocabulary", severity=Severity.minor, section=WHOLE_MANUSCRIPT,
                                 message=f"Words whose use in papers rose sharply after chat assistants appeared "
@@ -3899,7 +4158,8 @@ def scan(path: Path, online: bool, search_unidentified: bool, venue: Optional[st
     findings.sort(key=lambda f: (order[f.severity], f.line or 0))
     return Report(path=str(path), words=n_words, abstract_words=abstract_words, findings=findings, references=refs,
                   vocabulary_per_1000_words=densities, top_vocabulary=top, ing_tails=ing_tails, final=final,
-                  inline_ids=reference_report.inline_ids, unanswered=reference_report.unanswered)
+                  inline_ids=reference_report.inline_ids, prose_works=reference_report.prose_works, unanswered=reference_report.unanswered,
+                  service_times=reference_report.service_times)
 
 
 def ref_unanswered(ref: Reference) -> list[str]:
@@ -4426,6 +4686,13 @@ def main(
     unidentified: Annotated[str, typer.Option(help="strict: an entry with no identifier never passes, a Crossref "
                                                    "match is a candidate to confirm (at least minor); lax: a close "
                                                    "match falls to info")] = "strict",
+    prose_works_out: Annotated[Optional[Path], typer.Option("--prose-works", help="When the paper has no reference "
+                                                             "list: write the works its text names (authors and year) "
+                                                             "here as a list to complete with titles and scan")] = None,
+    links: Annotated[bool, typer.Option("--links/--no-links", help="With --online, also look up the identifiers and "
+                                                                    "open the links written in the text; --no-links "
+                                                                    "asks for the reference list's identifiers only "
+                                                                    "(a link in a draft can be private)")] = True,
     retry_unanswered: Annotated[Optional[Path], typer.Option(exists=True, dir_okay=False,
                                 help="An earlier run's --json: keep every answer it got and, with --online, ask "
                                      "again only for the lookups that got none")] = None,
@@ -4452,18 +4719,32 @@ def main(
     if references_only:
         if venue or git:
             raise typer.BadParameter("--references-only cannot be combined with --venue or --git")
-        report = check_references(path, online, search_unidentified, unidentified=unidentified, earlier=earlier)
+        report = check_references(path, online, search_unidentified, unidentified=unidentified, earlier=earlier,
+                                  open_links=links)
         md = references_to_markdown(report, companion.name if companion else None)
         counted = report.findings
     else:
         known = yaml.safe_load(VENUES_YAML.read_text(encoding="utf-8"))["venues"]
         if venue and venue not in known:
             raise typer.BadParameter(f"unknown venue {venue!r}; known: {', '.join(sorted(known))}")
-        report = scan(path, online, search_unidentified, venue, git, final, unidentified, earlier)
+        report = scan(path, online, search_unidentified, venue, git, final, unidentified, earlier, links)
         md = to_markdown(report, companion.name if companion else None)
         counted = counted_findings(report.findings, final)
     if json_out:
         json_out.write_text(report.model_dump_json(indent=2), encoding="utf-8")
+    if prose_works_out:
+        no_list = any("No references heading" in f.message for f in report.findings)
+        if no_list and (report.prose_works or report.inline_ids):
+            prose_works_out.write_text(prose_works_markdown(report.prose_works, path.name, report.inline_ids),
+                                       encoding="utf-8")
+            typer.echo(f"wrote {len(report.prose_works) + len(report.inline_ids)} work(s) the text names to "
+                       f"{prose_works_out}; add each title, and any work it names only in words", err=True)
+        elif no_list:
+            prose_works_out.write_text(prose_works_markdown([], path.name), encoding="utf-8")
+            typer.echo(f"--prose-works: the text names no work by author, identifier or link; {prose_works_out} "
+                       "holds an empty list to write each work it names in words into", err=True)
+        else:
+            typer.echo("--prose-works: the paper has a reference list; nothing written", err=True)
     if md_out:
         md_out.write_text(md, encoding="utf-8")
         assert companion is not None

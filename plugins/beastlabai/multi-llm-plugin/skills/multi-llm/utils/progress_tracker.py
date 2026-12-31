@@ -60,9 +60,11 @@ rather than a preference:
   ``running``, with ``models_done`` frozen mid-count, rendered an hour later as
   ``codex:gpt-5.6-sol  running  30m00s/30m``. The only code that does run there
   is ``RunHandle.finish``, so that is where the retirement lives:
-  :func:`retire_live_entries` does it as a read-modify-write of the map **on
-  disk**, under the ``checkpoint_lock`` ``finish`` already takes, without
-  reaching for an in-memory tracker from a signal handler.
+  :func:`retirement_updates` reads the map **on disk**, under the
+  ``checkpoint_lock`` ``finish`` already takes, so the terminal record and
+  retired map publish together without touching a live tracker in a signal
+  handler. :func:`retire_live_entries` publishes only a map, for a composite's
+  driven phases whose run record lives in another directory.
 
 Top-level imports stay light on purpose. ``utils.run_status`` reuses the
 formatters below to render ``status --view run``, and ``status`` must stay a
@@ -542,7 +544,7 @@ def one_line_ascii(text: str) -> str:
     override, a typed ``--models`` value), a ``step`` is whatever a phase
     wrote — so a newline inside one puts a line with no ``[PROGRESS]`` prefix
     and no context into the log, and on the OpenCode package route, where
-    ``toastMessage`` joins the dispatcher's supplied lines with a newline, that
+    the relayed update carries the dispatcher's lines one per line, that
     second line is indistinguishable from one the dispatcher composed. Nothing
     downstream can tell them apart afterwards, so folding here is the only
     defence. ``run_status._one_line`` is the field-level spelling of the same
@@ -1808,7 +1810,32 @@ def retire_live_entries(
     reason: str = CANCELLED_ERROR,
     now: Optional[float] = None,
 ) -> int:
-    """Close out every still-live row of the map **on disk**. Returns how many.
+    """Retire the persisted live model rows; return their count, never raise.
+
+    For a map without its own run record, including a composite's driven
+    phases. A terminal run and its own map instead publish together through
+    ``update_run`` with :func:`retirement_updates` as its ``extra`` progress.
+    """
+    directory = str(phase_dir)
+    try:
+        with status_file.checkpoint_lock(directory):
+            updates, changed = retirement_updates(directory, reason=reason, now=now)
+            if changed:
+                status_file.update_progress(directory, updates)
+            return changed
+    except Exception as exc:  # noqa: BLE001 - a close-out never raises
+        _warn_once(_RETIRE_WARNED, "retire",
+                   f"could not retire the per-model map in {directory} ({exc})")
+        return 0
+
+
+def retirement_updates(
+    phase_dir: Union[str, Any],
+    *,
+    reason: str = CANCELLED_ERROR,
+    now: Optional[float] = None,
+) -> Tuple[Dict[str, Any], int]:
+    """Build the progress update retiring live rows, and their count; write nothing.
 
     The sweep's counterpart for the one ending that runs no Python on its way
     out. ``status --abort`` signals the worker; ``RunHandle._on_signal`` records
@@ -1827,8 +1854,10 @@ def retire_live_entries(
     process) or none at all. The map is already on disk; the honest operation is
     a read-modify-write of it, under the same :func:`status_file.checkpoint_lock`
     the caller is already holding — reentrant, so nesting costs nothing and the
-    ``run`` record and the map close out inside one critical section, which is
-    what stops a poller catching the pair disagreeing.
+    writer cannot race a successor while reading the map. A caller closing a
+    run passes these updates to ``update_run(extra={"progress": updates})``
+    within that lock: lock-free readers require one atomic publication of both.
+    See docs/development/runtime.md#status-file-schema.
 
     It applies :meth:`FanoutProgress._freeze`'s dispatch-origin rule, which is
     the rule all three close-out writers share (the third is
@@ -1850,9 +1879,9 @@ def retire_live_entries(
     ``now - started_at`` and gains no ``queued_s``, since its wait was never
     recorded.
 
-    Never raises, and returns ``0`` when nothing was live — so the file is not
-    rewritten on the ordinary path, where the fan-out's own sweep has already
-    retired everything and only the ``run`` record is left to write.
+    Never raises; returns ``({}, 0)`` when nothing was live or the map could
+    not be read. A caller holds ``checkpoint_lock`` through publication so
+    these updates still describe the record its compare-and-set checks.
     """
 
     directory = str(phase_dir)
@@ -1861,10 +1890,10 @@ def retire_live_entries(
         with status_file.checkpoint_lock(directory):
             progress = status_file.read_status(directory).get("progress")
             if not isinstance(progress, Mapping):
-                return 0
+                return {}, 0
             models = progress.get("models")
             if not isinstance(models, Mapping) or not models:
-                return 0
+                return {}, 0
             stamp = _now_iso()
             retired: Dict[str, Any] = {}
             changed = 0
@@ -1899,9 +1928,9 @@ def retire_live_entries(
                 retired[str(spec)] = row
                 changed += 1
             if not changed:
-                return 0
+                return {}, 0
             rows = [e for e in retired.values() if isinstance(e, Mapping)]
-            status_file.update_progress(directory, {
+            updates = {
                 "models": retired,
                 # Recomputed, because the counters were frozen wherever the last
                 # transition left them: an aborted 1/4 run really finished four
@@ -1912,15 +1941,15 @@ def retire_live_entries(
                 "models_succeeded": sum(
                     1 for e in rows if e.get("state") == STATE_DONE
                 ),
-            })
-            return changed
+            }
+            return updates, changed
     except Exception as exc:  # noqa: BLE001 - a close-out never raises
         _warn_once(
             _RETIRE_WARNED,
             "retire",
             f"could not retire the per-model map in {directory} ({exc})",
         )
-        return 0
+        return {}, 0
 
 
 def _mirror_clause(key: str, mirror: Any) -> Optional[str]:

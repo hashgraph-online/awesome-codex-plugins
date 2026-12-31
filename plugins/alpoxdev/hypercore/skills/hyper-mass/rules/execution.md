@@ -135,7 +135,7 @@ Check the real output against the requirements above first. The filter checks st
 | Numeric caps on stop conditions and `exhausted` settlement | `instructions/loop-engineering/LOOP_ENGINEERING.md` |
 | Evidence file or it did not happen, `SKIP` is not a pass, and independent judge input | `instructions/harness-engineering/HARNESS_ENGINEERING.md` |
 | Delegation prompt fields and parent integration/verification | `instructions/context-engineering/references/parallel-workflows.md` |
-| Contract fields, trigger-first description, and bilingual package shape | `instructions/skill/SKILL_AUTHORING.md` |
+| Contract fields, trigger-first description, and package shape | `instructions/skill/SKILL_AUTHORING.md` |
 | `solutionSpace` bounds, cited digest reduction, digest-only final reducer, and observed `resolvedModel` | `dbc-hbin/omp-ulw @ 74df40f` (2026-11-09, re-authored without copying) |
 
 ### Evidence grade

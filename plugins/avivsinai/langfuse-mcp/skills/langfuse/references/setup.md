@@ -41,6 +41,7 @@ Never commit credentials to version control.
 - Public key must start with `pk-`
 - Secret key must start with `sk-`
 - Host must match your Langfuse instance (cloud vs self-hosted)
+- A self-hosted server must be Langfuse 3.35.0 or newer. For Langfuse 3, start the server with `uvx --with 'langfuse<5' langfuse-mcp`
 
 ### Python Version Errors
 

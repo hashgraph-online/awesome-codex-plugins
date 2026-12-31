@@ -9,8 +9,10 @@ folder. Always run a script with `uv run --script PATH`. A PATH that does not ex
 the plugin's folder and try to change its `.venv` (under Codex, installed read-only, it fails with "failed to remove
 directory .../.venv/lib"); that error means a wrong path, never something to fix in uv. `runs.py exec` refuses
 such a command before it runs and names the path meant. Python of your own (a check, a count) runs the same way,
-as a script with its dependencies inline, or with uv's `--no-project`; plain `python` or `--with` through uv inside
-the authors' project first syncs that project's environment and can reinstall its packages. The scripts run the same
+as a script file that opens with its dependencies inline (`# /// script`), or with uv's `--no-project`. Inside the
+authors' project every other form first syncs that project's environment and can reinstall its packages: plain
+`python`, `--with`, `--script -` given text with no inline block, and `--script` with a path that names no file (a
+relative path after `cd`). The scripts run the same
 on Linux, macOS and Windows (`uv run --script`, paths with either slash); shell lines in these skills are
 written for a POSIX shell, so in PowerShell write a variable as `$V = "..."` and a line continuation as a
 backtick.
@@ -152,6 +154,10 @@ uv run --script scripts/runs.py exec RUN --skill manuscript-story -- uv run --sc
 uv run --script scripts/runs.py issue RUN --skill manuscript-story --kind contradiction --message 'Explain the actual disagreement and its consequence.'
 ```
 
+A check that exits 1 (3 for `recheck.py`) to say it listed what it found (`number_check.py`, `check_availability.py`,
+`support.py`, `guard.py`, `reader_metrics.py`, `comprehension.py`) is recorded by `exec` as `listed`, not as a failure;
+for another such command, pass `--listed CODE`. Read what it listed; write no note that it did not fail.
+
 An issue of kind `setup` is something the authors could set up for a better run, such as a connector to enable or
 a token to add: record it in one sentence that says what is missing and how to enable it in this host, and go on.
 The progress pane lists it under "For a better run (nothing waits for this)" and toasts it when it appears, and
@@ -165,7 +171,8 @@ artifacts. For the documented two-seat quick pass, use `seat` artifacts named `d
 Preserve reader/referee task briefs and the reading copy. Register reusable checks as `check`
 and source/edited comparisons as `comparison`. Preserve blocked sources, disagreements, failed commands,
 their interpretation and any later resolution. `exec` records attempt metadata before launch and streams stdout/stderr directly to durable files;
-it records the true exit code on completion. Interrupted attempts keep their partial output and unknown exit status; it never treats a zero exit code as scientific validation. Retain a failed attempt when rerunning
+it records the true exit code on completion, and prints the last 20 lines of the output and of the errors (`--tail N`,
+before the `--`) with the files that hold them whole: read the result there, without opening the files. Interrupted attempts keep their partial output and unknown exit status; it never treats a zero exit code as scientific validation. Retain a failed attempt when rerunning
 successfully. Evidence cannot be silently overwritten; register the next attempt under a new filename.
 
 ### Progress records
@@ -224,7 +231,9 @@ same five steps before `finish`:
    it finds each in the clean text, written on one line or wrapped as the file wraps it, since a before-text that
    occurs once across the file's line breaks is placed there and listed under `across_line_breaks`, so no script of
    your own is needed to match it; it marks it when the manuscript keeps revision marks, writes the record and
-   refuses the whole list, changing nothing, when one edit cannot be placed), or with `runs.py change` for an
+   refuses the whole list, changing nothing, when one edit cannot be placed; `--dry-run` reports every edit it
+   would refuse at once, and an edit may give `lines: "12-14"`, the file's lines with its marks left out, in place
+   of copying its before-text), or with `runs.py change` for an
    edit made another way: one record per consequential edit, shown in the
    chat; routine edits may share one record per paragraph or section, whose before and after are the whole
    paragraph or section and whose reason names the kind of fix. Never attest `--shown-in-chat` for a change
@@ -321,7 +330,8 @@ coordinator instead of reading the paper. These rules hold in every skill that r
    and the brief, naming the workspace by its absolute path, tells the seat to open nothing else: no other
    file of the project or the run, no git history, no search for other reviews of this work. A subagent
    starts in the session's folder, so "this directory" would be the whole project. For seats on Codex and
-   Gemini that instruction is the only read boundary (they limit writes, not reads); Claude Code enforces it.
+   Gemini that instruction is the only read boundary (they limit writes, not reads); Claude Code enforces it, and
+   Antigravity's seat is given deny rules for every folder beside its copy.
 5. **Record how each seat ran.** Register its output with `--isolation fresh-agent`, or `--isolation
    one-agent` under the fallback below, and with `--model` (`codex/gpt-6.1-sol`) when the run uses more
    than one model. `runs.py validate` refuses a completed story or peer-review stage
@@ -342,7 +352,9 @@ Show exact consequential before/after text, the section and a reason promptly in
 additions and deletions. Save it as well with `runs.py change RUN --skill SKILL --section SECTION
 --reason REASON --before BEFORE_FILE --after AFTER_FILE --shown-in-chat`. The reason is one to three
 sentences, what was wrong and why the new wording fixes it, its first a short title: the dashboard shows the
-first as the edit's summary and the whole as its reasoning. Omit `--before` for an addition,
+first as the edit's summary and the whole as its reasoning. A reason or question recorded wrong (a count off by
+one) is corrected with `runs.py amend RUN --skill SKILL --number N --reason ... --why ...`, never by rewriting the
+record: the first wording stays in it, and the dashboard shows the newest. Omit `--before` for an addition,
 `--after` for a deletion. Before and after are clean text (a manuscript that keeps revision marks without
 them, as `rev_marks.py strip` writes it): collect replays the records on clean copies. An edit to another
 input than the manuscript names it with `--document FILE` (a supplement's file name as the run took it in),
@@ -378,7 +390,9 @@ that each completed or partial stage has a `findings.json` with a `findings` lis
 `manuscript-improve` it checks the adjudicated inventory (`manuscript-dashboard/findings*.json`), the
 corrected version (`manuscript-improve/revision*/proposed*`), the dashboard and its Word file; a missing one
 is acceptable only when manuscript-dashboard or manuscript-improve was finished `partial`, `blocked` or
-`not_run` with the reason.
+`not_run` with the reason. An edit is shown when the chat showed it (`runs.py shown`) or the rendered dashboard
+does; with the authors away and no dashboard, a run finished that way still validates, and its output lists the
+edits nobody has seen under `not_shown`, with the reason, for the summary to name.
 
 The deliverables the authors open go beside the manuscript through `runs.py handover RUN`: the newest
 dashboard as `<stem>.dashboard.html`, its Word version as `<stem>.review.docx` and the corrected version as

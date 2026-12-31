@@ -1,0 +1,83 @@
+facts:
+  - key: hipaa.safe_harbor.identifiers
+    value: "18 identifier types, 45 CFR 164.514(b)(2)(i)(A)-(R); ZIP3 allowed only if the 3-digit area has more than 20,000 people; ages over 89 aggregate to 90 or older"
+    source: https://www.ecfr.gov/current/title-45/subtitle-A/subchapter-C/part-164/subpart-E/section-164.514
+    quote: "(B) All geographic subdivisions smaller than a State, including street address, city, county, precinct, zip code, and their equivalent geocodes, except for the initial three digits of a zip code if, according to the current publicly available data from the Bureau of the Census: ( 1 ) The geographic unit formed by combining all zip codes with the same three initial digits contains more than 20,000 people"
+    verified: 2026-12-18
+    expires: 2027-03-18
+    note: "Text read from the eCFR versioner API, issue date 2026-12-11."
+  - key: hipaa.expert_determination
+    value: "45 CFR 164.514(b)(1): qualified expert, risk 'very small' for an anticipated recipient, methods and results documented"
+    source: https://www.ecfr.gov/current/title-45/subtitle-A/subchapter-C/part-164/subpart-E/section-164.514
+    quote: "determines that the risk is very small that the information could be used, alone or in combination with other reasonably available information, by an anticipated recipient to identify an individual who is a subject of the information; and (ii) Documents the methods and results of the analysis that justify such determination"
+    verified: 2026-12-18
+    expires: 2027-03-18
+  - key: hipaa.reidentification_code
+    value: "45 CFR 164.514(c): code not derived from individual's information; mechanism not disclosed"
+    source: https://www.ecfr.gov/current/title-45/subtitle-A/subchapter-C/part-164/subpart-E/section-164.514
+    quote: "The code or other means of record identification is not derived from or related to information about the individual and is not otherwise capable of being translated so as to identify the individual"
+    verified: 2026-12-18
+    expires: 2027-03-18
+  - key: gdpr.art4_5_pseudonymisation
+    value: "Pseudonymisation = cannot be attributed without additional information kept separately under technical and organisational measures"
+    source: https://gdpr-info.eu/art-4-gdpr/
+    quote: "'pseudonymisation' means the processing of personal data in such a manner that the personal data can no longer be attributed to a specific data subject without the use of additional information, provided that such additional information is kept separately and is subject to technical and organisational measures"
+    verified: 2026-12-18
+    expires: 2027-03-18
+    note: "Unofficial consolidated text site; EUR-Lex (CELEX 32016R0679) blocked automated fetch on 2026-12-18. Confirm against EUR-Lex."
+  - key: gdpr.recital26
+    value: "Pseudonymised data are personal data; anonymous information is outside GDPR; test = all means reasonably likely to be used"
+    source: https://gdpr-info.eu/recitals/no-26/
+    quote: "Personal data which have undergone pseudonymisation, which could be attributed to a natural person by the use of additional information should be considered to be information on an identifiable natural person."
+    verified: 2026-12-18
+    expires: 2027-03-18
+  - key: edpb.guidelines_01_2025
+    value: "EDPB Guidelines 01/2025 on Pseudonymisation, adopted 16 January 2025, version for public consultation"
+    source: https://www.edpb.europa.eu/our-work-tools/documents/public-consultations/2025/guidelines-012025-pseudonymisation_en
+    quote: "Guidelines 01/2025 on Pseudonymisation Adopted on 16 January 2025 Adopted - version for public consultation"
+    verified: 2026-12-18
+    expires: 2027-03-18
+    note: "Check whether a final post-consultation version has been adopted."
+  - key: cjeu.c_413_23_p
+    value: "EDPS v SRB, C-413/23 P, judgment of 4 September 2025: personal-data status of pseudonymised data may be assessed from the recipient's perspective; controller's information duty assessed at collection"
+    source: https://curia.europa.eu/juris/liste.jsf?num=C-413/23
+    quote: "Whether pseudonymised data are personal data may be assessed differently for the sender and the recipient, but the duty to inform is ..."
+    verified: 2026-12-18
+    expires: 2027-06-18
+    note: "Date confirmed via CURIA monthly case-law digest listing; quote from a secondary summary (sandtro.no). Read the judgment before relying on it."
+  - key: presidio.version
+    value: "presidio-analyzer 2.2.366 (released 2026-10-27), requires Python >=3.11,<3.15, MIT"
+    source: https://pypi.org/pypi/presidio-analyzer/json
+    quote: "version 2.2.366; requires_python <3.15,>=3.11; license_expression MIT"
+    verified: 2026-12-18
+    expires: 2027-06-18
+  - key: presidio.default_nlp
+    value: "AnalyzerEngine() loads a spaCy model by default"
+    source: https://github.com/microsoft/presidio/blob/main/docs/analyzer/index.md
+    quote: "Set up the engine, loads the NLP module (spaCy model by default) and other PII recognizers"
+    verified: 2026-12-18
+    expires: 2027-06-18
+  - key: pydicom.version
+    value: "pydicom 3.0.2 (released 2026-03-19), requires Python >=3.10"
+    source: https://pypi.org/pypi/pydicom/json
+    quote: "version 3.0.2; requires_python >=3.10"
+    verified: 2026-12-18
+    expires: 2027-06-18
+  - key: dicom.ps3_15_annex_e
+    value: "DICOM PS3.15 Annex E Attribute Confidentiality Profiles (edition 2026e at check time)"
+    source: https://dicom.nema.org/medical/dicom/current/output/chtml/part15/chapter_E.html
+    quote: "E Attribute Confidentiality Profiles (Normative) DICOM PS3.15 2026e - Security and System Management Profiles"
+    verified: 2026-12-18
+    expires: 2027-06-18
+  - key: kanon.sweeney2002
+    value: "Sweeney L. k-anonymity: a model for protecting privacy. 2002. doi:10.1142/S0218488502001648"
+    source: https://api.openalex.org/works/doi:10.1142/S0218488502001648
+    quote: "k-ANONYMITY: A MODEL FOR PROTECTING PRIVACY"
+    verified: 2026-12-18
+    expires: 2028-12-18
+  - key: ldiv.machanavajjhala2007
+    value: "Machanavajjhala A et al. l-diversity: privacy beyond k-anonymity. 2007. doi:10.1145/1217299.1217302"
+    source: https://api.openalex.org/works/doi:10.1145/1217299.1217302
+    quote: "L -diversity: Privacy beyond k -anonymity"
+    verified: 2026-12-18
+    expires: 2028-12-18

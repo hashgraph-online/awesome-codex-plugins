@@ -22,13 +22,22 @@ One verdict names one direction. Do not introduce synonyms.
 1. The executing skill MUST label a finding `spec-wrong` or `code-wrong` only
    after it resolves which side holds authority.
 2. WHEN the code contradicts a clause of an accepted document, the executing
-   skill MUST report an authority conflict and wait for the user's decision
-   before any write.
+   skill MUST settle the side by the first line that matches:
+   - A lookup settles a reference that the statement names, such as a moved
+     path, a renamed identifier, or a missing inventory entry → `spec-wrong`. A
+     lookup never settles what a clause obliges, forbids, or allows.
+   - The user's request, the user's answer, or the plan the user approved
+     orders the new behavior → `spec-wrong`. For an `adr` Decision or a `rule`
+     clause, those words must address that decision or clause.
+   - No match → an authority conflict: report it and wait for the user's
+     decision before any write to that clause.
 3. WHEN the code extends an accepted document without contradicting any of
    its clauses, the executing skill MUST treat the finding as an update of
    that document's owner clause, not as a conflict.
-4. The executing skill MUST NOT treat a newer commit date of the code as
-   authority over an accepted document.
+4. The executing skill MUST NOT treat a newer commit date, a passing test, or
+   a commit message as authority over an accepted document.
+5. WHEN the user already settled a conflict in this task, the executing skill
+   MUST NOT ask about that conflict again.
 
 ## Labeling rules
 
@@ -36,7 +45,9 @@ One verdict names one direction. Do not introduce synonyms.
    Exception: an authority conflict under rule 2 above carries no verdict
    until the user decides.
 2. Every `spec-wrong` finding MUST cite its evidence — the changed files,
-   modification dates, or content markers that show the document is stale.
+   modification dates, or content markers that show the document is stale. For
+   changed behavior, the evidence is the user's words or the plan task that
+   orders it.
 3. Every `code-wrong` finding MUST cite its evidence — the violating code
    and the document it violates.
 
@@ -44,8 +55,13 @@ One verdict names one direction. Do not introduce synonyms.
 
 1. WHEN the `plan` skill resolves an `amend` claim labeled `spec-wrong`, the
    `plan` skill MUST edit the covering `spec`.
-2. WHILE resolving a `spec-wrong` entry, the `plan` skill MUST obtain the
-   user's confirmation before the `spec` edit.
+2. WHEN a line of rule 2 above settles a finding as `spec-wrong`, in a draft
+   too, or the user's words or approved plan order the extension of rule 3, the
+   executing skill MUST make the **correction** without a confirmation question.
+   A correction edits only the false or missing statement, keeps the status, and
+   appears by document name in the report. A reversed `adr` Decision, or a
+   reversed choice recorded as a `rule`, gets a new document that supersedes the
+   old one, whose status stays.
 3. WHEN the `plan` skill resolves an `amend` claim labeled `code-wrong`, the
    `plan` skill MUST fix the code against the covering `spec`.
 4. The actualize and closeout tracks MUST use these verdicts without

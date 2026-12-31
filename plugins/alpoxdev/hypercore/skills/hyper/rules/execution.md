@@ -13,7 +13,7 @@ Positive:
 - "이 테스트 가끔 실패하는데 왜 그런지 찾아서 고쳐줘." -> `hyper-debug` (`-> hyper-plan` on `handoff`)
 
 Negative:
-- "hyper-plan으로 계획 세워줘." (stage named) / "버튼 문구 하나만 바꿔줘." (1-place edit) / "방금 바꾼 거 커밋·푸시해줘." (Git-only) / "신규 서비스 PRD랑 다이어그램 만들어줘." (outside stage map)
+- "hyper-plan으로 계획 세워줘." (stage named) / "버튼 문구 하나만 바꿔줘." (1-place edit) / "방금 바꾼 거 커밋·푸시해줘." (Git-only) / "신규 서비스 PRD랑 다이어그램 만들어줘." (outside stage map: point to `hyper-prd` and `hyper-diagram`)
 
 Boundary (full domain catalog in [references/routing-examples.md](../references/routing-examples.md)):
 - "아키텍처 점검만 해줘." -> `hyper-architecture` alone; "리팩토링 계획만 세워줘." -> `hyper-architecture` -> `hyper-plan` (`--plan-only`).
@@ -24,7 +24,7 @@ Boundary (full domain catalog in [references/routing-examples.md](../references/
 - Read [rules/workflow-routing.md](../rules/workflow-routing.md) before printing the route banner.
 - Read [rules/stage-handoff.md](../rules/stage-handoff.md) before entering Stage 1, before every hand-off, and on resume.
 - Read [references/runtime-tool-map.md](../references/runtime-tool-map.md) when resolving runtime capabilities or `../<stage>/SKILL.md` fallback paths.
-- Read [references/routing-examples.md](../references/routing-examples.md) only when a domain tie-break is not settled by the decision table.
+- Read [references/routing-examples.md](../references/routing-examples.md) when a domain tie-break is not settled by the decision table, or when no stage matches and the request belongs to an independent skill (§3 there).
 
 1. Read this core, `rules/workflow-routing.md`, and `rules/stage-handoff.md` before printing the route banner.
 2. Open each chosen stage's `../<stage>/SKILL.md` (or load via runtime skill tool) immediately before entering that stage, and verify frontmatter `name == <stage>`.
@@ -34,10 +34,10 @@ Boundary (full domain catalog in [references/routing-examples.md](../references/
 Resume procedure: Before classifying a new chain, check for an active run in strict order: (1) memo path named in prompt, (2) open `.hyper/handoff/*/memo.md` matching current branch/worktree, (3) `bash <skill-dir>/scripts/hyper-workflow-state.sh resume --root .` (or `.hyper/workflows/<slug>/state.json` and `.hyper/workflows/<slug>.md` with status `running`/`stopped`), (4) open `.hyper/execute/<slug>/state.json`. Verify every prior `done` stage's artifact still exists and is non-empty on disk, then resume from the first stage not `done` or `skipped`.
 
 
-- **0 · `resume`** Run the Resume procedure; if none applies, check `.hyper/` gitignore and classify Build / Report / Resume
+- **0 · `resume`** Run the Resume procedure; if none applies, run `git check-ignore -q --no-index .hyper/` in a git repository, add `.hyper/` to the root `.gitignore` when it exits nonzero, and classify Build / Report / Resume
 - **1 · `route`** Match request phrases and inspected repo files against the Chain-Selection Decision Table and `rules/workflow-routing.md`
 - **2 · `delivery`** Resolve delivery/report-only flags (`local`, `make-pr`, `ship`, `plan-only`, `git:<mode>`) and ask at most 1 blocking ambiguity question
-- **3 · `state`** Initialize `.hyper/workflows/<slug>/state.json` + `.hyper/workflows/<slug>.md` (via `bash <skill-dir>/scripts/hyper-workflow-state.sh init`) and print the Korean route banner
+- **3 · `state`** Initialize `.hyper/workflows/<slug>/state.json` + `.hyper/workflows/<slug>.md` (via `bash <skill-dir>/scripts/hyper-workflow-state.sh init`) with `hyper-execute` listed after `hyper-plan` or `hyper-debate` unless the chain ends at the plan, then print the Korean route banner and its `근거:` line
 - **4 · `stage`** Enter stage `k` (`bash <skill-dir>/scripts/hyper-workflow-state.sh enter`), print `[현재 단계: k/N <stage> — 진행 중]`, read `../<stage>/SKILL.md` (verify `name`), and execute the stage (`--from-hyper` for `hyper-issue`)
 - **5 · `artifact`** Verify the stage's required artifact exists non-empty on disk (`bash <skill-dir>/scripts/hyper-workflow-state.sh complete`/`skip`/`stop`/`append-stage`), print `[현재 단계: k/N <stage> — 완료, 산출물: ...]`, and loop to Step 4 or stop
 - **6 · `final`** Run `bash <skill-dir>/scripts/hyper-workflow-state.sh verify` (all stages `done`/`skipped` and artifacts intact) plus the Yes/No checklist below, then print the Korean closing report
@@ -50,7 +50,7 @@ Resume procedure: Before classifying a new chain, check for an active run in str
 
 No orchestrator loop. Decide the chain once and run each stage once; internal loops belong to the stage skill. Allow at most one re-route if a stage halts due to output-shape mismatch; a second mismatch stops the run.
 
-- Print `[라우팅: ...]` before Stage 1 and `[현재 단계: k/N <stage> — ...]` on every stage entry and exit.
+- Print `[라우팅: ...]` and its `근거:` line before Stage 1 and `[현재 단계: k/N <stage> — ...]` on every stage entry and exit.
 - Keep `.hyper/workflows/<slug>/state.json` and `.hyper/workflows/<slug>.md` synchronized at every transition.
 - Verify every hand-off artifact exists and is non-empty on disk before starting the next stage.
 - Pass delivery and report-only words unchanged to the owning stage, and report one exact unblock action on early stop.
@@ -87,7 +87,7 @@ Check the real output against the requirements above first. The filter checks st
 
 ## Sources
 
-> Checked 2026-11-23.
+> Checked 2026-12-29.
 
 | Claim | Source |
 |---|---|

@@ -1,0 +1,6 @@
+interface:
+  display_name: "Teste exploratório"
+  short_description: "Teste o fluxo autorizado e seus retornos no Revyl"
+  default_prompt: "Para reconstrução de iPhone, siga $reos. Com $dogfood, registre e reproduza falhas no Revyl com dados fictícios."
+policy:
+  allow_implicit_invocation: false

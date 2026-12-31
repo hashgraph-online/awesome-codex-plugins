@@ -1,6 +1,6 @@
 ---
 name: bootstrap
-description: 'Use this skill when scaffolding the minimum repository structure required by session-orchestrator. Invoked automatically by the Bootstrap Gate when AGENTS.md, Session Config, or bootstrap.lock is missing. Also available as /bootstrap for manual invocation. Three intensity tiers: fast (demos/spikes), standard (MVPs), deep (production/team).'
+description: 'Use to set up a repository for session-orchestrator: Session Config, instruction file, bootstrap.lock. Tiers fast (demo), standard (MVP), deep (production). Triggers: /bootstrap, or a missing setup reported by the bootstrap gate.'
 metadata:
   user-invocable: 'true'
   disable-model-invocation: 'true'

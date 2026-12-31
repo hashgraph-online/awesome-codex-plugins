@@ -154,7 +154,7 @@ Nothing was created. To overrule a verdict, name the path: "convert README.md".
 1. List every `skip` source with its class, so the user sees that the file was found and why it was left.
 2. IF the path subject does not exist, THEN say so and stop. IF the path exists and holds no source, THEN print the report for that path and name `/archcore:init import` without a path.
 3. WHEN the user names a skipped path to convert, change that verdict and enter the track at `import.triage` with that source; the plan preview and its confirm follow as usual.
-4. Close with the command that fits the corpus. No stack rule, run guide, or overview in `.archcore/` → `/archcore:init`, which seeds from the code and wires the host. Already seeded → `/archcore:document`: a repository without written conventions keeps them in people's heads, and one recorded decision or convention at a time is how they enter `.archcore/`.
+4. Close with the command that fits the corpus. No stack rule, run guide, or overview in `.archcore/` → `/archcore:init`, which seeds from the code and wires the host. Already seeded → `/archcore:plan`: a repository without written conventions keeps them in people's heads, and one recorded decision or convention at a time is how they enter `.archcore/`.
 
 ## Overlap with seed facts
 

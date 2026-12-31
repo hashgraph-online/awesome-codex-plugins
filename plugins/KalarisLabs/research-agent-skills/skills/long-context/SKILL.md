@@ -302,16 +302,18 @@ trainer.train()
 git clone https://github.com/jquesnelle/yarn
 cd yarn
 
-# Fine-tune LLaMA with YaRN
-python scripts/train.py \
-    --model meta-llama/Llama-2-7b-hf \
-    --scale 16 \
-    --rope_theta 10000 \
-    --max_length 32768 \
-    --batch_size 1 \
-    --gradient_accumulation 16 \
-    --steps 400 \
-    --learning_rate 2e-5
+# Fine-tune LLaMA with YaRN (flags from finetune.py in that repo, checked 2026-12-18;
+# run `accelerate config` first, and see train.sh there for the paper's runs)
+accelerate launch finetune.py \
+    --model NousResearch/Llama-2-7b-hf \
+    --output-dir output/yarn-7b-64k \
+    --scaling-type yarn \
+    --scaling-factor 16 \
+    --rope-theta 10000 \
+    --batch-size 1 \
+    --gradient-accumulate-every 8 \
+    --max-train-steps 400 \
+    --learning-rate 2e-5
 ```
 
 ## Best Practices

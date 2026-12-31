@@ -1,7 +1,7 @@
 #!/usr/bin/env -S uv run --script
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["typer>=0.12", "pyyaml>=6", "filelock>=3"]
+# dependencies = ["typer>=0.12", "pyyaml>=6", "filelock>=3", "httpx>=0.27"]  # httpx: `words` reads effort.py, whose venue module needs it
 # ///
 """Inspectable skill runs: source hashes, per-skill evidence, failures and delivery checks.
 
@@ -406,6 +406,8 @@ def save(run: Path, data: dict[str, Any]) -> None:
         for number, command in enumerate(seat['commands'], 1):
             links = ', '.join(link(name, p, Path(p).name) for p in command['outputs'])
             lines.extend(['', f"- Command {command.get('attempt', number)}: {command.get('state', 'finished')}, exit {command['exit_code']}; {links}"])
+        for item in seat.get('written_outside') or []:
+            lines.extend(["", f"- Written outside the run: `{item['path']}` ({item['why']})."])
         for change in seat["changes"]:
             lines.extend(["", f"- Change: {link(name, change['path'], change['section'])}; "
                           f"shown in chat: {change['shown_in_chat']} (agent attestation)."])
@@ -492,6 +494,8 @@ def artifact(run: Path, data: dict[str, Any], name: str, source: Path, role: str
             entry['issues'].append({'kind': 'not_independent', 'recorded_at': now(), 'message':
                 f"{seat or role}: read by one agent in turn, not independent; its agreement with other seats is not corroboration."})
     entry['artifacts'].append(item)
+    if os.name != 'nt':  # an agent given up on can wake hours later and write over it; on Windows this would stop a delete
+        target.chmod(target.stat().st_mode & ~0o222)
     return item
 
 
@@ -722,8 +726,21 @@ def stale_recheck(run: Path, data: dict[str, Any]) -> str | None:
             "read), or record why not: runs.py stage RUN --name recheck --status partial --reason ...")
 
 
-def problems(run: Path, data: dict[str, Any], final: bool = False) -> list[str]:
+def unrendered_reason(data: dict[str, Any]) -> str | None:
+    """Why the run has no dashboard to show its edits in: the reason of manuscript-dashboard or manuscript-improve
+    finished partial, blocked or not run, else None."""
+    for name in ('manuscript-dashboard', 'manuscript-improve'):
+        entry = data['skills'].get(name) or {}
+        if entry.get('status') in {'partial', 'blocked', 'not_run'} and entry.get('reason'):
+            return f"{name} was finished {entry['status']}: {entry['reason']}"
+    return None
+
+
+def problems(run: Path, data: dict[str, Any], final: bool = False, warnings: list[str] | None = None) -> list[str]:
+    """What keeps the run from validating. With `warnings`, an edit no chat and no dashboard showed is listed there,
+    not as a problem, when the run says why it has no dashboard (unrendered_reason)."""
     errors = []
+    unrendered = unrendered_reason(data) if final and warnings is not None else None
     packed = archived(run, data)
     if data.get('packed') and not packed:
         errors.append(f"Missing or unreadable evidence archive: {data['packed']['archive']}")
@@ -779,7 +796,10 @@ def problems(run: Path, data: dict[str, Any], final: bool = False) -> list[str]:
                 errors.append(f"Missing or changed evidence: {item['path']}")
         roles = [item['role'] for item in entry['artifacts']]
         # A reused stage's report is the earlier run's, named in its reason: none is saved in this run.
-        if entry['status'] in TERMINAL - {'not_run', 'reused'} and 'report' not in roles:
+        # The dashboard's rendered page is its report: it writes no other.
+        shown = name in ('manuscript-dashboard', 'manuscript-visualize') and any(
+            item['path'].endswith('.html') for item in entry['artifacts'])
+        if entry['status'] in TERMINAL - {'not_run', 'reused'} and 'report' not in roles and not shown:
             errors.append(f"{name}: no saved report")
         if entry['status'] in {'completed', 'partial'} and name not in NO_FINDINGS:
             if problem := findings_problem(run, data, name):  # the dashboard counts the run from these files
@@ -810,8 +830,9 @@ def problems(run: Path, data: dict[str, Any], final: bool = False) -> list[str]:
             if stored(path) != change['sha256']:
                 errors.append(f"Missing or changed before/after: {change['path']}")
             if final and not change['shown_in_chat'] and (change['path'], change['sha256']) not in in_dashboard:
-                errors.append(f"{name}: consequential change neither acknowledged as shown in chat nor shown in the "
-                              f"rendered dashboard: {change['section']}")
+                message = (f"{name}: consequential change neither acknowledged as shown in chat nor shown in the "
+                           f"rendered dashboard: {change['section']}")
+                (warnings if unrendered else errors).append(message)
     if final and 'manuscript-improve' in data['skills']:
         errors.extend(improvement_problems(run, data))
     return errors
@@ -974,7 +995,8 @@ def warn_changed(run: Path, data: dict, skill: str) -> None:
         stem, dot, ext = Path(path).name.rpartition('.')
         typer.echo(f"Warning: {path} changed after it was registered, and the run records the earlier text. Put the "
                    f"registered text back (git, or the copy you wrote from) and save what was added as the next "
-                   f"attempt ({stem}.2{dot}{ext}), registered with runs.py add.", err=True)
+                   f"attempt ({stem}.2{dot}{ext}), registered with runs.py add. When another agent of this run is still "
+                   "alive, stop it: it may be what wrote here.", err=True)
 
 
 def missing_script(argv: list[str], working: Path) -> str | None:
@@ -1009,8 +1031,16 @@ def missing_script(argv: list[str], working: Path) -> str | None:
 
 
 @app.command('exec', context_settings={'allow_extra_args': True, 'ignore_unknown_options': True})
-def execute(ctx: typer.Context, run: Path, skill: Annotated[str, typer.Option('--skill')], cwd: Path | None = None) -> None:
+def execute(ctx: typer.Context, run: Path, skill: Annotated[str, typer.Option('--skill')], cwd: Path | None = None,
+            tail: Annotated[int, typer.Option('--tail', help="Lines of the command's output and errors to print "
+                                                             "after it (0: none)")] = 20,
+            listed: Annotated[list[int] | None, typer.Option(
+                '--listed', help="An exit code that means the command listed what it found, not that it failed "
+                "(repeatable); the plugin's own checks are known without it")] = None) -> None:
     """Capture a real command: exec RUN --skill NAME -- PROGRAM ARGS. Preserve failures and return its exit code.
+
+    The last --tail lines of what the command printed, and of its errors, are printed after it with the files that
+    hold them whole, so its result is read without opening the saved output.
 
     The command runs where exec was called, so relative paths mean what they mean to the caller; --cwd
     runs it elsewhere. The directory is recorded with the attempt. The run's lock is held only while the attempt is
@@ -1068,11 +1098,34 @@ def execute(ctx: typer.Context, run: Path, skill: Annotated[str, typer.Option('-
         for output in (stdout_path, stderr_path):
             artifact(run, data, skill, output, 'check', f'commands/{output.name}', allow_empty=True)
         command.update(state='finished', exit_code=code, finished_at=now())
-        if code:
+        if code and code in listing_codes(ctx.args, listed):
+            command['listed'] = True  # it listed what it found: read the output; it did not fail
+        elif code:
             entry['issues'].append({'kind': 'command_failure', 'message': f"Command attempt {number} exited {code}; inspect its saved stdout/stderr.", 'recorded_at': now()})
         save(run, data)
+    for label, path in (('output', stdout_path), ('errors', stderr_path)):
+        lines = path.read_text(encoding='utf-8', errors='replace').splitlines() if tail > 0 else []
+        if lines:
+            shown = lines[-tail:]
+            head = f"last {len(shown)} of {len(lines)} lines" if len(lines) > len(shown) else f"{len(lines)} lines"
+            typer.echo(f"--- {label} ({head}; whole: {path}) ---")
+            typer.echo('\n'.join(shown))
     typer.echo(f"Exit {code}; outputs: {run / skill / 'commands'}")
     raise typer.Exit(code if 0 <= code <= 255 else 1)
+
+
+# The plugin's checks whose exit code says they listed what they found (candidates, findings, differences), not that
+# they failed: counted as failures by nothing.
+LISTING_EXIT = {'number_check.py': {1}, 'check_availability.py': {1}, 'support.py': {1}, 'guard.py': {1},
+                'reader_metrics.py': {1}, 'comprehension.py': {1}, 'recheck.py': {3}}
+
+
+def listing_codes(argv: list[str], given: list[int] | None) -> set[int]:
+    """The exit codes that mean this command listed what it found: --listed, and the plugin check it runs."""
+    codes = set(given or [])
+    for token in argv:
+        codes |= LISTING_EXIT.get(Path(str(token)).name, set())
+    return codes
 
 
 @app.command()
@@ -1112,16 +1165,46 @@ def issue(run: Path, skill: Annotated[str, typer.Option('--skill')],
 
 @app.command()
 @serialized
+def wrote(run: Path, skill: Annotated[str, typer.Option('--skill')],
+          file: Annotated[Path, typer.Option('--file', exists=True, dir_okay=False,
+                                             help="The file the stage wrote outside the run folder")],
+          why: Annotated[str, typer.Option('--why', help="What it holds and why it lives there")]) -> None:
+    """Record a file a stage wrote outside the run folder (the user's venue catalogue, a project setting, a file
+    beside the manuscript): its path, its digest as written and why, so the run says what it changed elsewhere and
+    a later run can find where a reading went. Recorded again, the same file gets a new entry with its new digest."""
+    run = run.resolve()
+    data = read(run)
+    path = file.resolve()
+    try:
+        path.relative_to(run)
+    except ValueError:
+        pass
+    else:
+        raise typer.BadParameter(f"{file} is inside the run folder; register it with `runs.py add`.")
+    if not why.strip():
+        raise typer.BadParameter("Say what the file holds and why it lives outside the run (--why).")
+    entry = ensure_skill(data, skill)
+    entry.setdefault('written_outside', []).append({'path': path.as_posix(), 'sha256': digest(path),
+                                                    'why': ' '.join(why.split()), 'recorded_at': now()})
+    save(run, data)
+    typer.echo(path.as_posix())
+
+
+@app.command()
+@serialized
 def change(run: Path, skill: Annotated[str, typer.Option('--skill')],
            section: Annotated[str, typer.Option('--section')], reason: Annotated[str, typer.Option('--reason')], before: Path | None = None,
            after: Path | None = None, shown_in_chat: bool = False,
            comment: Annotated[str, typer.Option(help="A question for the authors about this edit; never put it in the text")] = "",
            document: Annotated[str | None, typer.Option(
                help="The file the edit changes when it is not the manuscript: a supplement's file name, or its "
-                    "path as the project lists it")] = None) -> None:
+                    "path as the project lists it")] = None,
+           finding: Annotated[list[str] | None, typer.Option('--finding', help="The id of a finding this edit "
+                                                                               "answers (repeatable)")] = None) -> None:
     """Save exact consequential before/after text. Omit before for an addition, after for a deletion. An edit to
     another input than the manuscript (a supplement) names it with --document, so the dashboard replays it on that
-    file and the corrected version, built from the manuscript, leaves it alone."""
+    file and the corrected version, built from the manuscript, leaves it alone. --finding names the findings it
+    answers, which the dashboard links to it."""
     if before is None and after is None:
         raise typer.BadParameter('Supply before, after, or both.')
     data = read(run)
@@ -1133,9 +1216,21 @@ def change(run: Path, skill: Annotated[str, typer.Option('--skill')],
         typer.echo(REPORT_ONLY_EDIT, err=True)
         raise typer.Exit(2)
     path = record_change(run, data, skill, section, reason, before.read_text(encoding='utf-8') if before else None,
-                         after.read_text(encoding='utf-8') if after else None, comment, document, shown_in_chat)
+                         after.read_text(encoding='utf-8') if after else None, comment, document, shown_in_chat,
+                         finding_ids=finding_list(finding or []))
     save(run, data)
     typer.echo(str(path))
+
+
+def finding_list(ids: Any) -> list[str]:
+    """Finding ids as an edit names them: a list of ids such as IC-3 (a single string is one id)."""
+    ids = [ids] if isinstance(ids, str) else ids
+    if not isinstance(ids, list) or not all(isinstance(i, str) and FINDING_ID.fullmatch(i.strip()) for i in ids):
+        raise typer.BadParameter(f"finding ids are a list of ids such as IC-3 or PR-SK-2, not {ids!r}.")
+    return list(dict.fromkeys(i.strip() for i in ids))
+
+
+FINDING_ID = re.compile(r"[A-Z][A-Z0-9]*(?:-[A-Za-z0-9.]+)+")
 
 
 REPORT_ONLY_EDIT = ("This run is report only (edits: none): it changes no file, so there is no edit to record. Put "
@@ -1144,7 +1239,7 @@ REPORT_ONLY_EDIT = ("This run is report only (edits: none): it changes no file, 
 
 def record_change(run: Path, data: dict[str, Any], skill: str, section: str, reason: str, before: str | None,
                   after: str | None, comment: str = '', document: str | None = None, shown_in_chat: bool = False,
-                  exact: bool = False) -> Path:
+                  exact: bool = False, finding_ids: list[str] | None = None) -> Path:
     """Write one change record (before and after as clean text; None for an addition's before or a deletion's after)
     and list it in DATA; the caller saves. EXACT: before and after are the edit's own strings (runs.py apply), so a
     reader keeps their leading and trailing line breaks (a paragraph break the edit put in) instead of trimming the
@@ -1163,7 +1258,8 @@ def record_change(run: Path, data: dict[str, Any], skill: str, section: str, rea
     entry['changes'].append({'section': section, 'path': relative, 'sha256': digest(path), 'shown_in_chat': shown_in_chat,
                              'recorded_at': now(),
                              **({'document': document} if document and document != (names or [''])[0] else {}),
-                             **({'exact': True} if exact else {})})
+                             **({'exact': True} if exact else {}),
+                             **({'finding_ids': finding_ids} if finding_ids else {})})
     return path
 
 
@@ -1241,14 +1337,19 @@ def length_line(data: dict[str, Any], lengths: dict[str, int]) -> str:
 @serialized
 def apply_edits(run: Path, skill: Annotated[str, typer.Option('--skill')],
                 edits: Annotated[Path, typer.Option(exists=True, dir_okay=False, help=(
-                    "EDITS.json: a list of {before, after, reason, section?, comment?, segment?}, clean text, in the "
-                    "order to apply them"))],
+                    "EDITS.json: a list of {before, after, reason, section?, comment?, segment?, finding_ids?}, clean "
+                    "text, in the order to apply them; `lines` (\"12\" or \"12-14\", in the file with its marks left "
+                    "out) may stand in for before"))],
                 by: Annotated[str, typer.Option(help="Who wrote this pass, as the marks sign it: the agent's name "
                                                      "(claude), NAME or NAME:YYYY-MM-DD")],
                 document: Annotated[str | None, typer.Option(
                     help="The input the edits change when it is not the manuscript: a supplement's file name, or its "
-                         "path as the project lists it")] = None) -> None:
+                         "path as the project lists it")] = None,
+                dry_run: Annotated[bool, typer.Option('--dry-run', help="Place every edit and report all that would "
+                                                      "be refused, writing and recording nothing")] = False) -> None:
     """Apply a stage's edits to the working copy and record each with its change record, in one step, all or none.
+    With --dry-run, each edit is placed on its own and then the list as a whole, and every refusal is reported at
+    once, so a long list is corrected in one pass instead of one refusal at a time.
 
     Each edit is a clean before-text, found once in the clean text however the revision marks sit around it (else
     once word for word across its line breaks, reported under `across_line_breaks`), and its
@@ -1281,16 +1382,42 @@ def apply_edits(run: Path, skill: Annotated[str, typer.Option('--skill')],
         items = json.loads(edits.read_text(encoding='utf-8'))
     except json.JSONDecodeError as exc:
         raise typer.BadParameter(f"{edits.name} is not valid JSON ({exc})") from exc
+    if isinstance(items, list):
+        try:
+            items = by_lines(items, rev_marks().strip_marks(target.read_text(encoding='utf-8'),
+                                                            rev_marks().syntax_for(target)))
+        except ValueError as exc:
+            raise typer.BadParameter(f"{edits.name}: {exc}") from exc
     if not isinstance(items, list) or not items or not all(
             isinstance(i, dict) and isinstance(i.get('before'), str) and i['before'] and isinstance(i.get('after'), str)
             and isinstance(i.get('reason'), str) and i['reason'].strip() for i in items):
         raise typer.BadParameter(f"{edits.name} holds a list of edits, each with a non-empty before, an after (empty "
                                  "deletes) and a reason.")
+    linked = [finding_list(i.get('finding_ids') or []) for i in items]  # refused before anything is written
     marks = rev_marks()
     try:
         entry = marks.parse_entry(by, datetime.now().astimezone().date())
     except ValueError as exc:
         raise typer.BadParameter(f"--by: {exc}") from exc
+    if dry_run:
+        text, syntax = target.read_text(encoding='utf-8'), marks.syntax_for(target)
+        refused = []
+        for n, i in enumerate(items, 1):
+            try:
+                marks.apply_edits(text, [marks.Edit(i['before'], i['after'], i.get('segment'))], entry, syntax)
+            except (marks.EditRefused, marks.MarkErrors) as exc:
+                refused.append({'edit': n, 'before': i['before'][:80], 'why': str(exc)})
+        whole = 'applies'
+        if not refused:
+            try:
+                marks.apply_edits(text, [marks.Edit(i['before'], i['after'], i.get('segment')) for i in items], entry,
+                                  syntax)
+            except (marks.EditRefused, marks.MarkErrors) as exc:
+                whole = str(exc)  # each edit places alone, but they collide: an overlap or one edit undoing another
+        typer.echo(json.dumps({'file': target.as_posix(), 'edits': len(items), 'refused': refused,
+                               'whole_list': whole if not refused else 'not tried: correct the refused edits first',
+                               'note': 'nothing was applied or recorded'}, indent=2, ensure_ascii=False))
+        raise typer.Exit(1 if refused or whole != 'applies' else 0)
     try:
         done = marks.apply_edits(target.read_text(encoding='utf-8'),
                                  [marks.Edit(i['before'], i['after'], i.get('segment')) for i in items], entry,
@@ -1302,7 +1429,7 @@ def apply_edits(run: Path, skill: Annotated[str, typer.Option('--skill')],
     target.write_bytes(done.text.encode('utf-8'))  # in place: the authors' file keeps its permissions
     records = [record_change(run, data, skill, item.get('section') or done.sections[n] or 'Whole manuscript',
                              item['reason'], done.edits[n].before, done.edits[n].after or None,
-                             item.get('comment') or '', document, exact=True)
+                             item.get('comment') or '', document, exact=True, finding_ids=linked[n])
                for n, item in enumerate(items)]
     save(run, data)
     spread = [f"edit {n + 1}: found across line breaks as {done.edits[n].before[:80]!r}" for n in done.spread]
@@ -1311,11 +1438,259 @@ def apply_edits(run: Path, skill: Annotated[str, typer.Option('--skill')],
                            'segments_opened': list(done.opened), 'segments_removed': list(done.removed), 'records': [r.as_posix() for r in records]}, indent=2))
 
 
+LINES = re.compile(r"^\s*(\d+)\s*(?:[-–]\s*(\d+))?\s*$")
+
+
+def by_lines(items: list, clean: str) -> list:
+    """Edits that name their passage by line (`lines`: "12" or "12-14", counted from 1 in the file with its revision
+    marks left out) in place of a before-text get those lines' text as their before; an edit that gives both is
+    refused, as is a line the file does not have."""
+    lines = clean.split('\n')
+    out = []
+    for n, item in enumerate(items, 1):
+        if not isinstance(item, dict) or item.get('lines') in (None, ''):
+            out.append(item)
+            continue
+        if item.get('before'):
+            raise ValueError(f"edit {n} gives both lines and a before-text; give one")
+        m = LINES.match(str(item['lines']))
+        first, last = (int(m[1]), int(m[2] or m[1])) if m else (0, 0)
+        if not m or first < 1 or last < first or last > len(lines):
+            raise ValueError(f"edit {n}: lines {item['lines']!r} is not a line or range of lines 1 to {len(lines)}")
+        out.append({k: v for k, v in item.items() if k != 'lines'} | {'before': '\n'.join(lines[first - 1:last])})
+    return out
+
+
+BLOCK_START = re.compile(r"^\s*(?:#|\||[-*+] |\d+[.)] |```)")
+
+
+def _joined_addition(anchor: str, addition: str) -> str:
+    """An addition as `apply` takes it, the passage it follows before and after: a sentence joins its anchor's
+    paragraph, a block (a heading, a table, a list, several paragraphs) starts a paragraph of its own."""
+    addition = addition.strip()
+    block = "\n" in addition or BLOCK_START.match(addition)
+    return anchor + ("\n\n" if block else " ") + addition
+
+
+def _occurrences(text: str, passage: str) -> int:
+    """How often a before-text stands in the clean text: word for word, else across line breaks as apply finds it."""
+    found = text.count(passage)
+    if found:
+        return found
+    words = passage.split()
+    return len(re.findall(r"\s+".join(map(re.escape, words)), text)) if words else 0
+
+
+NUMBERING = Path(__file__).resolve().parents[2] / 'manuscript-figures' / 'scripts' / 'numbering.py'
+
+
+def numbering() -> Any:
+    """manuscript-figures' numbering.py (stdlib only): the renumbering plan."""
+    if 'runs_numbering' not in sys.modules:
+        spec = importlib.util.spec_from_file_location('runs_numbering', NUMBERING)
+        assert spec and spec.loader
+        module = importlib.util.module_from_spec(spec)
+        sys.modules['runs_numbering'] = module
+        spec.loader.exec_module(module)
+    return sys.modules['runs_numbering']
+
+
+@app.command()
+@serialized
+def renumber(run: Path, skill: Annotated[str, typer.Option('--skill')],
+             kind: Annotated[str, typer.Option('--kind', help="table, figure, equation or section")],
+             by: Annotated[str, typer.Option(help="Who wrote this pass, as the marks sign it (claude, NAME)")],
+             order: Annotated[str | None, typer.Option(help="mention: by first mention (tables' and figures' "
+                                                           "default); position: as they stand (sections', equations')")] = None,
+             mapping: Annotated[str | None, typer.Option('--map', help="OLD=NEW pairs instead of an order: 3=2,2=3,S4=S1")] = None,
+             document: Annotated[str | None, typer.Option(help="The input to renumber when it is not the manuscript")] = None,
+             finding: Annotated[list[str] | None, typer.Option('--finding', help="The finding this answers (repeat)")] = None,
+             dry_run: Annotated[bool, typer.Option('--dry-run', help="Print the plan and place its edits, writing "
+                                                   "and recording nothing")] = False) -> None:
+    """Renumber the manuscript's tables, figures, equations or sections in one operation: the mapping per series
+    (main, S, Extended Data), every caption, heading and mention rewritten, and each changed paragraph recorded as an
+    edit with the same reason. Run it once, in the revise step, after every other proposal is applied, so no later
+    edit brings an old number back. Mentions of another work's item stay as they are (`cited_work`); a mention it
+    cannot decide (a number nothing captions, a range that would no longer be one) is left and listed (`undecided`).
+    The plan is kept as RUN/SKILL/renumber-KIND.json."""
+    data = read(run)
+    names = [Path(source['original']).name for source in data['inputs']]
+    named = input_document(data, document) or document if document else None
+    source = next((s for s in data['inputs'] if Path(s['original']).name == named), None) if named \
+        else (data['inputs'][0] if data['inputs'] else None)
+    if source is None or source.get('remote'):
+        raise typer.BadParameter(f"--document names one of the run's local inputs: {', '.join(names) or 'none'}."
+                                 if document else "The run has no local manuscript to renumber.")
+    target = working_file(data, source)
+    marks, engine = rev_marks(), numbering()
+    text = target.read_text(encoding='utf-8')
+    if '@rev' in text:
+        text = marks.strip_marks(text, marks.syntax_for(target))
+    try:
+        planned = engine.plan(text, kind, order, engine.parse_map(mapping)).as_dict()
+    except ValueError as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(2) from exc
+    summary = {'file': target.as_posix(), 'kind': kind, 'series': planned['series'], 'in_order': planned['in_order'],
+               'cited_work': planned['cited_work'], 'undecided': planned['undecided']}
+    if not planned['edits']:
+        typer.echo(json.dumps({**summary, 'applied': 0, 'note': 'nothing to renumber'}, indent=2, ensure_ascii=False))
+        return
+    for item in planned['edits']:
+        if finding:
+            item['finding_ids'] = list(finding)
+    folder = within(run, skill)
+    folder.mkdir(parents=True, exist_ok=True)
+    edits_file = folder / f"renumber-{kind}.edits.json"
+    if dry_run:
+        import tempfile
+        with tempfile.TemporaryDirectory() as scratch:
+            edits_file = Path(scratch) / edits_file.name
+            edits_file.write_text(json.dumps(planned['edits'], ensure_ascii=False), encoding='utf-8')
+            _apply_quietly(summary, run, skill, edits_file, by, named, True)
+        return
+    edits_file.write_text(json.dumps(planned['edits'], indent=2, ensure_ascii=False), encoding='utf-8')
+    (folder / f"renumber-{kind}.json").write_text(json.dumps(planned, indent=2, ensure_ascii=False), encoding='utf-8')
+    _apply_quietly(summary, run, skill, edits_file, by, named, False)
+
+
+def _apply_quietly(summary: dict, run: Path, skill: str, edits_file: Path, by: str, document: str | None,
+                   dry_run: bool) -> None:
+    """`apply` on the plan's edits, its report folded into the plan's summary: one JSON for the call."""
+    import contextlib
+    import io
+    said = io.StringIO()
+    code = 0
+    try:
+        with contextlib.redirect_stdout(said):
+            apply_edits.__wrapped__(run, skill, edits=edits_file, by=by, document=document, dry_run=dry_run)
+    except typer.Exit as exc:
+        code = exc.exit_code
+    try:
+        applied = json.loads(said.getvalue() or '{}')
+    except json.JSONDecodeError:
+        applied = {'output': said.getvalue()}
+    typer.echo(json.dumps({**summary, ('placed' if dry_run else 'applied'): applied}, indent=2, ensure_ascii=False))
+    if code:
+        raise typer.Exit(code)
+
+
+@app.command()
+def proposals(run: Path, out: Annotated[Path, typer.Option('--out', help="EDITS.json for the manuscript; a "
+                                                                          "supplement's go beside it, EDITS.NAME.json")],
+              skill: Annotated[list[str] | None, typer.Option('--skill', help="Only these stages' proposals "
+                                                                               "(repeatable; default every stage)")] = None) -> None:
+    """The review stages' proposals as the list `runs.py apply` takes, for the revise step: each stage's newest
+    findings.json, its `changes` with status proposed, as {before, after, reason, section, comment, finding_ids, id},
+    an addition as the passage its anchor names before and after. Left out and listed, for the coordinator to settle:
+    a proposal that asks the authors something (`question`, or a `comment` that is a question; a plain note travels
+    with the edit), one whose before-text the working copy holds not exactly once (`unplaced`), one whose passage
+    overlaps an earlier one's (`competing`, the first kept), one with neither a before-text nor an anchor, and one
+    that `needs` a proposal left out (`held_with_what_they_need`). Prints a summary; writes nothing when no proposal
+    is left."""
+    data = read(run)
+    marks = rev_marks()
+    texts: dict[str, str] = {}
+    for source in data['inputs']:
+        if source.get('remote'):
+            continue
+        path = working_file(data, source)
+        text = path.read_text(encoding='utf-8')
+        if '@rev' in text:
+            text = marks.strip_marks(text, marks.syntax_for(path))
+        texts[Path(source['original']).name] = text
+    main_name = next(iter(texts), '')
+    wanted = [skill_name(s) for s in skill or []]
+    lists: dict[str, list[dict]] = {}
+    asks, unplaced, competing, unusable, seen = [], [], [], [], {}
+    spans: dict[str, list[tuple[int, int, str]]] = {}  # each document's placed passages, to find overlaps
+    needs: dict[str, list[str]] = {}
+    stages = set(data['skills']) | {d.name for d in run.iterdir() if d.is_dir() and d.name.startswith('manuscript-')}
+    for name in sorted(stages):
+        if wanted and name not in wanted:
+            continue
+        doc = newest_findings(run, data, name)
+        if isinstance(doc, str):
+            continue
+        for change in doc.get('changes') or []:
+            if not isinstance(change, dict) or change.get('status', 'proposed') != 'proposed':
+                continue
+            cid = str(change.get('id') or '?')
+            if change.get('needs'):
+                needs[cid] = [str(n) for n in change['needs']]
+            document = input_document(data, str(change['document'])) if change.get('document') else main_name
+            text = texts.get(document or '')
+            before, after, anchor = change.get('before'), change.get('after') or '', change.get('anchor')
+            note = str(change.get('comment') or '').strip()
+            # A question for the authors holds the proposal; a note travels with the edit as its comment.
+            if str(change.get('question') or '').strip() or note.endswith('?'):
+                asks.append(cid)
+                continue
+            if text is None or not (before or anchor):
+                unusable.append(cid)
+                continue
+            passage = before or anchor
+            if _occurrences(text, passage) != 1:
+                unplaced.append(cid)
+                continue
+            if passage in seen:
+                competing.append([seen[passage], cid])
+                continue
+            at = text.find(passage)
+            if at >= 0:
+                hit = next((other for a, b, other in spans.get(document, []) if a < at + len(passage) and at < b), None)
+                if hit is not None:  # the passages overlap: apply, all or none, would refuse the second
+                    competing.append([hit, cid])
+                    continue
+                spans.setdefault(document, []).append((at, at + len(passage), cid))
+            seen[passage] = cid
+            item = {'id': cid, 'before': passage, 'after': after if before else _joined_addition(anchor, after),
+                    'reason': str(change.get('why') or change.get('summary') or 'A review stage proposed it.').strip(),
+                    'section': change.get('section') or None, 'comment': note or None,
+                    'finding_ids': [str(i) for i in change.get('finding_ids') or []]}
+            lists.setdefault(document, []).append({k: v for k, v in item.items() if v not in (None, [])})
+    # A proposal that needs another (a figure's citation and its legend, a definition and its uses) goes only with it.
+    passing = {item['id'] for items in lists.values() for item in items}
+    held_with: list[list[str]] = []
+    changed = True
+    while changed:
+        changed = False
+        for cid, wanted_ids in needs.items():
+            missing = [n for n in wanted_ids if n not in passing]
+            if cid in passing and missing:
+                passing.discard(cid)
+                held_with.append([cid, *missing])
+                changed = True
+    lists = {d: [i for i in items if i['id'] in passing] for d, items in lists.items()}
+    lists = {d: items for d, items in lists.items() if items}
+    files = {}
+    for document, items in lists.items():
+        path = out if document == main_name else out.with_name(f"{out.stem}.{Path(document).stem}{out.suffix}")
+        path.write_text(json.dumps(items, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
+        files[document] = path.as_posix()
+    typer.echo(json.dumps({'files': files, 'edits': sum(map(len, lists.values())), 'asks_the_authors': asks,
+                           'unplaced': unplaced, 'competing': competing, 'unusable': unusable,
+                           'held_with_what_they_need': held_with}, indent=2, ensure_ascii=False))
+
+
 STAGE_BRIEF = PLUGIN_ROOT / 'skills' / 'manuscript-improve' / 'references' / 'stage-brief.md'
 PANEL_PHASES = PLUGIN_ROOT / 'skills' / 'manuscript-improve' / 'references' / 'panel-phases.md'
 STAGE_CHECK = PLUGIN_ROOT / 'skills' / 'manuscript-dashboard' / 'scripts' / 'stage_check.py'
 BRIEF_FIELD = re.compile(r"\{([A-Z][A-Z_]*)(?::[^{}]*)?\}")
 GIVEN_FIELDS = ('PAPER', 'THIS_STAGE', 'READABLE')  # what only the coordinator knows
+# The coordinator's own steps of an improve run, which it may hand to an agent: the part of manuscript-improve's
+# SKILL.md each carries out. The brief points at the skill's own text, never a paraphrase of it.
+COORDINATOR_STEPS = {
+    'revise': ("the revise step: apply the review stages' proposals to the working copy under the `edits` setting, "
+               "before the prose edit, as the \"Revise the paper\" row of the workflow table, \"One stage edits the "
+               "working copy at a time\" and \"Keep the length in view\" say"),
+    'assemble': "steps 1 to 4 of \"Build the corrected version\" (hand-offs answered, collect, adjudicate, collect again)",
+    'corrected': ("steps 5 and 6 of \"Build the corrected version\" (revision-choices.json, revise.py, the checks of "
+                  "the \"Verify the revision\" row), with the text after the list on the choices file and revise.py"),
+    'recheck': ("step 7 of \"Build the corrected version\": the independent re-check, the reading of the run's new "
+                "passages from outside the field and the spelling-out"),
+    'handover': "steps 8 and 9 of \"Build the corrected version\": the dashboard, the summary, validate and the handover",
+}
 
 
 def stage_prefixes() -> dict[str, str]:
@@ -1350,6 +1725,14 @@ def brief_fields(run: Path, data: dict[str, Any], skill: str, stage_name: str, a
     clean = sorted(p.resolve().as_posix() for p in clean_dir.glob('*') if p.is_file()) if clean_dir.is_dir() else []
     code = [projects.local_path(root, c).as_posix() if not projects.is_remote(c) else c
             for c in (ctx.get('project', {}).get('code_roots') or [])]
+    if not clean:
+        marked = [i['snapshot'] for i in data.get('inputs', []) if Path(i['snapshot']).suffix.lower() in ('.md', '.tex', '.qmd')
+                  and (run / i['snapshot']).is_file()
+                  and re.search(r'@rev\s+[A-Z]', (run / i['snapshot']).read_text(encoding='utf-8', errors='replace'))]
+        if marked:
+            raise ValueError(f"{', '.join(marked)} keeps revision marks and the run has no clean copy for the stages to "
+                             "read. Write one for each first: uv run --script ../manuscript-revision-marks/scripts/"
+                             f"rev_marks.py strip {run / marked[0]} --out {clean_dir / 'original.md'}")
     effective = ctx.get('effective', {})
     settings_lines = [f"- `{key}`: {value}" for key, value in effective.items()]
     if models := ctx.get('project', {}).get('other_models'):
@@ -1370,32 +1753,56 @@ def brief_fields(run: Path, data: dict[str, Any], skill: str, stage_name: str, a
 def brief(run: Path, skill: Annotated[str, typer.Option('--skill')],
           paper: Annotated[str, typer.Option('--paper', help="This paper: what every stage needs and no file says "
                                                              "(text, or @FILE)")],
-          stage: Annotated[str, typer.Option('--stage', help="This stage's own instructions (text, or @FILE)")],
           readable: Annotated[str, typer.Option('--readable', help="The files about the paper the stage may read "
                                                                    "(text, or @FILE)")],
+          stage: Annotated[str, typer.Option('--stage', help="This stage's own instructions (text, or @FILE); "
+                                                             "with --step, what to add to the step's part")] = '',
           stage_name: Annotated[str | None, typer.Option('--stage-name', help="The stage's short name in file "
                                                                               "names (default: the skill's)")] = None,
           agent: Annotated[str, typer.Option('--agent', help="The editing agent's name for the marks")] = 'claude',
           settings_note: Annotated[str | None, typer.Option('--settings-note', help="The authors' answers to add "
                                                                                     "under Settings")] = None,
           phase: Annotated[int | None, typer.Option('--phase', help="For a panel stage: the phase of "
-                                                                    "panel-phases.md this call carries out")] = None) -> None:
+                                                                    "panel-phases.md this call carries out")] = None,
+          step: Annotated[str | None, typer.Option('--step', help="One of the coordinator's own steps handed to an "
+                                                                  "agent: " + ', '.join(COORDINATOR_STEPS))] = None) -> None:
     """Write a stage's brief from references/stage-brief.md with every mechanical field filled from the run (skill,
     finding prefix, plugin version and path, run, inputs, clean and working copies, code, settings), the three the
     coordinator gives added, as RUN/manuscript-improve/briefs/STAGE.md (the next attempt when one exists). Refuses a
-    field left open. Prints the brief's path."""
+    field left open. Prints the brief's path. With --step, the brief is for one of manuscript-improve's own steps
+    (the skill is manuscript-improve, its task that step's part of the skill), and --stage only adds to it."""
     data = read(run)
+    if step is not None:
+        if step not in COORDINATOR_STEPS:
+            raise typer.BadParameter(f"--step is one of {', '.join(COORDINATOR_STEPS)}, not {step!r}.")
+        if phase is not None:
+            raise typer.BadParameter("--phase is for a panel stage; a coordinator's step runs as one call.")
+        skill, stage_name = 'manuscript-improve', stage_name or step
+        own = (f"This is not a review stage: it is the coordinator's {COORDINATOR_STEPS[step]}. Carry it out as "
+               f"`{(PLUGIN_ROOT / 'skills').as_posix()}/manuscript-improve/SKILL.md` says, reading its section "
+               "\"Finish with a reviewable result\" (or the part named) and the references it names, not the whole "
+               "skill. Record the step with `runs.py stage` as that text says, and return what it asks.")
+        stage = own + ('\n\n' + given_text(stage) if stage.strip() else '')
     skill = skill_name(skill)
     name = stage_name or skill.removeprefix('manuscript-')
     if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", name):
         raise typer.BadParameter("--stage-name is a few letters and hyphens, such as prose-edit.")
-    fields = brief_fields(run, data, skill, name, agent)
-    if not fields['PREFIX']:
+    try:
+        fields = brief_fields(run, data, skill, name, agent)
+    except ValueError as exc:
+        raise typer.BadParameter(str(exc)) from exc
+    quiet = skill in ('manuscript-dashboard', 'manuscript-visualize')  # an improve stage that writes no findings
+    if not fields['PREFIX'] and not quiet:
         raise typer.BadParameter(f"{skill} has no finding prefix in stage_check.py: it is no stage of a run.")
     for key, value in zip(GIVEN_FIELDS, (paper, stage, readable)):
         fields[key] = given_text(value)
         if not fields[key]:
             raise typer.BadParameter(f"--{key.lower().replace('this_', '')} is empty.")
+    if quiet:
+        fields['PREFIX'] = 'none'
+        fields['THIS_STAGE'] = (f"{skill} writes no findings.json and no proposals of its own: the rules below on "
+                                "findings, proposals and their ids do not apply to this stage. It finishes with a "
+                                "short stage-report.md that says what it did.\n\n" + fields['THIS_STAGE'])
     if settings_note:
         fields['SETTINGS'] += '\n' + given_text(settings_note)
     if phase is not None:
@@ -1439,10 +1846,10 @@ def _what_ran(argv: list[str]) -> str:
 EFFORT = Path(__file__).resolve().parents[2] / 'manuscript-journal-select' / 'scripts' / 'effort.py'
 
 
-def counted(path: Path) -> list[dict[str, Any]]:
+def counted(path: Path, venue: str | None = None) -> list[dict[str, Any]]:
     """Every length of a manuscript a stage may quote, each with its rule: the file as `wc -w` counts it, the running
     text as this run's length line counts it, and the body, abstract, captions and tables as a journal's limits count
-    them (manuscript-journal-select's effort.py)."""
+    them (manuscript-journal-select's effort.py); with a venue, the body as that venue's own limit counts it."""
     text = path.read_text(encoding='utf-8')
     rows = [{'count': 'file', 'words': len(text.split()), 'rule': 'every whitespace-separated token of the file, markup '
              'and references included, as wc -w counts it'},
@@ -1460,15 +1867,30 @@ def counted(path: Path) -> list[dict[str, Any]]:
              {'count': 'abstract', 'words': m['abstract_words'], 'rule': 'the Abstract, ' + editor},
              {'count': 'captions', 'words': m['caption_words'], 'rule': 'figure and table captions in the body, ' + editor},
              {'count': 'tables', 'words': m['table_words'], 'rule': 'the cells of the body\'s tables, ' + editor}]
+    if venue:
+        effort = sys.modules['runs_effort']
+        _, entries = effort.venues.load_venues()
+        if venue not in entries:
+            raise typer.BadParameter(f'no venue {venue} in the catalogue (venues.py list)', param_hint='--venue')
+        entry = entries[venue]
+        limits = entry.get('limits') or {}
+        n, rule = effort.counted_body(m, limits)
+        limit = limits.get('body_words')
+        says = f"{limit:,} words" + (', recommended' if limits.get('body_words_kind') == 'recommended' else '') \
+            if limit else 'none stated' if 'body_words' in (limits.get('none_stated') or []) else 'not recorded'
+        rows.append({'count': 'venue', 'words': n, 'rule': f"the body as {entry.get('name') or venue} counts it: {rule}; "
+                                                           f"its limit: {says}"})
     return rows
 
 
 @app.command()
 def words(paper: Annotated[Path, typer.Argument(exists=True, dir_okay=False)],
+          venue: Annotated[str | None, typer.Option(help="A venue key: adds the body as that venue's limit counts it, "
+                                                    "the sections it leaves out left out")] = None,
           as_json: Annotated[bool, typer.Option('--json')] = False) -> None:
     """A manuscript's lengths, one per counting rule, side by side: the one counter every stage quotes from, so that
     two reports of one file's length name the same rule or say which each used."""
-    rows = counted(paper)
+    rows = counted(paper, venue)
     if as_json:
         typer.echo(json.dumps({'file': paper.name, 'counts': rows}, indent=2, ensure_ascii=False))
         return
@@ -1478,8 +1900,9 @@ def words(paper: Annotated[Path, typer.Argument(exists=True, dir_okay=False)],
 
 @app.command()
 def times(run: Path, as_json: Annotated[bool, typer.Option('--json')] = False) -> None:
-    """Where a run's time went: each stage's span, and the commands run through `exec`, totalled by step (script and
-    subcommand) with how many times each ran, so a rebuild's cost is read from the record, not guessed."""
+    """Where a run's time went: each stage's span, the commands run through `exec`, totalled by step (script and
+    subcommand) with how many times each ran, and each seat session models.py ran (its seat-run.json), so a
+    rebuild's or a panel's cost is read from the record, not guessed."""
     data = read(run)
     stages, steps = [], {}
     for name, entry in data['skills'].items():
@@ -1494,16 +1917,28 @@ def times(run: Path, as_json: Annotated[bool, typer.Option('--json')] = False) -
             step = steps.setdefault(_what_ran(command.get('argv') or []), {'runs': 0, 'seconds': 0.0, 'failed': 0})
             step['runs'] += 1
             step['seconds'] += took or 0.0
-            step['failed'] += bool(command.get('exit_code'))
+            step['failed'] += bool(command.get('exit_code')) and not command.get('listed')
     ranked = sorted(({'step': k, **v} for k, v in steps.items()), key=lambda r: -r['seconds'])
+    seats = []  # sessions models.py ran (referees, readers, the defender, re-checks): outside exec, timed in their record
+    for record in sorted(run.glob('manuscript-*/**/seat-run.json')):
+        try:
+            seat = json.loads(record.read_text(encoding='utf-8'))
+        except (OSError, ValueError):
+            continue
+        if isinstance(seat, dict):
+            seats.append({'seat': record.parent.relative_to(run).as_posix(), 'seconds': seat.get('seconds'),
+                          'status': seat.get('status'), 'model': seat.get('model')})
+    seats.sort(key=lambda r: -(r['seconds'] or 0))
     if as_json:
-        typer.echo(json.dumps({'stages': stages, 'steps': ranked}, indent=2, ensure_ascii=False))
+        typer.echo(json.dumps({'stages': stages, 'steps': ranked, 'seats': seats}, indent=2, ensure_ascii=False))
         return
     minutes = lambda x: 'open' if x is None else f"{x / 60:.1f} min"  # noqa: E731
     lines = ['Stages (start to finish):'] + [f"- {s['stage']}: {minutes(s['seconds'])} ({s['status']})" for s in stages]
     lines += ['', 'Commands run through exec, by step, longest first:']
     lines += [f"- {r['step']}: {minutes(r['seconds'])} over {r['runs']} run(s)"
               + (f", {r['failed']} failed" if r['failed'] else '') for r in ranked] or ['- none']
+    lines += ['', 'Seat sessions (models.py run), longest first:']
+    lines += [f"- {r['seat']}: {minutes(r['seconds'])} ({r['status']}, {r['model']})" for r in seats] or ['- none']
     typer.echo('\n'.join(lines))
 
 
@@ -1522,6 +1957,31 @@ def shown(run: Path, skill: Annotated[str, typer.Option('--skill')],
 
 @app.command()
 @serialized
+def amend(run: Path, skill: Annotated[str, typer.Option('--skill')], number: Annotated[int, typer.Option('--number')],
+          reason: Annotated[str, typer.Option('--reason', help="The corrected reason")] = '',
+          comment: Annotated[str | None, typer.Option(help="The corrected question for the authors ('' removes it)")] = None,
+          why: Annotated[str, typer.Option('--why', help="What was wrong in the first wording")] = '') -> None:
+    """Correct a recorded change's reason or question, the text edit left as it is: a count off by one, a wrong
+    finding named. The change file keeps the first wording (its hash is the record's); each amendment is listed under
+    the record's `amended` with when and why, and the dashboard and the workbook show the newest wording."""
+    if not reason.strip() and comment is None:
+        raise typer.BadParameter('Give the corrected --reason, --comment, or both.')
+    if not why.strip():
+        raise typer.BadParameter('Say what was wrong in the first wording (--why).')
+    data = read(run)
+    changes = ensure_skill(data, skill)['changes']
+    if not 1 <= number <= len(changes):
+        raise typer.BadParameter(f'No change {number} in {skill}; it has {len(changes)}.')
+    change_record = changes[number - 1]
+    change_record.setdefault('amended', []).append({
+        'at': now(), 'why': why.strip(), **({'reason': reason.strip()} if reason.strip() else {}),
+        **({'comment': comment.strip()} if comment is not None else {})})
+    save(run, data)
+    typer.echo(json.dumps({'skill': skill, 'number': number, 'amendments': change_record['amended']}, indent=2))
+
+
+@app.command()
+@serialized
 def finish(run: Path, skill: Annotated[str, typer.Option('--skill')],
            status: Annotated[str, typer.Option('--status')], reason: str = '', routine_only_reason: str = '',
            review_mode: str | None = None) -> None:
@@ -1530,6 +1990,7 @@ def finish(run: Path, skill: Annotated[str, typer.Option('--skill')],
 
     Records when the stage finished and, from its newest findings.json, how many findings, proposals and
     decisions for the authors it has."""
+    status = {'complete': 'completed', 'done': 'completed', 'skipped': 'not_run'}.get(status, status)
     if status not in TERMINAL:
         raise typer.BadParameter(f"Choose {', '.join(sorted(TERMINAL))}.")
     data = read(run)
@@ -1626,10 +2087,13 @@ def resume(run: Path) -> None:
 def validate(run: Path, final: bool = False) -> None:
     """Check evidence and final handover. Scientific correctness and actual chat delivery still need review."""
     data = read(run)
-    errors = problems(run, data, final)
+    warnings: list[str] = []
+    errors = problems(run, data, final, warnings)
     complete = all(s['status'] in {'completed', 'reused'} for s in data['skills'].values())
     report = {'valid': not errors, 'workflow_complete': complete and not errors, 'problems': errors,
               'index': str(run.resolve() / 'README.md')}
+    if warnings:  # no dashboard to show them in, and the run says why: they wait for the authors under that reason
+        report['not_shown'] = {'reason': unrendered_reason(data), 'changes': warnings}
     if final and (dashboard_only := shown_in_dashboard(run, data)):
         report['shown_in_dashboard'] = dashboard_only  # not in chat: the authors see these in the dashboard
     typer.echo(json.dumps(report, indent=2))
@@ -1746,6 +2210,17 @@ def latest_doc(folder: Path, manuscript: str) -> dict[str, str] | None:
     return None
 
 
+DEFAULT_INVENTORY_TITLE = 'What the manuscript review found'  # collect.py's title when none is given
+
+
+def card_title(found: dict[str, Any], data: dict[str, Any], manuscript: str) -> str:
+    """The card's title: one given to collect, else the manuscript's own title, never collect's default."""
+    given = found.get('title')
+    if given and given != DEFAULT_INVENTORY_TITLE:
+        return given
+    return (found.get('manuscript') or {}).get('title') or data.get('title') or manuscript
+
+
 def card(run: Path, data: dict[str, Any], folder: Path, name: str, handed: list[Path]) -> dict[str, Any]:
     """The manuscript's card: one small file beside it that a page listing every project's manuscript reads (the
     draft, its Google Doc, the latest run and its open findings), so no run folder needs to be committed."""
@@ -1753,6 +2228,19 @@ def card(run: Path, data: dict[str, Any], folder: Path, name: str, handed: list[
     inventory = latest(run, INVENTORY)
     found = json.loads(inventory.read_text(encoding='utf-8')) if inventory else {}
     open_ = [f for f in found.get('findings', []) if f.get('assessment') != 'dismissed' and f.get('resolution', 'open') == 'open']
+    # Counted as the dashboard counts them: after the newest re-check, a problem it found fixed is no longer open.
+    recheck = latest(run, 'manuscript-improve/recheck*.json')
+    fixed: set[str] = set()
+    if recheck is not None:
+        try:
+            verdicts = json.loads(recheck.read_text(encoding='utf-8')).get('concerns') or []
+        except ValueError:
+            verdicts = []
+        merged_into = {s.get('id'): f.get('id') for f in found.get('findings', []) for s in f.get('sources') or []}
+        fixed = {merged_into.get(v.get('id'), v.get('id')) for v in verdicts if v.get('verdict') == 'fully'}
+        open_ = [f for f in open_ if f.get('id') not in fixed]
+    rule = (f'confirmed or candidate problems left open, less those the re-check ({recheck.name}) found fixed'
+            if recheck is not None else 'confirmed or candidate problems left open; no re-check ran')
     by = lambda key: dict(sorted(Counter(str(f.get(key) or 'unknown') for f in open_).items()))  # noqa: E731
     named = {p.name for p in handed}
     pick = lambda label: next((n for n in sorted(named) if n.startswith(f'{name}{label}')), None)  # noqa: E731
@@ -1762,16 +2250,31 @@ def card(run: Path, data: dict[str, Any], folder: Path, name: str, handed: list[
     except ValueError:  # another drive on Windows
         where = run.as_posix()
     return {'schema_version': CARD_SCHEMA, 'kind': 'manuscript-skills card', 'manuscript': manuscript,
-            'title': found.get('title') or data.get('title') or manuscript,
+            'title': card_title(found, data, manuscript),
             'google_doc': latest_doc(folder, manuscript), 'run': where,
             'plugin': (data.get('plugin') or {}).get('version'), 'updated_at': now(),
             'dashboard': pick('.dashboard'), 'corrected': pick('.proposed'),
-            'counts': {'open': len(open_), 'by_severity': by('severity'), 'by_category': by('category'),
+            'counts': {'open': len(open_), 'open_rule': rule, 'by_severity': by('severity'), 'by_category': by('category'),
                        'decisions_open': sum(1 for d in found.get('decisions', []) if d.get('id') not in marks)
                        + sum(1 for f in open_ if f.get('decision') and f.get('id') not in marks)},
             'findings': [{'id': f.get('id'), 'category': f.get('category'), 'section': f.get('section'),
                           'severity': f.get('severity'), 'summary': f.get('summary'), 'decision': bool(f.get('decision'))}
                          for f in open_]}
+
+
+def planned_name(made: Path, folder: Path, name: str, label: str, replace: bool, stamp: str) -> Path:
+    """The name deliver would give this copy, writing nothing (handover --dry-run)."""
+    sha, extension = hashlib.sha256(made.read_bytes()).hexdigest(), made.suffix
+    target = folder / f'{name}{label}{extension}'
+    if not target.exists() or replace or same(target, sha):
+        return target
+    earlier = sorted(folder.glob(f'{glob.escape(name + label)}.*{glob.escape(extension)}'))
+    if found := next((path for path in earlier if same(path, sha)), None):
+        return found
+    for number in itertools.count(1):
+        dated = folder / f'{name}{label}.{stamp}{"" if number == 1 else f"-{number}"}{extension}'
+        if not dated.exists():
+            return dated
 
 
 def deliver(made: Path, folder: Path, name: str, label: str, replace: bool, stamp: str) -> tuple[Path, Path | None, bool]:
@@ -1846,7 +2349,9 @@ def handover(run: Path,
              replace: Annotated[bool, typer.Option(help="Replace every existing, different copy (Word file, corrected "
                                                    "version, report) instead of writing dated copies")] = False,
              to: Annotated[Path | None, typer.Option(help="The folder to hand over to; default: the manuscript's")] = None,
-             stem: Annotated[str | None, typer.Option(help="The file-name stem; default: the manuscript's")] = None) -> None:
+             stem: Annotated[str | None, typer.Option(help="The file-name stem; default: the manuscript's")] = None,
+             dry_run: Annotated[bool, typer.Option('--dry-run', help="Print the names the handover would write, "
+                                                   "writing nothing: the summary names them before it is registered")] = False) -> None:
     """Copy the newest dashboard, its Word version, the changes workbook and the corrected version beside the
     manuscript, as STEM.dashboard.html, STEM.review.docx, STEM.changes.xlsx and STEM.proposed<suffix>, and with
     --report a focused run's report.
@@ -1876,6 +2381,13 @@ def handover(run: Path,
         record = json.loads((supplement.parent / 'revision.json').read_text(encoding='utf-8')).get('supplement') or {}
         stems['corrected-supplement'] = Path(record.get('document') or f'{name}-supplementary').stem
         wanted.append(('corrected-supplement', supplement, '.proposed', replace or replace_proposed))
+    if dry_run:
+        planned = [planned_name(made, folder, stems.get(kind, name), label, replaces, stamp).as_posix()
+                   for kind, made, label, replaces in wanted if made is not None]
+        typer.echo(json.dumps({'would_hand_over': planned + [(folder / f'{name}.card.json').as_posix()],
+                               'note': 'nothing was written; a dated name holds for today only'}, indent=2,
+                              ensure_ascii=False))
+        return
     handed, kept = [], []
     for kind, made, label, replaces in wanted:
         if made is None:

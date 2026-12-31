@@ -45,10 +45,11 @@ Agent Harness Skills turns those expectations into reusable repository practices
 
 ## Included Skills
 
-The suite deliberately stays small: four core skills plus one optional governance skill.
+The suite deliberately stays small: four core skills plus two optional skills for governance and review.
 
 - `repo-harness-assessment`: assess harness maturity, reconcile agent entrypoints, map existing roles, and identify the smallest useful next slice.
 - `repo-contracts-and-boundaries`: turn architecture, schemas, structural quality, baselines, and allowlists into mechanical checks and gradual debt reduction.
+- `review-loop` controls independent reviews, evidence and stopping decisions for complex changes.
 - `validation-harness-design`: design repo validation entrypoints, test matrix, JSON/JUnit outputs, and CI gates.
 - `runtime-evidence-and-tracing`: design run IDs, request IDs, artifact bundles, runtime traces, and failure evidence.
 - `work-state-and-delivery`: optionally coordinate design docs, tracked work, execution plans, delivery records, acceptance criteria, artifacts, and repository commit-coupling policy.
@@ -62,6 +63,14 @@ Shared methodology support:
 - `references/harness-profiles.json`: machine-readable repository archetypes, role mappings, and role-to-skill routing for library, service, monorepo, CLI/tooling, docs-only, and regulated/high-audit repositories.
 - `templates/`: neutral starter templates for missing roles such as entrypoints, validation matrices, delivery records, work-state surfaces, runtime evidence summaries, and quality reports.
 - `Detected Mapping`: every skill output should name the repository's existing equivalent artifacts before recommending new files.
+
+## Targeted checks
+
+The existing skills include focused utilities. The [evaluation guide](skills/repo-harness-assessment/references/skill-evaluation.md) prepares blinded prompts and scores three instruction variants. The [coverage guide](skills/validation-harness-design/references/impact-and-upkeep.md) traces downstream dependencies and compares verification inventories. The [incident guide](skills/repo-contracts-and-boundaries/references/recurring-errors.md) turns repeated literal violations into replayable checks. Use Python 3.11 or later. Running these commands does not invoke models or schedule work.
+
+[Independent review](skills/review-loop/references/panel.md) compares blinded submissions and checks counterexamples against the original and proposed versions. [Parallel work and handoff](skills/work-state-and-delivery/references/batch.md) tracks task dependencies, exclusive writes, attempts and evidence. A coordinator can resume a bounded overnight queue and review the decision history before human handoff.
+
+[Formal checks](skills/repo-contracts-and-boundaries/references/formal.md) test a retry model with TLC and Lean 4. [Scoped lessons](skills/repo-harness-assessment/references/lessons.md) collect reviewed patterns from selected records. [Routing](skills/work-state-and-delivery/references/dispatch.md) assigns work within data, capacity and cost limits. [Local integration](skills/work-state-and-delivery/references/merge.md) previews an approved fast-forward in a dedicated bare repository. Only the explicit apply mode can move a branch.
 
 ## When To Use
 

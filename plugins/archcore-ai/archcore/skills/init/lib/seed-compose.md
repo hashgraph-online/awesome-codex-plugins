@@ -148,25 +148,25 @@ For the confirmed set only, in order:
 
 ### Closing message: outlook
 
-Summarize what was created, then make the value-loop visible and list the over-time targets. When host wiring ran, lead with its outcome line per `lib/host-wiring.md` "Closing outcome lines". When authored sources were converted, add one line: the count of documents by type, the conflicts list if any, and — for tier `M` or `L` — the open waves with `/archcore:init import` as the continuation. When the assessment gate found **no authored source**, add one line instead: with a non-empty `deeper_present`, *"No agent instructions or decision records were found; contributor docs exist (`<paths>`) — `/archcore:init import` converts them."*; with nothing at any level, *"This repository holds no written conventions or decisions, so the seed covers only what the code shows. A choice the code does not explain — why a dependency, which convention reviewers enforce — enters through `/archcore:document`."* **Conditionalize the "Try it now" line:** if ≥ 1 hotspot spec was created, point at the top hotspot path; if none (empty pool or all deselected), point at a file in a seeded fact's area instead — the code-alignment hook injects that fact on edit. Per-mode template.
+Summarize what was created, then make the value-loop visible and list the over-time targets. When host wiring ran, lead with its outcome line per `lib/host-wiring.md` "Closing outcome lines". When authored sources were converted, add one line: the count of documents by type, the conflicts list if any, and — for tier `M` or `L` — the open waves with `/archcore:init import` as the continuation. When the assessment gate found **no authored source**, add one line instead: with a non-empty `deeper_present`, *"No agent instructions or decision records were found; contributor docs exist (`<paths>`) — `/archcore:init import` converts them."*; with nothing at any level, *"This repository holds no written conventions or decisions, so the seed covers only what the code shows. A choice the code does not explain — why a dependency, which convention reviewers enforce — enters through `/archcore:plan`."* **Conditionalize the "Try it now" line:** if ≥ 1 hotspot spec was created, point at the top hotspot path; if none (empty pool or all deselected), point at a file in a seeded fact's area instead — the code-alignment hook injects that fact on edit. Per-mode template.
 
 **Small:**
 
 > Done. Seeded: stack rule, run guide[, data-model, integrations, config, entry points], architecture overview, and N hotspot specs.
 >
-> Try it now: edit a file under `<top hotspot path>` — its spec auto-injects via the code-alignment hook. (No hotspot specs? Edit a file in a seeded area — the hook injects what applies.) Over time: ADRs for non-trivial dependency choices (`/archcore:document`), more specs (`/archcore:document <path>`), a task-type for any repeating extension pattern (`/archcore:review`'s durable-context capture).
+> Try it now: edit a file under `<top hotspot path>` — its spec auto-injects via the code-alignment hook. (No hotspot specs? Edit a file in a seeded area — the hook injects what applies.) Over time: decisions on dependencies (`/archcore:plan`), more specs (`/archcore:plan <path>`).
 
 **Medium:**
 
 > Done. Seeded: stack rule, run guide, data-model, integrations, config, entry points, architecture overview, N hotspot specs[, M cross-cutting rules].
 >
-> Try it now: edit a file under `<top hotspot path>` — its spec auto-injects. The hook injects what applies to any path you edit. Over time: ADRs for architectural decisions (persistence, auth, observability), more specs, rules per cross-cutting concern — via `/archcore:document`, `/archcore:plan`; task-types surface via `/archcore:review`'s durable-context capture when branch changes repeat a pattern.
+> Try it now: edit a file under `<top hotspot path>` — its spec auto-injects. The hook injects what applies to any path you edit. Over time: architectural decisions (persistence, auth, observability), more specs, rules per cross-cutting concern — via `/archcore:plan`.
 
 **Large:**
 
 > Done. Seeded: workspace stack rule, monorepo run guide, top-level map (T domains), entry points, data-model + integrations + config. Data-model seeded for D of T domains (every domain with a detectable schema, not only the ones you picked below). Architecture overview. Created M hotspot specs — a floor of ≥ 1 per domain you're working in now, the rest by repo-wide rank[, converted K documents from authored sources], and registered the remaining hotspots in the overview[ plus J cross-cutting rules].
 >
-> Try it now: edit a file under `<a selected-domain hotspot path>` — its spec auto-injects via the code-alignment hook. Other domains: <list>. Run `/archcore:init refresh <domain>` later to drill into any of them, and `mcp__archcore__search_documents` with the domain tag to scope queries. Over time each domain needs its own ADRs and specs via `/archcore:document`, and task-types via `/archcore:review`'s durable-context capture when branch changes repeat a pattern; repo-wide cross-cutting rules (logging, errors, auth, transactions, telemetry) accrue via `/archcore:document`.
+> Try it now: edit a file under `<a selected-domain hotspot path>` — its spec auto-injects via the code-alignment hook. Other domains: <list>. Run `/archcore:init refresh <domain>` later to drill into any of them, and `mcp__archcore__search_documents` with the domain tag to scope queries. Over time each domain needs its own decisions and specs via `/archcore:plan`; repo-wide cross-cutting rules (logging, errors, auth, transactions, telemetry) accrue via `/archcore:plan`.
 
 Depth-nudge, keyed off whichever depth actually ran (never assume `standard` ran just because it is the default):
 

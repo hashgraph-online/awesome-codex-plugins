@@ -1,0 +1,6 @@
+interface:
+  display_name: "iOS ETTrace Performance"
+  short_description: "Perfil isolado de latência e CPU com ETTrace"
+  default_prompt: "Para reconstrução de iPhone, siga $reos. Com $ios-ettrace-performance, analise este perfil do simulador em um diagnóstico isolado e explícito."
+policy:
+  allow_implicit_invocation: false

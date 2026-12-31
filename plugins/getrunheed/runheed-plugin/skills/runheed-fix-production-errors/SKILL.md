@@ -28,7 +28,7 @@ Pick one error. Prefer, in order: errors that came back, then the highest count 
 3. Run the tests. Commit with a message that names the error.
 
 ## 4. Close the loop
-1. After the fix is committed (and deployed, if the user deploys separately), call `runheed_resolve_error` with the `errorId` and a `comment` like `Fixed in <short commit hash>: <what changed>`.
+1. After the fix is committed (and deployed, if the user deploys separately), call `runheed_resolve_error` with the `errorId`, the fixing `commit` hash, the `release` that ships it if the app reports releases, and a `comment` on what changed. `runheed_get_error` then checks those against the releases it sees to tell whether the fix is deployed and held.
 2. If it happens again, Runheed reopens it and `runheed_get_error` shows your note. Read it and work out what the fix missed.
 3. Expected noise the user agrees to ignore (a bot probing a route, a known third-party outage): `runheed_ignore_error` with a `reason`. `runheed_unignore_error` undoes it.
 

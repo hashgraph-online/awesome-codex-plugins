@@ -1,0 +1,47 @@
+{
+  "name": "axivault-mcp-toolkit",
+  "version": "3.3.0",
+  "description": "Zero-dependency Web3, EVM & MCP security auditors (Cancun/Pectra bytecode & EIP-7702 disassembler, MCP tool-poisoning & JSONL Base64 scanner, keyless OSV+EPSS supply-chain gate, keyless ERC-7802 crosschainMint & OpenZeppelin TimelockController auditor, keyless MetaMorpho curated vault timelock & guardian auditor, SSRF-safe x402 preflight) plus 25 live x402 & signed A2A v1.0 MetaMorpho, Ethereum Pectra EIP-7251/EIP-7002, ERC-7802, ERC-7683, ERC-7579, ERC-4626, ERC-8183, Liquity BOLD/Resupply CDP, BTCfi, ERC-8004 & DeFi intelligence feeds.",
+  "author": {
+    "name": "AxiVault Security & Alpha Labs",
+    "url": "https://github.com/95xp4qk8y5-code"
+  },
+  "homepage": "https://x402.0xyyf.com/docs",
+  "repository": "https://github.com/95xp4qk8y5-code/axivault-mcp-toolkit",
+  "license": "MIT",
+  "keywords": [
+    "mcp",
+    "codex",
+    "agent-skills",
+    "evm-security",
+    "eip-7702",
+    "supply-chain-security",
+    "x402",
+    "defi"
+  ],
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "AxiVault Security & DeFi MCP",
+    "shortDescription": "Audit EVM/EIP-7702 bytecode, MCP tool poisoning, OSV+EPSS packages, and x402 DeFi feeds",
+    "composerIcon": "./assets/logo.png",
+    "logo": "./assets/logo.png",
+    "longDescription": "AxiVault provides four zero-dependency local security tools (Cancun/Pectra EVM bytecode and EIP-7702 delegation disassembler, offline MCP tool-poisoning and JSONL Base64 bloat scanner, keyless OSV.dev + FIRST.org EPSS vulnerability gate, and SSRF-safe HTTP 402 preflight inspector) alongside 18 live Streamable-HTTP x402 & A2A v1.0 Liquity BOLD/Resupply CDP, crypto price, BTCfi (LBTC/cbBTC/SolvBTC/WBTC), ERC-8004 & DeFi intelligence feeds ($0.05 Base USDC) with free live sample previews.",
+    "developerName": "95xp4qk8y5-code",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Interactive",
+      "Read"
+    ],
+    "websiteURL": "https://x402.0xyyf.com/docs",
+    "privacyPolicyURL": "https://x402.0xyyf.com/privacy",
+    "termsOfServiceURL": "https://x402.0xyyf.com/terms",
+    "defaultPrompt": [
+      "Audit an EVM contract bytecode or EIP-7702 delegation for dangerous opcodes",
+      "Scan an MCP tools/list JSON payload for hidden prompt-injection or credential exfiltration",
+      "Check package CVEs and FIRST.org EPSS 30-day exploitability without API keys"
+    ],
+    "brandColor": "#0F172A",
+    "screenshots": []
+  }
+}

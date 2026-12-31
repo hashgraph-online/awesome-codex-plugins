@@ -8,7 +8,7 @@ credentials and raw rows kept out of agent context. Repository confinement runs
 in both directions: a path dex reads a semantic-layer document from, and a path
 it writes one to, must resolve inside the repository, so an absolute path, a `..`
 that walks out, and a symlink resolving out are each refused rather than
-followed. If you find a way to violate any of these, we want to hear about it.
+followed. The project directory a plan document names is held to the same rule. If you find a way to violate any of these, we want to hear about it.
 
 ## Reporting a vulnerability
 

@@ -13,16 +13,19 @@ import { THREAD_ID } from "./core/selection.ts";
 import { handoffBrief } from "./core/handoff/brief.ts";
 import { checkRevision, intent, mayRevise, namedRevision, privateOnly } from "./core/handoff/match.ts";
 import { newRef, verifyReceipt } from "./core/handoff/receipt.ts";
+import { ReferenceReads } from "./core/handoff/reads.ts";
 import { forgetSession, lookup, prepareLookup } from "./core/handoff/registry.ts";
 import { handoffEnabled, handoffStore, seal, type Pair, type Witness } from "./core/handoff/store.ts";
 import { nativeReadBudget, nativeSession, readNativeBatch, type NativeSession, type NativeTurn } from "./handoff-native.ts";
 import { actorFor, profileStamp, selectionProof, type Homes, type Peer } from "./handoff-scope.ts";
+import { Reviews } from "./review.ts";
+import { forgetReviews, reviewIndex } from "./core/review/index.ts";
 
 type Json = Record<string, any>;
 type Wire = NonNullable<ReturnType<typeof wirePrompt>>;
 type Grant = {
   turn: string; revision: string; refs: string[]; brief: string;
-  calls: Map<string, string>;
+  reads: ReferenceReads;
 };
 const nameOf = (p: Peer) => p.host + ":" + p.session;
 const same = (values: string[], expected: string[]) => values.length === expected.length && values.every((v,i) => v === expected[i]);
@@ -32,6 +35,7 @@ export class Handoff {
   private readonly root: string;
   private readonly homes: Homes;
   private readonly now: () => number;
+  private readonly reviews: Reviews;
   private readonly prompts = new LruCache<string>(128);
   private readonly grants = new LruCache<Grant>(64, g => g.brief.length * 2 + 2048);
   private readonly decided = new LruCache<true>(1024);
@@ -40,6 +44,9 @@ export class Handoff {
     this.root = root;
     this.homes = homes;
     this.now = now;
+    this.reviews = new Reviews(root,homes,now,(peer,token)=>handoffEnabled(root) &&
+      (peer.host!=="claude" || this.prompts.get(peer.session)===token) &&
+      (peer.host!=="antigravity" || !!peer.account && this.google.account===peer.account));
   }
 
   // Events cannot supply a source, a project directory, a prompt or any tool arguments.
@@ -49,12 +56,15 @@ export class Handoff {
     if (typeof session !== "string" || !THREAD_ID.test(session)) return false;
     const who = "claude:" + session;
     if (event === "clear") {
+      this.reviews.end("claude",session);
       this.prompts.delete(session);
       this.grants.delete(who);
       try {
         const view = nativeSession("claude", session, this.homes.claude);
         const store = view && handoffStore(this.root, view.project);
         if (store) forgetSession(store, "claude", session);
+        const reviews = view && reviewIndex(this.root,view.project);
+        if (reviews) forgetReviews(reviews,session,this.now());
       } catch { /* already inaccessible */ }
       return true;
     }
@@ -64,6 +74,7 @@ export class Handoff {
       this.prompts.set(session, promptId);
     } else if (event === "end") {
       if (this.prompts.get(session) === promptId) {
+        this.reviews.end("claude",session);
         this.prompts.delete(session);
         this.grants.delete(who);
       }
@@ -147,10 +158,26 @@ export class Handoff {
     const key = nameOf(peer) + ":" + token;
     const pending = this.preparing.get(key);
     if (pending) await pending;
-    const task = this.open(peer, json, token, key, delta, available);
+    const task = this.combine(peer, json, token, key, delta, available);
     this.preparing.set(key,task);
     try { return await task; }
     finally { if (this.preparing.get(key) === task) this.preparing.delete(key); }
+  }
+
+  private async combine(peer:Peer,json:Json,token:string,key:string,delta:boolean,available:number) {
+    // Observe the same unmodified request on both paths. The review only
+    // uses this account's own records or an explicit project permission.
+    const review = await this.reviews.prepare(peer,token,json,delta,available).catch(()=>null);
+    const legacy = await this.open(peer,json,token,key,delta,available);
+    // A verified change returned by the other client supersedes the
+    // original local choice. Explicit catalog access has its own revision.
+    // Discard dormant receipts so a retry cannot switch data sources.
+    if (legacy && !review?.shared) {
+      this.reviews.end(peer.host,peer.session);
+      return legacy;
+    }
+    if (review) this.grants.delete(nameOf(peer));
+    return review;
   }
 
   private async open(peer: Peer, json: Json, token: string, key: string, delta: boolean, available: number): Promise<Offer | null> {
@@ -193,7 +220,7 @@ export class Handoff {
         const refs = match.visual ? match.entries.map(entry => match.local ? entry.id : newRef()) : [];
         const brief = handoffBrief(currentLang(),host,match,refs);
         if (!brief || Buffer.byteLength(brief) + 512 > available) return null;
-        grant = { turn:token, revision:match.revision, refs, brief, calls:new Map() };
+        grant = { turn:token, revision:match.revision, refs, brief, reads:new ReferenceReads() };
         this.grants.set(who,grant);
       }
       const active = grant;
@@ -223,9 +250,8 @@ export class Handoff {
           if (host === "antigravity") {
             const receipts = checked.input.receipts?.filter(o => o.marker === marker);
             if (receipts?.length !== 1 || !same(receipts[0].ids,refs)) return null;
-            for (const [id,value] of active.calls) if (value === marker && id !== callId) return null;
           }
-          if (active.calls.has(callId) ? active.calls.get(callId) !== marker : active.calls.size >= 20) return null;
+          if (!active.reads.allow(callId,marker,refs,host==="antigravity")) return null;
           const picks = refs.map(ref => checked.match.entries[active.refs.indexOf(ref)]);
           if (picks.some(entry => !entry)) return null;
           const uploads = picks.map(entry => entry.upload);
@@ -234,7 +260,7 @@ export class Handoff {
           const bytes = batch.reduce((n,image) => n + image.length + 256, 0);
           if (bytes > left) return null;
           left -= bytes;
-          active.calls.set(callId,marker);
+          active.reads.record(callId,marker,refs);
           return batch.map((data,i) => ({ref:refs[i],data}));
         } catch { return null; }
       }};

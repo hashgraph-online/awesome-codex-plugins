@@ -1,7 +1,12 @@
 ---
 name: debug-production
-description: Finds why production broke from the error, stack trace, and logs, and reads them straight from LogBrew when it is connected. Names the cause and the affected release, fixes the bug with the smallest change, and checks after the deploy whether the error comes back. Use when someone asks why something broke in production, why checkout or login fails, what a production error or stack trace means, or to debug a production incident, outage, crash, exception, 500 error, or error spike. Works from a pasted stack trace and logs of the production failure, or with the LogBrew MCP server or the logbrew CLI. To decide whether to keep or roll back a release, use verify-release instead.
+description: Finds why production broke from the error, stack trace, logs, distributed traces, and metrics, and reads them straight from LogBrew when it is connected. Names the cause and the affected release, fixes the bug with the smallest change, and checks after the deploy whether the error comes back. Use when someone asks why something broke in production, why checkout or login fails, why latency or a metric spiked, what a production error or stack trace means, or to debug a production incident, outage, crash, exception, 500 error, or error spike. Works from a pasted stack trace and logs of the production failure, or with the LogBrew MCP server or the logbrew CLI. To decide whether to keep or roll back a release, use verify-release instead.
 license: MIT
+compatibility: Works with any Agent Skills client; connects optionally to the hosted LogBrew MCP server (https://logbrew.co/mcp) or the logbrew CLI.
+metadata:
+  author: LogBrew
+  version: "0.3.26"
+  homepage: https://logbrew.co
 ---
 
 # Debug production
@@ -33,7 +38,8 @@ logs, and trace. Start by checking for LogBrew tools or running
    `https://logbrew.co/mcp`, such as `issues_list`, are connected. Use the
    operations in [references/mcp.md](references/mcp.md).
 3. **LogBrew CLI (optional).** `logbrew status --json` reports authenticated
-   access, or `LOGBREW_TOKEN` holds a project read key. Use the commands in
+   access for account sign-in or a project read key in `LOGBREW_TOKEN` (with
+   `credential: "read_key"` and `project_id`). Use the commands in
    [references/cli.md](references/cli.md). Add `--json` to every command. When
    you omit `--project`, the CLI resolves `LOGBREW_PROJECT_ID`,
    `LOGBREW_PROJECT`, or a repository `.env.local` or `.env` (see
@@ -106,22 +112,35 @@ timestamps or messages. Inspect structured span and request fields (`route`,
 `method`, `status`, `span`, `level`) first.
 
 - CLI: `logbrew read trace "$TRACE_ID" --project "$PROJECT_ID" --json`
+- CLI: `logbrew explain span "$TRACE_ID" "$SPAN_ID" --project "$PROJECT_ID" --environment production --release "$RELEASE" --json`
 - CLI: `logbrew read logs --trace "$TRACE_ID" --project "$PROJECT_ID" --since 24h --json`
 - CLI: `logbrew read logs --project "$PROJECT_ID" --service "$SERVICE" --environment production --since "$WINDOW_START" --until "$WINDOW_END" --json`
-- MCP: `traces.investigate.v3` with `trace_id`, then `logs.list.v1` with
-  `trace_id` or with `service_name`, `since`, and `until`
+- MCP: `traces.investigate.v3` with `trace_id`, `spans.investigate.v1` with
+  `project_id`, `environment`, `release`, `trace_id`, and `span_id` to compare
+  one slow or failing span against its same-release peers and read exact-span
+  logs, then `logs.list.v1` with `trace_id` or with `service_name`, `since`,
+  and `until`
 
 Find the last successful step before the failure and the first warning or
 error. Compare the request inputs (route, method, status) with a request
 that succeeded. The same trace and log reads work for services exporting
 over OpenTelemetry OTLP/HTTP.
 
+For a latency jump, saturation spike, or metric regression, read metric
+semantics, prior-window comparison, and linked trace exemplars before raw
+samples. A metric shift or nearby deployment does not prove cause without
+linked trace or log evidence.
+
+- CLI: `logbrew explain metric "$METRIC_NAME" --project "$PROJECT_ID" --service "$SERVICE" --environment production --since 24h --json`
+- CLI: `logbrew read metrics --project "$PROJECT_ID" --name "$METRIC_NAME" --service "$SERVICE" --environment production --since "$WINDOW_START" --until "$WINDOW_END" --json`
+- MCP: `metrics.investigate.v2` with `project_id`, `name`, `service_name`, `environment`, `since`, then `metrics.list.v1` with `project_id`, `name`, `service_name`, `environment`, `since`, `until`
+
 ### 4. Check who is affected
 
 Read the impact fields of the investigation: the occurrence count, the
-trend, `impact.user_impact.status`, and the release, environment, and
-service distributions. Report counts and scope. Do not copy user IDs,
-emails, or other personal data into the report.
+trend, `impact.user_impact.status`, `impact.affected_subjects`, and the
+release, environment, and service distributions. Report counts and scope. Do
+not copy user IDs, emails, or other personal data into the report.
 
 ### 5. State what is still unknown
 

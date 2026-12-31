@@ -21,3 +21,14 @@ updates:
     cooldown:
       default-days: 7
       semver-major-days: 14
+
+  - package-ecosystem: "npm"
+    directory: "/.github/skild"
+    schedule:
+      interval: "weekly"
+    rebase-strategy: "disabled" # use dependabot-rebase-stale
+    commit-message:
+      prefix: chore
+      include: scope
+    cooldown:
+      default-days: 7

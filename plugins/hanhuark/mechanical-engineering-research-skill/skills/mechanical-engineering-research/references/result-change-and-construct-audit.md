@@ -15,6 +15,12 @@ Record the old and new:
 
 Do not overwrite the prior output until the cause is understood and the comparison is recoverable.
 
+## Verify The Construct, Not Only The Arithmetic
+
+A number audit re-derives a value from the stated definition, so it passes even when the definition is wrong. For each calibration constant, denominator, and region definition, write the chain from the value to the image or sensor feature to the physical object, and check the last link once by independent evidence: metadata, the drawing, a second feature, the operator, or a physical-plausibility bound. Mark the audit row `arithmetic verified, construct unverified` until that check passes.
+
+Synthetic example: three audits of an IR heat-sink study reproduce an emissivity of 0.95 from the paint datasheet, but the plate carried a different paint with an emissivity of 0.88. One thermocouple under the IR field would have shown the 4 K bias.
+
 ## Attribute The Change
 
 Separate contributions from:
@@ -29,6 +35,8 @@ Separate contributions from:
 
 Use controlled reruns where possible so one factor changes at a time.
 
+When a correction changes a definition, such as a scale, denominator, or region, first rerun the pipeline and reproduce the old outputs exactly. Then recompute with the corrected definition from the underlying masks or signals. Do not convert old results with a single ratio: a ratio assumes the new region holds all of the signal, and methods differ in how much signal falls outside it, so a ratio can misstate or reorder the comparison. Use a ratio only as a labeled sensitivity estimate.
+
 ## Plausibility Checks
 
 Compare old and new results against:
@@ -41,6 +49,12 @@ Compare old and new results against:
 - neighboring records or conditions in the same dataset.
 
 Allow physically or mathematically legitimate zero and negative values. Do not impose generic positivity checks without understanding the quantity and sign convention.
+
+## Propagate The Change
+
+Before editing text, build an impact table of every quantity, statistic, grouping, figure, caption, highlight, graphical abstract, nomenclature entry, and dataset field that depends on the changed definition, and of those that do not. Statements that bin, threshold, rank, or compare by the changed quantity can change meaning, not only digits; recompute group membership for each of them. Leave invariant results untouched: counts under a length rescale, and rank correlations under a monotonic rescale.
+
+Limit a correction-driven revision to the edits the correction forces, each traced to a row of the impact table. Start from the author's latest version, and deliver optional improvements separately as paste-ready suggestions. Style edits mixed into a measurement correction hide which changes are scientific and slow the author's verification.
 
 ## Reporting
 

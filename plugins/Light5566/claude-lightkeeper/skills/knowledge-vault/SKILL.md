@@ -40,7 +40,7 @@ Four hook events run in every repo the vault covers (Claude Code hooks, or the a
 - **SessionStart** prints a primer: where the vault is, how to query it, and whether notes need attention.
 - **UserPromptSubmit** matches your prompt against note names, aliases and flags and names the notes to read. Once per session it also says "this sounds like a Decision" when a prompt reads like a ruling or a reversal.
 - **PreToolUse** points at the owning note before you edit a documented file, or says "stub, nothing recorded yet".
-- **Stop** reminds you, when the session changed code but the vault did not move, which notes those files belong to. `VAULT_STOP_NUDGE=quiet` silences it for one shell.
+- **Stop** reminds you, when the session changed code and the notes that own it did not move, which notes those are. `VAULT_STOP_NUDGE=quiet` silences it for one shell.
 - **SessionStart after a compaction** reminds you to re-query the vault, because the notes you read have just left your context.
 
 ---

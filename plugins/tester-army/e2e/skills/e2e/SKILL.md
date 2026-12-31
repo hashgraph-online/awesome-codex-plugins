@@ -12,14 +12,17 @@ e2e runs UI and API tests that combine agent steps (`agent.act`, `agent.assert`,
 
 ## Verify against bundled docs
 
-Never guess e2e APIs, config keys, or CLI flags from memory. Full, version-matched documentation ships inside `node_modules/e2e/docs/` (types in `node_modules/e2e/dist/`, CLI help via `npx e2e --help`, online at https://e2e.com/docs when e2e is not installed yet). Read only the smallest relevant page before writing code:
+Never guess e2e APIs, config keys, or CLI flags from memory. Full, version-matched documentation ships inside `node_modules/e2e/docs/` (types in `node_modules/e2e/dist/`, CLI help via `npx --no-install e2e --help`, online at https://e2e.com/docs when e2e is not installed yet). Read only the smallest relevant page before writing code. Commands in this skill use `npx --no-install e2e`, which stops instead of downloading a missing e2e. In a pnpm, Yarn or Bun project, use `pnpm exec e2e`, `yarn exec -- e2e` or `bunx --no-install e2e`.
+
+Pages by task:
 
 | Task | Read in `node_modules/e2e/docs/` |
 | --- | --- |
 | Install, config, targets, services, models | `quickstart.mdx`, `reference/config.mdx`, `models.mdx`, `services.mdx` |
 | Test structure, hooks, fixtures, auth sessions | `reference/test.mdx`, `fixtures.mdx`, `authentication.mdx` |
 | Local and hosted mobile sessions, device support and cleanup | `mobile.mdx`, `reference/mobile.mdx` |
-| Locators, actions, assertions, context, multi-user, API tests | `reference/screen.mdx`, `reference/expect.mdx`, `reference/context.mdx`, `reference/request.mdx`, `api-testing.mdx` |
+| Locators, role filters, state reads, actions, assertions, context, multi-user, API tests | `reference/screen.mdx`, `reference/expect.mdx`, `reference/context.mdx`, `reference/request.mdx`, `api-testing.mdx` |
+| Screenshots and experimental video assertions | `visual-testing.mdx`, `reference/expect.mdx`, `reference/security.mdx` |
 | Agent steps, budgets, replay cache, executors | `agent-steps.mdx`, `reference/agent.mdx`, `cache.mdx`, `agents.mdx` |
 | Standalone core (`@e2e-dev/core`) | `core.mdx`, `reference/core.mdx` |
 | CLI flags, CI, reporters, combined `--last-failed` reports | `reference/cli.mdx`, `ci.mdx`, `reference/reporters.mdx` |
@@ -30,19 +33,21 @@ Never guess e2e APIs, config keys, or CLI flags from memory. Full, version-match
 
 ## Rules
 
-- **Setup:** Reuse the config, dependencies, tests and fixtures. Unless asked to add e2e, name the existing runner and ask first.
+- **Setup:** Reuse the config, dependencies, tests and fixtures. Unless asked to add e2e, name the existing runner and ask first. For a fresh install, omit the version for engine packages like `@e2e-dev/web`. They're versioned independently of `e2e`. If the project pins `e2e`, check the engine's peer dependencies.
 - **Provider choice:** For setup or migration, honor an explicit choice, including locators only. Otherwise reuse the configured provider. If none is set, ask which login to use for agent steps (Claude Code, Codex, GitHub Copilot, ChatGPT, OpenCode Console or SuperGrok) before offering a local model or API access. Stop and wait for the answer before running init, editing config or writing tests. Silence and missing API keys aren't opt-outs. Never request secrets.
+- **The engine takes the app:** write `web({ app: { url } })` or `mobile({ platform, app: { bundleId } })`. A target has no `app` or `command`; it holds `appIdentity`, `environment`, and `needs`. To have the runner start a dev server, declare it in `services` with `server()` from `e2e` and point `web({ app: { service } })` at it. See `reference/config.mdx#server`.
 - **Open the app first:** nothing launches automatically. Start every UI test with `await app.open()` (or `await screen.navigate('/path')`). Any `screen.*` call before that fails with `APP_NOT_OPEN`.
-- **User flows:** With a model or executor on `agents.default` or a named agent, prefer `agent.act` for forms, CRUD, navigation and auth. Pass values in `params`, wrapping run-unique ones in `unique()`. End with a locator assertion or `agent.assert` so the replay cache can save the step. Use `screen.*` for low-level actions, setup or agent-free tests.
-- **Structure (arrange -> act -> assert):** one top-level `describe` per feature, one behavior per test, and every `expect` / `agent.assert` at the end with no actions after them. For mid-test readiness, use `await locator.waitFor()` - never `expect` mid-test and never sleep.
+- **User flows:** With a model or executor on `agents.default` or a named agent, prefer `agent.act` for forms, CRUD, navigation and auth. Pass values in `params`. Use `unique()` for fresh field inputs and plain values for choices and targets. End with a locator assertion or `agent.assert` on the outcome the test guarantees, such as a single payment. Use `screen.*` for low-level actions, setup or agent-free tests.
+- **Structure (arrange -> act -> assert):** one top-level `describe` per feature, one behavior per test, and every `expect` / `agent.assert` at the end with no actions after them (except asserting transient state held between `screen.mouse.down()` and `screen.mouse.up()`, such as a drag preview). Outside a held drag, use `await locator.waitFor()` for mid-test readiness instead of `expect`, and never sleep.
 - **List checks:** Wait for the list or table to finish loading, then check the rows within it. Check order only when required. For a full list comparison, count how many times each row appears. See the bundled `reference/screen.mdx` and `reference/expect.mdx`.
 - **List mutations target the second item shown:** when testing edit, toggle, or delete on a list, arrange two items (`A`, then `B`), act on the **second item shown** (never the first), and assert the first item is unchanged.
 - **Every test runs alone, twice:** never depend on state left by an earlier test. Own shared server data and cleanup in a `test.extend` fixture (`try`/`finally`), never at the end of a test body, and prefer `test.setup` sessions and API calls (`request`) for fast setup and teardown.
-- **No secrets in test code:** declare passwords/tokens under `credentials` or `secrets` in `e2e.config.ts` and pass `credentials.user(name).password` or `secrets.get(name)` only to `.fill()` or `agent.act` `params`.
+- **No secrets in test code:** declare passwords/tokens under `credentials` or `secrets` in `e2e.config.ts` and pass `credentials.user(name).password` or `secrets.get(name)` only to `.fill()` or `agent.act` `params`. Keep tags free of secrets.
 - **Locators are strict and lazy:** actions and `expect` auto-wait; `count()` and `isVisible()` read immediately; multiple matches fail with `LOCATOR_AMBIGUOUS` (narrow with `.filter({ hasText })` or scope to a container).
 - **Migrating an existing suite:** read `node_modules/e2e/docs/migrate/<runner>.mdx` first, keep the old runner installed and green alongside e2e, port one slice at a time, and prove both suites pass.
-- **Bug bashes (`e2e explore`):** read `node_modules/e2e/docs/explore.mdx`, plan short charters per area/persona, fan out `npx e2e explore`, and confirm each bug with a failing repro test tagged `bugbash`.
-- **Fast debug loop and MCP:** rerun only the failing test with `npx e2e run tests/<file>.e2e.ts:<line> --action-timeout 5000 --retries 0` (keeping the replay cache on), and read `.e2e/results/<test>/trace.md` first; never edit `.e2e/`. Once green, drop `--action-timeout` and run the full suite (plus once with `--no-cache` for `agent.*`). Over `e2e mcp`, `open_session {engine: "@e2e-dev/web", app: {url}}` works without a config and `open_session {test: "tests/x.e2e.ts:12"}` stops on a failing screen. Report e2e bugs with `npx e2e feedback --type bug -m "<summary>" --repro "<steps>" --dry-run` and drop `--dry-run` only after the user agrees.
+- **Safe targets and data:** test local or preview apps with synthetic data. Ask before a test or exploration touches production, uses a real account, spends money or messages people. Agent steps can send page text and screenshots to the configured model provider. Check reports, traces and videos for private data before sharing them.
+- **Bug bashes (`e2e explore`):** read `node_modules/e2e/docs/explore.mdx`, plan short charters per area/persona, fan out `npx --no-install e2e explore`, and confirm each bug with a failing repro test tagged `bugbash`.
+- **Fast debug loop and MCP:** rerun only the failing test with `npx --no-install e2e run tests/<file>.e2e.ts:<line> --action-timeout 5000 --retries 0` (keeping the replay cache on), and read `.e2e/results/<test>/trace.md` first; never edit `.e2e/`. Once green, drop `--action-timeout` and run the full suite (plus once with `--no-cache` for `agent.*`). Over `e2e mcp`, `open_session {engine: {package: "@e2e-dev/web", options: {app: {url}}}}` works without a config and `open_session {test: "tests/x.e2e.ts:12"}` stops on a failing screen. Report e2e bugs with `npx --no-install e2e feedback --type bug -m "<summary>" --repro "<steps>" --dry-run` and drop `--dry-run` only after the user agrees.
 
 ## Choose test cases
 
@@ -90,12 +95,13 @@ describe('Tasks', () => {
     const first = `${signedIn.runId} First task`;
     const second = `${signedIn.runId} Second task`;
 
-    await agent.act('Add two tasks named {first} and {second}', {
-      params: { first: unique(first), second: unique(second) },
-    });
-    await screen.getByText(second).waitFor();
+    for (const title of [first, second]) {
+      await agent.act('Enter {title} and tap Add task', { params: { title: unique(title) } });
+      await screen.getByText(title).waitFor();
+    }
 
-    await agent.act('Delete the task named {title}', { params: { title: unique(second) } });
+    const row = screen.getByRole('listitem').filter({ hasText: second });
+    await row.getByRole('button', 'Delete').tap();
 
     await expect(screen.getByText(second)).toBeHidden();
     await expect(screen.getByText(first)).toBeVisible();

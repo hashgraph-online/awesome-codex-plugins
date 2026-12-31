@@ -26,7 +26,9 @@ the content rules below say how they apply here. For someone else's paper, use t
 # Simulated peer review: <short title>
 
 <Where the paper lands, first: "Simulated as an Original Paper at Bioinformatics, the three referees
-recommend major revision, major revision and minor revision." For three journals, one sentence each.
+recommend major revision, major revision and minor revision." For more than one journal, a table instead, one row a
+journal: its name, each referee's recommendation, and the one concern that decides it there. The authors choose
+between the journals from it, so it stands before anything the journals share.
 Then two or three sentences on the overall picture, e.g. "The tool and its speed claim are well
 supported. The accuracy claim is not yet, because the benchmark omits the predictors referees will
 expect and its split can leak gene identity." Then one sentence naming the concerns that need new

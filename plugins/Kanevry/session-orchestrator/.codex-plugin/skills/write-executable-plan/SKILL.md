@@ -1,6 +1,6 @@
 ---
 name: write-executable-plan
-description: Use when you have a PRD or design spec and need a bite-sized, executable implementation plan that any agent can follow without re-deriving structure. Produces `docs/plans/YYYY-MM-DD-<feature>.md` with per-task Files block, complete code per step (no placeholders), and exact verification commands. Rejects "TBD", "TODO", "add error handling", "similar to Task N".
+description: Use when you have an approved PRD or design spec and need a plan any agent can follow. Writes docs/plans/YYYY-MM-DD-<feature>.md with files, complete code and exact check commands per task. Rejects placeholders.
 metadata:
   user-invocable: 'true'
   model: inherit

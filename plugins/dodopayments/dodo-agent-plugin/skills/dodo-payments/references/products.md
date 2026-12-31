@@ -3,6 +3,7 @@
 ## Contents
 
 - [Product model](#product-model)
+- [Choose the brand before the first sale](#choose-the-brand-before-the-first-sale)
 - [One-time product](#one-time-product)
 - [Subscription product](#subscription-product)
 - [Usage-based product](#usage-based-product)
@@ -21,6 +22,15 @@
 - Amounts are in the smallest currency unit.
 - There is no delete. Archive products you no longer sell.
 - Products are per mode. A test-mode `pdt_` ID does not exist in live mode.
+
+## Choose the brand before the first sale
+
+A business can run several brands ([Multi-Brand Setup](https://docs.dodopayments.com/features/multi-brands)). A product belongs to the brand in its top-level `brand_id`, or to the primary brand when you omit it. The brand, not the product, sets the name and logo at checkout and on invoices, and the text on the customer's bank statement: `DODOPAY_` plus the brand's statement descriptor, or plus the letters of the brand name when no descriptor is set. A product named "Acme Studio" under a brand named "personal" shows as `DODOPAY_PERSONAL`.
+
+- The primary brand is fine when its name suits the product. Otherwise add a brand under **Settings > Business** and set `brand_id` before the first live checkout.
+- A subscription keeps the brand it started with. Changing the product's `brand_id` affects new subscriptions only.
+- Renewals use the current details of the subscription's brand, so editing a brand changes what its existing subscribers see.
+- Archiving a secondary brand is permanent and moves all its products and live subscriptions to another brand. The primary brand cannot be archived.
 
 ## One-time product
 
@@ -101,7 +111,7 @@ for await (const item of client.products.list()) {
 }
 ```
 
-`update` also accepts `price`, `tax_category`, `pricing_mode` and `entitlements`. A price change applies to new customers only; move existing subscribers with `client.subscriptions.changePlan` ([subscriptions.md](subscriptions.md)).
+`update` also accepts `brand_id`, `price`, `tax_category`, `pricing_mode` and `entitlements`. A price change applies to new customers only; move existing subscribers with `client.subscriptions.changePlan` ([subscriptions.md](subscriptions.md)).
 
 ## Images
 
@@ -185,7 +195,7 @@ console.log(shortLink.short_url);
 ## Common mistakes
 
 - Looking for a delete endpoint, or trying to switch a product between one-time, subscription and usage-based pricing.
-- Expecting a price edit to reprice existing subscribers.
+- Expecting a price edit to reprice existing subscribers, or a `brand_id` edit to move them.
 - Omitting `tax_category`.
 - Hardcoding prices in the client. Read the product on the server.
 - A non-empty `product_cart` with `product_collection_id`.

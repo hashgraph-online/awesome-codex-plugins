@@ -1,0 +1,10 @@
+{
+  "model": "example-model",
+  "budget": 25000,
+  "baseline": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "candidate": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "target": ["guard-retry"],
+  "unrelated": ["read-label"],
+  "repeats": 2,
+  "criterion": "The documented result, public error and allowed case all pass an independent check."
+}

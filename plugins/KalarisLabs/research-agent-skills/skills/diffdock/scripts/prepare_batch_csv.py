@@ -19,22 +19,37 @@ for _ras_stream in (_ras_sys.stdout, _ras_sys.stderr):
 import argparse
 import os
 import sys
-import pandas as pd
+from functools import cache
 from pathlib import Path
 
-try:
-    from rdkit import Chem
-    from rdkit import RDLogger
+
+def _require_pandas():
+    """Import pandas only when processing CSV files."""
+    try:
+        import pandas
+    except ModuleNotFoundError as exc:
+        if exc.name != "pandas":
+            raise
+        sys.exit("This script needs pandas. Install with: uv pip install pandas")
+    return pandas
+
+
+@cache
+def _load_rdkit():
+    """Load RDKit or warn once if SMILES validation is unavailable."""
+    try:
+        from rdkit import Chem, RDLogger
+    except ImportError:
+        print("Warning: RDKit not available. SMILES validation will be skipped.")
+        return None
     RDLogger.DisableLog('rdApp.*')
-    RDKIT_AVAILABLE = True
-except ImportError:
-    RDKIT_AVAILABLE = False
-    print("Warning: RDKit not available. SMILES validation will be skipped.")
+    return Chem
 
 
 def validate_smiles(smiles_string):
     """Validate a SMILES string using RDKit."""
-    if not RDKIT_AVAILABLE:
+    Chem = _load_rdkit()
+    if Chem is None:
         return True, "RDKit not available for validation"
 
     try:
@@ -48,6 +63,7 @@ def validate_smiles(smiles_string):
 
 def validate_file_path(file_path, base_dir=None):
     """Validate that a file path exists."""
+    pd = _require_pandas()
     if pd.isna(file_path) or file_path == "":
         return True, "Empty (will use protein_sequence)"
 
@@ -65,6 +81,7 @@ def validate_file_path(file_path, base_dir=None):
 
 def _is_blank(value):
     """Return True when a CSV cell is missing (NaN) or an empty string."""
+    pd = _require_pandas()
     return bool(pd.isna(value)) or value == ""
 
 
@@ -145,6 +162,7 @@ def validate_csv(csv_path, base_dir=None):
         bool: True if validation passes
         list: List of validation messages
     """
+    pd = _require_pandas()
     messages = []
     valid = True
 
@@ -191,6 +209,7 @@ def validate_csv(csv_path, base_dir=None):
 
 def create_template_csv(output_path, num_examples=3):
     """Create a template CSV file with example entries."""
+    pd = _require_pandas()
 
     examples = {
         'complex_name': ['example1', 'example2', 'example3'][:num_examples],

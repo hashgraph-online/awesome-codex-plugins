@@ -85,4 +85,4 @@ mostly of the second kind. Treat an unreviewed card as a draft.
 
 `paper-corpus-rag` (conversion, grading, search and page-level reading), `citation-verification` (the
 bibliographic record), `fulltext-acquisition` (getting the PDF), `literature-review`,
-`systematic-review-prisma` (data extraction for reviews), `scholar-evaluation`.
+`systematic-review-prisma` (data extraction for reviews), `peer-review` (developmental review).

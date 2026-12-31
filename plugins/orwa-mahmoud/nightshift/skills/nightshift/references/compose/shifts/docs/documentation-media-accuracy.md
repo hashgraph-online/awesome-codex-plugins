@@ -4,9 +4,14 @@
 
 Use when the owner names documentation screenshots or GIFs that may no longer match the product. The app must be reproducible from this checkout with an identifiable build and existing dependencies. The owner wakes to a checked list of verified, corrected, or parked media, with the evidence for each result.
 
-Typical hours: 1–3. Supported stacks: repositories with in-tree UI source, documentation media, and an existing local build, run, and capture path for the selected flow. Never select this entry in artifact mode.
+Typical hours: 1–3. Supported stacks: repositories with in-tree UI source, documentation media, and
+an existing local build, run, and capture path for the selected flow.
+
+## For the agent
 
 Write the work receipt from `receipts/cycle-specialist-evidence.md` using `mode: doc-media-accuracy`. Record the commands, flows and assets actually checked, findings or `unavailable`, and skipped assets. Output that cannot be parsed is `unavailable`, never an empty result or "no findings".
+
+Never select this entry in artifact mode.
 
 ## Item
 

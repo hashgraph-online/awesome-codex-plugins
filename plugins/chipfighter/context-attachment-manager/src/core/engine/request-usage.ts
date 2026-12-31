@@ -15,7 +15,7 @@ export function requestUsage(report: Record<string, any> | null, before: number 
   // pixels. Count its full cost on each request. Re-serializing unrelated
   // text can change its byte length too, so require an actual attachment edit.
   const attachmentEdit = report.handoff || report.compacted || report.featureAt !== undefined ||
-    report.restoredFetches || report.cleanedFetches || report.pdfs || report.omittedMedia;
+    report.restoredFetches || report.cleanedFetches || report.pdfs || report.omittedMedia || report.omittedLogs;
   if (!images && !omitted && !attachmentEdit) return;
   return { requests: 1, images, omitted, bytesReduced: before - after, handoffImages };
 }
