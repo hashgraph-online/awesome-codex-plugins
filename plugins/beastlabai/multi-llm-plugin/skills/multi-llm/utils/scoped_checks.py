@@ -62,6 +62,7 @@ from .state_manager import (
     SCOPED_CHECK_REVIEW_PHASE,
     owed_scoped_check_in_state,
     owed_scoped_check_token,
+    reopen_phase_in_state,
 )
 from .text_clip import clip
 
@@ -585,9 +586,7 @@ def record_owed(state: Any, command: str, task_id: str) -> bool:
     if callable(reopen):
         reopen(PHASE)
     else:
-        completed = raw.get("phases_completed")
-        if isinstance(completed, dict):
-            completed.pop(PHASE, None)
+        reopen_phase_in_state(raw, PHASE)
     return True
 
 

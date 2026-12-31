@@ -1,0 +1,16 @@
+{
+  "question": "[booking]\nstate: confirmed\n[guest]\n[reaction 👍 to your message: \"Your tour is booked for Tuesday at 10 AM.\"]",
+  "reply": "[sent]",
+  "actions": {
+    "shown": [
+      {
+        "name": "Send message",
+        "labeled": true,
+        "input": "See you at the west entrance!",
+        "status": "done",
+        "result": ""
+      }
+    ],
+    "omitted": 0
+  }
+}

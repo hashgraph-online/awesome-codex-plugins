@@ -5,7 +5,7 @@ Codex, Cursor, Gemini CLI and Antigravity, by the JustRank team. Its audit reads
 gives it a 0-100 score with a task list; other skills fix the problems, add answers to customer
 questions, list your business in free directories with your consent, help with content and track
 results.
-[Pack page](https://justrank.it/rankmaxxing). Version 0.2.0, updated 2026-12-16.
+[Pack page](https://justrank.it/rankmaxxing). Version 0.2.3, updated 2026-12-30.
 
 [Polski](README.pl.md)
 

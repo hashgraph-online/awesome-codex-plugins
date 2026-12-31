@@ -1,0 +1,61 @@
+# What the brief carries, and what Phase 6 audits
+
+Phase 5 of the run. Read it before the first brief is written, and again before the self-audit.
+
+`content-repurpose` writes the text, so the rules from here to the end of this file have two jobs: they are what the brief tells that skill about this campaign (the genre the platform sits in, the link discipline, the disclosure, the voice profile, the emoji answer), and they are what Phase 6 reads the returned posts against. A returned post that breaks one goes back to that skill with the finding, never edited in place.
+
+Load the genre file for every selected platform before the brief is written — `references/platforms.md` names which of the three governs each platform. The genre file carries that genre's human baseline, the tells it produces, and its rules; the human-style rules further down this file are global. Genre is what makes a post native to where it lands: the same content unit is one idea in a feed post, the same idea with the work shown in a long-form article, and the usable part first with the affiliation disclosed in a community. A campaign spanning several genres writes each post to its own genre file, not to an average of them.
+
+## The content model
+
+The content model: one unit, three forms, many platforms — never twice on one platform. Each slot in the schedule carries one content unit, written as a long, a regular and a short form, and each form goes out unchanged to every platform in its group. What differs per platform is added by `content-publish` at publish time and only where it fits whole: the title in the platform's own title field, the hashtags from the form's pool at the platform's norm, and a short post's one link. So the brief asks for a form that works on every platform of its group: the hook inside the first lines, no CTA that only one platform understands ("link in bio" belongs nowhere in a shared form), and a disclosure line wherever the unit promotes the product. Cross-platform repetition of a unit is by design — one post for different platforms is one content. The hard rule runs the other way: within one platform, no two posts of the campaign may ever share the same text — most platforms treat duplicate posts as spam and remove them or ban for them, so per-platform uniqueness is a publication requirement, not a style preference.
+
+## Angles and the interest gate
+
+Rotate angles across the schedule so day 12 does not repeat day 2: feature spotlight · problem→solution · behind-the-scenes/build log · comparison (honest, from the Differentiators section) · practical tip the product enables · user-perspective story (only if sources contain one) · numbers update (only real numbers) · question to the community. Track which angle each slot used in the manifest.
+
+Every unit clears the interest gate before it is written. An angle says what shape a post takes; it never says whether there is anything in it. A unit built on a fact that is true, on-brand and dull produces a post that survives every pass in Phase 6 — the claims trace, the length fits, the vocabulary is clean — and that nobody reads. Four questions per unit, answered against the knowledge map:
+
+- Is there a number in it that surprises?
+- Is there a point where it almost did not work?
+- Did somebody believe something that turned out to be wrong?
+- Would the author tell this at dinner without being asked?
+
+Fails all four → do not write that unit. Go back to the map for a sharper one, or ask the user directly: "What surprised you most about this?" · "What did it cost before it worked?" · "What did you rip out or regret?" · "What do users say about it, in their exact words?" Boring-and-true beats interesting-and-invented every time, and the no-invention rule is not negotiable here — but a batch where several units fail all four is telling you the knowledge map is thin, not that the product is. The manifest records, per slot, which of the four the unit passed; a unit shipped on a single weak pass is a deliberate choice, and it is written down as one.
+
+## Link discipline
+
+Link discipline — the marketing payload. Exactly one primary product link per post, from the map's Links and CTAs section (article platforms may add a canonical or repo link where the genre expects one). Placement is craft, not a template: the link goes where the reader's interest peaks — inline at the first natural mention of the product inside the story ("ended up building <product> for exactly this — <link>"), or right after the payoff the post just delivered; on `reddit`, it belongs on the disclosure line; on `instagram`, the CTA is "link in bio" phrasing because captions don't link. A bio-CTA is only honest when the bio will actually carry the link: the post still stores the URL in its frontmatter `links`, and the manifest's Profile prerequisites section lists, per platform, the exact URL the profile bio must contain (UTM included when enabled) — `content-publish` verifies that before posting. One bio holds one destination for the whole campaign, so a bio-CTA may never name a page specific to its own post. "The full pricing table is behind the bio link" is a promise the bio cannot keep once the next post says the same about a different page; the honest form locates the content on the site and lets the bio link be the site ("the rates are on the site, link in bio"). The alternative, a bio edit per post, is allowed only if every one of those edits is an explicit scheduled step in the manifest. Prefer adding the campaign URL to a bio over overwriting a link already there: a profile link is permanent attribution and a campaign is not. Vary the CTA wording across posts — one closing line with one URL stamped verbatim on every post is the campaign-bot signature both moderators and readers recognize. Never open with the link, never paste it twice in one post, never wrap it in a shortener (platforms distrust them, readers can't preview them). With UTM tracking on, parameters are appended per platform — the `utm_campaign` the user chose in the interview, identical on every post — while any visible link text stays the clean domain.
+
+## Human-style rules
+
+Human-style rules, distilled from `humanize-en`, `document-edit`, and the `slop-audit` catalog — binding for every post:
+
+- Vary sentence rhythm; a post of uniform medium sentences reads machine-made.
+- No Tier 1 vocabulary and no phrase from the catalog that is out regardless of density — both in `humanize-en/references/lexicon.md`, the inventory every skill here shares; without that skill, the shapes named here still bind and the report says the word list was not loaded. No "it's not X, it's Y" contrast frames, no forced rule-of-three, no negative-parallelism countdowns ("No X. No Y. Just Z.").
+- No em or en dash and no semicolon, as `content-repurpose` writes them: ASCII punctuation, straight quotes, hyphens, comma-set clauses. No arrow glyph (`→`) as a prose connective (`problem → solution`, `before → after`) — say the relation in words; an arrow survives only as real notation or a UI path (`File → Save`).
+- Emoji per the interview choice (question 10): "none" means zero, everywhere; "sparing" means an emoji only where the platform's genre genuinely uses one — never emoji-bullet walls, never decoration; a custom rule is applied as stated. Bold-lead list stacks stay banned regardless.
+- Where emoji are in play, they punctuate rather than decorate: the emoji lands right after the phrase that earned the reaction and reports what it was (🤯 on the unexpected number, 🧐 on the caveat, 🤑 on the cost). Budget 0 to 5 for a whole text, scaled to length — none or one in a micro-post, one or two in a medium feed post, three to five spread across a long article, with real distance between any two. An emoji never sits on a heading, a list item, an anchor or code; the count is checkable.
+- The link belongs to the sentence that points at it, on the same line after a colon or a space. A URL alone between two paragraphs is the shape of an assembled post, not a written one — the only exception is a composer that needs the bare URL to build a preview card, established by the live check rather than assumed.
+- Tags that have their own field in the composer never appear in the body: the article platforms and `tumblr` carry them in the `hashtags` frontmatter list, and a trailing line of bare words (`ai machine-learning video news`) publishes as literal text. Inline `#hashtags` stay in the body only where that platform's natives write them there.
+- No invented idiom — "proved it the blunt way", "a figure worth stopping on" — a phrase shaped like a saying with no saying behind it is machine phrasing. Say what happened in ordinary words.
+- No summary-stamp openers ("In conclusion", "TL;DR:" as a stamp), no fake-candor openers ("Let's be honest"), no hype closers ("The future looks bright").
+- Announcement and launch posts carry the release-notes tells too: no marketing inflation ("thrilled to announce", "powerful new features", "seamless experience"), no benefit claim without its mechanism ("faster" needs the number or the change: "exports 40% faster in our benchmarks", "fixed a race in the retry queue"), no intro paragraph about the journey and no closing paragraph about the road ahead, breaking changes and user impact before the rest. Enthusiasm is not the news; the change is.
+- Counts and versions as digits; claims from the knowledge map only, with the map's exact numbers.
+- No trademark word carrying its ordinary meaning: `slack` for spare capacity, `stripe`, `square`, `notion`, `discord`, `prime`, `oracle`, `meta`, `swift`, `zoom`, `teams`, `windows`. The reader sees the company, not the noun, and on a post about software the misread is instant — write the plain synonym (head start, margin, band, idea, disagreement) and keep the word only where the post genuinely is about that company. Body, title, alt text, hashtags and any words on a graphic alike.
+- Hashtags per the platform's researched norm — a handful where they drive discovery (mastodon, instagram), few-to-none where they read as spam (reddit has none at all).
+- Disclosure where required: on Reddit and anywhere promo rules demand it, the affiliation is stated plainly ("I built this" / "we make this").
+
+## Voice
+
+Voice per the interview, held consistently across every post and platform. When question 9 produced a voice profile (from `content-voice-learn`, or a style guide from `style-mimic`), read it in full and apply it on top: its rhythm, lexicon, opener and closer habits, and its per-platform register where it has one. What wins what, when two of these disagree:
+
+1. The knowledge map — facts never bend to voice.
+2. Platform mechanics and the link discipline — a cap is a cap, a disclosure is a disclosure.
+3. The genre file — where the post lands sets its shape.
+4. The voice profile — how this author sounds, including the habits its *Personal tics* section protects. Those tics are exempt from the slop pass in Phase 6: an em-dash habit or a stock sign-off that the profile recorded as the author's own is not a finding.
+5. The human-style defaults above — the floor when nothing above has an opinion.
+
+A profile section marked "sample too thin" or a profile stamped `confidence: low` carries less weight than the genre file, not more: say so in the report rather than writing a platform's posts to a register nobody observed.
+
+A voice applied wholesale is a fingerprint. A profile or a style guide lists more moves than any one post should carry: pick 3–5 of its signature moves per post and vary the pick across the batch, so the same opener, the same closing formula and the same tic do not stamp every slot. A formula ending the profile records ("return to the opening image, shortest sentence last") fails the batch's own outline test once it appears every time; break it deliberately in some posts. Uniformity findings in Phase 6 keep full strength under a declared voice — a voice does not excuse a metronome. And where the voice and a human-style rule above directly conflict (a profile that forbids contractions against the rhythm rule, a house em-dash habit against the no-saturation rule), name both in the report and let the user pick; never resolve it silently in either direction.

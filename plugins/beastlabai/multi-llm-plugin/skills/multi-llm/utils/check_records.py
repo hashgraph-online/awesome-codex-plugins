@@ -17,12 +17,13 @@ reading only: patch one here, never through the scheduler
 
 from __future__ import annotations
 
+from . import task_decisions as _decisions
+
 import json
 import re
 from pathlib import Path
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Set, Tuple
 
-from .task_ledger import ACCEPTED_REASON_PREFIX
 from .text_clip import clip, join_clauses, with_closing_mark, without_closing_mark
 from .retry_ladder import STATUS_OK
 from .batch_reply import (
@@ -328,7 +329,6 @@ def rerunnable_checks(state: Any) -> List[str]:
     try:
         recorded = state.get("task_check_findings") or {}
         statuses = dict(state.get("task_status") or {})
-        reasons = dict(state.get("task_status_reasons") or {})
     except Exception:  # noqa: BLE001 - a read for the resume, never fatal
         return []
     if not isinstance(recorded, dict):
@@ -341,7 +341,7 @@ def rerunnable_checks(state: Any) -> List[str]:
         if _IMPLEMENT_TASK_ID.match(str(task_id))
         and isinstance(findings, list) and findings
         and statuses.get(task_id) == "completed"
-        and not str(reasons.get(task_id) or "").startswith(ACCEPTED_REASON_PREFIX)
+        and not _decisions.read(state, task_id).accepted
     )
 
 
@@ -557,7 +557,6 @@ def accepted_checks_on_record(state: Any) -> Dict[str, List[str]]:
     try:
         recorded = state.get("task_check_findings") or {}
         statuses = dict(state.get("task_status") or {})
-        reasons = dict(state.get("task_status_reasons") or {})
     except Exception:  # noqa: BLE001 - a read for a prompt note, never fatal
         return {}
     if not isinstance(recorded, dict):
@@ -567,7 +566,7 @@ def accepted_checks_on_record(state: Any) -> Dict[str, List[str]]:
         for task_id, findings in sorted(recorded.items())
         if isinstance(findings, list) and findings
         and statuses.get(task_id) == "completed"
-        and str(reasons.get(task_id) or "").startswith(ACCEPTED_REASON_PREFIX)
+        and _decisions.read(state, task_id).accepted
     }
 
 

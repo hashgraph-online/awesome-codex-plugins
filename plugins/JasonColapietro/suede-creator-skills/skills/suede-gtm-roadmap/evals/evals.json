@@ -1,0 +1,44 @@
+{
+  "skill_name": "suede-gtm-roadmap",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "We're a two-person bookkeeping firm. We post on social media sometimes, bought some search ads last month, and just signed up for a CRM. Inquiries come in by email and we lose track of them. What order should we do our marketing in?",
+      "expected_output": "Should ask for missing facts in one message or proceed with labeled assumptions. Should mark the base: inquiries aren't written down, so that is step one, sized to a two-person firm. Should sort the social posts, ads and the CRM into keep, pause or stop. Should match remaining channels to how bookkeeping clients buy, order them, and write cards for the first two steps with a gate, an owner and a skill. Should list what waits and why.",
+      "assertions": [
+        "Makes tracking inquiries step one before adding a channel",
+        "Says keep, pause or stop for each activity already running",
+        "Gives full cards for the first two steps only",
+        "Every gate has a number or finished work, a place to read it and a date, provisional from step three on",
+        "Labels assumptions and does not invent a close rate",
+        "Names a Suede skill for each step",
+        "Shows the five base marks"
+      ],
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "Should we start a podcast? We sell $40 car-wash memberships and need more members by next month.",
+      "expected_output": "Should answer not yet or no directly. Should give the reason: a podcast is a slow channel and the deadline is near. Should name the channel to use first for local buyers, and what would have to be true for a podcast to earn a place. Should not write a full roadmap.",
+      "assertions": [
+        "Answers yes, not yet or no in the first sentence",
+        "Uses the deadline and the size of the sale as reasons",
+        "Names what would change the answer",
+        "Gives the short answer, with no table or cards"
+      ],
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "Our outreach got 30 inquiries last month and only 1 bought. Can we add paid ads now to get more?",
+      "expected_output": "Should read the gate and hold ads back. Should say that many inquiries and few sales points to who is reached, the offer, price or follow-up, and that ads would send more of the same. Should check that these were inquiries and not only replies, sort the lost ones by reason, change one thing, set one review date, and route to suede-offers, suede-pricing, suede-sales-enablement or suede-revops.",
+      "assertions": [
+        "Does not open the next channel",
+        "Identifies conversion after the inquiry as the problem",
+        "Suggests one change and one new review date",
+        "Routes to a skill for offers, pricing or lead handling"
+      ],
+      "files": []
+    }
+  ]
+}

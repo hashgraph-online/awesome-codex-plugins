@@ -266,15 +266,21 @@ frozen_before: "the probe is run"
 score_by: <the probe's `by` date>
 status: live
 runs_on: human
-does_not_reproduce: "<ask the person>"
-decision_class: <ask the person: light | standard | heavy>
-test_weight: <ask the person; no heavier than the decision>
+does_not_reproduce: "<your draft, confirmed by the person>"
+decision_class: <light | standard | heavy: your draft, confirmed by the person>
+test_weight: <your draft, confirmed by the person; no heavier than the decision>
 # diamond_ref: l0-purpose      # purpose path only, once the diamond exists
 ---
 ```
 
 The body holds the prediction and the kill criterion in the person's confirmed words, and the
-assumption it targets. Ask the person for the three fields the file cannot supply.
+assumption it targets. The file cannot supply three of the fields.
+**Do not ask the person for them by name.** `does_not_reproduce`, `decision_class` and `test_weight`
+are Mycelium's terms, not theirs (`/mycelium:assumption-test`, *For a lighter test, ask a question,
+not for a reason*). Draft all three from the probe and the item it targets, and put your drafts to
+the person in plain words in one message: what this probe cannot show, how costly the decision it
+informs would be to get wrong, and how much the probe itself costs to run. Write what they confirm
+or correct.
 
 ## Step 7: One write, at the end
 

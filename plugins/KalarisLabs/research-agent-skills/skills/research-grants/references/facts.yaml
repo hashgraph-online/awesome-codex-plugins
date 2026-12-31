@@ -1,0 +1,180 @@
+# Time-sensitive facts used by research-grants. Each was read at the source on `verified`.
+# Before relying on a fact past `expires`, or for any real submission, re-open the source.
+# The call/NOFO/work programme you fetch for the proposal always overrides these.
+facts:
+  - key: nih.review.simplified_framework
+    value: "Research project grants (R01, R03, R21, R15, U01 and others listed) are reviewed on 3 factors for due dates on or after 2025-01-25: F1 Importance of the Research (Significance, Innovation) scored 1-9; F2 Rigor and Feasibility (Approach) scored 1-9; F3 Expertise and Resources (Investigator, Environment) rated appropriate / gaps identified"
+    source: https://grants.nih.gov/grants/guide/notice-files/NOT-OD-24-010.html
+    quote: "The Simplified Framework for NIH Peer Review initiative reorganizes the five regulatory criteria (Significance, Investigators, Innovation, Approach, Environment; 42 C.F.R. Part 52h.8) into three factors – two will receive numerical criterion scores and one will be evaluated for sufficiency."
+    verified: 2026-12-18
+    expires: 2027-03-18
+  - key: nih.review.fellowship_criteria
+    value: "F30, F31, F32, F33, F99/K00 (due dates on or after 2025-01-25): three scored criteria - Candidate's Preparedness and Potential; Research Training Plan; Commitment to Candidate. Sponsors submit five statements (six with clinical training)."
+    source: https://grants.nih.gov/grants/guide/notice-files/NOT-OD-24-107.html
+    quote: "The revised fellowship peer review process reorganizes the five current scored review criteria and redefines them in three scored criteria."
+    verified: 2026-12-18
+    expires: 2027-03-18
+  - key: nih.common_forms.enforcement
+    value: "Common Forms (Biographical Sketch, Current and Pending (Other) Support, NIH Biosketch Supplement) made in SciENcv are required; from 2026-05-08 eRA validation errors stop non-compliant submissions. ORCID iD required in the PID field."
+    source: https://grants.nih.gov/grants/guide/notice-files/NOT-OD-26-079.html
+    quote: "On May 8, 2026, system warnings will change to errors that will stop any submission not using compliant Common Forms."
+    verified: 2026-12-18
+    expires: 2027-03-18
+  - key: nih.ai.substantially_developed
+    value: "NIH will not consider applications substantially developed by AI, or with sections substantially developed by AI, as original ideas; post-award detection can lead to misconduct referral. Effective for the 2025-09-25 receipt date onward."
+    source: https://grants.nih.gov/grants/guide/notice-files/NOT-OD-25-132.html
+    quote: "NIH will not consider applications that are either substantially developed by AI, or contain sections substantially developed by AI, to be original ideas of applicants."
+    verified: 2026-12-18
+    expires: 2027-03-18
+  - key: nih.application_cap_per_pi
+    value: "6 new, renewal, resubmission or revision applications per PI/PD or MPI per calendar year (all activity codes except T and R13)"
+    source: https://grants.nih.gov/grants/guide/notice-files/NOT-OD-25-132.html
+    quote: "NIH will only accept six new, renewal, resubmission, or revision applications from an individual Principal Investigator/Program Director or Multiple Principal Investigator for all council rounds in a calendar year."
+    verified: 2026-12-18
+    expires: 2027-03-18
+  - key: nih.rp1.options
+    value: "RP1 Science-Driven Research Project: exploratory (up to 3 years, Research Strategy 6 pages), standard (4+ years, 12 pages), extended (>5 years where the NOFO allows, 12 pages). Options and budgets are set in Section IV of each RP1 NOFO."
+    source: https://grants.nih.gov/funding/activity-codes/RP1
+    quote: "Exploratory: 6 pages - requires a narrow, highly conceptualized scope"
+    verified: 2026-12-18
+    expires: 2027-03-18
+  - key: nih.page_limits.research_strategy_r01
+    value: "12 pages (R01 and many others); 6 pages for R03 and R21; follow the NOFO when it differs"
+    source: https://grants.nih.gov/grants/how-to-apply-application-guide/format-and-write/page-limits.htm
+    quote: "Funding opportunity instructions always supersede general application guide instructions and NIH Guide notice information supersedes both the funding opportunity and the application guide."
+    verified: 2026-12-18
+    expires: 2027-03-18
+  - key: nih.page_limits.specific_aims
+    value: "1 page"
+    source: https://grants.nih.gov/grants/how-to-apply-application-guide/format-and-write/page-limits.htm
+    quote: "Specific Aims | For all Activity Codes that use an application form with the Specific Aims section (including each component of a multi-component application) | 1 page"
+    verified: 2026-12-18
+    expires: 2027-03-18
+  - key: nih.page_limits.summary_narrative_intro
+    value: "Project Summary 30 lines; Project Narrative three sentences; Introduction to Resubmission/Revision 1 page (research applications)"
+    source: https://grants.nih.gov/grants/how-to-apply-application-guide/format-and-write/page-limits.htm
+    quote: "Introduction to Resubmission and Revision Applications | For all Activity Codes (including each applicable component of a multi-component application) | 1 page"
+    verified: 2026-12-18
+    expires: 2027-03-18
+  - key: nih.page_limits.k_awards
+    value: "Candidate Information and Goals for Career Development + Research Strategy: 12 pages combined; Specific Aims 1 page"
+    source: https://grants.nih.gov/grants/how-to-apply-application-guide/format-and-write/page-limits.htm
+    quote: "Candidate Information and Goals for Career Development and Research Strategy | 12 pages (for both attachments combined)"
+    verified: 2026-12-18
+    expires: 2027-03-18
+  - key: nih.page_limits.fellowships
+    value: "Candidate's Goals, Preparedness, and Potential 3 p; Training Activities and Timelines 3 p; Research Training Project Specific Aims 1 p; Research Training Project Strategy 6 p; Sponsor(s) Commitment 6 p"
+    source: https://grants.nih.gov/grants/how-to-apply-application-guide/format-and-write/page-limits.htm
+    quote: "Research Training Project Strategy | 6 pages"
+    verified: 2026-12-18
+    expires: 2027-03-18
+  - key: nih.biosketch.common_form_length
+    value: "No hard page limit for the Common Form biosketch and supplement; length is controlled by SciENcv data entry"
+    source: https://grants.nih.gov/grants/how-to-apply-application-guide/format-and-write/page-limits.htm
+    quote: "Biographical Sketch Common Form & Biographical Sketch Supplement | No hard limit; length controlled through SciENcv data entry format"
+    verified: 2026-12-18
+    expires: 2027-03-18
+  - key: nih.dms.plan_elements_2026
+    value: "DMS Plans for due dates on or after 2026-05-25 use the new simpler format page (supersedes NOT-OD-21-014): yes/no elements on maximum appropriate sharing, timing, retention, privacy; limitations up to 300 words; data-type/repository table up to 100 words; GDS questions where applicable"
+    source: https://grants.nih.gov/grants/guide/notice-files/NOT-OD-26-046.html
+    quote: "Effective for applications submitted for due dates on or after May 25, 2026, applicants and recipients are required to utilize the new, simpler format."
+    verified: 2026-12-18
+    expires: 2027-03-18
+  - key: nih.sbir.reauthorization
+    value: "SBIR/STTR authority lapsed 2025-10-01 and was reauthorized 2026-04-13 through 2031-09-30; HHS accepts at most nine new and resubmission Phase I, Fast-Track and Direct-to-Phase II applications per small business per fiscal year"
+    source: https://grants.nih.gov/grants/guide/notice-files/NOT-OD-26-090.html
+    quote: "HHS will accept a maximum of nine new and resubmission Phase I, Fast-track, and Direct to Phase II applications (including grants, cooperative agreements) and contract proposals from a Small Business Concern in a fiscal year."
+    verified: 2026-12-18
+    expires: 2027-03-18
+  - key: nsf.pappg.current
+    value: "PAPPG 24-1 (proposals due on or after 2024-05-20), changed by Supplement 1 (NSF 26-200) and Supplement 2 (NSF 26-202, awards on or after 2026-01-22). The Guidance on Financial Assistance (GFA) is expected to replace it in early 2027."
+    source: https://www.nsf.gov/policies/pappg
+    quote: "The GFA will replace the current 24-1 version of the Proposal and Award Policies and Procedures Guide (PAPPG) after the GFA requirements become effective in early 2027."
+    verified: 2026-12-18
+    expires: 2027-02-18
+  - key: nsf.project_description.pages
+    value: "15 pages including Results from Prior NSF Support (max 5 pages); must contain a section headed 'Broader Impacts' on its own line"
+    source: https://www.nsf.gov/policies/pappg/24-1/ch-2-proposal-preparation
+    quote: "the Project Description (including Results from Prior NSF Support, which is limited to five pages) may not exceed 15 pages."
+    verified: 2026-12-18
+    expires: 2027-02-18
+  - key: nsf.project_summary
+    value: "One page; overview, statement on intellectual merit, statement on broader impacts"
+    source: https://www.nsf.gov/policies/pappg/24-1/ch-2-proposal-preparation
+    quote: "Each proposal must contain a summary of the proposed project not more than one page in length."
+    verified: 2026-12-18
+    expires: 2027-02-18
+  - key: nsf.dmsp.webform
+    value: "Since 2026-04-27 the NSF DMSP is created in a Research.gov webform (per data or research product category: description, limitations, format/metadata, source, where shared, when shared, retention, responsible senior personnel); the two-page PDF upload is gone"
+    source: https://www.nsf.gov/policies/document/pappg24-1-supplement-2
+    quote: "Note: The Research.gov tool referred to in this section will be released on April 27, 2026. Proposals submitted before that date should continue preparing the DMSP as a PDF upload."
+    verified: 2026-12-18
+    expires: 2027-02-18
+  - key: nsf.ai.proposers
+    value: "Proposers are encouraged (not required) to say in the Project Description whether and how generative AI was used; reviewers may not upload proposal content to non-approved AI tools"
+    source: https://www.nsf.gov/policies/ai/merit-review
+    quote: "Proposers are encouraged to indicate in the project description the extent to which, if any, generative AI technology was used and how it was used to develop their proposal."
+    verified: 2026-12-18
+    expires: 2027-03-18
+  - key: nsf.priorities.broadening_participation
+    value: "NSF priorities page: broadening participation and Broader Impacts activities must aim to create opportunities for all Americans and should not preference some groups at the expense of others"
+    source: https://www.nsf.gov/updates-on-priorities
+    quote: "These efforts should not preference some groups at the expense of others, or directly/indirectly exclude individuals or groups."
+    verified: 2026-12-18
+    expires: 2027-03-18
+  - key: nsf.grfp.solicitation
+    value: "Current GRFP solicitation NSF 26-526; 2026 application deadlines 19-23 October by field; first-year graduate applicants must have completed less than one academic year; clinical/counseling psychology and several practice-oriented fields are ineligible"
+    source: https://www.nsf.gov/funding/opportunities/grfp-nsf-graduate-research-fellowship-program/nsf26-526/solicitation
+    quote: "current first-year graduate students in their first graduate degree program with less than one academic year completed according to the institution's academic calendar."
+    verified: 2026-12-18
+    expires: 2027-03-18
+  - key: erc.scientific_proposal.pages
+    value: "WP 2026/2027: Part I of the Scientific Proposal (in B1) 5 pages; Part II (B2) 7 pages for StG/CoG/AdG, 10 for Synergy (budget justification outside the limit). Step 1 assesses Part I + CV and Track Record; feasibility only at Step 2."
+    source: https://erc.europa.eu/news-events/news/changes-2026-and-2027-work-programmes
+    quote: "The length of this section, will now be limited to seven pages for Starting, Consolidator, and Advanced Grant applications and ten pages for Synergy Grant applications."
+    verified: 2026-12-18
+    expires: 2027-03-18
+  - key: erc.eligibility.2027
+    value: "From 2027: Starting Grant from PhD defence to 10 years after; Consolidator 5 to 15 years after; existing extension rules (parental leave etc.) still apply"
+    source: https://erc.europa.eu/news-events/news/changes-2026-and-2027-work-programmes
+    quote: "From 2027 on, researchers will be eligible to apply for a Starting Grant immediately after successfully defending their PhD, and at any time within the following ten-year period."
+    verified: 2026-12-18
+    expires: 2027-03-18
+  - key: horizon_europe.part_b.pages
+    value: "2026-2027 standard application form Part B: 40 pages RIA/IA (45 lump sum), 25 pages CSA (28 lump sum). Check the topic and template version."
+    source: https://horizoneurope.ukri.org/news/summary-of-ec-webinar-on-novelties-in-the-2026-2027-horizon-europe-work-programme
+    quote: "40 pages for actual costs RIA and IA"
+    verified: 2026-12-18
+    expires: 2027-03-18
+    note: "Secondary source (UKRI Horizon Europe NCP summary of the EC webinar). Confirm in the Standard Application Form on the topic page."
+  - key: msca.pf.part_b1_pages
+    value: "Part B-1 max 10 pages (Excellence, Impact, Implementation); excess pages are not shown to evaluators"
+    source: https://horizon-europe.gouv.fr/sites/default/files/2026-04/msca-pf-2026-rea-pdf-12541.pdf
+    quote: "Strict limit of 10 pages (excess pages will not be visible to evaluators)"
+    verified: 2026-12-18
+    expires: 2027-03-18
+    note: "French NCP copy of the REA briefing. Confirm in the current MSCA-PF Guide for Applicants."
+  - key: msca.pf.eligibility
+    value: "PhD by the call deadline; at most 8 years research experience from PhD award (career breaks and some third-country time excluded); mobility: not more than 12 months in the host country in the 36 months before the deadline"
+    source: https://marie-sklodowska-curie-actions.ec.europa.eu/actions/postdoctoral-fellowships
+    quote: "must have a maximum of eight years experience in research, from the date of the award of their PhD degree"
+    verified: 2026-12-18
+    expires: 2027-03-18
+  - key: ukri.capability_section.words
+    value: "Many UKRI Funding Service opportunities use 'Applicant and team capability to deliver' with 1,650 words (1,150 for the R4RI-style narrative + 500 for additional information). Word limits are set per opportunity."
+    source: https://ukri.org/opportunity/ahrc-responsive-mode-standard-research-grant
+    quote: "Applicant and team capability to deliver Word limit: 1,650"
+    verified: 2026-12-18
+    expires: 2027-03-18
+  - key: ukri.ai.applicants
+    value: "UKRI permits generative AI with caution; applicants must not generate an entire application or sections without human involvement, must not use it in interviews, and must not enter others' sensitive or personal data"
+    source: https://ukri.org/publications/generative-artificial-intelligence-in-application-and-assessment-policy/use-of-generative-artificial-intelligence-in-application-preparation-and-assessment
+    quote: "Applicants must not use generative AI tools to generate an entire application, or sections of an application, without human involvement."
+    verified: 2026-12-18
+    expires: 2027-03-18
+  - key: wellcome.ai.applicants
+    value: "Wellcome applicants may use generative AI but must declare substantive use on the application form; minimal use need not be declared (policy last updated 2026-04-08)"
+    source: https://wellcome.org/research-funding/guidance/policies-grant-conditions/use-of-generative-ai
+    quote: "Applicants for Wellcome funding can use generative AI tools when preparing a grant application but must tell us about any substantive use of generative AI on their application form."
+    verified: 2026-12-18
+    expires: 2027-03-18

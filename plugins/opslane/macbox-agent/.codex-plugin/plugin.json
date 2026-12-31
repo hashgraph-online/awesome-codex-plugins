@@ -1,6 +1,6 @@
 {
   "name": "macbox",
-  "version": "0.6.4",
+  "version": "0.7.0",
   "description": "Develop iOS and macOS apps and triage test failures locally. Use a remote Mac for builds, tests and live iOS simulator sessions.",
   "author": {
     "name": "Opslane",

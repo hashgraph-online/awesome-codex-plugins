@@ -22,9 +22,8 @@ from __future__ import annotations
 
 import argparse
 import math
+import sys
 from typing import Sequence
-
-import numpy as np
 
 from _common import (
     InputError,
@@ -36,12 +35,19 @@ from _common import (
     require_columns,
 )
 
-try:
-    from scipy.optimize import least_squares, minimize
-    from scipy.stats import norm
-    from scipy.stats import t as t_dist
-except ImportError as exc:  # pragma: no cover
-    raise SystemExit("exposure_response.py needs scipy: uv pip install scipy") from exc
+
+def _load_dependencies() -> None:
+    """Import numpy and scipy. Call it after the arguments are parsed, so ``--help`` works without them."""
+    global np, least_squares, minimize, norm, t_dist
+    try:
+        import numpy as np
+        from scipy.optimize import least_squares, minimize
+        from scipy.stats import norm
+        from scipy.stats import t as t_dist
+    except ImportError as exc:
+        print(f"exposure_response.py needs numpy and scipy ({exc}): uv pip install numpy scipy", file=sys.stderr)
+        raise SystemExit(2) from None
+
 
 # ICH E14's threshold of regulatory concern: an upper bound of the two-sided
 # 90% confidence interval for placebo-corrected change-from-baseline QTc above
@@ -244,6 +250,7 @@ def build_parser() -> argparse.ArgumentParser:
 def run(argv: Sequence[str] | None = None) -> int:
     """Run."""
     args = build_parser().parse_args(argv)
+    _load_dependencies()
     modes = [m for m in ("emax", "logistic", "cqtc", "quartiles") if getattr(args, m)]
     if len(modes) != 1:
         raise InputError("choose exactly one of --emax, --logistic, --cqtc, --quartiles")

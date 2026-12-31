@@ -1,4 +1,4 @@
-// Purpose: v0.13 — PDFs in an Anthropic Messages request (Claude Code; docs/design.md §14). Claude Code's Read puts a
+// Purpose: v0.13 — PDFs in an Anthropic Messages request (Claude Code; docs/design.md#pdf). Claude Code's Read puts a
 // whole PDF into its tool result as a document block, and every later request sends it again. A PDF the platform says
 // to leave out goes out as a placeholder, and the message holding it is followed by a note naming it (the first such
 // message by the full note too, as for images: rewrite.ts). The model gets pages back with the fetch tool

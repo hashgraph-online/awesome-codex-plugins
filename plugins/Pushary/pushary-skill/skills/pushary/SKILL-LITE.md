@@ -1,6 +1,6 @@
 ---
 name: pushary
-version: 0.7.1
+version: 0.7.2
 description: Push notifications and human-in-the-loop for AI agents. Use this whenever a running agent needs a human and nobody is at the terminal, such as before an irreversible or destructive action, before spending money, deploying, force-pushing or deleting, when blocked on a decision outside your authority, when running unattended and you hit a genuine ambiguity, when another skill's workflow says to confirm with the user, and when a long task finishes or fails with nobody watching. Also use it when the user says ping me on my phone, notify me when my agent needs me, approve from my phone, or run this overnight. Ask questions, send alerts, get answers from connected devices.
 metadata:
   tags: notifications, push, mcp, human-in-the-loop
@@ -27,6 +27,10 @@ Ask a question via push and **wait for the answer** (blocks by default).
 Returns `{ "answered": true, "value": "yes" }` or `{ "answered": false, "timedOut": true }`.
 
 Types: `confirm` (yes/no), `select` (2-6 options via `options` array; add `allowOther: true` unless the options cover every answer), `input` (free text).
+
+- **Kept open longer:** through a connector, a sign-in or a connector key, a question closes 10 minutes after it is sent. When the user is away or the run is scheduled, pass `openForMinutes` (1 to 1440) and keep the `correlationId`. On a later run, check `list_questions` before you ask again.
+- **Phone call:** when the reply includes `phoneCall`, Pushary may call the person who can answer. Keep waiting with `wait_for_answer`; what they say arrives there. Without `phoneCall`, do not promise a call.
+- **Night:** when the reply includes `personNight`, it is night for the person who asked. Do not ask again or send alerts to wake them. Tell them it waits until `endsAtLocal`, and do work that does not need the answer.
 
 ## send_notification
 
@@ -64,6 +68,10 @@ Read-only: see your live agent sessions and pending questions (no notification s
 - Max 3 notifications per task
 - Ask for confirmation before risky actions outside existing authorization; preserve enforced host gates
 - If `answered: false`, follow `handoffAction` when present, otherwise `nextAction`; keep waiting with the same correlationId while pending; cancel only for an explicit handoff or when the answer is no longer needed
+
+If the reply has `requesterMayAnswer: false`, the approvers decide. Follow its `hint`: do not cancel it or ask in the chat, tell the user who it waits on, and check later with `wait_for_answer`.
+
+**When Pushary says the account has no active plan:** nothing was sent and nothing was approved. Pass on the message from the reply once, with its link if it has one. Do not ask or notify through Pushary again, run setup or ask for a new key unless the user says the plan is active. Ask in the chat. If nobody is there, leave that step undone and list the open question in your final message.
 
 Read `answered`, `status` and `handoffAction` (falling back to `nextAction`) on every response. Only `pending` is live; expired, cancelled, missing and unavailable are not new timeouts. Keep waiting with the same correlationId while pending. A poll ending does not expire the question; never cancel just because a poll returned without an answer. Before moving a live question to the current chat, cancel it. If cancellation says `stop`, stop; if it loses a race, poll once for one second and honor the winning answer. Silence is never consent. A select or input value containing “yes” is answer data, not approval of a separate action.
 

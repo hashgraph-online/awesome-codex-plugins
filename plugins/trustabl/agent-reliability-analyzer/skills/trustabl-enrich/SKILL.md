@@ -1,6 +1,6 @@
 ---
 name: trustabl-enrich
-description: Enriches source files flagged by a Trustabl scan — adds what is missing and corrects what is wrong, guided entirely by the scan's own explanation and fix text. Use after `trustabl scan` to apply findings directly to source files without manual editing.
+description: Enriches source files flagged by a Trustabl scan — adds what is missing and corrects what is wrong, guided entirely by the scan's own explanation and fix text. Use after `trustabl scan` to apply findings to source files. Edits files only after the user approves each change.
 license: Apache-2.0
 metadata:
   author: trustabl
@@ -15,11 +15,11 @@ metadata:
 
 # Trustabl Enrich
 
-Applies Trustabl scan findings directly to source files. "Enrich" covers the full remediation loop: adding what is absent (guardrails, docstrings, timeouts, type annotations) and correcting what is wrong (unsafe patterns, misconfigurations). The scan result already contains the solution — this skill translates it into code.
+Applies Trustabl scan findings to source files, after asking. This skill edits files: it shows each proposed change first and writes only the changes the user approves. "Enrich" covers the full remediation loop: adding what is absent (guardrails, docstrings, timeouts, type annotations) and correcting what is wrong (unsafe patterns, misconfigurations). The scan result already contains the solution — this skill translates it into code.
 
 ## When to Use
 
-- You have output from `trustabl scan` (JSON, SARIF, or plain text) and want findings applied to source files automatically
+- You have output from `trustabl scan` (JSON, SARIF, or plain text) and want help applying findings to source files, with each change shown for approval
 - You want to remediate agent misconfigurations without editing each file manually
 - You are triaging findings to separate real issues from false positives before applying changes
 
@@ -65,9 +65,11 @@ If the input cannot be parsed or contains zero findings, report clearly and stop
    - Pass all findings for that file plus the file content to the model
    - The model returns replacement ranges guided by the scan's `explanation` and `suggested_fix`
 
-4. **Apply bottom-up** — within each file, sort enrichments by `line_start` descending, then apply using the Edit tool. Bottom-up order prevents line-offset drift.
+4. **Ask before writing** — show the user the proposed changes for the file as a diff and ask which to apply. Apply only what the user approves; if they decline, leave the file untouched.
 
-5. **Report** — after all edits: `<file>: N enrichment(s) applied, M false positive(s) skipped, K external action(s) required`. Then ask: *"Re-run `trustabl scan` to confirm findings are resolved?"* — never run it automatically.
+5. **Apply bottom-up** — within each file, sort enrichments by `line_start` descending, then apply using the Edit tool. Bottom-up order prevents line-offset drift.
+
+6. **Report** — after all edits: `<file>: N enrichment(s) applied, M false positive(s) skipped, K external action(s) required`. Then ask: *"Re-run `trustabl scan` to confirm findings are resolved?"* — never run it automatically.
 
 ## System Prompt
 

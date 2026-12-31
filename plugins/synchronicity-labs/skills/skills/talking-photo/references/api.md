@@ -50,7 +50,7 @@ Input variants:
 
 - **Image instead of video** (sync-3 only): `{"type": "image", "url": "..."}` or `{"type": "image", "assetId": "..."}`.
 - **A script instead of audio:** `{"type": "text", "provider": {"name": "elevenlabs", "voiceId": "<voiceId>", "script": "Hello there"}}`. List voices with `GET /v2/voices`, and skip any voice that carries a `restriction`.
-- **Dubbing:** send only the video input plus `"dubParams": {"providerName": "elevenlabs", "targetLang": "es"}`. `sourceLang` defaults to `auto`.
+- **Dubbing:** send only the video input plus `"dubParams": {"providerName": "elevenlabs", "targetLang": "es"}`. `sourceLang` defaults to `auto`. Optional `cloningStrength` (default 7, maximum 10) sets how closely the voice follows the speaker: lower keeps less of their voice and accent.
 
 ## Wait for the result
 

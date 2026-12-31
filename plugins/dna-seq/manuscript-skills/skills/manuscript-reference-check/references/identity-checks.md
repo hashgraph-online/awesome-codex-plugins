@@ -118,7 +118,7 @@ Every reference carries these fields; the list keeps the names of earlier releas
 | `second_source` | `Europe PMC` when its record of the same work was read beside Crossref's or DataCite's, to confirm a correction; `null` otherwise |
 | `resolved_venues`, `resolved_volume`, `resolved_pages` | the record's journal names (full, then abbreviated), volume, and pages or article number: from Crossref, PubMed or doi.org for an identifier, or from a title search's best match |
 | `lookup_notes` | which registry did not answer, and what was therefore not checked |
-| `cited_title`, `title_check` | a BibTeX entry's title as cited; `same`, `differs` (passes the fuzzy match, not the strict one), `no_title`, `not_compared` |
+| `cited_title`, `title_check` | a BibTeX entry's title as cited; `same`, `differs` (passes the fuzzy match, not the strict one), `no_title`, `not_compared` (no record was read). A plain entry has no title field, so its words are compared with the record's title: `same`, `close` or `differs` |
 | `other_ids`, `other_id_checks` | the entry's further identifiers (`pmid:123`), and for each its `state` (`ok`, `dead`, `unknown`), `title`, `why` and `same_work` |
 | `url`, `url_status` | a BibTeX `url` that is no DOI, arXiv or PubMed link, and its answer: `ok HTTP 200`, `dead HTTP 404`, `blocked HTTP 403`, `unknown: ...` |
 

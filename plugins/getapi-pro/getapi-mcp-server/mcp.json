@@ -1,0 +1,15 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "getapi": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "getapi-mcp-server"
+      ],
+      "env": {
+        "GETAPI_API_KEY": "${GETAPI_API_KEY}"
+      }
+    }
+  }
+}

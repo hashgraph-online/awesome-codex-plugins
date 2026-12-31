@@ -46,18 +46,20 @@ python3 ~/.codex/skills/.system/skill-installer/scripts/install-skill-from-githu
   skills/suede-design \
   skills/suede-component-lab \
   skills/suede-interface-explain \
+  skills/suede-design-guides \
+  skills/suede-unslop-ui \
+  skills/suede-animation-tools \
   skills/suede-v2-simplifier \
   skills/suede-code \
   skills/suede-ci-gate \
-  skills/suede-agent-teams \
   skills/suede-graph-flo-xr \
+  skills/suede-upskill \
+  skills/suede-pack-ship \
   skills/suede-ai-eval \
   skills/suede-parity-contract \
   skills/suede-seo-audit \
   skills/suede-visibility-grader \
   skills/suede-site-alchemy \
-  skills/suede-launch-packaging \
-  skills/site-to-ios-app \
   skills/android-app-factory
 ```
 

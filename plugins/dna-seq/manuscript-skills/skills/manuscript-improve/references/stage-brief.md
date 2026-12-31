@@ -10,7 +10,8 @@ Each field is filled once, with a value of its own kind: a path, a name, or pros
 short name inside file names (`prose-edit`, a few letters and hyphens, never a sentence); `{THIS_STAGE}` is the
 prose of the stage's own instructions under "This stage". `runs.py brief RUN --skill SKILL --paper ... --stage ...
 --readable ...` (manuscript-integrity-check) fills every field but those three from the run, the project settings
-and the plugin, and refuses a brief with a field left open. A panel stage is briefed once per phase with `--phase N`, which adds the
+and the plugin, and refuses a brief with a field left open. A step of the coordinator's own handed to an agent is
+briefed from this template too, with `--step` (`runs.py brief --help` lists them). A panel stage is briefed once per phase with `--phase N`, which adds the
 phase's text from [panel-phases.md](panel-phases.md) under "This stage".
 
 ---
@@ -81,9 +82,11 @@ before the choice, the paper's stage of work}
     "manuscript-story"`); saying "left to the story stage" in the report is not enough. Answer every finding
     handed to you in `answers` (done, proposed with the records, or declined with why); `stage_check` lists the
     ones you have not answered, and `finish` refuses them.
-12. **Python of your own** runs as a script with its dependencies inline (uv's `--script`) or with uv's
-    `--no-project`, never as plain `python` or `--with` through uv inside the project's folder: uv first syncs that
-    project's environment, which can reinstall the authors' packages.
+12. **Python of your own** runs as a script file that opens with its dependencies inline (`# /// script`, run with
+    `uv run --script FILE`) or with `uv run --no-project`. Inside the project's folder every other form makes uv
+    sync the project's environment first, which can reinstall the authors' packages: plain `python`, `--with`,
+    `--script -` given text with no inline block, and `--script` with a path that names no file (a relative path
+    after `cd`). Name the plugin's scripts by their full path under `{PLUGIN}`.
 13. **Read narrowly.** Use the paths above and in "This paper"; never search the filesystem for a file
     (`find /`, a recursive search of the home folder). Read a long reference or report by section, its
     headings first. Each file you read whole stays in your context for the rest of the stage.
@@ -95,17 +98,25 @@ before the choice, the paper's stage of work}
   `after-{STAGE_NAME}.md`, with `-supplementary` beside them.
 - Apply your edits with `runs.py apply {RUN} --skill {SKILL} --edits EDITS.json --by {AGENT}` (an edit to the
   supplement: a second list with `--document {SUPPLEMENT_NAME}`). EDITS.json is a list of
-  `{"before": ..., "after": ..., "reason": ..., "comment": ...}`, clean text copied from the clean copy, one
-  item per consequential edit (routine fixes may share an item per paragraph); an addition is the passage it
-  follows, before and after. It finds each edit wherever the revision marks sit, marks it as
+  `{"before": ..., "after": ..., "reason": ..., "comment": ..., "finding_ids": [...]}`, clean text copied from the
+  clean copy, one item per consequential edit (routine fixes may share an item per paragraph); an addition is the
+  passage it follows, before and after. `finding_ids` names the findings the edit answers, yours or another stage's,
+  so the dashboard links them without anyone mapping them later. It finds each edit wherever the revision marks sit, marks it as
   [manuscript-revision-marks](../../manuscript-revision-marks/SKILL.md) says, records it and refuses the whole
   list, changing nothing, when one edit cannot be placed: lengthen a before-text that occurs twice, split an
   edit at a mark it would swallow. An edit a finding asked for may name the segment it opens (`"segment":
-  "IC3"`, an id the project's ledger accepts). Write no edit script of your own.
-- After the pass: the claim guard and the smell check on before and after, as your skill says, and fix what
-  they list before you finish.
+  "IC3"`, an id the project's ledger accepts). Write no edit script of your own: `runs.py apply ... --dry-run`
+  places every edit of a list and reports all it would refuse at once, writing nothing.
+- After the pass: the claim guard and the smell check on before and after, as your skill says, and the
+  comparison the re-check runs later, on the stage's clean copies before and after your edits:
+  `uv run --script {PLUGIN}/manuscript-improve/scripts/recheck.py numbers --original BEFORE --proposed AFTER --json
+  numbers-check.json` (numbers, references, results placed in the Methods, sentences harder to read) and
+  `uv run --script {PLUGIN}/manuscript-integrity-check/scripts/section_roles.py AFTER --before BEFORE`. Fix what
+  they list before you finish: the re-check finds the rest only after the corrected version is built.
 - Keep the length: an addition no confirmed finding and no requirement every venue shares asks for comes with
-  a cut of about its size in the same section, or stays a proposal. `finish` records the paper's length after
+  a cut of about its size in the same section, or stays a proposal. When a confirmed finding says the paper is
+  already too long for the chosen journal or the ladder's tightest limit, an addition a confirmed finding asks
+  for comes with such a cut too, the correction kept. `finish` records the paper's length after
   your pass; give its change in your final message.
 
 ## This paper

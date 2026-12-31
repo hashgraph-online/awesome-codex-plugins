@@ -338,6 +338,44 @@ class Builder:
         return count
 
 
+LATEX_HEADINGS = {"part": "#", "chapter": "#", "section": "##", "subsection": "###", "subsubsection": "####",
+                  "paragraph": "#####"}
+
+
+def latex_markdown(text: str) -> str:
+    """A LaTeX manuscript as the Markdown the review renders: the document's body only, its headings, emphasis,
+    lists, citations by key, figures by their file, and its words as they stand, so the findings' quotes still meet
+    them. Enough to read the paper and its comments in Word or Google Docs, not to typeset it."""
+    body = re.search(r"\\begin\{document\}(.*?)(?:\\end\{document\}|\Z)", text, re.S)
+    text = body.group(1) if body else text
+    text = re.sub(r"(?<!\\)%.*", "", text)  # comments
+    text = re.sub(r"\\(?:maketitle|tableofcontents|newpage|clearpage|centering|noindent|bibliographystyle\{[^}]*\})", "", text)
+    text = re.sub(r"\\(%s)\*?(?:\[[^\]]*\])?\{([^{}]*)\}" % "|".join(LATEX_HEADINGS),
+                  lambda m: f"\n\n{LATEX_HEADINGS[m.group(1)]} {m.group(2)}\n\n", text)
+    text = re.sub(r"\\begin\{abstract\}", "\n\n## Abstract\n\n", text)
+    text = re.sub(r"\\includegraphics(?:\[[^\]]*\])?\{([^}]*)\}", r"\n\n![](\1)\n\n", text)
+    text = re.sub(r"\\begin\{tikzpicture\}.*?\\end\{tikzpicture\}", "\n\n*[A TikZ figure: see the PDF.]*\n\n",
+                  text, flags=re.S)
+    text = re.sub(r"\\caption\{((?:[^{}]|\{[^{}]*\})*)\}", r"\n\n\1\n\n", text)
+    text = re.sub(r"\\item\s*", "\n- ", text)
+    text = re.sub(r"\\(?:begin|end)\{[^}]*\}(?:\[[^\]]*\])?", "\n", text)
+    text = re.sub(r"\\(?:label|bibliography|addbibresource)\{[^}]*\}", "", text)
+    text = re.sub(r"\\(?:cite[tp]?|parencite|textcite|citeauthor|citeyear)\*?(?:\[[^\]]*\])*\{([^}]*)\}",
+                  lambda m: "[" + "; ".join(k.strip() for k in m.group(1).split(",")) + "]", text)
+    text = re.sub(r"\\(?:auto|c|eq)?ref\{([^}]*)\}", r"\1", text)
+    text = re.sub(r"\\url\{([^}]*)\}", r"<\1>", text)
+    text = re.sub(r"\\href\{([^}]*)\}\{([^}]*)\}", r"[\2](\1)", text)
+    for _ in range(3):
+        text = re.sub(r"\\(?:textbf|mathbf)\{([^{}]*)\}", r"**\1**", text)
+        text = re.sub(r"\\(?:emph|textit|mathit)\{([^{}]*)\}", r"*\1*", text)
+        text = re.sub(r"\\(?:texttt)\{([^{}]*)\}", r"`\1`", text)
+        text = re.sub(r"\\[a-zA-Z]+\*?(?:\[[^\]]*\])?\{([^{}]*)\}", r"\1", text)
+    text = text.replace("~", " ").replace("\\%", "%").replace("\\&", "&").replace("\\_", "_").replace("\\$", "$")
+    text = text.replace("---", "—").replace("--", "–").replace("``", "“").replace("''", "”").replace("\\\\", "\n")
+    text = re.sub(r"\\[a-zA-Z]+\*?", "", text)
+    return re.sub(r"\n{3,}", "\n\n", re.sub(r"[ \t]+\n", "\n", text)).strip() + "\n"
+
+
 def build(data: viz.Inventory, base: Path, revision: dict | None, problems: bool, reasons: bool,
           detail: str = "everything") -> tuple[Builder, dict]:
     if detail not in DETAIL:
@@ -370,6 +408,8 @@ def build(data: viz.Inventory, base: Path, revision: dict | None, problems: bool
     else:
         raise ValueError("The inventory names no reviewed text and no corrected version was given.")
     path = base / data.manuscript.path if data.manuscript and data.manuscript.path else base
+    if path.suffix.lower() == ".tex":  # LaTeX would reach Word as its source text
+        markdown = latex_markdown(markdown)
     builder = Builder(viz.image_folders(base, path))
     builder.render(markdown)
     changes = {c.id: c for c in data.changes}

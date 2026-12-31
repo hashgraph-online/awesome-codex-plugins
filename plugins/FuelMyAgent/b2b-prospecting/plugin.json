@@ -1,0 +1,45 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "b2b-prospecting",
+  "version": "1.0.1",
+  "description": "Look up companies, shortlist agencies and enrich B2B lead lists from your AI agent: company facts from LinkedIn company pages and business fields from public LinkedIn profiles, from links the user supplies and without a LinkedIn login; agency shortlists from Clutch with hourly rate, minimum project size, team size, rating and review count; pain points and strengths from agency reviews the user may use; AI company data with a fit score, reasons, confidence, source links and opener drafts for a lead list; and a throwaway email domain check. For lawful B2B use only: it never searches for people, never screens candidates, tenants or borrowers, never guesses emails or phone numbers, never shows photos, posts or reviewer names, and never sends messages. AI-enriched values are model output, not verified facts. Pay per result on your Apify account.",
+  "author": {
+    "name": "FuelMyAgent",
+    "email": "info@fuelmyagent.com",
+    "url": "https://fuelmyagent.com"
+  },
+  "homepage": "https://github.com/FuelMyAgent/b2b-prospecting#readme",
+  "repository": "https://github.com/FuelMyAgent/b2b-prospecting",
+  "license": "MIT",
+  "keywords": [
+    "b2b prospecting",
+    "sales prospecting",
+    "lead enrichment",
+    "linkedin company data",
+    "linkedin profile",
+    "account research",
+    "firmographic data",
+    "icp score",
+    "lead scoring",
+    "lead list",
+    "crm enrichment",
+    "agency finder",
+    "clutch",
+    "agency reviews",
+    "hourly rates",
+    "vendor shortlist",
+    "disposable email",
+    "email domain check",
+    "outreach",
+    "apify"
+  ],
+  "extensions": {
+    "com.nousresearch.hermes": {
+      "servers": {
+        "prospecting-data": {
+          "trust": "untrusted"
+        }
+      }
+    }
+  }
+}

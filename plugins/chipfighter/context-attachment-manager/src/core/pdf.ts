@@ -1,4 +1,4 @@
-// Purpose: v0.13 — the little of a PDF the engine needs (docs/design.md §14): how many pages it has, how many of them
+// Purpose: v0.13 — the little of a PDF the engine needs (docs/design.md#pdf): how many pages it has, how many of them
 // carry text (a font) rather than only pictures (a scan), and a new PDF holding only some of its pages, so the model
 // can get a few pages back instead of the whole file. The file is read through from its start: objects are taken
 // where they are written, those packed into object streams too, so a damaged cross-reference table does not matter.

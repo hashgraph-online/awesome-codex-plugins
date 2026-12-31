@@ -41,12 +41,22 @@
   async function tool(name, args = {}) {
     if (name === "cam_panel") return { content: [], structuredContent: await panel() };
     if (name === "cam_stats") return { content: [], _meta: { stats: await api(`/__cam/claude/stats?${query({})}`) } };
+    if (name === "cam_panel_project" && args.action === "open") {
+      // The engine asks for local confirmation and launches the owner's browser.
+      // The session panel gets no owner link or project data.
+      const reply = await api(`/__cam/claude/project?${query({})}`, {
+        method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "open" }),
+      });
+      const status = ["opened", "denied"].includes(reply?.status) ? reply.status : "unavailable";
+      return { content: [], _meta: { project: { status } } };
+    }
     if (name === "cam_set_selection") {
       return { content: [], structuredContent: await api(`/__cam/claude/select?${query({})}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(args) }) };
     }
     if (name === "cam_image") {
       const image = await api(`/__cam/claude/image?${query({ id: String(args.id ?? ""), max: String(args.maxSide ?? 160) })}`);
-      return { content: [], structuredContent: { id: image.id, available: image.dataUrl !== null }, _meta: { dataUrl: image.dataUrl } };
+      return { content: [], structuredContent: { id: image.id, available: image.dataUrl !== null },
+        _meta: { dataUrl: image.dataUrl, threadId: image.threadId, revision: image.revision } };
     }
     // v0.13: the switch for automatic updates, and the update message the user has seen.
     if (name === "cam_update") {

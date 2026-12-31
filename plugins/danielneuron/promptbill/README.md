@@ -3,7 +3,7 @@
 [![CI](https://github.com/danielneuron/promptbill/actions/workflows/ci.yml/badge.svg)](https://github.com/danielneuron/promptbill/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 [![Live Preview](https://img.shields.io/badge/Live%20Calculator-GitHub%20Pages-175cd3)](https://danielneuron.github.io/promptbill/)
-[![Official MCP Registry](https://img.shields.io/badge/MCP%20Registry-v1.7.0-0f766e)](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.danielneuron%2Fpromptbill/versions)
+[![Official MCP Registry](https://img.shields.io/badge/MCP%20Registry-v1.8.0-0f766e)](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.danielneuron%2Fpromptbill/versions)
 [![PromptBill MCP server on Glama](https://glama.ai/mcp/servers/danielneuron/promptbill/badges/score.svg)](https://glama.ai/mcp/servers/danielneuron/promptbill)
 [![Listed on mcpHQ](https://img.shields.io/badge/Listed%20on-mcpHQ-8A2BE2)](https://github.com/mcpHQ/awesome-mcp-servers)
 
@@ -40,6 +40,7 @@ npx github:danielneuron/promptbill ui
 - **Local Multi-Tool Parsers**: Reads Claude Code JSONL (with streaming `requestId` deduplication so tokens are never double-counted), OpenAI Codex CLI JSONL (with delta tracking), Gemini CLI JSON (`~/.gemini/tmp`), and **Cline / Roo Code** task logs (`ui_messages.json` + workspace CWD extraction across VS Code, Cursor, Windsurf, and VSCodium).
 - **API CSV Importer**: Import usage exports from Anthropic Console, OpenAI, OpenRouter, or Cursor (`promptbill import usage.csv --project my-client-repo`).
 - **Automatic Git Repo Attribution**: Maps working directories to enclosing Git repository names via `.git/config`.
+- **Ephemeral Worktree Attribution & Orphan Billing Guard (`v1.8.0`)**: Captures create-time mappings as lock-free per-worktree atomic JSON files (`worktree-map/<sha256>.json` written via temp file + `rename`, safe under concurrent Windows/POSIX agent spawns), matches deleted nested subdirectories by longest parent prefix, installs an idempotent shared `post-checkout` hook into `--git-common-dir`, and flags idle mid-task orphans still on disk before billing (`promptbill worktree status --orphan-minutes 45`).
 - **Up-to-Date Pricing + Custom Overrides**: Built-in 2026 pricing for Claude 4.x/3.x, GPT-5/Codex/o-series, Gemini 2.5/3, and DeepSeek — override anytime via `~/.promptbill/pricing.json`.
 - **Interactive Local Studio UI**: Inspect repo spend, toggle billable repos, configure labor hours + pass-through markup + GST/VAT, and preview/download PDF invoices.
 - **Standard Repo Summary CSV & JSON Export**.
@@ -65,7 +66,7 @@ promptbill activate PBILL-XXXX-XXXX-XXXX   # or PBAGY-XXXX-XXXX-XXXX for Agency
 ### VS Code / Cursor / Windsurf / VSCodium Extension
 Download the prebuilt zero-dependency `.vsix` (47 KB) from [GitHub Releases](https://github.com/danielneuron/promptbill/releases/latest) to see live 30-day AI spend per workspace repo in your status bar & sidebar:
 ```bash
-code --install-extension promptbill-1.6.0.vsix   # or cursor --install-extension ...
+code --install-extension promptbill-1.8.0.vsix   # or cursor --install-extension ...
 ```
 
 ---
@@ -81,7 +82,7 @@ Add in one command for **Claude Code**:
 claude mcp add promptbill -- npx -y github:danielneuron/promptbill mcp
 ```
 
-Or add to your MCP client config (`~/.claude.json`, `.mcp.json`, Cursor MCP settings, Cline/Roo Code MCP, or `claude_desktop_config.json`), or run via our Official MCP Registry OCI image (`ghcr.io/danielneuron/promptbill:1.6.0`):
+Or add to your MCP client config (`~/.claude.json`, `.mcp.json`, Cursor MCP settings, Cline/Roo Code MCP, or `claude_desktop_config.json`), or run via our Official MCP Registry OCI image (`ghcr.io/danielneuron/promptbill:1.8.0`):
 
 ```json
 {
@@ -125,6 +126,12 @@ promptbill import openrouter-nov.csv --project acme-payments-api
 # Export repo summary (Free) or Xero / QuickBooks invoice CSV (Pro)
 promptbill export --format csv --out repos.csv
 promptbill export --format xero --client "Acme FinTech" --repos "acme-payments-api" --out xero.csv
+
+# Ephemeral agent worktree attribution & orphan billing guard (v1.8.0)
+promptbill worktree install-hook .
+promptbill worktree record .
+promptbill worktree status --orphan-minutes 45
+promptbill worktree prune --days 30
 ```
 
 ---

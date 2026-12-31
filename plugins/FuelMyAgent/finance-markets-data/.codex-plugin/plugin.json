@@ -1,0 +1,57 @@
+{
+  "name": "finance-markets-data",
+  "version": "1.0.1",
+  "description": "Look up market and economic data from your AI agent: stock, ETF, index and crypto quotes and price history from Yahoo Finance; Phemex crypto tickers with funding rates and open interest; US economic series such as GDP, CPI, unemployment and interest rates from FRED; growth, inflation and debt by country with projections from the IMF World Economic Outlook; ETF and mutual fund star ratings from Morningstar; institutional holdings from SEC Form 13F filings; and headlines, articles and trader ideas from MarketWatch, Seeking Alpha and TradingView. Every figure shows its source, date and currency or unit, and when it was fetched; quotes may be delayed, and 13F data is a delayed quarterly report. Data only: no investment advice, no buy, sell or hold calls, no trading and no account connections. Pay per result on your Apify account.",
+  "author": {
+    "name": "FuelMyAgent",
+    "email": "info@fuelmyagent.com",
+    "url": "https://fuelmyagent.com"
+  },
+  "homepage": "https://github.com/FuelMyAgent/finance-markets-data#readme",
+  "repository": "https://github.com/FuelMyAgent/finance-markets-data",
+  "license": "MIT",
+  "keywords": [
+    "stock quotes",
+    "stock price history",
+    "market data",
+    "yahoo finance",
+    "crypto prices",
+    "phemex",
+    "funding rates",
+    "economic data",
+    "fred",
+    "imf world economic outlook",
+    "inflation",
+    "gdp",
+    "etf",
+    "mutual funds",
+    "morningstar",
+    "13f holdings",
+    "market news",
+    "tradingview ideas",
+    "apify"
+  ],
+  "interface": {
+    "displayName": "Finance & Markets Data",
+    "shortDescription": "Quotes, economy, funds, 13F and market news",
+    "longDescription": "Look up market and economic data from your AI agent: stock, ETF, index and crypto quotes and price history from Yahoo Finance; Phemex crypto tickers with funding rates and open interest; US economic series such as GDP, CPI, unemployment and interest rates from FRED; growth, inflation and debt by country with projections from the IMF World Economic Outlook; ETF and mutual fund star ratings from Morningstar; institutional holdings from SEC Form 13F filings; and headlines, articles and trader ideas from MarketWatch, Seeking Alpha and TradingView. Every figure shows its source, date and currency or unit, and when it was fetched; quotes may be delayed, and 13F data is a delayed quarterly report. Data only: no investment advice, no buy, sell or hold calls, no trading and no account connections. Pay per result on your Apify account. Includes 6 skills (economic-data, finance-cost-estimate, fund-research, institutional-holdings, market-news, market-quotes) and Apify's hosted MCP server limited to FuelMyAgent's Actors. Every paid skill shows the cost and waits for your yes before the first paid run. After installing, run `codex mcp login market-data` to sign in to Apify in the browser.",
+    "developerName": "FuelMyAgent",
+    "category": "Data & Analytics",
+    "capabilities": [
+      "Read"
+    ],
+    "defaultPrompt": [
+      "Show the latest price and 52-week range of AAPL, MSFT and NVDA.",
+      "What is the latest US unemployment rate and federal funds rate?",
+      "What did Berkshire Hathaway report in its newest 13F filing?"
+    ],
+    "websiteURL": "https://github.com/FuelMyAgent/finance-markets-data#readme",
+    "privacyPolicyURL": "https://github.com/FuelMyAgent/finance-markets-data#data-and-privacy",
+    "termsOfServiceURL": "https://github.com/FuelMyAgent/finance-markets-data/blob/main/LICENSE",
+    "brandColor": "#0E7490",
+    "logo": "./assets/icon.png",
+    "composerIcon": "./assets/icon.png"
+  },
+  "skills": "./skills/",
+  "mcpServers": "./mcp.json"
+}

@@ -4,20 +4,14 @@ import contextlib
 import os
 import pathlib
 import stat
-import unicodedata
 import uuid
 
 from . import catalog as catalog_module
+from . import paths as paths_module
 from .diagnostics import PerformRequestError
 
 CATALOGUE_MARKER = "<!-- toolkit-perform-action-catalogue:v1 -->"
 DEFAULT_CATALOGUE_PARTS = (".codex", "toolkit_perform_actions", "action_catalogue.md")
-_PORTABLE_SOURCE_ROOTS = {
-    "bundled": "<bundled-actions>",
-    "repository": "<repository-actions>",
-    "system": "<system-actions>",
-    "user": "$CODEX_HOME/toolkit_perform_actions",
-}
 
 
 def _ascii_key(value):
@@ -30,27 +24,9 @@ def _escape_markdown_text(value):
     return value.replace("&", "&amp;").replace("\\", "&#92;").replace("|", "&#124;").replace("<", "&lt;").replace(">", "&gt;").replace("`", "&#96;")
 
 
-def _escape_path_controls(value):
-    """Escape path characters that are ambiguous, invisible, or not UTF-8 encodable."""
-    escaped = []
-    named = {"\t": "\\t", "\n": "\\n", "\r": "\\r"}
-    for character in value:
-        codepoint = ord(character)
-        category = unicodedata.category(character)
-        if character == "\\":
-            escaped.append("\\\\")
-        elif character in named:
-            escaped.append(named[character])
-        elif category in ("Cc", "Cf", "Cs", "Zl", "Zp") or (category == "Zs" and character != " "):
-            escaped.append("\\u{:04x}".format(codepoint) if codepoint <= 0xFFFF else "\\U{:08x}".format(codepoint))
-        else:
-            escaped.append(character)
-    return "".join(escaped)
-
-
 def _format_inline_code(value):
     """Format one path with a CommonMark-safe code-span delimiter."""
-    value = _escape_path_controls(value)
+    value = paths_module.escape_path_controls(value)
     longest_run = 0
     current_run = 0
     for character in value:
@@ -109,58 +85,27 @@ def _action_rows(summaries):
     return rows
 
 
-def _definition_path(source):
-    """Return the displayed filesystem path for one definition source."""
-    return str(pathlib.Path(source.directory) / source.filename)
-
-
-def _repository_relative_path(path, repository_root):
-    """Return a stable dot-relative path when a file is inside the repository."""
-    if repository_root is None:
-        return None
-    path = os.path.abspath(path)  # noqa: PTH100 - Compare lexical displayed paths without resolving symlinks.
-    repository_root = os.path.abspath(repository_root)  # noqa: PTH100 - Compare lexical displayed paths without resolving symlinks.
-    try:
-        contained = os.path.commonpath((repository_root, path)) == repository_root
-    except ValueError:
-        contained = False
-    if not contained:
-        return None
-    return "./{}".format(os.path.relpath(path, repository_root))
-
-
-def _portable_source_path(source, repository_root):
-    """Return one stable semantic path for a defining JSON file."""
-    definition_path = _definition_path(source)
-    repository_relative = _repository_relative_path(definition_path, repository_root)
-    if repository_relative is not None:
-        return repository_relative
-    root = _PORTABLE_SOURCE_ROOTS.get(source.kind, "<source-{}>".format(source.source_order + 1))
-    return str(pathlib.PurePath(root) / source.filename)
-
-
 def _portable_source_paths(sources, repository_root):
     """Return unique portable paths with source-ordinal collision fallbacks."""
+    paths = {}
     keys_by_semantic_root = {}
     for key, source in sources.items():
-        if _repository_relative_path(_definition_path(source), repository_root) is None and source.kind in _PORTABLE_SOURCE_ROOTS:
-            keys_by_semantic_root.setdefault(_PORTABLE_SOURCE_ROOTS[source.kind], []).append(key)
-    ordinal_keys = set()
+        relative = paths_module.repository_definition_path(source, repository_root)
+        if relative is None and source.kind in paths_module.PORTABLE_SOURCE_ROOTS:
+            keys_by_semantic_root.setdefault(paths_module.PORTABLE_SOURCE_ROOTS[source.kind], []).append(key)
+        paths[key] = relative or paths_module.non_repository_definition_path(source)
     for keys in keys_by_semantic_root.values():
         if len({sources[key].directory for key in keys}) > 1:
-            ordinal_keys.update(keys)
-    paths = {
-        key: str(pathlib.PurePath("<source-{}>".format(source.source_order + 1)) / source.filename) if key in ordinal_keys else _portable_source_path(source, repository_root)
-        for key, source in sources.items()
-    }
+            for key in keys:
+                paths[key] = paths_module.ordinal_definition_path(sources[key])
+
     keys_by_path = {}
     for key, path in paths.items():
         keys_by_path.setdefault(path, []).append(key)
     for colliding_keys in keys_by_path.values():
         if len(colliding_keys) > 1:
             for key in colliding_keys:
-                source = sources[key]
-                paths[key] = str(pathlib.PurePath("<source-{}>".format(source.source_order + 1)) / source.filename)
+                paths[key] = paths_module.ordinal_definition_path(sources[key])
     return paths
 
 

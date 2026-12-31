@@ -1,6 +1,6 @@
 # Research Vocabulary — Engine Compatibility
 
-Runtime contract for `plan`, `document`, `review`, and the research track. Load
+Runtime contract for `plan`, `review`, and the research track. Load
 this file before the first document search that could name `research` or
 `evidence`, and before `review` offers one of the three relation values below.
 
@@ -9,7 +9,7 @@ this file before the first document search that could name `research` or
 1. Run the probe once per invocation, before the first MCP call that would name `research` or `evidence` or write one of the three relation values below, when any of these holds: the request or a named type names `research` or `evidence`; the route engages the research instrument; a grounding result is a `research` or `evidence` document; a relation candidate of `review` uses `supports`, `contradicts`, or `supersedes`. Otherwise, skip the probe and keep the legacy vocabulary; topic search without a type filter still returns documents of the new types.
 2. If the executor has a shell tool, run the helper below and resolve the executing skill's directory in the same shell call. Do not compare versions in prose.
 3. If the executor has no shell tool and the calling skill supplied a probe result, use that result.
-4. If the executor has no shell tool and no result is available, return `needs-vocabulary-probe` to the caller. The caller runs the helper and resumes the task with its result.
+4. If the executor has no shell tool and no result is available, read the `type` values of `create_document` in this session, and those of `add_relation` for the three relation values. The result is `yes` when every value the invocation would use is listed; otherwise it is `no`.
 5. Before delegating research or evidence work, the calling skill supplies the current invocation's probe result and the absolute plugin root. This handoff does not change the agent's tool permissions.
 6. Do not infer version support, or an unsupported CLI, from missing handoff data or from a document's contents.
 

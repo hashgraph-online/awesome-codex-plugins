@@ -1,6 +1,6 @@
 ---
 name: brainstorm
-description: Use when you have a feature idea but the scope or UX is still ambiguous — runs a lightweight Socratic design dialogue (3-5 AUQ rounds) and writes a spec markdown file. Use BEFORE /plan feature when product intent needs validation; skip to /plan feature when scope is already clear. HARD-GATE prevents any code work until the design is user-approved.
+description: Use when you have a feature idea but scope or UX is still ambiguous. A design dialogue in 3 to 5 rounds, then a spec file; no code until you approve the design. Skip to /plan feature when the scope is clear.
 metadata:
   model: inherit
   user-invocable: 'true'

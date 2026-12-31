@@ -64,7 +64,7 @@ critical:
 
 injection:
 - [ ] SQL: parameterized only
-- [ ] XSS: DOMPurify
+- [ ] XSS: use framework auto-escaping or context-aware output encoding for untrusted text; use DOMPurify when untrusted HTML must render as markup
 - [ ] CSRF: tokens on state changes
 </phase>
 
