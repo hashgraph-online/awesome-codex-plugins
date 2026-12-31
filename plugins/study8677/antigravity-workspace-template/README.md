@@ -75,6 +75,19 @@ Installing RepoBrain into an existing project does not require `rb init` or `rb-
 
 ## Local evidence for coding agents
 
+Give the agent a task in business terms. For a trusted project manifest, run
+the first command when you want the configured models to analyze the repositories.
+The second command reads the published results and current source locally.
+
+```bash
+rb-refresh --project shop.json --facts
+rb-context "Who credits an approved refund?" --project shop.json --impact
+```
+
+Omit `--project shop.json` in a single checkout. Check the cited code, scope,
+exceptions and missing coverage before editing. A matching event does not
+establish that it was delivered. [See the measured limits](benchmarks/agent-context/README.md).
+
 Run `rb-context --anchor submitRefund` in a Git checkout. Search multiple
 repositories in one call, inspect potential HTTP, RPC and event consumers,
 then expand only the relevant source references. Queries need no model.
@@ -123,6 +136,22 @@ a failed update preserves the existing usable generation.
 The first build can take several minutes or longer on large repositories and
 uses your configured model. Commit or stash local changes before refreshing.
 IDE rules and new-project scaffolding are optional; see [the usage reference](docs/en/USAGE.md).
+
+### Living rules and pitfalls
+
+`rb-refresh` excludes test files from model-generated module docs and facts.
+Tests remain searchable with `rb-context` and visible in the local structure
+and dependency graph. RepoBrain recognizes directories such as `tests/` and
+filenames such as `test_cart.py`, `cart_test.go` and `cart.spec.ts`.
+Production files such as `latest.py` and `contest.ts` keep their normal ranking.
+The first refresh after this grouping change rebuilds older generations so
+their test documents do not carry over.
+
+Keep test-only failures and fixture changes out of the knowledge base. When a
+test exposes a production defect, use `rb log-pitfall` with the affected
+production source as the anchor. Both `rb log-pitfall` and `rb log-decision`
+ignore test anchors in mixed selections and reject test-only selections.
+See the [CLI examples](cli/README.md#living-rules-and-pitfalls).
 
 ## Support Matrix
 

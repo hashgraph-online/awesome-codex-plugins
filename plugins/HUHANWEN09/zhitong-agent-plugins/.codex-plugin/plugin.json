@@ -1,0 +1,45 @@
+{
+  "name": "content-distributor",
+  "description": "Publish, schedule, and track posts on your own connected social accounts (TikTok, Instagram, Facebook, Threads, X, LinkedIn, Pinterest, Bluesky, Mastodon, Tumblr, Telegram) through each platform's official API. Includes account groups, media upload, analytics, and comment/DM replies.",
+  "author": {
+    "name": "Hanwen Hu",
+    "email": "huhuwen09@gmail.com",
+    "url": "https://app.xingyuzhitong.com"
+  },
+  "homepage": "https://app.xingyuzhitong.com",
+  "repository": "https://github.com/HUHANWEN09/zhitong-agent-plugins",
+  "license": "MIT",
+  "keywords": [
+    "social-media",
+    "publishing",
+    "scheduling",
+    "tiktok",
+    "instagram",
+    "linkedin",
+    "x",
+    "threads",
+    "analytics"
+  ],
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "Content Distributor",
+    "shortDescription": "Post to your social accounts",
+    "longDescription": "Content Distributor by ZHITONG lets your agent draft, publish, and schedule posts to the social accounts you have connected (TikTok, Instagram, Facebook, Threads, X, LinkedIn, Pinterest, Bluesky, Mastodon, Tumblr, Telegram), using each platform's official API. It can upload media, publish one post to many accounts or account groups, check publish status and failures, read account and post analytics, and reply to comments and direct messages. Your agent always shows you what will be posted and where, and public actions need your confirmation. Accounts are connected by you in the browser with the platform's own sign-in; Content Distributor never sees your social media passwords.",
+    "developerName": "Hanwen Hu",
+    "category": "Productivity",
+    "capabilities": [],
+    "websiteURL": "https://app.xingyuzhitong.com",
+    "supportURL": "https://app.xingyuzhitong.com/support",
+    "privacyPolicyURL": "https://app.xingyuzhitong.com/privacy",
+    "termsOfServiceURL": "https://app.xingyuzhitong.com/terms",
+    "defaultPrompt": [
+      "Draft a post for my connected accounts and show it to me before publishing",
+      "Schedule this video to TikTok and Instagram tomorrow at 9am",
+      "Which of my posts performed best this week?"
+    ],
+    "composerIcon": "./assets/icon.png",
+    "logo": "./assets/icon.png"
+  },
+  "version": "1.2.4"
+}

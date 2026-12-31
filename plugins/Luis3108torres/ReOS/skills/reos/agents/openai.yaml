@@ -1,0 +1,4 @@
+interface:
+  display_name: "ReOS"
+  short_description: "Audite apps iOS e implemente fluxos em SwiftUI"
+  default_prompt: "Use $reos para auditar um app da App Store e implementar seus fluxos observáveis em SwiftUI."

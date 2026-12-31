@@ -1,6 +1,6 @@
 ---
 name: okdata-telegram
-description: "Public Telegram data through okdata: channels, messages. 4 endpoints, $0.0025 a call. Use when a task needs Telegram data. 通过 okdata 取Telegram公开数据：channels、messages。4 个接口，每次 $0.0025。"
+description: "Public Telegram data through okdata: channels, messages, groups. 7 endpoints, $0.0025 a call. Use when a task needs Telegram data. 通过 okdata 取Telegram公开数据：channels、messages、groups。7 个接口，每次 $0.0025。"
 license: MIT
 ---
 
@@ -8,7 +8,7 @@ license: MIT
 
 > Public channels and their messages. (Telegram：公开频道和频道消息。)
 
-4 endpoints, $0.0025 a call. Nothing here needs a Telegram account, cookie or QR login.
+7 endpoints, $0.0025 a call. Nothing here needs a Telegram account, cookie or QR login.
 
 ## Which endpoint answers which question
 
@@ -16,8 +16,11 @@ license: MIT
 |---|---|---|---|
 | Telegram channel profile (Telegram 频道资料): A public Telegram channel by handle: name, description, avatar, subscribers (rounded, as t.me shows them) and verification, and under ext the photo, video, file and link counts it shows. | `telegram.get.channel` | `username` | $0.0025 per call |
 | Telegram channel messages (Telegram 频道消息): A public channel's messages, newest first, 20 a page: text, time posted, views (rounded from a thousand up, as t.me shows them) and images, video covers included. Each id (handle/number, as in telegram/401) goes straight to the message endpoint. | `telegram.list.channel_messages` | `username` | $0.0025 per call · about 20 posts per page |
-| Telegram message detail (Telegram 单条消息): One message of a public channel, by handle/number or its t.me link: text, time posted, views and images, video covers included. | `telegram.get.message` | `id` or `url` | $0.0025 per call |
-| Telegram search in a channel (Telegram 频道内搜索): The posts in one public Telegram channel that match a keyword, newest first, about 20 a page: text, views, reactions, publish time and the channel. | `telegram.channels.messages.search` | `username`, `query` | $0.0025 per call · about 20 posts per page |
+| Telegram message detail (Telegram 单条消息): One message of a public channel, by handle/number, its t.me link, or its number with the channel's handle (as a channel search gives them): text, time posted, views and images, video covers included. | `telegram.get.message` | `id` or `url` | $0.0025 per call |
+| Telegram search in a channel (Telegram 频道内搜索): The posts in one public Telegram channel that match a keyword, newest first, about 20 a page: text, views, reactions, publish time and the channel. Each result's url, or its id (the message number) with the channel's handle as username, goes straight to telegram.get.message. | `telegram.channels.messages.search` | `username`, `query` | $0.0025 per call · about 20 posts per page |
+| Telegram group profile (Telegram 群组资料): A public Telegram group (or channel) by handle: title, description and the exact member count, and under ext how many members are online, when it was created, whether it is a forum and whether Telegram marks it as a scam or fake. | `telegram.get.group` | `username` | $0.0025 per call |
+| Telegram similar channels (Telegram 相似频道): Up to 10 public channels Telegram suggests as similar to one, in its order, those without a public handle left out: title, handle, exact subscriber count and verification. Each handle goes straight to telegram.get.channel. | `telegram.related.channels` | `username` | $0.0025 per call · about 10 accounts per page |
+| Telegram message comments (Telegram 消息评论): The comments under a channel message, newest first, 50 a page, by handle/number, its t.me link, or its number with the channel's handle: text, time, reactions (as likes) and the commenter's name, with handle and avatar when public. A message without comments answers an empty list. | `telegram.list.message_comments` | `id` or `url` | $0.0025 per call · about 50 comments per page |
 
 ## How to call it
 
@@ -64,4 +67,4 @@ Not connected yet? Follow https://okdata.online/agents.md.
 
 Every Telegram endpoint with its full contract: https://okdata.online/apis/telegram/?src=skill-okdata-telegram
 
-Generated from okdata catalog fdcca9fa405aa33c, price book 5197ac121284f070.
+Generated from okdata catalog e29664c3bcb4cf28, price book d43a02810b4f5b67.

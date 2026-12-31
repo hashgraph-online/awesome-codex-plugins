@@ -231,5 +231,5 @@ uv run --no-project --python 3.12 --with "latch==2.76.8" \
 ## Related skills
 
 - `dnanexus-integration`: Build and operate reproducible genomics workloads on DNAnexus with the dx CLI, dxpy, apps/applets, native workflows, dxCompiler, and Nextfl…
-- `nextflow`: Build, run, and debug Nextflow data pipelines and nf-core workflows end to end.
 - `benchling-integration`: Benchling Python SDK and REST API integration for registry entities, inventory, ELN entries, workflows, Benchling Apps, and Data Warehouse…
+- `nextflow`: Build, run, and debug Nextflow data pipelines and nf-core workflows end to end.

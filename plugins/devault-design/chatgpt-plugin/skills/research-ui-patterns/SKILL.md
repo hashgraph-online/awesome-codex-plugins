@@ -8,8 +8,8 @@ Use this skill for questions such as "how do fintech apps handle onboarding?",
 
 ## Steps
 
-1. Pin down the subject: the pattern or screen type, and any platform (`ios`,
-   `android`, `web`, `email`), industry or company the user named. If the
+1. Pin down the subject: the pattern or screen type, and any platform (`web`,
+   `mobile-web`, `ios`, `email`), industry or company the user named. If the
    request is too broad to search, for example "show me good design", ask one
    question to narrow it.
 2. If you plan to filter by industry or screen type and are not sure of the
@@ -20,8 +20,8 @@ Use this skill for questions such as "how do fintech apps handle onboarding?",
    components appear with the pattern, and the split between light and dark.
 4. Call `search_screens` for specific examples. Use two to five keywords, not
    a sentence, and put constraints in the filters (`platform`, `industry`,
-   `screen_type`, `brand`) instead of the query. If nothing matches, drop a
-   word or a filter and try once more.
+   `screen_type`, `brand`, `color_scheme`) instead of the query. If nothing
+   matches, drop a word or a filter and try once more.
 5. Look closer only where it helps. Call `get_screen_image` with a result's
    `view_token` for the two to four screens that matter most. A token works
    once and for five minutes; call `get_screen` with the `screen_id` for a

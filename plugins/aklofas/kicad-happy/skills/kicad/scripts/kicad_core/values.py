@@ -36,6 +36,65 @@ _IMPEDANCE_SLASH = re.compile(
 _LOW_OHM_RATED = re.compile(
     r"\s*(?:0*[.,][0-9]+|0+)\s*(?:[RrΩ]|[Oo][Hh][Mm][Ss]?)\s*/\s*[0-9][0-9.,]*\s*[mu]?A(?![A-Za-z])")
 _IMPEDANCE_AT = re.compile(r"[0-9]\s*(?:[RrΩ]|[Oo][Hh][Mm][Ss]?)\s*@\s*[0-9][0-9.,]*\s*[kKMG]?[Hh][Zz]")
+# A resistor with its current rating ("1R/2A", "10R/0.5A") is a resistance, not ferrite notation.
+_RESISTOR_RATED = re.compile(
+    r"\s*[0-9][0-9.,]*\s*(?:[RrΩ]|[Oo][Hh][Mm][Ss]?)\s*/\s*[0-9][0-9.,]*\s*[mu]?A(?![A-Za-z])")
+# A 3-digit mantissa group that ends the value with an SI prefix or a unit ("1 000k", "4 700R").
+# V, A and W stay out: "47 100V" and "100 750mW" are a value and a rating.
+_LAST_GROUP = re.compile(r"\d{3}(?:[.,]\d+)?(?:[pnumkKMGRr]?(?:[FHΩ]|[Oo]hms?)?)")
+# A resistor, capacitor or inductor value followed by a comma and more fields with no space
+# ("100nF,50V", "10k,1%"): the value needs a prefix or unit letter and at most one separator,
+# so "1,000", "50V,10uF" and "0603,68nF" are left alone. Untyped, "20pF,16MHz" stays None so
+# a crystal's frequency is still found.
+_VALUE_THEN_FIELDS = re.compile(
+    r"([+-]?(?:[0-9]{1,3}(?:[.,][0-9]+)?|[0-9]+(?:\.[0-9]+)?|[.,][0-9]+)"
+    r"(?:[pnumkKMGRrNUP][0-9]*(?:[FHΩ]|[Oo]hms?)?|[FHΩ]|[Oo]hms?)),")
+# Uppercase N, U and P read as nano, micro and pico on a capacitor ("100N", "4U7", "22P") and
+# N and U on an inductor ("2U2"); on other parts "1N4148" or "50N06" is a part number. At most
+# two digits may follow the letter, so "1N4148" stays a part number even on a capacitor.
+# KiCad reads P as peta; no capacitor is petafarads.
+_UPPER_PREFIX = re.compile(r"([0-9.]*[0-9])([NUP])([0-9]{0,2})")
+_UPPER_PREFIX_TYPES = {"capacitor": "NUP", "inductor": "NU"}
+# A capacitance with its voltage rating glued on ("1n50V", "220u25V", "10U16V"): the two or
+# more digits after the prefix letter are the rating.
+_GLUED_RATING = re.compile(r"([0-9.]*[0-9])([pnuNUP])([0-9]{2,})")
+# A value written the way KiCad's library symbols are named: the type letter, then the value,
+# then package or rating fields ("R_5k1_0402", "R-5k1-0402", "R5k1", "C_100n_0402"), or a value
+# with package fields and no letter ("10k_0603"). The value field needs a prefix or unit letter,
+# so a package code ("R_0603") is not read as a value. A resistor's plain number is ohms when a
+# package, tolerance or power field follows ("49.9_1%", "100_0402"), or alone after R_ when it has
+# two or more digits ("R_100").
+_TYPE_LETTER = {"resistor": "R", "capacitor": "C", "inductor": "L"}
+_FIELD_VALUE = {
+    "resistor": re.compile(r"[0-9]+(?:\.[0-9]+)?(?:[kKMmR][0-9]*R?|Ω|[Oo]hms?|E)(?:Ω|[Oo]hms?)?"),
+    "capacitor": re.compile(r"[0-9]+(?:\.[0-9]+)?(?:[pnuNUP][0-9]*F?|F)"),
+    "inductor": re.compile(r"[0-9]+(?:\.[0-9]+)?(?:[pnumNU][0-9]*H?|H)"),
+}
+# A plain number in a resistor's symbol-style value is ohms when the field after it is a
+# package size, a tolerance, a power rating or an ohm word. Alone after the letter it needs two
+# digits or a decimal mark: "R_1" .. "R_4" name resistors on a sheet.
+_PLAIN_NUMBER = re.compile(r"[0-9]+(?:\.[0-9]+)?")
+_PACKAGE_SIZE = re.compile(
+    r"01005|0201|0402|0603|0805|1008|1206|1210|1806|1812|1825|2010|2220|2512|2816|0612|1218")
+_RATING_FIELD = re.compile(
+    _PACKAGE_SIZE.pattern + r"|[0-9]+(?:\.[0-9]+)?%|[0-9]+(?:[./][0-9]+)?W|[Oo]hms?|Ω")
+# Ohms written with E, as on Indian schematics ("100E", "4.7E", "0E"): a trailing E on a
+# resistor, or an uppercase E between digits read as the decimal mark ("4E7" = 4.7, "0E05" =
+# 0.05). Lowercase and signed exponents ("1e6", "10e3", "1E-12") stay exponents.
+_E_OHM = re.compile(r"([0-9]+(?:\.[0-9]+)?)[Ee]")
+_E_DECIMAL = re.compile(r"([0-9]+)E([0-9]{1,2})")
+# A capacitance or inductance on a resistor symbol ("0.1uF", "470 nH") is not a resistance. A
+# bare F after a number or an M is a tolerance letter ("1MF", "0F").
+_CAP_OR_IND_UNIT = re.compile(r"[+-]?[0-9.]+(?:[pnu][Ff]|[pnum][Hh])")
+# An ohm value on an inductor ("220r 700mA", "600R", "120 ohm") is a ferrite's impedance at
+# frequency, not henries.
+_OHM_TAIL = re.compile(r"(?:[0-9.][kKmM]?[Rr]|Ω|[Oo]hms?)")
+_OHM_WORD = re.compile(r"[kKmM]?(?:[Oo]hms?|Ω|[Rr])[,;]?")
+# "R470", "R22", "R49.9" on a resistor: R names the part and the number is ohms. A leading zero
+# keeps the European reading with R as the decimal mark ("R05" = 0.05, "R010" = 0.01).
+_R_THEN_OHMS = re.compile(r"R([1-9][0-9]*(?:\.[0-9]+)?|0\.[0-9]+)")
+# "10kR", "4k7R", "100mR": an SI prefix followed by R for ohms.
+_PREFIX_THEN_R = re.compile(r"([0-9.]*[0-9][kKmMG][0-9]*)[Rr]")
 _MANTISSA = re.compile(r"[+-]?[0-9][0-9.,]*|[+-]?[.,][0-9][0-9.,]*")
 
 
@@ -101,12 +160,29 @@ def parse_value(value_str: str, component_type: str | None = None) -> float | No
     (no unit letter, no exponent), treat it as picofarads when >= 1.0 and as
     microfarads below (legacy KiCad 5 convention). An explicit F ("1F") or an
     exponent ("1e-6") is already in farads. A lowercase f is femto when a unit
-    follows ("10fF") or the part is typed and not a capacitor.
+    follows ("10fF") or the part is typed and not a capacitor. Uppercase N/U/P
+    are nano/micro/pico on a capacitor and N/U on an inductor ("100N", "4U7").
+    A typed resistor, capacitor or inductor written like a library symbol name
+    reads its value field ("R_5k1_0402", "C_100n_0402", "10k_0603"); an SI prefix
+    followed by R is ohms ("10kR", "100mR") on any part but a capacitor or inductor.
+    On a resistor a trailing E is ohms ("100E"), an uppercase E between digits is the decimal
+    mark ("4E7" = 4.7), "R470" is 470 ohms (a leading zero, "R047", stays 0.047), and a plain
+    number is ohms when a package, tolerance or power field follows ("49.9_1%", "100_0402") or
+    when it stands alone after R_ with two or more digits ("R_100").
     """
     try:
         return _parse_value(value_str, component_type)
     except AmbiguousValueSeparator:
         return None
+
+
+def component_value(comp: dict, component_type: str | None = None) -> float | None:
+    """``parse_value`` of a part's Value field; none when the Value only repeats the part's
+    own reference ("R7" on R7), a placeholder rather than a value."""
+    value = comp.get("value", "")
+    if value and str(value).strip().upper() == str(comp.get("reference", "")).upper():
+        return None
+    return parse_value(value, component_type)
 
 
 def ambiguous_separator(value_str: str) -> bool:
@@ -118,6 +194,38 @@ def ambiguous_separator(value_str: str) -> bool:
     return False
 
 
+def _symbol_field_value(value: str, component_type: str | None) -> str:
+    """The value field of a symbol-style value ("R_5k1_0402" -> "5k1"), else *value*."""
+    letter = _TYPE_LETTER.get(component_type)
+    if not letter:
+        return value
+    glued = False
+    sep, body = "_", value
+    if len(value) > 1 and value[0] == letter:
+        if value[1] in "_-":
+            sep, body = value[1], value[2:]
+        else:
+            glued, body = True, value[1:]
+    elif "_" not in value:
+        return value
+    fields = body.split(sep)
+    field = fields[0]
+    if component_type == "resistor" and not glued and _PLAIN_NUMBER.fullmatch(field):
+        if len(fields) > 1:
+            return field if _RATING_FIELD.fullmatch(fields[1]) else value
+        if value[0] == letter and not _PACKAGE_SIZE.fullmatch(field) and (
+                "." in field or len(field) >= 2):
+            return field
+        return value
+    if not _FIELD_VALUE[component_type].fullmatch(field):
+        return value
+    # Without a separator the letter may be the decimal mark of a European value ("R330" is
+    # 0.33 ohm), so "R5k1" needs an SI prefix after the letter.
+    if glued and not re.search(r"[kKMmpnuNUP]", field):
+        return value
+    return field
+
+
 def _parse_value(value_str: str, component_type: str | None) -> float | None:
     # EQ-068: SI prefix: p=1e-12 n=1e-9 u=1e-6 m=1e-3 k=1e3 M=1e6
     if not value_str:
@@ -125,12 +233,16 @@ def _parse_value(value_str: str, component_type: str | None) -> float | None:
     value_str = value_str.translate(_MICRO_SIGNS).translate(_OHM_SIGNS)
     # A ferrite's impedance with its test frequency or rated current ("600R/200mA",
     # "220Ω/100MHz") is not a resistance: None, like "120R@100MHz" below. A link or shunt
-    # below 1 ohm with its current rating ("0R/2A", "0.1R/3A") keeps its value.
-    if _IMPEDANCE_SLASH.match(value_str) and not _LOW_OHM_RATED.match(value_str):
+    # below 1 ohm with its current rating ("0R/2A", "0.1R/3A") keeps its value, as does any
+    # resistor-typed part with a current rating ("1R/2A").
+    if (_IMPEDANCE_SLASH.match(value_str) and not _LOW_OHM_RATED.match(value_str)
+            and not (component_type == "resistor" and _RESISTOR_RATED.match(value_str))):
         return None
     # The split on spaces below would leave "600 Ohm @ 100MHz" as 600.
     if _IMPEDANCE_AT.search(value_str):
         return None
+
+    value_str = _symbol_field_value(value_str.strip(), component_type)
 
     # Strip tolerance, voltage rating, package, and other suffixes
     # Common formats: "680K 1%", "220k/R0402", "22uF/6.3V/20%/X5R/C0603"
@@ -142,16 +254,31 @@ def _parse_value(value_str: str, component_type: str | None) -> float | None:
     if parts and re.fullmatch(r"[+-]?\d{1,3}", parts[0]):
         while len(parts) >= 2 and re.fullmatch(r"\d{3}", parts[1]):
             parts[0:2] = [parts[0] + parts[1]]
-        if len(parts) >= 2 and re.fullmatch(r"\d{3}[.,]\d+", parts[1]):
+        if len(parts) >= 2 and _LAST_GROUP.fullmatch(parts[1]):
             parts[0:2] = [parts[0] + parts[1]]
     if len(parts) >= 2 and parts[1] and (parts[1][0] in "pnumkKMGRr" or parts[1] in ("F", "f", "fF", "fH")):
         s = parts[0] + parts[1]
     else:
         s = parts[0] if parts else ""
-    # A comma-separated field list ("0.1uF, 50V") keeps its leading value.
+    # A comma-separated field list ("0.1uF, 50V", "100nF,50V") keeps its leading value.
     s = s.rstrip(",")
+    fields = _VALUE_THEN_FIELDS.match(s) if component_type in ("resistor", "capacitor", "inductor") else None
+    if fields:
+        s = fields.group(1)
     # SPICE "Meg" is mega.
     s = re.sub(r"(?<=[0-9.,])[mM][eE][gG]", "M", s)
+    if component_type == "resistor":
+        e_decimal = _E_DECIMAL.fullmatch(s)
+        if e_decimal:
+            s = e_decimal.group(1) + "R" + e_decimal.group(2)
+        elif _E_OHM.fullmatch(s):
+            s = s[:-1]
+        if _CAP_OR_IND_UNIT.fullmatch(s):
+            return None
+    elif component_type == "inductor" and (
+            _OHM_TAIL.search(s) and _OHM_TAIL.search(s).end() == len(s)
+            or len(parts) >= 2 and s == parts[0].rstrip(",") and _OHM_WORD.fullmatch(parts[1])):
+        return None
     m = _MANTISSA.match(s)
     if m and "," not in s[m.end():] and ("," in m.group() or m.group().count(".") > 1
                                          or re.search(r"\.\d{3}(?!\d)", m.group())):
@@ -172,10 +299,40 @@ def _parse_value(value_str: str, component_type: str | None) -> float | None:
 
     # Strip trailing unit words (mOhm, Ohm, ohm, ohms) before single-char stripping
     s = re.sub(r'[Oo]hms?$', '', s)
+    unit_tail = s
     s = s.rstrip("FHΩVfhv%")         # strip trailing unit letters
+    unit_tail = unit_tail[len(s):]
 
-    if not s:
+    if not s or "_" in s:
+        # float() reads "330_0402" as 3300402: an underscore separates fields, never digits.
         return None
+    if component_type not in ("capacitor", "inductor"):
+        prefix_r = _PREFIX_THEN_R.fullmatch(s)
+        if prefix_r:
+            s = prefix_r.group(1)
+    glued = _GLUED_RATING.fullmatch(s) if "V" in unit_tail.upper() else None
+    if glued:
+        if component_type is None:
+            glued = None
+        elif component_type != "capacitor":
+            return None
+        else:
+            s = glued.group(1) + glued.group(2).lower()
+    upper = None if glued else _UPPER_PREFIX.fullmatch(s)
+    # A part number ("7406N", "50N06") has more than three significant integer digits before
+    # the letter or a two-digit group with a leading zero after it; "1000U" and "1U0" are values.
+    if upper and (len(upper.group(1).split(".")[0].strip("0")) > 3
+                  or (len(upper.group(3)) == 2 and upper.group(3)[0] == "0")):
+        upper = None
+    # Digits glued to a voltage with no capacitor type ("1N50V") are not fraction digits.
+    if (upper and upper.group(2) in _UPPER_PREFIX_TYPES.get(component_type, "")
+            and not (upper.group(3) and "V" in unit_tail.upper())):
+        s = upper.group(1) + upper.group(2).lower() + upper.group(3)
+
+    if component_type == "resistor":
+        r_ohms = _R_THEN_OHMS.fullmatch(s)
+        if r_ohms:
+            s = r_ohms.group(1)
 
     # Multiplier map (SI prefixes used in EE)
     multipliers = {
@@ -216,6 +373,10 @@ def _parse_value(value_str: str, component_type: str | None) -> float | None:
     # Plain number: "100", "47", "0.1"
     try:
         result = float(s)
+        if component_type == "capacitor" and explicit_si and not unit_tail.startswith("F") \
+                and result >= 1.0:
+            # An exponent with no F ("1e3") is not a capacitance in farads.
+            return None
         if component_type == "capacitor" and not explicit_si:
             # Bare integers >= 1 are picofarads in legacy schematics.
             # Bare decimals < 1 (0.1, 0.47, 0.22) are microfarads —
@@ -317,8 +478,18 @@ def snap_to_e_series(value: float, series: str = "E96") -> tuple:
     return (snapped, round(error_pct, 2))
 
 
-# Regex for rated voltage in value strings: "100nF/16V", "10uF 6.3V", etc.
-_RATED_V_RE = re.compile(r'(\d+\.?\d*)\s*V(?:DC)?(?:\b|[^a-zA-Z0-9])', re.IGNORECASE)
+# Regex for rated voltage in value strings: "100nF/16V", "10uF 6.3V", "1nF/2kV", "4n7 300VAC".
+_RATED_V_RE = re.compile(r'(\d+\.?\d*)\s*(k?)V(DC|AC)?(?:\b|[^a-zA-Z0-9])', re.IGNORECASE)
+
+
+def _voltage_ratings(value_str):
+    """(volts, plain, in_word) for each voltage rating in *value_str*: plain = written in V or
+    VDC; in_word = its digits follow a letter, as in a part number ("ERJ-3EKF1001V")."""
+    value_str = value_str or ""
+    for m in _RATED_V_RE.finditer(value_str):
+        volts = float(m.group(1)) * (1e3 if m.group(2) else 1)
+        plain = not m.group(2) and (m.group(3) or "").upper() != "AC"
+        yield volts, plain, m.start() > 0 and value_str[m.start() - 1].isalpha()
 
 
 def parse_rated_voltage(value_str):
@@ -333,11 +504,13 @@ def parse_rated_voltage(value_str):
     Returns:
         Rated voltage in volts (float), or None if not found
     """
-    if not value_str:
-        return None
-    m = _RATED_V_RE.search(value_str)
-    if m:
-        v = float(m.group(1))
-        if 1.0 <= v <= 100:
-            return v
+    v = next((v for v, plain, _ in _voltage_ratings(value_str) if plain), None)
+    if v is not None and 1.0 <= v <= 100:
+        return v
     return None
+
+
+def highest_rated_voltage(value_str):
+    """The highest voltage rating written in a value string ("1nF/2kV" → 2000.0), or None.
+    Digits inside a part number are not a rating."""
+    return max((v for v, _, in_word in _voltage_ratings(value_str) if not in_word), default=None)

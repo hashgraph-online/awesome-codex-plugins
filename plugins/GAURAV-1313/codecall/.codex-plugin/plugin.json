@@ -1,0 +1,37 @@
+{
+  "name": "codecall",
+  "version": "1.5.1",
+  "description": "Quiz on the code your agent just wrote, trace a request flow, or practise a debugging round with a planted bug.",
+  "author": {
+    "name": "Gaurav",
+    "url": "https://github.com/GAURAV-1313"
+  },
+  "homepage": "https://www.npmjs.com/package/codecall",
+  "repository": "https://github.com/GAURAV-1313/codecall",
+  "license": "MIT",
+  "keywords": [
+    "codex",
+    "claude-code",
+    "learning",
+    "developer-education",
+    "debugging",
+    "interview-prep",
+    "agent-skills"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Codecall",
+    "shortDescription": "Understand the code your agent writes, and practise debugging rounds.",
+    "longDescription": "After Codex builds something, codecall teaches the 2 to 4 ideas behind the change using your own code and checks you can explain them. It can also trace one request flow file by file, or plant one realistic bug for a debugging drill and restore your code with Git. Always asks first; no API key, nothing uploaded.",
+    "developerName": "Gaurav",
+    "category": "Productivity",
+    "capabilities": [
+      "Interactive"
+    ],
+    "defaultPrompt": [
+      "Teach me the implementation I just completed with Codecall.",
+      "Trace the login request with Codecall.",
+      "Run a medium Codecall debugging drill on this project."
+    ]
+  }
+}

@@ -38,6 +38,7 @@ Then apply, and name each section as applied or `n/a: <reason>` in the decision-
 | Authentication items (A07: sessions, passwords, multi-factor) | `accounts` |
 | Data protection items (A02, and Documents and data handled by people) | `personal_data` is not "none" |
 | Payment integrity (who can change amounts, refunds, receipts) | `money` |
+| Hosted data and paid services (below) | the product keeps data in a hosted database the browser or app talks to directly, or calls an API that bills by use |
 | OWASP LLM Top 10 | the product runs a model (`ai_tool`) |
 | OWASP Agentic Skills Top 10 | the product ships agent skills, plugins, hooks or MCP servers |
 
@@ -54,6 +55,24 @@ asking for a client's figures).
 - [ ] What happens when a document is mis-sent, lost or seen by the wrong person
 - [ ] How long it is kept, and how it is removed
 - [ ] Who else handles it (assistants, subcontractors, providers) and on what terms
+
+### Hosted data and paid services (v0.339.12)
+
+Applies when the product keeps data in a hosted database that the browser or the app talks to
+directly (the key in the page is public by design, as with Supabase or Firebase), or calls an
+API that bills by use (a model, SMS, maps, email). Otherwise record it as `n/a` with the reason.
+"Authorization checked on EVERY request" under A01 is about the product's own server code. These
+three are about what answers when that code is not in the path.
+
+- [ ] Every table or collection the browser's key can reach has a per-row rule (row-level security, security rules), and none is left open because it "holds nothing sensitive"
+- [ ] A second account was used to try to read AND to change the first account's data, and its own role or plan, and was refused. Reading the rules is not this test
+- [ ] Every API that bills by use has a spend cap or a hard quota set at the provider, and the key that reaches it is not in the page
+
+Why these are named: they are the failures reported for products built with coding agents in
+late 2026 (open tables behind a public browser key, users granting themselves a role, paid APIs
+with no limit), and until 0.339.12 nothing in this checklist asked about rules at the data layer,
+a test from a second account, or a cap on spend. The reports are sellers' and researchers'
+samples, not a measured rate, so they say what to check and not how often it is wrong.
 
 ## Checklist (OWASP Top 10:2025, applies when `runs_code`)
 
@@ -172,7 +191,7 @@ Consult `${CLAUDE_PLUGIN_ROOT}/jit-tooling/security-scanning.md` for tool select
 
 ## NUDGE-AT-FAILURE (4-layer JIT composition)
 
-When this skill catches a finding that a standard SAST tool would have caught automatically, append a single-line nudge: *"This class of bug is what `{tool}` catches automatically. Want help wiring it up now? (per: finding-X above)"* — converts a demonstrated-value moment into low-friction install consent. Never auto-install. Per `feedback-jit-nudge-not-push` (founder principle, 2026-05-26) and the 4-layer composition (delivery-bootstrap 3a/3b + this + definition-of-done PR-TIME gap flag).
+When this skill catches a finding that a standard SAST tool would have caught automatically, append a single-line nudge: *"This class of bug is what `{tool}` catches automatically. Want help wiring it up now? (per: finding-X above)"* — converts a demonstrated-value moment into low-friction install consent. Never auto-install. Per the founder principle of 2026-05-26 (nudge, do not push; `${CLAUDE_PLUGIN_ROOT}/jit-tooling/adoption-strategy.md`) and the 4-layer composition (delivery-bootstrap 3a/3b + this + definition-of-done PR-TIME gap flag).
 
 ## Handling User-Supplied Content
 

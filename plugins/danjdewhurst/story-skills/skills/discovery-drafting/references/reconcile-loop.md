@@ -21,7 +21,7 @@ Above prose, give each scene one line for purpose, POV and location. Include sta
 
 ### 4. Reconcile
 
-Apply decisions to chapter, scenes, bible, `continuity/state.md` and `plot/timeline.md`. After approval update or create deduplicated records in `continuity/promises/` (`planted`) and `continuity/questions/` (`introduced`) with the source chapter id. For payoffs set `status: paid-off` and `payoff` to the resolution chapter. For answers set `status: answered` and `resolved` to that chapter. Preserve original plant and introduction ids. Verify each affected ledger entry against the chapter before reconciliation ends. Include the notes below. Run `story reindex .`, `story wordcount . --write` and `story check .`.
+Apply decisions to chapter, scenes, bible, `continuity/state.md` and `plot/timeline.md`. After approval update or create deduplicated records in `continuity/promises/` (`planted`) and `continuity/questions/` (`introduced`) with the source chapter id. For payoffs set `status: paid-off` and `payoff` to the resolution chapter. For answers set `status: answered` and `resolved` to that chapter. Preserve original plant and introduction ids. Verify each affected ledger entry against the chapter before reconciliation ends. Include the notes below. Set the newly drafted chapter and its drafted scenes to `status: draft`. Keep later revision statuses and leave planned scenes at `outline`. Run `story reindex .`, `story wordcount . --write` and `story check .`.
 
 ## Post-hoc chapter notes
 

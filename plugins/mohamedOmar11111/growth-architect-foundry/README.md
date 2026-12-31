@@ -11,7 +11,7 @@
 Every client you take on means rebuilding the same ops stack. The Foundry is
 that stack, already built — plug in a client, plug in whichever AI tool you
 already pay for, go. **31 deterministic commands**, multi-tenant isolation,
-maker/checker safety, Arabic-first output.
+maker/checker safety, Arabic-first output. Updated via Foundry docs context.
 
 ---
 

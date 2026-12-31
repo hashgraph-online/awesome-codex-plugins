@@ -71,7 +71,7 @@ new code reads `amount` from `undefined`.
 ## 4. Check who is affected
 
 Observed from the investigation: 412 events in 58 minutes, rising.
-`impact.user_impact.status` is `available`, with an approximate count of
+`impact.user_impact.status` is `complete`, with an approximate count of
 affected users. All events are in `production` and `checkout-api@2.14.0`.
 
 Report: checkout fails for carts without a discount code since the

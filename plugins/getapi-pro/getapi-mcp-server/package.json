@@ -1,0 +1,69 @@
+{
+  "name": "getapi-mcp-server",
+  "version": "0.2.1",
+  "mcpName": "io.github.getapi-pro/getapi-mcp-server",
+  "description": "Official MCP server for GetAPI: live USD catalog & cost estimation, chat/Responses/Messages, image gen/edit, async video, TTS/ASR, and /v1/generation receipts.",
+  "type": "module",
+  "license": "MIT",
+  "author": "GetAPI (https://getapi.pro)",
+  "homepage": "https://getapi.pro/docs/quickstart",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/getapi-pro/getapi-mcp-server.git"
+  },
+  "bugs": {
+    "url": "https://github.com/getapi-pro/getapi-mcp-server/issues"
+  },
+  "keywords": [
+    "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "getapi",
+    "ai-gateway",
+    "claude-code",
+    "cursor",
+    "vscode",
+    "openai",
+    "anthropic",
+    "nano-banana",
+    "seedance",
+    "ai-video",
+    "tts",
+    "asr"
+  ],
+  "bin": {
+    "getapi-mcp-server": "./dist/index.js"
+  },
+  "main": "./dist/index.js",
+  "files": [
+    "assets",
+    "dist",
+    "README.md",
+    "README.zh-CN.md",
+    "CHANGELOG.md",
+    "LICENSE",
+    "server.json"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "lint": "eslint src test",
+    "test": "vitest run",
+    "start": "node dist/index.js",
+    "prepublishOnly": "npm run lint && npm run build && npm test"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.1",
+    "@types/node": "^22.15.30",
+    "eslint": "^9.39.1",
+    "typescript": "^5.8.3",
+    "typescript-eslint": "^8.33.1",
+    "vitest": "^5.1.2"
+  }
+}

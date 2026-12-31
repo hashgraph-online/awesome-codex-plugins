@@ -1,8 +1,9 @@
 ---
 name: playwright-driver
-description: Use this skill when executing web tests via the canonical `playwright` npm package (Microsoft, Apache-2.0). Dispatched by `skills/test-runner/` to execute web tests against a target, captures token-frugal AX-tree snapshots + screenshots + console output under `.orchestrator/metrics/test-runs/<run-id>/`, and exits with deterministic JSON output the orchestrator can parse.
+description: Run web tests with the `playwright` npm package for `skills/test-runner/`. Captures AX snapshots, screenshots, and console output under `.orchestrator/metrics/test-runs/<run-id>/` with deterministic JSON output.
 metadata:
   user-invocable: 'false'
+  disable-model-invocation: 'true'
   tags: test, driver, web, playwright
   model: haiku
   model-preference: sonnet

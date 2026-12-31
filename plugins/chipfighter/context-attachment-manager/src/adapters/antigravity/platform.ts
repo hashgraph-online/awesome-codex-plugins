@@ -8,7 +8,12 @@ import { ANTIGRAVITY_GOOGLE_ENDPOINT } from "../../core/routes.ts";
 
 const geminiRoot = (home: string, env: NodeJS.ProcessEnv): string => resolve(env.GEMINI_HOME?.trim() || join(home, ".gemini"));
 const configFile = (root: string): string => join(root, "config", "mcp_config.json");
-const server = (mcp: ConnectInfo["mcp"]) => ({ ...mcp, tools: { cam_view_image: { eager: true } } });
+// The App otherwise defers tools until a search. These are discovery hints,
+// never grants. MCP only declares project tools after local owner setup.
+const server = (mcp: ConnectInfo["mcp"]) => ({ ...mcp, tools: {
+  cam_view_image: { eager: true }, cam_project_list: { eager: true }, cam_project_read: { eager: true },
+  cam_project_decide: { eager: true }, cam_project_publish: { eager: true },
+} });
 
 export function macExecutable(home = homedir()): string {
   const candidates = ["/Applications", posix.join(home, "Applications")].flatMap(dir =>

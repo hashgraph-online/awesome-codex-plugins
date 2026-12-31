@@ -16,10 +16,10 @@ hosts. Gate execution, state block, and resume rules:
   contract → `spec` at `sdd.design`, illustrate → `scenario` at
   `sdd.illustrate`, decompose → `plan` at `sdd.decompose`,
   runbook → `guide` at `sdd.runbook`.
-- Under the illustrate condition of `skills/_shared/delta-routing.md`,
-  `sdd.require` also produces a `journey` beside the `prd` — a recorded
-  exception to single-type production, on the pattern of `decision.cascade`.
-  `/archcore:document` never reaches `sdd.require`.
+- The path instrument of `skills/_shared/delta-routing.md` produces a
+  `journey`, with or without a `prd`. `sdd.require` produces no `journey`.
+- `sdd.illustrate` needs the designed `spec` and no code. For behavior that
+  runs and has no `scenario`, `/archcore:review` writes one.
 - Both actor-subject types are gated on
   `skills/_shared/actor-subject-compatibility.md`; the conductor runs the probe
   before invoking either production.
@@ -108,20 +108,16 @@ hosts. Gate execution, state block, and resume rules:
     `skills/_shared/coverage-taxonomy.md`.
   - budget: 5
 - Produces:
-  - type: prd; additionally journey under the illustrate condition of
-    `skills/_shared/delta-routing.md`, composed per
-    `skills/_shared/journey-contract.md`
+  - type: prd
   - status: draft
   - relations: `implements` → the `idea` from `sdd.frame`; none when no
     `idea` exists. `related` → the `mrd`, `brd`, and `urd` on the topic, when
     they exist. A product-level `prd` additionally links each feature-scoped
-    `prd` it covers. `related` from the journey → the `prd`, when both are
-    produced.
+    `prd` it covers. `related` from the `journey` on the topic → the `prd`,
+    when a `journey` exists.
 - Exit checks:
   - blocking: the prd draft contains every mandatory section defined in
     `skills/_shared/prd-contract.md`.
-  - blocking: WHEN a journey is produced, it contains the sections Intent,
-    Actors, Journeys, and Open Questions per `skills/_shared/journey-contract.md`.
   - blocking: every numbered requirement in the prd draft follows the
     requirement form in `skills/_shared/prd-contract.md`.
   - blocking: no statement in the prd draft belongs to another document under

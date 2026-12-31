@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "tentek-image": {
+      "type": "stdio",
+      "command": "npx",
+      "args": [
+        "-y",
+        "tentek-image@1.3.0"
+      ]
+    }
+  }
+}

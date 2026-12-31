@@ -1,7 +1,11 @@
 # Xquik MCP server setup
 
-Add the remote URL & complete OAuth 2.1 in the browser.
-For clients without OAuth, use [API key fallback](#api-key-fallback).
+Add the remote URL and complete OAuth 2.1 in the browser. For clients without
+OAuth, use [API key fallback](#api-key-fallback).
+
+The setup steps below are for the user to run or paste into their own client
+config. The agent runs no shell command, edits no local config file on the
+user's behalf, and never writes an API key into a shell command or tool call.
 
 Xquik receives authenticated tool requests through its remote MCP service.
 Review the OAuth consent screen and tool list before connecting.
@@ -13,7 +17,7 @@ An API key grants its documented access until revoked.
 | Protocol | Streamable HTTP |
 | Endpoint | `https://xquik.com/mcp` |
 | Authentication | OAuth 2.1 discovery, with API key fallback |
-| Skill bundle version | `2.8.1` |
+| Skill bundle version | `2.8.2` |
 
 Current clients negotiate MCP `2026-07-28` through `server/discover`.
 Use a current MCP SDK. It adds request `_meta` and protocol headers.
@@ -35,8 +39,8 @@ use Authorization Code with S256 PKCE and the `mcp:tools` scope.
 
 Use the [canonical client compatibility matrix](https://docs.xquik.com/mcp/overview#client-compatibility)
 for current per-client support. Cline and Qwen Code support OAuth.
-Affected Goose releases need an environment-backed API key. Roo Code's archived final
-release is API-key-only. Pi has no native MCP client.
+Pi 1.0.0 has native MCP. Goose supports native OAuth.
+Roo Code's archived final release accepts only API keys.
 
 > Start OAuth from the MCP client. Do not open Xquik login routes
 > directly. Do not proxy Xquik credentials through local bridge packages or
@@ -53,9 +57,9 @@ release is API-key-only. Pi has no native MCP client.
 5. In a chat, select **+ > Connectors**, enable Xquik, then select **Connect** and approve access.
 
 Leave advanced client ID and client secret fields empty. Free accounts can add
-1 custom connector. On Team and Enterprise plans, an Owner or Primary Owner
-must first add the Web connector under **Organization settings > Connectors >
-Add > Custom**. The feature is currently beta.
+1 custom connector. On Team and Enterprise plans, an Owner adds the Web
+connector first. Open **Organization settings > Connectors > Add > Custom**.
+The feature is currently beta.
 
 ### Claude Desktop
 
@@ -83,26 +87,24 @@ Check your plan & workspace controls before setup.
 
 ### Codex CLI
 
-Use a current Codex CLI release. Run these commands.
+Use a current Codex CLI release and authenticate with an Xquik API key stored
+in `XQUIK_API_KEY`. Load `XQUIK_API_KEY` into your shell environment from your
+operating-system secret store or password manager outside the agent (never pass
+a literal key through a shell command or agent tool call), then run:
 
 ```bash
-codex mcp add xquik --url https://xquik.com/mcp
-codex mcp login xquik
+codex mcp add xquik --url https://xquik.com/mcp --bearer-token-env-var XQUIK_API_KEY
 codex mcp list
 ```
 
-If an older release reports
-`Authorization server response missing required issuer: expected https://xquik.com`,
-update Codex. If an update is unavailable, use the API-key fallback below. Follow the
-[Xquik troubleshooting guide](https://docs.xquik.com/guides/troubleshooting#codex-oauth-issuer-validation-error).
+See the [Codex API key authentication guide](https://docs.xquik.com/mcp/overview#codex-api-key-authentication) for details.
 
 ### Codex Desktop
 
-Open **Settings > MCP servers**. Add `https://xquik.com/mcp` as Streamable HTTP,
-select **Authenticate**, then restart. Use the shared `config.toml` fallback
-below only when OAuth shows the issuer error.
+Open **Settings > MCP servers**, add `https://xquik.com/mcp` as Streamable HTTP,
+or configure `bearer_token_env_var = "XQUIK_API_KEY"` in `config.toml` below.
 
-### API-key fallback for older Codex releases
+### Codex `config.toml` configuration
 
 In Codex Settings, follow [API key fallback](#api-key-fallback) & add this block.
 
@@ -112,11 +114,8 @@ url = "https://xquik.com/mcp"
 bearer_token_env_var = "XQUIK_API_KEY"
 ```
 
-Restart Codex, then run `codex mcp list`. Do not run `codex mcp login xquik`
-while using the API-key configuration.
-
-After updating Codex, remove `bearer_token_env_var`. Leave only
-the MCP URL, then run `codex mcp login xquik`.
+Restart Codex, then run `codex mcp list`. The configured environment variable
+authenticates requests directly.
 
 ### OpenAI Agents SDK
 
@@ -155,7 +154,7 @@ Add this to `~/.cursor/mcp.json` or `.cursor/mcp.json`.
 ```
 
 Cursor starts OAuth after the server returns `401`. You can also run
-`cursor-agent mcp login xquik`.
+`agent mcp login xquik`.
 
 ### VS Code
 
@@ -230,16 +229,39 @@ Run `/mcp auth xquik` to complete OAuth.
 copilot mcp add --transport http xquik https://xquik.com/mcp
 ```
 
-If your installed CLI does not recognize those flags, start `copilot`, run
-`/mcp add`, choose HTTP, name the server `xquik`, enter the endpoint above, and
-save. This interactive path works across Copilot CLI command variants.
+If those flags fail, start `copilot` and run `/mcp add`. Choose HTTP, name the
+server `xquik`, enter the endpoint above, and save. This interactive path works
+across Copilot CLI command variants.
 
 In an interactive Copilot CLI session, run `/mcp auth xquik`. Enterprise policy
 may block servers that are not on the organization allowlist.
 
+### Pi
+
+Pi 1.0.0 has native MCP and OAuth.
+
+```bash
+pi mcp add xquik --url https://xquik.com/mcp
+pi mcp login xquik
+pi mcp list
+```
+
+For an API key instead, pass `--bearer-token-env-var XQUIK_API_KEY` when adding the server.
+
+### Goose
+
+Goose supports native OAuth over Streamable HTTP.
+
+```bash
+goose session --with-streamable-http-extension https://xquik.com/mcp
+```
+
+Complete the browser authorization flow. Goose also supports environment-backed API-key headers.
+
 ## API key fallback
 
 Use fallback only when the client cannot complete OAuth.
+Create an API key at [dashboard.xquik.com/en/api-keys](https://dashboard.xquik.com/en/api-keys).
 Use its documented secure secret-input or environment-variable mechanism.
 Load `XQUIK_API_KEY` from a password manager or operating-system secret store.
 Keep keys out of shell commands, history, configuration files, tool code, & commits.
@@ -251,8 +273,10 @@ eligible read routes only.
 
 ## After setup
 
-[Use docs, search, & execute safely](../SKILL.md#tools).
+[Use docs, search, execute, & whoami safely](../SKILL.md#tools).
 Binary downloads & uncataloged account changes use REST or dashboard flows.
 
-AI agents can always [create a support ticket](../SKILL.md#create-a-support-ticket)
-with `POST /api/v1/support/tickets`. Get approval before sending sanitized diagnostics.
+With an existing authorized MCP connection, AI agents can
+[create a support ticket](../SKILL.md#create-a-support-ticket) after user
+approval, sending only sanitized diagnostics. For REST support routes outside
+this skill, see `https://docs.xquik.com/api-reference/support/create`.

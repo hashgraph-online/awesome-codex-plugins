@@ -1,0 +1,54 @@
+{
+  "name": "pcbkit",
+  "version": "3.1.6",
+  "description": "Design electronics in KiCad, route a PCB and run real firmware on a 3D model. Try the controls, refine the enclosure and export manufacturing files.",
+  "author": {
+    "name": "PCBKit",
+    "email": "support@pcbkit.io",
+    "url": "https://pcbkit.io"
+  },
+  "homepage": "https://pcbkit.io",
+  "repository": "https://github.com/pcbkit-io/plugins",
+  "license": "MIT",
+  "keywords": [
+    "pcb",
+    "kicad",
+    "electronics",
+    "hardware",
+    "schematic",
+    "firmware",
+    "gerber"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "PCBKit",
+    "shortDescription": "Build & simulate electronics",
+    "longDescription": "Describe a device you want to make, like a pocket synthesizer with four colorful buttons. Try it in 3D in your conversation. Press a button to play a note, then ask for a different sound or a light that flashes with each note.\n\nPCBKit helps you design electronics with real parts. Watch the schematic and PCB layout take shape in KiCad, run firmware on a model of your device and fit a 3D-printable case around the board. Start from an idea or import a KiCad project from a public GitHub repository. Check electrical and design rules, then export Gerbers, a bill of materials and a placement file for assembly.\n\nEach device has its own folder in your Linux sandbox on PCBKit. The shell starts in the selected folder and can read, change or delete files across your projects. It can reach approved sites over HTTPS. The editor shows commands and file changes.\n\nFor makers, students and engineers. Sign in with a PCBKit account. Confirm stock with the seller and review the design before ordering. Dense or high-speed boards may have unrouted connections. PCBKit reports missing connections, checks and assumptions. Mains-powered and safety-critical designs need a qualified engineer.\n\nIn your name its tools can: delete devices you name (`delete`); share a device by link or publicly, or make it private again (`share`, only at your word); put files from the conversation or the web into a device (`upload`); change your PCBKit interface settings; ask PCBKit for more computer time, devices or storage (`ask_more`, when you ask). `feedback` sends PCBKit a short fault description or idea, never your messages or files. A call may carry a one-line purpose (`why`), shown to you in the editor and kept with the call in PCBKit’s logs.",
+    "developerName": "PCBKit",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Design a circuit board from a description",
+      "Choose real parts by their makers’ numbers",
+      "Draw and check the schematic",
+      "Place, route and check the board",
+      "Review a KiCad project before ordering",
+      "Write firmware and run it on a model of the device",
+      "Design a printed case round the board",
+      "Make Gerbers, the bill of materials and the placement list"
+    ],
+    "websiteURL": "https://pcbkit.io",
+    "supportURL": "https://pcbkit.io/support",
+    "privacyPolicyURL": "https://pcbkit.io/privacy",
+    "termsOfServiceURL": "https://pcbkit.io/terms",
+    "defaultPrompt": [
+      "Make a pocket synthesizer with four colorful buttons. Let me play it in 3D.",
+      "Design a USB-C ESP32 weather station with a display. Show me how it responds to temperature changes.",
+      "Review my KiCad PCB from GitHub before I order it. Ask for the link and report issues without changing the design."
+    ],
+    "brandColor": "#0A5BF0",
+    "brandColorDark": "#4C8DFF",
+    "composerIcon": "./assets/composer_icon.svg",
+    "logo": "./assets/logo.png",
+    "logoDark": "./assets/logo_dark.png"
+  }
+}

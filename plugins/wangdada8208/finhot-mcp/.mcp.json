@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "finhot": {
+      "type": "http",
+      "url": "https://finhot.wangdada8208.xyz/api/mcp",
+      "note": "FinHot hosted Streamable HTTP MCP server. Free, anonymous, read-only access; no account, OAuth, or API key. Tools: finhot_get_latest, finhot_search, finhot_get_hot_topics, finhot_get_story, finhot_get_daily, finhot_get_weekly, finhot_get_monthly."
+    }
+  }
+}

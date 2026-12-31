@@ -18,6 +18,8 @@ description: Automated development pipeline. Runs a completed plan file through 
 대체 경로 SSOT: `skills/plan-task/references/task-tools-fallback.md` §B.
 **영속 상태**: `plan.md` 의 `status`·`## 검증 결과` 와 `checklist.json` — 태스크 도구는 세션을 넘지 못한다.
 
+Codex·Hermes에서 킷 에이전트를 위임할 때는 [위임 라우팅](../plan-task/references/task-tools-fallback.md#codex-및-hermes-위임-라우팅)을 따른다.
+
 ---
 
 ## Step 0: 계획 확인 + 추적 초기화 [건너뛰기 금지]
@@ -281,11 +283,11 @@ T-review, T-security 결과를 구조적으로 검증:
    Validation 통과. 다음 단계를 선택하세요:
    1. 로컬 머지 (현재 브랜치 → main)
    2. PR 생성
-   3. 코드 리뷰 먼저 (`/review`)
+   3. 킷의 `review` 스킬로 코드 리뷰 먼저
    4. 브랜치 유지 (나중에 처리)
    ```
 
-   옵션 3(`/review`)은 결과에 따라 옵션 1 또는 2 로 이어진다.
+   옵션 3은 킷의 `review` 스킬 결과에 따라 옵션 1 또는 2 로 이어진다.
 
 ---
 

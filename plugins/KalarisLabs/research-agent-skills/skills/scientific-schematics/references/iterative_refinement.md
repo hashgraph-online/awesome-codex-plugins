@@ -186,9 +186,6 @@ python scripts/generate_schematic.py "complex diagram" -o diagram.png --iteratio
 # Verbose output (see all API calls and reviews)
 python scripts/generate_schematic.py "flowchart" -o flow.png -v
 
-# Provide API key via flag
-python scripts/generate_schematic.py "diagram" -o out.png --api-key "sk-or-v1-..."
-
 # Combine options
 python scripts/generate_schematic.py "neural network" -o nn.png --doc-type journal --iterations 2 -v
 ```

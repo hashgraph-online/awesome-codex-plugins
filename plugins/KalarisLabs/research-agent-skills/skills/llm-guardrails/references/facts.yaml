@@ -1,0 +1,20 @@
+# Verified 2026-12-22 from the PyPI JSON API (https://pypi.org/pypi/<package>/json) and the Hugging Face model API. Re-check before relying on any entry.
+facts:
+  - key: llm_guardrails.nemoguardrails.latest
+    value: "0.25.0 (2026-11-19)"
+    source: https://pypi.org/pypi/nemoguardrails/json
+    quote: '"version": "0.25.0" (upload_time 2026-11-19T09:34:32)'
+    verified: 2026-12-22
+    expires: 2027-03-22
+  - key: llm_guardrails.llama_guard_4_12b.exists
+    value: "published 2025-04-23, gated (manual approval)"
+    source: https://huggingface.co/api/models/meta-llama/Llama-Guard-4-12B
+    quote: '"id": "meta-llama/Llama-Guard-4-12B", "createdAt": "2025-04-23T11:30:25.000Z", "gated": "manual"'
+    verified: 2026-12-22
+    expires: 2027-03-22
+  - key: llm_guardrails.llama_prompt_guard_2_86m.exists
+    value: "published 2025-04-28, gated (manual approval)"
+    source: https://huggingface.co/api/models/meta-llama/Llama-Prompt-Guard-2-86M
+    quote: '"id": "meta-llama/Llama-Prompt-Guard-2-86M", "createdAt": "2025-04-28T07:16:35.000Z", "gated": "manual"'
+    verified: 2026-12-22
+    expires: 2027-03-22

@@ -1,0 +1,62 @@
+# Re-check each value at `source` before relying on it. If `expires` has passed or the
+# source differs, write [UNVERIFIED: <reason>] instead of the value. Venue and policy
+# content is reviewed every 90 days.
+# Note: rr.peercommunityin.org blocks automated fetching with a proof-of-work page; the
+# quotes below were taken from the indexed Guide for Authors text on 2026-12-18. Open
+# the page in a browser to re-check.
+facts:
+  - key: pci_rr.design_table_mandatory
+    value: "Mandatory for full Stage 1 manuscripts (not RR snapshots) describing hypothesis-testing quantitative research; strongly encouraged otherwise"
+    source: https://rr.peercommunityin.org/help/guide_for_authors
+    quote: "For full Stage 1 manuscripts (not RR snapshots) describing quantitative research that involves the testing of hypotheses, inclusion of a study design template is a mandatory requirement; for all other quantitative and qualitative research modes it is strongly encouraged but not required."
+    verified: 2026-12-18
+    expires: 2027-03-18
+  - key: pci_rr.design_table_columns
+    value: "Question; Hypothesis; Sampling plan; Analysis plan; Rationale for deciding the sensitivity of the test; Interpretation given different outcomes; Theory that could be shown wrong by the outcomes; Stage 2 adds Results"
+    source: https://rr.peercommunityin.org/help/guide_for_authors
+    quote: "For Stage 2 submissions, please add a column titled \"Results\": indicate the answer to the research question or whether the hypothesis was supported (or not)."
+    verified: 2026-12-18
+    expires: 2027-03-18
+  - key: pci_rr.template_download
+    value: "Editable design template on OSF"
+    source: https://osf.io/sbmx9/download
+    quote: "An editable version of the template may be downloaded here."
+    verified: 2026-12-18
+    expires: 2027-03-18
+  - key: pci_rr.stage1_criteria
+    value: "1A validity of the research question; 1B logic, rationale and plausibility of hypotheses; 1C soundness and feasibility of methods and analysis pipeline incl. power or sampling plan; 1D methodological detail sufficient for replication and to prevent undisclosed flexibility; 1E outcome-neutral conditions"
+    source: https://rr.peercommunityin.org/help/guide_for_authors
+    quote: "1A. The scientific validity of the research question(s). ... 1E. Whether the authors have considered sufficient outcome-neutral conditions (e.g.,absence of floor or ceiling effects; positive controls; other quality checks)"
+    note: "1D wording paraphrased from journal adaptations of the same criteria; open the PCI RR page to confirm."
+    verified: 2026-12-18
+    expires: 2027-03-18
+  - key: pci_rr.stage2_criteria
+    value: "2A outcome-neutral criteria passed; 2B introduction, rationale and hypotheses unchanged from Stage 1; 2C adherence to registered procedures; 2D unregistered analyses justified, sound, informative and clearly labelled; 2E conclusions justified by the evidence"
+    source: https://rr.peercommunityin.org/help/guide_for_authors
+    quote: "2B. Whether the introduction, rationale and stated hypotheses (where applicable) are the same as the approved Stage 1 submission."
+    verified: 2026-12-18
+    expires: 2027-03-18
+  - key: pci_rr.novelty_not_criterion
+    value: "Importance, novelty and timeliness are not assessed at PCI RR"
+    source: https://rr.peercommunityin.org/help/guide_for_authors
+    quote: "Note that subjective judgments about the importance, novelty or timeliness of a research question are NOT a relevant criterion at PCI RR"
+    verified: 2026-12-18
+    expires: 2027-03-18
+  - key: pci_rr.protocol_change_after_ipa
+    value: "Consult the recommender immediately, before data collection ends"
+    source: https://rr.peercommunityin.org/help/guide_for_authors
+    quote: "the authors must consult the PCI RR recommender immediately for advice, before the completion of data collection."
+    verified: 2026-12-18
+    expires: 2027-03-18
+  - key: rsos.stage1_cover_letter
+    value: "Royal Society Open Science Stage 1 cover letter confirms funding and approvals are in place"
+    source: https://royalsocietypublishing.org/rsos/registered-reports
+    quote: "Note that submissions will be considered only for studies that are able to commence immediately upon receiving a provisional acceptance."
+    verified: 2026-12-18
+    expires: 2027-03-18
+  - key: nature.rr_stage1_template
+    value: "Nature asks invited Stage 1 submissions to use its Stage 1 RR template"
+    source: https://www.nature.com/nature/for-authors/registered-reports
+    quote: "Presubmission enquiries that are invited for submission will need to be written up according to the Stage 1 Registered Report template."
+    verified: 2026-12-18
+    expires: 2027-03-18

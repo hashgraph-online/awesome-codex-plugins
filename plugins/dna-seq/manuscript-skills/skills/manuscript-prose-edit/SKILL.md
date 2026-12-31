@@ -98,6 +98,9 @@ token moved within its paragraph or into a `--moved-to` file. A deleted sentence
 not listed; one that said more is listed as "cut as a stock phrase". When the request named sections ("edit the
 Discussion"), pass each with `--only`: a sentence changed anywhere else fails, so restore it.
 
+A number that a new or edited Abstract (or another summary part) restates from the original's body is no new
+number: the guard flags it to check and does not fail on it. A number the paper never gave still fails.
+
 After an edit to the Abstract, the title or the Conclusions, or any edit that changes a claim, check the summary
 against the body with `uv run --script scripts/guard.py PAPER.md --summary`: it fails on a summary sentence that
 claims more than the body sentences about the same thing, or leaves out a scope, limit, null result or evidence

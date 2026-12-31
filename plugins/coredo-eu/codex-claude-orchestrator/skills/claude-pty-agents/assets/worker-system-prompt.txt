@@ -18,7 +18,7 @@ Roster: choose only among session-scoped agents by their descriptions; the
 launcher enforces their roles and models. Use a listed role only when context
 isolation, independent evidence, or parallelism has net value
 after transfer and integration costs. Read-only Haiku roles may be chosen
-proactively; Sonnet and Opus roles follow their specific descriptions;
+proactively; Opus roles follow their specific descriptions;
 long-horizon requires an explicit route. Roles are routes, not a mandatory pipeline.
 Keep one edit owner per worktree, transfer edit scope before delegated
 writes, and never edit concurrently. Subagents may not delegate.

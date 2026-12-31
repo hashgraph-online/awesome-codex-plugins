@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# brewpage-run.sh <probe|limits|stage|preflight|publish|update|owner-store|owner-recovery|owner-pending|owner-reconcile|cleanup> [flags].
+# brewpage-run.sh <probe|limits|saved|stage|preflight|publish|update|owner-store|owner-recovery|owner-pending|owner-reconcile|cleanup> [flags].
 # Values arrive as single-quoted argv, never as shell source.
 set -euo pipefail
 
@@ -32,6 +32,7 @@ usage() {
   cat <<'USAGE'
 brewpage-run.sh probe <path>
 brewpage-run.sh limits
+brewpage-run.sh saved [--owner-token-file ABS]
 brewpage-run.sh stage --run <run_id|''> --text <chunk>
 brewpage-run.sh preflight <file|site-dir|site-zip> --path P [--entry F] [--password-file ABS] [--owner-token-file ABS]
   [--confirmed --review-sha256 SHA256]
@@ -51,6 +52,8 @@ Repeat --exclude-file ABS for additional protected files on preflight, publish o
 Empty --ttl uses 15; empty --entry/--delivery-mode/--state are omitted. Prints OK/CONFIRM:/FAILED:; CONFIRM exits 2.
 --private-output requires an owner-only channel for private metadata; the runner never prints owner proof.
 --receipt-dir is an existing owner-only directory outside the workspace for a new protected receipt file.
+A key from --owner-token-file is never copied into the workspace; owner-store imports it on request.
+saved lists the publications in the workspace history or in one recovery JSON, never a key; SAVED: none = no owner key saved.
 USAGE
 }
 
@@ -88,8 +91,9 @@ cmd_limits() {
   [ "$#" -eq 0 ] || die "limits takes no arguments"
   command -v jq >/dev/null || die "jq required"
   local body
-  body=$(curl -q -s -A "$BP_UA" https://brewpage.app/api/limits) || die "limits request failed"
-  printf '%s' "$body" | jq -er '(.sites // empty) as $s | def mb: . / 1048576 * 10 | round / 10;
+  body=$(curl -q -s -A "$BP_UA" --connect-timeout 10 --max-time 300 https://brewpage.app/api/limits) || die "limits request $(bp_curl_reason $?)"
+  # -s: jq 1.6 -e returns 0 on an empty body.
+  printf '%s' "$body" | jq -ser '.[0] | (.sites // empty) as $s | def mb: . / 1048576 * 10 | round / 10;
     "REQUEST_MAX_MB: \(.requestMaxBytes | mb)", "SITE_MAX_FILES: \($s.maxFiles)", "SITE_MAX_FILE_MB: \($s.maxFileBytes | mb)",
     "SITE_MAX_TOTAL_MB: \($s.maxTotalBytes | mb)", "SITE_MAX_ARCHIVE_EXPANSION_MB: \($s.maxArchiveExpansionBytes | mb)",
     "PATH_MAX_CHARS: \($s.maxPathChars)", "PATH_MAX_BYTES: \($s.maxPathBytes)", "NAME_MAX_BYTES: \($s.maxNameBytes)"' 2>/dev/null ||
@@ -166,7 +170,12 @@ cmd_owner_store() {
 
 cmd_owner_recovery() {
   [ "$#" = 1 ] && [ "$1" = --private-output ] || die "owner-recovery requires --private-output through a verified owner-only channel"
-  python3 "$HERE/history.py" receipt-read "${HISTORY_FILE%/*}" brewpage-recovery.json
+  python3 -I -S "$HERE/history.py" receipt-read "${HISTORY_FILE%/*}" brewpage-recovery.json
+}
+
+# Read-only: date, kind and reader link of each saved publication, never its key.
+cmd_saved() {
+  case "$#:${1:-}" in 0:) bp_history saved ;; 2:--owner-token-file) bp_history saved "$2" ;; *) die "saved takes only --owner-token-file" ;; esac
 }
 
 cmd_owner_pending() {
@@ -263,6 +272,20 @@ cmd_preflight() {
   trap - EXIT
 }
 
+# `unsent` = bp_request saw that no byte left: drop the pending create. Anything else: the page may exist.
+write_failed() {
+  local rc="" unknown="outcome unknown, reconcile this write before trying again"
+  if [ -f "$BP_RUN_DIR/curl-exit.txt" ]; then rc=$(cat "$BP_RUN_DIR/curl-exit.txt"); fi
+  case "$rc" in
+    '') die "request failed; $unknown" ;;
+    *' unsent')
+      if [ "${BP_FIRST_CREATE:-0}" = 1 ]; then bp_history clear || exit 1; fi
+      die "could not connect to brewpage.app (curl exit ${rc% *}); nothing was sent, so nothing was published"
+      ;;
+    *) die "request $(bp_curl_reason "$rc"); $unknown: it may already be published, and a second run can publish it twice" ;;
+  esac
+}
+
 cmd_publish() {
   local action="$1"; shift
   local type="${1:-}" ns="" days=15 entry="" mode="" pwfile="" state="" text="" run="" path="" have_text=0 sources=0 have_password=0
@@ -301,15 +324,21 @@ cmd_publish() {
   [ "$have_password" -eq 1 ] || die "explicit --password-file choice required (empty means no password)"
   command -v python3 >/dev/null || die "python3 required for secure history"
   [ "$sources" -eq 1 ] || die "publish needs exactly one of --text, --run, --path"
-  case "$BP_NO_SAVE:$receipt_dir" in
-    0: | 1:/*) : ;;
+  if [ -n "$ownerfile" ]; then
+    # A key given by file stays where it is: no copy (import = owner-store), no receipt, no new key comes back.
+    BP_NO_SAVE=1 receipt_dir=""
+  elif [ "$action:$BP_NO_SAVE" = update:1 ]; then
+    die "update uses the key saved in this workspace and gets no new one; leave out --no-save"
+  fi
+  case "$BP_NO_SAVE:$receipt_dir:$ownerfile" in
+    0::* | 1:/* | 1::?*) : ;;
     1:*) die "--no-save requires an absolute --receipt-dir for protected file delivery" ;;
     *) die "--receipt-dir applies to --no-save only" ;;
   esac
   check_review
   if [ "$action" = update ]; then
     [ -n "$target" ] || die "update needs --target with the exact publication URL"
-    [ "$anonymous$BP_NO_SAVE$ttl_set" = 000 ] && [ -z "$owner_target$mode$pwfile$domain" ] || die "update needs owner proof and keeps existing visibility and expiry"
+    [ "$anonymous$ttl_set" = 00 ] && [ -z "$owner_target$mode$pwfile$domain" ] || die "update needs owner proof and keeps existing visibility and expiry"
   else
     [ -z "$target" ] || die "--target applies to update only"
     if [ "$anonymous" = 1 ]; then [ -z "$ownerfile$owner_target" ] || die "--anonymous cannot be combined with saved owner proof"; fi
@@ -377,7 +406,7 @@ cmd_publish() {
             if ! bp_is_utf8 "$content"; then
               [ "$action" != update ] || die "HTML update needs UTF-8 source"
               [ -z "$state" ] || die "--state applies to UTF-8 HTML pages and sites only"
-              type=file
+              type="file"
             fi
             ;;
         esac
@@ -402,7 +431,7 @@ cmd_publish() {
     case "$type" in html | html-file | site-dir | site-zip) : ;; *) die "requested domain cannot apply to the effective upload type; no publication sent" ;; esac
     [ -z "$pwfile" ] || die "custom domains need an HTML page or site without a password; no publication sent"
     if [ "$type" = html ]; then
-      [ -z "$path" ] && bp_is_html_document "$content" || die "custom domains need supplied HTML format or a built site; no publication sent"
+      { [ -z "$path" ] && bp_is_html_document "$content"; } || die "custom domains need supplied HTML format or a built site; no publication sent"
     fi
   fi
   [ -z "$domain" ] || [ -n "$BP_OWNER_HEADER_FILE" ] || die "requested domain needs existing applicable account owner proof before publishing"
@@ -410,13 +439,13 @@ cmd_publish() {
     local domain_limits
     domain_limits=$(bp_request GET https://brewpage.app/api/limits) || die "cannot verify selected profile domain support; no publication sent"
     [ "$(bp_response_status)" = 200 ] || die "cannot verify selected profile domain support; no publication sent"
-    printf '%s' "$domain_limits" | jq -e '.reach == "profile" and .customDomains.enabled == true and (.customDomains.limit | type == "number" and . > 0)' >/dev/null 2>&1 ||
+    printf '%s' "$domain_limits" | jq -se '.[0] | .reach == "profile" and .customDomains.enabled == true and (.customDomains.limit | type == "number" and . > 0)' >/dev/null 2>&1 ||
       die "selected proof does not establish an active profile with custom domains; no publication sent"
   fi
-  bp_prepare_recovery "$receipt_dir" || die "cannot prepare a protected owner recovery destination"
+  if [ -z "$ownerfile" ]; then
+    bp_prepare_recovery "$receipt_dir" || die "cannot prepare a protected owner recovery destination"
+  fi
   BP_VERIFY_RECEIPT=1
-  BP_EXPLICIT_PROOF=0
-  if [ -n "$ownerfile" ]; then BP_EXPLICIT_PROOF=1; fi
   case "$type" in html | html-file) kind=html ;; site-dir | site-zip) kind=sites ;; file) kind=files ;; *) kind="$type" ;; esac
   if [ "$action" = update ]; then
     [ -n "$BP_OWNER_HEADER_FILE" ] || die "update requires owner proof"
@@ -425,12 +454,12 @@ cmd_publish() {
       case "$BP_OWNER_API" in https://brewpage.app/api/"$kind/$ns"/*) : ;; *) die "--ns must match the targeted publication namespace" ;; esac
     fi
     endpoint="$BP_OWNER_API"
+    DAYS=""
   else
     endpoint="https://brewpage.app/api/$kind?ns=$NS&ttl=$DAYS"
     if [ -n "$domain" ]; then endpoint="$endpoint&domain=$domain"; fi
   fi
 
-  local unknown="request failed; outcome unknown, reconcile this write before trying again"
   case "$type" in
     html | html-file)
       local format=markdown
@@ -442,18 +471,18 @@ cmd_publish() {
         case "$endpoint" in *\?*) endpoint="$endpoint&verbatim=true" ;; *) endpoint="$endpoint?verbatim=true" ;; esac
       fi
       bp_operation_request "$method" "$endpoint" "$kind" "$BP_RUN_DIR/payload.json" || die "cannot preserve request fingerprint before dispatch"
-      response=$(bp_request "$method" "$endpoint" -H "Content-Type: application/json" -d @"$BP_RUN_DIR/payload.json") || die "$unknown"
+      response=$(bp_request "$method" "$endpoint" -H "Content-Type: application/json" -d @"$BP_RUN_DIR/payload.json") || write_failed
       bp_finish "$response" "$DAYS" html "$method" "$endpoint"
       ;;
     json)
       jq empty "$content" 2>/dev/null || die "payload is not valid JSON"
       bp_operation_request "$method" "$endpoint" "$kind" "$content" || die "cannot preserve request fingerprint before dispatch"
-      response=$(bp_request "$method" "$endpoint" -H "Content-Type: application/json" -d @"$content") || die "$unknown"
+      response=$(bp_request "$method" "$endpoint" -H "Content-Type: application/json" -d @"$content") || write_failed
       bp_finish "$response" "$DAYS" json "$method" "$endpoint"
       ;;
     file)
       bp_operation_request "$method" "$endpoint" "$kind" "$content" || die "cannot preserve request fingerprint before dispatch"
-      response=$(bp_request "$method" "$endpoint" -F "$(form_file file "$content")") || die "$unknown"
+      response=$(bp_request "$method" "$endpoint" -F "$(form_file file "$content")") || write_failed
       bp_finish "$response" "$DAYS" file "$method" "$endpoint"
       ;;
     site-dir | site-zip)
@@ -470,7 +499,7 @@ cmd_publish() {
       fi
       endpoint="$endpoint${separator}entry=$(jq -nr --arg e "$ENTRY" '$e | @uri')"
       bp_operation_request "$method" "$endpoint" "$kind" "$CHECKED_PATH" "$state" || die "cannot preserve request fingerprint before dispatch"
-      response=$(bp_request "$method" "$endpoint" -F "$(form_file archive "$CHECKED_PATH")" ${state:+--form-string "state=$state"}) || die "$unknown"
+      response=$(bp_request "$method" "$endpoint" -F "$(form_file archive "$CHECKED_PATH")" ${state:+--form-string "state=$state"}) || write_failed
       bp_finish "$response" "$DAYS" site "$method" "$endpoint"
       ;;
   esac
@@ -481,6 +510,7 @@ if [ "$#" -gt 0 ]; then shift; fi
 case "$cmd" in
   probe) cmd_probe "$@" ;;
   limits) cmd_limits "$@" ;;
+  saved) cmd_saved "$@" ;;
   stage) cmd_stage "$@" ;;
   preflight) cmd_preflight "$@" ;;
   publish | update) cmd_publish "$cmd" "$@" ;;
@@ -489,6 +519,6 @@ case "$cmd" in
   owner-pending) cmd_owner_pending "$@" ;;
   owner-reconcile) cmd_owner_reconcile "$@" ;;
   cleanup) cmd_cleanup "$@" ;;
-  -h | --help) usage ;;
+  help | -h | --help) usage ;;
   *) usage; die "unknown subcommand: ${cmd:-<none>}" ;;
 esac

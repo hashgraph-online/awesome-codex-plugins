@@ -112,7 +112,7 @@ Check the real output against the requirements above first. The filter checks st
 | Terminal-state requirement vs detached upload / started rollout | <https://github.com/railwayapp/railway-skills>, <https://developers.cloudflare.com/containers/configuration/rollouts/> |
 | Rollbacks restore code, not bound resources or data | <https://developers.cloudflare.com/workers/versions-and-deployments/rollbacks/>, <https://coolify.io/docs/applications/deployments/rollbacks> |
 | Non-interactive flags are not consent; consent-gated production and excessive-agency bounds | <https://github.com/vercel/vercel>, <https://github.com/convex/agent-skills>, <https://genai.owasp.org/llmrisk/llm062025-excessive-agency/> |
-| `[Hyper]` trigger-first description, bilingual package shape, and one-level reference rule | `instructions/skill/SKILL_AUTHORING.md` |
+| Trigger-first description, single-Markdown package shape, and one-level reference rule (checked 2026-12-10) | `instructions/skill/SKILL_AUTHORING.md`, `instructions/skill/references/skill-anatomy.md` |
 
 ### Evidence grade
 

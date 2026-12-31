@@ -1,0 +1,55 @@
+{
+  "name": "peoplesearch-im",
+  "version": "1.0.0",
+  "description": "Find professionals by role, company and place, open their LinkedIn profiles, and find or verify work emails for one person or a whole list.",
+  "author": {
+    "name": "O-mega Enterprise, Inc",
+    "email": "hello@peoplesearch.im",
+    "url": "https://peoplesearch.im"
+  },
+  "license": "MIT",
+  "homepage": "https://peoplesearch.im/mcp",
+  "repository": "https://github.com/founden-bot/peoplesearch-mcp",
+  "keywords": [
+    "people search",
+    "work email",
+    "email finder",
+    "email enrichment",
+    "bulk email finder",
+    "linkedin",
+    "lead generation",
+    "recruiting",
+    "sales prospecting"
+  ],
+  "interface": {
+    "displayName": "PeopleSearch.im",
+    "shortDescription": "Bulk work email finder & leads",
+    "longDescription": "PeopleSearch.im gives Codex a database of professional profiles through a hosted MCP server.\n\n- Search by role, seniority, company, industry, company size and place, and see how many people match with a masked preview.\n- Open the people you choose: name, current title, company, location and LinkedIn URL, with their work email if you ask for it.\n- Find the work emails of a list of up to 25 named people in one call, or check up to 50 addresses before you send.\n\nYou sign in at the first lookup that needs an account. A new account has 10 credits and needs no card; a lookup that finds nothing gives its credits back. Not everyone has a work email that can be found. It returns business details only, never personal phone numbers, home addresses or personal email addresses, and it cannot send messages.",
+    "developerName": "O-mega Enterprise, Inc",
+    "category": "Business & Operations",
+    "capabilities": [
+      "Find B2B leads and sales prospects",
+      "Source candidates for recruiters",
+      "Search professionals by role, company and place",
+      "Find work emails for a person or a whole list",
+      "Find LinkedIn profiles for a person or a whole list",
+      "Email lookup and verification",
+      "Look up companies"
+    ],
+    "websiteURL": "https://peoplesearch.im",
+    "supportURL": "https://peoplesearch.im/support",
+    "privacyPolicyURL": "https://peoplesearch.im/legal/privacy",
+    "termsOfServiceURL": "https://peoplesearch.im/legal/terms",
+    "defaultPrompt": [
+      "Find heads of growth at SaaS companies in New York",
+      "Find the work emails for this list of names and companies",
+      "Who are the recruiters at stripe.com in Dublin?"
+    ],
+    "brandColor": "#0066FF",
+    "brandColorDark": "#5C9DFF",
+    "composerIcon": "./assets/icon.png",
+    "logo": "./assets/logo.png"
+  },
+  "skills": "./skills/",
+  "mcpServers": "./mcp.json"
+}

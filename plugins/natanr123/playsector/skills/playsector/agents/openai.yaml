@@ -1,0 +1,4 @@
+interface:
+  display_name: "playsector"
+  short_description: "Signed-in, isolated browser sessions for Playwright"
+  default_prompt: "Use $playsector to open the right signed-in browser session for this task."

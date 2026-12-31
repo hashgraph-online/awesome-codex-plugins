@@ -1,0 +1,14 @@
+{
+  "name": "zagrosi",
+  "description": "Zagrosi plugins for test-driven development, spec-driven development and code review in Claude Code, Codex and other coding CLIs.",
+  "owner": {"name": "Zagrosi"},
+  "plugins": [
+    {
+      "name": "nicodeen",
+      "source": "./",
+      "displayName": "nicodeen: Spec-Driven Development, TDD and Code Review",
+      "description": "Claude Code and Codex plugin for test-driven development (TDD) and spec-driven development: plan, build test-first, code review, debugging, refactoring, unit tests, user testing, security check, dependency upgrades, undo agent changes, block dangerous commands."
+    }
+  ],
+  "renames": {"zagrosi-forge": "nicodeen"}
+}

@@ -2523,7 +2523,11 @@ __REVISION_HTML__
     // ---------- the simulated reviewers: verdict per journal, then what they ask for, then each report ----------
     const reviewers = P.reviewers || [];
     // skeptic@codex is the skeptic's seat run on Codex: "Skeptic (on codex)".
-    const seatName = seat => String(seat).replace(/@([\w-]+)$/, ' (on $1)').replace(/[-_]/g, ' ').replace(/^./, c => c.toUpperCase());
+    const seatName = seat => {  // skeptic:nar@codex: the skeptic of one journal's own panel, on another model
+      const [, who, key, cli] = /^(?:custom:)?([^:@]*)(?::([\w-]+))?(?:@([\w-]+))?$/.exec(String(seat)) || [null, String(seat)];
+      const venue = key && ((inv.venues.find(v => v.key === key) || {}).name || key);
+      return who.replace(/[-_]/g, ' ').replace(/^./, c => c.toUpperCase()) + (venue ? ` for ${venue}` : '') + (cli ? ` (on ${cli})` : '');
+    };
     if (P.recommendations.length) {
       const venues = [...new Set(P.recommendations.map(r => r.venue))], seats = [...new Set(P.recommendations.map(r => r.seat))];
       const vname = key => (inv.venues.find(v => v.key === key) || {}).name || key;

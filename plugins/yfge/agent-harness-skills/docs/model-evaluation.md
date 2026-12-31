@@ -2,6 +2,10 @@
 
 Use this protocol to decide whether a standalone skill improves frontier-model repository work enough to justify its routing and maintenance cost.
 
+## Isolating instruction effects
+
+For a comparison of full guidance, domain knowledge and minimal instructions within a single release, use the [blind scoring workflow](../skills/repo-harness-assessment/references/skill-evaluation.md). Its threshold and controls apply to that experiment. The release comparison below answers a separate question and uses different conditions. Keep the scorecards separate.
+
 ## Conditions
 
 Run each scenario with the same repository fixture, user prompt, permissions, model effort, and time budget.
