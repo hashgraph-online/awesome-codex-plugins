@@ -378,9 +378,10 @@ class OwnerHandoffTests(unittest.TestCase):
                 self.assertEqual(body.splitlines()[0], MODULE.MARKER)
 
     def test_outside_repository_owner_is_mentioned(self):
-        body = MODULE.build_comment_body("contributor", {"owner/plugin"})
+        author = "contributor"
+        body = MODULE.build_comment_body(author, {"owner/plugin"})
         self.assertIn("@owner: this pull request listed your repository.", body)
-        self.assertIn("Congrats @contributor", body)
+        self.assertEqual(body.count(f"@{author}"), 1)
 
     def test_author_who_owns_the_repository_is_not_mentioned_twice(self):
         body = MODULE.build_comment_body("Owner", {"owner/plugin"})
